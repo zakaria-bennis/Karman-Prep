@@ -2,27 +2,27 @@
 
 December 30, 2026. Nothing is fixed here. You say what gets built.
 
-Where this stands: the inventory is whole. The first read of every portal is in, mostly from the code. The walk on screen goes portal by portal, student first.
+Where this stands: the inventory and the threads are whole, both read from the code. The walk on screen is under way, portal by portal, student first.
 
 ## In numbers
 
-- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **167** were opened, or a fault in them was found. **799** were not seen on screen. The rest were checked in the code or by a script.
-- The threads between people come next, in `threads.md`.
-- **108** gaps: 55 just need building, 19 need your pick, 34 belong to another LAUNCH session.
-- 26 were seen on screen. 82 were read in the code and still have to be seen; they are marked "code".
+- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **174** were opened, or a fault in them was found. **792** were not seen on screen. The rest were checked in the code or by a script.
+- **157** threads between people are followed in `threads.md`.
+- **142** gaps: 80 just need building, 24 need your pick, 38 belong to another LAUNCH session.
+- 30 were seen on screen. 112 were read in the code and still have to be seen; they are marked "code".
 
 ## The ten that hurt most
 
+- **G109, Between portals.** A Cohort class can be made, but its class days cannot be added anywhere, so the calendar, reminders, attendance and the first-class email stay empty.
 - **G37, Main admin.** A family who bought Private and has no tutor yet does not show on Today, and the Private menu entry has no number.
 - **G71, Student.** A student whose Pro payment failed lands on Today with no word about it: they are simply treated as Free.
 - **G39, Main admin.** Payment warnings that ask him to act by hand, such as refund these hours, two Pro plans both renewing, a deposit for a class that does not run, or an unclear tutor payout, come only by email and never show on Today.
 - **G74, Student.** Cohort and Private students have no Guarantee page of their own: their target and requirements show only to a parent, and there is no way to send a claim.
+- **G111, Emails.** Someone who buys Private hours, extra hours, or a Cohort with an account gets no email from Karman saying what they bought and what comes next.
+- **G123, Between portals.** When a Karman tutor does not show up, nobody can say so: no button for the family, no email, no alert to the admin, and the page that would give the hour back is never filled.
 - **G38, Main admin.** Tutor pay that waits for his approval does not show on Today or as a number on Money, so a tutor can wait for money without him knowing.
 - **G72, Student.** While a Pro payment is overdue, Settings still sells Pro again: the Guarantee folder says Go Pro and the parent portal says Upgrade, with no way to the overdue payment.
 - **G86, Website.** A student who already has a Cohort seat can open Reserve a seat and go toward paying for another, and nothing says they already have one.
-- **G90, Website.** A parent who presses Start Pro on Pricing lands on her portal's first screen with no word about why, or what to press to get Pro for her child.
-- **G40, Main admin.** After he approves a guarantee claim for someone whose Pro renews, he must move the next charge in Stripe himself, and nothing reminds him once the pop-up closes.
-- **G45, Main admin.** He agrees a price with each school, but there is nowhere to enter it: a school in its free year can never set up payment, and a later renewal is always charged at the same built-in price.
 
 ## The gaps, portal by portal
 
@@ -134,7 +134,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G66 | A teacher who is given a class, given a new role or removed gets no message. Hurts: Teachers. | Teachers | hours | LAUNCH 1 | code |
 | G67 | A class the admin makes starts with no teacher, and the New class pop-up does not ask who teaches it. Hurts: School admins. | Classes, New class | minutes | LAUNCH 1 | code |
 
-### Main admin (20)
+### Main admin (19)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
@@ -148,7 +148,6 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G46 | No row on Today warns him that a school's time is about to end, has ended, or that its renewal payment failed. Hurts: Schools and the founder. | Today | hours | Just build it | code |
 | G47 | A school can only be made if its admin already has a Karman account, so he must ask them to sign up first and then come back. Hurts: New schools. | Schools, New school | hours | LAUNCH 1 | code |
 | G51 | The row for an email that failed does not say who it was for and offers no Send again. He can only press Done. Hurts: The person who never got the email. | Today and Settings, Health | hours | Just build it | code |
-| G54 | Accepting or declining a tutor application tells the applicant nothing, and Accept does not lead to making them a tutor. Hurts: Applicants. | Applications, one application | hours | Your pick: Send an answer from the page, or he writes himself. Recommended: a ready email he sees before it goes, for yes and for no. | code |
 | G41 | Follow-up tasks with a date, including the one made when a school asks for a call, only show on that person's card, never on Today. Hurts: Schools and leads who wait for a call back. | Today and a contact's card, Next | hours | Just build it | code |
 | G43 | A school that asked for a call can only be settled by making the school. After Called it leaves Today, but Schools still counts it as waiting, with no way to say no. Hurts: The founder. | Schools, Requests | hours | Just build it | on screen |
 | G55 | A message from the Contact page is only an email. It is not kept anywhere in the admin, so it cannot be followed up there. Hurts: Anyone who writes in. | Contact page and Leads | hours | Your pick: Keep them in his inbox only, or also list them on Today. Recommended: inbox only while there are few. | code |
@@ -159,23 +158,58 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G48 | A school found by search opens with the word New beside it, even when it is old. Hurts: The founder. | Search, then Schools | minutes | Just build it | code |
 | G57 | The upload and import job lists are only reachable from the import page, not from Older tools. Hurts: The founder. | Settings, Older tools | minutes | Just build it | code |
 
-### Between portals (6)
+### Between portals (22)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
+| G109 | A Cohort class can be made, but its class days cannot be added anywhere, so the calendar, reminders, attendance and the first-class email stay empty. Hurts: Cohort students, parents, tutor. | Admin, Classes, one class | a day | Just build it | code |
+| G123 | When a Karman tutor does not show up, nobody can say so: no button for the family, no email, no alert to the admin, and the page that would give the hour back is never filled. Hurts: Private families. | Schedule | a day | Your pick: Who reports it: the family with one press, or only the video call's record? Recommended: one press for the family, then the admin gives the hour back. | code |
+| G110 | A class day cannot be moved or called off, and nobody would be told. Hurts: Cohort families and tutor. | Admin, Classes | a day | Just build it | code |
+| G128 | When Karman answers a parent, the parent is not told by email and must come back to find it. Hurts: Parents. | Parent portal, Chat | hours | LAUNCH 2 | code |
 | G50 | Placing a student in a Cohort class sends no message to them or their parent. The first email comes two days before the first class. Hurts: Families who paid and wait. | Today or Classes, Place | hours | Just build it | code |
+| G122 | The cancel email goes out only when the calendar service writes back; if it does not, nobody is told by email. Hurts: Families. | Schedule, Cancel | hours | Just build it | code |
+| G129 | A new chat message or class announcement shows only as a number inside the portal; someone who is away gets nothing. Hurts: Students and tutors. | Chat | a day | Your pick: One email after a message sits unread for some hours, or none? Recommended: one email a day at most, and always for an announcement. | code |
+| G131 | A student and parent are not told when they are given a tutor, when the tutor is replaced, or when the class changes; the old tutor is not told either. Hurts: Families, tutors. | Admin, People | hours | Just build it | code |
+| G136 | When a card fails for Pro, a tutor plan or a school, the admin is not told; for a school nobody is. Hurts: The founder, school admins. | Admin, Today | hours | Just build it | code |
+| G124 | When an outside tutor adds, cancels or marks missed a session, the student and family get no email; only a move is told. Hurts: Outside tutors' students and families. | Tutor portal, Schedule | hours | LAUNCH 3 | code |
+| G132 | A student whose tutor or school removed them loses Pro with a note only inside Account, or no note at all for a school. Hurts: Students on a code or in a school. | Student portal | hours | Just build it | code |
+| G143 | A scheduled job that breaks answers as if all is well, so only the error service knows; the admin has no page that shows when each job last ran. Hurts: The founder. | Admin | hours | Just build it | code |
 | G97 | A parent or a tutor who opens a tutor's student link is dropped in their own portal with no word that the link is for the student. Hurts: Parents sent the link by a tutor. | A tutor's join link | hours | Just build it | on screen |
 | G99 | If the student's seat link is opened by a parent account, or was already used, the page comes back without saying why. Hurts: Cohort families. | The student's own seat link after paying | hours | Just build it | code |
 | G100 | When the parent link for a seat is used up, broken or opened by a student, the person lands in a portal with no explanation. Hurts: Second parents. | The parent link in the seat email | hours | LAUNCH 2 | on screen |
 | G105 | Accepting or declining a tutor's application emails nobody, and accepting does not itself open a tutor account. Hurts: People who apply to teach. | Admin, Applications | hours | Your pick: Send a yes email with a way in, and a kind no. Recommended: both, sent only when you press. | code |
+| G137 | A plan paused because the bank disputes a payment goes quiet: the payer and student are told nothing. Hurts: Payer and student. | After a dispute | hours | Just build it | code |
+| G139 | A refund closes the plan and chat, but the student and tutor are not told when a parent paid. Hurts: Student, tutor. | After a refund | hours | Just build it | code |
+| G142 | The seat emails still say the parent link opens for two parents, but since Dec 30 the student must say yes first. Hurts: Cohort parents. | Emails, seat saved and account ready | minutes | LAUNCH 2 | code |
+| G130 | No email reaches the tutor when their student's chat is paused. Hurts: Karman tutors. | Tutor portal, Chat | hours | Just build it | code |
+| G133 | When a student or tutor deletes their account, the parent, tutor or students linked to them are not told. Hurts: Parents, tutors, students. | After account deletion | hours | Your pick: Tell them, or stay quiet for privacy? Recommended: tell a paying parent and the tutor only. | code |
 | G98 | A parent who opens a class code link is dropped in the parent portal with no word that it is for the student. Hurts: Parents of school students. | A school class link | hours | LAUNCH 1 | on screen |
 
-### Emails (2)
+### Emails (21)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
+| G111 | Someone who buys Private hours, extra hours, or a Cohort with an account gets no email from Karman saying what they bought and what comes next. Hurts: Families who pay the most. | After paying | hours | Your pick: One email for each plan, or one shared email? Recommended: one shared email that names the plan, the student and the next step. | code |
+| G112 | A parent who pays for a student's Pro gets no welcome, no word when it ends, and no answer to a guarantee claim: all three go to the student only. Hurts: Paying parents. | After a parent pays from the student's link | hours | Just build it | code |
+| G114 | When one of those emails is refused it is never tried again, and nothing tells the admin. Hurts: Anyone waiting for a card, session or guarantee email. | Admin, Today | hours | Just build it | code |
+| G113 | On launch day the emails must be turned on by hand: 39 of them and 4 timed ones start off, among them card declined, plan ended and session missed. Hurts: Everyone. | Admin, Emails | minutes | Your pick: You already said all student and parent emails except two. Still open: the tutor emails and the 4 timed ones. Recommended: turn those on too. | code |
+| G115 | The email that a session is booked, moved or canceled opens the parent's first child, not the child it is about, and not the Schedule. Hurts: Parents with two or more children. | Email, button Open the schedule | minutes | Just build it | on screen |
 | G102 | A family that books a free call gets no confirmation email, so nothing holds the day and time and there is no way to change or cancel it. Hurts: Families who book a call. | Book a free call | hours | Just build it | code |
 | G104 | A school that asks for a call gets no email, and you get none either. The request waits in Admin. Hurts: Schools, and you. | Schools, Book a call | hours | LAUNCH 1 | code |
+| G116 | The tutor's email about an unwritten status says Read the draft and opens Today, not the draft. Hurts: Karman tutors. | Email, status due | minutes | Just build it | on screen |
+| G134 | A Pro plan renews with no notice first, even the plans of several months. Hurts: Everyone on Pro. | Email, before a renewal | hours | Your pick: A notice before every renewal, or only for plans longer than a month? Recommended: only the longer ones. | code |
+| G135 | Canceling Pro sends no confirmation, and the admin is not told. Hurts: Students and parents who cancel. | Account, Plan | hours | Just build it | code |
+| G140 | A scholarship that is approved, refused or paid sends no email. Hurts: Cohort students. | Account, Scholarship | hours | Just build it | code |
+| G141 | A score report marked real or fake sends the family no answer when it is fake. Hurts: Families with a guarantee. | Admin, Claims | hours | Just build it | code |
+| G117 | Ask for a new time, in the missed session email, opens Home and not Chat. Hurts: Parents. | Email, missed session | minutes | Just build it | code |
+| G118 | When an outside tutor moves a session, Open my schedule opens the Library, because those students have no Schedule. Hurts: Outside tutors' students. | Email, session moved | minutes | Just build it | on screen |
+| G121 | A canceled session email never says who canceled, so a tutor's cancel reads like the family's own. Hurts: Families. | Email, session canceled | minutes | Just build it | code |
+| G126 | Parents are not reminded of a class the day before, though the switch says they are. Hurts: Cohort parents. | Admin, Emails, The day before a session | minutes | Just build it | code |
+| G138 | A student who pays installments alone gets no notice before the next one. Hurts: Students who pay for themselves. | Email, installment coming | minutes | Just build it | code |
+| G119 | Buttons that name one thing open Home: See the exam, See where the guarantee stands, Start a skill, Message a student. Hurts: Students, parents, tutors. | Four emails | hours | Just build it | code |
+| G120 | The spare link in a tutor's declined card email opens Account, but their billing is on Code. Hurts: Outside tutors. | Email, tutor card declined | minutes | Just build it | on screen |
+| G125 | The day-before email skips outside tutors' sessions. Hurts: Outside tutors' students. | Email, day before | hours | LAUNCH 3 | code |
+| G127 | A student who misses a class gets no email; only a missed 1:1 has one. Hurts: Cohort students. | Email, missed session | hours | Just build it | code |
 
 ### Skills and exams (9)
 
@@ -198,29 +232,39 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Batch | Gaps | Of these, ready to build | Whose |
 | --- | --- | --- | --- |
 | Today tells all | G37, G39, G38, G40, G46, G41, G42, G52 | 8 of 8 | free |
+| Class days | G109, G110 | 2 of 2 | free |
+| Email links | G115, G116, G117, G118, G119, G120 | 6 of 6 | free |
 | Reserve safety | G86, G87, G88, G93 | 4 of 4 | free |
 | Right account at checkout | G90, G89, G92, G91 | 4 of 4 | free |
 | Payment states | G71, G72, G73 | 2 of 3 | free |
+| Payment news | G136, G134, G135, G137, G138, G139 | 5 of 6 | free |
+| Session news | G123, G122, G124, G126, G125, G127 | 3 of 6 | LAUNCH 3 |
 | Schedule | G77, G81, G79, G78, G80 | 3 of 5 | free |
+| Buyer emails | G111, G112 | 1 of 2 | free |
+| Email failures | G114, G143 | 2 of 2 | free |
 | Old quiz screens | G27, G28, G29, G30, G31 | 5 of 5 | free |
 | School set-up in admin | G45, G44, G47, G43 | 2 of 4 | LAUNCH 1 |
 | Guarantee claims | G74, G75 | 1 of 2 | free |
 | Cohort class controls | G49, G50 | 2 of 2 | free |
+| People changes | G131, G132, G133 | 2 of 3 | free |
 | Admin small repairs | G51, G56, G53, G48, G57 | 5 of 5 | free |
 | Tutor plan words | G18, G19 | 2 of 2 | free |
+| Chat news | G128, G129, G130 | 1 of 3 | LAUNCH 2 |
 | Links that explain | G97, G99, G100, G98, G101 | 3 of 5 | LAUNCH 1, LAUNCH 2 |
 | Parent small repairs | G3, G4, G5, G14, G11 | 5 of 5 | free |
 | Free call | G102, G104, G103 | 1 of 3 | LAUNCH 1 |
+| Answers | G140, G141 | 2 of 2 | free |
 | Settings people | G82, G83, G85 | 2 of 3 | LAUNCH 10 |
+| Turn emails on | G113 | 0 of 1 | free |
 | Reserve hand-off | G95 | 0 of 1 | free |
 | Guarantee promises | G106, G107 | 0 of 2 | LAUNCH 2 |
-| Applications | G54 | 0 of 1 | free |
 | First open | G76 | 0 of 1 | free |
 | Class dates | G94 | 0 of 1 | free |
 | Sign-up roads | G96 | 0 of 1 | free |
 | Tutor hiring | G105 | 0 of 1 | free |
 | Private promises | G108 | 0 of 1 | free |
 | Parent emails | G13, G12 | 1 of 2 | free |
+| Email words | G121, G142 | 1 of 2 | LAUNCH 2 |
 | Contact follow-up | G55 | 0 of 1 | free |
 | Tutor small repairs | G24, G25, G26 | 1 of 3 | LAUNCH 3 |
 | Exam page ends | G32, G33 | 1 of 2 | free |
