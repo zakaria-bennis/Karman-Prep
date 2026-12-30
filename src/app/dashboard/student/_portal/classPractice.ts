@@ -16,7 +16,8 @@ export interface ClassPractice extends Omit<LivePractice, "left"> {
   ends: number;
 }
 
-/** Between two asks: when none is on, and during one. A student who is done asks no more until it is over. */
+/** Between two asks: when none is on or theirs is done, and during one. A student who is done still asks: their
+ *  teacher may end it early and start another. */
 const QUIET_MS = 30_000;
 const LIVE_MS = 10_000;
 
@@ -85,10 +86,9 @@ export function useFollowPractice(listen: boolean, hold: boolean, open: (skill: 
     if (document.visibilityState === "visible") void look();
     return () => keep(null);
   }, [listen]);
-  const every = p ? LIVE_MS : QUIET_MS;
-  const done = !!p?.done;
+  const every = p && !p.done ? LIVE_MS : QUIET_MS;
   useEffect(() => {
-    if (!listen || done) return;
+    if (!listen) return;
     let t = 0;
     const wait = () => {
       window.clearInterval(t);
@@ -104,7 +104,7 @@ export function useFollowPractice(listen: boolean, hold: boolean, open: (skill: 
       window.clearInterval(t);
       document.removeEventListener("visibilitychange", seen);
     };
-  }, [listen, done, every]);
+  }, [listen, every]);
   // its time is up here first: nothing is asked for, and the page is itself again
   useEffect(() => {
     if (!p) return;

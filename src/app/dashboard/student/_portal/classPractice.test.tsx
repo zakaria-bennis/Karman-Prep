@@ -58,7 +58,7 @@ it("does not pull a student who is done, or who is still being welcomed", async 
   expect(open).toHaveBeenCalledTimes(1);
 });
 
-it("asks every 30 seconds, every 10 during a practice, and not once done or out of sight", async () => {
+it("asks every 30 seconds, every 10 during a practice until theirs is done, and not out of sight", async () => {
   vi.useFakeTimers();
   try {
     const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -78,12 +78,29 @@ it("asks every 30 seconds, every 10 during a practice, and not once done or out 
     readPlay.mockResolvedValue(live("p4", { done: true, left: 100_000 }));
     sight.mockRestore();
     document.dispatchEvent(new Event("visibilitychange"));
-    await pass(90_000);
+    await pass(29_000);
     expect(readPlay).toHaveBeenCalledTimes(4);
-    // over: it listens again for the next one
-    readPlay.mockResolvedValue({ ok: true, value: null });
-    await pass(45_000);
+    await pass(1_500);
     expect(readPlay).toHaveBeenCalledTimes(5);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("brings up a second practice for a student who was done with the first, ended early", async () => {
+  vi.useFakeTimers();
+  try {
+    const open = vi.fn();
+    readPlay.mockResolvedValue(live("p5", { done: true }));
+    renderHook(() => useFollowPractice(true, false, open));
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(open).not.toHaveBeenCalled();
+    // the first had ten minutes left on its clock
+    readPlay.mockResolvedValue(live("p6"));
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(practiceOver(classScope("p5"))).toBe(true);
+    expect(practiceOver(classScope("p6"))).toBe(false);
   } finally {
     vi.useRealTimers();
   }
