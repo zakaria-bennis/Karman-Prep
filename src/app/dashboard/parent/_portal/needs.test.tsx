@@ -7,6 +7,12 @@ import { sampleView } from "@/app/dev/parent/samples";
 import type { ChildView, ParentView } from "@/lib/parent/view";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@clerk/nextjs", () => ({ useUser: () => ({ user: null }), useClerk: () => ({}) }));
+vi.mock("@/lib/account/you-actions", () => ({
+  actionYou: vi.fn(async () => ({ ok: false })),
+  actionSaveYourName: vi.fn(),
+}));
+vi.mock("@/lib/accountWindow", () => ({ openAccountWindow: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
