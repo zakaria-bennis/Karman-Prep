@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadClass } from "@/lib/admin/portal/classes";
-import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
+import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import {
   Avatar,
   Chip,
@@ -22,10 +22,15 @@ import {
   when,
   type Tone,
 } from "../../_portal/ui";
+import { AddDays } from "../ClassDays";
 import { AddStudent, SetupToggle, TakeOut } from "../ClassControls";
 
 export const metadata: Metadata = { title: "Class | Karman admin" };
 export const dynamic = "force-dynamic";
+
+/** "Mon, Mar 1, 5:00 PM", Central. */
+const dayAndTime = (iso: string) =>
+  `${day(iso)}, ${new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" })}`;
 
 const RISK: Record<string, [string, Tone]> = {
   fine: ["On track", "good"],
@@ -43,6 +48,11 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   const { row } = c;
   const atRisk = c.members.filter((m) => m.risk === "watch" || m.risk === "lost").length;
   const upcoming = c.sessions.filter((s) => Date.parse(s.at) >= now && s.status !== "cancelled");
+  // what is coming first, then the past ones, the latest first
+  const days = [
+    ...c.sessions.filter((s) => Date.parse(s.at) >= now),
+    ...c.sessions.filter((s) => Date.parse(s.at) < now).reverse(),
+  ];
 
   return (
     <div className={ui.stack}>
@@ -114,17 +124,24 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
       </Pane>
 
       <div className={ui.cols}>
-        <Pane title="Classes">
+        <Pane
+          title="Classes"
+          action={
+            row.ended ? undefined : (
+              <AddDays cohortId={row.id} left={MARCH_PROGRAM.totalClasses - row.total} />
+            )
+          }
+        >
           {c.sessions.length === 0 ? (
             <Empty title="None scheduled">
-              Live classes show here once they are on the calendar.
+              Add the class days. They go on every student&rsquo;s calendar.
             </Empty>
           ) : (
             <Rows label="Live classes" max={6}>
-              {c.sessions.slice(-12).map((s) => (
+              {days.map((s) => (
                 <Row
                   key={s.id}
-                  title={day(s.at)}
+                  title={dayAndTime(s.at)}
                   detail={
                     s.present === null
                       ? Date.parse(s.at) < now
