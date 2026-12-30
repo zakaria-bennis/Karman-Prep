@@ -6,6 +6,7 @@ import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import {
   DEPOSIT_OPENS,
+  FULL_OPENS,
   CONTACT,
   formatPrice as $,
   GUARANTEE as G,
@@ -88,10 +89,11 @@ export default function RefundsPage() {
             class.
           </p>
           <p>
-            A seat paid in full opens everything in {PRO_PLAN.name} right away. A seat held with the
-            deposit opens it {DEPOSIT_OPENS.before}, or as soon as the full {$(MP.price)} is paid. A{" "}
-            {PRO_PLAN.name} plan the student already has stays on until the seat opens, then ends.
-            The time left on it is not refunded.
+            A seat paid in full opens everything in {PRO_PLAN.name} {FULL_OPENS.before}, and a seat
+            held with the deposit opens it {DEPOSIT_OPENS.before}. If that day has already passed
+            when you pay, it opens right away. A {PRO_PLAN.name} plan the student already has stays
+            on until the seat opens, billed as usual, then ends. The time left on it is not
+            refunded.
           </p>
           <p>
             After classes start, the guarantee decides any refund: half or all of the price back, or

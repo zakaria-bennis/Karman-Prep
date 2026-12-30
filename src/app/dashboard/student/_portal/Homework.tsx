@@ -99,7 +99,7 @@ export default function Homework({
   onTrail,
   planned = false,
 }: {
-  /** Pro and Free: the page is the student's own study plan, called Today. */
+  /** The page is the student's own study plan: Today on Pro and Free, and Homework on a Cohort before class work. */
   planned?: boolean;
   examOpen: boolean;
   /** The first-run tour is this student's: the challenge's opening waits until it is over. */
@@ -115,9 +115,9 @@ export default function Homework({
   /* a signed-in student's own work, an empty week when nothing is set; only the design page's is made up */
   const data = usePortalData();
   const real = data ? (data.homework ?? emptyWeek(data.today)) : null;
-  // the tutor's work or the review sets did not load: what did load (the exam banner, the Daily 10,
-  // other work) still shows, and the day says it didn't load rather than "Nothing due"
+  // the tutor's work or review sets did not load: the rest still shows, and the day says so, never "Nothing due"
   const failed = !!real?.failed;
+  const homeName = data?.plan === "cohort" ? "Homework" : "Today";
   const matching = data?.placementPending ?? false;
   const weekFor = (w: number) =>
     real ? realWeek(w, real, today) : planned ? planWeekOf(w, today) : weekOf(w, today);
@@ -245,7 +245,7 @@ export default function Homework({
     if (task?.type === "cards") {
       if (!isPackId(task.skillId)) return;
       setCards({ pack: task.skillId, id, taskId: task.id });
-      onTrail({ name: piece?.name ?? "", back: "Today", go: closeCards });
+      onTrail({ name: piece?.name ?? "", back: homeName, go: closeCards });
       return window.scrollTo({ top: 0 });
     }
     // its trial, set or review starts over the page
@@ -423,7 +423,7 @@ export default function Homework({
   });
   const exam = due !== null && (planned || !real || took || week >= 0) && (
     <ExamBanner
-      opens={planned ? 0 : examOpens}
+      opens={planned && !real?.examOpensOn ? 0 : examOpens}
       closes={planned ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()}
       name={
         planned || real
@@ -520,12 +520,12 @@ export default function Homework({
               wait={cheer ? 1.8 : 0.8}
             />
           </div>
-          <Ticker lines={lines} />
+          <Ticker lines={matching && all && day.from === 0 ? [MATCHING_WORDS, ...lines] : lines} />
           {/* the plan already leads with what the last exam cost them */}
           {!planned && <HomeworkReinforce />}
 
           {/* the next class: a button with a clock counting down to it; on a study plan, the workshop */}
-          {next && (!planned || next.session) ? (
+          {next && (!planned || !!real || next.session) ? (
             <ClassButton day={next} />
           ) : (
             planned && <NextWorkshop where="side" />

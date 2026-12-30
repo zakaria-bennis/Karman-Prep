@@ -155,7 +155,7 @@ export async function claimGuestPurchase(
       }).catch((e) => console.error("[guest] cohort alert", e));
       return "cohort";
     }
-    // a Cohort deposit's own terms first: its seat opens two weeks before the first class
+    // a Cohort seat's own terms first: when it opens (plans/cohort-opening.ts)
     await keepDeposit(session);
     await recordPurchaseGrant({ userId, planId, checkoutSessionId: session.id });
     // the Cohort on top of Private hours: the founder is told (recorded first; never blocks the claim)

@@ -1,6 +1,6 @@
 // The SAT Program page (founder, 2026-11-11; rebuilt 2026-12-27): what the nine weeks are, before any price. 1: the
 // class, and its homework, its chat and the parent's page in the portal itself (OpeningScreens.tsx).
-// 2: the parent portal over the nine weeks, and what a parent follows and does there (PortalWeeks.tsx). 3: the guarantee, by starting score, and what each side does for it. 4: what the seat is
+// 2: the parent portal, and what a parent follows and does there (ParentPortal.tsx). 3: the guarantee, by starting score, and what each side does for it. 4: what the seat is
 // worth, beside the one place to reserve it. Words: site-copy.ts, sections 21 to 24, 27 and 29. Only the small
 // interactive pieces run in the browser, and they get their facts and words as props.
 import type { CSSProperties } from "react";
@@ -8,7 +8,7 @@ import AskFirst, { type First } from "@/components/site/AskFirst";
 import { Arrow, Btn } from "@/components/site/parts";
 import TimeLeft from "./TimeLeft";
 import OpeningScreens from "./OpeningScreens";
-import PortalWeeks from "./PortalWeeks";
+import ParentPortal from "./ParentPortal";
 import StartSwitch from "./StartSwitch";
 import Gift from "./Gift";
 import { ClassArt, HomeworkArt, ReportArt, SatArt, TestArt } from "./deal-art";
@@ -100,26 +100,17 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
         </OpeningScreens>
       </section>
 
-      {/* 2. What the parent sees, week after week */}
+      {/* 2. What the parent sees */}
       <section className="sect pg-sect" id="portal" aria-labelledby="portal-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in pgm-portal-in rv">
-          <PortalWeeks
+          <ParentPortal
             title={portal.headline}
             sees={list(portal.sees)}
-            words={{
-              alt: portal.alt,
-              today: portal["today alt"],
-              week: portal.week,
-              toGo: portal["to go"],
-              past: portal.past,
-            }}
-            target={target}
-            weeks={[
-              { week: 2, score: CLIMB.scores[1], shot: "week-2" },
-              { week: 6, score: CLIMB.scores[5], shot: "week-6" },
-              { week: 9, score: CLIMB.end, shot: "week-9" },
-            ]}
+            alt={portal.alt
+              .replace("{score}", String(CLIMB.scores[5]))
+              .replace("{target}", String(target))}
+            today={portal["today alt"]}
           />
         </div>
       </section>

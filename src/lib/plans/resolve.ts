@@ -18,7 +18,7 @@ import {
   type SubscriptionPlanId,
 } from "./catalog";
 import { accessDateOf, type SatDateMove } from "./access-date";
-import { openingOf, type DepositSeats } from "./cohort-opening";
+import { openedAt, openingOf, type DepositSeats, type SeatWaits } from "./cohort-opening";
 import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
 import { isPurchaseAccessOpen, purchaseAccessEndsAt } from "./purchase-access";
 import {
@@ -102,7 +102,7 @@ export function resolvePlan(input: {
   /** True when some of the student's Private hours are not yet held (unbooked, or booked for a
    *  session still to come): their packages then outlast the SAT. Absent or false: the SAT rule. */
   privateHoursLeft?: boolean;
-  /** The Cohort deposits that open two weeks before the first class (cohort-opening.ts); absent when
+  /** The Cohort seats that open on a day before the first class (cohort-opening.ts); absent when
    *  there are none. */
   depositSeats?: DepositSeats;
   now?: Date;
@@ -111,7 +111,7 @@ export function resolvePlan(input: {
   const cohortSats = input.cohortSats ?? NO_COHORT_SATS;
   const now = input.now ?? new Date();
   const sources: PlanSource[] = [];
-  const waiting: (string | null)[] = [];
+  const waiting: SeatWaits[] = [];
   for (const sub of subscriptions) {
     if (sub.userId !== userId || !isSubscriptionActive(sub, now)) continue;
     if (!isSubscriptionPlanId(sub.planId)) {
@@ -149,11 +149,13 @@ export function resolvePlan(input: {
     const satOver = purchase && !isPurchaseAccessOpen(satDay, now);
     const forHours = satOver && isPrivatePlan(grant.planId) && input.privateHoursLeft === true;
     if (satOver && !forHours) continue;
-    // a Cohort seat held with the deposit opens two weeks before its first class (founder, 2026-12-28)
-    if (purchase && grant.planId === "cohort" && grant.sourceRef) {
-      const opening = openingOf(input.depositSeats?.[grant.sourceRef], now);
+    // a Cohort seat opens two weeks before its first class, or a month when paid in full
+    const seat = grant.sourceRef ? input.depositSeats?.[grant.sourceRef] : undefined;
+    const cohort = purchase && grant.planId === "cohort";
+    if (cohort) {
+      const opening = openingOf(seat, now);
       if (!opening.open) {
-        waiting.push(opening.at);
+        waiting.push({ at: opening.at, ...(opening.full ? { full: true as const } : {}) });
         continue;
       }
     }
@@ -166,6 +168,7 @@ export function resolvePlan(input: {
           ? earlier(grant.expiresAt, purchaseAccessEndsAt(satDay))
           : grant.expiresAt,
       ...(sponsor ? { sponsorUserId: sponsor } : {}),
+      ...(cohort ? { openedAt: openedAt(seat, grant.startsAt, now) } : {}),
     });
   }
   sources.sort((a, b) => compareGenerosity(a.planId, b.planId));
@@ -178,7 +181,11 @@ export function resolvePlan(input: {
     sources,
     // the nearest day known; none once a Cohort is open
     ...(waiting.length && !planIds.includes("cohort")
-      ? { cohortOpens: { at: waiting.filter((at) => at !== null).sort()[0] ?? null } }
+      ? {
+          cohortOpens: [...waiting].sort((a, b) =>
+            (a.at ?? "9999").localeCompare(b.at ?? "9999")
+          )[0],
+        }
       : {}),
     ...(subscriptions.some((s) => s.userId === userId) ? { hadPlan: true as const } : {}),
   };

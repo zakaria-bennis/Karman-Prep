@@ -182,7 +182,7 @@ function Plan() {
   );
   const extras = (
     <>
-      {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens.at)} />}
+      {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens)} />}
       {child.proUntil && <p className={styles.small}>{child.proUntil}</p>}
       {child.guaranteed && <Row name="Score guarantee" note="Included" />}
       {child.hours && (

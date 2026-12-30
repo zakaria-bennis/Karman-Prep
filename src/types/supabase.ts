@@ -802,6 +802,7 @@ export type Database = {
         Row: {
           checkout_session_id: string;
           cohort_id: string | null;
+          full_month_before: boolean;
           opens_at: string | null;
           paid_at: string;
           paid_in_full_at: string | null;
@@ -811,6 +812,7 @@ export type Database = {
         Insert: {
           checkout_session_id: string;
           cohort_id?: string | null;
+          full_month_before?: boolean;
           opens_at?: string | null;
           paid_at?: string;
           paid_in_full_at?: string | null;
@@ -820,6 +822,7 @@ export type Database = {
         Update: {
           checkout_session_id?: string;
           cohort_id?: string | null;
+          full_month_before?: boolean;
           opens_at?: string | null;
           paid_at?: string;
           paid_in_full_at?: string | null;

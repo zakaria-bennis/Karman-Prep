@@ -11,13 +11,19 @@ import PrivateSections from "./PrivateSections";
 describe("the Private tutoring page", () => {
   const html = renderToStaticMarkup(<PrivateSections today="2026-12-28" sat="2027-05-01" />);
 
-  it("opens on the tutor and what they know, then the parent's update, and only then the calendar", () => {
+  it("opens on the curriculum, then the parent's update, and only then the calendar", () => {
     const at = (id: string) => html.indexOf(`id="${id}"`);
-    expect(html.slice(0, at("updates"))).toContain("/site/private/knows-desk-day.webp");
+    expect(html.slice(0, at("updates"))).toContain('class="pv-plan"');
     expect(html.slice(at("updates"), at("session"))).toContain('class="iphone"');
     expect(at("updates")).toBeGreaterThan(at("top"));
     expect(at("session")).toBeGreaterThan(at("updates"));
     expect(at("packages")).toBeGreaterThan(at("session"));
+  });
+
+  it("draws one curriculum: every skill that was missed has its work in the week", () => {
+    const top = section(31);
+    const week = top.week;
+    for (const skill of top.skills.split(" | ")) expect(week).toContain(skill.split(" = ")[0]);
   });
 
   it("leads from the opening into the packages, for everyone", () => {

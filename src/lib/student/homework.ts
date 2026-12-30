@@ -141,7 +141,7 @@ export interface TaughtRows {
   failed: boolean;
 }
 
-const TAUGHT = `cohort_members(cohort_id, cohorts(tutor_user_id)), tutor_assignments!tutor_assignments_student_user_id_fkey(id, tutor_user_id), school_seats!school_seats_student_user_id_fkey(${SEAT_COLUMNS}), tutor_homework!tutor_homework_student_user_id_fkey(id, assigned_by_user_id, kind, target_id, title, note, due_on, status, completed_at, created_at)`;
+const TAUGHT = `cohort_members(cohort_id, joined_at, cohorts(tutor_user_id, sat_date)), tutor_assignments!tutor_assignments_student_user_id_fkey(id, tutor_user_id), school_seats!school_seats_student_user_id_fkey(${SEAT_COLUMNS}), tutor_homework!tutor_homework_student_user_id_fkey(id, assigned_by_user_id, kind, target_id, title, note, due_on, status, completed_at, created_at)`;
 
 const classTutor = (member: Row) =>
   str((member.cohorts as { tutor_user_id?: unknown } | null)?.tutor_user_id) ?? "";
