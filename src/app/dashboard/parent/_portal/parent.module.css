@@ -133,28 +133,6 @@
   transition: opacity 0.2s;
 }
 
-.crumbs {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.whose {
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--piece-glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow: inset 0 0 0 1px var(--glass-edge);
-  font-size: 13px;
-  /* a long name stops at the edge of a phone, not past it */
-  max-width: min(100%, 24ch);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .page {
   display: grid;
   gap: var(--pad);
@@ -162,10 +140,73 @@
   max-width: 1120px;
 }
 
-/* ---- the child switch: Home's title, one tray with a sliding lens ---- */
+/* ---- the top line: the page's name at the left on a desktop, the children's faces in the middle ---- */
+.main .crumbs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(70%) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.main .crumbs .switch {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+@media not ((min-width: 960px) and (hover: hover)) {
+  /* no title on a phone, on any page: heard, never drawn */
+  .main .crumbs h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* one child: nothing stands above the page */
+  .main .crumbs:not([data-faces], [data-back]) {
+    min-height: 0;
+    padding-top: env(safe-area-inset-top);
+    margin-bottom: -8px;
+  }
+
+  .main .crumbs[data-faces]:not([data-back]) {
+    grid-template-columns: 0 minmax(0, 1fr) 0;
+    gap: 0;
+    justify-items: center;
+  }
+
+  /* a day: the arrow back alone at the left, so the faces keep the middle */
+  .main .crumbs[data-faces][data-back] {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 4px;
+    justify-items: center;
+  }
+
+  .main .crumbs [data-page-bar] button {
+    padding-right: 14px;
+    color: inherit;
+  }
+
+  .main .crumbs[data-faces] [data-page-bar] button {
+    width: 40px;
+    padding: 0 0 0 10px;
+  }
+
+  .main .crumbs[data-faces] [data-page-bar] button span {
+    display: none;
+  }
+}
+
+/* ---- changing child: a tray of faces with a sliding lens ---- */
 .switch {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 4px;
+  width: fit-content;
+  max-width: 100%;
   padding: 4px;
   border-radius: 18px;
   background: var(--glass);
@@ -174,36 +215,38 @@
   box-shadow:
     var(--lift),
     inset 0 0 0 1px var(--glass-edge);
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .portal .switchItem {
   position: relative;
-  min-height: 40px;
-  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 6px;
   border-radius: 14px;
-  font: 700 18px/1 var(--font-sans);
-  white-space: nowrap;
-  opacity: 0.7;
-  transition: opacity 0.2s var(--out);
+  font: 700 16px/1.2 var(--font-sans);
 }
 
-/* on a phone, three children and one long name still end inside the tray */
-@media (max-width: 480px) {
-  .portal .switchItem {
-    padding: 0 11px;
-    font-size: 16px;
-  }
-}
-
-.portal .switchItem[aria-selected="true"] {
-  opacity: 1;
-}
-
-.switchItem span {
+.switchFace {
   position: relative;
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+}
+
+.switchName {
+  position: relative;
+  min-width: 0;
+  padding-right: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .switchLens {
@@ -358,11 +401,11 @@
 /* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
    changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
 @media (pointer: coarse) {
-  .portal :is(.switchItem, .more, .glassBtn) {
+  .portal :is(.more, .glassBtn) {
     position: relative;
   }
 
-  .portal :is(.switchItem, .more, .glassBtn)::after {
+  .portal :is(.more, .glassBtn)::after {
     content: "";
     position: absolute;
     inset: min(0px, calc(50% - 22px));
