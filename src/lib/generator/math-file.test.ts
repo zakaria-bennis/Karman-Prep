@@ -93,7 +93,7 @@ describe("parseMathFile", () => {
     ["two hints", { hints: ["One.", "Two."] }, /exactly three/],
     ["an unknown skill", { skill: "m-nothing" }, /not a Math skill/],
     ["a Reading skill", { skill: "rw-main-idea" }, /not a Math skill/],
-    ["level 6", { level: 6 }, /level/],
+    ["level 8", { level: 8 }, /level/],
     ["a broken figure", { figure_spec: { ...figure, type: "blob" } }, /figure/],
     ["broken LaTeX", { question_text: "What is \\(\\frac{2\\)?" }, /KaTeX/],
     ["choices left out", { choices: null }, /choices: are missing/],

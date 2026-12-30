@@ -25,7 +25,7 @@ const recordSchema = z
   .strictObject({
     slot: text,
     skill: z.string().refine((id) => MATH_SKILLS.has(id), "is not a Math skill"),
-    level: z.number().int().min(1).max(5),
+    level: z.number().int().min(1).max(7),
     real_form: text.nullable(),
     question_text: text,
     format: z.enum(["multiple_choice", "numeric_entry"]),
