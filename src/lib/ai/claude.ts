@@ -2,7 +2,8 @@ import "server-only";
 /*
  * One try at Claude, for ask-json.ts. Claude holds its answer to the form itself. It is streamed, so a long
  * think never meets a timeout, and read whole at the end. When Claude's own safety check stops a harmless
- * question by mistake (a biology passage, say), Anthropic answers it with an earlier model in the same call.
+ * question by mistake (a biology passage, say), Anthropic answers it with an earlier model in the same call;
+ * for Haiku it has no earlier model to offer.
  */
 import type Anthropic from "@anthropic-ai/sdk";
 import type { z } from "zod";
@@ -55,8 +56,9 @@ export async function askClaude<S extends z.ZodType>(
         {
           model: host.model,
           max_tokens: ask.maxTokens ?? 4000,
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
+          ...(host.model.startsWith("claude-haiku-")
+            ? {}
+            : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
           output_config: { effort: ask.effort ?? "low", format: { type, schema } },
           system: ask.system.map((text, i) => ({
             type: "text" as const,

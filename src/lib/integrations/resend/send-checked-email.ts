@@ -10,7 +10,7 @@ export async function sendCheckedEmail(
     ? client.emails.send(options, request)
     : client.emails.send(options));
   if (result.error) {
-    throw new Error(`Email provider rejected send: ${result.error.name}`);
+    throw new Error(`Email provider rejected send: ${result.error.name}`, { cause: result.error });
   }
   if (!result.data?.id) throw new Error("Email provider did not confirm acceptance");
   return result;
