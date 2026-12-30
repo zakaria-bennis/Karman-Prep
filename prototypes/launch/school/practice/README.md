@@ -1,8 +1,12 @@
 # Watch the practice, third drawing
 
-**Where it stands, 2026-12-30.** 1 to 5 are approved and built, on the branch `claude/launch-watch-practice`
-(pull request 946, a draft). `built/` holds the pictures of the real screens, with a class of 60 and long names.
-6 is drawn again and waits for the founder's yes. Once it is approved it joins the results page, beside "Questions".
+**Where it stands, 2026-12-30.** All six are approved and built, on the branch `claude/launch-watch-practice`
+(pull request 946, a draft until the founder has seen it working). `built/` holds the real screens, with a class of
+60 and long names:
+
+- `film-laptop.mp4` and `film-phone.mp4`: a teacher from Start to the class's sea, then "Assign the rest" and
+  "Try again". The class's fifteen minutes are cut to a few moments. The students' answers are put in by hand.
+- The pictures are numbered in the same order; `8-past-homework` is the list an old practice opens from.
 
 One design, dark only. Everyone and every question here is invented. The frame, the buttons,
 the quiz screen, the skill page and both bottom bars are the site's own parts, photographed from a local copy.
@@ -25,8 +29,5 @@ the quiz screen, the skill page and both bottom bars are the site's own parts, p
    Four films of 8 seconds, on laptop and phone: a class that went up, one that went down, a low one and a high one.
    The pictures are their last frames. With reduced motion it is one still picture.
 
-For the build of 6: it is drawn on a canvas in code (`source/sea.ts` the water, `source/life.ts` the animals), about
-1 ms a frame. The canvas is empty until the page is awake, so hold the words back with it, or the end flashes before the
-beginning. "Before" and "now" have to compare the same students. Stop drawing when the page is out of sight.
-
-`source/` is the page that drew 2, 4, 5 and 6, kept for the build. It is not part of the site.
+Built differently from the drawing: near the top the turtle swims high and to the right, and the whale keeps low, so
+they no longer cover each other. What "before" counts is written in the pull request.
