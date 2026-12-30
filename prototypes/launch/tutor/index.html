@@ -1,8 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Tutor mockups</title>
-<style>body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#0b1020;color:#f6f1e8}h1{font-size:28px}h2{margin:56px 0 4px;font-size:24px}h3{margin:28px 0 4px;font-size:19px}p{margin:0 0 12px;max-width:70ch}.r{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:12px}.r img{height:640px;border-radius:10px;display:block}a{color:inherit}</style></head><body>
-<h1>Homework: the two directions</h1><p>Press a picture for full size, or "Try it" to press the buttons yourself. Everyone shown is invented.</p>
-<div id="all"></div>
-<script>
-const S = [["approve", "Karman picks, you approve", "One line, one button. Tap a name to change it. Who is late stands beside it.", ["opens", "assigned"]], ["send", "Pick once, send to many", "A skill, a day, the students, Send. The number beside a name is how many homeworks they have; tap it to see them.", ["opens", "sent"]]];
-document.getElementById("all").innerHTML = S.map(([k, t, d, m]) => `<h2>${t}</h2><p>${d} <a href="mock.html?d=${k}">Try it</a></p><div class="r">${m.flatMap((x) => ["laptop", "phone"].map((s) => `shots/homework-${k}-${x}-${s}.jpg`)).map((f) => `<a href="${f}"><img loading="lazy" src="${f}" alt="${t}"></a>`).join("")}</div>`).join("");
-</script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Homework mockup</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#0b1020;color:#f6f1e8}h2{margin:40px 0 8px}.r{display:flex;gap:14px;align-items:flex-start;overflow-x:auto}.r img{height:720px;border-radius:10px;display:block}a{color:inherit}</style></head><body>
+<h1>Homework</h1><p><a href="mock.html">Try it</a>. Everyone shown is invented. The ten titles are in README.md.</p><div id="all"></div>
+<script>document.getElementById("all").innerHTML = [["1-ready", "16 ready"], ["2-one-open", "One student opened"], ["3-all-assigned", "All 40 assigned"], ["4-folders-open", "Both folders open"]].map(([k, t]) => `<h2>${t}</h2><div class="r">${["laptop", "phone"].map((s) => `<a href="shots/homework-${k}-${s}.jpg"><img loading="lazy" src="shots/homework-${k}-${s}.jpg" alt="${t}, ${s}"></a>`).join("")}</div>`).join("");</script></body></html>
