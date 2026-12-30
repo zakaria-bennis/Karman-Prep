@@ -13,7 +13,7 @@ import { NavigatorDialog } from "@/components/learn/quiz-shell/Navigator";
 import { ChevronIcon } from "@/components/learn/quiz-shell/icons";
 import { modeFor } from "@/lib/quiz/mode";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
-import { Q, TOPICS, names, right, share, skills } from "./data";
+import { FULL, Q, TOPICS, right, share, skills } from "./data";
 import m from "./mock.module.css";
 
 const CLASS = { 60: "Period 6 SAT Prep", 25: "Period 2 SAT Prep", 3: "Saturday SAT Prep" } as Record<number, string>;
@@ -38,43 +38,53 @@ export default function Mock({ s: view, n, sort, open }: { s: string; n: number;
             )
           }
         />
-        {view === "work" ? <Work n={n} /> : view === "results" ? <Results n={n} sort={sort} /> : <After n={n} />}
+        {view === "work" ? <Work n={n} open={open} /> : view === "results" ? <Results n={n} sort={sort} /> : <After n={n} />}
       </div>
     </Frame>
   );
 }
 
-function Work({ n }: { n: number }) {
-  const all = names(n);
-  const [a, b] = n > 40 ? [6, 37] : n > 10 ? [3, 15] : [1, 1];
-  const piles = [
-    { id: "wait", title: "Not started", who: all.slice(0, a) },
-    { id: "going", title: "In progress", who: all.slice(a, a + b) },
-    { id: "done", title: "Done", who: all.slice(a + b) },
-  ];
-  const [at, setAt] = useState("going");
+function Work({ n, open }: { n: number; open: string }) {
+  const step = n > 40 ? 1 : n > 10 ? 2 : 20;
+  const all = FULL.filter((_, i) => i % step === 0).slice(0, n);
+  // who is where, spread through the class so each list is in order by name
+  const at = (i: number) => (n < 10 ? i : i % 10 === 3 ? 0 : i % 10 === 1 || i % 10 === 6 || i % 10 === 8 ? 2 : 1);
+  const piles = ["Not started", "In progress", "Done"].map((title, p) => ({ title, who: all.filter((_, i) => at(i) === p) }));
+  const [find, setFind] = useState(open.startsWith("find-") ? open.slice(5) : "");
+  const [shut, setShut] = useState<Record<string, boolean>>(open === "done" ? { "Not started": true, "In progress": true } : open === "folded" ? { "Not started": true, "In progress": true, Done: true } : {});
+  const hit = (x: string) => x.toLowerCase().includes(find.trim().toLowerCase());
   return (
-    <div className={m.folders} data-many={n > 40 || undefined} data-few={n < 10 || undefined}>
-      {piles.map((p) => (
-        <section key={p.id} className={m.folder} data-pile={p.id} data-open={at === p.id || undefined}>
-          <h2 onClick={() => setAt(p.id)}>
-            {p.title} <b>{p.who.length}</b>
-          </h2>
-          <ul className={lib.glass}>
-            {p.who.map((x) => <li key={x}>{x}</li>)}
-          </ul>
-        </section>
-      ))}
-    </div>
+    <section className={`${lib.glass} ${m.class}`}>
+      <label className={m.find}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.500 4.500" /></svg>
+        <input type="search" placeholder="Find a student" aria-label="Find a student" value={find} onChange={(e) => setFind(e.target.value)} />
+      </label>
+      <div className={m.lists}>
+        {piles.map(({ title, who }, i) => {
+          const seen = who.filter(hit);
+          const on = find ? seen.length > 0 : !shut[title];
+          return [
+            <h2 key={title} data-pile={i} style={{ "--i": i } as React.CSSProperties}>
+              <button type="button" aria-expanded={on} onClick={() => setShut({ ...shut, [title]: !shut[title] })}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6.500l5.500 5.500-5.500 5.500" /></svg>
+                {title}
+                <b>{who.length}</b>
+              </button>
+            </h2>,
+            on && <ul key={title + "l"} data-pile={i}>{seen.map((x) => <li key={x}>{x}</li>)}</ul>,
+          ];
+        })}
+      </div>
+    </section>
   );
 }
 
 function ranked(n: number, sort: string, set?: { text: string; p: number }[]) {
   const rows = set ? set.map((x, i) => ({ no: i + 1, ...x })) : Q.map((text, i) => ({ no: i + 1, text, p: share(n)[i] }));
-  return sort === "missed" ? [...rows].sort((x, y) => x.p - y.p) : rows;
+  return sort === "accuracy" ? [...rows].sort((x, y) => x.p - y.p) : rows;
 }
 const Sort = ({ sort, id }: { sort: string; id: string }) => (
-  <Tray label="Order" id={id} options={[{ id: "missed", label: "Most missed" }, { id: "order", label: "In order" }]} value={sort} onChange={() => {}} />
+  <Tray label="Order" id={id} options={[{ id: "accuracy", label: "Accuracy" }, { id: "order", label: "In order" }]} value={sort} onChange={() => {}} />
 );
 
 function Rows({ n, sort, at, set }: { n: number; sort: string; at?: number; set?: { text: string; p: number }[] }) {
@@ -103,23 +113,10 @@ function Results({ n, sort }: { n: number; sort: string }) {
 }
 
 function After({ n }: { n: number }) {
-  const who = names(n).map((name, i) => ({ name, r: right(n)[i], open: n > 40 ? i % 9 === 1 : n > 10 ? i % 8 === 1 : i === 1 }));
-  const left = who.filter((w) => w.open).length;
+  const left = n > 40 ? 7 : n > 10 ? 3 : 1;
   const mean = Math.round((right(n).reduce((a, b) => a + b, 0) / n) * 10);
   return (
     <div className={m.after}>
-      <section className={`${lib.glass} ${m.spread}`} aria-label="Right answers">
-        <div className={m.cols} data-many={n > 40 || undefined} data-few={n < 10 || undefined}>
-          {Array.from({ length: 11 }, (_, r) => (
-            <div key={r} style={{ "--tone": tone(r * 10 + 5) } as React.CSSProperties}>
-              <ul>
-                {who.filter((w) => w.r === r).map((w) => <li key={w.name} data-open={w.open || undefined}>{w.name}</li>)}
-              </ul>
-              <b>{r}</b>
-            </div>
-          ))}
-        </div>
-      </section>
       <div className={m.side}>
         <section className={`${lib.glass} ${m.mean}`}>
           <Ring value={mean / 100} label={`${mean}% right`}>
@@ -136,7 +133,7 @@ function After({ n }: { n: number }) {
           <ol>
             <li>
               <span className={m.tiles}>
-                {ranked(n, "missed").slice(0, 3).map((r) => <i key={r.no} style={{ "--tone": tone(r.p) } as React.CSSProperties}>{r.no}</i>)}
+                {ranked(n, "accuracy").slice(0, 3).map((r) => <i key={r.no} style={{ "--tone": tone(r.p) } as React.CSSProperties}>{r.no}</i>)}
               </span>
               <button type="button" className={GO}>Try again</button>
             </li>
@@ -214,8 +211,8 @@ function Open({ shown, list }: { shown: boolean; list: boolean }) {
         asking={list ? (
           <div className={`${lib.library} ${m.list}`}>
             <NavigatorDialog compact={false} title="Questions" onClose={() => {}}>
-              <Sort sort="missed" id="nav" />
-              <Rows n={60} sort="missed" at={1} set={TOPICS} />
+              <Sort sort="accuracy" id="nav" />
+              <Rows n={60} sort="accuracy" at={1} set={TOPICS} />
             </NavigatorDialog>
           </div>
         ) : undefined}
