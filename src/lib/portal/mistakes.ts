@@ -31,6 +31,7 @@ import { skill72 } from "@/lib/skills/ids72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { dayKey } from "@/lib/student/streak";
+import { isClassScope } from "@/lib/play/class-scope";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { letterIndex, sampleOf } from "./mistake-sample";
 import { isExam } from "./still-missed";
@@ -169,6 +170,7 @@ export async function readSittings(
     safe<{
       id: string;
       kind: string;
+      scope: string | null;
       form: { title?: string; play?: { mode?: string } } | null;
       snapshots: CatalogDeliverySnapshot[];
       started_at: string;
@@ -179,7 +181,7 @@ export async function readSittings(
         db
           .from("quiz_runs")
           .select(
-            `id, kind, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
+            `id, kind, scope, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
           )
           .eq("student_id", clerkId)
           .lt("started_at", before?.practice ?? LATER)
@@ -263,7 +265,8 @@ export async function readSittings(
         catalogSkill: null,
         score: r.result?.predicted?.total,
         // the portal's own runs carry `play`, and its player shuffles them (play/RunPlay.tsx)
-        seed: r.form?.play ? seed : undefined,
+        // (never work the whole class shares: play/class-scope.ts)
+        seed: r.form?.play && !isClassScope(r.scope) ? seed : undefined,
       })),
     ...challengeSittings(challenges).map((s) => ({ ...s, seed })),
   ]

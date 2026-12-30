@@ -9,11 +9,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { dismissNoticeAction, leaveTutorAction, redeemCodeAction } from "@/app/join/actions";
-import {
-  actionJoinClass,
-  actionPeople,
-  type PeopleState,
-} from "@/lib/portal/settings-people-actions";
+import { actionPeople, type PeopleState } from "@/lib/portal/settings-people-actions";
 import {
   actionAnswerParentClaim,
   actionConnectedParents,
@@ -29,6 +25,7 @@ import type { Plan } from "./plans";
 import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { usePortalData } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
+import { SchoolClass } from "./SchoolClass";
 import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
@@ -110,12 +107,21 @@ function Parents({ round }: { round: number }) {
 /** Free, and Pro from a school or a tutor, have no parent portal (founder, 2026-12-05): the invite shows locked, and
  *  Upgrade opens the sheet with Pro. The server refuses an invite on these plans too. */
 function ParentLocked() {
-  const seat = usePortalData()?.cohortOpens;
+  const data = usePortalData();
+  const seat = data?.cohortOpens;
+  // Pro from a school or a tutor is Pro without the parent portal: "Comes with Pro" read as a mistake there
+  const given = data?.planId === "practice";
   return (
     <Group title="Invite a parent">
       <Row
         name="Parent portal"
-        note={seat ? seatWaitsLine(seat.at) : "Comes with Pro, Cohort and Private"}
+        note={
+          seat
+            ? seatWaitsLine(seat.at)
+            : given
+              ? "Not in the Pro your school or tutor gives you"
+              : "Comes with Pro, Cohort and Private"
+        }
       >
         <button type="button" className={kit.go} onClick={() => askUpgrade("parent")}>
           Upgrade
@@ -259,7 +265,7 @@ function CodeBox({
   max: number;
   busy: boolean;
   onJoin: (code: string) => void;
-  /** The button's word; "Join" for a tutor's group or a class. */
+  /** The button's word; "Join" for a tutor's group. */
   go?: string;
 }) {
   const [code, setCode] = useState(start);
@@ -398,42 +404,6 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           </button>
         </div>
       )}
-    </Group>
-  );
-}
-
-function SchoolClass({ state, onChange }: { state: PeopleState | null; onChange: () => void }) {
-  const real = usePortalData() !== null;
-  const asked = useSearchParams().get("class") ?? "";
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<Said>(null);
-  const join = async (code: string) => {
-    setSaid(null);
-    if (!real) return setSaid({ tone: "done", text: "You joined Algebra 2 at Lincoln High." });
-    setBusy(true);
-    const r = await actionJoinClass({ code }).catch(() => null);
-    setBusy(false);
-    if (!r) return setSaid({ tone: "problem", text: AGAIN });
-    if (!r.ok) return setSaid({ tone: "problem", text: r.error });
-    setSaid({
-      tone: "done",
-      text: `You joined ${r.joined}. Your Pro plan from the school is on.`,
-    });
-    onChange();
-  };
-  return (
-    <Group title="School class">
-      {(state?.classes ?? []).map((c) => (
-        <Row key={`${c.name} ${c.school}`} name={c.name} note={c.school ?? undefined} />
-      ))}
-      <CodeBox
-        label="Class code"
-        start={asked.toUpperCase().slice(0, 12)}
-        max={12}
-        busy={busy}
-        onJoin={join}
-      />
-      {said && <Say tone={said.tone}>{said.text}</Say>}
     </Group>
   );
 }

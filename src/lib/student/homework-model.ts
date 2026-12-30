@@ -72,6 +72,8 @@ export interface StudentHomeworkItem {
   result: HomeworkResult | null;
   /** A mistake set a tutor gave (lib/play/mistake-homework.ts), by the homework's id: it opens over the page. */
   mistakes?: string;
+  /** Work a teacher gave the whole class, by the assignment's id: it opens over the page too. */
+  classWork?: { id: string; skillId?: string };
 }
 
 // ---------------------------------------------------------------- days and groups

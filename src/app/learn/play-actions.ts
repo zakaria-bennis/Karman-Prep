@@ -45,12 +45,15 @@ import {
 } from "@/lib/play/server/coins";
 import { STRATEGY_QUIZ_MAX, strategyQuizFor } from "@/lib/lessons";
 import { loadLevels72 } from "@/lib/play/server/levels72";
+import { startClassWork } from "@/lib/play/server/class-work";
 import { startEndless, startReview, startSkillSet } from "@/lib/play/server/play-runs";
 import { spendSecondChance } from "@/lib/play/server/second-chance";
 import { skills72Of } from "@/lib/play/server/pool72";
 import { startTrial } from "@/lib/play/server/trials";
 import {
+  CLASS_WORK_DONE,
   HOMEWORK_BACK,
+  HOMEWORK_FINISHED,
   HOMEWORK_TAKEN_BACK,
   NOTHING,
   NOTHING_TO_REVIEW,
@@ -73,6 +76,7 @@ const SAY: Record<string, string> = {
     "Not enough questions here yet. Try another skill.",
   [NOTHING]: NOTHING_TO_REVIEW,
   [HOMEWORK_BACK]: HOMEWORK_TAKEN_BACK,
+  [CLASS_WORK_DONE]: HOMEWORK_FINISHED,
   "No second chances left": "No Second chances left. Buy one on Rewards.",
   "No second chance here": "A Second chance can't be used here.",
   "There is no missed day to save.": "No missed day to save.",
@@ -141,6 +145,7 @@ export async function actionStartReview(input: {
   questionIds?: string[];
   exam?: number;
   homeworkId?: string;
+  classWork?: string;
 }) {
   return wrap(() =>
     timedStart("review", async (): Promise<Started> => {
@@ -151,9 +156,13 @@ export async function actionStartReview(input: {
           questionIds: z.array(z.string().uuid()).max(50).optional(),
           exam: z.number().int().min(1).max(99).optional(),
           homeworkId: z.string().uuid().optional(),
+          classWork: z.string().uuid().optional(),
         })
         .strict()
         .parse(input);
+      // the class goes over it together, so its letters are the same for everyone: no seed, no shuffle
+      if (parsed.classWork)
+        return { view: await startClassWork(id, parsed.classWork, allowed), seed: "" };
       return { view: await startReview(id, parsed, allowed), seed: seedOf(id) };
     })
   );

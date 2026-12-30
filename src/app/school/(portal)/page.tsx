@@ -14,6 +14,7 @@ import { Empty, Panel } from "@/components/portal-kit/kit";
 import { AssignRoom } from "../_portal/AssignRoom";
 import { JoinCard } from "../_portal/ClassTools";
 import { HomeworkOut, NeedsYou, type NeedRow, type QuietGroup } from "../_portal/NeedsYou";
+import { SchoolTime } from "../_portal/SchoolTime";
 import { NewClass } from "../_portal/NewClass";
 import { Teach, type TeachClass } from "../_portal/Teach";
 import { Head } from "../_portal/bits";
@@ -67,6 +68,7 @@ export default async function TodayPage() {
     <AssignRoom kit={assignKit(read, now)}>
       <div className={s.page}>
         <Head title="Today" />
+        <SchoolTime ctx={ctx} now={now} />
         <div className={t.today}>
           <Teach classes={lessons} first={neediest(lessons)} />
           <div className={t.side}>

@@ -40,4 +40,15 @@ describe("names on the board", () => {
       "Cher",
     ]);
   });
+
+  it('takes more of the last name when one letter is not enough, and never shows half a "New student"', () => {
+    expect(boardNames(["Kevin Park", "Kevin Price", "New student 1", "New student 2"])).toEqual([
+      "Kevin Pa.",
+      "Kevin Pr.",
+      "New student 1",
+      "New student 2",
+    ]);
+    expect(boardNames(["Kevin Park 1", "Kevin Park 2"])).toEqual(["Kevin Park 1", "Kevin Park 2"]);
+    expect(boardNames(["Ana Li", "Ana Lin"])).toEqual(["Ana Li", "Ana Lin"]);
+  });
 });

@@ -54,7 +54,8 @@ export default async function ClassPage({
       link={link}
       teacherUserId={cls.teacherUserId}
       teachers={members ? members.map((m) => ({ userId: m.userId, name: m.name })) : null}
-      empty={n === 0}
+      students={n}
+      meeting={cls.meeting}
     />
   );
   const back = { href: "/school/classes", label: "Classes" };
