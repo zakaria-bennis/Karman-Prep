@@ -18,7 +18,7 @@ vi.mock("@/lib/mail/send", () => ({
   },
 }));
 
-import { tellClassDay } from "./tell";
+import { tellClassDay, tellPlaced } from "./tell";
 
 const CLASS = "00000000-0000-4000-8000-0000000000c1";
 const person = (id: string, role: string) => ({
@@ -106,4 +106,16 @@ it("says a day is called off, and nothing about one that is over", async () => {
   vi.setSystemTime(new Date("2027-03-06T18:00:00Z"));
   await tellClassDay("s1");
   expect(t.sent).toEqual([]);
+});
+
+it("tells a placed student and their parents once, with the next class day", async () => {
+  await tellPlaced(CLASS, "maya");
+  await tellPlaced(CLASS, "maya");
+  expect(t.sent.map((s) => s.subject).sort()).toEqual([
+    "You have a class with theo",
+    "maya has a class with theo",
+  ]);
+  // one who is not in it is told nothing
+  await tellPlaced(CLASS, "ana");
+  expect(t.sent).toHaveLength(2);
 });
