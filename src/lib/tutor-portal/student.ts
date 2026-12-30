@@ -9,7 +9,7 @@ import { loadStudentSummary } from "@/lib/portal/student-summary";
 import { dayKey } from "@/lib/student/streak";
 import { between } from "@/lib/portal/progress";
 import type { TutorCaller } from "./access";
-import { ownSessions, writesFromZoom } from "./own-sessions";
+import { ownSessions, zoomFor } from "./own-sessions";
 import { loadExamMisses } from "./exam-misses";
 import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
@@ -346,7 +346,7 @@ export async function loadStudentView(
         )
       : null;
 
-  const writes = parentEmail ? await writesFromZoom(caller.userId) : false;
+  const zoom = parentEmail ? await zoomFor(caller.userId) : null;
 
   return {
     id: userId,
@@ -391,7 +391,8 @@ export async function loadStudentView(
           code: {
             parentEmail: parentEmail[0]?.parent_email ?? "",
             sends: EMAIL_ON,
-            zoom: writes,
+            zoom: !!zoom?.writes,
+            gap: zoom?.gap ?? null,
             held: (own ?? [])
               .filter((s) => {
                 const end = Date.parse(s.end);

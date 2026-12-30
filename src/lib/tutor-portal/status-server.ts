@@ -1,9 +1,8 @@
 // Drafting and sending a status after a Private session (founder, 2026-11-30). The caller has
 // checked the tutor owns the booking (ownsBooking).
 //
-// Drafted from what the portal knows: the last exam, what is weak and what is improving, the plan and what
-// was marked covered, the questions gone through, homework done and set, the next booking, and the
-// session's transcript when there is one (./status.ts, ./status-facts.ts). With an Anthropic key
+// Drafted from what the portal knows: the last exam, what is weak and what is improving, the questions gone through, homework done and set, the next booking, and the
+// session's transcript, which alone says what was taught, when there is one (./status.ts, ./status-facts.ts). With an Anthropic key
 // configured (./ai.ts) the summary is written from the same facts in the founder's way (./status-ai.ts);
 // with none, the draft comes from that structured data alone and costs nothing. When the session ended on the tutor's connected Zoom and no transcript is kept
 // yet, it is fetched first (./zoom.ts).
@@ -34,7 +33,9 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { tutorById, type TutorCaller } from "./access";
 import { askModel } from "./ai";
 import { choosePicks, keptPicks, homeworkCandidates, type Pick } from "./homework-rec";
-import { linkReady, sendFromLinkedMail } from "./links";
+import { linkReady, sendFromLinkedMail, zoomOpenTo } from "./links";
+import { whyNone, zoomGap, type NoTranscript } from "./no-transcript";
+import type { ZoomFacts } from "./zoom-setup";
 import { draftStatus, skillsNamed, type Status, type StatusInput } from "./status";
 import { writeStatus } from "./status-ai";
 import { statusFacts } from "./status-facts";
@@ -76,6 +77,8 @@ export interface StatusDraft extends Status {
   nextAt: string | null;
   /** The kept transcript, word for word (private to the tutor and admins). */
   notes: { source: string; body: string; lines: number; speakers: string[] } | null;
+  /** Why there is no transcript, or null when there is one. */
+  why: NoTranscript | null;
   /** The tutor's own Zoom is connected; a Fireflies key is saved. */
   zoom: boolean;
   fireflies: boolean;
@@ -141,7 +144,7 @@ export async function buildStatusDraft(
       .limit(1),
     d
       .from("tutor_settings")
-      .select("mail_provider, zoom_connected_at, fireflies_key_enc")
+      .select("mail_provider, zoom_connected_at, zoom_lost_at, zoom_check, fireflies_key_enc")
       .eq("tutor_user_id", caller.userId)
       .maybeSingle(),
     d
@@ -185,19 +188,20 @@ export async function buildStatusDraft(
           (stored.fromTranscript && (stored.polished || !opts.again)))));
   const reuse = stands ? stored : null;
 
-  // what was taught: marked covered in session mode, else what was read in the transcript, else the skills
-  // it names. Never the plan: it fills itself, and the parents were told of lessons nobody gave
+  // what was taught comes from the transcript alone (founder, 2026-12-30): what was read in it, else the skills
+  // it names. With none, nothing is said of it: never the plan, and never what was ticked in session mode,
+  // which still chooses the homework
   const marked = view.plan.filter((p) => p.covered).map((p) => p.skill);
   const named = transcript ? skillsNamed(transcript) : [];
   const heard = kept && !reuse ? await taughtIn(booking.studentId, kept.id) : [];
-  const covered = marked.length > 0 ? marked : heard.length > 0 ? heard : named;
+  const covered = heard.length > 0 ? heard : named;
   const openHomework = view.homework.filter((h) => h.state !== "done");
   // homework: what was taught, and the last 7 days in the portal
   const week = (view.student.sittings ?? [])
     .filter((x) => x.day >= view.student.days - 6)
     .flatMap((x) => x.asked.map((q) => ({ skill: q.skill, right: q.right, seconds: q.seconds })));
   const candidates = homeworkCandidates({
-    taught: covered,
+    taught: covered.length > 0 ? covered : marked,
     week,
     costly: view.exam?.costly ?? [],
     open: openHomework.map((h) => h.title),
@@ -267,6 +271,8 @@ export async function buildStatusDraft(
   const mine = settings.data as {
     mail_provider: "google" | "microsoft" | null;
     zoom_connected_at: string | null;
+    zoom_lost_at: string | null;
+    zoom_check: ZoomFacts | null;
     fireflies_key_enc: string | null;
   } | null;
   const provider = mine?.mail_provider ?? null;
@@ -292,6 +298,7 @@ export async function buildStatusDraft(
     ended: booking.end,
     nextAt: view.next?.at ?? null,
     notes: kept ? { source: kept.source, body: kept.body, ...transcriptGlance(kept.body) } : null,
+    why: transcript ? null : whyNone(zoomGap(mine, zoomOpenTo("staff")), booking.end, Date.now()),
     zoom: !!mine?.zoom_connected_at,
     fireflies: !!mine?.fireflies_key_enc,
     fromTranscript: reuse ? reuse.fromTranscript : !!transcript,

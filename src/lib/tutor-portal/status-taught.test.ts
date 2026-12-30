@@ -1,5 +1,5 @@
-// What a Karman tutor's draft tells the parents was taught: only what was marked covered. The plan fills
-// itself, and "we covered" was once said of a plan nobody had taught. Invented people.
+// What a Karman tutor's draft tells the parents was taught: only what the session's transcript says (founder,
+// 2026-12-30), never a plan and never a tick. Invented people.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 
@@ -7,7 +7,11 @@ const h = vi.hoisted(() => ({ client: null as unknown, view: vi.fn(), write: vi.
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => h.client }));
 vi.mock("@/lib/integrations/resend/client", () => ({ EMAIL_ON: false, FROM: "", resend: null }));
-vi.mock("./links", () => ({ linkReady: () => false, sendFromLinkedMail: vi.fn() }));
+vi.mock("./links", () => ({
+  linkReady: () => false,
+  zoomOpenTo: () => true,
+  sendFromLinkedMail: vi.fn(),
+}));
 vi.mock("./student", () => ({ loadStudentView: h.view }));
 vi.mock("./zoom", () => ({ pullZoomTranscript: async () => false }));
 vi.mock("./status-ai", () => ({ writeStatus: h.write }));
@@ -64,17 +68,20 @@ describe("what the parents are told was taught", () => {
     h.write.mockResolvedValue(null);
   });
 
-  it("names no skill when nothing was marked", async () => {
-    const got = await draft(false);
-    expect(got?.text).toContain("Ana and I worked through SAT practice together.");
-    expect(got?.text).not.toMatch(/covered|Percentages|Verb Forms/);
+  it("names no skill without a transcript, marked covered or not, and says why there is none", async () => {
+    const got = await draft(true);
+    expect(got?.why).toBe("connect");
+    // what was ticked still chooses the homework
+    expect(got?.text).toContain("a practice set on Percentages");
+    expect(got?.text).not.toMatch(/covered|worked|Verb Forms/);
     expect(h.write.mock.calls[0][0]).toMatchObject({ covered: [], planned: undefined });
   });
 
-  it("names what was marked covered, and not the rest of the plan", async () => {
-    const got = await draft(true);
-    expect(got?.text).toContain("we covered Percentages");
-    expect(got?.text).not.toContain("Verb Forms");
+  it("names what the transcript says, over what was marked covered", async () => {
+    const got = await draft(true, "Tutor: today is circle equations, start to finish.");
+    expect(got?.text).toContain("we covered Circle Equations");
+    expect(got?.text).not.toMatch(/Percentages|Verb Forms/);
+    expect(got?.why).toBeNull();
   });
 
   it("gives the plan to the model to look for in a transcript, and keeps it out of the draft", async () => {

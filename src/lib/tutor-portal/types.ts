@@ -1,5 +1,6 @@
 // What the tutor portal draws, as plain data the server hands the page (src/app/tutor/_portal/).
 // Read on the server by load.ts; the rules that turn raw rows into these are in rules.ts.
+import type { ZoomGap } from "./no-transcript";
 import type { Connection } from "@/lib/tutor-connections/health";
 import type { PayRow } from "./pay";
 
@@ -263,6 +264,8 @@ export interface StudentView {
     parentEmail: string;
     sends: boolean;
     zoom: boolean;
+    /** What stands between their Zoom and its transcripts. Null: nothing. */
+    gap: ZoomGap | null;
     held: { id: string; start: string; minutes: number; written: string | null; sent: boolean }[];
   };
 }

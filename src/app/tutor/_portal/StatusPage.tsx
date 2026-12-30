@@ -21,6 +21,7 @@ import { Empty, Sheet } from "./Bits";
 import { markDone } from "./doneToday";
 import { askDraft } from "./askStatus";
 import { actionKeepStatus, actionNoShow, actionSendStatus } from "./status-actions";
+import { NoTranscript } from "./NoTranscript";
 import { StatusNotes, type Rewritten } from "./StatusNotes";
 import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
@@ -313,6 +314,9 @@ export default function StatusPage({
                 : `Written from ${draft.first}'s practice`}
           </small>
         </header>
+        {!sent && !draft.edited && (draft.why || !draft.polished) && (
+          <NoTranscript why={draft.why ?? "unwritten"} />
+        )}
         <textarea
           className={st.words}
           value={text}

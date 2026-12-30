@@ -47,7 +47,7 @@ const method = (what: string, skill: string) =>
   `${what}: ${skillTitle(skill)}. How we usually teach it: ${METHODS[skill72IdOfName(skill) ?? ""] ?? "not said"}`;
 
 /** What the model is told, as plain lines. */
-export function factLines(i: StatusInput): string {
+export function factLines(i: StatusInput, notes = true): string {
   const f = i.facts;
   const lines = [
     `Student: ${i.first}`,
@@ -69,6 +69,8 @@ export function factLines(i: StatusInput): string {
     f.habit && `A habit that costs points: ${f.habit}`,
     f.sat && `SAT date: ${f.sat}`,
     i.reviewed > 0 && `Missed questions gone back through together: ${i.reviewed}`,
+    !notes &&
+      "What was taught in this session is not known: do not say what the session covered or focused on.",
     ...i.covered.map((c) => method("Taught in this session", c)),
     ...(i.planned ?? []).map((c) => method("Planned for this session", c)),
   ];
@@ -77,8 +79,8 @@ export function factLines(i: StatusInput): string {
 
 /** The status with its summary written by the model, or null when the plain draft should stand. */
 export async function writeStatus(i: StatusInput, notes: string | null): Promise<Status | null> {
-  const facts = factLines(i);
   const said = withoutTimes(notes?.trim() ?? "").slice(0, LONGEST);
+  const facts = factLines(i, said !== "");
   const out = await askModel({
     job: "status",
     maxTokens: 6000,

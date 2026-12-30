@@ -8,6 +8,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { zoomGap, type ZoomGap } from "./no-transcript";
 import { zoomOpenTo } from "./links";
 import { personalZoomLinks } from "./zoom-links";
 import { keepTranscript, zoomMeeting, zoomTranscript } from "./zoom";
@@ -285,15 +286,19 @@ export async function ownTranscript(tutorUserId: string, id: string): Promise<st
   return (await read())?.transcript ?? null;
 }
 
-/** Whether this tutor's statuses can be written from their Zoom: a key here, and their Zoom connected. */
-export async function writesFromZoom(tutorUserId: string): Promise<boolean> {
-  if (!process.env.ANTHROPIC_API_KEY || !zoomOpenTo("affiliate")) return false;
+/** Whether this tutor's statuses can be written from their Zoom (a key here, and their Zoom connected), and
+ *  what stands in the way of its transcripts. */
+export async function zoomFor(
+  tutorUserId: string
+): Promise<{ writes: boolean; gap: ZoomGap | null }> {
+  const open = !!process.env.ANTHROPIC_API_KEY && zoomOpenTo("affiliate");
   const { data } = await db()
     .from("tutor_settings")
-    .select("zoom_connected_at")
+    .select("zoom_connected_at, zoom_lost_at, zoom_check")
     .eq("tutor_user_id", tutorUserId)
     .maybeSingle();
-  return !!(data as { zoom_connected_at: string | null } | null)?.zoom_connected_at;
+  const kept = data as Parameters<typeof zoomGap>[0];
+  return { writes: open && !!kept?.zoom_connected_at, gap: zoomGap(kept, open) };
 }
 
 /** Longer than any writing takes: a turn this old with nothing written was cut off (a closed page). */
