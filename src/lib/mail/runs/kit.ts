@@ -137,7 +137,8 @@ const url = (path: string) => `${appUrl()}${path}`;
 export const links = {
   student: (page?: string) => url(`/dashboard/student${page ? `?page=${page}` : ""}`),
   levelCheck: () => url("/learn/diagnostic"),
-  parent: (studentId: string) => url(`/dashboard/parent?child=${studentId}`),
+  parent: (studentId: string, page?: string) =>
+    url(`/dashboard/parent?child=${studentId}${page ? `&page=${page}` : ""}`),
   tutor: (q = "") => url(`/tutor${q}`),
   join: () => url("/join"),
 };

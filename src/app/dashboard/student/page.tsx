@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { after } from "next/server";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
 import { syncProWithCohort } from "@/lib/checkout/pro-until-cohort";
+import { claimsToAnswer } from "@/lib/parent/invites";
 import { keepMet } from "@/lib/portal/characters-kept";
 import { loadPortalData, startPortalReads, within, type PortalReads } from "@/lib/portal/load";
 import { accountRow } from "@/lib/student/account";
@@ -56,8 +57,18 @@ export default async function StudentPortalPage() {
   ctx.testDate = (await movedDate) ?? ctx.testDate;
   // the past sittings (the Mistake Log's questions, the largest part by far) follow the first screen
   // instead of holding it back (speed pass, 2026-12-27; portalData.tsx reads them)
-  const data = await loadPortalData(ctx, early, { sittings: "later" });
+  const [data, claims] = await Promise.all([
+    loadPortalData(ctx, early, { sittings: "later" }),
+    // a parent waiting for this student's yes; only the student answers, so an admin viewing is not asked.
+    // Unread, it is still in Settings, which says when it cannot be read
+    ctx.isImpersonating
+      ? []
+      : claimsToAnswer(ctx.userId).catch((e: unknown) => {
+          console.error("[portal] a parent's request could not be read:", e);
+          return [];
+        }),
+  ]);
   // a character whose challenge is met is theirs for good from this moment on
   if (!ctx.isImpersonating) after(() => keepMet(ctx.clerkId, data));
-  return <Portal data={data} viewingAs={ctx.isImpersonating} />;
+  return <Portal data={data} viewingAs={ctx.isImpersonating} claims={claims} />;
 }
