@@ -6,8 +6,8 @@ Where this stands: the walk is finished. Every portal and the website were opene
 
 ## In numbers
 
-- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **607** were opened, or a fault in them was found. **359** were not seen on screen. The rest were checked in the code or by a script.
-- **157** threads between people are followed in `threads.md`.
+- **1411** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **826** were opened, or a fault in them was found. **469** were not seen on screen. The rest were checked in the code or by a script.
+- **147** threads between people are followed in `threads.md`: 62 reach the right person, 43 partly, 38 do not, 4 could not be checked.
 - **169** gaps: 98 just need building, 28 need your pick, 43 belong to another LAUNCH session.
 - 68 were seen on screen. 101 were read in the code and still have to be seen; they are marked "code".
 
