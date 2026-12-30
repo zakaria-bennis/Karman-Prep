@@ -7,6 +7,7 @@ import type { StartChoice } from "./start-choices";
 export type NeedKind =
   | "broken"
   | "payment"
+  | "private"
   | "message"
   | "move"
   | "call"
@@ -30,6 +31,7 @@ export type NeedKind =
 export const KIND_WORD: Record<NeedKind, string> = {
   broken: "Broken",
   payment: "Payment",
+  private: "No tutor",
   message: "Message",
   move: "Move",
   call: "Call",
@@ -54,6 +56,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
 export const KIND_MANY: Record<NeedKind, string> = {
   broken: "that broke",
   payment: "failed payments",
+  private: "families with no tutor",
   message: "messages",
   move: "sessions to move",
   call: "calls",
@@ -107,6 +110,13 @@ export type Need = Base &
         email: string | null;
         stripe: string | null;
         person: string | null;
+      }
+    | {
+        /** Paid for Private and has no tutor yet: settled on the student's own page. */
+        kind: "private";
+        facts: Fact[];
+        email: string | null;
+        page: string;
       }
     | { kind: "message"; parentId: string; studentId: string; said: string; page: string }
     | {

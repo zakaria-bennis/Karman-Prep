@@ -8,6 +8,7 @@ import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { pausedForAdmin } from "@/lib/chat/pause";
 import { settledAt } from "./activity";
 import { adb, count, rows } from "./db";
+import { waitingForTutor } from "./private";
 import { seatsToPlace } from "./to-place";
 import { workshopsToSet } from "./workshops";
 import type { AdminPlace } from "@/app/admin/_portal/nav";
@@ -30,6 +31,8 @@ export interface Waiting {
   schoolRequests: number | null;
   /** Private call requests and cohort applications he has not marked done, the last 30 days. */
   newLeads: number | null;
+  /** Private students who paid and have no tutor yet. */
+  noTutor: number | null;
   /** Cohort students waiting for a class (classes.ts seatsToPlace). */
   toPlace: number | null;
   /** Emails that gave up and webhooks that failed. */
@@ -118,6 +121,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     startsToSet,
     answers,
     paused,
+    noTutor,
   ] = await Promise.all([
     messagesWaiting(),
     count(
@@ -213,6 +217,10 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
       (all) => all.filter((s) => !s.tutor).length,
       () => null
     ),
+    waitingForTutor().then(
+      (all) => all.length,
+      () => null
+    ),
   ]);
   const add = (a: number | null, b: number | null) =>
     a === null && b === null ? null : (a ?? 0) + (b ?? 0);
@@ -225,6 +233,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     chatFlags: add(add(chat, dms), paused),
     schoolRequests: schoolRows.filter((r) => !r.details?.schoolId).length,
     newLeads,
+    noTutor,
     toPlace,
     broken: add(failedEmails, failedHooks),
     proClaims,
@@ -244,6 +253,7 @@ export function badgesOf(w: Waiting): Partial<Record<AdminPlace, number>> {
     schools: n(w.schoolRequests),
     classes: n(w.toPlace),
     workshops: n(w.workshops),
+    private: n(w.noTutor),
     ai: n(w.answers),
     settings: n(w.chatFlags, w.broken),
   };

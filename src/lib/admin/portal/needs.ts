@@ -22,6 +22,7 @@ import { adb, DAY } from "./db";
 import { inboxOf, type InboxTriage } from "./inbox";
 import { LOOK_BACK, TZ, day, facts, must, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
+import { noTutor } from "./needs-owed";
 import { applications, broken, chats, newPeople, payments, tutors } from "./needs-work";
 import { slotWords } from "./slot";
 import { loadStartsToSet } from "./start-choices";
@@ -374,6 +375,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
   const lists: Array<[name: string, read: Promise<Need[]>]> = [
     ["Problems", broken(now)],
     ["Payments", payments(now)],
+    ["Private families", noTutor(now)],
     ["Messages", messages()],
     ["Session moves", moves(now)],
     ["Calls", calls(now)],
