@@ -237,15 +237,16 @@ export function OwnBilling({
   const card = view.card;
   const live = view.status !== "canceled";
 
-  // the 12-month plan has no next payment: once paid, the row names the last day paid for; until then,
-  // what is owed
-  const dates = unpaidYear ? (
-    <Row name={WORDS.due} value={view.dueCents ? money(view.dueCents) : undefined} />
-  ) : view.paidThrough ? (
-    <Row name={WORDS.paidThrough} value={dayOf(view.paidThrough)} />
-  ) : (
-    <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
-  );
+  // a payment that failed is what comes next, never the one after it: Stripe has moved the plan's dates on
+  // by a whole period already. The 12-month plan has no next payment: once paid, its last day paid for
+  const dates =
+    view.status === "past_due" ? (
+      <Row name={WORDS.due} value={view.dueCents ? money(view.dueCents) : undefined} />
+    ) : view.paidThrough ? (
+      <Row name={WORDS.paidThrough} value={dayOf(view.paidThrough)} />
+    ) : (
+      <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
+    );
   // set to end by the family, so it can be kept
   const ending = view.paidThrough || unpaidYear || view.cohortEndsOn ? null : view.endsOn;
   // set to end by a Cohort seat: said beside any payment still to come, and never offered to be kept
