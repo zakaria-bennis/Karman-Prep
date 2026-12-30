@@ -7,7 +7,8 @@
 // again (src/lib/analytics/consent.ts), so a tampered browser can't record a declined visitor.
 //   * Public site: only after "Allow all", or where no banner is asked (siteDefault), and never
 //     with Do Not Track or Global Privacy Control on.
-//   * Signed-in portals: always (product use, read by tutors). The server drops it when signed out.
+//   * Signed-in portals: totals only, sent with no id at all, and nothing after a refusal or a signal.
+//     The server drops it when signed out.
 // ============================================================
 
 import type { ClientEventName } from "./events";
@@ -18,6 +19,8 @@ const DEVICE_KEY = "karman-aid";
 const VISIT_KEY = "karman-visit";
 const VISIT_IDLE_MS = 30 * 60_000;
 const FLUSH_MS = 5_000;
+/** A portal only adds to daily totals: sent less often, so an exam or a quiz asks for next to nothing. */
+const PORTAL_FLUSH_MS = 30_000;
 
 interface Queued {
   name: ClientEventName;
@@ -26,13 +29,20 @@ interface Queued {
   props?: Record<string, unknown>;
 }
 
-let siteDefault = false;
+/** Whether the public site counts before any answer; null until the server has said (ConsentGate). */
+let siteDefault: boolean | null = null;
 let queue: Queued[] = [];
+/** What happened before the server said, in memory only: counted once it says yes, else forgotten. */
+let held: Queued[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 /** Called once by AnalyticsTracker: may the public site record before any banner answer? */
-export function configureAnalytics(opts: { siteDefault: boolean }) {
+export function configureAnalytics(opts: { siteDefault: boolean | null }) {
   siteDefault = opts.siteDefault;
+  if (siteDefault === null || !held.length) return;
+  const waiting = held;
+  held = [];
+  for (const e of waiting) if (recordingAllowed(e.path)) add(e);
 }
 
 function readCookie(name: string): string | null {
@@ -48,12 +58,12 @@ function privacySignal(): boolean {
 /** May this page record anything at all? */
 export function recordingAllowed(path: string): boolean {
   if (typeof window === "undefined") return false;
-  if (surfaceOf(path) === "portal") return true;
-  if (privacySignal()) return false;
+  const surface = surfaceOf(path);
+  if (surface === "ours" || privacySignal()) return false;
   const choice = readCookie(CONSENT_COOKIE);
   if (choice === "no") return false;
-  if (choice === "yes") return true;
-  return siteDefault;
+  if (choice === "yes" || surface === "portal") return true;
+  return siteDefault === true;
 }
 
 function store(): Storage | null {
@@ -134,18 +144,36 @@ function entry() {
   return out;
 }
 
+function add(e: Queued) {
+  queue.push(e);
+  if (queue.length >= MAX_BATCH) flush();
+  else if (!timer)
+    timer = setTimeout(() => flush(), surfaceOf(e.path) === "portal" ? PORTAL_FLUSH_MS : FLUSH_MS);
+}
+
 /** Queue one event for the current page (or `path`). Never throws, never blocks. */
 export function track(name: ClientEventName, props?: Record<string, unknown>, path?: string) {
   try {
     if (typeof window === "undefined") return;
     const where = path ?? location.pathname;
-    if (!recordingAllowed(where)) return;
-    queue.push({ name, path: where, at: Date.now(), props });
-    if (queue.length >= MAX_BATCH) flush();
-    else if (!timer) timer = setTimeout(() => flush(), FLUSH_MS);
+    const e = { name, path: where, at: Date.now(), props };
+    if (recordingAllowed(where)) add(e);
+    else if (siteDefault === null && !privacySignal() && !readCookie(CONSENT_COOKIE))
+      held = [...held, e].slice(0, MAX_BATCH);
   } catch {
     // analytics must never break a page
   }
+}
+
+let tab = "";
+/** The student portal's tabs share one address: it says which one is on screen, so each is counted. */
+export function showTab(name: string) {
+  tab = name;
+  window.dispatchEvent(new Event("karman:tab"));
+}
+/** The page on screen, as it is counted. */
+export function pageNow(pathname: string): string {
+  return pathname === "/dashboard/student" && tab ? `${pathname}/${tab}` : pathname;
 }
 
 /** Send what is queued. `leaving` uses sendBeacon so it survives the page closing. */
@@ -158,17 +186,16 @@ export function flush(leaving = false) {
   const events = queue.slice(0, MAX_BATCH);
   queue = queue.slice(MAX_BATCH);
   try {
-    const v = visit();
-    const first = events[0];
-    const withEntry = v.fresh && surfaceOf(first.path) === "site";
+    // the two ids are made only for the public site, where the visitor allowed them
+    const v = events.some((e) => surfaceOf(e.path) === "site") ? visit() : null;
+    const withEntry = !!v?.fresh;
     const body = JSON.stringify({
-      anonymousId: deviceId(),
-      sessionId: v.id,
+      ...(v ? { anonymousId: deviceId(), sessionId: v.id } : {}),
       device: device(),
       ...(withEntry ? { entry: entry() } : {}),
       events,
     });
-    if (v.fresh) markEntrySent();
+    if (withEntry) markEntrySent();
     const sent =
       leaving && navigator.sendBeacon
         ? navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }))

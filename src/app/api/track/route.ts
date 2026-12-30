@@ -3,8 +3,8 @@
 //
 // Validated with Zod (src/lib/analytics/events.ts), at most 16 KB and 25 events a request,
 // rate-limited per person (per address when signed out), and gated per event by src/lib/analytics/consent.ts:
-// public-site events need the visitor's analytics consent and no Do Not Track / Global Privacy
-// Control signal; portal events need a signed-in user. The IP address only counts a signed-out
+// public-site events need the visitor's analytics consent, portal totals a signed-in user, and a refusal
+// or a Do Not Track / Global Privacy Control signal stops both. The IP address only counts a signed-out
 // visitor's requests for the minute (src/lib/security/rate-limit.ts): it is never written down.
 // Answers 200 whether or not anything was kept, so the browser learns nothing about the gate.
 // ============================================================
@@ -14,7 +14,7 @@ import { cookies, headers } from "next/headers";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { CONSENT_COOKIE, getVisitorRegion } from "@/lib/consent/server";
 import { ingest } from "@/lib/analytics/ingest";
-import { insertRows, pruneOldEvents } from "@/lib/analytics/server";
+import { pruneOldEvents, record } from "@/lib/analytics/server";
 import { MAX_BODY_BYTES } from "@/lib/analytics/shared";
 import { clientIp, withinLimit } from "@/lib/security/rate-limit";
 
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   });
   if (result.status !== 200) return NextResponse.json({ ok: false }, { status: result.status });
 
-  await insertRows(result.rows);
+  await record(userId, result.rows, result.counts);
   await pruneOldEvents();
   return NextResponse.json({ ok: true });
 }

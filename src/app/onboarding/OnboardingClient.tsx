@@ -230,6 +230,20 @@ export default function OnboardingClient({
     track("form_step", { form: "onboarding", step: STEPS[step], kind: "view" });
   }, [ready, step]);
 
+  // the account step, and leaving with the flow unfinished: which step it was, and how long they stayed
+  const on = account ? "account" : STEPS[step];
+  useEffect(() => {
+    if (account) track("form_step", { form: "onboarding", step: "account", kind: "view" });
+    if (account) since.current = Date.now();
+    const leave = () => {
+      const seconds = Math.min(3600, Math.round((Date.now() - since.current) / 1000));
+      if (document.visibilityState === "hidden")
+        track("form_step", { form: "onboarding", step: on, kind: "leave", seconds });
+    };
+    document.addEventListener("visibilitychange", leave);
+    return () => document.removeEventListener("visibilitychange", leave);
+  }, [account, on]);
+
   const answered: Record<StepName, boolean> = {
     hello: true,
     role: !!role,

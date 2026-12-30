@@ -141,10 +141,8 @@ export function QuizShell(props: QuizShellProps) {
   // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)
   const pinched = usePinched();
   const mark = useTraceMark(attemptKey, guarded);
-  // Analytics: which questions were seen (skips and time to first answer, with the answer tables).
   useEffect(() => {
     if (q && !props.loading) {
-      track("question_viewed", { questionId: q.id, mode: mode.grading });
       // speed: the quiz's first question, or the next one, is on screen
       speedEndAfterPaint("quiz_start");
       speedEndAfterPaint("next_question");
@@ -532,7 +530,7 @@ export function QuizShell(props: QuizShellProps) {
                             s.setHighlighterOn(false);
                             setDialog((d) => (d === "reference" ? null : d));
                           }
-                          if (open) track("calculator_opened", q ? { questionId: q.id } : {});
+                          if (open) track("calculator_opened");
                         }}
                         dockTop={12}
                       >

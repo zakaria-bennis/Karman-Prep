@@ -36,8 +36,16 @@ describe("siteEventsAllowed", () => {
 
 describe("mayRecord", () => {
   const declined = { cookie: "no", region: FR, dnt: "1", gpc: "1" };
-  it("records portal use for a signed-in user whatever the site cookie says", () => {
-    expect(mayRecord("portal", { ...declined, signedIn: true })).toBe(true);
+  it("counts portal use for a signed-in user, and nothing once they said no", () => {
+    const asked = { cookie: null, region: FR, dnt: null, gpc: null, signedIn: true };
+    expect(mayRecord("portal", asked)).toBe(true);
+    for (const no of [{ cookie: "no" }, { dnt: "1" }, { gpc: "1" }])
+      expect(mayRecord("portal", { ...asked, ...no })).toBe(false);
+  });
+  it("never counts Karman's own screens", () => {
+    expect(
+      mayRecord("ours", { cookie: "yes", region: US_TX, dnt: null, gpc: null, signedIn: true })
+    ).toBe(false);
   });
   it("records nothing in a portal when signed out", () => {
     expect(

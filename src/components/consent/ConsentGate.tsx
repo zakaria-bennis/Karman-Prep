@@ -79,7 +79,7 @@ export default function ConsentGate() {
   return (
     <>
       <ReplayConsentBanner show={state === "banner_show"} />
-      <AnalyticsTracker siteDefault={state === "banner_hidden"} />
+      <AnalyticsTracker siteDefault={state === null ? null : state === "banner_hidden"} />
     </>
   );
 }

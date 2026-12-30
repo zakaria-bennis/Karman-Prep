@@ -1,6 +1,6 @@
 // ============================================================
 // First-party analytics: the fixed list of events the browser may send, the limits, and the
-// pure helpers both the route and the admin views share (path clean-up, surface, feature).
+// pure helpers the route uses (path clean-up, surface).
 //
 // Privacy by construction: an event is one of the names below with short, pattern-checked
 // properties. Nothing here can carry an email, a name or text a person typed. Per-question
@@ -12,10 +12,9 @@ import { z } from "zod";
 import { MAX_BATCH, normalizePath } from "./shared";
 
 export {
-  ANALYTICS_RETENTION_MONTHS,
+  ANALYTICS_RETENTION_DAYS,
   MAX_BATCH,
   MAX_BODY_BYTES,
-  featureOf,
   normalizePath,
   surfaceOf,
 } from "./shared";
@@ -34,15 +33,15 @@ export const CLIENT_EVENTS = {
   /** Seconds a page was visible and in use (sent when the visitor leaves it or hides the tab). */
   page_time: z.object({ seconds: z.number().int().min(1).max(1800) }).strict(),
   /** A click on a link into sign-up or checkout from the public site. */
-  cta_click: z.object({ to: z.enum(["sign_up", "checkout", "sign_in"]) }).strict(),
+  cta_click: z.object({ to: z.enum(["sign_up", "checkout", "sign_in", "portal"]) }).strict(),
   /** A click on any element marked data-track="name". */
   ui_click: z.object({ target: slug }).strict(),
   /** The account was created and the visitor reached the intake (first screen after sign-up). */
   signup: z.object({}).strict(),
-  /** A question appeared on the quiz screen. With the scoring tables this gives skips and time to first answer. */
-  question_viewed: z
-    .object({ questionId: uuid, mode: z.enum(["instant", "end", "locked"]).optional() })
-    .strict(),
+  /** An address the site does not have was opened. */
+  missing_page: z.object({}).strict(),
+  /** Something on the page broke. How often, and where: what broke is Sentry's to say. */
+  page_error: z.object({}).strict(),
   /** A step of a public form (founder, 2026-11-13: find the step and the field where families give up).
    *  It carries the form, the step, what happened, and at most the NAME of a field, never what was typed.
    *  `view` a step appeared; `next` it was completed; `back` the visitor went back; `error` a field failed
@@ -73,8 +72,8 @@ export const CLIENT_EVENTS = {
       ttfb: z.number().int().min(0).max(120_000).optional(),
     })
     .strict(),
-  /** The calculator was opened on a question. */
-  calculator_opened: z.object({ questionId: uuid.optional() }).strict(),
+  /** The calculator was opened. */
+  calculator_opened: z.object({}).strict(),
 } as const;
 
 export type ClientEventName = keyof typeof CLIENT_EVENTS;
@@ -85,6 +84,7 @@ export const SERVER_EVENTS = [
   "onboarding_done",
   "test_started",
   "checkout_started",
+  "trial_started",
   "paid",
 ] as const;
 export type ServerEventName = (typeof SERVER_EVENTS)[number];
@@ -107,8 +107,9 @@ const clientEventSchema = z
 
 export const batchSchema = z
   .object({
-    anonymousId: uuid,
-    sessionId: uuid,
+    /** Only with public-site events: a portal is counted without any id. */
+    anonymousId: uuid.optional(),
+    sessionId: uuid.optional(),
     device: z.enum(["phone", "tablet", "desktop"]).optional(),
     /** The visit's first page only: where it came from (host, never the full address). */
     entry: z

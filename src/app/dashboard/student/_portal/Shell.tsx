@@ -44,6 +44,7 @@ import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
 import { startsDark } from "@/lib/portal/prefs";
+import { showTab } from "@/lib/analytics/client";
 import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { StudentNav, navForm } from "./StudentNav";
@@ -230,6 +231,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const [menu, setMenu] = useState(false);
   // speed: a menu tab is on screen once the browser has painted it
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
+  useEffect(() => showTab(page), [page]);
   useEffect(preloadTabs, []);
   useEffect(bringAhead, []);
   useEffect(watchStrain, []);

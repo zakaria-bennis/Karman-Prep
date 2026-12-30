@@ -2,11 +2,13 @@
 // and Global Privacy Control decide whether public-site events reach the table.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+type Row = Record<string, unknown>;
 const state = vi.hoisted(() => ({
   cookie: null as string | null,
   headers: {} as Record<string, string>,
   userId: null as string | null,
   inserted: [] as Array<Record<string, unknown>>,
+  counted: [] as Array<Record<string, unknown>>,
   limited: false,
   asked: [] as string[],
 }));
@@ -27,8 +29,9 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: state.userId }) }));
 vi.mock("@/lib/analytics/server", () => ({
-  insertRows: async (rows: Array<Record<string, unknown>>) => {
+  record: async (_user: unknown, rows: Row[], counts: Row[]) => {
     state.inserted.push(...rows);
+    state.counted.push(...counts);
     return true;
   },
   pruneOldEvents: async () => {},
@@ -66,6 +69,7 @@ beforeEach(() => {
   state.headers = { "cf-ipcountry": "US", "cf-region-code": "TX" };
   state.userId = null;
   state.inserted = [];
+  state.counted = [];
   state.limited = false;
   state.asked = [];
 });
@@ -117,18 +121,15 @@ describe("POST /api/track", () => {
     expect(state.inserted).toHaveLength(0);
   });
 
-  it("keeps portal events for a signed-in user, with their id, even with GPC on", async () => {
-    state.cookie = "no";
-    state.headers["sec-gpc"] = "1";
+  it("only adds to totals in a portal, and nothing once the student said no", async () => {
     state.userId = "user_abc";
+    await send([siteAndPortal[1]]);
+    expect(state.inserted).toEqual([]);
+    expect(state.counted).toEqual([{ name: "portal", key: "Student portal", n: 1, amount: 0 }]);
+    state.counted = [];
+    state.cookie = "no";
     await send(siteAndPortal);
-    expect(state.inserted).toEqual([
-      expect.objectContaining({
-        path: "/dashboard/student",
-        surface: "portal",
-        user_id: "user_abc",
-      }),
-    ]);
+    expect([...state.inserted, ...state.counted]).toEqual([]);
   });
 
   it("answers 400 to an invalid body and 413 to a large one", async () => {

@@ -23,8 +23,11 @@ describe("requiresOptInConsent", () => {
     expect(requiresOptInConsent({ country: "us", region: "ca" })).toBe(true);
   });
 
-  it("US outside California → false", () => {
-    expect(requiresOptInConsent({ country: "US", region: "NY" })).toBe(false);
+  it("US + New York → true (Child Data Protection Act)", () => {
+    expect(requiresOptInConsent({ country: "US", region: "NY" })).toBe(true);
+  });
+
+  it("US outside California and New York → false", () => {
     expect(requiresOptInConsent({ country: "US", region: "TX" })).toBe(false);
     expect(requiresOptInConsent({ country: "US", region: null })).toBe(false);
   });

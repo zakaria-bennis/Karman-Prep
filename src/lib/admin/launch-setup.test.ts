@@ -10,6 +10,7 @@ const ready = {
   RESEND_FROM_EMAIL: "hello@example.invalid",
   ADMIN_NOTIFICATION_EMAIL: "founder@example.invalid",
   CRON_SECRET: "cronvalue",
+  NUMBERS_KEY: "numbersvalue",
 };
 const row = (rows: ReturnType<typeof launchSetup>, label: string) =>
   rows.find((r) => r.label === label)!;
