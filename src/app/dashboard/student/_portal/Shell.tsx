@@ -468,7 +468,11 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
       />
 
       {(real ? real.planId === "free" && !viewingAs : free) && !welcome && !joining && (
-        <TrialBar cohortOpens={real?.cohortOpens} hadPlan={real?.hadPlan} />
+        <TrialBar
+          cohortOpens={real?.cohortOpens}
+          hadPlan={real?.hadPlan}
+          overdue={real?.proOverdue}
+        />
       )}
 
       {/* two first runs to compare (founder, 2026-12-20): ?start=guide is the guided start, else the tour */}

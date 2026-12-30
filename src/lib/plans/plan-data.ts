@@ -1,6 +1,7 @@
 // The shapes the plan rules read and write, and the data source they go through.
 // Kept apart from resolve.ts so the Supabase adapter can share them without a cycle.
 
+import type { EndedPlan } from "@/lib/portal/plan-word";
 import type { PlanId } from "@/lib/marketing/offer";
 import type { PlanAccess } from "./access";
 import type { SatDateMove } from "./access-date";
@@ -21,6 +22,7 @@ export interface SubscriptionRecord {
   currentPeriodEnd: string | null;
   createdAt?: string | null;
   trialEnd?: string | null;
+  canceledAt?: string | null;
   stripeSubscriptionId: string;
 }
 
@@ -118,6 +120,11 @@ export interface ResolvedPlan extends PlanAccess {
   /** The account has had a subscription, whatever became of it: its free trial is behind it, and Pro is
    *  paid from the first day (start-checkout.ts). Absent for an account that never had one. */
   hadPlan?: true;
+  /** Their own Pro plan's last payment failed and it is off until that is paid. */
+  proOverdue?: true;
+  /** On Free since a plan they paid for ended by itself: the last one, and when. A refunded Cohort, or one
+   *  paused, has not. */
+  ended?: EndedPlan;
   /** On Free since their school's time ended: the moment Free's questions count from (free-start.ts).
    *  Absent for everyone else, whose every answer counts. */
   freeFrom?: string;
