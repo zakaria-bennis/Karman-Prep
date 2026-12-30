@@ -38,3 +38,29 @@ it("gives the button back when Clerk never loads", () => {
   expect(result.current.leaving).toBe(false);
   expect(c.full).not.toHaveBeenCalled();
 });
+
+it("goes on to another page, and says so when Clerk never loads", () => {
+  const { result } = renderHook(() => useSignOut());
+  act(() => result.current.signOutTo("/auth/sign-in"));
+  expect(result.current.leaving).toBe(true);
+  act(() => vi.advanceTimersByTime(10_000));
+  expect(result.current).toMatchObject({ leaving: false, stuck: true });
+  expect(c.full).not.toHaveBeenCalled();
+});
+
+it("comes back when Clerk fails or never answers, and the next press signs out", async () => {
+  c.state = { user: {}, isLoaded: true };
+  c.full.mockImplementation(() => new Promise(() => {}));
+  const { result } = renderHook(() => useSignOut());
+  act(() => result.current.signOutTo("/auth/sign-in"));
+  expect(c.full).toHaveBeenLastCalledWith(c.clerk, "/auth/sign-in", expect.any(Function));
+  act(() => vi.advanceTimersByTime(10_000));
+  expect(result.current).toMatchObject({ leaving: false, stuck: true });
+
+  act(() => result.current.signOutTo("/auth/sign-up"));
+  expect(result.current).toMatchObject({ leaving: true, stuck: false });
+  const failed = (c.full.mock.lastCall as unknown as [object, string, () => void])[2];
+  act(() => failed());
+  expect(result.current).toMatchObject({ leaving: false, stuck: true });
+  expect(c.full).toHaveBeenCalledTimes(2);
+});

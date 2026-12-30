@@ -8,7 +8,10 @@
  * What the camera can see on the way decides what is in the village's files. After a change here, change the eyes in
  * scripts/dev/village/build.py too and build again.
  */
-export type Page = "in" | "up";
+export type Page = "in" | "up" | "desk";
+/** "desk": the tutor plan's welcome page (/tutors/welcome). The sign-in page's room, never flown to: the eye rests at
+ *  once, turned a little further to the right, so the words stand on bare wall clear of the curtain. */
+export const FILE_OF: Record<Page, "in" | "up"> = { in: "in", up: "up", desk: "in" };
 export type V3 = [number, number, number];
 
 export interface View {
@@ -32,7 +35,7 @@ export const PANE: V3 = [3.32, 1.27, -2.05];
 export const AT_PANE = 0.75;
 
 /** Seconds from the home page's view to rest. */
-export const SECONDS: Record<Page, number> = { in: 5, up: 2.8 };
+export const SECONDS: Record<Page, number> = { in: 5, up: 2.8, desk: 0 };
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const mix = (a: V3, b: V3, t: number): V3 => [
@@ -141,7 +144,17 @@ export function resting(page: Page, aspect: number): View {
   /* on a screen no wider than a small tablet's the eye turns a little to the right, so the window is clear of the
      words */
   const aside = Math.min(1, Math.max(0, (1.62 - aspect) / 0.29)) * 0.85;
-  if (page === "in")
+  if (page === "desk" && !tall) {
+    /* the words take a larger share of a narrow screen, so there the eye turns further */
+    const share = (from: number, to: number) =>
+      Math.min(1, Math.max(0, (from - aspect) / (from - to)));
+    return at(
+      [-0.02, 1.72, -0.85],
+      [0.2 + 0.42 * share(2.15, 1.62) + 0.45 * share(1.62, 1.33), 1.66, -5.4],
+      42
+    );
+  }
+  if (page !== "up")
     return tall
       ? at([-0.45, 1.75, -0.35], [-0.5, 1.68, -5.4], 58, 0.15)
       : at([-0.02, 1.72, -0.85], [aside - 0.02, 1.62, -5.4], 42);
