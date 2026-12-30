@@ -32,6 +32,7 @@ import { domainQuiz, practiceSet } from "@/lib/student/quiz-routes";
 import { classScope } from "@/lib/play/class-scope";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { readAll } from "@/lib/db/read-all";
+import type { SchoolTerm } from "./ending";
 import { meetingOf } from "./meeting";
 import type { Meeting } from "./meeting-times";
 import { PIECE_QUESTIONS } from "./piece";
@@ -187,6 +188,7 @@ type SeatClass = {
   archived_at: string | null;
   meeting?: unknown;
   teacher?: Teacher | Teacher[] | null;
+  school?: SchoolTerm | SchoolTerm[] | null;
 };
 /** A seat a student holds, with its class. */
 export type SeatRow = {
@@ -195,9 +197,13 @@ export type SeatRow = {
   class: SeatClass | SeatClass[] | null;
 };
 export const SEAT_COLUMNS =
-  "class_id, joined_at, class:school_classes!school_seats_class_id_fkey(id, name, archived_at, meeting, teacher:users!school_classes_teacher_user_id_fkey(first_name, last_name))";
+  "class_id, joined_at, class:school_classes!school_seats_class_id_fkey(id, name, archived_at, meeting, teacher:users!school_classes_teacher_user_id_fkey(first_name, last_name), school:schools!school_classes_school_id_fkey(free_until, billing_status))";
 
 const one = <T>(x: T | T[] | null | undefined): T | null => (Array.isArray(x) ? x[0] : x) ?? null;
+
+/** The terms of the schools a student sits in. */
+export const termsOf = (seats: readonly SeatRow[]): SchoolTerm[] =>
+  seats.flatMap((s) => one(one(s.class)?.school) ?? []);
 
 /** A class of the student's that meets on Zoom. */
 export interface ClassMeeting {

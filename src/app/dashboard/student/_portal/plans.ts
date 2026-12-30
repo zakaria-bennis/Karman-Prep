@@ -74,7 +74,7 @@ export interface Menu {
   today?: boolean;
 }
 
-/** A student in a school class or on a tutor's roster: this menu with Homework, so the work their
+/** A student on a tutor's roster, or in a school class without a study plan: this menu with Homework, so the work their
  *  teacher or tutor sets has a tab. On a phone Homework takes Rewards' place on the right and Rewards goes
  *  under More; the Library stays the middle of the five, with Progress and the Mistake Log at its
  *  left. On the desktop Homework comes first, as on the taught plans. */
@@ -132,7 +132,7 @@ const menuFor = (
     ? PLANS[plan]
     : inClass
       ? PLANS.cohort
-      : givenWork
+      : givenWork && !today
         ? GIVEN_WORK_MENU
         : outside
           ? outside.due

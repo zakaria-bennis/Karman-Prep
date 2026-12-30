@@ -6,6 +6,7 @@
  * Screens are wired one at a time (founder, 2026-11-21); a screen with no part here yet still
  * shows its stand-ins.
  */
+import type { SchoolEnding } from "@/lib/school/ending";
 import type { ClassMeeting } from "@/lib/school/homework";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import type { PlanId } from "@/lib/plans/catalog";
@@ -93,6 +94,8 @@ export interface PortalData {
   givenWork: boolean;
   /** Their school classes that meet on Zoom, each with its link and times. */
   meetings?: ClassMeeting[];
+  /** Their school's time is nearly over, and they have no plan of their own: said on Today until put away. */
+  schoolEnding?: SchoolEnding | null;
   /** An outside tutor's student, or one whose tutor is gone with homework still open: the menu has Homework
    *  too, and they land on it while anything is `due` (plans.ts, menuOf). */
   outsideTutor?: { due: boolean };

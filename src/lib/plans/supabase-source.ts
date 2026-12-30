@@ -9,6 +9,7 @@ import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data"
 import { SAT_DATE_PATTERN } from "./purchase-access";
 import { depositSeats } from "./cohort-deposits";
 import { cohortSatsOf } from "./cohort-sat";
+import { freeQuestionsFrom } from "./free-start";
 import { satDateMovesOf } from "./sat-date-moves";
 import { TESTER_PLAN_IDS, mayUseTesterSwitch } from "./tester";
 
@@ -49,7 +50,7 @@ const subscriptionRowSchema = z.object({
   stripe_subscription_id: z.string(),
 });
 const idRow = z.object({ id: z.string() });
-const answerRow = z.object({ question_id: z.string() });
+const answerRow = z.object({ question_id: z.string(), answered_at: z.string().nullish() });
 const testerPlanRow = z.object({ plan_id: z.enum(TESTER_PLAN_IDS) });
 const satDateRow = z.object({ sat_test_date: z.string().regex(SAT_DATE_PATTERN).nullable() });
 const classOf = z.object({ tier: z.string().nullable(), sat_date: z.string().nullable() });
@@ -106,21 +107,25 @@ async function readAll<T>(
   }
 }
 
-/** The different questions a student has answered where answers count (ANSWER_TABLES). */
+/** The different questions a student has answered where answers count (ANSWER_TABLES), from the day theirs
+ *  count from (free-start.ts). */
 export async function countedQuestionIds(
   userId: string,
   db: SupabaseClient = createAdminClient() as unknown as SupabaseClient
 ): Promise<Set<string>> {
   // the three kinds of answer at the same time, each by the answer's own student (it was the
   // quizzes first, then their answers: speed round, 2026-12-27)
-  const read = await Promise.all(
-    ANSWER_TABLES.map(({ answers, kinds }) =>
+  const [from, ...read] = await Promise.all([
+    freeQuestionsFrom(userId, db),
+    ...ANSWER_TABLES.map(({ answers, kinds }) =>
       readAll(
         answerRow,
         (from, to) => {
           const query = db
             .from(answers)
-            .select(kinds ? "question_id, quiz_runs!inner(kind)" : "question_id")
+            .select(
+              kinds ? "question_id, answered_at, quiz_runs!inner(kind)" : "question_id, answered_at"
+            )
             .eq("student_id", userId);
           return (kinds ? query.in("quiz_runs.kind", [...kinds]) : query)
             .order("id", { ascending: true })
@@ -128,12 +133,18 @@ export async function countedQuestionIds(
         },
         "Answered questions"
       )
-    )
-  );
+    ),
+  ]);
   // The Daily Challenge is not read here: it is free on every plan and never uses up Free's 100
   // (founder, 2026-11-23; the welcome says "100 questions, 1 full-length exam and the daily
   // challenge"). The walk of 2026-12-01 found its two answers taking the count from 100 to 98.
-  return new Set(read.flat().map((answer) => answer.question_id));
+  const since = from === null ? null : Date.parse(from);
+  return new Set(
+    read
+      .flat()
+      .filter((a) => since === null || !a.answered_at || Date.parse(a.answered_at) >= since)
+      .map((answer) => answer.question_id)
+  );
 }
 
 /** The real data source: the service-role Supabase client (server only). */

@@ -71,10 +71,11 @@ export const studentEmailDeps: StudentEmailDeps = {
   },
   async read(student, now) {
     const ctx = await studentContextFor(student.clerkId);
+    // never a school's student, whose teacher sets the day (founder has not asked for it), and
     // only a student with their own plan: a class's or a tutor's homework is not this email's, and when
     // it cannot be read whether they have one, nothing is sent
     if (ctx?.taughtUnread) throw new Error("who teaches this student could not be read");
-    if (!ctx || (ctx.hasTutor && !ctx.ownPlan)) return "plan";
+    if (!ctx || (ctx.hasTutor && !ctx.ownPlan) || ctx.inSchool) return "plan";
     const [data, runs] = await Promise.all([
       loadPortalData(ctx, undefined, { sittings: "none" }),
       readMoves(untypedAdmin(), student.clerkId),

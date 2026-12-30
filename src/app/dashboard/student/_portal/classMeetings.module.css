@@ -1,7 +1,18 @@
-/* A school class on Zoom, at the top of Homework (ClassMeetings.tsx). */
-.meetings {
+/* What a school class puts at the top of Homework (ClassMeetings.tsx). homework.module.css gives it a row
+   of its own when there is something in it. */
+.fromClass {
   display: grid;
   grid-column: 1 / -1;
+  gap: inherit;
+}
+
+.fromClass:empty {
+  display: none;
+}
+
+/* A school class on Zoom. */
+.meetings {
+  display: grid;
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -35,4 +46,45 @@
 
 .meetings a {
   flex: none;
+}
+
+/* The word before a school's time ends (SchoolEnding.tsx). */
+section.ending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 18px 20px 20px 24px;
+}
+
+.ending > div {
+  display: grid;
+  gap: 4px;
+}
+
+.ending h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.ending p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.ending button {
+  flex: none;
+}
+
+@media (max-width: 700px) {
+  section.ending {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px 20px 20px;
+  }
 }

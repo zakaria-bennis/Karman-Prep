@@ -41,8 +41,11 @@ export function taughtStudent(by: "cohort" | "school", nowMs: number): Record<st
           created_at: iso(-90),
         },
       ],
-      school_classes: [{ id: classId, name: "Period 3", archived_at: null }],
-      school_seats: [{ class_id: classId, student_user_id: userId, removed_at: null }],
+      schools: [{ id: id(6), free_until: day(200), billing_status: "free_year" }],
+      school_classes: [{ id: classId, name: "Period 3", archived_at: null, school_id: id(6) }],
+      school_seats: [
+        { class_id: classId, student_user_id: userId, joined_at: iso(-90), removed_at: null },
+      ],
       school_assignments: [
         { kind: "skill_practice", target_id: SKILLS72[4].id, title: "Practice", due: 3 },
         { kind: "domain_quiz", target_id: SKILL_DOMAINS[0].id, title: "Domain quiz", due: 0 },

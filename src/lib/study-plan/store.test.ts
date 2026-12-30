@@ -110,6 +110,23 @@ beforeEach(() => {
   writes = [];
 });
 
+describe("beside a school class's homework", () => {
+  const tasks = async (minutes: number | null) => {
+    writes = [];
+    const { work } = await load(
+      true,
+      minutes === null ? {} : { beside: Promise.resolve(() => minutes) }
+    );
+    return work.filter((w) => w.from === 0).length;
+  };
+  it("the day's own tasks shrink, to none when the homework takes it all", async () => {
+    const all = await tasks(null);
+    expect(all).toBeGreaterThan(0);
+    expect(await tasks(0)).toBe(all);
+    expect(await tasks(120)).toBe(0);
+  });
+});
+
 describe("the answers", () => {
   it("are newest first, know a changed answer, and leave out a hint", async () => {
     rows = {

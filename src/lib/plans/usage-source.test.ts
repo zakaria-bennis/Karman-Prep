@@ -13,7 +13,11 @@ vi.mock("@/lib/supabase/server", () => ({
 type Row = Record<string, unknown>;
 
 /** A tiny in-memory stand-in for the Supabase query builder: the filters usage counting uses. */
-function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
+function fakeClient(
+  tables: Record<string, Row[]>,
+  /** The day Free's questions count from (free-start.ts). */
+  freeFrom: string | null = null
+): SupabaseClient {
   const from = (table: string) => {
     let rows = [...(tables[table] ?? [])];
     let head = false;
@@ -55,7 +59,8 @@ function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
     };
     return query;
   };
-  return { from } as unknown as SupabaseClient;
+  const rpc = async () => ({ data: freeFrom, error: null });
+  return { from, rpc } as unknown as SupabaseClient;
 }
 
 const ME = "user_me";
@@ -107,6 +112,23 @@ describe("Free plan usage from the database", () => {
       })
     );
     expect(await onlyTests.answeredQuestionCount(ME)).toBe(0);
+  });
+
+  it("counts from the day a student's school time ended, a question answered again included", async () => {
+    const from = "2027-08-31T12:00:00.000Z";
+    const answers = ["2027-05-01", "2027-08-31T11:59:59Z", "2027-08-31T12:00:00Z", "2027-09-02"];
+    const rows = answers.map((answered_at, i) => ({
+      id: `a${i}`,
+      student_id: ME,
+      question_id: ["q1", "q2", "q1", "q3"][i],
+      answered_at,
+    }));
+    const count = (start: string | null) =>
+      supabasePlanDataSource(
+        fakeClient({ catalog_practice_responses: rows }, start)
+      ).answeredQuestionCount(ME);
+    expect(await count(null)).toBe(3);
+    expect(await count(from)).toBe(2);
   });
 
   it("feeds Free's question count", async () => {

@@ -8,6 +8,7 @@ import { meetingWords, nextMeeting } from "@/lib/school/meeting-times";
 import lib from "./library.module.css";
 import { usePortalData } from "./portalData";
 import { NameForClass } from "./SchoolClass";
+import { SchoolEnding } from "./SchoolEnding";
 import styles from "./classMeetings.module.css";
 
 const TICK_MS = 20_000;
@@ -52,10 +53,11 @@ function ClassMeetings() {
   );
 }
 
-/** What a school class puts at the top of Homework: its live classes, and a name for its teacher. */
+/** What a school class puts at the top of Homework: that its time is ending, its live classes, and a name for its teacher. */
 export const FromClass = () => (
-  <>
+  <div className={styles.fromClass} data-from-class>
+    <SchoolEnding />
     <ClassMeetings />
     <NameForClass />
-  </>
+  </div>
 );

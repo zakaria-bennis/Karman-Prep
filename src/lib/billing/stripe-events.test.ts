@@ -577,6 +577,18 @@ describe("a school's renewal", () => {
     });
   });
 
+  it("ends them now, never earlier, when the free year is long over", async () => {
+    vi.setSystemTime(new Date("2028-10-01T00:00:00.000Z"));
+    try {
+      await onSchoolSubscription(sub("canceled"));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(db.writes.find((w) => w.table === "plan_grants")?.values).toEqual({
+      expires_at: "2028-10-01T00:00:00.000Z",
+    });
+  });
+
   it("leaves a student's own subscription to the usual code", async () => {
     expect(await onSchoolSubscription(as({ id: "sub_pro", metadata: { userId: "u" } }))).toBe(
       false
