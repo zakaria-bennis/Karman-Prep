@@ -13,6 +13,7 @@
 // outside closes it; focus stays inside while it is open and goes back where it was after.
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
+import "@/components/site/deal/plan-colors.css";
 import "@/components/site/deal/plan-cards.css";
 import "@/components/site/deal/plan-world.css";
 import PlanCards from "@/components/site/deal/PlanCards";

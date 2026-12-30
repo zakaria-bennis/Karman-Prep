@@ -1,7 +1,7 @@
 // The For tutors page (founder, 2026-11-11: every page in the home page's world). It sells the Tutor
 // affiliate plan to independent tutors. Three parts on a desktop, in the SAT Program page's language:
 // 1, the offer beside the portal on a MacBook, with the update to the parents, already written, on a phone at its
-// foot; 2, the six reasons a tutor would pay for it (founder, 2026-12-28), each with its own piece of the real portal and no second laptop (PortalTour); 3, what the students get beside
+// foot, each with its caption; 2, the six reasons a tutor would pay for it (founder, 2026-12-28), each with its own piece of the real portal and no second laptop (PortalTour); 3, what the students get beside
 // the close. The screens are the portal itself over made-up students (scripts/dev/tutor-page-shots.mjs).
 // Every price comes from offer.ts; words from site-copy.ts sections 111 to 114, 142 and 144.
 import { Arrow, Btn } from "@/components/site/parts";
@@ -10,7 +10,7 @@ import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import { ROUTES } from "@/components/site/routes";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
-import { Check, Note } from "./Note";
+import { Check } from "./Check";
 import PortalTour from "./PortalTour";
 
 export default function TutorsSections({ start }: { start: string }) {
@@ -42,19 +42,21 @@ export default function TutorsSections({ start }: { start: string }) {
             </div>
           </div>
           <div className="au-set">
-            <MacFrame>
-              <ByMode src="/site/tutors/prepare-desk" alt={onMac} width={1240} height={802} />
-            </MacFrame>
-            <div className="au-noted">
+            <figure className="au-desk">
+              <MacFrame>
+                <ByMode src="/site/tutors/prepare-desk" alt={onMac} width={1240} height={802} />
+              </MacFrame>
+              <figcaption>{screens["laptop caption"]}</figcaption>
+            </figure>
+            <figure className="au-hand">
               <PhoneFrame>
                 <div className="scr-host">
                   <PhoneStatus />
                   <ByMode src="/site/tutors/parents-phone" alt={onPhone} width={320} height={701} />
                 </div>
               </PhoneFrame>
-              <Note at="letter">{screens.written}</Note>
-              <Note at="send">{screens.send}</Note>
-            </div>
+              <figcaption>{screens["phone caption"]}</figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -69,12 +71,6 @@ export default function TutorsSections({ start }: { start: string }) {
             alts={list(screens.screens)}
             label={yours.headline}
           />
-          <p className="au-under">
-            <a className="more" href={ROUTES.research}>
-              {yours["research link"]}
-              <Arrow />
-            </a>
-          </p>
         </div>
       </section>
 
@@ -84,7 +80,7 @@ export default function TutorsSections({ start }: { start: string }) {
         <div className="pg-in pg-two rv">
           <div className="pg-say">
             <h2 id="start-h">{theirs.headline}</h2>
-            <ul className="pg-terms au-points">
+            <ul className="pg-terms au-points" data-plan="pro">
               {list(theirs.points).map((point) => (
                 <li key={point}>
                   <Check />

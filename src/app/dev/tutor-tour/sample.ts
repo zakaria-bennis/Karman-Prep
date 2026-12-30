@@ -12,20 +12,20 @@ const DAY = 24 * HOUR;
 
 /** name, predicted, answered this week, hours since last on, homework open, homework late, slipping */
 const ROSTER = [
-  ["Maya Lu", 1430, WEEK, 1, 1, 0, null],
+  ["Wyatt Lu", 1430, WEEK, 1, 1, 0, null],
   ["Theo Cole", 1470, 212, 3, 2, 0, null],
   ["Anya Rao", 1460, 187, 5, 1, 0, null],
   ["Eli Brandt", 1400, 143, 2, 2, 0, null],
   ["Noor Haddad", 1390, 171, 20, 1, 0, null],
   ["Camille Ford", 1380, 96, 26, 1, 0, null],
-  ["Wyatt Greer", 1300, 12, 118, 0, 2, "homework"],
+  ["Owen Greer", 1300, 12, 118, 0, 2, "homework"],
 ] as const;
 const DATES = ["2027-03-13", "2027-05-01", "2027-03-13", "2027-06-05"];
 
 export const FIRST = "sample-0";
 const ZOOM = "https://us02web.zoom.us/j/84031557291";
 
-/** When the tutor meets them, in hours from the next full hour; Maya's is the next one, or, looking back
+/** When the tutor meets them, in hours from the next full hour; Wyatt's is the next one, or, looking back
  *  on it (`after`), the one that has just ended. */
 const MEETS = [1, 3, 25, 27, 49, 52, 73];
 const hour = (now: number) => Math.ceil(now / HOUR) * HOUR;
@@ -114,12 +114,12 @@ export function sampleStudent(now: number, after: boolean): StudentView {
     id: FIRST,
     clerkId: FIRST,
     name: ROSTER[0][0],
-    first: "Maya",
+    first: "Wyatt",
     track: "code",
     cohortId: null,
     testDate: DATES[0],
     student: {
-      label: "Maya",
+      label: "Wyatt",
       days,
       exams: STUDENTS.rising.exams,
       now: STUDENTS.rising.now,

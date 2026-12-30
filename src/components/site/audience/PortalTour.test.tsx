@@ -37,11 +37,10 @@ describe("PortalTour", () => {
     for (const file of files) expect(existsSync(join(process.cwd(), "public", file!))).toBe(true);
   });
 
-  it("has no laptop, one phone and no words laid on a picture", () => {
+  it("has no laptop and one phone", () => {
     const c = draw();
     expect(c.querySelectorAll(".mac")).toHaveLength(0);
     expect(c.querySelectorAll(".iphone")).toHaveLength(1);
-    expect(c.querySelectorAll(".au-note")).toHaveLength(0);
   });
 
   it("turns to the next when the clock ends, and round to the first", () => {

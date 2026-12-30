@@ -7,6 +7,7 @@
 // can never differ from the Pricing page's.
 //   In the portal nothing is under the site's .ks, so the card brings the site's faces and its own
 // frame (.kp-plans, plan-world.css); on the site (the plan-finder) the site's frame is already there.
+import "@/components/site/deal/plan-colors.css";
 import "@/components/site/deal/plan-cards.css";
 import "@/components/site/deal/plan-world.css";
 import PlanCards from "@/components/site/deal/PlanCards";

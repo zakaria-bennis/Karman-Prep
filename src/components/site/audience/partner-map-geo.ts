@@ -54,10 +54,33 @@ export function roomAbove(b: Box, share: number): Box {
   return { x: b.x + b.w / 2 - w / 2, y: b.y + b.h - h, w, h };
 }
 
-/** Which dots of a crowd may carry rings, as the distance from each to the nearest dot chosen before it. The
- *  dot in the thick of its crowd is chosen first, then always the one farthest from those chosen: where rings
- *  take `n` units, the dots with more room than that carry them and none of these rings cross. */
-export function ringRoom(dots: readonly (readonly [number, number])[], crowd = 12): number[] {
+/** The dots moved apart, each as little as it takes, until their middles stand `gap` from one another. */
+export function apart(dots: readonly (readonly [number, number])[], gap: number) {
+  const at = dots.map(([x, y]): [number, number] => [x, y]);
+  for (let round = 0; round < 200; round++) {
+    let touching = false;
+    for (let i = 0; i < at.length; i++)
+      for (let j = i + 1; j < at.length; j++) {
+        const dx = at[j][0] - at[i][0];
+        const dy = at[j][1] - at[i][1];
+        const d = Math.hypot(dx, dy);
+        if (d >= gap * 0.999) continue;
+        touching = true;
+        const push = (gap - d) / 2;
+        // two at the very same place go left and right
+        const [ux, uy] = d ? [dx / d, dy / d] : [1, 0];
+        at[i] = [at[i][0] - ux * push, at[i][1] - uy * push];
+        at[j] = [at[j][0] + ux * push, at[j][1] + uy * push];
+      }
+    if (!touching) break;
+  }
+  return at;
+}
+
+/** Which dots of a crowd show, as the distance from each to the nearest dot chosen before it. The dot in the
+ *  thick of its crowd is chosen first, then always the one farthest from those chosen: where a dot takes `n`
+ *  units, those with that much room show, and none of them touch. */
+export function dotRoom(dots: readonly (readonly [number, number])[], crowd = 12): number[] {
   const gap = (i: number, j: number) =>
     Math.hypot(dots[i][0] - dots[j][0], dots[i][1] - dots[j][1]);
   const all = dots.map((_, i) => i);

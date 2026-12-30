@@ -32,13 +32,6 @@
     inset 0 0 0 1px rgba(255, 250, 243, 0.14),
     0 26px 50px -32px rgba(0, 0, 0, 0.9);
 }
-@keyframes au-pop {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.92);
-  }
-}
-
 /* ---------- a list of ticks on a cream card (what you get) ---------- */
 .ks .pg-terms.au-ticks {
   width: 100%;
@@ -75,6 +68,14 @@
   margin: 0;
   list-style: none;
 }
+/* what a student gets is Pro, so the card is in Pro's own color (plan-colors.css) */
+.ks.lit[data-mode] ul.pg-terms.au-points {
+  background: var(--plan-paint);
+  color: var(--plan-ink);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--plan-tint) 34%, transparent),
+    0 24px 46px -30px rgba(29, 26, 34, 0.6);
+}
 .ks .pg-terms.au-points li {
   display: flex;
   align-items: flex-start;
@@ -83,75 +84,8 @@
   font-weight: 600;
   line-height: 1.3;
 }
-.ks.lit[data-mode="dark"] .au-points .au-check {
-  stroke: #7fdcab;
-}
-
-/* ---------- For tutors: words laid on a picture of the portal (Note.tsx) ---------- */
-.ks .au-note {
-  position: absolute;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 13px 7px 11px;
-  border-radius: 13px;
-  --glass: rgba(34, 54, 92, 0.74);
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(10px) saturate(1.2);
-  backdrop-filter: blur(10px) saturate(1.2);
-  color: #fdf3df;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 246, 230, 0.16),
-    0 10px 22px -14px rgba(8, 6, 18, 0.7);
-  font-size: clamp(13px, 1vw, 15.5px);
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  pointer-events: none;
-  animation: au-pop 0.45s var(--spring) 0.5s both;
-}
-/* by night the glass takes the dusk of the page behind it */
-.ks.lit[data-mode="dark"] .au-note {
-  --glass: rgba(48, 42, 80, 0.74);
-}
-.ks .au-note .au-check {
-  stroke: #a9e3c1;
-}
-.ks .au-note[data-at="send"] {
-  animation-delay: 0.95s;
-}
-.ks .au-noted {
-  position: relative;
-}
-/* the opening's phone: beside it, each pointing at its own part of the screen */
-.ks .au-set .au-note {
-  right: 92%;
-  translate: 0 -50%;
-}
-.ks .au-set .au-note[data-at="letter"] {
-  top: 29%;
-}
-.ks .au-set .au-note[data-at="send"] {
-  top: 72%;
-}
-.ks .au-set .au-note::after {
-  content: "";
-  position: absolute;
-  background: var(--glass);
-  top: calc(50% - 7px);
-  right: -6px;
-  width: 6px;
-  height: 14px;
-  clip-path: polygon(100% 50%, 0 0, 0 100%);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ks .au-note {
-    animation: none;
-  }
-}
-.ks.still-motion .au-note {
-  animation: none;
+.ks .au-points .au-check {
+  stroke: var(--plan-tint);
 }
 
 /* ---------- the closes ---------- */
@@ -385,7 +319,8 @@
 }
 
 /* ---------- For tutors: the portal on a MacBook beside the offer, and the status on a phone in front of its
-   bottom right corner, low enough that the line across the top of the portal is whole ---------- */
+   bottom right corner, low enough that the line across the top of the portal is whole. Each has its caption:
+   the laptop's under it, the phone's beside its foot ---------- */
 .ks .au-set {
   --pw: clamp(120px, min(17.4vw, 30svh), 300px);
   --out: calc(var(--pw) * 0.36);
@@ -394,18 +329,42 @@
 }
 .ks .au-set > * {
   grid-area: 1 / 1;
-}
-.ks .au-set .mac {
   align-self: start;
-  width: calc(100% - var(--out));
+  margin: 0;
 }
 .ks .au-set .iphone {
   --pw: inherit;
 }
-.ks .au-set .au-noted {
+.ks .au-desk {
+  width: calc(100% - var(--out));
+}
+.ks .au-hand {
+  position: relative;
   justify-self: end;
-  align-self: start;
   margin-top: calc((100% - var(--out)) * 0.2);
+}
+.ks .au-set figcaption {
+  font-size: clamp(15.5px, 1.3vw, 20px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+/* by night a soft shade keeps the snow behind it quiet */
+.ks.lit[data-mode="dark"] .au-set figcaption {
+  text-shadow:
+    0 0 3px rgb(18 14 38 / 0.75),
+    0 1px 12px rgb(18 14 38 / 0.8);
+}
+.ks .au-desk figcaption {
+  width: 13em;
+  margin-top: clamp(12px, 1.2vw, 20px);
+}
+.ks .au-hand figcaption {
+  position: absolute;
+  right: calc(100% + clamp(14px, 1.4vw, 24px));
+  bottom: 4%;
+  width: 11.5em;
+  text-align: right;
 }
 .ks .au-set .scr-host img {
   display: block;
@@ -432,15 +391,6 @@
   display: grid;
   gap: clamp(18px, 2.2vw, 30px);
   justify-items: start;
-}
-.ks .au-under {
-  width: 100%;
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
 }
 .ks .pt {
   width: 100%;
@@ -596,6 +546,39 @@
     --pw: clamp(132px, 38vw, 240px);
     max-width: 680px;
     margin-inline: auto;
+  }
+}
+/* a phone: the laptop over its caption, then the phone with its caption beside it */
+@media (max-width: 640px) {
+  .ks .au-set {
+    --pw: 46vw;
+    gap: 34px;
+  }
+  .ks .au-set > * {
+    grid-area: auto;
+  }
+  .ks .au-desk {
+    width: 100%;
+  }
+  .ks .au-set figcaption {
+    font-size: 18px;
+  }
+  .ks .au-desk figcaption {
+    width: auto;
+    text-align: center;
+  }
+  .ks .au-hand {
+    justify-self: stretch;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+    margin: 0;
+  }
+  .ks .au-hand figcaption {
+    position: static;
+    width: auto;
+    text-align: left;
   }
 }
 /* a phone: the six symbols in a row, the chosen one's words under them, then the portal on a phone */

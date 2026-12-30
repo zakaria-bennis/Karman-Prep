@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { section } from "@/lib/marketing/site-copy";
 import PartnerMap from "./PartnerMap";
-import { ringRoom, roomAbove } from "./partner-map-geo";
+import { PARTNER_SPREAD } from "@/data/partners/partner-spread";
+import { apart, dotRoom, roomAbove } from "./partner-map-geo";
 
 it("draws all 65 partner districts on the map and lists every partner state", () => {
   const html = renderToStaticMarkup(<PartnerMap w={section(105)} />);
@@ -31,15 +32,33 @@ it("leaves the top of a phone's map clear for the Back button, and squashes noth
   expect(to.x + to.w / 2).toBe(90); // still centered
 });
 
-it("gives rings to one dot of a crowd, the one in the thick of it, and to every dot that stands alone", () => {
+it("shows one dot of a crowd, the one in the thick of it, and every dot that stands alone", () => {
   const crowd: [number, number][] = [
     [0, 0],
     [9, 0],
     [18, 0],
     [200, 0],
   ];
-  const room = ringRoom(crowd);
+  const room = dotRoom(crowd);
   expect(room.map((r) => r > 20)).toEqual([false, true, false, true]);
   // flown in five times nearer, the whole crowd has the room
   expect(room.every((r) => r * 5 >= 20)).toBe(true);
+});
+
+it("shows most districts on the whole map at once, and moves crowded ones apart when it flies in", () => {
+  const room = dotRoom(Object.values(PARTNER_SPREAD));
+  expect(room.filter((r) => r >= 10).length).toBeGreaterThanOrEqual(48);
+  const at = apart(
+    [
+      [0, 0],
+      [0, 0],
+      [1, 0],
+      [50, 0],
+    ],
+    9
+  );
+  expect(at[3]).toEqual([50, 0]);
+  for (let i = 0; i < 4; i++)
+    for (let j = i + 1; j < 4; j++)
+      expect(Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1])).toBeGreaterThan(8.9);
 });

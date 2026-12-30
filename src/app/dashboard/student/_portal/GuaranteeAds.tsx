@@ -29,16 +29,23 @@ import { usePortalData } from "./portalData";
 import { Seg } from "./settingsControls";
 import { sellsGuarantee } from "./settingsFolders";
 import { useSettings } from "./settingsStore";
+import "@/components/site/deal/plan-colors.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./guaranteeAds.module.css";
 
 type Key = Program;
 
-/** Each program: its card on the website and a color of its own. */
+/** Each program: its card on the website and its color there (plan-colors.css). */
 const PROGRAMS: { key: Key; id: string; tab: string; go: string; tint: string }[] = [
-  { key: "pro", id: "pro", tab: "Pro", go: "Go Pro", tint: "#2e5fe0" },
-  { key: "cohort", id: "cohort", tab: "Cohort", go: "Go Cohort", tint: "#f07a2e" },
-  { key: "private", id: "private-20", tab: "Private", go: "Go Private", tint: "#1c9aa6" },
+  { key: "pro", id: "pro", tab: "Pro", go: "Go Pro", tint: "var(--plan-pro)" },
+  { key: "cohort", id: "cohort", tab: "Cohort", go: "Go Cohort", tint: "var(--plan-cohort)" },
+  {
+    key: "private",
+    id: "private-20",
+    tab: "Private",
+    go: "Go Private",
+    tint: "var(--plan-private)",
+  },
 ];
 const TABS = PROGRAMS.map((p) => ({ value: p.key, label: p.tab }));
 

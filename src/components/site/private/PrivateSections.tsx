@@ -2,21 +2,23 @@
 // tutor who works from what the student needs, "I just don't want it all to be scheduling"):
 //   1 The opening: a tutor who gets to know the student, our tutors' faces, and what a tutor's page says about one
 //     student before a session, on the tutor portal's own page
-//   2 Trust: what a parent hears after each session, beside the tutor's notes in the parent portal
+//   2 Trust: what a parent hears after each session, beside a parent's phone with the tutor's texts on it
 //   3 Flexibility: the portal's own booking calendar, which books one session by itself and can then be used
-//   4 The two packages, the same size: Private 10 in black, Private 20 in blue with its badges; beside
-//     them (above them on a narrower screen), the optional free call (each card buys its package at
-//     checkout, with no call) and the guarantee, whose page lists what the student does for it
+//   4 The two packages, the same size, each in its plan's own color; under them the optional free call (each
+//     card buys its package at checkout, with no call) and the guarantee, whose page lists what the student does
 //   5 The free-call form: a name, a number, an email and a time
 // Words: site-copy.ts sections 31, 35, 32, 33 and 36; numbers: facts.ts.
+import { MODES } from "@/components/site/ByMode";
+import { privatePack } from "@/components/site/deal/pricing-data";
 import { Arrow, Btn } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
-import { list, pairs, section } from "@/lib/marketing/site-copy";
+import { pairs, section } from "@/lib/marketing/site-copy";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import BookingPane from "./BookingPane";
 import { callWords } from "./call-words";
 import CallForm from "./CallForm";
 import { PRIVATE_FACTS as F } from "./facts";
+import ParentTexts from "./ParentTexts";
 import PlanPicker from "./PlanPicker";
 
 export default function PrivateSections({ today, sat }: { today: string; sat: string }) {
@@ -25,6 +27,10 @@ export default function PrivateSections({ today, sat }: { today: string; sat: st
   const book = section(32);
   const packs = section(33);
   const close = section(36);
+  const plan = (id: "private-10" | "private-20") => {
+    const { lead, bullets, guarantee } = privatePack(id);
+    return { id, lead, bullets: [...bullets, guarantee] };
+  };
   return (
     <>
       <section className="pg-hero pv-hero" id="top" aria-labelledby="top-h">
@@ -46,14 +52,19 @@ export default function PrivateSections({ today, sat }: { today: string; sat: st
             </ul>
             <p className="pv-who">{top.team}</p>
           </div>
-          <Screen name="knows" alt={top.alt} desk={[639, 666]} phone={[366, 790]} />
+          <Knows alt={top.alt} />
         </div>
       </section>
 
       <section className="sect pg-sect pv-trust" id="updates" aria-labelledby="updates-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in pv-two rv">
-          <Screen name="notes" alt={trust.alt} desk={[516, 317]} phone={[366, 389]} />
+          <ParentTexts
+            label={trust.alt}
+            tutor={trust.tutor}
+            when={trust.when}
+            texts={trust.texts}
+          />
           <div className="pg-say">
             <h2 id="updates-h">{trust.headline}</h2>
             <Points rows={trust.points} />
@@ -74,46 +85,25 @@ export default function PrivateSections({ today, sat }: { today: string; sat: st
         <div className="mist" aria-hidden="true" />
         <div className="pg-in rv">
           <h2 id="packages-h">{packs.headline}</h2>
-          <div className="pv-choose">
-            <PlanPicker
-              small={{
-                id: "private-10",
-                name: F.small.name,
-                price: F.small.price,
-                each: F.small.each,
-                lead: packs["small lead"],
-                bullets: list(packs["small bullets"]),
-              }}
-              large={{
-                id: "private-20",
-                name: F.large.name,
-                price: F.large.price,
-                each: F.large.each,
-                lead: packs["large lead"],
-                bullets: list(packs["large bullets"]),
-                badge: `${packs.save} ${F.saved}`,
-              }}
-              per={packs.per}
-              buy={packs.buy}
-              buyHref={`${ROUTES.checkout}?plan={id}`}
-            />
-            <aside className="pv-side">
-              <div>
-                <h3>{packs["call title"]}</h3>
-                <p>{packs["call text"]}</p>
-                <a className="more" href="#call">
-                  {packs["call link"]}
-                  <Arrow />
-                </a>
-              </div>
-              <div>
-                <h3>{packs["guarantee title"]}</h3>
-                <a className="more" href={ROUTES.guarantee}>
-                  {packs.link}
-                  <Arrow />
-                </a>
-              </div>
-            </aside>
+          <PlanPicker
+            small={{ ...plan("private-10"), ...F.small }}
+            large={{ ...plan("private-20"), ...F.large, badge: `${packs.save} ${F.saved}` }}
+            per={packs.per}
+            buy={packs.buy}
+            buyHref={`${ROUTES.checkout}?plan={id}`}
+          />
+          <div className="pv-help">
+            <p>
+              {packs["call title"]}
+              <a className="more" href="#call">
+                {packs["call link"]}
+                <Arrow />
+              </a>
+            </p>
+            <a className="more" href={ROUTES.guarantee}>
+              {packs.link}
+              <Arrow />
+            </a>
           </div>
         </div>
       </section>
@@ -142,35 +132,24 @@ function Points({ rows }: { rows: string }) {
   );
 }
 
-/** A piece of the real portals (scripts/dev/private-page-shots.mjs), in the page's own day or night. */
-function Screen({
-  name,
-  alt,
-  desk,
-  phone,
-}: {
-  name: string;
-  alt: string;
-  /** Each picture's width and height, so nothing moves while it loads. */
-  desk: [number, number];
-  phone: [number, number];
-}) {
-  const src = (size: string, mode: string) => `/site/private/${name}-${size}-${mode}.webp`;
+/** The tutor's page for one student, from the real portal (scripts/dev/private-page-shots.mjs), in the page's own day
+ *  or night. Each picture's width and height are given, so nothing moves while it loads. */
+function Knows({ alt }: { alt: string }) {
   return (
     <div className="pv-screen">
-      {["day", "night"].map((mode) => (
+      {MODES.map((mode) => (
         <picture key={mode} data-when={mode}>
           <source
             media="(max-width: 620px)"
-            srcSet={src("phone", mode)}
-            width={phone[0]}
-            height={phone[1]}
+            srcSet={`/site/private/knows-phone-${mode}.webp`}
+            width={366}
+            height={790}
           />
           <img
-            src={src("desk", mode)}
+            src={`/site/private/knows-desk-${mode}.webp`}
             alt={alt}
-            width={desk[0]}
-            height={desk[1]}
+            width={639}
+            height={666}
             loading="lazy"
             decoding="async"
           />

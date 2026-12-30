@@ -6,7 +6,7 @@ import sys
 from athlete import *
 from sculpt import Clay, brick, cone, egg
 
-HB = ["palm"] + [f"{f}{j}" for f in "timrl" for j in (1, 2, 3)]           # thumb, index, middle, ring, little
+HB = ["palm"] + [f"{f}{j}" for f in "imrlt" for j in (1, 2, 3)]           # index, middle, ring, little, thumb: the order `hand_bones` makes them in, which is how the shape numbers them
 ROOT = dict(i=(0.0310, 0.0950, 0.0000), m=(0.0095, 0.0990, 0.0025), r=(-0.0120, 0.0945, 0.0010), l=(-0.0315, 0.0850, -0.0030))
 LONG = dict(i=(0.0455, 0.0265, 0.0215), m=(0.0510, 0.0300, 0.0225), r=(0.0470, 0.0285, 0.0225), l=(0.0370, 0.0215, 0.0200))
 THICK = dict(i=(0.0108, 0.0096, 0.0086), m=(0.0111, 0.0099, 0.0089), r=(0.0105, 0.0094, 0.0085), l=(0.0094, 0.0083, 0.0075))

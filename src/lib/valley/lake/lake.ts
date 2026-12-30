@@ -420,6 +420,15 @@ export class Lake {
     this.reflect(camera);
   }
 
+  /** The word by itself, sharper than the picture around it: `around` draws everything else first. */
+  apart(camera: PerspectiveCamera, around: () => void) {
+    const { group } = this.word;
+    group.visible = false;
+    around();
+    group.visible = true;
+    this.v.renderer.render(group, camera);
+  }
+
   hide() {
     this.v.uniforms.uWord.value.w = 0;
     this.group.visible = false;

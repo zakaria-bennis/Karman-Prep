@@ -1,8 +1,8 @@
 "use client";
 
-// The two private packages, side by side and the same size: Private 10 in shimmering black, Private 20 in
-// shimmering blue with one ribbon across its corner, what it saves. The plan under the pointer (or holding the keyboard focus)
-// lifts and lights up a little. Either button goes to checkout with its plan.
+// The two private packages, side by side and the same size, each in its plan's own color (plan-colors.css),
+// Private 20 with a ribbon across its corner, what it saves. The plan under the pointer lifts a little. Either
+// button goes to checkout with its plan.
 import { Arrow } from "@/components/site/parts";
 
 export interface Plan {
@@ -39,8 +39,8 @@ export default function PlanPicker({
   buy: string;
   buyHref: string;
 }) {
-  const card = (k: "small" | "large", p: Plan) => (
-    <article className="pl" data-plan={k}>
+  const card = (p: Plan) => (
+    <article className="pl" data-plan={p.id}>
       {p.badge ? (
         <em className="pl-rib">
           <span>{p.badge}</span>
@@ -72,8 +72,8 @@ export default function PlanPicker({
   );
   return (
     <div className="pls">
-      {card("small", small)}
-      {card("large", large)}
+      {card(small)}
+      {card(large)}
     </div>
   );
 }

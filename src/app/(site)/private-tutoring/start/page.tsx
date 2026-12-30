@@ -5,6 +5,7 @@ import PackageChoice, {
   type PackageOption,
   type PackageWords,
 } from "@/components/site/private/PackageChoice";
+import { privatePack } from "@/components/site/deal/pricing-data";
 import { PRIVATE_FACTS as F } from "@/components/site/private/facts";
 import { ROUTES } from "@/components/site/routes";
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
@@ -29,22 +30,25 @@ export default async function PrivateStartPage({
   const first = plan === "private-10" ? "private-10" : "private-20";
   const words = section(34);
   const packs = section(33);
+  /** Its first line and its guarantee, in the words of the package's own card. */
+  const said = (id: PackageOption["id"]) => {
+    const { bullets, guarantee } = privatePack(id);
+    return { sessions: bullets[0], promise: guarantee };
+  };
   const options: PackageOption[] = [
     {
       id: "private-10",
       name: F.small.name,
       price: F.small.price,
       each: F.small.each,
-      sessions: words["small sessions"],
-      promise: words["small promise"],
+      ...said("private-10"),
     },
     {
       id: "private-20",
       name: F.large.name,
       price: F.large.price,
       each: F.large.each,
-      sessions: words["large sessions"],
-      promise: words["large promise"],
+      ...said("private-20"),
       badge: `${packs.save} ${F.saved}`,
     },
   ];

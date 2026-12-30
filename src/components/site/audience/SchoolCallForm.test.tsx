@@ -20,7 +20,7 @@ function fillStepOne() {
 
 beforeEach(() => {
   send.mockReset();
-  render(<SchoolCallForm heading="Book a call" text="Two short steps." />);
+  render(<SchoolCallForm heading="Book a call" />);
 });
 
 describe("SchoolCallForm", () => {
@@ -67,6 +67,7 @@ describe("SchoolCallForm", () => {
       })
     );
     expect(screen.getByText(/Thanks, Dana/)).toBeTruthy();
+    expect(screen.getByText(/dana@lakeview\.org within three business days/)).toBeTruthy();
   });
 
   it("brings the next step, then the thank-you, out from under the top bar, and says thanks once", async () => {

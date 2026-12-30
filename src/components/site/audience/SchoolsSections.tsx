@@ -1,5 +1,5 @@
 // The Schools page, for principals and district leaders, in the For tutors page's shape: 1, what it does for
-// them, beside a teacher's real Today; 2, one class of the school portal, which answers four questions
+// them, beside a teacher's real Today and a caption for each part of it; 2, one class of the school portal, which answers four questions
 // (ClassView over class-sample.ts, by the portal's own rules); 3, what students, teachers and leaders
 // each get; 4, the districts already on Karman (PartnerMap); 5, how it starts, beside the book-a-call card
 // (SchoolCallForm). It names no price: that is agreed on the call, and every main button leads there.
@@ -49,7 +49,7 @@ export default function SchoolsSections() {
               </div>
             </div>
           </div>
-          <div className="sc-set">
+          <figure className="sc-set">
             <MacFrame>
               <ByMode
                 src="/site/school/today-desk"
@@ -69,7 +69,18 @@ export default function SchoolsSections() {
                 />
               </div>
             </PhoneFrame>
-          </div>
+            <figcaption className="sc-cap">
+              <p>{open.caption}</p>
+              <dl>
+                {pairs(open["caption rows"]).map(([part, says]) => (
+                  <div key={part}>
+                    <dt>{part}</dt>
+                    <dd>{says}</dd>
+                  </div>
+                ))}
+              </dl>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -122,7 +133,7 @@ export default function SchoolsSections() {
             <h2 id="start-h">{how.headline}</h2>
             <Moves rows={pairs(how.rows)} />
           </div>
-          <SchoolCallForm heading={call.headline} text={call.text} />
+          <SchoolCallForm heading={call.headline} />
         </div>
       </section>
     </>

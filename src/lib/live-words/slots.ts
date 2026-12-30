@@ -41,7 +41,7 @@ export const LIVE_PAGES: Record<string, { shown: readonly number[]; live: readon
   "/": { shown: [1, 6, 9, 10, 12, 13, 14], live: [1, 12, 13] },
   "/program": { shown: [21, 22, 23, 24, 27, 29], live: [21, 22, 23, 27, 29] },
   "/private-tutoring": { shown: [31, 32, 33, 36], live: [31] },
-  "/pricing": { shown: [58], live: [58] },
+  "/pricing": { shown: [33, 58], live: [58] },
 };
 
 /** Other pages that draw a live section, and so wait for the live words too. */

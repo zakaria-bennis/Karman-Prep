@@ -33,9 +33,10 @@ const SHOTS = {
     path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
     place: "lake",
     below: "section:has(#notes)",
+    only: "phone",
     // from the letter down, on the narrowest phone: it stands in the hero, where its words are read. The
     // address above it (`over`) is left out, and the letter's box is pulled taller by as much, so the button
-    // under it stays where the page's label points
+    // under it keeps its place at the foot of the screen
     phone: { width: 320, height: 701 },
     top: "section:has(> header > #write) textarea",
     over: "label:has(input[type=email])",
@@ -62,8 +63,8 @@ const PANELS = {
   // the mistakes by skill, each with where it was made, and one of them open beside them
   mistakes: {
     path: `${TUTOR}&student=sample-0&session=review`,
-    take: ["Maya's mistakes", "Question"],
-    phoneTake: ["Maya's mistakes"],
+    take: ["Wyatt's mistakes", "Question"],
+    phoneTake: ["Wyatt's mistakes"],
     press: ["Problem-Solving and Data Analysis", "Time trial, question 7", "Show answer"],
     height: 596,
     hide: "[role=toolbar][aria-label=Tools]",

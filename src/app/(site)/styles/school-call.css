@@ -138,13 +138,6 @@
 .ks.lit .au-call .i-formh {
   margin: 0;
 }
-.ks .au-call-lede {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--ink2);
-}
 
 /* where you are: two parts, the second fills when step two opens */
 .ks .au-bar {
@@ -237,7 +230,7 @@
 }
 
 /* dark */
-.ks.lit[data-mode="dark"] :is(.au-call-lede, .au-progress span, .au-opt) {
+.ks.lit[data-mode="dark"] :is(.au-progress span, .au-opt) {
   color: #cdc7d6;
 }
 .ks.lit[data-mode="dark"] .au-bar i {

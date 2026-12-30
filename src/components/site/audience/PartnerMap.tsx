@@ -1,11 +1,22 @@
 "use client";
 // The partner map on /schools (founder, 2026-12-16): all 65 partner districts at the towns they
-// serve. The outline traces in and the dots land west to east; then, while nobody is touching it,
-// the map shows one district after another. Pick a state (on the map or in the list) and the map
-// flies in so every district in it has room; hover, tap or search a district to see its name.
+// serve, each one a plain dark dot (founder, 2026-12-29: "just turn these into dots"). On the whole country
+// neighbors stand a little apart so each can be seen (partner-spread.ts); flown in on a state, they stand at
+// their own towns. The outline traces in and the dots land west to east; then, while nobody is touching it,
+// the map shows one district after another. Point at a state for its name and count; pick it (on the map or
+// in the list) and the map flies in. Hover, tap, tab to or search a district to see its name.
 // Reduced motion: no tour, and the map jumps instead of flying. Words: site-copy.ts section 105.
 import { geoAlbersUsa } from "d3";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 import {
   findDistricts,
   PARTNER_DISTRICTS,
@@ -13,6 +24,7 @@ import {
   partnerStates,
   type PartnerDistrict,
 } from "@/data/partners/partner-districts";
+import { PARTNER_SPREAD } from "@/data/partners/partner-spread";
 import {
   US_NATION,
   US_SCALE,
@@ -22,7 +34,16 @@ import {
 } from "@/data/partners/us-states";
 import CountUp from "@/components/site/CountUp";
 import type { CopySection } from "@/lib/marketing/site-copy";
-import { box, fitBox, lerpBox, pathBox, ringRoom, roomAbove, type Box } from "./partner-map-geo";
+import {
+  apart,
+  box,
+  dotRoom,
+  fitBox,
+  lerpBox,
+  pathBox,
+  roomAbove,
+  type Box,
+} from "./partner-map-geo";
 
 const W = US_VIEWBOX.w;
 const H = US_VIEWBOX.h;
@@ -30,18 +51,20 @@ const WHOLE: Box = { x: 0, y: 0, w: W, h: H };
 const STATES = partnerStates();
 const project = geoAlbersUsa().scale(US_SCALE).translate(US_TRANSLATE);
 
+type Spot = readonly [number, number];
+
 interface Dot extends PartnerDistrict {
-  x: number;
-  y: number;
+  /** The town itself. */
+  town: Spot;
   /** Its state's place west to east, for the landing wave. */
   wave: number;
   /** Its place in the tour. */
   turn: number;
-  /** How far the nearest dot with rings stands, in map units: the rings show only where they have room. */
+  /** How far the nearest dot that shows stands on the whole map, in map units. */
   room: number;
 }
 
-/** Each district projected onto the map, with its landing wave, its turn in the tour and its room. */
+/** Each district with its town on the map, its landing wave, its turn in the tour and its room. */
 function placeDots(): Dot[] {
   const west = [...STATES]
     .map((s) => ({ code: s.code, lon: Math.min(...s.districts.map((d) => d.lon)) }))
@@ -53,17 +76,35 @@ function placeDots(): Dot[] {
   const tour: string[] = [];
   while (queues.some((q) => q.length))
     for (const q of queues) if (q.length) tour.push(q.shift()!.name);
-  const at = PARTNER_DISTRICTS.map((d): [number, number] => project([d.lon, d.lat]) ?? [0, 0]);
-  const rooms = ringRoom(at);
-  return PARTNER_DISTRICTS.map((d, i) => {
-    const [x, y] = at[i];
-    const wave = west.indexOf(d.state);
-    return { ...d, x, y, wave, turn: tour.indexOf(d.name), room: rooms[i] };
-  });
+  const rooms = dotRoom(PARTNER_DISTRICTS.map((d) => PARTNER_SPREAD[d.name]));
+  return PARTNER_DISTRICTS.map((d, i) => ({
+    ...d,
+    town: project([d.lon, d.lat]) ?? [0, 0],
+    wave: west.indexOf(d.state),
+    turn: tour.indexOf(d.name),
+    room: rooms[i],
+  }));
 }
 const DOTS = placeDots();
+/** Where every dot stands on the whole map, in the order of DOTS. */
+const SPREAD: readonly Spot[] = DOTS.map((d) => PARTNER_SPREAD[d.name]);
+/** A dot's whole width in map units, its clear edge included (.pm-rim, partner-map.css). */
+const WIDE = 9.8;
 /** A state's place in the wave that fills them, west to east. */
 const west = (code: string) => DOTS.find((d) => d.state === code)?.wave ?? 0;
+/** An outline without its smallest islands: on the whole map they are black specks that read as dots. */
+const noSpecks = (d: string) =>
+  d
+    .split(/(?=M)/)
+    .filter((ring) => {
+      const b = pathBox(ring);
+      return Math.max(b.w, b.h) > 9;
+    })
+    .join("");
+const FAR_NATION = noSpecks(US_NATION);
+const FAR_STATES: Record<string, string> = Object.fromEntries(
+  Object.entries(US_STATES).map(([code, d]) => [code, noSpecks(d) || d])
+);
 /** The partner states last, so their black lines lie over their neighbors' quiet ones. */
 const LAND = Object.keys(US_STATES)
   .map((code) => ({ code, on: STATES.some((s) => s.code === code) }))
@@ -76,16 +117,41 @@ function stateView(code: string): Box {
   const to =
     ds.length < 2
       ? fitBox(pathBox(US_STATES[code]), W / H, 0.2, 60)
-      : fitBox(box(ds.map((d) => [d.x, d.y])), W / H, 0.28, 22);
+      : fitBox(box(ds.map((d) => d.town)), W / H, 0.28, 22);
   // On a phone the "Back" button takes the top quarter of the small map: no dot may land under it.
   return window.matchMedia("(max-width: 560px)").matches ? roomAbove(to, 0.2) : to;
 }
 
-/** Whether a dot is on the part of the map that shows: a name waits for its dot while the map flies. */
-const inView = (d: Dot, v: Box) => d.x >= v.x && d.x <= v.x + v.w && d.y >= v.y && d.y <= v.y + v.h;
+/** Where the dots stand once the map has flown in on a state: at their towns, the state's own moved apart
+ *  just enough not to touch. `size`: the styles' --dot. */
+function stateSpots(code: string, v: Box, size: number): Spot[] {
+  const own = DOTS.filter((d) => d.state === code);
+  const at = apart(
+    own.map((d) => d.town),
+    WIDE * dotScale(v) * size
+  );
+  return DOTS.map((d) => (d.state === code ? at[own.indexOf(d)] : d.town));
+}
+
+/** Where a state's name points on the map: the top of its land, or the foot of a state too near the map's
+ *  top edge for a name over it. */
+function nameSpot(code: string): { at: Spot; below: boolean } {
+  const b = pathBox(FAR_STATES[code]);
+  const below = b.y / H < NEAR_TOP;
+  return { at: [b.x + b.w / 2, below ? b.y + b.h : b.y], below };
+}
+/** The share of the map's height at its top where a name goes under its place, not over it. */
+const NEAR_TOP = 0.14;
 
 /** How far in the map has flown, as the styles read it. */
 const zoom = (v: Box) => (W / v.w).toFixed(3);
+/** How a dot is scaled in map units, so it grows only a little on the screen as the map comes near. */
+const dotScale = (v: Box) => Math.min(2, 0.875 + W / v.w / 8) / (W / v.w);
+const scaleVars = (v: Box) => ({ "--k": zoom(v), "--d": dotScale(v).toFixed(4) });
+/** The styles' own size for a dot on this screen (--dot). */
+const dotSize = (el: Element | null) =>
+  Number(el && getComputedStyle(el).getPropertyValue("--dot")) || 1;
+const put = ([x, y]: Spot) => `translate(${x.toFixed(2)} ${y.toFixed(2)})`;
 
 const reduced = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -94,6 +160,8 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
   const [view, setView] = useState<Box>(WHOLE);
   const [state, setState] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
+  /** The state pointed at, on the map or in the list. */
+  const [peek, setPeek] = useState<string | null>(null);
   const [pin, setPin] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [tour, setTour] = useState<number | null>(null);
@@ -110,21 +178,33 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
   const card = useRef<HTMLDivElement>(null);
   const map = useRef<SVGSVGElement>(null);
   const flight = useRef(0);
-  /** Where the map is this instant; `view` is where it last stood still. */
+  const list = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
+  /** Whether the last press was a finger. */
+  const touched = useRef(false);
+  /** Where the map and its dots are this instant; `view` and `spots` are where they last stood still. */
   const viewNow = useRef(view);
+  const [spots, setSpots] = useState(SPREAD);
+  const spotsNow = useRef(SPREAD);
+  const dots = useRef<(SVGGElement | null)[]>([]);
 
   // A flight moves the picture itself, frame by frame; React hears of it when it leaves and when it lands.
-  const fly = useCallback((to: Box) => {
+  const fly = useCallback((to: Box, toSpots: readonly Spot[]) => {
     cancelAnimationFrame(flight.current);
     const from = viewNow.current;
-    const show = (v: Box) => {
+    const fromSpots = spotsNow.current;
+    const show = (v: Box, at: readonly Spot[]) => {
       viewNow.current = v;
-      map.current?.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
-      map.current?.style.setProperty("--k", zoom(v));
+      spotsNow.current = at;
+      const svg = map.current;
+      svg?.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
+      for (const [k, n] of Object.entries(scaleVars(v))) svg?.style.setProperty(k, n);
+      at.forEach((p, i) => dots.current[i]?.setAttribute("transform", put(p)));
     };
     const land = () => {
-      show(to);
+      show(to, toSpots);
       setView(to);
+      setSpots(toSpots);
       setFlying(false);
     };
     if (reduced()) return land();
@@ -136,7 +216,13 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
       // ease in and out, so the flight leaves gently and lands softly
       const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
       if (p === 1) return land();
-      show(lerpBox(from, to, e));
+      show(
+        lerpBox(from, to, e),
+        toSpots.map(([x, y], i): Spot => {
+          const [a, b] = fromSpots[i];
+          return [a + (x - a) * e, b + (y - b) * e];
+        })
+      );
       flight.current = requestAnimationFrame(step);
     };
     flight.current = requestAnimationFrame(step);
@@ -148,11 +234,64 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
       setState(code);
       setPin(district);
       setTour(null);
+      // the row or dot that set these may be gone with the old list, and would never take them back
+      setPeek(null);
+      setHover(null);
+      refocus.current = !!list.current?.contains(document.activeElement);
       loadFine();
-      fly(code ? stateView(code) : WHOLE);
+      if (!code) return fly(WHOLE, SPREAD);
+      const to = stateView(code);
+      fly(to, stateSpots(code, to, dotSize(map.current)));
     },
     [fly, loadFine]
   );
+
+  /** The dot under the pointer, or the nearest one within reach of it: in a crowd the dots are too close for
+   *  each to have room of its own to press. Flown in, only the state's own. */
+  const dotAt = (e: PointerEvent | MouseEvent, reach: number): Dot | null => {
+    const m = map.current?.getScreenCTM();
+    if (!m || flying) return null;
+    let best: Dot | null = null;
+    let near = reach;
+    DOTS.forEach((d, i) => {
+      if (state ? d.state !== state : d.room < WIDE * dotSize(map.current)) return;
+      const [x, y] = spots[i];
+      const far = Math.hypot(m.a * x + m.e - e.clientX, m.d * y + m.f - e.clientY);
+      if (far < near) [best, near] = [d, far];
+    });
+    return best;
+  };
+  /** The partner state whose land is under the pointer. */
+  const landAt = (e: PointerEvent | MouseEvent) =>
+    (e.target as Element).getAttribute("data-code") ?? null;
+  const onPoint = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    const d = dotAt(e, 13);
+    setHover(d?.name ?? null);
+    const code = d ? null : landAt(e);
+    setPeek(code === state ? null : code);
+  };
+  /** A press takes the dot under it, else the state. A finger on the whole map means the state: a dot there is
+   *  smaller than a fingertip. */
+  const onPress = (e: MouseEvent) => {
+    const finger = touched.current;
+    const d = dotAt(e, finger ? 26 : 13);
+    const code = landAt(e);
+    if (state) {
+      if (d) setPin(d.name === pin ? null : d.name);
+      else if (code && code !== state) open(code);
+    } else if (finger) {
+      const to = code ?? d?.state;
+      if (to) open(to);
+    } else if (d) open(d.state, d.name);
+    else if (code) open(code);
+  };
+
+  // The pressed row goes with its list: the keyboard goes on from the new list, not from the top of the page.
+  useEffect(() => {
+    if (refocus.current) list.current?.focus({ preventScroll: true });
+    refocus.current = false;
+  }, [state]);
 
   // Escape flies back out.
   useEffect(() => {
@@ -167,7 +306,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
 
   // The tour: on the whole map, while it is on screen and nobody is using it, one district after
   // another. It starts once the dots have landed.
-  const idle = !state && !hover && !pin && !query && !busy;
+  const idle = !state && !hover && !peek && !pin && !query && !busy;
   useEffect(() => {
     if (!idle || reduced()) return setTour(null);
     const el = card.current;
@@ -188,15 +327,34 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
 
   const results = useMemo(() => findDistricts(query).slice(0, 8), [query]);
   const shown = hover ?? pin ?? (tour !== null ? TOUR[tour].name : null);
-  const lit = DOTS.find((d) => d.name === shown) ?? null;
+  const litAt = DOTS.findIndex((d) => d.name === shown);
+  const lit = DOTS[litAt] ?? null;
+  const pointed = lit ? null : (STATES.find((s) => s.code === peek) ?? null);
   const current = STATES.find((s) => s.code === state) ?? null;
   const near = flying || view !== WHOLE;
   /** The state whose edge is drawn stronger: the one flown into, or the lit district's. */
-  const edge = state ?? lit?.state;
+  const edge = lit?.state ?? pointed?.code ?? state;
   /** A state's outline: the detailed one while the map is near. */
-  const outline = (code: string) => (near && fine?.[code]) || US_STATES[code];
+  const outline = (code: string) => (near ? (fine?.[code] ?? US_STATES[code]) : FAR_STATES[code]);
   const count = (n: number) => `${n} ${n === 1 ? w.one : w.many}`;
   const states = STATES.length;
+  /** The name to show, and the place on the map it belongs to: a district at its dot, a state at the edge
+   *  of its land. */
+  const tip = lit
+    ? {
+        at: spots[litAt],
+        below: (spots[litAt][1] - view.y) / view.h < NEAR_TOP,
+        name: lit.name,
+        line: STATES.find((s) => s.code === lit.state)?.name ?? "",
+      }
+    : pointed
+      ? { ...nameSpot(pointed.code), name: pointed.name, line: count(pointed.districts.length) }
+      : null;
+  const [tx, ty] = tip ? [(tip.at[0] - view.x) / view.w, (tip.at[1] - view.y) / view.h] : [-1, -1];
+  // "Back" stands in the top left corner of a state: a name near it opens to the right
+  const byBack = !!state && tx < 0.5 && ty < 0.3;
+  // a name waits for its place while the map flies
+  const tipShows = tip && !flying && tx >= 0 && tx <= 1 && ty >= 0 && ty <= 1;
 
   return (
     <section className="sect pg-sect" id="partners" aria-labelledby="partners-h">
@@ -220,6 +378,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
           onPointerLeave={() => {
             setBusy(false);
             setHover(null);
+            setPeek(null);
           }}
           onFocus={() => {
             setBusy(true);
@@ -234,12 +393,15 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
               ref={map}
               className="pm-map"
               viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-              style={{ "--k": zoom(view) } as CSSProperties}
+              style={scaleVars(view) as CSSProperties}
+              onPointerMove={onPoint}
+              onPointerDown={(e) => (touched.current = e.pointerType !== "mouse")}
+              onClick={onPress}
               role="img"
               aria-labelledby="pm-title"
             >
               <title id="pm-title">{`A map of the United States with Karman's ${PARTNER_TOTAL} partner districts marked`}</title>
-              <path className="pm-land" d={US_NATION} pathLength={1} />
+              <path className="pm-land" d={FAR_NATION} pathLength={1} />
               {LAND.map(({ code, on }) => (
                 <path
                   key={code}
@@ -247,71 +409,49 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                   d={outline(code)}
                   data-on={on ? "" : undefined}
                   data-here={code === state ? "" : undefined}
-                  data-lit={lit?.state === code && !state ? "" : undefined}
+                  data-lit={(lit?.state ?? pointed?.code) === code && !state ? "" : undefined}
+                  data-code={on ? code : undefined}
                   style={on ? ({ "--w": west(code) } as CSSProperties) : undefined}
-                  onClick={on && code !== state ? () => open(code) : undefined}
                 />
               ))}
               {edge && <path className="pm-edge" d={outline(edge)} />}
-              {DOTS.map((d) => (
+              {DOTS.map((d, i) => (
                 // The place sits on an outer group: the landing animation moves the inner one,
                 // and a CSS transform there would otherwise replace the translate.
-                <g key={d.name} transform={`translate(${d.x.toFixed(2)} ${d.y.toFixed(2)})`}>
+                <g key={d.name} ref={(el) => void (dots.current[i] = el)} transform={put(spots[i])}>
                   <g
                     className="pm-dot"
                     data-dim={state && d.state !== state ? "" : undefined}
+                    data-own={d.state === state ? "" : undefined}
                     style={{ "--w": d.wave, "--j": d.turn % 6, "--room": d.room } as CSSProperties}
-                    onPointerEnter={() => setHover(d.name)}
-                    onPointerLeave={() => setHover(null)}
-                    onClick={() => (state === d.state ? setPin(d.name) : open(d.state, d.name))}
                   >
-                    <circle className="pm-hit" r={11} />
-                    <circle className="pm-ring pm-ring2" r={9.6} />
-                    <circle className="pm-ring" r={6.4} />
-                    <circle className="pm-core" r={3.2} />
+                    <circle className="pm-rim" r={WIDE / 2} />
+                    <circle className="pm-core" r={4.1} />
                   </g>
                 </g>
               ))}
-              {/* The lit district again, on top of its neighbours. A layer of its own: moving the dot
+              {/* The lit district again, on top of its neighbors. A layer of its own: moving the dot
                   itself to the end would re-insert dots and restart their landing. */}
-              {lit && (
-                <g
-                  className="pm-on"
-                  key={lit.name}
-                  transform={`translate(${lit.x.toFixed(2)} ${lit.y.toFixed(2)})`}
-                  aria-hidden="true"
-                >
+              {lit && !flying && (
+                <g key={lit.name} transform={put(spots[litAt])} aria-hidden="true">
                   <g className="pm-big">
-                    <circle className="pm-under" r={16} />
-                    <circle className="pm-ring pm-ring2" r={16} />
-                    <circle className="pm-ring" r={10.5} />
-                    <circle className="pm-core" r={5} />
+                    <circle className="pm-rim" r={8.8} />
+                    <circle className="pm-core" r={7.2} />
                   </g>
                 </g>
               )}
             </svg>
-            {lit && !flying && inView(lit, view) && (
+            {tip && tipShows && (
               <p
                 className="pm-tip"
                 aria-hidden="true"
-                data-below={(lit.y - view.y) / view.h < 0.12 ? "" : undefined}
-                data-side={
-                  (lit.x - view.x) / view.w > 0.8
-                    ? "left"
-                    : (lit.x - view.x) / view.w < 0.2
-                      ? "right"
-                      : undefined
-                }
-                style={
-                  {
-                    left: `${((lit.x - view.x) / view.w) * 100}%`,
-                    top: `${((lit.y - view.y) / view.h) * 100}%`,
-                  } as CSSProperties
-                }
-                key={lit.name}
+                data-below={tip.below ? "" : undefined}
+                data-side={tx > 0.8 ? "left" : tx < 0.2 || byBack ? "right" : undefined}
+                style={{ left: `${tx * 100}%`, top: `${ty * 100}%` }}
+                key={tip.name}
               >
-                <b>{lit.name}</b>
-                <span>{STATES.find((s) => s.code === lit.state)?.name}</span>
+                <b>{tip.name}</b>
+                <span>{tip.line}</span>
               </p>
             )}
             {current && (
@@ -349,7 +489,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
               </span>
             </label>
 
-            <div id="pm-list" className="pm-list" aria-live="polite">
+            <div ref={list} id="pm-list" className="pm-list" aria-live="polite" tabIndex={-1}>
               {query ? (
                 results.length ? (
                   <ul key="found">
@@ -360,6 +500,8 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                           className="pm-row"
                           onPointerEnter={() => setHover(d.name)}
                           onPointerLeave={() => setHover(null)}
+                          onFocus={() => setHover(d.name)}
+                          onBlur={() => setHover(null)}
                           onClick={() => {
                             open(d.state, d.name);
                             setQuery("");
@@ -388,7 +530,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                         <button
                           type="button"
                           className="pm-row"
-                          data-on={pin === d.name ? "" : undefined}
+                          data-on={shown === d.name ? "" : undefined}
                           aria-pressed={pin === d.name}
                           onPointerEnter={() => setHover(d.name)}
                           onPointerLeave={() => setHover(null)}
@@ -414,7 +556,11 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                         <button
                           type="button"
                           className="pm-row"
-                          data-on={lit?.state === s.code ? "" : undefined}
+                          data-on={(lit?.state ?? pointed?.code) === s.code ? "" : undefined}
+                          onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(s.code)}
+                          onPointerLeave={() => setPeek(null)}
+                          onFocus={(e) => e.target.matches(":focus-visible") && setPeek(s.code)}
+                          onBlur={() => setPeek(null)}
                           onClick={() => open(s.code)}
                         >
                           <span>{s.name}</span>

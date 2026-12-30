@@ -84,6 +84,12 @@ const PHONE_MOVING: Pace = {
   slowMs: 4.5,
   fastMs: 2.5,
 };
+/** The canvas over the footer's lake takes every dot of the screen, up to this many, so the letters are crisp there; the
+ *  valley behind them keeps its own pixels (scene.ts, size). */
+const PHONE_FULL = 2_200_000;
+const DESK_FULL = 9_000_000;
+/** The camera is this far down when it does: before the word comes up. */
+const FULL_FROM = 0.4;
 /** The camera's spring: how hard the scroll pulls it, and how much it resists. */
 const PULL = 30;
 const DRAG = 11;
@@ -125,6 +131,10 @@ export class Flight {
   private down = 0;
   private sinking = 0;
   private asked = false;
+  /** The lake is there to be drawn. */
+  private lake = false;
+  /** How many pixels the valley was last drawn with. */
+  private picked = "";
   private shown = { p: -1, night: -1, down: 0, left: 0 };
   private fading = false;
   private frozen = false;
@@ -295,8 +305,19 @@ export class Flight {
    *  canvas changed size, which clears it). */
   private resting(): boolean {
     if (!this.ready || !behind("page")) return false;
-    const [cw, ch] = this.sharp.target(this.canvas);
+    const [cw, ch] = this.dots(this.down);
     return this.canvas.width === cw && this.canvas.height === ch;
+  }
+
+  /** The canvas's own size in pixels: the valley's, or over the lake the screen's. */
+  private dots(down: number): [number, number] {
+    const picture = this.sharp.target(this.canvas);
+    if (!this.lake || down < FULL_FROM || this.sharp.soft) return picture;
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    const most = this.sharp.small ? PHONE_FULL : DESK_FULL;
+    const scale = Math.min(devicePixelRatio || 1, Math.sqrt(most / (w * h)));
+    const full: [number, number] = [Math.round(w * scale), Math.round(h * scale)];
+    return full[0] > picture[0] ? full : picture;
   }
 
   /** True while a phone's page is scrolled over a view that does not change with it: the picture stays as it is. */
@@ -307,14 +328,17 @@ export class Flight {
     return rests && this.ready && this.sharp.small && w === clientWidth && h === clientHeight;
   }
 
-  private size() {
+  private size(down: number) {
     if (!this.scene || !this.canvas.clientWidth || !this.canvas.clientHeight) return;
     /* pinched bigger: no new pixel budget while Safari is painting the page bigger (hold.ts) */
     if (this.ready && zoomed()) return;
     this.drawnFor = [this.canvas.clientWidth, this.canvas.clientHeight];
-    const [cw, ch] = this.sharp.target(this.canvas);
-    if (this.canvas.width !== cw || this.canvas.height !== ch) {
-      this.scene.size(cw, ch);
+    const picture = this.sharp.target(this.canvas);
+    const dots = this.dots(down);
+    const picked = [...picture, ...dots].join();
+    if (this.picked !== picked || this.canvas.width !== dots[0] || this.canvas.height !== dots[1]) {
+      this.picked = picked;
+      this.scene.size(...picture, dots);
     }
   }
 
@@ -362,6 +386,7 @@ export class Flight {
       .catch(() => false)
       .then((drawn) => {
         if (signal.aborted) return;
+        this.lake = drawn;
         this.o.onLake?.(drawn);
         this.shown.left = -1;
         this.wake();
@@ -370,7 +395,7 @@ export class Flight {
 
   private draw(p: number, night: number, time: number, dt = 0, down = this.down) {
     if (!this.scene || this.lost) return;
-    this.size();
+    this.size(down);
     const foot = this.foot(down, time, dt);
     const visit = this.trip?.now(this.canvas.width / this.canvas.height, !dt);
     this.scene.draw({ time, p, day: 1 - night, lean: this.lean, foot, visit });

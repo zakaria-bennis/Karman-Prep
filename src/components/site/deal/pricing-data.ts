@@ -70,6 +70,8 @@ export interface PricePlan {
   terms?: PriceTerm[];
   /** The term picked until the family picks another. */
   defaultTerm?: number;
+  /** "Everything in Pro, plus": what the list adds to. */
+  lead?: string;
   bullets: string[];
   cta: string;
   href: string;
@@ -102,17 +104,30 @@ export interface PriceProps {
   links: { guarantee: string };
 }
 
-const BULLETS = {
-  pro: "pro bullets",
-  cohort: "cohort bullets",
-  "private-10": "small bullets",
-  "private-20": "large bullets",
-} as const;
+/** What each private package includes, in the words of the Private tutoring page's cards (site-copy.ts, section
+ *  33). Every page that lists a package reads them here (founder, 2026-12-29: the same words everywhere). */
+export function privatePack(id: "private-10" | "private-20") {
+  const s = section(33);
+  const k = id === "private-10" ? "small" : "large";
+  return {
+    /** "Everything in Pro, plus" */
+    lead: s[`${k} lead`],
+    bullets: list(s[`${k} bullets`]),
+    /** "Up to +160 points, or money back or 5 free sessions": the last line of its list. */
+    guarantee: s[`${k} guarantee`],
+  };
+}
 
-/** What a plan includes, as the Pricing page lists it. The payment pages show the same list, so the two
- *  never disagree (founder, 2026-11-29). */
-export function planBullets(id: keyof typeof BULLETS): string[] {
-  return list(section(58)[BULLETS[id]]);
+/** What a plan includes, as one list for the payment pages: the same words as its card, so the two never
+ *  disagree (founder, 2026-11-29). A private package's guarantee is left out: they show it on its own. */
+export function planBullets(id: "pro" | "cohort" | "private-10" | "private-20"): string[] {
+  const s = section(58);
+  if (id === "pro") return list(s["pro bullets"]);
+  const { lead, bullets } =
+    id === "cohort"
+      ? { lead: s["cohort lead"], bullets: list(s["cohort bullets"]) }
+      : privatePack(id);
+  return [lead.replace(/, plus$/, ""), ...bullets];
 }
 
 /** The same Pro facts, said to the parent who pays (/join/pay): each line that speaks to the student
@@ -132,6 +147,11 @@ export function pricingData(now: Date): PriceProps {
   const each = (p: { price: number; hours: number }) => p.price / p.hours;
   const money = (n: number) =>
     Number.isInteger(n) ? $(n) : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+  /** A private card's own list ends with its guarantee, as on the Private tutoring page. */
+  const card = (id: Parameters<typeof privatePack>[0]) => {
+    const { lead, bullets, guarantee } = privatePack(id);
+    return { lead, bullets: [...bullets, guarantee] };
+  };
   const saved = $(each(P10) * P20.hours - P20.price);
   const WORDS: Record<ProTerm, { label: string; billed: string; more: string; tag?: string }> = {
     year: {
@@ -211,7 +231,8 @@ export function pricingData(now: Date): PriceProps {
         price: $(MP.price),
         unit: s["cohort unit"],
         note: s["cohort note"],
-        bullets: planBullets("cohort"),
+        lead: s["cohort lead"],
+        bullets: list(s["cohort bullets"]),
         cta: s["cohort button"],
         href: ROUTES.reserve,
         best: true,
@@ -235,20 +256,18 @@ export function pricingData(now: Date): PriceProps {
       {
         id: P10.id,
         name: P10.name,
-        promise: s["small line"],
         price: $(P10.price),
         unit: `${money(each(P10))} ${s["a session"]}`,
-        bullets: planBullets(P10.id),
+        ...card(P10.id),
         cta: s["private button"].replace("{plan}", P10.name),
         href: `${ROUTES.checkout}?plan=${P10.id}`,
       },
       {
         id: P20.id,
         name: P20.name,
-        promise: s["large line"],
         price: $(P20.price),
         unit: `${money(each(P20))} ${s["a session"]}`,
-        bullets: planBullets(P20.id),
+        ...card(P20.id),
         cta: s["private button"].replace("{plan}", P20.name),
         href: `${ROUTES.checkout}?plan=${P20.id}`,
         ribbon: `${s.save} ${saved}`,

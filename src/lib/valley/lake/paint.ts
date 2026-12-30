@@ -269,6 +269,8 @@ void main() {
  *  reflection, so the water is clear where the footer's last lines lie. `vUp`: how high above the water, in the
  *  logo's units. */
 const UP = `vUp = (w.y - ${L}) / length(modelMatrix[0].xyz);`;
+/** The word is drawn by itself over the finished picture (scene.ts), so what is still under the water is left out. */
+const DRY = `if (vP.y < ${L}) discard;`;
 const FADE = /* glsl */ `
 varying float vUp;
 float stands() { return uCam.y < ${L} ? 1. - smoothstep(88., 130., vUp) : 1.; }
@@ -304,6 +306,7 @@ uniform sampler2D uNoise, uShadow, uStrokes;
 varying vec2 vOn;
 ${FADE}
 void main() {
+  ${DRY}
   vec3 N = normalize(vN), V = normalize(uCam - vP);
   vec3 key = normalize(vec3(-.62, .62, .50)), sun = normalize(vec3(-.86, .30, -.36));
   float gr = texture2D(uNoise, vL.xy * .013 + vL.z * .02).b - .5, high = vP.y - ${L};
@@ -348,10 +351,12 @@ void main() {
 export const EDGE_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
+varying vec3 vP;
 uniform sampler2D uStrokes;
 uniform float uDay;
 uniform vec4 uWord;
 void main() {
+  ${DRY}
   float g = smoothstep(0., .55, texture2D(uStrokes, vUv).g);
   float a = g * g * uWord.w * mix(.80, .62, uDay) * ${SHINE.toFixed(2)};
   gl_FragColor = vec4(mix(vec3(1., .66, .26), vec3(1., .80, .42), uDay) * a, a * mix(.40, .85, uDay));
@@ -367,6 +372,7 @@ uniform sampler2D uFace;
 uniform vec3 uCam;
 ${FADE}
 void main() {
+  ${DRY}
   vec4 c = texture2D(uFace, vUv);
   if (c.a < .02) discard;
   vec3 k = c.rgb / max(c.a, .001);

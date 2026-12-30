@@ -73,6 +73,12 @@ const BACK = comesBack(3).map((day) => `Day ${day}`);
 /** The Pro guarantee's own sentences (src/lib/pro-guarantee/words.ts), built from offer.ts. */
 const PRO_CLAIM = PRO_STEPS.map((s) => `${s.title} = ${s.text}`).join(" | ");
 const [P10, P20] = PRIVATE_PACKAGES;
+/** What a private package includes, where the guarantee page says it too: the same words in both places. */
+const PACK = {
+  test: "A full practice test every week",
+  homework: "Homework that adapts to their weak spots",
+  update: "An update for you within 24 hours of each session",
+} as const;
 const CLASS = MP.paidSeats;
 /** The FAQ's price question names no month, so it stays true as each cohort closes (it reaches /faq,
  *  its JSON-LD and the chat assistant). Founder's wording: awaiting his yes (asked 2026-12-09). */
@@ -231,17 +237,20 @@ headline: A private tutor who gets to know your student
 text: They learn how your student thinks, build each session around what your student needs, and stay with them from the first session to the last.
 button: Choose a package
 team: Our tutors are PhD students, medical students and professors.
-alt: The tutor's page for Maya, a student: the three skills of the next lesson, each with why it is missed and what to do, above the tutor's own note on how Maya learns.
+alt: The tutor's page for Wyatt, a student: the three skills of the next lesson, each with why it is missed and what to do, above the tutor's own note on how Wyatt learns.
 
 ## 35 Private: trust
 headline: You know what happened in each session
 points: An update within 24 hours = What the tutor taught, what's improving and what comes next, after each session. | Direct texting with the tutor = By iMessage or WhatsApp, between sessions. | A recording and a recap = Watch any session again, or read the short version.
-alt: The tutor's notes in Maya's parent portal, one after each session: what Maya can do now, what helps, and what comes next.
+alt: A sample text conversation on a parent's phone, with Elena, Wyatt's tutor, the day after a session.
+tutor: Elena
+when: Today 9:41 AM
+texts: tutor = Hi! Wyatt did well in yesterday's session. | tutor = He can now read a quadratic graph and explain each step out loud. | tutor = Percentages still trip him up, so we'll start there on Thursday. | parent = Thank you! He has a school test on Wednesday. Can the homework be lighter? | tutor = Yes, one short set before Thursday is enough.
 
 ## 32 Private: booking
 headline: Sessions that move when your week does
 label: Try booking a session, nothing is sent
-points: Any open hour = Your student books it on the tutor's calendar, and moves it if something comes up. | Room for requests = A topic from school, or a question from last week? Your student adds a note, and the tutor sees it before the session. | No fees to cancel or reschedule = Up to ${G.private.cancelHours} hours before a session starts. ${W(BOOKING.movesAMonth)} moves a month is the limit, and new ones come on the 1st.
+points: Any open hour = Your student books it on the tutor's calendar, and moves it if something comes up. | Room for requests = A topic from school, or a question from last week? Your student adds a note, and the tutor sees it before the session. | Free to cancel or move = With ${G.private.cancelHours} hours' notice, your student can cancel and get the time back, or move up to ${w(BOOKING.movesAMonth)} sessions a month. With less notice, one change is free for the whole package, and after that a missed session counts as used.
 request: Can we go over the last exam?
 pick day: Pick a day
 pick time: Pick a time
@@ -254,25 +263,21 @@ headline: Two ways to work one-on-one
 small package: ${P10.name} = ${$(P10.price)}
 large package: ${P20.name} = ${$(P20.price)}
 small lead: Everything in ${PRO.name}, plus
-small bullets: ${W(P10.hours)} 60-minute sessions, once a week | A tutor from our team of PhD and medical students | A study plan that guides every session | A full practice test every week | Homework that adapts to their weak spots | A recording and a recap of each session | An update for you within 24 hours of each session | Direct texting with the tutor, by iMessage or WhatsApp | ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
+small bullets: ${W(P10.hours)} 60-minute sessions, once a week | A tutor from our team of PhD and medical students | A study plan that guides every session | ${PACK.test} | ${PACK.homework} | A recording and a recap of each session | ${PACK.update} | Direct texting with the tutor, by iMessage or WhatsApp
+small guarantee: ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
 large lead: Everything in ${P10.name}, plus
-large bullets: ${P20.hours} sessions | No limit on sessions per week | Our best guarantee: ${UP_TO.private.charAt(0).toLowerCase()}${UP_TO.private.slice(1)} | Money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions if we miss
+large bullets: ${P20.hours} sessions | No limit on sessions per week
+large guarantee: ${UP_TO.private}, or money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions
 save: Save
 per: a session
 buy: Buy {plan}
 call title: Not sure which one?
-call text: Talk it through with us for ${CALL_MINUTES} minutes, free.
 call link: Schedule a free call
-guarantee title: ${UP_TO.private}, or your money back
 link: The guarantee, in full
 
 ## 34 Private: choose a package
 headline: Private tutoring
 pick: Choose a package
-small sessions: ${P10.hours} one-hour sessions
-large sessions: ${P20.hours} one-hour sessions
-small promise: ${UP_TO.cohort}, or your money back
-large promise: ${UP_TO.private}, or your money back
 per: a session
 buy: Buy {plan}
 buy note: After you pay, we match your student with a tutor and they book their sessions in the portal.
@@ -311,7 +316,7 @@ pro note: The free plan has no guarantee, and neither does ${GP.name} from a sch
 
 ## 55 Guarantee: both sides, in the open
 sides: How the guarantee works
-private we do: One-on-one sessions with the same tutor, at hours your student picks | A full practice test every week, and a session that goes through the mistakes | Homework that adapts to their weak spots | The full ${PRO.name} platform: ${QB.verifiedCount} questions with written explanations and the Daily 10 | A note to you after every session, and a parent portal that is always open
+private we do: One-on-one sessions with the same tutor, at hours your student picks | ${PACK.test} | ${PACK.homework} | The full ${PRO.name} platform: ${QB.verifiedCount} questions with written explanations and the Daily 10 | ${PACK.update} | A parent portal that is always open
 private you do: Attend every session | Take the full-length practice test each week | Do at least ${G.practicePct}% of the weekly practice | Take the SAT within ${G.private.satWithinDays} days of the last session
 pro we do: Count your student's days on ${PRO.name}, the Daily 10 and the exams in the portal | Adaptive daily quizzes based on their weaknesses | ${W(QB.proTests)} full-length practice tests | A live workshop every week | A parent portal that is always open
 pro you do: Stay on ${PRO.name} for ${PG.windowDays} days straight | Finish the Daily 10 on at least ${PG.dailyTenDays} of those days | Take ${PG.fullExams} full-length exams in the portal | Take the SAT after the ${PG.windowDays} days
@@ -359,17 +364,14 @@ pro bullets for a parent: A predicted SAT score, updated as they practice | Adap
 pro button: Start ${PRO.name}
 pro line: ${PRO_CARD_LINE}
 cohort line: ${UP_TO.cohort}, or your money back.
-cohort bullets: Everything in ${PRO.name} | A group of ${w(CLASS)} at your student's level | ${MP.totalClasses} hours of live class | A full practice test every week | A cohort chat, answered by a tutor every day | A report for you every day
+cohort lead: Everything in ${PRO.name}, plus
+cohort bullets: A group of ${w(CLASS)} at your student's level | ${MP.totalClasses} hours of live class | A full practice test every week | A cohort chat, answered by a tutor every day | A report for you every day
 cohort unit: ${w(MP.weeks)} weeks
 cohort note: or ${SPLIT}
 cohort button: Reserve a seat
 sat: Select your SAT date
 starts: Classes start the week of
 closes: Enrollment closes
-small line: ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions.
-small bullets: Everything in ${PRO.name} | ${P10.hours} hours one-on-one, once a week | Book and reschedule your own sessions | A full practice test every week | A note to you after every session
-large line: Our best guarantee: ${UP_TO.private.charAt(0).toLowerCase()}${UP_TO.private.slice(1)}.
-large bullets: Everything in ${P10.name} | ${P20.hours} hours one-on-one, no limit on sessions per week | A personalized study plan | Priority booking | Money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions if we miss
 save: Save
 a session: a session
 private button: Buy {plan}
@@ -448,6 +450,8 @@ button: Book a call
 second button: See a class
 on mac: A teacher's Today in the school portal. Teach this week: slope and rate of change, which 4 of 12 students miss. Beside it, two students who are slipping, and how many have finished each homework.
 on phone: The same page on a phone: the skill to teach this week, then the students who need their teacher.
+caption: What a teacher sees first each day
+caption rows: Teach this week = The skill to teach next, because enough of the class misses it. | Needs you = Students who are slipping or have stopped practicing. | Homework = How many students have finished each assignment.
 
 ## 102 Schools: what a school gets
 headline: What your school gets
@@ -457,12 +461,11 @@ leaders: Every class and teacher on one page | How many students practiced each 
 note: ${GP.without}
 
 ## 103 Schools: how it starts
-headline: We set it up with you
-rows: You tell us what you need = A short call about your students, your schedule and your test dates. | We create your school = Then you invite your teachers. | Students join with a code = Each class has its own. There is no list of names to upload.
+headline: How your school gets started
+rows: Book a call = We talk about how many students you have, when they take the SAT and when you want to start. | Get your school's account = You sign up with your work email. We turn it into your school's account, with every teacher and class in one place. | Invite your teachers = Type in each teacher's email, and Karman sends the invite. | Students join with a class code = Each teacher gives their class a code. Students sign up, type it in and start practicing. You never upload a list of names.
 
 ## 104 Schools: the call form
 headline: Book a call about your school
-text: We reply within one school day.
 
 ## 105 Schools: partner map
 headline: districts already use Karman
@@ -484,13 +487,12 @@ second button: See the tutor portal
 
 ## 112 Tutors: what your students get
 headline: What your students get
-points: ${PRO.name} for free, ${$(PRO.monthly)} a month on its own | ${QB.verifiedCount} original questions | Practice for every SAT skill | An explanation for every question | Time trials to build speed | ${QB.proTests} full-length practice tests
+points: ${PRO.name} for free, ${$(PRO.monthly)} a month on its own | ${QB.verifiedCount} SAT questions | Practice for every SAT skill | A handwritten explanation for every question | Time trials to build speed | ${QB.proTests} full-length practice tests
 note: ${GP.without}
 
 ## 113 Tutors: what you get
 headline: You teach, we handle the rest
 rows: Clarity before every session = What each student keeps missing, why they miss it and what to do about it. | Every mistake, sorted = Daily questions, time trials and practice tests, marked and grouped by skill. | Parents see every lesson = One press sends what you taught, how the last test went and the homework. | Know where every student stands = Scores, homework and test dates for up to ${TA.maxStudents} students, with anyone falling behind at the top. | Practice between lessons = ${PRO.name} is free for every student: new questions every day and ${QB.proTests} practice tests. | Scheduling made simple = Add, move or cancel a session in seconds.
-research link: See the research behind it
 
 ## 114 Tutors: close
 headline: Put your students on Karman
@@ -564,8 +566,8 @@ class: Period 2 SAT Prep
 ## 142 Tutors: the portal's screens
 opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The status email to that student's parents, already written.
 screens: A student's next lesson: three skills, each with why it is missed, what to do about it and how many were missed, over a button that goes through the mistakes. | A student's thirteen mistakes sorted by skill, each with where it was made: a time trial, a skill set or a full-length exam. | The end of the email to a student's parents, with the homework and the next session, over a button that sends it and sets the homework. | A tutor's students on one screen, each with a predicted score, homework and whether they are on track. The one whose homework is behind comes first. | A student's practice: 20 of 22 days in December, with the questions answered and the time spent today. | A tutor's week, Sunday to Saturday: seven sessions with seven students, each with its time.
-written: Written for you
-send: You just press send
+laptop caption: The next lesson for each student, already planned
+phone caption: The update to parents, already written
 
 ## 144 Tutors: teach for us
 text: Want to teach for Karman instead?
@@ -608,7 +610,7 @@ cookies link: Cookie Policy
 refunds link: Refund Policy
 email: ${CONTACT.general}
 footer programs: Programs
-footer guides: SAT guides
+footer guides: Free SAT tools
 footer company: Company
 footer help: Help
 footer legal: Legal

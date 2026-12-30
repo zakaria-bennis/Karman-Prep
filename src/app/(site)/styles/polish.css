@@ -19,10 +19,6 @@
   --card: #fcf5ea;
   --on-mari: #fcf5ea;
 }
-.ks.lit:not([data-mode="dark"]) .pl-badges em,
-.ks.lit:not([data-mode="dark"]) .pl[data-plan="large"] .btn {
-  background: #f6efe3;
-}
 /* night: cream words, cream buttons and cream marks all take the softer cream */
 /* the night's --cream and --on-solid: plan-cards.css (components/site/deal) */
 .ks.lit[data-mode="dark"] {
@@ -38,21 +34,6 @@
 }
 .ks.lit[data-mode="dark"] .chat-a {
   color: var(--cream-night);
-}
-.ks.lit[data-mode="dark"] .pl-badges em {
-  background: var(--cream-night);
-}
-.ks.lit[data-mode="dark"] .pl[data-plan="large"] .btn {
-  background: var(--cream-night);
-}
-.ks.lit[data-mode="dark"] .pl:not([data-plan="large"]) {
-  color: var(--cream-night);
-  background:
-    linear-gradient(115deg, transparent 38%, var(--sheen) 50%, transparent 62%) 0 0 / 280% 100%,
-    linear-gradient(160deg, rgb(40, 44, 78), var(--card-night));
-}
-.ks.lit .pl {
-  color: #f6efe3;
 }
 /* the secondary words at night are a touch quieter than the headings, so a page is not one block of light */
 .ks.lit[data-mode="dark"] :is(.lede, .fine, .pg-moves span, .gua-cards span, .pg-bill span) {
@@ -134,16 +115,6 @@
   }
   .ks .gua-cards span {
     font-size: 15px;
-  }
-  /* the private plans: the badges sit above the plan's name instead of over it */
-  .ks .pl-badges {
-    position: static;
-    justify-content: center;
-    margin: -8px 0 4px;
-  }
-  .ks .pl-badges em {
-    padding: 5px 10px 6px;
-    font-size: 12px;
   }
 }
 
@@ -232,7 +203,7 @@
 .ks.still-motion :is(.pg-bill, .gua-cards li, .co-card) {
   animation: none;
 }
-.ks.still-motion :is(.pg-bill, .gua-cards, .pl)::before {
+.ks.still-motion :is(.pg-bill, .gua-cards)::before {
   animation: none;
 }
 
