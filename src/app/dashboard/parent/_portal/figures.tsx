@@ -35,7 +35,7 @@ export function ScoreRoad({
 }
 
 /** How many of the skills sit at each level, Not started first. */
-export function levelsOf(child: ChildView): number[] {
+function levelsOf(child: ChildView): number[] {
   const levels = LEVELS.map(() => 0);
   for (const s of child.skills) s.levels.forEach((n, i) => (levels[i] += n));
   return levels;

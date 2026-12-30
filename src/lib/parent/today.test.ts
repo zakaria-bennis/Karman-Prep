@@ -53,6 +53,17 @@ describe("the student's day, as a parent sees it", () => {
     expect(d.week).toEqual({ done: 1, given: 2, late: 0 });
   });
 
+  it("counts as late what this week missed, unless it was done on a later day", () => {
+    const work = [
+      task("Slope", -1, "missing"),
+      task("Circles", -1, "missing"),
+      task("Circles", 0, "done"),
+      task("Older", -5, "missing"),
+    ];
+    const { week } = dayView(read({ homework: { work, plan: null } }), TUE);
+    expect(week).toEqual({ done: 1, given: 2, late: 1 });
+  });
+
   it("carries nothing private: no reason, skill id, aim or link", () => {
     const [first] = dayView(read(), TUE).tasks;
     expect(Object.keys(first).sort()).toEqual(["id", "kind", "much", "name", "sort", "state"]);

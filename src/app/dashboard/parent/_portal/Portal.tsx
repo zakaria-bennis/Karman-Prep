@@ -372,7 +372,7 @@ export default function Portal({
                 {child.firstName}
               </h1>
             ) : child && page === "day" ? (
-              <PageBar from="Home" onBack={() => go("home")} name={LABEL.day} />
+              <PageBar from={LABEL.progress} onBack={() => go("progress")} name={LABEL.day} />
             ) : (
               <h1 className={shell.title} key={page}>
                 {child || page === "account" ? LABEL[page] : "Welcome"}
