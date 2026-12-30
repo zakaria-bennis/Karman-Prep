@@ -81,7 +81,9 @@
 .ks.lit[data-mode="dark"] .pgm-pick {
   --chosen: rgba(255, 250, 243, 0.16);
   /* by night the snow and the mist behind these are pale in places */
-  text-shadow: 0 0 3px rgb(18 14 38 / 0.75), 0 1px 12px rgb(18 14 38 / 0.8);
+  text-shadow:
+    0 0 3px rgb(18 14 38 / 0.75),
+    0 1px 12px rgb(18 14 38 / 0.8);
 }
 @media (max-width: 960px) {
   /* here the titles lie on the pale evening sky: the pressed one is darkened, and a soft shade with no edge
@@ -152,7 +154,7 @@
   background: #0d101c;
 }
 
-/* ---------- 2. the parent portal, over the nine weeks ---------- */
+/* ---------- 2. the parent portal ---------- */
 .ks .pg-in.pgm-portal-in {
   width: min(1440px, 100%);
 }
@@ -199,14 +201,14 @@
 .ks.lit[data-mode="dark"] .pgm-sees svg {
   stroke: #9be0c0;
 }
-/* two panels of the portal on the page's own glass: as tall as each other, and on a low laptop they give way, so the
-   three weeks under them stay in view */
+/* two panels of the portal on the page's own glass: as tall as each other, and on a low laptop they give way, so
+   both stay in view */
 .ks .pgm-panels {
   display: grid;
   grid-template-columns: 832fr 624fr;
   gap: 16px;
   justify-self: center;
-  width: min(100%, calc((100svh - 330px) * 1.456 + 16px), 860px);
+  width: min(100%, calc((100svh - 222px) * 1.456 + 16px), 860px);
 }
 .ks .pgm-panel {
   position: relative;
@@ -227,7 +229,6 @@
 .ks .pgm-panel[data-panel="score-phone"] {
   display: none;
 }
-/* the pictures have no ground of their own, so one leaves as soon as the next is mostly there */
 .ks .pgm-panel img {
   position: absolute;
   inset: 0;
@@ -236,18 +237,12 @@
   height: 100%;
   object-fit: contain;
   object-position: top;
-  opacity: 0;
-  transition: opacity 0.16s 0.12s ease-in;
-}
-.ks .pgm-panel img[data-on] {
-  opacity: 1 !important;
-  transition: opacity 0.24s ease-out;
 }
 /* where the laptop's score would be too small to read, the phone's own */
 @media (max-width: 1180px), (max-height: 800px) {
   .ks .pgm-panels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: min(100%, calc((100svh - 304px) * 1.25 + 16px), 748px);
+    width: min(100%, calc((100svh - 196px) * 1.25 + 16px), 748px);
   }
   .ks .pgm-panel[data-panel="score"] {
     display: none;
@@ -255,53 +250,6 @@
   .ks .pgm-panel[data-panel="score-phone"] {
     display: block;
   }
-}
-
-/* the three weeks of the pictures, each with its score against the target */
-.ks .pgm-shown {
-  display: grid;
-  gap: clamp(14px, 2.4svh, 24px);
-  min-width: 0;
-}
-.ks .pgm-weeks {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.ks .pgm-weeks button {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  min-height: 84px;
-  padding: 9px 6px 10px;
-  border-radius: 20px;
-  color: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  transition:
-    background-color 0.25s var(--out),
-    transform 0.16s var(--out);
-}
-.ks .pgm-weeks button:active {
-  transform: scale(0.97);
-}
-.ks .pgm-weeks button[aria-pressed="true"] {
-  background: var(--pgm-glass);
-  -webkit-backdrop-filter: blur(22px) saturate(1.5);
-  backdrop-filter: blur(22px) saturate(1.5);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks .pgm-weeks button:hover:not([aria-pressed="true"]) {
-    background: color-mix(in srgb, var(--pgm-glass) 45%, transparent);
-  }
-}
-.ks .pgm-weeks b {
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-weight: 400;
-  font-size: clamp(27px, 2.3vw, 36px);
-  line-height: 1.1;
 }
 
 /* ---------- 3. the guarantee: a switch of starting scores, and the two sides joined by what they share ---------- */
@@ -615,7 +563,8 @@
   align-items: center;
   padding: 10px 20px 10px 12px;
   border-radius: 26px;
-  background: linear-gradient(165deg, rgb(240 122 46 / 0.34), rgb(240 122 46 / 0.16)), var(--pgm-glass);
+  background:
+    linear-gradient(165deg, rgb(240 122 46 / 0.34), rgb(240 122 46 / 0.16)), var(--pgm-glass);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
   backdrop-filter: blur(22px) saturate(1.5);
 }
@@ -706,10 +655,6 @@
   .ks .pg-in.pgm-deal-in {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ks .pgm-shown {
-    justify-self: center;
-    width: min(100%, 720px);
-  }
   .ks .pgm-panels {
     width: min(100%, 748px);
   }
@@ -751,7 +696,9 @@
     gap: 0;
     width: calc(100% + 20px);
     margin-inline: -10px;
-    padding-bottom: 34px;
+    padding-bottom: calc(2lh + 8px);
+    font-size: 16px;
+    line-height: 1.35;
   }
   .ks .pgm-pick button {
     padding: 0 12px;
@@ -767,7 +714,8 @@
   }
   .ks .pgm-pick span {
     position: absolute;
-    inset: auto 12px 0;
+    inset: calc(100% - 2lh) 12px auto;
+    text-wrap: balance;
     visibility: hidden;
   }
   .ks .pgm-pick [aria-pressed="true"] span {
@@ -790,13 +738,6 @@
   }
   .ks .pgm-panel[data-panel="today"] {
     display: none;
-  }
-  .ks .pgm-weeks {
-    gap: 4px;
-  }
-  .ks .pgm-weeks button {
-    padding-inline: 2px;
-    font-size: 14px;
   }
   .ks .pg-switch .pg-gain {
     min-height: 124px;
@@ -831,8 +772,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ks :is(.pgm-lid, .pgm-in),
-  .ks :is(.pgm-view, .pgm-panel) img,
-  .ks :is(.pgm-view, .pgm-panel) img[data-on] {
+  .ks .pgm-view img,
+  .ks .pgm-view img[data-on] {
     transition: none;
   }
   .ks .pgm-gift[data-open] .pgm-box {
@@ -842,7 +783,7 @@
 .ks.still-motion :is(.pgm-start, .pgm-view) {
   animation: none;
 }
-.ks.still-motion :is(.pgm-view, .pgm-panel) img,
-.ks.still-motion :is(.pgm-view, .pgm-panel) img[data-on] {
+.ks.still-motion .pgm-view img,
+.ks.still-motion .pgm-view img[data-on] {
   transition: none;
 }
