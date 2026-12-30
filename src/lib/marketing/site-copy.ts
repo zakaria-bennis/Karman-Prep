@@ -558,7 +558,6 @@ teach: Teach at Karman = Apply with a two-minute video.
 privacy: Privacy Policy = What we collect, and why.
 refunds: Refund Policy = What is refunded, plan by plan.
 cookies: Cookie Policy = What we keep in your browser.
-test link: Take a free SAT practice test
 
 ## 141 Schools: a class in the portal
 headline: See how a whole class is doing
