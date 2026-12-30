@@ -50,7 +50,7 @@ describe("the student's day, as a parent sees it", () => {
     ]);
     // a piece carried from Monday and done today is one piece of the week
     expect(d).toMatchObject({ done: 2, of: 4, minutesLeft: 20, rest: false, failed: false });
-    expect(d.week).toEqual({ done: 1, given: 2 });
+    expect(d.week).toEqual({ done: 1, given: 2, late: 0 });
   });
 
   it("carries nothing private: no reason, skill id, aim or link", () => {
@@ -65,7 +65,7 @@ describe("the student's day, as a parent sees it", () => {
       ["Challenge", "todo"],
       ["Slope", "todo"],
     ]);
-    expect(d.week).toEqual({ done: 0, given: 1 });
+    expect(d.week).toEqual({ done: 0, given: 1, late: 0 });
   });
 
   it("knows a day off, unless the exam is due on it", () => {
