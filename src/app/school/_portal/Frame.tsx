@@ -2,25 +2,31 @@
 /*
  * The school portal's frame, on the student portal's own materials (its shell.module.css and
  * springs): the live landscape behind, a slim glass rail at the left on a desktop that opens under the
- * pointer, a bar of pictures at the bottom of a phone, and the account menu (light or dark, sign out).
+ * pointer, a bar of pictures at the bottom of a phone, and the way to Account (their own name, light or dark, sign out).
  * Pages are routes under /school, so the frame stays put and the landscape keeps flying between them:
  * the page being left stays until the next is ready, and that one slides in from the side it lies on.
  * Dark by default, like the student portal; the choice is kept in this browser.
  */
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
-import { AnimatePresence, MotionConfig, animate, motion, useMotionValue } from "framer-motion";
+import { MotionConfig, animate, motion, useMotionValue } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
-import { SkySwitch } from "@/components/shared/SkySwitch";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
 import { earlyLens, formsFor } from "@/components/portal-kit/navForms";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
@@ -46,6 +52,11 @@ const ADMIN: NavItem[] = [
 ];
 /** Teachers and Billing open from School, and light it. */
 const UNDER_SCHOOL = ["/school/teachers", "/school/billing"];
+const ACCOUNT = "/school/account";
+
+/** Light or dark, for the Account page's switch: the frame wears it. */
+const Mode = createContext<{ dark: boolean; setDark: (dark: boolean) => void } | null>(null);
+export const useSchoolMode = () => useContext(Mode)!;
 
 /** Which item a path belongs to: the longest href that starts it. */
 export function navFor(path: string, items: readonly NavItem[]): NavItem | undefined {
@@ -57,6 +68,7 @@ export function navFor(path: string, items: readonly NavItem[]): NavItem | undef
 /** Where a page sits, first to last along the menu and deeper after shallower, so the next page comes
  *  in from the side it is on. */
 const placeOf = (path: string, items: readonly NavItem[]): number => {
+  if (path.startsWith(ACCOUNT)) return 990;
   const at = UNDER_SCHOOL.some((p) => path.startsWith(p))
     ? items.length
     : items.findIndex((i) => i === navFor(path, items));
@@ -82,9 +94,9 @@ export default function Frame({
   const rail = railNow === true;
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
   const [dark, setDark] = useKeptMode();
-  const [menu, setMenu] = useState(false);
+  const mode = useMemo(() => ({ dark, setDark }), [dark, setDark]);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
-  const hoverRail = useHoverRail(rail, menu);
+  const hoverRail = useHoverRail(rail, false);
   const items = all;
   // the page last shown, and which way the one now shown lies from it; a menu item pressed is lit at
   // once, before its page is here
@@ -95,25 +107,15 @@ export default function Frame({
     setGoing(null);
   }
   const on = going ?? path;
-  const lit = UNDER_SCHOOL.some((p) => on.startsWith(p))
-    ? all.find((i) => i.href === "/school/overview")
-    : navFor(on, all);
-  const at = lit ? items.indexOf(lit) : -1;
+  const account = on.startsWith(ACCOUNT);
+  const lit = account
+    ? undefined
+    : UNDER_SCHOOL.some((p) => on.startsWith(p))
+      ? all.find((i) => i.href === "/school/overview")
+      : navFor(on, all);
+  // Account is the bar's last cell on a phone; the rail's own picture is outside its list
+  const at = account ? items.length : lit ? items.indexOf(lit) : -1;
   const router = useRouter();
-
-  useEffect(() => {
-    if (!menu) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    const away = (e: PointerEvent) => {
-      if (!(e.target as Element).closest("[data-account]")) setMenu(false);
-    };
-    window.addEventListener("keydown", key);
-    window.addEventListener("pointerdown", away);
-    return () => {
-      window.removeEventListener("keydown", key);
-      window.removeEventListener("pointerdown", away);
-    };
-  }, [menu]);
 
   /* the lens: lit glass under the current item, carried by a spring */
   const list = useRef<HTMLUListElement>(null);
@@ -226,34 +228,35 @@ export default function Frame({
                 })}
                 {onBar && (
                   <li key="bar account" data-item className={s.slot}>
-                    <button
-                      type="button"
+                    <Link
+                      href={ACCOUNT}
+                      prefetch={false}
+                      onNavigate={() => setGoing(ACCOUNT)}
                       className={shell.item}
-                      data-account
                       aria-label={`${name}, account`}
-                      aria-haspopup="menu"
-                      aria-expanded={menu}
-                      onClick={() => setMenu(!menu)}
+                      aria-current={account ? "page" : undefined}
                     >
                       <span className={shell.art}>
                         <span className={s.initial} aria-hidden="true">
                           {first.slice(0, 1)}
                         </span>
                       </span>
-                    </button>
+                      <span className={shell.word} data-word>
+                        Account
+                      </span>
+                    </Link>
                   </li>
                 )}
               </ul>
             );
           })}
-          <button
-            type="button"
+          <Link
+            href={ACCOUNT}
+            prefetch={false}
+            onNavigate={() => setGoing(ACCOUNT)}
             className={shell.who}
-            data-account
             aria-label={`${name}, account`}
-            aria-haspopup="menu"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
+            aria-current={account ? "page" : undefined}
           >
             <span className={shell.face} aria-hidden="true">
               <b className={s.initialFace}>{first.slice(0, 1)}</b>
@@ -262,19 +265,8 @@ export default function Frame({
               {name}
               <small>{school}</small>
             </span>
-          </button>
+          </Link>
         </motion.nav>
-
-        <AccountMenu
-          open={menu}
-          rail={rail}
-          still={still}
-          dark={dark}
-          onDark={setDark}
-          onClose={() => setMenu(false)}
-          school={school}
-          name={name}
-        />
 
         {/* the kit's root: its greens, tones and marks reach every page (sheets carry it too) */}
         <main className={`${shell.main} ${kitRoot} ${s.main}`}>
@@ -284,66 +276,10 @@ export default function Frame({
             initial={still || !trail.dir ? false : SLIDE_OVER.from(trail.dir)}
             animate={SLIDE_OVER.here}
           >
-            {children}
+            <Mode.Provider value={mode}>{children}</Mode.Provider>
           </motion.div>
         </main>
       </div>
     </MotionConfig>
-  );
-}
-
-function AccountMenu({
-  open,
-  rail,
-  still,
-  dark,
-  onDark,
-  onClose,
-  school,
-  name,
-}: {
-  open: boolean;
-  rail: boolean;
-  still: boolean;
-  dark: boolean;
-  onDark: (dark: boolean) => void;
-  onClose: () => void;
-  school: string;
-  name: string;
-}) {
-  const { signOut, leaving } = useSignOut();
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className={`${shell.account} ${rail ? "" : s.accountPhone}`}
-          role="menu"
-          aria-label="Account"
-          data-account
-          initial={still ? false : { opacity: 0, scale: 0.9, y: 12, filter: "blur(8px)" }}
-          animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-          exit={still ? undefined : { opacity: 0, scale: 0.9, y: 12, filter: "blur(8px)" }}
-          transition={still ? STILL : OPEN}
-        >
-          <p className={s.accountWho}>
-            <b>{name}</b>
-            <small>{school}</small>
-          </p>
-          <div className={shell.look}>
-            <span aria-hidden="true">{dark ? "Dark" : "Light"}</span>
-            <SkySwitch dark={dark} onDark={onDark} />
-          </div>
-          <button
-            type="button"
-            role="menuitem"
-            className={shell.row}
-            disabled={leaving}
-            onClick={() => (onClose(), signOut())}
-          >
-            {leaving ? "Signing out" : "Sign out"}
-          </button>
-        </motion.div>
-      )}
-    </AnimatePresence>
   );
 }

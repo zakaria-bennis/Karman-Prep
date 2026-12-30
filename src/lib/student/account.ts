@@ -22,7 +22,7 @@ export const signedInStudent = cache(
   }
 );
 
-/** The account's whole users row, with its settings row (portal/student-settings.ts), read once per page
+/** The account's whole users row, with its settings row (portal/student-settings.ts) and whether session reminders are stopped, read once per page
  *  load and shared by the student layout and page; null when there is none. A read that fails twice
  *  throws (src/lib/auth/account-read.ts): a moment's failure is not "no account", which would send the
  *  student to onboarding. */
@@ -32,7 +32,7 @@ export const accountRow = cache(
     return readAccount<Record<string, unknown>>(() =>
       db
         .from("users")
-        .select("*, student_settings(prefs, welcomed_at)")
+        .select("*, student_settings(prefs, welcomed_at), session_reminder_stops(user_id)")
         .eq("clerk_id", clerkId)
         .maybeSingle()
     );

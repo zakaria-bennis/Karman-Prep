@@ -2,14 +2,14 @@
 
 // Settings, the Preferences set: Display, Quizzes and calculator, Notifications.
 // Every choice here is kept with a signed-in student's account (settingsStore.ts saves it once the
-// student stops moving the control). Notifications are saved, but nothing sends them yet.
+// student stops moving the control).
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { SkySwitch } from "@/components/shared/SkySwitch";
 import { setStillChosen } from "@/lib/painting/motion";
 import { Chevron, Group, Row, Seg, Slider, Toggle } from "./settingsControls";
 import type { PaneProps } from "./SettingsPanes";
-import { TEXT_NAMES, clock, setSetting, useSettings } from "./settingsStore";
+import { TEXT_NAMES, setSetting, useSettings } from "./settingsStore";
 import styles from "./settings.module.css";
 
 export function Look({ dark, onDark }: PaneProps) {
@@ -135,59 +135,18 @@ export function Quiz() {
   );
 }
 
+/** Shown to Cohort and Private only (settingsFolders.ts): nobody else has a session to be reminded of. */
 export function Notify({ plan }: PaneProps) {
   const s = useSettings();
-  const taught = plan !== "practice";
   return (
-    <>
-      {taught && (
-        <Group title={plan === "cohort" ? "Class reminders" : "Session reminders"}>
-          <Row name="Email the day before">
-            <Toggle
-              label="Email the day before"
-              on={s.remindEmail}
-              onChange={(on) => setSetting("remindEmail", on)}
-            />
-          </Row>
-        </Group>
-      )}
-      {taught && (
-        <Group title="Chat">
-          <Row name="New message alerts">
-            <Toggle
-              label="Notify me of new messages"
-              on={s.notifyChat}
-              onChange={(on) => setSetting("notifyChat", on)}
-            />
-          </Row>
-        </Group>
-      )}
-      <Group title="Daily 10 reminder">
-        <Row name="Remind me every day">
-          <Toggle
-            label="Daily 10 reminder"
-            on={s.remindDaily}
-            onChange={(on) => setSetting("remindDaily", on)}
-          />
-        </Row>
-        {s.remindDaily && (
-          <Row
-            name="Reminder time"
-            value={clock(s.dailyAt)}
-            below={
-              <Slider
-                label="Daily 10 reminder time"
-                value={s.dailyAt}
-                min={360}
-                max={1320}
-                step={30}
-                say={clock}
-                onChange={(v) => setSetting("dailyAt", v)}
-              />
-            }
-          />
-        )}
-      </Group>
-    </>
+    <Group title={plan === "cohort" ? "Class reminders" : "Session reminders"}>
+      <Row name="Email the day before">
+        <Toggle
+          label="Email the day before"
+          on={s.remindEmail}
+          onChange={(on) => setSetting("remindEmail", on)}
+        />
+      </Row>
+    </Group>
   );
 }

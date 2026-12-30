@@ -1,13 +1,14 @@
 import "server-only";
 /*
  * The real pieces of the session reminders (reminders.ts), called from the hourly cron
- * (/api/cron/trial-reminders). Off, and nothing is read or written, unless SESSION_REMINDERS=on.
+ * (/api/cron/trial-reminders). Off, and nothing is read or written, unless its switch is on (mail/timed.ts).
  * Never throws.
  */
 import { appUrl } from "@/lib/billing-portal/stripe";
 import { readAll } from "@/lib/db/read-all";
 import { stopLink } from "@/lib/email-stop/link";
 import { CLASS_BOOKING, closedClassSeats } from "@/lib/plans/class-seat";
+import { timedEnv } from "@/lib/mail/timed";
 import { sendMail } from "@/lib/mail/send";
 import { untypedAdmin } from "@/lib/school/db";
 import {
@@ -252,7 +253,7 @@ export const deps: ReminderDeps = {
 
 export async function runRemindersNow(now: Date = new Date()) {
   try {
-    return await runReminders(deps, now);
+    return await runReminders(deps, now, await timedEnv());
   } catch (error) {
     console.error("[session-reminders] run failed", error);
     return null;

@@ -11,12 +11,13 @@
 //   Students   every child connected, a link to send a new one, a code from a student's invite
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
-//   Look       light or dark; sign out
+//   You        name, ways to sign in, light or dark, support, delete, sign out (portal-kit/You.tsx)
 // A child on Free has one button the others do not: Get Pro, to the page a student's own link opens.
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Pill, kit } from "@/components/portal-kit/kit";
+import { You } from "@/components/portal-kit/You";
 import list from "@/components/portal-kit/select.module.css";
 import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
 import { SkySwitch } from "@/components/shared/SkySwitch";
@@ -475,25 +476,27 @@ function Updates() {
   );
 }
 
-function Look() {
-  const { dark, setDark, data } = useParent();
+function Yours() {
+  const { dark, setDark } = useParent();
   const { signOut, leaving } = useSignOut();
   return (
-    <Group title="You">
-      <Row name={data.parent.firstName ?? "Parent"} note={data.parent.email ?? undefined} />
+    <You
+      end={
+        <button
+          type="button"
+          className={`${kit.quiet} ${styles.fill}`}
+          aria-busy={leaving || undefined}
+          disabled={leaving}
+          onClick={signOut}
+        >
+          {leaving ? "Signing out" : "Sign out"}
+        </button>
+      }
+    >
       <Row name="Appearance">
         <SkySwitch dark={dark} onDark={setDark} />
       </Row>
-      <button
-        type="button"
-        className={`${kit.quiet} ${styles.fill}`}
-        aria-busy={leaving || undefined}
-        disabled={leaving}
-        onClick={signOut}
-      >
-        Sign out
-      </button>
-    </Group>
+    </You>
   );
 }
 
@@ -521,9 +524,9 @@ export function Account() {
         <Updates />
       </div>
       <div className={styles.accountCol}>
+        <Yours />
         <Students />
         {child && <Parents />}
-        <Look />
       </div>
     </div>
   );

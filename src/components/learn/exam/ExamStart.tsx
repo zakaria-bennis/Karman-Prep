@@ -14,8 +14,12 @@ import s from "./exam.module.css";
 // (founder, 2026-11-28: the checklist comes already ticked; his words for both lists)
 /** Not said to a student who is taking the exam on their phone (exam.module.css hides it there). */
 const PHONE = "Put your phone away";
+/** The exam and its break, to the half hour above: "2½" at standard time, "3½" with 1.5x, "5" with 2x. */
+const hoursOf = (info: StartInfo) => {
+  const halves = Math.ceil((info.modules.reduce((sum, m) => sum + m.minutes, 0) + 10) / 30);
+  return `${Math.floor(halves / 2)}${halves % 2 ? "½" : ""}`;
+};
 const CHECKLIST = [
-  "A quiet place for about 2½ hours",
   "Device charged with a steady connection",
   "Scratch paper and a pencil",
   PHONE,
@@ -130,7 +134,7 @@ export function ExamStart({
         <div className={s.block}>
           <h2 className={s.label}>Checklist</h2>
           <ul className={s.checks}>
-            {CHECKLIST.map((line) => (
+            {[`A quiet place for about ${hoursOf(info)} hours`, ...CHECKLIST].map((line) => (
               <li key={line} data-phone={line === PHONE || undefined}>
                 <label className={s.check}>
                   <input type="checkbox" defaultChecked />

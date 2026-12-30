@@ -70,26 +70,6 @@
   font-size: 16px;
 }
 
-.accountWho {
-  display: grid;
-  gap: 2px;
-  padding: 8px 12px 6px;
-}
-
-.accountWho small {
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-/* on a phone the account menu rises from the bar's right end */
-.accountPhone {
-  left: auto !important;
-  right: 16px;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px) + 72px + 12px) !important;
-  transform-origin: 90% 100% !important;
-}
-
 /* ---- the page ---- */
 /* what a page's panels reach down to on a desktop: the window, less the title and the edge */
 .main {

@@ -32,11 +32,8 @@ export const PREF_SHAPE = {
   angle: oneOf("rad", "deg"),
   /** Show the timer when a quiz starts. */
   showClock: yesNo,
+  /** The email the day before a session. Kept in session_reminder_stops, not with the rest. */
   remindEmail: yesNo,
-  notifyChat: yesNo,
-  remindDaily: yesNo,
-  /** The Daily 10 reminder, minutes after midnight (960 is 4:00 PM). */
-  dailyAt: whole(0, 1439),
   /** Extra time on the SAT: 1 is standard time. */
   extraTime: oneOf(1, 1.5, 2),
   theme: oneOf("light", "dark"),

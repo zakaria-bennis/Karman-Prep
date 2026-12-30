@@ -193,6 +193,14 @@ export const PORTAL_PAGES: readonly StudioPage[] = [
     as: "teacher",
   },
   {
+    id: "school.account",
+    area: "school",
+    title: "Account",
+    path: "/school/account",
+    file: "src/app/school/(portal)/account/page.tsx",
+    as: "teacher",
+  },
+  {
     id: "school.board",
     area: "school",
     title: "Class board",

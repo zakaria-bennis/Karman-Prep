@@ -11,7 +11,7 @@ import { testerSwitchOn } from "@/lib/plans/tester";
 import { loadWaiting } from "@/lib/admin/portal/waiting";
 import { launchSetup } from "@/lib/admin/launch-setup";
 import { Chip, Empty, Figure, Figures, Fold, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
-import { GradedRelease, ViewAs } from "./SettingsControls";
+import { AdminYou, GradedRelease, ViewAs } from "./SettingsControls";
 
 export const metadata: Metadata = { title: "Settings | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -105,6 +105,7 @@ export default async function SettingsPage() {
 
   return (
     <div className={ui.stack}>
+      <AdminYou />
       <Pane title="Graded questions" action={<GradedRelease on={graded} ready={ready} />}>
         <Figures n={2}>
           <Figure
