@@ -10,7 +10,7 @@
 -- free_questions_from(user)   that moment, or null. It keeps the start the first time it is asked for, which
 --                             is the first time the student's Free questions are counted. Service role only.
 --
--- To undo: supabase/rollbacks/20261230120000_school_fresh_free.down.sql
+-- To undo: supabase/rollbacks/20261230170000_school_fresh_free.down.sql
 -- ============================================================
 
 ALTER TABLE public.plan_grants ADD COLUMN IF NOT EXISTS fresh_free_at timestamptz;

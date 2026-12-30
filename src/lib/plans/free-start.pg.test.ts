@@ -1,4 +1,4 @@
-// Migration 20261230120000_school_fresh_free.sql on a real Postgres: a student's one fresh start on Free when
+// Migration 20261230170000_school_fresh_free.sql on a real Postgres: a student's one fresh start on Free when
 // their school's time ends. In a throwaway database, dropped afterwards:
 //   PG_DOCKER_CONTAINER=supabase_db_karman-local npx vitest run free-start.pg
 // Invented students and schools.
@@ -20,7 +20,7 @@ function psql(database: string, sql: string) {
   return out.stdout.trim();
 }
 const run = (sql: string) => psql(DATABASE, sql);
-const NAME = "20261230120000_school_fresh_free";
+const NAME = "20261230170000_school_fresh_free";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 /** Days from now, as SQL. */
 const at = (days: number | null) => (days === null ? "null" : `now() + interval '${days} days'`);
