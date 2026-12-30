@@ -10,9 +10,31 @@ export const metadata = pageMeta(
   "Ask Karman a question, book a free call about SAT tutoring, or write to a person about your account, a payment or the guarantee."
 );
 
+/** The room for this screen and this hour, asked for with the page (contact-room.css has the same shapes). */
+const ROOM_FIRST = [
+  ["wide", "(min-aspect-ratio: 5/4)"],
+  ["tablet", "(min-width: 720px) and (max-aspect-ratio: 1249/1000)"],
+  ["phone", "(max-width: 719.98px) and (max-aspect-ratio: 1249/1000)"],
+].flatMap(([shape, screen]) =>
+  [
+    ["day", "light"],
+    ["night", "dark"],
+  ].map(([hour, scheme]) => (
+    <link
+      key={shape + hour}
+      rel="preload"
+      as="image"
+      href={`/site/contact/room-${shape}-${hour}.webp`}
+      media={`${screen} and (prefers-color-scheme: ${scheme})`}
+      fetchPriority="high"
+    />
+  ))
+);
+
 export default function ContactPage() {
   return (
     <SitePage kind="lit" next="contact" className={litFonts}>
+      {ROOM_FIRST}
       <ContactSections />
     </SitePage>
   );

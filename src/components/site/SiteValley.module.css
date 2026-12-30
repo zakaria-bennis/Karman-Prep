@@ -51,6 +51,26 @@
     background-image: url("/valley/village/still-up-dusk-tall.webp");
   }
 }
+/* The tutor plan's welcome page (/tutors/welcome): the same room, turned to the wall its words stand on. On a narrower
+   screen the eye turns further to that wall (way.ts), so the photograph keeps more of its right side and nothing jumps
+   when the live room takes its place. Upright the eye does not turn, and the photograph sits in the middle. The color
+   behind it is the room's, not the snow's. */
+.stage[data-visit="desk"] {
+  background: #a08466 url("/valley/village/still-desk-day.webp") 75% 50% / cover;
+}
+:global(.ks[data-mode="dark"]) .stage[data-visit="desk"] {
+  background: #673a1f url("/valley/village/still-desk-dusk.webp") 75% 50% / cover;
+}
+@media (orientation: portrait) {
+  .stage[data-visit="desk"] {
+    background-image: url("/valley/village/still-desk-day-tall.webp");
+    background-position: center;
+  }
+  :global(.ks[data-mode="dark"]) .stage[data-visit="desk"] {
+    background-image: url("/valley/village/still-desk-dusk-tall.webp");
+    background-position: center;
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;

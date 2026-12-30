@@ -36,8 +36,9 @@ export default function SiteValley({
   drive = "scroll",
   visit,
 }: {
-  /** The sign-in or sign-up page: the camera comes down to our cabin (lib/valley/village). */
-  visit?: "in" | "up";
+  /** The sign-in or sign-up page: the camera comes down to our cabin (lib/valley/village). "desk": the tutor plan's
+   *  welcome page, in the same room from the start. */
+  visit?: "in" | "up" | "desk";
   rest?: boolean;
   /** "steps" when the page flies the valley itself, one answer at a time (a guided form). */
   drive?: "scroll" | "steps";
@@ -85,7 +86,7 @@ export default function SiteValley({
     const there = () => {
       if (!visit) return;
       ks.dataset.arrive = "there";
-      if (visit === "in") ks.dataset.inside = "";
+      if (visit !== "up") ks.dataset.inside = "";
       setPainted(false);
     };
     /* where a guided form is now: its last word (data-flown), or its hello until it has spoken */
