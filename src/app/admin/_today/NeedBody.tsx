@@ -22,6 +22,7 @@ import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
 import { Facts } from "./Facts";
 import { MoveBody } from "./MoveBody";
+import { TermBody } from "./DatedBody";
 import { OwedBody } from "./OwedBody";
 import { Reach } from "./Reach";
 import { Problem, useSettle, type Done, type Of } from "./settle";
@@ -78,6 +79,8 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
           </div>
         </>
       );
+    case "term":
+      return <TermBody need={need} onGone={onGone} />;
     case "chat":
       return <ChatBody need={need} onGone={onGone} />;
     case "broken":

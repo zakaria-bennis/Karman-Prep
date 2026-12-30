@@ -1,0 +1,39 @@
+"use client";
+
+// The rows of what comes due on a day (lib/admin/portal/needs-dates.ts).
+import Link from "next/link";
+import { kit } from "@/components/portal-kit/kit";
+import { op } from "../_portal/opens";
+import { Facts } from "./Facts";
+import { Reach } from "./Reach";
+import { Problem, useSettle, type Done, type Of } from "./settle";
+
+export function TermBody({ need, onGone }: { need: Of<"term">; onGone: Done }) {
+  const { busy, problem, settle } = useSettle(need, onGone);
+  return (
+    <>
+      <Facts facts={need.facts}>
+        <Reach email={need.email} />
+      </Facts>
+      <div className={op.buttons}>
+        <Link className={kit.go} href={need.page}>
+          Open Schools
+        </Link>
+        {need.email && (
+          <a className={kit.quiet} href={`mailto:${need.email}`}>
+            Write to them
+          </a>
+        )}
+        <button
+          type="button"
+          className={kit.quiet}
+          aria-busy={busy === "done" || undefined}
+          onClick={() => settle({ do: "done" }, "Taken off the list.", true)}
+        >
+          Done
+        </button>
+      </div>
+      <Problem>{problem}</Problem>
+    </>
+  );
+}
