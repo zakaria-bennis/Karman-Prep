@@ -1,27 +1,28 @@
 # Parent portal
 
-## Built: the faces, centered, and Schedule (draft pull request 932)
+## Built: the names bar and Schedule (draft pull request 932)
 
-Dark pictures of the real pages are in `built/`, each one `-phone` and `-laptop`:
+The faces are gone. The founder asked for names, on a bar like the one at the bottom. Dark pictures of the real pages are in `built/`, each one `-phone` and `-laptop`:
 
-- `schedule-private-booked-2-children`: a Private child with a session, two children.
-- `schedule-private-nothing-booked-3-children`: a Private child with nothing booked, said once, three children.
-- `schedule-cohort-3-children`: a Cohort child's class times. Nothing to book, move or cancel.
-- `schedule-1-child`: one child, so no faces. On a phone there is nothing above the page.
-- `schedule-then-pro-child-opens-home`: a parent on Schedule presses a Pro child's face, and Home opens. Schedule is not in the menu.
-- `home-3-children` and `home-1-child`: the same top line on Home.
+- **Two children:** `schedule-private-booked-2-children`, a Private child with a session.
+- **Three children:** `schedule-private-nothing-booked-3-children`, `schedule-cohort-3-children` and `home-3-children`.
+- **Long names:** `long-name-3-children`, with Maximiliano-Alexander open.
+- **The selector sliding:** `selector-1-before`, `selector-2-sliding` and `selector-3-after`. The middle one is 64 thousandths of a second after the press.
+- **One first name twice:** `two-children-one-first-name`, where both whole names show.
+- **One child, no bar:** `schedule-1-child` and `home-1-child`.
+- **From Schedule to a Pro child:** `schedule-then-pro-child-opens-home`. Home opens, and Schedule is not in the menu.
+- **A day:** `day-3-children`. On a phone its way back to Home stands under the bar.
 
 Good to know before showing them:
 
-- **More than three children:** six faces fit on one line of a phone with a short name open. More go on in a second centered line, so none is hidden.
-- **Two children with the same animal** each show their name. Every student starts as the fox, so this will be common.
-- **The small colored dots** on the faces in the drawing are not built. They need each child's news read on every page. That belongs with today's actions, which are not picked yet.
-- **On a laptop** the faces are centered over the page's panels. That is 42 px right of the middle of the whole window, because the menu takes the left. The other way is a small change.
+- **The bar on a phone** has the bottom bar's edges (12 px each side), glass, selector and motion. It is the same style, not a copy.
+- **The selector moves at the press.** Before, it waited for the child's page to come.
+- **The bar scrolls away with the page.** Only the bottom one stays.
+- **Equal shares, with one exception:** a name with a long word takes the room it needs. Long names go on a second line inside the bar, and a big family goes on in a second row. Tried with two to six children, on phones 390 and 320 px wide. No name is cut.
+- **On a laptop** the names are centered over the page's panels, 42 px right of the middle of the whole window, because the menu takes the left.
 - **The hours bar** fills with what is left: 0 of 20 left is empty, 5 of 10 is half, 10 of 10 is full.
-- **Book with 0 hours left** already works, so nothing changed. Pressing Book says "No hours left" at once, before any day or time, with one button, "Add hours". It opens Account, where Private 10 and Private 20 have Buy buttons. Two cases to know: a child whose SAT date has passed, or who is on the Cohort now, is not sold hours. For the first, Account says why. For the second, it says nothing, so "Add hours" leads to a page with nothing to buy. Read in the code, not tried.
-- **The Day page on a phone** keeps its way back to Home: an arrow with the faces, "Home" with one child.
-- **Private with one session and nothing after it** still says "Only the one above" in the list. It is the only such line on the page.
-- **Light mode** was checked and is right. A white rabbit is a little faint on the pale glass.
+- **Book with 0 hours left** already works, so nothing changed. Pressing Book says "No hours left" at once, before any day or time, with one button, "Add hours". It opens Account, where Private 10 and Private 20 have Buy buttons. A child whose SAT date has passed, or who is on the Cohort now, is not sold hours. For the first, Account says why. For the second it says nothing. Read in the code, not tried.
+- **Light mode** was checked and is right.
 
 Held until the founder has chosen in words: a different Schedule for Pro and Cohort, inviting the second parent, messages, and the tutor's side. The drawings below stay as they are.
 
@@ -32,7 +33,7 @@ Drawn inside the real parent and tutor portals with invented families. Night pic
 | What | Choices |
 | --- | --- |
 | The first screen: A, with today's actions | `today-1-one-list` one list for the whole family, most urgent first, with the line for each child beside it. `today-2-under-each-child` each child's actions under their name, in the one panel. Both with 1, 2 and 3 children and on a calm day. |
-| Changing child, from every page | Chosen: the faces, centered. Built, see above. |
+| Changing child, from every page | Chosen: the names, in a bar at the top. Built, see above. |
 | Writing a message | `message-1-one-sheet` one sheet, one tap says who answers. `message-2-two-conversations` two conversations. |
 | A child with no tutor | `message-no-tutor` Karman answers, and the sheet says so. |
 | The tutor's side | `tutor-1-parents-first` parents above students. `tutor-2-beside-the-student` each parent under their student. |
