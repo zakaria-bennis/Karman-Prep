@@ -1,6 +1,12 @@
 # Watch the practice, third drawing
 
-One design, dark only. Everyone and every question here is invented. Nothing is built. The frame, the buttons,
+**Where it stands, 2026-12-30.** 1 to 5 are approved and built, on the branch `claude/launch-watch-practice`
+(pull request 946, a draft). `built/` holds the pictures of the real screens, with a class of 60 and long names.
+6 is being drawn again: sea life that changes with the water's height, more real water, the green or red fading to
+blue, the old level's line across the full width around the number, and "improved" for "went up". It joins the
+results page, beside "Questions", once it is approved.
+
+One design, dark only. Everyone and every question here is invented. The frame, the buttons,
 the quiz screen, the skill page and both bottom bars are the site's own parts, photographed from a local copy.
 
 1. `1-start`: how the teacher starts. Approved, unchanged.
