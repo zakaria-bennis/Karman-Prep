@@ -73,8 +73,7 @@ export async function sendContact(input: Record<string, string>): Promise<Contac
   const title = (s: Subject) => `${DESKS[s].label}: message from ${name}`;
   try {
     if (await captured(title(sorted), lines, DESKS[sorted].to)) return { ok: true };
-    const inbox = process.env.ADMIN_NOTIFICATION_EMAIL;
-    if (!inbox || !process.env.RESEND_API_KEY) throw new Error("the admin inbox is not set up");
+    if (!process.env.RESEND_API_KEY) throw new Error("email is not set up");
     const once = createHash("sha256").update([id, name, email, message].join("\n")).digest("hex");
     const sendAs = (s: Subject) =>
       sendCheckedEmail(
@@ -82,9 +81,6 @@ export async function sendContact(input: Record<string, string>): Promise<Contac
         {
           from: FROM,
           to: DESKS[s].to,
-          // the four addresses only forward, and mail from our own sender is not proven to get through them.
-          // Until it is, the inbox every message reached before gets a copy (2026-12-29)
-          bcc: inbox,
           replyTo: email,
           subject: title(s),
           text: `${lines.join("\n")}\n`,

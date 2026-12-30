@@ -1,87 +1,184 @@
-// /tutors/welcome — Stripe sends a new tutor here after checkout. Once the
-// tutor plan's subscription is active, the account becomes an affiliate tutor
-// with its first code, and goes to the portal. Stripe's confirmation can
-// arrive a few seconds after the tutor does, so the page checks again by
-// itself for about a minute; the link stays for after that.
-// Checkout also sends an account here when it may not buy the tutor plan (a
-// parent's, or a student's with a plan of its own): the one line says why.
+// /tutors/welcome: Stripe sends a new tutor here after checkout. Once the tutor plan's subscription is active, the
+// account becomes an affiliate tutor with its first code, and goes to the portal. Stripe's confirmation can arrive a
+// few seconds after the tutor does, so the page checks again by itself for about a minute.
+// Checkout also sends an account here when it may not buy the tutor plan (a parent's, a student's with a plan of its
+// own, or a Karman tutor's or admin's): the page says which account this is, and offers the three ways on.
+// The server decides which of these it is (lib/tutor-affiliate/welcome.ts). The room is the sign-in page's
+// (SiteValley, visit="desk"), and the words are section 145 (site-copy-tutor-welcome.ts).
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
 import { z } from "zod";
-import { Card, Panel, PortalShell, SectionHeader } from "@/components/portal";
+import SitePage from "@/components/site/SitePage";
+import { litFonts } from "@/components/site/home/fonts";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { ensureUserRow } from "@/lib/auth/ensure-user";
-import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
-import { affiliateDeps } from "@/lib/tutor-affiliate/server";
-import { activateAffiliateTutor } from "@/lib/tutor-affiliate/service";
-import { SITE } from "@/lib/marketing/site-copy";
+import { pairs, section } from "@/lib/marketing/site-copy";
+import { TUTOR_WELCOME_FROM_STRIPE, TUTOR_WELCOME_PATH } from "@/lib/tutor-affiliate/buyer";
+import { CHECKS, CHECK_SECONDS, tutorWelcome } from "@/lib/tutor-affiliate/welcome";
+import Checking from "./Checking";
+import { LeaveButton, Leaving, Stuck } from "./Leaving";
 
 export const metadata: Metadata = { title: "Your tutor plan" };
 export const dynamic = "force-dynamic";
 
-/** Seconds between the page's own checks, and how many it makes before leaving it to the link. */
-const RETRY_SECONDS = 5;
-const RETRIES = 12;
-const trySchema = z.coerce.number().int().min(0).max(RETRIES).catch(0);
+const querySchema = z.object({
+  /** Stripe's return address carries it (buyer.ts). It only chooses words. */
+  from: z.literal("stripe").optional().catch(undefined),
+  try: z.coerce.number().int().min(0).max(CHECKS).catch(0),
+});
+
+const after = (page: string, next: string) => `${page}?redirect_url=${encodeURIComponent(next)}`;
+/** Signed in or up, a tutor goes on to pay for the plan. One who has it already lands on their billing page. */
+const PAY = `${ROUTES.checkout}?plan=tutor-affiliate`;
+
+const ARROW = (
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M3 10h13M11 5l5 5-5 5" />
+  </svg>
+);
+
+/** The words, with the account's email in bold in its place. */
+function withEmail(words: string, email: ReactNode) {
+  const [before, rest] = words.split("{email}");
+  if (rest === undefined) return words;
+  return (
+    <>
+      {before}
+      {email}
+      {rest}
+    </>
+  );
+}
+
+/** A choice's own two lines: what it does, and what to know first. */
+function Lines({ of }: { of: string }) {
+  const [[title, note]] = pairs(of);
+  return (
+    <span>
+      {title}
+      <small>{note}</small>
+    </span>
+  );
+}
 
 export default async function TutorWelcomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ try?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const query = querySchema.parse(await searchParams);
+  const here = query.from ? TUTOR_WELCOME_FROM_STRIPE : TUTOR_WELCOME_PATH;
   const { userId } = await safeAuth();
-  if (!userId) redirect(`/auth/sign-in?redirect_url=${encodeURIComponent("/tutors/welcome")}`);
-  // A brand-new account has no record yet; the tutor plan starts from one.
-  await ensureUserRow(userId);
-  const result = await activateAffiliateTutor(affiliateDeps, { clerkId: userId });
-  if (result.ok) redirect("/tutor");
+  if (!userId) redirect(after(ROUTES.signIn, here));
+  const found = await tutorWelcome(userId, { fromStripe: !!query.from, checks: query.try });
+  if (found.state === "open") redirect("/tutor");
 
-  const refused =
-    result.reason === "wrong_account" ||
-    (result.reason === "not_paid" && (await tutorPlanRefused(userId, "student")));
-  const waiting = result.reason === "not_paid" && !refused;
-  const tries = trySchema.parse((await searchParams).try);
-
-  const text = refused
-    ? TUTOR_PLAN_REFUSED
-    : waiting
-      ? "We're still confirming your plan with Stripe. This usually takes a few seconds."
-      : "We couldn't find your account. Please sign in again.";
+  const words = section(145);
+  const busy = words.leaving;
+  const email =
+    "email" in found && found.email ? (
+      <b>{found.email}</b>
+    ) : found.state === "late" ? (
+      words["no email"].toLowerCase()
+    ) : (
+      words["no email"]
+    );
+  const help = (
+    <a className="tw-link" href={ROUTES.contact}>
+      {words["help link"]}
+    </a>
+  );
 
   return (
-    <PortalShell title={refused ? "The tutor plan" : "Setting up your tutor plan"}>
-      {waiting && tries < RETRIES && (
-        <meta
-          httpEquiv="refresh"
-          content={`${RETRY_SECONDS};url=/tutors/welcome?try=${tries + 1}`}
-        />
-      )}
-      <Panel>
-        <Card>
-          {!refused && <SectionHeader title="Almost there" />}
-          <p className="kp-meta">{text}</p>
-          {/* every state has a way on: check again, the account's own portal, or sign in */}
-          {waiting ? (
-            <Link className="kp-link" href="/tutors/welcome">
-              Check again
-            </Link>
-          ) : refused ? (
-            <Link className="kp-link" href={ROUTES.portal}>
-              {SITE["portal link"]}
-            </Link>
-          ) : (
-            <Link
-              className="kp-link"
-              href={`${ROUTES.signIn}?redirect_url=${encodeURIComponent("/tutors/welcome")}`}
-            >
-              {SITE["sign in link"]}
-            </Link>
-          )}
-        </Card>
-      </Panel>
-    </PortalShell>
+    <Leaving>
+      <SitePage
+        kind="lit"
+        visit="desk"
+        bare
+        className={`${litFonts} tw-page`}
+        corner={
+          found.state === "missing" ? null : (
+            <LeaveButton className="tw-out" busy={busy}>
+              {words["sign out"]}
+            </LeaveButton>
+          )
+        }
+      >
+        {/* a change that comes by itself (no plan after a minute) is read out */}
+        <section className="tw" aria-live={found.state === "refused" ? undefined : "polite"}>
+          <div className="tw-in">
+            <h1>{words[`${found.state === "refused" ? found.as : found.state} headline`]}</h1>
+            <p>{withEmail(words[`${found.state} text`], email)}</p>
+            {found.state === "refused" ? (
+              <div className="tw-ways">
+                <LeaveButton
+                  className="tw-way tw-main"
+                  to={after(ROUTES.signUp, PAY)}
+                  busy={busy}
+                  end={ARROW}
+                >
+                  <Lines of={words.create} />
+                </LeaveButton>
+                <LeaveButton
+                  className="tw-way"
+                  to={after(ROUTES.signIn, PAY)}
+                  busy={busy}
+                  end={ARROW}
+                >
+                  <Lines of={words["have one"]} />
+                </LeaveButton>
+                <a className="tw-way" href={ROUTES.portal}>
+                  <Lines of={words[`${found.as} portal`]} />
+                  {ARROW}
+                </a>
+              </div>
+            ) : found.state === "confirming" ? (
+              <>
+                <Checking href={here} from={query.try} checks={CHECKS} seconds={CHECK_SECONDS} />
+                <noscript>
+                  <meta
+                    httpEquiv="refresh"
+                    content={`${CHECK_SECONDS};url=${here}&try=${query.try + 1}`}
+                  />
+                </noscript>
+              </>
+            ) : found.state === "late" ? (
+              <>
+                {/* back from Stripe, one more check, keeping these words for someone who has paid */}
+                <a
+                  className="tw-go tw-main"
+                  href={query.from ? `${here}&try=${CHECKS}` : TUTOR_WELCOME_PATH}
+                >
+                  {words["late button"]}
+                  {ARROW}
+                </a>
+                <div className="tw-links">
+                  {help}
+                  <a className="tw-link" href={ROUTES.tutors}>
+                    {words["unpaid link"]}
+                  </a>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* still signed in, with no record of the account: signing in again starts with signing out */}
+                <LeaveButton
+                  className="tw-go tw-main"
+                  to={after(ROUTES.signIn, here)}
+                  busy={busy}
+                  end={ARROW}
+                >
+                  <span>{words["missing button"]}</span>
+                </LeaveButton>
+                <div className="tw-links">{help}</div>
+              </>
+            )}
+            <Stuck words={words.stuck} />
+          </div>
+        </section>
+      </SitePage>
+    </Leaving>
   );
 }

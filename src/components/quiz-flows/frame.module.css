@@ -545,33 +545,6 @@
   transform: translateY(5px) rotate(-135deg);
 }
 
-/* ---- the old box (Panel), if a page still wraps its cards in one: no box, just the pieces ---- */
-.frame :global(section.kp-panel) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
-}
-
-.frame :global(.kp-p-main),
-.frame :global(.kp-p-side) {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-}
-
-.frame :global(.kp-p-main) > :first-child,
-.frame :global(.kp-p-side) > :first-child {
-  margin-top: 0;
-}
-
 /* ============ a tablet ============ */
 @media (min-width: 700px) {
   .frame {

@@ -62,7 +62,8 @@ export const thingFrag = (steps: number) =>
 `,
     light: /* glsl */ `
   ${LAMPLIGHT}
-  col += body * lampC * vB.z * (snow > .5 ? .85 : 1.35) + glow * mix(1.35, .95, uDay);
+  // the windows stay as bright in a full night (hour, ../shader.ts)
+  col += body * lampC * vB.z * (snow > .5 ? .85 : 1.35) + glow * mix(1.35 + 12. * uDesk, .95, uDay);
   if (spec > 0.) {
     vec3 H = normalize(SUN - V);
     col += spec * (sunC * pow(max(dot(Ns, H), 0.), gloss) * vB.y * .6 + lampC * vB.z * .12
@@ -83,8 +84,12 @@ void main() {
   ${STUFF}
   vec3 sunC = mix(vec3(5.6, 2.05, .70) * uBreath, vec3(3.5, 2.55, 1.65), uDay), skyC = mix(vec3(.205, .205, .43), vec3(.40, .58, .98), uDay);
   ${LAMPLIGHT}
+  // at the tutor page's desk the day fills the room with snow light, and at night there is only the lamp
+  skyC = mix(skyC, mix(vec3(.05, .06, .13), vec3(4.6, 4.7, 4.9), uDay), uDesk);
+  sunC *= 1. - uDesk * (1. - uDay);
+  lampC *= 1. - .85 * uDesk * uDay;
   vec3 col = t * (sunC * max(dot(Ns, SUN), 0.) * vB.y * .7 + skyC * vB.x * (.55 + .45 * Ns.y));
-  col += t * lampC * vec3(.90, 1.04, 1.30) * vB.z * 1.35 + glow * mix(1.35, .95, uDay);
+  col += t * lampC * vec3(.90, 1.04, 1.30) * vB.z * 1.35 + glow * mix(1.35, .95 - .5 * uDesk, uDay);
   if (spec > 0.) {
     vec3 H = normalize(SUN - V);
     col += spec * (sunC * pow(max(dot(Ns, H), 0.), gloss) * vB.y * .6 + lampC * vB.z * .12);
@@ -169,7 +174,7 @@ precision highp float;
 varying vec3 vP, vN, vU, vL;
 uniform sampler2D uNoise;
 uniform vec3 uCam, uVillage;
-uniform float uDay;
+uniform float uDay, uDesk;
 const float uFire = 1.;
 ${METRES}
 void main() {
@@ -190,7 +195,7 @@ void main() {
   float veil = (within ? .034 + .022 * n.g : .012) * (1. - .7 * uDay); vec3 frost = mix(mix(vec3(.62, .56, .80), vec3(.92, .96, 1.), uDay), vec3(1.0, .74, .46), within ? .30 * (1. - uDay) : .12);
   float a = clamp(fres * 1.1 + band * (within ? .15 : .10) + veil + lamp * .5 * float(within), 0., .8); vec3 col = refl * a + band * .05 * mix(vec3(.95, .80, .85), vec3(1.), uDay);
   float fa = fr * (.62 + .3 * n2.g); col = mix(col, frost * .92, fa); a = max(a, fa);
-  float near = smoothstep(.006, .022, length(vP - uCam)); gl_FragColor = vec4(pow(max(col, 0.), vec3(.4545)) * near, a * near);
+  float near = smoothstep(.006, .022, length(vP - uCam)); float dim = near * (1. - .62 * uDesk * (1. - uDay)); gl_FragColor = vec4(pow(max(col, 0.), vec3(.4545)) * dim, a * dim);
 }
 `;
 

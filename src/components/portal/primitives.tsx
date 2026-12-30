@@ -10,36 +10,6 @@ import { Chevron } from "./icons";
 import { countParts } from "./count";
 import "./portal-motion.css";
 
-/**
- * The tinted, squared-off box: left of center, full height on desktop, the same on every tab.
- * `children` is the main column; `side` adds a second column from 1100px wide.
- */
-export function Panel({
-  children,
-  side,
-  banner,
-  label,
-}: {
-  children: ReactNode;
-  side?: ReactNode;
-  banner?: ReactNode;
-  /** Names the box for screen readers when the page has several regions. */
-  label?: string;
-}) {
-  return (
-    <section
-      className="kp-panel"
-      data-columns={side ? 2 : 1}
-      data-paint-keepout=""
-      aria-label={label}
-    >
-      {banner}
-      <div className="kp-p-main">{children}</div>
-      {side && <div className="kp-p-side">{side}</div>}
-    </section>
-  );
-}
-
 /** A dismissible or informational strip across the top of the box. */
 export function Banner({ children }: { children: ReactNode }) {
   return <div className="kp-banner">{children}</div>;

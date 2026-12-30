@@ -198,6 +198,7 @@ export class ValleyScene {
       uLake: { value: 0 },
       uVillage: { value: new Vector3(DOOR[0], DOOR[2], 0) },
       uBirds: { value: 0 },
+      uDesk: { value: 0 },
       uWord: { value: new Vector4() },
     };
     this.uniforms = uniforms;

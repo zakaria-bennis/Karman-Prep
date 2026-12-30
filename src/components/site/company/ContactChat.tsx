@@ -14,6 +14,7 @@ import {
 import { Fox } from "@/components/portal/Fox";
 import { ROUTES } from "@/components/site/routes";
 import { CONTACT_RULES, type ContactField } from "@/lib/marketing/contact-rules";
+import { POSTED } from "./ContactRoom";
 import { pairs, type CopySection } from "@/lib/marketing/site-copy-format";
 
 /** How long a send may take before it counts as failed. */
@@ -98,7 +99,10 @@ export default function ContactChat({ words }: { words: CopySection }) {
     const result = navigator.onLine
       ? await trySend({ id, name, email, message, company: value("company") })
       : null;
-    if (result?.ok) return put({ state: "sent" });
+    if (result?.ok) {
+      document.dispatchEvent(new Event(POSTED));
+      return put({ state: "sent" });
+    }
     if (result && "fields" in result) {
       // the server wants something changed: the words go back where they can be edited
       setSent((all) => all.filter((x) => x.id !== m.id));
