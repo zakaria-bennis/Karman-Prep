@@ -86,6 +86,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
         <div className="mist" aria-hidden="true" />
         <OpeningScreens titles={pairs(top.pieces)} alts={list(top.screens)} label={top.label}>
           <h1 id="top-h">{top.headline}</h1>
+          <p className="lede">{top.text}</p>
           <Btn {...seat} />
         </OpeningScreens>
       </section>
