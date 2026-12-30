@@ -53,6 +53,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          # The whole history, without the old files' contents: the sitemap's dates come from it
+          # (scripts/build/page-dates.mjs).
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc

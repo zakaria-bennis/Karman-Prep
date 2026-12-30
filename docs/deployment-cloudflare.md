@@ -257,7 +257,8 @@ If any of these fail, the most common causes are:
 ## After every deploy that changes a public page
 
 Run `npm run search:check` first: it reads every page in the live sitemap as a search engine does, sends nothing,
-and names what is wrong. Then run `npm run search:tell`. It tells Bing (which DuckDuckGo and others draw on) that the pages changed. Google is told through
+and names what is wrong. Bing hears by itself: `npm run search:tell:after` runs after `cf:deploy`, comes back at once and never fails (its last words are in
+`~/.cache/karman/search-tell.log`). `npm run search:tell` tells it by hand, every page. It tells Bing (which DuckDuckGo and others draw on) that the pages changed. Google is told through
 Search Console: it reads `sitemap.xml` by itself once the site is verified there.
 
 ---
