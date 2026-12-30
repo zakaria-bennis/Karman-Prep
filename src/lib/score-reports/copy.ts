@@ -1,7 +1,7 @@
 // Every word a student or family sees about score reports and the way into the portal (the upload,
 // the placement exam and its due day). {your} is "your" or "Maya's"; {you} is "you" or "Maya".
 // The verdict and the check's reasons are never shown to them (src/lib/score-reports).
-import { GUARANTEE } from "@/lib/marketing/offer";
+import { CONTACT, GUARANTEE } from "@/lib/marketing/offer";
 
 export const SCORE_REPORT = {
   upload: {
@@ -16,6 +16,7 @@ export const SCORE_REPORT = {
     date: "Test date: {date}.",
     unread: "We couldn't read the scores. Type them in so we have them.",
     fix: "Not right? Change it",
+    locked: `We've checked this score, so it can't be changed here. If it's wrong, write to ${CONTACT.support}.`,
     fields: {
       total: "Total",
       rw: "Reading and Writing",

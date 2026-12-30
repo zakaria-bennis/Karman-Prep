@@ -4,7 +4,7 @@
 // that a move still saves, but Pro only goes on if you or the tutor agree.").
 //
 // - The first date is the one the student had when they bought, or the first they save after it.
-// - One move to a later date counts by itself.
+// - One move to a later date counts by itself, when it is an SAT date (a PSAT date is saved and waits).
 // - A later date after that is saved and used everywhere else at once, but access keeps the date it had
 //   until the student's own tutor or an admin agrees to it.
 // - An earlier date is always free, and never takes back access already given.
@@ -13,7 +13,7 @@
 // A student with nothing recorded yet keeps the date they have now as their first. Pure, safe anywhere.
 // ============================================================
 import { centralDay, savedTestDate } from "@/lib/dates/test-day";
-import { realSatDate } from "@/lib/dates/upcoming-sat-dates";
+import { isSatDate, realSatDate } from "@/lib/dates/upcoming-sat-dates";
 
 /** One change of the student's next test date, oldest first in a list. */
 export interface SatDateMove {
@@ -40,6 +40,8 @@ export function accessDateOf(input: {
   moves: readonly SatDateMove[];
   /** When the purchase was made (ISO); null: unknown, so every move counts. */
   since: string | null;
+  /** The far-off date moveLeft tries, which stands for any SAT date. */
+  trial?: string;
 }): AccessDate {
   const saved = input.saved?.slice(0, 10) ?? null;
   const since = input.since ? Date.parse(input.since) : NaN;
@@ -60,7 +62,7 @@ export function accessDateOf(input: {
     }
     // a date that was once listed a week off, put right, is no move
     if (realSatDate(to) === realSatDate(day)) day = to;
-    else if (to > day && (agreed || !moved)) {
+    else if (to > day && (agreed || (!moved && (isSatDate(to) || to === input.trial)))) {
       if (!agreed) moved = true;
       day = to;
     }
@@ -77,7 +79,9 @@ export function moveLeft(input: Parameters<typeof accessDateOf>[0], now: Date): 
   if (accessDateOf(input).day === null) return null;
   const [saved, at] = ["9999-12-31", now.toISOString()];
   const next = { from: input.saved, to: saved, agreed: false, at };
-  return accessDateOf({ ...input, saved, moves: [...input.moves, next] }).waiting === null;
+  return (
+    accessDateOf({ ...input, saved, trial: saved, moves: [...input.moves, next] }).waiting === null
+  );
 }
 
 /** The date still waiting for a yes, while it is today or ahead; else null. */

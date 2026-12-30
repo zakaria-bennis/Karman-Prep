@@ -150,6 +150,58 @@ async function mistakesLeft(to: readonly GiveTo[], target: string): Promise<Left
   }
 }
 
+/** Whether an outside tutor may choose another exam over the one a Karman tutor set and the student has not
+ *  taken yet (founder, 2026-12-30: no). */
+const OUTSIDE_REPLACES_KARMAN = false;
+
+/** Whoever has an exam from a Karman tutor (or an admin) still to take. Null when it could not be read. */
+async function karmanExamLeft(to: readonly GiveTo[]): Promise<Left[] | null> {
+  const { data, error } = await db()
+    .from("tutor_homework")
+    .select("student_user_id, exam_form, assigned_by_user_id")
+    .in(
+      "student_user_id",
+      to.map((p) => p.id)
+    )
+    .eq("status", "assigned")
+    .not("exam_form", "is", null);
+  if (error) return null;
+  type Chosen = { student_user_id: string; exam_form: number; assigned_by_user_id: string };
+  const chosen = (data ?? []) as Chosen[];
+  if (!chosen.length) return [];
+  const [staff, taken] = await Promise.all([
+    db()
+      .from("users")
+      .select("id")
+      .in("id", [...new Set(chosen.map((h) => h.assigned_by_user_id))])
+      .in("role", ["tutor", "admin"]),
+    db()
+      .from("exam_sittings")
+      .select("student_id, form")
+      .in(
+        "student_id",
+        to.map((p) => p.clerkId)
+      ),
+  ]);
+  if (staff.error || taken.error) return null;
+  const karman = new Set(((staff.data ?? []) as { id: string }[]).map((u) => u.id));
+  const took = new Set(
+    ((taken.data ?? []) as { student_id: string; form: number }[]).map(
+      (x) => `${x.student_id}|${x.form}`
+    )
+  );
+  return to
+    .filter((p) =>
+      chosen.some(
+        (h) =>
+          h.student_user_id === p.id &&
+          karman.has(h.assigned_by_user_id) &&
+          !took.has(`${p.clerkId}|${h.exam_form}`)
+      )
+    )
+    .map((p) => ({ clerkId: p.clerkId, why: "karman" as const }));
+}
+
 /** Takes back the exam chosen before, so a student has one chosen exam at a time. */
 async function takeBackOlder(students: readonly string[], keep: ReadonlySet<string>) {
   const { data, error } = await db()
@@ -178,6 +230,7 @@ export async function giveHomework({
   send = crypto.randomUUID(),
   together = false,
   whole = false,
+  outside = false,
 }: {
   /** The tutor's users.id. */
   by: string;
@@ -188,15 +241,23 @@ export async function giveHomework({
   together?: boolean;
   /** All of it or nothing: with anyone left out of a piece, nothing is saved. */
   whole?: boolean;
+  /** An outside tutor gives it: an exam a Karman tutor set stays. */
+  outside?: boolean;
 }): Promise<Given | null> {
   // someone in two classes, or named twice, gets it once
   const to = [...new Map(asked.map((p) => [p.id, p])).values()];
   const { examForm, dueOn } = work;
-  const [noExams, noMistakes] = await Promise.all([
+  const [cannot, karman, noMistakes] = await Promise.all([
     examForm === undefined ? [] : examLeft(to, examForm, together),
+    examForm === undefined || !outside || OUTSIDE_REPLACES_KARMAN ? [] : karmanExamLeft(to),
     work.mistakes === undefined ? [] : mistakesLeft(to, work.mistakes),
   ]);
-  if (!noExams || !noMistakes) return null;
+  if (!cannot || !karman || !noMistakes) return null;
+  // one reason each: the exam itself first
+  const noExams = [
+    ...cannot,
+    ...karman.filter((l) => !cannot.some((c) => c.clerkId === l.clerkId)),
+  ];
   const left = [...noExams, ...noMistakes];
   if (whole && left.length) return { given: 0, got: {}, left };
   const noExam = new Set(noExams.map((l) => l.clerkId));

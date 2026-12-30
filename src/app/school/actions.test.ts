@@ -105,6 +105,11 @@ async function rpc(name: string, args: Record<string, unknown>) {
   for (const id of ids) claim.taken.add(id);
   return { data: ids.map((id) => ({ student_user_id: id, nudge_id: `nudge-${id}` })), error: null };
 }
+const place = vi.hoisted(() => {
+  const back = vi.fn(async () => undefined);
+  return { back, take: vi.fn(async (): Promise<object> => ({ ok: true, giveBack: back })) };
+});
+vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: place.take }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query, rpc }) }));
 vi.mock("@/lib/school/email", () => ({
   sendNudgeEmail: vi.fn(async () => false),
@@ -406,6 +411,19 @@ describe("invites", () => {
       { table: "school_invites", op: "update" },
       { table: "school_invites", op: "insert" },
     ]);
+  });
+  it("stops at the school's invites for the day, and gives back one that was not saved", async () => {
+    place.take.mockResolvedValueOnce({ ok: false, why: "limit" });
+    expect(await admin.inviteMember({ email: "new@school.org", role: "teacher" })).toEqual({
+      ok: false,
+      message: "Your school has sent 100 invites today. You can send more tomorrow.",
+    });
+    expect(place.take).toHaveBeenCalledWith("school-invites:school-1", 100);
+    expect(writes).toEqual([{ table: "school_invites", op: "update" }]);
+    failingWrites.add("school_invites");
+    expect((await admin.inviteMember({ email: "new@school.org", role: "teacher" })).ok).toBe(false);
+    failingWrites.delete("school_invites");
+    expect(place.back).toHaveBeenCalledOnce();
   });
   it("removing a teacher also closes any invite still open for them", async () => {
     rows.users = { email: "gone@school.org" };

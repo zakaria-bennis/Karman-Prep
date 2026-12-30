@@ -1,6 +1,6 @@
-// Server only. A student's classmates' wrong answers to the questions the student also missed, and
-// how popular each wrong answer is among every student, so two friends who fell for the same
-// popular trap are not mistaken for copying (signals.ts, classmate). Reads only.
+// Server only. The wrong answers of a student's classmates, in one class, to the questions the student
+// also missed, and how popular each wrong answer is among every student, so two friends who fell for the
+// same popular trap are not mistaken for copying (signals.ts, classmate). Reads only.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { chunks } from "@/lib/tutor-portal/paged";
@@ -13,6 +13,8 @@ const KNOWN = 10;
 export async function classmateMisses(
   d: SupabaseClient,
   userId: string,
+  /** The class they are compared within. */
+  cohortId: string,
   answers: readonly Answer[],
   shown: number
 ): Promise<ClassmateMiss[]> {
@@ -21,7 +23,12 @@ export async function classmateMisses(
   ];
   if (missed.length < RULES.classmate.min) return [];
   const mine = await rows<{ cohort_id: string }>(
-    d.from("cohort_members").select("cohort_id").eq("user_id", userId).is("left_at", null),
+    d
+      .from("cohort_members")
+      .select("cohort_id")
+      .eq("user_id", userId)
+      .eq("cohort_id", cohortId)
+      .is("left_at", null),
     "classes"
   );
   if (mine.length === 0) return [];
@@ -29,10 +36,7 @@ export async function classmateMisses(
     d
       .from("cohort_members")
       .select("user_id")
-      .in(
-        "cohort_id",
-        mine.map((m) => m.cohort_id)
-      )
+      .eq("cohort_id", cohortId)
       .is("left_at", null)
       .neq("user_id", userId),
     "classmates"

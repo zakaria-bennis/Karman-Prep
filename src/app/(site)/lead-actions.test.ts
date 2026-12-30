@@ -2,9 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ upsert: vi.fn(), error: null as null | { message: string } }));
 const mail = vi.hoisted(() => ({ send: vi.fn(), waitlist: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: () => ({
+      select: () => {
+        const q = { eq: () => q, maybeSingle: async () => ({ data: null, error: null }) };
+        return q;
+      },
       upsert: (...a: unknown[]) => (db.upsert(...a), Promise.resolve({ error: db.error })),
     }),
   }),

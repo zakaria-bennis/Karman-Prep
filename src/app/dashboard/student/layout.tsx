@@ -17,6 +17,7 @@ import { getPlan } from "@/lib/plans/resolve";
 import { requestPlanSource } from "@/lib/plans/request-source";
 import { taughtRows } from "@/lib/student/homework";
 import { isTesterPlan } from "@/lib/plans/tester";
+import { isErased } from "@/lib/account/erased";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import ViewAsBanner from "@/components/admin/ViewAsBanner";
 import { startsDark } from "@/lib/portal/prefs";
@@ -70,6 +71,8 @@ export default async function StudentDashboardLayout({ children }: { children: R
   const told = toldTo(userId);
   told.catch(() => undefined);
   const row = await accountRow(userId);
+  // a deleted account has no portal
+  if (!isImpersonating && isErased(row?.email as string | undefined)) redirect("/");
   const mode = async () => <StudentModeScript dark={startsDark(null, (await settings)?.prefs)} />;
   const user = row
     ? {

@@ -119,12 +119,12 @@ export async function buildStatusDraft(
   booking: Booking,
   reviewed: number,
   /** `fresh`: write it again. `kept`: what is kept now stands, whoever wrote it. `again`: one the AI could
-   *  not write is tried again. */
-  opts: { fresh?: boolean; kept?: boolean; again?: boolean } = {}
+   *  not write is tried again. `viewing`: an admin only looks, so nothing is fetched, written by the AI or saved. */
+  opts: { fresh?: boolean; kept?: boolean; again?: boolean; viewing?: boolean } = {}
 ): Promise<StatusDraft | null> {
   const d = db();
   // a session that ended on the tutor's connected Zoom: fetch its transcript first
-  if (Date.parse(booking.end) <= Date.now() && !opts.kept)
+  if (Date.parse(booking.end) <= Date.now() && !opts.kept && !opts.viewing)
     await pullZoomTranscript(caller.userId, bookingId, booking).catch(() => false);
   const [{ data: student }, parents, transcriptRows, settings, state] = await Promise.all([
     d
@@ -215,7 +215,7 @@ export async function buildStatusDraft(
     : choosePicks(
         candidates,
         overdue,
-        sent ? null : await modelChoice(candidates, first, transcript)
+        sent || opts.viewing ? null : await modelChoice(candidates, first, transcript)
       );
   const input: StatusInput = {
     first,
@@ -238,7 +238,7 @@ export async function buildStatusDraft(
       : null,
   };
   const draft = draftStatus(input);
-  const written = reuse || sent ? null : await writeStatus(input, transcript);
+  const written = reuse || sent || opts.viewing ? null : await writeStatus(input, transcript);
   // the tutor's words, or the AI's earlier ones: a plain draft never takes their place
   if (
     !reuse &&
@@ -246,8 +246,11 @@ export async function buildStatusDraft(
     stored &&
     (stored.by === "tutor" || (stored.polished && stored.fromTranscript))
   )
-    return buildStatusDraft(caller, bookingId, booking, reviewed, { kept: true });
-  if (!reuse && !sent) {
+    return buildStatusDraft(caller, bookingId, booking, reviewed, {
+      kept: true,
+      viewing: opts.viewing,
+    });
+  if (!reuse && !sent && !opts.viewing) {
     const fresh: Kept = {
       subject: draft.subject,
       text: written?.text ?? draft.text,

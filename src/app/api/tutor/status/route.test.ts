@@ -115,7 +115,7 @@ describe("refusals", () => {
     m.caller.mockResolvedValue({ ...tutor, readOnly: true });
     m.build.mockResolvedValue({ text: "Kept." });
     expect((await ask({ ...draft, fresh: true })).ok).toBe(true);
-    expect(m.build.mock.calls[0][4]).toEqual({ fresh: false });
+    expect(m.build.mock.calls[0][4]).toEqual({ fresh: false, viewing: true });
   });
 });
 
@@ -126,7 +126,7 @@ describe("answers", () => {
       ok: true,
       value: { text: "Written." },
     });
-    expect(m.build).toHaveBeenCalledWith(tutor, ID, booking, 3, { fresh: true });
+    expect(m.build).toHaveBeenCalledWith(tutor, ID, booking, 3, { fresh: true, viewing: false });
   });
 
   it("whether Zoom had a transcript, and what is missing for Fireflies", async () => {

@@ -14,6 +14,11 @@ const GUESSED_WRONG: Readonly<Record<string, string>> = {
 /** The real SAT date for one a student saved: itself, unless it was one of the two wrong guesses. */
 export const realSatDate = (day: string): string => GUESSED_WRONG[day] ?? day;
 
+const OFFICIAL = new Set(STATIC_SAT_DATES.map((d) => d.test_date));
+
+/** Whether the day is one of the official SAT dates, not another test's. */
+export const isSatDate = (day: string): boolean => OFFICIAL.has(realSatDate(day));
+
 /** The SAT dates a student may pick at `now`: the table's, with every official date added and the two
  *  wrong guesses left out, in order. Only dates after today in Central (src/lib/dates/test-day.ts):
  *  the test day itself is not offered. */

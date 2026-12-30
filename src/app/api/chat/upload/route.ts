@@ -2,7 +2,7 @@
 // POST /api/chat/upload   — multipart form-data: { file: File }
 //
 // Validates the file (image MIME, ≤5MB), uploads to the chat-media
-// Supabase Storage bucket under `<clerk_id>/<uuid>.<ext>`, and
+// Supabase Storage bucket under `<folder>/<uuid>.<ext>` (own-picture.ts), and
 // returns its path, with a short link that opens it, for the
 // client to pass back in /api/chat/send's mediaUrls array.
 //
@@ -13,6 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { PICTURE_LINK_SECONDS } from "@/lib/chat/media";
+import { pictureFolder } from "@/lib/chat/own-picture";
 import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasChat } from "@/lib/chat/extras";
@@ -97,7 +98,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ext = extFor(file.type);
-  const objectPath = `${userId}/${crypto.randomUUID()}.${ext}`;
+  const objectPath = `${pictureFolder(userId)}/${crypto.randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
   if (!bytesAreType(buffer, file.type)) {
     return NextResponse.json(

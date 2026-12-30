@@ -36,6 +36,7 @@ vi.mock("@/lib/supabase/server", () => ({
         select: () => q,
         eq: () => q,
         order: () => q,
+        not: () => q,
         limit: () => q,
         maybeSingle: async () => ({ data: m.last }),
         insert: m.insert,
@@ -157,7 +158,7 @@ describe("sending a status", () => {
     expect(m.giveBack).toHaveBeenCalledOnce();
   });
 
-  it("counts a changed address, and not a first one or the same one", async () => {
+  it("counts a changed address (the last one saved, joined again or not), and not a first one or the same one", async () => {
     const counted = () => m.take.mock.calls.filter(([k]) => k === "status-address:c-priya").length;
     expect((await mail()).ok).toBe(true);
     m.last = { parent_email: "parent@example.com" };

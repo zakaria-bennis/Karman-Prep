@@ -90,14 +90,3 @@ jobs:
           else
             node scripts/question-audit/ingest-findings.mjs --only=auditor
           fi
-
-      - name: Upload audit-report artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: audit-report-${{ github.run_id }}
-          path: |
-            audit-out/audit-report.json
-            audit-out/audit-report.md
-            audit-out/unmatched-findings.json
-          retention-days: 30
-          if-no-files-found: warn

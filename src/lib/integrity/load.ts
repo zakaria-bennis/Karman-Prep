@@ -2,7 +2,7 @@
 // (verdict.ts). It reads what is already kept (quiz_runs, quiz_run_responses,
 // quiz_response_signals, exam_sittings, exam_responses, live session times, the extra time setting)
 // and writes nothing; saved.ts keeps the result. The caller has checked that the tutor may see this
-// student; classmates are compared only when `classmates` is true (the tutor leads the class).
+// student; classmates are compared only within `classmates`, the class the tutor leads.
 import "server-only";
 import { examName } from "@/lib/exams/placement";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -125,7 +125,7 @@ export interface Outcome {
   dismissals: Dismissal[];
 }
 
-type Opts = { classmates: boolean; card: boolean; nowMs: number };
+type Opts = { classmates: string | null; card: boolean; nowMs: number };
 
 /** The whole check for one student, or null when there is no such student. Throws ReadFailed when
  *  any read fails or comes back cut (reads.ts); the caller keeps no alert and saves nothing. */
@@ -354,7 +354,9 @@ export async function check(
   const texts = await questionTexts(d, [...new Set(quick.map((a) => a.questionId))]);
   for (const a of quick) a.words = texts.get(a.questionId)?.words ?? null;
 
-  const misses = opts.classmates ? await classmateMisses(d, me.id, answers, shownSince) : [];
+  const misses = opts.classmates
+    ? await classmateMisses(d, me.id, opts.classmates, answers, shownSince)
+    : [];
   const extra = settings[0]?.prefs?.extraTime;
   const report = readReport(answers, misses, nowMs, {
     extraTime: typeof extra === "number" && extra > 1,
