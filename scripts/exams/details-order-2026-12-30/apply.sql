@@ -5,7 +5,7 @@
 -- One statement, so all of it or none of it. It refuses, and changes nothing, unless every module is exactly as
 -- expected (a fingerprint of its question ids, in order). Only exam_form_items.position changes: no question joins or
 -- leaves a module, and no answer, score, rating, sitting or saved result is touched. `form` is the stored number,
--- not the one shown to students. Not a migration: run by hand, after the founder's yes (README.md).
+-- not the one shown to students. Not a migration: run by hand (README.md).
 do $$
 declare
   m record;

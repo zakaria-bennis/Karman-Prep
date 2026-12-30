@@ -4,7 +4,8 @@ Each asks what a text says, suggests or supports. The exams have them after the 
 them before. Each moves up inside its own module, to its place among the other details questions, easiest first, still
 before the first evidence question. No other question changes its order.
 
-**Not applied to the live site.** It needs the founder's yes. No question ids or text are kept here.
+**Applied to the live site on December 30, 2026, at 1:06 AM,** after the founder's yes: `check.sql` said `before` for all
+16 modules, and `after` for all 16 once `apply.sql` had run. No question ids or text are kept here.
 
 | Exam shown | Stored form | Reading and Writing | Question now | Question after |
 | ---------- | ----------: | ------------------- | -----------: | -------------: |
@@ -24,6 +25,8 @@ before the first evidence question. No other question changes its order.
 | Exam 20    |          18 | Easier Module 2     |           14 |              9 |
 | Exam 20    |          18 | Harder Module 2     |           14 |              8 |
 | Placement  |          99 | Harder Module 2     |           12 |              6 |
+
+How it was run, and how to take it back:
 
 1. `check.sql` reads only. All 16 modules must say `before`.
 2. `apply.sql` moves them, all or none. It stops by itself if any module is not as expected.
