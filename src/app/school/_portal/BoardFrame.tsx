@@ -37,14 +37,17 @@ export default function BoardFrame({
       <KeptModeScript />
       <EarlyTaps />
       <PortalPlace />
-      <main className={`${kitRoot} ${b.main}`}>
-        {!bare && (
+      {/* the quiz's screen keeps its own buttons: the kit's rules stay off it */}
+      {bare ? (
+        children
+      ) : (
+        <main className={`${kitRoot} ${b.main}`}>
           <Link href={back} className={`${QUIET} ${b.exit}`}>
             Close
           </Link>
-        )}
-        {children}
-      </main>
+          {children}
+        </main>
+      )}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PicksOfClass } from "@/components/learn/quiz-shell/ClassPicks";
 import { NavigatorDialog } from "@/components/learn/quiz-shell/Navigator";
+import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { ChevronIcon } from "@/components/learn/quiz-shell/icons";
 import { useQuizLayout } from "@/components/learn/quiz-shell/use-quiz-layout";
@@ -17,7 +18,9 @@ import { ranked, type Order } from "@/lib/school/practice-rules";
 import { OrderTray, PracticeRows } from "./PracticeRows";
 import b from "./practiceBoard.module.css";
 
-const MODE = modeFor("preview", { hasTutor: false });
+// before the answer is shown the class thinks, as in a quiz: a choice can be pressed or crossed out
+const ASKED = { ...modeFor("held", { hasTutor: false }), canBookmark: false };
+const ANSWERED = modeFor("preview", { hasTutor: false });
 
 export function PracticeBoard({
   practiceId,
@@ -54,55 +57,63 @@ export function PracticeBoard({
   const leave = () => router.push(back);
   const rows = questions.map((q) => ({ ...q, math: q.question.subject === "math" }));
   return (
-    <div className={b.board}>
-      <PicksOfClass.Provider
-        value={shown && here.question.answer_choices?.length ? here.picks : null}
-      >
-        <QuizShell
-          mode={MODE}
-          questions={inOrder.map((q) => q.question)}
-          attemptKey={`practice:${practiceId}`}
-          index={index}
-          number={here.no}
-          section={title}
-          reviews={shown ? { [here.id]: here.review } : {}}
-          onNavigate={(i) => inOrder[i] && go(inOrder[i].id)}
-          onFinish={leave}
-          onExit={leave}
-          beside={
-            <button
-              type="button"
-              className={b.quiet}
-              aria-pressed={shown}
-              onClick={() => setShown(!shown)}
-            >
-              {shown ? "Hide answer" : "Show answer"}
-            </button>
-          }
-          progress={
-            <button
-              type="button"
-              className={b.counter}
-              aria-haspopup="dialog"
-              aria-label={`${index + 1} of ${inOrder.length}. All questions`}
-              onClick={() => setList(true)}
-            >
-              <b>{index + 1}</b> of {inOrder.length}
-              <ChevronIcon dir="up" size={16} />
-            </button>
-          }
-          asking={
-            list ? (
-              <div className={b.list}>
-                <NavigatorDialog compact={compact} title="Questions" onClose={() => setList(false)}>
-                  <OrderTray id="board-order" value={order} onChange={setOrder} />
-                  <PracticeRows questions={rows} order={order} at={here.id} onPick={go} />
-                </NavigatorDialog>
-              </div>
-            ) : null
-          }
-        />
-      </PicksOfClass.Provider>
-    </div>
+    <QuizGuardOff off>
+      <div className={b.board}>
+        <PicksOfClass.Provider
+          value={shown && here.question.answer_choices?.length ? here.picks : null}
+        >
+          <QuizShell
+            mode={shown ? ANSWERED : ASKED}
+            questions={inOrder.map((q) => q.question)}
+            attemptKey={`practice:${practiceId}`}
+            index={index}
+            number={here.no}
+            section={title}
+            reviews={shown ? { [here.id]: here.review } : {}}
+            // one past the last is the way out: nothing here is handed in
+            total={inOrder.length + 1}
+            onNavigate={(i) => (inOrder[i] ? go(inOrder[i].id) : leave())}
+            onFinish={leave}
+            onExit={leave}
+            beside={
+              <button
+                type="button"
+                className={b.quiet}
+                aria-pressed={shown}
+                onClick={() => setShown(!shown)}
+              >
+                {shown ? "Hide answer" : "Show answer"}
+              </button>
+            }
+            progress={
+              <button
+                type="button"
+                className={b.counter}
+                aria-haspopup="dialog"
+                aria-label={`${index + 1} of ${inOrder.length}. All questions`}
+                onClick={() => setList(true)}
+              >
+                <b>{index + 1}</b> of {inOrder.length}
+                <ChevronIcon dir="up" size={16} />
+              </button>
+            }
+            asking={
+              list ? (
+                <div className={b.list}>
+                  <NavigatorDialog
+                    compact={compact}
+                    title="Questions"
+                    onClose={() => setList(false)}
+                  >
+                    <OrderTray id="board-order" value={order} onChange={setOrder} />
+                    <PracticeRows questions={rows} order={order} at={here.id} onPick={go} />
+                  </NavigatorDialog>
+                </div>
+              ) : null
+            }
+          />
+        </PicksOfClass.Provider>
+      </div>
+    </QuizGuardOff>
   );
 }
