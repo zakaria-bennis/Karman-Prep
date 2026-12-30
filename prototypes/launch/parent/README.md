@@ -11,3 +11,7 @@ Drawn inside the real parent and tutor portals with invented families. Night pic
 | The tutor's side | `tutor-1-parents-first` parents above students. `tutor-2-beside-the-student` each parent under their student. |
 
 `draw.mjs` draws them again from a running local copy.
+
+## The repairs (pull request 922)
+
+`repairs/` has the repaired screens as they are in the draft, dark, phone and laptop. The number in each name is the repair's number in the pull request. Repair 4 is an email's link, so it has no picture.
