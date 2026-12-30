@@ -46,6 +46,8 @@ export default async function BillingPage({
   const freeUntil = formatLongDate(ctx.school.freeUntil);
   const { days, share } = freeYearLeft(ctx.school.freeUntil);
   const set = renewalIsSet(ctx.school.billingStatus);
+  // the price is agreed with each school: nothing is quoted, or asked for, before its first renewal
+  const agreed = ctx.school.billingStatus !== "free_year";
   const price = SCHOOL_PLAN.pricePerStudentPerYear;
   const bill = yearlyBill(seats);
   const renewsOn =
@@ -63,12 +65,19 @@ export default async function BillingPage({
           free {days === 1 ? "day" : "days"} left
         </Ring>
         <div className={v.sum}>
-          <p className={v.total}>
-            ${count(bill.dollars)}
-            <small> {bill.per}</small>
-          </p>
+          {agreed ? (
+            <p className={v.total}>
+              ${count(bill.dollars)}
+              <small> {bill.per}</small>
+            </p>
+          ) : (
+            <p className={v.total}>
+              {count(seats)}
+              <small> {seats === 1 ? "student" : "students"}</small>
+            </p>
+          )}
           <p className={s.says}>
-            {seats > 0 && (
+            {agreed && seats > 0 && (
               <>
                 {count(seats)} {seats === 1 ? "student" : "students"} at ${price} each.{" "}
               </>
@@ -76,8 +85,8 @@ export default async function BillingPage({
             {set
               ? `Next charge ${renewsOn}.`
               : days
-                ? `Nothing to pay before ${freeUntil}.`
-                : `The free year ended ${freeUntil}.`}
+                ? `Nothing to pay before ${freeUntil}. We'll agree on the price with your school before then.`
+                : `The free year ended ${freeUntil}.${agreed ? "" : " Write to us and we'll agree on what comes next."}`}
           </p>
           {justSet && (
             <p className={s.says} role="status">
@@ -94,13 +103,15 @@ export default async function BillingPage({
               We couldn&apos;t reach Stripe just now. Your seats are counted again before renewal.
             </p>
           )}
-          <BillingButton set={set} />
+          {agreed && <BillingButton set={set} />}
         </div>
-        <ul className={v.how}>
-          <li>You pay for the students in your classes, counted again before each renewal.</li>
-          <li>Add a student during the year and they are free until the renewal.</li>
-          <li>Remove a student and the next bill leaves them out.</li>
-        </ul>
+        {agreed && (
+          <ul className={v.how}>
+            <li>You pay for the students in your classes, counted again before each renewal.</li>
+            <li>Add a student during the year and they are free until the renewal.</li>
+            <li>Remove a student and the next bill leaves them out.</li>
+          </ul>
+        )}
       </Panel>
     </div>
   );

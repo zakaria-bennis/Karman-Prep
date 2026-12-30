@@ -41,3 +41,10 @@ it("a school whose renewal is set opens Stripe instead", async () => {
   expect(await page("cs_test_1")).toContain("Open billing in Stripe");
   expect(m.confirm).not.toHaveBeenCalled();
 });
+
+it("a school in its free year is quoted no price: it is agreed with them", async () => {
+  m.status = "free_year";
+  const html = await page();
+  expect(html).not.toMatch(/\$\d|Set up renewal/);
+  expect(html).toContain("12");
+});

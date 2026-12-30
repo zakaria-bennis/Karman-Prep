@@ -35,6 +35,7 @@ const startSchema = z.discriminatedUnion("kind", [
       kind: z.literal("review"),
       skillId: skill72IdSchema.optional(),
       homeworkId: z.string().uuid().optional(),
+      classWork: z.string().uuid().optional(),
     })
     .strict(),
   // `timeZone` is what a portal open since before 2026-12-22 still sends: not used, the day is Central
@@ -53,7 +54,11 @@ function start(asked: StartAhead) {
       // its clock waits for Start
       return actionStartTrial({ scope: asked.scope, wait: true });
     case "review":
-      return actionStartReview({ skillId: asked.skillId, homeworkId: asked.homeworkId });
+      return actionStartReview({
+        skillId: asked.skillId,
+        homeworkId: asked.homeworkId,
+        classWork: asked.classWork,
+      });
     case "daily":
       return actionDailyMix();
     case "challenge":

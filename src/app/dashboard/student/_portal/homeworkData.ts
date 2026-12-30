@@ -50,6 +50,8 @@ export type Work = {
   /** A mistake set the tutor gave as homework (lib/play/mistake-homework.ts): Start opens it here. `finishes`:
    *  half done, and it can be finished though the plan's questions have run out since. */
   mistakes?: { id: string; finishes?: true };
+  /** Work the whole class shares, by the assignment's id, with its skill when it is on one. */
+  classWork?: { id: string; skillId?: string };
   /** A task of the study plan: what Start opens. Locked, it waits behind the free trial. */
   task?: {
     type: "lesson" | "set" | "trial" | "review" | "cards";

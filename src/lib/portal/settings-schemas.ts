@@ -37,5 +37,8 @@ export const classCodeSchema = z
   })
   .strict();
 
+/** Joining a class: the code, and a name from a student whose account has none. */
+export const joinClassSchema = classCodeSchema.extend({ name: nameSchema.optional() }).strict();
+
 /** Nothing to send: the action reads everything it needs on the server. */
 export const emptySchema = z.object({}).strict();

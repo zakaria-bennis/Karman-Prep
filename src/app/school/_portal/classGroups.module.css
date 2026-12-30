@@ -81,7 +81,7 @@
 
 .groups button > span {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .groups b {
@@ -104,21 +104,12 @@
 }
 
 @media (min-width: 960px) {
-  .groups {
-    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-    column-gap: 12px;
-  }
-  .groups section {
-    grid-column: span var(--wide);
-  }
-  .groups section + section {
-    padding-left: 12px;
-  }
+  /* a group is as wide as the page and grows down, so a class of sixty keeps its names whole */
   .groups ul {
-    grid-template-columns: none;
-    grid-template-rows: repeat(var(--tall), auto);
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+  .groups[data-by="skills"] ul {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   }
 }
 

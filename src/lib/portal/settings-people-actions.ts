@@ -10,10 +10,11 @@ import {
   getStudentAffiliateStatus,
   type StudentAffiliateStatus,
 } from "@/lib/tutor-affiliate/service";
+import { actionSaveName } from "@/lib/portal/settings-actions";
 import { joinSchoolClass, type JoinClassResult } from "@/lib/school/join-class";
 import { tryCode } from "@/lib/security/code-tries";
 import { ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
-import { classCodeSchema, emptySchema } from "./settings-schemas";
+import { joinClassSchema, emptySchema } from "./settings-schemas";
 
 export interface PeopleState {
   tutor: StudentAffiliateStatus;
@@ -70,7 +71,7 @@ export async function actionPeople(
 
 /** Joins the class whose code the student typed; the seat gives them Practice from the school. */
 export async function actionJoinClass(input: unknown): Promise<JoinClassResult> {
-  const parsed = classCodeSchema.safeParse(input);
+  const parsed = joinClassSchema.safeParse(input);
   if (!parsed.success)
     return {
       ok: false,
@@ -79,6 +80,13 @@ export async function actionJoinClass(input: unknown): Promise<JoinClassResult> 
     };
   const who = await ownStudent();
   if (!who.ok) return who;
+  // a teacher is never shown an email in place of a name
+  if (!who.student.firstName?.trim()) {
+    if (!parsed.data.name)
+      return { ok: false, error: "Type your name first, so your teacher knows who you are." };
+    const named = await actionSaveName(parsed.data.name);
+    if (!named.ok) return named;
+  }
   try {
     const r = await tryCode(who.student.clerkId, () =>
       joinSchoolClass(who.student, parsed.data.code)

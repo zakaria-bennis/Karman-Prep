@@ -16,6 +16,7 @@ export function NewSchool({
 }) {
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [name, setName] = useState(request?.school ?? "");
   const [freeUntil, setFreeUntil] = useState(defaultEnd);
   const [adminEmail, setAdminEmail] = useState(request?.email ?? "");
@@ -41,6 +42,7 @@ export function NewSchool({
             run(
               () => createSchool({ name, freeUntil, adminEmail, requestId: request?.id ?? "" }),
               (r) => {
+                setProblem(r.ok ? null : r.error);
                 if (r.ok) setOpen(false);
               }
             );
@@ -68,12 +70,14 @@ export function NewSchool({
               onChange={(e) => setAdminEmail(e.target.value)}
             />
           </label>
+          {/* said here: the toast is behind this window */}
+          {problem && <p role="alert">{problem}</p>}
           <button className={ui.btn} data-kind="main" disabled={pending}>
             {pending ? "Making it" : "Make the school"}
           </button>
         </form>
       </Sheet>
-      <Toast said={said} />
+      {!open && <Toast said={said} />}
     </>
   );
 }

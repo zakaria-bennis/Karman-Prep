@@ -8,7 +8,11 @@ import {
 } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import { actionOpenRemix } from "@/app/learn/remix-actions";
-import { HOMEWORK_TAKEN_BACK, NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
+import {
+  HOMEWORK_FINISHED,
+  HOMEWORK_TAKEN_BACK,
+  NOTHING_TO_REVIEW,
+} from "@/lib/play/nothing-to-review";
 import { clockOffset } from "@/lib/quiz/server-clock";
 import type { RemixToPlay } from "@/lib/remix/remix";
 import type { RunView } from "@/lib/assembler/run-types";
@@ -67,7 +71,7 @@ export async function openActivity(
   const fail = (r: { error: string; limit?: boolean }) => ({ error: r.error, limit: r.limit });
   const run = runOpened;
   const orNothing = (r: Opened | Failed) =>
-    "error" in r && [NOTHING_TO_REVIEW, HOMEWORK_TAKEN_BACK].includes(r.error)
+    "error" in r && [NOTHING_TO_REVIEW, HOMEWORK_TAKEN_BACK, HOMEWORK_FINISHED].includes(r.error)
       ? { ...r, done: true }
       : r;
   // made ready before it was pressed; one that failed is asked for again here

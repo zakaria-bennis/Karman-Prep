@@ -16,11 +16,6 @@ export function formatLongDate(isoDate: string): string {
   });
 }
 
-/** "Free until August 31, 2027, then $8 per student a year". */
-export function planStatusLine(freeUntil: string): string {
-  return `Free until ${formatLongDate(freeUntil)}, then $${SCHOOL_PLAN.pricePerStudentPerYear} per student a year`;
-}
-
 /** What the first paid year costs for this many students, in dollars. */
 export function yearlyCost(students: number): number {
   return Math.max(0, students) * SCHOOL_PLAN.pricePerStudentPerYear;
