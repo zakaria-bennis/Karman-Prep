@@ -17,7 +17,8 @@ import type { Done } from "./actions";
 
 /** Statuses a tutor may send in a day. */
 const SENT_A_DAY = 40;
-/** Saved addresses a tutor may change in a day. A student's first one is not a change. */
+/** Saved addresses a tutor may change in a day. A student's first one is not a change; one after they left the
+ *  code and joined again is. */
 const CHANGED_A_DAY = 5;
 
 const studentClerkId = z.string().min(1).max(64);
@@ -88,9 +89,12 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     .from("tutor_affiliate_redemptions")
     .select("parent_email")
     .eq("student_user_id", studentUserId)
-    .is("removed_at", null)
+    .not("parent_email", "is", null)
+    // the one they are on now, else the last one they left
+    .order("removed_at", { ascending: false, nullsFirst: true })
+    .limit(1)
     .maybeSingle();
-  const had = (saved as { parent_email: string | null } | null)?.parent_email;
+  const had = (saved as { parent_email: string } | null)?.parent_email;
   const change =
     had && had !== email ? takeAsk(`status-address:${caller.clerkId}`, CHANGED_A_DAY) : null;
   if (unread || (change && !(await change).ok)) {
