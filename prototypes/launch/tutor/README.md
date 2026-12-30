@@ -1,6 +1,6 @@
 # Homework, a drawing to choose from
 
-Everyone shown is invented. Nothing here is built. Open `index.html` for the pictures, or `mock.html` to press the buttons.
+Everyone shown is invented. The title and line he chose are his own words of 3:17 PM. Pictures of the real page, once built, are in `built/`. Open `index.html` for the pictures, or `mock.html` to press the buttons.
 
 ## The title: ten wordings
 
