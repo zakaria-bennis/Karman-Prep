@@ -1,6 +1,6 @@
 "use client";
 // Drives the shared quiz screen (QuizShell) for every quiz flow: the Daily 10, practice sets and
-// Domain quizzes grade each answer; full-length tests and the diagnostic grade each timed section.
+// Domain quizzes grade each answer; the diagnostic grades each timed section.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LeaveDialog } from "@/components/learn/quiz-shell/LeaveDialog";

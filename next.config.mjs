@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { cspReportUri } from "./scripts/build/csp-report.mjs";
+import { pageDates } from "./scripts/build/page-dates.mjs";
 
 /** Clerk's Frontend API host, read from the publishable key (pk_test_ or pk_live_ + base64 of "host$").
  *  Development instances fall back to Clerk's shared *.clerk.accounts.dev hosts. */
@@ -121,8 +122,18 @@ const KP_BUILD_ID = (process.env.KP_BUILD_ID ||= [gitCommit(), Date.now().toStri
   .join("-")
   .replace(/[^a-zA-Z0-9_-]/g, "-"));
 
+/** The day each public page last changed, for sitemap.xml (scripts/build/page-dates.mjs). Worked out once per
+ *  production build, and kept in process.env like the stamp above. */
+if (process.env.KP_PAGE_DATES === undefined) {
+  const dates = process.env.NODE_ENV === "production" ? pageDates() : {};
+  process.env.KP_PAGE_DATES = JSON.stringify(dates);
+  if (process.env.NODE_ENV === "production")
+    console.log(`sitemap: ${Object.keys(dates).length} pages with a date`);
+}
+const { KP_PAGE_DATES } = process.env;
+
 const nextConfig = {
-  env: { KP_BUILD_ID },
+  env: { KP_BUILD_ID, KP_PAGE_DATES },
   deploymentId: KP_BUILD_ID,
   // No "x-powered-by: Next.js" on responses.
   poweredByHeader: false,

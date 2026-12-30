@@ -51,6 +51,20 @@ describe("Reinforce", () => {
 describe("Reinforce points add up", () => {
   const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
 
+  it("adds up to the gap when the score was brought down after the easier module", () => {
+    const list = answers("1101101110011101101101", [
+      "m-circles",
+      "m-percentages",
+      "m-linear-functions",
+    ]);
+    const given = roundToTen(score(list)) - 30;
+    const skills = reinforceSkills(list, { reading: 800, math: given });
+    expect(sum(skills.map((s) => s.points))).toBe(800 - given);
+    expect(skills.map((s) => s.skillId)).toEqual(
+      reinforceSkills(list, { reading: 800, math: given + 30 }).map((s) => s.skillId)
+    );
+  });
+
   it("charges a section's misses exactly its gap to 800, at any score", () => {
     for (const pattern of [
       "0000000000000000000000", // a blank section

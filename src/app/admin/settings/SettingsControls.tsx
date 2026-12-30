@@ -2,6 +2,9 @@
 
 // Settings' controls: the release switch for graded generated questions, and View as.
 import { useTransition } from "react";
+import lib from "@/app/dashboard/student/_portal/library.module.css";
+import settings from "@/app/dashboard/student/_portal/settings.module.css";
+import { You } from "@/components/portal-kit/You";
 import { actionSetImpersonation } from "../impersonation-actions";
 import { setGradedRelease } from "../generated/actions";
 import { Confirm, Toast, useAction } from "../_portal/client";
@@ -35,6 +38,15 @@ export function GradedRelease({ on, ready }: { on: boolean; ready: number | null
       </Confirm>
       <Toast said={said} />
     </span>
+  );
+}
+
+/** The admin's own name, sign-in, support and deletion, as on every account (portal-kit/You.tsx). */
+export function AdminYou() {
+  return (
+    <div className={`${settings.settings} ${lib.library}`} style={{ marginInline: 0 }}>
+      <You />
+    </div>
   );
 }
 

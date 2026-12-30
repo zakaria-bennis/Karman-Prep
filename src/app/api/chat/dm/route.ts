@@ -39,7 +39,7 @@ import {
   reviewedBy,
   type ReactionSummary,
 } from "@/lib/chat/extras";
-import { isOwnPicture } from "@/lib/chat/media";
+import { isOwnPicture } from "@/lib/chat/own-picture";
 import { mustOpen, openPictures } from "@/lib/chat/pictures";
 import { closedChats } from "@/lib/chat/refunded";
 import {

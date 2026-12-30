@@ -193,6 +193,7 @@ clock: days | hours | min | sec
 
 ## 22 Program: the class
 headline: ${W(MP.weeks)} weeks with a class at your student's level
+text: An online SAT class of up to ${MP.paidSeats} students: ${MP.totalClasses} live classes over ${MP.weeks} weeks.
 label: What the program looks like
 pieces: Homework = From the skills your student misses | Class = A class and a tutor, all week long | Parent portal = You see the same day your student does
 screens: A week of homework in the student portal, each piece on one skill, with the finished ones checked. | The class chat: students ask about an exam question and their tutor answers. | The parent portal: what a student finished today, what is left, and the predicted score.

@@ -15,7 +15,8 @@ vi.mock("@opennextjs/cloudflare", () => ({
   },
 }));
 
-import { actionIp, clientIp, LIMITS, withinLimit } from "./rate-limit";
+import { networkOf } from "./network";
+import { actionIp, clientAddress, clientIp, LIMITS, withinLimit } from "./rate-limit";
 
 describe("withinLimit", () => {
   beforeEach(() => {
@@ -62,7 +63,25 @@ describe("clientIp", () => {
     expect(clientIp(new Headers())).toBe("unknown");
   });
 
+  it("names an IPv6 visitor by their network, and keeps the whole address beside it", () => {
+    const h = new Headers({ "cf-connecting-ip": "2001:db8:85a3:12:8a2e:370:7334:1" });
+    expect(clientIp(h)).toBe("2001:db8:85a3:12::/64");
+    expect(clientAddress(h)).toBe("2001:db8:85a3:12:8a2e:370:7334:1");
+  });
+
   it("gives a server action called outside a request the shared key", async () => {
     expect(await actionIp()).toBe("unknown");
+  });
+});
+
+describe("networkOf", () => {
+  it("counts an IPv6 visitor by their /64 network", () => {
+    expect(networkOf("2001:db8:85a3:12:8a2e:370:7334:1")).toBe("2001:db8:85a3:12::/64");
+    expect(networkOf("2001:0db8:85a3:0012:ffff::9")).toBe("2001:db8:85a3:12::/64");
+    expect(networkOf("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(networkOf("[2001:DB8::1]")).toBe("2001:db8:0:0::/64");
+    expect(networkOf("fe80::1%en0")).toBe("fe80:0:0:0::/64");
+    expect(networkOf("::ffff:203.0.113.9")).toBe("203.0.113.9");
+    expect(networkOf("203.0.113.9")).toBe("203.0.113.9");
   });
 });

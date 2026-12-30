@@ -1,6 +1,6 @@
 // ============================================================
 // Server only. Server side of the analytics: writing rows, the funnel steps only the server sees
-// (onboarding done, test started, checkout started, trial started, paid), and the 90-day clean-up.
+// (onboarding done, test started, checkout started, trial started, paid), and the 13-month clean-up.
 // Every call here is best effort: a failed analytics write never breaks the page or payment
 // that caused it, so errors are logged and swallowed.
 // ============================================================
@@ -12,7 +12,7 @@ import { CONSENT_COOKIE } from "@/lib/consent/server";
 import { refused } from "./consent";
 import type { AnalyticsRow, Count } from "./ingest";
 import type { ServerEventName } from "./events";
-import { ANALYTICS_RETENTION_DAYS } from "./shared";
+import { ANALYTICS_RETENTION_MONTHS } from "./shared";
 
 export const ANALYTICS_TABLE = "analytics_events";
 
@@ -97,10 +97,13 @@ export async function trackServer(
   ]);
 }
 
-/** The oldest moment a raw event may be from. */
+/** The oldest moment a raw event may be from. A month without this day counts from its last day: 13 months
+ *  before March 31 is the end of February, never a day in March. */
 export function retentionCutoff(now = new Date()): Date {
   const d = new Date(now);
-  d.setUTCDate(d.getUTCDate() - ANALYTICS_RETENTION_DAYS);
+  const day = d.getUTCDate();
+  d.setUTCMonth(d.getUTCMonth() - ANALYTICS_RETENTION_MONTHS);
+  if (d.getUTCDate() !== day) d.setUTCDate(0);
   return d;
 }
 

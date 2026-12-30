@@ -30,7 +30,7 @@ const COOKIES: [string, string][] = [
 const STORAGE: [string, string][] = [
   [
     "karman-aid",
-    "A random id for this device, so we can count visits. Set only after Allow all on the website, or when you sign in.",
+    "A random id for this device, so we can count visits. Set only on the public website, and never after Essentials only.",
   ],
   ["karman-visit", "A random id for the current visit and when it was last active."],
   ["karman-site-theme", "Your light or dark choice on the website, if you picked one."],
@@ -66,7 +66,7 @@ function Table({ rows }: { rows: [string, string][] }) {
 }
 
 /** The day these words last changed. Change it with them. */
-const UPDATED = "December 28, 2026";
+const UPDATED = "December 30, 2026";
 
 /** The parts of the page, for the contents card (each is a section's heading below). */
 const CONTENTS: LegalPart[] = [
@@ -115,10 +115,10 @@ export default function CookiesPage() {
           <h2>{CONTENTS[2].title}</h2>
           <p>
             Clearing your browser&apos;s site data removes all of them. Removing the sign-in cookies
-            signs you out. Counting visits and session recording stay off on the website unless you
-            allow them, and Do Not Track or Global Privacy Control turns counting off. Inside your
-            account, practice and usage are recorded because the product needs them. Change your
-            website choice here at any time:
+            signs you out. Essentials only turns counting off everywhere, on the website and in your
+            account, and removes the two visit ids. Do Not Track and Global Privacy Control turn
+            counting off too. The answers you give in practice are still saved, because the program
+            is built from them. Change your choice here at any time:
           </p>
           <ConsentChoice />
           <p>

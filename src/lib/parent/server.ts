@@ -21,6 +21,7 @@ import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/qu
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 import { safeZoomUrl } from "./join-window";
+import { withClassAttendance } from "./promise";
 
 export interface Child {
   id: string;
@@ -229,6 +230,16 @@ function sessionEnd(start: string, end: string | null, minutes: number | null): 
   return new Date(Date.parse(start) + (minutes ?? 60) * 60_000).toISOString();
 }
 
+/** The tutor's present or absent mark for each of this student's cohort classes. */
+const attendanceOf = (supabase: Admin, studentUserId: string) =>
+  supabase
+    .from("class_attendance")
+    .select("session_id, present")
+    .eq("student_user_id", studentUserId)
+    .limit(500);
+
+/** Every session and class of the child. A class they were absent from is theirs as missed ("no_show"),
+ *  whatever the class's own status, so Schedule, the guarantee and the missed-class alert all agree. */
 export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
   // a failed read throws: "Nothing booked" over a session tonight would be a lie
   const read = <T>(r: { data: T; error: unknown }): T => {
@@ -291,6 +302,17 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     endsAt: sessionEnd(b.scheduled_start, b.scheduled_end, b.duration_minutes),
   }));
   if (seat && member?.cohort_id) {
+    type ClassRow = {
+      id: string;
+      tutor_id: string | null;
+      scheduled_start: string;
+      scheduled_end: string | null;
+      duration_minutes: number | null;
+      status: string | null;
+      zoom_join_url: string | null;
+      zoom_recording_url: string | null;
+      tutor: One<{ first_name: string | null }>;
+    };
     const classes = await supabase
       .from("sessions")
       .select(
@@ -303,23 +325,18 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
       supabase as unknown as SupabaseClient,
       ((classes ?? []) as { tutor_id: string | null }[]).map((c) => c.tutor_id)
     ).catch(() => new Map<string, string>());
-    for (const s of (classes ?? []) as {
-      id: string;
-      tutor_id: string | null;
-      scheduled_start: string;
-      scheduled_end: string | null;
-      duration_minutes: number | null;
-      status: string | null;
-      zoom_join_url: string | null;
-      zoom_recording_url: string | null;
-      tutor: One<{ first_name: string | null }>;
-    }[]) {
+    const marks = await attendanceOf(supabase, child.id).then(read);
+    const mine = withClassAttendance(
+      ((classes ?? []) as ClassRow[]).map((c) => ({ ...c, status: c.status ?? "scheduled" })),
+      (marks ?? []) as { session_id: string; present: boolean }[]
+    );
+    for (const s of mine) {
       all.push({
         id: s.id,
         kind: "Cohort class",
         startsAt: s.scheduled_start,
         with: pick(s.tutor)?.first_name ?? null,
-        status: s.status ?? "scheduled",
+        status: s.status,
         recordingUrl: s.zoom_recording_url,
         joinUrl: safeZoomUrl(
           s.zoom_join_url ?? (s.tutor_id ? classLinks.get(s.tutor_id) : null) ?? null

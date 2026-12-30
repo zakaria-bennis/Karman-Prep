@@ -1,4 +1,4 @@
--- Takes back 20261230060000_analytics_daily.sql. The daily totals are lost; the visit rows stay.
+-- Takes back 20261230160000_analytics_daily.sql. The daily totals are lost; the visit rows stay.
 drop function if exists public.analytics_week(timestamptz, timestamptz, text[]);
 drop function if exists public.analytics_record(text, jsonb, jsonb);
 drop table if exists public.analytics_daily;

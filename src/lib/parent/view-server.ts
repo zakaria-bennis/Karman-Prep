@@ -23,7 +23,8 @@ import { safeTimeZone } from "@/lib/daily-ten/day";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import { guaranteeFor } from "./guarantee";
-import { isPromisePlan, promiseStatus, weeklyTestTimes, withClassAttendance } from "./promise";
+import { isPromisePlan, promiseStatus, weeklyTestTimes } from "./promise";
+import { cohortPaused } from "@/lib/plans/class-seat";
 import { loadFamilyThread, readAlertPrefs } from "./messages";
 import { readDailyEmailChoice } from "./daily-email-settings";
 import { loadDailyReport, parentTimeZone, type DailyReportPage } from "./daily-report";
@@ -178,7 +179,7 @@ async function loadChild(
   const failed = new Set<ChildPart>();
   const lost = (part: ChildPart) => () => failed.add(part);
   const today = dayKey(now.getTime());
-  const [data, sessions, notes, thread, chat, parents, tests, marks, moves, ask] =
+  const [data, sessions, notes, thread, chat, parents, tests, moves, ask, paused] =
     await Promise.all([
       loadPortalData(studentCtx),
       quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
@@ -199,9 +200,10 @@ async function loadChild(
         lost("parents")
       ),
       quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
-      quiet(attendanceOf(db, child.id), [], "class attendance"),
       quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
       quiet(dateAskWithHours(child.clerkId, now), null, "how long Pro stays open"),
+      // unread, the plan is not called Free: its card says it did not load
+      quiet(cohortPaused(child.clerkId), false, "a paused Cohort", lost("billing")),
     ]);
   if (data.unread?.includes("progress")) failed.add("progress");
   if (data.unread?.includes("schedule")) failed.add("hours");
@@ -261,12 +263,9 @@ async function loadChild(
     ? promiseStatus({
         plan: planId,
         now: nowMs,
-        held: withClassAttendance(
-          past
-            .filter((x) => (planId === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
-            .map((x) => ({ id: x.id, startsAt: x.startsAt, status: x.status })),
-          planId === "cohort" ? marks : []
-        ),
+        held: past
+          .filter((x) => (planId === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
+          .map((x) => ({ startsAt: x.startsAt, status: x.status })),
         firstAt,
         exams: tests,
         due: (data.homework?.work ?? [])
@@ -278,7 +277,7 @@ async function loadChild(
 
   const billing = await quiet(
     billingOf(db, child, planId, ctx.viewer),
-    { status: null, canManage: false, payments: [] },
+    { status: null, renewing: false, canManage: false, payments: [] },
     "billing",
     lost("billing")
   );
@@ -294,7 +293,8 @@ async function loadChild(
     firstName: child.firstName,
     name: child.name,
     planId,
-    planName: PLAN_NAMES[planId] ?? "Free",
+    planName: paused && offersPro(planId) ? PLAN_NAMES.cohort : (PLAN_NAMES[planId] ?? "Free"),
+    ...(paused ? { paused } : {}),
     ...(data.cohortOpens ? { cohortOpens: data.cohortOpens } : {}),
     ...(ask ? { proUntil: childProUntilLine(ask, child.firstName) } : {}),
     guaranteed,
@@ -329,7 +329,16 @@ async function loadChild(
     startWhy: start === "review" ? official.reviewWhy : null,
     promise,
     billing,
-    pay: offersPro(planId) && !ctx.isAdmin && token ? payPath(token) : null,
+    // never to a family whose plan is only waiting on a payment, or when that could not be read
+    pay:
+      offersPro(planId) &&
+      !ctx.isAdmin &&
+      token &&
+      !paused &&
+      !billing.renewing &&
+      !failed.has("billing")
+        ? payPath(token)
+        : null,
     parents: parents.map((p) => ({ ...p, me: p.id === ctx.viewer.userId })),
     daily: hasDailyReport([planId], null),
     failed: [...failed],
@@ -360,17 +369,6 @@ async function weeklyTestsOf(db: Db, clerkId: string) {
     (sittings.data ?? []) as { form: number; completed_at: string | null }[],
     (runs.data ?? []) as { kind: string; completed_at: string | null }[]
   );
-}
-
-/** The tutor's present or absent mark for each cohort class (class_attendance). */
-async function attendanceOf(db: Db, studentUserId: string) {
-  const { data, error } = await db
-    .from("class_attendance")
-    .select("session_id, present")
-    .eq("student_user_id", studentUserId)
-    .limit(500);
-  if (error) throw error;
-  return (data ?? []) as { session_id: string; present: boolean }[];
 }
 
 /** Notes the tutor wrote for the family after each session, newest first. */
@@ -473,24 +471,35 @@ async function billingOf(
   planId: PlanId,
   viewer: ParentContext["viewer"]
 ): Promise<ChildView["billing"]> {
-  const { status, customerId, placeholder, payer } = await billingSource(db, child.clerkId, viewer);
+  const { status, renewing, customerId, payer, paid } = await billingSource(
+    db,
+    child.clerkId,
+    viewer
+  );
   let payments: Payment[] = [];
-  if (payer && customerId && !placeholder && process.env.STRIPE_SECRET_KEY) {
+  if (paid.length && process.env.STRIPE_SECRET_KEY) {
     const { stripe } = await import("@/lib/integrations/stripe/client");
-    const list = await Promise.race([
-      stripe.charges.list({ customer: customerId, limit: 24 }),
-      new Promise<null>((done) => setTimeout(() => done(null), 5000)),
-    ]);
-    payments = (list?.data ?? [])
-      .filter((c) => c.paid)
-      .map((c) => ({
-        id: c.id,
-        at: new Date(c.created * 1000).toISOString(),
-        cents: c.amount,
-        label: c.description || PLAN_LABEL[String(c.metadata?.kind ?? "")] || PLAN_NAMES[planId],
-        receiptUrl: c.receipt_url ?? null,
-        refunded: c.refunded,
-      }));
+    const lists = await Promise.all(
+      paid.map(async (customer) => {
+        const list = await Promise.race([
+          stripe.charges.list({ customer, limit: 24 }),
+          new Promise<null>((done) => setTimeout(() => done(null), 5000)),
+        ]);
+        return (list?.data ?? [])
+          .filter((c) => c.paid)
+          .map((c) => ({
+            id: c.id,
+            at: new Date(c.created * 1000).toISOString(),
+            cents: c.amount,
+            label:
+              c.description || PLAN_LABEL[String(c.metadata?.kind ?? "")] || PLAN_NAMES[planId],
+            receiptUrl: c.receipt_url ?? null,
+            refunded: c.refunded,
+            ...(renewing && customer === customerId ? { pro: true } : {}),
+          }));
+      })
+    );
+    payments = lists.flat().sort((a, b) => b.at.localeCompare(a.at));
   }
   // Private packages the viewer paid for this student (package-receipts.ts): payer only
   if (process.env.STRIPE_SECRET_KEY) {
@@ -504,5 +513,5 @@ async function billingOf(
       b.at.localeCompare(a.at)
     );
   }
-  return { status, canManage: payer, payments };
+  return { status, renewing, canManage: payer, payments };
 }

@@ -24,6 +24,7 @@
     "cf:build:release": "node scripts/build/check-release-env.mjs && npm run cf:build",
     "cf:preview": "opennextjs-cloudflare preview",
     "cf:deploy": "opennextjs-cloudflare deploy",
+    "postcf:deploy": "npm run search:tell:after",
     "db:types": "npx supabase gen types typescript --project-id yyocjxvrakuhnvepaevh > src/types/supabase.ts",
     "db:push": "npx supabase db push",
     "db:status": "npx supabase migration list --linked",
@@ -33,6 +34,7 @@
     "routes:gen": "node scripts/routes/app-routes.mjs",
     "search:check": "node scripts/site/check-search-pages.mjs",
     "search:tell": "node scripts/site/tell-search-engines.mjs",
+    "search:tell:after": "node scripts/site/tell-search-engines.mjs --after-publish",
     "check:sizes": "node scripts/check-file-sizes.mjs",
     "prepare": "husky",
     "questions:preflight": "tsx scripts/pdf-pipeline/preflight-import-json.ts",
@@ -91,7 +93,7 @@
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "@types/three": "^0.187.0",
-    "@vitest/ui": "4.1.11",
+    "@vitest/ui": "4.1.12",
     "concurrently": "^9.2.1",
     "esbuild": "0.25.4",
     "eslint": "^9.39.4",
@@ -107,7 +109,7 @@
     "tailwindcss": "^3.4.1",
     "tsx": "^4.22.1",
     "typescript": "^5",
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
@@ -120,7 +122,8 @@
   },
   "overrides": {
     "sharp": "$sharp",
-    "postcss-selector-parser": "7.1.6",
-    "shell-quote": "1.11.0"
+    "postcss-selector-parser": "7.1.8",
+    "shell-quote": "1.11.0",
+    "terser": "5.51.4"
   }
 }

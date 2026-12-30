@@ -22,6 +22,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isErased } from "@/lib/account/erased";
 import { readAccount } from "@/lib/auth/account-read";
 
 export type AppRole = "student" | "tutor" | "admin" | "parent" | "affiliate_tutor";
@@ -33,14 +34,16 @@ export const IMPERSONATE_COOKIE = "karman_impersonate_role";
  *  stores the target users.id (UUID), not their clerk_id. */
 export const IMPERSONATE_USER_COOKIE = "karman_impersonate_user_id";
 
-/** Read once per request: the layout, the page and the actions a page calls all ask (React's
+/** The role, or null when there is no account, a deleted one included (account/erased.ts).
+ *  Read once per request: the layout, the page and the actions a page calls all ask (React's
  *  cache() is per request on the server, and does nothing outside one). */
 export const fetchUserRole = cache(async (clerkId: string): Promise<AppRole | null> => {
   const supabase = createAdminClient();
   // a read that fails twice throws: null means "no account", never "could not read it"
-  const data = await readAccount<{ role: string | null }>(() =>
-    supabase.from("users").select("role").eq("clerk_id", clerkId).maybeSingle()
+  const data = await readAccount<{ role: string | null; email: string | null }>(() =>
+    supabase.from("users").select("role, email").eq("clerk_id", clerkId).maybeSingle()
   );
+  if (isErased(data?.email)) return null;
   return (data?.role as AppRole | null) ?? null;
 });
 
@@ -52,11 +55,11 @@ export const fetchUserIdAndRole = cache(
     const supabase = createAdminClient();
     const { data, error } = await supabase
       .from("users")
-      .select("id, role")
+      .select("id, role, email")
       .eq("clerk_id", clerkId)
       .maybeSingle();
     if (error) throw error;
-    if (!data?.id) return null;
+    if (!data?.id || isErased(data.email)) return null;
     return { id: data.id as string, role: (data.role as AppRole | null) ?? null };
   }
 );

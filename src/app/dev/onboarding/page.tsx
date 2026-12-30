@@ -17,6 +17,7 @@ import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import { section } from "@/lib/marketing/site-copy";
 import "@/app/(site)/site-styles";
 import "@/app/onboarding/intake.css";
+import "@/app/onboarding/class-wheel.css";
 import "@/app/onboarding/account.css";
 
 export const metadata: Metadata = {

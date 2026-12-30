@@ -8,6 +8,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { takeAsk } from "@/lib/question-ask/limit";
 import { VIEWING_AS, requireSchoolContext, type SchoolContext } from "@/lib/school/access";
 import { recordRenewal, renewalCheckoutUrl, schoolPortalUrl } from "@/lib/school/billing";
 import { exactly } from "@/lib/db/exact-email";
@@ -35,6 +36,9 @@ const inviteSchema = z
   })
   .strict();
 
+/** Invites one school may send in a day, those it canceled included. */
+const INVITES_A_DAY = 100;
+
 export async function inviteMember(input: z.input<typeof inviteSchema>): Promise<Result> {
   const ctx = await adminContext();
   if (typeof ctx === "string") return fail(ctx);
@@ -59,12 +63,20 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
     .is("accepted_at", null)
     .is("revoked_at", null)
     .lte("expires_at", new Date().toISOString());
+  const place = await takeAsk(`school-invites:${ctx.school.id}`, INVITES_A_DAY);
+  if (!place.ok)
+    return fail(
+      place.why === "limit"
+        ? `Your school has sent ${INVITES_A_DAY} invites today. You can send more tomorrow.`
+        : "We couldn't save the invite. Try again."
+    );
   const { error } = await supabase.from("school_invites").insert({
     school_id: ctx.school.id,
     email,
     role,
     invited_by_user_id: ctx.viewer.userId,
   });
+  if (error) await place.giveBack();
   if (error?.code === "23505") return fail("They already have an invite.");
   if (error) {
     console.error("[school] invite failed", error.message);
@@ -182,6 +194,40 @@ export async function handClass(input: z.input<typeof handSchema>): Promise<Resu
   if (error || !data?.length) return fail("That class was not found.");
   refresh();
   return { ok: true, message: teacherUserId ? "Handed over." : "The class has no teacher now." };
+}
+
+const aboutSchema = z
+  .object({
+    name: z.string().trim().min(2, "Type the school's name.").max(120),
+    contactName: z.string().trim().max(120),
+    contactEmail: z.union([
+      z.literal(""),
+      z.string().trim().email("Check the email address.").max(254),
+    ]),
+  })
+  .strict()
+  .refine((v) => !/[<>\p{Cc}]/u.test(v.name + v.contactName), "Use letters and numbers only.");
+
+/** The school's name, and who Karman writes to there. Nothing else about a school is changed by its admin. */
+export async function saveSchool(input: z.input<typeof aboutSchema>): Promise<Result> {
+  const ctx = await adminContext();
+  if (typeof ctx === "string") return fail(ctx);
+  const parsed = aboutSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check what you typed.");
+  const { name, contactName, contactEmail } = parsed.data;
+  const { data, error } = await untypedAdmin()
+    .from("schools")
+    .update({
+      name,
+      contact_name: contactName || null,
+      contact_email: contactEmail || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", ctx.school.id)
+    .select("id");
+  if (error || !data?.length) return fail("That didn't save. Try again in a moment.");
+  refresh();
+  return { ok: true, message: "Saved." };
 }
 
 export async function startRenewal(): Promise<Result> {

@@ -16,6 +16,12 @@ vi.mock("@/lib/security/rate-limit", () => ({
   withinLimit: async () => gate.open,
 }));
 
+const day = vi.hoisted(() => ({ connection: true, sorted: true }));
+vi.mock("@/lib/security/day-limit", () => ({
+  connectionRoomToday: async () => day.connection,
+  roomToday: async () => day.sorted,
+}));
+
 import { sendContact } from "./actions";
 
 const input = (over: Record<string, string> = {}) => ({
@@ -31,6 +37,7 @@ beforeEach(() => {
   mail.send.mockReset().mockResolvedValue({ data: { id: "m1" }, error: null });
   ai.ask.mockReset().mockResolvedValue({ subject: "anything" });
   gate.open = true;
+  day.connection = day.sorted = true;
   vi.stubEnv("RESEND_API_KEY", "re_test");
   vi.stubEnv("DEV_MAIL_LOG", "");
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -143,6 +150,20 @@ describe("sendContact", () => {
     gate.open = false;
     expect(await sendContact(input())).toEqual({ ok: false, error: "many" });
     expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it("asks a connection to wait once it has sent its messages for the day", async () => {
+    day.connection = false;
+    expect(await sendContact(input())).toEqual({ ok: false, error: "many" });
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it("still sends a message once the day's sorting is used up, to the general address", async () => {
+    day.sorted = false;
+    ai.ask.mockResolvedValue({ subject: "payments" });
+    expect(await sendContact(input())).toEqual({ ok: true });
+    expect(ai.ask).not.toHaveBeenCalled();
+    expect(mail.send.mock.calls[0][0]).toMatchObject({ to: "hello@karmanprep.com" });
   });
 
   it("never says sent when the email was refused, threw, or is switched off", async () => {

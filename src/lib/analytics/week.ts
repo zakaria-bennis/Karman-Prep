@@ -1,6 +1,6 @@
 import "server-only";
 // The week in numbers: Admin's Growth page and GET /api/numbers both read exactly this. Counts only, never
-// a name, an email or an id. Visits come from analytics_week (migration 20261230060000); students from
+// a name, an email or an id. Visits come from analytics_week (migration 20261230160000); students from
 // their accounts and practice; money from the same ledger as the rest of Money.
 import { ONBOARDING_STEPS } from "@/app/onboarding/_steps/shared";
 import {
@@ -17,8 +17,8 @@ import { untypedAdmin } from "@/lib/school/db";
 
 /** The plan questions in order, then the account. */
 export const FLOW = [...ONBOARDING_STEPS, "account"] as const;
-/** Weeks one may look back: the visit rows are kept 90 days. */
-export const WEEKS_BACK = 11;
+/** Weeks one may look back: the visit rows are kept 13 months. */
+export const WEEKS_BACK = 55;
 
 export interface StepRow {
   step: (typeof FLOW)[number];

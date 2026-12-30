@@ -1,7 +1,7 @@
 // What PostHog may see. Pure (rules.test.ts). Three switches, all off until the founder sets them, and each is
 // read when the site is built:
 //   NEXT_PUBLIC_POSTHOG_SITE      the public pages and sign-up
-//   NEXT_PUBLIC_POSTHOG_PORTALS   the student, parent, tutor and school portals: only after a lawyer said yes
+//   NEXT_PUBLIC_POSTHOG_PORTALS   the student, parent, tutor and school portals: only when the founder says so
 //   NEXT_PUBLIC_POSTHOG_SCHOOLS   the school portal, and students who come through a school: the same
 // and NEXT_PUBLIC_POSTHOG_KEY, without which nothing of it exists. A visitor must have pressed Allow all, and a
 // Do Not Track or Global Privacy Control signal still means no. A question is never watched: not in a quiz,

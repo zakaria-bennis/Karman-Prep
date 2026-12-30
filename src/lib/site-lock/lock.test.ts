@@ -113,4 +113,17 @@ describe("site lock", () => {
     expect(sameText("abc", "abcd")).toBe(false);
     expect(sameText("", "")).toBe(true);
   });
+
+  it("looks at no password past the minute's tries", async () => {
+    const post = (password: string) =>
+      new Request(`https://karmanprep.com${LOCK_PATH}`, {
+        method: "POST",
+        body: new URLSearchParams({ password, next: "/faq" }),
+      });
+    const refused = await siteLock(post(PASSWORD), PASSWORD, async () => false);
+    expect(refused?.status).toBe(429);
+    expect(refused?.headers.get("set-cookie")).toBeNull();
+    expect(await refused?.text()).toContain("Wait a minute");
+    expect((await siteLock(post(PASSWORD), PASSWORD, async () => true))?.status).toBe(303);
+  });
 });

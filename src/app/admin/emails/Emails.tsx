@@ -3,10 +3,10 @@
 // The emails that wait for his yes. A row is when it goes and its subject, with its switch beside it; it opens to
 // the email itself.
 import { useEffect, useState } from "react";
-import { Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
+import { Row as Line, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { Panel, kit } from "@/components/portal-kit/kit";
-import type { EmailGroup, SwitchedEmail } from "@/lib/admin/portal/emails";
+import type { EmailGroup, SwitchedEmail, TimedEmail } from "@/lib/admin/portal/emails";
 import PageTabs from "../_portal/PageTabs";
 import { Follows, OpenList, OpenRow, usePress } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
@@ -20,9 +20,18 @@ const TABS = [
 ] as const;
 type Reader = EmailGroup["to"];
 
-export default function Emails({ groups, to }: { groups: EmailGroup[]; to: Reader }) {
+export default function Emails({
+  groups,
+  timed,
+  to,
+}: {
+  groups: EmailGroup[];
+  timed: TimedEmail[];
+  to: Reader;
+}) {
   const [on, setOn] = useState(
-    () => new Set(groups.flatMap((g) => g.emails.filter((m) => m.on).map((m) => m.id)))
+    () =>
+      new Set([...groups.flatMap((g) => g.emails), ...timed].filter((m) => m.on).map((m) => m.id))
   );
   const { problem, press } = usePress();
   const turn = (id: string, next: boolean) => {
@@ -41,7 +50,10 @@ export default function Emails({ groups, to }: { groups: EmailGroup[]; to: Reade
     });
   };
   const count = (r: Reader) => {
-    const all = groups.filter((g) => g.to === r).flatMap((g) => g.emails);
+    const all = [
+      ...groups.filter((g) => g.to === r).flatMap((g) => g.emails),
+      ...timed.filter((m) => m.to === r),
+    ];
     return `${all.filter((m) => on.has(m.id)).length} of ${all.length} on`;
   };
   return (
@@ -55,6 +67,19 @@ export default function Emails({ groups, to }: { groups: EmailGroup[]; to: Reade
         {count(to)}
       </p>
       {problem && <Say tone="problem">{problem}</Say>}
+      {timed.some((m) => m.to === to) && (
+        <Panel title="By the clock">
+          <div className={`${settings.settings} ${e.clock}`}>
+            {timed
+              .filter((m) => m.to === to)
+              .map((m) => (
+                <Line key={m.id} name={m.name} note={m.note}>
+                  <Toggle on={on.has(m.id)} onChange={(v) => turn(m.id, v)} label={m.name} />
+                </Line>
+              ))}
+          </div>
+        </Panel>
+      )}
       {groups
         .filter((g) => g.to === to)
         .map((g) => (

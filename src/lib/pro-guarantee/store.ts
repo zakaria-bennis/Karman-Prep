@@ -498,6 +498,9 @@ export interface ClaimForAdmin extends ProClaim {
   startDay: string;
   finalReportId: string;
   startReportId: string;
+  /** The total read from the final report itself; null when none could be read. The claim's own final
+   *  score is the student's, when they typed it in. */
+  finalRead: number | null;
   /** The counts as they stood when the claim was sent. */
   items: Standing["items"];
   target: number | null;
@@ -509,7 +512,7 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
   const { data, error } = await db()
     .from("pro_guarantee_claims")
     .select(
-      `${CLAIM_COLUMNS}, student_clerk_id, final_report_id, standing, pro_guarantees ( start_score, start_day, start_report_id )`
+      `${CLAIM_COLUMNS}, student_clerk_id, final_report_id, standing, pro_guarantees ( start_score, start_day, start_report_id ), score_reports ( read_total )`
     )
     .order("created_at", { ascending: false })
     .limit(200);
@@ -522,6 +525,7 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
     final_report_id: string;
     standing: Partial<Standing> | null;
     pro_guarantees: { start_score: number; start_day: string; start_report_id: string } | null;
+    score_reports: { read_total: number | null } | null;
   };
   const rows = (data ?? []) as unknown as Full[];
   const ids = [...new Set(rows.map((r) => r.student_clerk_id))];
@@ -578,6 +582,7 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
         startScore: r.pro_guarantees?.start_score ?? 0,
         startDay: r.pro_guarantees?.start_day ?? "",
         finalReportId: r.final_report_id,
+        finalRead: r.score_reports?.read_total ?? null,
         startReportId: r.pro_guarantees?.start_report_id ?? "",
         items: r.standing?.items ?? [],
         target: r.standing?.target ?? null,

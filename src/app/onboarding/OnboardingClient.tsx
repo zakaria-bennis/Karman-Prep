@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================
-// OnboardingClient: the plan-finder. Eight short questions, then the plan that fits.
+// OnboardingClient: the plan-finder. Ten short questions, then the plan that fits.
 //
 // - It starts before any account exists: the questions come first, and the account is asked for at the
 //   end, to save the plan.
@@ -45,6 +45,8 @@ import { takeOver } from "@/lib/onboarding/from-page";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
 import { Options, Progress } from "./_steps/Parts";
+import { ClassStep } from "./_steps/ClassStep";
+import { NO_CLASS, type Classes } from "@/lib/study-plan/classes";
 import { ScoreWheel } from "./_steps/ScoreWheel";
 import { StepFrame } from "./_steps/StepFrame";
 import { AccountStep } from "./_steps/AccountStep";
@@ -120,6 +122,7 @@ export default function OnboardingClient({
   const [goal, setGoal] = useState("");
   /** Questions a public page already answered (lib/onboarding/from-page.ts): stepped over on the way on. */
   const [told, setTold] = useState<StepName[]>([]);
+  const [classes, setClasses] = useState<Classes>({ math: null, english: null });
   const [hours, setHours] = useState<number | null>(null);
   const [study, setStudy] = useState<Independence | null>(null);
   const [miss, setMiss] = useState<LearningPace | null>(null);
@@ -179,6 +182,7 @@ export default function OnboardingClient({
         setScore(k.score);
         setNoScore(k.noScore);
         setGoal(k.goal);
+        if (k.classes) setClasses(k.classes);
         setHours(k.hours);
         setStudy(k.study);
         setMiss(k.miss);
@@ -206,6 +210,7 @@ export default function OnboardingClient({
         KEEP,
         JSON.stringify({
           ...{ step, role, satDate, score, noScore, goal, hours, study, miss, prior },
+          classes,
           told,
         })
       );
@@ -215,13 +220,14 @@ export default function OnboardingClient({
     // what the cohort forms will not ask again (lib/onboarding/known.ts)
     keepKnown({
       role: role ?? undefined,
-      satDate: satDate && satDate !== NOT_SURE ? satDate : undefined,
+      satDate: satDate === NOT_SURE ? "" : satDate || undefined,
+      classes: classes.math || classes.english ? classes : undefined,
       score: okScore(score, 400) ? score : undefined,
       noScore: noScore || undefined,
       goal: okScore(goal, 400) ? goal : undefined,
       hours: hours ?? undefined,
     });
-  }, [ready, step, role, satDate, score, noScore, goal, hours, study, miss, prior, told]);
+  }, [ready, step, role, satDate, score, noScore, goal, hours, study, miss, prior, told, classes]);
 
   // each step is measured (never what was answered)
   useEffect(() => {
@@ -251,6 +257,8 @@ export default function OnboardingClient({
     score: true,
     goal: true,
     gap: true,
+    math: !!classes.math,
+    english: !!classes.english,
     time: hours !== null,
     study: !!study,
     miss: !!miss,
@@ -267,8 +275,9 @@ export default function OnboardingClient({
     void saveAnswersAction({
       satDate: satDate === NOT_SURE ? "" : satDate,
       goal: okScore(goal, 400) ? goal : "",
+      classes: classes.math || classes.english ? classes : null,
     }).catch(() => {});
-  }, [ready, signedIn, role, step, satDate, goal]);
+  }, [ready, signedIn, role, step, satDate, goal, classes]);
 
   const recommendation: Recommendation | null = useMemo(() => {
     if (!study || !miss || !prior || !satDate || hours === null || !okScore(goal, 400)) return null;
@@ -439,6 +448,8 @@ export default function OnboardingClient({
     score: W.score.say,
     goal: W.goal.say,
     gap: gapLine(noScore || !score ? null : Number(score), Number(goal)),
+    math: W.math.say,
+    english: W.english.say,
     time: W.time.say,
     study: W.study.say,
     miss: W.miss.say,
@@ -623,6 +634,16 @@ export default function OnboardingClient({
                       onChange={setGoal}
                     />
                   </>
+                )}
+                {(at === "math" || at === "english") && (
+                  <ClassStep
+                    key={at}
+                    subject={at}
+                    words={W[at]}
+                    value={classes[at]}
+                    onChange={(v) => setClasses((c) => ({ ...c, [at]: v }))}
+                    onNone={() => pick(() => setClasses((c) => ({ ...c, [at]: NO_CLASS })))}
+                  />
                 )}
                 {at === "time" && (
                   <>

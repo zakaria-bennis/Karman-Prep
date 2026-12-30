@@ -23,7 +23,8 @@ import {
 } from "@/lib/sat-engine/irt";
 import type { Section } from "@/lib/sat-engine/params";
 import { routingRule, medianCut } from "@/lib/sat-engine/routing";
-import { sectionScaleScore } from "@/lib/sat-engine/scale";
+import { clampScale, rawScale, roundToTen } from "@/lib/sat-engine/scale";
+import { easierHalfScale } from "@/lib/sat-engine/scoring";
 import { adaptiveModule } from "./reference-forms";
 
 export type DataPoint = {
@@ -95,17 +96,18 @@ export function predict(p: DataPoint) {
   const items = [...m1, ...m2];
   const right = scoredRight(total, n1);
   const eapTheta = summedScoreEap(items, UNIFORM_GRID);
-  const count = sectionScaleScore(
-    section,
-    atFraction(right, (n) => eapTheta[Math.min(n, items.length)].theta)
-  );
+  // the score an exam gives at an ability, brought down after the easier module as scoreSection does
+  const scoreAt = (theta: number) => {
+    const scale = rawScale(section, theta);
+    return clampScale(roundToTen(route === "easier" ? easierHalfScale(section, scale) : scale));
+  };
+  const count = scoreAt(atFraction(right, (n) => eapTheta[Math.min(n, items.length)].theta));
   // Split the misses: by module when the source gives it, else in proportion to module size.
   const r1 =
     p.m1_correct != null ? scoredRight(p.m1_correct, n1) : (right * m1.length) / items.length;
   const r2 = right - r1;
   const pattern = (easyFirst: boolean) =>
-    sectionScaleScore(
-      section,
+    scoreAt(
       atFraction(r1, (a) =>
         atFraction(
           Math.max(0, r2),

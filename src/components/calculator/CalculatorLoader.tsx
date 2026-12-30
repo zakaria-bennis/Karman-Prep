@@ -14,6 +14,7 @@ import type { ThemeChoice } from "@/lib/calculator/theme/choice";
 import { readThemeHint } from "./theme-hint";
 import type { CalculatorLoadFailure, CalculatorLoadStatus } from "./CalculatorScope";
 import { calculatorWindowStore } from "./calculator-window-store";
+import { angleModeOf, quizChoices } from "@/lib/quiz/choices";
 import { onCalculatorFontsLoaded, warmCalculatorFonts } from "./font-warmup";
 import { reportCalculatorError } from "./report-error";
 import styles from "./CalculatorWindow.module.css";
@@ -168,6 +169,7 @@ export function CalculatorLoader(props: CalculatorLoaderProps) {
       reducedMotion: latest.current.reducedMotion,
       announceReset: latest.current.announceReset,
       preferences: calculatorWindowStore.get().preferences,
+      startAngle: angleModeOf(quizChoices().angle),
       onPreferences: (preferences) => calculatorWindowStore.set({ preferences }),
       defaultTheme: latest.current.defaultTheme,
       // In the quiz (no host default), the theme closest to the quiz's colours (founder, 2026-11-08).

@@ -1,7 +1,7 @@
 // Pure analytics helpers: limits, path clean-up, which surface a page belongs to. In the browser too.
 
 /** The public site's own rows are kept this long, then deleted (server.ts). The daily totals stay. */
-export const ANALYTICS_RETENTION_DAYS = 90;
+export const ANALYTICS_RETENTION_MONTHS = 13;
 
 /** One POST carries at most this many events and this many bytes. */
 export const MAX_BATCH = 25;

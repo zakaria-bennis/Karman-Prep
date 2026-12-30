@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const load = vi.hoisted(() => vi.fn(async (_back: number) => ({ week: { visits: 3 } })));
-vi.mock("@/lib/analytics/week", () => ({ WEEKS_BACK: 11, loadWeeks: load }));
+vi.mock("@/lib/analytics/week", () => ({ WEEKS_BACK: 55, loadWeeks: load }));
 import { GET } from "./route";
 
 const KEY = "synthetic-key-for-this-test-only-0123456789";

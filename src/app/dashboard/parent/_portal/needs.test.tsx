@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+// What a parent is told on the first look: the line for each thing that needs them, a class they already
+// said will be missed, a request still waiting, and a word before an old link is cancelled.
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { sampleView } from "@/app/dev/parent/samples";
+import type { ChildView, ParentView } from "@/lib/parent/view";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@clerk/nextjs", () => ({ useUser: () => ({ user: null }), useClerk: () => ({}) }));
+vi.mock("@/lib/account/you-actions", () => ({
+  actionYou: vi.fn(async () => ({ ok: false })),
+  actionSaveYourName: vi.fn(),
+}));
+vi.mock("@/lib/accountWindow", () => ({ openAccountWindow: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: () => {}, refresh: () => {} }),
+}));
+vi.mock("next/font/local", () => ({
+  default: () => ({ className: "", variable: "", style: { fontFamily: "" } }),
+}));
+vi.mock("../actions", () => ({ openBillingAction: vi.fn() }));
+vi.mock("@/app/dashboard/student/_portal/useSignOut", () => ({
+  useSignOut: () => ({ signOut: () => {}, leaving: false }),
+}));
+const make = vi.hoisted(() => vi.fn(async () => ({ ok: false as const, error: "no" })));
+vi.mock("@/app/dashboard/parent/invite-actions", () => ({ makeStudentInviteAction: make }));
+const details = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
+vi.mock("@/lib/portal/billing-actions", () => ({ actionBillingDetails: details }));
+
+import { Account } from "./Account";
+import { attentionOf } from "./attention";
+import { Ctx, type ParentPortal } from "./context";
+import { LinkFirst } from "./LinkFirst";
+import { toldMissing } from "./Schedule";
+import { SendLink } from "./SendLink";
+
+const base = sampleView("private", undefined);
+const show = (ui: React.ReactNode, over: Partial<ParentView> = {}) => {
+  const data = { ...base, ...over };
+  const value: ParentPortal = {
+    data,
+    child: data.child,
+    rail: true,
+    still: true,
+    dark: true,
+    setDark: () => {},
+    go: () => {},
+    ask: () => {},
+    say: () => {},
+    refresh: () => {},
+  };
+  return render(<Ctx.Provider value={value}>{ui}</Ctx.Provider>);
+};
+const kid = (over: Partial<ChildView>): ChildView => ({ ...base.child!, thread: [], ...over });
+afterEach(() => (cleanup(), vi.clearAllMocks()));
+
+describe("Home's lines", () => {
+  const says = (over: Partial<ChildView>) => attentionOf(kid(over)).map((l) => l.say);
+  const hours = (left: number) => ({ total: 10, used: 10 - left, booked: 0, left });
+  it("says when Private hours are nearly gone, and nothing while there are enough", () => {
+    expect(says({ private: true, hours: hours(0) })[0]).toBe("No hours left to book");
+    expect(says({ private: true, hours: hours(1) })[0]).toBe("1 hour left to book");
+    expect(says({ private: true, hours: hours(3) }).join()).not.toMatch(/left to book/);
+  });
+  it("says the Cohort is paused, to a parent who does not pay too", () => {
+    const billing = { status: null, renewing: false, canManage: false, payments: [] };
+    expect(says({ paused: true, billing })[0]).toBe("The Cohort is paused");
+  });
+});
+
+it("knows a class already said to be missed, until the class moves", () => {
+  const said = [
+    { from: "parent", kind: "miss_class", sessionStartsAt: "2027-01-05T23:00:00+00:00" },
+  ] as const;
+  expect(toldMissing(said, { startsAt: "2027-01-05T23:00:00.000Z" })).toBe(true);
+  expect(toldMissing(said, { startsAt: "2027-01-06T23:00:00.000Z" })).toBe(false);
+});
+
+describe("Account", () => {
+  const pay = "/join/pay?t=x";
+  const failing = { status: "past_due", renewing: true, canManage: true, payments: [] };
+  it("never flashes Free or Get Pro while a failed payment's rows are on the way", () => {
+    show(<Account />, {
+      child: kid({ planId: "free", planName: "Free", pay: null, billing: failing }),
+    });
+    expect(screen.getByText("Payment due")).toBeInTheDocument();
+    expect(screen.queryByText("Free")).toBeNull();
+    expect(screen.queryByText(/^Get /)).toBeNull();
+  });
+  it("offers Pro again once a plan has ended, and reads no billing rows for it", () => {
+    const billing = { ...failing, status: "canceled", renewing: false };
+    show(<Account />, { child: kid({ planId: "free", planName: "Free", pay, billing }) });
+    expect(screen.getByText(/^Get /)).toBeInTheDocument();
+    expect(details).not.toHaveBeenCalled();
+  });
+  it("shows a paused Cohort by name, with the way to pay", () => {
+    const billing = { status: null, renewing: false, canManage: true, payments: [] };
+    show(<Account />, {
+      child: kid({ planId: "free", planName: "Cohort", paused: true, pay: null, billing }),
+    });
+    expect(screen.getByText("Paused")).toBeInTheDocument();
+    expect(screen.getByText(/Open Card and invoices to pay it/)).toBeInTheDocument();
+  });
+});
+
+describe("links to a student", () => {
+  const link = (n: number) => ({
+    id: String(n),
+    status: "waiting" as const,
+    expiresAt: "2027-01-09T00:00:00Z",
+    studentName: null,
+  });
+  it("asks before a new link cancels the oldest, and not before there is one to cancel", () => {
+    show(<SendLink label="Send" className="" />, { invites: [link(1), link(2), link(3)] });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.getByText(/A new link cancels the oldest/)).toBeInTheDocument();
+    expect(make).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Keep them" }));
+    expect(make).not.toHaveBeenCalled();
+    cleanup();
+    show(<SendLink label="Send" className="" />, { invites: [link(1), link(2)] });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(make).toHaveBeenCalledTimes(1);
+  });
+  it("says a request is waiting on the student", () => {
+    show(<LinkFirst />, {
+      child: null,
+      children: [],
+      seats: [],
+      waiting: [{ studentFirstName: "Luc", expiresAt: "2027-01-09T00:00:00Z" }],
+    });
+    expect(screen.getByText(/Waiting for Luc/)).toBeInTheDocument();
+  });
+});

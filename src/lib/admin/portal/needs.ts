@@ -171,6 +171,8 @@ async function pro(): Promise<Need[]> {
       facts: facts([
         ["Started at", c.startScore],
         ["Finished at", c.finalScore],
+        ["Typed by", c.finalScore === c.finalRead ? null : "The student"],
+        ["On the report", c.finalScore === c.finalRead ? null : (c.finalRead ?? "Not read")],
         ["Target", c.target],
         ["Gives", `${PRO_FREE} of Pro`],
       ]),

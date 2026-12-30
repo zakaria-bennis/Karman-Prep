@@ -644,7 +644,7 @@ export async function loadPortalData(
       satDates.map((d) => d.test_date),
       nowMs
     ),
-    prefs: settings?.prefs ?? {},
+    prefs: { ...settings?.prefs, remindEmail: settings?.remindEmail ?? true },
     welcomed: Boolean(settings?.welcomed_at),
     // waiting for a class (a Cohort student the founder has not placed) or for a tutor
     placementPending:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatMediaPath, isOwnPicture, PICTURE_LINK_SECONDS, steadyLinks } from "./media";
+import { chatMediaPath, PICTURE_LINK_SECONDS, steadyLinks } from "./media";
 
 const BASE = "https://abc123.supabase.co";
 const SIGNED = `${BASE}/storage/v1/object/sign/chat-media`;
@@ -31,11 +31,6 @@ describe("chatMediaPath", () => {
   it("refuses every link when the storage address is not configured", () => {
     expect(chatMediaPath(`${SIGNED}/user_1/a.jpg`, "")).toBeNull();
   });
-});
-
-it("a picture is the sender's own only in their own folder", () => {
-  expect(isOwnPicture("user_1/a.jpg", "user_1")).toBe(true);
-  expect(isOwnPicture("user_12/a.jpg", "user_1")).toBe(false);
 });
 
 it("a picture on the page keeps its link for half the link's life", () => {

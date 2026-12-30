@@ -155,6 +155,7 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
     work,
     send,
     whole: true,
+    outside: caller.kind === "affiliate",
   });
   if (!done) return { ok: false, error: NOT_SAVED };
   const first = (student.first_name as string | null) || "This student";
@@ -195,7 +196,13 @@ export async function actionAssignMany(input: z.infer<typeof manySchema>): Promi
     .filter((clerkId) => !found.has(clerkId))
     .map((clerkId) => ({ clerkId, why: "roster" as const }));
   if (!to.length) return { ok: true, value: { given: 0, got: {}, left: gone } };
-  const done = await giveHomework({ by: caller.userId, to, work, send });
+  const done = await giveHomework({
+    by: caller.userId,
+    to,
+    work,
+    send,
+    outside: caller.kind === "affiliate",
+  });
   return done
     ? { ok: true, value: { ...done, left: [...gone, ...done.left] } }
     : { ok: false, error: NOT_SAVED };

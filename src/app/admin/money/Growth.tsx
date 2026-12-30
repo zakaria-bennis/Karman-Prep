@@ -36,6 +36,8 @@ const STEP: Record<StepRow["step"], string> = {
   score: "Last score",
   goal: "Goal score",
   gap: "Points to go",
+  math: "Math class",
+  english: "English class",
   time: "Hours a week",
   study: "How they study",
   miss: "After a miss",

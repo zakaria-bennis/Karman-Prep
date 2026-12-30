@@ -12,7 +12,7 @@ vi.mock("next/headers", () => ({
   headers: async () => ({ get: (k: string) => (k === "sec-gpc" ? asked.gpc : null) }),
 }));
 
-import { pruneOldEvents, record, trackServer } from "./server";
+import { pruneOldEvents, record, retentionCutoff, trackServer } from "./server";
 
 const row = {
   occurred_at: "2026-12-25T12:00:00.000Z",
@@ -56,6 +56,33 @@ describe("analytics rows", () => {
     asked.gpc = "1";
     await trackServer("test_started", "user_1");
     expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("are cleaned up only once they are 13 months old: the first run leaves every younger one", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const now = new Date("2026-12-31T09:00:00Z");
+    // the first row the table could hold (its migration, 2026-11-12), and rows either side of the limit
+    const stored = ["2025-11-29", "2025-12-01", "2026-09-30", "2026-11-12", "2026-12-30"];
+    let limit = "";
+    from.mockReturnValue({
+      delete: () => ({
+        lt: async (_column: string, before: string) => {
+          limit = before;
+          return { error: null };
+        },
+      }),
+    });
+    await pruneOldEvents(now.getTime());
+    expect(from).toHaveBeenCalledExactlyOnceWith("analytics_events");
+    expect(stored.filter((day) => `${day}T12:00:00.000Z` < limit)).toEqual(["2025-11-29"]);
+  });
+
+  it.each([
+    ["2026-12-31T00:00:00Z", "2025-11-30T00:00:00.000Z"],
+    ["2028-03-31T00:00:00Z", "2027-02-28T00:00:00.000Z"],
+    ["2027-01-15T10:00:00Z", "2025-12-15T10:00:00.000Z"],
+  ])("on %s are kept from %s", (now, from13) => {
+    expect(retentionCutoff(new Date(now)).toISOString()).toBe(from13);
   });
 
   it("are neither written nor cleaned up by a test copy", async () => {

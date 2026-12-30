@@ -10,7 +10,7 @@
 --
 -- Additive for the code that is live when this runs: that code writes analytics_events directly and calls
 -- visits_since, and both still work. Three indexes nothing reads are dropped, which makes a row smaller.
--- Rollback: supabase/rollbacks/20261230060000_analytics_daily.down.sql
+-- Rollback: supabase/rollbacks/20261230160000_analytics_daily.down.sql
 
 create table if not exists public.analytics_daily (
   day     date    not null,

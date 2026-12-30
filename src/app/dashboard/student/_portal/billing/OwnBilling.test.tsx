@@ -173,6 +173,10 @@ describe("own billing page", () => {
       view: { ...VIEW, status: "past_due", dueCents: 19900, dueInvoice: "in_open" },
     });
     show();
+    // what is owed now, and not a next payment that only comes once this one is paid
+    expect(await screen.findByText("Payment due")).toBeTruthy();
+    expect(screen.getByText("$199")).toBeTruthy();
+    expect(screen.queryByText("Next payment")).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Change" }));
     expect(await screen.findByRole("button", { name: "Save and pay $199 now" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Never mind" }));

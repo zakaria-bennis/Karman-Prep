@@ -51,8 +51,8 @@ export async function draftFor(input: Of<"draft">): Promise<Done<StatusDraft>> {
     input.bookingId,
     booking,
     input.reviewed ?? 0,
-    // an admin only viewing reads the kept draft and never replaces it
-    { fresh: !!input.fresh && !caller.readOnly }
+    // an admin only viewing reads what is kept, or a plain draft: nothing is written, fetched or saved
+    { fresh: !!input.fresh && !caller.readOnly, viewing: caller.readOnly }
   );
   return draft ? { ok: true, value: draft } : { ok: false, error: "That student wasn't found." };
 }

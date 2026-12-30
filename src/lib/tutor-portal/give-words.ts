@@ -6,8 +6,9 @@ import { skill72 } from "@/lib/skills/ids72";
 import { names } from "./findings";
 
 /** `roster`: not this tutor's student now. `has`: they have this very work open for that day. `none`: no
- *  mistakes to fix, for a mistake set. The rest are about the exam (src/lib/exams/tutor-pick.ts). */
-export type Why = "roster" | "has" | "none" | "missing" | "taken" | "plan";
+ *  mistakes to fix, for a mistake set. `karman`: a Karman tutor set them an exam they have not taken yet, and
+ *  an outside tutor's does not take its place. The rest are about the exam (src/lib/exams/tutor-pick.ts). */
+export type Why = "roster" | "has" | "none" | "missing" | "taken" | "plan" | "karman";
 /** `piece`: the one piece they have already, when they got the rest: "mistakes" or a skill's id. */
 export type Left = { clerkId: string; why: Why; piece?: string };
 /** Who gets each piece, by Clerk id: "exam", "mistakes" or a skill's id. */
@@ -70,6 +71,8 @@ export function leftWords(why: Why, who: readonly string[], work: Work, piece?: 
       return `${all} ${one ? "has" : "have"} already taken ${exam}`;
     case "plan":
       return one ? `${all}'s plan doesn't include ${exam}` : `${exam} isn't on the plans of ${all}`;
+    case "karman":
+      return `${all} already ${one ? "has" : "have"} an exam from ${one ? "their" : "a"} Karman tutor to take first`;
     case "missing":
       return "That exam wasn't found";
   }

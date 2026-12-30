@@ -12,7 +12,7 @@ import { z } from "zod";
 import { MAX_BATCH, normalizePath } from "./shared";
 
 export {
-  ANALYTICS_RETENTION_DAYS,
+  ANALYTICS_RETENTION_MONTHS,
   MAX_BATCH,
   MAX_BODY_BYTES,
   normalizePath,

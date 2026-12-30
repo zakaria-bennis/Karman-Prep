@@ -5,6 +5,8 @@
  * their test date, and a parent's invite. Each one acts only on the signed-in student's own
  * account; an admin previewing a student can look but not change anything (own-student.ts).
  */
+import { readName, saveName } from "@/lib/account/you";
+import { setSessionReminders } from "@/lib/session-reminders/settings";
 import { saveSatDate } from "@/lib/student/save-sat-date";
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
@@ -30,8 +32,7 @@ import {
 import { mergePrefs, ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
 import { isPhotoUrl } from "./prefs";
 import { prefsPatchSchema } from "./prefs-patch";
-import { REAL_LAST_NAME, REAL_NAME, refusedName } from "@/lib/moderation/names";
-import { emptySchema, nameSchema } from "./settings-schemas";
+import { emptySchema } from "./settings-schemas";
 import { storeTimeZone } from "@/lib/exams/store";
 import { STUDY_CHOICE_KEY, studyChoiceSchema } from "./study-choice";
 
@@ -46,7 +47,17 @@ export async function actionSavePrefs(input: unknown): Promise<{ ok: true } | Fa
   if (!parsed.success) return { ok: false, error: "That choice could not be saved." };
   const who = await ownStudent({ adminToo: true });
   if (!who.ok) return who;
-  return mergePrefs(who.student.id, parsed.data.patch);
+  // "Email the day before" is kept where the email itself looks, and nowhere else
+  const { remindEmail, ...patch } = parsed.data.patch;
+  if (remindEmail !== undefined) {
+    try {
+      await setSessionReminders(who.student.id, remindEmail);
+    } catch (e) {
+      console.error("[settings] session reminders not saved:", e);
+      return { ok: false, error: "That didn't save. Try again in a moment." };
+    }
+  }
+  return Object.keys(patch).length ? mergePrefs(who.student.id, patch) : { ok: true };
 }
 
 /** Keeps the time zone the student is in, the first time it is known: their daily email is sent by it. */
@@ -73,34 +84,13 @@ export async function actionSaveStudyChoice(input: unknown): Promise<{ ok: true 
 export async function actionSaveName(
   input: unknown
 ): Promise<{ ok: true; first: string; last: string } | Failure> {
-  const parsed = nameSchema.safeParse(input);
-  if (!parsed.success)
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check your name." };
-  const { first, last } = parsed.data;
-  if (refusedName(first)) return { ok: false, error: REAL_NAME };
-  if (refusedName(last)) return { ok: false, error: REAL_LAST_NAME };
+  const name = readName(input);
+  if (!name.ok) return name;
   const who = await ownStudent();
   if (!who.ok) return who;
-  const { error } = await portalDb()
-    .from("users")
-    .update({ first_name: first, last_name: last || null })
-    .eq("id", who.student.id);
-  if (error) {
-    console.error("[settings] name save failed:", error.message);
-    return { ok: false, error: "That didn't save. Try again in a moment." };
-  }
-  // Clerk keeps the name too (its sign-in emails greet the student). The local sign-in bypass has
-  // no Clerk account behind it, so it is left alone there.
-  if (!isDevAuthBypassActive()) {
-    try {
-      const clerk = await clerkClient();
-      await clerk.users.updateUser(who.student.clerkId, { firstName: first, lastName: last });
-    } catch (e) {
-      console.error("[settings] Clerk name update failed:", e instanceof Error ? e.message : e);
-    }
-  }
-  revalidatePath("/dashboard/student");
-  return { ok: true, first, last };
+  const saved = await saveName(who.student, name);
+  if (saved.ok) revalidatePath("/dashboard/student");
+  return saved;
 }
 
 // ---------------------------------------------------------------- picture

@@ -1,5 +1,4 @@
 import { createAdminClient } from "@/lib/supabase/server";
-import type { TimingAccommodation } from "@/lib/quiz/timer";
 
 export type SavedSource = "bookmark" | "tutor_flag";
 
@@ -50,22 +49,4 @@ export async function getSavedFor(
   return Object.fromEntries(
     (data ?? []).map((r) => [r.question_id as string, r.source as SavedSource])
   );
-}
-
-export async function setTimingAccommodation(studentClerkId: string, value: TimingAccommodation) {
-  const { error } = await createAdminClient()
-    .from("users")
-    .update({ timing_accommodation: value })
-    .eq("clerk_id", studentClerkId);
-  if (error) throw error;
-}
-
-export async function getTimingAccommodation(clerkId: string): Promise<TimingAccommodation> {
-  const { data, error } = await createAdminClient()
-    .from("users")
-    .select("timing_accommodation")
-    .eq("clerk_id", clerkId)
-    .maybeSingle();
-  if (error) throw error;
-  return (data?.timing_accommodation as TimingAccommodation | undefined) ?? "standard";
 }
