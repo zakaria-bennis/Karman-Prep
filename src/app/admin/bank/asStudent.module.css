@@ -24,7 +24,7 @@
 }
 
 .typed b {
-  font: 400 24px/1.2 var(--font-serif);
+  font: 750 24px/1.2 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
 

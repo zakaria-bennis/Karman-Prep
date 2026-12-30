@@ -10,6 +10,7 @@ packages. All are open-licence (SIL Open Font License).
 - atkinson-hyperlegible: Copyright 2020 Braille Institute of America, Inc. AtkinsonHyperlegible-Italic.ttf: Copyright 2020 Braille Institute of America, Inc. AtkinsonHyperlegible-Bold.ttf: Copyright 2020 Braille Institute of America, Inc. AtkinsonHyperlegible-BoldItalic.ttf: Copyright 2020 Braille Institute of America, Inc.
 - hanken-grotesk: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk) HankenGrotesk-Italic[wght].ttf: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
 - young-serif: Copyright 2023 The Young Serif Project Authors (https://github.com/noirblancrouge/YoungSerif)
+- nunito: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 - caveat: Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 - anton: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 - fraunces: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces) Fraunces-Italic[SOFT,WONK,opsz,wght].ttf: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)

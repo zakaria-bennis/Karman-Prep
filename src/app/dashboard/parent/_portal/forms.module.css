@@ -106,7 +106,7 @@
 }
 
 .firstTitle {
-  font: 400 40px/1.05 var(--font-serif);
+  font: 750 40px/1.05 var(--font-heading);
   letter-spacing: -0.015em;
 }
 

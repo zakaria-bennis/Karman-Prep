@@ -131,7 +131,7 @@ export function Cta(props: CtaProps) {
 }
 
 /**
- * A number in Hanken Grotesk with lining, even-width figures. Young Serif is never used for numbers.
+ * A number in Hanken Grotesk with lining, even-width figures. The heading font is not used here.
  * A whole number (with an optional sign, $ or %) counts up to its value when it appears: always for
  * `big` and inside a ring, and anywhere with `count`. The real number stays in the page, so it is
  * what screen readers read and what shows with reduced motion (portal-motion.css).

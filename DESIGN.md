@@ -63,13 +63,13 @@ radio, check, caret) becomes `--p2`. `--soft` at 84% (Settings) and 74% (Schedul
 
 ## 3. Type
 
-- Families: `--font-sans` (Hanken Grotesk) for everything; `--font-serif` (Young Serif) for big numbers
+- Families: `--font-sans` (Hanken Grotesk) for everything; `--font-heading` (Nunito) for big numbers
   and the two or three large words of a hero card. Nothing else. Fredoka (`--fun`, Schedule's pay sheet)
   is **to be replaced**.
 - Sizes: **13, 16, 20**. 13 for labels and second lines, 16 for body and controls, 20 for a panel
   heading. The page title is 20 on a phone and 30 on a desktop (`P/shell.module.css`, `.title`).
 - Weights: **500 and 600**. 700 only for the page title and a pill.
-- Big numbers: serif 400, `tabular-nums lining-nums`, at 30 (a fact), 44 (a ring's middle) or 56 (the
+- Big numbers: Nunito 750, `tabular-nums lining-nums`, at 30 (a fact), 44 (a ring's middle) or 56 (the
   one hero number of a screen). The predicted score on Progress is 96 (76 on a phone).
 - Line height: 1.2 for headings, 1.3 for controls and rows, 1.5 for a paragraph.
 - Nothing a person must read is under 13px. Nothing typed into is under 16px (smaller makes iPhone

@@ -397,7 +397,7 @@
 
 .done b {
   position: relative;
-  font: 400 16px/1 var(--font-serif);
+  font: 750 16px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -551,7 +551,7 @@
 }
 
 .code {
-  font: 400 clamp(44px, 12vw, 72px) / 1 var(--font-serif);
+  font: 750 clamp(44px, 12vw, 72px) / 1 var(--font-heading);
   letter-spacing: 0.12em;
   /* the space after the last letter is taken back, so the code sits in the middle */
   margin-right: -0.12em !important;

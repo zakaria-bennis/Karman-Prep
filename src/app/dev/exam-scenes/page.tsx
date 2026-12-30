@@ -24,10 +24,7 @@ function Look() {
   return (
     <main
       className={`${portalFontVars} ${library.library} ${homework.homework}`}
-      style={{
-        fontFamily: "var(--font-hanken), sans-serif",
-        ["--font-serif" as string]: "var(--font-young-serif), serif",
-      }}
+      style={{ fontFamily: "var(--font-hanken), sans-serif" }}
     >
       <ExamBanner
         opens={0}

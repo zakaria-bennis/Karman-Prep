@@ -148,7 +148,7 @@
 }
 
 .homework .exam h2 {
-  font: 400 26px/1.1 var(--font-serif);
+  font: 750 26px/1.1 var(--font-heading);
   font-variant-numeric: lining-nums;
   white-space: nowrap;
 }
@@ -211,7 +211,7 @@
 }
 
 .clock b {
-  font: 400 30px/1 var(--font-serif);
+  font: 750 30px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -306,7 +306,7 @@
   place-items: center;
   min-height: 34px;
   overflow: hidden;
-  font: 400 24px/1.2 var(--font-serif);
+  font: 750 24px/1.2 var(--font-heading);
   font-variant-numeric: lining-nums;
   text-align: center;
 }
@@ -389,7 +389,7 @@
 }
 
 .classButton em {
-  font: 400 17px/1.2 var(--font-serif);
+  font: 750 17px/1.2 var(--font-heading);
   font-style: normal;
   white-space: nowrap;
   font-variant-numeric: tabular-nums lining-nums;
@@ -517,7 +517,7 @@
 }
 
 .daily b {
-  font: 400 24px/1.1 var(--font-serif);
+  font: 750 24px/1.1 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
 
@@ -878,7 +878,7 @@
 }
 
 .colHead span {
-  font: 400 18px/1 var(--font-serif);
+  font: 750 18px/1 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
 
