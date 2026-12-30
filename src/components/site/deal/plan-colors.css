@@ -1,17 +1,18 @@
 /* One color for each plan, kept here once and the same wherever the plan is shown: the Pricing page, /billing and
    the "Every plan" slide-over (plan-cards.css), Private tutoring and its package picker (private.css, pick.css),
    the SAT Program's price list (program.css), what a tutor's students get (audience.css) and the student portal's
-   guarantee card (GuaranteeAds.tsx). Founder, 2026-12-29: one color per plan on every page, nothing harsh.
+   guarantee card (GuaranteeAds.tsx). Founder, 2026-12-29: one color per plan on every page, nothing harsh;
+   2026-12-30: one sunset, warm like the Cohort.
      Cohort      the last orange of the dusk
-     Pro         the pines
-     Private 10  silver by day, the night sky's own blue after dark
-     Private 20  the lake, deep in both, so it is the one that stands out beside Private 10
+     Pro         the dusty rose above it
+     Private 10  the mauve where the sky turns to night
+     Private 20  deep wine in both modes, so it is the one that stands out beside Private 10
    A card names its plan (data-plan) and takes: --plan-paint its background, --plan-ink its words (--plan-ink-off
    what is written on that ink), --plan-tint its ticks and rim. The words hold 4.5 to 1 on both ends of every paint. */
 :root {
   --plan-cohort: #f07a2e;
-  --plan-pro: #4a9a72;
-  --plan-private: #2f8796;
+  --plan-pro: #cf6f82;
+  --plan-private: #a76aa6;
 }
 :is(.ks, .kp-plans) [data-plan] {
   --plan-ink: #1d1a22;
@@ -22,18 +23,18 @@
   --plan-paint: linear-gradient(165deg, #fae3cf, #f3cfae);
 }
 :is(.ks, .kp-plans) [data-plan="pro"] {
-  --plan-tint: #2c7350;
-  --plan-paint: linear-gradient(165deg, #e0ecdf, #bfd8c6);
+  --plan-tint: #a2455a;
+  --plan-paint: linear-gradient(165deg, #f8e0e1, #edc3c9);
 }
 :is(.ks, .kp-plans) [data-plan="private-10"] {
-  --plan-tint: #59657f;
-  --plan-paint: linear-gradient(160deg, #f4f5f8, #dfe3ea 52%, #cfd5df);
+  --plan-tint: #7d4c7c;
+  --plan-paint: linear-gradient(165deg, #f2e6f1, #dcc5db);
 }
 :is(.ks, .kp-plans) [data-plan="private-20"] {
-  --plan-tint: #9fd6dd;
+  --plan-tint: #f2a9b3;
   --plan-ink: #f6efe3;
-  --plan-ink-off: #17303a;
-  --plan-paint: linear-gradient(160deg, #26646f, #184854);
+  --plan-ink-off: #3d1420;
+  --plan-paint: linear-gradient(165deg, #7c2a41, #511a2c);
 }
 :is(.ks[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) [data-plan] {
   --plan-ink: var(--cream-night);
@@ -43,14 +44,14 @@
   --plan-paint: linear-gradient(165deg, #74402a, #472724);
 }
 :is(.ks[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) [data-plan="pro"] {
-  --plan-tint: #86c9a2;
-  --plan-paint: linear-gradient(165deg, #2b5747, #1a3933);
+  --plan-tint: #f2a0ae;
+  --plan-paint: linear-gradient(165deg, #82465a, #4f2b3b);
 }
 :is(.ks[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) [data-plan="private-10"] {
-  --plan-tint: #a9b7e2;
-  --plan-paint: linear-gradient(160deg, rgb(40, 44, 78), rgb(29, 32, 58));
+  --plan-tint: #dda6dd;
+  --plan-paint: linear-gradient(165deg, #6b4469, #402842);
 }
 :is(.ks[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) [data-plan="private-20"] {
-  --plan-tint: #8fd0d9;
-  --plan-paint: linear-gradient(160deg, #1f5964, #133c48);
+  --plan-tint: #ee8496;
+  --plan-paint: linear-gradient(165deg, #6c1c33, #3b111f);
 }

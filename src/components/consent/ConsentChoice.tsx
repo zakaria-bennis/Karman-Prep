@@ -5,6 +5,7 @@
 // the note (POST /api/consent). Choosing "Essentials only" also forgets this device's visit ids,
 // so nothing already stored for counting visits stays behind.
 import { useEffect, useState } from "react";
+import { POSTHOG, onPublicPages } from "@/lib/posthog/rules";
 
 type Choice = "yes" | "no";
 const CONSENT_COOKIE = "karman_replay_consent";
@@ -30,7 +31,10 @@ export default function ConsentChoice() {
       const res = await fetch("/api/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ choice: next }),
+        body: JSON.stringify({
+          choice: next,
+          ...(onPublicPages(POSTHOG) ? { posthog: true } : {}),
+        }),
       });
       if (!res.ok) throw new Error(String(res.status));
       if (next === "no") {

@@ -1,20 +1,27 @@
-// What PostHog may see. Pure (rules.test.ts). Three switches, all off until the founder sets them, and each is
-// read when the site is built:
-//   NEXT_PUBLIC_POSTHOG_SITE      the public pages and sign-up
-//   NEXT_PUBLIC_POSTHOG_PORTALS   the student, parent, tutor and school portals: only when the founder says so
-//   NEXT_PUBLIC_POSTHOG_SCHOOLS   the school portal, and students who come through a school: the same
-// and NEXT_PUBLIC_POSTHOG_KEY, without which nothing of it exists. A visitor must have pressed Allow all, and a
-// Do Not Track or Global Privacy Control signal still means no. A question is never watched: not in a quiz,
-// not in an exam, whatever the switches say.
+// What PostHog may see. Pure (rules.test.ts). Read when the site is built:
+//   NEXT_PUBLIC_POSTHOG_KEY       the project key, phc_... Without one nothing of it exists: no code is loaded,
+//                                 and the cookie card and the policies do not name it (onPublicPages below).
+//   NEXT_PUBLIC_POSTHOG_SITE      "off" keeps it off the public pages although there is a key
+//   NEXT_PUBLIC_POSTHOG_PORTALS   "on": the student, parent, tutor and school portals: only when the founder says so
+//   NEXT_PUBLIC_POSTHOG_SCHOOLS   "on": the school portal, and students who come through a school: the same
+// A visitor must have pressed Allow all, and a Do Not Track or Global Privacy Control signal still means no.
+// A question is never watched: not in a quiz, not in an exam, whatever the switches say. Clicks and replays
+// come only from pages that are the same for everyone (SAME_FOR_ALL). Anywhere a person answers something,
+// sign-up above all, only the page and the name of the step are told: never an answer, a score or a click.
 //
 // The rule for what leaves the page is a list of what may, never of what may not.
 import { normalizePath, surfaceOf, under } from "@/lib/analytics/shared";
 
+export function projectKey(value: string | undefined): string {
+  return value && /^phc_[A-Za-z0-9_]+$/.test(value) ? value : "";
+}
+
 export const POSTHOG = {
-  key: process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "",
+  /** Only a project key, which is made to be public. Any other kind of key is taken as none. */
+  key: projectKey(process.env.NEXT_PUBLIC_POSTHOG_KEY),
   /** The United States region (Virginia), where the students are. */
   host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
-  site: process.env.NEXT_PUBLIC_POSTHOG_SITE === "on",
+  site: process.env.NEXT_PUBLIC_POSTHOG_SITE !== "off",
   portals: process.env.NEXT_PUBLIC_POSTHOG_PORTALS === "on",
   schools: process.env.NEXT_PUBLIC_POSTHOG_SCHOOLS === "on",
 };
@@ -43,6 +50,19 @@ export function mayWatch(on: Switches, v: Visitor): boolean {
   return true;
 }
 
+/** The words that name PostHog are drawn exactly when it may run on the public pages: one test for both. */
+export const onPublicPages = (on: Switches) => !!on.key && on.site;
+
+/** Kept beside the choice when Allow all was pressed on words that name PostHog. A yes from before those
+ *  words is not a yes to it: that visitor is asked once more, and it does not run until they answer. */
+export const AGREED_COOKIE = "karman_posthog";
+export function agreed(cookie: string): "yes" | "no" | null {
+  const read = (name: string) => new RegExp(`(?:^|;\\s*)${name}=([^;]*)`).exec(cookie)?.[1];
+  const choice = read("karman_replay_consent");
+  if (choice === "no") return "no";
+  return choice === "yes" && read(AGREED_COOKIE) === "yes" ? "yes" : null;
+}
+
 /** Whether to ask who came through a school at all: not while nothing could run. */
 export const anyOn = (on: Switches) => !!on.key && (on.site || on.portals);
 
@@ -63,14 +83,14 @@ const SAME_FOR_ALL = [
   "/refunds",
   "/cookies",
 ];
+/** May this page be replayed, and its clicks told? */
+export const mayReplay = (path: string) => path === "/" || SAME_FOR_ALL.includes(path);
+
 const PLAIN_WORDS = "h1, h2, h3, nav, a, button, summary";
-const NEVER_WORDS = "form, [role='dialog'], [contenteditable], .ph-no-capture";
+const NEVER_WORDS = "form, [role='dialog'], [contenteditable], .acct-wrap, .ph-no-capture";
 
 export function maskText(text: string, element: Element | null | undefined, path: string): string {
-  const open =
-    (path === "/" || SAME_FOR_ALL.includes(path)) &&
-    !!element?.closest(PLAIN_WORDS) &&
-    !element.closest(NEVER_WORDS);
+  const open = mayReplay(path) && !!element?.closest(PLAIN_WORDS) && !element.closest(NEVER_WORDS);
   return open ? text : text.replace(/\S/g, "*");
 }
 
@@ -98,6 +118,25 @@ export function cleanUrl(value: string, origin: string): string {
     return "";
   }
 }
+
+/** Events that say what was pressed or shown: only from a page that may be replayed. */
+const OF_THE_SCREEN = new Set([
+  "$snapshot",
+  "$autocapture",
+  "$rageclick",
+  "$dead_click",
+  "$copy_autocapture",
+]);
+export const mayTell = (event: string, path: string) =>
+  !OF_THE_SCREEN.has(event) || mayReplay(path);
+
+/** A step of a form: which one, and how long. Never what was chosen in it. */
+export const cleanStep = ({ form, step, kind, seconds }: Record<string, unknown>) => ({
+  form,
+  step,
+  kind,
+  seconds,
+});
 
 const KEPT = new Set([
   "token",

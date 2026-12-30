@@ -295,20 +295,26 @@ function Legend(p: { names: string[]; y: number; room: number; line: boolean }) 
   );
 }
 
-/** The legend rows and the y axis's name above a plot, and where the plot can start. */
-function headOf(names: string[], yLabel: string | undefined, W: number, line = false) {
+/** The legend rows above a plot, and where the plot can start. */
+function headOf(names: string[], W: number, line = false) {
   const rows = legendAt(names, W - 4, line ? 18 : 10).rows;
-  let y = 4 + rows * 18 + (rows ? 2 : 0);
-  const name = yLabel ? fitText(yLabel, W - 4) : null;
-  const nameY = y + 10;
-  if (name) y += name.lines.length * 13 + 2;
-  const el = (
-    <>
-      {rows > 0 && <Legend names={names} y={4} room={W - 4} line={line} />}
-      {name && <Txt x={2} y={nameY} lines={name.lines} c={sized(CAT, name.size)} />}
-    </>
-  );
-  return { el, top: y + 8 };
+  const el = rows > 0 && <Legend names={names} y={4} room={W - 4} line={line} />;
+  return { el, top: 12 + rows * 18 + (rows ? 2 : 0) };
+}
+
+/** The y axis's name, turned to read upward beside its numbers (founder, 2026-12-30: "should be on the
+ *  y-axis"), for a plot `h` tall: the room it takes at the left, and its drawing with the plot's middle at `mid`. */
+function sideName(yLabel: string | undefined, h: number) {
+  const name = yLabel ? fitText(yLabel, h) : null;
+  return {
+    room: name ? name.lines.length * 13 + 3 : 0,
+    draw: (mid: number) =>
+      name && (
+        <g transform={`rotate(-90 11 ${r2(mid)})`}>
+          <Txt x={11} y={mid} lines={name.lines} a="middle" c={sized(CAT, name.size)} />
+        </g>
+      ),
+  };
 }
 
 /** The value axis: a faint line across at each tick, its number at the left, a thin rule up the side. */
@@ -364,12 +370,19 @@ export function barPath(x: number, w: number, base: number, end: number, r = 4):
 /** The plot frame shared by bars and lines: margins, category names, legend, axis name, scale. */
 function frame(ax: Axis, labels: string[], names: string[], yLabel?: string, line = false) {
   const n = labels.length;
-  const L = marginOf(ax);
+  const side = sideName(yLabel, PLOT_H);
+  const L = marginOf(ax) + side.room;
   const R = 6;
   const cats = catLayout(labels, (W0 - L - R) / Math.max(1, n));
   const W = n ? L + R + cats.slot * n : W0;
-  const { el, top } = headOf(names, yLabel, W, line);
+  const { el: head, top } = headOf(names, W, line);
   const base = top + PLOT_H;
+  const el = (
+    <>
+      {head}
+      {side.draw(top + PLOT_H / 2)}
+    </>
+  );
   return {
     L,
     R,
@@ -553,10 +566,10 @@ export function Scatter({ fig }: { fig: Chart<"scatter"> }) {
   const pts = fig.points.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
   const xa = axisOf(pts.map((p) => p[0]));
   const ya = axisOf(pts.map((p) => p[1]));
-  const L = marginOf(ya);
+  const side = sideName(fig.yLabel, 170);
+  const L = marginOf(ya) + side.room;
   const [R, W] = [10, W0];
-  const yName = fig.yLabel ? fitText(fig.yLabel, W - 4) : null;
-  const top = yName ? 14 + (yName.lines.length - 1) * 13 + 10 : 12;
+  const top = 12;
   const plotH = Math.min(170, W - L - R);
   const base = top + plotH;
   const xName = fig.xLabel ? fitText(fig.xLabel, W - 4) : null;
@@ -575,7 +588,7 @@ export function Scatter({ fig }: { fig: Chart<"scatter"> }) {
   }${fitSay}`;
   return (
     <Svg w={W} h={H} label={label}>
-      {yName && <Txt x={2} y={14} lines={yName.lines} c={sized(CAT, yName.size)} />}
+      {side.draw(top + plotH / 2)}
       <YAxis ax={ya} Y={Y} x0={L} x1={W - R} />
       {xa.ticks.map((v, i) => (
         <g key={v}>

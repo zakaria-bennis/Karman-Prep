@@ -15,10 +15,13 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { AGREED_COOKIE } from "@/lib/posthog/rules";
 import { CONSENT_COOKIE, resolveConsentState } from "@/lib/consent/server";
 
 const bodySchema = z.object({
   choice: z.enum(["yes", "no"]),
+  /** The words the visitor answered named PostHog (lib/posthog/rules.ts). */
+  posthog: z.boolean().optional(),
 });
 
 const HUNDRED_YEARS_SECONDS = 60 * 60 * 24 * 365 * 100;
@@ -46,15 +49,17 @@ export async function POST(req: Request) {
   // time via document.cookie to gate replay sampling. The value
   // ("yes" / "no") isn't a secret and exposing it to JS doesn't
   // weaken any auth surface.
-  c.set({
-    name: CONSENT_COOKIE,
-    value: parsed.data.choice,
+  const kept = {
     httpOnly: false,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
     path: "/",
     maxAge: HUNDRED_YEARS_SECONDS,
-  });
+  };
+  c.set({ ...kept, name: CONSENT_COOKIE, value: parsed.data.choice });
+  if (parsed.data.choice === "yes" && parsed.data.posthog)
+    c.set({ ...kept, name: AGREED_COOKIE, value: "yes" });
+  else c.delete(AGREED_COOKIE);
 
   return NextResponse.json({ ok: true, choice: parsed.data.choice });
 }

@@ -29,6 +29,7 @@
 
 import { Fox } from "@/components/portal/Fox";
 import { useEffect, useState } from "react";
+import { POSTHOG, onPublicPages } from "@/lib/posthog/rules";
 import { usePathname } from "next/navigation";
 import "./consent.css";
 
@@ -133,7 +134,8 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
       const res = await fetch("/api/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ choice }),
+        // told only by a page whose words named PostHog
+        body: JSON.stringify({ choice, ...(onPublicPages(POSTHOG) ? { posthog: true } : {}) }),
       });
       // An answer that isn't OK means the choice wasn't saved (the 2026-11-08 audit found
       // signed-out visitors were refused): keep the banner up so they can try again.
@@ -191,11 +193,21 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
           <p id="replay-consent-body">
             {/* a small screen keeps the first and the last word of it, so the card stays low */}
             Ours have zero chocolate chips.{" "}
-            <span className="kc-more">
-              They just help us make Karman Prep better for every student.{" "}
-            </span>
-            We never share, lend or sell your data.{" "}
-            <span className="kc-more">No matter what. </span>
+            {/* PostHog is named exactly when it may run (lib/posthog/rules.ts) */}
+            {onPublicPages(POSTHOG) ? (
+              <>
+                We never sell your data. If you allow it, a company called PostHog helps us see
+                where the site is hard to use, with everything you type hidden.{" "}
+              </>
+            ) : (
+              <>
+                <span className="kc-more">
+                  They just help us make Karman Prep better for every student.{" "}
+                </span>
+                We never share, lend or sell your data.{" "}
+                <span className="kc-more">No matter what. </span>
+              </>
+            )}
             <a href={privacyHref}>Details</a>
           </p>
         </div>
