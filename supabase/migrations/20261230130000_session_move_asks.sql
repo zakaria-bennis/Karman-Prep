@@ -7,7 +7,7 @@
 --
 -- Safe beside the code that is live before the next deploy: a new table it does not know. The new code
 -- without it: a tutor's ask says it didn't go through, and Today says the session moves didn't load.
--- Rollback: supabase/rollbacks/20261230100000_session_move_asks.down.sql
+-- Rollback: supabase/rollbacks/20261230130000_session_move_asks.down.sql
 create table if not exists public.session_move_asks (
   id uuid primary key default gen_random_uuid(),
   booking_id uuid not null references public.bookings (id) on delete cascade,

@@ -5,7 +5,7 @@
 --
 -- Safe beside the code that is live before the next deploy: one new column it does not read. The new code
 -- without it: nobody reads as away, and marking someone says it didn't save.
--- Rollback: supabase/rollbacks/20261230110000_student_away.down.sql
+-- Rollback: supabase/rollbacks/20261230140000_student_away.down.sql
 alter table public.tutor_student_prefs add column if not exists away_until date;
 comment on column public.tutor_student_prefs.away_until
   is 'The day this student is back. Until then they are never shown as slipping.';
