@@ -19,3 +19,8 @@ Look in `pictures/`: dark mode, each named by its screen. Or open `mock.html?s=l
 **4. Assign, with Personalized**
 - `assign-a`: a switch, off at first (`assign-a-on` is on).
 - `assign-b`: two choices side by side, "Same for everyone" already picked.
+
+**5. The Join button for a class on Zoom**
+- `zoom-teacher`: in the class's settings, the teacher pastes the link once and picks the days and the time.
+- `zoom-student`: the button on the student's Homework between classes. `zoom-student-on`: the same button from ten minutes before class until it ends.
+- A class with no link shows no button.
