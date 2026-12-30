@@ -26,6 +26,12 @@
     --ob-row: 40px;
   }
 }
+/* the smallest phones: shorter rows, so the step's middle is not pushed down (tests/e2e/onboarding-fit) */
+@media (max-height: 600px) {
+  .ks .ob-classes {
+    --ob-row: 36px;
+  }
+}
 /* no lonely last word in the fox's line over the wheel */
 .ks .ob:has(.ob-classes) .ob-say {
   text-wrap: balance;
