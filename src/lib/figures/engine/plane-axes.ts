@@ -26,7 +26,7 @@
  *   under their band.
  */
 import { HOUSE } from "./house";
-import { axisNames, categoryLabels } from "./axis-names";
+import { axisNames, besideAxis, categoryLabels } from "./axis-names";
 import { numberWidth, textBox, textOverlap, textWidth } from "./labels";
 import type { SceneIssue, SceneItem, ThinnedTicks as Thinned } from "./scene";
 import type { PlaneFrame } from "./spec";
@@ -666,8 +666,17 @@ export function planeAxes(
   const f: PlaneFrame = frame.categories ? { ...frame, x: [0, frame.categories.length] } : frame;
   const yMode = opts.y ?? "ticks";
   const c = breakCorners(f, box, yMode);
-  const map = mapper(drawnFrame(f, c), box, equalUnits(f, c, box, labelInset(f, c, box, opts)));
-  const drawn = axes(f, map, yMode, c);
+  const lay = (named: PlaneFrame) => {
+    const inset = equalUnits(f, c, box, labelInset(named, c, box, opts));
+    const map = mapper(drawnFrame(f, c), box, inset);
+    return { map, drawn: axes(named, map, yMode, c) };
+  };
+  // A long y name runs along its axis, unless the room it takes would cost the axes a number.
+  const above = lay(f);
+  const turned = besideAxis(f);
+  const beside = turned && lay(turned);
+  const fits = beside && beside.drawn.numbers.length >= above.drawn.numbers.length;
+  const { map, drawn } = fits ? beside : above;
   return {
     items: [...grid(f, map, yMode, c), ...drawn.items],
     map,
