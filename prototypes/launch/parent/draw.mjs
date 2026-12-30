@@ -55,9 +55,6 @@ const tth = `<div class="g th" style="align-content:start"><div class="hd"><span
 const tutorSide = (l, phone) => `<div class="mk M"><div class="two">${l}${phone ? "" : tth}</div></div>`;
 const two = ["nora", "theo"], three = ["leila", "omar", "max"], S = [];
 const add = (name, o) => { for (const phone of [true, false]) for (const dark of [!DAY]) if (!(o.only && o.only !== (phone ? "phone" : "laptop"))) S.push({ file: `${name}-${phone ? "phone" : "laptop"}-${dark ? "night" : "day"}`, phone, dark, ...o }); };
-add("message-1-one-sheet", { as: "helen", page: "chat", title: "Chat", body: () => sheet(false) }); add("message-1-one-sheet-payments", { as: "helen", page: "chat", title: "Chat", body: () => sheet(true), only: "phone" });
-add("message-2-two-conversations", { as: "helen", page: "chat", title: "Chat", body: () => chat2 }); add("message-no-tutor", { as: "helen", page: "chat", title: "Chat", body: () => noTutor, only: "phone" });
-add("tutor-1-parents-first", { as: "tutor", url: "/tutor?page=chat", title: "Chat", body: (p) => tutorSide(T1, p) }); add("tutor-2-beside-the-student", { as: "tutor", url: "/tutor?page=chat", title: "Chat", body: (p) => tutorSide(T2, p) });
 // a parent invites the other parent, who opens the invite; then Nora is asked, and nothing is shown before a yes; the rows stand in the Account page's own Parents card
 const who = (n, note, act, tone) => `<div class="pr">${tone ? mark(tone, 24) : ""}<div><b>${n}</b>${note ? `<small>${note}</small>` : ""}</div>${act ? `<span class="btn">${act}</span>` : ""}</div>`;
 const parents = (rows) => `<div class="mk P">${who("Helen (you)")}${rows}</div>`, PAUL = "paul@example.com";
