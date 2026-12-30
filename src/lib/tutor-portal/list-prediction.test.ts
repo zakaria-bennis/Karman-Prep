@@ -47,6 +47,7 @@ async function listed({ exams = [], runs = [] }: Took) {
     email: null,
     sat_test_date: null,
     created_at: null,
+    time_zone: null,
   };
   const [row] = await glance(
     [person],
