@@ -3,7 +3,7 @@
 // hours, not weeks. Google does not take part: it reads the sitemap through Search Console.
 //
 //   npm run search:tell        now, every page; add -- --dry to see the list and send nothing
-//   npm run search:tell:after  right after an upload. It runs by itself after npm run cf:deploy. It comes back
+//   npm run search:tell:after  right after an upload. It runs by itself after the deploy command. It comes back
 //                              at once and never fails: the work goes on apart, a minute later, and only
 //                              for the pages whose date in the sitemap is new since the last time.
 //
