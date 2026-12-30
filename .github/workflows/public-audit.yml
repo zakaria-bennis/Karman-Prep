@@ -87,6 +87,8 @@ jobs:
       - run: npm install -g lighthouse@${{ env.LIGHTHOUSE_VERSION }} --no-audit --no-fund
 
       - name: Build for production
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
         run: npm run build
 
       - name: Start the site
