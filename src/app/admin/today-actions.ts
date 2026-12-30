@@ -14,12 +14,13 @@ import { adminClaims } from "@/lib/pro-guarantee/store";
 import { actionReviewReport } from "@/lib/score-reports/actions";
 import { failedFor, saidFor } from "@/lib/score-reports/review-words";
 import { adb } from "@/lib/admin/portal/db";
+import { CALL_BACK } from "@/lib/marketing/school-call";
 import { keepProOpen } from "@/lib/student/keep-pro-open";
 import { decideAnswer } from "./ai/actions";
 import { resolveStudentReport } from "./bank/reports/actions";
 import { putRemixBack } from "./bank/remixes/actions";
 import { addNote, placeInClass } from "./people/actions";
-import { crmAddNote } from "./crm/actions";
+import { crmAddNote, crmSetTaskDone } from "./crm/actions";
 import { actionApproveScholarship, actionRejectScholarship } from "./scholarship/actions";
 
 export type SettleResult = { ok: true; message?: string } | { ok: false; error: string };
@@ -61,6 +62,7 @@ const input = z.object({
     }),
     z.object({ do: z.literal("question"), reportId: uuid }),
     z.object({ do: z.literal("remix-back"), remixId: uuid }),
+    z.object({ do: z.literal("task"), key: z.string().trim().min(3).max(320), taskId: uuid }),
   ]),
 });
 type How = z.output<typeof input>["how"];
@@ -78,6 +80,7 @@ const WORDS: Record<How["do"], string> = {
   answer: "Checked an AI answer",
   question: "Dealt with a reported question",
   "remix-back": "Put a remix back",
+  task: "Followed up with",
 };
 
 /** The same for a "done", by the kind of row it was. */
@@ -94,13 +97,29 @@ const DONE: Record<string, string> = {
 const wordsFor = (id: string, how: How["do"], title: string) => {
   const front = how === "done" ? (DONE[id.split(":")[0]] ?? WORDS.done) : WORDS[how];
   // "Called Rebecca Okafor", "Saw 3 new people"; the others name the row after a colon
-  return /^(Called|Saw|Done with)$/.test(front) ? `${front} ${title}` : `${front}: ${title}`;
+  return /^(Called|Saw|Done with|Followed up with)$/.test(front)
+    ? `${front} ${title}`
+    : `${front}: ${title}`;
 };
+
+async function calledBack(key: string): Promise<boolean> {
+  const { error } = await adb()
+    .from("crm_tasks")
+    .update({ done_at: new Date().toISOString() })
+    .eq("contact_key", key)
+    .like("title", `${CALL_BACK}%`)
+    .is("done_at", null);
+  if (error) console.error("[admin/today] follow-up not closed:", error.message);
+  return !error;
+}
 
 async function work(id: string, how: How, admin: AdminUser): Promise<SettleResult> {
   switch (how.do) {
     case "done": {
       if (!subject.safeParse(id).success) return { ok: false, error: "Unknown row." };
+      // the follow-up made with a school's request is done with the call
+      if (id.startsWith("school:") && how.email && !(await calledBack(how.email)))
+        return { ok: false, error: "That did not save. Try again in a minute." };
       if (!how.note) return { ok: true };
       if (how.person) return addNote({ userId: how.person, body: how.note });
       return how.email ? crmAddNote({ key: how.email, body: how.note }) : { ok: true };
@@ -141,6 +160,8 @@ async function work(id: string, how: How, admin: AdminUser): Promise<SettleResul
       return resolveStudentReport({ reportId: how.reportId });
     case "remix-back":
       return putRemixBack({ remixId: how.remixId });
+    case "task":
+      return crmSetTaskDone({ key: how.key, id: how.taskId, done: true });
   }
 }
 

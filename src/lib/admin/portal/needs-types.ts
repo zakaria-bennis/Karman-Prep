@@ -11,6 +11,7 @@ export type NeedKind =
   | "message"
   | "move"
   | "call"
+  | "task"
   | "pay"
   | "claim"
   | "pro"
@@ -38,6 +39,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
   message: "Message",
   move: "Move",
   call: "Call",
+  task: "Follow-up",
   pay: "Tutor pay",
   claim: "Scholarship",
   pro: "Guarantee",
@@ -66,6 +68,7 @@ export const KIND_MANY: Record<NeedKind, string> = {
   message: "messages",
   move: "sessions to move",
   call: "calls",
+  task: "follow-ups",
   pay: "tutors to pay",
   claim: "scholarship claims",
   pro: "guarantee claims",
@@ -135,6 +138,15 @@ export type Need = Base &
         facts: Fact[];
         email: string | null;
         page: string;
+      }
+    | {
+        /** A follow-up he wrote on someone's card in Leads, due today or late. */
+        kind: "task";
+        facts: Fact[];
+        email: string | null;
+        page: string;
+        contactKey: string;
+        taskId: string;
       }
     | { kind: "message"; parentId: string; studentId: string; said: string; page: string }
     | {

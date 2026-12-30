@@ -1,13 +1,15 @@
 import "server-only";
 /*
- * More of Today's lists (./needs.ts): what comes due on a day, such as a school's time.
+ * More of Today's lists (./needs.ts): what comes due on a day, a school's time, and
+ * the follow-ups he wrote down.
  */
 import { centralDay } from "@/lib/dates/test-day";
+import { CALL_BACK, SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { between } from "@/lib/portal/progress";
 import { SOON_DAYS } from "@/lib/school/ending";
 import { renewalIsSet } from "@/lib/school/terms";
-import { adb, DAY } from "./db";
-import { day, facts, must, peopleBy } from "./needs-read";
+import { adb, DAY, fullName } from "./db";
+import { day, facts, must, peopleBy, type Person } from "./needs-read";
 import type { Need } from "./needs-types";
 
 const LAST_DAYS = 7;
@@ -90,5 +92,66 @@ export async function schoolTimes(now: number): Promise<Need[]> {
       email: s.contact_email ?? who.get(admin?.user_id ?? "")?.email ?? null,
       page: "/admin/schools",
     };
+  });
+}
+
+/** Follow-ups that are due today or late. The one made by a school's own request (CALL_BACK) is not said twice: the
+ *  request is a row of its own until he calls or makes the school. */
+export async function followUps(now: number): Promise<Need[]> {
+  const db = adb();
+  const today = centralDay(new Date(now));
+  const due = await must<{ id: string; contact_key: string; title: string; due_on: string }>(
+    db
+      .from("crm_tasks")
+      .select("id, contact_key, title, due_on")
+      .is("done_at", null)
+      .lte("due_on", today)
+      .order("due_on")
+      .limit(200)
+  );
+  if (!due.length) return [];
+  const keys = [...new Set(due.map((t) => t.contact_key))];
+  const ids = keys.flatMap((k) => (k.startsWith("user:") ? [k.slice(5)] : []));
+  const emails = keys.filter((k) => !k.startsWith("user:"));
+  const [byId, byEmail, leads] = await Promise.all([
+    peopleBy("id", ids),
+    emails.length
+      ? must<Person>(
+          db
+            .from("users")
+            .select("id, clerk_id, first_name, last_name, email, role")
+            .in("email", emails)
+        )
+      : [],
+    emails.length
+      ? must<{ id: string; email: string; name: string | null; source: string }>(
+          db.from("marketing_leads").select("id, email, name, source").in("email", emails)
+        )
+      : [],
+  ]);
+  return due.flatMap((t): Need[] => {
+    const asked = leads.filter((l) => l.email === t.contact_key);
+    if (t.title.startsWith(CALL_BACK) && asked.some((l) => l.source === SCHOOL_CALL_SOURCE))
+      return [];
+    const user = t.contact_key.startsWith("user:")
+      ? byId.get(t.contact_key.slice(5))
+      : byEmail.find((u) => u.email?.toLowerCase() === t.contact_key);
+    const lead = asked.find((l) => l.name) ?? asked[0];
+    const late = t.due_on < today;
+    return [
+      {
+        kind: "task",
+        id: `task:${t.id}`,
+        title: user ? fullName(user) : (lead?.name ?? t.contact_key),
+        detail: t.title,
+        at: `${t.due_on}T12:00:00.000Z`,
+        late,
+        facts: facts([[late ? "Was due" : "Due", late ? day(t.due_on) : "Today"]]),
+        email: user?.email ?? (t.contact_key.includes("@") ? t.contact_key : null),
+        page: user ? `/admin/crm/u-${user.id}` : lead ? `/admin/crm/l-${lead.id}` : "/admin/leads",
+        contactKey: t.contact_key,
+        taskId: t.id,
+      },
+    ];
   });
 }

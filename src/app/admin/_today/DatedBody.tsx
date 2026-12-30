@@ -37,3 +37,30 @@ export function TermBody({ need, onGone }: { need: Of<"term">; onGone: Done }) {
     </>
   );
 }
+
+export function TaskBody({ need, onGone }: { need: Of<"task">; onGone: Done }) {
+  const { busy, problem, settle } = useSettle(need, onGone);
+  return (
+    <>
+      <Facts facts={need.facts}>
+        <Reach email={need.email} />
+      </Facts>
+      <div className={op.buttons}>
+        <button
+          type="button"
+          className={kit.go}
+          aria-busy={busy === "task" || undefined}
+          onClick={() =>
+            settle({ do: "task", key: need.contactKey, taskId: need.taskId }, "Followed up.")
+          }
+        >
+          Done
+        </button>
+        <Link className={kit.quiet} href={need.page}>
+          Their card
+        </Link>
+      </div>
+      <Problem>{problem}</Problem>
+    </>
+  );
+}

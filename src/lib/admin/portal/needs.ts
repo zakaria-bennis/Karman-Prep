@@ -5,7 +5,8 @@ import "server-only";
  * payment, a tutor or something broken has no "settled" of its own in its table, so those leave when he
  * marks them done (admin_activity), and come back if the thing happens again after that.
  */
-import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import { centralDay } from "@/lib/dates/test-day";
+import { SCHOOL_CALL_SOURCE, nextSchoolDay } from "@/lib/marketing/school-call";
 import { adminReports } from "@/lib/score-reports/store";
 import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { listFamilies } from "@/lib/parent/messages";
@@ -22,7 +23,7 @@ import { adb, DAY } from "./db";
 import { inboxOf, type InboxTriage } from "./inbox";
 import { LOOK_BACK, TZ, day, facts, must, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
-import { schoolTimes } from "./needs-dates";
+import { followUps, schoolTimes } from "./needs-dates";
 import { noTutor, paused, tutorPay } from "./needs-owed";
 import { payments } from "./needs-payments";
 import { applications, broken, chats, newPeople, tutors } from "./needs-work";
@@ -74,6 +75,8 @@ async function calls(now: number): Promise<Need[]> {
             ["Starting", d.starting],
             ["Best time", d.callTime],
           ]),
+          // they are to be called back the next school day
+          late: nextSchoolDay(new Date(l.updated_at)) < centralDay(new Date(now)),
           page: "/admin/schools",
         },
       ];
@@ -381,6 +384,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Messages", messages()],
     ["Session moves", moves(now)],
     ["Calls", calls(now)],
+    ["Follow-ups", followUps(now)],
     ["Tutor pay", tutorPay(now)],
     ["Scholarship claims", scholarship()],
     ["Guarantee claims", pro()],

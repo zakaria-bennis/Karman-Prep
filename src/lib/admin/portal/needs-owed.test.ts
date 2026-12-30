@@ -36,6 +36,7 @@ function table(name: string) {
 vi.mock("@/lib/chat/pause", () => ({ pausedForAdmin: async () => m.paused }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
 
+import { followUps } from "./needs-dates";
 import { noTutor, paused, tutorPay } from "./needs-owed";
 
 const now = Date.parse("2026-12-30T18:00:00Z");
@@ -116,4 +117,37 @@ it("a paused student shows only while no tutor can review it", async () => {
     { ...one, userUuid: "b", name: "Ben Test", tutor: true },
   ];
   expect((await paused()).map((n) => n.title)).toEqual(["Ann Test"]);
+});
+
+describe("follow-ups he wrote down", () => {
+  const task = (id: string, title: string, due_on: string, contact_key = "a@example.invalid") => ({
+    id,
+    title,
+    due_on,
+    contact_key,
+    done_at: null as string | null,
+  });
+  it("show on their day and after it, with the way to the person's card", async () => {
+    m.tables.crm_tasks = [
+      task("1", "Send the times", "2026-12-29"),
+      task("2", "Ask again", "2026-12-30", "user:b"),
+      task("3", "Next month", "2027-01-30"),
+      { ...task("4", "Done already", "2026-12-29"), done_at: "2026-12-29T00:00:00Z" },
+    ];
+    expect(
+      (await followUps(now)).map((n) => [n.title, n.detail, n.late, "page" in n && n.page])
+    ).toEqual([
+      ["Ann Test", "Send the times", true, "/admin/crm/u-a"],
+      ["Ben Test", "Ask again", false, "/admin/crm/u-b"],
+    ]);
+  });
+  it("leaves out the one a school's own request made: the request is its own row", async () => {
+    const email = "school@example.invalid";
+    m.tables.marketing_leads = [{ id: "l", email, name: "Sam", source: "school_call" }];
+    m.tables.crm_tasks = [
+      task("1", "Call back about Test High", "2026-12-29", email),
+      task("2", "Send the price", "2026-12-29", email),
+    ];
+    expect((await followUps(now)).map((n) => n.detail)).toEqual(["Send the price"]);
+  });
 });

@@ -34,6 +34,7 @@ const FIRST = 8;
 const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
   "private",
   "call",
+  "task",
   "message",
   "move",
   "pay",
