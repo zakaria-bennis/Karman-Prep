@@ -100,7 +100,7 @@
 }
 
 .score {
-  font: 400 24px/1 var(--font-serif);
+  font: 750 24px/1 var(--font-heading);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -137,7 +137,7 @@
 
 .seats b {
   white-space: nowrap;
-  font: 400 24px/1 var(--font-serif);
+  font: 750 24px/1 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
 

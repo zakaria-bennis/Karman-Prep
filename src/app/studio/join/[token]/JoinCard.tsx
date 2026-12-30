@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { hanken } from "@/components/site/hanken-font";
-import { youngSerif } from "@/components/portal/fonts";
+import { youngSerif } from "@/components/site/home/fonts";
 import type { InviteState } from "@/lib/page-studio/access";
 import { actionJoinStudio } from "../../helper-actions";
 import styles from "../../_ui/helper/helper.module.css";

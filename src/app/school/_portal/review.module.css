@@ -54,7 +54,7 @@ li[data-open] > .question > svg {
 }
 
 .many b {
-  font: 400 30px/1 var(--font-serif);
+  font: 750 30px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -263,7 +263,7 @@ li[data-open] > .question .stem > span {
 }
 
 .end b {
-  font: 400 24px/1 var(--font-serif);
+  font: 750 24px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 

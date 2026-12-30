@@ -27,7 +27,6 @@
   --l3: hsl(var(--hue) var(--hs) 64%);
   --l4: hsl(var(--hue) var(--hs) 84%);
   --font-sans: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
-  --font-serif: var(--font-young-serif), "Young Serif", Georgia, serif;
   --font-hand: var(--font-caveat), Caveat, cursive;
   position: relative;
   isolation: isolate;

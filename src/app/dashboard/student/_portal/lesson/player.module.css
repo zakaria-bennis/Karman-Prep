@@ -386,10 +386,7 @@
 
 .endBody h2 {
   margin: 0;
-  font:
-    400 40px/1.05 var(--font-young-serif),
-    Georgia,
-    serif;
+  font: 750 40px/1.05 var(--font-heading);
 }
 
 .endBody ul {

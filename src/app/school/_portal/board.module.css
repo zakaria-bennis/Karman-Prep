@@ -76,7 +76,7 @@
 }
 
 .code {
-  font: 400 clamp(56px, 11vw, 200px) / 1 var(--font-serif);
+  font: 750 clamp(56px, 11vw, 200px) / 1 var(--font-heading);
   letter-spacing: 0.08em;
   margin-right: -0.08em !important;
   font-variant-numeric: lining-nums;
@@ -122,7 +122,7 @@
 }
 
 .count b {
-  font: 400 clamp(32px, 4vw, 72px) / 1 var(--font-serif);
+  font: 750 clamp(32px, 4vw, 72px) / 1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -165,7 +165,7 @@
 }
 
 .what h2 {
-  font: 400 clamp(36px, 6vw, 104px) / 1.05 var(--font-serif);
+  font: 750 clamp(36px, 6vw, 104px) / 1.05 var(--font-heading);
   text-wrap: balance;
 }
 
