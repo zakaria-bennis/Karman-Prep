@@ -45,7 +45,7 @@ vi.mock("./tutorData", async (real) => ({
 }));
 
 import Today from "./Today";
-import { SessionRow, sessionsShown } from "./TodaySessions";
+import { SessionRow, restOfToday } from "./TodaySessions";
 import ClassPage from "./ClassPage";
 
 afterEach(cleanup);
@@ -67,14 +67,14 @@ const session = (studentId: string) => ({
 describe("a session row", () => {
   it("opens the student's page for a student on the roster", () => {
     const go = vi.fn();
-    render(<SessionRow of={session("u1") as never} onGo={go} now={Date.now()} />);
+    render(<SessionRow of={session("u1") as never} onGo={go} />);
     fireEvent.click(screen.getAllByRole("button")[0]);
     expect(go).toHaveBeenCalledWith({ student: "c1" });
   });
 
   it("reads but does not press for a student no longer on the roster", () => {
     const go = vi.fn();
-    render(<SessionRow of={session("gone") as never} onGo={go} now={Date.now()} />);
+    render(<SessionRow of={session("gone") as never} onGo={go} />);
     expect(screen.getAllByRole("button")[0]).toBeDisabled();
   });
 
@@ -82,32 +82,30 @@ describe("a session row", () => {
     const go = vi.fn();
     const url = "https://zoom.example/j/1";
     const { unmount } = render(
-      <SessionRow
-        of={{ ...session("u1"), kind: "own", joinUrl: url } as never}
-        onGo={go}
-        now={Date.now()}
-      />
+      <SessionRow of={{ ...session("u1"), kind: "own", joinUrl: url } as never} onGo={go} />
     );
-    expect(screen.getByRole("link", { name: /^Join / })).toHaveAttribute("href", url);
+    expect(screen.getByRole("link", { name: /^Join,/ })).toHaveAttribute("href", url);
     unmount();
-    render(
-      <SessionRow of={{ ...session("u1"), kind: "own" } as never} onGo={go} now={Date.now()} />
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^Add Zoom link/ }));
+    render(<SessionRow of={{ ...session("u1"), kind: "own" } as never} onGo={go} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Add link/ }));
     expect(go).toHaveBeenCalledWith({ page: "account" });
   });
 
-  it("lists all of today's, and fills a quiet day with the week's", () => {
+  it("lists the rest of today's: not the next one, nothing over, canceled or on another day", () => {
     const now = new Date(2026, 11, 30, 12).getTime();
-    const at = (h: number, status = "scheduled") =>
+    const at = (id: string, h: number, status = "scheduled") =>
       ({
+        id,
         start: new Date(now + h * 3_600_000).toISOString(),
         end: new Date(now + (h + 1) * 3_600_000).toISOString(),
         status,
       }) as never;
-    const busy = [-3, -0.5, 1, 2, 3, 4, 5, 6, 7, 24].map((h) => at(h));
-    expect(sessionsShown(busy, now)).toHaveLength(8);
-    expect(sessionsShown([at(2), at(3, "cancelled"), at(26), at(200)], now)).toHaveLength(2);
+    const day = [at("over", -3), at("on now", -0.5), at("a", 1), at("no", 2, "cancelled")];
+    const all = [...day, at("b", 7), at("tomorrow", 24)];
+    const ids = (next: never, when = now) => restOfToday(all, next, when).map((s) => s.id);
+    expect(ids(all[1])).toEqual(["a", "b"]);
+    // it has ended: the next one is on the banner, and no longer here
+    expect(ids(all[2], now + 45 * 60_000)).toEqual(["b"]);
   });
 });
 

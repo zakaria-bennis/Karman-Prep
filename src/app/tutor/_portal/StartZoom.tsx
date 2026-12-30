@@ -13,12 +13,15 @@ export function StartZoom({
   quiet,
   label = "Start on Zoom",
   who,
+  look,
 }: {
   bookingId: string;
   quiet?: boolean;
   label?: string;
   /** Said to a screen reader after the label, where one page has several. */
   who?: string;
+  /** Its class, where it is neither of the kit's two. */
+  look?: string;
 }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,8 +29,8 @@ export function StartZoom({
     <>
       <button
         type="button"
-        aria-label={who && `${label} ${who}`}
-        className={quiet ? kit.quiet : kit.go}
+        aria-label={who && `${label}, ${who}`}
+        className={look ?? (quiet ? kit.quiet : kit.go)}
         // one press, one tab: a second press while the link is fetched opens nothing more
         disabled={busy}
         onClick={async () => {

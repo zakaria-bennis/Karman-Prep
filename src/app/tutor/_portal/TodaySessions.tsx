@@ -1,52 +1,38 @@
 "use client";
 
-// Today's sessions, each with its hour, who it is with, the first skill to teach and Join at its right. A day
-// with few is filled with the next ones of the week, each under its day.
+// The rest of today's sessions, under the one on the banner (NextBanner.tsx), each with its hour, who it is with,
+// the first skill to teach and Join at its right.
 import type { TutorSession } from "@/lib/tutor-portal/types";
-import { Empty } from "./Bits";
 import type { Go } from "./go";
 import { Join } from "./Join";
-import { clock, dayWord, daysFrom, useStudentById } from "./tutorData";
+import { clock, daysFrom, useStudentById } from "./tutorData";
 import s from "./today.module.css";
 
-/** The sessions shown when today has fewer. */
-export const FILL = 6;
-
-/** Those not over: all of today's, then the week's until there are six. */
-export function sessionsShown(all: readonly TutorSession[], now: number): TutorSession[] {
-  const ahead = all.filter(
+/** Today's that are not over, without the one on the banner: when that one ends, the next takes its place there
+ *  and leaves this list. */
+export function restOfToday(
+  all: readonly TutorSession[],
+  next: TutorSession | null,
+  now: number
+): TutorSession[] {
+  return all.filter(
     (x) =>
+      x !== next &&
       x.status === "scheduled" &&
       Date.parse(x.end) > now &&
-      Date.parse(x.start) < now + 7 * 86_400_000
+      daysFrom(x.start, now) <= 0
   );
-  const today = ahead.filter((x) => daysFrom(x.start, now) <= 0).length;
-  return ahead.slice(0, Math.max(today, FILL));
 }
 
-export function SessionRow({
-  of,
-  onGo,
-  now,
-  skill,
-}: {
-  of: TutorSession;
-  onGo: Go;
-  now: number;
-  skill?: string;
-}) {
+export function SessionRow({ of, onGo, skill }: { of: TutorSession; onGo: Go; skill?: string }) {
   const clerk = useStudentById()(of.studentId)?.clerkId;
   // a session of a student no longer on the roster has nowhere to go: it reads, but does not press
   const to =
     of.kind === "class" && of.cohortId ? { class: of.cohortId } : clerk ? { student: clerk } : null;
-  const day = dayWord(of.start, now);
   return (
     <li className={s.session}>
       <button type="button" className={s.who} disabled={!to} onClick={() => to && onGo(to)}>
-        <time dateTime={of.start}>
-          {clock(of.start)}
-          {day !== "Today" && <small>{day}</small>}
-        </time>
+        <time dateTime={of.start}>{clock(of.start)}</time>
         <span>
           <b>{of.who}</b>
           {skill && <small>{skill}</small>}
@@ -58,22 +44,25 @@ export function SessionRow({
 }
 
 export function TodaySessions({
-  shown,
-  now,
+  rest,
+  nextIsToday,
   onGo,
   skillOf,
 }: {
-  shown: readonly TutorSession[];
-  now: number;
+  rest: readonly TutorSession[];
+  /** The one on the banner is today's, so there is one, and no more after it. */
+  nextIsToday: boolean;
   onGo: Go;
   skillOf: (x: TutorSession) => string | undefined;
 }) {
-  if (shown.length === 0)
-    return <Empty title="No sessions this week" line="They show here with a button to join." />;
+  if (rest.length === 0)
+    return (
+      <p className={s.noMore}>{nextIsToday ? "No more sessions today." : "No sessions today."}</p>
+    );
   return (
     <ul>
-      {shown.map((x) => (
-        <SessionRow key={x.id} of={x} onGo={onGo} now={now} skill={skillOf(x)} />
+      {rest.map((x) => (
+        <SessionRow key={x.id} of={x} onGo={onGo} skill={skillOf(x)} />
       ))}
     </ul>
   );

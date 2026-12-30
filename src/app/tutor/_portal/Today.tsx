@@ -2,8 +2,8 @@
 
 // Today, a tutor's home (design A of 2026-12-30, chosen by the founder).
 //   The banner     the next session on the painted place its student sees for it, and the skills to teach
-//                  (NextBanner.tsx). From ten minutes before, Join is on it too.
-//   Sessions       at the left: today's, each with Join at its right (TodaySessions.tsx)
+//                  (NextBanner.tsx). Join Meeting is on it; a press anywhere else opens the student's page.
+//   Sessions       at the left: the rest of today's, each with Join at its right (TodaySessions.tsx)
 //   Most urgent    at the right: at most five lines, the most pressing first (Urgent.tsx,
 //                  src/lib/tutor-portal/tasks.ts), and students who are slipping
 // On a phone, Most urgent stands above Sessions.
@@ -25,16 +25,14 @@ import { Join } from "./Join";
 import { NextBanner, type Lesson } from "./NextBanner";
 import { actionSeeWarning } from "./pause-actions";
 import { actionKeepPro } from "./teach-actions";
-import { TodaySessions, sessionsShown } from "./TodaySessions";
+import { TodaySessions, restOfToday } from "./TodaySessions";
 import { Slipping, Urgent } from "./Urgent";
-import { DOOR_MS, useStudentById, useTutor } from "./tutorData";
+import { daysFrom, useStudentById, useTutor } from "./tutorData";
 import { useConnections } from "./useConnections";
 import { useFindings } from "./useFindings";
 import s from "./today.module.css";
 import t from "./tutor.module.css";
 
-/** The session is the main thing this long before it. */
-const SOON_MS = 2 * 3_600_000;
 /** The most students read at once (/api/tutor/findings). */
 const READ_MAX = 12;
 
@@ -70,16 +68,19 @@ export default function Today({ onGo }: { onGo: Go }) {
     [dry, doneList]
   );
   const offers = useMemo(() => offersFor(data, minute, skip), [data, minute, skip]);
-  const shown = useMemo(() => sessionsShown(data.sessions, minute), [data.sessions, minute]);
+  const rest = useMemo(
+    () => restOfToday(data.sessions, next, minute),
+    [data.sessions, next, minute]
+  );
   const readStudents = useMemo(() => {
-    const meets = shown.flatMap((x) => find(x.studentId)?.clerkId ?? []);
+    const meets = rest.flatMap((x) => find(x.studentId)?.clerkId ?? []);
     const ids = [
       ...(nextStudent ? [nextStudent.clerkId] : []),
       ...offers.students.map((x) => x.clerkId),
       ...meets,
     ];
     return [...new Set(ids)].slice(0, READ_MAX);
-  }, [nextStudent, offers, shown, find]);
+  }, [nextStudent, offers, rest, find]);
   const readClasses = useMemo(
     () => [
       ...new Set([...(next?.cohortId ? [next.cohortId] : []), ...offers.classes.map((c) => c.id)]),
@@ -234,17 +235,16 @@ export default function Today({ onGo }: { onGo: Go }) {
     if (clerk && clerk in found.students) return found.students[clerk]?.teach ?? [];
     return found.ready || !(x.cohortId || clerk) ? [] : null;
   };
-  const untilNext = next ? Date.parse(next.start) - now : Infinity;
-  const brief: (() => void) | null = !next
+  const open = !next
     ? null
     : next.cohortId
-      ? () => onGo({ class: next.cohortId! })
+      ? { label: `Open ${next.who}`, go: () => onGo({ class: next.cohortId! }) }
       : nextStudent
-        ? () => onGo({ student: nextStudent.clerkId })
+        ? {
+            label: `Open ${nextStudent.first}'s page`,
+            go: () => onGo({ student: nextStudent.clerkId }),
+          }
         : null;
-  // one gold button: the session's in its last two hours, before that the first thing waiting
-  const soon = untilNext < SOON_MS;
-  const door = untilNext < DOOR_MS;
 
   return (
     <div className={t.page}>
@@ -254,19 +254,9 @@ export default function Today({ onGo }: { onGo: Go }) {
           next={next}
           now={minute}
           lessons={next ? (teach(next)?.slice(0, 3) ?? null) : []}
+          open={open}
         >
-          {brief && (
-            <button
-              type="button"
-              className={
-                door || (tasks.length > 0 && !soon) ? `${kit.quiet} ${s.onPicture}` : kit.go
-              }
-              onClick={brief}
-            >
-              {next?.cohortId ? "Open class" : `Open ${nextStudent?.first}'s page`}
-            </button>
-          )}
-          {next && door && <Join of={next} onGo={onGo} gold />}
+          {next && <Join of={next} onGo={onGo} banner />}
         </NextBanner>
 
         <section className={`${glass} ${s.panel} ${s.urgent}`} aria-labelledby="most-urgent">
@@ -275,7 +265,7 @@ export default function Today({ onGo }: { onGo: Go }) {
             <Urgent
               tasks={tasks}
               behind={offers.more}
-              bright={!soon && !data.readOnly}
+              bright={!data.readOnly}
               now={minute}
               busy={busy}
               problem={problem}
@@ -322,8 +312,8 @@ export default function Today({ onGo }: { onGo: Go }) {
         <section className={`${glass} ${s.panel} ${s.sessions}`} aria-labelledby="sessions">
           <h2 id="sessions">Sessions</h2>
           <TodaySessions
-            shown={shown}
-            now={minute}
+            rest={rest}
+            nextIsToday={!!next && daysFrom(next.start, minute) <= 0}
             onGo={onGo}
             skillOf={(x) => teach(x)?.[0]?.name}
           />
