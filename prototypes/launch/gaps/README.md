@@ -6,21 +6,21 @@ Where this stands: the inventory and the threads are whole, both read from the c
 
 ## In numbers
 
-- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **174** were opened, or a fault in them was found. **792** were not seen on screen. The rest were checked in the code or by a script.
+- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **186** were opened, or a fault in them was found. **780** were not seen on screen. The rest were checked in the code or by a script.
 - **157** threads between people are followed in `threads.md`.
-- **142** gaps: 80 just need building, 24 need your pick, 38 belong to another LAUNCH session.
-- 30 were seen on screen. 112 were read in the code and still have to be seen; they are marked "code".
+- **146** gaps: 81 just need building, 25 need your pick, 40 belong to another LAUNCH session.
+- 33 were seen on screen. 113 were read in the code and still have to be seen; they are marked "code".
 
 ## The ten that hurt most
 
 - **G109, Between portals.** A Cohort class can be made, but its class days cannot be added anywhere, so the calendar, reminders, attendance and the first-class email stay empty.
 - **G37, Main admin.** A family who bought Private and has no tutor yet does not show on Today, and the Private menu entry has no number.
-- **G71, Student.** A student whose Pro payment failed lands on Today with no word about it: they are simply treated as Free.
 - **G39, Main admin.** Payment warnings that ask him to act by hand, such as refund these hours, two Pro plans both renewing, a deposit for a class that does not run, or an unclear tutor payout, come only by email and never show on Today.
 - **G74, Student.** Cohort and Private students have no Guarantee page of their own: their target and requirements show only to a parent, and there is no way to send a claim.
 - **G111, Emails.** Someone who buys Private hours, extra hours, or a Cohort with an account gets no email from Karman saying what they bought and what comes next.
 - **G123, Between portals.** When a Karman tutor does not show up, nobody can say so: no button for the family, no email, no alert to the admin, and the page that would give the hour back is never filled.
 - **G38, Main admin.** Tutor pay that waits for his approval does not show on Today or as a number on Money, so a tutor can wait for money without him knowing.
+- **G144, Student.** A student whose Pro payment failed lands on Today with no word about it: they are simply treated as Free. An email tells them, the portal does not.
 - **G72, Student.** While a Pro payment is overdue, Settings still sells Pro again: the Guarantee folder says Go Pro and the parent portal says Upgrade, with no way to the overdue payment.
 - **G86, Website.** A student who already has a Cohort seat can open Reserve a seat and go toward paying for another, and nothing says they already have one.
 
@@ -49,12 +49,12 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G93 | The SAT date picked on the Pricing card is not carried to Reserve, which asks for it again. Hurts: Cohort families. | Pricing, Cohort card, Reserve a seat | minutes | Just build it | code |
 | G101 | A signed-in parent who presses Take the practice test is sent to a portal with no word that the test is for the student. Hurts: Parents. | Free practice test | hours | Just build it | on screen |
 
-### Student (16)
+### Student (20)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
-| G71 | A student whose Pro payment failed lands on Today with no word about it: they are simply treated as Free. Hurts: Pro students and the parent who pays. | Today, Pro overdue | hours | Just build it | on screen |
 | G74 | Cohort and Private students have no Guarantee page of their own: their target and requirements show only to a parent, and there is no way to send a claim. Hurts: Cohort and Private families, who paid the most. | Settings, Cohort and Private | a day | Your pick: Show the same rings and a Send claim button as Pro, or say in words to email us. Recommended: the same page as Pro, with their own rules. | code |
+| G144 | A student whose Pro payment failed lands on Today with no word about it: they are simply treated as Free. An email tells them, the portal does not. Hurts: Pro students and the parent who pays. | Today, Pro overdue | hours | Just build it | on screen |
 | G72 | While a Pro payment is overdue, Settings still sells Pro again: the Guarantee folder says Go Pro and the parent portal says Upgrade, with no way to the overdue payment. Hurts: Pro students with a failed payment. | Settings, Guarantee and Parent, tutor and class, Pro overdue | hours | Just build it | on screen |
 | G77 | If no meeting link is set on a session, Join opens nothing and the page then says the student is in the session. Hurts: Private students at session time. | Schedule, next session, Join | hours | Just build it | code |
 | G81 | A Private student who paid and has no tutor yet reads Nothing open, Matching you with a tutor, with no day to expect one and no one to write to. Hurts: New Private students. | Schedule, no tutor yet | minutes | Your pick: Name a time we can keep, such as within one business day, or only say we will email you. Recommended: say we will email you, with a contact link. | on screen |
@@ -63,10 +63,14 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G76 | A new Private or Cohort student gets up to four pop-ups in a row on the first open: Welcome, Placement exam, the tour, then the challenge question. Hurts: New Cohort and Private students. | First open of the portal | hours | Your pick: Keep all four, or stop after two on the first day and leave the tour and challenge for the next visit. Recommended: Welcome and Placement exam first, the rest next visit. | on screen |
 | G79 | Session recordings were agreed, but a real student never sees one: only the design page shows a player. Hurts: Private students. | Schedule, Past | a day | Your pick: Show the Zoom recording there, or drop recordings from what we say. Recommended: decide before launch, and until then make sure no page mentions them. | code |
 | G82 | Inviting a parent only opens the student's email app: with no email app nothing happens, and there is no button to copy the link. Hurts: Students on school laptops, and their parents. | Settings, Parent, tutor and class | minutes | Just build it | code |
+| G148 | A student with a school class but no paid plan sees the free trial bar, Upgrade, Private hours and the guarantee ad. Hurts: School students. | Settings and Today, school student on Free | hours | LAUNCH 1 | on screen |
 | G78 | A past session with no tutor notes opens to a date and a Back button only, with no word that notes are coming. Hurts: Private students. | Schedule, Past, a session without notes | minutes | Just build it | code |
 | G83 | A student who pays for a plan of their own and also joins an outside tutor's group is told that their Pro comes from the tutor, and that leaving moves them to Free. Hurts: Paying students with a tutor code. | Settings, Your tutor | minutes | Just build it | code |
+| G145 | A new Private student with no tutor yet reads Nothing due on Homework, while Schedule says Matching you with a tutor. Hurts: New Private students. | Homework, Private, no tutor yet | minutes | Just build it | on screen |
 | G80 | The offer to add sessions to Apple or Google Calendar on first opening Schedule is never shown to a real student, though the sync itself is built in Settings. Hurts: Private students. | Schedule, first opening | hours | Just build it | code |
 | G84 | A Cohort student whose seat gives the plan before a class is set reads the Scholarship page as if they were not in a cohort yet. Hurts: Cohort students waiting for a class. | Settings, Scholarship | minutes | Just build it | on screen |
+| G146 | When a Cohort or Pro plan ends, the portal changes to Free with no word that the plan ended or what stays open; only an email can say it. Hurts: Students whose Cohort or Pro ended. | Today, first open after a plan ended | hours | Your pick: One line on Today, put away with a press, or leave it to the email. Recommended: one line. | on screen |
+| G147 | Asking to delete the account only opens an email app, so with none set up nothing happens and no address is shown to write to. Hurts: Every student. | Settings, Delete my account | minutes | LAUNCH 10 | code |
 | G36 | The first-visit tour is remembered only on the device, so it opens again on every new phone or computer. Hurts: Students. | First visit on a second device | hours | Just build it | code |
 | G85 | The email address in Profile cannot be edited and nothing says where to change it. Hurts: Every student. | Settings, Profile | minutes | LAUNCH 10 | code |
 
@@ -236,10 +240,10 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Email links | G115, G116, G117, G118, G119, G120 | 6 of 6 | free |
 | Reserve safety | G86, G87, G88, G93 | 4 of 4 | free |
 | Right account at checkout | G90, G89, G92, G91 | 4 of 4 | free |
-| Payment states | G71, G72, G73 | 2 of 3 | free |
 | Payment news | G136, G134, G135, G137, G138, G139 | 5 of 6 | free |
+| Schedule | G77, G81, G79, G78, G145, G80 | 4 of 6 | free |
 | Session news | G123, G122, G124, G126, G125, G127 | 3 of 6 | LAUNCH 3 |
-| Schedule | G77, G81, G79, G78, G80 | 3 of 5 | free |
+| Payment states | G144, G72, G73, G146 | 2 of 4 | free |
 | Buyer emails | G111, G112 | 1 of 2 | free |
 | Email failures | G114, G143 | 2 of 2 | free |
 | Old quiz screens | G27, G28, G29, G30, G31 | 5 of 5 | free |
@@ -254,7 +258,7 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Parent small repairs | G3, G4, G5, G14, G11 | 5 of 5 | free |
 | Free call | G102, G104, G103 | 1 of 3 | LAUNCH 1 |
 | Answers | G140, G141 | 2 of 2 | free |
-| Settings people | G82, G83, G85 | 2 of 3 | LAUNCH 10 |
+| Settings people | G82, G83, G147, G85 | 2 of 4 | LAUNCH 10 |
 | Turn emails on | G113 | 0 of 1 | free |
 | Reserve hand-off | G95 | 0 of 1 | free |
 | Guarantee promises | G106, G107 | 0 of 2 | LAUNCH 2 |
@@ -278,5 +282,6 @@ Each could be one pull request. Batches that mostly belong to another session co
 | School emails | G65, G61, G70, G66 | 0 of 4 | LAUNCH 1 |
 | Tutor homework | G23, G22 | 0 of 2 | LAUNCH 3 |
 | School class and staff | G60, G63, G62, G64, G67 | 0 of 5 | LAUNCH 1 |
+| Schools | G148 | 0 of 1 | LAUNCH 1 |
 | Connecting a student | G6, G10, G7, G9, G8 | 0 of 5 | LAUNCH 2 |
 | Exam report | G35 | 0 of 1 | LAUNCH 6 |
