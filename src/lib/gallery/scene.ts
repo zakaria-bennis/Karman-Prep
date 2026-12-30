@@ -207,9 +207,10 @@ export class Museum {
     });
     const parts = await Promise.all(
       HALL.map(async (name) => {
-        const s = await solid(name, signal);
         const own = this.lit();
-        await this.light(name, name === "far" ? name : this.fit(name), own, hour);
+        const file = name === "far" ? name : this.fit(name);
+        // the shape and its light are asked for together: one after the other, a slow phone waits twice
+        const [s] = await Promise.all([solid(name, signal), this.light(name, file, own, hour)]);
         return { name, s, own };
       })
     );
