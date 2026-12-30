@@ -345,8 +345,7 @@ function Class({
         readOnly={readOnly}
         onClose={() => setAttend(null)}
         onSaved={() => {
-          if (attend && !marked(attend))
-            markDone({ id: `attend ${attend.id}`, kind: "attend", name: "Attendance" });
+          if (attend && !marked(attend)) markDone({ id: `attend ${attend.id}`, kind: "attend" });
           load();
         }}
       />

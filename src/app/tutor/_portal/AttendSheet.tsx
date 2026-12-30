@@ -77,7 +77,7 @@ function Who({
   return (
     <>
       <p className={s.sheetLine}>Press anyone who missed it.</p>
-      <ul className={s.who}>
+      <ul className={s.register}>
         {of.members.map((m) => {
           const out = missed.has(m.id);
           const gone = (m.absent ?? 0) + (out && of.marks?.[m.id] !== false ? 1 : 0);

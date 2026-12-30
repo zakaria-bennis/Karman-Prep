@@ -1,6 +1,6 @@
 // The slow asks of a status (POST /api/tutor/status), each a request of its own: a server action would hold
 // up every other press in the portal until the AI or Zoom had answered.
-import type { StatusAsk } from "@/lib/tutor-portal/status-asks";
+import type { OwnWritten, StatusAsk } from "@/lib/tutor-portal/status-asks";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
 import type { Done } from "./actions";
 
@@ -28,4 +28,4 @@ export const askDraft = (input: { bookingId: string; reviewed?: number; fresh?: 
 export const askTranscript = (input: { bookingId: string; from: "zoom" | "fireflies" }) =>
   post<undefined>({ ask: "transcript", ...input });
 export const askOwnStatus = (input: { sessionId: string }) =>
-  post<string | null>({ ask: "own", ...input });
+  post<OwnWritten>({ ask: "own", ...input });

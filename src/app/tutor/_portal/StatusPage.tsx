@@ -21,6 +21,7 @@ import { Empty, Sheet } from "./Bits";
 import { markDone } from "./doneToday";
 import { askDraft } from "./askStatus";
 import { actionKeepStatus, actionNoShow, actionSendStatus } from "./status-actions";
+import { NoTranscript } from "./NoTranscript";
 import { StatusNotes, type Rewritten } from "./StatusNotes";
 import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
@@ -220,7 +221,7 @@ export default function StatusPage({
     gone.current = true;
     setSent(r.value);
     setTold(true);
-    markDone({ id: `status ${bookingId}`, kind: "status", name: `Status for ${draft.first}` });
+    markDone({ id: `status ${bookingId}`, kind: "status" });
     onSent?.();
   };
 
@@ -243,8 +244,7 @@ export default function StatusPage({
       return problem(r?.error ?? "That didn't save. Try again.");
     }
     setAbsent(undo ? null : "saved");
-    if (!undo)
-      markDone({ id: `status ${bookingId}`, kind: "status", name: `${draft.first} didn't come` });
+    if (!undo) markDone({ id: `status ${bookingId}`, kind: "status" });
     onSent?.();
   };
 
@@ -264,7 +264,10 @@ export default function StatusPage({
       <section className={`${glass} ${s.panel} ${st.gone}`} role="status">
         {tick}
         <h2>{draft.first} missed this one</h2>
-        <p>No status goes out. Their parents see the session as missed.</p>
+        <p>
+          No status goes out. Their parents see the session as missed, and it counts in your pay in
+          full.
+        </p>
         {said && <Say tone={said.tone}>{said.text}</Say>}
         <div className={s.go}>
           {onward}
@@ -310,6 +313,9 @@ export default function StatusPage({
                 : `Written from ${draft.first}'s practice`}
           </small>
         </header>
+        {!sent && !draft.edited && (draft.why || !draft.polished) && (
+          <NoTranscript why={draft.why ?? "unwritten"} />
+        )}
         <textarea
           className={st.words}
           value={text}
@@ -394,6 +400,14 @@ export default function StatusPage({
               <button
                 type="button"
                 className={kit.quiet}
+                disabled={readOnly || busy}
+                onClick={() => setAbsent("ask")}
+              >
+                {draft.first} didn&apos;t come
+              </button>
+              <button
+                type="button"
+                className={kit.quiet}
                 aria-expanded={ways}
                 onClick={() => setWays(!ways)}
               >
@@ -418,14 +432,6 @@ export default function StatusPage({
                 >
                   Only put it in their portal
                 </button>
-                <button
-                  type="button"
-                  className={kit.quiet}
-                  disabled={readOnly || busy}
-                  onClick={() => setAbsent("ask")}
-                >
-                  {draft.first} didn&apos;t come
-                </button>
               </div>
             )}
           </>
@@ -444,8 +450,7 @@ export default function StatusPage({
         onClose={() => setAbsent(null)}
       >
         <p className={s.sheetLine}>
-          The session is marked as missed, no status goes out, and it isn&apos;t counted in your
-          pay.
+          The session is marked as missed, no status goes out, and it counts in your pay in full.
         </p>
         <button
           type="button"

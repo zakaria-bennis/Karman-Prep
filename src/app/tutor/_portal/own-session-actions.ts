@@ -14,9 +14,11 @@ import { calendarSoon } from "@/lib/tutor-calendar/connection";
 import { clashLine, type Clash } from "@/lib/tutor-portal/own-session-clash";
 import { weekly, weeksUntil } from "@/lib/tutor-portal/own-session-days";
 import { moveClash, moveOwnSessions } from "@/lib/tutor-portal/own-session-move";
+import { tellMoved, type Told } from "@/lib/tutor-portal/own-session-told";
 import {
   addOwnSessions,
   cancelOwnSession,
+  markOwnNoShow,
   ownSessionById,
   ownSessionClash,
 } from "@/lib/tutor-portal/own-sessions";
@@ -129,10 +131,10 @@ export async function actionAddOwnSession(raw: AddInput): Promise<Done<number>> 
 }
 
 /** Moves a session still ahead, or it and the same session in the weeks after, all of them or none.
- *  `zoomLate`: its own Zoom meeting still says the old time. */
+ *  `zoomLate`: its own Zoom meeting still says the old time. `told`: who in the family got the email. */
 export async function actionMoveOwnSession(
   raw: MoveInput
-): Promise<Done<{ moved: number; zoomLate: boolean }>> {
+): Promise<Done<{ moved: number; zoomLate: boolean; told: Told }>> {
   const a = await toMove(raw);
   if (typeof a === "string") return { ok: false, error: a };
   const done = await moveOwnSessions(a.tutor, a.session, a.start, a.following);
@@ -140,8 +142,18 @@ export async function actionMoveOwnSession(
   if (done === "failed") return { ok: false, error: "The session wasn't moved. Try again." };
   if ("clash" in done) return { ok: false, error: await taken(done.clash, a) };
   calendarSoon(a.tutor.userId);
+  const told = await tellMoved({
+    tutor: a.tutor,
+    studentUserId: a.session.studentId,
+    sessionId: a.session.id,
+    from: a.session.start,
+    to: a.start,
+    minutes: a.session.minutes,
+    moved: done.moved,
+    joinUrl: a.session.join,
+  });
   revalidatePath("/tutor");
-  return { ok: true, value: done };
+  return { ok: true, value: { ...done, told } };
 }
 
 export async function actionCancelOwnSession(raw: z.infer<typeof one>): Promise<Done> {
@@ -151,6 +163,20 @@ export async function actionCancelOwnSession(raw: z.infer<typeof one>): Promise<
   if (!parsed.success || !(await cancelOwnSession(caller.userId, parsed.data.sessionId)))
     return { ok: false, error: "That session wasn't found." };
   calendarSoon(caller.userId);
+  revalidatePath("/tutor");
+  return { ok: true, value: undefined };
+}
+
+const missedInput = one.extend({ undo: z.boolean() });
+
+/** The student never came: no status is asked for. `undo` puts the session back as held. */
+export async function actionOwnNoShow(raw: z.infer<typeof missedInput>): Promise<Done> {
+  const parsed = missedInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
+  const caller = await tutorWriter();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  if (!(await markOwnNoShow(caller.userId, parsed.data.sessionId, parsed.data.undo)))
+    return { ok: false, error: "That didn't save. Try again." };
   revalidatePath("/tutor");
   return { ok: true, value: undefined };
 }
