@@ -31,20 +31,18 @@ beforeEach(() => {
   mail.send.mockReset().mockResolvedValue({ data: { id: "m1" }, error: null });
   ai.ask.mockReset().mockResolvedValue({ subject: "anything" });
   gate.open = true;
-  vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "admin@example.com");
   vi.stubEnv("RESEND_API_KEY", "re_test");
   vi.stubEnv("DEV_MAIL_LOG", "");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("sendContact", () => {
-  it("emails the message to its address and a copy to the admin inbox, with the visitor as the reply address", async () => {
+  it("emails the message to its address alone, with the visitor as the reply address", async () => {
     expect(await sendContact(input())).toEqual({ ok: true });
     expect(mail.send).toHaveBeenCalledTimes(1);
     expect(mail.send.mock.calls[0][0]).toEqual({
       from: "hello@karmanprep.com",
       to: "hello@karmanprep.com",
-      bcc: "admin@example.com",
       replyTo: "dana@example.com",
       subject: "Anything: message from Dana O'Neil",
       text: "Dana O'Neil (dana@example.com) wrote on the Contact page:\n\nIs there a seat left?\nThank you!\n",
@@ -60,7 +58,6 @@ describe("sendContact", () => {
     expect(await sendContact(input())).toEqual({ ok: true });
     expect(mail.send.mock.calls[0][0]).toMatchObject({
       to,
-      bcc: "admin@example.com",
       subject: `${label}: message from Dana O'Neil`,
     });
   });
@@ -153,7 +150,7 @@ describe("sendContact", () => {
     expect(await sendContact(input())).toEqual({ ok: false, error: "server" });
     mail.send.mockRejectedValue(new Error("network"));
     expect(await sendContact(input())).toEqual({ ok: false, error: "server" });
-    vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "");
+    vi.stubEnv("RESEND_API_KEY", "");
     expect(await sendContact(input())).toEqual({ ok: false, error: "server" });
   });
 });
