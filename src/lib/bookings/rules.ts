@@ -1,10 +1,12 @@
 // The rules every Private booking follows (founder, 2026-11-16 and 2026-11-17; his answers are in the
 // project's notes). One pure module: the booking endpoints (src/app/api/bookings/*) enforce it and the
 // Schedule tab (src/app/dashboard/student/_portal/scheduleData.ts) shows it, so the two agree.
-//   Lengths  60, 90 or 120 minutes. Private 10 books 60 only and one session a week (offer.ts,
-//            `weeklyCap`), so 60 minutes a week; Private 20 books any length, with no weekly cap.
-//   Hours    Counted in hours, not sessions: a session uses its length (1, 1.5 or 2 hours) out of
-//            the package's hours plus any bought on the Schedule. Used and booked hours both count.
+//   Length   One hour, always (founder, 2026-12-30: "only bookable for 1 hour"). Two sessions may be
+//            booked back to back.
+//   Week     Private 10 books two sessions a week at most (offer.ts, `weeklyCap`); Private 20 has no
+//            weekly cap.
+//   Hours    A session uses an hour of the package's hours plus any bought on the Schedule. Used and
+//            booked hours both count.
 //   Window   From 24 hours to 4 weeks ahead.
 //   Moves    Three a month across all of a student's sessions, counted in the student's own month
 //            by when each move was made. One move per session (the bookings table's own cap, which
@@ -16,8 +18,8 @@
 import { GUARANTEE, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 
 export type Pack = (typeof PRIVATE_PACKAGES)[number]["id"];
-export type Length = 60 | 90 | 120;
-export const LENGTHS: readonly Length[] = [60, 90, 120];
+/** Every Private session, in minutes. */
+export const SESSION_MINUTES = 60;
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -27,8 +29,6 @@ export const BOOKING = {
   noticeHours: GUARANTEE.private.cancelHours,
   aheadDays: 28,
   movesAMonth: 3,
-  /** The length the tutor's calendar books when it is given none (real sessions so far). */
-  plainMinutes: 60,
   /** Clocks and the trip to the server: a change this close to an edge goes the student's way. */
   graceMinutes: 2,
 } as const;
@@ -42,14 +42,6 @@ export const packHours = (pack: Pack): number =>
   PRIVATE_PACKAGES.find((pkg) => pkg.id === pack)!.hours;
 /** Sessions a week the package allows, or null for no cap. */
 export const weeklyCap = (pack: Pack): number | null => GUARANTEE.private.packages[pack].weeklyCap;
-/** Private 10 has 60 minutes a week, so it books 60 only; Private 20 chooses. */
-export const lengthsFor = (pack: Pack): readonly Length[] =>
-  pack === "private-10" ? [60] : LENGTHS;
-export const isLength = (minutes: unknown): minutes is Length =>
-  minutes === 60 || minutes === 90 || minutes === 120;
-/** A stored session's length as one of the three. */
-export const lengthOf = (minutes: number): Length =>
-  minutes >= 105 ? 120 : minutes >= 75 ? 90 : 60;
 
 // ---- hours ----
 
@@ -215,16 +207,7 @@ export function overWeek(
 
 // ---- answers ----
 
-export type Why =
-  | "plan"
-  | "length"
-  | "window"
-  | "week"
-  | "hours"
-  | "started"
-  | "moved"
-  | "pass"
-  | "moves";
+export type Why = "plan" | "window" | "week" | "hours" | "started" | "moved" | "pass" | "moves";
 export interface Refusal {
   ok: false;
   why: Why;
@@ -235,10 +218,9 @@ export interface Refusal {
 
 const SAYS: Record<Why, [number, string]> = {
   plan: [403, "Booking sessions comes with Private 10 and Private 20."],
-  length: [422, "Sessions are 60, 90 or 120 minutes."],
   window: [422, "Sessions can be booked from 24 hours to 4 weeks ahead."],
-  week: [409, "Private 10 has one session a week, and that week already has one."],
-  hours: [403, "Not enough hours left for this length."],
+  week: [409, "Private 10 has two sessions a week, and that week already has both."],
+  hours: [403, "No hours left to book."],
   started: [409, "This session has already started."],
   moved: [403, "This session was moved once already. Message your tutor to move it again."],
   pass: [
@@ -247,21 +229,15 @@ const SAYS: Record<Why, [number, string]> = {
   ],
   moves: [403, MOVES_USED],
 };
-/** Said when the tutor's calendar will not take a 90 or 120 minute session. */
-export const CALENDAR_LENGTH = "Your tutor's calendar takes 60-minute sessions for now.";
 
-export function refusal(why: Why, pack?: Pack): Refusal {
+export function refusal(why: Why): Refusal {
   const [status, message] = SAYS[why];
-  if (why === "length" && pack === "private-10")
-    return { ok: false, why, status, message: "Private 10 sessions are 60 minutes." };
   return { ok: false, why, status, message };
 }
 
-/** A new booking: the length the package allows, inside the window, under the weekly cap, with
- *  enough hours left. */
+/** A new booking: inside the window, under the weekly cap, with an hour left. */
 export function checkBook(c: {
   pack: Pack;
-  minutes: number;
   start: number;
   now: number;
   zone: string;
@@ -269,13 +245,11 @@ export function checkBook(c: {
   left: number;
   /** The student's sessions that are not canceled. */
   others: readonly { start: number }[];
-}): { ok: true; minutes: Length } | Refusal {
-  if (!isLength(c.minutes) || !lengthsFor(c.pack).includes(c.minutes))
-    return refusal("length", c.pack);
+}): { ok: true } | Refusal {
   if (!inWindow(c.start, c.now)) return refusal("window");
   if (overWeek(c.pack, c.start, c.others, c.zone)) return refusal("week");
-  if (c.left + 1e-9 < c.minutes / 60) return refusal("hours");
-  return { ok: true, minutes: c.minutes };
+  if (c.left + 1e-9 < SESSION_MINUTES / 60) return refusal("hours");
+  return { ok: true };
 }
 
 export interface ChangeAllowed {

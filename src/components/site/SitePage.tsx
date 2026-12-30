@@ -346,21 +346,15 @@ export default function SitePage({
               lake cannot be drawn */}
           <div className="ft-lake">
             <KarmanLogo tone="site" />
-            {/* its letters are lit from inside, like the solid ones: a bright heart in each stroke and a tight
-                edge of light around it (foot.css) */}
+            {/* its letters give off heat, like the solid ones: a tight edge of light around each (foot.css) */}
             <svg width="0" height="0" aria-hidden="true" focusable="false">
               <filter id="ft-lit" colorInterpolationFilters="sRGB">
-                <feMorphology in="SourceAlpha" operator="erode" radius="7" />
-                <feGaussianBlur stdDeviation="3.6" result="heart" />
-                <feFlood floodColor="#ffe9a4" floodOpacity="0.55" />
-                <feComposite in2="heart" operator="in" result="light" />
                 <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="near" />
                 <feFlood floodColor="#ffb04a" floodOpacity="0.33" />
                 <feComposite in2="near" operator="in" result="edge" />
                 <feMerge>
                   <feMergeNode in="edge" />
                   <feMergeNode in="SourceGraphic" />
-                  <feMergeNode in="light" />
                 </feMerge>
               </filter>
             </svg>

@@ -1,7 +1,6 @@
 // Schedule: the rules, and stand-in sessions to show them with (founder, 2026-11-16; his answers are
 // in the project's notes). Only Private 10 and Private 20 students have this tab.
-//   Hours     Time is counted in hours, not sessions. A session is 60, 90 or 120 minutes; Private 10
-//             books 60 minutes a week at most.
+//   Hours     Every session is one hour (founder, 2026-12-30). Private 10 books two a week at most.
 //   Booking   At least 24 hours ahead and at most 4 weeks ahead, always with the student's own tutor,
 //             one session at a time (a repeating weekly booking was taken out, 2026-11-17: he
 //             fears double bookings).
@@ -24,14 +23,12 @@
 import { GUARANTEE } from "@/lib/marketing/offer";
 import {
   BOOKING,
-  LENGTHS,
+  SESSION_MINUTES,
   hoursLedger,
   hoursText,
-  lengthsFor,
   movesLeftIn,
   packHours,
   weeklyCap,
-  type Length,
   type Pack,
 } from "@/lib/bookings/rules";
 import { DAY, STUDENTS, activity } from "./progressData";
@@ -56,9 +53,8 @@ export const RULES = {
   hourPrice: GUARANTEE.private.extraSessionPrice,
 } as const;
 
-export type { Length, Pack };
-/** Private 10 has 60 minutes a week; Private 20 chooses. */
-export { LENGTHS, lengthsFor };
+export type { Pack };
+export { SESSION_MINUTES };
 export const hoursIn = packHours;
 
 export interface Recap {
@@ -69,7 +65,7 @@ export interface Recap {
 export interface Session {
   id: string;
   start: number;
-  minutes: Length;
+  minutes: number;
   /** What the student asked to work on. */
   focus: string[];
   note?: string;
@@ -129,11 +125,10 @@ const STEP = 30;
 export const TUTOR_ZONE = "America/Chicago";
 export const TUTOR_HOURS = { from: 8, to: 24 } as const;
 
-/** The tutor's open start times from their booking calendar, for a real student, one set for each
- *  length (a start is open when the whole session fits); null for the design page, whose tutor is
- *  made up. */
-let calendarOpen: ReadonlyMap<number, ReadonlySet<number>> | null = null;
-export const setCalendarTimes = (open: ReadonlyMap<number, ReadonlySet<number>> | null) => {
+/** The tutor's open start times from their booking calendar, for a real student, null
+ *  for the design page, whose tutor is made up. */
+let calendarOpen: ReadonlySet<number> | null = null;
+export const setCalendarTimes = (open: ReadonlySet<number> | null) => {
   calendarOpen = open;
 };
 
@@ -169,15 +164,15 @@ function fromTutorWall(wall: number): number {
   return t;
 }
 
-/** Every start between two moments that leaves room for `minutes` before the tutor's midnight.
+/** Every start between two moments that leaves room for a session before the tutor's midnight.
  *  The tutor's Sundays are closed (a stand-in, until the tutor's portal holds real hours). */
-export function tutorStarts(from: number, to: number, minutes: number): number[] {
+export function tutorStarts(from: number, to: number): number[] {
   const out: number[] = [];
   // the tutor's days that can touch this stretch: the one it begins on, and the ones around it
   const first = Math.floor(tutorWall(from) / DAY) * DAY - DAY;
   for (let date = first; date <= first + 3 * DAY; date += DAY) {
     if (new Date(date).getUTCDay() === 0) continue;
-    for (let m = TUTOR_HOURS.from * 60; m + minutes <= TUTOR_HOURS.to * 60; m += STEP) {
+    for (let m = TUTOR_HOURS.from * 60; m + SESSION_MINUTES <= TUTOR_HOURS.to * 60; m += STEP) {
       const t = fromTutorWall(date + m * MIN);
       if (t >= from && t < to) out.push(t);
     }
@@ -187,39 +182,38 @@ export function tutorStarts(from: number, to: number, minutes: number): number[]
 
 export interface DayChoice {
   day: number;
-  /** Start times with room for the asked length. */
+  /** Start times with room for a session. */
   times: number[];
-  /** Every time on the student's day that the tutor works and the length fits in, open or not:
+  /** Every time on the student's day that the tutor works and a session fits in, open or not:
    *  the ones that are not open are shown grayed out. */
   slots: { t: number; open: boolean }[];
   /** Why nothing can be booked this day, when that is a rule and not a full day. */
   why?: "week" | "hours";
 }
 
-/** The days that can be booked from `now`, each with its open times for a session of `minutes`.
+/** The days that can be booked from `now`, each with its open times.
  *  `moving` is the session being moved: its own time and its own week do not count against it. */
 export function choices(
   account: Account,
   now: number,
-  minutes: Length,
   moving?: Session,
   full = false
 ): DayChoice[] {
   const first = now + RULES.noticeHours * HOUR;
   const last = now + RULES.aheadDays * DAY;
   const mine = account.sessions.filter((s) => s.state === "booked" && s.id !== moving?.id);
-  // sessions already held that week count toward Private 10's one a week too
+  // sessions already held that week count toward Private 10's two a week too
   const held = account.sessions.filter((s) => s.state !== "canceled" && s.id !== moving?.id);
   const cap = weeklyCap(account.pack);
   const left = hours(account).left + (moving ? moving.minutes / 60 : 0);
   const days: DayChoice[] = [];
   // the student's own day, from its midnight to the next
-  const startsOn = (day: number) => tutorStarts(day, addDays(new Date(day), 1).getTime(), minutes);
+  const startsOn = (day: number) => tutorStarts(day, addDays(new Date(day), 1).getTime());
   const shut = (day: number) => startsOn(day).map((t) => ({ t, open: false }));
   // stepped by calendar days, so each day begins at its midnight even across a clock change
   for (let d = new Date(dayStart(first)); d.getTime() <= dayStart(last); d = addDays(d, 1)) {
     const day = d.getTime();
-    if (left < minutes / 60) {
+    if (left < SESSION_MINUTES / 60) {
       days.push({ day, times: [], slots: shut(day), why: "hours" });
       continue;
     }
@@ -233,10 +227,9 @@ export function choices(
       t <= last &&
       !taken(t) &&
       !mine.some((s) => t < endOf(s) && t + STEP * MIN > s.start);
-    const calendar = calendarOpen?.get(minutes);
     // a real tutor's open times are all shown, at a quarter past or before 8 in the morning too
     const end = addDays(d, 1).getTime();
-    const theirs = calendar ? [...calendar].filter((t) => t >= day && t < end) : [];
+    const theirs = calendarOpen ? [...calendarOpen].filter((t) => t >= day && t < end) : [];
     const fits = [...new Set([...startsOn(day), ...theirs])].sort((a, b) => a - b);
     const free = (t: number) => {
       // a real tutor's calendar says which starts have room for the whole session
@@ -245,10 +238,10 @@ export function choices(
           !full &&
           t >= first &&
           t <= last &&
-          !!calendar?.has(t) &&
-          !mine.some((s) => t < endOf(s) && t + minutes * MIN > s.start)
+          calendarOpen.has(t) &&
+          !mine.some((s) => t < endOf(s) && t + SESSION_MINUTES * MIN > s.start)
         );
-      for (let part = t; part < t + minutes * MIN; part += STEP * MIN)
+      for (let part = t; part < t + SESSION_MINUTES * MIN; part += STEP * MIN)
         if (!open(part)) return false;
       return true;
     };
@@ -427,7 +420,7 @@ export const newId = () => `s${n++}`;
 const past = (
   days: number,
   hour: number,
-  minutes: Length,
+  minutes: number,
   recap: Recap,
   focus: string[]
 ): Session => ({
@@ -460,7 +453,7 @@ const HISTORY: Session[] = [
   past(
     -11,
     16.5,
-    90,
+    60,
     {
       notes:
         "Went over full-length exam 2 together. Reading held steady. Most of the missed Math questions were in the second module, where pacing slipped after question 14. We practiced skipping and coming back.",
@@ -552,7 +545,7 @@ export function standIn(
           {
             id: newId(),
             start: on(at(6, 10)),
-            minutes: 90,
+            minutes: 60,
             focus: [WEAKEST[1], WEAKEST[2]],
             note: "Go over exam 3",
             state: "booked",

@@ -17,7 +17,6 @@ import {
   choices,
   doorOf,
   hours,
-  lengthsFor,
   meetingOf,
   movesLeft,
   priceOf,
@@ -41,16 +40,16 @@ describe("hours", () => {
     const h = hours(fresh());
     expect(h.total).toBe(20);
     expect(h.used + h.booked + h.left).toBe(20);
-    // 60 + 90 + 60 + 60 + 60 minutes behind, 60 + 90 ahead
-    expect(h.used).toBe(5.5);
-    expect(h.booked).toBe(2.5);
+    // five sessions behind, two ahead
+    expect(h.used).toBe(5);
+    expect(h.booked).toBe(2);
   });
 
   it("a canceled session gives its hours back", () => {
     const a = fresh();
     const before = hours(a).left;
     a.sessions = a.sessions.map((s) => (s.state === "booked" ? { ...s, state: "canceled" } : s));
-    expect(hours(a).left).toBe(before + 2.5);
+    expect(hours(a).left).toBe(before + 2);
   });
 
   it("a missed session uses its hours", () => {
@@ -59,7 +58,7 @@ describe("hours", () => {
     const before = hours(a).left;
     a.sessions = a.sessions.map((s) => (s.id === first.id ? { ...s, state: "missed" } : s));
     expect(hours(a).left).toBe(before);
-    expect(hours(a).booked).toBe(1.5);
+    expect(hours(a).booked).toBe(1);
   });
 
   it("when the tutor misses one, 30 minutes come on top", () => {
@@ -81,7 +80,7 @@ describe("hours", () => {
 
 describe("booking", () => {
   it("offers nothing sooner than 24 hours or later than 4 weeks", () => {
-    const days = choices(fresh(), NOW, 60);
+    const days = choices(fresh(), NOW);
     const all = days.flatMap((d) => d.times);
     expect(all.length).toBeGreaterThan(20);
     expect(Math.min(...all)).toBeGreaterThanOrEqual(NOW + 24 * HOUR);
@@ -90,25 +89,31 @@ describe("booking", () => {
 
   it("never offers a time that runs into one of the student's own sessions", () => {
     const a = fresh();
-    for (const minutes of [60, 90, 120] as const)
-      for (const t of choices(a, NOW, minutes).flatMap((d) => d.times))
-        for (const s of booked(a))
-          expect(t + minutes * MIN <= s.start || t >= s.start + s.minutes * MIN).toBe(true);
+    for (const t of choices(a, NOW).flatMap((d) => d.times))
+      for (const s of booked(a))
+        expect(t + 60 * MIN <= s.start || t >= s.start + s.minutes * MIN).toBe(true);
   });
 
-  it("a longer session has no more open times than a shorter one", () => {
+  it("offers the hour right after one of the student's own", () => {
     const a = fresh();
-    const count = (m: 60 | 90 | 120) => choices(a, NOW, m).flatMap((d) => d.times).length;
-    expect(count(90)).toBeLessThanOrEqual(count(60));
-    expect(count(120)).toBeLessThanOrEqual(count(90));
+    const [first] = booked(a);
+    const after = first.start + first.minutes * MIN;
+    setCalendarTimes(new Set([first.start, after]));
+    try {
+      expect(choices(a, NOW).flatMap((d) => d.times)).toEqual([after]);
+    } finally {
+      setCalendarTimes(null);
+    }
   });
 
-  it("Private 10 books 60 minutes only, and one session a week", () => {
-    expect(lengthsFor("private-10")).toEqual([60]);
-    expect(lengthsFor("private-20")).toEqual([60, 90, 120]);
+  it("Private 10 books two sessions a week", () => {
     const a = fresh("private-10");
-    const taken = weekStart(booked(a)[0].start);
-    const days = choices(a, NOW, 60);
+    const first = booked(a)[0];
+    const taken = weekStart(first.start);
+    const inWeek = () => choices(a, NOW).filter((d) => weekStart(d.day) === taken);
+    expect(inWeek().some((d) => d.times.length > 0)).toBe(true);
+    a.sessions = [...a.sessions, { ...first, id: "second", start: first.start + DAY }];
+    const days = choices(a, NOW);
     for (const d of days.filter((d) => weekStart(d.day) === taken)) {
       expect(d.times).toEqual([]);
       expect(d.why).toBe("week");
@@ -119,7 +124,7 @@ describe("booking", () => {
   it("moving a Private 10 session may land in its own week", () => {
     const a = fresh("private-10");
     const session = booked(a)[0];
-    const days = choices(a, NOW, 60, session);
+    const days = choices(a, NOW, session);
     expect(
       days.some((d) => weekStart(d.day) === weekStart(session.start) && d.times.length > 0)
     ).toBe(true);
@@ -128,7 +133,7 @@ describe("booking", () => {
   it("offers nothing when the hours left are fewer than the session", () => {
     const a = standIn("private-20", NOW, { empty: true });
     expect(hours(a).left).toBe(0);
-    const days = choices(a, NOW, 60);
+    const days = choices(a, NOW);
     expect(days.every((d) => d.times.length === 0 && d.why === "hours")).toBe(true);
   });
 });
@@ -239,31 +244,27 @@ describe("the tutor's hours", () => {
   const eastern = (day: number, hour: number) => Date.UTC(2026, 10, day, hour + 5);
 
   it("run from 8 am to midnight on the tutor's clock", () => {
-    const day = tutorStarts(central(18, 0), central(19, 0), 60);
+    const day = tutorStarts(central(18, 0), central(19, 0));
     expect(day[0]).toBe(central(18, 8));
     // an hour's session can begin as late as 11 pm
     expect(day.at(-1)).toBe(central(18, 23));
     expect(day).toHaveLength(31);
   });
 
-  it("leave room for the whole session before the tutor's midnight", () => {
-    expect(tutorStarts(central(18, 0), central(19, 0), 120).at(-1)).toBe(central(18, 22));
-  });
-
   it("fall under the student's next day once they pass the student's midnight", () => {
     // 11 pm Tuesday for the tutor is midnight Wednesday in New York
-    const wednesday = tutorStarts(eastern(18, 0), eastern(19, 0), 60);
+    const wednesday = tutorStarts(eastern(18, 0), eastern(19, 0));
     expect(wednesday[0]).toBe(central(17, 23));
     expect(wednesday[0]).toBe(eastern(18, 0));
     // then nothing until 8 am for the tutor, which is 9 am in New York
     expect(wednesday[1]).toBe(eastern(18, 9));
     // and Wednesday's own 11 pm belongs to New York's Thursday
     expect(wednesday).not.toContain(central(18, 23));
-    expect(tutorStarts(eastern(19, 0), eastern(20, 0), 60)[0]).toBe(central(18, 23));
+    expect(tutorStarts(eastern(19, 0), eastern(20, 0))[0]).toBe(central(18, 23));
   });
 
   it("are closed on the tutor's Sunday", () => {
-    expect(tutorStarts(central(15, 0), central(16, 0), 60)).toEqual([]);
+    expect(tutorStarts(central(15, 0), central(16, 0))).toEqual([]);
   });
 });
 
@@ -280,21 +281,14 @@ describe("the week", () => {
 });
 
 describe("a real tutor's calendar", () => {
-  it("offers only the starts it gives for that length", () => {
+  it("offers only the starts it gives", () => {
     const a = fresh();
-    const open = choices(a, NOW, 60)
+    const open = choices(a, NOW)
       .flatMap((d) => d.times)
       .slice(0, 3);
-    setCalendarTimes(
-      new Map([
-        [60, new Set(open)],
-        [90, new Set([open[0]])],
-      ])
-    );
+    setCalendarTimes(new Set(open));
     try {
-      expect(choices(a, NOW, 60).flatMap((d) => d.times)).toEqual(open);
-      expect(choices(a, NOW, 90).flatMap((d) => d.times)).toEqual([open[0]]);
-      expect(choices(a, NOW, 120).flatMap((d) => d.times)).toEqual([]);
+      expect(choices(a, NOW).flatMap((d) => d.times)).toEqual(open);
     } finally {
       setCalendarTimes(null);
     }
@@ -304,16 +298,16 @@ describe("a real tutor's calendar", () => {
 describe("times that are not open", () => {
   it("are still listed, so they can be shown grayed out", () => {
     const a = fresh();
-    const day = choices(a, NOW, 60).find(
-      (d) => d.slots.some((s) => !s.open) && d.times.length > 0
-    )!;
+    const day = choices(a, NOW).find((d) => d.slots.some((s) => !s.open) && d.times.length > 0)!;
     expect(day.slots.length).toBeGreaterThan(day.times.length);
     expect(day.slots.filter((s) => s.open).map((s) => s.t)).toEqual(day.times);
   });
 
   it("are all closed on a day a rule shuts", () => {
     const a = fresh("private-10");
-    const shut = choices(a, NOW, 60).find((d) => d.why === "week")!;
+    const first = booked(a)[0];
+    a.sessions = [...a.sessions, { ...first, id: "second", start: first.start + DAY }];
+    const shut = choices(a, NOW).find((d) => d.why === "week")!;
     expect(shut.slots.length).toBeGreaterThan(0);
     expect(shut.slots.every((s) => !s.open)).toBe(true);
   });

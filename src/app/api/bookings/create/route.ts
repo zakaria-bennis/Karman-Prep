@@ -43,7 +43,7 @@ import {
 import { createAdminClient } from "@/lib/supabase/server";
 import { canSelfBook, getActiveSubscription, insertBooking } from "@/lib/supabase/queries/bookings";
 import { assignTokenToBooking } from "@/lib/supabase/queries/tokens";
-import { BOOKING, checkBook, isPack, lengthOf, refusal, zoneOr } from "@/lib/bookings/rules";
+import { SESSION_MINUTES, checkBook, isPack, refusal, zoneOr } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, othersOf, ownTutor, takeLock } from "@/lib/bookings/state";
 import { calSays, refuse, say, SAY, shownBooking } from "../replies";
 import { createBookingBodySchema } from "../schemas";
@@ -80,7 +80,6 @@ export async function POST(req: NextRequest) {
   const parsed = createBookingBodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return say(400, SAY.body, { issues: parsed.error.issues });
   const body = parsed.data;
-  const minutes = body.minutes ?? BOOKING.plainMinutes;
 
   const db = createAdminClient() as unknown as SupabaseClient;
   const who = await bookingFor(db, userId, body.studentId);
@@ -121,7 +120,6 @@ export async function POST(req: NextRequest) {
     });
     const verdict = checkBook({
       pack,
-      minutes,
       start: Date.parse(body.start),
       now,
       zone: zoneOr(body.timeZone),
@@ -138,14 +136,12 @@ export async function POST(req: NextRequest) {
       return say(400, "Your account has no email address. Add one in Settings, then try again.");
     }
 
-    // Cal.com call. The tutor's event type books 60 minutes by itself; a longer session asks
-    // for its length, which Cal takes only if the event type offers it.
+    // Cal.com call. The tutor's event type books the hour by itself.
     let calResp;
     try {
       calResp = await createBooking({
         eventTypeId: body.eventTypeId,
         start: body.start,
-        ...(minutes !== BOOKING.plainMinutes ? { lengthInMinutes: minutes } : {}),
         attendee: {
           name: attendeeName,
           email: attendeeEmail,
@@ -160,12 +156,12 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       const isAdapter = err instanceof CalAdapterError;
       console.error("[api/bookings/create] cal error:", isAdapter ? err.toString() : err);
-      return calSays(err, "book", minutes);
+      return calSays(err, "book");
     }
-    const booked = lengthOf((Date.parse(calResp.end) - Date.parse(calResp.start)) / 60_000);
-    if (booked !== minutes)
+    const booked = Math.round((Date.parse(calResp.end) - Date.parse(calResp.start)) / 60_000);
+    if (booked !== SESSION_MINUTES)
       console.warn(
-        `[api/bookings/create] asked for ${minutes} minutes, the calendar booked ${booked}`
+        `[api/bookings/create] asked for ${SESSION_MINUTES} minutes, the calendar booked ${booked}`
       );
 
     // ─── Zoom: layer single-use unique-per-attendee join URL ──

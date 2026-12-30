@@ -46,9 +46,6 @@ export async function GET(req: NextRequest) {
   const dateFrom = sp.get("dateFrom");
   const dateTo = sp.get("dateTo");
   const timeZone = sp.get("timeZone") ?? undefined;
-  // a longer Private session (90 or 120 minutes) asks for times with room for its length
-  const length = Number(sp.get("duration"));
-  const duration = length === 90 || length === 120 ? length : undefined;
 
   if (!eventTypeId || !dateFrom || !dateTo) {
     return NextResponse.json(
@@ -66,7 +63,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Not your tutor's calendar" }, { status: 403 });
 
   try {
-    const slots = await getAvailability({ eventTypeId, dateFrom, dateTo, timeZone, duration });
+    const slots = await getAvailability({ eventTypeId, dateFrom, dateTo, timeZone });
     return NextResponse.json({ slots });
   } catch (err) {
     const isAdapter = err instanceof CalAdapterError;
