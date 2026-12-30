@@ -31,22 +31,28 @@ Good to know before showing them:
 
 Held until the founder has chosen in words: a different Schedule for Pro and Cohort, inviting the second parent, messages, and the tutor's side. The drawings below stay as they are.
 
-## For the founder: the parent's Home, in words
+## For the founder: the parent's Home, drawn
 
-He turned down both ways to show today's actions on December 30. They felt like a to-do list for parents. Their drawings are gone. These are four different directions, in words only. Nothing is drawn or built. In all of them there are no animals, no list and no count of things to do. The names bar stays for a family with several children.
+One design, from his own words on December 30. Nothing is built. Dark pictures in `pictures/`, each one `-phone` (the whole page) and `-laptop`:
 
-1. **One sentence.** A parent first reads one large, plain sentence about each child, such as "Nora practiced four days this week." When something truly needs the parent, the sentence becomes that, "Theo's payment didn't go through", with one button beside it, and it changes back once it is settled. On a quiet day it is only the good or ordinary news, with nothing to press.
-2. **The score first.** A parent first sees where the child's score is and where it is heading, large, with the goal beside it. Home itself never asks for anything: a small mark appears on Account, Schedule or Chat in the menu, where the thing is waiting. A quiet day looks the same as any other day, without a mark.
-3. **The week.** A parent first sees this week as seven days: when the child practiced, when a class or session is, and how far off the SAT is. Something that needs the parent sits on today, in words, with its button, and leaves when it is done. A quiet week is simply the days filling up.
-4. **A short note.** A parent first reads a few lines about the week, the way a teacher would write home, with the tutor's own words when there is a tutor. Something that needs the parent comes as a separate one-line note above it, until it is answered. On a quiet day the last note stays, with its date.
+- `home-private-next-session`: Private, with the next session.
+- `home-cohort-next-class`: Cohort, with the next class.
+- `home-pro`: Pro, nothing above the chart.
+- `home-payment-banner`: a payment that failed.
+- `home-new-student-no-score`: no score yet.
+- `home-no-practice`: a week with no practice.
 
-**The pick here: 1, one sentence.** It is closest to A, which he liked most: one panel with a line for each child. It answers "how is my child doing?" in one look, and it can hold only one need at a time, so it can never turn into a list.
+**From top to bottom:** the banner, only when something needs the parent, one at a time, payments first. The next session or class. The score chart. This week: time practiced by day, and homework done.
 
-**What to know before asking him:**
+**Good to know before showing it:**
 
-- A failed payment, a missed session, hours running out and a tutor's answer are all known to the portal today.
-- "A session to confirm" is not shown to a parent today. That would be new work.
-- For 1 and 4, every sentence must come from real numbers or a tutor's own note. A child with no tutor gets sentences made from the practice numbers.
+- **The score chart is the portal's own,** with the local copy's made-up scores. On Home its number stands at the left, so the page fits one laptop screen. The Reading and Writing and Math buttons stay on Progress.
+- **The week's times and homework counts are invented** for the drawing, and so is the tutor's name. The portal already has the practice time for each day and the homework done and given this week. "Late" for a whole week must be counted when it is built.
+- **"Practiced", not "studied":** the site records time on questions only. Time in a lesson is not recorded.
+- **What leaves Home:** Today's ring, skills at Platinum, the guarantee line, the tutor's latest note with its Write button, and the long practice-time line. Progress, Guarantee and Chat keep the skills, the guarantee and writing to the tutor. The practice-time line is only on Home today, so it would go, or move to Progress.
+- **A failed payment and a session on the same day:** the banner stands above the session.
+- **Private with nothing booked** shows nothing above the chart, as in `home-no-practice`. Booking stays on Schedule.
+- **`home-sketch.patch`** is the drawing's code, for whoever builds it. It is a sketch, not finished work.
 
 ## For the founder: every animal a parent still meets
 
@@ -88,7 +94,7 @@ The drawings below that are still waiting (messages, the tutor's side) show anim
 
 # Mockups to choose from
 
-Drawn inside the real parent and tutor portals with invented families. Night pictures only, phone and laptop, in `pictures/`.
+Drawn inside the real parent and tutor portals with invented families. Night pictures only, in `pictures/`. The new Home is described above.
 
 | What | Choices |
 | --- | --- |
