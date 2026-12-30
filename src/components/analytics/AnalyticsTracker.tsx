@@ -13,7 +13,9 @@ import { usePathname } from "next/navigation";
 import {
   configureAnalytics,
   flush,
+  forgetVisit,
   pageNow,
+  readChoice,
   recordingAllowed,
   track,
 } from "@/lib/analytics/client";
@@ -104,7 +106,10 @@ export default function AnalyticsTracker({ siteDefault }: { siteDefault: boolean
       speedEnd("checkout");
       sendTime.current(true);
     };
-    const onConsent = () => viewIfAllowed.current();
+    const onConsent = () => {
+      if (readChoice() === "no") forgetVisit();
+      viewIfAllowed.current();
+    };
     const onTab = () => open.current(pageNow(location.pathname));
     let errors = 0;
     const onError = () => {

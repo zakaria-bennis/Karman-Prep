@@ -58,6 +58,20 @@ export function privacySignal(): boolean {
 /** The answer in the cookie note, when there is one. */
 export const readChoice = () => readCookie(CONSENT_COOKIE);
 
+/** Essentials only: what waits to be sent is dropped, and the two visit ids leave the browser. */
+export function forgetVisit() {
+  queue = [];
+  held = [];
+  for (const store of [() => localStorage, () => sessionStorage]) {
+    try {
+      store().removeItem(DEVICE_KEY);
+      store().removeItem(VISIT_KEY);
+    } catch {
+      // storage is off: nothing is kept there
+    }
+  }
+}
+
 let question = false;
 /** A quiz or an exam is on screen (QuizShell), or no longer. Nothing outside Karman may watch it. */
 export function questionOpen(open: boolean) {
