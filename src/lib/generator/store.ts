@@ -24,11 +24,12 @@ import { placementFor, type Placement } from "./placement";
 
 export const GENERATED_SCHEMA = "KARMAN_GENERATED_V1";
 
-export type GeneratorKind = "math-template" | "rw-helper";
+export type GeneratorKind = "math-template" | "rw-helper" | "math-file";
 
 /** One generated question in the form the loader stores, Math or Reading and Writing. */
 export interface StorableQuestion {
-  /** gen:<template>:<seed> for Math; rw:<batch>:<n> for Reading and Writing. Unique forever. */
+  /** gen:<template>:<seed> for Math; rw:<batch>:<n> for Reading and Writing; file:<batch>:<slot> for
+   *  Math from a file. Unique forever. */
   stableId: string;
   kind: GeneratorKind;
   skill72: string;
@@ -233,4 +234,20 @@ export function fingerprint(q: Pick<StorableQuestion, "questionText" | "choices"
     .replace(/\s+/g, " ")
     .trim();
   return createHash("sha256").update(text).digest("hex").slice(0, 32);
+}
+
+/** The questions not stored yet, by id and by what students see, each added to `seen`; the rest are counted. */
+export function freshOnly(
+  questions: readonly StorableQuestion[],
+  seen: { stable: Set<string>; prints: Set<string> },
+  originals: ReadonlySet<string>
+): { questions: StorableQuestion[]; skipped: number } {
+  const fresh = questions.filter((q) => {
+    const print = fingerprint(q);
+    if (seen.stable.has(q.stableId) || seen.prints.has(print) || originals.has(print)) return false;
+    seen.stable.add(q.stableId);
+    seen.prints.add(print);
+    return true;
+  });
+  return { questions: fresh, skipped: questions.length - fresh.length };
 }
