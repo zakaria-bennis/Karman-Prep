@@ -205,6 +205,7 @@
 /* ---- inside a folder ---- */
 .group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -242,6 +243,8 @@
 
 .row {
   display: grid;
+  /* never wider than the card, however long an email address is */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding: 8px 0;
 }
@@ -265,6 +268,7 @@
 }
 
 .line small {
+  overflow-wrap: anywhere;
   color: var(--soft);
   font-size: 13px;
   font-weight: 500;
@@ -585,8 +589,9 @@
   font-weight: 600;
 }
 
+/* 2026-12-30: the lighter red was hard to read by day on the glass over the sand */
 .fold b[data-danger] {
-  color: #d8483d;
+  color: #a11423;
 }
 
 /* on the dark glass the light-mode red is too dim to read */

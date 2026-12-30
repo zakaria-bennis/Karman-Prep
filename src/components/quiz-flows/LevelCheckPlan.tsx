@@ -30,6 +30,7 @@ import {
   type KnownSkill,
   type PlanDay,
 } from "@/lib/study-plan/level-check-plan";
+import type { Classes } from "@/lib/study-plan/classes";
 import { Go } from "./FlowStage";
 import p from "./level-check-plan.module.css";
 import art from "./plan-art.module.css";
@@ -167,6 +168,7 @@ export function LevelCheckPlan({
   known,
   satDate,
   hours,
+  classes = null,
   goal,
   onPlan,
   onDays,
@@ -176,6 +178,8 @@ export function LevelCheckPlan({
   known: readonly KnownSkill[];
   satDate: string | null;
   hours: number | null;
+  /** Their math and English classes, from sign-up. */
+  classes?: Classes | null;
   goal: number | null;
   /** Told the plan's size whenever it changes, for the offer under it. */
   onPlan?: (size: { days: number; exams: number }) => void;
@@ -218,8 +222,8 @@ export function LevelCheckPlan({
     }
   }, []);
   const plan = useMemo(
-    () => buildPlan({ known, today: new Date(), satDate, hours, studyDays }),
-    [known, satDate, hours, studyDays]
+    () => buildPlan({ known, today: new Date(), satDate, hours, studyDays, classes }),
+    [known, satDate, hours, studyDays, classes]
   );
   const busy = useMemo(
     () => plan.weeks.flatMap((w) => w.days).filter((d) => d.kind !== "rest" && d.kind !== "sat"),

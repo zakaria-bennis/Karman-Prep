@@ -22,7 +22,6 @@ import { billingSource } from "./billing";
 type Rows = Record<string, unknown>[];
 /** A database that answers each table with the rows given, whatever is asked of it. */
 function db(tables: { subscriptions?: Rows; seat_reservations?: Rows }) {
-  const asked: string[] = [];
   const chain = (rows: Rows) => {
     const q: Record<string, unknown> = {
       then: (done: (r: { data: Rows }) => unknown) => done({ data: rows }),
@@ -31,12 +30,9 @@ function db(tables: { subscriptions?: Rows; seat_reservations?: Rows }) {
     return q;
   };
   const client = {
-    from: (table: "subscriptions" | "seat_reservations") => {
-      asked.push(table);
-      return chain(tables[table] ?? []);
-    },
+    from: (table: "subscriptions" | "seat_reservations") => chain(tables[table] ?? []),
   };
-  return { client: client as unknown as UntypedAdmin, asked };
+  return { client: client as unknown as UntypedAdmin };
 }
 
 const PAT = { clerkId: "pat", email: "pat@karman.local" };
@@ -56,11 +52,13 @@ describe("billingSource", () => {
       customerId: "cus_live",
       placeholder: false,
       payer: true,
+      renewing: true,
+      paid: ["cus_live"],
     });
   });
 
-  it("asks Stripe who paid for a subscription, and never looks for a seat", async () => {
-    const { client, asked } = db({
+  it("asks Stripe who paid for a subscription", async () => {
+    const { client } = db({
       subscriptions: [
         { status: "active", stripe_customer_id: null },
         { status: "canceled", stripe_customer_id: "cus_1" },
@@ -72,9 +70,10 @@ describe("billingSource", () => {
       customerId: "cus_1",
       placeholder: false,
       payer: true,
+      renewing: true,
+      paid: ["cus_1"],
     });
     expect(payerOf).toHaveBeenCalledWith("cus_1", PAT);
-    expect(asked).toEqual(["subscriptions"]);
   });
 
   it("gives a Cohort seat's customer to the parent who reserved it", async () => {
@@ -87,6 +86,8 @@ describe("billingSource", () => {
       customerId: "cus_seat",
       placeholder: false,
       payer: true,
+      renewing: false,
+      paid: ["cus_seat"],
     });
     expect(payerOf).not.toHaveBeenCalled();
   });
@@ -98,6 +99,36 @@ describe("billingSource", () => {
     expect((await billingSource(client, "kid", SAM, vi.fn())).payer).toBe(false);
   });
 
+  it("opens the Cohort seat bought after a Pro plan that ended, and keeps both payments", async () => {
+    const pro = (status: string) => [{ status, stripe_customer_id: "cus_pro" }];
+    const seat = (status: string) => [
+      { status, stripe_customer_id: "cus_seat", details: { buyer: "pat" } },
+    ];
+    const paid = async (a: string, b: string, payer = true) =>
+      billingSource(
+        db({ subscriptions: pro(a), seat_reservations: seat(b) }).client,
+        "kid",
+        PAT,
+        async () => payer
+      );
+    expect(await paid("canceled", "placed")).toMatchObject({
+      status: null,
+      customerId: "cus_seat",
+      paid: ["cus_seat", "cus_pro"],
+    });
+    // Pro still running, or its payment failing, comes first: it is what the parent must see to
+    expect(await paid("past_due", "placed")).toMatchObject({
+      status: "past_due",
+      renewing: true,
+      customerId: "cus_pro",
+      paid: ["cus_pro", "cus_seat"],
+    });
+    // a refunded seat does not take the place of the plan before it
+    expect((await paid("canceled", "cancelled")).customerId).toBe("cus_pro");
+    // someone else's Pro: never its payments
+    expect((await paid("canceled", "placed", false)).paid).toEqual(["cus_seat"]);
+  });
+
   it("has no customer for a free student", async () => {
     const { client } = db({});
     expect(await billingSource(client, "kid", PAT, vi.fn())).toEqual({
@@ -105,6 +136,8 @@ describe("billingSource", () => {
       customerId: null,
       placeholder: false,
       payer: false,
+      renewing: false,
+      paid: [],
     });
   });
 

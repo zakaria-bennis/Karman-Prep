@@ -256,17 +256,47 @@ describe(
       const view = await submitAll(viewOf(await actionStartDiagnostic()), (i) => i % 5 === 0);
       expect(written(view)).toMatchSnapshot();
     });
-
-    it("a full-length test", async () => {
-      const { actionStartDiagnostic } = await import("@/app/learn/quiz-run-actions");
-      const opened = viewOf(await actionStartDiagnostic());
-      // no screen starts one any more; an open one finishes by the full test's rule
-      db.tables.quiz_runs.find((r) => r.id === opened.id)!.kind = "full-test";
-      const view = await submitAll({ ...opened, kind: "full-test" }, (i) => i % 5 === 0);
-      expect(written(view)).toMatchSnapshot();
-    });
   }
 );
+
+describe("the older full-length test", () => {
+  const older = async () => {
+    const { actionStartDiagnostic } = await import("@/app/learn/quiz-run-actions");
+    const opened = viewOf(await actionStartDiagnostic());
+    return { opened, row: db.tables.quiz_runs.find((r) => r.id === opened.id)! };
+  };
+
+  it("is closed while unfinished: not opened, handed in or scored", async () => {
+    const { actionSubmitRunSection } = await import("@/app/learn/quiz-run-actions");
+    const { getOwnedRun } = await import("./run-store");
+    const { opened, row } = await older();
+    row.kind = "full-test";
+    const before = structuredClone(db.tables);
+    await expect(resume(opened.id)).rejects.toThrow();
+    const section = opened.sections[0];
+    const sent = await actionSubmitRunSection({
+      runId: opened.id,
+      sectionKey: section.key,
+      answers: Object.fromEntries(section.questions.map((q) => [q.id, "A"])),
+      seconds: 600,
+    });
+    expect(sent.ok).toBe(false);
+    expect(await getOwnedRun(opened.id, STUDENT)).toBeNull();
+    expect(db.tables).toEqual(before);
+  });
+
+  it("still opens on its result once finished, with the score it was given", async () => {
+    const { opened, row } = await older();
+    const done = await submitAll(opened, (i) => i % 5 === 0);
+    row.kind = "full-test";
+    const before = structuredClone(db.tables);
+    const view = await resume(opened.id);
+    expect(view.kind).toBe("full-test");
+    expect(view.completedAt).toBeTruthy();
+    expect(view.result?.predicted).toEqual(done.result?.predicted);
+    expect(db.tables).toEqual(before);
+  });
+});
 
 const reset = () => {
   for (const name of Object.keys(db.tables)) if (!KEEP.has(name)) db.tables[name] = [];
@@ -498,17 +528,8 @@ describe("a request that stops after claiming the run", { timeout: 60_000 }, () 
     expect(counted(view)).toEqual(once);
   });
 
-  it("a full-length test in that state never comes back as its first module", async () => {
-    const full = {
-      name: "a full-length test",
-      end: "submit" as const,
-      open: async () => {
-        const view = await KINDS[5].open();
-        const row = runRow(view.id);
-        row.kind = "full-test";
-        return { ...view, kind: "full-test" as const };
-      },
-    };
+  it("a level check in that state never comes back as its first module", async () => {
+    const full = KINDS[5];
     const opened = await full.open();
     dieAfterClaim();
     void finish(full, opened);

@@ -35,4 +35,12 @@ describe("signOutFully", () => {
     await signOutFully(clerk);
     expect(assign).toHaveBeenCalledWith("/");
   });
+
+  it("goes nowhere when Clerk fails and the page has its own answer to that", async () => {
+    const failed = vi.fn();
+    const clerk = { signOut: vi.fn(async () => Promise.reject(new Error("offline"))) };
+    await signOutFully(clerk, "/auth/sign-in", failed);
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
+  });
 });

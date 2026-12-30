@@ -30,6 +30,7 @@ const OPEN: Record<string, string> = {
   "src/app/api/email/stop/route.ts#GET": "the signature in the email's link",
   "src/app/api/email/stop/route.ts#POST": "the signature in the email's link",
   "src/app/api/email/subscribe/route.ts#POST": "public form, limited by address",
+  "src/app/api/numbers/route.ts#GET": "the secret key in the Authorization header; counts only",
   "src/app/api/lessons/film/[pass]/route.ts#GET": "the signed pass in the address",
   "src/app/api/photo/route.ts#GET": "the code beside the student's work",
   "src/app/api/photo/route.ts#POST": "the code beside the student's work",

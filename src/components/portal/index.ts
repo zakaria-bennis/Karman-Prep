@@ -1,6 +1,5 @@
-/* The painted portal shell and its building blocks. See README.md in this folder. */
-export { default as PortalShell } from "./PortalShell";
-export type { PortalShellProps } from "./PortalShell";
+/* The portals' shared building blocks. See README.md in this folder. */
+import "./portal-content.css";
 export {
   Banner,
   Card,
@@ -8,7 +7,6 @@ export {
   Legend,
   MoreLink,
   Num,
-  Panel,
   Row,
   SectionHeader,
   TutorNote,

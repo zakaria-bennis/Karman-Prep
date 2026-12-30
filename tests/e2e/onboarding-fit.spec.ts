@@ -20,6 +20,8 @@ const STEPS = [
   "score",
   "goal",
   "gap",
+  "math",
+  "english",
   "time",
   "study",
   "miss",

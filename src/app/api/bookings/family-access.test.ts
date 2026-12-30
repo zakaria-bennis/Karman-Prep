@@ -189,11 +189,23 @@ describe("a press that waited for another one on the same session", () => {
     expect(rescheduleBooking).not.toHaveBeenCalled();
   });
 
-  it.each(["kid", "tutor"])("changes nothing once its status went out (%s)", async (who) => {
-    at.then = { recap_email_sent: true };
-    expect((await cancel(who)).status).toBe(409);
+  it("never moves a session for its tutor: they ask Karman", async () => {
+    const answer = await move("tutor");
+    expect(answer.status).toBe(403);
+    expect(JSON.stringify(await answer.json())).toContain("Ask Karman");
+    expect((await move("stranger")).status).toBe(403);
+    expect(rescheduleBooking).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing once its status went out", async () => {
+    for (const who of ["kid", "tutor"]) {
+      at.then = { recap_email_sent: true };
+      at.reads = 0;
+      expect((await cancel(who)).status).toBe(409);
+    }
     at.reads = 0;
-    expect((await move(who)).status).toBe(409);
+    expect((await move("kid")).status).toBe(409);
+
     expect(carryOutCancel).not.toHaveBeenCalled();
     expect(rescheduleBooking).not.toHaveBeenCalled();
   });

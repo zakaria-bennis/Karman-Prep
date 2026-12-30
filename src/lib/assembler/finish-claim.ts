@@ -42,7 +42,7 @@ export const STALE_MS = 30_000;
 /** Everything a finish writes, worked out before the run is claimed. */
 export type FinishPlan = {
   result: RunResult;
-  /** Domain quiz, full test, diagnostic: each sub-skill's level after, and as read before. */
+  /** Domain quiz, diagnostic: each sub-skill's level after, and as read before. */
   levels: { skillId: string; before: LevelState | null; after: LevelState }[];
   /** A portal run's writes (plan-play.ts); null for other runs. */
   play: PlayWrites | null;

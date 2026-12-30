@@ -66,31 +66,37 @@ async function toStartPage(page: Page) {
   return start;
 }
 
-/** Scrolls with the wheel, as a person would, until `target` is fully on screen; then true when it
- *  is what the pointer would press at its middle. */
+/** Scrolls with the wheel, as a person would, until `target` is fully on screen and is what the pointer
+ *  would press at its middle. On screen but behind something (the phone's Next button stays at the foot,
+ *  and a longer run puts more rows above it) is not there yet: the wheel goes on, toward the middle of the
+ *  screen. False when the wheel moves nothing more. */
 async function reach(page: Page, target: Locator): Promise<boolean> {
   const size = page.viewportSize()!;
   await page.mouse.move(size.width / 2, size.height / 2);
   for (let i = 0; i < 40; i++) {
     const box = await target.boundingBox(QUICK).catch(() => null);
     if (!box) return false;
-    if (box.y >= 0 && box.y + box.height <= size.height) {
-      return target
+    const middle = box.y + box.height / 2;
+    const onScreen = box.y >= 0 && box.y + box.height <= size.height;
+    if (onScreen) {
+      const pressed = await target
         .evaluate(
           (el, at) => {
             const hit = document.elementFromPoint(at.x, at.y);
             return !!hit && (el === hit || el.contains(hit));
           },
-          { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+          { x: box.x + box.width / 2, y: middle },
           QUICK
         )
         .catch(() => false);
+      if (pressed) return true;
     }
     const before = box.y;
-    await page.mouse.wheel(0, box.y < 0 ? -240 : 240);
+    const step = onScreen ? 80 : 240;
+    await page.mouse.wheel(0, middle < size.height / 2 ? -step : step);
     await page.waitForTimeout(120);
     const after = (await target.boundingBox(QUICK).catch(() => null))?.y;
-    // the wheel moved nothing: what is off screen stays off screen
+    // the wheel moved nothing: what is off screen, or covered, stays so
     if (after === before && i > 2) return false;
   }
   return false;

@@ -33,7 +33,11 @@ vi.mock("@/lib/integrations/resend/client", () => ({ EMAIL_ON: false, FROM: "", 
 vi.mock("@/lib/student-memory/store", () => ({ taughtIn: async () => [] }));
 vi.mock("./access", () => ({ tutorById: vi.fn() }));
 vi.mock("./ai", () => ({ askModel: vi.fn() }));
-vi.mock("./links", () => ({ linkReady: () => false, sendFromLinkedMail: vi.fn() }));
+vi.mock("./links", () => ({
+  linkReady: () => false,
+  zoomOpenTo: () => true,
+  sendFromLinkedMail: vi.fn(),
+}));
 vi.mock("./zoom", () => ({ pullZoomTranscript: async () => false }));
 vi.mock("./status-facts", () => ({ statusFacts: () => ({}) }));
 vi.mock("./status", () => ({
@@ -96,4 +100,14 @@ it("writes over the tutor's older words when they ask for it", async () => {
   await keepEdits("b1", { subject: "Ana Status", text: "My own words." });
   expect((await build(true))!.text).toBe("Written.");
   expect(pending()).toMatchObject({ text: "Written.", by: "auto" });
+});
+
+it("an admin only looking gets a plain draft: nothing is written by the AI or saved", async () => {
+  db.booking = { status_pending: null, status_pending_at: null, recap_email_sent: false };
+  write.mockClear();
+  const before = JSON.stringify(db.booking);
+  const draft = await buildStatusDraft(caller, "b1", booking, 0, { viewing: true });
+  expect(draft?.text).toBe("Plain.");
+  expect(write).not.toHaveBeenCalled();
+  expect(JSON.stringify(db.booking)).toBe(before);
 });

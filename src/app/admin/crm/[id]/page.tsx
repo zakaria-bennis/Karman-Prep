@@ -45,14 +45,20 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
   const extras = await loadContactExtras(p.key);
   const authors = new Map(data.owners.map((o) => [o.id, o.name]));
   const phone = p.leads.map((l) => l.details?.phone).find((x) => typeof x === "string" && x);
-  const answers = p.leads.flatMap((l) =>
-    formAnswers(l.details).map(([label, value]) => ({
+  const said = (details: Record<string, string>, from: string) =>
+    formAnswers(details).map(([label, value]) => ({
       label,
       // a picked call time is kept as "2026-12-23 4:30 pm"
       value: slotWords(value, now.getTime())?.words ?? value,
-      from: sourceLabel(sourceKey(l.source)),
-    }))
-  );
+      from,
+    }));
+  const answers = p.leads.flatMap((l) => [
+    ...said(l.details, sourceLabel(sourceKey(l.source))),
+    // what the same address sent before, each with who sent it and the day
+    ...(l.earlier ?? []).flatMap((e) =>
+      said(e.details, [e.name, `sent ${day(e.at)}`].filter(Boolean).join(", "))
+    ),
+  ]);
   // the same question on two forms is two facts: each then says which form it was
   const twice = (label: string) => answers.filter((a) => a.label === label).length > 1;
 

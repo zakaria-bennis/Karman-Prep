@@ -9,6 +9,7 @@ import type { Done } from "@/app/tutor/_portal/actions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "./access";
 import { firefliesNear } from "./fireflies";
+import { ownTranscript } from "./own-sessions";
 import { writeOwnStatus } from "./own-status";
 import { unseal } from "./secrets";
 import { buildStatusDraft, type StatusDraft } from "./status-server";
@@ -51,8 +52,8 @@ export async function draftFor(input: Of<"draft">): Promise<Done<StatusDraft>> {
     input.bookingId,
     booking,
     input.reviewed ?? 0,
-    // an admin only viewing reads the kept draft and never replaces it
-    { fresh: !!input.fresh && !caller.readOnly }
+    // an admin only viewing reads what is kept, or a plain draft: nothing is written, fetched or saved
+    { fresh: !!input.fresh && !caller.readOnly, viewing: caller.readOnly }
   );
   return draft ? { ok: true, value: draft } : { ok: false, error: "That student wasn't found." };
 }
@@ -105,11 +106,17 @@ export async function fetchTranscript(input: Of<"transcript">): Promise<Done> {
     : { ok: true, value: undefined };
 }
 
-/** An outside tutor's status from Zoom's transcript, written the first time it is asked for. Null: no
- *  transcript yet, so the draft stands. */
-export async function ownStatusFor(input: Of<"own">): Promise<Done<string | null>> {
+/** An outside tutor's status from Zoom's transcript, written the first time it is asked for. No text: the
+ *  draft stands, for want of a transcript, or (`heard`) of a status written from the one there is. */
+export type OwnWritten = { text: string | null; heard: boolean };
+export async function ownStatusFor(input: Of<"own">): Promise<Done<OwnWritten>> {
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (caller.kind !== "affiliate") return { ok: true, value: null };
-  return { ok: true, value: await writeOwnStatus(caller, input.sessionId).catch(() => null) };
+  if (caller.kind !== "affiliate") return { ok: true, value: { text: null, heard: false } };
+  const text = await writeOwnStatus(caller, input.sessionId).catch((e: unknown) => {
+    console.error("[tutor] a status was not written:", e instanceof Error ? e.name : "unknown");
+    return null;
+  });
+  const heard = text !== null || !!(await ownTranscript(caller.userId, input.sessionId));
+  return { ok: true, value: { text, heard } };
 }

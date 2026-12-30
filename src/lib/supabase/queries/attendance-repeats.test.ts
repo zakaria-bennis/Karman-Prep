@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   row: null as null | Record<string, unknown>,
   updates: [] as Record<string, unknown>[],
 }));
+vi.mock("@/lib/tutor-pay/missed", () => ({ payMissed: vi.fn(async () => {}) }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: () => {

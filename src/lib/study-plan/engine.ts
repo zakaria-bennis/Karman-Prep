@@ -23,6 +23,7 @@ import { BACK_PACK, packsIn, type DeckId } from "@/lib/vocabulary/packs";
 import { notKnown, type SkillNow } from "./read";
 import { MOST_NEW } from "./minutes";
 import { UNDER } from "./skill-map";
+import { firstAim, taught, type Classes } from "./classes";
 import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
 
 export type TaskType = "lesson" | "set" | "trial" | "review" | "cards";
@@ -83,6 +84,8 @@ export interface Student {
   packs?: readonly string[];
   /** Flashcards that are back today (src/lib/vocabulary/returns.ts): enough of them take a new pack's place. */
   cardsBack?: number;
+  /** Their math and English classes: what to expect of a skill with few answers (classes.ts). */
+  classes?: Classes | null;
 }
 
 /** The Daily 10 and the Challenge. */
@@ -263,6 +266,13 @@ function workFor(
   }
 
   const again = student.tilt === "lessons" && lesson !== undefined && gap(lesson, day) >= 10;
+  // what a class has not finished teaching starts with its lesson, for a strong student too; what it finished
+  // starts with a set
+  const where = taught(id, student.classes, s);
+  if ((where === "later" || where === "now") && !lesson && (!s.answered || s.missed))
+    return { ...of, type: "lesson", why: "Something new" };
+  if (where === "finished" && !lesson && !s.answered)
+    return { ...of, type: "set", why: "A quick refresh" };
   // a strong student learns more from questions than from a lesson, until the misses are plain
   if (student.strong[section] && !lesson && s.answered < 8 && reading !== "ceiling")
     return { ...of, type: "set", why: "Something new" };
@@ -404,7 +414,11 @@ export function buildDay(input: {
     for (const k of opening.skills)
       if (!taken.has(k.id))
         add({
-          type: k.was === "right" ? "set" : "lesson",
+          type:
+            k.was === "right" ||
+            (k.was === "untested" && taught(k.id, student.classes) === "finished")
+              ? "set"
+              : "lesson",
           skillId: k.id,
           why: {
             missed: "From your level check",
@@ -426,7 +440,9 @@ export function buildDay(input: {
       before && spots > 1 && !lastPack && !carried.some((t) => t.type === "cards")
         ? (student.cardsBack ?? 0) >= BACK_ALONE
           ? BACK_PACK
-          : packOrder(words && !links ? "words" : "transitions").find((id) => !behind.has(id))
+          : packOrder(
+              student.classes?.english === "esl" || (words && !links) ? "words" : "transitions"
+            ).find((id) => !behind.has(id))
         : undefined;
     const want = pack ? spots - 1 : spots;
     // no more than half of a longer day is follow-ups, so new skills keep coming
@@ -484,7 +500,19 @@ export function buildDay(input: {
     if (pack) add({ type: "cards", skillId: pack, why: "Flashcards" });
   }
   return [
-    ...picked.map((w) => ({ ...w, id: `${w.type}:${w.skillId}:${day}`, since: day })),
+    ...picked.map((w) => {
+      const aim =
+        w.type === "set"
+          ? (w.aim ??
+            firstAim(
+              w.skillId,
+              student.classes,
+              skills[w.skillId],
+              student.strong[sectionOf(w.skillId) ?? "Math"]
+            ))
+          : w.aim;
+      return { ...w, ...(aim ? { aim } : {}), id: `${w.type}:${w.skillId}:${day}`, since: day };
+    }),
     ...carried,
   ];
 }

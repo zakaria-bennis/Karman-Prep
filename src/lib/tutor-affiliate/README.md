@@ -125,5 +125,5 @@ submitted one or an admin's impersonation target.
 - Database: `store.ts`, `homework-store.ts`, `plan-bridge.ts`, `progress.ts`
 - Server actions: `src/app/tutor/affiliate-actions.ts`, `src/app/join/actions.ts`
 - Screens: the tutor portal (`src/app/tutor/_portal/`: Today, Students, Schedule, Homework, Statuses and Code), `/join`, `/join/[code]`,
-  `/tutors/welcome`. Seats: 40 since 2026-11-30 (`TUTOR_AFFILIATE_PLAN.maxStudents`).
+  `/tutors/welcome` (`welcome.ts` decides which of its screens shows). Seats: 40 since 2026-11-30 (`TUTOR_AFFILIATE_PLAN.maxStudents`).
 - Local test data: `supabase/seeds/overnight/tutor-affiliate.sql`

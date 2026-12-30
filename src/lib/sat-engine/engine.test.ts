@@ -4,7 +4,8 @@ import { MODULE_SHAPE } from "./blueprint";
 import { coldStartParams } from "./params";
 import { routeHarder } from "./routing";
 import { rawScale, sectionScaleScore, thetaForScale } from "./scale";
-import { scoreSection, totalScore } from "./scoring";
+import { mle } from "./irt";
+import { easierHalfScale, scoreSection, toResponses, totalScore } from "./scoring";
 import { syntheticPool } from "./simulate";
 
 const { items } = syntheticPool({ seed: 3, perSkill: 40, truthNoise: 0.4 });
@@ -98,6 +99,48 @@ describe("routing and scoring", () => {
       route: "easier",
     });
     expect(easierPerfect.score).toBeLessThan(700);
+  });
+});
+
+describe("the easier half", () => {
+  const math = panels[0].sections[1];
+  const CUT = { reading: 510, math: 500 } as const;
+
+  it("leaves scores at or under the cut alone and never turns a better result into a lower score", () => {
+    for (const section of ["reading", "math"] as const) {
+      expect(easierHalfScale(section, 200)).toBe(200);
+      expect(easierHalfScale(section, CUT[section])).toBe(CUT[section]);
+      expect(easierHalfScale(section, CUT[section] + 80)).toBe(CUT[section] + 60);
+      for (let x = 200; x < 800; x++) {
+        expect(easierHalfScale(section, x + 1)).toBeGreaterThan(easierHalfScale(section, x));
+        expect(easierHalfScale(section, x)).toBeLessThanOrEqual(x);
+      }
+    }
+  });
+
+  it("is lowered only after the easier module, and never on the placement exam", () => {
+    const module1 = math.module1.slots.map((s, i) => ({
+      item: s.item,
+      correct: i % 5 !== 0,
+      pretest: s.pretest,
+    }));
+    const module2 = math.easier.slots.map((s) => ({
+      item: s.item,
+      correct: true,
+      pretest: s.pretest,
+    }));
+    const input = { section: "math", module1, module2 } as const;
+    const asFitted = sectionScaleScore("math", mle(toResponses([...module1, ...module2])).theta);
+    const easier = scoreSection({ ...input, route: "easier" });
+    expect(asFitted).toBeGreaterThan(540);
+    expect(easier.score).toBeLessThan(asFitted);
+    expect(easier.score % 10).toBe(0);
+    expect(easier.low).toBeLessThanOrEqual(easier.score);
+    expect(easier.high).toBeGreaterThanOrEqual(easier.score);
+    expect(scoreSection({ ...input, route: "harder" }).score).toBe(asFitted);
+    expect(scoreSection({ ...input, route: "easier", lowerEasierHalf: false }).score).toBe(
+      asFitted
+    );
   });
 });
 

@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { getCalendarFeedLinks, resetCalendarFeedLink } from "@/app/dashboard/calendar-feed-actions";
 import type { CalendarFeedLinks } from "@/lib/calendar-feed/links";
 import { CONTACT } from "@/lib/marketing/offer";
+import { AskToDelete } from "@/components/portal-kit/You";
 import { usePortalData } from "./portalData";
 import { AppleCalendarLogo, GoogleCalendarLogo } from "./ScheduleLogos";
 import { Chevron, Group, Row, Say } from "./settingsControls";
@@ -144,13 +145,7 @@ export function Calendars() {
 
 export function Help() {
   const real = usePortalData();
-  const [sure, setSure] = useState(false);
   const email = real?.email ?? "maya.okafor@example.com";
-  const ask = `mailto:${CONTACT.support}?subject=${encodeURIComponent(
-    "Delete my account"
-  )}&body=${encodeURIComponent(
-    `Please delete my Karman account and all my work.\n\nAccount email: ${email}`
-  )}`;
   return (
     <>
       <Group>
@@ -164,25 +159,7 @@ export function Help() {
         </a>
       </Group>
       <Group title="Your data">
-        {sure ? (
-          <div className={styles.sure}>
-            <p>
-              Opens your email app. We confirm by email before deleting your account and all your
-              work. This can&rsquo;t be undone.
-            </p>
-            <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
-              Keep my account
-            </button>
-            <a className={kit.danger} href={ask} onClick={() => setSure(false)}>
-              Ask to delete
-            </a>
-          </div>
-        ) : (
-          <button type="button" className={styles.fold} onClick={() => setSure(true)}>
-            <b data-danger>Delete my account</b>
-            <Chevron />
-          </button>
-        )}
+        <AskToDelete email={email} />
       </Group>
     </>
   );

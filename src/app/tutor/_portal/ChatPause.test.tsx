@@ -53,7 +53,6 @@ it("says why, what was written, and lets the student back in", async () => {
   expect(h.done).toHaveBeenCalledWith({
     id: `paused c1 ${AT}`,
     kind: "paused",
-    name: "Maya is back in the chats",
   });
   expect(h.refresh).toHaveBeenCalled();
 });

@@ -67,6 +67,11 @@ export function launchSetup(env: Env): SetupRow[] {
       env.CRON_SECRET,
       "Parent daily emails, alerts, reminders and the check on free trials run on it."
     ),
+    setRow(
+      "Numbers key",
+      env.NUMBERS_KEY,
+      "Lets Claude read the Growth page's counts at /api/numbers. Without it that address stays shut."
+    ),
     {
       label: "Password lock",
       state: locked ? "On" : "Off",

@@ -374,3 +374,19 @@ textarea.words:focus-visible {
     grid-template-columns: 3fr minmax(300px, 2fr);
   }
 }
+
+/* why a status says nothing of what was taught (NoTranscript.tsx) */
+.why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.why p {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.45;
+}

@@ -32,7 +32,7 @@ import {
   groundFrag,
   thingFrag,
 } from "./paint";
-import { DOOR, METRE, ease, type Page } from "./way";
+import { DOOR, FILE_OF, METRE, ease, type Page } from "./way";
 
 type Uniforms = Record<string, IUniform>;
 
@@ -155,7 +155,7 @@ export class Village {
 
   /** Our cabin and all that stands near it, for a page that comes down to it. */
   async near(page: Page, gone: () => boolean): Promise<boolean> {
-    const [outside, room, glass, around, ground] = await loadShapes(page);
+    const [outside, room, glass, around, ground] = await loadShapes(FILE_OF[page]);
     if (gone()) return false;
     const steps = this.small ? 10 : 16;
     const thing = this.paint(THING_VERT, thingFrag(steps));
@@ -175,7 +175,8 @@ export class Village {
       }),
       6
     );
-    if (page === "in") {
+    if (page === "desk") this.uniforms.uDesk.value = 1;
+    if (page !== "up") {
       this.birds = this.add(flock(), this.paint(BIRD_VERT, BIRD_FRAG), 2);
       this.birds.position.set(-15, 12.4, -88);
       this.birds.scale.setScalar(1.7);

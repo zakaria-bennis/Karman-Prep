@@ -6,7 +6,12 @@ import type { Owner } from "./store";
 
 const ID_BEFORE = "00000000-0000-4000-8000-0000000000b1";
 const ID_AFTER = "00000000-0000-4000-8000-0000000000a1";
-const m = vi.hoisted(() => ({ updates: [] as { id: unknown; values: unknown }[] }));
+const m = vi.hoisted(() => ({
+  updates: [] as { id: unknown; values: unknown }[],
+  reviewed: null as string | null,
+  /** A person checks the report between the student's page and their save. */
+  reviewedMeanwhile: false,
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("./check", () => ({ readReport: vi.fn(), SCORE_REPORT_MODEL: "none" }));
@@ -29,6 +34,7 @@ const row = (id: string, kind: "before" | "after") => ({
   student_math: null,
   student_test_date: null,
   corrected_at: null,
+  review_verdict: m.reviewed,
 });
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -45,17 +51,19 @@ vi.mock("@/lib/supabase/server", () => ({
         data: [row(ID_BEFORE, "before"), row(ID_AFTER, "after")],
         error: null,
       });
+      q.is = () => q;
+      q.maybeSingle = async () => {
+        if (m.reviewedMeanwhile) return { data: null, error: null };
+        m.updates.push({ id, values });
+        return {
+          data: {
+            ...row(String(id), id === ID_BEFORE ? "before" : "after"),
+            corrected_at: "now",
+          },
+          error: null,
+        };
+      };
       q.single = async () => {
-        if (values) {
-          m.updates.push({ id, values });
-          return {
-            data: {
-              ...row(String(id), id === ID_BEFORE ? "before" : "after"),
-              corrected_at: "now",
-            },
-            error: null,
-          };
-        }
         return { data: { ...row(String(id), "after"), flags: [] }, error: null };
       };
       return q;
@@ -85,6 +93,8 @@ const lower = (id: string) => ({
 
 beforeEach(() => {
   m.updates = [];
+  m.reviewed = null;
+  m.reviewedMeanwhile = false;
 });
 
 describe("correcting a report in the claim window", () => {
@@ -106,5 +116,18 @@ describe("correcting a report in the claim window", () => {
     const saved = await correctReport(owner(false), lower(ID_BEFORE));
     expect(saved.ok).toBe(true);
     expect(m.updates.map((u) => u.id)).toEqual([ID_BEFORE]);
+  });
+});
+
+describe("correcting a report a person has checked", () => {
+  it.each(["real", "fake"])("changes nothing once it is judged %s", async (verdict) => {
+    m.reviewed = verdict;
+    expect(await correctReport(owner(false), lower(ID_AFTER))).toEqual({ ok: false, locked: true });
+    expect(m.updates).toEqual([]);
+  });
+
+  it("keeps the check when it lands while the student is typing", async () => {
+    m.reviewedMeanwhile = true;
+    expect(await correctReport(owner(false), lower(ID_AFTER))).toEqual({ ok: false, locked: true });
   });
 });

@@ -40,6 +40,14 @@ it("no account, read and not there, is no role", async () => {
   expect(await fetchUserRole("user_n1")).toBeNull();
 });
 
+it("a deleted account has no role", async () => {
+  users.answer.mockResolvedValue({
+    data: { role: "student", email: "x@deleted.invalid" },
+    error: null,
+  });
+  expect(await fetchUserRole("user_x1")).toBeNull();
+});
+
 it("a read that failed twice throws instead of saying no role", async () => {
   users.answer.mockResolvedValue({ data: null, error: { message: "fetch failed" } });
   await expect(fetchUserRole("user_d1")).rejects.toBeInstanceOf(AccountReadError);

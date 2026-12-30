@@ -44,8 +44,15 @@ export async function actionDishonesty(input: {
   if (!SEES_ALERT.has(caller.role)) return { ok: true, value: null };
   const { clerkId: id, cohortId } = parsed.data;
   if (!(await mayTeach(caller, id))) return { ok: false, error: NOT_YOURS };
-  const classmates = cohortId !== null && (await leadsClass(caller, cohortId));
-  return { ok: true, value: await loadDishonesty(id, { classmates, viewer: viewer(caller) }) };
+  const classmates = cohortId !== null && (await leadsClass(caller, cohortId)) ? cohortId : null;
+  return {
+    ok: true,
+    value: await loadDishonesty(id, {
+      classmates,
+      viewer: viewer(caller),
+      readOnly: caller.readOnly,
+    }),
+  };
 }
 
 /** Which of these students the roster marks, from their saved results. Classmates are never

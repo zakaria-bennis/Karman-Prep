@@ -3,6 +3,7 @@ import "server-only";
 // migration that defines it), then their sign-in. Payments stay, with no name on them, as the privacy page says. Each
 // step can be run again, so a press that stopped half way is finished by the next one.
 import { clerkClient } from "@clerk/nextjs/server";
+import { pictureFolders } from "@/lib/chat/own-picture";
 import { BUCKET as REPORTS } from "@/lib/score-reports/store";
 import { getPrivateFileStore, type StorageDriver } from "@/lib/scholarship/storage";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
@@ -83,13 +84,14 @@ async function removeFiles(db: UntypedAdmin, userId: string, clerkId: string) {
     await getPrivateFileStore(c.report_storage_driver).delete(c.report_storage_key);
   const photos = db.storage.from("chat-media");
   // a folder is listed a page at a time; each page is deleted before the next is read
-  for (;;) {
-    const { data, error } = await photos.list(clerkId, { limit: 100 });
-    if (error) throw new Error(`erase photos: ${error.message}`);
-    if (!data?.length) return;
-    const gone = await photos.remove(data.map((f) => `${clerkId}/${f.name}`));
-    if (gone.error) throw new Error(`erase photos: ${gone.error.message}`);
-  }
+  for (const folder of pictureFolders(clerkId))
+    for (;;) {
+      const { data, error } = await photos.list(folder, { limit: 100 });
+      if (error) throw new Error(`erase photos: ${error.message}`);
+      if (!data?.length) break;
+      const gone = await photos.remove(data.map((f) => `${folder}/${f.name}`));
+      if (gone.error) throw new Error(`erase photos: ${gone.error.message}`);
+    }
 }
 
 /** Says whether the sign-in went too; when it did not, pressing again finishes it. */

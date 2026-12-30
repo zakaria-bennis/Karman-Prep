@@ -1,7 +1,6 @@
-// Pure analytics helpers with no dependencies, safe in the browser bundle: limits, path
-// clean-up, which surface a page belongs to and which feature it is.
+// Pure analytics helpers: limits, path clean-up, which surface a page belongs to. In the browser too.
 
-/** Raw events are kept this long, then deleted (src/lib/analytics/server.ts). */
+/** The public site's own rows are kept this long, then deleted (server.ts). The daily totals stay. */
 export const ANALYTICS_RETENTION_MONTHS = 13;
 
 /** One POST carries at most this many events and this many bytes. */
@@ -37,61 +36,15 @@ export function normalizePath(raw: string): string {
   return ("/" + parts.join("/")).slice(0, 200);
 }
 
-/** Public marketing and sign-in pages are the "site"; everything else is a signed-in portal. */
-const SITE_PREFIXES = [
-  "/private-tutoring",
-  "/for-tutors",
-  "/program",
-  "/schools",
-  "/pricing",
-  "/guarantee",
-  "/faq",
-  "/about",
-  "/research",
-  "/terms",
-  "/privacy",
-  "/refunds",
-  "/cookies",
-  "/coming-soon",
-  "/auth",
-];
+/** Signed-in pages. Every other address is the public site, an address that does not exist included, so a
+ *  new public page is counted from its first day. */
+const PORTALS = ["/dashboard", "/learn", "/tutor", "/school", "/billing"];
+/** Karman's own screens: never counted. */
+const OURS = ["/admin", "/studio", "/dev"];
 
-export function surfaceOf(path: string): "site" | "portal" {
-  if (path === "/") return "site";
-  return SITE_PREFIXES.some((p) => path === p || path.startsWith(p + "/")) ? "site" : "portal";
-}
+export const under = (path: string, list: readonly string[]) =>
+  list.some((p) => path === p || path.startsWith(p + "/"));
 
-/** What a page is, in words the founder and tutors use. Longest prefix first. */
-const FEATURES: Array<[string, string]> = [
-  ["/learn/time-trial", "Time trial"],
-  ["/learn/daily-ten", "Daily 10"],
-  ["/learn/daily", "Daily games"],
-  ["/learn/diagnostic", "Diagnostic"],
-  ["/learn/test", "Full-length test"],
-  ["/learn/tests", "Full-length test"],
-  ["/learn/practice", "Practice"],
-  ["/learn/set", "Practice"],
-  ["/learn/domain", "Practice"],
-  ["/learn/math", "Question bank"],
-  ["/learn/reading", "Question bank"],
-  ["/learn/history", "History and review"],
-  ["/learn", "Question bank"],
-  ["/diagnostic", "Diagnostic"],
-  ["/dashboard/student?page=schedule", "Calendar"],
-  ["/dashboard/student?page=chat", "Chat"],
-  ["/dashboard/student?page=settings", "Settings"],
-  ["/dashboard/student", "Student home"],
-  ["/dashboard/parent", "Parent portal"],
-  ["/onboarding", "Onboarding"],
-  ["/billing", "Billing"],
-  ["/checkout", "Billing"],
-  ["/tutor", "Tutor portal"],
-  ["/school", "School portal"],
-  ["/admin", "Admin"],
-];
-
-export function featureOf(path: string): string {
-  if (surfaceOf(path) === "site") return "Public site";
-  const hit = FEATURES.find(([p]) => path === p || path.startsWith(p + "/"));
-  return hit?.[1] ?? "Other";
+export function surfaceOf(path: string): "site" | "portal" | "ours" {
+  return under(path, OURS) ? "ours" : under(path, PORTALS) ? "portal" : "site";
 }

@@ -206,7 +206,7 @@ function Teach({
     if (!r?.ok) return setFlagError(r?.error ?? "That didn't save. Try again.");
     setAnswered((was) => [...was, id]);
     setAt(null);
-    markDone({ id: `flag ${id}`, kind: "flag", name: `${view.first}'s flagged question` });
+    markDone({ id: `flag ${id}`, kind: "flag" });
   };
 
   const last = !next;

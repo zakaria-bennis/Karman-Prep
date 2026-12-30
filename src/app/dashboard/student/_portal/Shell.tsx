@@ -44,6 +44,7 @@ import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
 import { startsDark } from "@/lib/portal/prefs";
+import { showTab } from "@/lib/analytics/client";
 import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { StudentNav, navForm } from "./StudentNav";
@@ -75,6 +76,7 @@ import { watchStrain } from "@/lib/flight/strain";
 import { useNewDay } from "./useNewDay";
 import { useSureMove } from "./useSureMove";
 import type { FaceKind } from "./characters";
+import type { StudentClaim } from "@/lib/parent/invites";
 
 import { useStill } from "@/lib/painting/useStill";
 /** Where a flick would come to rest (Apple's projection, deceleration 0.99). */
@@ -82,7 +84,7 @@ import { useStill } from "@/lib/painting/useStill";
 /** The number a step of Progress names, if any. */
 const statOf = ([key]: Open): StatKey | null => (key && key in STATS ? (key as StatKey) : null);
 
-function Shell({ viewingAs }: { viewingAs: boolean }) {
+function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim[] }) {
   const q = useSearchParams();
   const planQ = q.get("plan");
   const guided = q.get("start") === "guide";
@@ -233,6 +235,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const [menu, setMenu] = useState(false);
   // speed: a menu tab is on screen once the browser has painted it
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
+  useEffect(() => showTab(page), [page]);
   useEffect(preloadTabs, []);
   useEffect(bringAhead, []);
   useEffect(watchStrain, []);
@@ -455,6 +458,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         entering={entering}
         still={still}
         onEntered={entered}
+        claims={claims}
         onWelcomed={() => {
           setWelcome(false);
           const url = new URL(window.location.href);
@@ -498,19 +502,24 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   );
 }
 
+const NONE: StudentClaim[] = [];
+
 /** The portal, given the signed-in student's data (null shows the stand-ins). `viewingAs`: an admin
  *  is looking as the student. */
 export default function Portal({
   data,
   viewingAs = false,
+  claims = NONE,
 }: {
   data: PortalData | null;
   viewingAs?: boolean;
+  /** Parents waiting for this student's yes (ParentAsk.tsx). */
+  claims?: StudentClaim[];
 }) {
   return (
     <PortalDataProvider data={data}>
       <Suspense>
-        <Shell viewingAs={viewingAs} />
+        <Shell viewingAs={viewingAs} claims={claims} />
       </Suspense>
     </PortalDataProvider>
   );

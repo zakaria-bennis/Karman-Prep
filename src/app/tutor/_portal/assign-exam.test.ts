@@ -19,7 +19,6 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 }));
 vi.mock("@/lib/tutor-portal/student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@/lib/tutor-portal/class", () => ({ loadClassView: vi.fn() }));
-vi.mock("@/lib/portal/student-summary", () => ({ loadStudentSummary: vi.fn() }));
 vi.mock("@/lib/guarantee/official-start", () => ({ loadOfficialStarts: vi.fn() }));
 vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: vi.fn() }));
@@ -29,6 +28,7 @@ vi.mock("@/lib/plans", async (original) => ({
 }));
 
 import { leadsClass, mayTeach, tutorCaller, type TutorCaller } from "@/lib/tutor-portal/access";
+import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
 import { getPlan, PLAN_ENTITLEMENTS } from "@/lib/plans";
 import { formOfShown as E } from "@/lib/exams/placement";
 import { actionAssign, actionAssignClass } from "./actions";
@@ -97,6 +97,35 @@ describe("an exam for one student", () => {
     await ask(9);
     expect(open("u-leo").map((h) => h.exam_form)).toEqual([E(9)]);
     expect(homework().filter((h) => h.status === "cancelled")).toHaveLength(1);
+  });
+
+  it("keeps an exam a Karman tutor set when an outside tutor assigns one, until it is taken", async () => {
+    tables.current.users.push(
+      { id: "tutor-user", clerk_id: "tutor-clerk", role: "tutor" },
+      { id: "out-user", clerk_id: "out-clerk", role: "affiliate_tutor" }
+    );
+    await ask(17);
+    vi.mocked(tutorCaller).mockResolvedValue({
+      ...tutor,
+      clerkId: "out-clerk",
+      userId: "out-user",
+      role: "affiliate_tutor",
+      kind: "affiliate",
+    });
+    vi.mocked(resolveAffiliateManagement).mockResolvedValue({
+      allowed: true,
+      capabilities: new Set(["assign"]),
+    } as never);
+    expect(await ask(9)).toEqual({
+      ok: false,
+      error: "Leo already has an exam from their Karman tutor to take first.",
+    });
+    expect(open("u-leo").map((h) => h.exam_form)).toEqual([E(17)]);
+    tables.current.exam_sittings.push({ student_id: "c-leo", form: E(17) });
+    expect(await ask(9)).toMatchObject({ ok: true });
+    // their own choice they may change
+    expect(await ask(10)).toMatchObject({ ok: true });
+    expect(open("u-leo").map((h) => h.exam_form)).toEqual([E(10)]);
   });
 
   it("refuses an exam already taken, and says which", async () => {

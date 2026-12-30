@@ -40,6 +40,7 @@ export type MemoryOptions = {
 type Join = { table: string; many: boolean; local: string; remote: string };
 /** What is kept under an account's own id, by the column that holds it. */
 const OF_USER: Record<string, string> = {
+  session_reminder_stops: "user_id",
   diagnostic_results: "user_id",
   lesson_progress: "user_id",
   study_plan_days: "user_id",

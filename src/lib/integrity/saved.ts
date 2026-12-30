@@ -157,7 +157,14 @@ function failed(e: unknown): null {
  *  since the saved result, the rules changed, or it was flagged (the card needs its questions). */
 export async function loadDishonesty(
   clerkId: string,
-  opts: { classmates: boolean; viewer: Viewer; nowMs?: number }
+  opts: {
+    /** The class classmates are compared within (the tutor leads it); null: nobody is compared. */
+    classmates: string | null;
+    viewer: Viewer;
+    /** Only looking: the result is worked out and shown, never saved. */
+    readOnly?: boolean;
+    nowMs?: number;
+  }
 ): Promise<Dishonesty | null> {
   const d = db();
   const nowMs = opts.nowMs ?? Date.now();
@@ -171,10 +178,10 @@ export async function loadDishonesty(
       ms(saved.computed_at) >= nowMs - TRUST_MS
     )
       return null;
-    if (saved) await lookBegins(d, clerkId, nowMs);
+    if (saved && !opts.readOnly) await lookBegins(d, clerkId, nowMs);
     const out = await check(d, clerkId, { classmates: opts.classmates, card: true, nowMs });
     if (!out) return null;
-    await save(d, clerkId, out, newest, nowMs);
+    if (!opts.readOnly) await save(d, clerkId, out, newest, nowMs);
     return forViewer(out, opts.viewer);
   } catch (e) {
     return failed(e);
@@ -190,7 +197,7 @@ export async function refresh(
   try {
     const newest = await newestAnswer(d, clerkId);
     await lookBegins(d, clerkId, nowMs);
-    const out = await check(d, clerkId, { classmates: false, card: false, nowMs });
+    const out = await check(d, clerkId, { classmates: null, card: false, nowMs });
     if (!out) return null;
     await save(d, clerkId, out, newest, nowMs);
     return out.flagged;

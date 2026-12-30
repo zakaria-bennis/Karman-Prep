@@ -35,6 +35,13 @@ describe("exam grading against Bluebook", () => {
     expect(Math.abs(mean(errors()))).toBeLessThan(8);
   });
 
+  // brought down 2026-12-30 (scripts/sat-engine/easier-half.md): it was 27 points high here before
+  it("leans neither high nor low after the easier second module", () => {
+    const easier = scored.filter((r) => r.route === "easier");
+    expect(easier.length).toBeGreaterThanOrEqual(14);
+    expect(Math.abs(mean(easier.map((r) => r.karman - r.official)))).toBeLessThan(12);
+  });
+
   it("lands within 40 points of Bluebook nine times in ten", () => {
     const close = errors().filter((e) => Math.abs(e) <= 40).length;
     expect(close / scored.length).toBeGreaterThanOrEqual(0.88);

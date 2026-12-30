@@ -12,6 +12,8 @@ export interface SendExtras {
   /** Where this reader turns these emails off; also given to the mail program itself. */
   stop?: string;
   attachments?: CreateEmailOptions["attachments"];
+  /** Who a reply goes to, when it isn't Karman: the outside tutor who wrote. */
+  replyTo?: string;
   /** One name for this exact email: the provider sends it once, however often it is asked within a day. */
   once?: string;
 }
@@ -33,6 +35,7 @@ export async function sendMail(to: string, mail: Mail, x: SendExtras = {}): Prom
     subject,
     html,
     text,
+    ...(x.replyTo ? { replyTo: x.replyTo } : {}),
     ...(x.attachments ? { attachments: x.attachments } : {}),
     ...(x.stop ? { headers: stopHeaders(x.stop) } : {}),
   };

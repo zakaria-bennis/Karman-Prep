@@ -2,6 +2,7 @@ import "server-only";
 // Admin, Emails: the emails with a switch, in the order a family meets them, and which are on.
 import { SAMPLES } from "@/lib/mail/samples";
 import { isMailId } from "@/lib/mail/switches";
+import { TIMED, TIMED_IDS, timedOn } from "@/lib/mail/timed";
 import { adb } from "./db";
 
 export interface SwitchedEmail {
@@ -15,6 +16,28 @@ export interface EmailGroup {
   to: "student" | "parent" | "tutor";
   name: string;
   emails: SwitchedEmail[];
+}
+
+/** The emails that go out by the clock (mail/timed.ts): a name, a note and a switch, no picture. */
+export interface TimedEmail {
+  id: string;
+  to: "student" | "parent";
+  name: string;
+  note: string;
+  on: boolean;
+}
+
+export async function loadTimed(): Promise<TimedEmail[] | null> {
+  try {
+    const on = await timedOn();
+    return TIMED_IDS.map((id) => {
+      const { to, name, note } = TIMED[id];
+      return { id, to, name, note, on: on[id] };
+    });
+  } catch (e) {
+    console.error("[admin/emails] the timed switches could not be read", e);
+    return null;
+  }
 }
 
 /** Null when the switches could not be read: a switch is never shown the wrong way round. */

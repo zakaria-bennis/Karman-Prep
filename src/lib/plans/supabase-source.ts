@@ -147,6 +147,24 @@ export async function countedQuestionIds(
   );
 }
 
+/** The live grants of many students in one read (many.ts). */
+export const grantsOfMany = (
+  userIds: readonly string[],
+  db: SupabaseClient = createAdminClient() as unknown as SupabaseClient
+): Promise<PlanGrant[]> =>
+  readAll(
+    grantRowSchema,
+    (from, to) =>
+      db
+        .from("plan_grants")
+        .select(GRANT_COLUMNS)
+        .in("user_id", [...userIds])
+        .is("revoked_at", null)
+        .order("id", { ascending: true })
+        .range(from, to),
+    "Plan grants"
+  ).then((rows) => rows.map(toGrant));
+
 /** The real data source: the service-role Supabase client (server only). */
 export function supabasePlanDataSource(
   db: SupabaseClient = createAdminClient() as unknown as SupabaseClient

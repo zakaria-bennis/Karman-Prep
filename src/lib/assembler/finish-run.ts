@@ -19,7 +19,7 @@ import type { Section } from "./forms";
 import { getOwnedRun, tokensForRun } from "./run-store";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
 import { buildView, isSectionDone, sectionQuestionIds, summarise } from "./run-view";
-import { diagnosticSectionScore, predictedTotal, sectionScore } from "./score";
+import { diagnosticSectionScore, predictedTotal } from "./score";
 import { finishTimeTrial } from "./time-trial-run";
 import { sourceInRun } from "./variant-source";
 
@@ -119,7 +119,7 @@ async function planFinish(
     creditOf(r.questionId, sourceInRun(run.form, r.questionId), r.skillId).subSkillId;
   const levels: FinishPlan["levels"] = [];
   const moves = new Map<string, { from: number; to: number }>();
-  if (run.kind === "domain-quiz" || run.kind === "full-test" || run.kind === "diagnostic") {
+  if (run.kind === "domain-quiz" || run.kind === "diagnostic") {
     const stored = await loadStoredLevels(run.studentId);
     const bySkill = new Map<string, RunResponse[]>();
     for (const r of responses) bySkill.set(keyOf(r), [...(bySkill.get(keyOf(r)) ?? []), r]);
@@ -154,16 +154,14 @@ async function planFinish(
   // a time trial counts its own (time-trial-run.ts)
   if (run.form.grading === "end" && run.form.play?.mode === "review")
     result.answered = responses.filter((r) => r.studentAnswer !== "").length;
-  if (run.kind === "full-test" || run.kind === "diagnostic") {
+  if (run.kind === "diagnostic") {
     const scored = (section: Section) => {
-      const keys = run.form.sections.filter((s) => s.subject === section).map((s) => s.key);
-      const rows = (key: string | undefined) =>
+      const key = run.form.sections.find((s) => s.subject === section)?.key;
+      return diagnosticSectionScore(
         responses
           .filter((r) => r.sectionKey === key)
-          .map((r) => ({ difficulty: r.difficulty, correct: r.isCorrect }));
-      return run.kind === "full-test"
-        ? sectionScore({ section, module1: rows(keys[0]), module2: rows(keys[1]) })
-        : diagnosticSectionScore(rows(keys[0]));
+          .map((r) => ({ difficulty: r.difficulty, correct: r.isCorrect }))
+      );
     };
     const reading = scored("reading");
     const math = scored("math");

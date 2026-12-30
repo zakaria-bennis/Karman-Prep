@@ -10,6 +10,7 @@ import {
   remaining,
   type TimingAccommodation,
 } from "@/lib/quiz/timer";
+import { quizChoices } from "@/lib/quiz/choices";
 import styles from "./nav.module.css";
 import shell from "./quiz-shell.module.css";
 import { useShellMotion } from "./motion";
@@ -29,6 +30,10 @@ function writeHidden(hidden: boolean) {
     /* A per-device convenience only. */
   }
 }
+
+/** Whether the time starts out of view: a quiz follows Settings, Show the timer; an exam opens as this device last
+ *  left it. */
+const startsHidden = (down: boolean) => (down ? readHidden() : !quizChoices().showClock);
 
 /** Count-up in practice, countdown in timed sections (spec: Timer). */
 export function Timer({
@@ -57,7 +62,7 @@ export function Timer({
   const expired = useRef(false);
   /* the time unfolds only when it is brought back: on the way in it stands whole ("0:0" was cut) */
   const pressed = useRef(false);
-  useEffect(() => setHidden(readHidden()), []);
+  useEffect(() => setHidden(startsHidden(clock.kind === "down")), [clock.kind]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
@@ -88,7 +93,7 @@ export function Timer({
   const toggle = () => {
     pressed.current = true;
     setHidden(!hidden);
-    writeHidden(!hidden);
+    if (countdown) writeHidden(!hidden);
   };
   if (clock.kind === "none") return null;
   const shift = countdown && limit > 0 ? (1 - Math.min(1, seconds / limit)) ** 2 : 0;

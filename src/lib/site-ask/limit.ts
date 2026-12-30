@@ -12,7 +12,8 @@ import "server-only";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { SITE_PER_DAY, networkOf, visitorOverLimit } from "./model";
+import { networkOf } from "@/lib/security/network";
+import { SITE_PER_DAY, visitorOverLimit } from "./model";
 
 /** On a developer's own computer with no CRON_SECRET: a key made up once per run, never written down. */
 let devKey: string | null = null;

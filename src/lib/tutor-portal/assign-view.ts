@@ -53,6 +53,9 @@ export interface AssignView {
   group: AssignGroup | null;
 }
 
+/** The most students one list holds: a full class, or every seat of a tutor plan (offer.ts maxStudents). */
+export const ASSIGN_MAX = 40;
+
 /** Most weak spots listed for one student or one class. */
 export const WEAK_MAX = 5;
 

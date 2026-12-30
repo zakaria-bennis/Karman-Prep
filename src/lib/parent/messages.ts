@@ -8,6 +8,7 @@ import "server-only";
  */
 import { loadPracticeActivity } from "@/lib/progress-glance/server";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import { DEFAULT_DAILY_EMAIL_TIME } from "./daily-email-schedule";
 import {
   noteTimeline,
   weekStats,
@@ -247,15 +248,24 @@ export async function readAlertPrefs(parentUserId: string): Promise<AlertPrefs> 
 }
 
 export async function saveAlertPrefs(parentUserId: string, prefs: AlertPrefs): Promise<void> {
-  const { error } = await untypedAdmin().from("parent_email_settings").upsert(
-    {
-      parent_user_id: parentUserId,
+  const db = untypedAdmin();
+  // a parent's first save makes their row, and a row with no time means "daily email off": it begins with
+  // the time they already have, so an alert switched off never takes the daily email with it
+  const { error: first } = await db
+    .from("parent_email_settings")
+    .upsert(
+      { parent_user_id: parentUserId, daily_email_time: DEFAULT_DAILY_EMAIL_TIME },
+      { onConflict: "parent_user_id", ignoreDuplicates: true }
+    );
+  if (first) throw first;
+  const { error } = await db
+    .from("parent_email_settings")
+    .update({
       alert_late_homework: prefs.lateHomework,
       alert_missed_session: prefs.missedSession,
       updated_at: new Date().toISOString(),
-    },
-    { onConflict: "parent_user_id" }
-  );
+    })
+    .eq("parent_user_id", parentUserId);
   if (error) throw error;
 }
 

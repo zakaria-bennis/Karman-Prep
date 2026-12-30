@@ -218,6 +218,8 @@
 
   .day[data-today] {
     padding: 0 8px 8px;
+    /* under the page's name when the Schedule opens on it (Schedule.tsx) */
+    scroll-margin-top: 72px;
   }
 
   .day[data-none]:not([data-today]) {

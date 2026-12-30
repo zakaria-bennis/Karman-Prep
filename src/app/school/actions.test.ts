@@ -108,6 +108,11 @@ async function rpc(name: string, args: Record<string, unknown>) {
   for (const id of ids) claim.taken.add(id);
   return { data: ids.map((id) => ({ student_user_id: id, nudge_id: `nudge-${id}` })), error: null };
 }
+const place = vi.hoisted(() => {
+  const back = vi.fn(async () => undefined);
+  return { back, take: vi.fn(async (): Promise<object> => ({ ok: true, giveBack: back })) };
+});
+vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: place.take }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query, rpc }) }));
 vi.mock("@/lib/school/email", () => ({
   sendNudgeEmail: vi.fn(async () => false),
@@ -448,6 +453,7 @@ describe("nothing changes while a Karman admin is viewing as a member", () => {
 describe("invites", () => {
   beforeEach(() => {
     state.role = "admin";
+    place.back.mockClear();
   });
   it("closes an expired invite to the same email before sending a new one", async () => {
     const r = await admin.inviteMember({ email: "new@school.org", role: "teacher" });
@@ -457,6 +463,20 @@ describe("invites", () => {
       { table: "school_invites", op: "insert" },
     ]);
   });
+  it("stops at the school's invites for the day, and gives back one that was not saved", async () => {
+    const message = "Your school has sent 100 invites today. You can send more tomorrow.";
+    place.take.mockResolvedValueOnce({ ok: false, why: "limit" });
+    expect(await admin.resendInvite({ inviteId: OTHER_USER })).toEqual({ ok: false, message });
+    place.take.mockResolvedValueOnce({ ok: false, why: "limit" });
+    const invited = await admin.inviteMember({ email: "new@school.org", role: "teacher" });
+    expect(invited).toEqual({ ok: false, message });
+    expect(place.take).toHaveBeenCalledWith("school-invites:school-1", 100);
+    expect(writes).toEqual([{ table: "school_invites", op: "update" }]);
+    failingWrites.add("school_invites");
+    expect((await admin.inviteMember({ email: "new@school.org", role: "teacher" })).ok).toBe(false);
+    failingWrites.delete("school_invites");
+    expect(place.back).toHaveBeenCalledOnce();
+  });
   it("sends an open invite again, with its days started over", async () => {
     lists.school_invites = [{ email: "new@school.org", role: "teacher" }];
     const { sendInviteEmail } = await import("@/lib/school/email");
@@ -464,8 +484,10 @@ describe("invites", () => {
     const r = await admin.resendInvite({ inviteId: OTHER_USER });
     expect(r).toEqual({ ok: true, message: "Invite sent to new@school.org again." });
     expect(writes).toEqual([{ table: "school_invites", op: "update" }]);
+    expect(place.back).not.toHaveBeenCalled();
     lists.school_invites = [];
     expect((await admin.resendInvite({ inviteId: OTHER_USER })).ok).toBe(false);
+    expect(place.back).toHaveBeenCalledOnce();
   });
   it("removing a teacher also closes any invite still open for them", async () => {
     rows.users = { email: "gone@school.org" };

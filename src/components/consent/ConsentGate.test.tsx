@@ -6,10 +6,10 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const tracker = vi.hoisted(() => ({ siteDefault: [] as boolean[] }));
+const tracker = vi.hoisted(() => ({ siteDefault: [] as (boolean | null)[] }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/pricing" }));
 vi.mock("@/components/analytics/AnalyticsTracker", () => ({
-  default: ({ siteDefault }: { siteDefault: boolean }) => {
+  default: ({ siteDefault }: { siteDefault: boolean | null }) => {
     tracker.siteDefault.push(siteDefault);
     return null;
   },
@@ -93,7 +93,7 @@ describe("ConsentGate", () => {
     document.cookie = "karman_replay_consent=no; path=/";
     tracker.siteDefault = [];
     await draw();
-    expect(tracker.siteDefault.every((d) => d === false)).toBe(true);
+    expect(tracker.siteDefault.every((d) => d !== true)).toBe(true);
   });
 
   it("asks the server nothing when the choice is kept in the cookie", async () => {
@@ -108,7 +108,7 @@ describe("ConsentGate", () => {
     fetchMock.mockRejectedValue(new Error("offline"));
     await draw();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(tracker.siteDefault.every((d) => d === false)).toBe(true);
+    expect(tracker.siteDefault.every((d) => d !== true)).toBe(true);
   });
 
   it("reads only its own cookie", () => {

@@ -15,8 +15,9 @@
 //      kick off OpenAI to generate the status draft and store
 //      it on bookings.status_draft. Insert an in-app notification
 //      for the tutor.
-//   7. Return 200 in every case once the raw payload is stored
-//      (otherwise Fireflies retries forever).
+//   7. Return 200 once it is done, or settled with nothing to do.
+//      A failure answers 500 and is tried again when it is sent
+//      again, up to MOST_TRIES.
 //
 // Auth model: shared secret in URL. Cheaper than HMAC, fine for
 // Fireflies' webhook model. Rotate by changing the env var and
@@ -27,6 +28,7 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { createAdminClient } from "@/lib/supabase/server";
+import type { TablesUpdate } from "@/types/supabase";
 import {
   fetchFirefliesTranscript,
   renderTranscriptText,
@@ -125,10 +127,8 @@ export const POST = withWebhookInstrumentation("fireflies", async (request: Requ
     .single();
 
   if (insErr) {
-    // Unique constraint hit → duplicate webhook delivery. Idempotent: 200.
-    if (insErr.code === "23505") {
-      return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
-    }
+    // Sent before: done once is done, and one that failed is tried again.
+    if (insErr.code === "23505" && externalId) return again(externalId, supabase);
     console.error("[fireflies-webhook] insert failed:", insErr.message);
     return NextResponse.json({ error: "log_failed" }, { status: 500 });
   }
@@ -168,29 +168,69 @@ export const POST = withWebhookInstrumentation("fireflies", async (request: Requ
     return NextResponse.json({ received: true, note: "test_ping" }, { status: 200 });
   }
 
-  // ── 2-7 wrapped: any failure here records error_message
-  //    on the webhook_events row but always returns 200. ───
-  try {
-    await processWebhook(webhookEventId, externalId, supabase);
-    await supabase
+  return handle(webhookEventId, externalId, 1, supabase);
+});
+
+/** Runs the steps for one logged event and writes how it went. A session with no booking behind it is
+ *  settled (nothing changes by sending it again now); any other failure answers 500, so Fireflies sends it
+ *  again, until MOST_TRIES. */
+async function handle(eventId: string, externalId: string, attempt: number, supabase: Supabase) {
+  const mark = (row: Partial<TablesUpdate<"webhook_events">>) =>
+    supabase
       .from("webhook_events")
-      .update({ processed: true, processed_at: new Date().toISOString() })
-      .eq("id", webhookEventId);
+      .update({ attempts: attempt, ...row })
+      .eq("id", eventId);
+  const now = () => new Date().toISOString();
+  try {
+    await processWebhook(eventId, externalId, supabase);
+    await mark({ processed: true, processed_at: now(), error_message: null });
+    return NextResponse.json({ received: true }, { status: 200 });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[fireflies-webhook] processing failed (${externalId}):`, message);
-    await supabase
-      .from("webhook_events")
-      .update({
-        processed: true,
-        processed_at: new Date().toISOString(),
-        error_message: message,
-      })
-      .eq("id", webhookEventId);
+    if (message.startsWith(NO_BOOKING)) {
+      await mark({ processed: true, processed_at: now(), error_message: message });
+      return NextResponse.json({ received: true, note: NO_BOOKING }, { status: 200 });
+    }
+    const last = attempt >= MOST_TRIES;
+    await mark({
+      processed: false,
+      error_message: message,
+      ...(last ? { gave_up_at: now() } : {}),
+    });
+    return last
+      ? NextResponse.json({ received: true, note: "gave_up" }, { status: 200 })
+      : NextResponse.json({ error: "processing_failed" }, { status: 500 });
   }
+}
 
-  return NextResponse.json({ received: true }, { status: 200 });
-});
+/** An event that was logged before. */
+async function again(externalId: string, supabase: Supabase) {
+  const duplicate = () => NextResponse.json({ received: true, duplicate: true }, { status: 200 });
+  if (externalId === FIREFLIES_TEST_MEETING_ID) return duplicate();
+  const { data: was, error } = await supabase
+    .from("webhook_events")
+    .select("id, error_message, attempts, gave_up_at")
+    .eq("source", "fireflies")
+    .eq("external_event_id", externalId)
+    .maybeSingle();
+  if (error || !was) return NextResponse.json({ error: "log_failed" }, { status: 500 });
+  // done, given up on, or being worked on this moment
+  if (!was.error_message || was.gave_up_at) return duplicate();
+  // of two sent together, one takes it: the error is cleared while it is tried
+  const attempt = was.attempts + 1;
+  const { data: mine } = await supabase
+    .from("webhook_events")
+    .update({ attempts: attempt, error_message: null })
+    .eq("id", was.id)
+    .eq("attempts", was.attempts)
+    .select("id");
+  return mine?.length ? handle(was.id, externalId, attempt, supabase) : duplicate();
+}
+
+/** How many times one event is worked on before it is left for the admin (Today, Settings). */
+const MOST_TRIES = 5;
+const NO_BOOKING = "no_booking_match";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 
@@ -213,7 +253,7 @@ async function processWebhook(webhookEventId: string, externalId: string, supaba
 
   if (!booking) {
     throw new Error(
-      `no_booking_match (zoom_id=${zoomId ?? "n/a"}, transcript_date=${transcript.date})`
+      `${NO_BOOKING} (zoom_id=${zoomId ?? "n/a"}, transcript_date=${transcript.date})`
     );
   }
 
@@ -257,7 +297,7 @@ async function processWebhook(webhookEventId: string, externalId: string, supaba
     console.error("[fireflies-webhook] OpenAI draft failed:", draftError);
   }
 
-  await supabase
+  const { error: notSaved } = await supabase
     .from("bookings")
     .update({
       ...baseUpdate,
@@ -265,6 +305,7 @@ async function processWebhook(webhookEventId: string, externalId: string, supaba
       status_draft_created_at: new Date().toISOString(),
     })
     .eq("id", booking.id);
+  if (notSaved) throw new Error(`transcript not saved: ${notSaved.message}`);
 
   // ── Notify the tutor ────────────────────────────────────
   await supabase.from("notifications").insert({

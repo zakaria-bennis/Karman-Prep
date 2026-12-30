@@ -494,7 +494,7 @@ What an unauthenticated visitor sees before they sign up.
 
 ### `/privacy` — Privacy policy
 
-- **What it is:** Data collection, third-party services (Clerk, Stripe, Supabase, Resend, Sentry, PostHog), retention (90 days after cancellation), and user rights (CCPA / GDPR).
+- **What it is:** Data collection, third-party services (Clerk, Stripe, Supabase, Resend, Sentry), retention (while the account exists, or until deletion is asked for), and user rights (CCPA / GDPR).
 - **What the user does:** Reads, contacts `privacy@karmanprep.com` for subject access.
 
 ### `/terms` — Terms of service

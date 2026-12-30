@@ -19,6 +19,7 @@ import {
   type PlanTask,
   type StoredDay,
 } from "./engine";
+import { readClasses } from "./classes";
 import { readStudyChoice } from "@/lib/portal/study-choice";
 import { countCardsBack } from "@/lib/vocabulary/returns-store";
 import { nextExam } from "@/lib/exams/placement";
@@ -191,6 +192,7 @@ export async function loadStudyPlan(
       goal: account.goal_sat_score ?? null,
       satDate,
       choice,
+      classes: readClasses(input.prefs),
       packs: packsDone(all),
       notes: notesOf(account.student_notes),
     });

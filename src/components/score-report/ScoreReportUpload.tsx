@@ -2,7 +2,8 @@
 
 // The score report upload (founder, 2026-11-28): drop the College Board PDF or pick it, and it is sent
 // to /api/score-report, kept privately and checked on the server. The student sees only "Received."
-// and the scores that were read, which they can correct; never the verdict or the reasons behind it.
+// and the scores that were read, which they can correct until a person at Karman
+// has checked them; never the verdict or the reasons behind it.
 // Used on the seat's own page (RegistrationFlight, with the seat's link) and in the portal (Entry,
 // Settings). Words: lib/score-reports/copy.ts. Styles: upload.module.css, frosted glass on glass.
 import { useState, useTransition } from "react";
@@ -112,12 +113,15 @@ export default function ScoreReportUpload({
                 .replace("{math}", String(report.math))}
               {report.testDate ? ` ${W.date.replace("{date}", longDay(report.testDate))}` : null}
             </p>
-            <button type="button" className={styles.quiet} onClick={() => setFixing(true)}>
-              {W.fix}
-            </button>
+            {report.locked ? null : (
+              <button type="button" className={styles.quiet} onClick={() => setFixing(true)}>
+                {W.fix}
+              </button>
+            )}
           </>
         ) : null}
-        {fixing ? (
+        {report.locked ? <p className={styles.hint}>{W.locked}</p> : null}
+        {fixing && !report.locked ? (
           <Fix
             report={report}
             saving={saving}
