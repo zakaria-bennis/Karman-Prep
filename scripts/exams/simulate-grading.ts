@@ -17,6 +17,7 @@
  */
 import { readFileSync } from "node:fs";
 import { formItemsFrom } from "@/lib/exams/form-items";
+import { scoredAs } from "@/lib/exams/learning-hold";
 import { loadExamQuestions } from "@/lib/exams/questions";
 import type { FormItemRow } from "@/lib/exams/rebuild";
 import { buildResult, chooseRoute, type ExamResult, type GradedAnswer } from "@/lib/exams/result";
@@ -100,7 +101,14 @@ async function load(form: number): Promise<FormQs | null> {
       out[s][m] = questionIds.flatMap((id) => {
         const q = questions.get(id);
         return q
-          ? [{ id, item: q.engine, trial: trialIds.includes(id), skill72: tags.get(id) ?? null }]
+          ? [
+              {
+                id,
+                item: scoredAs(form, q.engine),
+                trial: trialIds.includes(id),
+                skill72: tags.get(id) ?? null,
+              },
+            ]
           : [];
       });
     }
