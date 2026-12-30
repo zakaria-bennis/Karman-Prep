@@ -1,9 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Tutor mockups</title>
 <style>body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#0b1020;color:#f6f1e8}h1{font-size:28px}h2{margin:56px 0 4px;font-size:24px}h3{margin:28px 0 4px;font-size:19px}p{margin:0 0 12px;max-width:70ch}.r{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:12px}.r img{height:640px;border-radius:10px;display:block}a{color:inherit}</style></head><body>
-<h1>Tutor portal: Homework, round two</h1><p>Press a picture for full size, or "Try it" to press the buttons yourself. Everyone shown is invented.</p>
+<h1>Homework: the two directions</h1><p>Press a picture for full size, or "Try it" to press the buttons yourself. Everyone shown is invented.</p>
 <div id="all"></div>
 <script>
-const S = [["Homework with several sets a student", "homework", { a: ["Opens in place", "One calm row a student. Pressing it opens their sets under the name, the soonest first."], b: ["The days", "Each set stands on the day it is due. Pressing a student makes their line bigger; pressing a set changes it."], c: ["Side by side", "Students at the left. Pressing one shows their sets at the right; on a phone they slide up."] }, [["-closed", ""], ["-open-5-sets", "open=Maya Thornton"]]]];
-const draw = () => { document.getElementById("all").innerHTML = S.map(([t, k, v, st]) => `<h2>${t}</h2>` + Object.entries(v).map(([l, [n, d]]) => `<h3>${l.toUpperCase()}. ${n}</h3><p>${d} <a href="mock.html?d=${k}-${l}">Try it</a></p><div class="r">${st.flatMap(([x]) => ["laptop", "phone"].map((s) => `shots/${k}-${l}${x}-${s}.jpg`)).map((f) => `<a href="${f}"><img loading="lazy" src="${f}" alt="${n}"></a>`).join("")}</div>`).join("")).join(""); };
-draw();
+const S = [["approve", "Karman picks, you approve", "One line, one button. Tap a name to change it. Who is late stands beside it.", ["opens", "assigned"]], ["send", "Pick once, send to many", "A skill, a day, the students, Send. The number beside a name is how many homeworks they have; tap it to see them.", ["opens", "sent"]]];
+document.getElementById("all").innerHTML = S.map(([k, t, d, m]) => `<h2>${t}</h2><p>${d} <a href="mock.html?d=${k}">Try it</a></p><div class="r">${m.flatMap((x) => ["laptop", "phone"].map((s) => `shots/homework-${k}-${x}-${s}.jpg`)).map((f) => `<a href="${f}"><img loading="lazy" src="${f}" alt="${t}"></a>`).join("")}</div>`).join("");
 </script></body></html>
