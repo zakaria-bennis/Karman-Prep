@@ -2,11 +2,11 @@
 
 December 30, 2026. Nothing is fixed here. You say what gets built.
 
-Where this stands: the inventory and the threads are whole, read from the code, and 21 hand-offs tried for real with two people. The student portal has been walked on screen for nine kinds of student. The parent portal too, for six kinds of parent. Both tutor portals too, for six kinds of tutor. School, admin and website follow.
+Where this stands: the inventory and the threads are whole, read from the code, and 21 hand-offs tried for real with two people. The student portal has been walked on screen for nine kinds of student. The parent portal too, for six kinds of parent. Both tutor portals too, for six kinds of tutor. The school portal too, from an empty school to one with 245 students. Admin and website follow.
 
 ## In numbers
 
-- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **283** were opened, or a fault in them was found. **683** were not seen on screen. The rest were checked in the code or by a script.
+- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **342** were opened, or a fault in them was found. **624** were not seen on screen. The rest were checked in the code or by a script.
 - **157** threads between people are followed in `threads.md`.
 - **156** gaps: 87 just need building, 26 need your pick, 43 belong to another LAUNCH session.
 - 48 were seen on screen. 108 were read in the code and still have to be seen; they are marked "code".
