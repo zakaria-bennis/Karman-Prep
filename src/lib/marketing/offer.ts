@@ -183,6 +183,8 @@ export const FULL_OPENS = {
   monthsBefore: 1,
   before: "one month before the first class",
 } as const;
+/** Said after either: a seat paid for later than its day opens at once. */
+export const OPENS_NOW = "or right away if that day has passed";
 
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;

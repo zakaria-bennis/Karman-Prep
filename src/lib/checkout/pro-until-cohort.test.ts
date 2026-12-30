@@ -147,20 +147,22 @@ describe("said before paying", () => {
 
   it("a deposit names the day Pro opens, and keeps a plan until then", async () => {
     const day = "Everything in Pro opens on February 15, two weeks before the first class.";
-    expect(await seatOpensLine({ full: false, programId: MAY.id, student: STUDENT, now })).toBe(
+    expect(
+      await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now })
+    ).toBe(
       `${day} Pay in full and it opens one month before. Your Pro plan stays on until then and ends that day. Any time left on it isn't refunded.`
     );
     m.subs = [];
-    expect(await seatOpensLine({ full: false, programId: MAY.id, student: STUDENT, now })).toBe(
-      `${day} Pay in full and it opens one month before.`
-    );
+    expect(
+      await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now })
+    ).toBe(`${day} Pay in full and it opens one month before.`);
   });
 
   it("a parent hears the same conditional words whatever the student's plans", async () => {
     m.subs = [];
     const line = await seatOpensLine({
       full: false,
-      programId: "undecided",
+      startDay: null,
       student: null,
       name: "Ava",
       unsure: true,
@@ -174,12 +176,14 @@ describe("said before paying", () => {
   it("says nothing of a wait once the class starts within two weeks", async () => {
     const late = new Date("2027-02-20T12:00:00.000Z");
     expect(
-      await seatOpensLine({ full: false, programId: MAY.id, student: STUDENT, now: late })
+      await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now: late })
     ).toBeNull();
   });
 
   it("paid in full names the day a month before, and keeps a plan until then", async () => {
-    expect(await seatOpensLine({ full: true, programId: MAY.id, student: STUDENT, now })).toBe(
+    expect(
+      await seatOpensLine({ full: true, startDay: MAY.startDate, student: STUDENT, now })
+    ).toBe(
       "Everything in Pro opens on February 1, one month before the first class. Your Pro plan stays on until then and ends that day. Any time left on it isn't refunded."
     );
   });
@@ -187,9 +191,11 @@ describe("said before paying", () => {
   it("inside the last month, paying in full opens it right away", async () => {
     const near = new Date("2027-02-05T12:00:00.000Z");
     expect(
-      await seatOpensLine({ full: true, programId: MAY.id, student: null, now: near })
+      await seatOpensLine({ full: true, startDay: MAY.startDate, student: null, now: near })
     ).toBeNull();
-    expect(await seatOpensLine({ full: false, programId: MAY.id, student: null, now: near })).toBe(
+    expect(
+      await seatOpensLine({ full: false, startDay: MAY.startDate, student: null, now: near })
+    ).toBe(
       "Everything in Pro opens on February 15, two weeks before the first class. Pay in full and it opens right away."
     );
   });

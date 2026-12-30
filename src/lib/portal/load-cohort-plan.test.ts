@@ -184,6 +184,36 @@ describe("before the class starts", () => {
   });
 });
 
+describe("the plan is theirs from day one, never behind Free's trial", () => {
+  const startedOn = (days: number) => ({
+    study_plans: [{ user_id: MADE_UP.userId, started_on: addDayKey(today, -days), focus: null }],
+  });
+  const locks = (seen: Awaited<ReturnType<typeof open>>) =>
+    seen.tasks
+      .filter((w) => w.from >= 0 && w.state !== "done" && w.task?.type !== "cards")
+      .map((w) => w.task?.locked);
+
+  it.each([
+    ["in full, day 4", { starts: 90 }, 3],
+    ["in full, week 5", { starts: 90 }, 30],
+    ["with the deposit, day 4", { starts: 60, deposit: true }, 3],
+    ["with the deposit, week 5", { starts: 60, deposit: true }, 30],
+  ] as const)("%s: every task is open", async (_, seat, days) => {
+    for (const placed of [false, true]) {
+      const seen = await open({ ...seat, placed, more: startedOn(days) });
+      expect(seen.data.planId).toBe("free");
+      expect(locks(seen).length).toBeGreaterThan(0);
+      expect(locks(seen)).not.toContain(true);
+    }
+  });
+
+  it("a Free student with no seat still waits behind it from day 4", async () => {
+    const seen = await open({ starts: 90, refunded: true, placed: false, more: startedOn(3) });
+    expect(locks(seen).length).toBeGreaterThan(0);
+    expect(locks(seen).every(Boolean)).toBe(true);
+  });
+});
+
 describe("once the class has started", () => {
   it("goes on until homework is set", async () => has(await open({ starts: -2 })));
 

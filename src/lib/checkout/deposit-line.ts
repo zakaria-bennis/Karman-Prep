@@ -4,7 +4,7 @@
  * buy (pro-until-cohort.ts). Words: plans/opening-words.ts. Server only.
  */
 import { getPlan } from "@/lib/plans";
-import { openingOf, programStartDay } from "@/lib/plans/cohort-opening";
+import { openingOf } from "@/lib/plans/cohort-opening";
 import {
   ifStaysUntilLine,
   proUntilCohortLine,
@@ -18,7 +18,8 @@ import { billedPlanNames } from "./package-rules";
  *  once (its class is that near): the usual line then speaks. */
 export async function seatOpensLine(input: {
   full: boolean;
-  programId: string | null | undefined;
+  /** The first class day: their class's, or the cohort's on sale. */
+  startDay: string | null;
   student: string | null;
   name?: string | null;
   unsure?: boolean;
@@ -29,7 +30,7 @@ export async function seatOpensLine(input: {
       {
         paidInFull,
         monthWhenFull: true,
-        startDay: programStartDay(input.programId),
+        startDay: input.startDay,
         opensAt: null,
       },
       input.now ?? new Date()

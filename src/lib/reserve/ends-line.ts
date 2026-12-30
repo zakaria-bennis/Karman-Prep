@@ -17,6 +17,7 @@ import "server-only";
 import { seatOpensLine } from "@/lib/checkout/deposit-line";
 import { endsOnPaymentLine } from "@/lib/checkout/package-rules";
 import { getPlan } from "@/lib/plans";
+import { programStartDay } from "@/lib/plans/cohort-opening";
 import { childrenNamed } from "./children";
 import type { Reservation } from "./service";
 import type { StudentHas } from "./types";
@@ -76,7 +77,7 @@ export async function seatEndsLine(seat: Seat): Promise<string | null> {
         : null;
     const line = await seatOpensLine({
       full: seat.payment_option !== "installments",
-      programId: seat.program_id,
+      startDay: programStartDay(seat.program_id),
       student,
       ...(parent ? { name, unsure: true } : {}),
     });

@@ -16,6 +16,7 @@ vi.mock("@/lib/supabase/server", async () => {
 
 import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import {
+  classStartDay,
   depositRows,
   keepDeposit,
   keepOpenings,
@@ -113,6 +114,22 @@ describe("a seat's opening, for the welcome page and the emails", () => {
     expect(await seatOpening(null, now)).toEqual({ open: true });
     t.answer = () => ({ data: [{ ...row, paid_in_full_at: "2026-12-30T00:00:00.000Z" }] });
     expect(await seatOpening("cs_1", now)).toEqual({ open: true });
+  });
+});
+
+describe("the first class day of a class paid for in the app", () => {
+  const placed = { id: "c1", satDate: "2027-08-28", joinedAt: "2026-12-29T00:00:00.000Z" };
+
+  it("is its first session, for a class whose SAT is not on sale", async () => {
+    t.answer = () => ({ data: [{ scheduled_start: "2027-06-14T23:00:00.000Z" }] });
+    expect(await classStartDay(null, placed)).toBe("2027-06-14");
+  });
+
+  it("is the day on sale when the session cannot be read, or none is planned", async () => {
+    t.answer = () => ({ error: { message: "down" } });
+    expect(await classStartDay(MAY.id, { ...placed, satDate: MAY.satDate })).toBe(MAY.startDate);
+    t.answer = () => ({ data: [] });
+    expect(await classStartDay(null, placed)).toBeNull();
   });
 });
 

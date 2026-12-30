@@ -546,7 +546,6 @@ export async function loadPortalData(
     dailyDone: doneToday(daily, nowMs),
     challengeDone: new Set(answeredToday).size >= CHALLENGE_SUBJECTS.length,
   };
-  // a Cohort student's own plan, until the class's homework takes over: who has one is known only now
   const forPlan =
     byAccount.planAnswers ?? (ctx.ownPlan ? planAnswers(db, ctx.clerkId, rows, nowMs) : undefined);
   const [drawSittings, setWork, schedule, rewards, generatedAdmin, entry, proGuarantee] =
@@ -567,6 +566,7 @@ export async function loadPortalData(
                 // from levels that were not read: the day would keep it
                 own: early.own && !ctx.taughtUnread && levelsRead !== null,
                 free: ctx.plan.id === "free",
+                paid: !!ctx.cohortOpens,
                 satDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
                 levels: Object.fromEntries(NAMES.map((n) => [n, skills[n].level])),
                 // the plan starts from the level check's estimate, which is no exam

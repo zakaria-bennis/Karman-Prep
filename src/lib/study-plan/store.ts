@@ -131,6 +131,9 @@ export async function loadStudyPlan(
     /** The student's own load: today is built and kept. */
     own: boolean;
     free: boolean;
+    /** A Cohort seat is paid for and not open yet: the plan is theirs from day one, so no day of it waits behind
+     *  the trial. Free's one exam is still all that is open to them. */
+    paid?: boolean;
     satDate: string | null;
     /** The skills' levels by name (PortalData.skills). */
     levels: Readonly<Record<string, number>>;
@@ -242,7 +245,7 @@ export async function loadStudyPlan(
     const days = [...earlier, shown];
     const freeDay = input.freeFrom ? dayKey(input.freeFrom) : startedOn;
     const locked = (day: string) =>
-      input.free && !planOpenOnFree(freeDay > startedOn ? freeDay : startedOn, day);
+      input.free && !input.paid && !planOpenOnFree(freeDay > startedOn ? freeDay : startedOn, day);
     // to the end of next week, as far as the page steps
     const ahead = forecast({
       today,

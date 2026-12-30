@@ -165,6 +165,19 @@ async function firstSessionOf(client: SupabaseClient, classId: string): Promise<
   return rows?.[0]?.scheduled_start ?? null;
 }
 
+/** The first class day of the class a student is paying for in the app, as its seat's opening counts it. A failed read
+ *  gives the day on sale rather than stop the payment. */
+export async function classStartDay(
+  programId: string | null,
+  placed: Omit<SeatClass, "firstSession">
+): Promise<string | null> {
+  const firstSession = await firstSessionOf(db(), placed.id).catch((e: unknown) => {
+    console.error("[plans] the class's first session could not be read", e);
+    return null;
+  });
+  return seatStartDay({ programId, startDay: null }, { ...placed, firstSession });
+}
+
 async function seatsOf(
   client: SupabaseClient,
   clerkId: string,
