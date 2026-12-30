@@ -233,11 +233,14 @@ later: Can't start in {month}? The next cohorts start the weeks of {starts}.
 later one: Can't start in {month}? The next cohort starts the week of {start}.
 
 ## 31 Private: opening
-headline: A private tutor who gets to know your student
-text: They learn how your student thinks, build each session around what your student needs, and stay with them from the first session to the last.
+headline: Your own private tutor with an adaptive curriculum personalized for your student
+text: The tutor builds each session around what your student misses, and their homework changes with them.
 button: Choose a package
-team: Our tutors are PhD students, medical students and professors.
-alt: The tutor's page for Wyatt, a student: the three skills of the next lesson, each with why it is missed and what to do, above the tutor's own note on how Wyatt learns.
+alt: A student's next session, made of the three skills they miss most, above their week: homework on the same skills and two sessions with the tutor.
+skills title: Next session
+skills: M Quadratic graphs = Missed 4 of 9 | M Percentages = Missed 3 of 9 | R Boundaries: sentences = Missed 3 of 10
+week title: This week
+week: Mon = M Quadratic graphs | Tue = S Session 4:30\u00a0PM | Wed = M Percentages + R Boundaries: sentences | Thu = M Quadratic graphs | Fri = S Session 4:30\u00a0PM
 
 ## 35 Private: trust
 headline: You know what happened in each session
@@ -248,7 +251,7 @@ when: Today 9:41 AM
 texts: tutor = Hi! Wyatt did well in yesterday's session. | tutor = He can now read a quadratic graph and explain each step out loud. | tutor = Percentages still trip him up, so we'll start there on Thursday. | parent = Thank you! He has a school test on Wednesday. Can the homework be lighter? | tutor = Yes, one short set before Thursday is enough.
 
 ## 32 Private: booking
-headline: Sessions that move when your week does
+headline: Sessions around your schedule
 label: Try booking a session, nothing is sent
 points: Any open hour = Your student books it on the tutor's calendar, and moves it if something comes up. | Room for requests = A topic from school, or a question from last week? Your student adds a note, and the tutor sees it before the session. | Free to cancel or move = With ${G.private.cancelHours} hours' notice, your student can cancel and get the time back, or move up to ${w(BOOKING.movesAMonth)} sessions a month. With less notice, one change is free for the whole package, and after that a missed session counts as used.
 request: Can we go over the last exam?
@@ -263,7 +266,7 @@ headline: Two ways to work one-on-one
 small package: ${P10.name} = ${$(P10.price)}
 large package: ${P20.name} = ${$(P20.price)}
 small lead: Everything in ${PRO.name}, plus
-small bullets: ${W(P10.hours)} 60-minute sessions, up to twice a week | A tutor from our team of PhD and medical students | A study plan that guides every session | ${PACK.test} | ${PACK.homework} | A recording and a recap of each session | ${PACK.update} | Direct texting with the tutor, by iMessage or WhatsApp
+small bullets: ${W(P10.hours)} 60-minute sessions, up to twice a week | One tutor for the whole package | A study plan that guides every session | ${PACK.test} | ${PACK.homework} | A recording and a recap of each session | ${PACK.update} | Direct texting with the tutor, by iMessage or WhatsApp
 small guarantee: ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
 large lead: Everything in ${P10.name}, plus
 large bullets: ${P20.hours - P10.hours} extra sessions | No limit on sessions per week
@@ -557,7 +560,6 @@ teach: Teach at Karman = Apply with a two-minute video.
 privacy: Privacy Policy = What we collect, and why.
 refunds: Refund Policy = What is refunded, plan by plan.
 cookies: Cookie Policy = What we keep in your browser.
-test link: Take a free SAT practice test
 
 ## 141 Schools: a class in the portal
 headline: See how a whole class is doing
