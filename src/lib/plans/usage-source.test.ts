@@ -109,9 +109,26 @@ describe("Free plan usage from the database", () => {
     expect(await onlyTests.answeredQuestionCount(ME)).toBe(0);
   });
 
+  it("counts from the day a student's school time ended, a question answered again included", async () => {
+    const from = "2027-08-31T12:00:00.000Z";
+    const answers = ["2027-05-01", "2027-08-31T11:59:59Z", "2027-08-31T12:00:00Z", "2027-09-02"];
+    const rows = answers.map((answered_at, i) => ({
+      id: `a${i}`,
+      student_id: ME,
+      question_id: ["q1", "q2", "q1", "q3"][i],
+      answered_at,
+    }));
+    const count = (start?: string) =>
+      supabasePlanDataSource(
+        fakeClient({ catalog_practice_responses: rows })
+      ).answeredQuestionCount(ME, start);
+    expect(await count(undefined)).toBe(3);
+    expect(await count(from)).toBe(2);
+  });
+
   it("feeds Free's question count", async () => {
     const free = { entitlements: PLAN_ENTITLEMENTS.free };
-    const usage = await getUsage(ME, source);
+    const usage = await getUsage(ME, undefined, source);
     expect(usage).toEqual({ questionsAnswered: 5 });
     expect(canAccess(free, "question:new", usage)).toBe(true);
   });

@@ -1,5 +1,6 @@
 // What is left of the student's day, in the order Today lists it, so every ending can name the next thing
-// (founder, 2026-12-23: the Challenge first, a short way in; then the Daily 10, then the plan's own tasks).
+// (founder, 2026-12-23: the Challenge first, a short way in; then the Daily 10, then the plan's own tasks). A school class's
+// homework comes before all of it (founder, 2026-12-30).
 //   tasksLeft    pure: the list, from what the page or the account knows
 //   useNextTask  for an activity started anywhere but Today: the next one, which opens on the home page
 //   startAtHome  asks the home page for one; the portal turns to it (Shell.tsx), and it starts it
@@ -45,6 +46,11 @@ export const asksOut = (w: Work, out: boolean) =>
 export const held = (w: Work, out: boolean) =>
   w.state !== "done" && (!!w.task?.locked || asksOut(w, out));
 
+/** A class's full-length exam that is due another day: on the list with the class's homework, but never the
+ *  first thing a student is sent to, as the plan's own exam is not (founder, 2026-12-23). */
+export const laterExam = (w: Work) =>
+  !!w.className && !!w.waits && w.state === "todo" && parseInt(w.much, 10) > 60;
+
 export function tasksLeft({
   dailyDone,
   challengeDone,
@@ -66,15 +72,18 @@ export function tasksLeft({
 }): Task[] {
   const starts = (w: Work) =>
     !real || !!(w.task || w.review || w.mistakes || w.classWork || w.href);
+  const pieces = work
+    .filter((w) => w.state === "todo" || w.state === "missing")
+    .filter((w) => starts(w) && !held(w, out));
+  const tasks = (list: readonly Work[]) =>
+    list.map((w) => ({ id: w.id, name: w.name, minutes: minutesOf(w) }));
   return [
+    ...tasks(pieces.filter((w) => w.className && !laterExam(w))),
     ...(challengeDone ? [] : [{ id: CHALLENGE, name: "Challenge", minutes: CHALLENGE_MINUTES }]),
     ...(dailyDone || (out && !dailyBegun)
       ? []
       : [{ id: DAILY, name: "Daily 10", minutes: DAILY_MINUTES }]),
-    ...work
-      .filter((w) => w.state === "todo" || w.state === "missing")
-      .filter((w) => starts(w) && !held(w, out))
-      .map((w) => ({ id: w.id, name: w.name, minutes: minutesOf(w) })),
+    ...tasks([...pieces.filter((w) => !w.className), ...pieces.filter(laterExam)]),
   ];
 }
 

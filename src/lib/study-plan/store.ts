@@ -1,6 +1,6 @@
 import "server-only";
 /*
- * The study plan of a Pro or Free student with no tutor or class: today's tasks, built the first time
+ * The study plan of a Pro or Free student with no tutor or Cohort, a school class's among them: today's tasks, built the first time
  * the student opens the portal that day and kept, so the list never changes under them. The rules are in
  * engine.ts. A parent or an admin looking on sees the same day and writes nothing.
  */
@@ -27,6 +27,7 @@ import { WHOLE_REVIEW } from "@/lib/play/scopes-before";
 import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { notesOf, type NoteRow } from "@/lib/student-memory/store";
 import type { PlanAnswers } from "./answers";
+import { fitBeside } from "./beside-class";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import {
   openingExam,
@@ -139,6 +140,10 @@ export async function loadStudyPlan(
     /** student_settings.prefs: the hours and days they study. */
     prefs: unknown;
     done: { dailyDone: boolean; challengeDone: boolean };
+    /** The minutes of a day a school class's homework takes (beside-class.ts). */
+    beside?: Promise<(day: string) => number>;
+    /** On Free since their school's time ended (plans/free-start.ts): the open days count from then. */
+    freeFrom?: string;
   },
   reads: PlanReads,
   nowMs: number
@@ -148,11 +153,12 @@ export async function loadStudyPlan(
   const base = { classes: [], ...input.done, weeks: null, examOpensOn: null };
   try {
     const since = addDayKey(today, -LOOK_BACK_DAYS);
-    const [account, runRows, read, guarantee] = await Promise.all([
+    const [account, runRows, read, guarantee, taken] = await Promise.all([
       reads.account,
       reads.runs,
       reads.answers,
       reads.guarantee,
+      input.beside,
     ]);
     const runs = planRuns(runRows, planSince(nowMs));
     const plan = account.study_plans;
@@ -189,6 +195,9 @@ export async function loadStudyPlan(
       packs: packsDone(all),
       notes: notesOf(account.student_notes),
     });
+    /** A day's tasks beside its homework. */
+    const fit = (tasks: PlanTask[], day: string) =>
+      fitBeside(tasks, student.size, taken?.(day) ?? 0);
     const earlier = marked(
       stored.filter((d) => d.day < today),
       runs
@@ -206,8 +215,11 @@ export async function loadStudyPlan(
       );
       now = {
         day: today,
-        tasks: buildDay({ day: today, student: made, history: earlier, focus }).map((t) =>
-          t.type === "lesson" && learned.has(t.skillId) ? { ...t, done: true } : t
+        tasks: fit(
+          buildDay({ day: today, student: made, history: earlier, focus }).map((t) =>
+            t.type === "lesson" && learned.has(t.skillId) ? { ...t, done: true } : t
+          ),
+          today
         ),
       };
       if (input.own) now.tasks = await keep(db, userId, startedOn, now);
@@ -220,11 +232,17 @@ export async function loadStudyPlan(
     // a review whose misses were put right somewhere else has nothing left in it
     const open = (t: PlanTask) =>
       t.skillId === ALL_MISTAKES ? read.mistakesLeft : read.toReview.includes(t.skillId);
-    shown.tasks = shown.tasks.map((t) =>
-      t.type === "review" && !t.done && !open(t) ? { ...t, done: true } : t
+    // homework given since the list was made takes its place too
+    shown.tasks = fit(
+      shown.tasks.map((t) =>
+        t.type === "review" && !t.done && !open(t) ? { ...t, done: true } : t
+      ),
+      today
     );
     const days = [...earlier, shown];
-    const locked = (day: string) => input.free && !planOpenOnFree(startedOn, day);
+    const freeDay = input.freeFrom ? dayKey(input.freeFrom) : startedOn;
+    const locked = (day: string) =>
+      input.free && !planOpenOnFree(freeDay > startedOn ? freeDay : startedOn, day);
     // to the end of next week, as far as the page steps
     const ahead = forecast({
       today,
@@ -232,8 +250,8 @@ export async function loadStudyPlan(
       student,
       focus,
       count: 13 - dayStart(today).getDay(),
-    });
-    const taken = input.exams.map((x) => dayKey(x.completed_at));
+    }).map((d) => ({ ...d, tasks: fit(d.tasks, d.day) }));
+    const sat = input.exams.map((x) => dayKey(x.completed_at));
     return {
       ...base,
       work: [...days, ...ahead].flatMap((d) =>
@@ -242,11 +260,11 @@ export async function loadStudyPlan(
       weekNow: weekOf(startedOn, today),
       plan: {
         examDue:
-          openingExam(student.opening ?? [], today, taken) ??
+          openingExam(student.opening ?? [], today, sat) ??
           examDue({
             today,
             startedOn,
-            taken,
+            taken: sat,
             satDate,
             free: input.free,
             weekday: studyChoice(choice).examDay,

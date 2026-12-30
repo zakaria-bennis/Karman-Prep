@@ -59,10 +59,9 @@ it("a Cohort student's homework says it did not load, not that a tutor is being 
   expect(data.unread).toContain("homework");
 });
 
-it("a school student's homework says it did not load too, and gets no study plan", async () => {
+it("a school student's homework says it did not load too, and no study plan is kept", async () => {
   const { data, writes } = await open(taughtStudent("school", now), 99);
   expect(data.homework?.failed).toBe(true);
-  expect(data.homework?.plan).toBeUndefined();
   expect(writes.filter((w) => w.includes("study_plan"))).toEqual([]);
 });
 

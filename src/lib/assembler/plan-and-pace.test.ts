@@ -97,14 +97,14 @@ describe("time trials", { timeout: 60_000 }, () => {
       answered += view.sections[0].questions.length;
     }
     expect(answered).toBeLessThanOrEqual(50);
-    expect((await getUsage(STUDENT)).questionsAnswered).toBe(answered);
+    expect((await getUsage(STUDENT, undefined)).questionsAnswered).toBe(answered);
   });
 
   const skillTrial = async (id: string) => {
     const started = await actionStartTrial({ scope: { kind: "skill", skillId: id } });
     return started.ok ? started.value.view : null;
   };
-  const used = async () => (await getUsage(STUDENT)).questionsAnswered;
+  const used = async () => (await getUsage(STUDENT, undefined)).questionsAnswered;
   const mathSkills = SKILLS72.filter((s) => s.section === "Math").map((s) => s.id);
 
   it("are graded while the plan has questions left", async () => {

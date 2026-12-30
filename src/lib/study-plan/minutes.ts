@@ -26,10 +26,14 @@ export const MOST_NEW = 3;
 const five = (minutes: number) => Math.max(5, Math.round(minutes / 5) * 5);
 const forQuestions = (n: number, seconds: number) => five((n * seconds) / 60);
 
+/** `n` questions outside the clock, of one section or mixed. */
+export const questionMinutes = (n: number, section?: Section72) =>
+  forQuestions(n, (section ? PACE[section] : MIXED) + EXPLANATIONS);
+
 export const LESSON_MINUTES = 10;
 export const CARDS_MINUTES = 5;
 /** A review of `n` mistakes. */
-export const reviewMinutes = (n: number) => forQuestions(n, MIXED + EXPLANATIONS);
+export const reviewMinutes = (n: number) => questionMinutes(n);
 export const REVIEW_MINUTES = reviewMinutes(QUESTIONS.review);
 export const DAILY_MINUTES = forQuestions(QUESTIONS.daily, MIXED + EXPLANATIONS);
 export const CHALLENGE_MINUTES = forQuestions(QUESTIONS.challenge, MIXED + EXPLANATIONS);
@@ -38,8 +42,7 @@ export const EXAM_MINUTES = 145;
 
 const sectionOf = (id: string): Section72 => skill72(id)?.section ?? "Math";
 
-export const setMinutes = (skillId: string) =>
-  forQuestions(QUESTIONS.set, PACE[sectionOf(skillId)] + EXPLANATIONS);
+export const setMinutes = (skillId: string) => questionMinutes(QUESTIONS.set, sectionOf(skillId));
 
 /** One of the plan's tasks. */
 export function taskMinutes(t: Pick<PlanTask, "type" | "skillId" | "skills">): number {

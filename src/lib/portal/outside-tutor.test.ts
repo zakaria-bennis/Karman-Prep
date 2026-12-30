@@ -16,7 +16,7 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => state.db.clie
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 
 import { studentContextFor } from "@/lib/student/context";
-import { menuOf } from "@/app/dashboard/student/_portal/plans";
+import { menuOf, TODAY_MENU } from "@/app/dashboard/student/_portal/plans";
 import { loadPortalData, startPortalReads } from "./load";
 
 const now = Date.now();
@@ -145,9 +145,59 @@ describe("everyone else", () => {
     expect(menu).toBe(menuOf("practice", false, true));
   });
 
-  it.each(["cohort", "school"] as const)("a %s student is as before", async (by) => {
-    const { data, menu } = await open(taughtStudent(by, now));
+  it("a cohort student is as before", async () => {
+    const { data, menu } = await open(taughtStudent("cohort", now));
     expect(data.outsideTutor).toBeUndefined();
-    expect(menu).toBe(menuOf(by === "cohort" ? "cohort" : "practice", data.givenWork));
+    expect(data.homework?.plan).toBeUndefined();
+    expect(menu).toBe(menuOf("cohort", data.givenWork));
+  });
+});
+
+describe("a school class's student has the daily plan, with the homework on top (founder, 2026-12-30)", () => {
+  const school = (own: Own) => {
+    const tables = taughtStudent("school", now);
+    const base = memoryStudent({ nowMs: now, plan: own });
+    return {
+      ...tables,
+      ...(own === "pro" ? { subscriptions: base.subscriptions } : {}),
+      ...(own === "free" ? { plan_grants: [] } : {}),
+    } as Record<string, unknown[]>;
+  };
+  it.each(["practice", "pro", "free"] as const)("on %s", async (own) => {
+    const { ctx, data, menu } = await open(school(own));
+    expect(ctx.plan.id).toBe(own);
+    expect(ctx.ownPlan).toBe(true);
+    expect(data.homework?.plan).toBeDefined();
+    expect(menu).toBe(TODAY_MENU);
+    const today = data.homework!.work.filter((w) => w.from === 0 && w.state !== "done");
+    const last = today.map((w) => !!w.className).lastIndexOf(true);
+    expect(last).toBeGreaterThanOrEqual(0);
+    expect(today.slice(0, last + 1).every((w) => w.className)).toBe(true);
+  });
+  it("but not in a Cohort too, whose class leads", async () => {
+    const both = taughtStudent("cohort", now);
+    const { ctx, data } = await open({
+      ...both,
+      schools: taughtStudent("school", now).schools,
+      school_classes: taughtStudent("school", now).school_classes,
+      school_seats: taughtStudent("school", now).school_seats,
+    });
+    expect(ctx.ownPlan).toBeUndefined();
+    expect(data.homework?.plan).toBeUndefined();
+  });
+  it("hears of the school's end on the school's Pro alone", async () => {
+    const ending = (own: Own, billing_status = "free_year") => {
+      const tables = school(own);
+      const terms = { id: "s1", free_until: addDayKey(today, 20), billing_status };
+      return open({
+        ...tables,
+        schools: [terms],
+        school_classes: tables.school_classes.map((c) => ({ ...(c as object), school_id: "s1" })),
+      });
+    };
+    const day = addDayKey(today, 20);
+    expect((await ending("practice")).data.schoolEnding).toEqual({ day, key: `${day}:month` });
+    expect((await ending("pro")).data.schoolEnding).toBeNull();
+    expect((await ending("practice", "active")).data.schoolEnding).toBeNull();
   });
 });

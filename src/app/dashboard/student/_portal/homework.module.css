@@ -886,22 +886,27 @@
 @media (min-width: 960px) and (hover: hover) {
   .homework {
     grid-template-columns: 320px minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: var(--from-class,) auto minmax(0, 1fr);
     min-height: calc(var(--win-h, 100dvh) - 88px);
+  }
+
+  /* what a school class puts on top (ClassMeetings.tsx) takes a row before the others */
+  .homework:has(> [data-from-class]:not(:empty)) {
+    --from-class: auto;
   }
 
   /* a level check left half way stands above the exam: the day still has the row that stretches */
   .homework[data-check]:has(> .exam) {
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: var(--from-class,) auto auto minmax(0, 1fr);
   }
 
   /* the exam waits under the day until it is due */
   .homework[data-exam-last] {
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: var(--from-class,) minmax(0, 1fr) auto;
   }
 
   .homework[data-check][data-exam-last]:has(> .exam) {
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: var(--from-class,) auto minmax(0, 1fr) auto;
   }
 
   .exam,

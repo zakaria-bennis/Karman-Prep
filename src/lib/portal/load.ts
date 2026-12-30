@@ -35,6 +35,8 @@ import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
+import { besideClass, hasStudyPlan, withSetWork } from "./own-plan";
+import { endingToSay, ENDING_SEEN } from "@/lib/school/ending";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { examOpensAt } from "./exam-hold";
@@ -138,11 +140,10 @@ function startAccountReads(
     userId: account.userId,
     planId,
     limited,
-    usage: limited ? getUsage(clerkId).catch(() => undefined) : undefined,
+    usage: limited ? getUsage(clerkId, account.plan.freeFrom).catch(() => undefined) : undefined,
     calendar: showsCalendar(account.plan)
       ? loadCalendar({ clerkId, ...account }, nowMs).catch(() => null)
       : null,
-    // Pro and Free have their own study plan
     planAnswers: hasStudyPlan(planId)
       ? quiet(
           loadPlanAnswers(db, clerkId, planSince(nowMs), {
@@ -164,8 +165,6 @@ function startAccountReads(
 }
 
 type AccountReads = ReturnType<typeof startAccountReads>;
-
-const hasStudyPlan = (planId: string) => planId === "pro" || planId === "free";
 
 /** The days with a finished Daily 10, newest first. */
 const dailyDays = (rows: StudentRows): Promise<string[]> =>
@@ -563,7 +562,7 @@ export async function loadPortalData(
       (!ctx.hasTutor || ctx.ownPlan) &&
       (ownSessions.length === 0 || hasStudyPlan(ctx.plan.id)) &&
       (byAccount.planAnswers || !ctx.taughtUnread)
-        ? // a school seat or a tutor's code has no study plan
+        ? // a tutor's code has no study plan
           byAccount.planAnswers
           ? loadStudyPlan(
               db,
@@ -581,6 +580,8 @@ export async function loadPortalData(
                 exams: planExams(examSittings),
                 prefs: settings?.prefs,
                 done,
+                beside: ctx.inSchool ? besideClass(taughtWork, nowMs) : undefined,
+                freeFrom: ctx.plan.freeFrom,
               },
               {
                 account: rows.account,
@@ -589,14 +590,9 @@ export async function loadPortalData(
                 guarantee: byAccount.proGuarantee,
               },
               nowMs
-            ).then(async (made) => {
-              const set = taughtWork && homeworkOf(await taughtWork, null, done, 0, nowMs);
-              return {
-                ...made,
-                work: [...made.work, ...(set?.work ?? [])],
-                ...(set?.failed || ctx.taughtUnread || levelsUnkept ? { failed: true } : {}),
-              };
-            })
+            ).then((made) =>
+              withSetWork(made, taughtWork, done, nowMs, !!ctx.taughtUnread || levelsUnkept)
+            )
           : null
         : (taughtWork ?? homeworkReads(db, ctx, nowMs)).then((reads) =>
             homeworkOf(reads, calendar, done, student.days, nowMs)
@@ -660,6 +656,7 @@ export async function loadPortalData(
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
     workshops,
     meetings: ctx.meetings,
+    schoolEnding: endingToSay(ctx.schoolEnds ?? null, today, settings?.prefs?.[ENDING_SEEN]),
     skills,
     student: sittings ? { ...student, sittings } : student,
     ...(later ? { sittingsLater: later } : {}),

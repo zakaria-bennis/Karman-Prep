@@ -15,6 +15,8 @@ export interface StudentPlan {
   id: PlanId;
   name: string;
   entitlements: PlanEntitlements;
+  /** On Free since their school's time ended: the moment Free's questions count from (ResolvedPlan). */
+  freeFrom?: string;
 }
 
 export const PLAN_NAMES: Readonly<Record<PlanId, string>> = {

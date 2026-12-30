@@ -45,6 +45,8 @@ export type Work = {
   /** A teacher's work shown on Today although it is due another day (or was): what is waiting is seen
    *  without stepping to its day. The week lays it on its own day alone. */
   waits?: boolean;
+  /** The school class it was given in. */
+  className?: string;
   /** A curated review set the tutor sent (review_sets): Start opens it here, not by a link. */
   review?: string;
   /** A mistake set the tutor gave as homework (lib/play/mistake-homework.ts): Start opens it here. `finishes`:

@@ -202,6 +202,55 @@ describe("Today", () => {
     expect(next.map((b) => b.classList.contains(kit.go))).toEqual([true, false]);
   });
 
+  it("puts a school class's homework before everything, with the one bright Start", () => {
+    const own = student();
+    const given = {
+      id: "school:a",
+      kind: "math" as const,
+      sort: "skill" as const,
+      name: "Class set",
+      much: "8 questions, due Friday, Period 2",
+      state: "todo" as const,
+      from: 0,
+      href: null,
+      waits: true,
+      className: "Period 2",
+      classWork: { id: "a", skillId: "m-percentages" },
+    };
+    data = { ...own, homework: { ...own.homework, work: [given, ...own.homework.work] } };
+    show();
+    const starts = screen.getAllByRole("button", {
+      name: /^(Start (the|Class|Central|Perc)|Challenge)/,
+    });
+    expect(starts[0].getAttribute("aria-label") ?? starts[0].textContent).toContain("Class set");
+    expect(starts.map((b) => b.classList.contains(kit.go))).toEqual([
+      true,
+      ...starts.slice(1).map(() => false),
+    ]);
+    expect(screen.queryByText("Challenge big")).toBeNull();
+  });
+
+  it("a class's exam due another day waits without the bright Start", () => {
+    const own = student();
+    const exam = {
+      id: "school:e",
+      kind: "mixed" as const,
+      sort: "skill" as const,
+      name: "Class exam",
+      much: "98 questions, due Friday, Period 2",
+      state: "todo" as const,
+      from: 0,
+      href: "/exam",
+      waits: true,
+      className: "Period 2",
+    };
+    data = { ...own, homework: { ...own.homework, work: [exam, ...own.homework.work] } };
+    show();
+    expect(screen.getByText("Challenge big")).toBeTruthy();
+    const start = screen.getByRole("button", { name: /^Start Class exam/ });
+    expect(start.classList.contains(kit.go)).toBe(false);
+  });
+
   it("has one bright Start for a class or tutored student too", () => {
     data = student({ dailyDone: true });
     render(<Homework examOpen={false} onTrail={() => {}} />);

@@ -95,7 +95,7 @@ const unanswered = (
 async function withinPlan(
   userId: string,
   questions: LessonQuestion[],
-  access: Pick<QuizAccess, "questionsLeft">,
+  access: Pick<QuizAccess, "questionsLeft" | "freeFrom">,
   responses: readonly { question_id: string }[]
 ): Promise<LessonQuestion[]> {
   const fit = await idsThatFit(userId, access, unanswered(questions, responses));
@@ -107,14 +107,14 @@ async function withinPlan(
 async function isNextInSet(
   userId: string,
   questions: LessonQuestion[],
-  access: Pick<QuizAccess, "questionsLeft">,
+  access: Pick<QuizAccess, "questionsLeft" | "freeFrom">,
   responses: QuestionResponse[],
   id: string
 ): Promise<boolean> {
   const next = (set: LessonQuestion[]) => prepareQuizSession(set, responses).next?.id === id;
   if (next(questions)) return true;
   if (access.questionsLeft === null) return false;
-  const counted = await countedQuestionIds(userId);
+  const counted = await countedQuestionIds(userId, access.freeFrom);
   const rest = unanswered(questions, responses);
   return rest.some((_, left) =>
     next(keepFitting(questions, responses, fitting(rest, counted, left)))

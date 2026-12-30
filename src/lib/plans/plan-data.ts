@@ -60,8 +60,10 @@ export interface PlanDataSource {
   restoreGrant(id: string, terms: GrantTerms): Promise<PlanGrant>;
   /** Set revoked_at on the matching unrevoked grants; returns how many. */
   revokeGrants(match: GrantMatch, revokedAt: string): Promise<number>;
-  /** Distinct questions the user has answered. */
-  answeredQuestionCount(userId: string): Promise<number>;
+  /** Distinct questions the user has answered, from the day theirs count from (ResolvedPlan.freeFrom). */
+  answeredQuestionCount(userId: string, freeFrom?: string): Promise<number>;
+  /** That day for a student who had a school's seat (free-start.ts), or null. Absent on a stand-in source. */
+  freeFrom?(userId: string): Promise<string | null>;
   /** The user's `users.sat_test_date` (YYYY-MM-DD), or null when none is set. */
   satTestDate(userId: string): Promise<string | null>;
   /** Every change of that date and each yes to a later one, oldest first (access-date.ts). Absent on a
@@ -114,6 +116,9 @@ export interface ResolvedPlan extends PlanAccess {
   /** The account has had a subscription, whatever became of it: its free trial is behind it, and Pro is
    *  paid from the first day (start-checkout.ts). Absent for an account that never had one. */
   hadPlan?: true;
+  /** On Free since their school's time ended: the moment Free's questions count from (free-start.ts).
+   *  Absent for everyone else, whose every answer counts. */
+  freeFrom?: string;
 }
 
 export interface GrantResult {

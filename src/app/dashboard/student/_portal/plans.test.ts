@@ -30,7 +30,8 @@ describe("the portal's menus", () => {
     expect(labelOf("homework", menu)).toBe("Today");
     expect(labelOf("homework", PLANS.cohort)).toBe("Homework");
     // a school seat keeps its teachers' Homework
-    expect(menuOf("practice", true, true)).toBe(GIVEN_WORK_MENU);
+    // a school student has a plan of their own too (founder, 2026-12-30): Today, with the homework in it
+    expect(menuOf("practice", true, true)).toBe(TODAY_MENU);
   });
 
   it("gives a student placed in a class its Homework and Chat, and keeps all they had", () => {
