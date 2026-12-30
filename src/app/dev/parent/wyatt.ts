@@ -245,7 +245,7 @@ export function wyattView(asked: string | undefined): ParentView {
       due: Array.from({ length: 25 }, (_, i) => ({ done: i !== 11 })),
       baseline: "in",
     }),
-    billing: { status: null, canManage: false, payments: [] },
+    billing: { status: null, renewing: false, canManage: false, payments: [] },
     pay: null,
     parents: [],
     daily: true,

@@ -23,7 +23,7 @@ import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
 import { loadStudentHomework } from "@/lib/student/homework";
 import { studentPlan } from "@/lib/student/plan-gate";
-import { classSeatOpen, closedClassSeats } from "./class-seat";
+import { classSeatOpen, closedClassSeats, cohortPaused } from "./class-seat";
 
 const now = Date.now();
 const iso = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
@@ -127,6 +127,43 @@ const homework = async () =>
     (i) => i.key
   );
 const COHORT_POST = /^cohort:/;
+
+it("a class the student was absent from is missed for them, whatever the class's own status", async () => {
+  open([]);
+  const [own] = state.tables.sessions;
+  const held = { ...own, status: "completed", scheduled_start: iso(-3), scheduled_end: iso(-2) };
+  state.tables.sessions = [
+    { ...held, id: "absent" },
+    { ...held, id: "there" },
+    { ...held, id: "unmarked" },
+  ];
+  state.tables.class_attendance = [
+    { session_id: "absent", student_user_id: MADE_UP.userId, present: false },
+    { session_id: "there", student_user_id: MADE_UP.userId, present: true },
+    { session_id: "unmarked", student_user_id: "someone else", present: false },
+  ];
+  state.db = memorySupabase(state.tables);
+  const child = { id: MADE_UP.userId, clerkId: ME, firstName: "Ada", name: "Ada" };
+  const { past } = await sessionsFor(untypedAdmin(), child, new Date(now));
+  const status = Object.fromEntries(past.map((s) => [s.id, s.status]));
+  expect(status).toMatchObject({ absent: "no_show", there: "completed", unmarked: "completed" });
+});
+
+it("a purchase that is off is paused, until its seat is cancelled: then it was refunded", async () => {
+  open([bought(null)]);
+  expect(await cohortPaused(ME)).toBe(false);
+  open([]);
+  expect(await cohortPaused(ME)).toBe(false);
+  open([bought(OFF)]);
+  expect(await cohortPaused(ME)).toBe(true);
+  open([{ ...bought(OFF) }]);
+  state.tables.plan_grants[0].source_ref = "refunded";
+  state.tables.seat_reservations = [
+    { stripe_checkout_session_id: "refunded", status: "cancelled", updated_at: OFF },
+  ];
+  state.db = memorySupabase(state.tables);
+  expect(await cohortPaused(ME)).toBe(false);
+});
 
 describe("what a class student and their parent are shown", () => {
   beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => undefined));

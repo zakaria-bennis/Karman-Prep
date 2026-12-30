@@ -23,6 +23,12 @@
   text-align: center;
 }
 
+/* it takes the focus itself when it opens (ParentAsk.tsx), so the keys start inside it */
+.screen .card:focus-visible,
+.card:focus {
+  outline: none;
+}
+
 .card h2 {
   margin: 0;
   font: 400 28px/1.15 var(--font-serif, serif);

@@ -140,10 +140,11 @@ describe("openBillingAction", () => {
   });
 
   const withCustomer = () =>
-    from.mockReturnValue({
-      select: () => ({
-        eq: () => ({ order: async () => ({ data: [{ stripe_customer_id: "cus_1" }] }) }),
-      }),
+    from.mockImplementation((table: string) => {
+      const data = table === "subscriptions" ? [{ stripe_customer_id: "cus_1" }] : [];
+      const q: Record<string, unknown> = { order: async () => ({ data }) };
+      for (const step of ["select", "eq", "in"]) q[step] = () => q;
+      return q;
     });
 
   it("refuses a linked parent who did not pay, and opens nothing", async () => {

@@ -86,6 +86,16 @@ export async function cohortRefunded(
   return (await refundedAt(grants)) !== null;
 }
 
+/** The student bought the Cohort and it is off for now, not refunded: an installment was not paid, or the
+ *  payment is disputed. Throws when that cannot be read. */
+export async function cohortPaused(
+  clerkId: string,
+  source: PlanDataSource = requestPlanSource()
+): Promise<boolean> {
+  const grants = await twice(() => (source.everyGrant ?? source.grants)(clerkId));
+  return !classSeatOpen(grants) && (await refundedAt(grants)) === null;
+}
+
 /** Of these students, by Clerk id, the ones whose Cohort was refunded, and when the money went back: "unread"
  *  for one whose own purchase cannot be read. Throws when none of them can be. */
 export async function refundedSeats(

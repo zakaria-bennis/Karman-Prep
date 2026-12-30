@@ -289,8 +289,8 @@ export const hoursLow = (p: { student: string; left: string; url: string }): Mai
   title: `${p.left} left`,
   body: [
     `When ${p.student}'s hours run out, sessions stop. Add hours before then and nothing changes: same tutor, same schedule.`,
-    `Hours are added from ${p.student}'s portal, on the Schedule page.`,
-    { button: `Open ${p.student}'s schedule`, href: p.url },
+    `Add hours in your parent portal, on the Account page.`,
+    { button: "Add hours", href: p.url },
   ],
   foot: "Not sure they need more? Reply and ask. We'll tell you honestly.",
 });

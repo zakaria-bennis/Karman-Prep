@@ -6,6 +6,7 @@ import { loadStudentBookings } from "@/lib/bookings/state";
 import { examName, isPlacement } from "@/lib/exams/placement";
 import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor } from "@/lib/parent/guarantee";
+import { LOW_HOURS, hoursWords } from "@/lib/parent/low-hours";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import * as say from "../parent";
@@ -222,7 +223,6 @@ const practicedBefore = async ({ db, now }: Run, clerkId: string) =>
     )
   ).length > 0;
 
-const LOW_HOURS = 2;
 /** Private students with two hours or fewer left to book, once for each amount bought. Only while hours are
  *  sold: the email's one button buys them. */
 export const hoursLow: Reader = async (run) => {
@@ -258,11 +258,10 @@ export const hoursLow: Reader = async (run) => {
       { strict: true }
     );
     if (hours.left > LOW_HOURS) continue;
-    const n = Math.round(hours.left * 10) / 10;
     const mail = say.hoursLow({
       student: nameOf(student),
-      left: n === 0 ? "no hours" : n === 1 ? "1 hour" : `${n} hours`,
-      url: links.student("schedule"),
+      left: hoursWords(hours.left),
+      url: links.parent(id, "account"),
     });
     out.push(...(parents.get(id) ?? []).map((p) => to(p, `bought:${id}:${hours.total}`, mail)));
   }
