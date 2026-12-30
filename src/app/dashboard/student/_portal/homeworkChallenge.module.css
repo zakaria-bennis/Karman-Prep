@@ -79,6 +79,11 @@
   font: 750 34px/1.1 var(--font-heading);
 }
 
+/* it opens inside the Library's frame, whose own headings are lighter (library.module.css) */
+.card.card h2 {
+  font-weight: 750;
+}
+
 .card p {
   margin: 0;
   font-size: 16px;
