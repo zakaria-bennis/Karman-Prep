@@ -33,7 +33,7 @@ spacing name: Spaced practice beats cramming
 spacing text: People learned a set of facts, then went over them once more. When that review came three weeks later instead of the same day, they remembered 77% more almost a year on. A skill lasts longer when you come back to it after a break. When you miss one, your Daily 10 can bring it back the next day with a new question. Each time you get it right, the wait grows, from 3 days up to 30, so skills you learned early keep coming up until your SAT.
 spacing source: Cepeda and colleagues, Psychological Science, 2008
 review short: Practice tests
-review name: Practice tests rate highest
+review name: Practice tests beat highlighting
 review text: A review of ten common study techniques rated only two as highly useful: practice testing and practice spread out over time. Highlighting and rereading rated low. That's one reason you take full-length practice tests here, with the real SAT's timing and a second module that gets harder or easier depending on your first. Afterward you see your score and the skills that cost you the most points, so you know what to practice next. Between tests, time trials train your pace.
 review source: Dunlosky and colleagues, Psychological Science in the Public Interest, 2013
 mixed short: Mixed practice
@@ -45,7 +45,7 @@ tutoring name: Tutoring raises results
 tutoring text: Across 89 randomized trials, students tutored one-on-one or in small groups learned more, on average, than similar students who were not tutored. A tutor can hear how you got to an answer and correct it right there. You can learn in a live online class of up to ${w(CLASS)}, which meets ${w(MP.classesPerWeek)} times a week, or in a private session every week. Your tutor sees the questions you missed on Karman, so your time goes to the skills you need.
 tutoring source: Nickow, Oreopoulos and Quan, American Educational Research Journal, 2024
 steps short: Small steps
-steps name: Small steps add up to more time
+steps name: Small goals get more done
 steps text: In an experiment with 9,108 crisis-line volunteers, people given a small goal for every week or two volunteered 7 to 8 percent more hours than people told to do a little each week toward one big goal. We use the same idea, one day at a time. The Challenge is two hard questions a day, one in Reading and Writing and one in Math, and it's free on every plan. Finish it and you keep your streak, and one missed day in a week won't break it.
 steps source: Rai and colleagues, Journal of Applied Psychology, 2023
 ai short: AI

@@ -286,22 +286,16 @@
   mask-image: linear-gradient(transparent, #000 40%, transparent);
   pointer-events: none;
 }
-/* at night a section keeps its veil to its very foot (a tall one fades first), so after one this starts at
-   full strength: the two meet without a line */
-.ks.lit[data-mode="dark"] .pg-sect:not(.co-tall) + .nx::before {
-  -webkit-mask-image: linear-gradient(#000 50%, transparent);
-  mask-image: linear-gradient(#000 50%, transparent);
-}
 .ks .nx a {
+  /* each stands in the middle of its own half (founder, 2026-12-29) */
   display: grid;
   align-content: start;
+  justify-items: center;
   gap: 8px;
   padding: 18px clamp(18px, 4vw, 56px);
+  text-align: center;
   color: var(--ink);
   text-decoration: none;
-}
-.ks .nx a:first-child {
-  padding-left: 0;
 }
 .ks .nx a + a {
   border-left: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
@@ -327,6 +321,7 @@
   font-size: clamp(16px, 1.3vw, 18.5px);
   font-weight: 600;
   line-height: 1.42;
+  text-wrap: balance;
 }
 .ks.lit[data-mode="dark"] .nx a {
   color: var(--cream);

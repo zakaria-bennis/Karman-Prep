@@ -6,7 +6,7 @@
 // federal lists (SchoolField.tsx). Checks follow LeadFormCard: a field is checked when you leave it (empty fields aren't scolded on
 // the way past) and clears the moment it's fixed; the button never blocks, a second press waits for the
 // first; every send says what happened. The server (school-call-actions.ts) checks it all again and sends
-// nothing: someone at Karman reads the request and calls back.
+// nothing: someone at Karman reads the request and writes back within three business days.
 import {
   useEffect,
   useRef,
@@ -45,7 +45,7 @@ const inView = (el: Element | null | undefined) => {
     el.scrollIntoView?.({ block: "start", behavior: "instant" });
 };
 
-export default function SchoolCallForm({ heading, text }: { heading: string; text: string }) {
+export default function SchoolCallForm({ heading }: { heading: string }) {
   const ref = useRef<HTMLFormElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
@@ -136,7 +136,7 @@ export default function SchoolCallForm({ heading, text }: { heading: string; tex
     ? `Thanks, ${done.name}, your call is requested`
     : "Your call is requested";
   const doneText = done
-    ? `We'll write to ${done.email} within one school day to find a time that suits you. There is nothing else to fill in.`
+    ? `We'll write to ${done.email} within three business days to find a time that suits you. There is nothing else to fill in.`
     : "";
 
   // once sent: the confirmation takes focus, and the card, much shorter now, comes back into view
@@ -206,7 +206,6 @@ export default function SchoolCallForm({ heading, text }: { heading: string; tex
       ) : (
         <>
           <h3 className="i-formh">{heading}</h3>
-          <p className="au-call-lede">{text}</p>
           <span className="au-bar" aria-hidden="true">
             <i data-on="" />
             <i data-on={step > 0 ? "" : undefined} />

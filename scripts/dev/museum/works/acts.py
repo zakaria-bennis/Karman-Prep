@@ -109,7 +109,7 @@ def first():
     k(17.42, r_ball=(-0.165, 0.022, 0.10), r_foot_r=(-13, 0, 0))
     # he takes hold and pulls with everything
     k(17.45, hips=(0, 0.93, -0.04), grip=0, pull=0, a=0)
-    k(18.15, grip=1, pull=1, hips=(0, 0.66, -0.20), **trunk(46), jaw=3, lead=0.03)
+    k(18.15, grip=1, pull=1, hips=(0, 0.80, -0.20), **trunk(46), jaw=3, lead=0.03)
     for t, p, sh, look in ((18.55, 44, 0.15, 1.0), (19.05, 56, 0.9, 1.25), (19.35, 50, 0.5, 0.7), (19.80, 60, 1.0, 1.4), (20.10, 52, 0.6, 0.6), (SLIP - 0.05, 64, 1.15, 1.45)):
         k(t, **trunk(p, look), shake=sh, jaw=14 if sh > 0.8 else 6, lead=0.03 - 0.0008 * (p - 46))
     # it did not move. His fingers slip, he staggers back and goes down
@@ -189,7 +189,7 @@ def second():
     k(18.45, **WIDE_CLAP, chest_r=(0, -2, 0), head_r=(0, 2, 0), neck_r=(0, 0, 0))
     k(19.0, **READY, chest_r=(0, -9, 0), jaw=8, hips=(0, 0.957, -0.02), hips_r=(0, -3, 0), waist_r=(0, 0, 0), head_r=(0, -4, 0))
     k(19.25, grip=0, pull=0)
-    k(19.95, grip=1, pull=1, hips=(0, 0.66, -0.2), **trunk(50, 0.5), jaw=3, shake=0)
+    k(19.95, grip=1, pull=1, hips=(0, 0.80, -0.2), **trunk(50, 0.5), jaw=3, shake=0)
     k(20.75, **trunk(47, 0.9), by=0.42, shake=0.05, lead=0.02)
     # the clean: slow off the floor, close along the legs, then the hips
     k(21.20, by=0.545, **trunk(43, 0.9), shake=0.35, lead=0.035, jaw=5)
@@ -264,6 +264,9 @@ def round_bar(a):
     return np.stack([np.cross(Y, Z), Y, Z], 1)
 
 
+REST = 0.215                                      # how far before a man's ankles a bar lies on the ground: clear of his shins and his knees
+
+
 class Lifter:
     def __init__(self, keys, plates, who):
         self.k, self.who = keys, who
@@ -296,16 +299,12 @@ class Lifter:
         by = max(by, r)
         # while he pulls, the arms are ropes: the hips are where the bar, the arms and the back put them
         if p["pull"] > 0:
-            B = stand({**p, **{s_ + "_hand": np.array([sx * WIDE, 0.7, 0.13]) for s_, sx in (("l", 1), ("r", -1))}})
-            sh = 0.5 * (B["l_arm"][:3, 3] + B["r_arm"][:3, 3]) - p["hips"]
-            bz = self.clear(t, p, by)
-            long_ = math.sqrt((ARM + FORE) ** 2 * 0.985 - (WIDE - 0.19) ** 2) + 0.087
-            target = np.array([0, by + math.sqrt(long_ ** 2 - p["lead"] ** 2), bz + p["lead"]]) - sh
-            hips = p["hips"] * (1 - p["pull"]) + target * p["pull"]
-            p["hips"] = np.array([p["hips"][0] * (1 - p["pull"]), hips[1], hips[2]])
-            bz = self.clear(t, p, by)
+            low = self.lying(t, by)
+            if low > 0:
+                self.lean(t, p, by, low)
+            p["hips"], bz = self.roped(t, p, by, low)
         elif p["grip"] > 0 and p["rack"] < 1 and p["over"] <= 0:
-            bz = self.clear(t, p, by) if by < 0.95 else 0.17
+            bz = max(self.clear(t, p, by), REST * self.lying(t, by)) if by < 0.95 else 0.17
         bar = np.array([0.0, by, bz])
         B = stand({**p, **{s_ + "_hand": np.array([sx * WIDE, 1.2, 0.3]) for s_, sx in (("l", 1), ("r", -1))}})
         racked = on(B["chest"], (0, 0.300, 0.134))
@@ -337,13 +336,55 @@ class Lifter:
         p["bar"], p["r"] = bar, r
         return p
 
+    def lying(self, t, by):
+        """1 while the great plates lie on the ground, and less as they leave it: the bar is then where the plates are, not where his shins are."""
+        first_ = 0 if self.who == "a" else 13.6
+        return float(ez(t, first_, first_ + 0.7)) * (1 - float(ez(by, self.r(t) + 0.02, self.r(t) + 0.20)))
+
+    def roped(self, t, p, by, low):
+        """Where the hips hang when the arms are ropes, and how far out the bar is."""
+        B = stand({**p, **{s_ + "_hand": np.array([sx * WIDE, 0.7, 0.13]) for s_, sx in (("l", 1), ("r", -1))}})
+        sh = 0.5 * (B["l_arm"][:3, 3] + B["r_arm"][:3, 3]) - p["hips"]
+        long_ = math.sqrt((ARM + FORE) ** 2 * 0.985 - (WIDE - 0.19) ** 2) + 0.087
+        hips = p["hips"]
+        for _ in range(3):                       # the bar moves the hips, and the hips the legs that keep the bar off
+            bz = self.clear(t, {**p, "hips": hips}, by) * (1 - low) + REST * low
+            to = np.array([0, by + math.sqrt(long_ ** 2 - p["lead"] ** 2), bz + p["lead"]]) - sh
+            way = p["hips"] * (1 - p["pull"]) + to * p["pull"]
+            hips = np.array([p["hips"][0] * (1 - p["pull"]), way[1], way[2]])
+        for _ in range(3):                       # and if the arms still do not reach it, he bends his knees a little more
+            q = {**p, "hips": hips}
+            for s_, sx in (("l", 1), ("r", -1)):
+                q[s_ + "_hand"] = np.array([sx * WIDE, by, bz]) - round_bar(p["a"]) @ GRIP
+            B = stand(q)
+            hips = hips - [0, p["pull"] * float(sm(p["grip"])) * max(np.linalg.norm(B[s_ + "_hand"][:3, 3] - q[s_ + "_hand"]) for s_ in "lr"), 0]
+            bz = bz if low > 0.999 else max(bz, self.clear(t, {**p, "hips": hips}, by))
+        return hips, bz
+
+    def lean(self, t, p, by, low):
+        """A bar as high as his knees is taken with a straighter leg: he leans until his knees are behind it."""
+        was = {n: p[n] for n in ("hips_r", "waist_r", "chest_r", "neck_r", "head_r")}
+
+        def at(d):
+            for n, k in (("hips_r", 0.74), ("waist_r", 0.16), ("chest_r", 0.10), ("neck_r", -0.30), ("head_r", -0.30)):
+                p[n] = was[n] + np.array([0, k * d, 0])
+            return self.clear(t, {**p, "hips": self.roped(t, p, by, low)[0]}, by) - REST
+
+        lo, hi = 0.0, 34.0
+        if at(0) > 0:
+            for _ in range(9):
+                m = (lo + hi) / 2
+                lo, hi = (lo, m) if at(m) <= 0 else (m, hi)
+            at(hi * low)
+
     def clear(self, t, p, by):
         """The bar goes up along the legs without touching them, and never strays from them."""
         B = stand({**p, **{s_ + "_hand": np.array([sx * WIDE, 0.7, 0.13]) for s_, sx in (("l", 1), ("r", -1))}})
         z = 0.105
         for s_ in "lr":
             an, kn, hp = B[s_ + "_foot"][:3, 3], B[s_ + "_shin"][:3, 3], B[s_ + "_thigh"][:3, 3]
-            for a, b, ra, rb in ((an, kn, 0.046, 0.076), (kn, hp, 0.082, 0.122)):
+            full = 0.012 if self.who == "b" else 0.0                      # the one who works is thicker than he was cast, and his trunks stand off
+            for a, b, ra, rb in ((an, kn, 0.046 + full, 0.076 + full), (kn, hp, 0.082 + full, 0.122 + 3 * full)):
                 d = b - a
                 for u in np.linspace(0, 1, 12):
                     q, rr = a + d * u, ra + (rb - ra) * u + BAR_R + 0.004
@@ -352,7 +393,7 @@ class Lifter:
                         z = max(z, q[2] + math.sqrt(rr * rr - dy * dy))
         if by > 0.72:                            # and past the belt
             c = B["waist"][:3, 3]
-            z = max(z, c[2] + 0.115 + BAR_R)
+            z = max(z, c[2] + 0.115 + BAR_R + (0.02 if self.who == "b" else 0))
         return z
 
 

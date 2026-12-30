@@ -6,6 +6,7 @@ import {
   PARTNER_TOTAL,
   partnerStates,
 } from "./partner-districts";
+import { PARTNER_SPREAD } from "./partner-spread";
 import { US_SCALE, US_STATES, US_TRANSLATE } from "./us-states";
 import { US_STATES_FINE } from "./us-states-fine";
 
@@ -41,6 +42,17 @@ describe("partner districts", () => {
       ),
     ]);
     expect(found).toEqual(PARTNER_DISTRICTS.map((d) => [d.name, d.state]));
+  });
+
+  it("keeps every dot of the whole map inside its own state and within 14 units of its town", () => {
+    const project = geoAlbersUsa().scale(US_SCALE).translate(US_TRANSLATE);
+    expect(Object.keys(PARTNER_SPREAD)).toEqual(PARTNER_DISTRICTS.map((d) => d.name));
+    for (const d of PARTNER_DISTRICTS) {
+      const [x, y] = PARTNER_SPREAD[d.name];
+      const town = project([d.lon, d.lat])!;
+      expect(inside([x, y], US_STATES[d.state]), d.name).toBe(true);
+      expect(Math.hypot(x - town[0], y - town[1]), d.name).toBeLessThanOrEqual(14);
+    }
   });
 
   it("groups them by state, most districts first", () => {

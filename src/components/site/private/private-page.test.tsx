@@ -14,7 +14,7 @@ describe("the Private tutoring page", () => {
   it("opens on the tutor and what they know, then the parent's update, and only then the calendar", () => {
     const at = (id: string) => html.indexOf(`id="${id}"`);
     expect(html.slice(0, at("updates"))).toContain("/site/private/knows-desk-day.webp");
-    expect(html.slice(at("updates"), at("session"))).toContain("/site/private/notes-desk-day.webp");
+    expect(html.slice(at("updates"), at("session"))).toContain('class="iphone"');
     expect(at("updates")).toBeGreaterThan(at("top"));
     expect(at("session")).toBeGreaterThan(at("updates"));
     expect(at("packages")).toBeGreaterThan(at("session"));
@@ -28,8 +28,8 @@ describe("the Private tutoring page", () => {
     expect(html).not.toContain("Get your study plan");
   });
 
-  it("has the free call and the guarantee beside the packages", () => {
-    const side = html.slice(html.indexOf("pv-choose"), html.indexOf("call-h"));
+  it("has the free call and the guarantee under the packages", () => {
+    const side = html.slice(html.indexOf("pv-help"), html.indexOf("call-h"));
     expect(side).toContain('href="#call"');
     expect(side).toContain('href="/guarantee"');
     expect(html).not.toContain("What your student does");

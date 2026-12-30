@@ -1,6 +1,6 @@
 /**
  * The states where school districts use Karman, as the globe on /sat-prep lights them (founder, 2026-12-28), beside
- * the states of doors.ts. Pointed at, one says how many districts; pressed, it opens their map on the Schools page.
+ * the states of doors.ts. Pressed, one opens their map on the Schools page.
  * The list itself is src/data/partners. A state new to it needs its outline once (scripts/dev/globe-districts.mjs);
  * land.test.ts says so.
  */
@@ -16,10 +16,6 @@ export const DISTRICT_DOORS = states
   .map((s) => ({
     slug: s.name.toLowerCase().replace(/ /g, "-"),
     name: s.name,
-    text:
-      s.districts.length === 1
-        ? "1 school district uses Karman"
-        : `${s.districts.length} school districts use Karman`,
     href: MAP,
   }))
   .filter((d) => !STATE_DOORS.some((o) => o.slug === d.slug));

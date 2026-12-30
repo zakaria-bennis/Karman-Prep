@@ -11,13 +11,16 @@ import {
   BufferAttribute,
   BufferGeometry,
   Mesh,
+  OrthographicCamera,
   PerspectiveCamera,
+  PlaneGeometry,
   Points,
   Scene,
   ShaderMaterial,
   SphereGeometry,
   Vector3,
   Vector4,
+  WebGLRenderTarget,
   type WebGLRenderer,
 } from "three";
 import { makeRenderer, picture, texture, waitForCard, type Picture } from "@/lib/places/kit";
@@ -74,6 +77,36 @@ const ARRIVE = 0.8;
 const heldBy = (left: number) => left * (1 - smooth(Math.min(1, Math.max(0, (left - 0.3) / 0.65))));
 
 const file = (name: string) => `/valley/${name}`;
+
+/** The valley's picture, laid over a canvas that has more pixels than it (over the footer's lake). */
+class Sheet {
+  readonly target = new WebGLRenderTarget(8, 8, { samples: 4 });
+  private flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private mesh = new Mesh(
+    new PlaneGeometry(2, 2),
+    new ShaderMaterial({
+      uniforms: { uPicture: { value: this.target.texture } },
+      vertexShader:
+        "varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }",
+      fragmentShader:
+        "varying vec2 v; uniform sampler2D uPicture; void main() { gl_FragColor = vec4(texture2D(uPicture, v).rgb, 1.); }",
+      depthTest: false,
+      depthWrite: false,
+    })
+  );
+
+  constructor() {
+    this.mesh.frustumCulled = false;
+  }
+  lay(renderer: WebGLRenderer) {
+    renderer.render(this.mesh, this.flat);
+  }
+  dispose() {
+    this.target.dispose();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
 
 async function loadHeights(): Promise<Heights> {
   const res = await fetch(file("height.bin"));
@@ -141,6 +174,8 @@ export class ValleyScene {
   /** The view the valley's own camera takes in, in degrees. */
   private fov = 44;
   private uniforms;
+  /** Set while the canvas has more pixels than the valley is drawn with. */
+  private sheet: Sheet | null = null;
   /** The graphics card would not take one of the shaders: what it paints is missing, and shows black. */
   private refused = false;
 
@@ -270,9 +305,19 @@ export class ValleyScene {
     return true;
   }
 
-  size(width: number, height: number) {
-    this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
+  /** How many pixels the valley is drawn with, and how many the canvas has: more over the lake, where the word is
+   *  drawn at the screen's own sharpness. (At the valley's own size a letter's edge was a blur two or three of the
+   *  screen's dots wide; founder, 2026-12-29: "blurry looking and not crisp".) */
+  size(width: number, height: number, canvas: [number, number] = [width, height]) {
+    this.renderer.setSize(...canvas, false);
+    if (canvas[0] === width && canvas[1] === height) {
+      this.sheet?.dispose();
+      this.sheet = null;
+    } else {
+      this.sheet ??= new Sheet();
+      this.sheet.target.setSize(width, height);
+    }
+    this.camera.aspect = canvas[0] / canvas[1];
     this.fov = fovFor(width, height);
     this.camera.fov = this.fov;
     this.camera.updateProjectionMatrix();
@@ -351,7 +396,25 @@ export class ValleyScene {
     }
     this.village?.show(this.uniforms.uLake.value < 0.02);
     this.dome.position.copy(this.camera.position);
-    this.renderer.render(this.scene, this.camera);
+    this.paint();
+  }
+
+  private paint() {
+    const { renderer, scene, camera, sheet, lake } = this;
+    if (!sheet) return renderer.render(scene, camera);
+    const valley = () => {
+      renderer.setRenderTarget(sheet.target);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      sheet.lay(renderer);
+    };
+    if (!lake || !this.uniforms.uLake.value) return valley();
+    lake.apart(camera, () => {
+      valley();
+      /* the word goes on top of the picture */
+      renderer.autoClear = false;
+    });
+    renderer.autoClear = true;
   }
 
   /** True when the last picture is not one to show: the canvas is lost, or a part of it could not be painted. */
@@ -373,6 +436,7 @@ export class ValleyScene {
 
   dispose() {
     this.lake?.dispose();
+    this.sheet?.dispose();
     this.scene.traverse((o) => {
       if (!(o instanceof Mesh || o instanceof Points)) return;
       o.geometry.dispose();

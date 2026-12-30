@@ -70,6 +70,8 @@ export interface Surroundings {
   skin: (name: string) => Texture;
   /** The picture's height in pixels. */
   tall: () => number;
+  /** Resolves once the visitor stands. */
+  calm: () => Promise<void>;
   signal: AbortSignal;
 }
 
@@ -314,10 +316,12 @@ export class Stage {
     return uniforms;
   }
 
-  /** Between two pieces of long work: lets the page draw its next picture when this has gone on for a while. */
+  /** Between two pieces of long work: lets the page draw its next picture when this has gone on for a while, and waits
+   *  out a visitor who is on the way. */
   async breathe() {
     if (performance.now() - this.breath < 5) return;
     await new Promise((on) => setTimeout(on));
+    await this.around.calm();
     this.breath = performance.now();
   }
 
@@ -362,14 +366,19 @@ export class Stage {
     for (const m of this.inside) m.stencilWrite = held;
   }
 
-  dispose() {
-    const drop = (o: Object3D) => {
-      if (!(o instanceof Mesh || o instanceof Points)) return;
-      o.geometry.dispose();
-      (o.material as ShaderMaterial).dispose();
-    };
-    this.group.traverse(drop);
-    this.casters.traverse(drop);
+  /** Lets go of it all. With `spare` its materials are handed back, emptied: as long as they are there, the graphics card
+   *  keeps the programs that were built for them. */
+  dispose(spare = false): Material[] | undefined {
+    const used: ShaderMaterial[] = [];
+    for (const root of [this.group, this.casters])
+      root.traverse((o) => {
+        if (!(o instanceof Mesh || o instanceof Points)) return;
+        o.geometry.dispose();
+        used.push(o.material as ShaderMaterial);
+      });
     for (const t of [...this.pictures, ...this.kept]) t.dispose();
+    if (!spare) return void used.forEach((m) => m.dispose());
+    for (const { uniforms } of used) for (const name in uniforms) delete uniforms[name];
+    return used;
   }
 }

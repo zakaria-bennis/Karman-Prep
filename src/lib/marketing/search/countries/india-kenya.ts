@@ -31,7 +31,6 @@ const KENSAP: readonly Program[] = (
 export const INDIA: Country = {
   slug: "india",
   name: "India",
-  door: "BITS, Jindal and Krea scores, and dates that miss your boards",
   zone: "Asia/Kolkata",
   city: "Delhi",
   cityIn: "दिल्ली",
@@ -238,7 +237,6 @@ export const INDIA: Country = {
 export const KENYA: Country = {
   slug: "kenya",
   name: "Kenya",
-  door: "KenSAP's universities, and the dates in your school holidays",
   zone: "Africa/Nairobi",
   city: "Nairobi",
   checked: CHECKED,

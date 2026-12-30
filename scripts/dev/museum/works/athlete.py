@@ -37,6 +37,13 @@ def fingers(H, sx, c, spread=0.0):
     return dict(f1=f1, f2=f2, f3=f3, t1=t1, t2=t2)
 
 
+def across(pole, line):
+    """The way an elbow or a knee points, square to the line from the top of the limb to its end. With the plain pole a thigh that sinks past level
+    turns half round about itself, skin and all."""
+    line = unit(line)
+    return unit(pole - (pole @ line) * line)
+
+
 def stand(p):
     """The bones of a pose, in life meters. hips, hips_r, waist_r, chest_r, neck_r, head_r (yaw, pitch, roll), jaw, brow; for each side: hand (the wrist),
     hand_R (its rotation) or hand_y and hand_z, elbow (pole), ball (where the ball of the foot stands), foot_r, knee (pole), curl."""
@@ -58,6 +65,7 @@ def stand(p):
         sh = on(ch, base + [-sx * 0.030 * up_, 0.060 * up_ + p.get(s + "_shrug", 0), 0.028 * max(0, d[2]) * (1 - up_) - 0.012 * up_])
         pole = T @ np.asarray(p[s + "_elbow"], float)
         el, wr = bend(sh, p[s + "_hand"], ARM, FORE, pole)
+        pole = across(pole, wr - sh)
         B[s + "_arm"], B[s + "_fore"] = along(sh, el, pole), along(el, wr, pole)
         if s + "_hand_R" in p:
             H = frame(wr, p[s + "_hand_R"])
@@ -70,6 +78,7 @@ def stand(p):
         an = np.asarray(p[s + "_ball"], float) - F @ BALL
         hip, kf = on(pel, [sx * 0.092, -0.022, 0]), T @ np.asarray(p.get(s + "_knee", (0, 0, 1)), float)
         kn, an2 = bend(hip, an, THIGH, SHIN, kf)
+        kf = across(kf, an2 - hip)
         B[s + "_thigh"], B[s + "_shin"], B[s + "_foot"] = frame(hip, R3(along(kn, hip, kf))), frame(kn, R3(along(an2, kn, kf))), frame(an2, F)
         yaw, pitch, _ = p.get(s + "_foot_r", (0, 0, 0))
         B[s + "_toe"] = frame(on(B[s + "_foot"], BALL), T @ rot(yaw, min(pitch, 0) if pitch < 0 else pitch * 0.12, 0))

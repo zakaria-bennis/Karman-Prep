@@ -53,8 +53,12 @@ const DIP_MS = 200;
 const HELD_MS = 90;
 /** Landed, bar the last few millimeters: the next page may be asked for, since it takes a moment to come. */
 const EARLY = 0.1;
-/** The exhibits this many stops away stand in the hall; the rest wait, so that not all eight fill the memory. */
-const KEPT = { phone: 2.6, desk: 3.6 };
+/** The exhibits this many stops away are brought in, and from how far away they are let go of again: all of them are too
+ *  much for a phone's memory. */
+const NEAR = { phone: 2.6, desk: 3.6 };
+const GONE = { phone: 3.4, desk: Infinity };
+/** This close to a stop, the visitor stands. */
+const STANDS = 0.02;
 
 export class Walk {
   private museum: Museum | null = null;
@@ -185,6 +189,7 @@ export class Walk {
       eye?: Eye
     ) => {
       this.frozen = p !== null;
+      if (this.frozen) this.museum?.rest(true);
       if (p === null) return this.wake();
       this.day = day;
       this.p = p;
@@ -226,24 +231,19 @@ export class Walk {
     this.museum = null;
   }
 
-  private get kept() {
-    return this.museum?.small ? KEPT.phone : KEPT.desk;
-  }
-
-  /** The nearest exhibits first, and of two as near the one ahead. It is work that can hold a picture up, so it waits
-   *  until the visitor stands, unless the next one is still missing. */
+  /** The nearest exhibits first, and of two as near the one ahead, and only while the visitor stands. */
   private hangNext() {
     const { museum } = this;
     if (!museum || this.hanging || this.o.below) return;
+    if (!this.frozen && this.left > STANDS) return;
+    const size = museum.small ? "phone" : "desk";
     const far = (i: number) => Math.abs(i + 1 - this.p - 0.4);
-    const { kept } = this;
-    WORKS.forEach((key, i) => far(i) > kept + 0.8 && museum.drop(key));
+    WORKS.forEach((key, i) => far(i) > GONE[size] && museum.drop(key));
     const next = [...WORKS.keys()]
       .filter((i) => !museum.has(WORKS[i]) && !this.waiting.has(WORKS[i]))
-      .filter((i) => far(i) < kept)
+      .filter((i) => far(i) < NEAR[size])
       .sort((a, b) => far(a) - far(b))[0];
     if (next === undefined) return;
-    if (!this.frozen && this.left > 0.02 && far(next) > 1) return;
     const key = WORKS[next];
     this.hanging = true;
     museum
@@ -359,9 +359,11 @@ export class Walk {
     const busy = !this.o.below && museum.play(this.p, dt);
     const { way } = this;
     if (way && !way.held) way.t += dt;
+    const stands = this.left <= STANDS && !way;
+    museum.rest(stands);
     const moving =
       busy ||
-      museum.warming ||
+      (stands && museum.warming) ||
       !!(way && !way.held) ||
       leaning ||
       !!this.turn ||
@@ -370,10 +372,14 @@ export class Walk {
       this.stale;
     if (moving) {
       this.stale = false;
-      this.sharp.draw(
-        () => this.draw(),
-        () => museum.finish()
-      );
+      /* timing a picture makes the next one late; and it says nothing while the exhibits are photographs, or while
+         something is built in it */
+      if (stands && busy && !museum.warming)
+        this.sharp.draw(
+          () => this.draw(),
+          () => museum.finish()
+        );
+      else this.draw();
     }
     if (way?.down && !way.held && way.t >= way.long - EARLY) way.done();
     if (way && !way.held && way.t >= way.long) {

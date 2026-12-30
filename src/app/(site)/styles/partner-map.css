@@ -1,7 +1,6 @@
 /* The partner map on /schools (PartnerMap.tsx, founder 2026-12-16), drawn straight on the valley, with no box
    behind it: every partner state in the main button's one color (founder, 2026-12-29: the one place besides a
-   button that wears it), black lines between the states, and each district a dark dot with thin rings, as an
-   earthquake map marks an epicenter. A search and the list stand on the right. The outline traces in, the
+   button that wears it), black lines between the states, and each district a plain dark dot. A search and the list stand on the right. The outline traces in, the
    states fill west to east with the dots, then one district after another lights up until someone takes
    over. Pick a state and the map flies in. One rule to a line; never run Prettier on this. */
 
@@ -9,9 +8,9 @@
   --land: rgb(255 255 255 / 0.5);
   --mark: #000;
   --lit: color-mix(in srgb, var(--go) 62%, var(--cream));
-  /* a dot's size: map units that stay the same on the screen however near the map is (--k: how near) */
+  /* a dot's size on this kind of screen (PartnerMap.tsx sets --d, its scale in map units, as the map flies) */
   --dot: 1;
-  --line: 1.3;
+  --line: 1.1;
   /* the list under the map changes length with the state: Safari must not move the page to follow it */
   overflow-anchor: none;
 }
@@ -20,8 +19,13 @@
 }
 @media (max-width: 860px) {
   .ks .pm {
-    --dot: 1.5;
+    --dot: 1.25;
     --line: 1;
+  }
+}
+@media (max-width: 560px) {
+  .ks .pm {
+    --dot: 1.5;
   }
 }
 .ks.lit .pm-say h2 {
@@ -78,7 +82,7 @@
 .ks .pm-land {
   fill: none;
   stroke: var(--mark);
-  stroke-width: 1.4;
+  stroke-width: 1.1;
   stroke-linejoin: round;
   stroke-dasharray: 1;
   vector-effect: non-scaling-stroke;
@@ -122,73 +126,57 @@
 .ks .pm-edge {
   fill: none;
   stroke: var(--mark);
-  stroke-width: calc(var(--line) * 2);
+  stroke-width: calc(var(--line) * 1.7);
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
+.ks :is(.pm-dot, .pm-big) {
+  pointer-events: none;
+  scale: calc(var(--dot) * var(--d));
+}
 .ks .pm-dot {
-  cursor: pointer;
   transition: opacity 0.4s ease;
 }
-.ks :is(.pm-dot, .pm-big) {
-  scale: calc(var(--dot) * min(1.5, 0.875 + var(--k) / 8) / var(--k));
-}
+/* flown in, the other states' dots step back with their land */
 .ks .pm-dot[data-dim] {
-  opacity: 0.3;
+  opacity: 0.35;
 }
-.ks .pm-hit {
-  fill: transparent;
+.ks .pm-dot[data-dim] .pm-rim {
+  visibility: hidden;
 }
 .ks .pm-core {
   fill: var(--mark);
 }
-/* a dot in a crowd is smaller, and one that would touch its neighbor joins it until the map flies in */
-.ks .pm-dot .pm-core {
-  scale: clamp(0.4, calc(var(--room) * var(--k) / var(--dot) / 14), 1);
-  opacity: calc(var(--room) * var(--k) / var(--dot) - 5);
+/* the land's own color round every dot keeps it whole over the coast's black line, the dark valley past it,
+   and its neighbors */
+.ks .pm-rim {
+  fill: var(--go);
 }
-/* a ring shows once the dot has the room for it (--room), so a crowd never turns into a tangle of lines */
-.ks .pm-ring {
-  fill: none;
-  stroke: var(--mark);
-  stroke-width: 1.1;
-  vector-effect: non-scaling-stroke;
-  opacity: calc((var(--room) * var(--k) / var(--dot) - 14) * 9);
+/* a dot with no room to stand clear waits under its neighbor until the map flies in */
+.ks .pm-dot > circle {
+  opacity: calc((var(--room) - 9.7 * var(--dot) * var(--d)) * 9);
 }
-.ks .pm-ring2 {
-  stroke-width: 0.8;
-  opacity: calc((var(--room) * var(--k) / var(--dot) - 21) * 9);
+.ks .pm-dot[data-own] > circle {
+  opacity: 1;
 }
-.ks .pm-on {
-  pointer-events: none;
-}
-/* the lit district lies on a clear round of its state's own lit color, over its neighbors */
-.ks .pm-under {
+/* the lit district: the same dot, bigger, on its state's color */
+.ks .pm-big .pm-rim {
   fill: var(--lit);
 }
-.ks .pm-on .pm-ring {
-  opacity: 1;
-  stroke-width: 1.5;
+.ks .pm-card[data-zoom] .pm-big .pm-rim {
+  fill: var(--go);
 }
-.ks .pm-on :is(.pm-core, .pm-ring, .pm-under) {
-  animation: pm-spread 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+.ks .pm-big circle {
+  animation: pm-grow 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.ks .pm-on .pm-ring {
-  animation-delay: 0.08s;
-}
-.ks .pm-on .pm-ring2 {
-  animation-delay: 0.18s;
-}
-/* the rings spread from the dot once, and rest */
-@keyframes pm-spread {
+@keyframes pm-grow {
   from {
-    opacity: 0;
-    transform: scale(0.3);
+    transform: scale(0.5);
   }
 }
 
-/* the district's name, above its dot (below it near the top edge, beside it near a side) */
+/* a district's name, or a state's name and count, above its place (below it near the top edge, beside it near a side) */
 .ks .pm-tip {
   --tx: -50%;
   --ty: calc(-100% - 16px);
@@ -359,6 +347,9 @@
   border-color: var(--ink);
   box-shadow: 0 0 0 1px var(--ink);
 }
+.ks .pm-list:focus {
+  outline: none;
+}
 .ks .pm-list ul {
   list-style: none;
   margin: 0;
@@ -523,7 +514,7 @@
       .pm-side,
       .pm-tip,
       .pm-back,
-      .pm-on circle,
+      .pm-big circle,
       li,
       .cu,
       .cu > span

@@ -33,6 +33,37 @@
 /* ---------- the opening's picture: the laptop, and on a phone the phone ---------- */
 .ks .sc-set {
   width: 100%;
+  margin: 0;
+}
+/* what the screen shows: one line for the whole, then each part of it by its own title */
+.ks .sc-cap {
+  width: 94%;
+  margin: clamp(14px, 1.5vw, 26px) auto 0;
+}
+.ks .sc-cap p {
+  margin: 0 0 clamp(8px, 0.8vw, 14px);
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: clamp(19px, 1.6vw, 26px);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.ks .sc-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px clamp(18px, 2vw, 36px);
+}
+.ks .sc-cap :is(dt, dd) {
+  margin: 0;
+  font-size: clamp(15px, 1.12vw, 18px);
+  line-height: 1.35;
+}
+.ks .sc-cap dt {
+  font-weight: 700;
+}
+.ks .sc-cap dd {
+  font-weight: 500;
+  text-wrap: pretty;
 }
 .ks .sc-set .iphone {
   display: none;
@@ -68,6 +99,20 @@
   .ks .sc-set .iphone {
     --pw: min(300px, 78vw);
     display: block;
+  }
+  .ks .sc-cap {
+    width: min(300px, 78vw);
+    margin-top: 24px;
+  }
+  .ks .sc-cap :is(dt, dd) {
+    font-size: 16px;
+  }
+  .ks .sc-cap dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* the phone's screen ends before the homework */
+  .ks .sc-cap dl > :last-child {
+    display: none;
   }
 }
 

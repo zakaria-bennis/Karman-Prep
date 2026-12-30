@@ -11,7 +11,6 @@ const IBA = "https://admissions.iba.edu.pk/results.php";
 export const PAKISTAN: Country = {
   slug: "pakistan",
   name: "Pakistan",
-  door: "IBA's cutoffs by program, and the average at LUMS",
   zone: "Asia/Karachi",
   city: "Karachi",
   cityIn: "کراچی",
@@ -221,7 +220,6 @@ export const PAKISTAN: Country = {
 export const BANGLADESH: Country = {
   slug: "bangladesh",
   name: "Bangladesh",
-  door: "Which test 1000 lets you skip, and dates that miss HSC",
   zone: "Asia/Dhaka",
   city: "Dhaka",
   cityIn: "ঢাকার",

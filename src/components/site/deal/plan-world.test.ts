@@ -165,8 +165,9 @@ describe("the plan cards outside the site", () => {
     expect(users.length).toBeGreaterThanOrEqual(2);
   });
 
-  it.each(users)("%s loads both of their sheets", (f) => {
+  it.each(users)("%s loads all of their sheets", (f) => {
     const code = read(f);
+    expect(code).toContain('import "@/components/site/deal/plan-colors.css";');
     expect(code).toContain('import "@/components/site/deal/plan-cards.css";');
     expect(code).toContain('import "@/components/site/deal/plan-world.css";');
   });

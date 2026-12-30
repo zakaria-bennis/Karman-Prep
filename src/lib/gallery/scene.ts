@@ -12,6 +12,7 @@ import {
   Frustum,
   Group,
   HalfFloatType,
+  ImageLoader,
   LinearMipmapLinearFilter,
   Mesh,
   Matrix4,
@@ -24,14 +25,14 @@ import {
   Scene,
   ShaderMaterial,
   Sphere,
-  TextureLoader,
+  Texture,
   Vector2,
   Vector3,
   WebGLCubeRenderTarget,
   WebGLRenderTarget,
   type IUniform,
+  type Material,
   type Object3D,
-  type Texture,
   type WebGLRenderer,
 } from "three";
 import { makeRenderer } from "@/lib/places/kit";
@@ -53,6 +54,7 @@ import {
   type WorkKey,
 } from "./plan";
 import { OFF, canvasShape, still } from "./still";
+import { Warmer } from "./warm";
 import { MAKERS } from "./works";
 import { SEEN, Stage, dark, type Exhibit } from "./works/stage";
 
@@ -123,8 +125,7 @@ export class Museum {
   private camera = new PerspectiveCamera(40, 1, 0.2, 60);
   private lamp = new PerspectiveCamera(46, 1, 0.5, 9);
   private castScene = new Scene();
-  /** Parts of exhibits that no graphics card has drawn yet, and where each will be seen. */
-  private cold: { part: Object3D; from: Work; cast: boolean }[] = [];
+  private warmer: Warmer;
   private mirror: WebGLRenderTarget;
   private shared: Uniforms;
   private bays: BayPiece[] = [];
@@ -137,7 +138,9 @@ export class Museum {
   private works = new Map<WorkKey, Work>();
   /** What the hall looks like from where the exhibits stand, all round: the metal mirrors it. */
   private see: Record<Hour, WebGLCubeRenderTarget | null> = { day: null, dusk: null };
-  private skins = new Map<string, Texture>();
+  private skins = new Map<string, { t: Texture; here: Promise<void> }>();
+  /** The programs of exhibits that were let go of: building them again would hold up the way back. */
+  private programs = new Map<WorkKey, Material[]>();
   /** Every sheet of light on show, so a change of hour can fetch the other. */
   private lights = new Map<string, { file: string; into: Uniforms }>();
   private gone = new AbortController();
@@ -146,6 +149,9 @@ export class Museum {
     private renderer: WebGLRenderer,
     readonly small: boolean
   ) {
+    this.warmer = new Warmer(renderer);
+    /* asking after errors makes the page wait for the graphics card */
+    renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
     this.mirror = new WebGLRenderTarget(8, 8, {
       type: HalfFloatType,
       generateMipmaps: true,
@@ -258,6 +264,8 @@ export class Museum {
     );
     under.frustumCulled = false;
     this.slab.add(under);
+    const roof = this.slab.children;
+    void this.warmer.heat(roof.map((part) => ({ part, target: null, camera: this.camera })));
     await this.renderer.compileAsync(this.scene, this.camera);
     this.look(hour);
   }
@@ -314,14 +322,22 @@ export class Museum {
 
   /** A photograph of a material the sculptures are made of. */
   private skin = (name: string): Texture => {
-    let t = this.skins.get(name);
-    if (!t) {
-      t = new TextureLoader().load(`/gallery/works/${name}.jpg`, () => this.onNews());
+    let it = this.skins.get(name);
+    if (!it) {
+      const t = new Texture();
       t.wrapS = t.wrapT = MirroredRepeatWrapping;
       t.anisotropy = 8;
-      this.skins.set(name, t);
+      const here = new ImageLoader().loadAsync(`/gallery/works/${name}.jpg`).then(
+        (picture) => {
+          t.image = picture;
+          t.needsUpdate = true;
+        },
+        () => {}
+      );
+      it = { t, here };
+      this.skins.set(name, it);
     }
-    return t;
+    return it.t;
   };
 
   private stand(s: Solid, uniforms: Uniforms, defines: Record<string, string>): Mesh {
@@ -346,9 +362,10 @@ export class Museum {
 
   has = (key: WorkKey) => this.works.has(key);
 
-  /** Brings an exhibit in, as a still in its frame. */
+  /** Brings an exhibit in, as a still in its frame. Until every part of it has been drawn once, its photograph stays. */
   async hang(key: WorkKey) {
     const make = await MAKERS[key]();
+    await this.warmer.calm();
     if (this.gone.signal.aborted) return;
     const { renderer, shared } = this;
     const size = this.small ? 512 : 1024;
@@ -363,64 +380,59 @@ export class Museum {
       uniforms: { ...shared, uCast: { value: cast.texture } },
       skin: this.skin,
       tall: () => renderer.domElement.height,
+      calm: this.warmer.calm,
       signal: this.gone.signal,
     });
     stage.keep(cast);
     try {
       const exhibit = await make.default(stage);
+      await Promise.all([...this.skins.values()].map((skin) => skin.here));
       await stage.ready((t) => renderer.initTexture(t), WORKS.indexOf(key));
+      await this.warmer.calm();
       await renderer.compileAsync(stage.group, this.camera, this.scene);
       await renderer.compileAsync(stage.casters, this.lamp);
       this.gone.signal.throwIfAborted();
       const w = { stage, exhibit, near: false, out: 0, clock: 0, day: 0, stale: true, cast };
+      this.pose(w);
+      const heated = this.warmer.heat([
+        ...this.parts(stage.group).flatMap((part) =>
+          [this.mirror, null].map((target) => ({ part, target, camera: this.camera }))
+        ),
+        ...this.parts(stage.casters).map((part) => ({ part, target: cast, camera: this.lamp })),
+      ]);
+      this.onNews();
+      await heated;
+      this.gone.signal.throwIfAborted();
       this.works.set(key, w);
-      for (const [root, cast] of [
-        [stage.group, false],
-        [stage.casters, true],
-      ] as const)
-        root.traverse((part) => {
-          if (part instanceof Mesh || part instanceof Points)
-            this.cold.push({ part, from: w, cast });
-        });
+      this.hall.add(stage.group);
     } catch (e) {
       stage.dispose();
       throw e;
     }
-    this.show(key, 0);
-    this.hall.add(stage.group);
   }
+
+  private parts(root: Object3D) {
+    const all: Object3D[] = [];
+    root.traverse((o) => (o instanceof Mesh || o instanceof Points) && all.push(o));
+    return all;
+  }
+
+  /** The visitor stands, or is on the way. */
+  rest = (still: boolean) => this.warmer.rest(still);
 
   /** Lets go of an exhibit far away: all of them at once are too much for a phone. */
   drop(key: WorkKey) {
     const w = this.works.get(key);
     if (!w) return;
     this.hall.remove(w.stage.group);
-    this.cold = this.cold.filter((c) => c.from !== w);
-    w.stage.dispose();
+    const used = w.stage.dispose(!this.programs.has(key));
+    if (used) this.programs.set(key, used);
     this.works.delete(key);
   }
 
   /** True while a part still waits for its first picture. */
   get warming() {
-    return this.cold.length > 0;
-  }
-
-  /** A graphics card takes its time over the first picture of anything (0.3 s for a whole exhibit, just as the visitor
-   *  walked up to it): so each part is drawn once ahead of time, one in every picture, and wiped away under it. */
-  private warm() {
-    const next = this.cold.shift();
-    if (!next) return;
-    const { renderer } = this;
-    const { part, from, cast } = next;
-    const seen = part.visible;
-    part.visible = true;
-    for (const target of cast ? [from.cast] : [this.mirror, null]) {
-      renderer.setRenderTarget(target);
-      renderer.render(part, cast ? this.lamp : this.camera);
-    }
-    renderer.setRenderTarget(null);
-    part.visible = seen;
-    if (cast) from.stale = true;
+    return this.warmer.busy;
   }
 
   /** Fetches the other hour's light for all that stands, before the light turns. */
@@ -607,7 +619,7 @@ export class Museum {
         .divideScalar(fit.w);
     });
 
-    this.warm();
+    this.warmer.step();
 
     /* every exhibit has a shadow of its own, drawn again only when it moved */
     for (const w of seen) {
@@ -671,8 +683,10 @@ export class Museum {
 
   dispose() {
     this.gone.abort();
+    this.warmer.dispose();
     for (const w of this.works.values()) w.stage.dispose();
-    for (const t of this.skins.values()) t.dispose();
+    for (const m of [...this.programs.values()].flat()) m.dispose();
+    for (const { t } of this.skins.values()) t.dispose();
     this.canvas.dispose();
     for (const m of this.stills.values()) (m.material as ShaderMaterial).dispose();
     this.forget("day");

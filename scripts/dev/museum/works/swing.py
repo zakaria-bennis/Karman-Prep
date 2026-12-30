@@ -242,15 +242,15 @@ def bat_man(first, game, second, last, end, loop):
     a.k(last + 0.40, look=over, see=1)
     a.k(last + 0.62, hips=(0.06, 0.885, -0.04), yaw=Y + 90, lean=(-2, 0), tw=17, bow=(-9, 2), knob=(0.22, 1.51, -0.27), u=(-0.50, 0.58, -0.56))
     a.k(last + 1.45, hips=(0.06, 0.895, -0.03), yaw=Y + 88, lean=(-2, 0), tw=12, bow=(-11, 0), knob=(0.21, 1.49, -0.25), u=(-0.42, 0.66, -0.52), look=(14, 6.4, 4.0))
-    # the bat comes down beside him in one hand; the other fist goes up, once
+    # the bat stays on his shoulder in one hand; the other fist goes up, once
     q = last + 1.45
     a.k(q + 0.05, grab=1, rh=(0.24, 1.36, 0.02), ry=(0.2, 0.6, -0.7), rz=(0.8, 0.3, 0.3))
     a.k(q + 0.30, grab=0, rh=(0.36, 1.30, 0.34), ry=(0.4, 0.8, 0.2), rz=(0.6, -0.2, 0.7))
     a.hold(q + 0.18, "rb", "rq", "lb", "lq")
     a.step(q + 0.20, q + 0.62, "r", A3(0.06, 0, 0.42), Y + 40, 0.06)
-    a.k(q + 0.55, hips=(0.27, 0.905, 0.12), yaw=Y + 56, lean=(-2, 0), tw=0, bow=(-8, 0), knob=(0.44, 1.10, -0.26), u=(0.45, 0.10, -0.88))
+    a.k(q + 0.55, hips=(0.27, 0.905, 0.12), yaw=Y + 56, lean=(-2, 0), tw=0, bow=(-8, 0), knob=(0.50, 1.32, -0.05), u=(-0.40, 0.66, -0.62))
     a.k(q + 0.72, rh=(0.34, 1.84, 0.42), ry=(0.1, 1, 0.05), rz=(0.5, 0, 0.85))
-    a.k(q + 1.00, knob=(0.38, 0.94, -0.28), u=(0.20, -0.93, -0.22), hips=(0.28, 0.905, 0.12))
+    a.k(q + 1.00, knob=(0.58, 1.27, 0.03), u=(-0.40, 0.64, -0.68), hips=(0.28, 0.905, 0.12))
     a.k(q + 1.50, rh=(0.33, 1.86, 0.42), ry=(0.1, 1, 0.05), rz=(0.5, 0, 0.85), look=(14, 5.4, 4.0)).k(q + 1.80, rh=(0.40, 1.36, 0.50), ry=(0.5, 0.2, 0.5), rz=(0.4, 0.4, 0.8))
     a.k(q + 2.15, rh=(0.12, 0.88, 0.42), ry=(0.15, -0.95, 0.15), rz=(-0.3, 0.05, 0.95), look=(14, 4.2, 1.5))
     lives(a, end - loop, Y)
@@ -262,9 +262,9 @@ def lives(a, t, Y):
     names = ("hips", "yaw", "bow", "look", "knob", "u", "rq", "rh")
     a.hold(t)
     was = {n: a.last(n) for n in names}
-    a.k(t + 1.5, hips=was["hips"] + (0.055, -0.012, -0.050), yaw=Y + 50, bow=(-5, -4), look=(14, 5.2, -7.0), rq=(Y + 40, 24), knob=was["knob"] + (0.04, -0.012, -0.03), u=(0.30, -0.93, -0.10), rh=was["rh"] + (0.05, 0.01, -0.02))
+    a.k(t + 1.5, hips=was["hips"] + (0.055, -0.012, -0.050), yaw=Y + 50, bow=(-5, -4), look=(14, 5.2, -7.0), rq=(Y + 40, 24), knob=was["knob"] + (0.04, -0.012, -0.03), u=(-0.36, 0.66, -0.70), rh=was["rh"] + (0.05, 0.01, -0.02))
     a.k(t + 2.5, look=(14, 5.6, -6.0), bow=(-9, -3), yaw=Y + 51)
-    a.k(t + 4.0, hips=was["hips"] + (-0.045, -0.006, 0.050), yaw=Y + 61, bow=(-6, 4), look=(14, 4.8, 8.0), rq=(Y + 40, 0), knob=was["knob"] + (-0.03, 0, 0.03), u=(0.08, -0.95, -0.30), rh=was["rh"] + (-0.03, 0, 0.03))
+    a.k(t + 4.0, hips=was["hips"] + (-0.045, -0.006, 0.050), yaw=Y + 61, bow=(-6, 4), look=(14, 4.8, 8.0), rq=(Y + 40, 0), knob=was["knob"] + (-0.03, 0, 0.03), u=(-0.44, 0.65, -0.64), rh=was["rh"] + (-0.03, 0, 0.03))
     a.k(t + 4.7, look=(14, 5.0, 7.0))
     a.k(t + 6.0, **was)
     a.hold(t + 6.0)
@@ -366,12 +366,34 @@ norm = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 POLE = {"l": A3(0.62, -0.78, 0.05), "r": A3(-0.62, -0.78, -0.10)}
 
 
-def on_the_bat(s, sh, C, c, u, d, soft):
+def turned(axis, a, b):
+    """How far a is turned from b about an axis, in degrees."""
+    a, b = a - (a * axis).sum(-1, keepdims=True) * axis, b - (b * axis).sum(-1, keepdims=True) * axis
+    return np.degrees(np.arctan2((np.cross(b, a) * axis).sum(-1), (a * b).sum(-1)))
+
+
+def strain(s, C, sh, el, w, z):
+    """How far past what a man can do: a shoulder turns about 80 degrees in and 95 out, a forearm from palm up to palm down and no farther."""
+    sx = 1 if s == "l" else -1
+    own = lambda v: np.einsum("fij,fkj->fki", C.transpose(0, 2, 1), v)
+    arm, fore, z = own(norm(el - sh)), own(norm(w - el)), own(z)
+    down = A3(0, -1, 0)
+    # his arm carried from hanging to where it is by the shortest way: then straight ahead is where a forearm rests
+    ax, c = np.cross(np.broadcast_to(down, arm.shape), arm), arm @ down
+    ahead = np.broadcast_to(A3(0, 0, 1), arm.shape)
+    ahead = ahead + np.cross(ax, ahead) + np.cross(ax, np.cross(ax, ahead)) / (1.0 + c + 1e-6)[..., None]
+    turn = turned(arm, fore, ahead) * sx
+    back = norm(arm - (arm * fore).sum(-1, keepdims=True) * fore)          # where the point of the elbow is, seen along the forearm
+    roll = (turned(fore, z, back) * sx + 90) % 360 - 90
+    return np.maximum(0, np.maximum(-80 - turn, turn - 95)), np.maximum(0, np.maximum(-roll, roll - 180))
+
+
+def on_the_bat(s, sh, C, c, u, d, soft, lone):
     """Where a hand lies on the bat, for every picture: how far round it, how much across the palm, and where the elbow goes: the least bent wrist wins."""
     sx = 1 if s == "l" else -1
     n = np.cross(u, d)
-    sw, ro, ti = [g.ravel() for g in np.meshgrid(np.radians(np.arange(-75, 76, 15)), np.radians(np.arange(-60, 61, 10)), np.radians(np.arange(-8, 33, 8)), indexing="ij")]
-    pole0 = np.einsum("fij,j->fi", C, POLE[s])
+    sw, ro, ti = [g.ravel() for g in np.meshgrid(np.radians(np.arange(-90, 91, 15)), np.radians(np.arange(-60, 61, 10)), np.radians(np.arange(-8, 33, 8)), indexing="ij")]
+    pole0 = np.einsum("fij,fj->fi", C, POLE[s] * (1 - lone) + A3(sx * 0.45, -0.25, -0.85) * lone)      # one hand alone: the elbow is behind him
     ax = norm(c - sh)
     best = np.zeros((len(u), 3))
     for lo in range(0, len(u), 200):
@@ -385,6 +407,8 @@ def on_the_bat(s, sh, C, c, u, d, soft):
         q = np.einsum("fij,fkj->fki", C[f].transpose(0, 2, 1), el - sh[f, None]) + A3(sx * 0.172, 0.295, 0)
         inside = np.maximum(0, 1.05 - np.sqrt((q[..., 0] / 0.20) ** 2 + (q[..., 2] / 0.155) ** 2)) * (q[..., 1] < 0.33)
         cost = (bent / 24) ** 2 + (np.degrees(sw) / 55) ** 2 + (np.degrees(ro) / 36) ** 2 + ((np.degrees(ti) - 12) / 16) ** 2 + 60 * inside + 900 * np.maximum(0, L[..., 0] / (ARM + FORE) - 0.98)
+        turn, roll = strain(s, C[f], sh[f, None], el, w, z)
+        cost = cost + (turn / 16) ** 2 + (roll / 22) ** 2
         k = np.exp(-(cost - cost.min(1, keepdims=True)) / 0.35)      # not the one best but the middle of the good ones: it moves without jumps
         k /= k.sum(1, keepdims=True)
         best[f] = np.stack([k @ sw, k @ ro, k @ ti], 1)
@@ -519,7 +543,8 @@ def batter_bones(a, times, meets):
     d = d + 0.25 * (front - (front * u).sum(1, keepdims=True) * u)
     d = gaussian_filter1d(norm(d), soft, axis=0)
     d = norm(d - (d * u).sum(1, keepdims=True) * u)
-    hands = {s: on_the_bat(s, sh[s], C, where[s], u, d, soft) for s in "lr"}
+    lone = gaussian_filter1d(1 - grab, 6)[:, None]
+    hands = {s: on_the_bat(s, sh[s], C, where[s], u, d, soft, lone if s == "l" else 0 * lone) for s in "lr"}
     g = grab[:, None]
     free_pole = square(np.einsum("fij,j->fi", C, A3(-0.80, -0.55, -0.25)), c["rh"] - sh["r"])
     w, y, z, pole = hands["r"]

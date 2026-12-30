@@ -23,7 +23,7 @@ def hand_mode(u):
     return hand_bones(c, 1.0 - (0.8 if u > 0 else 0.4) * v, (0.2 + (0.75 if u > 0 else 0.55) * float(sm(v)), 0.15 * (1 - v)))
 
 
-def great(t, bars):
+def great(t, bars, bend):
     """The computer's three arms: where each hand is (the wrist, in the hall), how it is turned, what the fingers do."""
     out = []
     ra, rb = bars["a"], bars["b"]
@@ -42,7 +42,8 @@ def great(t, bars):
         g = here(1.05, 1.70) * (1 - here(FADE - 0.42, FADE + 0.25))
         a = -14 + 6 * math.sin(t * 0.9)
         R = round_bar(a) @ rot(0, 0, sx * 6)
-        hold = ra["at"] + [sx * FAR, 0, 0] - R @ (HOLE * [0, 1, 1]) * G
+        sag = bend["a"][0] * ((FAR - 0.2) / 0.6) ** 1.6                    # the bar bends under its plates, and the hands go with it
+        hold = ra["at"] + [sx * FAR, sx * FAR * ra["tilt"] - sag, 0] - R @ (HOLE * [0, 1, 1]) * G
         come = 1 - here(0.25, 1.45)
         p = hold + np.array([sx * 0.24 * come, 0.80 * come + 0.10 * math.sin(math.pi * come), 0.10 * come + 0.05 * (1 - g)])
         R = turn(R, rest(sx), come * 0.85)
@@ -51,7 +52,7 @@ def great(t, bars):
         p, R, u = p * (1 - aside) + wait * aside + np.array([0.16 if sx > 0 else -0.25, 0, 0.10]) * math.sin(math.pi * aside), turn(R, rest(sx), aside), g
         if sx < 0:                                                     # there it is: yours
             n = here(16.2, 16.9) * (1 - here(18.0, 18.8))
-            R, u = turn(R, shown(sx, wait, [-0.25, ra["r"], 0.15]), n), u - n * (1 - g)
+            R, u = turn(R, shown(sx, wait, [-0.25, ra["r"], REST]), n), u - n * (1 - g)
         out.append((p * S + AT["a"], R, u))
     # one is the other's: it waits at his shoulder, open, and only one finger of it ever comes
     p = np.array([0.80, 1.56 + 0.25 * (1 - here(-0.4, 1.3)), 0.16]) + bob(1) + [0, 0.30 * aside, 0]
@@ -99,7 +100,7 @@ def lifts(t):
     hi = 2.08
     k = up_(2.25, 3.45, 4.75, 5.60) + up_(5.95, 7.00, 8.15, 8.95) + up_(9.20, 10.20, 13.55, 14.45)
     y = r + (hi - r) * k + 0.010 * k * math.sin(t * 2.1)
-    return np.array([0, y, 0.150 + 0.05 * math.sin(math.pi * k)])
+    return np.array([0, y, REST + 0.05 * math.sin(math.pi * k)])
 
 
 def fall(s, r):
@@ -114,7 +115,8 @@ def fall(s, r):
             y, v = 0.0, (-v * 0.34 if v < -0.30 else 0.0)
         end_ -= h
     k = float(ez(s, 0, 0.3))
-    return np.array([0, r + y, y0[2] * (1 - k) + REST_B * k]), 0.02 * math.exp(-s * 5) * math.sin(s * 26)
+    near = LB.clear(LET + s, LB.pose(LET + s), r + y)                  # and it falls past his knees, not through them
+    return np.array([0, r + y, max(near, y0[2] * (1 - k) + REST * k) if s < 0.5 else REST]), 0.02 * math.exp(-s * 5) * math.sin(s * 26)
 
 
 LA, LB = Lifter(first(), R_AT, "a"), Lifter(second(), R_BT, "b")
@@ -133,16 +135,16 @@ def acted():
         for w, L in (("a", LA), ("b", LB)):
             p = L.pose(t)
             if w == "a" and p["grip"] < 1e-3:
-                p["bar"] = lifts(t) if t < 16.5 else np.array([0, p["r"], 0.150])
+                p["bar"] = lifts(t) if t < 16.5 else np.array([0, p["r"], REST])
                 p["tilt"] = 0.008 * math.sin(t * 1.9) * (p["bar"][1] > p["r"] + 0.02)
             elif w == "a":
-                p["bar"] = np.array([0, p["r"], 0.150])
+                p["bar"] = np.array([0, p["r"], REST])
             elif p["grip"] < 1e-3:
-                p["bar"] = np.array([0, p["r"], REST_B])
+                p["bar"] = np.array([0, p["r"], REST])
             if w == "b" and t > LET:
                 p["bar"], p["tilt"] = fall(t - LET, p["r"])
             if w == "b" and p["grip"] > 0 and p["bar"][1] <= p["r"] + 1e-4:
-                p["bar"][2] = REST_B if t > 14 else p["bar"][2]
+                p["bar"][2] = REST if t > 14.3 else p["bar"][2]
             bars[w] = dict(at=p["bar"], r=p["r"], tilt=p["tilt"], p=p)
         for w, L in (("a", LA), ("b", LB)):
             p = bars[w]["p"]
@@ -179,7 +181,7 @@ def acted():
                 out["at"].append(B[n_][:3, 3] * S + AT[w])
             out["full"].append(flexed(B, p["slim"]))
             out["curl"].append([p["l_curl"], p["r_curl"]])
-        for p, R, u in great(t, bars):
+        for p, R, u in great(t, bars, bend):
             out["great"].append([*p, *Q(R), u])
         if i % 200 == 0:
             print(i, "of", n, flush=True)
@@ -196,7 +198,6 @@ def acted():
     return dict(rot=rot_, at=np.array(out["at"]).reshape(N, 2, len(KEPT), 3), full=np.array(out["full"]).reshape(N, 2, 9), curl=np.array(out["curl"]).reshape(N, 2, 2), bar=np.array(out["bar"]).reshape(N, 2, 6), great=gr)
 
 
-REST_B = 0.150
 CURLS = np.linspace(-0.3, 1.0, 14)
 MODES = np.linspace(-1, 1, 21)
 

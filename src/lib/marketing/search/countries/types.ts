@@ -68,8 +68,6 @@ export type Country = {
   /** The same in the country's other language, as its table says it: d'Alger. */
   cityIn?: string;
   checked: string;
-  /** What is behind its door on the list of countries (/sat-prep). */
-  door: string;
   /** Test days with no center here on the day we checked. */
   without?: readonly string[];
   en: CountryPage;

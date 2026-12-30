@@ -31,10 +31,13 @@ describe("site copy", () => {
     expect(SITE_COPY).not.toMatch(/\+100 points, or \+50|from 1400\b|under 1400/);
   });
 
-  it("says the limit on moving Private sessions plainly", () => {
-    expect(section(32).points).toContain(
-      "Three moves a month is the limit, and new ones come on the 1st."
+  it("says what canceling and moving a Private session costs, early and late", () => {
+    const { points } = section(32);
+    expect(points).toContain(
+      "With 24 hours' notice, your student can cancel and get the time back"
     );
+    expect(points).toContain("move up to three sessions a month");
+    expect(points).toContain("one change is free for the whole package");
   });
 
   it("adds the deposit and installments up to the cohort price", () => {
@@ -48,7 +51,15 @@ describe("site copy", () => {
       /Self-paced|self-paced|\$29\b|\$49\b|or a 1450|1,295|1,950|3,600|\$195/
     );
     expect(section(33)["small package"]).toContain(formatPrice(PRIVATE_PACKAGES[0].price));
-    expect(section(33)["small bullets"]).toContain(`Up to +${guaranteeMax("cohort")} points`);
+    // both packages end on their guarantee, said in the same shape
+    expect(section(33)["small guarantee"]).toMatch(
+      new RegExp(`^Up to \\+${guaranteeMax("cohort")} points, or money back or \\d+ free sessions$`)
+    );
+    expect(section(33)["large guarantee"]).toMatch(
+      new RegExp(
+        `^Up to \\+${guaranteeMax("private")} points, or money back or \\d+ free sessions$`
+      )
+    );
   });
 
   it("puts every tutoring result next to where it came from", () => {

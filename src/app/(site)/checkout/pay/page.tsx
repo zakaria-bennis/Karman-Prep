@@ -4,7 +4,7 @@ import { CHECKOUT_NOTICES, afterRefusal, withNotice } from "@/lib/checkout/notic
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import Paid from "@/components/site/reserve/Paid";
-import { planBullets } from "@/components/site/deal/pricing-data";
+import { planBullets, privatePack } from "@/components/site/deal/pricing-data";
 import PayStage from "@/components/site/reserve/PayStage";
 import PayTrouble from "@/components/site/reserve/PayTrouble";
 import { ROUTES } from "@/components/site/routes";
@@ -14,7 +14,7 @@ import { priceLabel } from "@/lib/integrations/stripe/prices";
 import { cancelPath } from "@/lib/integrations/stripe/start-checkout";
 import { PLAN_RENEWAL, PRIVATE_PACKAGES, PRO_PLAN, formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
-import { SITE, section } from "@/lib/marketing/site-copy";
+import { SITE } from "@/lib/marketing/site-copy";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   ONE_TRIAL,
@@ -38,11 +38,10 @@ const W = RESERVE.payPage.paid;
 function about(planId: string, term: string | null) {
   const pkg = PRIVATE_PACKAGES.find((p) => p.id === planId);
   if (pkg) {
-    const words = section(34);
     return {
       name: pkg.name,
       includes: planBullets(pkg.id),
-      promise: `${words[pkg.id === "private-10" ? "small promise" : "large promise"]}.`,
+      promise: `${privatePack(pkg.id).guarantee}.`,
       line: W.packageLine,
     };
   }

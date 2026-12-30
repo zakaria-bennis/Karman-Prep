@@ -25,8 +25,7 @@ import styles from "./HoloGlobe.module.css";
 export interface Door {
   slug: string;
   name: string;
-  /** Its page, and what is on it; neither while the page is not up. */
-  text?: string;
+  /** Its page; none while the page is not up. */
   href?: string;
 }
 export interface Group {
@@ -194,7 +193,6 @@ export default function HoloGlobe({
                     {d.href ? (
                       <a href={d.href} {...point(d.slug)} onClick={(e) => press(e, d.slug)}>
                         <b>{d.name}</b>
-                        <span>{d.text}</span>
                       </a>
                     ) : (
                       <button
@@ -228,7 +226,6 @@ export default function HoloGlobe({
         />
         <p ref={name} className={styles.name} aria-hidden="true">
           <b>{here?.name}</b>
-          {here?.text ? <span>{here.text}</span> : null}
         </p>
       </div>
       <div className={styles.mist} data-on={going || undefined} aria-hidden="true" />

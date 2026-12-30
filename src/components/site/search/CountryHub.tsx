@@ -19,12 +19,7 @@ export default function CountryHub() {
           groups={[
             {
               title: W.countries,
-              doors: COUNTRIES.map((c) => ({
-                slug: c.slug,
-                name: c.name,
-                text: c.door,
-                href: pathOf(c),
-              })),
+              doors: COUNTRIES.map((c) => ({ slug: c.slug, name: c.name, href: pathOf(c) })),
             },
             { title: W.states, doors: STATE_DOORS },
           ]}

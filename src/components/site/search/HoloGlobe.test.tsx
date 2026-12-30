@@ -13,7 +13,7 @@ it("keeps a plain link to every open page in the page itself, before the globe i
     ...COUNTRIES.map((c) => [c.name, pathOf(c)]),
     ...STATES.map((s) => [s.facts.name, statePath(s.facts.slug)]),
   ];
-  for (const [name, href] of open) expect(html).toContain(`<a href="${href}"><b>${name}</b><span>`);
+  for (const [name, href] of open) expect(html).toContain(`<a href="${href}"><b>${name}</b></a>`);
 });
 
 it("names a state whose page is not up, and links nowhere for it", () => {

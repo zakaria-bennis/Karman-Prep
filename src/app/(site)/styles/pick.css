@@ -1,8 +1,7 @@
 /* Choosing a private package (/private-tutoring/start; PackageChoice.tsx): one frosted sheet on the
-   landscape, the checkout's glass (.gq-card, pay.css). The two packages are two choices side by side
-   (one above the other on a phone): flat tinted glass, no edge, no glow, no lift. The chosen one is
-   tinted deeper in its own colour (Private 10 the ink, Private 20 the blue) and its dot fills. Under
-   them the main way on, a free call, and the quieter one, buying now.
+   landscape, the checkout's glass (.gq-card, pay.css). The two packages are two choices side by side (one above
+   the other on a phone), each in its plan's own color (plan-colors.css, the same as on every page). The chosen one
+   has a rim and its dot fills. Under them the main way on, buying now, and the quieter one, a free call.
    One rule to a line; never run Prettier on this. */
 
 .ks .pk {
@@ -11,7 +10,6 @@
   width: min(100%, 860px);
   gap: clamp(16px, 2.2vw, 22px);
   --glass: rgba(255, 253, 248, 0.6);
-  --tile: color-mix(in srgb, currentColor 5%, transparent);
   --blue: #2449b8;
 }
 .ks.lit[data-mode="dark"] .pk {
@@ -41,27 +39,25 @@
 
 /* one package */
 .ks .pk-opt {
-  --hue: currentColor;
   position: relative;
   display: grid;
   align-content: start;
   gap: 4px;
   padding: clamp(18px, 2vw, 24px);
   border-radius: 26px;
-  background: var(--tile);
+  background: var(--plan-paint);
+  color: var(--plan-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--plan-tint) 34%, transparent);
   cursor: pointer;
-  transition: background 0.25s;
-}
-.ks .pk-opt[data-plan="private-20"] {
-  --hue: var(--blue);
-}
-.ks .pk-opt:has(input:checked) {
-  background: color-mix(in srgb, var(--hue) 14%, transparent);
+  transition: box-shadow 0.25s;
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .pk-opt:not(:has(input:checked)):hover {
-    background: color-mix(in srgb, var(--hue) 8%, transparent);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--plan-tint) 70%, transparent);
   }
+}
+.ks .pk-opt:has(input:checked) {
+  box-shadow: inset 0 0 0 3px var(--plan-tint);
 }
 /* the real radio stays for the keyboard and screen readers, drawn by the dot instead */
 .ks .pk-opt input {
@@ -87,8 +83,7 @@
 .ks .pk-badge {
   padding: 3px 11px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--blue) 16%, transparent);
-  color: var(--blue);
+  background: color-mix(in srgb, currentColor 16%, transparent);
   font-size: 13.5px;
   font-style: normal;
   font-weight: 700;
@@ -108,18 +103,15 @@
   position: absolute;
   inset: 7px;
   border-radius: 50%;
-  background: var(--glass-solid, #fffdf8);
+  background: var(--plan-ink-off);
   scale: 0;
   transition: scale 0.35s var(--spring);
 }
 .ks .pk-opt:has(input:checked) .pk-dot {
-  background: var(--hue);
+  background: var(--plan-ink);
 }
 .ks .pk-opt:has(input:checked) .pk-dot::after {
   scale: 1;
-}
-.ks.lit[data-mode="dark"] .pk-dot::after {
-  background: #1d1a2c;
 }
 .ks.lit .pk-price {
   margin-top: 8px;
@@ -127,14 +119,10 @@
   font-weight: 600;
   line-height: 1;
 }
-.ks .pk-opt[data-plan="private-20"] .pk-price {
-  color: var(--blue);
-}
 .ks .pk-each {
   margin-bottom: 10px;
   font-size: 16px;
   font-weight: 600;
-  opacity: 0.8;
 }
 .ks .pk-line {
   font-size: 16px;

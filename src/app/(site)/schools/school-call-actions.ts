@@ -2,8 +2,9 @@
 
 // A school's "book a call" request from /schools (founder, 2026-11-12). Checked again with Zod, stored in
 // `marketing_leads` under the school_call source with its answers, and given a CRM contact (tagged
-// "school", with a follow-up due the next school day) so it shows in /admin/crm. Nothing is sent: no
-// email, no audience, no message of any kind. Someone at Karman reads it in the admin and calls back.
+// "school", with a follow-up due the next weekday, well inside the three business days the thank-you
+// promises) so it shows in /admin/crm. Nothing is sent: no email, no audience, no message of any kind.
+// Someone at Karman reads it in the admin and writes back.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CALL_RULES, nextSchoolDay, SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { schoolCallSchema } from "@/lib/marketing/school-call-schema";

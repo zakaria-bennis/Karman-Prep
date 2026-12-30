@@ -172,7 +172,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
         <div className="pg-in pg-two rv">
           <div className="pg-say">
             <h2 id="reserve-h">{value.headline}</h2>
-            <div className="pg-bill">
+            <div className="pg-bill" data-plan="cohort">
               <ol>
                 {value.rows.split("|").map((row, i) => {
                   const [title, detail, worth] = row.split("=").map((x) => x.trim());

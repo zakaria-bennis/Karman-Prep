@@ -5,7 +5,8 @@
 // page and /billing show them under their headline (PricingPage.tsx), and the "Every plan" slide-over
 // (EveryPlan.tsx) shows them on their own, with the plan that fits named and a plan the account
 // already has in place of its button.
-//   A plan with a guarantee shows it at the top of the card, beside a shield.
+//   Pro and the cohort show their guarantee at the top of the card, beside a shield; a private package's is the
+//   last line of its list, as on the Private tutoring page.
 //   Pro carries one bar across its top: Monthly, 3 months (picked to begin with) or 12 months,
 //   with a highlight that slides. "Recommended" or "Best value", for the term picked, stands beside the
 //   plan's name (founder, 2026-12-29). Its price is what the term comes to a month, with what is billed on the line under it.
@@ -14,7 +15,7 @@
 //   one), its two dates on two lines, and the scholarship badge (its room is kept when a cohort has none). Pressing
 //   the badge dims the page and opens a small placard about the scholarship; it closes on a click anywhere,
 //   its X, or Escape. Tapping the fox in it sets off a small celebration instead.
-// Words and numbers arrive as props from pricing-data.ts. Styles: plan-cards.css and plan-world.css.
+// Words and numbers arrive as props from pricing-data.ts. Styles: plan-colors.css, plan-cards.css and plan-world.css.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Fox } from "@/components/portal/Fox";
 import { pickWithArrows } from "@/components/site/arrow-keys";
@@ -357,6 +358,7 @@ export default function PlanCards({
             {go}
           </a>
         )}
+        {p.lead ? <p className="pz-lead">{p.lead}</p> : null}
         <ul className="pz-list">
           {p.bullets.map((x) => (
             <li key={x}>

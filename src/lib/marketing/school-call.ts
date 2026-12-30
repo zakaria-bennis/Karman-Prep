@@ -71,7 +71,8 @@ export const CALL_RULES: Record<CallField, (v: string) => string> = {
   callTime: (v) => (!v || oneOf(CALL_TIMES)(v) ? "" : CALL_ERRORS.callTime),
 };
 
-/** The next weekday after `from` (a Friday request is answered on Monday). YYYY-MM-DD, UTC. */
+/** The next weekday after `from`, when the follow-up is due in the CRM (a Friday request comes up on Monday).
+ *  The page promises an answer within three business days. YYYY-MM-DD, UTC. */
 export function nextSchoolDay(from: Date): string {
   const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
   do d.setUTCDate(d.getUTCDate() + 1);

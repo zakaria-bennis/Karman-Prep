@@ -102,7 +102,6 @@ const ID_FR =
 export const EGYPT: Country = {
   slug: "egypt",
   name: "Egypt",
-  door: "The scholarship 1450 opens, and AUC's scores",
   zone: "Africa/Cairo",
   city: "Cairo",
   cityIn: "القاهرة",
@@ -252,7 +251,6 @@ export const EGYPT: Country = {
 export const MOROCCO: Country = {
   slug: "morocco",
   name: "Morocco",
-  door: "Dates that miss the regional and the bac, and paying in dirhams",
   // Morocco went back to GMT for good on September 20, 2026 (decree 2.26.530), and a server with an older
   // copy of the time zones still has it an hour ahead
   zone: "Etc/GMT",
@@ -398,7 +396,6 @@ export const MOROCCO: Country = {
 export const ALGERIA: Country = {
   slug: "algeria",
   name: "Algeria",
-  door: "The one center in Algiers, and how to pay the fee",
   zone: "Africa/Algiers",
   city: "Algiers",
   cityIn: "d'Alger",
@@ -537,7 +534,6 @@ export const ALGERIA: Country = {
 export const TUNISIA: Country = {
   slug: "tunisia",
   name: "Tunisia",
-  door: "The one spring date that misses the bac, and its two cities",
   zone: "Africa/Tunis",
   city: "Tunis",
   cityIn: "de Tunis",
