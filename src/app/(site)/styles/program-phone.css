@@ -1,0 +1,149 @@
+/* The SAT Program page on a phone, tightened and not redesigned, as the home page was (founder, 2026-12-30). Every
+   section keeps its words, its art and its order: only empty space goes, and what is read together fits in one screen.
+   Phones only, and only this page. */
+@media (max-width: 640px) {
+  /* the bar's soft fade ends just under it, so a title at the top of the screen is read, not washed out */
+  .ks.lit:has(.pgm-open) .hd::before {
+    inset: 0 0 -34px;
+    background: linear-gradient(
+      var(--wash, var(--mist)) calc(100% - 32px),
+      color-mix(in srgb, var(--wash, var(--mist)) 70%, transparent) calc(100% - 20px),
+      color-mix(in srgb, var(--wash, var(--mist)) 25%, transparent) calc(100% - 8px),
+      transparent
+    );
+  }
+
+  /* 1. the opening */
+  .ks .pg-hero.pgm-open {
+    padding-bottom: 20px;
+  }
+  .ks .pgm-open .pgm-start {
+    gap: 16px;
+  }
+
+  /* 2 to 4. a link to a part of the page still lands with its title clear of the bar */
+  .ks .pgm-open ~ .pg-sect:is(#portal, #guarantee, #reserve) {
+    padding-top: 44px;
+    padding-bottom: 20px;
+    scroll-margin-top: 48px;
+  }
+  .ks .pgm-open ~ .pg-sect > .mist {
+    -webkit-mask-image: linear-gradient(
+      transparent,
+      #000 56px,
+      #000 calc(100% - 56px),
+      transparent
+    );
+    mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  }
+
+  /* what a parent follows, and the score picture whole in one screen */
+  .ks .pgm-portal {
+    gap: 20px;
+  }
+  .ks .pgm-told {
+    gap: 14px;
+  }
+  .ks .pgm-portal .pgm-panels {
+    width: min(100%, max(302px, calc((100svh - 130px) * 0.628)));
+  }
+
+  /* these two titles stand in one line */
+  .ks.lit .pgm-open ~ .pg-sect:is(#guarantee, #reserve) .pg-say h2 {
+    max-width: none;
+    font-size: min(7.9vw, 32px);
+    white-space: nowrap;
+  }
+  .ks.lit .pgm-open ~ #guarantee.pg-sect .pg-say h2 {
+    font-size: min(7.3vw, 30px);
+  }
+
+  /* the points by starting score, in one screen with their links */
+  .ks .pg-in.pgm-deal-in {
+    gap: 22px;
+  }
+  .ks .pgm-deal-in .pg-say {
+    gap: 8px;
+  }
+  .ks .pgm-deal-in .pg-switch {
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .ks .pgm-deal-in .pg-switch .pg-gain {
+    min-height: 112px;
+  }
+
+  /* what each side does: the drawing a little smaller, so the words beside it need fewer lines */
+  .ks .pgm-deal li {
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 8px 14px;
+    padding: 13px 14px 14px;
+    border-radius: 22px;
+  }
+  .ks .pgm-deal li .pgm-art {
+    align-self: start;
+    margin-top: 4px;
+  }
+  .ks .pgm-deal p small {
+    line-height: 1.3;
+  }
+
+  /* the price list: each line's small print runs under its price too */
+  .ks .pgm-open ~ #reserve .pg-in.pg-two {
+    gap: 34px;
+  }
+  .ks #reserve .pg-say {
+    gap: 10px;
+  }
+  .ks #reserve .pg-bill {
+    padding: 3px 18px 11px;
+  }
+  .ks #reserve .pg-bill li {
+    gap: 1px 12px;
+    padding: 7px 0;
+  }
+  .ks #reserve .pg-bill li p {
+    display: contents;
+  }
+  .ks #reserve .pg-bill li b {
+    text-wrap: pretty;
+  }
+  .ks #reserve .pg-bill li span {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  /* the total keeps its own two lines: the old price stands in the new one's place, then is struck. It stops short of
+     the light and dark button (44px, 16px from the edge), which rests in the corner where it ends (2026-12-30) */
+  .ks #reserve .pg-sum {
+    gap: 0;
+    margin-top: 4px;
+    padding-right: calc(74px - var(--gutter) - 18px);
+  }
+
+  /* "Registration closes in" over the brightest of the painted sky (measured, 4.5:1) */
+  .ks .pgm-seat .pgm-clock::before {
+    background: linear-gradient(180deg, rgb(24 22 56 / 0.72), rgb(24 22 56 / 0.12) 62%);
+  }
+
+  /* where to go next */
+  .ks:has(.pgm-open) .nx {
+    padding-block: 4px 40px;
+  }
+  .ks:has(.pgm-open) .nx a {
+    gap: 4px;
+    padding-block: 16px;
+  }
+}
+
+/* a small iPhone: the whole price list still ends inside the screen */
+@media (max-width: 380px) {
+  .ks #reserve .pg-bill {
+    padding-bottom: 8px;
+  }
+  .ks #reserve .pg-bill li {
+    padding: 4px 0;
+  }
+  .ks #reserve .pg-bill :is(li, .pg-sum) span {
+    line-height: 1.3;
+  }
+}

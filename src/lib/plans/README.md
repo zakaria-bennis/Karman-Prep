@@ -146,16 +146,20 @@ The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
     saves neither extends it nor cuts it short. Only when none is known does it
     follow the student's dates, as Private hours do.
   - A Cohort seat held with the deposit opens two weeks before its first class
-    (founder, 2026-12-28), at the start of that day in Central: the class the
+    (founder, 2026-12-28), and one paid in full a month before it, on the same day
+    of the month (founder, 2026-12-30), at the start of that day in Central: the class the
     student is in, else the cohort they paid for (`cohort-opening.ts`). It is
     worked out on each read, so a class that moves before then moves it. The
     moment is kept (`cohort_deposits.opens_at`), and a seat that has opened
-    stays open even if its class moves after. Paid in full, or
-    inside those two weeks, it is open at once. Until then `getPlan` leaves the
+    stays open even if its class moves after. Paid
+    inside that time, it is open at once. With no class day settled it waits. A
+    deposit whose installments are all paid opens as one paid in full does. Until then `getPlan` leaves the
     Cohort out and says when it opens (`cohortOpens`); a Pro plan, a trial or
-    Private hours go on meanwhile (`checkout/pro-until-cohort.ts`). Only deposits
+    Private hours go on meanwhile (`checkout/pro-until-cohort.ts`). Only seats
     sold on these terms have a row (`cohort-deposits.ts`); every earlier seat is
-    open from the start.
+    open from the start, and a deposit of 2026-12-28 to 30 opens at once when paid up.
+    A Cohort student has their own study plan from the day the seat opens
+    (`openedAt`) until the first class day, once the class has homework (`student/class-work.ts`).
   - Private 10 and Private 20 never end with an SAT while any of their hours
     are not yet held (founder, 2026-12-17: "they're going to get what they paid
     for"): unbooked, or booked for a session still to come. Once every hour is

@@ -446,6 +446,40 @@ export async function unsaid(
   return out.slice(0, most);
 }
 
+/** Of these students, the ones whose class has started and is not over: its homework takes the study plan's place
+ *  (student/class-work.ts), so there is no plan to come back to. */
+async function inStartedClass(db: Run["db"], ids: readonly string[], now: Date) {
+  type Member = { user_id: string; cohort_id: string; cohort: { sat_date: string | null } | null };
+  const day = today(now, null);
+  const live: Member[] = [];
+  for (const part of slices(ids, 100))
+    live.push(
+      ...(
+        await rows<Member>(
+          db
+            .from("cohort_members")
+            .select("user_id, cohort_id, cohort:cohorts!cohort_members_cohort_id_fkey (sat_date)")
+            .in("user_id", part)
+            .is("left_at", null)
+        )
+      ).filter((m) => !m.cohort?.sat_date || m.cohort.sat_date.slice(0, 10) >= day)
+    );
+  const started = new Set<string>();
+  for (const part of slices([...new Set(live.map((m) => m.cohort_id))], 100))
+    for (const s of await pages<{ cohort_id: string }>((from, to) =>
+      db
+        .from("sessions")
+        .select("cohort_id")
+        .in("cohort_id", part)
+        .neq("status", "cancelled")
+        .lte("scheduled_start", now.toISOString())
+        .order("id")
+        .range(from, to)
+    ))
+      started.add(s.cohort_id);
+  return live.filter((m) => started.has(m.cohort_id)).map((m) => m.user_id);
+}
+
 /** The afternoon of the seventh day after their last visit, once for that visit. */
 export const comeBack: Reader = async ({ db, now }) => {
   const day = addDayKey(today(now, null), -7);
@@ -459,6 +493,7 @@ export const comeBack: Reader = async ({ db, now }) => {
       db.from("study_plan_days").select("user_id").in("user_id", part).gt("day", day)
     ))
       quiet.delete(v.user_id);
+  for (const id of await inStartedClass(db, [...quiet], now)) quiet.delete(id);
   const who = await people(db, [...quiet]);
   const minutes = `${CHALLENGE_MINUTES} minutes`;
   return [...quiet].flatMap((id) => {

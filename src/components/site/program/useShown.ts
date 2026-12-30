@@ -1,7 +1,7 @@
 "use client";
 
-// Which of a few screens lying on one another is up, for the SAT Program page's portal pictures (OpeningScreens.tsx,
-// PortalWeeks.tsx). The first is in the page as it arrives; the others are fetched once the page has loaded, or at the
+// Which of a few screens lying on one another is up, for the SAT Program page's portal pictures (OpeningScreens.tsx).
+// The first is in the page as it arrives; the others are fetched once the page has loaded, or at the
 // first press. A screen that is still on its way leaves the last one up, so nothing goes blank.
 import { useCallback, useEffect, useRef, useState } from "react";
 

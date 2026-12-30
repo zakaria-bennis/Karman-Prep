@@ -45,7 +45,7 @@ export default async function RegistrationDevPage({
         due={placementDue(MARCH_PROGRAM.startDate, new Date().toISOString().slice(0, 10)).due}
         opens={
           q.deposit === "1"
-            ? opensWhen(opensOn(NEXT_PROGRAMS[0].startDate)?.toISOString() ?? null)
+            ? opensWhen({ at: opensOn(NEXT_PROGRAMS[0].startDate)?.toISOString() ?? null })
             : null
         }
       />

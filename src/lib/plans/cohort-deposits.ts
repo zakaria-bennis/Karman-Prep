@@ -1,10 +1,12 @@
 /*
- * The Cohort deposits sold on the terms of 2026-12-28 (public.cohort_deposits): the seat opens two weeks
- * before its first class, or at once when paid in full (cohort-opening.ts).
+ * The Cohort seats that open on a day (public.cohort_deposits): held with the deposit, two weeks before the
+ * first class; paid in full, a month before it (cohort-opening.ts). The table is named for the deposits it
+ * began with.
  *
- * Which seats: a checkout made since those terms carries DEPOSIT_TERMS in its metadata, and only a paid
- * checkout that carries it gets a row. A seat sold before, or on a payment page opened before, has none
- * and is open from the start, whenever it is claimed. Server only.
+ * Which seats: a checkout made since those terms carries SEAT_TERMS in its metadata, and only a paid checkout
+ * that carries it gets a row (or DEPOSIT_TERMS, the deposits of 2026-12-28, which open at once when paid up). A
+ * seat sold before, or on a payment page opened before, has none and is open from the start, whenever it is
+ * claimed. Server only.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type Stripe from "stripe";
@@ -12,6 +14,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
 import {
   DEPOSIT_TERMS,
+  SEAT_TERMS,
   openingOf,
   opensOn,
   programStartDay,
@@ -35,8 +38,16 @@ export interface DepositRow {
   paid_in_full_at: string | null;
   /** When the seat opens; unchanged once that moment has come. */
   opens_at: string | null;
+  /** Sold on SEAT_TERMS: paid in full, it opens a month before class. */
+  full_month_before: boolean;
 }
 
+const seatOf = (r: DepositRow, startDay: string | null): DepositSeat => ({
+  paidInFull: !!r.paid_in_full_at,
+  monthWhenFull: r.full_month_before === true,
+  startDay,
+  opensAt: r.opens_at ?? null,
+});
 const soldFor = (r: DepositRow) => ({ programId: r.program_id, startDay: r.start_day });
 
 /** The table is not on this database yet: every seat is then open, as before these terms. */
@@ -57,7 +68,7 @@ export async function depositRows(
     const read = await client
       .from(TABLE)
       .select(
-        "checkout_session_id, program_id, cohort_id, start_day, paid_at, paid_in_full_at, opens_at"
+        "checkout_session_id, program_id, cohort_id, start_day, paid_at, paid_in_full_at, opens_at, full_month_before"
       )
       .in("checkout_session_id", sessions);
     return noTable(read.error) ? { data: [], error: null } : read;
@@ -65,7 +76,7 @@ export async function depositRows(
   return (rows ?? []) as DepositRow[];
 }
 
-/** Keeps a paid deposit's terms, before its seat or plan is written, so the seat is never open first.
+/** Keeps a paid seat's terms, before its seat or plan is written, so the seat is never open first.
  *  Safe to repeat; nothing for any other checkout. Throws when it cannot be kept, so the caller stops and
  *  Stripe sends the payment again. */
 export async function keepDeposit(
@@ -73,7 +84,11 @@ export async function keepDeposit(
   paidAt = new Date()
 ): Promise<void> {
   const meta = session.metadata;
-  if (meta?.opens !== DEPOSIT_TERMS.opens || meta.term !== "installments") return;
+  if (meta?.planId !== undefined && meta.planId !== "cohort") return;
+  const now = meta?.opens === SEAT_TERMS.opens;
+  if (!meta || !(now || (meta.opens === DEPOSIT_TERMS.opens && meta.term === "installments")))
+    return;
+  const full = meta.term !== "installments";
   const startDay = programStartDay(meta.programId);
   const { error } = await db()
     .from(TABLE)
@@ -83,15 +98,18 @@ export async function keepDeposit(
         program_id: meta.programId ?? null,
         cohort_id: meta.cohort_id ?? null,
         start_day: startDay,
-        opens_at: opensOn(startDay)?.toISOString() ?? null,
+        opens_at: opensOn(startDay, full)?.toISOString() ?? null,
         paid_at: paidAt.toISOString(),
+        ...(full ? { paid_in_full_at: paidAt.toISOString() } : {}),
+        full_month_before: now,
       },
       { onConflict: "checkout_session_id", ignoreDuplicates: true }
     );
-  if (error && !noTable(error)) throw new Error(`the deposit could not be kept: ${error.message}`);
+  if (error && !noTable(error))
+    throw new Error(`the seat's terms could not be kept: ${error.message}`);
 }
 
-/** The last installment is paid: the seat is open whatever the date. Safe to repeat. */
+/** The last installment is paid: the seat opens as one paid in full does. Safe to repeat. */
 export async function markPaidInFull(checkoutSessionId: string): Promise<void> {
   const { error } = await db()
     .from(TABLE)
@@ -147,6 +165,19 @@ async function firstSessionOf(client: SupabaseClient, classId: string): Promise<
   return rows?.[0]?.scheduled_start ?? null;
 }
 
+/** The first class day of the class a student is paying for in the app, as its seat's opening counts it. A failed read
+ *  gives the day on sale rather than stop the payment. */
+export async function classStartDay(
+  programId: string | null,
+  placed: Omit<SeatClass, "firstSession">
+): Promise<string | null> {
+  const firstSession = await firstSessionOf(db(), placed.id).catch((e: unknown) => {
+    console.error("[plans] the class's first session could not be read", e);
+    return null;
+  });
+  return seatStartDay({ programId, startDay: null }, { ...placed, firstSession });
+}
+
 async function seatsOf(
   client: SupabaseClient,
   clerkId: string,
@@ -161,16 +192,12 @@ async function seatsOf(
       classes
     );
     const placed = own ? { ...own, firstSession: await firstSessionOf(client, own.id) } : null;
-    seats[r.checkout_session_id] = {
-      paidInFull: r.paid_in_full_at !== null,
-      startDay: seatStartDay(soldFor(r), placed),
-      opensAt: r.opens_at ?? null,
-    };
+    seats[r.checkout_session_id] = seatOf(r, seatStartDay(soldFor(r), placed));
   }
   return seats;
 }
 
-/** The deposits behind a student's Cohort grants, with each one's first class day (PlanDataSource). */
+/** The seats sold on these terms behind a student's Cohort grants, with each one's first class day (PlanDataSource). */
 export async function depositSeats(
   client: SupabaseClient,
   clerkId: string,
@@ -187,12 +214,14 @@ export async function keepOpenings(
   now = new Date()
 ): Promise<void> {
   const ahead = rows.filter(
-    (r) => !r.paid_in_full_at && !(r.opens_at && Date.parse(r.opens_at) <= now.getTime())
+    (r) =>
+      !(r.paid_in_full_at && !r.full_month_before) &&
+      !(r.opens_at && Date.parse(r.opens_at) <= now.getTime())
   );
   const client = db();
   const seats = await seatsOf(client, clerkId, ahead);
   for (const r of ahead) {
-    const at = opensOn(seats[r.checkout_session_id].startDay);
+    const at = opensOn(seats[r.checkout_session_id].startDay, !!r.paid_in_full_at);
     const kept = r.opens_at ?? null;
     if ((at?.getTime() ?? null) === (kept && Date.parse(kept))) continue;
     // only over the moment read above, so two loads at once never undo each other
@@ -214,16 +243,9 @@ export async function seatOpening(
   try {
     const [row] = checkoutSessionId ? await depositRows([checkoutSessionId]) : [];
     if (!row) return { open: true };
-    return openingOf(
-      {
-        paidInFull: row.paid_in_full_at !== null,
-        startDay: seatStartDay(soldFor(row), null),
-        opensAt: row.opens_at,
-      },
-      now
-    );
+    return openingOf(seatOf(row, seatStartDay(soldFor(row), null)), now);
   } catch (e) {
-    console.error("[plans] the deposit's opening could not be read", e);
+    console.error("[plans] the seat's opening could not be read", e);
     return { open: false, at: null };
   }
 }

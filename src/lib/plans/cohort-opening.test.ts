@@ -1,8 +1,9 @@
 // When a Cohort seat opens (founder, 2026-12-28): held with the deposit, two weeks before the first class,
-// at the start of that day in Central; paid in full, at once.
+// at the start of that day in Central; paid in full (founder, 2026-12-30), a month before it.
 import { describe, expect, it } from "vitest";
-import { DEPOSIT_OPENS, NEXT_PROGRAMS, NOT_RUNNING } from "@/lib/marketing/offer";
+import { DEPOSIT_OPENS, FULL_OPENS, NEXT_PROGRAMS, NOT_RUNNING } from "@/lib/marketing/offer";
 import {
+  openedAt,
   openingDay,
   openingOf,
   opensOn,
@@ -38,7 +39,7 @@ describe("the opening day", () => {
   });
 
   it("opens on that moment, not a second before", () => {
-    const seat = { paidInFull: false, startDay: "2027-03-01", opensAt: null };
+    const seat = { paidInFull: false, monthWhenFull: true, startDay: "2027-03-01", opensAt: null };
     expect(openingOf(seat, new Date("2027-02-15T05:59:59.000Z"))).toEqual({
       open: false,
       at: "2027-02-15T06:00:00.000Z",
@@ -46,12 +47,53 @@ describe("the opening day", () => {
     expect(openingOf(seat, new Date("2027-02-15T06:00:00.000Z"))).toEqual({ open: true });
   });
 
-  it("is at once when paid in full, inside the two weeks, or for a seat with other terms", () => {
+  it("is the same day of the month before when paid in full, at midnight Central", () => {
+    expect(FULL_OPENS.monthsBefore).toBe(1);
+    expect(opensOn("2027-03-01", true)?.toISOString()).toBe("2027-02-01T06:00:00.000Z");
+    expect(opensOn("2027-04-05", true)?.toISOString()).toBe("2027-03-05T06:00:00.000Z");
+    expect(opensOn("2027-05-10", true)?.toISOString()).toBe("2027-04-10T05:00:00.000Z");
+    // a month with fewer days gives its last, and January goes back a year
+    expect(opensOn("2027-03-31", true)?.toISOString()).toBe("2027-02-28T06:00:00.000Z");
+    expect(opensOn("2028-01-15", true)?.toISOString()).toBe("2027-12-15T06:00:00.000Z");
+  });
+
+  it("waits when paid in full early, and is at once inside the month", () => {
+    const seat = { paidInFull: true, monthWhenFull: true, startDay: "2027-03-01", opensAt: null };
+    const at = "2027-02-01T06:00:00.000Z";
+    expect(openingOf(seat, new Date(PAID_AT))).toEqual({ open: false, at, full: true });
+    expect(openingOf(seat, new Date(at))).toEqual({ open: true });
+    // no class settled: it waits for its day, as with the deposit
+    expect(openingOf({ ...seat, startDay: null }, new Date(PAID_AT))).toEqual({
+      open: false,
+      at: null,
+      full: true,
+    });
+  });
+
+  it("moves a deposit to the month before once every installment is paid", () => {
+    const seat = {
+      paidInFull: true,
+      monthWhenFull: true,
+      startDay: "2027-03-01",
+      opensAt: "2027-02-15T06:00:00.000Z",
+    };
+    expect(openingOf(seat, new Date("2027-02-05T12:00:00.000Z"))).toEqual({ open: true });
+    expect(openingOf(seat, new Date(PAID_AT))).toMatchObject({ at: "2027-02-01T06:00:00.000Z" });
+  });
+
+  it("is at once for a deposit of the earlier terms paid up, inside the two weeks, or a seat with other terms", () => {
     const now = new Date("2027-02-20T12:00:00.000Z");
-    expect(openingOf({ paidInFull: true, startDay: null, opensAt: null }, now)).toEqual({
+    expect(
+      openingOf({ paidInFull: true, monthWhenFull: false, startDay: null, opensAt: null }, now)
+    ).toEqual({
       open: true,
     });
-    expect(openingOf({ paidInFull: false, startDay: "2027-03-01", opensAt: null }, now)).toEqual({
+    expect(
+      openingOf(
+        { paidInFull: false, monthWhenFull: true, startDay: "2027-03-01", opensAt: null },
+        now
+      )
+    ).toEqual({
       open: true,
     });
     expect(openingOf(undefined, now)).toEqual({ open: true });
@@ -61,16 +103,23 @@ describe("the opening day", () => {
     const opensAt = "2027-02-15T06:00:00.000Z";
     const now = new Date("2027-02-20T12:00:00.000Z");
     for (const startDay of ["2027-03-16", null])
-      expect(openingOf({ paidInFull: false, startDay, opensAt }, now)).toEqual({ open: true });
+      expect(openingOf({ paidInFull: false, monthWhenFull: true, startDay, opensAt }, now)).toEqual(
+        { open: true }
+      );
     // not opened yet: the day follows the class
     expect(
-      openingOf({ paidInFull: false, startDay: "2027-03-16", opensAt }, new Date(PAID_AT))
+      openingOf(
+        { paidInFull: false, monthWhenFull: true, startDay: "2027-03-16", opensAt },
+        new Date(PAID_AT)
+      )
     ).toEqual({ open: false, at: "2027-03-02T06:00:00.000Z" });
   });
 
   it("is not known while no class is settled", () => {
     const now = new Date(PAID_AT);
-    expect(openingOf({ paidInFull: false, startDay: null, opensAt: null }, now)).toEqual({
+    expect(
+      openingOf({ paidInFull: false, monthWhenFull: true, startDay: null, opensAt: null }, now)
+    ).toEqual({
       open: false,
       at: null,
     });
@@ -78,6 +127,24 @@ describe("the opening day", () => {
     expect(programStartDay(NOT_RUNNING[0], "2027-01-04")).toBeNull();
     // a cohort the site no longer lists keeps the day it was sold with
     expect(programStartDay("cohort-gone", "2027-01-11")).toBe("2027-01-11");
+  });
+});
+
+describe("the day an open seat's Pro opened", () => {
+  const now = new Date("2027-02-20T12:00:00.000Z");
+  const seat = { paidInFull: true, monthWhenFull: true, startDay: "2027-03-01", opensAt: null };
+
+  it("is its opening, by how it was paid, and the kept one once a class moved", () => {
+    expect(openedAt(seat, PAID_AT, now)).toBe("2027-02-01T06:00:00.000Z");
+    expect(openedAt({ ...seat, paidInFull: false }, PAID_AT, now)).toBe("2027-02-15T06:00:00.000Z");
+    const opensAt = "2027-02-10T06:00:00.000Z";
+    expect(openedAt({ ...seat, startDay: "2027-04-01", opensAt }, PAID_AT, now)).toBe(opensAt);
+  });
+
+  it("is the day it was paid when that came later, or for a seat open from the start", () => {
+    const late = "2027-02-18T18:00:00.000Z";
+    expect(openedAt(seat, late, now)).toBe(late);
+    expect(openedAt(undefined, PAID_AT, now)).toBe(PAID_AT);
   });
 });
 
@@ -127,7 +194,9 @@ describe("the student's plan", () => {
       STUDENT,
       {
         ...fakeSource(init).source,
-        depositSeats: async () => ({ cs_deposit: { paidInFull: false, startDay, opensAt } }),
+        depositSeats: async () => ({
+          cs_deposit: { paidInFull: false, monthWhenFull: true, startDay, opensAt },
+        }),
       },
       now
     );

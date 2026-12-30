@@ -45,6 +45,7 @@ vi.mock("@clerk/nextjs/server", () => ({
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan }));
+vi.mock("@/lib/plans/cohort-deposits", () => ({ classStartDay: async () => "2027-03-01" }));
 vi.mock("server-only", () => ({}));
 const hours = vi.hoisted(() => ({ toUse: vi.fn() }));
 vi.mock("@/lib/checkout/private-hours", () => ({ hoursToUse: hours.toUse }));
@@ -52,6 +53,7 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
   boughtCohort: async (clerkId: string) => rules.bought.has(clerkId),
   packageSaleEndsFor: async (clerkId: string) => rules.saleEnds.get(clerkId) ?? null,
+  billedPlanNames: async () => [],
   endsOnPaymentLine: async (...args: unknown[]) => ((rules.asked = args), rules.ends),
 }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -110,8 +112,7 @@ beforeEach(() => {
   rules.cohort = new Set();
   rules.bought = new Set();
   rules.saleEnds = new Map();
-  db.seat = null;
-  db.seatError = null;
+  Object.assign(db, { seat: null, seatError: null });
   hours.toUse.mockResolvedValue(null);
   vi.useRealTimers();
 });
@@ -292,7 +293,6 @@ describe("the tutor plan", () => {
       trialDays: PRO_TRIAL.days,
     });
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
-    // the tutor plan, on Stripe's own page
     db.me = { id: "t1", role: "affiliate_tutor" };
     one.openRenewal.mockResolvedValue({ id: "cs_t", url: "https://checkout.stripe.com/first" });
     expect(await startCheckout("user_t", TUTOR)).toEqual({
