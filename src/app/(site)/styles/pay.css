@@ -320,6 +320,14 @@
 .ks .co[data-ready] .co-fast[data-off] {
   display: none;
 }
+.ks .co-tap {
+  position: relative;
+}
+.ks .co-ask {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
 .ks .co-express {
   min-height: 55px;
 }

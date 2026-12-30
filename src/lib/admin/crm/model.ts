@@ -161,6 +161,7 @@ const DETAIL_LABEL: Readonly<Record<string, string>> = {
   grade: "Grade",
   plan: "Plan",
   slot: "Call time",
+  canceled: "Canceled their call",
   phone: "Phone",
   school: "School",
   schoolRole: "Role",

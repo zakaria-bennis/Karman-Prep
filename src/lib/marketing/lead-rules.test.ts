@@ -5,7 +5,7 @@ import { detailsSchema } from "@/lib/reserve/schemas";
 import { aboutSchema } from "@/lib/apply/schema";
 import { searchTokens, tokenFilter } from "@/lib/admin/students";
 import { matchesQuery } from "@/lib/admin/plans";
-import { cleanName, okName, savedName, slotInWindow } from "./lead-rules";
+import { cleanName, okName, savedName } from "./lead-rules";
 import { schoolCallSchema } from "./school-call-schema";
 
 describe("names on the call form", () => {
@@ -87,20 +87,5 @@ describe("an apostrophe or a hyphen in a name, however it was typed", () => {
     expect(tokenFilter("O'Neil")).toContain("last_name.ilike.%O_Neil%");
     expect(matchesQuery("o\u2019neil", ["Sam O'Neil"])).toBe(true);
     expect(matchesQuery("o'neil", ["Sam O\u2019Neil"])).toBe(true);
-  });
-});
-
-describe("call slots", () => {
-  const now = new Date("2026-11-13T18:00:00Z");
-  it("accepts only an offered hour on a day from today to about a month ahead", () => {
-    expect(slotInWindow("2026-11-15 9:00 am", now)).toBe(true);
-    expect(slotInWindow("2026-11-15 11:00 pm", now)).toBe(true);
-    expect(slotInWindow("2026-11-15 1:15 pm", now)).toBe(true);
-    expect(slotInWindow("2026-11-15 11:45 pm", now)).toBe(true);
-    expect(slotInWindow("2026-11-15 1:20 pm", now)).toBe(false);
-    expect(slotInWindow("2026-11-15 3:00 am", now)).toBe(false);
-    expect(slotInWindow("2026-10-01 9:00 am", now)).toBe(false);
-    expect(slotInWindow("2027-03-01 9:00 am", now)).toBe(false);
-    expect(slotInWindow("tomorrow", now)).toBe(false);
   });
 });

@@ -188,6 +188,8 @@ export const OPENS_NOW = "or right away if that day has passed";
 
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;
+/** When a free call can start, every day, in Central Time: from 10 am, and before 9 pm (founder, 2026-12-30). */
+export const CALL_HOURS = { from: 10, to: 21 } as const;
 
 /** Founder, 2026-11-08. Both packages carry the guarantee (see GUARANTEE.private). */
 export const PRIVATE_PACKAGES = [
@@ -637,7 +639,7 @@ export const SOCIALS = {
 
 /**
  * Enrollment links. Both are optional: when unset, CTAs fall back
- * to the on-site lead form (see LeadForm).
+ * to the on-site lead form (CallForm.tsx).
  */
 export const ENROLL_LINKS = {
   /** Stripe Payment Link for the $95 refundable cohort deposit (part of the $995). */

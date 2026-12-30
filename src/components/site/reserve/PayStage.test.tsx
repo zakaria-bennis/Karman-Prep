@@ -280,3 +280,41 @@ it("charges only while the page may still be paid: not once hours were bought in
   expect(confirm).toHaveBeenCalledTimes(1);
   vi.unstubAllGlobals();
 });
+
+it("takes a one-tap payment only with a mobile number, and keeps the one typed", async () => {
+  const heard: Record<string, (e: unknown) => unknown> = {};
+  const confirm = vi.fn(async () => ({
+    type: "success",
+    session: { id: "cs_test_1", total: { total: { minorUnitsAmount: 3900 } } },
+  }));
+  const { list, actions } = openingCheckout(never);
+  m.loadStripe.mockResolvedValue({
+    initCheckoutElementsSdk: () => ({
+      loadActions: async () => ({ type: "success", actions: { ...actions, confirm } }),
+      on: vi.fn(),
+      createPaymentElement: () => list,
+      createExpressCheckoutElement: () => ({
+        on: (name: string, f: (e: unknown) => unknown) => (heard[name] = f),
+        mount: vi.fn(),
+      }),
+    }),
+  });
+  const settle = vi.fn(async () => ({ state: "paid" as const, phone: "" }));
+  const { container } = render(<PayStage {...props} phone="" tapSecret="tap" settle={settle} />);
+  await waitFor(() => expect(heard.confirm).toBeDefined());
+  // no number: a press goes to the field, which says why, and nothing could be charged
+  const cover = container.querySelector(".co-ask")!;
+  fireEvent.click(cover);
+  const field = container.querySelector<HTMLInputElement>("#co-phone")!;
+  expect(document.activeElement).toBe(field);
+  expect(container.querySelector("#co-phone-msg")).toHaveTextContent(RESERVE.errors.phone);
+  const paymentFailed = vi.fn();
+  await act(async () => void (await heard.confirm({ paymentFailed })));
+  expect(paymentFailed).toHaveBeenCalled();
+  expect(confirm).not.toHaveBeenCalled();
+  // typed after the buttons were drawn: they are free
+  fireEvent.change(field, { target: { value: "5125550142" } });
+  expect(container.querySelector(".co-ask")).toBeNull();
+  await act(async () => void (await heard.confirm({ paymentFailed: vi.fn() })));
+  expect(settle).toHaveBeenCalledWith("cs_test_1", "+15125550142");
+});

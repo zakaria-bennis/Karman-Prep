@@ -377,6 +377,19 @@ const rows: Row[] = [
   [
     "parent",
     "Starting",
+    "call-booked",
+    "A free call is booked or moved",
+    "lib/calls/tell.ts",
+    parent.callBooked({
+      day: "Thursday, March 5",
+      time: "7 pm Central Time",
+      minutes: 20,
+      url: URL,
+    }),
+  ],
+  [
+    "parent",
+    "Starting",
     "connected",
     "Their student says yes",
     "mail/runs/parent.ts",

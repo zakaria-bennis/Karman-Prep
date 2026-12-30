@@ -9,6 +9,7 @@
 // Stripe retries the event.
 // ============================================================
 
+import { keepPhone } from "@/lib/checkout/keep-phone";
 import { sendFinishEmail } from "@/lib/checkout/guest";
 import { reservationExpired, settleReservation } from "@/lib/reserve/service";
 import { NextResponse } from "next/server";
@@ -220,6 +221,11 @@ export const POST = withWebhookInstrumentation(
             if (session.payment_status !== "unpaid") await sendFinishEmail(session);
             break;
           }
+          // the buyer's number, when the payment page was closed before it could keep it
+          await keepPhone(
+            session.metadata?.buyerId ?? session.metadata?.userId,
+            session.customer_details?.phone
+          );
           // Pro: the subscription events record it; the founder hears of the sale here,
           // by card at once, from a bank when the money arrives (founder, 2026-11-29)
           const bank = event.type === "checkout.session.async_payment_succeeded";

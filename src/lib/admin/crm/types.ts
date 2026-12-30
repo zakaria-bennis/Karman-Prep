@@ -43,6 +43,8 @@ export interface RawUser {
   clerkId: string | null;
   role: string;
   email: string | null;
+  /** Given when they paid. */
+  phone?: string | null;
   firstName: string | null;
   lastName: string | null;
   createdAt: string | null;

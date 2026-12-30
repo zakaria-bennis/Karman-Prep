@@ -610,6 +610,39 @@
   margin-top: 14px;
   animation: pg-rise 0.6s var(--spring) 0.6s both;
 }
+.ks .cf-done .cf-change {
+  margin-top: 4px;
+}
+/* one booked call, from the family's own link (CallKept.tsx) */
+.ks .cf-kept {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+}
+.ks .cf-kept h1 {
+  max-width: 17ch;
+  text-align: center;
+  text-wrap: balance;
+  outline: 0;
+}
+.ks .cf-kept .cf {
+  display: block;
+  width: min(100%, 520px);
+  min-height: 0;
+}
+.ks .cf-kept .cf-when {
+  contain: none;
+}
+.ks .cf-kept .cf-when .sp-times[data-quarters] {
+  max-height: 330px;
+}
+.ks .cf-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 28px;
+}
 .ks.lit[data-mode="dark"] .cf .sp {
   --on-ink: #17151c;
 }

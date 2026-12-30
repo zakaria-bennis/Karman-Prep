@@ -20,6 +20,7 @@ export const SWITCHED = {
   "student/parent-asked": { stop: false },
   "student/card-failed": { stop: false },
   "student/plan-ended": { stop: false },
+  "parent/call-booked": { stop: false },
   "parent/connected": { stop: false },
   "parent/guarantee-on": { stop: false },
   "parent/week": { stop: true },

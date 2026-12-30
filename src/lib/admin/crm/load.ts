@@ -44,7 +44,7 @@ export interface CrmData {
 }
 
 const USER_COLUMNS =
-  "id, clerk_id, role, email, first_name, last_name, created_at, onboarding_completed_at, heard_about_karman, parent_email_collected";
+  "id, clerk_id, role, email, first_name, last_name, phone, created_at, onboarding_completed_at, heard_about_karman, parent_email_collected";
 
 /** Reads everything the CRM needs and builds the contacts. `withNotes` loads note bodies too. */
 export async function loadCrm(
@@ -137,6 +137,7 @@ export async function loadCrm(
         clerkId: s(r.clerk_id),
         role: s(r.role) ?? "student",
         email: s(r.email),
+        phone: s(r.phone),
         firstName: s(r.first_name),
         lastName: s(r.last_name),
         createdAt: s(r.created_at),

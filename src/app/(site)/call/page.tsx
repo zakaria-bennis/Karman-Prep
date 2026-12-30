@@ -4,7 +4,9 @@ import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import CallForm, { type CallMe } from "@/components/site/private/CallForm";
+import CallKept from "@/components/site/private/CallKept";
 import { callWords } from "@/components/site/private/call-words";
+import { callByKey } from "@/lib/calls/store";
 import { CALL_MINUTES, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
@@ -23,13 +25,16 @@ export const dynamic = "force-dynamic";
 
 /** Booking a free call, by itself: where the plan-finder sends a student whose plan is private tutoring,
  *  and where the package picker (/private-tutoring/start) sends its quieter link with ?plan=private-20.
+ *  With ?c=<secret> it is one booked call, to move or cancel.
  *  The same form as the one that closes the Private tutoring page, with nothing else around it. */
 export default async function CallPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string }>;
+  searchParams: Promise<{ plan?: string; c?: string }>;
 }) {
-  const { plan } = await searchParams;
+  const { plan, c } = await searchParams;
+  // the link in a family's own email, or under a call just booked: that call, to move or cancel
+  const kept = c ? await callByKey(String(c)).catch(() => null) : null;
   const chosen = PRIVATE_PACKAGES.find((p) => p.id === plan)?.name ?? "";
   // today in Central, the site's one clock (src/lib/dates/test-day.ts): the UTC day is already
   // tomorrow from 6 pm Central
@@ -49,8 +54,14 @@ export default async function CallPage({
       <section className="sect pg-sect pg-end pv-close pv-alone" id="top" aria-labelledby="call-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in">
-          <h1 id="call-h">{section(36).headline}</h1>
-          <CallForm today={today} w={callWords()} me={me} plan={chosen} />
+          {c ? (
+            <CallKept today={today} w={callWords()} at={kept?.at ?? null} callKey={String(c)} />
+          ) : (
+            <>
+              <h1 id="call-h">{section(36).headline}</h1>
+              <CallForm today={today} w={callWords()} me={me} plan={chosen} />
+            </>
+          )}
         </div>
       </section>
     </SitePage>

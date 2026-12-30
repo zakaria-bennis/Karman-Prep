@@ -75,6 +75,8 @@ async function calls(now: number): Promise<Need[]> {
         },
       ];
     }
+    // they canceled it themselves
+    if (d.canceled) return [];
     const slot = slotWords(text(d.slot), now);
     return [
       {

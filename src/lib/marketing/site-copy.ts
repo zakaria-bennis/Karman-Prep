@@ -296,6 +296,14 @@ form email: Email
 form button: Schedule my call
 form done: We'll call you at {time} on {day}.
 form home: Back to the home page
+form change: Move or cancel
+form taken: Someone just took that time. Pick another.
+kept move: Move it
+kept cancel: Cancel the call
+kept sure: Yes, cancel it
+kept keep: Keep it
+kept canceled: Your call is canceled.
+kept gone: This call has already passed or was canceled.
 
 ## 51 Guarantee: opening
 headline: ${UP_TO.private}, or your money back

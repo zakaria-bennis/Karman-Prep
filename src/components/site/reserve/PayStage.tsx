@@ -71,7 +71,10 @@ export interface PayStageProps {
   flow: "reserve" | "plan";
   /** Called with Stripe's finished checkout the moment a payment is made: records it at once. The
    *  mobile number Stripe took with it comes back when the paid screen shows it. */
-  settle: (session: string) => Promise<{
+  settle: (
+    session: string,
+    phone: string
+  ) => Promise<{
     state: string;
     phone?: string;
     ended?: string | null;
@@ -172,7 +175,7 @@ export default function PayStage(p: PayStageProps) {
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
   const finish = async (session: Session) => {
     const settled: Awaited<ReturnType<PayStageProps["settle"]>> = await p
-      .settle(session.id)
+      .settle(session.id, dialPhone(phoneNow.current))
       .catch(() => ({ state: "paid", phone: "" }));
     track("form_step", { form: p.flow, step: "pay-page", kind: "next" });
     // the address now names the checkout that was paid (the one-tap buttons have their own), so
@@ -196,6 +199,17 @@ export default function PayStage(p: PayStageProps) {
             ? (p.trial?.charged ?? null)
             : null,
     });
+  };
+
+  /** Whether the mobile number is there; when it is not, says so and goes to the field. Read from a ref,
+   *  because the one-tap buttons are wired up once, when the page opens. */
+  const phoneNow = useRef(phone);
+  phoneNow.current = phone;
+  const phoneOk = (): boolean => {
+    if (okPhone(phoneNow.current)) return true;
+    setPhoneBad(true);
+    document.getElementById("co-phone")?.focus();
+    return false;
   };
 
   /** Whether to go on and charge. A page that may no longer be paid loads again; an answer that never
@@ -301,6 +315,8 @@ export default function PayStage(p: PayStageProps) {
         listen.on("ready", heard);
         listen.on("availablepaymentmethodschange", heard);
         one.on("confirm", async (event) => {
+          // the cover over the buttons (below) asks first; nothing is charged without a number either way
+          if (!phoneOk()) return event.paymentFailed({ reason: "fail" });
           setBusy(true);
           setBad("");
           track("form_step", { form: p.flow, step: "pay-page", kind: "choice", value: "one-tap" });
@@ -366,10 +382,7 @@ export default function PayStage(p: PayStageProps) {
   async function pay() {
     const go = actions.current;
     if (busy || !go) return;
-    if (!okPhone(phone)) {
-      setPhoneBad(true);
-      return document.getElementById("co-phone")?.focus();
-    }
+    if (!phoneOk()) return;
     setBusy(true);
     setBad("");
     if (!(await mayPay())) return;
@@ -555,7 +568,19 @@ export default function PayStage(p: PayStageProps) {
         {/* above every way to pay: the one-tap buttons finish the purchase on their own */}
         {p.info ? <p className="co-info">{p.info}</p> : null}
         <div className="co-fast" data-off={oneTap ? undefined : ""}>
-          <div className="co-express" ref={express} />
+          <div className="co-tap">
+            <div className="co-express" ref={express} inert={!okPhone(phone)} />
+            {/* the founder calls every family who pays, so one tap needs the number too (2026-12-30): until it
+                is there, a press on these buttons goes to its field */}
+            {okPhone(phone) ? null : (
+              <button
+                type="button"
+                className="co-ask"
+                aria-label={RESERVE.errors.phone}
+                onClick={phoneOk}
+              />
+            )}
+          </div>
           <p className="co-or">
             <span>{W.or}</span>
           </p>

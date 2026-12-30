@@ -2,27 +2,21 @@
 
 // The free-call form (the Private tutoring page and /call): first and last name, an email, a phone number, and a time
 // picked from the same day-and-time picker as the session demo. It sits straight on the landscape, in
-// frosted-glass pills. Each field is checked when you leave it and again on the server (lead-actions.ts).
-// Call times are kept in Central Time and shown in the visitor's own time zone, so nobody has to be told
-// which zone it is; the request carries the Central time and the visitor's zone.
+// frosted-glass pills. Each field is checked when you leave it and again on the server (call-actions.ts).
+// Times are shown in the visitor's own time zone, which is named beside the one picked, and times already
+// taken are not offered (useCallDays.ts). A booked call is moved or canceled on /call (CallKept.tsx).
 // If a plan's button was pressed above (PlanPicker.tsx), the plan's name goes along with the request.
 import { track } from "@/lib/analytics/client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { submitLead } from "@/app/(site)/lead-actions";
+import { bookFreeCall } from "@/app/(site)/call-actions";
 import { Arrow } from "@/components/site/parts";
+import { sayCall } from "@/lib/calls/times";
 import { okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { tidyName } from "@/lib/marketing/typed-name";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import FoxCheer, { Confetti } from "./FoxCheer";
-import SlotPicker, {
-  dayKey,
-  fmtTime,
-  sayTime,
-  longDay,
-  useCentralHour,
-  useDays,
-  type SlotWords,
-} from "./SlotPicker";
+import SlotPicker, { type SlotWords } from "./SlotPicker";
+import { useCallDays } from "./useCallDays";
 
 type Field = "first" | "last" | "email" | "phone";
 
@@ -37,7 +31,10 @@ export interface CallWords extends SlotWords {
   done: string;
   /** The one way on after a booked call: back to the site. */
   home: string;
-  errors: Record<Field | "slot" | "server" | "network", string>;
+  /** Under it, the way to the call itself. */
+  change: string;
+  kept: Record<"move" | "cancel" | "sure" | "keep" | "canceled" | "gone", string>;
+  errors: Record<Field | "slot" | "taken" | "server" | "network", string>;
 }
 
 const OK: Record<Field, (v: string) => boolean> = {
@@ -81,9 +78,8 @@ const FIELDS: Field[] = ["first", "last", "email", "phone"];
 const KEEP = "karman-call";
 interface Kept {
   answers?: Partial<Record<Field, string>>;
-  /** The day picked (dayKey) and its Central hour. */
-  day?: string;
-  hour?: number | null;
+  /** The time picked, as a moment. */
+  at?: number | null;
 }
 const kept = (): Kept => {
   try {
@@ -106,19 +102,6 @@ const forget = () => {
     /* nothing was kept */
   }
 };
-
-/** The moment a Central-Time hour on a date happens, daylight saving included. */
-function centralInstant(d: Date, h: number): Date {
-  const noon = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12));
-  const central = Number(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/Chicago",
-      hour: "numeric",
-      hourCycle: "h23",
-    }).format(noon)
-  );
-  return new Date(noon.getTime() + (h - central) * 36e5);
-}
 
 /** What a signed-in visitor's account already knows, so the form starts with it filled in. */
 export interface CallMe {
@@ -144,25 +127,18 @@ export default function CallForm({
   /** The package already chosen on the way here ("Private 20"), sent along with the request. */
   plan?: string;
 }) {
-  const days = useDays(today);
-  const nowHour = useCentralHour();
-  // open on tomorrow: today's hours are only known once the page is up, and may all be gone
-  const first = days[1];
-  const [day, setDay] = useState(first);
-  const [hour, setHour] = useState<number | null>(null);
+  const slot = useCallDays(today);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [banner, setBanner] = useState("");
   const [sending, setSending] = useState(false);
-  const [done, setDone] = useState(false);
-  // the visitor's zone is only known in the browser; until then times read as Central, as the server drew them
-  const [local, setLocal] = useState(false);
+  /** Booked: the secret in the link that moves or cancels it. */
+  const [done, setDone] = useState<{ key: string | null } | null>(null);
   const plan = useRef(chosen);
   const form = useRef<HTMLFormElement>(null);
   const doneBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     track("form_step", { form: "call", step: "book", kind: "view" });
-    setLocal(true);
   }, []);
   // what they had typed and picked before a reload, put back
   useEffect(() => {
@@ -171,10 +147,7 @@ export default function CallForm({
       const field = form.current?.elements.namedItem(k) as HTMLInputElement | null;
       if (field && was.answers?.[k]) field.value = was.answers[k];
     }
-    const then = days.find((d) => dayKey(d) === was.day);
-    if (!then) return;
-    setDay(then);
-    setHour(was.hour ?? null);
+    if (was.at) slot.pick(was.at);
     // once, as the form opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -187,26 +160,8 @@ export default function CallForm({
     if (done) doneBox.current?.focus();
   }, [done]);
 
-  const timeLabel = (d: Date, h: number) =>
-    sayTime(
-      local
-        ? centralInstant(d, h)
-            .toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-            .toLowerCase()
-        : fmtTime(h)
-    );
-  const dayLabel = (d: Date, h: number) =>
-    local
-      ? centralInstant(d, h).toLocaleDateString([], {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-        })
-      : longDay(d);
   const check = (k: Field, v: string) =>
     setErrors((e) => ({ ...e, [k]: OK[k](v) ? "" : w.errors[k] }));
-  const when = hour === null ? "" : `${dayLabel(day, hour)}, ${timeLabel(day, hour)}`;
-
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (sending || !form.current) return;
@@ -215,8 +170,7 @@ export default function CallForm({
     );
     const found: Record<string, string> = {};
     for (const k of FIELDS) if (!OK[k](data[k] ?? "")) found[k] = w.errors[k];
-    if (hour === null || (nowHour !== null && dayKey(day) === dayKey(days[0]) && hour <= nowHour))
-      found.slot = w.errors.slot;
+    if (slot.at === null) found.slot = w.errors.slot;
     setErrors(found);
     const bad = FIELDS.find((k) => found[k]);
     const gap = bad ?? (found.slot ? "slot" : null);
@@ -232,15 +186,17 @@ export default function CallForm({
       )?.focus();
     setBanner("");
     setSending(true);
-    let result: Awaited<ReturnType<typeof submitLead>> | null = null;
+    let result: Awaited<ReturnType<typeof bookFreeCall>> | null = null;
     try {
-      result = await submitLead("call", {
-        ...data,
+      result = await bookFreeCall({
+        email: data.email,
+        phone: data.phone,
+        company: (data.company ?? "") as "",
         // the request carries one name, as it always has
         name: `${data.first.trim()} ${data.last.trim()}`,
-        slot: `${dayKey(day)} ${fmtTime(hour as number)}`,
-        zone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? "",
-        plan: plan.current,
+        at: slot.at as number,
+        zone: slot.zone,
+        plan: plan.current as "",
       });
     } catch {
       result = null;
@@ -252,14 +208,23 @@ export default function CallForm({
         for (const k of Object.keys(result.fields))
           track("form_step", { form: "call", step: "book", kind: "error", field: k });
         // the server checks one name: its message goes to the first name
-        const { name, ...rest } = result.fields as Record<string, string>;
-        return setErrors(name ? { ...rest, first: name } : rest);
+        const { name, at, ...rest } = result.fields as Record<string, string>;
+        return setErrors({
+          ...rest,
+          ...(name ? { first: name } : {}),
+          ...(at ? { slot: at } : {}),
+        });
+      }
+      if (result.error === "taken") {
+        // the time goes from the calendar, and the next one is picked from what is left
+        void slot.refresh();
+        return setErrors({ slot: w.errors.taken });
       }
       return setBanner(w.errors.server);
     }
     track("form_step", { form: "call", step: "book", kind: "next" });
     forget();
-    setDone(true);
+    setDone({ key: result.key });
   }
 
   if (done)
@@ -268,11 +233,7 @@ export default function CallForm({
         <Confetti />
         <FoxCheer />
         {/* right under the page's title on /call, so it is a second-level heading to a screen reader */}
-        <h3 aria-level={2}>
-          {hour === null
-            ? ""
-            : w.done.replace("{time}", timeLabel(day, hour)).replace("{day}", dayLabel(day, hour))}
-        </h3>
+        <h3 aria-level={2}>{slot.at === null ? "" : sayCall(w.done, slot.at, slot.zone)}</h3>
         {/* a call is booked, nothing is bought: the way on is back to the site, never into a portal
             (founder, 2026-11-26) */}
         {after ? (
@@ -287,6 +248,11 @@ export default function CallForm({
             </span>
           </a>
         )}
+        {done.key ? (
+          <a className="lk cf-change" href={`/call?c=${done.key}`}>
+            {w.change}
+          </a>
+        ) : null}
       </div>
     );
 
@@ -332,25 +298,24 @@ export default function CallForm({
       </div>
       <div className="cf-when">
         <SlotPicker
-          days={days}
-          day={day}
-          hour={hour}
+          days={slot.days}
+          day={slot.day}
+          time={slot.at}
+          zone={slot.zone}
           onDay={(d) => {
-            setDay(d);
-            setHour(null);
-            keep({ day: dayKey(d), hour: null });
+            slot.show(d);
+            keep({ at: null });
           }}
-          onHour={(h) => {
-            setHour(h);
-            keep({ day: dayKey(day), hour: h });
+          onTime={(at) => {
+            slot.pick(at);
+            keep({ at });
             setErrors((e) => ({ ...e, slot: "" }));
           }}
           w={w}
-          timeLabel={timeLabel}
         />
         {/* the time picked reads under the calendar, where the slot's message goes too */}
         <p className="cf-sum" aria-live="polite">
-          {when}
+          {slot.at === null ? "" : sayCall("{day}, {time}", slot.at, slot.zone)}
         </p>
         {errors.slot ? (
           <p className="cf-msg" id="call-slot-msg" role="alert">

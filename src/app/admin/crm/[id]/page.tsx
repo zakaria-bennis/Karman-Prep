@@ -44,7 +44,9 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
   if (p.id !== id) redirect(`/admin/crm/${p.id}`);
   const extras = await loadContactExtras(p.key);
   const authors = new Map(data.owners.map((o) => [o.id, o.name]));
-  const phone = p.leads.map((l) => l.details?.phone).find((x) => typeof x === "string" && x);
+  const phone = [...p.leads.map((l) => l.details?.phone), ...p.accounts.map((a) => a.phone)].find(
+    (x) => typeof x === "string" && x
+  );
   const said = (details: Record<string, string>, from: string) =>
     formAnswers(details).map(([label, value]) => ({
       label,

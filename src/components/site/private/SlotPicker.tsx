@@ -1,76 +1,25 @@
 "use client";
 
 // A day and a time, picked the way a booking page does it: a row of dates you flick through, then the open
-// times for that day. The free-call form uses it (CallForm.tsx). Dates run from today to thirty days on; the
-// arrows page through them.
-// Which hours are open is worked out from the date, so the server and the browser draw the same thing; once
-// the page is up, hours that have already passed today are taken off. Each group (days, times) is one Tab
-// stop that the arrow keys move through, the way radio buttons work.
-import { useEffect, useMemo, useRef, useState } from "react";
+// times for that day. The free call uses it, to book one (CallForm.tsx) and to move it (CallKept.tsx). The
+// days and times are the family's own (src/lib/calls/times.ts); a day with nothing left is shown and cannot
+// be picked. Each group (days, times) is one Tab stop that the arrow keys move through, the way radio
+// buttons work.
+import { useEffect, useRef, useState } from "react";
+import { clockIn, placeIn, type CallDay } from "@/lib/calls/times";
 
-const DAY = 864e5;
-/** An hour of the day as "1:00 pm"; a quarter past it is 13.25 and reads "1:15 pm". */
-export const fmtTime = (h: number) => {
-  const hour = Math.floor(h);
-  const minutes = String(Math.round((h - hour) * 60)).padStart(2, "0");
-  return `${hour > 12 ? hour - 12 : hour}:${minutes} ${hour >= 12 ? "pm" : "am"}`;
-};
-/** The same, as it is said: "1 pm", "1:15 pm". */
-export const sayTime = (time: string) => time.replace(":00", "");
-export const dayKey = (d: Date) => d.toISOString().slice(0, 10);
-export const longDay = (d: Date) =>
-  d.toLocaleDateString("en-US", {
+const noonOf = (key: string) => new Date(`${key}T12:00:00Z`);
+const longDay = (key: string) =>
+  noonOf(key).toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
     timeZone: "UTC",
   });
 
-/** The open times on any date, as hours of the day: every quarter hour of the founder's hours, 8am to
- *  midnight Central, every day (2026-11-13 and 2026-11-25). The last starts at 11:45pm. */
-export const openHours = (): number[] => Array.from({ length: 64 }, (_, i) => 8 + i / 4);
-
-/** The days on offer: today and the thirty days after it. */
-export function useDays(today: string, count = 31) {
-  return useMemo(() => {
-    const start = new Date(`${today}T12:00:00Z`).getTime();
-    return Array.from({ length: count }, (_, i) => new Date(start + i * DAY));
-  }, [today, count]);
-}
-
-/** The time it is now in Central Time, where the hours are kept, as an hour of the day (1:30 pm is
- *  13.5). Null until the page is up. */
-export function useCentralHour(): number | null {
-  const [hour, setHour] = useState<number | null>(null);
-  useEffect(() => {
-    const read = () => {
-      const [h, m] = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/Chicago",
-        hour: "numeric",
-        minute: "numeric",
-        hourCycle: "h23",
-      })
-        .format(new Date())
-        .split(":")
-        .map(Number);
-      setHour(h + m / 60);
-    };
-    read();
-    const t = setInterval(read, 60_000);
-    return () => clearInterval(t);
-  }, []);
-  return hour;
-}
-
-/** The hours still open on a day: all of them, except that today loses the ones already gone. */
-export function hoursLeft(d: Date, first: Date, nowHour: number | null): number[] {
-  const all = openHours();
-  return nowHour !== null && dayKey(d) === dayKey(first) ? all.filter((h) => h > nowHour) : all;
-}
-
 /** A group of radio buttons is one Tab stop: the arrows move to a button and pick it, as a set of radio
  *  buttons does. In a line (the days) every arrow goes to the next or the previous one, round the end. In
- *  a grid (call times, four to a row, a passed quarter leaving its place empty) Left and Right go one
+ *  a grid (call times, four to a row, a taken quarter leaving its place empty) Left and Right go one
  *  along, and Up and Down go a row up or down in the same column, stopping at the ends. Home and End go
  *  to the first and the last. */
 function onArrows(pick: (b: HTMLButtonElement) => void, scroll: boolean, columns = 0) {
@@ -120,46 +69,48 @@ export interface SlotWords {
 export default function SlotPicker({
   days,
   day,
-  hour,
+  time,
+  zone,
   onDay,
-  onHour,
+  onTime,
   w,
-  timeLabel = (_d, h) => fmtTime(h),
 }: {
-  days: Date[];
-  day: Date;
-  hour: number | null;
-  onDay: (d: Date) => void;
-  onHour: (h: number) => void;
+  days: CallDay[];
+  /** The day shown, YYYY-MM-DD. */
+  day: string;
+  /** The time picked, as a moment. */
+  time: number | null;
+  /** The time zone the times are said in. */
+  zone: string;
+  onDay: (day: string) => void;
+  onTime: (at: number) => void;
   w: SlotWords;
-  /** How a time reads (the call form shows it in the visitor's own time zone). */
-  timeLabel?: (d: Date, h: number) => string;
 }) {
   const strip = useRef<HTMLDivElement>(null);
   /** The group that last held focus, while it still does. */
   const held = useRef<HTMLDivElement | null>(null);
-  const nowHour = useCentralHour();
-  const open = hoursLeft(day, days[0], nowHour);
-  // calls sit four to a row, one row an hour: a quarter that has passed leaves its place empty, so
-  // each column stays one quarter (:00, :15, :30, :45)
-  const rows: (number | null)[] = open.length
-    ? Array.from({ length: (24 - Math.floor(open[0])) * 4 }, (_, i) => {
-        const h = Math.floor(open[0]) + i / 4;
-        return open.includes(h) ? h : null;
-      })
-    : open;
+  const open = days.find((d) => d.key === day)?.open ?? [];
+  // calls sit four to a row, one row an hour: a taken quarter leaves its place empty, so each column stays
+  // one quarter (:00, :15, :30, :45). An hour with nothing open has no row.
+  const places = new Map<number, (number | null)[]>();
+  for (const at of open) {
+    const { hour, minute } = placeIn(at, zone);
+    const row = places.get(hour) ?? [null, null, null, null];
+    row[Math.floor(minute / 15)] = at;
+    places.set(hour, row);
+  }
+  const rows = [...places.values()].flat();
   // the one Tab stop in each group: the picked day or time, or else the first that can be picked
-  const counts = days.map((d) => hoursLeft(d, days[0], nowHour).length);
-  const pickable = days.filter((_, i) => counts[i] > 0).map(dayKey);
-  const dayStop = pickable.includes(dayKey(day)) ? dayKey(day) : pickable[0];
-  const hourStop = hour !== null && open.includes(hour) ? hour : open[0];
+  const pickable = days.filter((d) => d.open.length > 0).map((d) => d.key);
+  const dayStop = pickable.includes(day) ? day : pickable[0];
+  const timeStop = time !== null && open.includes(time) ? time : open[0];
   /** The day was last changed by an arrow key: the strip jumps and the times appear at once, with no
    *  entrance to replay on every press while a key is held. A tap keeps both. */
   const [byKey, setByKey] = useState(false);
   const [edge, setEdge] = useState({ start: true, end: false });
   /** The day in the middle of the strip: the month label follows it as the dates are flicked through. */
   const [mid, setMid] = useState<string | null>(null);
-  const month = new Date(`${mid ?? dayKey(day)}T12:00:00Z`).toLocaleDateString("en-US", {
+  const month = noonOf(mid ?? day).toLocaleDateString("en-US", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -176,7 +127,7 @@ export default function SlotPicker({
     el.scrollTo({ left, behavior: still ? "auto" : "smooth" });
   }, [day, byKey]);
 
-  // a focused day or time can go away under the visitor (an hour passes, the day fills): the browser then
+  // a focused day or time can go away under the visitor (somebody else takes it, the day fills): the browser then
   // drops focus on the page, so it goes back to that group's Tab stop
   useEffect(() => {
     const group = held.current;
@@ -254,32 +205,31 @@ export default function SlotPicker({
         ref={strip}
         {...hold}
         onKeyDown={onArrows((b) => {
-          const d = days.find((x) => dayKey(x) === b.dataset.day);
-          if (!d) return;
           setByKey(true);
-          onDay(d);
+          onDay(b.dataset.day!);
         }, false)}
       >
-        {days.map((d, i) => {
-          const on = dayKey(d) === dayKey(day);
-          const n = counts[i];
+        {days.map(({ key, open: left }) => {
+          const n = left.length;
           return (
             <button
-              key={dayKey(d)}
+              key={key}
               type="button"
               role="radio"
-              aria-checked={on}
-              aria-label={longDay(d)}
-              data-day={dayKey(d)}
-              tabIndex={dayKey(d) === dayStop ? 0 : -1}
+              aria-checked={key === day}
+              aria-label={longDay(key)}
+              data-day={key}
+              tabIndex={key === dayStop ? 0 : -1}
               disabled={!n}
               onClick={() => {
                 setByKey(false);
-                onDay(d);
+                onDay(key);
               }}
             >
-              <span>{d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })}</span>
-              <b>{d.getUTCDate()}</b>
+              <span>
+                {noonOf(key).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })}
+              </span>
+              <b>{noonOf(key).getUTCDate()}</b>
               <i data-many={n > 3 || undefined} />
             </button>
           );
@@ -290,27 +240,27 @@ export default function SlotPicker({
         data-quarters
         role="radiogroup"
         aria-label={w.pickTime}
-        key={dayKey(day)}
+        key={day}
         data-still={byKey || undefined}
         {...hold}
-        onKeyDown={onArrows((b) => onHour(Number(b.dataset.hour)), true, 4)}
+        onKeyDown={onArrows((b) => onTime(Number(b.dataset.at)), true, 4)}
       >
         {open.length ? (
-          rows.map((h, i) =>
-            h === null ? (
+          rows.map((at, i) =>
+            at === null ? (
               <span key={`gone-${i}`} aria-hidden="true" />
             ) : (
               <button
-                key={h}
+                key={at}
                 type="button"
                 role="radio"
-                aria-checked={hour === h}
-                data-hour={h}
-                tabIndex={h === hourStop ? 0 : -1}
+                aria-checked={time === at}
+                data-at={at}
+                tabIndex={at === timeStop ? 0 : -1}
                 style={{ "--i": Math.min(i >> 2, 8) } as React.CSSProperties}
-                onClick={() => onHour(h)}
+                onClick={() => onTime(at)}
               >
-                {timeLabel(day, h)}
+                {clockIn(at, zone)}
               </button>
             )
           )
