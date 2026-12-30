@@ -100,8 +100,6 @@ export interface ChildView {
   working: { name: string; means: string }[];
   /** The next full-length exam on the student's own plan: the day it is due and which one it is. */
   exam: { due: string; name: string } | null;
-  /** The student's own character, in what they have on (Rewards). */
-  look: { face: string; outfit: Record<string, string> };
   upcoming: SessionView[];
   past: SessionView[];
   hours: { total: number; used: number; booked: number; left: number } | null;

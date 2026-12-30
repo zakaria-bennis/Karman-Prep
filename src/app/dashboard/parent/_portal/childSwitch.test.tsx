@@ -146,6 +146,17 @@ describe("changing child", () => {
   });
 });
 
+describe("Today's ring on Home", () => {
+  it("holds the day's count, said once, and no animal", () => {
+    const day = { ...sampleView("usual", undefined).child!.day, done: 1, of: 4, rest: false };
+    render(<Portal data={view([NORA, THEO], NORA, { ...PRIVATE, day })} asked={null} />);
+    const ring = screen.getByRole("img", { name: "1 of 4 done today" });
+    expect(ring.textContent).toBe("1 of 4done");
+    expect(screen.queryByText(/1 of 4 done|Not started yet/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /character/ })).toBeNull();
+  });
+});
+
 describe("Schedule by plan", () => {
   it("a Private child with nothing booked: said once, with the way to book, and only the hours left", () => {
     render(<Portal data={view([NORA, THEO], NORA, PRIVATE)} asked="schedule" />);
