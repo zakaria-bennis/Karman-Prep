@@ -53,3 +53,4 @@ import "./styles/relit.css";
 import "./styles/legal.css";
 import "./styles/polish.css";
 import "./styles/home-phone.css";
+import "./styles/plans-phone.css";
