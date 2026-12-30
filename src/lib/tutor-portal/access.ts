@@ -9,7 +9,7 @@ import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
-import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
+import { getAffiliateOverview, resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
 import type { TutorKind } from "./types";
 
 export interface TutorCaller {
@@ -104,29 +104,36 @@ export async function mayTeach(caller: TutorCaller, studentClerkId: string): Pro
   return rights.allowed && rights.capabilities.has("view_progress");
 }
 
-/** Which of these students this tutor may see, by the same rule as mayTeach, reading a staff
- *  tutor's students once instead of once a student (the roster's dishonesty note). */
+/** Which of these students are on this outside tutor's code, when the plan lets them do this. The group is
+ *  read once, not once a student: a full code of 35 asked the database over two hundred times. */
+async function onCode(
+  caller: TutorCaller,
+  ids: readonly string[],
+  right: "view_progress" | "assign"
+): Promise<string[]> {
+  const group = await getAffiliateOverview(affiliateDeps, caller.clerkId);
+  if (!group?.capabilities.has(right)) return [];
+  const mine = new Set(
+    group.students.filter((x) => x.student.role === "student").map((x) => x.student.clerkId)
+  );
+  return ids.filter((id) => mine.has(id));
+}
+
+/** Which of these students this tutor may see, by the same rule as mayTeach, reading the tutor's students
+ *  once instead of once a student. */
 export async function teachable(caller: TutorCaller, ids: readonly string[]): Promise<string[]> {
   if (caller.role === "admin") return [...ids];
   if (caller.role === "tutor") {
     const mine = new Set((await fetchTutorScope(caller.clerkId)).studentClerkIds);
     return ids.filter((id) => mine.has(id));
   }
-  const allowed = await Promise.all(ids.map((id) => mayTeach(caller, id)));
-  return ids.filter((_, i) => allowed[i]);
+  return onCode(caller, ids, "view_progress");
 }
 
 /** Which of these students this tutor may set homework for now. An affiliate tutor's plan has to be running,
  *  and each student still on their code. */
-export async function assignable(caller: TutorCaller, ids: readonly string[]): Promise<string[]> {
-  if (caller.kind !== "affiliate") return teachable(caller, ids);
-  const allowed = await Promise.all(
-    ids.map((studentClerkId) =>
-      resolveAffiliateManagement(affiliateDeps, { actorClerkId: caller.clerkId, studentClerkId })
-    )
-  );
-  return ids.filter((_, i) => allowed[i].allowed && allowed[i].capabilities.has("assign"));
-}
+export const assignable = (caller: TutorCaller, ids: readonly string[]): Promise<string[]> =>
+  caller.kind === "affiliate" ? onCode(caller, ids, "assign") : teachable(caller, ids);
 
 /** Whether this tutor leads this class (admins lead every class). */
 export async function leadsClass(caller: TutorCaller, cohortId: string): Promise<boolean> {

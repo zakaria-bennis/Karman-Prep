@@ -4,6 +4,7 @@
 // worth, beside the one place to reserve it. Words: site-copy.ts, sections 21 to 24, 27 and 29. Only the small
 // interactive pieces run in the browser, and they get their facts and words as props.
 import type { CSSProperties } from "react";
+import AskFirst, { type First } from "@/components/site/AskFirst";
 import { Arrow, Btn } from "@/components/site/parts";
 import TimeLeft from "./TimeLeft";
 import OpeningScreens from "./OpeningScreens";
@@ -49,6 +50,13 @@ export function programWords(cohorts: readonly OpenProgram[]) {
   };
 }
 
+/** The opening's first screen (OpeningScreens.tsx): bare on a phone, in the laptop on the rest. */
+const FIRST: readonly First[] = [
+  { src: "/site/program/open-homework-phone", on: "(max-width: 620px)" },
+  { src: "/site/tutors/macbook", on: "(min-width: 621px)" },
+  { src: "/site/program/open-homework-desk", on: "(min-width: 621px)" },
+];
+
 const CLOSED = { label: RESERVE.closed.button, href: RESERVE.closed.href };
 
 /** The last day of a cohort: the Sunday of its final week. */
@@ -81,6 +89,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
   ];
   return (
     <>
+      <AskFirst pictures={FIRST} />
       {/* 1. The class, and the three pieces of it in the portal itself */}
       <section className="pg-hero pgm-open" id="top" aria-labelledby="top-h">
         <div className="mist" aria-hidden="true" />

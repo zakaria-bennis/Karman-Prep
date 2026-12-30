@@ -33,7 +33,11 @@ vi.mock("@/lib/integrations/resend/client", () => ({ EMAIL_ON: false, FROM: "", 
 vi.mock("@/lib/student-memory/store", () => ({ taughtIn: async () => [] }));
 vi.mock("./access", () => ({ tutorById: vi.fn() }));
 vi.mock("./ai", () => ({ askModel: vi.fn() }));
-vi.mock("./links", () => ({ linkReady: () => false, sendFromLinkedMail: vi.fn() }));
+vi.mock("./links", () => ({
+  linkReady: () => false,
+  zoomOpenTo: () => true,
+  sendFromLinkedMail: vi.fn(),
+}));
 vi.mock("./zoom", () => ({ pullZoomTranscript: async () => false }));
 vi.mock("./status-facts", () => ({ statusFacts: () => ({}) }));
 vi.mock("./status", () => ({

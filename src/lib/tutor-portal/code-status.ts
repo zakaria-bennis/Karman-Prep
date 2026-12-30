@@ -1,5 +1,5 @@
 // The status an outside tutor (the Tutor affiliate plan) writes to a student's parents. When the session was
-// comes from their Schedule, or from the tutor; what was taught, from what they marked covered. The rest is
+// comes from their Schedule, or from the tutor; what was taught, from Zoom's transcript alone. The rest is
 // drafted in the founder's way (status.ts) from what the student's page already knows: the last
 // exam, what is weak, what is improving, the homework done and the homework set with it. Pure, tested.
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -11,8 +11,7 @@ import type { StudentView } from "./types";
 
 /** The lengths a session may have, in minutes. */
 export const LENGTHS = [30, 45, 60, 90, 120] as const;
-/** The most skills one status teaches, and the most homework it sets. */
-export const MOST_TAUGHT = 4;
+/** The most homework one status sets. */
 export const MOST_HOMEWORK = 3;
 
 export interface SessionTime {
@@ -23,16 +22,6 @@ export interface SessionTime {
 }
 
 const NAMES: ReadonlySet<string> = new Set(SKILLS72.map((k) => k.name));
-
-/** The skills offered under "What you taught": the plan's, then what is worth teaching. */
-export const offeredSkills = (v: Pick<StudentView, "plan" | "findings">): string[] =>
-  [
-    ...new Set([...v.plan.map((p) => p.skill), ...(v.findings?.teach ?? []).map((f) => f.name)]),
-  ].slice(0, 6);
-
-/** The ones ticked to start with: what was marked covered while going through mistakes. */
-export const coveredSkills = (v: Pick<StudentView, "plan">): string[] =>
-  v.plan.filter((p) => p.covered).map((p) => p.skill);
 
 /** Homework worth setting after teaching these, each with its reason, and the ones to start with. */
 export function homeworkFor(

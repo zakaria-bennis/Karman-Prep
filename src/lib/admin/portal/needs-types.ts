@@ -8,6 +8,7 @@ export type NeedKind =
   | "broken"
   | "payment"
   | "message"
+  | "move"
   | "call"
   | "claim"
   | "pro"
@@ -30,6 +31,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
   broken: "Broken",
   payment: "Payment",
   message: "Message",
+  move: "Move",
   call: "Call",
   claim: "Scholarship",
   pro: "Guarantee",
@@ -53,6 +55,7 @@ export const KIND_MANY: Record<NeedKind, string> = {
   broken: "that broke",
   payment: "failed payments",
   message: "messages",
+  move: "sessions to move",
   call: "calls",
   claim: "scholarship claims",
   pro: "guarantee claims",
@@ -106,6 +109,13 @@ export type Need = Base &
         person: string | null;
       }
     | { kind: "message"; parentId: string; studentId: string; said: string; page: string }
+    | {
+        /** A tutor asked to move a session (bookings/move-asks.ts). */
+        kind: "move";
+        askId: string;
+        facts: Fact[];
+        to: string;
+      }
     | {
         kind: "claim";
         claimId: string;

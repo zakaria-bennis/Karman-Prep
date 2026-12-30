@@ -13,6 +13,7 @@ import { linkReady } from "./links";
 import { writeOwnStatus } from "./own-status";
 import { draftForBooking, type Kept } from "./status-server";
 import { pullClassTranscript, pullZoomTranscript } from "./zoom";
+import { turn } from "./zoom-turn";
 
 /** Zoom takes a while after a session to write its transcript. */
 const WAIT_MS = 30 * 60_000;
@@ -46,7 +47,7 @@ export async function catchUpTranscripts(now = Date.now()): Promise<Look> {
       from: new Date(now - BACK_MS).toISOString(),
       to: new Date(now - WAIT_MS).toISOString(),
     };
-    if (linked.length) await fetchKarman(d, linked, span, out);
+    if (linked.length) await fetchKarman(d, linked, span, out, now);
     // read first: the status names what the transcript says was taught
     out.read = await readWaiting();
     if (linked.length) {
@@ -97,7 +98,13 @@ async function bookingsOf(d: SupabaseClient, tutors: string[], span: Span): Prom
   return (data ?? []) as Booking[];
 }
 
-async function fetchKarman(d: SupabaseClient, tutors: string[], span: Span, out: Look) {
+async function fetchKarman(
+  d: SupabaseClient,
+  tutors: string[],
+  span: Span,
+  out: Look,
+  now: number
+) {
   const [own, classes] = await Promise.all([
     bookingsOf(d, tutors, span),
     d
@@ -116,7 +123,11 @@ async function fetchKarman(d: SupabaseClient, tutors: string[], span: Span, out:
     kept(d, "booking_id", own, ["zoom"]),
     kept(d, "session_id", held, ["zoom"]),
   ]);
-  for (const b of own.filter((x) => !haveOwn.has(x.id)).slice(0, MOST))
+  for (const b of turn(
+    own.filter((x) => !haveOwn.has(x.id)),
+    MOST,
+    now
+  ))
     if (
       await pullZoomTranscript(b.tutor_id, b.id, {
         studentId: b.student_id,
@@ -125,7 +136,11 @@ async function fetchKarman(d: SupabaseClient, tutors: string[], span: Span, out:
       })
     )
       out.sessions += 1;
-  for (const c of held.filter((x) => !haveHeld.has(x.id)).slice(0, MOST))
+  for (const c of turn(
+    held.filter((x) => !haveHeld.has(x.id)),
+    MOST,
+    now
+  ))
     if (
       await pullClassTranscript(c.tutor_id, c.id, {
         cohortId: c.cohort_id,
@@ -186,7 +201,7 @@ async function writeOwn(
     return !s.transcript_at || now - Math.max(end, Date.parse(s.transcript_at)) < AGAIN_MS;
   });
   let written = 0;
-  for (const s of over.slice(0, MOST)) {
+  for (const s of turn(over, MOST, now)) {
     if (written >= MOST_WRITTEN || Date.now() >= until) break;
     const tutor = await tutorById(s.tutor_user_id);
     if (tutor && (await writeOwnStatus(tutor, s.id).catch(failed))) written += 1;

@@ -225,7 +225,7 @@ export const statusDue = (p: {
 });
 
 export const studentSlipping = (p: { student: string; what: string; url: string }): Mail => ({
-  subject: `${p.student} has gone quiet`,
+  subject: `${p.student} is slipping`,
   peek: p.what,
   picture: "river-night",
   title: `Check in with ${p.student}`,

@@ -21,10 +21,9 @@ vi.mock("./own-sessions", () => ({
 }));
 vi.mock("./code-status", () => ({
   codeStatusInput: () => ({}),
-  coveredSkills: () => [],
   homeworkFor: () => ({ picks: [] }),
 }));
-vi.mock("./student", () => ({ loadStudentView: async () => ({}) }));
+vi.mock("./student", () => ({ loadStudentView: async () => ({ plan: [] }) }));
 vi.mock("./status-ai", () => ({ writeStatus: m.write }));
 import { writeOwnStatus } from "./own-status";
 import type { TutorCaller } from "./access";
