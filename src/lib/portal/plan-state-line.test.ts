@@ -26,3 +26,10 @@ it("a plan Karman gave still names its own last day", () => {
     "Ends May 1, 2027"
   );
 });
+
+it("the free month after a Cohort paid in full says it is free, and its last day", () => {
+  const endsAt = purchaseAccessEndsAt("2027-06-01");
+  expect(planStateLine(held({ planId: "pro", endsAt }), "America/Chicago")).toBe(
+    "Free until June 1, 2027"
+  );
+});

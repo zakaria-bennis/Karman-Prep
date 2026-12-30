@@ -93,7 +93,8 @@ export interface PlanSource {
   planId: PlanId;
   /** `stripe_subscription_id`, or `plan_grants.id`. */
   id: string;
-  /** When it stops counting: period end, expiry, or a purchase's SAT day end. Null = open-ended. */
+  /** When it stops counting: period end, expiry, a purchase's SAT day end, or the end of the free month
+   *  after a Cohort paid in full (kind "purchase", plan "pro"). Null = open-ended. */
   endsAt: string | null;
   /** The tutor paying for a tutor-affiliate grant. */
   sponsorUserId?: string;

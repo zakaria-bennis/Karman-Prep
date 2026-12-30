@@ -178,6 +178,16 @@ export const DEPOSIT_OPENS = {
   before: "two weeks before the first class",
 } as const;
 
+/** What paying the whole Cohort price at once adds (founder, 2026-12-30: "Give the free month"): Pro opens
+ *  right away, and goes on this long after the cohort's SAT (plans/full-payment.ts). Not for the deposit,
+ *  its installments paid or not. */
+export const FULL_PAYMENT = {
+  plan: "pro",
+  proMonths: 1,
+  /** As every page says it, before or after the plan's name. */
+  gift: "one more month of Pro free after the SAT",
+} as const;
+
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;
 

@@ -148,11 +148,11 @@ describe("said before paying", () => {
   it("a deposit names the day Pro opens, and keeps a plan until then", async () => {
     const day = "Everything in Pro opens on February 15, two weeks before the first class.";
     expect(await depositLine({ programId: MAY.id, student: STUDENT, now })).toBe(
-      `${day} Pay in full and it opens right away. Your Pro plan stays on until then and ends that day. Any time left on it isn't refunded.`
+      `${day} Pay in full and it opens right away, with one more month of Pro free after the SAT. Your Pro plan stays on until then and ends that day. Any time left on it isn't refunded.`
     );
     m.subs = [];
     expect(await depositLine({ programId: MAY.id, student: STUDENT, now })).toBe(
-      `${day} Pay in full and it opens right away.`
+      `${day} Pay in full and it opens right away, with one more month of Pro free after the SAT.`
     );
   });
 
@@ -166,7 +166,7 @@ describe("said before paying", () => {
       now,
     });
     expect(line).toBe(
-      "Everything in Pro opens two weeks before the first class. Pay in full and it opens right away. If Ava already has a Pro plan, it stays on until then and ends that day. Any time left on it isn't refunded."
+      "Everything in Pro opens two weeks before the first class. Pay in full and it opens right away, with one more month of Pro free after the SAT. If Ava already has a Pro plan, it stays on until then and ends that day. Any time left on it isn't refunded."
     );
   });
 

@@ -4,7 +4,7 @@
  * student or the parent, and never says more than we know. Pure.
  */
 import { LEVEL_NAMES, TOP_LEVEL } from "@/lib/play/mastery";
-import { PRO_PLAN } from "@/lib/marketing/offer";
+import { FULL_PAYMENT, PRO_PLAN } from "@/lib/marketing/offer";
 import { ASK, capital, type Mail } from "./mail";
 import type { EmailRow } from "./look";
 import type { Session } from "./student";
@@ -69,6 +69,7 @@ export const seatReserved = (p: {
         ["Paid today", p.paid],
         ...(p.later ? ([["Still to come", p.later]] as const) : []),
         [`${PRO_PLAN.name} opens`, capital(p.opens ?? "right away")],
+        ...(p.later ? [] : ([["Included", capital(FULL_PAYMENT.gift)]] as const)),
         ["Reference", p.reference],
       ],
     },

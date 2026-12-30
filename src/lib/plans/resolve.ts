@@ -6,7 +6,7 @@
 // ============================================================
 
 import { z } from "zod";
-import { SCHOOL_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
+import { FULL_PAYMENT, SCHOOL_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import { affiliateAccess } from "@/lib/tutor-affiliate/rules";
 import type { PlanUsage } from "./access";
 import {
@@ -20,6 +20,7 @@ import {
 import { accessDateOf, type SatDateMove } from "./access-date";
 import { openingOf, type DepositSeats } from "./cohort-opening";
 import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
+import { freeMonthEndsAt, paidAtOnce } from "./full-payment";
 import { isPurchaseAccessOpen, purchaseAccessEndsAt } from "./purchase-access";
 import {
   testerPlanInputSchema,
@@ -87,6 +88,8 @@ const earlier = (a: string | null, b: string | null) =>
  * because their SAT day ended ... they're going to get what they paid for").
  * `privateHoursLeft` says so. A revoked or refunded-and-revoked package still
  * ends (isGrantCurrent), and so does one whose own expiry has come.
+ *
+ * A Cohort seat paid in full at once is followed by a free month of Pro (full-payment.ts).
  */
 export function resolvePlan(input: {
   userId: string;
@@ -112,6 +115,8 @@ export function resolvePlan(input: {
   const now = input.now ?? new Date();
   const sources: PlanSource[] = [];
   const waiting: (string | null)[] = [];
+  /** The Cohort seats paid in full whose SAT is over (full-payment.ts). */
+  const finished: { grant: PlanGrant; satDay: string }[] = [];
   for (const sub of subscriptions) {
     if (sub.userId !== userId || !isSubscriptionActive(sub, now)) continue;
     if (!isSubscriptionPlanId(sub.planId)) {
@@ -148,7 +153,11 @@ export function resolvePlan(input: {
       }).day;
     const satOver = purchase && !isPurchaseAccessOpen(satDay, now);
     const forHours = satOver && isPrivatePlan(grant.planId) && input.privateHoursLeft === true;
-    if (satOver && !forHours) continue;
+    if (satOver && !forHours) {
+      if (grant.planId === "cohort" && satDay && paidAtOnce(grant, cohortSats, input.depositSeats))
+        finished.push({ grant, satDay });
+      continue;
+    }
     // a Cohort seat held with the deposit opens two weeks before its first class (founder, 2026-12-28)
     if (purchase && grant.planId === "cohort" && grant.sourceRef) {
       const opening = openingOf(input.depositSeats?.[grant.sourceRef], now);
@@ -168,6 +177,18 @@ export function resolvePlan(input: {
       ...(sponsor ? { sponsorUserId: sponsor } : {}),
     });
   }
+  // one more month of Pro after a Cohort paid in full (founder, 2026-12-30), never beside a Cohort still on
+  const freeUntil = freeMonthEndsAt(
+    finished.map((f) => f.satDay),
+    now
+  );
+  if (freeUntil && !sources.some((s) => s.planId === "cohort"))
+    sources.push({
+      kind: "purchase",
+      planId: FULL_PAYMENT.plan,
+      id: finished[0].grant.id,
+      endsAt: freeUntil,
+    });
   sources.sort((a, b) => compareGenerosity(a.planId, b.planId));
   const planIds = [...new Set(sources.map((source) => source.planId))];
   return {

@@ -156,6 +156,12 @@ The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
     Private hours go on meanwhile (`checkout/pro-until-cohort.ts`). Only deposits
     sold on these terms have a row (`cohort-deposits.ts`); every earlier seat is
     open from the start.
+  - A Cohort seat paid in full at once is followed by a free month of Pro
+    (founder, 2026-12-30; `FULL_PAYMENT` in offer.ts, `full-payment.ts`), from the
+    end of its SAT day. It is worked out on each read from the seat's own record
+    (`seat_reservations.payment_option`), or, for a seat bought signed in, from
+    there being no deposit row. It is a source of kind "purchase" with plan "pro".
+    A refunded seat has none, and the deposit never has one.
   - Private 10 and Private 20 never end with an SAT while any of their hours
     are not yet held (founder, 2026-12-17: "they're going to get what they paid
     for"): unbooked, or booked for a session still to come. Once every hour is

@@ -17,6 +17,7 @@ import { countOpenHomework, taughtRows } from "./homework";
 import { getPlan } from "@/lib/plans";
 import { refundedChatOf } from "@/lib/chat/refunded";
 import { cohortRefunded, placedByHand } from "@/lib/plans/class-seat";
+import { onFreeMonth } from "@/lib/plans/full-payment";
 import { requestPlanSource } from "@/lib/plans/request-source";
 import { isTesterPlan } from "@/lib/plans/tester";
 import { portalPlanOf } from "@/lib/portal/plan";
@@ -50,7 +51,8 @@ export interface StudentContext {
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
   /** In a school class, or on Free or Pro and taught only by the class of a Cohort seat that has not opened yet,
-   *  or on a Pro plan of their own and an outside tutor's code: their own study plan goes on, with anything set for them beside it. */
+   *  or on a Pro plan of their own and an outside tutor's code, or in the free month
+   *  after a Cohort paid in full: their own study plan goes on, with anything set for them beside it. */
   ownPlan?: boolean;
   /** Seated in a school class (a teacher can set work), so the menu has Homework. */
   inSchool: boolean;
@@ -177,12 +179,14 @@ export async function studentContextFor(
     !!resolved?.sources?.some((s) => s.kind === "tutor-affiliate");
   // a school student has one too, beside the class's homework (founder, 2026-12-30); one in a Cohort or on a
   // Karman tutor's roster follows them
+  // the month of Pro after a Cohort paid in full: its class is over but still on the account
+  const freeMonth = onFreeMonth(resolved?.sources);
   const hasOwnPlan =
     !taught.failed &&
     !taught.tutors.length &&
     (inSchool
-      ? (!inCohort || !!resolved?.cohortOpens) && portalPlanOf(plan.id) === "practice"
-      : (resolved?.cohortOpens ? inCohort || onCode : onCode && !inCohort) &&
+      ? (freeMonth || !inCohort || !!resolved?.cohortOpens) && portalPlanOf(plan.id) === "practice"
+      : (freeMonth || (resolved?.cohortOpens ? inCohort || onCode : onCode && !inCohort)) &&
         (plan.id === "free" || plan.id === "pro"));
   // on the school's Pro and nothing else: the day it ends is theirs to know
   const schoolEnds =
