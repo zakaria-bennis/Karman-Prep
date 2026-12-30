@@ -81,7 +81,8 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         .select(
           "id, tutor_id, cohort_id, scheduled_start, status, payout_status, payout_amount, tutor_hours, pay_approved_at, pay_held_at"
         )
-        .gte("scheduled_start", since)
+        // an older one that has not been paid out stays: it still waits on someone
+        .or(`scheduled_start.gte.${since},payout_status.eq.pending`)
         .lte("scheduled_start", new Date(now).toISOString())
         .neq("status", "cancelled")
         .order("scheduled_start", { ascending: false })
