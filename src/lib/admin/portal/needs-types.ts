@@ -26,6 +26,7 @@ export type NeedKind =
   | "apply"
   | "school"
   | "chat"
+  | "paused"
   | "people";
 
 /** The word on the item's pill. */
@@ -51,6 +52,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
   apply: "Application",
   school: "School",
   chat: "Chat",
+  paused: "Paused",
   people: "New",
 };
 
@@ -77,6 +79,7 @@ export const KIND_MANY: Record<NeedKind, string> = {
   apply: "applications to teach",
   school: "schools",
   chat: "chat messages",
+  paused: "paused students",
   people: "sign-ups",
 };
 
@@ -115,9 +118,10 @@ export type Need = Base &
         person: string | null;
       }
     | {
-        /** Paid for Private and has no tutor yet, settled on the student's own page; or a tutor's
-         *  sessions whose pay waits for his yes, settled in Money. */
-        kind: "private" | "pay";
+        /** Paid for Private and has no tutor yet, settled on the student's own page; a tutor's
+         *  sessions whose pay waits for his yes, settled in Money; or a student paused from chat
+         *  with no tutor to review it, settled in Moderation. */
+        kind: "private" | "pay" | "paused";
         facts: Fact[];
         email: string | null;
         page: string;

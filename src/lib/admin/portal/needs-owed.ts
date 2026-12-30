@@ -3,6 +3,7 @@ import "server-only";
  * More of Today's lists (./needs.ts): what someone is owed and only he can give. Each row leaves by
  * itself once the thing is done where its button leads.
  */
+import { pausedForAdmin } from "@/lib/chat/pause";
 import { payWaiting } from "@/lib/tutor-pay/waiting";
 import { DAY } from "./db";
 import { day, facts } from "./needs-read";
@@ -47,4 +48,24 @@ export async function tutorPay(now: number): Promise<Need[]> {
     email: null,
     page: "/admin/money?tab=pay",
   }));
+}
+
+/** Students paused from chat whom no tutor will review: only he can end the pause. One with a tutor is
+ *  on that tutor's Today. */
+export async function paused(): Promise<Need[]> {
+  return (await pausedForAdmin())
+    .filter((s) => !s.tutor)
+    .map((s) => ({
+      kind: "paused",
+      id: `paused:${s.userUuid}`,
+      title: s.name,
+      detail: "Paused from chat, with no tutor to review it",
+      at: s.pausedAt,
+      facts: facts([
+        ["Since", day(s.pausedAt)],
+        ["Strikes", s.strikes],
+      ]),
+      email: null,
+      page: "/admin/moderation",
+    }));
 }

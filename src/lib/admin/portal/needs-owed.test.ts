@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Today's rows for what someone is owed: each shows while it waits and is gone once it is settled. */
 type Row = Record<string, unknown>;
-const m = vi.hoisted(() => ({ tables: {} as Record<string, Row[]>, fail: "" }));
+const m = vi.hoisted(() => ({
+  tables: {} as Record<string, Row[]>,
+  fail: "",
+  paused: [] as Row[],
+}));
 
 vi.mock("server-only", () => ({}));
 function table(name: string) {
@@ -29,9 +33,10 @@ function table(name: string) {
     );
   return q;
 }
+vi.mock("@/lib/chat/pause", () => ({ pausedForAdmin: async () => m.paused }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
 
-import { noTutor, tutorPay } from "./needs-owed";
+import { noTutor, paused, tutorPay } from "./needs-owed";
 
 const now = Date.parse("2026-12-30T18:00:00Z");
 const user = (id: string, first_name: string, role = "student"): Row => ({
@@ -102,4 +107,13 @@ describe("tutor pay that waits for his yes", () => {
     m.tables.tutor_pay_settings = [{ id: true, needs_approval: false }];
     expect(await tutorPay(now)).toEqual([]);
   });
+});
+
+it("a paused student shows only while no tutor can review it", async () => {
+  const one = { pausedAt: "2026-12-28T00:00:00Z", strikes: 3 };
+  m.paused = [
+    { ...one, userUuid: "a", name: "Ann Test", tutor: false },
+    { ...one, userUuid: "b", name: "Ben Test", tutor: true },
+  ];
+  expect((await paused()).map((n) => n.title)).toEqual(["Ann Test"]);
 });

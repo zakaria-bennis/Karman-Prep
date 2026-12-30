@@ -22,7 +22,7 @@ import { adb, DAY } from "./db";
 import { inboxOf, type InboxTriage } from "./inbox";
 import { LOOK_BACK, TZ, day, facts, must, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
-import { noTutor, tutorPay } from "./needs-owed";
+import { noTutor, paused, tutorPay } from "./needs-owed";
 import { payments } from "./needs-payments";
 import { applications, broken, chats, newPeople, tutors } from "./needs-work";
 import { slotWords } from "./slot";
@@ -394,6 +394,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Tutors", tutors(now)],
     ["Applications", applications()],
     ["Chat", chats()],
+    ["Paused students", paused()],
     ["Sign-ups", newPeople(now, settled.get("people:new"))],
   ];
   const read = await Promise.allSettled(lists.map(([, r]) => r));

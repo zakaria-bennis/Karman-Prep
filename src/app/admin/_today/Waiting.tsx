@@ -46,6 +46,7 @@ const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
   "tutor",
   "apply",
   "chat",
+  "paused",
 ]);
 
 export default function Waiting({
