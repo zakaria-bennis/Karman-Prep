@@ -2,7 +2,8 @@
 // it is drawn, and all that a device without a graphics card ever sees (SiteValley.module.css). Run it again after
 // any change to the village, its light or way.ts.
 //   npm run dev:next   (in another terminal), then:
-//   node scripts/dev/village/stills.mjs [in|up]
+//   node scripts/dev/village/stills.mjs [in|up|desk]
+// "desk" is the tutor plan's welcome page; the dev server must not run as a tutor with a plan, who is sent on.
 // Works without a graphics card, slowly. PW_CHROME: a Chrome to use in place of Playwright's own.
 import { chromium } from "playwright";
 import sharp from "sharp";
@@ -12,7 +13,7 @@ const browser = await chromium.launch({
   executablePath: process.env.PW_CHROME || undefined,
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
-for (const which of process.argv[2] ? [process.argv[2]] : ["in", "up"])
+for (const which of process.argv[2] ? [process.argv[2]] : ["in", "up", "desk"])
   for (const [name, width, height] of [
     ["", 1890, 1036],
     ["-tall", 720, 1403],
@@ -22,7 +23,9 @@ for (const which of process.argv[2] ? [process.argv[2]] : ["in", "up"])
       sessionStorage.setItem("karman:valley-soft", "1");
       sessionStorage.setItem("karman:cabin-seen", "1");
     });
-    await page.goto(`${base}/auth/sign-${which}`, { waitUntil: "commit" });
+    await page.goto(base + (which === "desk" ? "/tutors/welcome" : `/auth/sign-${which}`), {
+      waitUntil: "commit",
+    });
     await page.waitForFunction(() => document.getElementById("ks")?.dataset.cabin === "up", null, {
       timeout: 120_000,
     });

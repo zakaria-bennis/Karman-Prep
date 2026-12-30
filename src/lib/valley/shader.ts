@@ -19,7 +19,7 @@ export const LAND = { x0: -17, x1: 17, y0: -4, y1: 64 } as const;
 
 export const COMMON = /* glsl */ `
 precision highp float;
-uniform float uTime, uDay, uBreath;
+uniform float uTime, uDay, uBreath, uDesk;
 uniform vec3 uCam;
 uniform sampler2D uNoise;
 const vec3 SUN = normalize(vec3(-.86, .26, -.50));
@@ -40,6 +40,10 @@ vec3 finish(vec3 c) {
   c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
   c = mix(c, c * c * (3. - 2. * c), .38 * (1. - uDay * .5));
   return clamp(mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1. + uDay * .28), 0., 1.);
+}
+// the tutor plan's welcome page (uDesk 1, 0 everywhere else) has a full night outside its window, not the last light
+vec3 hour(vec3 c) {
+  return mix(c, min(dot(c, vec3(.3, .59, .11)), .8) * vec3(.035, .065, .17) + c * .06, uDesk * (1. - uDay));
 }
 float grain(vec2 p) {
   return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715))));
@@ -181,6 +185,7 @@ void main() {
     m += sunC * mix(.022, .040, uDay) * (.5 + 1.8 * pow(max(dot(V, SUN), 0.), 2.));
     col = mix(mix(m, haze, air * .8), col, T);
   }
+  col = hour(col);
   ${on.end ?? "gl_FragColor = vec4(finish(col) + (grain(gl_FragCoord.xy + 3.) - .5) / 255., 1.);"}
 }
 `;
@@ -211,7 +216,7 @@ void main() {
   float star = smoothstep(.10, .0, length(f - o * .7)) * step(.86, r) * smoothstep(.12, .5, d.y)
     * (.45 + .55 * sin(uTime * (.7 + r * 2.) + r * 90.));
   c += star * vec3(.8, .74, .70) * (1. - uDay) * (1. - wisp);
-  gl_FragColor = vec4(finish(c) + (grain(gl_FragCoord.xy) - .5) / 255., 1.);
+  gl_FragColor = vec4(finish(hour(c)) + (grain(gl_FragCoord.xy) - .5) / 255., 1.);
 }
 `;
 

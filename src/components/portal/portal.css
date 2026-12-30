@@ -1,12 +1,11 @@
 /*
- * The painted portal shell: tokens, shell, panel, cards and primitives.
+ * The portals' own frame: tokens, resets and the focus ring.
  * Ported from prototypes/today-directions/index.html ("Bold moments" type style, approved
  * 2026-11-08). Every class starts with kp- so nothing here touches the public site.
- * Theme follows the device (design rule 33). The painting sets --hue, --hs and --accent on
- * the root element; the four level shades are derived here from the hue.
+ * Theme follows the device (design rule 33). The four level shades are derived from the hue.
  */
 
-/* Painting colors. Defaults are Karman's calm blue until the day's painting has loaded. */
+/* Karman's calm blue. */
 :root {
   --hue: 208;
   --hs: 55%;
@@ -27,7 +26,6 @@
   --l2: hsl(var(--hue) calc(var(--hs) * 0.85) 46%);
   --l3: hsl(var(--hue) var(--hs) 64%);
   --l4: hsl(var(--hue) var(--hs) 84%);
-  --panel-tint: 80%;
   --font-sans: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
   --font-serif: var(--font-young-serif), "Young Serif", Georgia, serif;
   --font-hand: var(--font-caveat), Caveat, cursive;
@@ -56,7 +54,6 @@
     --l2: hsl(var(--hue) var(--hs) 68%);
     --l3: hsl(var(--hue) calc(var(--hs) * 0.9) 46%);
     --l4: hsl(var(--hue) calc(var(--hs) * 0.8) 28%);
-    --panel-tint: 86%;
     color-scheme: light;
   }
 }
@@ -117,64 +114,6 @@
   --tw-ring-offset-shadow: 0 0 #0000;
   --tw-ring-shadow: 0 0 #0000;
 }
-.kp-skip {
-  position: absolute;
-  left: 12px;
-  top: 12px;
-  z-index: 40;
-  padding: 10px 14px;
-  border-radius: 4px;
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 700;
-  transform: translateY(-200%);
-}
-.kp-skip:focus {
-  transform: none;
-}
-
-/* ---------- Backdrop: the painting, behind everything ---------- */
-.kp-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  background: var(--bg);
-  pointer-events: none;
-}
-.kp-backdrop canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.kp-backdrop .kp-drawn {
-  will-change: transform;
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-.kp-backdrop[data-painted] .kp-drawn {
-  opacity: 1;
-}
-.kp-credit {
-  position: fixed;
-  right: 18px;
-  bottom: 14px;
-  z-index: 1;
-  margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: #fff;
-  opacity: 0.78;
-  text-shadow: 0 1px 6px rgb(0 0 0 / 0.7);
-  pointer-events: none;
-}
-@media (max-width: 1099px) {
-  .kp-credit {
-    display: none;
-  }
-}
 
 /* Settings, Reduce motion: every spring, slide and fade in the portal finishes at once. */
 :root[data-kp-still] .kp-shell :is(*, *::before, *::after) {
@@ -183,121 +122,4 @@
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
-}
-
-/* ---------- The top bar: the logo where the website keeps it, and one way out ---------- */
-/* No rail, no switch, no account menu (founder, 2026-12-17): the logo alone at the website header's size
-   and place (painted.css, .ks.lit .hd .mark), and a plain "Sign out" on the right. It scrolls with the page. */
-.kp-bar {
-  position: absolute;
-  z-index: 12;
-  top: 22px;
-  left: var(--kp-gutter);
-  right: var(--kp-gutter);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 46px;
-}
-.kp-bar .k-logo {
-  display: block;
-  height: calc(1.3 * clamp(28px, 2.4vw, 34px));
-  width: auto;
-}
-@media (max-width: 480px) {
-  .kp-bar .k-logo {
-    height: calc(1.3 * 26px);
-  }
-}
-@media (max-width: 410px) {
-  .kp-bar .k-logo {
-    height: calc(1.3 * 23px);
-  }
-}
-.kp-out {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: 600 17px/1 var(--font-sans);
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-@media (max-width: 480px) {
-  .kp-out {
-    font-size: 15.5px;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .kp-out:hover {
-    text-decoration: underline;
-  }
-}
-
-/* ---------- Page ---------- */
-.kp-shell {
-  --kp-gutter: clamp(18px, 5vw, 80px);
-}
-.kp-main {
-  position: relative;
-  z-index: 1;
-  padding: 112px var(--kp-gutter) 64px;
-}
-@media (max-width: 767px) {
-  /* On phone the painting shows above the box. */
-  .kp-main {
-    padding: max(96px, 22vh) 16px 48px;
-  }
-}
-.kp-col {
-  max-width: clamp(760px, 46vw, 960px);
-  margin: 0 auto;
-}
-.kp-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  text-shadow:
-    0 2px 22px rgb(0 0 0 / 0.75),
-    0 1px 3px rgb(0 0 0 / 0.5);
-}
-@media (prefers-color-scheme: light) {
-  .kp-top {
-    text-shadow: 0 1px 18px rgb(255 255 255 / 0.7);
-  }
-}
-/* On a light picture, the greeting switches to dark ink so it stays readable over the paint. */
-.kp-shell[data-picture="light"] .kp-top {
-  color: #14161b;
-  text-shadow: 0 1px 16px rgb(255 255 255 / 0.75);
-}
-.kp-greet {
-  margin: 0;
-  max-width: 24ch;
-  min-height: 1.08em;
-  font: 400 clamp(28px, 2.8vw, 40px) / 1.08 var(--font-serif);
-  letter-spacing: -0.018em;
-  text-wrap: balance;
-}
-.kp-caret {
-  display: inline-block;
-  width: 0.08em;
-  height: 0.9em;
-  margin-left: 0.06em;
-  vertical-align: -0.08em;
-  background: var(--accent);
-  animation: kp-blink 1s steps(1) infinite;
-}
-.kp-caret[data-done] {
-  animation: none;
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-@keyframes kp-blink {
-  50% {
-    opacity: 0;
-  }
 }
