@@ -172,6 +172,11 @@
     grid-auto-rows: minmax(clamp(440px, 100dvh - 320px, 580px), auto);
   }
 
+  /* a line and a banner above: a little lower, so the page still ends on a laptop's screen */
+  .home > section ~ section ~ .halves {
+    grid-auto-rows: minmax(clamp(440px, 100dvh - 356px, 580px), auto);
+  }
+
   .halves > section {
     padding: 22px 24px;
   }

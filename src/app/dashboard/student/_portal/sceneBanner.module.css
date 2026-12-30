@@ -293,6 +293,20 @@
     padding-left: 0;
   }
 
+  /* the day and time run across more of the scene here: the shade goes with them */
+  .banner[data-stacked]::after {
+    background: linear-gradient(90deg, rgb(4 8 22 / 0.72), rgb(4 8 22 / 0.62) 58%, transparent);
+  }
+
+  :global([data-kp-mode="light"]) .banner[data-stacked]::after {
+    background: linear-gradient(
+      90deg,
+      rgb(238 244 252 / 0.88),
+      rgb(238 244 252 / 0.8) 58%,
+      rgb(238 244 252 / 0)
+    );
+  }
+
   .banner[data-stacked] p {
     font-size: 15px;
   }
