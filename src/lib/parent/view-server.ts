@@ -41,7 +41,6 @@ import {
   type ParentView,
   type Payment,
   type SessionView,
-  type ChildLite,
 } from "./view";
 import { payPath, payToken } from "@/lib/checkout/pay-link";
 import { offersPro } from "@/lib/portal/locks";
@@ -75,24 +74,6 @@ async function quiet<T>(
   }
 }
 
-/** Each child's own character, by which a family with several changes child. */
-async function looksOf(db: UntypedAdmin, children: readonly Child[]) {
-  const looks = new Map<string, ChildLite["look"]>();
-  if (children.length < 2) return looks;
-  const { data, error } = await db
-    .from("portal_rewards")
-    .select("student_id, face, outfit")
-    .in(
-      "student_id",
-      children.map((c) => c.clerkId)
-    );
-  if (error) throw error;
-  type Row = { student_id: string; face: string; outfit: Record<string, string> | null };
-  for (const r of (data ?? []) as Row[])
-    looks.set(r.student_id, { face: r.face, outfit: r.outfit ?? {} });
-  return looks;
-}
-
 export async function loadParentView(
   ctx: ParentContext,
   child: Child | null,
@@ -103,7 +84,7 @@ export async function loadParentView(
   const me = ctx.viewer.userId;
   const failed = new Set<ParentView["failed"][number]>();
   const lost = (part: ParentView["failed"][number]) => () => failed.add(part);
-  const [opened, seats, dailyTime, zone, alerts, invites, waiting, day, looks] = await Promise.all([
+  const [opened, seats, dailyTime, zone, alerts, invites, waiting, day] = await Promise.all([
     child ? loadChild(ctx, child, now) : null,
     quiet(
       parentSeats(
@@ -131,7 +112,6 @@ export async function loadParentView(
           "daily report"
         )
       : null,
-    quiet(looksOf(db, ctx.children), new Map<string, ChildLite["look"]>(), "faces"),
   ]);
   const childView = opened?.view ?? null;
   // which children may be offered Private hours: not on the Cohort now (cohort-now.ts, kept a minute
@@ -153,7 +133,6 @@ export async function loadParentView(
       firstName: c.firstName,
       name: c.name,
       hours: hours[i] ?? "closed",
-      look: looks.get(c.clerkId) ?? null,
     })),
     child: childView,
     seats: seats.map((s) => ({

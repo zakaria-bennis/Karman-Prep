@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-// Changing child, and Schedule by plan (founder, 2026-12-30): faces for a family with several children and
-// nothing at all for one; nothing to come is said once; only a Private child can be booked; a Pro child has
-// no Schedule, so changing to one while it is open brings their Home.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+// Changing child, and Schedule by plan (founder, 2026-12-30): the names of a family's children and nothing at
+// all for one child; nothing to come is said once; only a Private child can be booked; a Pro child has no
+// Schedule, so changing to one while it is open brings their Home.
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => vi.fn());
@@ -31,6 +31,8 @@ vi.mock("@/app/dashboard/student/_portal/SchedulePhoto", () => ({ default: () =>
 
 import { sampleView } from "@/app/dev/parent/samples";
 import type { ChildLite, ChildView, ParentView } from "@/lib/parent/view";
+import { ChildSwitch } from "./ChildSwitch";
+import { Ctx, type ParentPortal } from "./context";
 import Portal from "./Portal";
 
 beforeAll(() => {
@@ -57,13 +59,12 @@ afterEach(() => {
   window.history.replaceState(null, "", "/dashboard/parent");
 });
 
-const kid = (id: string, firstName: string, face: string): ChildLite => ({
-  ...{ id, firstName, name: `${firstName} Sample`, hours: "closed" },
-  look: { face, outfit: {} },
+const kid = (id: string, firstName: string, name = `${firstName} Sample`): ChildLite => ({
+  ...{ id, firstName, name, hours: "closed" },
 });
-const NORA = kid("nora", "Nora", "rabbit");
-const THEO = kid("theo", "Theo", "owl");
-const OMAR = kid("omar", "Omar", "deer");
+const NORA = kid("nora", "Nora");
+const THEO = kid("theo", "Theo");
+const OMAR = kid("omar", "Omar");
 const view = (children: ChildLite[], open: ChildLite, over: Partial<ChildView>): ParentView => {
   const base = sampleView("usual", undefined);
   return {
@@ -91,36 +92,56 @@ const at = (kind: "1:1" | "Class", days: number) => ({
   endsAt: new Date(Date.now() + days * 86_400_000 + 3_600_000).toISOString(),
   ...{ with: "Elena", status: "scheduled", joinUrl: null, recordingUrl: null },
 });
-const faces = () => screen.queryByRole("tablist", { name: "Your students" });
+const names = () => screen.queryByRole("tablist", { name: "Your students" });
 
 describe("changing child", () => {
-  it("shows every child's face, and the name of the open one, on Schedule as on Home", () => {
+  it("shows every child's name on Schedule as on Home, and nothing else in the bar", () => {
     for (const page of [null, "schedule"]) {
       render(<Portal data={view([NORA, THEO, OMAR], NORA, PRIVATE)} asked={page} />);
-      const tabs = within(faces()!).getAllByRole("tab");
-      expect(tabs.map((t) => t.getAttribute("aria-label"))).toEqual(["Nora", "Theo", "Omar"]);
+      const tabs = within(names()!).getAllByRole("tab");
+      expect(tabs.map((t) => t.textContent)).toEqual(["Nora", "Theo", "Omar"]);
       expect(tabs.map((t) => t.getAttribute("aria-selected"))).toEqual(["true", "false", "false"]);
-      expect(tabs.map((t) => t.textContent)).toEqual(["Nora", "", ""]);
+      expect(names()!.querySelector("svg, img")).toBeNull();
       cleanup();
     }
   });
 
-  it("opens the child whose face is pressed", () => {
+  it("opens the child whose name is pressed", () => {
     render(<Portal data={view([NORA, THEO], NORA, PRIVATE)} asked="schedule" />);
     fireEvent.click(screen.getByRole("tab", { name: "Theo" }));
     expect(push.mock.calls[0][0]).toContain("child=theo");
   });
 
-  it("names every child when two look the same, and in full when two share a name", () => {
-    const twin = { ...kid("sam2", "Sam", "fox"), name: "Sam Reed" };
-    const sam = { ...kid("sam1", "Sam", "fox"), name: "Sam Hill" };
-    render(<Portal data={view([sam, twin], sam, PRIVATE)} asked="schedule" />);
+  it("moves the selector at the press, before the child's page has come, and back if it never does", () => {
+    const pick = vi.fn();
+    const ctx = { data: view([NORA, THEO], NORA, PRIVATE), child: { id: "nora" }, still: true };
+    const draw = (pending: boolean) => (
+      <Ctx.Provider value={ctx as unknown as ParentPortal}>
+        <ChildSwitch onPick={pick} pending={pending} />
+      </Ctx.Provider>
+    );
+    const chosen = () => screen.getByRole("tab", { selected: true }).textContent;
+    const { rerender } = render(draw(false));
+    // the press and `pending` come in one step, as the portal's transition has them
+    act(() => {
+      screen.getByRole("tab", { name: "Theo" }).click();
+      rerender(draw(true));
+    });
+    expect(pick).toHaveBeenCalledWith("theo");
+    expect(chosen()).toBe("Theo");
+    rerender(draw(false));
+    expect(chosen()).toBe("Nora");
+  });
+
+  it("gives the whole name when two share a first name", () => {
+    const [hill, reed] = [kid("sam1", "Sam", "Sam Hill"), kid("sam2", "Sam", "Sam Reed")];
+    render(<Portal data={view([hill, reed], hill, PRIVATE)} asked="schedule" />);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Sam Hill", "Sam Reed"]);
   });
 
   it("draws nothing for a family with one child, and still names the page for a screen reader", () => {
     render(<Portal data={view([NORA], NORA, PRIVATE)} asked="schedule" />);
-    expect(faces()).toBeNull();
+    expect(names()).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Schedule" })).toBeTruthy();
   });
 });

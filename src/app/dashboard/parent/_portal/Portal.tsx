@@ -237,7 +237,7 @@ export default function Portal({
   );
   // the team's answers this parent has not seen
   const unread = child?.thread.filter((m) => m.from === "staff" && !m.readAt).length ?? 0;
-  const faces = !!child && data.children.length > 1;
+  const several = !!child && data.children.length > 1;
   const who = data.parent.firstName || data.parent.email || "You";
 
   return (
@@ -364,11 +364,11 @@ export default function Portal({
               a screen reader still hears it */}
           <div
             className={`${shell.crumbs} ${styles.crumbs}`}
-            data-faces={faces || undefined}
+            data-names={several || undefined}
             data-back={page === "day" || undefined}
           >
             {child && page === "home" ? (
-              <h1 className={faces ? styles.hidden : shell.title} key={child.id}>
+              <h1 className={several ? styles.hidden : shell.title} key={child.id}>
                 {child.firstName}
               </h1>
             ) : child && page === "day" ? (
@@ -378,7 +378,7 @@ export default function Portal({
                 {child || page === "account" ? LABEL[page] : "Welcome"}
               </h1>
             )}
-            <ChildSwitch onPick={pickChild} />
+            <ChildSwitch onPick={pickChild} pending={pending} />
           </div>
           {!mounted ? null : !child && page !== "account" ? (
             <div className={styles.page}>

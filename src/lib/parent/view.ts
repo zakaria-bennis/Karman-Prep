@@ -32,9 +32,6 @@ export interface ChildLite {
    *  itself and the half hour before it (no offer and no line), or when unsure.
    *  The checks checkout refuses with. */
   hours: "open" | "sat-date" | "closed";
-  /** Their own character, in what it has on, for a family with several. Null when there is no choice to
-   *  read, or it could not be read: the fox every student starts as. */
-  look?: { face: string; outfit: Record<string, string> } | null;
 }
 
 export interface SessionView {
