@@ -81,7 +81,12 @@ function scoreOf(section: ExamSection, log: Float64Array): number {
 }
 
 /** How many scale points each scored miss cost, in answer order (0 for right answers and trial questions). */
-export function missCosts(answers: readonly ScoredAnswer[]): number[] {
+export function missCosts(
+  answers: readonly ScoredAnswer[],
+  /** The section scores given, when known. One lower than the answers alone make it (the easier second
+   *  module, src/lib/sat-engine/scoring.ts) has a wider gap to 800, and every miss carries its share. */
+  scores?: Record<ExamSection, number>
+): number[] {
   const costs = answers.map(() => 0);
   for (const section of ["reading", "math"] as const) {
     const indexes = answers.flatMap((a, i) => (a.section === section && !a.trial ? [i] : []));
@@ -124,7 +129,10 @@ export function missCosts(answers: readonly ScoredAnswer[]): number[] {
       order.reverse();
       walk();
     }
-    for (const i of misses) costs[i] = Math.max(0, costs[i] / (ORDERS * 2));
+    // more than rounding apart, so the score was brought down
+    const lowered = scores && start < 800 && start - scores[section] > 5.5;
+    const wider = lowered ? (800 - scores[section]) / (800 - start) : 1;
+    for (const i of misses) costs[i] = Math.max(0, (costs[i] / (ORDERS * 2)) * wider);
   }
   return costs;
 }
@@ -175,7 +183,7 @@ export function reinforceSkills(
   answers: readonly ScoredAnswer[],
   scores: Record<ExamSection, number>
 ): ReinforceSkill[] {
-  const costs = missCosts(answers);
+  const costs = missCosts(answers, scores);
   const bySkill = new Map<string, { points: number; missed: number; total: number }>();
   answers.forEach((a, i) => {
     if (a.trial || !a.skill72) return;

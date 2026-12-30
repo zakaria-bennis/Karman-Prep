@@ -6,9 +6,25 @@
  */
 import { mle, type Response } from "./irt";
 import { paramsOf, type EngineItem, type Section } from "./params";
-import { sectionScaleScore } from "./scale";
+import { ROUTING_MEDIAN_SCORE } from "./routing";
+import { clampScale, rawScale, roundToTen } from "./scale";
 
 export type AnsweredItem = { item: EngineItem; correct: boolean; pretest?: boolean };
+
+/**
+ * After the easier second module, the part of a score above the routing cut counts for three quarters
+ * (founder, 2026-12-30: "Lower them now"). Published Bluebook results showed the engine about 22 points
+ * high there, and level elsewhere; the evidence is thin, 14 results (scripts/sat-engine/easier-half.md).
+ * The curve and the cut stay as fitted. Scores at or under the cut, and all after the harder module, are
+ * the same as before, and more right never scores lower for it.
+ */
+export const EASIER_HALF_SHARE = 0.75;
+
+/** An unrounded score after the easier second module, with the part above the cut brought down. */
+export function easierHalfScale(section: Section, scale: number): number {
+  const cut = ROUTING_MEDIAN_SCORE[section];
+  return scale > cut ? cut + (scale - cut) * EASIER_HALF_SHARE : scale;
+}
 
 export type SectionResult = {
   section: Section;
@@ -34,16 +50,24 @@ export function scoreSection(input: {
   module1: readonly AnsweredItem[];
   module2: readonly AnsweredItem[];
   route: "harder" | "easier";
+  /** False for the placement exam: its easier module is as hard as a usual harder one, so the results
+   *  the lowering was measured on say nothing about it. */
+  lowerEasierHalf?: boolean;
 }): SectionResult {
   const operational = [...input.module1, ...input.module2].filter((a) => !a.pretest);
   const { theta, se } = mle(toResponses(operational));
+  const lowered = input.route === "easier" && input.lowerEasierHalf !== false;
+  const scoreAt = (ability: number) => {
+    const scale = rawScale(input.section, ability);
+    return clampScale(roundToTen(lowered ? easierHalfScale(input.section, scale) : scale));
+  };
   return {
     section: input.section,
     theta,
     se,
-    score: sectionScaleScore(input.section, theta),
-    low: sectionScaleScore(input.section, theta - se),
-    high: sectionScaleScore(input.section, theta + se),
+    score: scoreAt(theta),
+    low: scoreAt(theta - se),
+    high: scoreAt(theta + se),
     right: operational.filter((a) => a.correct).length,
     scored: operational.length,
     route: input.route,
