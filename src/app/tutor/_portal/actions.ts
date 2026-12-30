@@ -18,8 +18,8 @@ import {
   tutorCaller,
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
-import { ASSIGN_MAX, assignPeople, loadAssignView } from "@/lib/tutor-portal/assign";
-import type { AssignView } from "@/lib/tutor-portal/assign-view";
+import { assignPeople, loadAssignView } from "@/lib/tutor-portal/assign";
+import { ASSIGN_MAX, type AssignView } from "@/lib/tutor-portal/assign-view";
 import { giveHomework } from "@/lib/tutor-portal/give";
 import { leftWords, type Given } from "@/lib/tutor-portal/give-words";
 import { examName } from "@/lib/exams/placement";

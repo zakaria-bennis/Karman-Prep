@@ -253,7 +253,7 @@ export async function loadStudentView(
       id: s.id,
       start: s.start,
       end: s.end,
-      status: "scheduled",
+      status: s.missed ? "no_show" : "scheduled",
       sent: s.sent,
       join: s.join,
     }));
@@ -395,7 +395,7 @@ export async function loadStudentView(
             held: (own ?? [])
               .filter((s) => {
                 const end = Date.parse(s.end);
-                return end <= nowMs && end > nowMs - 14 * 86_400_000;
+                return !s.missed && end <= nowMs && end > nowMs - 14 * 86_400_000;
               })
               .map(({ id, start, minutes, written, sent }) => ({
                 id,

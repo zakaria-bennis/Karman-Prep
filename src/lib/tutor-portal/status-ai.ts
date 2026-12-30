@@ -43,6 +43,9 @@ Answer with the summary's paragraphs and nothing else.`;
 /** Two hours of talk. An hour is about fifty thousand letters, and its end says what comes next. */
 const LONGEST = 100_000;
 
+const method = (what: string, skill: string) =>
+  `${what}: ${skillTitle(skill)}. How we usually teach it: ${METHODS[skill72IdOfName(skill) ?? ""] ?? "not said"}`;
+
 /** What the model is told, as plain lines. */
 export function factLines(i: StatusInput): string {
   const f = i.facts;
@@ -66,10 +69,8 @@ export function factLines(i: StatusInput): string {
     f.habit && `A habit that costs points: ${f.habit}`,
     f.sat && `SAT date: ${f.sat}`,
     i.reviewed > 0 && `Missed questions gone back through together: ${i.reviewed}`,
-    ...i.covered.map(
-      (c) =>
-        `${i.planned ? "Planned for this session" : "Taught in this session"}: ${skillTitle(c)}. How we usually teach it: ${METHODS[skill72IdOfName(c) ?? ""] ?? "not said"}`
-    ),
+    ...i.covered.map((c) => method("Taught in this session", c)),
+    ...(i.planned ?? []).map((c) => method("Planned for this session", c)),
   ];
   return lines.filter(Boolean).join("\n");
 }

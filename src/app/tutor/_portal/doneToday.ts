@@ -35,8 +35,17 @@ function read(): DoneTask[] {
 
 export function markDone(task: DoneTask) {
   const now = read();
-  if (now.some((d) => d.id === task.id)) return;
-  list = [...now, task];
+  if (!now.some((d) => d.id === task.id)) keep([...now, task]);
+}
+
+/** Taken back: it waits again. */
+export function unmarkDone(id: string) {
+  const now = read();
+  if (now.some((d) => d.id === id)) keep(now.filter((d) => d.id !== id));
+}
+
+function keep(next: DoneTask[]) {
+  list = next;
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ day, list }));
   } catch {

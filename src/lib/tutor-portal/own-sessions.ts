@@ -12,6 +12,7 @@ import { zoomOpenTo } from "./links";
 import { personalZoomLinks } from "./zoom-links";
 import { keepTranscript, zoomMeeting, zoomTranscript } from "./zoom";
 import { inWindow } from "./zoom-parts";
+import { allPages } from "./paged";
 import type { Clash } from "./own-session-clash";
 import { weekly } from "./own-session-days";
 
@@ -29,6 +30,8 @@ export interface OwnSession {
   /** The status written from Zoom's transcript, once. */
   written: string | null;
   sent: boolean;
+  /** The student never came. */
+  missed: boolean;
 }
 
 interface Row {
@@ -47,7 +50,7 @@ const COLUMNS =
 const endOf = (r: Pick<Row, "starts_at" | "minutes">) =>
   new Date(Date.parse(r.starts_at) + r.minutes * 60_000).toISOString();
 
-const ofRow = (r: Row, link: string | null): OwnSession => ({
+const ofRow = (r: Row, link: string | null, missed = false): OwnSession => ({
   id: r.id,
   studentId: r.student_user_id,
   start: r.starts_at,
@@ -56,7 +59,47 @@ const ofRow = (r: Row, link: string | null): OwnSession => ({
   join: r.join_url ?? link,
   written: r.status_text,
   sent: !!r.status_sent_at,
+  missed,
 });
+
+/** The sessions nobody came to. Read apart from the rest: until its column is in the database
+ *  (20261230090000_own_session_no_show.sql) the read fails, none is missed, and every session still shows. */
+async function missedSessions(d: SupabaseClient, tutorUserId: string, first: string) {
+  const { data } = await d
+    .from("tutor_own_sessions")
+    .select("id")
+    .eq("tutor_user_id", tutorUserId)
+    .is("canceled_at", null)
+    .not("no_show_at", "is", null)
+    .gte("starts_at", first)
+    // the newest, when there are more than one read holds
+    .order("starts_at", { ascending: false })
+    .limit(1000)
+    .then(
+      (r) => r,
+      () => ({ data: null })
+    );
+  return new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+}
+
+/** Marks a session begun and not yet reported on as missed, or (`undo`) as held after all. */
+export async function markOwnNoShow(
+  tutorUserId: string,
+  id: string,
+  undo: boolean
+): Promise<boolean> {
+  const now = new Date().toISOString();
+  const { data, error } = await db()
+    .from("tutor_own_sessions")
+    .update({ no_show_at: undo ? null : now })
+    .eq("id", id)
+    .eq("tutor_user_id", tutorUserId)
+    .is("canceled_at", null)
+    .is("status_sent_at", null)
+    .lte("starts_at", now)
+    .select("id");
+  return !error && (data ?? []).length > 0;
+}
 
 /** A tutor's sessions with these students, the earliest first: thirteen weeks back and five ahead. */
 export async function ownSessions(
@@ -66,22 +109,30 @@ export async function ownSessions(
 ): Promise<OwnSession[]> {
   if (studentIds.length === 0) return [];
   const d = db();
-  const [{ data, error }, links] = await Promise.all([
-    d
-      .from("tutor_own_sessions")
-      .select(COLUMNS)
-      .eq("tutor_user_id", tutorUserId)
-      .in("student_user_id", [...studentIds])
-      .is("canceled_at", null)
-      .gte("starts_at", new Date(nowMs - 91 * DAY).toISOString())
-      .lte("starts_at", new Date(nowMs + 35 * DAY).toISOString())
-      .order("starts_at")
-      .limit(1000),
+  const first = new Date(nowMs - 91 * DAY).toISOString();
+  const [rows, missed, links] = await Promise.all([
+    // a page at a time: 35 students twice a week are more than one read holds, and the sessions still
+    // ahead were the ones left out
+    allPages<Row>(
+      (from, to) =>
+        d
+          .from("tutor_own_sessions")
+          .select(COLUMNS)
+          .eq("tutor_user_id", tutorUserId)
+          .in("student_user_id", [...studentIds])
+          .is("canceled_at", null)
+          .gte("starts_at", first)
+          .lte("starts_at", new Date(nowMs + 35 * DAY).toISOString())
+          .order("starts_at")
+          .order("id")
+          .range(from, to),
+      { strict: true }
+    ),
+    missedSessions(d, tutorUserId, first),
     personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
   ]);
-  if (error) throw error;
   const link = links.get(tutorUserId) ?? null;
-  return (data as Row[]).map((r) => ofRow(r, link));
+  return rows.map((r) => ofRow(r, link, missed.has(r.id)));
 }
 
 /** What a student has coming, as the portal reads it with the account (portal/student-rows.ts). */

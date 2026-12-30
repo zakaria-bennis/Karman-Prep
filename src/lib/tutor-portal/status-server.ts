@@ -185,19 +185,12 @@ export async function buildStatusDraft(
           (stored.fromTranscript && (stored.polished || !opts.again)))));
   const reuse = stands ? stored : null;
 
-  // what was taught: marked covered in session mode, else what was read in the transcript, else the
-  // skills it names, else the plan
+  // what was taught: marked covered in session mode, else what was read in the transcript, else the skills
+  // it names. Never the plan: it fills itself, and the parents were told of lessons nobody gave
   const marked = view.plan.filter((p) => p.covered).map((p) => p.skill);
   const named = transcript ? skillsNamed(transcript) : [];
   const heard = kept && !reuse ? await taughtIn(booking.studentId, kept.id) : [];
-  const covered =
-    marked.length > 0
-      ? marked
-      : heard.length > 0
-        ? heard
-        : named.length > 0
-          ? named
-          : view.plan.map((p) => p.skill).slice(0, 3);
+  const covered = marked.length > 0 ? marked : heard.length > 0 ? heard : named;
   const openHomework = view.homework.filter((h) => h.state !== "done");
   // homework: what was taught, and the last 7 days in the portal
   const week = (view.student.sittings ?? [])
@@ -224,8 +217,9 @@ export async function buildStatusDraft(
     end: booking.end,
     zone,
     covered,
-    // nothing says what was taught but the plan, and the transcript is there to read
-    planned: !!transcript && marked.length + heard.length + named.length === 0,
+    // told to the model alone, and only with a transcript to look for them in
+    planned:
+      transcript && covered.length === 0 ? view.plan.map((p) => p.skill).slice(0, 3) : undefined,
     reviewed,
     facts: statusFacts(view),
     homework: picks.map((p) => p.skill),

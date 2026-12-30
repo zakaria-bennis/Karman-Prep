@@ -17,6 +17,7 @@ import { moveClash, moveOwnSessions } from "@/lib/tutor-portal/own-session-move"
 import {
   addOwnSessions,
   cancelOwnSession,
+  markOwnNoShow,
   ownSessionById,
   ownSessionClash,
 } from "@/lib/tutor-portal/own-sessions";
@@ -151,6 +152,20 @@ export async function actionCancelOwnSession(raw: z.infer<typeof one>): Promise<
   if (!parsed.success || !(await cancelOwnSession(caller.userId, parsed.data.sessionId)))
     return { ok: false, error: "That session wasn't found." };
   calendarSoon(caller.userId);
+  revalidatePath("/tutor");
+  return { ok: true, value: undefined };
+}
+
+const missedInput = one.extend({ undo: z.boolean() });
+
+/** The student never came: no status is asked for. `undo` puts the session back as held. */
+export async function actionOwnNoShow(raw: z.infer<typeof missedInput>): Promise<Done> {
+  const parsed = missedInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
+  const caller = await tutorWriter();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  if (!(await markOwnNoShow(caller.userId, parsed.data.sessionId, parsed.data.undo)))
+    return { ok: false, error: "That didn't save. Try again." };
   revalidatePath("/tutor");
   return { ok: true, value: undefined };
 }

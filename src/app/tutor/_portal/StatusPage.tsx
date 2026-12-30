@@ -394,6 +394,14 @@ export default function StatusPage({
               <button
                 type="button"
                 className={kit.quiet}
+                disabled={readOnly || busy}
+                onClick={() => setAbsent("ask")}
+              >
+                {draft.first} didn&apos;t come
+              </button>
+              <button
+                type="button"
+                className={kit.quiet}
                 aria-expanded={ways}
                 onClick={() => setWays(!ways)}
               >
@@ -417,14 +425,6 @@ export default function StatusPage({
                   onClick={() => void send(["portal"])}
                 >
                   Only put it in their portal
-                </button>
-                <button
-                  type="button"
-                  className={kit.quiet}
-                  disabled={readOnly || busy}
-                  onClick={() => setAbsent("ask")}
-                >
-                  {draft.first} didn&apos;t come
                 </button>
               </div>
             )}

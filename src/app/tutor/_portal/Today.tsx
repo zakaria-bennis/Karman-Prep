@@ -19,7 +19,7 @@ import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
-import { names } from "@/lib/tutor-portal/findings";
+import { homeworkFrom, names } from "@/lib/tutor-portal/findings";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import { PAUSE_WHY } from "@/lib/chat/standing-words";
 import { KEEP_PRO, proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
@@ -318,7 +318,17 @@ export default function Today({ onGo }: { onGo: Go }) {
     [data.sessions, minute]
   );
   const nextStudent = next?.studentId ? find(next.studentId) : undefined;
-  const offers = useMemo(() => offersFor(data, minute), [data, minute]);
+  /** Students read, with nothing to suggest: the next ones take their place. */
+  const [dry, setDry] = useState<readonly string[]>([]);
+  const skip = useMemo(
+    () =>
+      new Set([
+        ...dry,
+        ...doneList.filter((d) => d.kind === "homework").map((d) => d.id.replace("homework ", "")),
+      ]),
+    [dry, doneList]
+  );
+  const offers = useMemo(() => offersFor(data, minute, skip), [data, minute, skip]);
   const readStudents = useMemo(
     () => [
       ...new Set([
@@ -335,10 +345,20 @@ export default function Today({ onGo }: { onGo: Go }) {
     [next, offers]
   );
   const found = useFindings(readStudents, readClasses);
+  const none = offers.students
+    .filter((x) => {
+      const f = found.students[x.clerkId];
+      return f !== undefined && (!f || homeworkFrom(f, []).length === 0);
+    })
+    .map((x) => x.id)
+    .join(",");
+  useEffect(() => {
+    if (none) setDry((was) => [...was, ...none.split(",")]);
+  }, [none]);
 
   const connections = useConnections().all;
   const doneIds = new Set(doneList.map((d) => d.id));
-  const tasks = tasksOf(data, minute, found, connections).filter((x) => !doneIds.has(x.id));
+  const tasks = tasksOf(data, minute, found, connections, skip).filter((x) => !doneIds.has(x.id));
   const slipping = data.students.filter((x) => x.slip);
   const coming = data.sessions
     .filter(
@@ -621,6 +641,11 @@ export default function Today({ onGo }: { onGo: Go }) {
                       : "Attendance, statuses, messages and homework to set show up here."
                 }
               />
+            )}
+            {offers.more > 0 && tasks.some((x) => x.kind === "homework") && (
+              <p className={s.more}>
+                {offers.more} more {offers.more === 1 ? "student has" : "students have"} no homework
+              </p>
             )}
             {slipping.length > 0 && (
               <div className={s.slips}>

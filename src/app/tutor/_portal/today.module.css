@@ -178,6 +178,13 @@
 }
 
 /* ---- the sessions after the next, and students who are slipping ---- */
+/* how many wait behind the homework offered */
+.more {
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .coming,
 .slips {
   display: grid;

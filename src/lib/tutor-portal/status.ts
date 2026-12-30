@@ -35,8 +35,9 @@ export interface StatusInput {
   zone: string;
   /** Skills covered, in the order taught. */
   covered: readonly string[];
-  /** The skills above are only what was planned: the transcript says what was taught. */
-  planned?: boolean;
+  /** Skills only planned, when nothing says what was taught: for the model to look for in the transcript
+   *  (./status-ai.ts). The draft never says they were taught. */
+  planned?: readonly string[];
   /** Missed practice questions gone through together. */
   reviewed: number;
   /** What the portal knows of how they are doing. */

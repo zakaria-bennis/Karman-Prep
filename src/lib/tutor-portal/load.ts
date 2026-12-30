@@ -294,7 +294,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
               .is("left_at", null)
           )
         : Promise.resolve([]),
-      needed<{
+      allPages<{
         id: string;
         student_id: string;
         scheduled_start: string;
@@ -305,20 +305,24 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         status: string;
         recap_email_sent: boolean | null;
         session_id: string | null;
-      }>(() =>
-        d
-          .from("bookings")
-          .select(
-            "id, student_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, zoom_start_url, status, recap_email_sent, session_id"
-          )
-          .eq("tutor_id", caller.userId)
-          .is("cohort_id", null)
-          .gte("scheduled_start", from)
-          .lte("scheduled_start", to)
-          .order("scheduled_start")
+      }>(
+        (at, end) =>
+          d
+            .from("bookings")
+            .select(
+              "id, student_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, zoom_start_url, status, recap_email_sent, session_id"
+            )
+            .eq("tutor_id", caller.userId)
+            .is("cohort_id", null)
+            .gte("scheduled_start", from)
+            .lte("scheduled_start", to)
+            .order("scheduled_start")
+            .order("id")
+            .range(at, end),
+        { strict: true }
       ),
       cohortIds.length
-        ? needed<{
+        ? allPages<{
             id: string;
             cohort_id: string;
             scheduled_start: string;
@@ -327,16 +331,20 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
             zoom_join_url: string | null;
             status: string;
             recap_email_sent: boolean | null;
-          }>(() =>
-            d
-              .from("sessions")
-              .select(
-                "id, cohort_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, status, recap_email_sent"
-              )
-              .in("cohort_id", cohortIds)
-              .gte("scheduled_start", from)
-              .lte("scheduled_start", to)
-              .order("scheduled_start")
+          }>(
+            (at, end) =>
+              d
+                .from("sessions")
+                .select(
+                  "id, cohort_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, status, recap_email_sent"
+                )
+                .in("cohort_id", cohortIds)
+                .gte("scheduled_start", from)
+                .lte("scheduled_start", to)
+                .order("scheduled_start")
+                .order("id")
+                .range(at, end),
+            { strict: true }
           )
         : Promise.resolve([]),
       d
@@ -653,7 +661,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
       studentId: s.studentId,
       cohortId: null,
       joinUrl: s.join,
-      status: "scheduled",
+      status: s.missed ? "no_show" : "scheduled",
       noteSent: s.sent,
       marked: false,
     })),

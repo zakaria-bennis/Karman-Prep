@@ -4,6 +4,7 @@
 // (Assign.tsx, which a Karman tutor opens from a class or a student).
 import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
+import { ASSIGN_MAX } from "@/lib/tutor-portal/assign-view";
 import Assign from "./Assign";
 import { Empty, Head } from "./Bits";
 import type { Go } from "./go";
@@ -41,6 +42,9 @@ export default function AllHomework({ onGo }: { onGo: Go }) {
       </div>
     );
   return (
-    <Assign title="Homework" source={{ clerkIds: students.map((x) => x.clerkId).slice(0, 40) }} />
+    <Assign
+      title="Homework"
+      source={{ clerkIds: students.map((x) => x.clerkId).slice(0, ASSIGN_MAX) }}
+    />
   );
 }

@@ -17,6 +17,7 @@ import { SECTIONS } from "@/app/dashboard/student/_portal/skills72";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { toTeach } from "@/lib/tutor-portal/brief";
 import type { StudentView } from "@/lib/tutor-portal/types";
+import { ASSIGN_MAX } from "@/lib/tutor-portal/assign-view";
 import Assign from "./Assign";
 import { CodeStatus } from "./CodeStatus";
 import { Chev, Empty, Head, Seg } from "./Bits";
@@ -291,7 +292,7 @@ export default function StudentPage({
                   ...data.students
                     .filter((x) => !x.cohortId && x.clerkId !== v.clerkId)
                     .map((x) => x.clerkId),
-                ].slice(0, 30),
+                ].slice(0, ASSIGN_MAX),
               }
         }
         start={v.id}

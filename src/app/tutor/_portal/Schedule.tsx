@@ -6,7 +6,7 @@
 // status or its attendance once held, and canceling. A Karman tutor's students book the times open on
 // their calendar; an outside tutor adds and moves their own here (OwnSession.tsx, MoveSession.tsx). On a phone the days stack, and an
 // empty day is left out.
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
@@ -20,6 +20,7 @@ import { actionCancelSession } from "./booking-actions";
 import { CalendarLine } from "./CalendarLine";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
+import { Missed } from "./Missed";
 import { MoveSession, otherWeeks } from "./MoveSession";
 import { AddSession, JoinNext } from "./OwnSession";
 import { actionCancelOwnSession } from "./own-session-actions";
@@ -54,6 +55,16 @@ export default function Schedule({ onGo }: { onGo: Go }) {
   const own = data.kind === "affiliate";
   const mayAdd = own && !data.readOnly && data.students.length > 0;
   const [adding, setAdding] = useState(false);
+  /** Marked "didn't come" here (or that taken back), before the next read. */
+  const [came, setCame] = useState<Record<string, boolean>>({});
+  // on a phone the days stack, and today can be screens down: the page opens on it
+  useEffect(() => {
+    if (!mounted || !window.matchMedia?.("(max-width: 959px)").matches) return;
+    const id = requestAnimationFrame(() =>
+      body.current?.querySelector("[data-today]")?.scrollIntoView({ block: "start" })
+    );
+    return () => cancelAnimationFrame(id);
+  }, [mounted]);
   if (!mounted)
     return (
       <div className={t.page}>
@@ -73,9 +84,9 @@ export default function Schedule({ onGo }: { onGo: Go }) {
   });
   const today = new Date(now).toDateString();
   const on = (d: Date) =>
-    data.sessions.filter(
-      (x) => !gone.includes(x.id) && new Date(x.start).toDateString() === d.toDateString()
-    );
+    data.sessions
+      .filter((x) => !gone.includes(x.id) && new Date(x.start).toDateString() === d.toDateString())
+      .map((x) => (x.id in came ? { ...x, status: came[x.id] ? "scheduled" : "no_show" } : x));
   const all = days.flatMap(on);
   const hours = Math.round((all.reduce((n, x) => n + x.minutes, 0) / 60) * 10) / 10;
   const sizeOf = (x: TutorSession) =>
@@ -222,6 +233,8 @@ export default function Schedule({ onGo }: { onGo: Go }) {
                 ),
               });
             }}
+            onMissed={(missed) => setCame((was) => ({ ...was, [open.id]: !missed }))}
+            onClose={() => setOpen(null)}
             onCanceled={() => {
               setGone((was) => [...was, open.id]);
               setOpen(null);
@@ -262,6 +275,8 @@ function Session({
   now,
   onGo,
   onAttend,
+  onMissed,
+  onClose,
   onCanceled,
   onMoved,
 }: {
@@ -270,6 +285,9 @@ function Session({
   now: number;
   onGo: Go;
   onAttend: () => void;
+  /** The student didn't come, or (false) did after all. */
+  onMissed: (missed: boolean) => void;
+  onClose: () => void;
   onCanceled: () => void;
   /** With its new time (ISO). */
   onMoved: (to: string) => void;
@@ -278,6 +296,7 @@ function Session({
   const student = useStudentById()(of.studentId);
   const [sure, setSure] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const over = Date.parse(of.end) <= now;
@@ -297,6 +316,16 @@ function Session({
     onCanceled();
   };
 
+  if (missing)
+    return (
+      <Missed
+        of={of}
+        first={student?.first ?? of.who}
+        onSaved={onMissed}
+        onKeep={() => setMissing(false)}
+        onDone={onClose}
+      />
+    );
   if (moving)
     return (
       <MoveSession
@@ -398,6 +427,18 @@ function Session({
             Message
           </button>
         )}
+        {/* a Karman session marked missed is put back on its status, where it was marked */}
+        {of.kind !== "class" &&
+          !ahead &&
+          !of.noteSent &&
+          !readOnly &&
+          (of.kind === "own" || of.status !== "no_show") && (
+            <button type="button" className={kit.quiet} onClick={() => setMissing(true)}>
+              {of.status === "no_show"
+                ? "They did come"
+                : `${student?.first ?? of.who} didn't come`}
+            </button>
+          )}
         {of.kind === "own" && ahead && !of.noteSent && !readOnly && (
           <button type="button" className={kit.quiet} onClick={() => setMoving(true)}>
             Move session

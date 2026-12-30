@@ -117,6 +117,17 @@ describe("today's tasks", () => {
     });
   });
 
+  it("goes on to the next six once the first have theirs, and says how many wait behind", () => {
+    const list = Array.from({ length: 14 }, (_, i) => student(`s${String(i).padStart(2, "0")}`));
+    const data = { students: list, classes: [], sessions: [] };
+    const first = offersFor(data, NOW);
+    expect(first.students.map((s) => s.id)).toEqual(list.slice(0, 6).map((s) => s.id));
+    expect(first.more).toBe(8);
+    const then = offersFor(data, NOW, new Set(first.students.map((s) => s.id)));
+    expect(then.students.map((s) => s.id)).toEqual(list.slice(6, 12).map((s) => s.id));
+    expect(then.more).toBe(2);
+  });
+
   it("asks once for each student whose Pro waits for a yes to a later SAT date", () => {
     const ask = {
       studentId: "theo",

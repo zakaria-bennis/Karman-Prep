@@ -17,6 +17,9 @@ import { Face, clock, dayWord, useTutor } from "./tutorData";
 import s from "./students.module.css";
 import t from "./tutor.module.css";
 
+/** A shorter list is read at a glance. */
+const SEARCH_FROM = 8;
+
 const byNeed = (a: RosterStudent, b: RosterStudent) =>
   Number(!!b.slip) - Number(!!a.slip) ||
   Number(b.flags > 0) - Number(a.flags > 0) ||
@@ -51,6 +54,17 @@ function Row({
       <Face name={student.name} />
       <span className={s.name}>
         <b>{student.name}</b>
+        {/* what the narrower lists have no column for */}
+        <small className={s.under}>
+          {mounted && (next ? `${dayWord(next)}, ${clock(next)}` : "No session booked")}
+          <i>
+            {late > 0
+              ? `${late} homework late`
+              : open > 0
+                ? `${open} homework open`
+                : "No homework"}
+          </i>
+        </small>
       </span>
       <span className={s.score}>{student.predicted ?? ""}</span>
       <span className={s.cell} data-wide>
@@ -86,6 +100,7 @@ function Row({
 export default function Students({ onGo }: { onGo: Go }) {
   const data = useTutor();
   const [only, setOnly] = useState<"all" | "slipping">("all");
+  const [find, setFind] = useState("");
   // which students' pages show "Possible academic dishonesty detected"; nothing while the switch
   // is off, while it loads, or when it fails
   const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
@@ -108,8 +123,12 @@ export default function Students({ onGo }: { onGo: Go }) {
     if (x.cohortId && !soon.has(x.cohortId) && Date.parse(x.end) > Date.parse(data.now))
       soon.set(x.cohortId, x.start);
   const slipping = data.students.filter((x) => x.slip).length;
+  const words = find.trim().toLowerCase();
   const show = (list: RosterStudent[]) =>
-    list.filter((x) => only === "all" || x.slip !== null).sort(byNeed);
+    list
+      .filter((x) => only === "all" || x.slip !== null)
+      .filter((x) => x.name.toLowerCase().includes(words))
+      .sort(byNeed);
   const groups = [
     {
       id: "private",
@@ -129,7 +148,7 @@ export default function Students({ onGo }: { onGo: Go }) {
       open: null,
       students: show(data.students.filter((x) => x.track === "code")),
     },
-  ].filter((g) => g.students.length > 0 || (g.open && only === "all"));
+  ].filter((g) => g.students.length > 0 || (g.open && only === "all" && !words));
 
   return (
     <div className={t.page}>
@@ -147,7 +166,19 @@ export default function Students({ onGo }: { onGo: Go }) {
         )}
       </Head>
 
-      {seats && (
+      {data.students.length >= SEARCH_FROM && (
+        <input
+          type="search"
+          className={`${glass} ${s.search}`}
+          value={find}
+          placeholder="Find a student"
+          aria-label="Find a student"
+          autoComplete="off"
+          onChange={(e) => setFind(e.target.value)}
+        />
+      )}
+
+      {seats && !words && (
         <button
           type="button"
           className={`${glass} ${s.seats}`}
@@ -181,6 +212,14 @@ export default function Students({ onGo }: { onGo: Go }) {
               </button>
             )}
           </Empty>
+        </section>
+      )}
+
+      {words && groups.length === 0 && (
+        <section className={`${glass} ${s.group}`} aria-label="Roster">
+          <p className={s.none} role="status">
+            No student by that name{only === "slipping" ? " is slipping" : ""}.
+          </p>
         </section>
       )}
 

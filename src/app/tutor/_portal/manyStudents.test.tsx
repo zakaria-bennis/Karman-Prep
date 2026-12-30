@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+// A tutor with many students: one is found by name on Students, whose rows say on a phone when the next
+// session is and what homework is open; and a session a student never came to is marked from the Schedule.
+// Invented names only.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { RosterStudent, TutorSession } from "@/lib/tutor-portal/types";
+
+const calls = vi.hoisted(() => ({ own: vi.fn(), booked: vi.fn(), scroll: vi.fn() }));
+const data = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+vi.mock("./dishonesty-actions", () => ({
+  actionDishonestyRoster: vi.fn(async () => ({ ok: true, value: [] })),
+}));
+vi.mock("./own-session-actions", () => ({
+  actionOwnNoShow: calls.own,
+  actionCancelOwnSession: vi.fn(),
+}));
+vi.mock("./status-actions", () => ({ actionNoShow: calls.booked, actionStartLink: vi.fn() }));
+vi.mock("./booking-actions", () => ({ actionCancelSession: vi.fn() }));
+vi.mock("./CalendarLine", () => ({ CalendarLine: () => null }));
+vi.mock("./MoveSession", () => ({ MoveSession: () => null, otherWeeks: () => [] }));
+vi.mock("./OwnSession", () => ({ AddSession: () => null, JoinNext: () => null }));
+vi.mock("./AttendSheet", () => ({ AttendSheet: () => null }));
+vi.mock("./tutorData", async (real) => ({
+  ...(await real<typeof import("./tutorData")>()),
+  useTutor: () => data.current,
+  useStudentById: () => (id: string) =>
+    (data.current.students as RosterStudent[]).find((s) => s.id === id),
+}));
+
+import Schedule from "./Schedule";
+import Students from "./Students";
+
+const NAMES = ["Ada", "Ben", "Cole", "Dina", "Eli", "Faye", "Gus", "Hana", "Ivo"];
+const students = NAMES.map((first, i) => ({
+  id: `u-${first}`,
+  clerkId: `c-${first}`,
+  name: `${first} Test`,
+  first,
+  track: "code",
+  cohortId: null,
+  predicted: null,
+  week: 0,
+  lastActive: null,
+  flags: 0,
+  homeworkOpen: i === 0 ? 2 : 0,
+  homeworkLate: 0,
+  slip: null,
+  nextAt: null,
+  testDate: null,
+}));
+const session = (kind: TutorSession["kind"]) => {
+  const start = Date.now() - 3 * 3_600_000;
+  return {
+    id: "s1",
+    kind,
+    start: new Date(start).toISOString(),
+    end: new Date(start + 3_600_000).toISOString(),
+    minutes: 60,
+    who: "Ada Test",
+    studentId: "u-Ada",
+    cohortId: null,
+    joinUrl: null,
+    status: "scheduled",
+    noteSent: false,
+    marked: false,
+  };
+};
+
+const media = (phone: boolean) =>
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: phone && q.includes("959px"),
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  media(false);
+  // a Wednesday at noon, so three hours ago is this week wherever the test runs
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 0, 13, 12) });
+  window.localStorage.clear();
+  Element.prototype.scrollIntoView = calls.scroll;
+  data.current = { kind: "affiliate", readOnly: false, students, classes: [], sessions: [] };
+  data.current.now = new Date().toISOString();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("Students", () => {
+  it("finds a student by name, and says so when there is none", () => {
+    render(<Students onGo={() => {}} />);
+    const box = screen.getByRole("searchbox", { name: "Find a student" });
+    fireEvent.change(box, { target: { value: "han" } });
+    expect(screen.getByText("Hana Test")).toBeInTheDocument();
+    expect(screen.queryByText("Ada Test")).toBeNull();
+    fireEvent.change(box, { target: { value: "zzz" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No student by that name.");
+  });
+
+  it("says the next session and the homework under each name", async () => {
+    render(<Students onGo={() => {}} />);
+    expect(screen.getByText("2 homework open")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText(/No session booked/)).toHaveLength(9));
+  });
+});
+
+describe("Schedule", () => {
+  it("opens on today on a phone, and stays at the top on a wide screen", async () => {
+    render(<Schedule onGo={() => {}} />);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(calls.scroll).not.toHaveBeenCalled();
+    cleanup();
+    media(true);
+    render(<Schedule onGo={() => {}} />);
+    await waitFor(() => expect(calls.scroll).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ["own", calls.own, { sessionId: "s1", undo: false }],
+    ["private", calls.booked, { bookingId: "s1", undo: false }],
+  ] as const)("marks a missed %s session, and asks for no status", async (kind, action, asked) => {
+    data.current.sessions = [session(kind)];
+    action.mockResolvedValue({ ok: true });
+    render(<Schedule onGo={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Ada Test/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ada didn't come" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as missed" }));
+    expect(await screen.findByText(/Ada missed this one/)).toBeInTheDocument();
+    expect(action).toHaveBeenCalledWith(asked);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByText("Status owed")).toBeNull());
+    expect(screen.getByText("Didn't come")).toBeInTheDocument();
+  });
+});
