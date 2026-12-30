@@ -22,6 +22,7 @@ export const PART_DOES: Record<AiPart, string> = {
 export const OTHER_JOBS: readonly [SpendJob, string][] = [
   ["after-hours", "Chat at night"],
   ["site-ask", "Questions on the website"],
+  ["contact", "Contact message sorting"],
   ["status", "Session statuses"],
   ["homework", "Homework picks"],
   ["message-drafts", "Reply drafts"],
