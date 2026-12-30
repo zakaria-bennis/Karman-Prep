@@ -31,28 +31,46 @@ Good to know before showing them:
 
 Held until the founder has chosen in words: a different Schedule for Pro and Cohort, inviting the second parent, messages, and the tutor's side. The drawings below stay as they are.
 
-## For the founder: the parent's Home, drawn
+## For the founder: the parent's Home, drawn again
 
-One design, from his own words on December 30. Nothing is built. Dark pictures in `pictures/`, each one `-phone` (the whole page) and `-laptop`:
+His changes of December 30 are in. Not approved yet, and nothing is built. Dark pictures in `pictures/`, each one `-phone` (the whole page) and `-laptop`:
 
 - `home-private-next-session`: Private, with the next session.
 - `home-cohort-next-class`: Cohort, with the next class.
-- `home-pro`: Pro, nothing above the chart.
+- `home-pro`: Pro, nothing above the two panes.
 - `home-payment-banner`: a payment that failed.
 - `home-new-student-no-score`: no score yet.
-- `home-no-practice`: a week with no practice.
+- `progress-beside-home`: Progress as it would be, for the same child as the first picture.
 
-**From top to bottom:** the banner, only when something needs the parent, one at a time, payments first. The next session or class. The score chart. This week: time practiced by day, and homework done.
+### The job of each screen
 
-**Good to know before showing it:**
+- **Home:** how is this week going, and what is next?
+- **Progress:** how far has my child come, and in which skills?
+- **Guarantee:** is the promise on track, and what does it still need?
+- **Schedule:** when are the sessions, and how do I book or move one?
+- **Chat:** talk to the tutor or to Karman.
+- **Account:** the plan, the payments and who is in the family.
 
-- **The score chart is the portal's own,** with the local copy's made-up scores. On Home its number stands at the left, so the page fits one laptop screen. The Reading and Writing and Math buttons stay on Progress.
-- **The week's times and homework counts are invented** for the drawing, and so is the tutor's name. The portal already has the practice time for each day and the homework done and given this week. "Late" for a whole week must be counted when it is built.
-- **"Practiced", not "studied":** the site records time on questions only. Time in a lesson is not recorded.
-- **What leaves Home:** Today's ring, skills at Platinum, the guarantee line, the tutor's latest note with its Write button, and the long practice-time line. Progress, Guarantee and Chat keep the skills, the guarantee and writing to the tutor. The practice-time line is only on Home today, so it would go, or move to Progress.
-- **A failed payment and a session on the same day:** the banner stands above the session.
-- **Private with nothing booked** shows nothing above the chart, as in `home-no-practice`. Booking stays on Schedule.
-- **`home-sketch.patch`** is the drawing's code, for whoever builds it. It is a sketch, not finished work.
+### What changed
+
+- **Laptop:** two halves. The score at the left, this week at the right. The line now climbs steeply enough to see.
+- **The bars** for practice and homework are the button's yellow. No blue.
+- **The next session or class** is the full-length exam banner: its living scenes, its laptop height (148 px, about twice the last drawing) and its countdown. On a phone it is 148 px too, where the exam's is 104. Balloons for a session, northern lights for a class. The scenes with animals (koi, butterfly, hummingbird and others) must be left out for parents.
+- **The tutor's first name only.** The last name was in the drawing alone. The local copy already gives the first name.
+
+### Home and Progress, apart
+
+- **Only on Home:** today's score with the goal, the last four weeks without buttons, the days to the SAT, this week, the next session or class.
+- **Only on Progress:** how far the score has moved ("+110 since Nov 15, 1200 to 1310"), Reading and Writing and Math, the spans of time, the exams, the skills, the calendar, and the long practice-time line, which moves here from Home.
+- **Leaves Progress:** the goal line and the days to the SAT.
+
+### Good to know
+
+- **The score lines are the local copy's made-up scores.** The week's times and homework counts are invented for the drawing. "Late" for a whole week must be counted when it is built.
+- **"Practiced", not "studied":** the site records time on questions only.
+- **What leaves Home:** Today's ring, skills at Platinum, the guarantee line, and the tutor's latest note with its Write button.
+- **For whoever builds it:** two graphs on one page share the ids `kp-graph-plot` and `kp-graph-fill`, so the second is cut off. Each graph needs its own. The countdown's cells were made darker here, because they were hard to read over a balloon.
+- **`home-sketch.patch`** is the drawing's code. It is a sketch, not finished work.
 
 ## For the founder: every animal a parent still meets
 

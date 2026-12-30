@@ -20,19 +20,80 @@ index 27fb29066..4dbafc59f 100644
                  {page === "progress" && <Progress onDay={openDay} />}
                  {page === "guarantee" && <Guarantee />}
                  {page === "chat" && <Chat />}
+diff --git a/src/app/dashboard/parent/_portal/Progress.tsx b/src/app/dashboard/parent/_portal/Progress.tsx
+index d3f0aec0b..b0f0e9bb8 100644
+--- a/src/app/dashboard/parent/_portal/Progress.tsx
++++ b/src/app/dashboard/parent/_portal/Progress.tsx
+@@ -27,6 +27,7 @@ import { dayKey } from "@/lib/student/streak";
+ import { Empty, Piece, dayWord } from "./bits";
+ import { useChild, useParent } from "./context";
+ import { SkillRing } from "./figures";
++import { StudyTime } from "./StudyTime";
+ import styles from "./styles";
+ 
+ const PAGES = ["Score", "Skills", "Calendar"] as const;
+@@ -157,7 +158,21 @@ function Exams() {
+ export function Progress({ onDay }: { onDay: (day: string) => void }) {
+   const child = useChild();
+   const { rail, still } = useParent();
+-  const { student } = child;
++  // the drawing's own week, the same as on its Home
++  const week = [35, 0, 52, 41];
++  const days = child.student.log ?? [];
++  const worked = days.findLast((d) => d.minutes > 0);
++  const off = days.findLast((d) => !d.minutes);
++  const student = {
++    ...child.student,
++    streak: { current: 2, longest: 18 },
++    log: days.map((d, i) => {
++      const minutes = week[i - days.length + 4];
++      return minutes === undefined
++        ? d
++        : { ...((minutes ? worked : off) ?? d), day: d.day, minutes };
++    }),
++  };
+   const [page, setPage] = useState<PageName>("Score");
+   const [span, setSpan] = useState<SpanKey | null>(null);
+   // the calendar counts the skills that went up on a day from the recorded moves, never from a guess
+@@ -195,11 +210,11 @@ export function Progress({ onDay }: { onDay: (day: string) => void }) {
+       <div className={`${lib.library} ${progress.progress}`}>
+         {show("Score") && (
+           <ScorePane
+-            student={student}
++            student={{ ...student, testIn: null }}
+             testDate={child.testDate}
+             today={todayOf(student)}
+             whose="the"
+-            goal={child.guarantee?.target ?? null}
++            goal={null}
+             wanted={span}
+             onSpan={setSpan}
+             waiting={<Waiting />}
+@@ -228,6 +243,7 @@ export function Progress({ onDay }: { onDay: (day: string) => void }) {
+           />
+         )}
+       </div>
++      {show("Score") && <StudyTime child={{ ...child, student }} />}
+       <div className={styles.thirds}>
+         {show("Skills") && <Working />}
+         {show("Skills") && <Raised />}
 diff --git a/src/app/dashboard/parent/_portal/Sketch.tsx b/src/app/dashboard/parent/_portal/Sketch.tsx
 new file mode 100644
-index 000000000..e4ea6e985
+index 000000000..be0c14ed9
 --- /dev/null
 +++ b/src/app/dashboard/parent/_portal/Sketch.tsx
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,178 @@
 +"use client";
 +// A drawing, not the portal: the founder's order for Home (December 30, 2026), on made-up numbers.
 +import { useState } from "react";
 +import { useSearchParams } from "next/navigation";
-+import type { SpanKey } from "@/app/dashboard/student/_portal/ProgressGraph";
-+import { ScorePane } from "@/app/dashboard/student/_portal/ProgressScore";
-+import { predict, todayOf } from "@/app/dashboard/student/_portal/progressData";
++import { Graph } from "@/app/dashboard/student/_portal/ProgressGraph";
++import { ExamScene } from "@/app/dashboard/student/_portal/exam-scenes/ExamScene";
++import { SCENES } from "@/app/dashboard/student/_portal/exam-scenes/scenes";
++import { cut, two, useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
++import banner from "@/app/dashboard/student/_portal/homework.module.css";
++import type { ChildView, SessionView } from "@/lib/parent/view";
++import { predict } from "@/app/dashboard/student/_portal/progressData";
 +import { clock } from "@/app/dashboard/student/_portal/progressStats";
 +import progress from "@/app/dashboard/student/_portal/progress.module.css";
 +import { DayBars, Meter, glass, kit } from "@/components/portal-kit/kit";
@@ -51,10 +112,95 @@ index 000000000..e4ea6e985
 +};
 +const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 +
++/** The full-length exam's own banner: its scene, its height, its countdown. */
++function Next({ next }: { next: SessionView }) {
++  const now = useClock();
++  const t = cut(Date.parse(next.startsAt) - now);
++  const scene = SCENES.find((x) => x.id === (next.kind === "1:1" ? "balloons" : "northern-lights"));
++  return (
++    <section className={`${banner.exam} ${s.next}`}>
++      {scene && <ExamScene scene={scene} day={false} near={0.9} />}
++      <div className={banner.examWords}>
++        <p>
++          {next.kind === "1:1" ? "Session" : "Class"} with {next.with}
++        </p>
++        <h2>
++          {dayWord(next.startsAt)} <span>{timeOf(next.startsAt)}</span>
++        </h2>
++      </div>
++      <span className={banner.clock}>
++        {(
++          [
++            [t.days, "days"],
++            [t.hours, "hours"],
++            [t.minutes, "min"],
++            [t.seconds, "sec"],
++          ] as const
++        ).map(([n, word]) => (
++          <span key={word}>
++            <b suppressHydrationWarning>{two(n)}</b>
++            {word}
++          </span>
++        ))}
++      </span>
++    </section>
++  );
++}
++
++/** Where the score is, where it is going and how long is left. No history: that is Progress. */
++function Score({ child }: { child: ChildView }) {
++  const [at, setAt] = useState<number | null>(null);
++  const { student } = child;
++  const all = predict(student);
++  const points = all
++    .filter((p) => p.day >= student.days - 28)
++    .map((p) => ({ day: p.day, value: p.total }));
++  const now = points[points.length - 1].value;
++  const moved = now - points[0].value;
++  const goal = child.guarantee?.target ?? null;
++  const values = [...points.map((p) => p.value), ...(goal ? [goal] : [])];
++  const low = Math.floor((Math.min(...values) - 15) / 50) * 50;
++  const high = Math.ceil((Math.max(...values) + 10) / 50) * 50;
++  return (
++    <section
++      className={`${glass} ${progress.score} ${s.pane}`}
++      data-trend={moved < 0 ? "down" : "up"}
++      aria-label="Score"
++    >
++      <div className={s.top}>
++        <h2>Predicted score</h2>
++        {student.testIn !== null && (
++          <span className={s.sat}>
++            <b>{student.testIn}</b> days to the SAT
++          </span>
++        )}
++      </div>
++      <p className={s.now}>
++        {at === null ? now : points[at].value}
++        <small className={progress.ticker} data-way={moved < 0 ? "down" : "up"}>
++          {moved
++            ? `${moved > 0 ? "+" : "\u2212"}${Math.abs(moved)} past month`
++            : "No change past month"}
++        </small>
++      </p>
++      <Graph
++        student={student}
++        from={points[0].day}
++        points={points}
++        ticks={[low, high]}
++        goal={goal ? { value: goal, label: `Goal ${goal}` } : undefined}
++        label="Predicted score"
++        say={(i) => String(points[i].value)}
++        at={at}
++        setAt={setAt}
++      />
++    </section>
++  );
++}
++
 +export function Sketch() {
 +  const child = useChild();
 +  const q = useSearchParams();
-+  const [span, setSpan] = useState<SpanKey | null>(null);
 +  const w = WEEKS[q.get("week") ?? "usual"];
 +  const next = child.private || child.guaranteed ? child.upcoming[0] : undefined;
 +  const total = w.minutes.reduce((a, b) => a + b, 0);
@@ -70,131 +216,192 @@ index 000000000..e4ea6e985
 +          </button>
 +        </section>
 +      )}
-+      {next && (
-+        <button type="button" className={`${glass} ${s.next}`}>
-+          <time className={s.leaf}>
-+            <small>{new Date(next.startsAt).toLocaleDateString("en-US", { month: "short" })}</small>
-+            <b>{new Date(next.startsAt).getDate()}</b>
-+          </time>
-+          <span>
-+            <strong>
-+              {dayWord(next.startsAt)}, {timeOf(next.startsAt)}
-+            </strong>
-+            <em>
-+              {next.kind === "1:1" ? "Session" : "Class"} with {q.get("tutor") ?? next.with}
-+            </em>
-+          </span>
-+          <svg viewBox="0 0 24 24" width="20" height="20">
-+            <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-+          </svg>
-+        </button>
-+      )}
-+      {predict(child.student).length ? (
-+        <div data-single="" className={`${progress.progress} ${s.score}`}>
-+          <ScorePane
-+            student={child.student}
-+            testDate={child.testDate}
-+            today={todayOf(child.student)}
-+            whose="the"
-+            goal={child.guarantee?.target ?? null}
-+            wanted={span}
-+            onSpan={setSpan}
-+            waiting={null}
-+          />
-+        </div>
-+      ) : (
-+        <section className={`${glass} ${s.none}`}>
-+          <h2>No score yet</h2>
-+          <div className={s.slots}>
-+            {[0, 1].map((i) => (
-+              <i key={i} data-on={i < taken || undefined} />
-+            ))}
++      {next && <Next next={next} />}
++      <div className={s.panes}>
++        {predict(child.student).length ? (
++          <Score child={child} />
++        ) : (
++          <section className={`${glass} ${s.none}`}>
++            <h2>No score yet</h2>
++            <div className={s.slots}>
++              {[0, 1].map((i) => (
++                <i key={i} data-on={i < taken || undefined} />
++              ))}
++            </div>
++            <p>{taken} of 2 exams taken</p>
++          </section>
++        )}
++        <section className={`${glass} ${s.week}`} aria-label="This week">
++          <div className={s.part}>
++            <div className={s.top}>
++              <h2>This week</h2>
++            </div>
++            <p className={s.big}>
++              {total ? clock(total) : "No practice"}
++              {total > 0 && <small>practiced</small>}
++            </p>
++            <DayBars
++              label="Practice this week"
++              bars={DAYS.map((name, i) => ({ name, value: w.minutes[i] ?? 0 }))}
++            />
 +          </div>
-+          <p>{taken} of 2 exams taken</p>
++          <div className={s.part}>
++            <div className={s.top}>
++              <h2>Homework</h2>
++              {w.late > 0 && <span className={s.late}>{w.late} late</span>}
++            </div>
++            <p className={s.big}>
++              {w.done}
++              <small>of {w.given} done</small>
++            </p>
++            <Meter value={w.done / w.given} label={`${w.done} of ${w.given} done`} />
++          </div>
 +        </section>
-+      )}
-+      <section className={`${glass} ${s.week}`} aria-label="This week">
-+        <div className={s.part}>
-+          <div className={s.top}>
-+            <h2>This week</h2>
-+          </div>
-+          <p className={s.big}>
-+            {total ? clock(total) : "No practice"}
-+            {total > 0 && <small>practiced</small>}
-+          </p>
-+          <DayBars
-+            label="Practice this week"
-+            bars={DAYS.map((name, i) => ({ name, value: w.minutes[i] ?? 0 }))}
-+          />
-+        </div>
-+        <div className={s.part}>
-+          <div className={s.top}>
-+            <h2>Homework</h2>
-+            {w.late > 0 && <span className={s.late}>{w.late} late</span>}
-+          </div>
-+          <p className={s.big}>
-+            {w.done}
-+            <small>of {w.given} done</small>
-+          </p>
-+          <Meter value={w.done / w.given} label={`${w.done} of ${w.given} done`} />
-+        </div>
-+      </section>
++      </div>
 +    </div>
 +  );
 +}
 diff --git a/src/app/dashboard/parent/_portal/sketch.module.css b/src/app/dashboard/parent/_portal/sketch.module.css
 new file mode 100644
-index 000000000..62b328f08
+index 000000000..9f2c55693
 --- /dev/null
 +++ b/src/app/dashboard/parent/_portal/sketch.module.css
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,49 @@
 +.home { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
++.home > *, .panes > * { --glass: var(--piece-glass); }
 +.banner { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; font: 600 17px/1.3 var(--font-sans); }
 +.banner > svg { flex: none; }
 +.banner > span { flex: 1; min-width: 0; }
-+.home button.next { background: var(--glass); }
-+.home > * { --glass: var(--piece-glass); }
-+.next { display: grid; grid-template-columns: 52px minmax(0, 1fr) 20px; gap: 14px; align-items: center; width: 100%; padding: 12px 16px 12px 12px; text-align: left; }
-+.leaf { display: grid; justify-items: center; align-content: center; width: 52px; height: 56px; border-radius: 10px; background: var(--lens); box-shadow: inset 0 0 0 1px var(--lens-edge); }
-+.leaf small { font: 600 12px/1.2 var(--font-sans); }
-+.leaf b { font: 750 24px/1.05 var(--font-heading); }
-+.next strong { display: block; font: 750 22px/1.2 var(--font-heading); }
-+.next em { display: block; font: 500 15px/1.35 var(--font-sans); color: var(--soft); }
-+.next > svg, .go svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
-+.score { display: block; }
-+.score > section { max-width: none; padding: 20px; gap: 14px; }
-+.score [class*="sections"], .score [class*="examNote"] { display: none; }
-+.score [class*="head"] { justify-items: start; text-align: left; }
-+.score [class*="total"] { font-size: 72px; }
-+.score [class*="countdown"] { position: absolute; top: 16px; right: 16px; }
-+.score [class*="spans"][class*="spans"] { margin-top: 0; }
-+.none { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 260px; padding: 24px; text-align: center; }
++.home .next { min-height: 148px; padding: 12px 16px 12px 6px; }
++.next h2 { font: 750 28px/1.1 var(--font-heading); }
++.next h2 span { display: block; }
++.home .next p { margin-bottom: 6px; font: 600 15px/1.25 var(--font-sans); }
++.panes { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
++.panes > section { max-width: none; padding: 16px; }
++.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
++.top h2 { font: 600 16px/1.2 var(--font-sans); }
++.sat { font: 600 14px/1.2 var(--font-sans); }
++.sat b { font-weight: 750; }
++.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font: 750 64px/1 var(--font-heading); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.02em; }
++.now small { margin: 0; font: 600 17px/1.2 var(--font-sans); letter-spacing: 0; }
++.none { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 260px; text-align: center; }
 +.none h2 { font: 750 34px/1.15 var(--font-heading); }
 +.slots { display: flex; gap: 10px; }
 +.slots i { width: 72px; height: 12px; border-radius: 6px; background: var(--track); }
-+.slots i[data-on] { background: var(--level-silver); }
 +.none p { font: 500 16px/1.3 var(--font-sans); }
-+.week { display: grid; gap: 20px; padding: 16px; grid-template-columns: minmax(0, 1fr); }
++.week { display: grid; gap: 18px; }
 +.part { display: grid; gap: 12px; align-content: start; }
 +.part + .part { padding-top: 18px; border-top: 1px solid color-mix(in srgb, var(--ink) 13%, transparent); }
-+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-+.top h2 { font: 600 16px/1.2 var(--font-sans); }
-+.big { font: 750 36px/1 var(--font-heading); font-variant-numeric: tabular-nums lining-nums; }
++.big { font: 750 40px/1 var(--font-heading); font-variant-numeric: tabular-nums lining-nums; }
 +.big small { font: 500 16px/1 var(--font-sans); margin-left: 6px; }
-+.week ul { height: 96px; }
-+.week ul i:not([data-none]) { background: linear-gradient(to top, color-mix(in srgb, var(--level-silver) 45%, transparent), var(--level-silver)); }
++.week ul { height: 120px; }
 +.week ul b { display: none; }
 +.week ul li { grid-template-rows: 1fr auto; }
 +.week ul li:nth-child(n + 5) i { opacity: 0; }
-+.week ul li:nth-child(n + 5) span { opacity: 0.45; }
++.week ul li:nth-child(n + 5) span { opacity: 0.6; }
++.week .part:last-child [role="img"] > i { background: var(--go); }
 +.late { font: 600 15px/1 var(--font-sans); color: var(--tone-bad); }
 +@media (min-width: 900px) {
-+  .week { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 32px; padding: 20px 24px; }
-+  .part + .part { padding: 0 0 0 32px; border-top: 0; border-left: 1px solid color-mix(in srgb, var(--ink) 13%, transparent); }
-+  .next { padding: 10px 20px 10px 12px; }
-+  .banner { padding-left: 20px; }
-+  .score > section { padding: 24px; }
-+  .score [class*="total"] { font-size: 80px; }
-+  .score [class*="spans"][class*="spans"] { position: absolute; top: 96px; right: 24px; }
-+  .score [class*="countdown"] { top: 20px; right: 24px; }
++  .panes { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 580px; }
++  .panes > section { padding: 22px 24px; }
++  .week { grid-template-rows: minmax(0, 1fr) auto; }
++  .week .part:first-child { grid-template-rows: auto auto minmax(0, 1fr); align-content: stretch; }
++  .week ul { height: auto; min-height: 160px; }
++  .home .next { padding: 12px 24px 12px 12px; }
++  .next h2 { font-size: 36px; }
++  .next h2 span { display: inline; }
++  .home .next p { font-size: 17px; }
++  .now { font-size: 80px; }
++  .banner { padding-left: 24px; }
 +}
++.home .next > [role="timer"], .next > span:last-child { margin-left: auto; }
++.next > span:last-child > span { background: rgb(6 10 28 / 0.62); }
+diff --git a/src/app/dashboard/student/_portal/ProgressGraph.tsx b/src/app/dashboard/student/_portal/ProgressGraph.tsx
+index 73de28924..a5523c356 100644
+--- a/src/app/dashboard/student/_portal/ProgressGraph.tsx
++++ b/src/app/dashboard/student/_portal/ProgressGraph.tsx
+@@ -279,7 +279,7 @@ export function Graph({
+         >
+           <defs>
+             {/* nothing drawn for the line may ever leave the plot, whatever the numbers */}
+-            <clipPath id="kp-graph-plot">
++            <clipPath id={`kp-graph-plot-${label.length}`}>
+               <rect
+                 x={pad.left - 4}
+                 y={pad.top - 4}
+@@ -287,7 +287,7 @@ export function Graph({
+                 height={floor - pad.top + 8}
+               />
+             </clipPath>
+-            <linearGradient id="kp-graph-fill" x1="0" x2="0" y1="0" y2="1">
++            <linearGradient id={`kp-graph-fill-${label.length}`} x1="0" x2="0" y1="0" y2="1">
+               <stop offset="0" stopColor="var(--trend)" stopOpacity="0.36" />
+               <stop offset="1" stopColor="var(--trend)" stopOpacity="0" />
+             </linearGradient>
+@@ -318,8 +318,8 @@ export function Graph({
+           <path
+             className={styles.area}
+             d={area}
+-            fill="url(#kp-graph-fill)"
+-            clipPath="url(#kp-graph-plot)"
++            fill={`url(#kp-graph-fill-${label.length})`}
++            clipPath={`url(#kp-graph-plot-${label.length})`}
+           />
+           {goal && (
+             <>
+@@ -339,10 +339,19 @@ export function Graph({
+               </text>
+             </>
+           )}
+-          <path className={styles.line} d={solid} pathLength={1} clipPath="url(#kp-graph-plot)" />
++          <path
++            className={styles.line}
++            d={solid}
++            pathLength={1}
++            clipPath={`url(#kp-graph-plot-${label.length})`}
++          />
+           {unfinished && (
+             <>
+-              <path className={styles.lineOpen} d={tail} clipPath="url(#kp-graph-plot)" />
++              <path
++                className={styles.lineOpen}
++                d={tail}
++                clipPath={`url(#kp-graph-plot-${label.length})`}
++              />
+               {!shown && (
+                 <circle
+                   className={styles.openEnd}
+diff --git a/src/app/dashboard/student/_portal/ProgressScore.tsx b/src/app/dashboard/student/_portal/ProgressScore.tsx
+index b4d889bdd..b48057b08 100644
+--- a/src/app/dashboard/student/_portal/ProgressScore.tsx
++++ b/src/app/dashboard/student/_portal/ProgressScore.tsx
+@@ -291,15 +291,25 @@ export function ScorePane({
+         <>
+           <div className={styles.side}>
+             <div className={styles.head}>
+-              <h2>{NAMES[series]}</h2>
+-              <p className={styles.total}>{shown[series]}</p>
++              <h2>{whose === "the" ? since.replace("since", "Since") : NAMES[series]}</h2>
++              <p className={styles.total}>
++                {whose === "the"
++                  ? `${moved < 0 ? "\u2212" : "+"}${Math.abs(moved)}`
++                  : shown[series]}
++              </p>
+               {/* the ticker: how far it has moved over the span, with a sign, green up and red down */}
+               <p
+                 className={styles.ticker}
+                 data-way={moved > 0 ? "up" : moved < 0 ? "down" : "flat"}
+               >
+-                {moved > 0 ? `+${moved}` : moved < 0 ? `−${-moved}` : "No change"}{" "}
+-                {past ? since : span.said}
++                {whose === "the" ? (
++                  `${first[series]} to ${shown[series]}`
++                ) : (
++                  <>
++                    {moved > 0 ? `+${moved}` : moved < 0 ? `−${-moved}` : "No change"}{" "}
++                    {past ? since : span.said}
++                  </>
++                )}
+               </p>
+               {/* the day pointed at, and the exam taken on it. The line's place is always kept, so sliding
+                 across the graph never moves what is below */}
