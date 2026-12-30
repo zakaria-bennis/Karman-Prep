@@ -39,9 +39,9 @@
 }
 .wb-head h1 {
   margin: 0;
-  font-family: var(--font-serif, inherit);
+  font-family: var(--font-heading, inherit);
   font-size: 1.6rem;
-  font-weight: 400;
+  font-weight: 750;
   line-height: 1.15;
 }
 .wb-head p {

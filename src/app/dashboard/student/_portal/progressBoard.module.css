@@ -102,7 +102,7 @@
 }
 
 .count {
-  font: 400 calc(76px * var(--big)) / 0.95 var(--font-serif);
+  font: 750 calc(76px * var(--big)) / 0.95 var(--font-heading);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums lining-nums;
 }
