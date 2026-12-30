@@ -216,7 +216,6 @@ export function wyattView(asked: string | undefined): ParentView {
     ),
     working: e.working.map(([name, means]) => ({ name, means })),
     exam: null,
-    look: { face: "fox", outfit: {} },
     upcoming: next,
     past: held.reverse(),
     hours: null,

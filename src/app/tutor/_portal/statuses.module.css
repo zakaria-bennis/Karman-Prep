@@ -390,3 +390,10 @@ textarea.words:focus-visible {
   font-size: 0.94rem;
   line-height: 1.45;
 }
+
+/* a phone's row has room for the day, not for the hours too (OwnStatuses.tsx) */
+@media (max-width: 619px) {
+  .hours {
+    display: none;
+  }
+}

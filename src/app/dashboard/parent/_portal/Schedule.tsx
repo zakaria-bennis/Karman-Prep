@@ -1,8 +1,9 @@
 "use client";
 
 // Schedule, for every taught plan: a Private child's sessions, a Cohort child's classes.
-//   1. What is next, large, on its living painted photograph, with what a parent can do about it.
-//   2. Hours (Private): how many are left, and the package as one bar.
+//   1. What is next, large, on its living painted photograph, with what a parent can do about it. With
+//      nothing to come, the list takes its place and says so, once.
+//   2. Hours (Private): how many are left of the package, in words and as one bar.
 //   3. The rest, upcoming and past, with recordings where there are some.
 // Booking, moving and canceling are Private only (founder, 2026-11-16) and go straight into the tutor's
 // calendar (BookSheet.tsx). A class that will be missed is told to the tutor and the team.
@@ -32,18 +33,11 @@ function Hours() {
   return (
     <Piece title="Hours">
       <Stat hero value={half(h.left)} unit={`of ${half(h.total)} left`} />
+      {/* the filled part is what is left, as the words say: nothing left, nothing filled. A booked hour is not left */}
       <Meter
-        value={h.total ? h.used / h.total : 0}
-        label={`${half(h.used)} of ${half(h.total)} hours used`}
+        value={h.total ? h.left / h.total : 0}
+        label={`${half(h.left)} of ${half(h.total)} hours left`}
       />
-      <p className={styles.barEnds}>
-        <span>
-          Used <b>{half(h.used)}</b>
-        </span>
-        <span>
-          Booked <b>{half(h.booked)}</b>
-        </span>
-      </p>
     </Piece>
   );
 }
@@ -118,6 +112,57 @@ export function Schedule() {
   const what = child.private ? "Sessions" : "Classes";
   if (child.failed.includes("sessions")) return <DidntLoad />;
 
+  // nothing to come is said once, in the list with the way to book (founder, 2026-12-30)
+  const nothing = child.private ? "Nothing booked" : `${child.firstName}'s next class shows here`;
+  const sessions = (
+    <Piece
+      title={what}
+      className={styles.sessions}
+      action={
+        child.private ? (
+          <button type="button" className={kit.go} onClick={() => ask({ kind: "book" })}>
+            Book
+          </button>
+        ) : undefined
+      }
+    >
+      <div className={`${lib.filter} ${styles.views}`} role="group" aria-label={what}>
+        {(["upcoming", "past"] as const).map((t) => (
+          <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
+            {tab === t && (
+              <motion.span
+                layoutId="kp-parent-sessions"
+                className={lib.lens}
+                transition={
+                  still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
+                }
+              />
+            )}
+            <span>{t === "upcoming" ? "Upcoming" : "Past"}</span>
+          </button>
+        ))}
+      </div>
+      {list.length ? (
+        <ul className={styles.rows}>
+          {list.slice(0, 12).map((s) => (
+            <li key={s.id}>
+              <span>
+                {dayWord(s.startsAt)}
+                <small>
+                  {timeOf(s.startsAt)}
+                  {s.with ? `, with ${s.with}` : ""}
+                </small>
+              </span>
+              {tab === "past" ? <After session={s} /> : <Change session={s} />}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>{tab === "past" ? "None yet" : next ? "Only the one above" : nothing}</Empty>
+      )}
+    </Piece>
+  );
+
   return (
     <div
       className={styles.schedule}
@@ -131,61 +176,10 @@ export function Schedule() {
           actions={joinOpen(next.startsAt, next.endsAt) ? null : <Change session={next} next />}
         />
       ) : (
-        <Piece title="Next">
-          <Empty>
-            {child.private ? "Nothing booked" : `${child.firstName}'s next class shows here`}
-          </Empty>
-        </Piece>
+        sessions
       )}
-
       <Hours />
-
-      <Piece
-        title={what}
-        className={styles.sessions}
-        action={
-          child.private ? (
-            <button type="button" className={kit.go} onClick={() => ask({ kind: "book" })}>
-              Book
-            </button>
-          ) : undefined
-        }
-      >
-        <div className={`${lib.filter} ${styles.views}`} role="group" aria-label={what}>
-          {(["upcoming", "past"] as const).map((t) => (
-            <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-              {tab === t && (
-                <motion.span
-                  layoutId="kp-parent-sessions"
-                  className={lib.lens}
-                  transition={
-                    still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
-                  }
-                />
-              )}
-              <span>{t === "upcoming" ? "Upcoming" : "Past"}</span>
-            </button>
-          ))}
-        </div>
-        {list.length ? (
-          <ul className={styles.rows}>
-            {list.slice(0, 12).map((s) => (
-              <li key={s.id}>
-                <span>
-                  {dayWord(s.startsAt)}
-                  <small>
-                    {timeOf(s.startsAt)}
-                    {s.with ? `, with ${s.with}` : ""}
-                  </small>
-                </span>
-                {tab === "past" ? <After session={s} /> : <Change session={s} />}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Empty>{tab === "past" ? "None yet" : next ? "Only the one above" : "None booked"}</Empty>
-        )}
-      </Piece>
+      {next && sessions}
     </div>
   );
 }
