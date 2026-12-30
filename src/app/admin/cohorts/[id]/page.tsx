@@ -22,7 +22,7 @@ import {
   when,
   type Tone,
 } from "../../_portal/ui";
-import { AddDays } from "../ClassDays";
+import { AddDays, ChangeDay, ClassDays } from "../ClassDays";
 import { AddStudent, SetupToggle, TakeOut } from "../ClassControls";
 
 export const metadata: Metadata = { title: "Class | Karman admin" };
@@ -137,38 +137,36 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
               Add the class days. They go on every student&rsquo;s calendar.
             </Empty>
           ) : (
-            <Rows label="Live classes" max={6}>
-              {days.map((s) => (
-                <Row
-                  key={s.id}
-                  title={dayAndTime(s.at)}
-                  detail={
-                    s.present === null
-                      ? Date.parse(s.at) < now
-                        ? "Attendance not recorded"
-                        : "Coming"
-                      : `${s.present} present`
-                  }
-                  end={
-                    <Chip
-                      tone={
-                        s.status === "cancelled"
-                          ? "bad"
+            <ClassDays>
+              <Rows label="Live classes" max={6}>
+                {days.map((s) => (
+                  <Row
+                    key={s.id}
+                    title={dayAndTime(s.at)}
+                    detail={
+                      s.status === "cancelled"
+                        ? undefined
+                        : s.present !== null
+                          ? `${s.present} present`
                           : Date.parse(s.at) < now
-                            ? "good"
+                            ? "Attendance not recorded"
                             : undefined
-                      }
-                    >
-                      {s.status === "cancelled"
-                        ? "Canceled"
-                        : Date.parse(s.at) < now
-                          ? "Held"
-                          : "Coming"}
-                    </Chip>
-                  }
-                />
-              ))}
-            </Rows>
+                    }
+                    end={
+                      s.status === "cancelled" ? (
+                        <Chip tone="bad">Called off</Chip>
+                      ) : Date.parse(s.at) < now ? (
+                        <Chip tone="good">Held</Chip>
+                      ) : row.ended ? (
+                        <Chip>Coming</Chip>
+                      ) : (
+                        <ChangeDay key={s.at} sessionId={s.id} at={s.at} />
+                      )
+                    }
+                  />
+                ))}
+              </Rows>
+            </ClassDays>
           )}
         </Pane>
         <Pane title="Homework">
