@@ -8,6 +8,7 @@ import SchoolsSections from "./audience/SchoolsSections";
 import TutorsSections from "./audience/TutorsSections";
 import ProgramSections from "./program/ProgramSections";
 
+vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: vi.fn(), usePathname: () => "/" }));
 
 const PAGES = {
