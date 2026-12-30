@@ -1,0 +1,85 @@
+// An outside tutor moved a session of their own, and the family is told right away (founder, 2026-12-30): the
+// student, and the parents, by the address the tutor saved for them and by any parent's account. A reply goes
+// to the tutor. Never throws: the session has moved whatever becomes of the emails, and the tutor is told who
+// did not get one. Server only.
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { fullName, loadBookingPeople } from "@/lib/bookings/emails";
+import { ownMoved } from "@/lib/mail/own-session";
+import { sendMail } from "@/lib/mail/send";
+import { momentAt, sessionAt } from "@/lib/mail/session-at";
+import { takeAsk } from "@/lib/question-ask/limit";
+import { appUrl } from "@/lib/reserve/notify";
+import { createAdminClient } from "@/lib/supabase/server";
+
+export interface Told {
+  student: boolean;
+  /** "none": no address to write to. */
+  parents: "sent" | "failed" | "none";
+}
+
+/** Moves a tutor's families are emailed about in a day: far more than a full week moved, and a stop on
+ *  someone filling an inbox. */
+const TOLD_A_DAY = 80;
+
+export async function tellMoved(m: {
+  tutor: { userId: string; zone: string; email: string | null };
+  studentUserId: string;
+  sessionId: string;
+  from: string;
+  to: string;
+  minutes: number;
+  /** How many moved: this one, and the weeks after it. */
+  moved: number;
+  joinUrl: string | null;
+}): Promise<Told> {
+  const none: Told = { student: false, parents: "failed" };
+  try {
+    const db = createAdminClient() as unknown as SupabaseClient;
+    const [people, saved] = await Promise.all([
+      loadBookingPeople({ student_id: m.studentUserId, tutor_id: m.tutor.userId }),
+      db
+        .from("tutor_affiliate_redemptions")
+        .select("parent_email")
+        .eq("student_user_id", m.studentUserId)
+        .is("removed_at", null)
+        .maybeSingle(),
+    ]);
+    if (!people || saved.error) return none;
+    if (!(await takeAsk(`own-moved:${m.tutor.userId}`, TOLD_A_DAY)).ok) return none;
+    const own = (saved.data as { parent_email: string | null } | null)?.parent_email;
+    const student = people.student.email;
+    const parents = [
+      ...new Set([...people.parentEmails, own ?? ""].map((e) => e.trim().toLowerCase())),
+    ].filter((e) => e && e !== student?.toLowerCase());
+    const start = new Date(m.to);
+    const words = {
+      student: people.student.first_name || fullName(people.student),
+      tutor: fullName(people.tutor),
+      session: sessionAt(start, new Date(start.getTime() + m.minutes * 60_000), m.tutor.zone),
+      was: momentAt(new Date(m.from), m.tutor.zone),
+      later: m.moved - 1,
+      joinUrl: m.joinUrl,
+      url: `${appUrl()}/dashboard/student?page=schedule`,
+    };
+    const send = (to: string, who: "student" | "parent") =>
+      sendMail(to, ownMoved({ ...words, to: who }), {
+        replyTo: m.tutor.email ?? undefined,
+        once: `own-moved:${m.sessionId}:${m.from}:${m.to}:${to}`,
+      }).catch((e: unknown) => {
+        console.error("[tutor] a family was not told of a move:", (e as Error)?.message ?? e);
+        return false;
+      });
+    const [mine, ...theirs] = await Promise.all([
+      student ? send(student, "student") : false,
+      ...parents.map((p) => send(p, "parent")),
+    ]);
+    return {
+      student: mine,
+      parents: !theirs.length ? "none" : theirs.every(Boolean) ? "sent" : "failed",
+    };
+  } catch (e) {
+    console.error("[tutor] a family was not told of a move:", (e as Error)?.message ?? e);
+    return none;
+  }
+}

@@ -20,6 +20,7 @@
 // ============================================================
 
 import { createAdminClient } from "@/lib/supabase/server";
+import { payMissed } from "@/lib/tutor-pay/missed";
 import { consumeTokensForBookings } from "./tokens";
 
 export interface AttendanceLogRow {
@@ -391,13 +392,18 @@ export async function finalizeAttendanceForMeeting(args: {
   if (presentByBooking.size === 0) {
     const bookings = await findBookingsByZoomMeetingId(args.zoomMeetingId);
     const scheduledIds = bookings.filter((b) => b.status === "scheduled").map((b) => b.id);
-    if (scheduledIds.length === 0) return;
+    // the ones marked missed before too: Zoom's message can come again after their pay was not made
+    const missedIds = bookings
+      .filter((b) => b.status === "scheduled" || b.status === "no_show")
+      .map((b) => b.id);
+    if (scheduledIds.length === 0) return payMissed(missedIds);
     const { error } = await supabase
       .from("bookings")
       .update({ status: "no_show" })
       .in("id", scheduledIds);
     if (error) throw error;
     await consumeTokensForBookings(scheduledIds, "no_show");
+    await payMissed(missedIds);
     return;
   }
 
@@ -446,4 +452,6 @@ export async function finalizeAttendanceForMeeting(args: {
     consumeTokensForBookings(completedIds, "completed"),
     consumeTokensForBookings(noShowIds, "no_show"),
   ]);
+  // the tutor is paid for a student who didn't come; one marked missed before is asked for again, in case
+  await payMissed(allIds.filter((id) => !presentByBooking.get(id)));
 }

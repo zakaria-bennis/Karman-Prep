@@ -189,6 +189,7 @@ function Row({ r, onGo }: { r: PayRow; onGo: Go }) {
         <b>{r.who}</b>
         <small>
           {clock(r.start)}, {r.hours} {r.hours === 1 ? "hour" : "hours"}
+          {r.missed && ", didn't come"}
         </small>
       </span>
       <span className={s.step}>{r.bookingId ? "Send status" : PAY_STEP_WORDS[r.step]}</span>

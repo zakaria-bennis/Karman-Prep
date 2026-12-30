@@ -4,7 +4,7 @@
 // one column a day, today lifted, each session tinted by its sort. Arrows step from week to week.
 // Pressing a session opens what can be done about it: the student's page or the class, Zoom, a message, its
 // status or its attendance once held, and canceling. A Karman tutor's students book the times open on
-// their calendar; an outside tutor adds and moves their own here (OwnSession.tsx, MoveSession.tsx). On a phone the days stack, and an
+// their calendar, and the tutor asks Karman to move one (AskMove.tsx); an outside tutor adds and moves their own here (OwnSession.tsx, MoveSession.tsx). On a phone the days stack, and an
 // empty day is left out.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
@@ -16,6 +16,7 @@ import { noteDue } from "@/lib/tutor-portal/rules";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head, Sheet } from "./Bits";
+import { AskMove, askedLine } from "./AskMove";
 import { actionCancelSession } from "./booking-actions";
 import { CalendarLine } from "./CalendarLine";
 import { markDone } from "./doneToday";
@@ -296,6 +297,8 @@ function Session({
   const student = useStudentById()(of.studentId);
   const [sure, setSure] = useState(false);
   const [moving, setMoving] = useState(false);
+  /** What they asked Karman, once asked here too. */
+  const [asked, setAsked] = useState(of.asked);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -324,6 +327,18 @@ function Session({
         onSaved={onMissed}
         onKeep={() => setMissing(false)}
         onDone={onClose}
+      />
+    );
+  if (moving && of.kind === "private")
+    return (
+      <AskMove
+        of={{ ...of, asked }}
+        first={student?.first ?? of.who}
+        onKeep={() => setMoving(false)}
+        onAsked={(to) => {
+          setAsked({ to, kept: false });
+          setMoving(false);
+        }}
       />
     );
   if (moving)
@@ -386,6 +401,11 @@ function Session({
       <p className={s.when}>
         {dateLong(of.start)}, {clock(of.start)} to {clock(of.end)}
       </p>
+      {asked && ahead && (
+        <p className={s.when} role="status">
+          {askedLine(asked)}
+        </p>
+      )}
       <div className={s.ends}>
         {wants === "status" && (
           <button
@@ -439,9 +459,9 @@ function Session({
                 : `${student?.first ?? of.who} didn't come`}
             </button>
           )}
-        {of.kind === "own" && ahead && !of.noteSent && !readOnly && (
+        {of.kind !== "class" && ahead && of.status === "scheduled" && !of.noteSent && !readOnly && (
           <button type="button" className={kit.quiet} onClick={() => setMoving(true)}>
-            Move session
+            {of.kind === "own" ? "Move session" : asked ? "Ask for another time" : "Ask to move"}
           </button>
         )}
         {of.kind !== "class" &&

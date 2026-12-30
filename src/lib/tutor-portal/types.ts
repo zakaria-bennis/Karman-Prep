@@ -56,6 +56,9 @@ export interface TutorSession {
   noteSent: boolean;
   /** Attendance was taken (a class). */
   marked: boolean;
+  /** The tutor asked Karman to move it (a Private session): the time they suggest, and whether Karman
+   *  left it where it is. */
+  asked?: { to: string; kept: boolean };
 }
 
 export interface TutorClass {

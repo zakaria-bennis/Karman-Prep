@@ -5,6 +5,7 @@
  */
 import type { Mail } from "./mail";
 import { reminderMail } from "@/lib/session-reminders/reminders";
+import { ownMoved } from "./own-session";
 import * as parent from "./parent";
 import * as student from "./student";
 import { TUTOR_ROWS, URL, at } from "./samples-tutor";
@@ -594,6 +595,40 @@ const rows: Row[] = [
     "A refund is sent",
     "mail/billing.ts",
     parent.refunded({ amount: "$995", what: "the March cohort", days: "5 to 10 business days" }),
+  ],
+  [
+    "student",
+    "Sessions",
+    "own-moved",
+    "Their outside tutor moves a session",
+    "tutor-portal/own-session-told.ts",
+    ownMoved({
+      to: "student",
+      student: "Maya",
+      tutor: "Priya",
+      session: at,
+      was: "Monday, January 4, 4:00 PM CST",
+      later: 0,
+      joinUrl: URL,
+      url: URL,
+    }),
+  ],
+  [
+    "parent",
+    "Sessions",
+    "own-moved",
+    "Their outside tutor moves a session",
+    "tutor-portal/own-session-told.ts",
+    ownMoved({
+      to: "parent",
+      student: "Maya",
+      tutor: "Priya",
+      session: at,
+      was: "Monday, January 4, 4:00 PM CST",
+      later: 3,
+      joinUrl: URL,
+      url: URL,
+    }),
   ],
   ...TUTOR_ROWS,
 ];

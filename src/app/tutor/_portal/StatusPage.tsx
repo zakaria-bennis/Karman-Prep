@@ -264,7 +264,10 @@ export default function StatusPage({
       <section className={`${glass} ${s.panel} ${st.gone}`} role="status">
         {tick}
         <h2>{draft.first} missed this one</h2>
-        <p>No status goes out. Their parents see the session as missed.</p>
+        <p>
+          No status goes out. Their parents see the session as missed, and it counts in your pay in
+          full.
+        </p>
         {said && <Say tone={said.tone}>{said.text}</Say>}
         <div className={s.go}>
           {onward}
@@ -444,8 +447,7 @@ export default function StatusPage({
         onClose={() => setAbsent(null)}
       >
         <p className={s.sheetLine}>
-          The session is marked as missed, no status goes out, and it isn&apos;t counted in your
-          pay.
+          The session is marked as missed, no status goes out, and it counts in your pay in full.
         </p>
         <button
           type="button"

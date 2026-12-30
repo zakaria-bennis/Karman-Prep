@@ -7,6 +7,8 @@ const m = vi.hoisted(() => ({
   update: vi.fn(),
   only: vi.fn(),
   token: vi.fn(async () => {}),
+  pay: vi.fn(async () => {}),
+  back: vi.fn(async () => true),
 }));
 vi.mock("@/lib/supabase/server", () => {
   const q: Record<string, unknown> = {};
@@ -22,6 +24,7 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 }));
 vi.mock("@/lib/tutor-portal/status-server", () => ({}));
 vi.mock("@/lib/supabase/queries/tokens", () => ({ consumeTokenForBooking: m.token }));
+vi.mock("@/lib/tutor-pay/missed", () => ({ payMissed: m.pay, unpayMissed: m.back }));
 vi.mock("@/lib/tutor-portal/links", () => ({}));
 vi.mock("@/lib/tutor-portal/zoom", () => ({}));
 vi.mock("@/lib/tutor-portal/fireflies", () => ({}));
@@ -42,11 +45,27 @@ beforeEach(() => {
 });
 
 describe("a student who didn't come", () => {
-  it("marks the session missed and uses the hour", async () => {
+  it("marks the session missed, uses the hour and pays the tutor", async () => {
     begun(70);
     expect((await actionNoShow({ bookingId, undo: false })).ok).toBe(true);
     expect(m.update).toHaveBeenCalledWith({ status: "no_show" });
     expect(m.token).toHaveBeenCalledWith({ bookingId, reason: "no_show" });
+    expect(m.pay).toHaveBeenCalledWith([bookingId]);
+  });
+
+  it("says so when the pay was not made, and can be pressed again", async () => {
+    begun(70);
+    m.pay.mockRejectedValueOnce(new Error("down"));
+    expect((await actionNoShow({ bookingId, undo: false })).ok).toBe(false);
+    expect(m.only).toHaveBeenCalledWith(["scheduled", "completed", "no_show"]);
+    expect((await actionNoShow({ bookingId, undo: false })).ok).toBe(true);
+  });
+
+  it("stays missed once its pay is on its way", async () => {
+    begun(70);
+    m.back.mockResolvedValueOnce(false);
+    expect((await actionNoShow({ bookingId, undo: true })).ok).toBe(false);
+    expect(m.update).not.toHaveBeenCalled();
   });
 
   it("puts it back as held on Undo, and only a missed one", async () => {

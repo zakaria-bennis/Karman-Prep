@@ -3,6 +3,7 @@
 // (Karman tutors) or seats (affiliate tutors). One student's full page is read by student.ts.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { asksOf } from "@/lib/bookings/move-asks";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
@@ -360,7 +361,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         d
           .from("sessions")
           .select(
-            "id, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, pay_approved_at, pay_held_at"
+            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, pay_approved_at, pay_held_at"
           )
           .eq("tutor_id", caller.userId)
           .neq("payout_status", "not_eligible")
@@ -389,6 +390,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     )
       nextAt.set(b.student_id, b.scheduled_start);
 
+  const asked = await asksOf(caller.userId, bookings);
   const className = new Map(scope.cohorts.map((c) => [c.id, c.name]));
   // a session with no meeting of its own opens on the tutor's personal Zoom link (Account)
   const own = (await personalZoomLinks(d, [caller.userId]).catch(() => new Map())).get(
@@ -411,6 +413,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         status: b.status,
         noteSent: !!b.recap_email_sent,
         marked: false,
+        asked: asked.get(b.id),
       })),
     ...classSessions
       .filter((s) => s.status !== "cancelled")

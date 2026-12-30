@@ -2,7 +2,8 @@
 // findBookingForParticipant when a Zoom participant joins a cohort
 // meeting with an email that doesn't match the roster. Audit #11.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { nameMatchOrNull } from "./attendance";
 
 const roster = [

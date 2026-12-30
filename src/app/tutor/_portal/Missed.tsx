@@ -56,7 +56,7 @@ export function Missed({
           ? `${first} missed this one. No status is asked for.`
           : of.kind === "own"
             ? "The session is marked as missed, and no status is asked for."
-            : "The session is marked as missed, no status goes out, and it isn't counted in your pay."}
+            : "The session is marked as missed, no status goes out, and it counts in your pay in full."}
       </p>
       {error && <Say tone="problem">{error}</Say>}
       <div className={s.ends}>

@@ -12,6 +12,8 @@ import { listFamilies } from "@/lib/parent/messages";
 import { adminClaims } from "@/lib/pro-guarantee/store";
 import { PRO_FREE } from "@/lib/pro-guarantee/words";
 import { proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
+import { waitingAsks } from "@/lib/bookings/move-asks";
+import { momentAt } from "@/lib/mail/session-at";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { settledAt } from "./activity";
 import { listClasses } from "./classes";
@@ -124,6 +126,25 @@ async function messages(): Promise<Need[]> {
         page: `/admin/messages/${r.parentUserId}/${r.studentUserId}`,
       };
     });
+}
+
+/** Tutors who asked to move a session: only he moves one. Late once it is less than a day away. */
+async function moves(now: number): Promise<Need[]> {
+  return (await waitingAsks(now)).map((a) => ({
+    kind: "move",
+    id: `move:${a.id}`,
+    title: a.tutor,
+    detail: `Asks to move ${a.student}'s session`,
+    at: a.askedAt,
+    late: Date.parse(a.from) < now + DAY,
+    askId: a.id,
+    to: a.to,
+    facts: facts([
+      ["Student", a.student],
+      ["Now", momentAt(new Date(a.from), TZ)],
+      ["They suggest", momentAt(new Date(a.to), TZ)],
+    ]),
+  }));
 }
 
 const VERDICT: Record<string, string> = {
@@ -352,6 +373,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Problems", broken(now)],
     ["Payments", payments(now)],
     ["Messages", messages()],
+    ["Session moves", moves(now)],
     ["Calls", calls(now)],
     ["Scholarship claims", scholarship()],
     ["Guarantee claims", pro()],
