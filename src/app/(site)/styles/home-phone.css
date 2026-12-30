@@ -100,10 +100,26 @@
     width: 168px;
   }
 
+  /* by night the words over the tutors cross the bright end of the sunset: a deeper mist behind them (measured, 4.5:1) */
+  .ks.lit.page-home[data-mode="dark"] .who > .mist {
+    background: color-mix(in srgb, var(--mist) 74%, transparent);
+  }
+
   /* the tutors: the face a little nearer to its words, above and below */
   .ks.page-home .moon {
     --face: clamp(140px, calc(100svh - 494px), 190px);
-    margin-top: -14px;
+    margin-top: -4px;
+  }
+  /* its glow ends before the last line of the words over it */
+  .ks.page-home .mo-face::before {
+    inset: -46px;
+    background: radial-gradient(
+      closest-side,
+      transparent calc(var(--face) / 2 - 4px),
+      rgba(var(--halo), 0.7) calc(var(--face) / 2 - 3px),
+      rgba(var(--halo), 0.22) calc(var(--face) / 2 + 20px),
+      rgba(var(--halo), 0)
+    );
   }
   .ks.page-home .mo-names {
     padding-top: calc(var(--face) + 42px);
