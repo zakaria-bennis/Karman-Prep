@@ -19,6 +19,7 @@ import { toTeach } from "@/lib/tutor-portal/brief";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { ASSIGN_MAX } from "@/lib/tutor-portal/assign-view";
 import Assign from "./Assign";
+import { Away } from "./Away";
 import { CodeStatus } from "./CodeStatus";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { ChatPause } from "./ChatPause";
@@ -304,6 +305,7 @@ export default function StudentPage({
   return (
     <div className={t.page}>
       <Head title={v.name} back={back}>
+        {known && <Away of={known} />}
         {data.kind === "staff" && (
           <button
             type="button"

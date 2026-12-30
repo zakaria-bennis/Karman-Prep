@@ -16,6 +16,7 @@ vi.mock("./own-session-actions", () => ({
   actionCancelOwnSession: vi.fn(),
 }));
 vi.mock("./status-actions", () => ({ actionNoShow: calls.booked, actionStartLink: vi.fn() }));
+vi.mock("./away-actions", () => ({ actionSetAway: vi.fn() }));
 vi.mock("./booking-actions", () => ({ actionCancelSession: vi.fn() }));
 vi.mock("./CalendarLine", () => ({ CalendarLine: () => null }));
 vi.mock("./MoveSession", () => ({ MoveSession: () => null, otherWeeks: () => [] }));
@@ -46,6 +47,8 @@ const students = NAMES.map((first, i) => ({
   homeworkOpen: i === 0 ? 2 : 0,
   homeworkLate: 0,
   slip: null,
+  slipFrom: null,
+  away: null,
   nextAt: null,
   testDate: null,
 }));

@@ -21,6 +21,8 @@ const student = (id: string, over: Partial<RosterStudent> = {}): RosterStudent =
   homeworkOpen: 0,
   homeworkLate: 0,
   slip: null,
+  slipFrom: null,
+  away: null,
   nextAt: null,
   testDate: null,
   ...over,

@@ -69,6 +69,8 @@ function roster(now: number, meets: readonly TutorSession[]): RosterStudent[] {
     homeworkOpen: open,
     homeworkLate: late,
     slip,
+    slipFrom: null,
+    away: null,
     nextAt:
       meets.find((s) => s.studentId === `sample-${i}` && Date.parse(s.end) > now)?.start ?? null,
     testDate: DATES[i % DATES.length],

@@ -2,8 +2,11 @@ import "server-only";
 /* Who is due each of the tutor's emails. Outside tutors have a code and students who used it; Karman's own have
  * students assigned to them and sessions booked with them. */
 import { loadFindings } from "@/lib/tutor-portal/findings-server";
+import { QUIET_DAYS } from "@/lib/tutor-portal/rules";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { awayOf } from "@/lib/tutor-portal/away";
+import { glance, people as studentsById } from "@/lib/tutor-portal/load";
 import { momentAt, sessionAt } from "../session-at";
 import * as say from "../tutor";
 import {
@@ -374,8 +377,10 @@ export const statusDue: Reader = async (run) => {
   });
 };
 
-const QUIET_DAYS = 5;
-/** A Private student who was practicing and has not for five days, once for that silence. */
+/** Longer ago than this and the tutor has seen it on Today: an old one is not news. */
+const NEWS_DAYS = 2;
+/** A Karman tutor's Private student who began to slip, by the same rule their pages show (tutor-portal/rules.ts,
+ *  slipOf), once for each time. A student marked as away never does. */
 export const studentSlipping: Reader = async ({ db, now }) => {
   const pairs = await pages<{ tutor_user_id: string; student_user_id: string }>((from, to) =>
     db
@@ -385,45 +390,52 @@ export const studentSlipping: Reader = async ({ db, now }) => {
       .order("id")
       .range(from, to)
   );
-  const who = await people(
+  const tutors = await people(
     db,
-    pairs.flatMap((x) => [x.tutor_user_id, x.student_user_id])
+    pairs.map((x) => x.tutor_user_id)
   );
-  const awake = pairs.filter((x) => {
-    const p = who.get(x.tutor_user_id);
-    return p && who.get(x.student_user_id) && between(now, p.time_zone, 9, 12);
-  });
-  if (!awake.length) return [];
-  const runs = await pages<{ student_id: string; completed_at: string }>((from, to) =>
-    db
-      .from("quiz_runs")
-      .select("student_id, completed_at")
-      .in(
-        "student_id",
-        awake.map((x) => who.get(x.student_user_id)!.clerk_id)
-      )
-      .gte("completed_at", ago(now, (QUIET_DAYS + 2) * DAY))
-      .order("id")
-      .range(from, to)
-  );
-  const last = new Map<string, string>();
-  for (const r of runs)
-    if (r.completed_at > (last.get(r.student_id) ?? "")) last.set(r.student_id, r.completed_at);
-  return awake.flatMap((x) => {
-    const [p, s] = [who.get(x.tutor_user_id)!, who.get(x.student_user_id)!];
-    const at = last.get(s.clerk_id);
-    if (!at || at > ago(now, QUIET_DAYS * DAY)) return [];
-    const since = dayOf(at, p.time_zone);
-    return [
-      to(
-        p,
-        `quiet:${s.id}:${at.slice(0, 10)}`,
-        say.studentSlipping({
-          student: nameOf(s),
-          what: `No practice since ${since}.`,
-          url: page(s),
-        })
-      ),
-    ];
-  });
+  const awake = [...tutors.values()].filter((p) => between(now, p.time_zone, 9, 12));
+  const due: Due[] = [];
+  for (const p of awake) {
+    const mine = pairs.filter((x) => x.tutor_user_id === p.id).map((x) => x.student_user_id);
+    const roster = await glance(
+      await studentsById([...new Set(mine)], "id"),
+      () => ({ track: "private", cohortId: null }),
+      now.getTime(),
+      new Map(),
+      new Map(),
+      p.time_zone ?? undefined,
+      await awayOf(p.id)
+    );
+    for (const s of roster) {
+      if (!s.slip || !s.slipFrom || s.slipFrom < ago(now, NEWS_DAYS * DAY).slice(0, 10)) continue;
+      // the pages can do without a read that failed; an email that says "no practice" cannot
+      if (s.slip === "quiet") {
+        const lately = await rows<{ id: string }>(
+          db
+            .from("quiz_runs")
+            .select("id")
+            .eq("student_id", s.clerkId)
+            .gte("started_at", ago(now, QUIET_DAYS * DAY))
+            .limit(1)
+        );
+        if (lately.length) continue;
+      }
+      const what =
+        s.slip === "homework"
+          ? `${s.homeworkLate} homeworks are late.`
+          : s.lastActive
+            ? `No practice since ${dayOf(s.lastActive, p.time_zone)}.`
+            : "No practice yet.";
+      const url = links.tutor(`?student=${encodeURIComponent(s.clerkId)}`);
+      due.push(
+        to(
+          p,
+          `slipping:${s.id}:${s.slip}:${s.slipFrom}`,
+          say.studentSlipping({ student: s.name, what, url })
+        )
+      );
+    }
+  }
+  return due;
 };

@@ -32,6 +32,10 @@ export interface RosterStudent {
   homeworkOpen: number;
   homeworkLate: number;
   slip: Slip;
+  /** The day that began, when it has one. */
+  slipFrom: string | null;
+  /** The tutor marked them as away: the day they are back (YYYY-MM-DD). Never slipping until then. */
+  away: string | null;
   /** Their next session with this tutor (ISO): Private, or an outside tutor's own. */
   nextAt: string | null;
   testDate: string | null;

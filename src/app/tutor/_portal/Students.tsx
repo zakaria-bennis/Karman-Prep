@@ -8,8 +8,8 @@ import { useEffect, useState } from "react";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { Meter, Pill, glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
-import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
+import { Mark } from "./Away";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { actionDishonestyRoster } from "./dishonesty-actions";
 import type { Go } from "./go";
@@ -48,7 +48,6 @@ function Row({
 }) {
   const mounted = useMounted();
   const { homeworkOpen: open, homeworkLate: late } = student;
-  const started = student.lastActive !== null;
   return (
     <button type="button" className={s.row} onClick={() => onGo({ student: student.clerkId })}>
       <Face name={student.name} />
@@ -82,15 +81,7 @@ function Row({
       <span className={s.end}>
         {student.flags > 0 && <Pill>{student.flags} flagged</Pill>}
         {/* it outranks how they are doing, which stays on their page */}
-        {flagged ? (
-          <Pill tone="warn">Possible dishonesty</Pill>
-        ) : student.slip ? (
-          <Pill tone="warn">{SLIP_WORDS[student.slip]}</Pill>
-        ) : started ? (
-          <Pill tone="good">On track</Pill>
-        ) : (
-          <Pill>Not started</Pill>
-        )}
+        {flagged ? <Pill tone="warn">Possible dishonesty</Pill> : <Mark of={student} />}
       </span>
       <Chev />
     </button>

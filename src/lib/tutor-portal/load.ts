@@ -13,6 +13,8 @@ import { chatMarksOf } from "./chat-marks";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { tutorCalendar } from "@/lib/tutor-calendar/connection";
 import { closedAmong } from "@/lib/chat/refunded";
+import { awayOf } from "./away";
+import { tourState } from "./tour-state";
 import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
@@ -70,7 +72,8 @@ export async function glance(
   nowMs: number,
   absences: Map<string, number>,
   nextAt: Map<string, string>,
-  zone = "America/Chicago"
+  zone = "America/Chicago",
+  away: ReadonlyMap<string, string> = new Map()
 ): Promise<RosterStudent[]> {
   if (people.length === 0) return [];
   const d = db();
@@ -171,22 +174,16 @@ export async function glance(
   for (const s of sittings) {
     if (s.completed_at > (last.get(s.student_id) ?? "")) last.set(s.student_id, s.completed_at);
   }
-  const hw = new Map<string, { open: number; late: number; done: number; due: number }>();
+  const hw = new Map<string, { open: number; late: string[] }>();
   const clerkOf = new Map(people.map((p) => [p.id, p.clerk_id]));
   for (const h of homework) {
-    const t = hw.get(h.student_user_id) ?? { open: 0, late: 0, done: 0, due: 0 };
-    const isDue = h.due_on !== null && h.due_on < today;
+    const t = hw.get(h.student_user_id) ?? { open: 0, late: [] };
     const mine = runs.filter((r) => r.student_id === clerkOf.get(h.student_user_id));
     if (h.status === "completed" || finishedAt(h, mine)) {
-      t.done++;
-      t.due++;
-    } else {
-      t.open++;
-      if (isDue) {
-        t.late++;
-        t.due++;
-      }
+      continue;
     }
+    t.open++;
+    if (h.due_on !== null && h.due_on < today) t.late.push(h.due_on);
     hw.set(h.student_user_id, t);
   }
   const flagCount = new Map<string, number>();
@@ -195,7 +192,7 @@ export async function glance(
   return people
     .map((p): RosterStudent => {
       const { track, cohortId } = trackOf(p);
-      const h = hw.get(p.id) ?? { open: 0, late: 0, done: 0, due: 0 };
+      const h = hw.get(p.id) ?? { open: 0, late: [] };
       const lastActive = last.get(p.clerk_id) ?? null;
       return {
         id: p.id,
@@ -209,17 +206,18 @@ export async function glance(
         lastActive,
         flags: flagCount.get(p.clerk_id) ?? 0,
         homeworkOpen: h.open,
-        homeworkLate: h.late,
-        slip: slipOf(
+        homeworkLate: h.late.length,
+        ...slipOf(
           {
             track,
             lastActive,
             joinedAt: p.created_at,
-            homeworkDone: h.done,
-            homeworkDue: h.due,
+            late: h.late,
             absences: absences.get(p.id) ?? 0,
+            awayUntil: away.get(p.id) ?? null,
           },
-          nowMs
+          nowMs,
+          today
         ),
         nextAt: nextAt.get(p.id) ?? null,
         testDate: p.sat_test_date,
@@ -238,22 +236,6 @@ export const people = (ids: string[], by: "id" | "clerk_id") =>
           .select("id, clerk_id, first_name, last_name, email, sat_test_date, created_at")
           .in(by, ids)
       );
-
-/** Where the tutor stands with the tour. A read that fails says done: no welcome on a guess. */
-async function tourState(userId: string): Promise<TutorData["tour"]> {
-  try {
-    const { data, error } = await db()
-      .from("tutor_settings")
-      .select("tour_offered_at, tour_seen_at")
-      .eq("tutor_user_id", userId)
-      .maybeSingle();
-    if (error) return "done";
-    const row = data as { tour_offered_at?: string | null; tour_seen_at?: string | null } | null;
-    return row?.tour_seen_at ? "done" : row?.tour_offered_at ? "offered" : "new";
-  } catch {
-    return "done";
-  }
-}
 
 /** Who was marked at these classes: every mark, however many students and weeks there are. Throws when a
  *  part cannot be read: with marks missing, taking attendance again would write absences over as here. */
@@ -443,7 +425,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     nowMs,
     absences,
     nextAt,
-    caller.zone
+    caller.zone,
+    await awayOf(caller.userId)
   );
   const classes: TutorClass[] = scope.cohorts.map((c) => ({
     id: c.id,
@@ -644,7 +627,8 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
     nowMs,
     new Map(),
     nextAt,
-    caller.zone
+    caller.zone,
+    await awayOf(caller.userId)
   );
   const nameById = new Map(roster.map((s) => [s.id, s.name]));
   return {
