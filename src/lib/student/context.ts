@@ -88,7 +88,12 @@ type Db = SupabaseClient;
 
 /** The plan the student holds: the resolved one, or Free when there is none or it could not be read. */
 const planOf = (resolved: Awaited<ReturnType<typeof getPlan>> | null): StudentPlan =>
-  resolved ? studentPlan(resolved.planId, resolved.entitlements) : studentPlan("free");
+  resolved
+    ? {
+        ...studentPlan(resolved.planId, resolved.entitlements),
+        ...(resolved.freeFrom ? { freeFrom: resolved.freeFrom } : {}),
+      }
+    : studentPlan("free");
 
 export async function loadStudentContext(
   /** Called with the student's Clerk id the moment it is known, before their account is read: the

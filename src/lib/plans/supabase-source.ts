@@ -108,16 +108,16 @@ async function readAll<T>(
 }
 
 /** The different questions a student has answered where answers count (ANSWER_TABLES), from the day theirs
- *  count from (free-start.ts). */
+ *  count from (ResolvedPlan.freeFrom). */
 export async function countedQuestionIds(
   userId: string,
+  freeFrom: string | undefined,
   db: SupabaseClient = createAdminClient() as unknown as SupabaseClient
 ): Promise<Set<string>> {
   // the three kinds of answer at the same time, each by the answer's own student (it was the
   // quizzes first, then their answers: speed round, 2026-12-27)
-  const [from, ...read] = await Promise.all([
-    freeQuestionsFrom(userId, db),
-    ...ANSWER_TABLES.map(({ answers, kinds }) =>
+  const read = await Promise.all(
+    ANSWER_TABLES.map(({ answers, kinds }) =>
       readAll(
         answerRow,
         (from, to) => {
@@ -133,12 +133,12 @@ export async function countedQuestionIds(
         },
         "Answered questions"
       )
-    ),
-  ]);
+    )
+  );
   // The Daily Challenge is not read here: it is free on every plan and never uses up Free's 100
   // (founder, 2026-11-23; the welcome says "100 questions, 1 full-length exam and the daily
   // challenge"). The walk of 2026-12-01 found its two answers taking the count from 100 to 98.
-  const since = from === null ? null : Date.parse(from);
+  const since = freeFrom === undefined ? null : Date.parse(freeFrom);
   return new Set(
     read
       .flat()
@@ -275,7 +275,9 @@ export function supabasePlanDataSource(
       if (error) throw new Error("Plan grant could not be revoked");
       return (data ?? []).length;
     },
-    answeredQuestionCount: async (userId) => (await countedQuestionIds(userId, db)).size,
+    answeredQuestionCount: async (userId, freeFrom) =>
+      (await countedQuestionIds(userId, freeFrom, db)).size,
+    freeFrom: (userId) => freeQuestionsFrom(userId, db),
     async satTestDate(userId) {
       const { data, error } = await db
         .from("users")

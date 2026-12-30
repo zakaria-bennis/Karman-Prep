@@ -13,11 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({
 type Row = Record<string, unknown>;
 
 /** A tiny in-memory stand-in for the Supabase query builder: the filters usage counting uses. */
-function fakeClient(
-  tables: Record<string, Row[]>,
-  /** The day Free's questions count from (free-start.ts). */
-  freeFrom: string | null = null
-): SupabaseClient {
+function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
   const from = (table: string) => {
     let rows = [...(tables[table] ?? [])];
     let head = false;
@@ -59,8 +55,7 @@ function fakeClient(
     };
     return query;
   };
-  const rpc = async () => ({ data: freeFrom, error: null });
-  return { from, rpc } as unknown as SupabaseClient;
+  return { from } as unknown as SupabaseClient;
 }
 
 const ME = "user_me";
@@ -123,17 +118,17 @@ describe("Free plan usage from the database", () => {
       question_id: ["q1", "q2", "q1", "q3"][i],
       answered_at,
     }));
-    const count = (start: string | null) =>
+    const count = (start?: string) =>
       supabasePlanDataSource(
-        fakeClient({ catalog_practice_responses: rows }, start)
-      ).answeredQuestionCount(ME);
-    expect(await count(null)).toBe(3);
+        fakeClient({ catalog_practice_responses: rows })
+      ).answeredQuestionCount(ME, start);
+    expect(await count(undefined)).toBe(3);
     expect(await count(from)).toBe(2);
   });
 
   it("feeds Free's question count", async () => {
     const free = { entitlements: PLAN_ENTITLEMENTS.free };
-    const usage = await getUsage(ME, source);
+    const usage = await getUsage(ME, undefined, source);
     expect(usage).toEqual({ questionsAnswered: 5 });
     expect(canAccess(free, "question:new", usage)).toBe(true);
   });

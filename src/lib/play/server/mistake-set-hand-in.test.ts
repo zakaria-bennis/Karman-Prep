@@ -116,7 +116,7 @@ describe("a mistake set on Free, near its 50 questions", { timeout: 30_000 }, ()
     expect(idsOf(view)).toHaveLength(4);
     expect((await handIn(view, all(view))).ok).toBe(true);
     expect(graded(view)).toHaveLength(4);
-    expect((await getUsage(STUDENT)).questionsAnswered).toBe(50);
+    expect((await getUsage(STUDENT, undefined)).questionsAnswered).toBe(50);
   });
 
   it("keeps the mistakes that are counted already beside them", async () => {
@@ -205,7 +205,7 @@ describe("a mistake set", { timeout: 30_000 }, () => {
       expect.arrayContaining(asked.map((q) => q.id).filter((id) => !ids.includes(id)))
     );
     // and questions met before cost a plan nothing more
-    expect((await getUsage(STUDENT)).questionsAnswered).toBe(14);
+    expect((await getUsage(STUDENT, undefined)).questionsAnswered).toBe(14);
   });
 
   it("handed in with questions left blank, counts only what was answered", async () => {

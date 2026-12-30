@@ -37,7 +37,6 @@ import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { besideClass, hasStudyPlan, withSetWork } from "./own-plan";
 import { endingToSay, ENDING_SEEN } from "@/lib/school/ending";
-import { freeQuestionsFrom } from "@/lib/plans/free-start";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { examOpensAt } from "./exam-hold";
@@ -141,8 +140,7 @@ function startAccountReads(
     userId: account.userId,
     planId,
     limited,
-    usage: limited ? getUsage(clerkId).catch(() => undefined) : undefined,
-    freeFrom: limited ? freeQuestionsFrom(clerkId).catch(() => null) : undefined,
+    usage: limited ? getUsage(clerkId, account.plan.freeFrom).catch(() => undefined) : undefined,
     calendar: showsCalendar(account.plan)
       ? loadCalendar({ clerkId, ...account }, nowMs).catch(() => null)
       : null,
@@ -583,7 +581,7 @@ export async function loadPortalData(
                 prefs: settings?.prefs,
                 done,
                 beside: ctx.inSchool ? besideClass(taughtWork, nowMs) : undefined,
-                freeFrom: byAccount.freeFrom,
+                freeFrom: ctx.plan.freeFrom,
               },
               {
                 account: rows.account,

@@ -143,7 +143,7 @@ export async function loadStudyPlan(
     /** The minutes of a day a school class's homework takes (beside-class.ts). */
     beside?: Promise<(day: string) => number>;
     /** On Free since their school's time ended (plans/free-start.ts): the open days count from then. */
-    freeFrom?: Promise<string | null>;
+    freeFrom?: string;
   },
   reads: PlanReads,
   nowMs: number
@@ -153,13 +153,12 @@ export async function loadStudyPlan(
   const base = { classes: [], ...input.done, weeks: null, examOpensOn: null };
   try {
     const since = addDayKey(today, -LOOK_BACK_DAYS);
-    const [account, runRows, read, guarantee, taken, freeFrom] = await Promise.all([
+    const [account, runRows, read, guarantee, taken] = await Promise.all([
       reads.account,
       reads.runs,
       reads.answers,
       reads.guarantee,
       input.beside,
-      input.freeFrom,
     ]);
     const runs = planRuns(runRows, planSince(nowMs));
     const plan = account.study_plans;
@@ -241,7 +240,7 @@ export async function loadStudyPlan(
       today
     );
     const days = [...earlier, shown];
-    const freeDay = freeFrom ? dayKey(freeFrom) : startedOn;
+    const freeDay = input.freeFrom ? dayKey(input.freeFrom) : startedOn;
     const locked = (day: string) =>
       input.free && !planOpenOnFree(freeDay > startedOn ? freeDay : startedOn, day);
     // to the end of next week, as far as the page steps

@@ -85,7 +85,7 @@ const { CATALOG_SKILLS } = await import("@/data/curriculum/skill-catalog");
 const { getUsage } = await import("@/lib/plans");
 const { fitting } = await import("./plan-room");
 
-const used = async () => (await getUsage(STUDENT)).questionsAnswered;
+const used = async () => (await getUsage(STUDENT, undefined)).questionsAnswered;
 /** `n` questions answered in earlier lessons, months ago. */
 const answeredBefore = (n: number, ids: string[] = []) => {
   for (let i = 0; i < n; i++)
