@@ -18,7 +18,14 @@ Drawn inside the real parent and tutor portals with invented families. Night pic
 - **Changing child on the other pages?** `switch-1` a menu under the name (the pick: long names fit), or `switch-2` all the faces, always showing.
 - **Writing a message?** `message-1` one sheet, one tap says who answers (the pick), or `message-2` two conversations.
 - **The tutor's side?** `tutor-1` parents above students (the pick: a waiting parent is seen first), or `tutor-2` each parent under their student.
+- **Inviting the second parent?** `invite-1` type their email and Karman sends it (the pick: the row can say who it waits for), or `invite-2` share a link yourself.
 - **A tutor has not answered a parent?** It shows in the founder's inbox after one day (the pick), after two days, or never.
+
+## After the invitation
+
+The same rows for both ways: sent, waiting for Nora, yes, no, no answer (`invite-then-1` to `invite-then-5`). The second parent opens the invitation, then the student is asked, and nothing is shown before a yes. It is for one child: another child is asked separately. A no can be cleared, with no "Ask again" beside it. An unanswered invitation runs out after 14 days, as a student's own invitation does today, and can be sent again.
+
+Building it needs a small database change: today an invitation keeps the student but not which parent sent it, so that parent could not be shown where it stands.
 
 ## What today's actions are made of
 
