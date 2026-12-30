@@ -44,7 +44,8 @@ vi.mock("./tutorData", async (real) => ({
     id === "u1" ? { id: "u1", clerkId: "c1", first: "Maya" } : undefined,
 }));
 
-import Today, { SessionRow } from "./Today";
+import Today from "./Today";
+import { SessionRow, sessionsShown } from "./TodaySessions";
 import ClassPage from "./ClassPage";
 
 afterEach(cleanup);
@@ -67,14 +68,46 @@ describe("a session row", () => {
   it("opens the student's page for a student on the roster", () => {
     const go = vi.fn();
     render(<SessionRow of={session("u1") as never} onGo={go} now={Date.now()} />);
-    fireEvent.click(screen.getByRole("button"));
+    fireEvent.click(screen.getAllByRole("button")[0]);
     expect(go).toHaveBeenCalledWith({ student: "c1" });
   });
 
   it("reads but does not press for a student no longer on the roster", () => {
     const go = vi.fn();
     render(<SessionRow of={session("gone") as never} onGo={go} now={Date.now()} />);
-    expect(screen.getByRole("button")).toBeDisabled();
+    expect(screen.getAllByRole("button")[0]).toBeDisabled();
+  });
+
+  it("joins at its right, and with no link yet says so and opens where to add it", () => {
+    const go = vi.fn();
+    const url = "https://zoom.example/j/1";
+    const { unmount } = render(
+      <SessionRow
+        of={{ ...session("u1"), kind: "own", joinUrl: url } as never}
+        onGo={go}
+        now={Date.now()}
+      />
+    );
+    expect(screen.getByRole("link", { name: /^Join / })).toHaveAttribute("href", url);
+    unmount();
+    render(
+      <SessionRow of={{ ...session("u1"), kind: "own" } as never} onGo={go} now={Date.now()} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Add Zoom link/ }));
+    expect(go).toHaveBeenCalledWith({ page: "account" });
+  });
+
+  it("lists all of today's, and fills a quiet day with the week's", () => {
+    const now = new Date(2026, 11, 30, 12).getTime();
+    const at = (h: number, status = "scheduled") =>
+      ({
+        start: new Date(now + h * 3_600_000).toISOString(),
+        end: new Date(now + (h + 1) * 3_600_000).toISOString(),
+        status,
+      }) as never;
+    const busy = [-3, -0.5, 1, 2, 3, 4, 5, 6, 7, 24].map((h) => at(h));
+    expect(sessionsShown(busy, now)).toHaveLength(8);
+    expect(sessionsShown([at(2), at(3, "cancelled"), at(26), at(200)], now)).toHaveLength(2);
   });
 });
 

@@ -45,7 +45,7 @@ export function Missed({
     onSaved(!undo);
     const id = `status ${of.id}`;
     if (undo) unmarkDone(id);
-    else markDone({ id, kind: "status", name: `${first} didn't come` });
+    else markDone({ id, kind: "status" });
     if (undo) onKeep();
   };
 

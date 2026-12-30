@@ -221,7 +221,7 @@ export default function StatusPage({
     gone.current = true;
     setSent(r.value);
     setTold(true);
-    markDone({ id: `status ${bookingId}`, kind: "status", name: `Status for ${draft.first}` });
+    markDone({ id: `status ${bookingId}`, kind: "status" });
     onSent?.();
   };
 
@@ -244,8 +244,7 @@ export default function StatusPage({
       return problem(r?.error ?? "That didn't save. Try again.");
     }
     setAbsent(undo ? null : "saved");
-    if (!undo)
-      markDone({ id: `status ${bookingId}`, kind: "status", name: `${draft.first} didn't come` });
+    if (!undo) markDone({ id: `status ${bookingId}`, kind: "status" });
     onSent?.();
   };
 

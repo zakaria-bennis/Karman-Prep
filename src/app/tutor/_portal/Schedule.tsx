@@ -263,7 +263,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
         onSaved={() => {
           if (!attend) return;
           setTaken((was) => [...was, attend.id]);
-          markDone({ id: `attend ${attend.id}`, kind: "attend", name: "Attendance" });
+          markDone({ id: `attend ${attend.id}`, kind: "attend" });
         }}
       />
     </div>

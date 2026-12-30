@@ -1,14 +1,13 @@
 "use client";
 
-// What the tutor has finished today, for Today's ring and its Completed list: kept in this browser for
-// the day, since a flag answered or homework confirmed leaves nothing on the page behind it.
+// What the tutor has finished today, so that Today no longer asks for it: kept in this browser for the day,
+// since the page was read before it was done.
 import { useSyncExternalStore } from "react";
 import type { Task } from "@/lib/tutor-portal/tasks";
 
 export interface DoneTask {
   id: string;
   kind: Task["kind"];
-  name: string;
 }
 
 const KEY = "karman-tutor-done";
