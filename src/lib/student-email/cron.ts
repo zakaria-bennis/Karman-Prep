@@ -13,6 +13,7 @@ import { studentContextFor } from "@/lib/student/context";
 import { dayKey } from "@/lib/student/streak";
 import { studentHtml, studentSubject } from "./html";
 import { quietSince, studentEmail } from "./model";
+import { timedEnv } from "@/lib/mail/timed";
 import { runStudentEmails, type StudentEmailDeps, type StudentEmailResult } from "./run";
 
 type User = { clerk_id: string; email: string | null; time_zone: string | null };
@@ -113,7 +114,7 @@ export async function runStudentEmailsNow(
   now: Date = new Date()
 ): Promise<StudentEmailResult | null> {
   try {
-    return await runStudentEmails(studentEmailDeps, now);
+    return await runStudentEmails(studentEmailDeps, now, await timedEnv());
   } catch (error) {
     console.error("[student-email] run failed", error);
     return null;

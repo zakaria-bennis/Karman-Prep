@@ -226,6 +226,7 @@ export const APP_ROUTES: readonly string[] = [
   "/robots.txt",
   "/sat-scores-for-colleges",
   "/school",
+  "/school/account",
   "/school/billing",
   "/school/board/[classId]",
   "/school/classes",

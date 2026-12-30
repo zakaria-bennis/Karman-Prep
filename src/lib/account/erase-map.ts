@@ -40,6 +40,7 @@ export const HANDLED: Record<string, string> = {
 
 /** Left alone, and why. */
 export const KEPT: Record<string, string> = {
+  "schools.contact_email": "the school's own contact, which its admin changes in Account",
   "users.clerk_id": "an id, for old payments",
   "work_photo_codes.student_id": "an id; the row is gone within a day, whoever it is",
   "subscriptions.user_id": "a payment record",

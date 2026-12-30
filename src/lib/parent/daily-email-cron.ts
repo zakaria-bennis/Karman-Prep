@@ -21,6 +21,7 @@ import { studentContextFor } from "@/lib/student/context";
 import { dayKey } from "@/lib/student/streak";
 import { dailyEmail, dailyHtml, dailySubject, type DailyEmail } from "./daily-email";
 import { readDailyEmailTimes } from "./daily-email-settings";
+import { timedEnv } from "@/lib/mail/timed";
 import {
   runDailyParentEmails,
   type DailyEmailDeps,
@@ -168,7 +169,7 @@ export async function runDailyParentEmailsNow(
   now: Date = new Date()
 ): Promise<DailyEmailRunResult | null> {
   try {
-    return await runDailyParentEmails(deps, now);
+    return await runDailyParentEmails(deps, now, await timedEnv());
   } catch (error) {
     console.error("[parent-daily-email] run failed", error);
     return null;

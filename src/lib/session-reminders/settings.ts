@@ -8,3 +8,13 @@ export async function stopSessionReminders(userId: string): Promise<void> {
     .upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
   if (error) throw error;
 }
+
+/** Settings, Email the day before: on takes the stop away. */
+export async function setSessionReminders(userId: string, on: boolean): Promise<void> {
+  if (!on) return stopSessionReminders(userId);
+  const { error } = await untypedAdmin()
+    .from("session_reminder_stops")
+    .delete()
+    .eq("user_id", userId);
+  if (error) throw error;
+}

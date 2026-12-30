@@ -4,6 +4,11 @@
   color: var(--ink);
 }
 
+/* named twice to outweigh the student Settings' own column, whichever sheet comes last */
+.clock.clock {
+  width: 100%;
+}
+
 .open {
   display: grid;
   gap: 14px;

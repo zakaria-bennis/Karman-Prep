@@ -114,16 +114,6 @@ export function summarizeAttempts(attempts: ReadonlyArray<{ score: number | null
   return { count: attempts.length, averageScore };
 }
 
-const TIMING_LABEL: Record<string, string> = {
-  standard: "Standard time",
-  time_and_half: "Time and a half",
-  double: "Double time",
-};
-
-export function timingLabel(value: string | null | undefined): string {
-  return TIMING_LABEL[value ?? "standard"] ?? "Standard time";
-}
-
 // ── Reads ────────────────────────────────────────────────────
 
 interface SourceResult<Row> {
@@ -230,16 +220,13 @@ export interface AdminStudent {
   email: string;
   joinedAt: string;
   satTestDate: string | null;
-  timing: string | null;
 }
 
 /** One student account, or null when there is no student with this Clerk id. */
 export async function fetchStudentForAdmin(clerkId: string): Promise<AdminStudent | null> {
   const { data, error } = await db()
     .from("users")
-    .select(
-      "id, clerk_id, email, first_name, last_name, role, created_at, sat_test_date, timing_accommodation"
-    )
+    .select("id, clerk_id, email, first_name, last_name, role, created_at, sat_test_date")
     .eq("clerk_id", clerkId)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -251,7 +238,6 @@ export async function fetchStudentForAdmin(clerkId: string): Promise<AdminStuden
     email: data.email ?? "",
     joinedAt: data.created_at,
     satTestDate: data.sat_test_date ?? null,
-    timing: data.timing_accommodation ?? null,
   };
 }
 

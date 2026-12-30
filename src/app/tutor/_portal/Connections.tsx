@@ -17,6 +17,7 @@ import { actionUnlink } from "./settings-actions";
 import { useTutor } from "./tutorData";
 import { seen, useConnections } from "./useConnections";
 import type { Go } from "./go";
+import { ZoomLink } from "./ZoomLink";
 import { useWayBack } from "./wayBack";
 import s from "./connections.module.css";
 
@@ -75,7 +76,8 @@ export function Connections({
     if (here || back) top.current?.scrollIntoView?.({ block: "start" });
   }, [here, back]);
   // the times are the reader's own. What went wrong is said even when the list could not be read
-  if (!mounted || (all.length === 0 && !notice && !back?.text)) return null;
+  if (!mounted) return null;
+  const listed = all.some((c) => c.service === "zoom");
 
   const run = async (job: () => Promise<{ ok: true } | { ok: false; error: string }>) => {
     setBusy(true);
@@ -247,9 +249,20 @@ export function Connections({
                 )
               )}
               {under(c)}
+              {c.service === "zoom" && <ZoomLink />}
             </section>
           );
         })}
+        {/* the list could not be read: the link they paste is still here */}
+        {!listed && (
+          <section className={s.row} aria-label="Zoom">
+            <Logo of="zoom" />
+            <div className={s.who}>
+              <b>Zoom</b>
+            </div>
+            <ZoomLink />
+          </section>
+        )}
         {all.some((c) => c.health !== "soon") && (
           <Row name="Setup">
             <button

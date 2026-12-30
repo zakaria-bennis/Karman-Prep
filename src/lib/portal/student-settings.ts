@@ -8,6 +8,9 @@ import { accountRow } from "@/lib/student/account";
 export type StudentSettings = {
   prefs: Record<string, unknown> | null;
   welcomed_at: string | null;
+  /** The email the day before a session: a row in session_reminder_stops, which the email itself obeys,
+   *  also after the link in it. */
+  remindEmail: boolean;
 } | null;
 
 export async function studentSettings(clerkId: string): Promise<StudentSettings> {
@@ -18,9 +21,10 @@ export async function studentSettings(clerkId: string): Promise<StudentSettings>
     | { prefs?: unknown; welcomed_at?: unknown }
     | null
     | undefined;
-  if (!row) return null;
+  if (!account) return null;
   return {
-    prefs: (row.prefs as Record<string, unknown> | null) ?? null,
-    welcomed_at: (row.welcomed_at as string | null) ?? null,
+    prefs: (row?.prefs as Record<string, unknown> | null) ?? null,
+    welcomed_at: (row?.welcomed_at as string | null) ?? null,
+    remindEmail: ![account.session_reminder_stops ?? []].flat().length,
   };
 }

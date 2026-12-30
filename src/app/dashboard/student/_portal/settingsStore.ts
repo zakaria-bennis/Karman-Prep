@@ -8,6 +8,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { stillChosen } from "@/lib/painting/motion";
 import type { PortalData } from "@/lib/portal/data";
 import { isPrefKey, readPhoto, readPrefs, type PrefKey, type Prefs } from "@/lib/portal/prefs";
+import { keepQuizChoices } from "@/lib/quiz/choices";
 import { usePortalData } from "./portalData";
 import { nearestTestDate, savedTestDate, testDateOpen } from "@/lib/dates/test-day";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
@@ -30,9 +31,6 @@ export const DEFAULTS: Settings = {
   angle: "rad",
   showClock: true,
   remindEmail: true,
-  notifyChat: true,
-  remindDaily: false,
-  dailyAt: 960,
   theme: "dark",
   glass: "frost",
   name: "Maya Okafor",
@@ -112,6 +110,7 @@ function adopt(data: Pick<PortalData, "prefs" | "name" | "testDate" | "email">) 
   queued = {};
   account = who;
   now = { ...fromAccount(data), still: readPrefs(data.prefs).still ?? stillChosen() };
+  keepQuizChoices({ showClock: now.showClock, angle: now.angle });
   read = true;
 }
 
@@ -119,6 +118,7 @@ export const settings = () => load();
 
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
   now = { ...load(), [key]: value };
+  keepQuizChoices({ showClock: now.showClock, angle: now.angle });
   keepCopy();
   if (saver && isPrefKey(key)) {
     queued = { ...queued, [key]: value };
@@ -203,13 +203,6 @@ export const TEXT_NAMES = ["Small", "Standard", "Large", "Largest"] as const;
 
 /** How frosted the glass is for a given see-through setting: 57 is the portal's own 0.7. */
 export const frostOf = (clear: number) => Math.round((1.5 - (clear / 100) * 1.4) * 100) / 100;
-
-/** A time of day in words, from minutes after midnight: 1200 is "8:00 PM". */
-export function clock(minutes: number): string {
-  const h = Math.floor(minutes / 60) % 24;
-  const m = minutes % 60;
-  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-}
 
 /** The SAT dates the design page lists (it has no portal data): College Board's own, still ahead. A
  *  signed-in student chooses from the real list (the `sat_dates` table, PortalData.satDates). */

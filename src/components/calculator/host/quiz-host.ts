@@ -28,6 +28,8 @@ export interface QuizMountOptions {
   // The student's settings from the previous question's calculator (owner decision, 2026-10-21);
   // absent or null on the page's first calculator, which keeps the defaults.
   preferences?: CalculatorPreferences | null;
+  /** The angle a blank calculator opens in while nothing is carried: the student's choice in Settings. */
+  startAngle?: CalculatorPreferences["angleMode"];
   onPreferences?(preferences: CalculatorPreferences): void; // after each settings change and on destroy
   // The theme until the student picks one in Settings: absent in the quiz ("auto", the site
   // theme); "classic" on the /calculator page.
@@ -146,6 +148,8 @@ export function mountQuizCalculator(options: QuizMountOptions): QuizCalculatorHa
       reportCalculatorError(error, CALCULATOR_BUILD); // a malformed carry keeps the defaults
     }
   }
+  if (!options.preferences && back === undefined && options.startAngle)
+    calculator.updateSettings({ angleMode: options.startAngle });
   const report = () => options.onPreferences?.(preferencesOf(calculator.settings));
   const unobserve = calculator.observe("settings", report);
   const unexpose = exposeEngineForTests(calculator.engine);
