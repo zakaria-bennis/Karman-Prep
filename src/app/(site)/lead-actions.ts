@@ -4,9 +4,11 @@
 // It is checked with Zod here (the screen's own checks are only a convenience),
 // recorded in `marketing_leads` with its answers, added to the Resend audience, and sent to the admin inbox
 // so someone follows up. Nothing is charged and no account is made.
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { FROM, resend } from "@/lib/integrations/resend/client";
 import { addToWaitlist } from "@/lib/integrations/resend/emails";
+import { keepLead } from "@/lib/marketing/keep-lead";
 import {
   okEmail,
   okName,
@@ -97,19 +99,12 @@ export async function submitLead(
   let saved = false;
   try {
     if (dbReady) {
-      const { error } = await createAdminClient()
-        .from("marketing_leads")
-        .upsert(
-          {
-            email: data.email as string,
-            source,
-            name: data.name ?? null,
-            details,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "email,source" }
-        );
-      if (error) throw error;
+      await keepLead(createAdminClient() as unknown as SupabaseClient, {
+        email: data.email as string,
+        source,
+        name: data.name ?? null,
+        details,
+      });
       saved = true;
     } else if (process.env.NODE_ENV === "production") {
       throw new Error("marketing_leads is not configured");

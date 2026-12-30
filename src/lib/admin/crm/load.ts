@@ -10,6 +10,7 @@ import "server-only";
 import { isErased } from "@/lib/account/erased";
 import { mapGrant, mapSubscription, selectRows, type Row } from "@/lib/admin/plans";
 import { buildContacts } from "./model";
+import { earlierOf } from "@/lib/marketing/keep-lead";
 import {
   STAGES,
   type Contact,
@@ -150,6 +151,7 @@ export async function loadCrm(
       name: s(r.name),
       role: s(r.role),
       details: details(r.details),
+      earlier: earlierOf(r.details).map((e) => ({ ...e, details: details(e.details) })),
       createdAt: s(r.created_at) ?? now.toISOString(),
       updatedAt: s(r.updated_at),
     })),

@@ -11,7 +11,7 @@ import { syncUserBodySchema } from "../schemas";
 import { trackServer } from "@/lib/analytics/server";
 import { accountEmail } from "@/lib/auth/account-email";
 import { accountName } from "@/lib/moderation/names";
-import { clientIp } from "@/lib/security/rate-limit";
+import { clientAddress } from "@/lib/security/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     // trial tokens). This is informational; the real abuse fix is
     // payment-method fingerprinting at the Stripe layer.
     // Read from Cloudflare's own header, which a visitor cannot write.
-    const seenIp = clientIp(req.headers);
+    const seenIp = clientAddress(req.headers);
     const signupIp = seenIp === "unknown" ? null : seenIp;
 
     const { data: existing, error: lookupError } = await supabase

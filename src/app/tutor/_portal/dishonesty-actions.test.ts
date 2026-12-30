@@ -108,10 +108,18 @@ describe("possible academic dishonesty", () => {
   it("compares classmates only for the tutor who leads the class", async () => {
     vi.mocked(mayTeach).mockResolvedValue(true);
     await actionDishonesty({ clerkId: "s1", cohortId: ID });
-    expect(loadDishonesty).toHaveBeenLastCalledWith("s1", { classmates: false, viewer: me });
+    expect(loadDishonesty).toHaveBeenLastCalledWith("s1", {
+      classmates: null,
+      viewer: me,
+      readOnly: false,
+    });
     vi.mocked(leadsClass).mockResolvedValue(true);
     await actionDishonesty({ clerkId: "s1", cohortId: ID });
-    expect(loadDishonesty).toHaveBeenLastCalledWith("s1", { classmates: true, viewer: me });
+    expect(loadDishonesty).toHaveBeenLastCalledWith("s1", {
+      classmates: ID,
+      viewer: me,
+      readOnly: false,
+    });
   });
 
   it("marks on the roster only the tutor's own students, from saved results alone", async () => {
@@ -172,8 +180,9 @@ describe("possible academic dishonesty", () => {
     vi.mocked(mayTeach).mockResolvedValue(true);
     await actionDishonesty({ clerkId: "s1", cohortId: null });
     expect(loadDishonesty).toHaveBeenLastCalledWith("s1", {
-      classmates: false,
+      classmates: null,
       viewer: { userId: tutor.userId, admin: true },
+      readOnly: false,
     });
   });
 });

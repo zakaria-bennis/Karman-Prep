@@ -8,6 +8,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { takeAsk } from "@/lib/question-ask/limit";
 import { VIEWING_AS, requireSchoolContext, type SchoolContext } from "@/lib/school/access";
 import { recordRenewal, renewalCheckoutUrl, schoolPortalUrl } from "@/lib/school/billing";
 import { exactly } from "@/lib/db/exact-email";
@@ -35,6 +36,9 @@ const inviteSchema = z
   })
   .strict();
 
+/** Invites one school may send in a day, those it canceled included. */
+const INVITES_A_DAY = 100;
+
 export async function inviteMember(input: z.input<typeof inviteSchema>): Promise<Result> {
   const ctx = await adminContext();
   if (typeof ctx === "string") return fail(ctx);
@@ -59,12 +63,20 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
     .is("accepted_at", null)
     .is("revoked_at", null)
     .lte("expires_at", new Date().toISOString());
+  const place = await takeAsk(`school-invites:${ctx.school.id}`, INVITES_A_DAY);
+  if (!place.ok)
+    return fail(
+      place.why === "limit"
+        ? `Your school has sent ${INVITES_A_DAY} invites today. You can send more tomorrow.`
+        : "We couldn't save the invite. Try again."
+    );
   const { error } = await supabase.from("school_invites").insert({
     school_id: ctx.school.id,
     email,
     role,
     invited_by_user_id: ctx.viewer.userId,
   });
+  if (error) await place.giveBack();
   if (error?.code === "23505") return fail("They already have an invite.");
   if (error) {
     console.error("[school] invite failed", error.message);

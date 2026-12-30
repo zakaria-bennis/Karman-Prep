@@ -71,8 +71,7 @@ jobs:
           echo "open=$OPEN" >> $GITHUB_OUTPUT
           echo "affected=$AFFECTED" >> $GITHUB_OUTPUT
           echo "total=$TOTAL" >> $GITHUB_OUTPUT
-          # Cap the embedded JSON for the email body — full report is
-          # uploaded as an artifact below.
+          # Cap the embedded JSON for the email body.
           jq -c '{
             totals: .totals,
             top_codes: (.top_codes // [])[:5],
@@ -154,11 +153,3 @@ jobs:
         if: steps.decide.outputs.tier == 'silent'
         run: |
           echo "✓ No open findings. Bank is clean — no email sent."
-
-      - name: Upload summary artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: audit-summary-${{ github.run_id }}
-          path: /tmp/summary.json
-          retention-days: 14
-          if-no-files-found: warn

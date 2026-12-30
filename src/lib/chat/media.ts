@@ -3,7 +3,7 @@
 //
 // A picture in chat is a file the sender uploaded through
 // /api/chat/upload, in the private chat-media bucket. A message
-// keeps the file's path ("<clerk id>/<name>.jpg"); a link that
+// keeps the file's path ("<folder>/<name>.jpg", own-picture.ts); a link that
 // opens it is signed each time it is read (pictures.ts), so a
 // picture never stops loading. Messages sent before 2026-12-27
 // kept a signed link that ran out after 30 days: the path is
@@ -41,10 +41,6 @@ export function chatMediaPath(
     return null;
   }
 }
-
-/** Whether the path is in this account's own folder. The server signs a link for whoever reads the
- *  message, so a sender may only send what they uploaded themselves. */
-export const isOwnPicture = (path: string, clerkId: string) => path.startsWith(`${clerkId}/`);
 
 /** The chat asks for its messages every few seconds, and each answer signs its links afresh. A picture
  *  already on the page keeps the link it has for half that link's life, so it is not downloaded again

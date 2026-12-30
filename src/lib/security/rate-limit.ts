@@ -12,6 +12,7 @@
 // sign-in, which Clerk serves) belongs in a Cloudflare dashboard rule, not here.
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
+import { networkOf } from "./network";
 
 export type LimitKind = "form" | "ai" | "track";
 
@@ -56,8 +57,13 @@ export async function withinLimit(kind: LimitKind, key: string): Promise<boolean
 
 /** The visitor's address as Cloudflare saw it. Behind Cloudflare the header cannot be forged; with
  *  no header (local development) every visitor shares one key. */
-export function clientIp(from: Headers | undefined): string {
+export function clientAddress(from: Headers | undefined): string {
   return from?.get("cf-connecting-ip")?.trim() || "unknown";
+}
+
+/** The name a visitor is counted under: their address, or its network (network.ts). */
+export function clientIp(from: Headers | undefined): string {
+  return networkOf(clientAddress(from));
 }
 
 /** The same, for a server action (it has no request object): "unknown" outside a request. */

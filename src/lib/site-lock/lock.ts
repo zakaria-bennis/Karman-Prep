@@ -82,11 +82,13 @@ const NO_STORE = { "cache-control": "no-store", "x-robots-tag": "noindex, nofoll
 
 /**
  * The lock's answer for this request, or null to let it through.
- * `password` is the Worker's `SITE_PASSWORD`; empty or missing turns the lock off.
+ * `password` is the Worker's `SITE_PASSWORD`; empty or missing turns the lock off. `mayTry` says whether this
+ * visitor may type another one this minute: past it, no password is looked at.
  */
 export async function siteLock(
   request: Request,
-  password: string | undefined
+  password: string | undefined,
+  mayTry: () => Promise<boolean> = async () => true
 ): Promise<Response | null> {
   if (!password) return null;
   const url = new URL(request.url);
@@ -102,6 +104,7 @@ export async function siteLock(
       const form = await request.formData().catch(() => null);
       const typed = String(form?.get("password") ?? "");
       const next = safeNext(String(form?.get("next") ?? "/"));
+      if (!(await mayTry())) return lockPage(next, "many");
       // Locations are full addresses on this site: Next's middleware refuses a bare path.
       if (sameText(typed, password)) {
         return new Response(null, {
@@ -125,7 +128,10 @@ export async function siteLock(
     }
     if (unlocked)
       return Response.redirect(new URL(safeNext(url.searchParams.get("next")), url), 303);
-    return lockPage(safeNext(url.searchParams.get("next")), url.searchParams.has("wrong"));
+    return lockPage(
+      safeNext(url.searchParams.get("next")),
+      url.searchParams.has("wrong") ? "wrong" : null
+    );
   }
 
   if (unlocked) return null;
@@ -144,15 +150,20 @@ export async function siteLock(
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("This site is private for now.", { status: 401, headers: NO_STORE });
   }
-  return lockPage(safeNext(pathname + url.search), false);
+  return lockPage(safeNext(pathname + url.search), null);
 }
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+const SAY = {
+  wrong: "That password didn’t work. Try again.",
+  many: "Too many tries. Wait a minute, then try again.",
+} as const;
+
 /** The lock page: one field and one button on a quiet sky, light or dark with the visitor's device. */
-export function lockPage(next: string, wrong: boolean): Response {
+export function lockPage(next: string, wrong: keyof typeof SAY | null): Response {
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -194,13 +205,13 @@ ${logoSvg("kl-lock", "device")}
 <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus${wrong ? ' aria-describedby="wrong" aria-invalid="true"' : ""}>
 <input type="hidden" name="next" value="${escapeHtml(next)}">
 <button type="submit">Come in</button>
-${wrong ? '<p class="wrong" id="wrong" role="alert">That password didn’t work. Try again.</p>' : ""}
+${wrong ? `<p class="wrong" id="wrong" role="alert">${SAY[wrong]}</p>` : ""}
 </form>
 </main>
 </body>
 </html>`;
   return new Response(html, {
-    status: 401,
+    status: wrong === "many" ? 429 : 401,
     headers: { ...NO_STORE, "content-type": "text/html; charset=utf-8" },
   });
 }

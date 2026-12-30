@@ -10,7 +10,6 @@ import {
   guaranteeByPlan,
   MAX_HISTORY,
   onlyKnownPrices,
-  networkOf,
   originAllowed,
   plainReply,
   promisesTooMuch,
@@ -165,16 +164,6 @@ describe("the home page's question bar", () => {
       ])
         expect(promisesTooMuch(invented, given), invented).toBe(true);
     });
-  });
-
-  it("counts an IPv6 visitor by their /64 network", () => {
-    expect(networkOf("2001:db8:85a3:12:8a2e:370:7334:1")).toBe("2001:db8:85a3:12::/64");
-    expect(networkOf("2001:0db8:85a3:0012:ffff::9")).toBe("2001:db8:85a3:12::/64");
-    expect(networkOf("2001:db8::1")).toBe("2001:db8:0:0::/64");
-    expect(networkOf("[2001:DB8::1]")).toBe("2001:db8:0:0::/64");
-    expect(networkOf("fe80::1%en0")).toBe("fe80:0:0:0::/64");
-    expect(networkOf("::ffff:203.0.113.9")).toBe("203.0.113.9");
-    expect(networkOf("203.0.113.9")).toBe("203.0.113.9");
   });
 
   it("refuses a request from another site", () => {

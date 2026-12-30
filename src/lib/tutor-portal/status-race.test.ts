@@ -97,3 +97,13 @@ it("writes over the tutor's older words when they ask for it", async () => {
   expect((await build(true))!.text).toBe("Written.");
   expect(pending()).toMatchObject({ text: "Written.", by: "auto" });
 });
+
+it("an admin only looking gets a plain draft: nothing is written by the AI or saved", async () => {
+  db.booking = { status_pending: null, status_pending_at: null, recap_email_sent: false };
+  write.mockClear();
+  const before = JSON.stringify(db.booking);
+  const draft = await buildStatusDraft(caller, "b1", booking, 0, { viewing: true });
+  expect(draft?.text).toBe("Plain.");
+  expect(write).not.toHaveBeenCalled();
+  expect(JSON.stringify(db.booking)).toBe(before);
+});
