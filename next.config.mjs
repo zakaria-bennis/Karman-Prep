@@ -224,6 +224,10 @@ const nextConfig = {
       { source: "/free-diagnostic", destination: "/auth/sign-up", permanent: false },
       { source: "/diagnostic", destination: "/learn/diagnostic", permanent: true },
       { source: "/blog", destination: "/", permanent: true },
+      // The country pages, their guides and the state pages are gone (founder, 2026-12-29). The college scores
+      // page, /sat-scores-for-colleges, stays: these match whole folder names only.
+      { source: "/sat-prep/:path*", destination: "/", permanent: true },
+      { source: "/sat-scores/:path*", destination: "/", permanent: true },
       { source: "/questions", destination: "/auth/sign-up", permanent: false },
     ];
   },

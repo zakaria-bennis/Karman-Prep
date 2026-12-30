@@ -50,8 +50,6 @@ export function makeRenderer(
   canvas: HTMLCanvasElement,
   small: boolean,
   soft: boolean,
-  /** True for a picture that lets what is behind the canvas through (lib/globe/engine.ts). */
-  clear = false,
   smoothEdges = !small,
   /** True for a scene seen through windows (lib/gallery/works/stage.ts). */
   stencil = false
@@ -59,7 +57,7 @@ export function makeRenderer(
   const renderer = new WebGLRenderer({
     canvas,
     antialias: smoothEdges,
-    alpha: clear,
+    alpha: false,
     stencil,
     powerPreference: "high-performance",
   });

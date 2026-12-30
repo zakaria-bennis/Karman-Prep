@@ -761,7 +761,7 @@ html.claim-go .ks .claim .fine {
     transform: translateX(5px);
   }
 }
-/* two quiet links side by side, one under the other where they don't fit */
+/* a quiet link on a row of its own */
 .ks .lk-row {
   display: flex;
   flex-wrap: wrap;

@@ -8,7 +8,7 @@
 #      scripts/dev/public-lighthouse.mjs.
 #   2. Contrast on the real pixels, light and dark, at 390 and 1440:
 #      scripts/dev/public-contrast-check.mjs.
-#   3. Edges: on every page made for search, in every language, nothing ends
+#   3. Edges: on the college scores page nothing ends
 #      nearer to one side of the screen than to the other, at five widths:
 #      scripts/dev/public-edges-check.mjs.
 #
@@ -87,6 +87,8 @@ jobs:
       - run: npm install -g lighthouse@${{ env.LIGHTHOUSE_VERSION }} --no-audit --no-fund
 
       - name: Build for production
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
         run: npm run build
 
       - name: Start the site
@@ -107,7 +109,7 @@ jobs:
       - name: Contrast on the real pixels, light and dark, 390 and 1440
         run: node scripts/dev/public-contrast-check.mjs --out public-audit/contrast
 
-      - name: Edges of the search pages, light and dark, at five widths
+      - name: Edges of the college scores page, light and dark, at five widths
         if: always()
         run: node scripts/dev/public-edges-check.mjs --out public-audit/edges
 

@@ -9,17 +9,9 @@
 // invitation, for one).
 import { ROUTES, SITE_PAGES } from "./routes";
 
-/** The country, guide and state pages: many, so each list is named by its folder. */
-const FAMILIES = [`${ROUTES.satPrep}/`, "/sat-scores/"];
-
 /** The addresses fetched ahead: every page of the site (routes.ts, so a new one is never forgotten) but
  *  the seat reservation, which holds a seat and leads to a payment. */
-export const READ_AHEAD: readonly string[] = [
-  ...SITE_PAGES.filter(
-    (page) => page !== ROUTES.reserve && !FAMILIES.some((family) => page.startsWith(family))
-  ),
-  ...FAMILIES.map((family) => `${family}*`),
-];
+export const READ_AHEAD: readonly string[] = SITE_PAGES.filter((page) => page !== ROUTES.reserve);
 
 /** The rules as the browser reads them (a script of type "speculationrules", SitePage.tsx). */
 export const NEXT_PAGE_RULES = JSON.stringify({

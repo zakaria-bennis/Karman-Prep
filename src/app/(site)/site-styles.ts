@@ -35,8 +35,6 @@ import "./styles/guarantee.css";
 import "./styles/guarantee-walk.css";
 import "./styles/free-test.css";
 import "./styles/search.css";
-import "./styles/guide.css";
-import "./styles/state-article.css";
 import "./styles/reserve.css";
 import "./styles/pay.css";
 import "./styles/pay-trial.css";

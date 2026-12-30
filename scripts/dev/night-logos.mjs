@@ -10,8 +10,8 @@ const DIR = "public/site/schools";
 const CREAM = "#fffaf3";
 const PILL = "#1d1a22";
 
-/** Per logo: colours that must stay, type that is too dim to stay (`lift`), and whether white detail turns dark
- *  (pure black-and-white art). `node scripts/dev/night-logos.mjs uga gsu` makes only those. */
+/** Per logo: colours that must stay, and whether white detail turns dark (pure black-and-white art).
+ *  `node scripts/dev/night-logos.mjs harvard nyu` makes only those. */
 const LOGOS = {
   harvard: { keep: ["#a51c30"] },
   princeton: { flip: true },
@@ -20,24 +20,6 @@ const LOGOS = {
   unc: {},
   michigan: {},
   georgetown: {},
-  fsu: {},
-  usf: {},
-  fau: {},
-  fiu: {},
-  southcarolina: {},
-  clemson: {},
-  wvu: {},
-  marshall: { flip: true },
-  gatech: {},
-  lsu: {},
-  ullafayette: {},
-  latech: { keep: ["#003087"] },
-  /* these four carry their own light edge, so nothing in them has to change */
-  uga: { keep: ["#2c2a29", "#ba0c2f"] },
-  augusta: { keep: ["#003252", "#a5acaf"] },
-  georgiasouthern: { keep: ["#011e41", "#a3aaae"] },
-  kennesaw: { keep: ["#231f20", "#c5c6c8"] },
-  gsu: { lift: ["#82755f"] },
   notredame: { keep: ["#0279a0", "#25408f", "#e3961b", "#7b6210", "#000066", "#ae8f3f"] },
   /* the torch box stays purple; only the three letters turn cream */
   nyu: { keep: ["#4f2987"], cream: ["path22", "path24", "path26"] },
@@ -68,7 +50,6 @@ for (const [name, rule] of Object.entries(LOGOS)) {
   svg = svg.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g, (c) => {
     const h = hex6(c);
     if (keep.includes(h)) return h;
-    if (rule.lift?.includes(h)) return CREAM;
     if (lum(h) > 0.8) return rule.flip ? PILL : h;
     if (sat(h) < 0.2) return CREAM;
     return contrast(h, PILL) >= 3.4 ? h : CREAM;

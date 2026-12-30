@@ -1,15 +1,14 @@
-// Does anything on a search page run nearer to one edge of the screen than to the other, out of its own card, or
-// over the arrow beside it? The usual check (is the page wider than the screen?) misses it, because the site hides
-// what runs over: on 2026-12-25 the country cards ended one pixel from the edge of a phone and nothing said so.
+// Does anything on the college scores page run nearer to one edge of the screen than to the other, out of its own
+// card, or over the arrow beside it? The usual check (is the page wider than the screen?) misses it, because the site hides
+// what runs over: on 2026-12-25 a page's cards ended one pixel from the edge of a phone and nothing said so.
 // Runs in CI (.github/workflows/public-audit.yml) against a production build.
 //
 //   node scripts/dev/public-edges-check.mjs --base http://localhost:3000 --out audit/edges
-//     [--pages /sat-prep,/faq] [--modes light,dark] [--widths 320,375,430,768,1024] [--concurrency 3]
+//     [--pages /sat-scores-for-colleges,/faq] [--modes light,dark] [--widths 320,375,430,768,1024] [--concurrency 3]
 // Uses the installed Chrome (or PW_CHROME, a path); PW_BUNDLED=1 uses Playwright's own Chromium.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
-import { searchPages } from "./public-pages.mjs";
 
 /** Runs in the page. Every word, card, table, button and picture in the page's own part, as it is laid out. */
 export function findFaults() {
@@ -99,7 +98,9 @@ async function run() {
   const list = (v) => v.split(",").filter(Boolean);
   const base = arg("base", "http://localhost:3000");
   const out = arg("out", "public-audit/edges");
-  const pages = list(arg("pages", "")).length ? list(arg("pages", "")) : searchPages();
+  const pages = list(arg("pages", "")).length
+    ? list(arg("pages", ""))
+    : ["/sat-scores-for-colleges"];
   const modes = list(arg("modes", "light,dark"));
   const widths = list(arg("widths", "320,375,430,768,1024")).map(Number);
   const browser = await chromium.launch(
@@ -142,7 +143,7 @@ async function run() {
   await Promise.all(Array.from({ length: Number(arg("concurrency", "3")) }, worker));
   await browser.close();
   const lines = [
-    "## Edges of the search pages",
+    "## Edges of the college scores page",
     "",
     `${pages.length} pages, ${modes.join(" and ")}, at ${widths.join(", ")} wide: ${total} looks, ${faults.length} faults.`,
     ...(faults.length ? ["", "| Page | Mode | Width | Fault |", "| --- | --- | --- | --- |"] : []),
