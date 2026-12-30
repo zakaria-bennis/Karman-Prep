@@ -28,7 +28,7 @@ export function SendLink({ label = W.send, className }: { label?: string; classN
     <>
       {sure ? (
         <div className={styles.sure} role="alert">
-          <Say>{waiting} links are waiting. A new one cancels the oldest.</Say>
+          <Say>A new link cancels the oldest one waiting.</Say>
           <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
             Keep them
           </button>

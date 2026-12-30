@@ -109,7 +109,7 @@ describe("links to a student", () => {
   it("asks before a new link cancels the oldest, and not before there is one to cancel", () => {
     show(<SendLink label="Send" className="" />, { invites: [link(1), link(2), link(3)] });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(screen.getByText(/A new one cancels the oldest/)).toBeInTheDocument();
+    expect(screen.getByText(/A new link cancels the oldest/)).toBeInTheDocument();
     expect(make).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Keep them" }));
     expect(make).not.toHaveBeenCalled();

@@ -103,7 +103,13 @@ export default function ParentAsk({ claims }: { claims: StudentClaim[] }) {
   };
   return (
     <div className={s.screen} role="dialog" aria-modal="true" aria-labelledby="parent-ask">
-      <div ref={card} className={`${lib.glass} ${s.card}`} tabIndex={-1}>
+      {/* the card holds the focus only until the first Tab: it is no control, so it wears no ring */}
+      <div
+        ref={card}
+        className={`${lib.glass} ${s.card}`}
+        style={{ outline: "none" }}
+        tabIndex={-1}
+      >
         <h2 id="parent-ask">{said?.ok ? "Connected" : "Connect your parent?"}</h2>
         {said?.ok ? (
           <p role="status">{said.text}</p>
