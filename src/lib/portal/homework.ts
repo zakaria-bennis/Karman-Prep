@@ -24,7 +24,8 @@ import { getsReviewSets } from "./review-set-rules";
 import { studentSets } from "./review-sets";
 
 /** A piece of work on its day: days from today (0 today, less than 0 past), and where it opens. */
-export type RealWork = Work & { from: number; href: string | null };
+/** `className`: the school class it was given in. */
+export type RealWork = Work & { from: number; href: string | null; className?: string };
 
 export interface RealHomework {
   work: RealWork[];
@@ -87,6 +88,7 @@ export function workOf(item: StudentHomeworkItem, todayKey: string): RealWork | 
       (item.state !== "done" ? todayKey : null));
   if (!due) return null;
   const from = between(todayKey, due);
+  const className = item.source === "school" ? item.from : null;
   const sort: Sort = item.source === "trial" ? "trial" : item.mistakes ? "review" : "skill";
   const state: Work["state"] =
     item.state === "done"
@@ -101,13 +103,21 @@ export function workOf(item: StudentHomeworkItem, todayKey: string): RealWork | 
     kind: kindOf(item),
     sort,
     name: item.title,
-    much: item.size ? `${item.size.questions} question${item.size.questions === 1 ? "" : "s"}` : "",
+    much: [
+      item.size ? `${item.size.questions} question${item.size.questions === 1 ? "" : "s"}` : null,
+      className,
+    ]
+      .filter(Boolean)
+      .join(", "),
+    ...(className ? { className } : {}),
     state,
     from,
     // a mistake set opens over the page, never by a link
-    ...(item.mistakes
-      ? { href: null, mistakes: { id: item.mistakes } }
-      : { href: item.state === "open" ? item.href : (item.result?.reviewHref ?? null) }),
+    ...(item.classWork
+      ? { href: null, classWork: item.classWork }
+      : item.mistakes
+        ? { href: null, mistakes: { id: item.mistakes } }
+        : { href: item.state === "open" ? item.href : (item.result?.reviewHref ?? null) }),
   };
 }
 
@@ -128,7 +138,9 @@ export function waitingToday(items: readonly StudentHomeworkItem[], todayKey: st
         ...work,
         from: 0,
         waits: true,
-        much: i.size ? pieceLine(i.size.questions, i.dueOn!, todayKey) : work.much,
+        much: i.size
+          ? [pieceLine(i.size.questions, i.dueOn!, todayKey), i.from].filter(Boolean).join(", ")
+          : work.much,
       };
     });
 }

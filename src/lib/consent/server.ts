@@ -10,6 +10,7 @@
 // ============================================================
 
 import { cookies, headers } from "next/headers";
+import { POSTHOG, anyOn } from "@/lib/posthog/rules";
 import { requiresOptInConsent, type Region } from "./regions";
 
 /** Cookie name used by the banner. */
@@ -37,17 +38,25 @@ export async function getConsent(): Promise<ConsentValue | null> {
 /** Three-way state used by the banner component:
  *   - "banner_hidden": not a regulated region; banner never renders.
  *   - "banner_show":   regulated region + no prior choice; banner shows.
+ *   - "banner_ask":    not a regulated region, but PostHog is on, and it needs a yes from everyone:
+ *                      the banner shows, and our own counting goes on as in "banner_hidden".
  *   - "consent_yes":   user has opted in.
  *   - "consent_no":    user has opted out.
  *
  *  The client uses this to decide whether to render the banner and
  *  whether downstream features (e.g. Sentry replay) may activate. */
-export type ConsentState = "banner_hidden" | "banner_show" | "consent_yes" | "consent_no";
+export type ConsentState =
+  | "banner_hidden"
+  | "banner_show"
+  | "banner_ask"
+  | "consent_yes"
+  | "consent_no";
 
 export async function resolveConsentState(): Promise<ConsentState> {
   const choice = await getConsent();
   if (choice === "yes") return "consent_yes";
   if (choice === "no") return "consent_no";
   const region = await getVisitorRegion();
-  return requiresOptInConsent(region) ? "banner_show" : "banner_hidden";
+  if (requiresOptInConsent(region)) return "banner_show";
+  return anyOn(POSTHOG) ? "banner_ask" : "banner_hidden";
 }

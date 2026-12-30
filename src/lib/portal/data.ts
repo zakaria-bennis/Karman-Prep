@@ -6,6 +6,7 @@
  * Screens are wired one at a time (founder, 2026-11-21); a screen with no part here yet still
  * shows its stand-ins.
  */
+import type { ClassMeeting } from "@/lib/school/homework";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import type { PlanId } from "@/lib/plans/catalog";
 import type { SkillFacts } from "@/app/dashboard/student/_portal/skills72";
@@ -90,6 +91,8 @@ export interface PortalData {
   /** In a school class or on a tutor's roster, so work can be set for them: the menu then has a
    *  Homework tab (plans.ts, menuOf). */
   givenWork: boolean;
+  /** Their school classes that meet on Zoom, each with its link and times. */
+  meetings?: ClassMeeting[];
   /** An outside tutor's student, or one whose tutor is gone with homework still open: the menu has Homework
    *  too, and they land on it while anything is `due` (plans.ts, menuOf). */
   outsideTutor?: { due: boolean };

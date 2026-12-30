@@ -22,6 +22,7 @@ import { Way } from "../../../_portal/Way";
 import { Head } from "../../../_portal/bits";
 import { ON_SKY } from "../../../_portal/btn";
 import { agoIn, today } from "../../../_portal/dates";
+import { isShared } from "@/lib/school/homework";
 import { canNudge, plainTitle } from "../../../_portal/load";
 import { isUuid } from "../../../_portal/uuid";
 import h from "../../../_portal/homework.module.css";
@@ -122,6 +123,13 @@ export default async function AssignmentPage({
           <p className={h.due} data-late={late || undefined}>
             {due[0].toUpperCase() + due.slice(1)}
           </p>
+          {!test && (
+            <p className={h.sort}>
+              {isShared(a)
+                ? "Same questions for everyone"
+                : "Personalized: each student had their own"}
+            </p>
+          )}
           <Way href={`/school/classes/${cls.id}`} className={h.class}>
             {cls.name}
           </Way>

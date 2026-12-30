@@ -10,6 +10,9 @@ import { Question } from "./Question";
 import { GO } from "./btn";
 import b from "./board.module.css";
 
+/** More letters than this and the words are set smaller, so a passage and its choices share the screen. */
+const LONG = 450;
+
 export function BoardQuestion({ name, q }: { name: string; q: ReviewQuestion }) {
   const [shown, setShown] = useState(false);
   return (
@@ -17,7 +20,10 @@ export function BoardQuestion({ name, q }: { name: string; q: ReviewQuestion }) 
       <header className={b.head}>
         <h1>{name}</h1>
       </header>
-      <div className={b.teach}>
+      <div
+        className={b.teach}
+        data-long={q.sample.prompt.length + q.sample.choices.join("").length > LONG || undefined}
+      >
         <Question q={q} asking={!shown} board />
         <button type="button" className={GO} aria-pressed={shown} onClick={() => setShown(!shown)}>
           {shown ? "Hide the answer" : "Show the answer"}

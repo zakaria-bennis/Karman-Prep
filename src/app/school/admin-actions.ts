@@ -20,6 +20,8 @@ import type { Result } from "./actions";
 const uuid = z.string().uuid();
 const fail = (message: string): Result => ({ ok: false, message });
 const refresh = () => revalidatePath("/school", "layout");
+/** How long an invite can be used, as the table gives a new one. */
+const INVITE_DAYS = 14;
 const ONLY_ADMIN = "Only a school admin can do that.";
 
 /** The school admin who may change things, or the line to show anyone else. */
@@ -36,8 +38,16 @@ const inviteSchema = z
   })
   .strict();
 
-/** Invites one school may send in a day, those it canceled included. */
+/** Invites one school may send in a day: those it canceled and those sent again are included. */
 const INVITES_A_DAY = 100;
+const takeInvite = (ctx: SchoolContext) =>
+  takeAsk(`school-invites:${ctx.school.id}`, INVITES_A_DAY);
+const noInviteLeft = (why: string) =>
+  fail(
+    why === "limit"
+      ? `Your school has sent ${INVITES_A_DAY} invites today. You can send more tomorrow.`
+      : "We couldn't send the invite. Try again."
+  );
 
 export async function inviteMember(input: z.input<typeof inviteSchema>): Promise<Result> {
   const ctx = await adminContext();
@@ -63,21 +73,21 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
     .is("accepted_at", null)
     .is("revoked_at", null)
     .lte("expires_at", new Date().toISOString());
-  const place = await takeAsk(`school-invites:${ctx.school.id}`, INVITES_A_DAY);
-  if (!place.ok)
-    return fail(
-      place.why === "limit"
-        ? `Your school has sent ${INVITES_A_DAY} invites today. You can send more tomorrow.`
-        : "We couldn't save the invite. Try again."
-    );
+  const place = await takeInvite(ctx);
+  if (!place.ok) return noInviteLeft(place.why);
   const { error } = await supabase.from("school_invites").insert({
     school_id: ctx.school.id,
     email,
     role,
     invited_by_user_id: ctx.viewer.userId,
   });
+  // asked again, on purpose or not: the invite they have starts its days over, and its email goes out
+  if (error?.code === "23505") {
+    const again = await sendAgain(ctx, { email });
+    if (!again.ok) await place.giveBack();
+    return again;
+  }
   if (error) await place.giveBack();
-  if (error?.code === "23505") return fail("They already have an invite.");
   if (error) {
     console.error("[school] invite failed", error.message);
     return fail("We couldn't save the invite. Try again.");
@@ -94,6 +104,52 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
       ? `Invite sent to ${email}.`
       : `Invite saved. ${email} signs in at karmanprep.com/school with that email.`,
   };
+}
+
+/** An open invite's days start over and its email goes out again. The role is the one it was made with. */
+async function sendAgain(
+  ctx: SchoolContext,
+  which: { email: string } | { id: string }
+): Promise<Result> {
+  const open = untypedAdmin()
+    .from("school_invites")
+    .update({ expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString() })
+    .eq("school_id", ctx.school.id)
+    .is("accepted_at", null)
+    .is("revoked_at", null);
+  const { data, error } = await (
+    "id" in which ? open.eq("id", which.id) : open.ilike("email", exactly(which.email))
+  ).select("email, role");
+  if (error) {
+    console.error("[school] invite not sent again", error.message);
+    return fail("We couldn't send it again. Try again.");
+  }
+  const invite = data?.[0] as { email: string; role: "admin" | "teacher" } | undefined;
+  if (!invite) return fail("That invite was not found.");
+  const sent = await sendInviteEmail(invite.email, {
+    from: ctx.viewer.firstName ?? "Your school",
+    school: ctx.school.name,
+    role: invite.role,
+  });
+  refresh();
+  return {
+    ok: true,
+    message: sent
+      ? `Invite sent to ${invite.email} again.`
+      : `The invite is open. ${invite.email} signs in at karmanprep.com/school with that email.`,
+  };
+}
+
+export async function resendInvite(input: { inviteId: string }): Promise<Result> {
+  const ctx = await adminContext();
+  if (typeof ctx === "string") return fail(ctx);
+  const id = uuid.safeParse(input?.inviteId);
+  if (!id.success) return fail("That invite was not found.");
+  const place = await takeInvite(ctx);
+  if (!place.ok) return noInviteLeft(place.why);
+  const again = await sendAgain(ctx, { id: id.data });
+  if (!again.ok) await place.giveBack();
+  return again;
 }
 
 export async function revokeInvite(input: { inviteId: string }): Promise<Result> {

@@ -8,6 +8,9 @@
 //           regulated even though CPRA applies only to certain
 //           thresholds — easier than tracking residency precisely.
 //
+// US-NY   — New York (Child Data Protection Act): a visitor of 13 to 17 is asked first, and
+//           we do not know anyone's age, so everyone there is.
+//
 // Anyone OUTSIDE this list lands on the page with no banner and
 // replay decisions are governed by the global replay-sample-rate
 // in sentry.client.config.ts. Currently that's 0 anyway, but the
@@ -73,6 +76,6 @@ export function requiresOptInConsent({ country, region }: Region): boolean {
   }
   const c = country.toUpperCase();
   if (EU_EEA_COUNTRIES.has(c)) return true;
-  if (c === "US" && region?.toUpperCase() === "CA") return true;
+  if (c === "US" && ["CA", "NY"].includes(region?.toUpperCase() ?? "")) return true;
   return false;
 }

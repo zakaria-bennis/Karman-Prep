@@ -10,6 +10,7 @@ import { freeYearLeft, yearlyBill } from "@/lib/school/terms";
 import { loadInvites, loadMembers } from "@/lib/school/teachers";
 import { count, outOf } from "@/components/portal-kit/format";
 import { DayBars, Empty, Panel, Ring, Stat, glass } from "@/components/portal-kit/kit";
+import { SchoolTime } from "../../_portal/SchoolTime";
 import { NewClass } from "../../_portal/NewClass";
 import { Way } from "../../_portal/Way";
 import { Chevron, Done, Head, Who, shareTone } from "../../_portal/bits";
@@ -53,6 +54,7 @@ export default async function OverviewPage() {
   return (
     <div className={s.page}>
       <Head title={ctx.school.name} />
+      <SchoolTime ctx={ctx} now={now} />
       <div className={v.school}>
         <Panel title="Practiced" className={`${v.practiced} ${s.now}`}>
           {all.length ? (
@@ -163,7 +165,10 @@ export default async function OverviewPage() {
             </span>
             <span className={v.big}>{count(days)}</span>
             <span className={v.line}>
-              free {days === 1 ? "day" : "days"} left, then ${count(bill.dollars)} {bill.per}
+              free {days === 1 ? "day" : "days"} left
+              {/* the price is agreed with each school: it is shown from the first renewal */}
+              {ctx.school.billingStatus !== "free_year" &&
+                `, then $${count(bill.dollars)} ${bill.per}`}
             </span>
           </Way>
         </div>

@@ -18,7 +18,7 @@ import { scoredResult } from "@/lib/exams/scored-result";
 import type { ExamResult } from "@/lib/exams/result";
 import { sampleOf } from "@/lib/portal/mistake-sample";
 import { untypedAdmin } from "@/lib/school/db";
-import { finishedRuns, matches, type AssignmentRow } from "./homework";
+import { finishedRuns, isShared, matches, type AssignmentRow } from "./homework";
 import type { RosterStudent } from "./roster";
 
 export interface ReviewQuestion {
@@ -98,7 +98,7 @@ export async function loadReview(
         .from("quiz_runs")
         .select("id, student_id, kind, scope, completed_at")
         .in("student_id", [...seatOf.keys()])
-        .eq("kind", a.kind === "domain_quiz" ? "domain-quiz" : "practice-set")
+        .eq("kind", a.kind === "domain_quiz" && !isShared(a) ? "domain-quiz" : "practice-set")
         .or(`completed_at.gte.${a.created_at},completed_at.is.null`)
         .order("id", { ascending: true })
         .range(from, to)

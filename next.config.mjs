@@ -40,6 +40,10 @@ function clerkFrontendApiHost() {
 // no report from Karman's own pages.
 const CLERK_FAPI = clerkFrontendApiHost();
 const CSP_REPORT_URI = cspReportUri(process.env.NEXT_PUBLIC_SENTRY_DSN);
+// PostHog, only on a site built with its key (src/lib/posthog/rules.ts)
+const POSTHOG_HOSTS = process.env.NEXT_PUBLIC_POSTHOG_KEY
+  ? ` ${process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com"} https://us-assets.i.posthog.com`
+  : "";
 const CSP_RULES = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${CLERK_FAPI} https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://static.cloudflareinsights.com`,
@@ -47,7 +51,7 @@ const CSP_RULES = [
   "img-src 'self' data: blob: https://img.clerk.com https://*.r2.dev https://*.r2.cloudflarestorage.com https://images.karmanprep.com https://*.supabase.co",
   "font-src 'self' data:",
   "media-src 'self' blob: https://*.r2.dev https://images.karmanprep.com https://*.supabase.co",
-  `connect-src 'self' ${CLERK_FAPI} https://api.stripe.com https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://cloudflareinsights.com`,
+  `connect-src 'self' ${CLERK_FAPI} https://api.stripe.com https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://cloudflareinsights.com${POSTHOG_HOSTS}`,
   "frame-src 'self' https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://m.stripe.network",
   "worker-src 'self' blob:",
   "object-src 'none'",

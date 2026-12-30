@@ -230,9 +230,42 @@
   min-width: 0;
 }
 
+.teach[data-long] {
+  --q: clamp(16px, 1.3vw, 28px);
+  --q-dot: clamp(28px, 2.2vw, 44px);
+}
+
+/* always in reach, however long the question is */
+.teach > button {
+  position: sticky;
+  bottom: 24px;
+}
+
 .teach > :first-child {
   width: 100%;
   max-width: none;
   padding: 0;
   gap: clamp(16px, 3vh, 32px);
+}
+
+/* on a wide screen the question stands beside its choices, so the last choice and the button are on the
+   screen with it: one under the other, choice D was below a laptop's edge */
+@media (min-width: 1000px) {
+  .teach > :first-child {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-auto-flow: dense;
+    align-items: start;
+    column-gap: clamp(24px, 3vw, 64px);
+  }
+
+  .teach > :first-child > * {
+    grid-column: 1;
+  }
+
+  .teach > :first-child > ol,
+  .teach > :first-child > ul,
+  .teach > :first-child > [data-figure-choices] {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }

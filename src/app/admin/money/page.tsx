@@ -1,6 +1,6 @@
 // /admin/money: what came in and what is coming. Overview (one module for the chosen period's revenue
 // and its chart, the plans, and refunds, what is ahead, cohort seats and tutors folded), the ledger of
-// every payment, what is due, and growth (sign-ups, active students, practice). The numbers are rebuilt from subscriptions and purchases (src/lib/admin/money); real data
+// every payment, what is due, and growth (one week at a time: visits, where people stop, practice, trials). The numbers are rebuilt from subscriptions and purchases (src/lib/admin/money); real data
 // only, never sample numbers.
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { loadRevenueOrNull } from "@/lib/admin/money/load";
 import { buildRevenue } from "@/lib/admin/money/metrics";
 import { PERIODS, type PeriodId } from "@/lib/admin/money/types";
+import { WEEKS_BACK } from "@/lib/analytics/week";
 import PageTabs from "../_portal/PageTabs";
 import {
   BarChart,
@@ -27,7 +28,8 @@ import {
   ui,
 } from "../_portal/ui";
 import TutorPay from "./TutorPay";
-import { Due, Growth, Ledger, MoneyNotRead } from "./tabs";
+import { Growth } from "./Growth";
+import { Due, Ledger, MoneyNotRead } from "./tabs";
 import SnapshotButton from "./SnapshotButton";
 
 export const metadata: Metadata = { title: "Money | Karman admin" };
@@ -62,6 +64,7 @@ export default async function MoneyPage({
     ? (sp.period as PeriodId)
     : "30d";
   const now = Date.now();
+  const back = Math.min(WEEKS_BACK, Math.max(0, Math.trunc(Number(sp.week)) || 0));
 
   return (
     <div className={ui.stack}>
@@ -77,7 +80,7 @@ export default async function MoneyPage({
       ) : tab === "due" ? (
         <Due now={now} />
       ) : tab === "growth" ? (
-        <Growth now={now} />
+        <Growth now={now} back={back} />
       ) : (
         <Overview period={period} now={now} />
       )}
