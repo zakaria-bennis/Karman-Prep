@@ -201,7 +201,7 @@ interface ListEventTypesResponse {
   }>;
 }
 
-/** List the tutor's event-types using their OAuth access token.
+/** List the tutor's hour-long event-types using their OAuth access token.
  *  Used by the tutor portal's account page and by the OAuth callback to
  *  auto-match a Karman event-type.
  *
@@ -259,7 +259,8 @@ export async function listEventTypes(accessToken: string): Promise<CalEventType[
       });
     }
   }
-  return flat;
+  // every Private session is an hour, so only an event that books an hour is one to choose
+  return flat.filter((ev) => ev.lengthInMinutes === 60);
 }
 
 /** Try to auto-pick the Karman event-type from a tutor's list by

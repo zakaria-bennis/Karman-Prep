@@ -9,7 +9,7 @@
 //             with a session of the student's own is filled with one tone of that session's sky and
 //             says its hour; the SAT's day is ruby and shines. The chosen day is a pill that glides
 //             from date to date.
-//   Length    60, 90 or 120 minutes (Private 10: 60 only, so the choice is not shown).
+//   Length    always one hour, so there is nothing to choose.
 //   Times     every time the tutor works that day, in the student's own time, in a list that
 //             scrolls on its own: the open ones to press, the taken ones grayed out.
 //   Requests  the study plan already says what a session works on. This is for anything more: three skills
@@ -28,6 +28,7 @@ import Cheer from "./ScheduleCheer";
 import { press, wave } from "./scheduleMotion";
 import {
   HOUR,
+  SESSION_MINUTES,
   RECOMMENDED,
   RULES,
   recommendFor,
@@ -38,12 +39,10 @@ import {
   dateShort,
   hours,
   lengthText,
-  lengthsFor,
   skyOf,
   standInSat,
   weekStart,
   type Account,
-  type Length,
   type Session,
 } from "./scheduleData";
 import {
@@ -109,7 +108,7 @@ export default function Book({
   moving: Session | null;
   /** The tutor has nothing open (shown as its own state). */
   full: boolean;
-  onBooked: (booked: { start: number; minutes: Length }) => void;
+  onBooked: (booked: { start: number; minutes: number }) => void;
   onMoved: () => void;
   onBuy: () => void;
   onChat: () => void;
@@ -118,7 +117,6 @@ export default function Book({
   /** Told when it is sent, and when it was refused. */
   onSending?: (on: boolean) => void;
 }) {
-  const lengths = lengthsFor(account.pack);
   // what to work on: a real student's own skill levels and pace; the design page's made-up ones
   const real = usePortalData();
   const skills = useSkills();
@@ -129,16 +127,16 @@ export default function Book({
   }, [real, skills]);
   const [busy, setBusy] = useState(false);
   const sat = satDayOf(standInSat(useToday().getTime()));
-  const [minutes, setMinutes] = useState<Length>(moving?.minutes ?? lengths[0]);
+  const minutes = moving?.minutes ?? SESSION_MINUTES;
   // the page's clock ticks every second; the open times only need the minute
   const minute = Math.floor(now / 60_000) * 60_000;
   // the tutor's open times come a moment after the page, and the days are drawn again with them
   const { times: known } = useSchedule();
   const looking = known === "loading";
   const days = useMemo(
-    () => choices(account, minute, minutes, moving ?? undefined, full),
+    () => choices(account, minute, moving ?? undefined, full),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `known` says the times choices() reads have changed
-    [account, minute, minutes, moving, full, known]
+    [account, minute, moving, full, known]
   );
   const mine = useMemo(
     () => account.sessions.filter((s) => s.state === "booked" && s.id !== moving?.id),
@@ -174,7 +172,7 @@ export default function Book({
   const start = time !== null && today?.times.includes(time) ? time : null;
   const [focus, setFocus] = useState<string[]>(moving?.focus ?? []);
   const [note, setNote] = useState(moving?.note ?? "");
-  const [done, setDone] = useState<{ start: number; minutes: Length } | null>(null);
+  const [done, setDone] = useState<{ start: number; minutes: number } | null>(null);
 
   const left = hours(account).left + (moving ? moving.minutes / 60 : 0);
   const nothing = days.every((d) => d.times.length === 0);
@@ -266,7 +264,7 @@ export default function Book({
     onSending?.(true);
     const ok = moving
       ? await schedule.move(moving.id, start, now)
-      : await schedule.book({ start, minutes, focus, note: note.trim() || undefined });
+      : await schedule.book({ start, focus, note: note.trim() || undefined });
     setBusy(false);
     if (!ok) return onSending?.(false);
     onBooked({ start, minutes });
@@ -393,26 +391,6 @@ export default function Book({
               </div>
             </div>
 
-            {lengths.length > 1 && !moving && (
-              <div className={styles.lengths} role="group" aria-label="Length">
-                {lengths.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={m === minutes}
-                    disabled={left < m / 60}
-                    onClick={(e) => {
-                      press(e.currentTarget);
-                      setMinutes(m);
-                      setTime(null);
-                    }}
-                  >
-                    {m} min
-                  </button>
-                ))}
-              </div>
-            )}
-
             <div className={styles.when}>
               {booked.map((s) => (
                 <p key={s.id} className={styles.booked}>
@@ -449,9 +427,9 @@ export default function Book({
               ) : (
                 <p className={styles.shut}>
                   {today?.why === "week"
-                    ? "This week's session is booked. Private 10 has one a week."
+                    ? "This week's two sessions are booked."
                     : today?.why === "hours"
-                      ? "Not enough hours left for this length"
+                      ? "No hours left to book"
                       : day === null
                         ? `Sessions open ${RULES.aheadDays / 7} weeks ahead`
                         : "No open times"}

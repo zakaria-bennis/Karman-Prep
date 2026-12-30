@@ -17,11 +17,9 @@ import {
   hoursLedger,
   hoursStillPaid,
   latePassLeft,
-  lengthOf,
   packHours,
   stateOfBooking,
   type Change,
-  type Length,
   type Pack,
   type SessionState,
 } from "./rules";
@@ -49,7 +47,7 @@ export interface BookingRecord {
 export interface LedgerSession {
   id: string;
   start: number;
-  minutes: Length;
+  minutes: number;
   state: SessionState;
   /** Moved once already: the bookings table allows one move a session. */
   moved: boolean;
@@ -103,7 +101,7 @@ const rows = <T>(
 
 export const sessionFrom = (b: BookingRecord, now: number): LedgerSession => {
   const start = Date.parse(b.scheduled_start);
-  const minutes = lengthOf((Date.parse(b.scheduled_end) - start) / 60_000);
+  const minutes = Math.round((Date.parse(b.scheduled_end) - start) / 60_000);
   return {
     id: b.id,
     start,

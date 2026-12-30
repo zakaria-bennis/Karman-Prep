@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { Buddy } from "./HomeworkBuddy";
 import { calm } from "./homeworkMotion";
 import { confetti } from "@/components/shared/confetti";
-import { clock, dateLong, lengthText, skyOf, type Length } from "./scheduleData";
+import { clock, dateLong, lengthText, skyOf } from "./scheduleData";
 import styles from "./scheduleCheer.module.css";
 
 export default function Cheer({
@@ -20,7 +20,7 @@ export default function Cheer({
   onDone,
 }: {
   start: number;
-  minutes: Length;
+  minutes: number;
   moved: boolean;
   onDone: () => void;
 }) {

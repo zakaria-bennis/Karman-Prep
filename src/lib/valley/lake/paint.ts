@@ -276,10 +276,10 @@ varying float vUp;
 float stands() { return uCam.y < ${L} ? 1. - smoothstep(88., 130., vUp) : 1.; }
 `;
 
-/** The solid letters, lit from inside like a paper lantern (founder, 2026-12-28: "I want the actual letters to
- *  glow"): bright along the middle of each stroke, the logo's own yellow around it, amber at the edge and deep on
- *  the sides, where the light has the most to come through. `fox` is his head, a solid that does not shine and
- *  throws his shadow on the letter behind him. */
+/** The solid letters, hot all through like molten metal (founder, 2026-12-30: "the letters themselves to glow like
+ *  lava ... the same color as our CTA", in place of a light line down each stroke): the button yellow over the
+ *  whole face, with slow drifts of hotter and cooler metal in it, and a deeper orange heat on the sides. `fox`
+ *  is his head, a solid that does not shine and throws his shadow on the letter behind him. */
 export const LETTER_VERT = /* glsl */ `
 varying vec3 vN, vP, vL;
 varying float vUp;
@@ -300,9 +300,9 @@ export const letterFrag = (part: "letter" | "behind the fox" | "fox") => /* glsl
 precision highp float;
 varying vec3 vN, vP, vL;
 uniform vec3 uCam, uInk;
-uniform float uDay;
+uniform float uDay, uTime;
 uniform vec4 uWord;
-uniform sampler2D uNoise, uShadow, uStrokes;
+uniform sampler2D uNoise, uShadow;
 varying vec2 vOn;
 ${FADE}
 void main() {
@@ -322,12 +322,17 @@ void main() {
   ${
     part === "fox"
       ? ""
-      : `float deep = texture2D(uStrokes, vOn).r;
-  float side = smoothstep(-23., 23., vL.z);
-  vec3 glass = mix(vec3(.84, .40, .07), vec3(1., .66, .20), max(front, side * side));
-  glass = mix(glass, vec3(1., .77, .32), smoothstep(.50, .66, deep) * front);
-  glass = mix(glass, vec3(1., .96, .74), smoothstep(.55, .79, deep) * front * ${(0.94 * SHINE).toFixed(2)});
-  c = mix(c, glass * (1. + gr * .04), uWord.w * ${(0.6 + 0.36 * SHINE).toFixed(2)});`
+      : `float side = smoothstep(-23., 23., vL.z);
+  // two slow drifts across the word, one through the other, so the heat moves and never repeats
+  vec2 at = vOn * vec2(3.4, 1.);
+  float drift = texture2D(uNoise, at * .34 + uTime * vec2(.0050, .0032)).r;
+  float heat = texture2D(uNoise, at * .72 + drift * .30 - uTime * vec2(.0036, .0060)).r;
+  heat = smoothstep(.30, .70, mix(heat, drift, .40));
+  vec3 cool = vec3(.93, .49, .09), cta = vec3(.988, .737, .318), hot = vec3(1., .85, .47);
+  vec3 glass = heat < .5 ? mix(cool, cta, heat * 2.) : mix(cta, hot, heat * 2. - 1.);
+  // the sides and the rounded edge are the heat seen from beside: deeper, never dark
+  glass = mix(mix(vec3(.74, .27, .03), vec3(.96, .52, .10), side * side), glass, front);
+  c = mix(c, glass, uWord.w * .97);`
   }
   ${
     part === "behind the fox"
