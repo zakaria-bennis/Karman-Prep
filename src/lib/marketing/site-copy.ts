@@ -14,7 +14,7 @@
 // shows today), 21 to 29 the SAT Program, 31 to 36 private tutoring, 51 to 56 the
 // guarantee, 58 the pricing page, 61 to 66 About, 71 the FAQ, 81 to 84 the
 // research (site-copy-research.ts), 101 to 104 and 140 to 141 Schools, 111 to 114 and 142 to 144 the
-// tutors' page, 90 the photos' alt text. "## Site" holds the header, menu,
+// tutors' page, 145 the page after a tutor pays (site-copy-tutor-welcome.ts), 90 the photos' alt text. "## Site" holds the header, menu,
 // footer and the loading and form messages ("form ...").
 //
 // House rules: no em dashes, nothing the offer doesn't promise, tutoring
@@ -65,6 +65,7 @@ import { withLiveWords } from "@/lib/live-words/request";
 import { numberWord as w, NumberWord as W } from "./number-words";
 import { copyWithFills, parseCopy, type CopySection, type ParsedCopy } from "./site-copy-format";
 import { RESEARCH } from "./site-copy-research";
+import { TUTOR_WELCOME } from "./site-copy-tutor-welcome";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
@@ -648,14 +649,16 @@ pricing pro button: Start ${PRO.name}
 `;
 
 /** Every word on the marketing pages, as written here. */
-export const SITE_COPY = `${COPY.text}\n${RESEARCH.text}`;
+export const SITE_COPY = `${COPY.text}\n${RESEARCH.text}\n${TUTOR_WELCOME.text}`;
 
 /* ---------- reading the copy ---------- */
 
 const PARSED = parseCopy(SITE_COPY);
 
 /** The written words with every ${...} value marked, for the live-words locks (src/lib/live-words). */
-export const MARKED_COPY: ParsedCopy = parseCopy(`${COPY.marked}\n${RESEARCH.marked}`);
+export const MARKED_COPY: ParsedCopy = parseCopy(
+  `${COPY.marked}\n${RESEARCH.marked}\n${TUTOR_WELCOME.marked}`
+);
 
 /** The written words, before any live change: the live-words checks compare against these. */
 export const WRITTEN_COPY: ParsedCopy = PARSED;

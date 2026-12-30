@@ -18,6 +18,8 @@ vi.mock("./questions", () => ({
     ),
 }));
 
+import { LEARNING_ON_HOLD } from "./learning-hold";
+import { PLACEMENT_FORM } from "./placement";
 import { MIN_SITTINGS, learnFrom, recalibrateForm, takenSittings } from "./calibration";
 
 /** An invented form: four modules, two trial questions in each, true values unlike the first guess. */
@@ -112,10 +114,10 @@ describe("which sittings teach an exam its questions", () => {
 });
 
 describe("a form that has just been finished again", () => {
-  const table = (rows: ReturnType<typeof group>) => {
+  const table = (rows: ReturnType<typeof group>, form = 1) => {
     const ids = [...new Set(rows.map((r) => r.sitting_id))];
     const db = memorySupabase({
-      exam_sittings: ids.map((id) => ({ id, form: 1, completed_at: "2026-12-20T12:00:00Z" })),
+      exam_sittings: ids.map((id) => ({ id, form, completed_at: "2026-12-20T12:00:00Z" })),
       exam_responses: rows,
       quiz_questions: items.map((i) => ({ id: i.id })),
     });
@@ -155,6 +157,49 @@ describe("a form that has just been finished again", () => {
     const learned = table([...group(MIN_SITTINGS, 5), ...group(3, 6, "blank")]);
     expect(await recalibrateForm(1)).toEqual({ sittings: MIN_SITTINGS, updated: items.length });
     expect(learned()).toBe(items.length);
+  });
+});
+
+describe("the placement exam, on hold (founder, 2026-12-30)", () => {
+  const many = group(MIN_SITTINGS + 20, 5);
+  const setUp = () => {
+    const db = memorySupabase({
+      exam_sittings: [...new Set(many.map((r) => r.sitting_id))].map((id) => ({
+        id,
+        form: PLACEMENT_FORM,
+        completed_at: "2026-12-30T12:00:00Z",
+      })),
+      exam_responses: many,
+      quiz_questions: items.map((i) => ({ id: i.id })),
+    });
+    m.client = db.client;
+    m.items = items;
+    return {
+      learned: () => db.tables.quiz_questions.filter((q) => q.calib_difficulty != null).length,
+      answers: () => db.tables.exam_responses.length,
+    };
+  };
+
+  it("learns nothing however many sat it, and every answer is still kept", async () => {
+    const db = setUp();
+    expect(await recalibrateForm(PLACEMENT_FORM)).toEqual({ sittings: 0, updated: 0 });
+    expect(db.learned()).toBe(0);
+    expect(db.answers()).toBe(many.length);
+  });
+
+  it("off the list, it learns from all of them at once", async () => {
+    const db = setUp();
+    const list = LEARNING_ON_HOLD as number[];
+    const held = list.splice(0);
+    try {
+      expect(await recalibrateForm(PLACEMENT_FORM)).toEqual({
+        sittings: MIN_SITTINGS + 20,
+        updated: items.length,
+      });
+      expect(db.learned()).toBe(items.length);
+    } finally {
+      list.push(...held);
+    }
   });
 });
 

@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
+import { FILE_OF } from "@/lib/valley/village/way";
 import { WAY_BOOT, WAY_PLACE } from "@/lib/gallery/way";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
@@ -32,7 +33,7 @@ const impact = localFont({
 
 /** The valley's photograph for this screen and this hour (SiteValley.module.css), asked for with the page: found
  *  in the styles alone it came a second after the words, and the fog lifted off an empty sky. */
-const VALLEY_FIRST = (
+const valleyFirst = (still: string) => (
   <>
     {(["day", "dusk"] as const).flatMap((hour) =>
       (["", "-tall"] as const).map((shape) => (
@@ -40,7 +41,7 @@ const VALLEY_FIRST = (
           key={hour + shape}
           rel="preload"
           as="image"
-          href={`/valley/still-${hour}${shape}.webp`}
+          href={`/valley/${still}-${hour}${shape}.webp`}
           media={`(orientation: ${shape ? "portrait" : "landscape"}) and ${
             hour === "day" ? "(prefers-color-scheme: light)" : "(prefers-color-scheme: dark)"
           }`}
@@ -55,7 +56,8 @@ const VALLEY_FIRST = (
  *  picked the other one on the switch is shown the other photograph (THEME_BOOT sets the mode first), so this asks
  *  for that one at once, at the same priority: found in the styles alone it came late on a slow connection, and the
  *  valley's colour stood empty meanwhile (tester's report, 2026-12-26). Only then is a second photograph fetched. */
-const VALLEY_BOOT = `try{var k=document.getElementById("ks").dataset.mode,d=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(k!==d){var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";l.href="/valley/still-"+(k==="light"?"day":"dusk")+(matchMedia("(orientation: portrait)").matches?"-tall":"")+".webp";document.head.appendChild(l)}}catch(e){}`;
+const valleyBoot = (still: string) =>
+  `try{var k=document.getElementById("ks").dataset.mode,d=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(k!==d){var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";l.href="/valley/${still}-"+(k==="light"?"day":"dusk")+(matchMedia("(orientation: portrait)").matches?"-tall":"")+".webp";document.head.appendChild(l)}}catch(e){}`;
 
 /** The server draws the switch as "on" (dark), because the page is dark without scripts. This sets what it says to a
  *  screen reader to the mode the page really opened in, before the page's own script has loaded; ShellBehaviour
@@ -199,6 +201,7 @@ export default function SitePage({
   children,
   visit,
   bare = false,
+  corner = null,
   noTheme = false,
   drive = "scroll",
   className = "",
@@ -213,20 +216,24 @@ export default function SitePage({
   /** True for a page that is one task with nothing to wander off to (the guided intake): the logo stays,
    *  the links, the menu and the footer go. */
   bare?: boolean;
+  /** What a bare page keeps in the top right corner, where the links were: "Sign out" on the tutor's welcome. */
+  corner?: ReactNode;
   /** Leave out the light and dark button (the sign-up questions: nothing there but the question). */
   noTheme?: boolean;
   /** "steps" when the page flies the valley itself, one answer at a time (SiteValley). */
   drive?: "scroll" | "steps";
   kind: SiteKind;
   children: ReactNode;
-  /** The sign-in or sign-up page: the camera comes down to our cabin (SiteValley). */
-  visit?: "in" | "up";
+  /** The sign-in or sign-up page: the camera comes down to our cabin. "desk": the room itself (SiteValley). */
+  visit?: "in" | "up" | "desk";
   /** Extra classes for the page's root. A page in the filmed world passes `litFonts` here: importing
    *  those typefaces in this file would bundle the marketing site's whole font list into the student app
    *  (the build's bundle guard catches it). */
   className?: string;
 }) {
   const lit = kind === "home" || kind === "lit";
+  /* the first photograph: the valley, or the room for a page that begins in it */
+  const still = visit === "desk" ? "village/still-desk" : "still";
   return (
     <div
       id="ks"
@@ -253,7 +260,9 @@ export default function SitePage({
         <a className="mark" href={ROUTES.home} aria-label={SITE.logo}>
           <KarmanLogo tone="site" />
         </a>
-        {bare ? null : (
+        {bare ? (
+          corner
+        ) : (
           <nav aria-label="Main">
             <a className="nl" href={ROUTES.program}>
               {SITE["program link"]}
@@ -295,12 +304,17 @@ export default function SitePage({
       )}
       {lit ? (
         <>
-          {VALLEY_FIRST}
-          <script dangerouslySetInnerHTML={{ __html: VALLEY_BOOT }} />
+          {valleyFirst(still)}
+          <script dangerouslySetInnerHTML={{ __html: valleyBoot(still) }} />
           {visit ? (
             <>
               <script dangerouslySetInnerHTML={{ __html: arriveBoot(visit) }} />
-              <link rel="preload" as="fetch" href={`/valley/village/${visit}.bin`} crossOrigin="" />
+              <link
+                rel="preload"
+                as="fetch"
+                href={`/valley/village/${FILE_OF[visit]}.bin`}
+                crossOrigin=""
+              />
               <SiteValley visit={visit} />
             </>
           ) : (

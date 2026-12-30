@@ -8,6 +8,7 @@ import { section } from "@/lib/marketing/site-copy";
 const server = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock("@/app/(site)/contact/actions", () => ({ sendContact: server.send }));
 
+import { POSTED } from "./ContactRoom";
 import ContactSections from "./ContactSections";
 
 const words = section(131);
@@ -98,5 +99,30 @@ describe("the Contact page", () => {
     expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe(
       "Is there a seat left?"
     );
+  });
+
+  it("stands in a room that is only a picture: nothing in it is read out or reached with Tab", () => {
+    const { container } = render(<ContactSections />);
+    const room = container.querySelector(".ct-room");
+    expect(room?.getAttribute("aria-hidden")).toBe("true");
+    expect(room?.querySelector("a, button, input, [tabindex]")).toBeNull();
+    // one stage for each shape of screen, each with one letter kept back for a message that is sent
+    expect(room?.querySelectorAll(".ct-stage")).toHaveLength(3);
+    expect(room?.querySelectorAll(".ct-letter[data-new]")).toHaveLength(3);
+  });
+
+  it("pegs a new letter to the cord only for a message the server has", async () => {
+    const posted = vi.fn();
+    document.addEventListener(POSTED, posted);
+    server.send.mockResolvedValueOnce({ ok: false, error: "server" });
+    render(<ContactSections />);
+    fillAll();
+    press("Send");
+    await screen.findByText("Not sent");
+    expect(posted).not.toHaveBeenCalled();
+    press("Try again");
+    await screen.findByText("Sent");
+    expect(posted).toHaveBeenCalledTimes(1);
+    document.removeEventListener(POSTED, posted);
   });
 });

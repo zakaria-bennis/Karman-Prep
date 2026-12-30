@@ -1,0 +1,264 @@
+/* The writing room behind the Contact page (ContactRoom.tsx; founder, 2026-12-29): a saved picture of our cabin's room
+   for this shape of screen and this hour, with the letters, the snow and the lamp moving on top of it. Only the
+   picture that shows is fetched, and until it is here a tiny one of the same room stands in its place, so there is
+   never an empty color. The pictures are made by scripts/site/contact-room/make.mjs. */
+.ks .ct-room {
+  --letters: url("/site/contact/letters-day.webp");
+  --glow: rgb(236 245 255 / 0.55);
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -34vh;
+  overflow: clip;
+  pointer-events: none;
+  /* under the first screen it gives way to the site's valley */
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 34vh), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 34vh), transparent);
+}
+/* the room fills the screen, so nothing is given way to: a phone need not work the mask out for every picture */
+.ks .ct-room[data-full] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.ks[data-mode="dark"] .ct-room:not([data-hour]),
+.ks .ct-room[data-hour="night"] {
+  --letters: url("/site/contact/letters-night.webp");
+  --glow: rgb(255 176 74 / 0.5);
+}
+.ks .ct-end {
+  position: absolute;
+  top: calc(100% - 34vh + 2px);
+  width: 1px;
+  height: 1px;
+}
+.ks .ct-stage {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50%;
+  aspect-ratio: var(--shape);
+  background-image: var(--picture);
+  background-size: 100% 100%;
+}
+@media (min-aspect-ratio: 5/4) {
+  .ks .ct-stage[data-shape="wide"] {
+    --shape: 2400 / 1809;
+    --picture:
+      url("/site/contact/room-wide-day.webp"),
+      url("data:image/webp;base64,UklGRuIAAABXRUJQVlA4INYAAAAwBQCdASocABYAPp1Em0qlo6IhqAqosBOJaACxHxgBTuZufvmcxt5c16lslzSoJ7FEAAD98BNyw9fRcsDWBSW5Em/59jR7yNsRAfvQ3dSx9+M4UHmEJuk8H8YwKG5oiNND4d66NYhJ8TqpJR8MyKs8AoAPQ5ISJOhNoKKB7Z9SUHTTnojVuvXe8F0vyXIX2iUiwOGJfQGMtiUsH7vH0tJSJX0Hx77f6ngIQhCyECgoAuBIYq3NdU9U0EzVjDfCQykZNSscHoGPEpHc2pIJqWRLndiQAAAA");
+    display: block;
+    width: max(100%, 177.8vh);
+    width: max(100%, 177.8svh);
+  }
+  .ks[data-mode="dark"] .ct-room:not([data-hour]) .ct-stage[data-shape="wide"],
+  .ks .ct-room[data-hour="night"] .ct-stage[data-shape="wide"] {
+    --picture:
+      url("/site/contact/room-wide-night.webp"),
+      url("data:image/webp;base64,UklGRqoAAABXRUJQVlA4IJ4AAABwBQCdASocABYAPp0+m0mloyIhMBgIALATiWoAnTKEfgAVn1wvaWaOmHUzAmj1jC/eZ3JAAP7bz/xpWBx4pKUHQMj5LhyuMzPt0xHORC0RSdgRaa/9BUWxRoPgFDlfXDOfzFuMJtBOSm1a8MH5pJoXc5XhjRG4sC3jmUI2W9bh8XQvnTGwKRyWoJjW8S3Y/rSp76IDzTy4Zo3zyeVAAA==");
+  }
+}
+@media (min-width: 720px) and (max-aspect-ratio: 1249/1000) {
+  .ks .ct-stage[data-shape="tablet"] {
+    --shape: 1440 / 2796;
+    --picture:
+      url("/site/contact/room-tablet-day.webp"),
+      url("data:image/webp;base64,UklGRoIBAABXRUJQVlA4IHYBAABwCACdASocADcAPp1Am0mlo6IhLBVcyLATiWgAze/WRLbQLszAqHWhkQEdUjwb8NXuyadl5VSs67+LEepzHJSiJZb3tTGmbL82uoZQAPyPwg1nAn8348HJPON0vswIsw0/0kC5uv4Z5R2E9jdJONPxPQNXPxXNp2eV0w49k7zOBQiPnqW5271/9CsLefIK+VfyNp6oaAdDBqvqfT0NP7v77OzC8akA8wXxL3NB0XH9XuzgAaT9nkDKLKWUjdJbpbnPa+51TndVota+Qw7hHLefwdcbieMhbwQIcFn4UO6A0Er96PZrhlqyWaXx4XNsK76OU5PiOGe81iKR/CLyk3K02ZUuqw3DeH/UNssUazd9F1yWBbNxW8Z8irtvwDMiemdArkSeUda/uUOhbQzePVReB873vz/B3f0MZfhUnQiXH/iYX5McETME3cdMQm+3xlbbOo3xGJw33ijAzVGcRaeCgzo7C61j3ke79jRwf6pGMyMvYAAAAA==");
+    display: block;
+    width: max(100%, 69vh);
+    width: max(100%, 69svh);
+  }
+  .ks[data-mode="dark"] .ct-room:not([data-hour]) .ct-stage[data-shape="tablet"],
+  .ks .ct-room[data-hour="night"] .ct-stage[data-shape="tablet"] {
+    --picture:
+      url("/site/contact/room-tablet-night.webp"),
+      url("data:image/webp;base64,UklGRgwBAABXRUJQVlA4IAABAADQBgCdASocADcAPo04lUglI6IhN/qoAKARiWhaDmgMd4B7qYNgDV4npPZbZTzXsOcfgLuxRrz3iQOuMeBaZwAA/ulWMHUXNfi6kAdpV10PsOSR5fDyEb+yivrTAwqMwhA/oPgT/k+UvUE+aLcx9TKL3nee48TkS1hkczzzOsAbyYwdaPGgZSE8wrH0WHTeyoP70dSF+XVIQVi2ppTRV6uQd0pesHYJ1b685stLccsbRWGu3bv5utRt7mUje6VGDoMJAMw/gTgo49jbd65w99bDLj/HoTEVZ7bHmsp1F3Er5PL7J7/l2hY9nSV+DMLBiDMK95D7alNtxqS2iubG1QAA");
+  }
+}
+@media (max-width: 719.98px) and (max-aspect-ratio: 1249/1000) {
+  .ks .ct-stage[data-shape="phone"] {
+    --shape: 1080 / 1920;
+    --picture:
+      url("/site/contact/room-phone-day.webp"),
+      url("data:image/webp;base64,UklGRrwBAABXRUJQVlA4ILABAABQCQCdASocADIAPp1AmUmlo6IhMBQKALATiWIArDNQpmv/qZPPaNub4NR+vq/9inaEyUuQdlMtvYB7jUal8/MgcQ7NBQq9w68eX29mZ70ztcA+CgD+61T2F9kGCOYHrF973pArD1mesFVKtcZEL/Frpnds/t0Cj/34hURizkgXsxVmxYx6v+/lhSb6Wg/i32Y4QIb/8gWXY652uSkdM9vlDsRJLiYZDrylDQt+GYg5uD3qmJA13VN5z27jThTXCBdMBiCQbAh9py9ZmtZ97ywo2YjEel0J1sw4rr6rLkjWh44K0vX+QcTAizLXQK0y44k7yPDkNFxLqkLaHVm6aPXwWLz3EZcZ2f/21nNeKzpKlL6d12rYFoXgLVa/D8XqWBtJiLsvOVotKQf4EopTwsjEJ94V81vrnzVRyTmWUd5DXYTNDAgHXOZlmFMLqKfkhtJitkXmQzLanLvAtBIFC+K6jokcCfaZWyHFz14+Un2AfFu2DXSfZbSKhni7ptdZvld1tCuVkGusCSU89hWevC3HStA45Bgc6RA70/0SUH4egT2TAKtUoQhvIgg08AAAAAA=");
+    display: block;
+    width: max(100%, 540px, 56.3vh);
+    width: max(100%, 540px, 56.3lvh);
+  }
+  .ks[data-mode="dark"] .ct-room:not([data-hour]) .ct-stage[data-shape="phone"],
+  .ks .ct-room[data-hour="night"] .ct-stage[data-shape="phone"] {
+    --picture:
+      url("/site/contact/room-phone-night.webp"),
+      url("data:image/webp;base64,UklGRmQBAABXRUJQVlA4IFgBAAAwCACdASocADIAPpU+nEglo6MhMAoAsBKJaACpJ0dJWVCEJrtoIOe6BHBkak5WhQwU/XV8NoJCEq8PdCURMCg+tO0jBngq+xaD0AD+40RLP7453kR5fAihdbFtYAf4tyDf2Qq/+4OIMnQFf51mVW+gTQl9xmPQycu0vulDwXltDqjEgrHcLCBkIicsStmc1/7mG68Wt7mSriGeetYZ6Mi+2kJNLXSGsubs5vm8nOoKgbSqYxsehVp6E9EzVeNOtaUeSx20DD41Y30r1Wi7KUWcYijXsgpAxEvxYGPVP6W6LUJD6N+B4kEjgwPuYVd/BaDefhX3zU8R4v0Uz93bC6e0ywCvvkIZOvrrPZCISC4PAJztWyxPVEC0GTgJfvITp+oPZlRtDkgHnC5mF4QEs6+/jtAJtzJvGohnKC7x2Rcoy+xVMxEo30wRKQCDU5BS6KrNDG5xc2AAAA==");
+  }
+}
+/* on a phone the picture keeps its left edge, where the portrait hangs beside the conversation */
+.ks .ct-stage[data-shape="phone"] {
+  left: 0;
+  translate: none;
+}
+
+/* the ceiling is a little lighter by day and darker by night behind the menu's words */
+@media (min-width: 720px) and (min-height: 600px) {
+  .ks .ct-view::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 170px;
+    background: linear-gradient(
+      color-mix(in srgb, var(--wash) 72%, transparent),
+      color-mix(in srgb, var(--wash) 58%, transparent) 38%,
+      color-mix(in srgb, var(--wash) 24%, transparent) 70%,
+      transparent
+    );
+  }
+}
+
+/* the snow outside: drawn inside the window's own glass (snow.ts) */
+.ks .ct-snow {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.ks .ct-snow[data-falling] {
+  opacity: 1;
+}
+
+/* the lamp by night, the light off the snow by day: it swells and falls a little, never evenly */
+.ks .ct-glow {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  opacity: 0.3;
+  background: radial-gradient(
+    closest-side,
+    var(--glow),
+    color-mix(in srgb, var(--glow) 46%, transparent) 34%,
+    color-mix(in srgb, var(--glow) 14%, transparent) 66%,
+    transparent
+  );
+}
+
+/* a letter hangs from its two pegs, and turns about the cord */
+.ks .ct-letter {
+  position: absolute;
+  aspect-ratio: 1.2 / 0.95;
+  translate: -50% -10.5%;
+}
+.ks .ct-letter i {
+  display: block;
+  height: 100%;
+  background: var(--letters) calc(var(--paper) * 50%) 0 / 300% 100%;
+  transform: rotate(var(--lean));
+  transform-origin: 50% 10.5%;
+}
+/* the last peg is empty until a message is really sent */
+.ks .ct-letter[data-new] {
+  visibility: hidden;
+}
+.ks .ct-room[data-posted] .ct-letter[data-new] {
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ks:not(.still-motion) .ct-glow {
+    animation: ct-glow 13s ease-in-out infinite;
+  }
+  /* two slow turns of different lengths, so the same sway never comes twice in a row */
+  .ks:not(.still-motion) .ct-letter {
+    transform-origin: 50% 10.5%;
+    animation: ct-sway var(--slow) ease-in-out var(--from) infinite alternate;
+  }
+  .ks:not(.still-motion) .ct-letter i {
+    animation: ct-turn var(--quick) ease-in-out var(--from) infinite alternate;
+  }
+  .ks:not(.still-motion) .ct-room[data-posted] .ct-letter[data-new] {
+    animation:
+      ct-peg 0.7s var(--out) backwards,
+      ct-sway var(--slow) ease-in-out 0.7s infinite alternate;
+  }
+  .ks .ct-room[data-rest] :is(.ct-glow, .ct-letter, .ct-letter i) {
+    animation-play-state: paused;
+  }
+}
+@keyframes ct-glow {
+  0%,
+  100% {
+    opacity: 0.24;
+  }
+  19% {
+    opacity: 0.5;
+  }
+  37% {
+    opacity: 0.34;
+  }
+  58% {
+    opacity: 0.62;
+  }
+  81% {
+    opacity: 0.4;
+  }
+}
+@keyframes ct-sway {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+@keyframes ct-turn {
+  from {
+    transform: rotate(calc(var(--lean) - 0.9deg)) skewX(-0.6deg);
+  }
+  to {
+    transform: rotate(calc(var(--lean) + 0.9deg)) skewX(0.8deg);
+  }
+}
+@keyframes ct-peg {
+  from {
+    opacity: 0;
+    transform: translateY(26%) rotate(7deg);
+  }
+}
+
+/* where the conversation is the page, the room stands still behind it */
+@media (max-width: 719.98px), (max-height: 599.98px) {
+  .ks .ct-view {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100lvh;
+    overflow: clip;
+  }
+  /* the ceiling melts into the light behind the picture and the name, with no edge */
+  .ks .ct-view::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 340px;
+    background: linear-gradient(
+      var(--wash) 36%,
+      color-mix(in srgb, var(--wash) 88%, transparent) 46%,
+      color-mix(in srgb, var(--wash) 62%, transparent) 58%,
+      color-mix(in srgb, var(--wash) 32%, transparent) 72%,
+      color-mix(in srgb, var(--wash) 10%, transparent) 86%,
+      transparent
+    );
+  }
+}
+/* a narrow phone, where Karman's hello takes two lines and all below it stands lower */
+@media (max-width: 367.98px) {
+  .ks .ct-stage[data-shape="phone"] {
+    top: 21px;
+  }
+}
+/* a phone on its side: the room starts under the picture and the name */
+@media (max-height: 599.98px) and (min-aspect-ratio: 5/4) {
+  .ks .ct-stage[data-shape="wide"] {
+    top: 84px;
+  }
+  .ks .ct-view::after {
+    height: 250px;
+  }
+}
