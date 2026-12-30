@@ -5,6 +5,15 @@ import { satLabel } from "@/lib/reserve/programs";
 /** What a student without a tutor yet reads, on Homework and in Chat. */
 export const MATCHING_WORDS = "Matching you with a tutor";
 
+/** A Cohort seat's days, as the page reads them: when it opens, or when its class starts while that is ahead. */
+export const seatFacts = (
+  ctx: { cohortOpens?: { at: string | null; full?: true }; classStarts?: string },
+  today: string
+) => ({
+  ...(ctx.cohortOpens ? { cohortOpens: ctx.cohortOpens } : {}),
+  ...(ctx.classStarts && ctx.classStarts >= today ? { classStarts: ctx.classStarts } : {}),
+});
+
 /** Under it on Homework, for a Cohort student: when their class starts (`day`, null while it is not known), who
  *  tells them, and what to do meanwhile. */
 export const waitingLines = (day: string | null | undefined): string[] => [
