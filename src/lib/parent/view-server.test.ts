@@ -189,7 +189,7 @@ describe("a Cohort purchase in the parent view", () => {
     const ask = { date: "2027-06-05", until: "2027-05-01", over: false, hours: false, tutor: true };
     m.ask.mockResolvedValueOnce(ask);
     expect((await viewWithSat("2027-06-05")).child?.proUntil).toBe(
-      "Sofia's SAT moved to June 5. Pro stays open until May 1. The tutor or Karman can keep it going until the new date."
+      "Sofia's SAT moved to June 5. Pro stays open until May 1. The tutor or Karman support can keep it going until the new date."
     );
   });
 

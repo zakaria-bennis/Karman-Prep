@@ -57,6 +57,7 @@ export const KEPT: Record<string, string> = {
   "parent_invites.claimed_by_user_id": "an id, on the student's own invite",
   "student_invites.accepted_by_user_id": "an id, on the parent's own invite",
   "family_messages.author_user_id": "an id; the messages go with the family",
+  "tutor_parent_messages.author_user_id": "an id; the messages go with the family",
   "scholarship_claim_events.actor_user_id": "an id, on a money decision",
   "tutor_applications.email":
     "an adult's application to teach, deleted with its files in /admin/applications",
@@ -84,6 +85,7 @@ export const STAFF: readonly string[] = [
   "crm_notes.author_user_id",
   "family_message_drafts.requested_by_user_id",
   "family_message_drafts.sent_by_user_id",
+  "tutor_parent_messages.tutor_user_id",
   "live_events.host_user_id",
   "page_review_notes.author_name",
   "page_studio_helpers.first_name",

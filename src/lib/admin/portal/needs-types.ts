@@ -108,7 +108,16 @@ export type Need = Base &
         stripe: string | null;
         person: string | null;
       }
-    | { kind: "message"; parentId: string; studentId: string; said: string; page: string }
+    | {
+        kind: "message";
+        parentId: string;
+        studentId: string;
+        said: string;
+        /** The tutor it was written to: a parent's message about a payment. The answer goes to the parent's
+         *  chat with Karman support. */
+        wroteTo?: string;
+        page: string;
+      }
     | {
         /** A tutor asked to move a session (bookings/move-asks.ts). */
         kind: "move";

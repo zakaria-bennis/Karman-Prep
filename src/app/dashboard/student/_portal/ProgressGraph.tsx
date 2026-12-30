@@ -16,6 +16,7 @@
 //           A last point still filling up (today, half done) is drawn dotted, to a hollow point.
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -156,6 +157,8 @@ export function Graph({
   setAt: (at: number | null) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  // two graphs can share a page: each keeps its own frame and fill
+  const id = useId();
   const [width, setWidth] = useState(0);
   const [tall, setTall] = useState(0);
   useEffect(() => {
@@ -279,7 +282,7 @@ export function Graph({
         >
           <defs>
             {/* nothing drawn for the line may ever leave the plot, whatever the numbers */}
-            <clipPath id="kp-graph-plot">
+            <clipPath id={`kp-graph-plot${id}`}>
               <rect
                 x={pad.left - 4}
                 y={pad.top - 4}
@@ -287,7 +290,7 @@ export function Graph({
                 height={floor - pad.top + 8}
               />
             </clipPath>
-            <linearGradient id="kp-graph-fill" x1="0" x2="0" y1="0" y2="1">
+            <linearGradient id={`kp-graph-fill${id}`} x1="0" x2="0" y1="0" y2="1">
               <stop offset="0" stopColor="var(--trend)" stopOpacity="0.36" />
               <stop offset="1" stopColor="var(--trend)" stopOpacity="0" />
             </linearGradient>
@@ -318,8 +321,8 @@ export function Graph({
           <path
             className={styles.area}
             d={area}
-            fill="url(#kp-graph-fill)"
-            clipPath="url(#kp-graph-plot)"
+            fill={`url(#kp-graph-fill${id})`}
+            clipPath={`url(#kp-graph-plot${id})`}
           />
           {goal && (
             <>
@@ -339,10 +342,15 @@ export function Graph({
               </text>
             </>
           )}
-          <path className={styles.line} d={solid} pathLength={1} clipPath="url(#kp-graph-plot)" />
+          <path
+            className={styles.line}
+            d={solid}
+            pathLength={1}
+            clipPath={`url(#kp-graph-plot${id})`}
+          />
           {unfinished && (
             <>
-              <path className={styles.lineOpen} d={tail} clipPath="url(#kp-graph-plot)" />
+              <path className={styles.lineOpen} d={tail} clipPath={`url(#kp-graph-plot${id})`} />
               {!shown && (
                 <circle
                   className={styles.openEnd}

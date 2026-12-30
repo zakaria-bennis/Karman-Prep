@@ -1,10 +1,11 @@
 "use client";
 
-// The message sheet: a placard to write to the tutor and the team, or to say a class will be missed. What
-// was pressed says what it is about, so it asks for the words alone. The message lands in the family's
-// conversation (Chat, Messages), where the answer comes back.
+// The message sheet: a placard to write to the tutor (to Karman support with no tutor), or to say a class will be missed. What
+// was pressed says what it is about, so it asks for the words alone. The message lands in that
+// chat (Chat.tsx), where the answer comes back.
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { SendKind } from "@/lib/parent/messages-model";
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import { sendMessageAction } from "../actions";
 import { kit } from "@/components/portal-kit/kit";
 import { dayWord, timeOf } from "./bits";
@@ -36,15 +37,16 @@ export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () =>
   if (!child) return null;
   const session = ask?.sessionId ? child.upcoming.find((s) => s.id === ask.sessionId) : undefined;
   const when = session ? `${dayWord(session.startsAt)}, ${timeOf(session.startsAt)}` : "";
+  const to = child.writesTo ? "tutor" : "support";
   const title: Record<SendKind, string> = {
-    message: `Write to ${child.tutor ?? "Karman"}`,
+    message: `Write to ${child.writesTo ?? SUPPORT}`,
     miss_class: `Can\u2019t make ${when}`,
   };
 
   const send = (asked: MessageAsk) => {
     setError(null);
     start(async () => {
-      const r = await sendMessageAction({ studentId: child.id, ...asked, body }).catch(() => ({
+      const r = await sendMessageAction({ studentId: child.id, to, ...asked, body }).catch(() => ({
         ok: false as const,
         text: "That didn't send. Try again in a minute.",
       }));
