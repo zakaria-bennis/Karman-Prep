@@ -5,6 +5,7 @@ const db = vi.hoisted(() => ({
   answer: (() => ({})) as (op: FakeOp) => FakeAnswer,
   fake: null as null | { ops: FakeOp[] },
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
   const { fakeSupabase: make } = await import("@/test/fake-supabase");
   return {

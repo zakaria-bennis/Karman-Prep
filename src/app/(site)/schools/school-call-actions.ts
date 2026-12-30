@@ -6,6 +6,7 @@
 // promises) so it shows in /admin/crm. Nothing is sent: no email, no audience, no message of any kind.
 // Someone at Karman reads it in the admin and writes back.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { keepLead } from "@/lib/marketing/keep-lead";
 import { CALL_RULES, nextSchoolDay, SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { schoolCallSchema } from "@/lib/marketing/school-call-schema";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
@@ -52,17 +53,7 @@ export async function submitSchoolCall(input: Record<string, string>): Promise<S
   // untyped: the crm_* tables are newer than the generated types
   const db = createAdminClient() as unknown as SupabaseClient;
   try {
-    const { error } = await db.from("marketing_leads").upsert(
-      {
-        email: d.email,
-        source: SCHOOL_CALL_SOURCE,
-        name: d.name,
-        details,
-        updated_at: now.toISOString(),
-      },
-      { onConflict: "email,source" }
-    );
-    if (error) throw new Error(error.message);
+    await keepLead(db, { email: d.email, source: SCHOOL_CALL_SOURCE, name: d.name, details }, now);
   } catch (error) {
     console.error("[school-call] could not record the request:", (error as Error).message);
     return { ok: false, error: "server" };
