@@ -157,6 +157,8 @@ describe("before the class starts", () => {
     for (const placed of [false, true]) {
       const seen = await open({ starts: 6, placed });
       expect(seen.data.planId).toBe("cohort");
+      // with no class yet, Homework also says they are being matched
+      expect(seen.data.placementPending).toBe(!placed);
       has(seen);
     }
   });

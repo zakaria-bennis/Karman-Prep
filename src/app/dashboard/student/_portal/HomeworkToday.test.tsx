@@ -196,6 +196,16 @@ describe("Today", () => {
     expect(screen.queryByRole("button", { name: /^Start .*exam/i })).toBeNull();
   });
 
+  it("on a Cohort with no class yet, says so before what is left today", () => {
+    data = { ...student(), plan: "cohort", planId: "cohort", placementPending: true };
+    show();
+    expect(screen.getByText(/^Matching you with a tutor\|4 left today/)).toBeTruthy();
+    cleanup();
+    data = { ...student(), plan: "cohort", planId: "cohort", placementPending: false };
+    show();
+    expect(screen.queryByText(/Matching you/)).toBeNull();
+  });
+
   it("has one bright Start, on what comes first", () => {
     data = student();
     show();

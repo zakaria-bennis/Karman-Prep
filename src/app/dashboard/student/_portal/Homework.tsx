@@ -520,7 +520,7 @@ export default function Homework({
               wait={cheer ? 1.8 : 0.8}
             />
           </div>
-          <Ticker lines={lines} />
+          <Ticker lines={matching && all && day.from === 0 ? [MATCHING_WORDS, ...lines] : lines} />
           {/* the plan already leads with what the last exam cost them */}
           {!planned && <HomeworkReinforce />}
 
