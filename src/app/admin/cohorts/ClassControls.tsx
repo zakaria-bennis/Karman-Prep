@@ -89,14 +89,21 @@ function ClassFields({
   );
 }
 
-export function NewClass({ tutors, satDates }: Choices) {
+export function NewClass({
+  tutors,
+  satDates,
+  sat,
+}: Choices & {
+  /** Opens the form at once, on this SAT. */
+  sat?: string;
+}) {
   const router = useRouter();
   const { run, pending, said } = useAction();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!sat);
   const [v, setV] = useState<ClassValues>({
     name: "",
     tutorId: tutors[0]?.id ?? "",
-    satDate: satDates[0] ?? "",
+    satDate: sat ?? satDates[0] ?? "",
     seats: 6,
   });
   return (

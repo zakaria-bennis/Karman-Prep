@@ -5,8 +5,9 @@ import "server-only";
  */
 import { pausedForAdmin } from "@/lib/chat/pause";
 import { payWaiting } from "@/lib/tutor-pay/waiting";
-import { DAY } from "./db";
-import { day, facts } from "./needs-read";
+import { allPrograms, openPrograms } from "@/lib/reserve/programs";
+import { DAY, adb } from "./db";
+import { day, facts, must } from "./needs-read";
 import type { Need } from "./needs-types";
 import { waitingForTutor } from "./private";
 
@@ -67,5 +68,43 @@ export async function paused(): Promise<Need[]> {
       ]),
       email: null,
       page: "/admin/moderation",
+    }));
+}
+
+/** Classes on sale that nobody teaches yet: one goes on sale by itself when an earlier one closes
+ *  (reserve/programs.ts). Gone once a class for its SAT is made, with its tutor. Late three weeks before it
+ *  starts. */
+export async function newClasses(now: number): Promise<Need[]> {
+  const open = openPrograms(new Date(now));
+  if (!open.length) return [];
+  const made = await must<{ sat_date: string }>(
+    adb()
+      .from("cohorts")
+      .select("sat_date")
+      .eq("tier", "small_group")
+      .is("archived_at", null)
+      .in(
+        "sat_date",
+        open.map((p) => p.satDate)
+      )
+  );
+  const has = new Set(made.map((c) => c.sat_date.slice(0, 10)));
+  const all = allPrograms();
+  return open
+    .filter((p) => !has.has(p.satDate))
+    .map((p) => ({
+      kind: "class",
+      id: `class:${p.id}`,
+      title: `Class for the ${p.sat} SAT`,
+      detail: "On sale, no tutor yet",
+      // it went on sale when the class three before it closed
+      at: `${all[Math.max(0, all.findIndex((x) => x.id === p.id) - 3)].closeDay}T18:00:00.000Z`,
+      late: Date.parse(p.startDate) - now < 21 * DAY,
+      facts: facts([
+        ["Starts", `${p.starts.charAt(0).toUpperCase()}${p.starts.slice(1)}`],
+        ["Registration closes", day(p.closeDay)],
+      ]),
+      email: null,
+      page: `/admin/cohorts?sat=${p.satDate}`,
     }));
 }
