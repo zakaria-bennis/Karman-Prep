@@ -64,7 +64,7 @@ const ofRow = (r: Row, link: string | null, missed = false): OwnSession => ({
 });
 
 /** The sessions nobody came to. Read apart from the rest: until its column is in the database
- *  (20261230090000_own_session_no_show.sql) the read fails, none is missed, and every session still shows. */
+ *  (20261230120000_own_session_no_show.sql) the read fails, none is missed, and every session still shows. */
 async function missedSessions(d: SupabaseClient, tutorUserId: string, first: string) {
   const { data } = await d
     .from("tutor_own_sessions")
