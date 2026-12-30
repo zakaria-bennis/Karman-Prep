@@ -29,6 +29,7 @@ function query(table: string) {
     select: () => q,
     order: () => q,
     limit: () => q,
+    gte: (c: string, v: string) => and((r) => String(r[c]) >= v),
     range: () => q,
     eq: (c: string, v: unknown) => and((r) => r[c] === v),
     in: (c: string, vs: unknown[]) => and((r) => vs.includes(r[c])),
@@ -82,7 +83,7 @@ const CLASS = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 const OPEN = "33333333-3333-4333-8333-333333333333";
 const NEW = "44444444-4444-4444-8444-444444444444";
-const { startPractice, endPractice, practiceNow } = await import("./practice-actions");
+const { assignRest, startPractice, endPractice, practiceNow } = await import("./practice-actions");
 const { livePracticeFor } = await import("@/lib/school/practice");
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -182,4 +183,42 @@ it("tells nothing to a student who left the class", async () => {
   tables.users = seated({ removed_at: ago(60) });
   tables.school_assignments = [practice(5)];
   expect(await livePracticeFor("k1")).toBeNull();
+});
+
+it("sends a finished practice to those who did not finish it, once", async () => {
+  const over = { practice_ended_at: ago(20) };
+  tables.school_assignments = [practice(40, over)];
+  tables.school_seats = ["a", "b"].map((k) => ({
+    id: `seat-${k}`,
+    class_id: CLASS,
+    removed_at: null,
+    student_user_id: `user-${k}`,
+    student: { clerk_id: `clerk-${k}`, first_name: k, last_name: null },
+  }));
+  tables.quiz_runs = [
+    {
+      id: "r1",
+      student_id: "clerk-a",
+      kind: "practice-set",
+      scope: `class:${OPEN}`,
+      completed_at: ago(25),
+    },
+  ];
+  const ask = { classId: CLASS, practiceId: OPEN };
+  expect(await assignRest(ask)).toMatchObject({ ok: true });
+  expect(tables.school_assignments[1]).toMatchObject({
+    question_ids: ["q1", "q2"],
+    student_user_ids: ["user-b"],
+  });
+  // homework, not a second practice
+  expect(tables.school_assignments[1].practice_started_at).toBeUndefined();
+  expect(await assignRest(ask)).toMatchObject({ ok: true });
+  expect(tables.school_assignments).toHaveLength(2);
+});
+
+it("does not send the rest of one still going, or of a class that is not theirs", async () => {
+  tables.school_assignments = [practice(3)];
+  expect((await assignRest({ classId: CLASS, practiceId: OPEN })).ok).toBe(false);
+  expect((await assignRest({ classId: OTHER, practiceId: OPEN })).ok).toBe(false);
+  expect(tables.school_assignments).toHaveLength(1);
 });

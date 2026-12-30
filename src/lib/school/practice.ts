@@ -19,7 +19,7 @@ import { classScope } from "@/lib/play/class-scope";
 import { untypedAdmin } from "@/lib/school/db";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { ASSIGNMENT_COLUMNS, type AssignmentRow } from "./homework";
-import { isLive, type Placed, type Scored } from "./practice-rules";
+import { isLive, isWatched, type Placed, type Scored } from "./practice-rules";
 import { NO_NAME, toldApart } from "./roster";
 import { target72 } from "./skills72";
 
@@ -157,18 +157,35 @@ export function lineOf(
     .slice(0, 260);
 }
 
-type Answer = { question_id: string; student_answer: string; is_correct: boolean };
+type Answer = {
+  run_id: string;
+  question_id: string;
+  student_answer: string;
+  is_correct: boolean;
+};
 
-/** Every question of it, with how the class did: everyone's answers count, finished or not. */
-export async function questionsOf(p: PracticeRow): Promise<PracticeQuestion[]> {
-  const [bank, runs] = await Promise.all([
+/** One student's own result in a practice. */
+export interface StudentMark {
+  seatId: string;
+  right: number;
+  asked: number;
+  done: boolean;
+}
+
+/** Every question of it, with how the class did, and how each student did: everyone's answers count, finished
+ *  or not. */
+export async function resultsOf(
+  p: PracticeRow
+): Promise<{ questions: PracticeQuestion[]; students: StudentMark[] }> {
+  const [bank, { class_, runs }] = await Promise.all([
     loadAdmittedByIds(p.question_ids, MAX_DIFFICULTY, false, { separate: false }),
-    seated(p.class_id).then((all) =>
-      runsOf(
+    seated(p.class_id).then(async (class_) => ({
+      class_,
+      runs: await runsOf(
         p,
-        all.map((s) => s.clerkId)
-      )
-    ),
+        class_.map((s) => s.clerkId)
+      ),
+    })),
   ]);
   const answers: Answer[] = [];
   for (let i = 0; i < runs.length; i += 60) {
@@ -177,7 +194,7 @@ export async function questionsOf(p: PracticeRow): Promise<PracticeQuestion[]> {
       ...(await readAll<Answer>((from, to) =>
         untypedAdmin()
           .from("quiz_run_responses")
-          .select("question_id, student_answer, is_correct")
+          .select("run_id, question_id, student_answer, is_correct")
           .in("run_id", ids)
           .order("run_id", { ascending: true })
           .order("ordinal", { ascending: true })
@@ -185,7 +202,7 @@ export async function questionsOf(p: PracticeRow): Promise<PracticeQuestion[]> {
       ))
     );
   }
-  return p.question_ids.flatMap((id, i) => {
+  const questions = p.question_ids.flatMap((id, i) => {
     const snap: CatalogDeliverySnapshot | undefined = bank.snapshots.get(id);
     if (!snap) return [];
     const mine = answers.filter((a) => a.question_id === id);
@@ -209,6 +226,80 @@ export async function questionsOf(p: PracticeRow): Promise<PracticeQuestion[]> {
         review: reviewOf(snap, { questionId: id, isCorrect: true, studentAnswer: correct }),
       },
     ];
+  });
+  const students = class_.map((s) => {
+    const run = runs.find((r) => r.student_id === s.clerkId);
+    const mine = run ? answers.filter((a) => a.run_id === run.id) : [];
+    return {
+      seatId: s.seatId,
+      right: mine.filter((a) => a.is_correct).length,
+      asked: mine.length,
+      done: !!run?.completed_at,
+    };
+  });
+  return { questions, students };
+}
+
+/** The homework that sent a practice's questions to those who had not finished it, or null. */
+export async function restOf(p: PracticeRow): Promise<{ dueOn: string } | null> {
+  const { data, error } = await untypedAdmin()
+    .from("school_assignments")
+    .select(ASSIGNMENT_COLUMNS)
+    .eq("class_id", p.class_id)
+    .gte("created_at", p.created_at)
+    .is("practice_started_at", null)
+    .is("cancelled_at", null)
+    .not("student_user_ids", "is", null)
+    .not("question_ids", "is", null);
+  if (error) throw error;
+  const same = ((data ?? []) as AssignmentRow[]).find(
+    (a) => a.question_ids!.join() === p.question_ids.join()
+  );
+  return same ? { dueOn: same.due_on } : null;
+}
+
+/** A practice that is over, for the homework a class has behind it. */
+export interface PastPractice {
+  row: PracticeRow;
+  done: number;
+}
+
+/** The practices of these classes that are over and that somebody took part in, the latest first. */
+export async function pastPractices(
+  classIds: readonly string[],
+  now = Date.now()
+): Promise<PastPractice[]> {
+  if (!classIds.length) return [];
+  const db = untypedAdmin();
+  const rows = await readAll<unknown>((from, to) =>
+    db
+      .from("school_assignments")
+      .select(ASSIGNMENT_COLUMNS)
+      .in("class_id", [...classIds])
+      .not("practice_started_at", "is", null)
+      .is("cancelled_at", null)
+      .order("practice_started_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
+  const over = rows.flatMap((r) => asPractice(r) ?? []).filter((p) => !isWatched(p, now));
+  const runs = over.length
+    ? await readAll<{ scope: string; completed_at: string | null }>((from, to) =>
+        db
+          .from("quiz_runs")
+          .select("scope, completed_at")
+          .eq("kind", "practice-set")
+          .in(
+            "scope",
+            over.map((p) => classScope(p.id))
+          )
+          .order("id", { ascending: true })
+          .range(from, to)
+      )
+    : [];
+  return over.flatMap((row) => {
+    const mine = runs.filter((r) => r.scope === classScope(row.id));
+    return mine.length ? [{ row, done: mine.filter((r) => r.completed_at).length }] : [];
   });
 }
 

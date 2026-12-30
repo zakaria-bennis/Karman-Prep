@@ -3,12 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Placed } from "@/lib/school/practice-rules";
 
-const { endPractice, practiceNow, refresh } = vi.hoisted(() => ({
+const { assignRest, endPractice, practiceNow, refresh } = vi.hoisted(() => ({
+  assignRest: vi.fn(async () => ({ ok: true })),
   endPractice: vi.fn(async () => ({ ok: true })),
   practiceNow: vi.fn(),
   refresh: vi.fn(),
 }));
-vi.mock("../practice-actions", () => ({ endPractice, practiceNow }));
+vi.mock("../practice-actions", () => ({ assignRest, endPractice, practiceNow }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => "/school",
@@ -71,7 +72,14 @@ const row = (no: number, right: number, asked = 10) => ({
 });
 
 it("puts the questions by accuracy, or in order, each a way to the projector", () => {
-  render(<PracticeResults {...about} questions={[row(1, 9), row(2, 3), row(3, 0, 0)]} />);
+  render(
+    <PracticeResults
+      {...about}
+      skillId="m-percentages"
+      after={null}
+      questions={[row(1, 9), row(2, 3), row(3, 0, 0)]}
+    />
+  );
   const list = screen.getByRole("list");
   const order = () =>
     within(list)
@@ -87,4 +95,47 @@ it("puts the questions by accuracy, or in order, each a way to the projector", (
   );
   fireEvent.click(screen.getByRole("button", { name: "In order" }));
   expect(order()[0]).toBe("Question 1, 90% right");
+});
+
+it("shows how the class did beside its questions, and sends the rest once", async () => {
+  const quiet = class {
+    observe() {}
+    disconnect() {}
+  };
+  vi.stubGlobal("ResizeObserver", quiet);
+  vi.stubGlobal("IntersectionObserver", quiet);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const after = {
+    move: { now: 60, before: 44, up: 41, of: 54 },
+    left: 6,
+    sent: null,
+    again: [{ no: 4, share: 0.3 }],
+    next: [{ id: "m-probability", name: "Probability", share: null }],
+  };
+  const page = (more: Partial<typeof after> = {}) => (
+    <PracticeResults
+      {...about}
+      skillId="m-percentages"
+      questions={[row(4, 3)]}
+      after={{ ...after, ...more }}
+    />
+  );
+  const { rerender } = render(page());
+  fireEvent.click(screen.getByRole("button", { name: "Class" }));
+  expect(screen.getByText("60% right, 44% before")).toBeTruthy();
+  expect(screen.getByText(/of 54 students improved/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe(
+    "/school/classes/c/practice?skill=m-percentages&again=p"
+  );
+  expect(screen.getByRole("link", { name: "Start Probability" }).getAttribute("href")).toBe(
+    "/school/classes/c/practice?skill=m-probability"
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Assign the rest" }));
+  await waitFor(() => expect(assignRest).toHaveBeenCalledWith({ classId: "c", practiceId: "p" }));
+  // nothing fair to compare with: no before, and nobody "improved"
+  rerender(page({ move: { now: 60, before: null as never, up: null as never, of: 54 } }));
+  expect(screen.getByText("60% right")).toBeTruthy();
+  expect(screen.queryByText(/before|improved/)).toBeNull();
+  expect(screen.getByText(/students finished/)).toBeTruthy();
+  vi.unstubAllGlobals();
 });

@@ -21,6 +21,8 @@ interface Skill {
   id: string;
   name: string;
   why?: string | null;
+  /** The practice whose most missed questions come back. */
+  again?: string;
 }
 
 export function PracticeStart({
@@ -63,7 +65,7 @@ export function PracticeStart({
   const start = () => {
     setGoing(true);
     run(
-      () => startPractice({ classId, skillId: skill.id, minutes }),
+      () => startPractice({ classId, skillId: skill.id, minutes, again: skill.again }),
       (r) => {
         if (r.ok && r.id) router.push(`/school/classes/${classId}/practice/${r.id}`);
         else setGoing(false);

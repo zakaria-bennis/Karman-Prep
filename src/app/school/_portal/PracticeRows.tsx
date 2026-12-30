@@ -20,7 +20,7 @@ export interface QuestionRow extends Scored {
 }
 
 /** From red to green as more of the class is right. */
-const toneOf = (share: number) =>
+export const toneOf = (share: number) =>
   `color-mix(in oklab, #46b98a ${Math.max(0, Math.min(100, (share * 100 - 25) * 1.7))}%, #e2705f)`;
 
 export function OrderTray({

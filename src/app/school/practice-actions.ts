@@ -9,14 +9,17 @@ import { VIEWING_AS, classForMember, requireSchoolContext } from "@/lib/school/a
 import { questionsForClass } from "@/lib/school/class-questions";
 import { untypedAdmin } from "@/lib/school/db";
 import { homeworkTitle } from "@/lib/school/homework";
-import { openPractice, placesIn, practiceOf } from "@/lib/school/practice";
+import { openPractice, placesIn, practiceOf, restOf, resultsOf } from "@/lib/school/practice";
 import {
   PRACTICE_LENGTHS,
   isLive,
+  missedMost,
   practiceEnds,
   type Placed,
   type PracticeTimes,
 } from "@/lib/school/practice-rules";
+import { target72 } from "@/lib/school/skills72";
+import { addDays } from "@/lib/student/homework-model";
 import { dayKey } from "@/lib/student/streak";
 import type { Result } from "./actions";
 
@@ -28,6 +31,8 @@ const startSchema = z
     classId: uuid,
     skillId: z.string().trim().min(1, "Pick a skill.").max(120),
     minutes: z.union([z.literal(10), z.literal(15), z.literal(20)]),
+    /** An earlier practice on the skill whose most missed questions come back first. */
+    again: uuid.nullable().optional(),
   })
   .strict();
 
@@ -45,13 +50,20 @@ async function close(id: string, p: PracticeTimes): Promise<boolean> {
   return !error;
 }
 
+/** The questions an earlier practice on this skill missed most, or none when it is not that. */
+async function missedIn(classId: string, id: string, skillId: string): Promise<string[]> {
+  const p = await practiceOf(classId, id);
+  if (!p || isLive(p, Date.now()) || target72(p.target_id ?? "") !== skillId) return [];
+  return missedMost((await resultsOf(p)).questions).map((q) => q.id);
+}
+
 /** Starts a practice for the whole class. One already running is the answer: a class does one at a time. */
 export async function startPractice(input: z.input<typeof startSchema>): Promise<Result> {
   const ctx = await requireSchoolContext();
   if (ctx.readOnly) return fail(VIEWING_AS);
   const parsed = startSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Pick a skill.");
-  const { classId, skillId, minutes } = parsed.data;
+  const { classId, skillId, minutes, again } = parsed.data;
   const title = homeworkTitle("skill_practice", skillId);
   if (!title) return fail("Pick a skill.");
   const cls = await classForMember(ctx, classId);
@@ -73,8 +85,10 @@ export async function startPractice(input: z.input<typeof startSchema>): Promise
       ((data ?? []) as { question_ids: string[] }[]).flatMap((r) => r.question_ids)
     );
     const { questions } = PRACTICE_LENGTHS.find((x) => x.minutes === minutes)!;
-    const ids = await questionsForClass("skill_practice", skillId, had, questions);
-    if (!ids) return fail("There aren't enough questions on this skill yet. Pick another skill.");
+    const back = again ? await missedIn(cls.id, again, skillId) : [];
+    const fresh = await questionsForClass("skill_practice", skillId, had, questions);
+    const ids = [...new Set([...back, ...(fresh ?? [])])].slice(0, questions);
+    if (!fresh) return fail("There aren't enough questions on this skill yet. Pick another skill.");
     const now = new Date();
     const made = await db
       .from("school_assignments")
@@ -144,4 +158,49 @@ export async function endPractice(input: z.input<typeof oneSchema>): Promise<Res
     return fail("We couldn't end it. Try again.");
   revalidatePath("/school", "layout");
   return { ok: true, message: "" };
+}
+
+/** Homework is due this many days on, as the Assign sheet starts. */
+const DUE_DAYS = 7;
+
+/** Sends a practice that is over, as homework, to the students who did not finish it. Once: sent before, it is
+ *  the answer. */
+export async function assignRest(input: z.input<typeof oneSchema>): Promise<Result> {
+  const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
+  const parsed = oneSchema.safeParse(input);
+  const cls = parsed.success ? await classForMember(ctx, parsed.data.classId) : null;
+  try {
+    const p = cls && parsed.success ? await practiceOf(cls.id, parsed.data.practiceId) : null;
+    if (!cls || !p) return fail("That practice was not found.");
+    if (isLive(p, Date.now())) return fail("The class is still in it.");
+    if (await restOf(p)) return { ok: true, message: "" };
+    const left = (await placesIn(p)).filter((x) => x.at !== "done").map((x) => x.seatId);
+    if (!left.length) return fail("Everyone finished it.");
+    const db = untypedAdmin();
+    const seats = await db
+      .from("school_seats")
+      .select("student_user_id")
+      .eq("class_id", cls.id)
+      .in("id", left)
+      .is("removed_at", null);
+    if (seats.error) throw seats.error;
+    const { error } = await db.from("school_assignments").insert({
+      school_id: ctx.school.id,
+      class_id: cls.id,
+      assigned_by_user_id: ctx.viewer.userId,
+      kind: p.kind,
+      target_id: p.target_id,
+      title: p.title,
+      due_on: addDays(dayKey(new Date()), DUE_DAYS),
+      student_user_ids: (seats.data ?? []).map((x) => x.student_user_id as string),
+      question_ids: p.question_ids,
+    });
+    if (error) throw error;
+    revalidatePath("/school", "layout");
+    return { ok: true, message: "" };
+  } catch (e) {
+    console.error("[school] the rest of a practice not assigned", e);
+    return fail("We couldn't assign it. Try again.");
+  }
 }

@@ -76,3 +76,82 @@ const LATE_MS = 30 * 60_000;
 /** Whether its page shows the class (in it, or just out of time), rather than the results. */
 export const isWatched = (p: PracticeTimes, now: number): boolean =>
   !p.practice_ended_at && (practiceEnds(p) ?? 0) + LATE_MS > now;
+
+/** The questions to go over again, by their numbers: the most missed first, at most three. */
+export const missedMost = <T extends Scored>(questions: readonly T[]): T[] =>
+  ranked(questions, "accuracy")
+    .filter((q) => (shareOf(q) ?? 1) < 1)
+    .slice(0, 3);
+
+export interface Tally {
+  right: number;
+  asked: number;
+}
+/** One student's practice, beside their earlier answers on the same skill. */
+export interface Marked extends Tally {
+  done: boolean;
+  before: Tally;
+}
+
+/** How the class did, and whether it went up. */
+export interface ClassMove {
+  /** Percent right in the practice. */
+  now: number;
+  /** Percent right on the skill before it; null when there is too little to compare fairly. */
+  before: number | null;
+  /** How many of `of` students did better than before; `of` finished it when there is no before. */
+  up: number | null;
+  of: number;
+}
+
+/** How far back "before" reaches, and how many of a student's latest answers it takes. */
+export const BEFORE_DAYS = 60;
+export const BEFORE_ANSWERS = 20;
+/** Fewer answers than this, before or now, say nothing about a student. */
+const FEWEST_ANSWERS = 4;
+/** Fewer students than this say nothing about a class. */
+const FEWEST_STUDENTS = 3;
+
+/** The latest answers a student gave before a practice began, as "before" counts them. */
+export function beforeOf(
+  answers: readonly { at: string; correct: boolean }[],
+  startedAt: string
+): Tally {
+  const start = Date.parse(startedAt);
+  const latest = answers
+    .map((a) => ({ at: Date.parse(a.at), correct: a.correct }))
+    .filter((a) => a.at < start && a.at >= start - BEFORE_DAYS * 86_400_000)
+    .sort((a, b) => b.at - a.at)
+    .slice(0, BEFORE_ANSWERS);
+  return { right: latest.filter((a) => a.correct).length, asked: latest.length };
+}
+
+/**
+ * The class before and now, for the same students both times: those with at least 4 answers in the
+ * practice and 4 on the skill before it. Each student counts once, however much they had practiced.
+ * It is a comparison only when at least 3 students, and two in three of those who took part, have both;
+ * otherwise it is the class's own percent and nothing is said about improving.
+ */
+export function classMove(students: readonly Marked[]): ClassMove | null {
+  const here = students.filter((x) => x.asked > 0);
+  if (!here.length) return null;
+  const share = (x: Tally) => x.right / x.asked;
+  const both = here.filter((x) => x.asked >= FEWEST_ANSWERS && x.before.asked >= FEWEST_ANSWERS);
+  if (both.length < FEWEST_STUDENTS || both.length * 3 < here.length * 2) {
+    const sum = (k: keyof Tally) => here.reduce((n, x) => n + x[k], 0);
+    return {
+      now: Math.round((sum("right") / sum("asked")) * 100),
+      before: null,
+      up: null,
+      of: here.filter((x) => x.done).length,
+    };
+  }
+  const mean = (of: (x: Marked) => number) =>
+    Math.round((both.reduce((n, x) => n + of(x), 0) / both.length) * 100);
+  return {
+    now: mean(share),
+    before: mean((x) => share(x.before)),
+    up: both.filter((x) => share(x) > share(x.before)).length,
+    of: both.length,
+  };
+}

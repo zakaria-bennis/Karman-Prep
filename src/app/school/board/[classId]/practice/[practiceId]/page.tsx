@@ -5,7 +5,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
-import { practiceOf, questionsOf } from "@/lib/school/practice";
+import { practiceOf, resultsOf } from "@/lib/school/practice";
 import { isLive, ranked } from "@/lib/school/practice-rules";
 import BoardFrame from "../../../../_portal/BoardFrame";
 import { PracticeBoard } from "../../../../_portal/PracticeBoard";
@@ -30,7 +30,7 @@ export default async function PracticeBoardPage({
   if (!cls || !p) notFound();
   const back = `/school/classes/${cls.id}/practice/${p.id}`;
   if (isLive(p, Date.now())) redirect(back);
-  const questions = await questionsOf(p);
+  const { questions } = await resultsOf(p);
   if (!questions.length) redirect(back);
   const by = order === "order" ? "order" : "accuracy";
   return (
