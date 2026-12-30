@@ -2,7 +2,7 @@
 
 // A message from the Contact page (ContactChat.tsx). It is checked again here, sorted into one of
 // the page's four subjects (lib/contact/sort.ts) and emailed to that subject's address, with the visitor as the
-// reply address. Nothing is stored, and nothing is sent to the visitor: a form that
+// reply address. The message is not stored (only a count of the day's messages is), and nothing is sent to the visitor: a form that
 // emails whatever address is typed into it can be used to bother strangers. The page says "Sent" only once the
 // email provider has taken it.
 import { createHash } from "node:crypto";
@@ -17,6 +17,7 @@ import {
   type ContactProblem,
 } from "@/lib/marketing/contact-rules";
 import { savedName } from "@/lib/marketing/lead-rules";
+import { connectionRoomToday, roomToday } from "@/lib/security/day-limit";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 
 export type ContactProblems = Partial<Record<ContactField, ContactProblem>>;
@@ -25,6 +26,10 @@ export type ContactResult =
   | { ok: true }
   | { ok: false; fields: ContactProblems }
   | { ok: false; error: "server" | "many" };
+
+/** Messages in a day from one connection (a school shares one), and messages the AI sorts in a day for the
+ *  whole site. A message over the second still arrives, at the general address. */
+const A_DAY = { connection: 30, sorted: 200 };
 
 const FIELDS = ["name", "email", "message"] as const;
 
@@ -65,11 +70,16 @@ export async function sendContact(input: Record<string, string>): Promise<Contac
     if (wrong) fields[k] = wrong;
   }
   if (Object.keys(fields).length) return { ok: false, fields };
-  if (!(await withinLimit("form", await actionIp()))) return { ok: false, error: "many" };
+  const address = await actionIp();
+  if (!(await withinLimit("form", address))) return { ok: false, error: "many" };
+  if (!(await connectionRoomToday("contact", address, A_DAY.connection)))
+    return { ok: false, error: "many" };
 
   const { name, email, message, id } = parsed.data;
   const lines = [`${name} (${email}) wrote on the Contact page:`, "", message];
-  const sorted = await sortMessage(message);
+  const sorted = (await roomToday("contact-sorted", A_DAY.sorted))
+    ? await sortMessage(message)
+    : "anything";
   const title = (s: Subject) => `${DESKS[s].label}: message from ${name}`;
   try {
     if (await captured(title(sorted), lines, DESKS[sorted].to)) return { ok: true };
