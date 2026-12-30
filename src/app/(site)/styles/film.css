@@ -228,6 +228,36 @@
     visibility: hidden;
   }
 }
+/* on a phone it slides off to the right while the page moves, and back to its place when the page rests (founder,
+   2026-12-30; live/tuck.ts). One property carries it, so a finger that sets off again turns it round where it is. Away,
+   it cannot be pressed; a keyboard's focus keeps it in its place. The first line keeps the switch's own change of
+   light (sunMoonSwitch.module.css), whose !important this has to pass. */
+@media (max-width: 699px) {
+  .ks .theme.theme.theme.theme {
+    transition:
+      --switch-sky 0.3s cubic-bezier(0.2, 0.6, 0.35, 1),
+      --dawn 0.05s linear,
+      translate 0.55s cubic-bezier(0.22, 0.8, 0.24, 1) !important;
+  }
+  .ks[data-scrolling] .theme.theme.theme.theme:not(:focus-visible) {
+    translate: calc(100% + 24px + env(safe-area-inset-right)) 0;
+    pointer-events: none;
+    transition-duration: 0.3s, 0.05s, 0.42s !important;
+    transition-timing-function:
+      cubic-bezier(0.2, 0.6, 0.35, 1), linear, cubic-bezier(0.45, 0, 0.35, 1) !important;
+  }
+}
+/* with less motion asked for, it fades quickly in its place instead */
+@media (max-width: 699px) and (prefers-reduced-motion: reduce) {
+  .ks .theme.theme.theme.theme,
+  .ks[data-scrolling] .theme.theme.theme.theme:not(:focus-visible) {
+    translate: none;
+    transition: opacity 0.12s linear !important;
+  }
+  .ks[data-scrolling] .theme.theme.theme.theme:not(:focus-visible) {
+    opacity: 0;
+  }
+}
 /* on a phone the cookie note fills the bottom of the screen: the button waits until the note is answered, and the page
    ends with room under the footer, so its last links can be scrolled clear of the note */
 @media (max-width: 699px) {

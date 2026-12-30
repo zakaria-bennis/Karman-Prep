@@ -12,6 +12,7 @@ import { holdLoops } from "./live/hold-loops";
 import { holdPictures, warmPictures } from "./live/by-mode";
 import { line, orb } from "./live/kit";
 import { watchPresses } from "./live/press";
+import { tuckWhileScrolling } from "./live/tuck";
 import { motionPaused, setMotionPaused } from "./live/motion";
 
 export default function ShellBehaviour() {
@@ -77,6 +78,7 @@ export default function ShellBehaviour() {
         b.addEventListener(near, () => warmPictures(ks), { signal });
     });
     paintTheme();
+    tuckWhileScrolling(ks, signal);
     // until the visitor picks one, the theme follows the device, live
     const device = matchMedia("(prefers-color-scheme: light)");
     device.addEventListener(
