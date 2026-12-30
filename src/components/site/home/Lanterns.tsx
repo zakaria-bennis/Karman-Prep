@@ -15,9 +15,14 @@ import SchoolLogo from "./SchoolLogo";
 const TOP = 12;
 /** The share of the section's area the lanterns on screen may cover. */
 const FILL = 0.2;
+/** On a phone the sky is a shorter one (home-phone.css), so more of it is filled, or only two would be up at a time. */
+const PHONE = 640;
+const FILL_PHONE = 0.36;
 const GAP = 8;
 const BOUNCE = 0.55;
+/** The stretch over which they fade in at the bottom and out at the top. */
 const EDGE = 90;
+const EDGE_PHONE = 46;
 
 interface Body {
   el: HTMLLIElement;
@@ -61,6 +66,8 @@ export default function Lanterns({ schools }: { schools: School[] }) {
     let queue = [...bodies].sort(() => Math.random() - 0.5);
     let W = 0;
     let H = 0;
+    let fillTo = FILL;
+    let edge = EDGE;
     let raf = 0;
     let last = 0;
     let nextAt = 0;
@@ -92,6 +99,9 @@ export default function Lanterns({ schools }: { schools: School[] }) {
     const measure = () => {
       W = host.clientWidth;
       H = host.clientHeight;
+      const phone = innerWidth <= PHONE;
+      fillTo = phone ? FILL_PHONE : FILL;
+      edge = phone ? EDGE_PHONE : EDGE;
       for (const b of bodies) {
         b.w = b.el.offsetWidth;
         b.h = b.el.offsetHeight;
@@ -102,14 +112,14 @@ export default function Lanterns({ schools }: { schools: School[] }) {
     const fill = () => {
       placed = true;
       for (const b of [...queue]) {
-        if (area() + b.w * b.h > W * H * FILL) break;
+        if (area() + b.w * b.h > W * H * fillTo) break;
         if (enter(b, rnd(-b.h * 0.3, H - b.h))) queue = queue.filter((q) => q !== b);
       }
     };
 
     const paint = () => {
       for (const b of bodies) {
-        const fade = b.out ? 0 : Math.min(1, (H - b.y) / EDGE, (b.y + b.h * 0.6) / EDGE);
+        const fade = b.out ? 0 : Math.min(1, (H - b.y) / edge, (b.y + b.h * 0.6) / edge);
         b.el.style.opacity = Math.max(0, fade).toFixed(3);
         /* one that can't be seen can't be touched either: a lantern waiting its turn rests above the list,
            right over the link to the colleges, and used to take its clicks (founder, 2026-12-27) */
@@ -174,7 +184,7 @@ export default function Lanterns({ schools }: { schools: School[] }) {
         }
       }
       /* the next one in line comes up from below when there is room in the sky for it */
-      if (t > nextAt && queue.length && area() + queue[0].w * queue[0].h < W * H * FILL) {
+      if (t > nextAt && queue.length && area() + queue[0].w * queue[0].h < W * H * fillTo) {
         const b = queue[0];
         if (enter(b, H - 4)) queue.shift();
         nextAt = t + rnd(0.5, 1.1);
