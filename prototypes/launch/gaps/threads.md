@@ -1,21 +1,21 @@
 # Who tells whom
 
-How to read "checked how": "code only" means the path was read in the code and not tried with two people. Real tries with two people on screen come next and will replace those words. "Switch off" means the email exists and is off until it is turned on in Admin, Emails.
+How to read "checked how": "on screen" was tried with made-up people. "code only" means the path was read in the code. "Switch off" means the email exists and is off until it is turned on in Admin, Emails.
 
 147 hand-offs.
 
 | Who does what | Who should see it | Where | Do they | Checked how |
 |---|---|---|---|---|
 | **Homework** |  |  |  |  |
-| Karman tutor sets homework | student | Homework tab; email "picked your homework" (switch off) | yes | code only |
-| Karman tutor sets homework | parent | Home, Today card; daily and Sunday email. No email at the moment it is set | yes | code only |
-| Student finishes homework | Karman tutor | the student's page, Today when none is open. No email or notice | partly: only when they look | code only |
-| Student finishes homework | parent | Home; daily email (switch off) | yes | code only |
-| Affiliate tutor sets homework | student | Homework tab; email (switch off) | yes | code only; the tab itself seen on screen |
+| Karman tutor sets homework | student | Homework tab; email "picked your homework" (switch off) | partly: only on the day it is due or under Week; today says "Nothing due" | on screen |
+| Karman tutor sets homework | parent | Home, Today card; daily and Sunday email. No email at the moment it is set | partly: not on Home before the day it is due | on screen |
+| Student finishes homework | Karman tutor | the student's page, Today when none is open. No email or notice | yes, on the student's page; no notice | on screen (marked done by hand in the test data) |
+| Student finishes homework | parent | Home; daily email (switch off) | partly: "Done" under Details, but Home still counts "0 of 2 done" | on screen (marked done by hand in the test data) |
+| Affiliate tutor sets homework | student | Homework tab; email (switch off) | partly: Homework opens on today and says "Nothing due" | on screen |
 | Student finishes homework | affiliate tutor | Homework and the student's page. No email | partly: only when they look | code only |
 | Affiliate tutor sets homework or student finishes | parent | no parent portal by his decision; hears only in a status the tutor sends | yes, as decided | code only |
-| School teacher sets homework | student | Homework tab. No email or notice at all (the email covers tutors only) | partly | code only |
-| Student finishes homework | school teacher | the homework's own page and the class page | yes | code only |
+| School teacher sets homework | student | Homework tab. No email or notice at all (the email covers tutors only) | partly: on its day in Today, no notice | on screen |
+| Student finishes homework | school teacher | the homework's own page and the class page | yes | on screen: counts of work already done, nothing finished in the try |
 | School teacher sets homework or it is late | parent, if connected | parent portal and the late alert read school homework too | yes | code only |
 | Tutor or teacher takes homework back | student | it disappears; no word | partly | code only |
 | Homework goes late | student | marked late in Homework; no email of its own | partly | code only |
@@ -56,8 +56,8 @@ How to read "checked how": "code only" means the path was read in the code and n
 | Tutor sends a status | family address | email from the tutor's name | yes | code only |
 | **Classes and workshops** |  |  |  |  |
 | Admin makes a class | students, parents, tutor | class days cannot be added anywhere in the product; without them: no class on Homework, no reminder, no first-class email, no attendance | no | code only; searched every place that writes a class day |
-| Admin places or moves a student to another class | student, parent | Homework and Chat change; no email and no notice | partly | code only |
-| Admin places or moves a student to another class | old and new class tutor | the class list changes; no notice | partly | code only |
+| Admin places or moves a student to another class | student, parent | Homework and Chat change; no email and no notice | partly: "Matching you with a tutor" goes away; nothing says which class or who teaches it | on screen (student; first placing); parent code only |
+| Admin places or moves a student to another class | old and new class tutor | the class list changes; no notice | partly: the new tutor sees the student in the list, no notice | on screen (new tutor); old tutor code only |
 | A class day is moved or called off | student, parent, tutor | no button and no message exist | no | code only |
 | Class tomorrow | student | email (switch off) | yes | code only |
 | Class tomorrow | parent | nothing, though the switch says "to the student and their parents" | no | code only |
@@ -69,19 +69,19 @@ How to read "checked how": "code only" means the path was read in the code and n
 | School teacher changes class time | student | Homework shows it; no message | partly | code only |
 | **Exams and scores** |  |  |  |  |
 | Student finishes an exam | student | Progress, Mistake Log; email (switch off) | yes | code only |
-| Student finishes an exam | parent | Progress; email (switch off), but its "up since starting" counts from the level check | partly | code only |
-| Student finishes an exam | Karman tutor, affiliate tutor | the student's page; no email | partly: only when they look | code only |
-| Student finishes an exam | school teacher and school admin | class page for assigned exams | yes | code only |
+| Student finishes an exam | parent | Progress; email (switch off), but its "up since starting" counts from the level check | partly | on screen (exam already taken); email code only |
+| Student finishes an exam | Karman tutor, affiliate tutor | the student's page; no email | partly: only when they look | on screen for the Karman tutor; affiliate code only |
+| Student finishes an exam | school teacher and school admin | class page for assigned exams | yes | on screen for the teacher: gains by student; admin code only |
 | Student finishes an exam | admin | the student's page in People | yes | code only |
 | Student uploads a score report | admin | Today, Needs you | yes | code only |
 | Admin says real or fake | student, parent | "In review" or a start on the Guarantee; no email of the verdict; the "guarantee is on" email covers a good one (switch off) | partly | code only |
 | SAT scores come out | student, parent | email (switch off) | yes | code only |
 | **Chat** |  |  |  |  |
-| Student writes to their Karman tutor | tutor | unread number on Chat; no email or phone notice when away | partly | number seen on screen |
-| Karman tutor writes to a student | student | unread number on Chat; no email or phone notice | partly | number seen on screen |
+| Student writes to their Karman tutor | tutor | unread number on Chat; no email or phone notice when away | partly | code only: the chat cannot send here without the real sign-in service; older messages and the unread number were seen |
+| Karman tutor writes to a student | student | unread number on Chat; no email or phone notice | partly | code only: the chat cannot send here without the real sign-in service; older messages and the unread number were seen |
 | Class chat and announcements | students, tutor | unread number; no email, even for an announcement | partly | code only |
-| Parent writes to Karman | admin | Messages and Today; no email | partly | code only |
-| Karman answers a parent | parent | Chat in the portal; no email, so the parent must come back to find it | no, unless they look | code only |
+| Parent writes to Karman | admin | Messages and Today; no email | yes, in Messages; no email | on screen |
+| Karman answers a parent | parent | Chat in the portal; no email, so the parent must come back to find it | partly: a small number on Chat, no email | on screen |
 | Parent writes to the tutor | tutor | no such thread yet: parents and tutors are building it (LAUNCH 2, 3) | no | code only |
 | Student writes to admin | admin | no chat; Contact support and Report a problem | not checked: needs outside email | code only |
 | School teacher and student | both | no chat by design; the teacher nudges | yes, as built | code only |
@@ -90,13 +90,13 @@ How to read "checked how": "code only" means the path was read in the code and n
 | Chat is held or a student is paused | tutor by email | no email (on the known list) | no | code only |
 | A student may be in danger | admin | email at once | yes | code only |
 | **Invites and codes** |  |  |  |  |
-| Parent invites a child, child invites a parent | the other | a link the person sends themselves; Karman does not email it | yes, as built | code only |
+| Parent invites a child, child invites a parent | the other | a link the person sends themselves; Karman does not email it | yes | on screen: parent's link opened by the child; the other direction code only |
 | Parent uses the link | student | Account, People; email (switch off) | yes | code only |
-| Student says yes | parent | email (switch off); child appears | yes | code only |
-| Student says no | parent | the invite reads declined; no email | partly | code only |
+| Student says yes | parent | email (switch off); child appears | yes | on screen; email code only |
+| Student says no | parent | Account, Students; no email | no: the invite just disappears | on screen |
 | First parent invites a second | student first, then the parent | his Dec 30 rule; LAUNCH 2 builds it. The seat email still says the link "opens for two parents" | partly | code only |
 | Student uses an affiliate code | tutor | Code and Students; email (switch off) | yes | code only |
-| Affiliate tutor removes a student | student | a note, but only inside Account, People | partly | code only |
+| Affiliate tutor removes a student | student | a note, but only inside Account, People | partly: a note only inside Account, Parent, tutor and class | on screen |
 | Student leaves an affiliate tutor | tutor | the student drops off the list; no notice | partly | code only |
 | Student joins a school class | teacher | the class list; no notice | yes | code only |
 | School invites a teacher | teacher | email, always on | yes | code only |
@@ -126,11 +126,11 @@ How to read "checked how": "code only" means the path was read in the code and n
 | Payment is disputed | admin | email and Today | yes | code only |
 | Free month or gift from admin | student | Plan changes; no email. A guarantee month does send one | partly | code only |
 | Pro guarantee claim sent | admin | Today, Needs you | yes | code only |
-| Pro guarantee claim decided | student | email, always on | yes | code only |
+| Pro guarantee claim decided | student | email, always on | yes | on screen (an answer already given); email code only |
 | Pro guarantee claim decided | parent who pays | nothing | no | code only |
 | Cohort or Private guarantee claim | admin | by email from the family | not checked: outside email | code only |
-| Scholarship claim sent | admin | Today, Needs you | yes | code only |
-| Scholarship approved, refused, paid | student | only on Account, Scholarship; no email | no | code only |
+| Scholarship claim sent | admin | Today, Needs you | yes | on screen (claim put in by hand) |
+| Scholarship approved, refused, paid | student | only on Account, Scholarship; no email | partly: a refusal and its reason show on the page, but the promised email is never sent | on screen (refusal); email code only |
 | Payout sent | Karman tutor | email, always on; Pay | yes | code only |
 | Admin holds a session's pay | Karman tutor | Pay; no email | not checked: Pay not opened | code only |
 | **People come and go** |  |  |  |  |
