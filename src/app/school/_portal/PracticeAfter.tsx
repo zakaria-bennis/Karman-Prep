@@ -18,6 +18,8 @@ export interface After {
   move: ClassMove;
   /** How many have not finished it, and when what they were sent is due. */
   left: number;
+  /** Some are on their last question still: nothing is sent to them yet. */
+  finishing: boolean;
   sent: string | null;
   /** The questions most missed, by number and share right. */
   again: readonly { no: number; share: number }[];
@@ -42,7 +44,7 @@ export function PracticeAfter({
 }) {
   const { run, pending, problem } = useAct();
   const start = `/school/classes/${classId}/practice`;
-  const { move, left, sent, again, next } = after;
+  const { move, left, finishing, sent, again, next } = after;
   const more = again.length > 0 || next.length > 0;
   return (
     <div className={a.after} data-alone={(!left && !more) || undefined}>
@@ -55,6 +57,8 @@ export function PracticeAfter({
             </p>
             {sent ? (
               <p role="status">Assigned, {sent}</p>
+            ) : finishing ? (
+              <p role="status">Still finishing</p>
             ) : (
               <button
                 type="button"

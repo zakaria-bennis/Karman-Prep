@@ -58,6 +58,37 @@ it("does not pull a student who is done, or who is still being welcomed", async 
   expect(open).toHaveBeenCalledTimes(1);
 });
 
+it("asks every 30 seconds, every 10 during a practice, and not once done or out of sight", async () => {
+  vi.useFakeTimers();
+  try {
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    readPlay.mockResolvedValue({ ok: true, value: null });
+    renderHook(() => useFollowPractice(true, false, vi.fn()));
+    await pass(29_000);
+    expect(readPlay).toHaveBeenCalledTimes(1);
+    readPlay.mockResolvedValue(live("p4"));
+    await pass(1_500);
+    expect(readPlay).toHaveBeenCalledTimes(2);
+    await pass(10_000);
+    expect(readPlay).toHaveBeenCalledTimes(3);
+    const sight = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await pass(60_000);
+    expect(readPlay).toHaveBeenCalledTimes(3);
+    readPlay.mockResolvedValue(live("p4", { done: true, left: 100_000 }));
+    sight.mockRestore();
+    document.dispatchEvent(new Event("visibilitychange"));
+    await pass(90_000);
+    expect(readPlay).toHaveBeenCalledTimes(4);
+    // over: it listens again for the next one
+    readPlay.mockResolvedValue({ ok: true, value: null });
+    await pass(45_000);
+    expect(readPlay).toHaveBeenCalledTimes(5);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("asks for nothing where there is no school class, and leaves other work alone", async () => {
   renderHook(() => useFollowPractice(false, false, vi.fn()));
   expect(readPlay).not.toHaveBeenCalled();

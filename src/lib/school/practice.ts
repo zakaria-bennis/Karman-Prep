@@ -264,43 +264,47 @@ export interface PastPractice {
   done: number;
 }
 
-/** The practices of these classes that are over and that somebody took part in, the latest first. */
+/** How many past practices the homework page lists. */
+const PAST_MOST = 30;
+
+/** The latest practices of these classes that are over and that somebody took part in, the last one first. None
+ *  when they can't be read: the homework around them still opens. */
 export async function pastPractices(
   classIds: readonly string[],
   now = Date.now()
 ): Promise<PastPractice[]> {
   if (!classIds.length) return [];
-  const db = untypedAdmin();
-  const rows = await readAll<unknown>((from, to) =>
-    db
+  try {
+    const db = untypedAdmin();
+    const { data, error } = await db
       .from("school_assignments")
       .select(ASSIGNMENT_COLUMNS)
       .in("class_id", [...classIds])
       .not("practice_started_at", "is", null)
       .is("cancelled_at", null)
       .order("practice_started_at", { ascending: false })
-      .order("id", { ascending: true })
-      .range(from, to)
-  );
-  const over = rows.flatMap((r) => asPractice(r) ?? []).filter((p) => !isWatched(p, now));
-  const runs = over.length
-    ? await readAll<{ scope: string; completed_at: string | null }>((from, to) =>
-        db
-          .from("quiz_runs")
-          .select("scope, completed_at")
-          .eq("kind", "practice-set")
-          .in(
-            "scope",
-            over.map((p) => classScope(p.id))
-          )
-          .order("id", { ascending: true })
-          .range(from, to)
-      )
-    : [];
-  return over.flatMap((row) => {
-    const mine = runs.filter((r) => r.scope === classScope(row.id));
-    return mine.length ? [{ row, done: mine.filter((r) => r.completed_at).length }] : [];
-  });
+      .limit(PAST_MOST);
+    if (error) throw error;
+    const over = (data ?? []).flatMap((r) => asPractice(r) ?? []).filter((p) => !isWatched(p, now));
+    if (!over.length) return [];
+    const scopes = over.map((p) => classScope(p.id));
+    const runs = await readAll<{ scope: string; completed_at: string | null }>((from, to) =>
+      db
+        .from("quiz_runs")
+        .select("scope, completed_at")
+        .eq("kind", "practice-set")
+        .in("scope", scopes)
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+    return over.flatMap((row) => {
+      const mine = runs.filter((r) => r.scope === classScope(row.id));
+      return mine.length ? [{ row, done: mine.filter((r) => r.completed_at).length }] : [];
+    });
+  } catch (e) {
+    console.error("[school] past practices not read", e);
+    return [];
+  }
 }
 
 /** What a student's portal is told of the practice their class is in. */

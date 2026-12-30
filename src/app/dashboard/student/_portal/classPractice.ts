@@ -1,6 +1,6 @@
 "use client";
 // The practice a student's school class is in now (src/lib/school/practice.ts). A seated student's portal asks
-// for it every few seconds while it is in view: when their teacher starts one, the skill's page comes up by
+// for it now and then while it is in view, more often during one: when their teacher starts one, the skill's page comes up by
 // itself, once, with the time left and Start alone; when it is over the page is itself again. A question on the
 // screen as the time runs out is finished first (RunPlay.tsx).
 import { useEffect, useRef, useSyncExternalStore } from "react";
@@ -16,7 +16,9 @@ export interface ClassPractice extends Omit<LivePractice, "left"> {
   ends: number;
 }
 
-const EVERY_MS = 10_000;
+/** Between two asks: when none is on, and during one. A student who is done asks no more until it is over. */
+const QUIET_MS = 30_000;
+const LIVE_MS = 10_000;
 
 let now: ClassPractice | null = null;
 /** When each practice seen on this page ends, or ended. */
@@ -80,18 +82,29 @@ export function useFollowPractice(listen: boolean, hold: boolean, open: (skill: 
   );
   useEffect(() => {
     if (!listen) return;
+    if (document.visibilityState === "visible") void look();
+    return () => keep(null);
+  }, [listen]);
+  const every = p ? LIVE_MS : QUIET_MS;
+  const done = !!p?.done;
+  useEffect(() => {
+    if (!listen || done) return;
+    let t = 0;
+    const wait = () => {
+      window.clearInterval(t);
+      if (document.visibilityState === "visible") t = window.setInterval(() => void look(), every);
+    };
     const seen = () => {
       if (document.visibilityState === "visible") void look();
+      wait();
     };
-    seen();
-    const t = window.setInterval(seen, EVERY_MS);
+    wait();
     document.addEventListener("visibilitychange", seen);
     return () => {
       window.clearInterval(t);
       document.removeEventListener("visibilitychange", seen);
-      keep(null);
     };
-  }, [listen]);
+  }, [listen, done, every]);
   // its time is up here first: nothing is asked for, and the page is itself again
   useEffect(() => {
     if (!p) return;

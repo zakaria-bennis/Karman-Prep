@@ -14,6 +14,7 @@ import {
   isWatched,
   missedMost,
   practiceEnds,
+  settlesIn,
   shareOf,
 } from "@/lib/school/practice-rules";
 import { loadClasses } from "@/lib/school/roster";
@@ -84,8 +85,11 @@ export default async function OnePracticePage({
     view.students.map((st) => read.answers.get(st.userId) ?? []),
     at
   );
+  // the question on a student's screen as it ended may still come in: read again until then
+  const settles = places.some((x) => x.at === "going") ? settlesIn(p, now) : 0;
   const after = move && {
     move,
+    finishing: settles > 0,
     left: places.filter((x) => x.at !== "done").length,
     sent: rest && dueWords(rest.dueOn, today(at)),
     again: missedMost(results.questions).map((q) => ({ no: q.no, share: shareOf(q) ?? 0 })),
@@ -94,5 +98,13 @@ export default async function OnePracticePage({
       .slice(0, 4)
       .map((k) => ({ id: k.skillId, name: k.name, share: lately.get(k.skillId) ?? null })),
   };
-  return <PracticeResults {...about} questions={questions} skillId={skillId} after={after} />;
+  return (
+    <PracticeResults
+      {...about}
+      questions={questions}
+      skillId={skillId}
+      after={after}
+      settles={settles}
+    />
+  );
 }

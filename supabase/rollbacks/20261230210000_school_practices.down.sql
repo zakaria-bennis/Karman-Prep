@@ -5,6 +5,7 @@ UPDATE public.school_assignments
 SET cancelled_at = pg_catalog.now()
 WHERE practice_started_at IS NOT NULL AND cancelled_at IS NULL;
 
+DROP INDEX IF EXISTS public.quiz_runs_scope_idx;
 DROP INDEX IF EXISTS public.school_assignments_one_practice;
 ALTER TABLE public.school_assignments
   DROP CONSTRAINT IF EXISTS school_assignments_practice_check,

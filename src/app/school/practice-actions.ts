@@ -15,6 +15,7 @@ import {
   isLive,
   missedMost,
   practiceEnds,
+  settlesIn,
   type Placed,
   type PracticeTimes,
 } from "@/lib/school/practice-rules";
@@ -175,7 +176,10 @@ export async function assignRest(input: z.input<typeof oneSchema>): Promise<Resu
     if (!cls || !p) return fail("That practice was not found.");
     if (isLive(p, Date.now())) return fail("The class is still in it.");
     if (await restOf(p)) return { ok: true, message: "" };
-    const left = (await placesIn(p)).filter((x) => x.at !== "done").map((x) => x.seatId);
+    const places = await placesIn(p);
+    if (settlesIn(p, Date.now()) && places.some((x) => x.at === "going"))
+      return fail("Some students are still finishing.");
+    const left = places.filter((x) => x.at !== "done").map((x) => x.seatId);
     if (!left.length) return fail("Everyone finished it.");
     const db = untypedAdmin();
     const seats = await db

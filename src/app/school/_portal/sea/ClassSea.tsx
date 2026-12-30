@@ -16,7 +16,7 @@ const SETTLED = 9;
 const out = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 4;
 
 export function ClassSea({
-  move: { before, now, up, of },
+  move,
   settled,
   onSettled,
 }: {
@@ -25,13 +25,20 @@ export function ClassSea({
   settled: boolean;
   onSettled: () => void;
 }) {
+  const { before, now, up, of } = move;
+  const compared = before !== null;
   const box = useRef<HTMLElement>(null);
   const calm = useCalm();
   // read once as it opens: being seen must not start it again
   const seen = useRef(settled);
   const told = useRef(onSettled);
+  const latest = useRef(move);
+  /** How far in it is: numbers that change on the way never start it again. */
+  const at = useRef(0);
+  const changed = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
     told.current = onSettled;
+    latest.current = move;
   });
   useLayoutEffect(() => {
     const el = box.current!;
@@ -46,6 +53,7 @@ export function ClassSea({
     let sharp = Math.min(2, window.devicePixelRatio || 1);
 
     const place = (t: number) => {
+      const { now, before } = latest.current;
       const old = before ?? 0;
       const lift = sea.lift({ ...panel.num, y: 0 });
       const y = numberAt(panel, sea.top(t), (t - HOLD) / (ARRIVED - HOLD), lift);
@@ -64,7 +72,7 @@ export function ClassSea({
       sea.setWords({
         num: { ...panel.num, y },
         say: panel.say,
-        was: before === null ? null : { ...panel.was, y: wasY },
+        was: compared ? { ...panel.was, y: wasY } : null,
         said,
       });
     };
@@ -84,7 +92,9 @@ export function ClassSea({
       canvas.width = Math.round(w * sharp);
       canvas.height = Math.round(h * sharp);
     };
-    const make = (t: number) => {
+    /** The words as they are now, and where they stand. */
+    const measure = () => {
+      const { now, before } = latest.current;
       [w, h] = [el.clientWidth, el.clientHeight];
       const size = (e: HTMLElement) => ({ x: e.offsetLeft, w: e.offsetWidth, h: e.offsetHeight });
       num.firstChild!.nodeValue = String(now);
@@ -97,23 +107,33 @@ export function ClassSea({
         say: { ...size(say), y: say.offsetTop },
       };
       wasY = wasAt(panel);
+    };
+    const make = (t: number) => {
+      const { now, before } = latest.current;
+      measure();
       paper();
       const y = numberAt(panel, h * (1 - (before ?? 0) / 100), 0);
       sea = new Sea(w, h, before, now, {
         num: { ...panel.num, y },
         say: panel.say,
-        was: before === null ? null : { ...panel.was, y: wasY },
+        was: compared ? { ...panel.was, y: wasY } : null,
         said: 0,
       });
       draw(t);
     };
 
     const still = calm;
-    let at = still || seen.current ? SETTLED : 0;
-    make(at);
+    if (still || seen.current) at.current = SETTLED;
+    const again = () => make(Math.min(SETTLED, at.current));
+    again();
+    changed.current = () => {
+      if (still || el.clientWidth !== w || el.clientHeight !== h) return again();
+      measure();
+      sea.shift(latest.current.before, latest.current.now);
+    };
     el.dataset.on = "";
     const resized = new ResizeObserver(() => {
-      if (el.clientWidth !== w || el.clientHeight !== h) make(at);
+      if (el.clientWidth !== w || el.clientHeight !== h) again();
     });
     resized.observe(el);
     if (still) {
@@ -125,17 +145,17 @@ export function ClassSea({
     let last = 0;
     let slow = 0;
     const run = (n: number) => {
-      at += Math.min(0.05, last ? (n - last) / 1000 : 0);
+      at.current += Math.min(0.05, last ? (n - last) / 1000 : 0);
       last = n;
       const began = performance.now();
-      draw(at);
+      draw(at.current);
       // a slow computer gets fewer dots, never fewer frames
       slow = performance.now() - began > 11 ? slow + 1 : 0;
       if (slow > 12 && sharp > 1) {
         sharp = 1;
         paper();
       }
-      if (at >= SETTLED && !seen.current) {
+      if (at.current >= SETTLED && !seen.current) {
         seen.current = true;
         told.current();
       }
@@ -161,7 +181,12 @@ export function ClassSea({
       watched.disconnect();
       document.removeEventListener("visibilitychange", go);
     };
-  }, [before, now, up, of, calm]);
+  }, [compared, calm]);
+  const drawn = useRef(false);
+  useLayoutEffect(() => {
+    if (drawn.current) changed.current?.();
+    drawn.current = true;
+  }, [before, now, up, of]);
   return (
     <section ref={box} className={`${lib.glass} ${m.sea}`} aria-label="How the class did">
       <canvas aria-hidden="true" />

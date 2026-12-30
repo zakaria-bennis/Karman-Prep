@@ -28,6 +28,32 @@ export const practiceEnds = (p: PracticeTimes): number | null =>
 export const isLive = (p: PracticeTimes, now: number): boolean =>
   !p.practice_ended_at && (practiceEnds(p) ?? 0) > now;
 
+/** When it was over: ended by the teacher, or out of time, whichever came first; null for homework. */
+export const overAt = (p: PracticeTimes): number | null => {
+  const ends = practiceEnds(p);
+  if (ends === null) return null;
+  return p.practice_ended_at ? Math.min(ends, Date.parse(p.practice_ended_at)) : ends;
+};
+
+/** The question on a student's screen as it ends is still taken for this long. */
+const GRACE_MS = 2 * 60_000;
+/** A student's own page hears of the end a little late, and an answer given meanwhile is not that last one. */
+const HEARD_MS = 15_000;
+
+/** How long the last answers may still come in, in ms; 0 once they are all in, or for homework. */
+export const settlesIn = (p: PracticeTimes, now: number): number => {
+  const over = overAt(p);
+  return over === null || now < over ? 0 : Math.max(0, over + GRACE_MS - now);
+};
+
+/** Whether a student may still answer: while it is on, then the one question that was on the screen. Homework
+ *  is never shut. `answered`: when each of their answers was given. */
+export function mayAnswer(p: PracticeTimes, answered: readonly string[], now: number): boolean {
+  const over = overAt(p);
+  if (over === null || now < over) return true;
+  return now < over + GRACE_MS && !answered.some((at) => Date.parse(at) > over + HEARD_MS);
+}
+
 /** "9:40"; never below "0:00". */
 export function clockWords(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));

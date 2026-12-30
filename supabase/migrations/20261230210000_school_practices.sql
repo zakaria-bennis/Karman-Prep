@@ -1,6 +1,6 @@
 -- ============================================================
 -- A practice a teacher starts in class and the whole class does at once (founder, 2026-12-30).
--- Additive only: three columns that are empty on every row there is, their checks, and one index.
+-- Additive only: three columns that are empty on every row there is, their checks, and two indexes.
 --
 -- It is shared work like any other (question_ids), so a student's run of it opens and counts the same
 -- way. practice_started_at says it was started in class; it runs practice_minutes from then, or until
@@ -32,6 +32,9 @@ ALTER TABLE public.school_assignments
 CREATE UNIQUE INDEX IF NOT EXISTS school_assignments_one_practice
   ON public.school_assignments (class_id)
   WHERE practice_started_at IS NOT NULL AND practice_ended_at IS NULL AND cancelled_at IS NULL;
+
+-- The runs of a class's work, found by the work: what the homework page counts its past practices by.
+CREATE INDEX IF NOT EXISTS quiz_runs_scope_idx ON public.quiz_runs (scope, kind);
 
 COMMENT ON COLUMN public.school_assignments.practice_started_at IS
   'When the teacher started it in class; null for homework.';

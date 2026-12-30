@@ -49,8 +49,8 @@ export class Sea {
   constructor(
     readonly w: number,
     readonly h: number,
-    readonly from: number | null,
-    readonly now: number,
+    public from: number | null,
+    public now: number,
     private words: Words
   ) {
     this.n = Math.max(40, Math.round(w / 7));
@@ -76,6 +76,11 @@ export class Sea {
         here,
       };
     });
+  }
+  /** The class's numbers changed a little as its last answers came in: the water eases there. */
+  private goal: { from: number; now: number } | null = null;
+  shift(from: number | null, now: number) {
+    this.goal = { from: from ?? 0, now };
   }
   setWords(w: Words) {
     this.words = w;
@@ -189,6 +194,11 @@ export class Sea {
     while (this.t + STEP / 2 < t) this.step();
   }
   private step() {
+    if (this.goal) {
+      const near = STEP * 1.5;
+      if (this.from !== null) this.from += (this.goal.from - this.from) * near;
+      this.now += (this.goal.now - this.now) * near;
+    }
     const dt = STEP,
       { n, hs, vs } = this;
     this.t += dt;

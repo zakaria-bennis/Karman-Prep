@@ -108,6 +108,7 @@ it("shows how the class did beside its questions, and sends the rest once", asyn
   const after = {
     move: { now: 60, before: 44, up: 41, of: 54 },
     left: 6,
+    finishing: false,
     sent: null,
     again: [{ no: 4, share: 0.3 }],
     next: [{ id: "m-probability", name: "Probability", share: null }],
@@ -138,4 +139,37 @@ it("shows how the class did beside its questions, and sends the rest once", asyn
   expect(screen.queryByText(/before|improved/)).toBeNull();
   expect(screen.getByText(/students finished/)).toBeTruthy();
   vi.unstubAllGlobals();
+});
+
+it("reads the results again until the last answers are in, and sends nothing before", async () => {
+  vi.useFakeTimers();
+  try {
+    const after = {
+      move: { now: 60, before: null, up: null, of: 5 },
+      left: 1,
+      finishing: true,
+      sent: null,
+      again: [],
+      next: [],
+    };
+    const page = (settles: number) => (
+      <PracticeResults
+        {...about}
+        skillId="m-percentages"
+        questions={[row(4, 3)]}
+        after={{ ...after, finishing: settles > 0 }}
+        settles={settles}
+      />
+    );
+    const { rerender } = render(page(25_000));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(refresh).toHaveBeenCalledTimes(3);
+    rerender(page(0));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(refresh).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
 });

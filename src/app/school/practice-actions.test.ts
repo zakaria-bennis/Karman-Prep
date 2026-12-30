@@ -84,7 +84,7 @@ const OTHER = "22222222-2222-4222-8222-222222222222";
 const OPEN = "33333333-3333-4333-8333-333333333333";
 const NEW = "44444444-4444-4444-8444-444444444444";
 const { assignRest, startPractice, endPractice, practiceNow } = await import("./practice-actions");
-const { livePracticeFor } = await import("@/lib/school/practice");
+const { livePracticeFor, pastPractices } = await import("@/lib/school/practice");
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const practice = (minutesAgo: number, more: Row = {}): Row => ({
@@ -221,4 +221,51 @@ it("does not send the rest of one still going, or of a class that is not theirs"
   expect((await assignRest({ classId: CLASS, practiceId: OPEN })).ok).toBe(false);
   expect((await assignRest({ classId: OTHER, practiceId: OPEN })).ok).toBe(false);
   expect(tables.school_assignments).toHaveLength(1);
+});
+
+it("waits for a student on their last question before it sends the rest", async () => {
+  const seat = { id: "seat-a", class_id: CLASS, removed_at: null, student_user_id: "user-a" };
+  tables.school_seats = [
+    { ...seat, student: { clerk_id: "clerk-a", first_name: "a", last_name: null } },
+  ];
+  tables.quiz_runs = [
+    {
+      id: "r1",
+      student_id: "clerk-a",
+      kind: "practice-set",
+      scope: `class:${OPEN}`,
+      completed_at: null,
+    },
+  ];
+  const ask = { classId: CLASS, practiceId: OPEN };
+  tables.school_assignments = [practice(10, { practice_ended_at: ago(1) })];
+  expect((await assignRest(ask)).ok).toBe(false);
+  tables.school_assignments = [practice(10, { practice_ended_at: ago(3) })];
+  expect((await assignRest(ask)).ok).toBe(true);
+  expect(tables.school_assignments).toHaveLength(2);
+});
+
+it("lists past practices that somebody took part in, and none when they can't be read", async () => {
+  tables.school_assignments = [practice(60, { practice_ended_at: ago(50) })];
+  expect(await pastPractices([CLASS])).toEqual([]);
+  tables.quiz_runs = [
+    {
+      id: "r1",
+      student_id: "clerk-a",
+      kind: "practice-set",
+      scope: `class:${OPEN}`,
+      completed_at: ago(52),
+    },
+  ];
+  expect(await pastPractices([CLASS])).toMatchObject([{ row: { id: OPEN }, done: 1 }]);
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  Object.defineProperty(tables, "quiz_runs", {
+    configurable: true,
+    get: () => {
+      throw new Error("no connection");
+    },
+  });
+  expect(await pastPractices([CLASS])).toEqual([]);
+  expect(said).toHaveBeenCalled();
+  said.mockRestore();
 });
