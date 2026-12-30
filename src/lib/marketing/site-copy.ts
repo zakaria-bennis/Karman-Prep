@@ -566,10 +566,12 @@ headline: See how a whole class is doing
 class: Period 2 SAT Prep
 
 ## 142 Tutors: the portal's screens
-opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The status email to that student's parents, already written.
+opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The tutor portal on a phone: today's next session and what is most urgent, then the students, the schedule and the statuses to parents.
 screens: A student's next lesson: three skills, each with why it is missed, what to do about it and how many were missed, over a button that goes through the mistakes. | A student's thirteen mistakes sorted by skill, each with where it was made: a time trial, a skill set or a full-length exam. | The end of the email to a student's parents, with the homework and the next session, over a button that sends it and sets the homework. | A tutor's students on one screen, each with a predicted score, homework and whether they are on track. The one whose homework is behind comes first. | A student's practice: 20 of 22 days in December, with the questions answered and the time spent today. | A tutor's week, Sunday to Saturday: seven sessions with seven students, each with its time.
 laptop caption: The next lesson for each student, already planned
-phone caption: The update to parents, already written
+phone caption: Your whole tutoring workflow, on your phone
+hold: Pause the portal
+let go: Play the portal
 
 ## 144 Tutors: teach for us
 text: Want to teach for Karman instead?
