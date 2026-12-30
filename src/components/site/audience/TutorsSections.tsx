@@ -5,6 +5,7 @@
 // the close. The screens are the portal itself over made-up students (scripts/dev/tutor-page-shots.mjs).
 // Every price comes from offer.ts; words from site-copy.ts sections 111 to 114, 142 and 144.
 import { Arrow, Btn } from "@/components/site/parts";
+import AskFirst, { type First } from "@/components/site/AskFirst";
 import ByMode from "@/components/site/ByMode";
 import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
@@ -12,6 +13,13 @@ import { ROUTES } from "@/components/site/routes";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { Check } from "./Check";
 import PortalTour from "./PortalTour";
+
+/** The opening's devices. On a phone the second one stands below the screen, and waits its turn. */
+const FIRST: readonly First[] = [
+  { src: "/site/tutors/macbook" },
+  { src: "/site/tutors/prepare-desk" },
+  { src: "/site/tutors/parents-phone", on: "(min-width: 641px)" },
+];
 
 export default function TutorsSections({ start }: { start: string }) {
   const open = section(111);
@@ -23,6 +31,7 @@ export default function TutorsSections({ start }: { start: string }) {
   const teach = section(144);
   return (
     <>
+      <AskFirst pictures={FIRST} />
       {/* 1. The offer, beside the portal */}
       <section className="pg-hero au-hero" id="top">
         <div className="mist" aria-hidden="true" />
