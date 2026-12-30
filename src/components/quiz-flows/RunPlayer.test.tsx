@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // A run whose every answer is in but whose finish is still being saved (the request that claimed it
 // stopped, or a write failed) shows it is busy and asks again until it is finished: never an error,
-// and a full-length test never shows its first module again (review of PR 411, 2026-12-06).
+// and a level check never shows its first module again (review of PR 411, 2026-12-06).
 // Invented ids only.
 import { useState } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
@@ -94,8 +94,8 @@ const { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS } = await import("@/lib/quiz/hand-in")
 
 const full = (over: Partial<RunView> = {}): RunView => ({
   id: "00000000-0000-4000-8000-0000000000f1",
-  kind: "full-test",
-  title: "Practice test",
+  kind: "diagnostic",
+  title: "Level check",
   scope: null,
   grading: "end",
   startedAt: "2026-12-06T10:00:00Z",
@@ -134,14 +134,14 @@ afterEach(() => {
 const player = (initial: RunView) => (
   <RunPlayer
     user={{} as never}
-    title="Practice test"
+    title="Level check"
     open={vi.fn()}
     initial={initial}
     exitHref="/dashboard/student"
   />
 );
 
-it("a full-length test still finishing shows it is busy, never module 1, then its ending", async () => {
+it("a level check still finishing shows it is busy, never module 1, then its ending", async () => {
   resume.mockResolvedValueOnce({ ok: true, value: full() }).mockResolvedValue({
     ok: true,
     value: full({ completedAt: "2026-12-06T11:00:00Z", finishing: undefined }),
