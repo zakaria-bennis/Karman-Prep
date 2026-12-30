@@ -9,6 +9,7 @@ import type { ExamResult } from "@/lib/exams/result";
 import { TRIAL_FLOOR } from "@/lib/student/time-trial";
 import type { PlanAnswer } from "@/lib/student-profile/evidence";
 import { profileOf } from "@/lib/student-profile/profile";
+import { gainsByClass, type Classes } from "./classes";
 import { isStrong, notKnown, skillsNow } from "./read";
 import { openNotes, type StudentNote } from "@/lib/student-memory/notes";
 import type { PlanRun } from "./work";
@@ -70,6 +71,7 @@ export function openingOf(input: {
   runs: readonly PlanRun[];
   satDate: string | null;
   choice: StudyChoice | null;
+  classes?: Classes | null;
 }): OpeningDay[] {
   const check = input.runs
     .filter((r) => r.tested.length > 0)
@@ -83,6 +85,7 @@ export function openingOf(input: {
     satDate: input.satDate,
     hours,
     studyDays,
+    classes: input.classes,
   });
   const how = new Map(
     check.tested.map((t) => [t.id, t.right < t.total ? ("missed" as const) : ("right" as const)])
@@ -113,6 +116,8 @@ export function studentOf(input: {
   satDate: string | null;
   choice: StudyChoice | null;
   packs: readonly string[];
+  /** Their math and English classes, from sign-up. */
+  classes?: Classes | null;
   /** What Karman remembers of how they think (src/lib/student-memory). */
   notes?: readonly StudentNote[];
 }): Student {
@@ -146,7 +151,8 @@ export function studentOf(input: {
   const clock = profile.habits.includes("runs-out") || profile.habits.includes("timed-gap");
   const { size, studyDays } = studyChoice(input.choice);
   return {
-    skills,
+    skills: gainsByClass(skills, input.classes),
+    classes: input.classes,
     satDate: input.satDate,
     size,
     studyDays,
