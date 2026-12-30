@@ -1,7 +1,7 @@
 // The Private tutoring page, in the home page's world. Five screens (founder, 2026-12-29: trust, flexibility and a
 // tutor who works from what the student needs, "I just don't want it all to be scheduling"):
-//   1 The opening: a tutor who gets to know the student, our tutors' faces, and what a tutor's page says about one
-//     student before a session, on the tutor portal's own page
+//   1 The opening: a tutor who gets to know the student, and what a tutor's page says about one student before a
+//     session, on the tutor portal's own page. No faces here (founder, 2026-12-30)
 //   2 Trust: what a parent hears after each session, beside a parent's phone with the tutor's texts on it
 //   3 Flexibility: the portal's own booking calendar, which books one session by itself and can then be used
 //   4 The two packages, the same size, each in its plan's own color; under them the optional free call (each
@@ -13,7 +13,6 @@ import { privatePack } from "@/components/site/deal/pricing-data";
 import { Arrow, Btn } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { pairs, section } from "@/lib/marketing/site-copy";
-import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import BookingPane from "./BookingPane";
 import { callWords } from "./call-words";
 import CallForm from "./CallForm";
@@ -41,16 +40,6 @@ export default function PrivateSections({ today, sat }: { today: string; sat: st
             <p className="lede">{top.text}</p>
             {/* into the packages, for everyone (founder, 2026-12-28) */}
             <Btn label={top.button} href={ROUTES.privateStart} />
-            <ul className="pv-team">
-              {TUTOR_PHOTOS.map((t) => (
-                <li key={t.name}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={t.src} alt="" width={76} height={76} />
-                  <span>{t.name}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="pv-who">{top.team}</p>
           </div>
           <Knows alt={top.alt} />
         </div>

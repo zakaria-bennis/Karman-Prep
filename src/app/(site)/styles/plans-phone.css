@@ -1,0 +1,119 @@
+/* Private tutoring and Pricing on a phone, tightened and not redesigned, as Home and the SAT Program page were (founder,
+   2026-12-30: "add a little bit of space between the main CTA and what came after it, but keep what came after it visible
+   so you know to scroll"). Every word, price and picture stays, in its order: only empty space goes. The first screen
+   of a small iPhone (375 by 667) holds the main button, some air, and the top of what follows.
+   Phones only, and only these two pages: the "Every plan" slide-over keeps its own spacing. */
+@media (max-width: 640px) {
+  /* the bar's soft fade ends just under it, so a title at the top of the screen is read, not washed out */
+  .ks.lit:has(:is(.pv-hero, .pg-hero.pz)) .hd::before {
+    inset: 0 0 -34px;
+    background: linear-gradient(
+      var(--wash, var(--mist)) calc(100% - 32px),
+      color-mix(in srgb, var(--wash, var(--mist)) 70%, transparent) calc(100% - 20px),
+      color-mix(in srgb, var(--wash, var(--mist)) 25%, transparent) calc(100% - 8px),
+      transparent
+    );
+  }
+
+  /* ---------- Private tutoring ---------- */
+  .ks .pg-hero.pv-hero {
+    padding-top: 84px;
+    padding-bottom: 20px;
+  }
+  .ks .pg-in.pv-two {
+    gap: 24px;
+  }
+  .ks .pv-hero .pg-say {
+    gap: 14px;
+  }
+  /* the air under the main button, with the tutor's page right after it */
+  .ks .pg-in.pv-two:has(> .pv-screen) {
+    gap: 34px;
+  }
+  .ks .pv-hero ~ .pg-sect {
+    padding-top: 44px;
+    padding-bottom: 20px;
+    scroll-margin-top: 48px;
+  }
+  .ks .pv-hero ~ .pg-sect > .mist {
+    -webkit-mask-image: linear-gradient(
+      transparent,
+      #000 56px,
+      #000 calc(100% - 56px),
+      transparent
+    );
+    mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  }
+  .ks .pv-trust .pg-say {
+    gap: 18px;
+  }
+  .ks .pv-points {
+    gap: 12px;
+  }
+  .ks .pv-packs .pls {
+    gap: 14px;
+  }
+
+  /* ---------- Pricing ---------- */
+  .ks .pg-hero.pz {
+    padding-top: 80px;
+    padding-bottom: 12px;
+  }
+  .ks .pg-hero.pz > .pg-in {
+    gap: 10px;
+  }
+  .ks.lit .pg-hero.pz h1 {
+    font-size: 32px;
+  }
+  .ks .pg-hero.pz .pz-switch {
+    padding: 3px;
+  }
+  .ks .pg-hero.pz .pz-switch button {
+    min-height: 44px;
+  }
+  .ks .pg-hero.pz .pz-switch i {
+    inset-block: 3px;
+  }
+  .ks .pg-hero.pz .pz-cards {
+    gap: 14px;
+  }
+  .ks .pg-hero.pz .pz-card {
+    gap: 9px;
+    padding-block: 16px 20px;
+  }
+  .ks .pg-hero.pz .pz-award {
+    padding-block: 3px 4px;
+  }
+  /* the cohort's promise stands in one line */
+  .ks .pg-hero.pz .pz-promise {
+    gap: 7px;
+    padding: 6px 10px 7px 8px;
+    font-size: min(3.6vw, 14.5px);
+    letter-spacing: -0.015em;
+  }
+  /* "Select your SAT date" stands beside its dates */
+  .ks .pg-hero.pz .pz-when {
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .ks .pg-hero.pz .pz-when > span {
+    line-height: 1.25;
+  }
+  .ks .pg-hero.pz .pz-when > p {
+    grid-column: 1 / -1;
+  }
+  .ks.lit .pg-hero.pz .pz-go {
+    min-height: 52px;
+  }
+  /* the air under each card's button, with what the plan holds right after it */
+  .ks .pg-hero.pz :is(.pz-lead, .pz-go + .pz-list) {
+    margin-top: 15px;
+  }
+
+  /* ---------- both: the two ways on, before the footer ---------- */
+  .ks :is(.pv-hero, .pg-hero.pz) ~ .nx {
+    padding-top: 8px;
+    padding-bottom: 28px;
+  }
+}

@@ -238,7 +238,6 @@ later one: Can't start in {month}? The next cohort starts the week of {start}.
 headline: A private tutor who gets to know your student
 text: They learn how your student thinks, build each session around what your student needs, and stay with them from the first session to the last.
 button: Choose a package
-team: Our tutors are PhD students, medical students and professors.
 alt: The tutor's page for Wyatt, a student: the three skills of the next lesson, each with why it is missed and what to do, above the tutor's own note on how Wyatt learns.
 
 ## 35 Private: trust
@@ -265,7 +264,7 @@ headline: Two ways to work one-on-one
 small package: ${P10.name} = ${$(P10.price)}
 large package: ${P20.name} = ${$(P20.price)}
 small lead: Everything in ${PRO.name}, plus
-small bullets: ${W(P10.hours)} 60-minute sessions, once a week | A tutor from our team of PhD and medical students | A study plan that guides every session | ${PACK.test} | ${PACK.homework} | A recording and a recap of each session | ${PACK.update} | Direct texting with the tutor, by iMessage or WhatsApp
+small bullets: ${W(P10.hours)} 60-minute sessions, once a week | One tutor for the whole package | A study plan that guides every session | ${PACK.test} | ${PACK.homework} | A recording and a recap of each session | ${PACK.update} | Direct texting with the tutor, by iMessage or WhatsApp
 small guarantee: ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
 large lead: Everything in ${P10.name}, plus
 large bullets: ${P20.hours} sessions | No limit on sessions per week

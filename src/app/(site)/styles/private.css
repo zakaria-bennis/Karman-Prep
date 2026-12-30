@@ -49,41 +49,6 @@
 .ks .pv-hero .lede {
   text-wrap: pretty;
 }
-.ks .pv-team {
-  list-style: none;
-  width: 100%;
-  max-width: 580px;
-  margin: 8px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px 8px;
-}
-.ks .pv-team li {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  white-space: nowrap;
-}
-.ks .pv-team img {
-  width: 100%;
-  max-width: 76px;
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: 50% 20%;
-}
-.ks .pv-who {
-  margin: 0;
-  font-size: 16.5px;
-  font-weight: 600;
-  line-height: 1.4;
-}
 /* pieces of the real portals, by day and by night */
 .ks .pv-screen {
   justify-self: center;
@@ -184,11 +149,6 @@
 @media (max-width: 999px) {
   .ks .pv-trust .pg-say {
     order: -1;
-  }
-}
-@media (max-width: 520px) {
-  .ks .pv-team {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
