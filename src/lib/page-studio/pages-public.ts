@@ -1,6 +1,5 @@
 // The marketing site, sign-up and start, the student portal, and its quizzes and tests: half of the
 // Page Studio's page list (see inventory.ts for what each field means).
-import { HELD_PAGES } from "@/components/site/routes";
 import type { StudioPage } from "./inventory";
 
 const S = "src/app/(site)";
@@ -14,7 +13,7 @@ function site(id: string, title: string, path: string, dir: string, hint?: strin
     path,
     file: `${S}${dir}/page.tsx`,
     as: "visitor",
-    hint: HELD_PAGES.includes(path) ? "Not open to visitors yet" : hint,
+    hint,
   };
 }
 
@@ -43,63 +42,6 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     "College SAT scores",
     "/sat-scores-for-colleges",
     "/sat-scores-for-colleges"
-  ),
-  site(
-    "sat-scores-florida",
-    "SAT scores for Bright Futures in Florida",
-    "/sat-scores/florida",
-    "/sat-scores/florida"
-  ),
-  site(
-    "sat-scores-south-carolina",
-    "SAT scores for LIFE and Palmetto Fellows in South Carolina",
-    "/sat-scores/south-carolina",
-    "/sat-scores/south-carolina"
-  ),
-  site(
-    "sat-scores-west-virginia",
-    "The SAT score for PROMISE in West Virginia",
-    "/sat-scores/west-virginia",
-    "/sat-scores/west-virginia"
-  ),
-  site("sat-scores-georgia", "SAT scores in Georgia", "/sat-scores/georgia", "/sat-scores/georgia"),
-  site(
-    "sat-scores-louisiana",
-    "SAT scores for TOPS in Louisiana",
-    "/sat-scores/louisiana",
-    "/sat-scores/louisiana"
-  ),
-  site(
-    "sat-scores-texas",
-    "SAT scores that guarantee admission in Texas",
-    "/sat-scores/texas",
-    "/sat-scores/texas"
-  ),
-  site("sat-prep", "SAT prep outside the U.S.", "/sat-prep", "/sat-prep"),
-  site(
-    "sat-prep-country",
-    "SAT prep in a country (Kenya shown)",
-    "/sat-prep/kenya",
-    "/sat-prep/[country]",
-    "The same page for each country: its facts are its own"
-  ),
-  site(
-    "sat-prep-language",
-    "SAT prep in a country, in its own language (Bangla shown)",
-    "/sat-prep/bangladesh/bn",
-    "/sat-prep/[country]/[lang]"
-  ),
-  site(
-    "us-universities-guide",
-    "Admissions guide for a country (Pakistan shown)",
-    "/sat-prep/pakistan/us-universities",
-    "/sat-prep/[country]/us-universities"
-  ),
-  site(
-    "us-universities-guide-language",
-    "Admissions guide for a country, in its own language (Bangla shown)",
-    "/sat-prep/bangladesh/bn/us-universities",
-    "/sat-prep/[country]/[lang]/us-universities"
   ),
   site("faq", "FAQ", "/faq", "/faq"),
   site("about", "About", "/about", "/about"),

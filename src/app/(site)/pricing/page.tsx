@@ -35,10 +35,6 @@ export default async function Pricing() {
               {words["test link"]}
               <Arrow />
             </a>
-            <a className="more" href={ROUTES.satPrep}>
-              {words["abroad link"]}
-              <Arrow />
-            </a>
           </div>
         }
       />

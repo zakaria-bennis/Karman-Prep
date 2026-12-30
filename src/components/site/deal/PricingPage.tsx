@@ -17,7 +17,7 @@ export default function PricingPage({
   start?: { side: "self" | "tutor"; plan?: string | null; term?: number };
   /** Shown between the headline and the switch (/billing: the plan the account already has). */
   top?: ReactNode;
-  /** Shown under the cards (/pricing: a question to try, and the pages for students abroad). */
+  /** Shown under the cards (/pricing: the free practice test). */
   after?: ReactNode;
 }) {
   return (

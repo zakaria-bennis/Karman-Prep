@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe("the pages that load no Clerk for a visitor who is not signed in", () => {
   it("are the marketing pages", () => {
-    for (const page of ["/", "/pricing", "/about", "/faq", "/sat-prep/morocco/fr", "/terms"])
+    for (const page of ["/", "/pricing", "/about", "/faq", "/sat-scores-for-colleges", "/terms"])
       expect(isOpenPage(page), page).toBe(true);
     expect(isOpenPage("/pricing/")).toBe(true);
     expect(SITE_PAGES.filter((page) => !isOpenPage(page))).toEqual([ROUTES.reserve]);

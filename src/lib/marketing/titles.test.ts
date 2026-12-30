@@ -1,15 +1,11 @@
 // No title on the website ends with a full stop (founder, 2026-12-27). A question keeps its question mark. This reads
-// every title there is: the site's written words, the pages made to be found in a search, and titles written straight
+// every title there is: the site's written words, the college scores page, and titles written straight
 // into a page.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FREE_TEST } from "./free-test-copy";
 import * as college from "./search/college-scores";
-import { COUNTRIES } from "./search/countries";
-import * as words from "./search/countries/words";
-import * as guides from "./search/guides";
-import { BUILT_STATES } from "./search/states";
 import { WRITTEN_COPY } from "./site-copy";
 
 const TITLE = /(^|\s)(title|headline|heading|h1|h2|h3)$/i;
@@ -35,12 +31,9 @@ const files = (dir: string): string[] =>
   });
 
 describe("titles end without a full stop", () => {
-  it("in the site's words and the search pages", () => {
-    const all = [
-      ...titles(WRITTEN_COPY, "site-copy"),
-      ...titles({ college, words, COUNTRIES, guides, BUILT_STATES, FREE_TEST }, "search"),
-    ];
-    expect(all.length).toBeGreaterThan(80);
+  it("in the site's words and the college scores page", () => {
+    const all = [...titles(WRITTEN_COPY, "site-copy"), ...titles({ college, FREE_TEST }, "search")];
+    expect(all.length).toBeGreaterThan(60);
     expect(all.filter(([, t]) => STOP.test(t))).toEqual([]);
   });
 

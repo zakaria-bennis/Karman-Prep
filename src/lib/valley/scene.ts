@@ -250,7 +250,7 @@ export class ValleyScene {
     soft: boolean
   ): Promise<ValleyScene> {
     /* smooth edges on a phone too: the footer's letters are large and plain, and their steps would show */
-    const renderer = makeRenderer(canvas, small, soft, false, true);
+    const renderer = makeRenderer(canvas, small, soft, true);
     const [heights, ...pictures] = await Promise.all([
       loadHeights(),
       picture(file("land.webp")),

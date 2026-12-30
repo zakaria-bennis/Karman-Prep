@@ -186,7 +186,7 @@ export class Museum {
     soft: boolean,
     hour: Hour
   ): Promise<Museum> {
-    const it = new Museum(makeRenderer(canvas, small, soft, false, true, true), small);
+    const it = new Museum(makeRenderer(canvas, small, soft, true, true), small);
     try {
       await it.build(hour);
     } catch (e) {

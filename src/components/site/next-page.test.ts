@@ -45,7 +45,7 @@ describe("the page fetched ahead", () => {
     for (const page of SITE_PAGES) expect(ahead(page), page).toBe(page !== ROUTES.reserve);
   });
 
-  it("is each page a visitor reads, and the country and state pages", () => {
+  it("is each page a visitor reads", () => {
     for (const path of [
       "/",
       "/pricing",
@@ -53,10 +53,6 @@ describe("the page fetched ahead", () => {
       "/private-tutoring",
       "/faq",
       "/guarantee",
-      "/sat-prep",
-      "/sat-prep/india",
-      "/sat-prep/morocco/fr",
-      "/sat-scores/florida",
       "/sat-scores-for-colleges",
     ])
       expect(ahead(path), path).toBe(true);
