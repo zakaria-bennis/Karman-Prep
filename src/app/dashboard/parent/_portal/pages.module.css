@@ -407,33 +407,25 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* the two ends of a bar, in words under it */
-.barEnds {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.barEnds b {
-  margin-left: 4px;
-  font-size: 16px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 @media (min-width: 900px) {
   .schedule[data-hours] {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 
+  /* beside the next session: the number stands on its bar, at the foot */
   .schedule[data-hours] > :nth-child(2) {
-    align-content: space-between;
+    grid-template-rows: 1fr auto auto;
+    align-content: stretch;
+    align-items: start;
   }
 
   .schedule > .sessions {
     grid-column: 1 / -1;
+  }
+
+  /* nothing to come: the sessions take the wide place the next one stands in */
+  .schedule[data-hours] > .sessions:first-child {
+    grid-column: auto;
   }
 }
 

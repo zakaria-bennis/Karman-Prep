@@ -314,7 +314,6 @@ async function loadChild(
     exam: data.homework?.plan?.examDue
       ? { due: data.homework.plan.examDue, name: maybeExamName(data.homework.plan.examForm) }
       : null,
-    look: { face: data.rewards.face, outfit: data.rewards.outfit },
     upcoming,
     past,
     hours: data.schedule ? hoursLedger(data.schedule.account) : null,
