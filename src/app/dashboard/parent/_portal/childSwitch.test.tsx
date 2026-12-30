@@ -136,6 +136,20 @@ describe("Schedule by plan", () => {
     for (const gone of [/^Used/, /^Booked/]) expect(screen.queryByText(gone)).toBeNull();
   });
 
+  it("fills the hours bar with what is left: empty at none, half at half, full before the first", () => {
+    for (const [left, filled] of [
+      [0, "0"],
+      [5, "0.5"],
+      [10, "1"],
+    ] as const) {
+      const hours = { total: 10, used: 10 - left, booked: 0, left };
+      render(<Portal data={view([NORA, THEO], NORA, { ...PRIVATE, hours })} asked="schedule" />);
+      const bar = screen.getByRole("img", { name: `${left} of 10 hours left` });
+      expect(bar.querySelector("i")!.style.getPropertyValue("--v")).toBe(filled);
+      cleanup();
+    }
+  });
+
   it("a Private child with a session: it can be moved or canceled, and nothing says there is none", () => {
     const data = view([NORA, THEO], NORA, { ...PRIVATE, upcoming: [at("1:1", 2)] });
     render(<Portal data={data} asked="schedule" />);

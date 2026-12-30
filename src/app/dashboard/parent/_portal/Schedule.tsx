@@ -33,9 +33,9 @@ function Hours() {
   return (
     <Piece title="Hours">
       <Stat hero value={half(h.left)} unit={`of ${half(h.total)} left`} />
-      {/* the bar says what the words say: an hour already booked is not left */}
+      {/* the filled part is what is left, as the words say: nothing left, nothing filled. A booked hour is not left */}
       <Meter
-        value={h.total ? 1 - h.left / h.total : 0}
+        value={h.total ? h.left / h.total : 0}
         label={`${half(h.left)} of ${half(h.total)} hours left`}
       />
     </Piece>
