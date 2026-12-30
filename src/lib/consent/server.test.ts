@@ -7,7 +7,11 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => (choice ? { value: choice } : undefined) }),
   headers: async () => new Headers({ "cf-ipcountry": "US", "cf-region-code": region }),
 }));
-vi.mock("@/lib/posthog/rules", () => ({ POSTHOG: {}, anyOn: () => on.value }));
+vi.mock("@/lib/posthog/rules", () => ({
+  POSTHOG: {},
+  AGREED_COOKIE: "karman_posthog",
+  onPublicPages: () => on.value,
+}));
 import { resolveConsentState } from "./server";
 
 describe("who is shown the cookie card", () => {

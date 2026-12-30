@@ -42,6 +42,8 @@ jobs:
       NEXT_PUBLIC_CLERK_SIGN_UP_URL: ${{ vars.NEXT_PUBLIC_CLERK_SIGN_UP_URL }}
       NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL: ${{ vars.NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL }}
       NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL: ${{ vars.NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL }}
+      # Optional: empty until the founder adds it. Its value is public; with none, PostHog does not exist.
+      NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
       # Stand-ins, never part of the build (checked in "What is in the build").
       STRIPE_SECRET_KEY: sk_test_not_part_of_this_build
       CLERK_SECRET_KEY: sk_test_not_part_of_this_build
@@ -78,7 +80,7 @@ jobs:
           test -d .open-next/assets/_next/static && test -d .open-next/cache || fail "the assets or the page cache are missing"
           grep -q __KARMANPREP_CRON_PATCH__ .open-next/worker.js || fail "the cron handler is missing"
           test -z "$(find .open-next -name '.env*' -o -name '.dev.vars*')" || fail "an env file is in the build"
-          for key in $(compgen -e | grep '^NEXT_PUBLIC_'); do
+          for key in $(compgen -e | grep '^NEXT_PUBLIC_' | grep -v '^NEXT_PUBLIC_POSTHOG_KEY$'); do
             test -n "${!key}" || fail "$key is empty"
           done
           found=$(grep -rlF not_part_of_this_build .open-next || true)
