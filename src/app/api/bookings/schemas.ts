@@ -31,9 +31,8 @@ export const createBookingBodySchema = z.object({
   // IANA TZ identifier (e.g. "America/New_York"). An unknown name
   // falls back to Central in the rules (src/lib/bookings/rules.ts).
   timeZone,
-  // The session's length. Which lengths a plan may book is the rules'
-  // call; absent means the plain 60 minutes (older pages send none).
-  minutes: z.union([z.literal(60), z.literal(90), z.literal(120)]).optional(),
+  // Every session is an hour: a page that asks for another length is refused, never booked for an hour.
+  minutes: z.literal(60).optional(),
   studentId,
   // What to work on (skills, pacing, an exam's review) and a line to the tutor, who reads both on the
   // student's page.

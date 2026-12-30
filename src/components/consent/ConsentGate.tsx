@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import PostHogGate from "@/components/analytics/PostHogGate";
-import { POSTHOG } from "@/lib/posthog/rules";
+import { POSTHOG, agreed, onPublicPages } from "@/lib/posthog/rules";
 import type { ConsentState } from "@/lib/consent/server";
 import ReplayConsentBanner from "./ReplayConsentBanner";
 
@@ -45,6 +45,8 @@ const STATES: readonly ConsentState[] = [
 export function stateFromCookie(cookie: string): ConsentState | null {
   const m = cookie.match(new RegExp(`(?:^|;\\s*)${CONSENT_COOKIE}=([^;]*)`));
   const v = m ? decodeURIComponent(m[1]) : null;
+  // a yes from before PostHog was named is asked once more (lib/posthog/rules.ts)
+  if (v === "yes" && onPublicPages(POSTHOG) && agreed(cookie) !== "yes") return "banner_ask";
   return v === "yes" ? "consent_yes" : v === "no" ? "consent_no" : null;
 }
 

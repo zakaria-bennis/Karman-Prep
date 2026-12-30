@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   BLOCKED,
   POSTHOG,
+  agreed,
   anyOn,
+  cleanStep,
+  mayTell,
+  onPublicPages,
+  projectKey,
   cleanEvent,
   maskAttribute,
   maskText,
@@ -28,8 +33,31 @@ const draw = (html: string) => {
 
 describe("when PostHog may run", () => {
   it("is off as built: no key and no switch", () => {
-    expect(POSTHOG).toMatchObject({ key: "", site: false, portals: false, schools: false });
-    expect(anyOn(POSTHOG)).toBe(false);
+    expect(POSTHOG).toMatchObject({ key: "", portals: false, schools: false });
+    expect([anyOn(POSTHOG), onPublicPages(POSTHOG)]).toEqual([false, false]);
+    for (const path of ["/", "/pricing", "/onboarding", "/dashboard/student"])
+      expect(mayWatch({ ...all, key: "" }, { ...yes, path })).toBe(false);
+  });
+  it("takes only a project key, and with it alone runs on the public pages and in no portal", () => {
+    for (const wrong of [undefined, "", " ", "phx_private", "sk_live_1", "on"])
+      expect(projectKey(wrong)).toBe("");
+    const keyOnly = { key: projectKey("phc_test"), site: true, portals: false, schools: false };
+    expect(mayWatch(keyOnly, yes)).toBe(true);
+    for (const path of [
+      "/dashboard/student",
+      "/dashboard/parent",
+      "/tutor",
+      "/school",
+      "/learn",
+      "/billing",
+    ])
+      expect(mayWatch(keyOnly, { ...yes, path })).toBe(false);
+  });
+  it("counts a yes only when the words named PostHog", () => {
+    expect(agreed("karman_replay_consent=yes")).toBeNull();
+    expect(agreed("karman_replay_consent=yes; karman_posthog=yes")).toBe("yes");
+    expect(agreed("karman_replay_consent=no; karman_posthog=yes")).toBe("no");
+    expect(agreed("")).toBeNull();
   });
   it("needs a yes, and a browser that sends no signal", () => {
     expect(mayWatch(all, yes)).toBe(true);
@@ -71,6 +99,44 @@ describe("what a recording may show", () => {
       "****"
     );
     expect(maskText("x", null, "/pricing")).toBe("*");
+  });
+  it("hides the name and email in the account menu, on every page", () => {
+    const who = draw('<nav><div class="acct-wrap"><button><b data-it>x</b></button></div></nav>');
+    expect(maskText("Maya", who, "/pricing")).toBe("****");
+  });
+  it("tells no click and no replay where a person answers something, a score above all", () => {
+    for (const path of [
+      "/onboarding",
+      "/reserve",
+      "/reserve/pay",
+      "/checkout/pay",
+      "/sat-scores-for-colleges",
+      "/contact",
+      "/call",
+      "/auth/sign-up",
+    ]) {
+      for (const event of ["$snapshot", "$autocapture", "$rageclick"])
+        expect(mayTell(event, path)).toBe(false);
+      expect(mayTell("$pageview", path)).toBe(true);
+    }
+    expect(mayTell("$snapshot", "/pricing")).toBe(true);
+  });
+  it("tells which step of a form, never what was chosen in it", () => {
+    expect(
+      cleanStep({
+        form: "onboarding",
+        step: "score",
+        kind: "next",
+        seconds: 4,
+        value: "1210",
+        score: 1210,
+      })
+    ).toEqual({
+      form: "onboarding",
+      step: "score",
+      kind: "next",
+      seconds: 4,
+    });
   });
   it("keeps only attributes about looks, and no picture", () => {
     expect(maskAttribute("class", "card")).toBe("card");

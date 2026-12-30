@@ -5,131 +5,131 @@
 </path>
 </marker>
 </defs>
-<path d="M24 36 L24 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M48.75 16 L48.75 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M117.33 36 L117.33 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M137.96 16 L137.96 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M210.67 36 L210.67 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M227.17 16 L227.17 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M304 36 L304 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M316.38 16 L316.38 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M397.33 36 L397.33 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M405.58 16 L405.58 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M490.67 36 L490.67 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M494.79 16 L494.79 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M584 36 L584 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M584 16 L584 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M24 357.25 L584 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M48.75 357.25 L584 357.25" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M24 317.09 L584 317.09" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M48.75 314.59 L584 314.59" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M24 276.94 L584 276.94" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M48.75 271.94 L584 271.94" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M24 236.78 L584 236.78" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M48.75 229.28 L584 229.28" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M24 196.63 L584 196.63" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M48.75 186.63 L584 186.63" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M24 156.47 L584 156.47" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M48.75 143.97 L584 143.97" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M24 116.31 L584 116.31" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M48.75 101.31 L584 101.31" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M24 76.16 L584 76.16" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M48.75 58.66 L584 58.66" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M24 36 L584 36" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+<path d="M48.75 16 L584 16" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M24 357.25 L584 357.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
+<path d="M48.75 357.25 L584 357.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
 </path>
-<path d="M24 357.25 L24 36" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
+<path d="M48.75 357.25 L48.75 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
 </path>
-<path d="M117.33 354.25 L117.33 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<path d="M137.96 354.25 L137.96 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="117.33" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">10</text>
-<path d="M210.67 354.25 L210.67 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="137.96" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">10</text>
+<path d="M227.17 354.25 L227.17 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="210.67" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">20</text>
-<path d="M304 354.25 L304 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="227.17" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">20</text>
+<path d="M316.38 354.25 L316.38 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="304" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">30</text>
-<path d="M397.33 354.25 L397.33 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="316.38" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">30</text>
+<path d="M405.58 354.25 L405.58 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="397.33" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">40</text>
-<path d="M490.67 354.25 L490.67 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="405.58" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">40</text>
+<path d="M494.79 354.25 L494.79 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="490.67" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">50</text>
+<text x="494.79" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">50</text>
 <path d="M584 354.25 L584 360.25" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
 <text x="584" y="375.25" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">60</text>
-<path d="M21 317.09 L27 317.09" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<path d="M45.75 314.59 L51.75 314.59" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="18" y="322.09" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">2</text>
-<path d="M21 276.94 L27 276.94" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="42.75" y="319.59" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">2</text>
+<path d="M45.75 271.94 L51.75 271.94" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="18" y="281.94" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">4</text>
-<path d="M21 236.78 L27 236.78" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="42.75" y="276.94" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">4</text>
+<path d="M45.75 229.28 L51.75 229.28" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="18" y="241.78" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">6</text>
-<path d="M21 196.63 L27 196.63" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="42.75" y="234.28" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">6</text>
+<path d="M45.75 186.63 L51.75 186.63" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="18" y="201.63" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">8</text>
-<path d="M21 156.47 L27 156.47" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="42.75" y="191.63" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">8</text>
+<path d="M45.75 143.97 L51.75 143.97" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="18" y="161.47" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">10</text>
-<path d="M21 116.31 L27 116.31" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="42.75" y="148.97" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">10</text>
+<path d="M45.75 101.31 L51.75 101.31" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="18" y="121.31" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">12</text>
-<path d="M21 76.16 L27 76.16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="42.75" y="106.31" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">12</text>
+<path d="M45.75 58.66 L51.75 58.66" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="18" y="81.16" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">14</text>
-<path d="M21 36 L27 36" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+<text x="42.75" y="63.66" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">14</text>
+<path d="M45.75 16 L51.75 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="18" y="41" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">16</text>
-<text x="18" y="375.25" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0</text>
-<text x="304" y="396.25" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit">Commute time (minutes)</text>
-<text x="0" y="15" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit">Number of employees</text>
+<text x="42.75" y="21" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">16</text>
+<text x="42.75" y="375.25" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0</text>
+<text x="316.38" y="396.25" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit">Commute time (minutes)</text>
+<text x="15" y="186.63" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" transform="rotate(-90 15 186.63)">Number of employees</text>
 <g>
-<rect x="24" y="276.94" width="93.33" height="80.31" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="48.75" y="271.94" width="89.21" height="85.31" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="24" y="276.94" width="93.33" height="80.31" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="48.75" y="271.94" width="89.21" height="85.31" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
 </g>
 <g>
-<rect x="117.33" y="156.47" width="93.33" height="200.78" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="137.96" y="143.97" width="89.21" height="213.28" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="117.33" y="156.47" width="93.33" height="200.78" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
-</rect>
-</g>
-<g>
-<rect x="210.67" y="76.16" width="93.33" height="281.09" fill="var(--figure-paper)" stroke="none" data-underlay="">
-</rect>
-<rect x="210.67" y="76.16" width="93.33" height="281.09" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="137.96" y="143.97" width="89.21" height="213.28" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
 </g>
 <g>
-<rect x="304" y="216.7" width="93.33" height="140.55" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="227.17" y="58.66" width="89.21" height="298.59" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="304" y="216.7" width="93.33" height="140.55" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
-</rect>
-</g>
-<g>
-<rect x="397.33" y="297.02" width="93.33" height="60.23" fill="var(--figure-paper)" stroke="none" data-underlay="">
-</rect>
-<rect x="397.33" y="297.02" width="93.33" height="60.23" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="227.17" y="58.66" width="89.21" height="298.59" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
 </g>
 <g>
-<rect x="490.67" y="337.17" width="93.33" height="20.08" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="316.38" y="207.95" width="89.21" height="149.3" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="490.67" y="337.17" width="93.33" height="20.08" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="316.38" y="207.95" width="89.21" height="149.3" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
 </g>
-<path d="M117.33 276.94 L117.33 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
+<g>
+<rect x="405.58" y="293.27" width="89.21" height="63.98" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="405.58" y="293.27" width="89.21" height="63.98" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
+<g>
+<rect x="494.79" y="335.92" width="89.21" height="21.33" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="494.79" y="335.92" width="89.21" height="21.33" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
+<path d="M137.96 271.94 L137.96 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
-<path d="M210.67 156.47 L210.67 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
+<path d="M227.17 143.97 L227.17 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
-<path d="M304 216.7 L304 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
+<path d="M316.38 207.95 L316.38 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
-<path d="M397.33 297.02 L397.33 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
+<path d="M405.58 293.27 L405.58 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
-<path d="M490.67 337.17 L490.67 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
+<path d="M494.79 335.92 L494.79 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
 </svg>

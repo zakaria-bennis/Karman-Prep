@@ -7,8 +7,8 @@ import { LEVEL, landFrag } from "../shader";
 
 const L = `(${LEVEL})`;
 
-/** How strongly the letters shine, 0 to 1 (founder, 2026-12-28: the softer of two). */
-export const SHINE = 0.55;
+/** How strongly the letters shine, 0 to 1 (founder, 2026-12-30: like molten metal). */
+export const SHINE = 0.95;
 
 /** Most touches on the water at once. */
 export const TOUCHES = 14;
@@ -276,10 +276,10 @@ varying float vUp;
 float stands() { return uCam.y < ${L} ? 1. - smoothstep(88., 130., vUp) : 1.; }
 `;
 
-/** The solid letters, lit from inside like a paper lantern (founder, 2026-12-28: "I want the actual letters to
- *  glow"): bright along the middle of each stroke, the logo's own yellow around it, amber at the edge and deep on
- *  the sides, where the light has the most to come through. `fox` is his head, a solid that does not shine and
- *  throws his shadow on the letter behind him. */
+/** The solid letters, hot all through like molten metal (founder, 2026-12-30: "the letters themselves to glow like
+ *  lava ... the same color as our CTA", in place of a light line down each stroke): the button yellow over the
+ *  whole face, with slow swells of heat flowing through it, and a deeper orange on the sides. `fox` is
+ *  his head, a solid that does not shine and throws his shadow on the letter behind him. */
 export const LETTER_VERT = /* glsl */ `
 varying vec3 vN, vP, vL;
 varying float vUp;
@@ -300,7 +300,7 @@ export const letterFrag = (part: "letter" | "behind the fox" | "fox") => /* glsl
 precision highp float;
 varying vec3 vN, vP, vL;
 uniform vec3 uCam, uInk;
-uniform float uDay;
+uniform float uDay, uTime;
 uniform vec4 uWord;
 uniform sampler2D uNoise, uShadow, uStrokes;
 varying vec2 vOn;
@@ -322,12 +322,20 @@ void main() {
   ${
     part === "fox"
       ? ""
-      : `float deep = texture2D(uStrokes, vOn).r;
-  float side = smoothstep(-23., 23., vL.z);
-  vec3 glass = mix(vec3(.84, .40, .07), vec3(1., .66, .20), max(front, side * side));
-  glass = mix(glass, vec3(1., .77, .32), smoothstep(.50, .66, deep) * front);
-  glass = mix(glass, vec3(1., .96, .74), smoothstep(.55, .79, deep) * front * ${(0.94 * SHINE).toFixed(2)});
-  c = mix(c, glass * (1. + gr * .04), uWord.w * ${(0.6 + 0.36 * SHINE).toFixed(2)});`
+      : `float side = smoothstep(-23., 23., vL.z);
+  // the main button's own yellow (brand-buttons.css), by day and at dusk
+  vec3 cta = mix(vec3(.976, .710, .282), vec3(.910, .557, .102), uDay);
+  // hottest inside, a deeper orange where the metal meets the air: a broad, even change, never a line
+  float body = smoothstep(.26, .74, texture2D(uStrokes, vOn).r);
+  vec3 glass = mix(cta * vec3(1., .74, .42), cta, body);
+  // slow swells of heat that flow along the word, smooth as liquid
+  vec2 at = vOn * vec2(9., 3.);
+  at += .8 * vec2(sin(at.y * 1.7 + uTime * .23), sin(at.x * 1.1 - uTime * .19));
+  float heat = .5 + .5 * sin(at.x * 1.3 - uTime * .30) * cos(at.y * 1.6 + uTime * .17);
+  glass = mix(glass, mix(cta, vec3(1., .93, .62), .72), heat * heat * (.25 + .75 * body));
+  // the sides and the rounded edge are the same heat seen from beside: deeper, never dark
+  glass = mix(mix(vec3(.80, .29, .03), vec3(.98, .54, .11), side * side), glass, front);
+  c = mix(c, glass, uWord.w * .97);`
   }
   ${
     part === "behind the fox"

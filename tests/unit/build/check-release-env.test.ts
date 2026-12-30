@@ -20,6 +20,12 @@ describe("production release build inputs", () => {
     for (const key of Object.keys(valid))
       expect(checkReleaseEnvironment({ ...valid, [key]: "" })).toContain(`${key} is missing`);
   });
+  it("needs no PostHog key, and refuses one that is not the public project key", () => {
+    const withKey = (key: string) =>
+      checkReleaseEnvironment({ ...valid, NEXT_PUBLIC_POSTHOG_KEY: key });
+    expect([withKey(""), withKey("phc_synthetic")]).toEqual([[], []]);
+    expect(withKey("phx_synthetic")).toHaveLength(1);
+  });
   it("rejects placeholders and an accidental maintenance-mode release", () => {
     expect(
       checkReleaseEnvironment({
