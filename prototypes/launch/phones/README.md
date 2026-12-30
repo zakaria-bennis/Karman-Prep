@@ -13,8 +13,8 @@ The styles are in `src/app/(site)/styles/home-phone.css`; the button is in `film
 
 # The SAT Program on a phone, tightened
 
-The same rule, waiting for the founder's yes. The three weeks and the price list's total stop short of the light and
-dark button, so it never covers a score or the price.
+The same rule, waiting for the founder's yes. The price list's total stops short of the light and
+dark button, so it never covers the price. The words are his of 2026-12-30.
 
 - `sat-program-night.jpg` and `sat-program-small-iphone-night.jpg`: the same two phones
 - `sat-program-scroll-night.mp4`: a scroll through the page

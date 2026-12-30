@@ -137,7 +137,7 @@ export function TodayCard() {
           {day.week.given > 0 && (
             <div className={styles.week}>
               <p>
-                This week
+                Completed assignments
                 <b>
                   {day.week.done} of {day.week.given}
                 </b>

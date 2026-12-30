@@ -37,28 +37,15 @@
     mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent);
   }
 
-  /* the score and the three weeks that change it, seen together */
+  /* what a parent follows, and the score picture whole in one screen */
   .ks .pgm-portal {
     gap: 20px;
   }
   .ks .pgm-told {
     gap: 14px;
   }
-  .ks .pgm-shown {
-    gap: 8px;
-  }
-  .ks .pgm-shown .pgm-panels {
-    width: min(100%, max(302px, calc((100svh - 168px) * 0.628)));
-  }
-  /* the light and dark button (44px, 16px from the edge) rests in the corner where these three and the total below end,
-     so both stop short of it and it never covers a score or the price (founder's review, 2026-12-30) */
-  .ks .pgm-weeks {
-    grid-template-columns: minmax(0, 0.8fr) repeat(2, minmax(0, 1fr));
-    margin-right: calc(68px - var(--gutter));
-  }
-  .ks .pgm-weeks button {
-    min-height: 74px;
-    padding-block: 6px 7px;
+  .ks .pgm-portal .pgm-panels {
+    width: min(100%, max(302px, calc((100svh - 130px) * 0.628)));
   }
 
   /* these two titles stand in one line */
@@ -125,7 +112,8 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  /* the total keeps its own two lines: the old price stands in the new one's place, then is struck */
+  /* the total keeps its own two lines: the old price stands in the new one's place, then is struck. It stops short of
+     the light and dark button (44px, 16px from the edge), which rests in the corner where it ends (2026-12-30) */
   .ks #reserve .pg-sum {
     gap: 0;
     margin-top: 4px;
@@ -147,11 +135,8 @@
   }
 }
 
-/* a small iPhone: the three weeks and the whole price list still end inside the screen */
+/* a small iPhone: the whole price list still ends inside the screen */
 @media (max-width: 380px) {
-  .ks .pgm-shown .pgm-panels {
-    width: min(100%, max(288px, calc((100svh - 188px) * 0.628)));
-  }
   .ks #reserve .pg-bill {
     padding-bottom: 8px;
   }
