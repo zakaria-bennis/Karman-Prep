@@ -1,38 +1,42 @@
-// What people are told about a Cohort seat held with the deposit: everything in Pro opens two weeks before
-// the first class, or right away when paid in full (founder, 2026-12-28). `at` is the opening
-// (cohort-opening.ts), or null while the class has no day yet. One place, so the payment page, the emails
+// What people are told about a Cohort seat that is not open yet: everything in Pro opens two weeks before the
+// first class with the deposit (founder, 2026-12-28), and one month before it when paid in full (founder,
+// 2026-12-30). Its day is null while the class has none (cohort-opening.ts, SeatWaits). One place, so the payment page, the emails
 // and the portals say the same. Pure, safe on the client.
-import { DEPOSIT_OPENS } from "@/lib/marketing/offer";
-import { openingDay } from "./cohort-opening";
+import { DEPOSIT_OPENS, FULL_OPENS } from "@/lib/marketing/offer";
+import { openingDay, type SeatWaits } from "./cohort-opening";
 
-type At = string | null;
+const before = (seat: SeatWaits) => (seat.full ? FULL_OPENS : DEPOSIT_OPENS).before;
 
 /** "on February 15, two weeks before the first class", or "two weeks before the first class". */
-export const opensWhen = (at: At, before: string = DEPOSIT_OPENS.before) =>
-  at ? `on ${openingDay(at)}, ${before}` : before;
+export const opensWhen = (seat: SeatWaits, words: string = before(seat)) =>
+  seat.at ? `on ${openingDay(seat.at)}, ${words}` : words;
 
-/** Before paying the deposit. */
-export const depositPayWords = (at: At) =>
-  `Everything in Pro opens ${opensWhen(at)}. Pay in full and it opens right away.`;
+/** Before paying for the seat. `fullNow`: paid in full, it would open today. */
+export const seatPayWords = (seat: SeatWaits, fullNow = false) =>
+  `Everything in Pro opens ${opensWhen(seat)}.${seat.full ? "" : ` Pay in full and it opens ${fullNow ? "right away" : "one month before"}.`}`;
 
 /** Said to the student, in their portal: the bar on the Free plan, and Settings' plan. */
-export const seatWaitsLine = (at: At) =>
-  `Your Cohort opens ${opensWhen(at, "two weeks before your first class")}.`;
+export const seatWaitsLine = (seat: SeatWaits) =>
+  `Your Cohort opens ${opensWhen(seat, before(seat).replace("the first", "your first"))}.`;
 
 /** Said to a parent, beside their student's plan. */
-export const childWaitsLine = (at: At) => `The Cohort opens ${opensWhen(at)}`;
+export const childWaitsLine = (seat: SeatWaits) => `The Cohort opens ${opensWhen(seat)}`;
 
-/** A Pro plan that goes on until the seat opens, said before the deposit is paid. */
+/** Paying for the seat stops no bill before it opens, and a trial becomes a paid plan meanwhile. */
+const billed = (many = false) =>
+  `${many ? "They're" : "It's"} billed as usual until then, including when a free trial ends.`;
+
+/** A Pro plan that goes on until the seat opens, said before the seat is paid. */
 export const staysUntilLine = (names: readonly string[], student: string | null) =>
-  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. Any time left on ${names.length > 1 ? "them" : "it"} isn't refunded.`;
+  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. ${billed(names.length > 1)} Any time left on ${names.length > 1 ? "them" : "it"} isn't refunded.`;
 
 /** The same for a parent, when the student's plans cannot be named. */
 export const ifStaysUntilLine = (firstName: string | null) =>
-  `If ${firstName?.trim() || "your student"} already has a Pro plan, it stays on until then and ends that day. Any time left on it isn't refunded.`;
+  `If ${firstName?.trim() || "your student"} already has a Pro plan, it stays on until then and ends that day. ${billed()} Any time left on it isn't refunded.`;
 
 /** Before paying for Pro while a Cohort seat waits to open: what becomes of the plan that day. */
-export const proUntilCohortLine = (at: At, student: string | null, year: boolean) => {
-  const opens = `${student ? `${student}'s` : "Your"} Cohort opens ${opensWhen(at)}, and it includes everything in Pro.`;
+export const proUntilCohortLine = (seat: SeatWaits, student: string | null, year: boolean) => {
+  const opens = `${student ? `${student}'s` : "Your"} Cohort opens ${opensWhen(seat)}, and it includes everything in Pro.`;
   return year
     ? `${opens} This plan is one payment and keeps running for its 12 months.`
     : `${opens} This plan ends that day, so you won't be billed for it again. Any time left on it isn't refunded.`;

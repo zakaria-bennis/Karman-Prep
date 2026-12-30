@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/server", async () =>
 );
 vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn() }));
 
-import { depositLine, proBesideSeatLine } from "./deposit-line";
+import { proBesideSeatLine, seatOpensLine } from "./deposit-line";
 import { freeProOf, sweepDeposits, syncProWithCohort } from "./pro-until-cohort";
 import { STUDENT, m, pro, resetFake } from "./package-rules.fake";
 import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
@@ -147,32 +147,65 @@ describe("said before paying", () => {
 
   it("a deposit names the day Pro opens, and keeps a plan until then", async () => {
     const day = "Everything in Pro opens on February 15, two weeks before the first class.";
-    expect(await depositLine({ programId: MAY.id, student: STUDENT, now })).toBe(
-      `${day} Pay in full and it opens right away. Your Pro plan stays on until then and ends that day. Any time left on it isn't refunded.`
+    expect(
+      await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now })
+    ).toBe(
+      `${day} Pay in full and it opens one month before. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. Any time left on it isn't refunded.`
     );
     m.subs = [];
-    expect(await depositLine({ programId: MAY.id, student: STUDENT, now })).toBe(
-      `${day} Pay in full and it opens right away.`
-    );
+    expect(
+      await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now })
+    ).toBe(`${day} Pay in full and it opens one month before.`);
   });
 
   it("a parent hears the same conditional words whatever the student's plans", async () => {
     m.subs = [];
-    const line = await depositLine({
-      programId: "undecided",
+    const line = await seatOpensLine({
+      full: false,
+      startDay: null,
       student: null,
       name: "Ava",
       unsure: true,
       now,
     });
     expect(line).toBe(
-      "Everything in Pro opens two weeks before the first class. Pay in full and it opens right away. If Ava already has a Pro plan, it stays on until then and ends that day. Any time left on it isn't refunded."
+      "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before. If Ava already has a Pro plan, it stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. Any time left on it isn't refunded."
     );
   });
 
   it("says nothing of a wait once the class starts within two weeks", async () => {
     const late = new Date("2027-02-20T12:00:00.000Z");
-    expect(await depositLine({ programId: MAY.id, student: STUDENT, now: late })).toBeNull();
+    expect(
+      await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now: late })
+    ).toBeNull();
+  });
+
+  it("paid in full names the day a month before, and keeps a plan until then", async () => {
+    expect(
+      await seatOpensLine({ full: true, startDay: MAY.startDate, student: STUDENT, now })
+    ).toBe(
+      "Everything in Pro opens on February 1, one month before the first class. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. Any time left on it isn't refunded."
+    );
+  });
+
+  it("a student on the free trial hears that it is billed until the seat opens", async () => {
+    m.subs[0].status = "trialing";
+    for (const full of [true, false])
+      expect(
+        await seatOpensLine({ full, startDay: MAY.startDate, student: STUDENT, now })
+      ).toContain("billed as usual until then, including when a free trial ends");
+  });
+
+  it("inside the last month, paying in full opens it right away", async () => {
+    const near = new Date("2027-02-05T12:00:00.000Z");
+    expect(
+      await seatOpensLine({ full: true, startDay: MAY.startDate, student: null, now: near })
+    ).toBeNull();
+    expect(
+      await seatOpensLine({ full: false, startDay: MAY.startDate, student: null, now: near })
+    ).toBe(
+      "Everything in Pro opens on February 15, two weeks before the first class. Pay in full and it opens right away."
+    );
   });
 
   it("Pro bought while the seat waits: the day it ends, or that 12 months keep running", async () => {

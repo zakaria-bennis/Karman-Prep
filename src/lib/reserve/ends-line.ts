@@ -10,13 +10,14 @@
  * - Any other parent (student not connected yet, two of that name, or none bills) hears the same
  *   conditional line, which never says whether the student has a plan (the wording is the
  *   orchestrator's, review of PR 406, 2026-12-17).
- * - A seat held with the deposit opens two weeks before its first class, and the plan stays on until
- *   then (founder, 2026-12-28): both are said, in place of the lines above (deposit-line.ts).
+ * - A seat that opens later (two weeks before class with the deposit, a month before it paid in full)
+ *   leaves the plan on until then: both are said, in place of the lines above (deposit-line.ts).
  */
 import "server-only";
-import { depositLine } from "@/lib/checkout/deposit-line";
+import { seatOpensLine } from "@/lib/checkout/deposit-line";
 import { endsOnPaymentLine } from "@/lib/checkout/package-rules";
 import { getPlan } from "@/lib/plans";
+import { programStartDay } from "@/lib/plans/cohort-opening";
 import { childrenNamed } from "./children";
 import type { Reservation } from "./service";
 import type { StudentHas } from "./types";
@@ -62,20 +63,21 @@ export async function seatStudentPlan(
   }
 }
 
-/** Null only for a student paying in full whose own plans show none would end (or cannot be read: the payment
+/** Null only for a student whose seat opens at once and whose own plans show none would end (or cannot be read: the payment
  *  still goes on). A parent always hears a line. */
 export async function seatEndsLine(seat: Seat): Promise<string | null> {
   const buyer = typeof seat.details?.buyer === "string" ? seat.details.buyer : null;
   const name = seat.student_first_name?.trim() || null;
-  if (seat.payment_option === "installments") {
+  if (seat.payment_option) {
     const parent = seat.filled_by !== "student";
     const student = !parent
       ? buyer
       : buyer && name
         ? await childNamed(buyer, name).catch(() => null)
         : null;
-    const line = await depositLine({
-      programId: seat.program_id,
+    const line = await seatOpensLine({
+      full: seat.payment_option !== "installments",
+      startDay: programStartDay(seat.program_id),
       student,
       ...(parent ? { name, unsure: true } : {}),
     });

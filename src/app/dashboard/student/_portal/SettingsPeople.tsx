@@ -117,7 +117,7 @@ function ParentLocked() {
         name="Parent portal"
         note={
           seat
-            ? seatWaitsLine(seat.at)
+            ? seatWaitsLine(seat)
             : given
               ? "Not in the Pro your school or tutor gives you"
               : "Comes with Pro, Cohort and Private"

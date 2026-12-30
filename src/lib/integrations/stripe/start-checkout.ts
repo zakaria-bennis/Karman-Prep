@@ -43,7 +43,8 @@ import {
 import { getPlan } from "@/lib/plans";
 import { offersPro } from "@/lib/portal/locks";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
-import { depositLine } from "@/lib/checkout/deposit-line";
+import { seatOpensLine } from "@/lib/checkout/deposit-line";
+import { classStartDay } from "@/lib/plans/cohort-deposits";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import { ownHoursFirst } from "@/lib/reserve/hours-first";
@@ -178,13 +179,15 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   let seatExpiresAt: number | undefined;
   /** The class in offer.ts, whose dates its installments follow. */
   let programId: string | undefined;
+  /** Its first class day, for the words on when the seat opens. */
+  let startDay: string | null = null;
   if (spec.planId === "cohort") {
     const { data: seat, error: seatError } =
       me && parsed.data.cohortId
         ? await supabase
             .from("cohort_members")
             .select(
-              "cohort_id, cohort:cohorts!cohort_members_cohort_id_fkey (status, sat_date, ended_at, archived_at)"
+              "cohort_id, joined_at, cohort:cohorts!cohort_members_cohort_id_fkey (status, sat_date, ended_at, archived_at)"
             )
             .eq("cohort_id", parsed.data.cohortId)
             .eq("user_id", me.id)
@@ -221,6 +224,11 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     programId = allPrograms().find((p) => p.satDate === c.sat_date)?.id;
     // no deposit for a class that will not run (founder, 2026-12-27)
     if (notRunning(programId)) return refuse("cohort-not-running", studentBack);
+    startDay = await classStartDay(programId ?? null, {
+      id: seat.cohort_id,
+      satDate: c.sat_date,
+      joinedAt: seat.joined_at,
+    });
   }
 
   if (subsError) throw subsError;
@@ -347,11 +355,15 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   }
   if (already?.url) return { ok: true, url: already.url };
   // a Cohort seat ends a Pro plan the student pays for: said before they pay. A failed
-  // read says nothing rather than stop the payment (the plan still ends once it is paid). A deposit
-  // whose seat opens later says the day instead, and that the plan stays on until then
+  // read says nothing rather than stop the payment (the plan still ends once it is paid). A seat that
+  // opens later says the day instead, and that the plan stays on until then
   const later =
-    plan === "cohort" && parsed.data.payment === "installments"
-      ? await depositLine({ programId, student })
+    plan === "cohort"
+      ? await seatOpensLine({
+          full: parsed.data.payment !== "installments",
+          startDay,
+          student,
+        })
       : null;
   const notice = later ?? (await endsOnPaymentLine(student, plan).catch(() => null));
   const session = await createCheckoutSession({

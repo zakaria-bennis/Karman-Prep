@@ -88,6 +88,8 @@ Daily 10, the Challenge and two or three plan tasks, five things a day at most, 
 carries over. Every other day one of them is a pack of flashcards, or the cards that are back once there are ten: a card answered Not yet returns 2, 5 and 12 days later. Each day's list is rebuilt from what the student did and missed. The Daily 10 and the
 full-length exam that is due never drop, because the Pro guarantee counts them. On Free the plan's tasks
 are open for its first three days.
+A Cohort student's plan starts the day their Pro opens (founder, 2026-12-30) and shows on Homework until the
+first class day with homework set. Before that they have what Free has.
 
 **One streak** (founder, 2026-12-23; `src/lib/student/streak.ts`): one finished task a day keeps it, whichever it
 is. A few quick questions do not. The Pro guarantee counts full Daily 10s on its own, and the coin multiplier

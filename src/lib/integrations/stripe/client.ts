@@ -6,7 +6,7 @@ import Stripe from "stripe";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { ONE_TRIAL_RULE, TERMS_EFFECTIVE } from "@/lib/marketing/offer";
 import { type CohortPayment } from "./cohort-installments";
-import { DEPOSIT_TERMS } from "@/lib/plans/cohort-opening";
+import { SEAT_TERMS } from "@/lib/plans/cohort-opening";
 import { TRIAL_RULE } from "./schemas";
 import {
   cohortInstallmentSpecs,
@@ -176,7 +176,7 @@ export async function createCheckoutSession({
       userId,
       planId: spec.planId,
       term: "installments",
-      ...DEPOSIT_TERMS,
+      ...SEAT_TERMS,
       ...cohort,
       ...(programId ? { programId } : {}),
     };
@@ -199,7 +199,15 @@ export async function createCheckoutSession({
   }
 
   const price = await getCheckoutPrice(spec);
-  const metadata = { ...AGREED, userId, planId: spec.planId, term: spec.term, ...cohort };
+  const metadata = {
+    ...AGREED,
+    userId,
+    planId: spec.planId,
+    term: spec.term,
+    ...(spec.planId === "cohort" ? SEAT_TERMS : {}),
+    ...cohort,
+    ...(spec.planId === "cohort" && programId ? { programId } : {}),
+  };
   const shared: Stripe.Checkout.SessionCreateParams = {
     ...(customerId
       ? { customer: customerId }
@@ -299,7 +307,7 @@ export async function createReservationCheckoutSession({
     reservationId,
     planId: "cohort",
     term: payment,
-    ...(payment === "installments" ? DEPOSIT_TERMS : {}),
+    ...SEAT_TERMS,
     programId,
     ...(tap ? { way: "tap" } : {}),
   };

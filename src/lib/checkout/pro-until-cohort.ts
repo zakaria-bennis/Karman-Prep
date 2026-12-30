@@ -1,6 +1,6 @@
 /*
- * A Cohort seat held with the deposit opens two weeks before its first class (founder, 2026-12-28). A Pro
- * plan or trial the student already has goes on until that moment and ends there, so nobody is without
+ * A Cohort seat opens two weeks before its first class with the deposit (founder, 2026-12-28), and a month
+ * before it when paid in full (founder, 2026-12-30). A Pro plan or trial the student already has goes on until that moment and ends there, so nobody is without
  * Pro and nobody pays for both.
  *
  * How: the subscription's end is set to the opening (Stripe's `cancel_at`) as soon as the opening is known.
@@ -136,8 +136,8 @@ export async function syncProWithCohort(studentClerkId: string): Promise<void> {
     await alertUntilSent(`pro-until-cohort:${studentClerkId}:${today}`, "pro-until-cohort", {
       subject: "A Cohort seat's opening was not saved",
       lines: [
-        "A student holds a Cohort seat with the deposit. The day it opens, or the end of a Pro plan they also pay for, could not be saved.",
-        "It is tried again tomorrow and each time the student opens the portal. If this email keeps coming and they pay for Pro, set its end by hand in Stripe: two weeks before their first class.",
+        "A student holds a Cohort seat that is not open yet. The day it opens, or the end of a Pro plan they also pay for, could not be saved.",
+        "It is tried again tomorrow and each time the student opens the portal. If this email keeps coming and they pay for Pro, set its end by hand in Stripe: two weeks before their first class with the deposit, one month before it when paid in full.",
         `Student ${studentClerkId}. ${why}`,
       ],
     }).catch(() => {});
@@ -170,7 +170,7 @@ export async function freeProOf(checkoutSessionId: string): Promise<void> {
 /** How long after its deposit a seat is still looked at: past the longest wait for a first class. */
 const LOOK_BACK_DAYS = 300;
 
-/** Daily: every deposit's student. A class that moved moves the end of their Pro; a seat that has opened
+/** Daily: every such seat's student. A class that moved moves the end of their Pro; a seat that has opened
  *  ends a plan still running. Returns how many students were read. */
 export async function sweepDeposits(now = new Date()): Promise<number> {
   const since = new Date(now.getTime() - LOOK_BACK_DAYS * 864e5).toISOString();

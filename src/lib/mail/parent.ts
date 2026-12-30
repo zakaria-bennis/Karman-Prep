@@ -22,7 +22,7 @@ export const seatReserved = (p: {
   paid: string;
   /** The payments still to come, in words; null when it is paid in full. */
   later: string | null;
-  /** When everything in Pro opens, for a seat held with the deposit; null when it is open now. */
+  /** When everything in Pro opens, for a seat not open yet; null when it is. */
   opens: string | null;
   /** The student reserved it themselves, so the seat is already on their account. */
   byStudent: boolean;
@@ -80,7 +80,7 @@ export const accountReady = (p: {
   student: string;
   portalUrl: string;
   joinUrl: string;
-  /** When everything in Pro opens, for a seat held with the deposit; null when it is open now. */
+  /** When everything in Pro opens, for a seat not open yet; null when it is. */
   opens: string | null;
 }): Mail => ({
   subject: `${p.student} is set up. One yes, and you can follow along`,
