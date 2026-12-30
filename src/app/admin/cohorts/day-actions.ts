@@ -6,17 +6,21 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logAdmin } from "@/lib/admin/portal/activity";
-import { clash, oneDay, planDays, type ClassDay } from "@/lib/admin/portal/class-days";
+import { oneDay, planDays } from "@/lib/admin/portal/class-days";
+import {
+  Refused,
+  dayWords,
+  mustFit,
+  openClass,
+  type OpenClass,
+} from "@/lib/admin/portal/class-fit";
 import { adb } from "@/lib/admin/portal/db";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
-import { cohortEnded } from "@/lib/checkout/cohort-ended";
-import { centralDay } from "@/lib/dates/test-day";
 import { tellClassDay } from "@/lib/classes/tell";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { later } from "@/lib/reserve/notify";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
-class Refused extends Error {}
 
 async function run<S extends z.ZodType>(
   schema: S,
@@ -36,63 +40,6 @@ async function run<S extends z.ZodType>(
     console.error("[admin/class-days]", err);
     return { ok: false, error: "That did not go through. Nothing was changed." };
   }
-}
-
-const words = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
-    timeZone: "America/Chicago",
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-
-type Cohort = {
-  id: string;
-  name: string;
-  status: string;
-  sat_date: string;
-  tutor_user_id: string;
-  ended_at: string | null;
-  archived_at: string | null;
-};
-
-async function openClass(id: string): Promise<Cohort> {
-  const { data, error } = await adb()
-    .from("cohorts")
-    .select("id, name, status, sat_date, tutor_user_id, ended_at, archived_at")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  const c = data as Cohort | null;
-  if (!c) throw new Refused("That class was not found.");
-  if (cohortEnded(c, centralDay())) throw new Refused("That class is finished.");
-  return c;
-}
-
-/** Each day must be ahead, before the SAT, and free for the tutor: no other class and no 1:1 session then. */
-async function mustFit(c: Cohort, days: readonly ClassDay[], but?: string) {
-  if (Date.parse(days[0].start) <= Date.now()) throw new Refused("That time has passed.");
-  const last = days[days.length - 1];
-  if (centralDay(Date.parse(last.start)) >= c.sat_date.slice(0, 10))
-    throw new Refused(`${words(last.start)} is not before this class's SAT.`);
-  const taken = async (table: "sessions" | "bookings") => {
-    const { data, error } = await adb()
-      .from(table)
-      .select("id, scheduled_start, scheduled_end")
-      .eq("tutor_id", c.tutor_user_id)
-      .eq("status", "scheduled")
-      .gt("scheduled_end", days[0].start)
-      .lt("scheduled_start", last.end)
-      .limit(1000);
-    if (error) throw new Error(error.message);
-    return ((data ?? []) as { id: string; scheduled_start: string; scheduled_end: string }[])
-      .filter((r) => r.id !== but)
-      .map((r) => ({ start: r.scheduled_start, end: r.scheduled_end }));
-  };
-  const hit = clash(days, [...(await taken("sessions")), ...(await taken("bookings"))]);
-  if (hit) throw new Refused(`The tutor already teaches then: ${words(hit.start)}.`);
 }
 
 const cohortId = z.string().uuid("That class was not found.");
@@ -143,7 +90,7 @@ type Day = { id: string; cohort_id: string; scheduled_start: string; scheduled_e
 const sessionId = z.string().uuid("That class day was not found.");
 
 /** A class day still ahead, with its class. */
-async function comingDay(id: string): Promise<{ d: Day; c: Cohort }> {
+async function comingDay(id: string): Promise<{ d: Day; c: OpenClass }> {
   const { data, error } = await adb()
     .from("sessions")
     .select("id, cohort_id, scheduled_start, scheduled_end")
@@ -182,7 +129,7 @@ export async function moveClassDay(input: unknown): Promise<Result> {
     if (!to) throw new Refused("Check the day and the time.");
     if (Date.parse(to.start) === Date.parse(d.scheduled_start))
       throw new Refused("That is when it is already.");
-    await mustFit(c, [to], d.id);
+    await mustFit(c, [to], [d.id]);
     await change(d, {
       scheduled_start: to.start,
       scheduled_end: to.end,
@@ -193,10 +140,10 @@ export async function moveClassDay(input: unknown): Promise<Result> {
       admin,
       "class day moved",
       `class:${c.id}`,
-      `Moved ${c.name} from ${words(d.scheduled_start)} to ${words(to.start)}`
+      `Moved ${c.name} from ${dayWords(d.scheduled_start)} to ${dayWords(to.start)}`
     );
     later(() => tellClassDay(d.id));
-    return `Moved to ${words(to.start)}. Everyone in the class is being emailed.`;
+    return `Moved to ${dayWords(to.start)}. Everyone in the class is being emailed.`;
   });
 }
 
@@ -209,7 +156,7 @@ export async function callOffClassDay(input: unknown): Promise<Result> {
       admin,
       "class day called off",
       `class:${c.id}`,
-      `Called off ${c.name} on ${words(d.scheduled_start)}`
+      `Called off ${c.name} on ${dayWords(d.scheduled_start)}`
     );
     later(() => tellClassDay(d.id));
     return "Called off. Everyone in the class is being emailed.";

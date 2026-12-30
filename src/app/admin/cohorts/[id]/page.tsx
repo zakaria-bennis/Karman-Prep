@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { loadClass } from "@/lib/admin/portal/classes";
+import { loadClass, satDatesAhead, tutorsList } from "@/lib/admin/portal/classes";
 import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import {
   Avatar,
@@ -23,7 +23,7 @@ import {
   type Tone,
 } from "../../_portal/ui";
 import { AddDays, ChangeDay, ClassDays } from "../ClassDays";
-import { AddStudent, SetupToggle, TakeOut } from "../ClassControls";
+import { AddStudent, ChangeClass, SetupToggle, TakeOut } from "../ClassControls";
 
 export const metadata: Metadata = { title: "Class | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -43,7 +43,11 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   await adminPage();
   const { id } = await params;
   const now = Date.now();
-  const c = await loadClass(id, now);
+  const [c, tutors, ahead] = await Promise.all([
+    loadClass(id, now),
+    tutorsList(),
+    satDatesAhead(now),
+  ]);
   if (!c) notFound();
   const { row } = c;
   const atRisk = c.members.filter((m) => m.risk === "watch" || m.risk === "lost").length;
@@ -56,7 +60,29 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className={ui.stack}>
-      <Pane title={row.name} action={<SetupToggle cohortId={row.id} done={c.setupDone} />}>
+      <Pane
+        title={row.name}
+        action={
+          <span className={ui.actions}>
+            {row.archived ? (
+              <Chip>Closed</Chip>
+            ) : (
+              <ChangeClass
+                cohortId={row.id}
+                now={{
+                  name: row.name,
+                  tutorId: c.tutorId ?? "",
+                  satDate: c.satDate ?? "",
+                  seats: row.seats,
+                }}
+                tutors={tutors}
+                satDates={[...new Set([...(c.satDate ? [c.satDate] : []), ...ahead])].sort()}
+              />
+            )}
+            <SetupToggle cohortId={row.id} done={c.setupDone} />
+          </span>
+        }
+      >
         <Figures n={4}>
           <Figure label="Seats" value={outOf(row.filled, row.seats)} />
           <Figure
