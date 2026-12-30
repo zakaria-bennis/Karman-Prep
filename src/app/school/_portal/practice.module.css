@@ -336,7 +336,6 @@
   /* the menu bar is under it */
   .class {
     max-height: calc(100dvh - 254px);
-    min-height: 260px;
     padding: 12px !important;
   }
   .lists {
