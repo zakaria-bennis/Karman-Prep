@@ -15,7 +15,16 @@ import { QUIET } from "./btn";
 import s from "./school.module.css";
 import b from "./boardPage.module.css";
 
-export default function BoardFrame({ back, children }: { back: string; children: ReactNode }) {
+export default function BoardFrame({
+  back,
+  bare,
+  children,
+}: {
+  back: string;
+  /** What is in it fills the screen and has its own way out (the quiz's screen). */
+  bare?: boolean;
+  children: ReactNode;
+}) {
   // the one light or dark every screen keeps, from the first frame (as the school portal itself)
   const [dark] = useKeptMode();
   return (
@@ -29,9 +38,11 @@ export default function BoardFrame({ back, children }: { back: string; children:
       <EarlyTaps />
       <PortalPlace />
       <main className={`${kitRoot} ${b.main}`}>
-        <Link href={back} className={`${QUIET} ${b.exit}`}>
-          Close
-        </Link>
+        {!bare && (
+          <Link href={back} className={`${QUIET} ${b.exit}`}>
+            Close
+          </Link>
+        )}
         {children}
       </main>
     </div>

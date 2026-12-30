@@ -1,0 +1,45 @@
+/* ClassPicks.tsx: the class's picks, over each choice's own card. */
+.pick {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.pick::before {
+  content: "";
+  position: absolute;
+  inset: auto auto 0 0;
+  width: var(--p);
+  height: 5px;
+  background: color-mix(in srgb, currentColor 62%, transparent);
+}
+.pick b {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  min-width: 40px;
+  translate: 0 -50%;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* the card gives the count its room */
+[data-ink-choice]:has(> .pick) {
+  position: relative;
+  padding-right: 56px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 20px;
+}
+.row li {
+  display: flex;
+  gap: 8px;
+}

@@ -70,3 +70,9 @@ export function ranked<T extends Scored>(questions: readonly T[], order: Order):
   if (order === "order") return asked;
   return asked.sort((a, b) => (shareOf(a) ?? 2) - (shareOf(b) ?? 2));
 }
+
+/** How long after its time a practice nobody ended still opens on the class: the last answers come in. */
+const LATE_MS = 30 * 60_000;
+/** Whether its page shows the class (in it, or just out of time), rather than the results. */
+export const isWatched = (p: PracticeTimes, now: number): boolean =>
+  !p.practice_ended_at && (practiceEnds(p) ?? 0) + LATE_MS > now;

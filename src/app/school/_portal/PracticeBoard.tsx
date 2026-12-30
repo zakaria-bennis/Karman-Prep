@@ -1,0 +1,108 @@
+"use client";
+/*
+ * One question of a practice, for the class to go over: the quiz's own screen, as they had it. Next goes
+ * down the questions by accuracy, or in order; the counter opens the list, to go to any of them. The right
+ * answer and how many picked each choice wait for "Show answer", so the class thinks first. No name is here.
+ */
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { PicksOfClass } from "@/components/learn/quiz-shell/ClassPicks";
+import { NavigatorDialog } from "@/components/learn/quiz-shell/Navigator";
+import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
+import { ChevronIcon } from "@/components/learn/quiz-shell/icons";
+import { useQuizLayout } from "@/components/learn/quiz-shell/use-quiz-layout";
+import { modeFor } from "@/lib/quiz/mode";
+import type { PracticeQuestion } from "@/lib/school/practice";
+import { ranked, type Order } from "@/lib/school/practice-rules";
+import { OrderTray, PracticeRows } from "./PracticeRows";
+import b from "./practiceBoard.module.css";
+
+const MODE = modeFor("preview", { hasTutor: false });
+
+export function PracticeBoard({
+  practiceId,
+  title,
+  back,
+  questions,
+  first,
+  firstOrder,
+}: {
+  practiceId: string;
+  title: string;
+  back: string;
+  questions: readonly PracticeQuestion[];
+  first: string;
+  firstOrder: Order;
+}) {
+  const router = useRouter();
+  const compact = useQuizLayout() === "compact";
+  const [order, setOrder] = useState<Order>(firstOrder);
+  const [at, setAt] = useState(first);
+  const [shown, setShown] = useState(false);
+  const [list, setList] = useState(false);
+  const inOrder = ranked(questions, order);
+  const index = Math.max(
+    0,
+    inOrder.findIndex((q) => q.id === at)
+  );
+  const here = inOrder[index];
+  const go = (id: string) => {
+    setAt(id);
+    setShown(false);
+    setList(false);
+  };
+  const leave = () => router.push(back);
+  const rows = questions.map((q) => ({ ...q, math: q.question.subject === "math" }));
+  return (
+    <div className={b.board}>
+      <PicksOfClass.Provider
+        value={shown && here.question.answer_choices?.length ? here.picks : null}
+      >
+        <QuizShell
+          mode={MODE}
+          questions={inOrder.map((q) => q.question)}
+          attemptKey={`practice:${practiceId}`}
+          index={index}
+          number={here.no}
+          section={title}
+          reviews={shown ? { [here.id]: here.review } : {}}
+          onNavigate={(i) => inOrder[i] && go(inOrder[i].id)}
+          onFinish={leave}
+          onExit={leave}
+          beside={
+            <button
+              type="button"
+              className={b.quiet}
+              aria-pressed={shown}
+              onClick={() => setShown(!shown)}
+            >
+              {shown ? "Hide answer" : "Show answer"}
+            </button>
+          }
+          progress={
+            <button
+              type="button"
+              className={b.counter}
+              aria-haspopup="dialog"
+              aria-label={`${index + 1} of ${inOrder.length}. All questions`}
+              onClick={() => setList(true)}
+            >
+              <b>{index + 1}</b> of {inOrder.length}
+              <ChevronIcon dir="up" size={16} />
+            </button>
+          }
+          asking={
+            list ? (
+              <div className={b.list}>
+                <NavigatorDialog compact={compact} title="Questions" onClose={() => setList(false)}>
+                  <OrderTray id="board-order" value={order} onChange={setOrder} />
+                  <PracticeRows questions={rows} order={order} at={here.id} onPick={go} />
+                </NavigatorDialog>
+              </div>
+            ) : null
+          }
+        />
+      </PicksOfClass.Provider>
+    </div>
+  );
+}

@@ -14,7 +14,9 @@ import { Panel } from "@/components/portal-kit/kit";
 import { AssignButton, AssignRoom } from "../../../_portal/AssignRoom";
 import { ClassGroups, type OpenStudent } from "../../../_portal/ClassGroups";
 import { ClassSheet, JoinCard } from "../../../_portal/ClassTools";
+import { Way } from "../../../_portal/Way";
 import { Head } from "../../../_portal/bits";
+import { ON_SKY } from "../../../_portal/btn";
 import { agoIn, today } from "../../../_portal/dates";
 import { assignKit, canNudge, joinLink, plainTitle } from "../../../_portal/load";
 import { isUuid } from "../../../_portal/uuid";
@@ -101,6 +103,9 @@ export default async function ClassPage({
           actions={
             <>
               {settings}
+              <Way className={ON_SKY} href={`/school/classes/${cls.id}/practice`}>
+                Practice
+              </Way>
               <AssignButton start={{ classId: cls.id }} small={cls.name.length > LONG_NAME} />
             </>
           }
