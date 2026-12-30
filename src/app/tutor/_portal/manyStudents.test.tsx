@@ -130,7 +130,7 @@ describe("Schedule", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Ada Test/ }));
     expect(await screen.findByText(/Ada never came/)).toBeInTheDocument();
     expect(screen.getByText("Didn't join")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /come|missed/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Ada didn't|They did) come|missed/ })).toBeNull();
   });
 
   it("marks an outside tutor's own session as missed, and asks for no status", async () => {

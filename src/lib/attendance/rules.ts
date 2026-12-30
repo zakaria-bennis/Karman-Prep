@@ -75,6 +75,8 @@ export interface Came {
 export interface Times {
   student: Came | null;
   tutor: Came | null;
+  /** Someone under a name nobody knows. */
+  other?: Came | null;
 }
 
 type Slot = { start: string; end: string };
@@ -86,7 +88,7 @@ function within(visits: readonly Visit[], who: Visit["who"], { start, end }: Slo
 }
 
 export function timesOf(visits: readonly Visit[], slot: Slot): Times {
-  const came = (who: "student" | "tutor"): Came | null => {
+  const came = (who: "student" | "tutor" | "other"): Came | null => {
     const list = within(visits, who, slot);
     if (!list.length) return null;
     return {
@@ -95,7 +97,7 @@ export function timesOf(visits: readonly Visit[], slot: Slot): Times {
       late: Math.max(0, Math.floor((list[0].from - Date.parse(slot.start)) / MIN)),
     };
   };
-  return { student: came("student"), tutor: came("tutor") };
+  return { student: came("student"), tutor: came("tutor"), other: came("other") };
 }
 
 export function judge(

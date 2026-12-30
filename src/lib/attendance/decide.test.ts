@@ -158,7 +158,7 @@ describe("who is charged, who is paid, who is told", () => {
     expect(await stands()).toEqual({ used: 0, pay: [], shows: "unclear", today: ["unclear"] });
     expect((await waitingSessions())[0]).toMatchObject({
       why: "Zoom has no record of it",
-      times: { student: null, tutor: null },
+      times: { student: null, tutor: null, other: null },
     });
   });
 

@@ -177,6 +177,7 @@ async function sessionsToDecide(): Promise<Need[]> {
           ["Session", momentAt(new Date(s.start), TZ)],
           [s.student, s.isClass ? null : cameFact(s.times.student)],
           [s.tutor, cameFact(s.times.tutor)],
+          ["Unknown name", s.times.other ? cameWords(s.times.other, TZ) : null],
           ["Status", s.statusSent ? "Sent to the parents. The tutor's pay is on hold" : null],
         ]),
       },
