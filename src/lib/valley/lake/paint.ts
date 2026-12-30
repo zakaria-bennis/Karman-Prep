@@ -7,8 +7,8 @@ import { LEVEL, landFrag } from "../shader";
 
 const L = `(${LEVEL})`;
 
-/** How strongly the letters shine, 0 to 1 (founder, 2026-12-28: the softer of two). */
-export const SHINE = 0.55;
+/** How strongly the letters shine, 0 to 1 (founder, 2026-12-30: like molten metal). */
+export const SHINE = 0.95;
 
 /** Most touches on the water at once. */
 export const TOUCHES = 14;
@@ -278,8 +278,8 @@ float stands() { return uCam.y < ${L} ? 1. - smoothstep(88., 130., vUp) : 1.; }
 
 /** The solid letters, hot all through like molten metal (founder, 2026-12-30: "the letters themselves to glow like
  *  lava ... the same color as our CTA", in place of a light line down each stroke): the button yellow over the
- *  whole face, with slow drifts of hotter and cooler metal in it, and a deeper orange heat on the sides. `fox`
- *  is his head, a solid that does not shine and throws his shadow on the letter behind him. */
+ *  whole face, with slow swells of heat flowing through it, and a deeper orange on the sides. `fox` is
+ *  his head, a solid that does not shine and throws his shadow on the letter behind him. */
 export const LETTER_VERT = /* glsl */ `
 varying vec3 vN, vP, vL;
 varying float vUp;
@@ -302,7 +302,7 @@ varying vec3 vN, vP, vL;
 uniform vec3 uCam, uInk;
 uniform float uDay, uTime;
 uniform vec4 uWord;
-uniform sampler2D uNoise, uShadow;
+uniform sampler2D uNoise, uShadow, uStrokes;
 varying vec2 vOn;
 ${FADE}
 void main() {
@@ -323,17 +323,18 @@ void main() {
     part === "fox"
       ? ""
       : `float side = smoothstep(-23., 23., vL.z);
-  // two slow drifts across the word, one through the other, so the heat moves and never repeats
-  vec2 at = vOn * vec2(3.4, 1.);
-  float drift = texture2D(uNoise, at * .34 + uTime * vec2(.0050, .0032)).r;
-  float heat = texture2D(uNoise, at * .72 + drift * .30 - uTime * vec2(.0036, .0060)).r;
-  heat = smoothstep(.30, .70, mix(heat, drift, .40));
   // the main button's own yellow (brand-buttons.css), by day and at dusk
   vec3 cta = mix(vec3(.976, .710, .282), vec3(.910, .557, .102), uDay);
-  vec3 cool = cta * vec3(.94, .68, .32), hot = mix(cta, vec3(1., .90, .56), .55);
-  vec3 glass = heat < .5 ? mix(cool, cta, heat * 2.) : mix(cta, hot, heat * 2. - 1.);
-  // the sides and the rounded edge are the heat seen from beside: deeper, never dark
-  glass = mix(mix(vec3(.74, .27, .03), vec3(.96, .52, .10), side * side), glass, front);
+  // hottest inside, a deeper orange where the metal meets the air: a broad, even change, never a line
+  float body = smoothstep(.26, .74, texture2D(uStrokes, vOn).r);
+  vec3 glass = mix(cta * vec3(1., .74, .42), cta, body);
+  // slow swells of heat that flow along the word, smooth as liquid
+  vec2 at = vOn * vec2(9., 3.);
+  at += .8 * vec2(sin(at.y * 1.7 + uTime * .23), sin(at.x * 1.1 - uTime * .19));
+  float heat = .5 + .5 * sin(at.x * 1.3 - uTime * .30) * cos(at.y * 1.6 + uTime * .17);
+  glass = mix(glass, mix(cta, vec3(1., .93, .62), .72), heat * heat * (.25 + .75 * body));
+  // the sides and the rounded edge are the same heat seen from beside: deeper, never dark
+  glass = mix(mix(vec3(.80, .29, .03), vec3(.98, .54, .11), side * side), glass, front);
   c = mix(c, glass, uWord.w * .97);`
   }
   ${
