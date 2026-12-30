@@ -291,7 +291,11 @@ describe("buildChart", () => {
     const all = texts(scene);
     expect(all.filter((t) => t.partId === "title").length).toBeGreaterThan(1);
     expect(all.some((t) => t.text === "Jordan (JOFTA)")).toBe(true);
-    for (const t of all) {
+    // The y name reads upward beside the axis; the rest is level.
+    const [side] = all.filter((t) => t.rotate === -90);
+    expect(side.text).toBe("Growth rate (%)");
+    expect(side.x - 15).toBeGreaterThanOrEqual(-0.01);
+    for (const t of all.filter((t) => t !== side)) {
       const w = 0.6 * 15 * t.text.length;
       const x0 = t.anchor === "start" ? t.x : t.anchor === "middle" ? t.x - w / 2 : t.x - w;
       expect(x0, t.text).toBeGreaterThanOrEqual(-0.01);

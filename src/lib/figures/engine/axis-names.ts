@@ -45,6 +45,22 @@ const isShortName = (name: string) => name.length <= 4 && !/\s/.test(name);
 /** A single-letter name is a variable and prints in italic. */
 const isVariable = (name: string) => /^[A-Za-z]$/.test(name);
 
+/** The most of the plot's width that may lie left of the y-axis for a name to run beside its numbers. */
+const BESIDE_MAX_LEFT = 0.08;
+
+/**
+ * The frame with a long y name as its title, turned to run along the axis (founder, 2026-12-30:
+ * "should be on the y-axis"), or null: a short name, or a y-axis that stands inside the plot,
+ * with the graph on both sides.
+ */
+export function besideAxis(frame: PlaneFrame): PlaneFrame | null {
+  const name = frame.yLabel?.trim() ?? "";
+  if (!name || isShortName(name) || frame.yTitle?.trim()) return null;
+  const [x0, x1] = frame.x;
+  const left = frame.categories || frame.yAxisAt === "left" ? 0 : Math.max(0, -x0) / (x1 - x0);
+  return left > BESIDE_MAX_LEFT ? null : { ...frame, yTitle: name, yLabel: "" };
+}
+
 /** Category names under their bands: wrapped, or turned 45° when one does not fit. */
 export function categoryLabels(frame: PlaneFrame, m: Mapper, axisY: number): TextItem[] {
   const names = frame.categories ?? [];
@@ -88,8 +104,8 @@ export function categoryLabels(frame: PlaneFrame, m: Mapper, axisY: number): Tex
 /**
  * Axis letters and titles. A letter (a short name) sits at the positive end of
  * its axis, at the arrow's tip when the axis has one; a title goes under the x
- * tick labels or, for y, above the plot (a long yLabel) or turned upright left
- * of the y tick labels (yTitle).
+ * tick labels or, for y, turned to read upward left of the y tick labels (yTitle, and
+ * a long yLabel, which besideAxis makes one) or, where that would cost a number, above the plot.
  */
 export function axisNames(
   frame: PlaneFrame,
