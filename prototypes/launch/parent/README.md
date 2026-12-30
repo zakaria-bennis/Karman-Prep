@@ -1,11 +1,37 @@
-# Parent portal: mockups to choose from
+# Parent portal
+
+## Built: the faces, centered, and Schedule (draft pull request 932)
+
+Dark pictures of the real pages are in `built/`, each one `-phone` and `-laptop`:
+
+- `schedule-private-booked-2-children`: a Private child with a session, two children.
+- `schedule-private-nothing-booked-3-children`: a Private child with nothing booked, said once, three children.
+- `schedule-cohort-3-children`: a Cohort child's class times. Nothing to book, move or cancel.
+- `schedule-1-child`: one child, so no faces. On a phone there is nothing above the page.
+- `schedule-then-pro-child-opens-home`: a parent on Schedule presses a Pro child's face, and Home opens. Schedule is not in the menu.
+- `home-3-children` and `home-1-child`: the same top line on Home.
+
+Good to know before showing them:
+
+- **More than three children:** six faces fit on one line of a phone with a short name open. More go on in a second centered line, so none is hidden.
+- **Two children with the same animal** each show their name. Every student starts as the fox, so this will be common.
+- **The small colored dots** on the faces in the drawing are not built. They need each child's news read on every page. That belongs with today's actions, which are not picked yet.
+- **On a laptop** the faces are centered over the page's panels. That is 42 px right of the middle of the whole window, because the menu takes the left. The other way is a small change.
+- **The hours bar** now fills to match "5 of 10 left". Before, an hour already booked was missing from it, which only "Booked" explained.
+- **The Day page on a phone** keeps its way back to Home: an arrow with the faces, "Home" with one child.
+- **Private with one session and nothing after it** still says "Only the one above" in the list. It is the only such line on the page.
+- **Light mode** was checked and is right. A white rabbit is a little faint on the pale glass.
+
+Held until the founder has chosen in words: a different Schedule for Pro and Cohort, inviting the second parent, messages, and the tutor's side. The drawings below stay as they are.
+
+# Mockups to choose from
 
 Drawn inside the real parent and tutor portals with invented families. Night pictures only, phone and laptop, in `pictures/`.
 
 | What | Choices |
 | --- | --- |
 | The first screen: A, with today's actions | `today-1-one-list` one list for the whole family, most urgent first, with the line for each child beside it. `today-2-under-each-child` each child's actions under their name, in the one panel. Both with 1, 2 and 3 children and on a calm day. |
-| Changing child, from every page | `switch-1-menu` the name opens a menu. `switch-2-faces` all the faces, always there. |
+| Changing child, from every page | Chosen: the faces, centered. Built, see above. |
 | Writing a message | `message-1-one-sheet` one sheet, one tap says who answers. `message-2-two-conversations` two conversations. |
 | A child with no tutor | `message-no-tutor` Karman answers, and the sheet says so. |
 | The tutor's side | `tutor-1-parents-first` parents above students. `tutor-2-beside-the-student` each parent under their student. |
@@ -15,7 +41,6 @@ Drawn inside the real parent and tutor portals with invented families. Night pic
 ## Questions for the founder
 
 - **Today's actions: which one?** `today-1` one list (the pick here: everything to do is in one place, most urgent on top), or `today-2` under each child.
-- **Changing child on the other pages?** `switch-1` a menu under the name (the pick: long names fit), or `switch-2` all the faces, always showing.
 - **Writing a message?** `message-1` one sheet, one tap says who answers (the pick), or `message-2` two conversations.
 - **The tutor's side?** `tutor-1` parents above students (the pick: a waiting parent is seen first), or `tutor-2` each parent under their student.
 - **Inviting the second parent?** `invite-1` type their email and Karman sends it (the pick: the row can say who it waits for), or `invite-2` share a link yourself.

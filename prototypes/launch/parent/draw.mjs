@@ -74,8 +74,6 @@ for (const d of [1, 2]) {
   const name = `today-${d}-${d === 1 ? "one-list" : "under-each-child"}`;
   add(`${name}-3-children`, { as: "samir", title: "Students", body: () => today[d](three) }); add(`${name}-2-children`, { as: "helen", title: "Students", body: () => today[d](two) });
   add(`${name}-calm-day`, { as: "helen", title: "Students", body: () => today[d](two, true) }); add(`${name}-1-child`, { as: "ruth", above: () => today[d](["ingrid"]) }); }
-add("switch-1-menu", { as: "helen", page: "schedule", chips: () => chip("nora"), pop: () => popup(two, "nora") });
-add("switch-2-faces", { as: "samir", page: "schedule", kid: "leila", chips: () => faces(three, "leila") });
 add("message-1-one-sheet", { as: "helen", page: "chat", title: "Chat", body: () => sheet(false) }); add("message-1-one-sheet-payments", { as: "helen", page: "chat", title: "Chat", body: () => sheet(true), only: "phone" });
 add("message-2-two-conversations", { as: "helen", page: "chat", title: "Chat", body: () => chat2 }); add("message-no-tutor", { as: "helen", page: "chat", title: "Chat", body: () => noTutor, only: "phone" });
 add("tutor-1-parents-first", { as: "tutor", url: "/tutor?page=chat", title: "Chat", body: (p) => tutorSide(T1, p) }); add("tutor-2-beside-the-student", { as: "tutor", url: "/tutor?page=chat", title: "Chat", body: (p) => tutorSide(T2, p) });
