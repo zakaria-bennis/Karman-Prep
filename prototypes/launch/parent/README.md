@@ -1,6 +1,6 @@
 # Parent portal
 
-## Built: the names bar and Schedule (draft pull request 932)
+## Built: the names bar and Schedule (pull request 932, merged)
 
 The faces are gone. The founder asked for names, on a bar like the one at the bottom. Dark pictures of the real pages are in `built/`, each one `-phone` and `-laptop`:
 
@@ -31,13 +31,67 @@ Good to know before showing them:
 
 Held until the founder has chosen in words: a different Schedule for Pro and Cohort, inviting the second parent, messages, and the tutor's side. The drawings below stay as they are.
 
+## For the founder: the parent's Home, in words
+
+He turned down both ways to show today's actions on December 30. They felt like a to-do list for parents. Their drawings are gone. These are four different directions, in words only. Nothing is drawn or built. In all of them there are no animals, no list and no count of things to do. The names bar stays for a family with several children.
+
+1. **One sentence.** A parent first reads one large, plain sentence about each child, such as "Nora practiced four days this week." When something truly needs the parent, the sentence becomes that, "Theo's payment didn't go through", with one button beside it, and it changes back once it is settled. On a quiet day it is only the good or ordinary news, with nothing to press.
+2. **The score first.** A parent first sees where the child's score is and where it is heading, large, with the goal beside it. Home itself never asks for anything: a small mark appears on Account, Schedule or Chat in the menu, where the thing is waiting. A quiet day looks the same as any other day, without a mark.
+3. **The week.** A parent first sees this week as seven days: when the child practiced, when a class or session is, and how far off the SAT is. Something that needs the parent sits on today, in words, with its button, and leaves when it is done. A quiet week is simply the days filling up.
+4. **A short note.** A parent first reads a few lines about the week, the way a teacher would write home, with the tutor's own words when there is a tutor. Something that needs the parent comes as a separate one-line note above it, until it is answered. On a quiet day the last note stays, with its date.
+
+**The pick here: 1, one sentence.** It is closest to A, which he liked most: one panel with a line for each child. It answers "how is my child doing?" in one look, and it can hold only one need at a time, so it can never turn into a list.
+
+**What to know before asking him:**
+
+- A failed payment, a missed session, hours running out and a tutor's answer are all known to the portal today.
+- "A session to confirm" is not shown to a parent today. That would be new work.
+- For 1 and 4, every sentence must come from real numbers or a tutor's own note. A child with no tutor gets sentences made from the practice numbers.
+
+## For the founder: every animal a parent still meets
+
+Checked in the code on `main`, December 30, after 932.
+
+**Inside the parent portal: one.**
+
+- **The cookie card.** A fox with a cookie, at the bottom of the screen, for a visitor who is asked about cookies. It is the same card on the whole site, students included.
+
+Home, Progress, Guarantee, Schedule, Booking, Chat, Account, Day and the welcome card have none.
+
+**The logo.** The "a" in "karman" is a fox's head, so the fox is wherever the logo is:
+
+- the loading screen of the parent portal
+- the top of every email to a parent
+- the page where a parent pays for Pro from a student's link
+- error and missing pages, and the top and foot of the website
+- the icon in the browser tab, and on a phone's home screen
+
+**On the way in, before the portal:**
+
+- **After paying:** a fox cheers on the payment page.
+- **After reserving a Cohort seat:** the fox talks a parent through a few questions about their child.
+- **Starting an account:** the same fox guides the first questions, before a parent says they are the parent. Students see it too.
+- **After booking a call:** the same cheering fox.
+- **Pricing:** a fox with a medal on a plan card.
+- **The guarantee page:** a fox beside the sample message to a parent.
+- **The program page:** a fox beside the time left to join.
+- **The contact page:** a fox in the chat.
+- **A missing page:** a confused fox.
+
+**Three separate questions for him,** because they are different in size:
+
+- **The cookie card:** no fox inside the parent portal, or no fox for anyone? The pick here: no fox inside the parent portal.
+- **The pages before the portal,** which students see too: take the foxes off those a parent uses to pay, reserve and book a call, off all of them, or leave them? The pick here: paying, reserving and booking a call.
+- **The logo:** leave it? The pick here: yes. It is the brand's name, not a companion.
+
+The drawings below that are still waiting (messages, the tutor's side) show animals beside children's names. If one is chosen, it is drawn again without them.
+
 # Mockups to choose from
 
 Drawn inside the real parent and tutor portals with invented families. Night pictures only, phone and laptop, in `pictures/`.
 
 | What | Choices |
 | --- | --- |
-| The first screen: A, with today's actions | `today-1-one-list` one list for the whole family, most urgent first, with the line for each child beside it. `today-2-under-each-child` each child's actions under their name, in the one panel. Both with 1, 2 and 3 children and on a calm day. |
 | Changing child, from every page | Chosen: the names, in a bar at the top. Built, see above. |
 | Writing a message | `message-1-one-sheet` one sheet, one tap says who answers. `message-2-two-conversations` two conversations. |
 | A child with no tutor | `message-no-tutor` Karman answers, and the sheet says so. |
@@ -47,7 +101,6 @@ Drawn inside the real parent and tutor portals with invented families. Night pic
 
 ## Questions for the founder
 
-- **Today's actions: which one?** `today-1` one list (the pick here: everything to do is in one place, most urgent on top), or `today-2` under each child.
 - **Writing a message?** `message-1` one sheet, one tap says who answers (the pick), or `message-2` two conversations.
 - **The tutor's side?** `tutor-1` parents above students (the pick: a waiting parent is seen first), or `tutor-2` each parent under their student.
 - **Inviting the second parent?** `invite-1` type their email and Karman sends it (the pick: the row can say who it waits for), or `invite-2` share a link yourself.
@@ -58,10 +111,6 @@ Drawn inside the real parent and tutor portals with invented families. Night pic
 The same rows for both ways: sent, waiting for Nora, yes, no, no answer (`invite-then-1` to `invite-then-5`). The second parent opens the invitation, then the student is asked, and nothing is shown before a yes. It is for one child: another child is asked separately. A no can be cleared, with no "Ask again" beside it. An unanswered invitation runs out after 14 days, as a student's own invitation does today, and can be sent again.
 
 Building it needs a small database change: today an invitation keeps the student but not which parent sent it, so that parent could not be shown where it stands.
-
-## What today's actions are made of
-
-Only what the portal already holds: a failed payment, a paused Cohort, hours nearly gone, a missed session, an answer from the tutor, a class today, and a day not started. With one child the actions stand at the head of that child's own Home. A test registration date is left out: Karman keeps the SAT dates, but the registration deadlines are often empty.
 
 ## The repairs (pull request 922)
 
