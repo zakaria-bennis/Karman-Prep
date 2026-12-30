@@ -1,0 +1,62 @@
+/* "Watch the practice": drawn on mock.css's glass, type and ink. Mockups only. */
+body{background-image:url(../../../../public/places/palm-oasis/still-night.webp)}
+.p.app{padding:16px 16px 24px 100px}
+.p h1{font-size:60px}.p h2{font-size:34px}
+.p button{min-height:54px;padding:0 26px;font-size:18px}
+.p button.big{min-height:66px;padding:0 36px;font-size:21px;border-radius:14px}
+.sub{font-size:22px;margin-top:12px}
+/* 1 start */
+.st{max-width:860px;margin:64px auto 0;padding:52px 60px 56px}
+.st .way{display:flex;align-items:center;justify-content:space-between;gap:32px}
+.st h3{font-size:19px;margin:40px 0 12px}
+.len{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.len b{display:block;padding:18px 20px;border-radius:14px;background:var(--tint);border:1px solid var(--line);font-size:21px;font-weight:650}
+.len span{display:block;font-size:17px;font-weight:500;margin-top:2px}
+.len .on{background:var(--line);outline:2px solid var(--ink);outline-offset:-2px}
+.st .big{display:block;width:100%;margin-top:32px}
+/* 2 while they work */
+.bar2{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:26px 36px 26px 44px}
+.bar2 h1{font-size:40px}.bar2 p{font-size:19px;margin-top:5px}.bar2 .left{display:flex;align-items:center;gap:28px;font-size:19px}.bar2 .num{font-size:40px;margin-right:8px;font-variant-numeric:tabular-nums}
+.grp3{margin-top:16px;padding:12px 44px}
+.grp3 section{display:grid;grid-template-columns:330px 1fr;gap:36px;padding:32px 0;align-items:start}
+.grp3 section+section{border-top:1px solid var(--line)}
+.grp3 h2{display:flex;align-items:baseline;gap:14px;font-size:31px}.grp3 h2 .num{font-size:50px;min-width:72px;font-variant-numeric:tabular-nums}
+.grp3 .means{font-size:17px;margin:8px 0 0 86px;max-width:23ch}
+.who{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.who li{padding:17px 22px;border-radius:14px;background:var(--tint);border:1px solid var(--line);font-size:18px}
+.who b{display:block;font-size:24px;font-weight:650;line-height:1.25}
+.stuck li{background:var(--missbg)}
+.more{font-size:18px;margin-top:14px}
+.quiet{font-size:20px;padding-top:15px}
+/* 3 go over it */
+.go2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.go2 section{padding:32px 36px 36px;display:flex;flex-direction:column}
+.go2 h2{font-size:28px}.go2 .q{font-size:22px;line-height:1.38;margin:14px 0 24px;min-height:4.2em;text-wrap:pretty}
+.go2 button{margin-top:26px;width:100%}
+.opts{list-style:none;padding:0;display:grid;gap:8px}
+.opts li{position:relative;overflow:hidden;display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:14px;padding:12px 18px;border-radius:12px;border:1px solid var(--line);font-size:20px;font-weight:600}
+.opts li::before{content:"";position:absolute;inset:0;width:var(--w);background:var(--tint)}
+.opts li>*{position:relative}.opts i{font-style:normal;font-weight:650}.opts .right{border-color:var(--good)}.opts .right::before{background:var(--goodbg)}
+.opts small{font-size:17px;font-weight:500;font-variant-numeric:tabular-nums}
+/* 4 after */
+.af{max-width:900px;margin:92px auto 0;padding:60px 64px}.af h1{font-size:52px}
+.af .hw{display:flex;align-items:center;justify-content:space-between;gap:32px;margin-top:44px;padding-top:36px;border-top:1px solid var(--line)}
+.af .hw b{display:block;font-size:23px;font-weight:650;margin-bottom:4px}.af .hw p{font-size:19px;max-width:32ch}
+.two3{display:grid;gap:10px}
+/* the board */
+.bd{padding:24px;height:100vh}.bd>section{height:100%;padding:52px 64px;display:grid;grid-template-rows:auto 1fr auto}
+.bd .two2{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+.bd .q{font-size:50px;line-height:1.25;font-weight:600;text-wrap:pretty}
+.bd .hd,.bd .ft{display:flex;justify-content:space-between;align-items:center;font-size:25px;font-weight:600}
+.bd .opts{gap:14px}.bd .opts li{grid-template-columns:52px 1fr auto;padding:23px 28px;font-size:36px;border-radius:16px}.bd .opts small{font-size:25px;font-weight:600}
+.bd button{min-height:52px;padding:0 24px;font-size:18px}
+/* the student */
+.now{padding:26px 24px 24px;margin-bottom:12px}.now h1{font-size:34px}.now p{font-size:18px;margin:10px 0 22px}.now .big{width:100%;min-height:62px;font-size:20px}
+.stu2 .body2{padding:22px 20px}.stu2 h2{font-size:26px;margin-bottom:12px}
+@media(max-width:700px){
+ .p.app{padding:12px 12px 100px}
+ .bar2{display:block;padding:16px 20px}.bar2 h1{font-size:28px}.bar2 p{font-size:17px}.bar2 .left{justify-content:space-between;margin-top:8px;font-size:17px}.bar2 .num{font-size:34px}.p button{min-height:50px;padding:0 20px;font-size:17px}
+ .grp3{margin-top:12px;padding:4px 20px}.grp3 section{display:block;padding:16px 0}
+ .grp3 h2{font-size:26px}.grp3 h2 .num{font-size:40px;min-width:0}.grp3 .means{margin:4px 0 0;max-width:none}
+ .who{grid-template-columns:1fr;gap:8px;margin-top:10px}.who li{padding:10px 16px;font-size:16px}.who b{font-size:20px}.who.plainer{grid-template-columns:1fr 1fr}.quiet{padding-top:6px;font-size:18px}
+}
