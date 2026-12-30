@@ -2,7 +2,7 @@
 
 Taken from the code by a script on December 30, 2026, before judging anything. "seen" means it appeared on screen, signed in as a made-up person. "not seen" means exactly that: nobody looked at it here.
 
-**1399 rows.** not seen: 860, seen: 323, gap: 100, checked by script: 79, checked in the code: 37.
+**1399 rows.** not seen: 834, seen: 349, gap: 100, checked by script: 79, checked in the code: 37.
 
 ## Website (106)
 
@@ -17,7 +17,7 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | /free-practice-test | page | src/app/(site)/free-practice-test/page.tsx | not seen | not opened |
 | /for-tutors | page | src/app/(site)/for-tutors/page.tsx | not seen | not opened |
 | /research | page | src/app/(site)/research/page.tsx | not seen | not opened |
-| /[...missing] | page | src/app/(site)/[...missing]/page.tsx | seen | opened as 14 kind(s) of person |
+| /[...missing] | page | src/app/(site)/[...missing]/page.tsx | seen | opened as 21 kind(s) of person |
 | /guarantee | page | src/app/(site)/guarantee/page.tsx | not seen | not opened |
 | /sat-scores-for-colleges | page | src/app/(site)/sat-scores-for-colleges/page.tsx | not seen | not opened |
 | /program | page | src/app/(site)/program/page.tsx | seen | opened as 1 kind(s) of person |
@@ -729,22 +729,22 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Thing | Kind | Where in the code | Answer | Note |
 | --- | --- | --- | --- | --- |
 | /dashboard/parent | waiting screen | src/app/dashboard/parent/loading.tsx | not seen | shows only when a page fails, is missing or is slow |
-| /dashboard/parent | page | src/app/dashboard/parent/page.tsx | seen | opened as 1 kind(s) of person |
+| /dashboard/parent | page | src/app/dashboard/parent/page.tsx | seen | opened as 4 kind(s) of person |
 | /dashboard/parent/[studentId] | page | src/app/dashboard/parent/[studentId]/page.tsx | not seen | not opened |
 | /dashboard/parent/[studentId]/report | page | src/app/dashboard/parent/[studentId]/report/page.tsx | not seen | not opened |
-| Who For | part with buttons | app/dashboard/parent/_portal/Account.tsx:71 | not seen | did not appear on the walk |
-| Plan | part with buttons | app/dashboard/parent/_portal/Account.tsx:93 | not seen | did not appear on the walk |
-| Student | part with buttons | app/dashboard/parent/_portal/Account.tsx:262 | not seen | did not appear on the walk |
-| Students | part with buttons | app/dashboard/parent/_portal/Account.tsx:310 | not seen | did not appear on the walk |
-| Yours | part with buttons | app/dashboard/parent/_portal/Account.tsx:487 | not seen | did not appear on the walk |
-| Said | message or banner | app/dashboard/parent/_portal/Account.tsx:512 | not seen | did not appear on the walk |
-| Stopped | part with buttons | app/dashboard/parent/_portal/BookSheet.tsx:50 | not seen | did not appear on the walk |
+| Who For | part with buttons | app/dashboard/parent/_portal/Account.tsx:71 | seen |  |
+| Plan | part with buttons | app/dashboard/parent/_portal/Account.tsx:93 | seen |  |
+| Student | part with buttons | app/dashboard/parent/_portal/Account.tsx:262 | seen |  |
+| Students | part with buttons | app/dashboard/parent/_portal/Account.tsx:310 | seen |  |
+| Yours | part with buttons | app/dashboard/parent/_portal/Account.tsx:487 | seen |  |
+| Said | message or banner | app/dashboard/parent/_portal/Account.tsx:512 | seen |  |
+| Stopped | part with buttons | app/dashboard/parent/_portal/BookSheet.tsx:50 | seen |  |
 | Cancel | part with buttons | app/dashboard/parent/_portal/BookSheet.tsx:69 | not seen | did not appear on the walk |
 | Book Sheet | pop-up | app/dashboard/parent/_portal/BookSheet.tsx:186 | seen |  |
-| Messages | message or banner | app/dashboard/parent/_portal/Chat.tsx:137 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Chat | part with buttons | app/dashboard/parent/_portal/Chat.tsx:267 | not seen | pages opened, threads not read; code read in part |
-| Step | card or screen | app/dashboard/parent/_portal/Day.tsx:36 | not seen | did not appear on the walk |
-| Day | empty, failed or waiting state | app/dashboard/parent/_portal/Day.tsx:72 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Messages | message or banner | app/dashboard/parent/_portal/Chat.tsx:137 | seen | 0 of 1 of its messages came up |
+| Chat | part with buttons | app/dashboard/parent/_portal/Chat.tsx:267 | seen | pages opened, threads not read; code read in part |
+| Step | card or screen | app/dashboard/parent/_portal/Day.tsx:36 | seen |  |
+| Day | empty, failed or waiting state | app/dashboard/parent/_portal/Day.tsx:72 | seen | 1 of 1 of its messages came up |
 | Pro Guarantee | empty, failed or waiting state | app/dashboard/parent/_portal/Guarantee.tsx:106 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
 | Guarantee | part with buttons | app/dashboard/parent/_portal/Guarantee.tsx:162 | seen |  |
 | Attention | part with buttons | app/dashboard/parent/_portal/Home.tsx:40 | seen |  |
@@ -752,24 +752,24 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Next Row | card or screen | app/dashboard/parent/_portal/Home.tsx:129 | seen |  |
 | Next | part with buttons | app/dashboard/parent/_portal/Home.tsx:148 | seen |  |
 | Tutor | part with buttons | app/dashboard/parent/_portal/Home.tsx:186 | seen |  |
-| Code Form | message or banner | app/dashboard/parent/_portal/LinkFirst.tsx:24 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Code Form | message or banner | app/dashboard/parent/_portal/LinkFirst.tsx:24 | seen | 0 of 1 of its messages came up |
 | Seat Billing | empty, failed or waiting state | app/dashboard/parent/_portal/LinkFirst.tsx:90 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
 | Seat Link | message or banner | app/dashboard/parent/_portal/LinkFirst.tsx:116 | not seen | did not appear on the walk |
-| Link First | part with buttons | app/dashboard/parent/_portal/LinkFirst.tsx:177 | not seen | did not appear on the walk |
+| Link First | part with buttons | app/dashboard/parent/_portal/LinkFirst.tsx:177 | seen |  |
 | Placard | pop-up | app/dashboard/parent/_portal/Placard.tsx:15 | seen |  |
 | Portal | message or banner | app/dashboard/parent/_portal/Portal.tsx:54 | seen |  |
 | Waiting | empty, failed or waiting state | app/dashboard/parent/_portal/Progress.tsx:39 | seen |  |
 | Progress | part with buttons | app/dashboard/parent/_portal/Progress.tsx:157 | seen | pages opened, contents not read |
-| Change | part with buttons | app/dashboard/parent/_portal/Schedule.tsx:46 | not seen | did not appear on the walk |
-| After | part with buttons | app/dashboard/parent/_portal/Schedule.tsx:95 | not seen | did not appear on the walk |
-| Schedule | empty, failed or waiting state | app/dashboard/parent/_portal/Schedule.tsx:106 | not seen | 2 of 2 of its messages came up; did not appear on the walk |
-| Send Link | message or banner | app/dashboard/parent/_portal/SendLink.tsx:16 | not seen | did not appear on the walk |
+| Change | part with buttons | app/dashboard/parent/_portal/Schedule.tsx:46 | seen |  |
+| After | part with buttons | app/dashboard/parent/_portal/Schedule.tsx:95 | seen |  |
+| Schedule | empty, failed or waiting state | app/dashboard/parent/_portal/Schedule.tsx:106 | seen | 2 of 2 of its messages came up |
+| Send Link | message or banner | app/dashboard/parent/_portal/SendLink.tsx:16 | seen |  |
 | Sheet | pop-up | app/dashboard/parent/_portal/Sheet.tsx:20 | seen | 0 of 1 of its messages came up |
 | Study Time | empty, failed or waiting state | app/dashboard/parent/_portal/StudyTime.tsx:25 | seen | 0 of 1 of its messages came up |
 | Today Card | card or screen | app/dashboard/parent/_portal/TodayCard.tsx:62 | seen |  |
 | Empty | empty, failed or waiting state | app/dashboard/parent/_portal/bits.tsx:57 | seen |  |
 | More | part with buttons | app/dashboard/parent/_portal/bits.tsx:68 | seen |  |
-| Next Session | part with buttons | app/dashboard/parent/_portal/bits.tsx:93 | not seen | did not appear on the walk |
+| Next Session | part with buttons | app/dashboard/parent/_portal/bits.tsx:93 | seen |  |
 | Switch Account | part with buttons | components/parent/SwitchAccount.tsx:7 | not seen | did not appear on the walk |
 
 ## Student (186)
@@ -777,7 +777,7 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Thing | Kind | Where in the code | Answer | Note |
 | --- | --- | --- | --- | --- |
 | /dashboard/student | waiting screen | src/app/dashboard/student/loading.tsx | not seen | shows only when a page fails, is missing or is slow |
-| /dashboard/student | page | src/app/dashboard/student/page.tsx | seen | opened as 11 kind(s) of person |
+| /dashboard/student | page | src/app/dashboard/student/page.tsx | seen | opened as 15 kind(s) of person |
 | /dashboard/student/scholarship | page | src/app/dashboard/student/scholarship/page.tsx | not seen | not opened |
 | Card Pile | part with buttons | app/dashboard/student/_portal/CardPile.tsx:40 | seen |  |
 | Row | empty, failed or waiting state | app/dashboard/student/_portal/Chat.tsx:59 | seen | 0 of 1 of its messages came up |
@@ -800,7 +800,7 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Guarantee Ad | card or screen | app/dashboard/student/_portal/GuaranteeAds.tsx:125 | seen |  |
 | Homework | message or banner | app/dashboard/student/_portal/Homework.tsx:96 | seen | 1 of 3 of its messages came up |
 | Item | empty, failed or waiting state | app/dashboard/student/_portal/HomeworkBits.tsx:34 | seen | 1 of 1 of its messages came up |
-| Out Of Questions | part with buttons | app/dashboard/student/_portal/HomeworkBits.tsx:170 | not seen | did not appear on the walk |
+| Out Of Questions | part with buttons | app/dashboard/student/_portal/HomeworkBits.tsx:170 | seen |  |
 | Daily Ten | part with buttons | app/dashboard/student/_portal/HomeworkBits.tsx:187 | seen |  |
 | Clock | message or banner | app/dashboard/student/_portal/HomeworkBits.tsx:276 | seen |  |
 | Exam Banner | message or banner | app/dashboard/student/_portal/HomeworkBits.tsx:302 | seen |  |
@@ -823,9 +823,9 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Library Hero | card or screen | app/dashboard/student/_portal/LibraryHero.tsx:57 | seen |  |
 | Next Up | part with buttons | app/dashboard/student/_portal/LibrarySign.tsx:18 | seen |  |
 | Mistake Log | part with buttons | app/dashboard/student/_portal/MistakeLog.tsx:108 | seen |  |
-| Choice | part with buttons | app/dashboard/student/_portal/MistakeLogBar.tsx:51 | not seen | did not appear on the walk |
-| Mistake Log Bar | part with buttons | app/dashboard/student/_portal/MistakeLogBar.tsx:152 | not seen | did not appear on the walk |
-| Log Empty | empty, failed or waiting state | app/dashboard/student/_portal/MistakeLogEmpty.tsx:30 | not seen | did not appear on the walk |
+| Choice | part with buttons | app/dashboard/student/_portal/MistakeLogBar.tsx:51 | seen |  |
+| Mistake Log Bar | part with buttons | app/dashboard/student/_portal/MistakeLogBar.tsx:152 | seen |  |
+| Log Empty | empty, failed or waiting state | app/dashboard/student/_portal/MistakeLogEmpty.tsx:30 | seen |  |
 | Mistake Rows | part with buttons | app/dashboard/student/_portal/MistakeLogRows.tsx:36 | not seen | did not appear on the walk |
 | Session Rows | part with buttons | app/dashboard/student/_portal/MistakeLogRows.tsx:271 | not seen | did not appear on the walk |
 | Back In | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:113 | not seen | did not appear on the walk |
@@ -839,12 +839,12 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Account Menu | menu | app/dashboard/student/_portal/More.tsx:18 | seen |  |
 | Parent Ask | pop-up | app/dashboard/student/_portal/ParentAsk.tsx:25 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
 | Progress | part with buttons | app/dashboard/student/_portal/Progress.tsx:37 | seen | pages opened, contents not read |
-| Stats | empty, failed or waiting state | app/dashboard/student/_portal/ProgressActivity.tsx:101 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Calendar | menu | app/dashboard/student/_portal/ProgressActivity.tsx:188 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
+| Stats | empty, failed or waiting state | app/dashboard/student/_portal/ProgressActivity.tsx:101 | seen | 0 of 1 of its messages came up |
+| Calendar | menu | app/dashboard/student/_portal/ProgressActivity.tsx:188 | seen | 1 of 1 of its messages came up |
 | Skill Row | card or screen | app/dashboard/student/_portal/ProgressDetails.tsx:206 | not seen | did not appear on the walk |
 | Waiting | empty, failed or waiting state | app/dashboard/student/_portal/ProgressScore.tsx:106 | seen |  |
 | Score Pane | message or banner | app/dashboard/student/_portal/ProgressScore.tsx:220 | seen | 0 of 1 of its messages came up |
-| Spans | part with buttons | app/dashboard/student/_portal/ProgressSpans.tsx:13 | not seen | did not appear on the walk |
+| Spans | part with buttons | app/dashboard/student/_portal/ProgressSpans.tsx:13 | seen |  |
 | Progress Start | card or screen | app/dashboard/student/_portal/ProgressStart.tsx:19 | seen |  |
 | Progress Stat | part with buttons | app/dashboard/student/_portal/ProgressStat.tsx:30 | not seen | did not appear on the walk |
 | Rewards | message or banner | app/dashboard/student/_portal/Rewards.tsx:92 | seen | text read; nothing bought; crawler reports of dead buttons not confirmed; 1 of 1 of its messages came up |
@@ -876,12 +876,12 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Parent | empty, failed or waiting state | app/dashboard/student/_portal/SettingsPeople.tsx:138 | seen | 0 of 2 of its messages came up |
 | Code Box | part with buttons | app/dashboard/student/_portal/SettingsPeople.tsx:255 | seen |  |
 | Tutor | empty, failed or waiting state | app/dashboard/student/_portal/SettingsPeople.tsx:298 | seen | 0 of 1 of its messages came up |
-| People | empty, failed or waiting state | app/dashboard/student/_portal/SettingsPeople.tsx:434 | seen | 0 of 1 of its messages came up |
+| People | empty, failed or waiting state | app/dashboard/student/_portal/SettingsPeople.tsx:434 | seen | 1 of 1 of its messages came up |
 | Plan Pane | empty, failed or waiting state | app/dashboard/student/_portal/SettingsPlan.tsx:81 | seen | 0 of 1 of its messages came up |
 | Quiz | part with buttons | app/dashboard/student/_portal/SettingsPrefs.tsx:80 | seen |  |
 | Sat Dates | empty, failed or waiting state | app/dashboard/student/_portal/SettingsSatDates.tsx:19 | seen | 0 of 2 of its messages came up |
 | Upload | empty, failed or waiting state | app/dashboard/student/_portal/SettingsScholarship.tsx:23 | seen | 0 of 1 of its messages came up |
-| Scholarship | empty, failed or waiting state | app/dashboard/student/_portal/SettingsScholarship.tsx:130 | seen | 0 of 1 of its messages came up |
+| Scholarship | empty, failed or waiting state | app/dashboard/student/_portal/SettingsScholarship.tsx:130 | seen | 1 of 1 of its messages came up |
 | Tester Switch | empty, failed or waiting state | app/dashboard/student/_portal/SettingsTester.tsx:29 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
 | Photo | empty, failed or waiting state | app/dashboard/student/_portal/SettingsYou.tsx:27 | seen | 0 of 1 of its messages came up |
 | Sign In | part with buttons | app/dashboard/student/_portal/SettingsYou.tsx:117 | seen |  |
@@ -1013,7 +1013,7 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Name Fields | empty, failed or waiting state | components/portal-kit/You.tsx:29 | seen | 1 of 1 of its messages came up |
 | Sign In | part with buttons | components/portal-kit/You.tsx:135 | seen |  |
 | Ask To Delete | part with buttons | components/portal-kit/You.tsx:156 | seen |  |
-| You | empty, failed or waiting state | components/portal-kit/You.tsx:186 | not seen | 1 of 2 of its messages came up; did not appear on the walk |
+| You | empty, failed or waiting state | components/portal-kit/You.tsx:186 | seen | 1 of 2 of its messages came up |
 | Empty | empty, failed or waiting state | components/portal-kit/kit.tsx:208 | seen |  |
 | Dialog Shell | pop-up | components/shared/ConfirmDialog.tsx:90 | not seen | did not appear on the walk |
 | Connection Notice | message or banner | components/shared/ConnectionNotice.tsx:39 | seen |  |

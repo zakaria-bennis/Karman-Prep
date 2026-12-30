@@ -2,14 +2,14 @@
 
 December 30, 2026. Nothing is fixed here. You say what gets built.
 
-Where this stands: the inventory and the threads are whole, both read from the code. The student portal has been walked on screen for nine kinds of student. Parent, tutors, school, admin and website follow.
+Where this stands: the inventory and the threads are whole, both read from the code. The student portal has been walked on screen for nine kinds of student. The parent portal too, for six kinds of parent. Tutors, school, admin and website follow.
 
 ## In numbers
 
-- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **216** were opened, or a fault in them was found. **750** were not seen on screen. The rest were checked in the code or by a script.
+- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **242** were opened, or a fault in them was found. **724** were not seen on screen. The rest were checked in the code or by a script.
 - **157** threads between people are followed in `threads.md`.
-- **149** gaps: 83 just need building, 26 need your pick, 40 belong to another LAUNCH session.
-- 36 were seen on screen. 113 were read in the code and still have to be seen; they are marked "code".
+- **152** gaps: 84 just need building, 26 need your pick, 42 belong to another LAUNCH session.
+- 39 were seen on screen. 113 were read in the code and still have to be seen; they are marked "code".
 
 ## The ten that hurt most
 
@@ -77,12 +77,13 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G36 | The first-visit tour is remembered only on the device, so it opens again on every new phone or computer. Hurts: Students. | First visit on a second device | hours | Just build it | code |
 | G85 | The email address in Profile cannot be edited and nothing says where to change it. Hurts: Every student. | Settings, Profile | minutes | LAUNCH 10 | code |
 
-### Parent (14)
+### Parent (16)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
 | G1 | A parent's message never reaches the tutor, though the button says Write to the tutor's name. It goes only to the admin inbox. Hurts: Parents and Karman tutors. | Home, Write to the tutor; Chat, Messages | a day | LAUNCH 2 | code |
 | G2 | Can't make it for a class goes only to the admin inbox. The class tutor is never told. Hurts: Cohort parents and tutors. | Schedule, Can't make it | hours | LAUNCH 2 | code |
+| G153 | When the child's Pro payment has failed, the parent sees no word of it anywhere: Home and Progress look as if the child had always been on Free. Hurts: Paying families. | Home, child with an overdue payment | hours | Just build it | on screen |
 | G3 | Can't make it asks an optional-sounding question, but Send stays dead until something is typed. Hurts: Cohort parents. | Schedule, Can't make it | minutes | Just build it | code |
 | G6 | When a student says no to a parent's request, or it runs out, the request vanishes from the page with no word. Hurts: New parents. | Home before a student is connected; Account, Students | hours | LAUNCH 2 | code |
 | G10 | A parent cannot invite the second parent. The page only says the student can do it. Hurts: Families with two parents. | Account, Parents | hours | LAUNCH 2 | on screen |
@@ -94,6 +95,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G14 | When the bill cannot be read, a family that is paying sees the plan called Free. Hurts: Parents who pay, when Stripe is slow. | Account, Plan | minutes | Just build it | on screen |
 | G8 | Several links sent look identical (Link sent, Works until), so a parent cannot tell which child each is for. Hurts: Parents of several children. | Account, Students | hours | LAUNCH 2 | on screen |
 | G12 | The Sunday, exam, low hours and SAT week emails have no switch in Account. Only a link inside each email stops them. Hurts: Parents. | Account, Updates | hours | Your pick: One switch per email, or one switch called Weekly and exam emails. Recommended: one switch. | code |
+| G154 | Two children with the same name look exactly the same in the row of children at the top. Hurts: Families with two children, or a child linked twice. | The row of children, every page | hours | LAUNCH 2 | on screen |
 | G11 | Session missed has an alert switch for a Pro or Free child, who has no sessions. Hurts: Pro parents. | Account, Updates | minutes | Just build it | on screen |
 
 ### Affiliate tutor (9)
@@ -118,7 +120,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G25 | Payouts already sent have no list of their own: no dates, no totals, only each session's state. Hurts: Karman tutors. | Pay | hours | LAUNCH 3 | code |
 | G26 | Gmail, Outlook and the notetaker show Coming soon when their keys are not set. Hurts: Karman tutors. | Account, Send statuses from, Notetaker | minutes | Your pick: Hide them until they work, or keep Coming soon. Recommended: hide them. | code |
 
-### School teacher (8)
+### School teacher (9)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
@@ -126,6 +128,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G65 | A teacher taken out of a school, or one who signs in with another email than the invited one, is sent to the student portal with no explanation. Hurts: Teachers. | Opening the school portal | hours | LAUNCH 1 | code |
 | G60 | Homework cannot be changed once sent: no new due date. It can only be taken off and set again. Hurts: Teachers and students. | Homework, one piece | hours | LAUNCH 1 | code |
 | G63 | A student cannot be moved to another class. They must be removed and type the other code. Hurts: Teachers and admins. | Class page, one student | hours | LAUNCH 1 | code |
+| G155 | A student on a school's plan still finds a Guarantee folder in Settings that sells Pro, Cohort and Private, although a school seat was meant to see neither. Hurts: Schools and their students. | Student's Settings, Guarantee, school student | minutes | LAUNCH 1 | on screen |
 | G61 | New school homework sends students no email. Only a nudge sent by hand does. Hurts: School students. | Homework, Assign | hours | LAUNCH 1 | code |
 | G62 | The teacher's own pages have no button to open the class's Zoom link. Only students get Join. Hurts: Teachers on Zoom. | School Today and class page | minutes | LAUNCH 1 | code |
 | G64 | A closed class cannot be opened again or looked at, so last term's results are gone from view. Hurts: Teachers. | Class settings, Close class | a day | LAUNCH 1 | code |
@@ -243,10 +246,10 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Email links | G115, G116, G117, G118, G119, G120 | 6 of 6 | free |
 | Reserve safety | G86, G87, G88, G93 | 4 of 4 | free |
 | Right account at checkout | G90, G89, G92, G91 | 4 of 4 | free |
+| Payment states | G144, G72, G153, G73, G146 | 3 of 5 | free |
 | Payment news | G136, G134, G135, G137, G138, G139 | 5 of 6 | free |
 | Schedule | G77, G81, G79, G78, G145, G80 | 4 of 6 | free |
 | Session news | G123, G122, G124, G126, G125, G127 | 3 of 6 | LAUNCH 3 |
-| Payment states | G144, G72, G73, G146 | 2 of 4 | free |
 | Buyer emails | G111, G112 | 1 of 2 | free |
 | Email failures | G114, G143 | 2 of 2 | free |
 | Old quiz screens | G27, G28, G29, G30, G31 | 5 of 5 | free |
@@ -258,7 +261,7 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Chat news | G128, G129, G130 | 1 of 3 | LAUNCH 2 |
 | Links that explain | G97, G99, G100, G98, G101 | 3 of 5 | LAUNCH 1, LAUNCH 2 |
 | Cohort waiting | G150, G84, G151 | 3 of 3 | free |
-| Parent small repairs | G3, G4, G5, G14, G11 | 5 of 5 | free |
+| Parent small repairs | G3, G4, G5, G14, G154, G11 | 5 of 6 | LAUNCH 2 |
 | Free call | G102, G104, G103 | 1 of 3 | LAUNCH 1 |
 | Guarantee claims | G149, G75 | 1 of 2 | free |
 | Answers | G140, G141 | 2 of 2 | free |
@@ -279,7 +282,7 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Exam page ends | G32, G33 | 1 of 2 | free |
 | Student's own day | G34 | 0 of 1 | free |
 | Student first visit | G36 | 1 of 1 | free |
-| School time over | G58, G68, G69, G59 | 1 of 4 | LAUNCH 1 |
+| School time over | G58, G68, G69, G155, G59 | 1 of 5 | LAUNCH 1 |
 | Parent messages | G1, G2 | 0 of 2 | LAUNCH 2 |
 | Tutor schedule | G15, G16, G17 | 0 of 3 | LAUNCH 3 |
 | Outside tutor statuses | G20, G21 | 0 of 2 | LAUNCH 3 |
