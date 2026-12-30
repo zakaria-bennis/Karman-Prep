@@ -2,14 +2,14 @@
 
 December 30, 2026. Nothing is fixed here. You say what gets built.
 
-Where this stands: the inventory and the threads are whole, read from the code, and 21 hand-offs tried for real with two people. The student portal has been walked on screen for nine kinds of student. The parent portal too, for six kinds of parent. Tutors, school, admin and website follow.
+Where this stands: the inventory and the threads are whole, read from the code, and 21 hand-offs tried for real with two people. The student portal has been walked on screen for nine kinds of student. The parent portal too, for six kinds of parent. Both tutor portals too, for six kinds of tutor. School, admin and website follow.
 
 ## In numbers
 
 - **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **283** were opened, or a fault in them was found. **683** were not seen on screen. The rest were checked in the code or by a script.
 - **157** threads between people are followed in `threads.md`.
-- **156** gaps: 86 just need building, 26 need your pick, 44 belong to another LAUNCH session.
-- 47 were seen on screen. 109 were read in the code and still have to be seen; they are marked "code".
+- **156** gaps: 87 just need building, 26 need your pick, 43 belong to another LAUNCH session.
+- 48 were seen on screen. 108 were read in the code and still have to be seen; they are marked "code".
 
 ## The ten that hurt most
 
@@ -79,7 +79,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G85 | The email address in Profile cannot be edited and nothing says where to change it. Hurts: Every student. | Settings, Profile | minutes | LAUNCH 10 | code |
 | G161 | After a yes or no to a parent, every student is sent to the level check, even one who already pays. Hurts: Paying students. | Invite page | minutes | Just build it | on screen |
 
-### Parent (18)
+### Parent (17)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
@@ -88,7 +88,6 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G153 | When the child's Pro payment has failed, the parent sees no word of it anywhere: Home and Progress look as if the child had always been on Free. Hurts: Paying families. | Home, child with an overdue payment | hours | Just build it | on screen |
 | G159 | The parent's Home still says 0 of 2 done after the student finished the tutor's homework; only Details shows it. Hurts: Parents. | Parent portal, Home, Today | minutes | LAUNCH 2 | on screen |
 | G3 | Can't make it asks an optional-sounding question, but Send stays dead until something is typed. Hurts: Cohort parents. | Schedule, Can't make it | minutes | Just build it | code |
-| G6 | When a student says no to a parent's request, or it runs out, the request vanishes from the page with no word. Hurts: New parents. | Home before a student is connected; Account, Students | hours | LAUNCH 2 | code |
 | G10 | A parent cannot invite the second parent. The page only says the student can do it. Hurts: Families with two parents. | Account, Parents | hours | LAUNCH 2 | on screen |
 | G13 | The exam finished email measures the gain from the short level check, not from the first full exam as the portal does. Hurts: Parents. | Email, exam finished | hours | Just build it | code |
 | G160 | When a child says no to a parent, the invite just disappears; nothing tells the parent. Hurts: Parents. | Parent portal, Account, Students | minutes | LAUNCH 2 | on screen |
@@ -102,13 +101,14 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G154 | Two children with the same name look exactly the same in the row of children at the top. Hurts: Families with two children, or a child linked twice. | The row of children, every page | hours | LAUNCH 2 | on screen |
 | G11 | Session missed has an alert switch for a Pro or Free child, who has no sessions. Hurts: Pro parents. | Account, Updates | minutes | Just build it | on screen |
 
-### Affiliate tutor (9)
+### Affiliate tutor (10)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
 | G15 | A weekly student who stops cannot be taken off in one go. Every week is canceled by hand, while Move has a switch for the later weeks. Hurts: Outside tutors. | Schedule, a session, Cancel session | hours | LAUNCH 3 | code |
 | G18 | A canceled tutor plan still says Renews on that date, because the page does not know it was canceled. Hurts: Outside tutors who canceled. | Code, the plan line | hours | Just build it | code |
 | G20 | Edits to a status are lost on leaving the page or refreshing. A Karman tutor's edits are kept. Hurts: Outside tutors. | Statuses, a session | hours | LAUNCH 3 | code |
+| G162 | When the tutor's plan has ended or never started, Today only says "Nothing waiting". It does not say that the plan is off and that the students are on Free. Hurts: Outside tutors and their students. | Today, plan ended | minutes | Just build it | on screen |
 | G16 | Schedule stops four weeks ahead, so a session set further out cannot be seen, moved or canceled yet, though adding allows a year. Hurts: Outside tutors. | Schedule, The week after | hours | LAUNCH 3 | code |
 | G21 | Opening a sent status shows a new draft with Send still live, not the words that went out. Hurts: Outside tutors and the parents who could get it twice. | Statuses, Sent | hours | LAUNCH 3 | code |
 | G23 | Karman's homework picks are still confirmed one student at a time, six at once. Hurts: Tutors with many students. | Today, Homework | a day | LAUNCH 3 | code |
@@ -257,12 +257,12 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Buyer emails | G111, G112 | 1 of 2 | free |
 | Email failures | G114, G143 | 2 of 2 | free |
 | Answers | G157, G141 | 2 of 2 | free |
+| Tutor plan words | G18, G162, G19 | 3 of 3 | free |
 | Old quiz screens | G27, G28, G29, G30, G31 | 5 of 5 | free |
 | School set-up in admin | G45, G44, G47, G43 | 2 of 4 | LAUNCH 1 |
 | People changes | G131, G132, G160, G133, G161 | 3 of 5 | LAUNCH 2 |
 | Cohort class controls | G49, G50 | 2 of 2 | free |
 | Admin small repairs | G51, G56, G53, G48, G57 | 5 of 5 | free |
-| Tutor plan words | G18, G19 | 2 of 2 | free |
 | Links that explain | G97, G99, G100, G98, G101 | 3 of 5 | LAUNCH 1, LAUNCH 2 |
 | Cohort waiting | G150, G84, G151 | 3 of 3 | free |
 | Parent small repairs | G3, G4, G5, G14, G154, G11 | 5 of 6 | LAUNCH 2 |
@@ -295,5 +295,5 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Tutor homework | G23, G22 | 0 of 2 | LAUNCH 3 |
 | School class and staff | G60, G63, G62, G64, G67 | 0 of 5 | LAUNCH 1 |
 | Schools | G148 | 0 of 1 | LAUNCH 1 |
-| Connecting a student | G6, G10, G7, G9, G8 | 0 of 5 | LAUNCH 2 |
+| Connecting a student | G10, G7, G9, G8 | 0 of 4 | LAUNCH 2 |
 | Exam report | G35 | 0 of 1 | LAUNCH 6 |
