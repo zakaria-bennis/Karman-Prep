@@ -5,19 +5,17 @@
 The faces are gone. The founder asked for names, on a bar like the one at the bottom. Dark pictures of the real pages are in `built/`, each one `-phone` and `-laptop`:
 
 - **Two children:** `schedule-private-booked-2-children`, a Private child with a session.
-- **Three children:** `schedule-private-nothing-booked-3-children`, `schedule-cohort-3-children` and `home-3-children`.
+- **Three children:** `schedule-private-nothing-booked-3-children` and `schedule-cohort-3-children`.
 - **Long names:** `long-name-3-children`, with Maximiliano-Alexander open.
 - **The selector sliding:** `selector-1-before`, `selector-2-sliding` and `selector-3-after`. The middle one is 64 thousandths of a second after the press.
 - **One first name twice:** `two-children-one-first-name`, where both whole names show.
-- **Today's ring, no animal:** `home-3-children` and `home-1-child`.
-- **One child, no bar:** `schedule-1-child` and `home-1-child`.
+- **One child, no bar:** `schedule-1-child`.
 - **From Schedule to a Pro child:** `schedule-then-pro-child-opens-home`. Home opens, and Schedule is not in the menu.
 - **A day:** `day-3-children`. On a phone its way back to Home stands under the bar.
 
 Good to know before showing them:
 
 - **The animal is gone** from the Today circle and from the welcome card a parent sees before a child is connected. No other parent page had one. The parent's page no longer reads the child's character at all.
-- **The ring** is the portal kit's own, with "0 of 4 done" in the middle. "Not started yet" and "2 of 4 done" beside it are gone, because the ring says them. Under it stands only what it can't say: "36 minutes so far", or "Day off". On a phone it is centered now, and a little larger.
 - **One line changed in the shared kit:** a ring at zero no longer shows a thin line at its top. The school portal's rings get that too.
 - **The headings' font** is untouched here. The places behind the pages differ between pictures because they change by day.
 - **The bar on a phone** has the bottom bar's edges (12 px each side), glass, selector and motion. It is the same style, not a copy.
@@ -31,16 +29,17 @@ Good to know before showing them:
 
 Held until the founder has chosen in words: a different Schedule for Pro and Cohort, inviting the second parent, messages, and the tutor's side. The drawings below stay as they are.
 
-## For the founder: the parent's Home, drawn again
+## Built: Home and Progress (pull request 952, a draft)
 
-His changes of December 30 are in. Not approved yet, and nothing is built. Dark pictures in `pictures/`, each one `-phone` (the whole page) and `-laptop`:
+The founder approved the drawing on December 30. The drawings are gone; these are the real pages, dark, in `built/`, each one `-phone` and `-laptop`:
 
-- `home-private-next-session`: Private, with the next session.
-- `home-cohort-next-class`: Cohort, with the next class.
-- `home-pro`: Pro, nothing above the two panes.
-- `home-payment-banner`: a payment that failed.
-- `home-new-student-no-score`: no score yet.
-- `progress-beside-home`: Progress as it would be, for the same child as the first picture.
+- `home-private-next-session`, `home-cohort-next-class`: the next session and the next class.
+- `home-private-nothing-booked`: nothing above the two halves, and a week with no practice.
+- `home-pro-one-child`: Pro, one child.
+- `home-payment-failed`.
+- `home-no-score-3-children`: no score yet, three children, one long name.
+- `home-did-not-load`: parts that could not be read.
+- `progress`.
 
 ### The job of each screen
 
@@ -51,36 +50,23 @@ His changes of December 30 are in. Not approved yet, and nothing is built. Dark 
 - **Chat:** talk to the tutor or to Karman.
 - **Account:** the plan, the payments and who is in the family.
 
-### What changed
+### Different from the drawing
 
-- **Laptop:** two halves. The score at the left, this week at the right. The line now climbs steeply enough to see.
-- **The bars** for practice and homework are the button's yellow. No blue.
-- **The next session or class** is the full-length exam banner: its living scenes, its laptop height (148 px, about twice the last drawing) and its countdown. On a phone it is 148 px too, where the exam's is 104. Balloons for a session, northern lights for a class. The scenes with animals (koi, butterfly, hummingbird and others) must be left out for parents.
-- **The tutor's first name only.** The last name was in the drawing alone. The local copy already gives the first name.
+- **On a phone** the countdown stands under the day and time. "Wednesday 10:30 PM" fits on one line at 320 px.
+- **The Guarantee on a phone:** a Private or Cohort family could reach it only from the old Home. One line on Progress opens it now.
+- **Remind** moved from Home to the Day page (Progress, Calendar, "Open this day"). The program page promises it.
+- **The banner shows one thing at a time,** so a parent with no hours left and a session sees both the banner and the session.
+- **Every number is read from the student's own record.** The made-up families have small weeks, so the bars are smaller than in the drawing.
 
-### Home and Progress, apart
+### For after it is live
 
-- **Only on Home:** today's score with the goal, the last four weeks without buttons, the days to the SAT, this week, the next session or class.
-- **Only on Progress:** how far the score has moved ("+110 since Nov 15, 1200 to 1310"), Reading and Writing and Math, the spans of time, the exams, the skills, the calendar, and the long practice-time line, which moves here from Home.
-- **Leaves Progress:** the goal line and the days to the SAT.
-
-### Good to know
-
-- **The score lines are the local copy's made-up scores.** The week's times and homework counts are invented for the drawing. "Late" for a whole week must be counted when it is built.
-- **"Practiced", not "studied":** the site records time on questions only.
-- **What leaves Home:** Today's ring, skills at Platinum, the guarantee line, and the tutor's latest note with its Write button.
-- **For whoever builds it:** two graphs on one page share the ids `kp-graph-plot` and `kp-graph-fill`, so the second is cut off. Each graph needs its own. The countdown's cells were made darker here, because they were hard to read over a balloon.
-- **`home-sketch.patch`** is the drawing's code. It is a sketch, not finished work.
+The program page's pictures of the parent portal still show the old Home (`portal-today`, and the parent screen in its opening). They need retaking.
 
 ## For the founder: every animal a parent still meets
 
 Checked in the code on `main`, December 30, after 932.
 
-**Inside the parent portal: one.**
-
-- **The cookie card.** A fox with a cookie, at the bottom of the screen, for a visitor who is asked about cookies. It is the same card on the whole site, students included.
-
-Home, Progress, Guarantee, Schedule, Booking, Chat, Account, Day and the welcome card have none.
+**Inside the parent portal: none.** An earlier version of this list named the cookie card's fox. That was wrong: the card is kept off every portal page already, so there was nothing to take out.
 
 **The logo.** The "a" in "karman" is a fox's head, so the fox is wherever the logo is:
 
@@ -102,9 +88,8 @@ Home, Progress, Guarantee, Schedule, Booking, Chat, Account, Day and the welcome
 - **The contact page:** a fox in the chat.
 - **A missing page:** a confused fox.
 
-**Three separate questions for him,** because they are different in size:
+**Two separate questions for him,** because they are different in size:
 
-- **The cookie card:** no fox inside the parent portal, or no fox for anyone? The pick here: no fox inside the parent portal.
 - **The pages before the portal,** which students see too: take the foxes off those a parent uses to pay, reserve and book a call, off all of them, or leave them? The pick here: paying, reserving and booking a call.
 - **The logo:** leave it? The pick here: yes. It is the brand's name, not a companion.
 
@@ -112,7 +97,7 @@ The drawings below that are still waiting (messages, the tutor's side) show anim
 
 # Mockups to choose from
 
-Drawn inside the real parent and tutor portals with invented families. Night pictures only, in `pictures/`. The new Home is described above.
+Drawn inside the real parent and tutor portals with invented families. Night pictures only, in `pictures/`.
 
 | What | Choices |
 | --- | --- |
