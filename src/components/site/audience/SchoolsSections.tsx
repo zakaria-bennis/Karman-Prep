@@ -5,6 +5,7 @@
 // (SchoolCallForm). It names no price: that is agreed on the call, and every main button leads there.
 // The pictures are the portal itself over a made-up school (scripts/dev/school-page-shots.mjs).
 // Words: site-copy.ts sections 101 to 105 and 141.
+import AskFirst, { type First } from "@/components/site/AskFirst";
 import ByMode from "@/components/site/ByMode";
 import MacFrame from "@/components/site/MacFrame";
 import { Arrow, Btn } from "@/components/site/parts";
@@ -19,6 +20,13 @@ import SchoolCallForm from "./SchoolCallForm";
 /** Where every main button goes: the book-a-call card at the foot of the page. */
 const CALL = "#call";
 
+/** The opening's devices: a phone screen has only the phone, the rest only the laptop (schools.css). */
+const FIRST: readonly First[] = [
+  { src: "/site/tutors/macbook", on: "(min-width: 641px)" },
+  { src: "/site/school/today-desk", on: "(min-width: 641px)" },
+  { src: "/site/school/today-phone", on: "(max-width: 640px)" },
+];
+
 export default function SchoolsSections() {
   const open = section(101);
   const gets = section(102);
@@ -32,6 +40,7 @@ export default function SchoolsSections() {
   ];
   return (
     <>
+      <AskFirst pictures={FIRST} />
       {/* 1. What it does for a school, beside a teacher's Today */}
       <section className="pg-hero au-hero" id="top">
         <div className="mist" aria-hidden="true" />
