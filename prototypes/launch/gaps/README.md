@@ -2,14 +2,14 @@
 
 December 30, 2026. Nothing is fixed here. You say what gets built.
 
-Where this stands: the inventory and the threads are whole, read from the code, and 21 hand-offs tried for real with two people. The student portal has been walked on screen for nine kinds of student. The parent portal too, for six kinds of parent. Both tutor portals too, for six kinds of tutor. The school portal too, from an empty school to one with 245 students. The main menu pages of the admin too. Its inner pages and the website follow.
+Where this stands: the walk is finished. Every portal and the website were opened on a made-up copy, as 40 or so made-up people, on a phone and a laptop. The inventory and the threads are whole. 21 hand-offs were tried for real with two people. What could not be checked is at the end.
 
 ## In numbers
 
-- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **533** were opened, or a fault in them was found. **433** were not seen on screen. The rest were checked in the code or by a script.
+- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **607** were opened, or a fault in them was found. **359** were not seen on screen. The rest were checked in the code or by a script.
 - **157** threads between people are followed in `threads.md`.
-- **167** gaps: 96 just need building, 28 need your pick, 43 belong to another LAUNCH session.
-- 66 were seen on screen. 101 were read in the code and still have to be seen; they are marked "code".
+- **169** gaps: 98 just need building, 28 need your pick, 43 belong to another LAUNCH session.
+- 68 were seen on screen. 101 were read in the code and still have to be seen; they are marked "code".
 
 ## The ten that hurt most
 
@@ -28,7 +28,7 @@ Where this stands: the inventory and the threads are whole, read from the code, 
 
 Size is the time to build it. "Your pick" lists the choice and what we recommend.
 
-### Website (16)
+### Website (17)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
@@ -48,6 +48,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G91 | Reserve lets a tutor or teacher start a seat for themselves, and if they choose parent the written error calls their account a student's. Hurts: Tutors and teachers. | Reserve a seat, signed in as a tutor | hours | Just build it | on screen |
 | G93 | The SAT date picked on the Pricing card is not carried to Reserve, which asks for it again. Hurts: Cohort families. | Pricing, Cohort card, Reserve a seat | minutes | Just build it | code |
 | G101 | A signed-in parent who presses Take the practice test is sent to a portal with no word that the test is for the student. Hurts: Parents. | Free practice test | hours | Just build it | on screen |
+| G177 | An older trial version of the home page still opens at its own hidden address. Nothing links to it. Hurts: Nobody yet, but old words can go stale there. | /preview/home | minutes | Just build it | on screen |
 
 ### Student (26)
 
@@ -150,7 +151,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G66 | A teacher who is given a class, given a new role or removed gets no message. Hurts: Teachers. | Teachers | hours | LAUNCH 1 | code |
 | G67 | A class the admin makes starts with no teacher, and the New class pop-up does not ask who teaches it. Hurts: School admins. | Classes, New class | minutes | LAUNCH 1 | code |
 
-### Main admin (19)
+### Main admin (20)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
@@ -171,6 +172,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G42 | A student paused from chat with no tutor to review it is counted under Settings but has no row on Today. Hurts: Paused students. | Today and Moderation | minutes | Just build it | code |
 | G52 | Calls, payment warnings and failures older than 30 days leave Today by themselves even if he never dealt with them. Hurts: Leads and families. | Today | minutes | Just build it | code |
 | G53 | After a score report is marked fake or real there is no Undo. Hurts: Students. | Today and Claims, Score reports | hours | Just build it | code |
+| G176 | On the page a studio helper opens from an invite link, the cookie box sits under the page, so its two buttons cannot be pressed. Hurts: Helpers. | Page Studio, helper invite link that no longer works | minutes | Just build it | on screen |
 | G48 | A school found by search opens with the word New beside it, even when it is old. Hurts: The founder. | Search, then Schools | minutes | Just build it | code |
 | G57 | The upload and import job lists are only reachable from the import page, not from Older tools. Hurts: The founder. | Settings, Older tools | minutes | Just build it | code |
 
@@ -252,64 +254,44 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 
 ## The batches, in the order we would build them
 
-Each could be one pull request. Batches that mostly belong to another session come last.
+Each could be one pull request. Batches 12 to 16 mostly belong to sessions that are already at work.
 
-| Batch | Gaps | Of these, ready to build | Whose |
-| --- | --- | --- | --- |
-| Today tells all | G37, G39, G38, G40, G46, G41, G42, G52 | 8 of 8 | free |
-| Class days | G109, G110 | 2 of 2 | free |
-| Schedule | G77, G81, G78, G145, G171, G80 | 5 of 6 | free |
-| Email links | G115, G116, G117, G118, G119, G120 | 6 of 6 | free |
-| Reserve safety | G86, G87, G88, G93 | 4 of 4 | free |
-| Right account at checkout | G90, G89, G92, G91 | 4 of 4 | free |
-| Payment states | G144, G72, G153, G73, G146 | 3 of 5 | free |
-| Payment news | G136, G134, G135, G137, G138, G139 | 5 of 6 | free |
-| Session news | G123, G122, G124, G126, G125, G127 | 3 of 6 | LAUNCH 3 |
-| Old quiz screens | G27, G28, G29, G30, G31, G165, G174 | 6 of 7 | free |
-| Buyer emails | G111, G112 | 1 of 2 | free |
-| Email failures | G114, G143 | 2 of 2 | free |
-| Answers | G157, G141 | 2 of 2 | free |
-| Tutor plan words | G18, G162, G19 | 3 of 3 | free |
-| School set-up in admin | G45, G44, G47, G43 | 2 of 4 | LAUNCH 1 |
-| People changes | G131, G132, G160, G133, G161 | 3 of 5 | LAUNCH 2 |
-| Cohort class controls | G49, G50 | 2 of 2 | free |
-| Admin small repairs | G51, G56, G53, G48, G57 | 5 of 5 | free |
-| Private promises | G175, G108 | 0 of 2 | free |
-| Links that explain | G97, G99, G100, G98, G101 | 3 of 5 | LAUNCH 1, LAUNCH 2 |
-| Cohort waiting | G150, G84, G151 | 3 of 3 | free |
-| Parent small repairs | G3, G4, G5, G14, G154, G11 | 5 of 6 | LAUNCH 2 |
-| Homework news | G158, G159 | 1 of 2 | LAUNCH 2 |
-| Free call | G102, G104, G103 | 1 of 3 | LAUNCH 1 |
-| Guarantee claims | G149, G75 | 1 of 2 | free |
-| Settings people | G82, G83, G147, G85 | 2 of 4 | LAUNCH 10 |
-| Chat news | G156, G129, G130 | 1 of 3 | LAUNCH 2 |
-| Skill filing check | G169 | 1 of 1 | free |
-| Turn emails on | G113 | 0 of 1 | free |
-| Reserve hand-off | G95 | 0 of 1 | free |
-| Guarantee promises | G106, G107 | 0 of 2 | LAUNCH 2 |
-| Exam page ends | G173, G33, G163 | 2 of 3 | free |
-| Free limit offer | G166, G167 | 2 of 2 | free |
-| First open | G76 | 0 of 1 | free |
-| Class dates | G94 | 0 of 1 | free |
-| Sign-up roads | G96 | 0 of 1 | free |
-| Tutor hiring | G105 | 0 of 1 | free |
-| Parent emails | G13, G12 | 1 of 2 | free |
-| Level check result | G164 | 1 of 1 | free |
-| Email words | G121, G142 | 1 of 2 | LAUNCH 2 |
-| Contact follow-up | G55 | 0 of 1 | free |
-| Plan endings | G152, G172 | 0 of 2 | free |
-| Tutor small repairs | G24, G25, G26 | 1 of 3 | LAUNCH 3 |
-| Student's own day | G34 | 0 of 1 | free |
-| Student first visit | G36 | 1 of 1 | free |
-| Daily 10 card | G168 | 1 of 1 | free |
-| Student small repairs | G170 | 1 of 1 | free |
-| School time over | G58, G68, G69, G155, G59 | 1 of 5 | LAUNCH 1 |
-| Parent messages | G1, G2 | 0 of 2 | LAUNCH 2 |
-| Tutor schedule | G15, G16, G17 | 0 of 3 | LAUNCH 3 |
-| Outside tutor statuses | G20, G21 | 0 of 2 | LAUNCH 3 |
-| School emails | G65, G61, G70, G66 | 0 of 4 | LAUNCH 1 |
-| Tutor homework | G23, G22 | 0 of 2 | LAUNCH 3 |
-| School class and staff | G60, G63, G62, G64, G67 | 0 of 5 | LAUNCH 1 |
-| Schools | G148 | 0 of 1 | LAUNCH 1 |
-| Connecting a student | G10, G7, G9, G8 | 0 of 4 | LAUNCH 2 |
-| Exam report | G35 | 0 of 1 | LAUNCH 6 |
+| | Batch | Gaps | Ready to build | Need your pick | Another session |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Today tells you everything | G37, G39, G38, G40, G46, G41, G42, G52 | 8 | 0 | none |
+| 2 | Class days and Cohort classes | G109, G110, G49, G50, G150, G94, G84, G151 | 7 | 1 | none |
+| 3 | Payment trouble, seen and told | G144, G72, G153, G136, G73, G134, G135, G137, G138, G139, G152, G146, G172 | 8 | 5 | none |
+| 4 | Buying safely | G86, G87, G90, G89, G95, G92, G166, G88, G93, G91, G167 | 10 | 1 | none |
+| 5 | Emails that arrive and open the right page | G111, G112, G114, G113, G115, G143, G116, G13, G117, G118, G121, G142, G119, G120, G12 | 11 | 3 | LAUNCH 2: 1 |
+| 6 | Sessions, answers and the Schedule | G77, G157, G81, G158, G141, G159, G78, G145, G171, G80 | 8 | 1 | LAUNCH 2: 1 |
+| 7 | What we promise families | G175, G149, G106, G107, G75, G108 | 1 | 4 | LAUNCH 2: 1 |
+| 8 | Practice and exam endings | G27, G169, G28, G29, G173, G164, G30, G31, G165, G33, G168, G174, G163 | 11 | 2 | none |
+| 9 | Admin repairs | G102, G104, G51, G103, G105, G56, G55, G53, G176, G48, G177, G57 | 8 | 3 | LAUNCH 1: 1 |
+| 10 | Website ways in | G18, G162, G96, G97, G99, G100, G19, G98, G101 | 6 | 1 | LAUNCH 1: 1, LAUNCH 2: 1 |
+| 11 | Student small repairs | G76, G34, G36, G170 | 2 | 2 | none |
+| 12 | Session news and the tutor portals | G123, G15, G20, G122, G16, G21, G23, G124, G17, G126, G22, G24, G125, G127, G25, G26 | 4 | 2 | LAUNCH 3: 10 |
+| 13 | Parent portal and connecting people | G1, G2, G156, G129, G131, G132, G3, G10, G160, G4, G5, G14, G7, G9, G130, G133, G154, G8, G161, G11 | 9 | 2 | LAUNCH 2: 9 |
+| 14 | Schools | G45, G44, G58, G68, G69, G65, G47, G155, G60, G63, G148, G43, G62, G64, G61, G70, G59, G66, G67 | 3 | 1 | LAUNCH 1: 15 |
+| 15 | Settings | G82, G83, G147, G85 | 2 | 0 | LAUNCH 10: 2 |
+| 16 | Exam report | G35 | 0 | 0 | LAUNCH 6: 1 |
+
+## What could not be checked, and why
+
+- **Real payments.** The payment service does not answer on the made-up copy. Paying, refunds and saved cards were read in the code only.
+- **Real sign-up, passwords and chat between two people.** The sign-in service does not answer there either.
+- **Real emails, calendar links, Zoom and booked calls.** Each was read in the code. None was sent or opened.
+- **Screens that show only when something fails or is slow.** Most were read, not seen. `inventory.md` says so on each row.
+- **Some practice screens:** flashcards, the word line, a lesson played to its end, homework opened from its list, two tabs at once, midnight, a fourth exam in one week, extra time, and the inside of Rewards.
+- **The calculator's small menus.** The calculator is finished and has its own tests.
+- **The live site.** Nothing here touched it. The question bank was an older copy, so check G169 on the live one.
+
+A gap marked "code" was read and not seen. Look at it once on screen before building it.
+
+## Ideas, not gaps
+
+Nothing here is needed for launch.
+
+1. One weekly email to you with what waited longest.
+2. A "what happens next" line on every page right after a payment.
+3. A preview button on each automatic email, filled in with a real student's plan.
+4. A yearly list of class dates, so new classes go on sale by themselves.

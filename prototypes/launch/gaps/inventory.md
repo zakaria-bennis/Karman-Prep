@@ -2,7 +2,7 @@
 
 Taken from the code by a script on December 30, 2026, before judging anything. "seen" means it appeared on screen, signed in as a made-up person. "not seen" means exactly that: nobody looked at it here.
 
-**1411 rows.** seen: 651, not seen: 543, gap: 101, checked by script: 79, checked in the code: 37.
+**1411 rows.** seen: 725, not seen: 469, gap: 101, checked by script: 79, checked in the code: 37.
 
 ## Website (106)
 
@@ -14,39 +14,39 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | / | failed screen | src/app/(site)/error.tsx | not seen | shows only when a page fails, is missing or is slow |
 | / | page | src/app/(site)/page.tsx | seen | opened as 1 kind(s) of person |
 | / | missing-page screen | src/app/(site)/not-found.tsx | not seen | shows only when a page fails, is missing or is slow |
-| /free-practice-test | page | src/app/(site)/free-practice-test/page.tsx | not seen | not opened |
+| /free-practice-test | page | src/app/(site)/free-practice-test/page.tsx | seen | opened as 1 kind(s) of person |
 | /for-tutors | page | src/app/(site)/for-tutors/page.tsx | seen | opened as 1 kind(s) of person |
-| /research | page | src/app/(site)/research/page.tsx | not seen | not opened |
-| /[...missing] | page | src/app/(site)/[...missing]/page.tsx | seen | opened as 37 kind(s) of person |
+| /research | page | src/app/(site)/research/page.tsx | seen | opened as 1 kind(s) of person |
+| /[...missing] | page | src/app/(site)/[...missing]/page.tsx | seen | opened as 38 kind(s) of person |
 | /guarantee | page | src/app/(site)/guarantee/page.tsx | seen | opened as 1 kind(s) of person |
-| /sat-scores-for-colleges | page | src/app/(site)/sat-scores-for-colleges/page.tsx | not seen | not opened |
+| /sat-scores-for-colleges | page | src/app/(site)/sat-scores-for-colleges/page.tsx | seen | opened as 1 kind(s) of person |
 | /program | page | src/app/(site)/program/page.tsx | seen | opened as 1 kind(s) of person |
-| /refunds | page | src/app/(site)/refunds/page.tsx | not seen | not opened |
-| /billing | page | src/app/(site)/billing/page.tsx | seen | opened as 2 kind(s) of person |
-| /checkout/pay | page | src/app/(site)/checkout/pay/page.tsx | not seen | not opened |
+| /refunds | page | src/app/(site)/refunds/page.tsx | seen | opened as 1 kind(s) of person |
+| /billing | page | src/app/(site)/billing/page.tsx | seen | opened as 3 kind(s) of person |
+| /checkout/pay | page | src/app/(site)/checkout/pay/page.tsx | seen | opened as 1 kind(s) of person |
 | /contact | page | src/app/(site)/contact/page.tsx | seen | opened as 1 kind(s) of person |
-| /terms | page | src/app/(site)/terms/page.tsx | not seen | not opened |
-| /call | page | src/app/(site)/call/page.tsx | not seen | not opened |
-| /cookies | page | src/app/(site)/cookies/page.tsx | not seen | not opened |
+| /terms | page | src/app/(site)/terms/page.tsx | seen | opened as 1 kind(s) of person |
+| /call | page | src/app/(site)/call/page.tsx | seen | opened as 1 kind(s) of person |
+| /cookies | page | src/app/(site)/cookies/page.tsx | seen | opened as 1 kind(s) of person |
 | /schools | page | src/app/(site)/schools/page.tsx | seen | opened as 1 kind(s) of person |
-| /teach | page | src/app/(site)/teach/page.tsx | not seen | not opened |
-| /privacy | page | src/app/(site)/privacy/page.tsx | not seen | not opened |
+| /teach | page | src/app/(site)/teach/page.tsx | seen | opened as 1 kind(s) of person |
+| /privacy | page | src/app/(site)/privacy/page.tsx | seen | opened as 1 kind(s) of person |
 | /about | page | src/app/(site)/about/page.tsx | seen | opened as 1 kind(s) of person |
 | /pricing | page | src/app/(site)/pricing/page.tsx | seen | opened as 1 kind(s) of person |
-| /preview/home | page | src/app/(site)/preview/home/page.tsx | not seen | not opened |
-| /reserve | page | src/app/(site)/reserve/page.tsx | not seen | not opened |
-| /reserve/pay | page | src/app/(site)/reserve/pay/page.tsx | not seen | not opened |
-| /reserve/welcome | page | src/app/(site)/reserve/welcome/page.tsx | not seen | not opened |
+| /preview/home | page | src/app/(site)/preview/home/page.tsx | seen | opened as 1 kind(s) of person |
+| /reserve | page | src/app/(site)/reserve/page.tsx | seen | opened as 1 kind(s) of person |
+| /reserve/pay | page | src/app/(site)/reserve/pay/page.tsx | seen | opened as 1 kind(s) of person |
+| /reserve/welcome | page | src/app/(site)/reserve/welcome/page.tsx | seen | opened as 1 kind(s) of person |
 | /faq | page | src/app/(site)/faq/page.tsx | seen | opened as 1 kind(s) of person |
 | /private-tutoring | page | src/app/(site)/private-tutoring/page.tsx | seen | opened as 1 kind(s) of person |
-| /private-tutoring/start | page | src/app/(site)/private-tutoring/start/page.tsx | not seen | not opened |
-| /coming-soon | page | src/app/coming-soon/page.tsx | not seen | not opened |
-| Missing | empty, failed or waiting state | app/(site)/[...missing]/page.tsx:12 | not seen | did not appear on the walk |
-| ROOM_FIRST | part with buttons | app/(site)/contact/page.tsx:14 | not seen | did not appear on the walk |
+| /private-tutoring/start | page | src/app/(site)/private-tutoring/start/page.tsx | seen | opened as 1 kind(s) of person |
+| /coming-soon | page | src/app/coming-soon/page.tsx | seen | opened as 1 kind(s) of person |
+| Missing | empty, failed or waiting state | app/(site)/[...missing]/page.tsx:12 | not seen | shows only when something fails, is empty or is loading |
+| ROOM_FIRST | part with buttons | app/(site)/contact/page.tsx:14 | not seen | did not come up for any of the made-up people |
 | Pricing | part with buttons | app/(site)/pricing/page.tsx:24 | seen |  |
-| Coming Soon Form | empty, failed or waiting state | app/coming-soon/ComingSoonForm.tsx:11 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Back Link | part with buttons | components/lost/BackLink.tsx:7 | not seen | did not appear on the walk |
-| Sky Note | message or banner | components/lost/SkyNote.tsx:48 | not seen | did not appear on the walk |
+| Coming Soon Form | empty, failed or waiting state | app/coming-soon/ComingSoonForm.tsx:11 | seen | 0 of 1 of its messages came up |
+| Back Link | part with buttons | components/lost/BackLink.tsx:7 | not seen | did not come up for any of the made-up people |
+| Sky Note | message or banner | components/lost/SkyNote.tsx:48 | seen |  |
 | Account Spot | part with buttons | components/site/AccountSpot.tsx:42 | seen |  |
 | Ask First | part with buttons | components/site/AskFirst.tsx:24 | seen |  |
 | Next Pages | part with buttons | components/site/NextPages.tsx:47 | seen |  |
@@ -64,23 +64,23 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Tutors Sections | part with buttons | components/site/audience/TutorsSections.tsx:25 | seen |  |
 | About Sections | part with buttons | components/site/company/AboutSections.tsx:17 | seen |  |
 | Contact Chat | message or banner | components/site/company/ContactChat.tsx:55 | seen | 0 of 1 of its messages came up |
-| Gallery | message or banner | components/site/company/Gallery.tsx:34 | not seen | did not appear on the walk |
-| Legal Frame | part with buttons | components/site/company/LegalFrame.tsx:13 | not seen | did not appear on the walk |
-| Needed Credits | part with buttons | components/site/company/NeededCredits.tsx:18 | not seen | did not appear on the walk |
-| Research Sections | part with buttons | components/site/company/ResearchSections.tsx:38 | not seen | did not appear on the walk |
+| Gallery | message or banner | components/site/company/Gallery.tsx:34 | seen |  |
+| Legal Frame | part with buttons | components/site/company/LegalFrame.tsx:13 | seen |  |
+| Needed Credits | part with buttons | components/site/company/NeededCredits.tsx:18 | seen |  |
+| Research Sections | part with buttons | components/site/company/ResearchSections.tsx:38 | seen |  |
 | Close | part with buttons | components/site/company/parts.tsx:16 | seen |  |
-| Checkout Failed | message or banner | components/site/deal/CheckoutFailed.tsx:8 | not seen | did not appear on the walk |
+| Checkout Failed | message or banner | components/site/deal/CheckoutFailed.tsx:8 | not seen | waits on the payment service, which does not answer here |
 | Guarantee Sections | part with buttons | components/site/deal/GuaranteeSections.tsx:53 | seen |  |
-| Fox With Medal | part with buttons | components/site/deal/PlanCards.tsx:75 | not seen | did not appear on the walk |
-| Award Card | pop-up | components/site/deal/PlanCards.tsx:109 | not seen | did not appear on the walk |
+| Fox With Medal | part with buttons | components/site/deal/PlanCards.tsx:75 | seen |  |
+| Award Card | pop-up | components/site/deal/PlanCards.tsx:109 | seen |  |
 | Plan Cards | message or banner | components/site/deal/PlanCards.tsx:159 | seen |  |
-| Plan Now | message or banner | components/site/deal/PlanNow.tsx:8 | not seen | did not appear on the walk |
+| Plan Now | message or banner | components/site/deal/PlanNow.tsx:8 | not seen | waits on the payment service, which does not answer here |
 | Walk | part with buttons | components/site/deal/guarantee/ClaimWalk.tsx:52 | seen |  |
 | Points | message or banner | components/site/deal/guarantee/Points.tsx:27 | seen |  |
 | Plan Switch | part with buttons | components/site/deal/guarantee/choice.tsx:28 | seen |  |
 | Go | part with buttons | components/site/free-test/FreeTestSections.tsx:13 | seen |  |
 | Card | card or screen | components/site/free-test/FreeTestSections.tsx:38 | seen |  |
-| Free Test Sections | part with buttons | components/site/free-test/FreeTestSections.tsx:169 | not seen | did not appear on the walk |
+| Free Test Sections | part with buttons | components/site/free-test/FreeTestSections.tsx:169 | seen |  |
 | Stamp Face | part with buttons | components/site/home/Guarantee.tsx:205 | seen |  |
 | Receipts | part with buttons | components/site/home/Receipts.tsx:22 | seen |  |
 | Tutor Arc | message or banner | components/site/home/TutorArc.tsx:35 | seen |  |
@@ -89,10 +89,10 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Btn | part with buttons | components/site/parts.tsx:40 | seen |  |
 | Btn Link | part with buttons | components/site/parts.tsx:52 | seen |  |
 | Text Link | part with buttons | components/site/parts.tsx:72 | seen |  |
-| Action | part with buttons | components/site/parts.tsx:82 | not seen | did not appear on the walk |
-| Paper Sheet | pop-up | components/site/preview/PaperSheet.tsx:10 | not seen | did not appear on the walk |
+| Action | part with buttons | components/site/parts.tsx:82 | not seen | did not come up for any of the made-up people |
+| Paper Sheet | pop-up | components/site/preview/PaperSheet.tsx:10 | not seen | did not come up for any of the made-up people |
 | Call Form | message or banner | components/site/private/CallForm.tsx:130 | seen |  |
-| Package Choice | part with buttons | components/site/private/PackageChoice.tsx:35 | not seen | did not appear on the walk |
+| Package Choice | part with buttons | components/site/private/PackageChoice.tsx:35 | seen |  |
 | Plan Picker | part with buttons | components/site/private/PlanPicker.tsx:28 | seen |  |
 | Private Sections | part with buttons | components/site/private/PrivateSections.tsx:24 | seen |  |
 | Slot Picker | part with buttons | components/site/private/SlotPicker.tsx:120 | seen |  |
@@ -100,20 +100,20 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Portal Weeks | part with buttons | components/site/program/PortalWeeks.tsx:30 | seen |  |
 | Program Sections | part with buttons | components/site/program/ProgramSections.tsx:68 | seen |  |
 | Start Switch | message or banner | components/site/program/StartSwitch.tsx:42 | seen |  |
-| Notice | message or banner | components/site/reserve/Notice.tsx:7 | not seen | did not appear on the walk |
-| Paid | message or banner | components/site/reserve/Paid.tsx:53 | not seen | did not appear on the walk |
-| Pay Stage | message or banner | components/site/reserve/PayStage.tsx:138 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Pay Trouble | message or banner | components/site/reserve/PayTrouble.tsx:10 | not seen | did not appear on the walk |
-| Registration Flight | message or banner | components/site/reserve/RegistrationFlight.tsx:37 | not seen | did not appear on the walk |
-| Reserve Form | message or banner | components/site/reserve/ReserveForm.tsx:151 | not seen | did not appear on the walk |
-| College List | message or banner | components/site/search/CollegeList.tsx:19 | not seen | did not appear on the walk |
-| College Scores | part with buttons | components/site/search/CollegeScores.tsx:7 | not seen | did not appear on the walk |
-| Row Plan | part with buttons | components/site/search/ScoreAsk.tsx:75 | not seen | did not appear on the walk |
-| Score Ask | message or banner | components/site/search/ScoreAsk.tsx:102 | not seen | did not appear on the walk |
-| Test Button | part with buttons | components/site/search/pieces.tsx:8 | not seen | did not appear on the walk |
-| Apply Form | message or banner | components/site/teach/ApplyForm.tsx:52 | not seen | did not appear on the walk |
-| Teach Sections | part with buttons | components/site/teach/TeachSections.tsx:9 | not seen | did not appear on the walk |
-| Video Step | message or banner | components/site/teach/VideoStep.tsx:42 | not seen | 1 of 2 of its messages came up; did not appear on the walk |
+| Notice | message or banner | components/site/reserve/Notice.tsx:7 | not seen | waits on the payment service, which does not answer here |
+| Paid | message or banner | components/site/reserve/Paid.tsx:53 | not seen | waits on the payment service, which does not answer here |
+| Pay Stage | message or banner | components/site/reserve/PayStage.tsx:138 | not seen | 0 of 1 of its messages came up; waits on the payment service, which does not answer here |
+| Pay Trouble | message or banner | components/site/reserve/PayTrouble.tsx:10 | not seen | waits on the payment service, which does not answer here |
+| Registration Flight | message or banner | components/site/reserve/RegistrationFlight.tsx:37 | not seen | waits on the payment service, which does not answer here |
+| Reserve Form | message or banner | components/site/reserve/ReserveForm.tsx:151 | seen |  |
+| College List | message or banner | components/site/search/CollegeList.tsx:19 | seen |  |
+| College Scores | part with buttons | components/site/search/CollegeScores.tsx:7 | seen |  |
+| Row Plan | part with buttons | components/site/search/ScoreAsk.tsx:75 | seen |  |
+| Score Ask | message or banner | components/site/search/ScoreAsk.tsx:102 | seen |  |
+| Test Button | part with buttons | components/site/search/pieces.tsx:8 | seen |  |
+| Apply Form | message or banner | components/site/teach/ApplyForm.tsx:52 | seen |  |
+| Teach Sections | part with buttons | components/site/teach/TeachSections.tsx:9 | seen |  |
+| Video Step | message or banner | components/site/teach/VideoStep.tsx:42 | not seen | 1 of 2 of its messages came up; shows only at its own moment, which did not come up |
 
 ## Admin (237)
 
@@ -131,7 +131,7 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | /admin/score-reports | page | src/app/admin/score-reports/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/emails | page | src/app/admin/emails/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/crm | page | src/app/admin/crm/page.tsx | seen | opened as 1 kind(s) of person |
-| /admin/crm/[id] | page | src/app/admin/crm/[id]/page.tsx | not seen | not opened |
+| /admin/crm/[id] | page | src/app/admin/crm/[id]/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/users | page | src/app/admin/users/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/moderation | page | src/app/admin/moderation/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/cohorts | page | src/app/admin/cohorts/page.tsx | seen | opened as 1 kind(s) of person |
@@ -146,7 +146,7 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | /admin/claims | page | src/app/admin/claims/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/private | page | src/app/admin/private/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/students | page | src/app/admin/students/page.tsx | seen | opened as 1 kind(s) of person |
-| /admin/students/[clerkId] | page | src/app/admin/students/[clerkId]/page.tsx | not seen | not opened |
+| /admin/students/[clerkId] | page | src/app/admin/students/[clerkId]/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/curriculum | page | src/app/admin/curriculum/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/curriculum/[nodeId] | page | src/app/admin/curriculum/[nodeId]/page.tsx | not seen | not opened |
 | /admin/scholarship | page | src/app/admin/scholarship/page.tsx | seen | opened as 1 kind(s) of person |
@@ -160,15 +160,15 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | /admin/questions/import | page | src/app/admin/questions/import/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/questions/geometry-review | page | src/app/admin/questions/geometry-review/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/questions/inspect | page | src/app/admin/questions/inspect/page.tsx | seen | opened as 1 kind(s) of person |
-| /admin/questions/inspect/[id] | page | src/app/admin/questions/inspect/[id]/page.tsx | not seen | not opened |
+| /admin/questions/inspect/[id] | page | src/app/admin/questions/inspect/[id]/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/questions/dashboard | page | src/app/admin/questions/dashboard/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/questions/archive | page | src/app/admin/questions/archive/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/questions/preview | page | src/app/admin/questions/preview/page.tsx | seen | opened as 1 kind(s) of person |
-| /admin/questions/preview/rapid | page | src/app/admin/questions/preview/rapid/page.tsx | not seen | not opened |
+| /admin/questions/preview/rapid | page | src/app/admin/questions/preview/rapid/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/schools | page | src/app/admin/schools/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/affiliates | page | src/app/admin/affiliates/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/pdf-pipeline/jobs | page | src/app/admin/pdf-pipeline/jobs/page.tsx | seen | opened as 1 kind(s) of person |
-| /admin/pdf-pipeline/jobs/[id] | page | src/app/admin/pdf-pipeline/jobs/[id]/page.tsx | not seen | not opened |
+| /admin/pdf-pipeline/jobs/[id] | page | src/app/admin/pdf-pipeline/jobs/[id]/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/applications | page | src/app/admin/applications/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/applications/[id] | page | src/app/admin/applications/[id]/page.tsx | seen | opened as 1 kind(s) of person |
 | /admin/workshops | page | src/app/admin/workshops/page.tsx | seen | opened as 1 kind(s) of person |
@@ -189,88 +189,88 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Empty | empty, failed or waiting state | app/admin/_portal/ui.tsx:296 | seen |  |
 | Days | message or banner | app/admin/_today/Days.tsx:39 | seen |  |
 | Day | empty, failed or waiting state | app/admin/_today/Days.tsx:136 | seen | 1 of 1 of its messages came up |
-| Happened | part with buttons | app/admin/_today/Days.tsx:187 | not seen | did not appear on the walk |
+| Happened | part with buttons | app/admin/_today/Days.tsx:187 | not seen | did not come up for any of the made-up people |
 | Week | part with buttons | app/admin/_today/Days.tsx:215 | seen |  |
-| Move Body | part with buttons | app/admin/_today/MoveBody.tsx:10 | not seen | did not appear on the walk |
+| Move Body | part with buttons | app/admin/_today/MoveBody.tsx:10 | not seen | did not come up for any of the made-up people |
 | Reach | part with buttons | app/admin/_today/NeedBody.tsx:30 | seen |  |
 | Need Body | part with buttons | app/admin/_today/NeedBody.tsx:55 | seen |  |
 | Call Body | part with buttons | app/admin/_today/NeedBody.tsx:110 | seen |  |
-| Payment Body | part with buttons | app/admin/_today/NeedBody.tsx:153 | not seen | did not appear on the walk |
+| Payment Body | part with buttons | app/admin/_today/NeedBody.tsx:153 | not seen | did not come up for any of the made-up people |
 | Message Body | empty, failed or waiting state | app/admin/_today/NeedBody.tsx:188 | seen | 1 of 1 of its messages came up |
-| Claim Body | part with buttons | app/admin/_today/NeedBody.tsx:244 | not seen | did not appear on the walk |
-| Pro Body | message or banner | app/admin/_today/NeedBody.tsx:325 | not seen | did not appear on the walk |
-| Score Body | part with buttons | app/admin/_today/NeedBody.tsx:354 | not seen | did not appear on the walk |
-| Seat Body | empty, failed or waiting state | app/admin/_today/NeedBody.tsx:392 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Date Body | part with buttons | app/admin/_today/NeedBody.tsx:440 | not seen | did not appear on the walk |
-| Workshop Body | part with buttons | app/admin/_today/NeedBody.tsx:467 | not seen | did not appear on the walk |
-| Question Body | part with buttons | app/admin/_today/NeedBody.tsx:489 | not seen | did not appear on the walk |
-| Remix Body | part with buttons | app/admin/_today/NeedBody.tsx:512 | not seen | did not appear on the walk |
-| Tutor Body | part with buttons | app/admin/_today/NeedBody.tsx:549 | not seen | did not appear on the walk |
-| Chat Body | empty, failed or waiting state | app/admin/_today/NeedBody.tsx:576 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Broken Body | part with buttons | app/admin/_today/NeedBody.tsx:623 | not seen | did not appear on the walk |
-| People Body | part with buttons | app/admin/_today/NeedBody.tsx:648 | not seen | did not appear on the walk |
+| Claim Body | part with buttons | app/admin/_today/NeedBody.tsx:244 | not seen | did not come up for any of the made-up people |
+| Pro Body | message or banner | app/admin/_today/NeedBody.tsx:325 | not seen | shows only at its own moment, which did not come up |
+| Score Body | part with buttons | app/admin/_today/NeedBody.tsx:354 | not seen | did not come up for any of the made-up people |
+| Seat Body | empty, failed or waiting state | app/admin/_today/NeedBody.tsx:392 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Date Body | part with buttons | app/admin/_today/NeedBody.tsx:440 | not seen | did not come up for any of the made-up people |
+| Workshop Body | part with buttons | app/admin/_today/NeedBody.tsx:467 | not seen | did not come up for any of the made-up people |
+| Question Body | part with buttons | app/admin/_today/NeedBody.tsx:489 | not seen | did not come up for any of the made-up people |
+| Remix Body | part with buttons | app/admin/_today/NeedBody.tsx:512 | not seen | did not come up for any of the made-up people |
+| Tutor Body | part with buttons | app/admin/_today/NeedBody.tsx:549 | not seen | did not come up for any of the made-up people |
+| Chat Body | empty, failed or waiting state | app/admin/_today/NeedBody.tsx:576 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Broken Body | part with buttons | app/admin/_today/NeedBody.tsx:623 | not seen | did not come up for any of the made-up people |
+| People Body | part with buttons | app/admin/_today/NeedBody.tsx:648 | not seen | did not come up for any of the made-up people |
 | Waiting | message or banner | app/admin/_today/Waiting.tsx:49 | seen | 1 of 1 of its messages came up |
 | Coming Up | part with buttons | app/admin/_today/Waiting.tsx:266 | seen |  |
 | Finished | part with buttons | app/admin/_today/Waiting.tsx:306 | seen |  |
 | Ai Page | empty, failed or waiting state | app/admin/ai/AiPage.tsx:27 | seen | 1 of 1 of its messages came up |
 | Parts | empty, failed or waiting state | app/admin/ai/AiPage.tsx:96 | seen | 0 of 1 of its messages came up |
 | Waits | empty, failed or waiting state | app/admin/ai/AiPage.tsx:157 | seen |  |
-| Answer Body | part with buttons | app/admin/ai/AnswerBody.tsx:17 | not seen | did not appear on the walk |
+| Answer Body | part with buttons | app/admin/ai/AnswerBody.tsx:17 | not seen | did not come up for any of the made-up people |
 | Decide | message or banner | app/admin/applications/[id]/Decide.tsx:19 | seen | 0 of 1 of its messages came up |
-| Wait | message or banner | app/admin/bank/QuestionHere.tsx:12 | not seen | did not appear on the walk |
+| Wait | message or banner | app/admin/bank/QuestionHere.tsx:12 | not seen | shows only at its own moment, which did not come up |
 | Question Preview | part with buttons | app/admin/bank/[id]/QuestionPreview.tsx:15 | seen |  |
 | Remix List | empty, failed or waiting state | app/admin/bank/remixes/RemixList.tsx:43 | seen | 3 of 3 of its messages came up |
-| Pair | message or banner | app/admin/bank/remixes/RemixList.tsx:111 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
+| Pair | message or banner | app/admin/bank/remixes/RemixList.tsx:111 | not seen | 0 of 2 of its messages came up; shows only at its own moment, which did not come up |
 | Report List | empty, failed or waiting state | app/admin/bank/reports/ReportList.tsx:24 | seen | 1 of 1 of its messages came up |
 | Body | part with buttons | app/admin/bank/reports/ReportList.tsx:55 | seen |  |
-| Review Reader | message or banner | app/admin/bank/review/ReviewReader.tsx:39 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Level Choice | part with buttons | app/admin/bank/review/ReviewReader.tsx:430 | not seen | did not appear on the walk |
-| Pro Claim Decision | empty, failed or waiting state | app/admin/claims/ProClaimDecision.tsx:14 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
+| Review Reader | message or banner | app/admin/bank/review/ReviewReader.tsx:39 | not seen | 0 of 1 of its messages came up; shows only at its own moment, which did not come up |
+| Level Choice | part with buttons | app/admin/bank/review/ReviewReader.tsx:430 | not seen | did not come up for any of the made-up people |
+| Pro Claim Decision | empty, failed or waiting state | app/admin/claims/ProClaimDecision.tsx:14 | not seen | 0 of 2 of its messages came up; shows only when something fails, is empty or is loading |
 | Report Verdict | part with buttons | app/admin/claims/ReportVerdict.tsx:9 | seen |  |
 | New Class | empty, failed or waiting state | app/admin/cohorts/ClassControls.tsx:20 | seen | 0 of 1 of its messages came up |
 | Place Seat | empty, failed or waiting state | app/admin/cohorts/ClassControls.tsx:117 | seen | 1 of 2 of its messages came up |
 | Add Student | part with buttons | app/admin/cohorts/ClassControls.tsx:157 | seen |  |
 | Setup Toggle | part with buttons | app/admin/cohorts/ClassControls.tsx:207 | seen |  |
-| Bring Back | part with buttons | app/admin/cohorts/ClassControls.tsx:226 | not seen | did not appear on the walk |
-| Stage Picker | part with buttons | app/admin/crm/[id]/Editors.tsx:45 | not seen | did not appear on the walk |
-| Notes | part with buttons | app/admin/crm/[id]/Editors.tsx:91 | not seen | did not appear on the walk |
-| Follow Ups | part with buttons | app/admin/crm/[id]/Editors.tsx:159 | not seen | did not appear on the walk |
-| Tags | part with buttons | app/admin/crm/[id]/Editors.tsx:259 | not seen | did not appear on the walk |
-| Owner Picker | empty, failed or waiting state | app/admin/crm/[id]/Editors.tsx:316 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
+| Bring Back | part with buttons | app/admin/cohorts/ClassControls.tsx:226 | not seen | did not come up for any of the made-up people |
+| Stage Picker | part with buttons | app/admin/crm/[id]/Editors.tsx:45 | seen |  |
+| Notes | part with buttons | app/admin/crm/[id]/Editors.tsx:91 | seen |  |
+| Follow Ups | part with buttons | app/admin/crm/[id]/Editors.tsx:159 | seen |  |
+| Tags | part with buttons | app/admin/crm/[id]/Editors.tsx:259 | seen |  |
+| Owner Picker | empty, failed or waiting state | app/admin/crm/[id]/Editors.tsx:316 | seen | 1 of 1 of its messages came up |
 | Emails | message or banner | app/admin/emails/Emails.tsx:23 | seen | 0 of 1 of its messages came up |
 | Email | part with buttons | app/admin/emails/Emails.tsx:128 | seen |  |
 | Jobs Client | empty, failed or waiting state | app/admin/jobs/JobsClient.tsx:49 | seen | 1 of 2 of its messages came up |
-| File Cell | message or banner | app/admin/jobs/JobsClient.tsx:165 | not seen | did not appear on the walk |
+| File Cell | message or banner | app/admin/jobs/JobsClient.tsx:165 | not seen | shows only at its own moment, which did not come up |
 | Conversation | empty, failed or waiting state | app/admin/messages/[parentId]/[studentId]/Conversation.tsx:33 | seen | 1 of 2 of its messages came up |
 | Held List | empty, failed or waiting state | app/admin/moderation/Held.tsx:31 | seen | 1 of 3 of its messages came up |
-| Message | part with buttons | app/admin/moderation/Held.tsx:86 | not seen | did not appear on the walk |
-| Paused List | empty, failed or waiting state | app/admin/moderation/Held.tsx:258 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
-| Paused | part with buttons | app/admin/moderation/Held.tsx:280 | not seen | did not appear on the walk |
+| Message | part with buttons | app/admin/moderation/Held.tsx:86 | not seen | did not come up for any of the made-up people |
+| Paused List | empty, failed or waiting state | app/admin/moderation/Held.tsx:258 | not seen | 1 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Paused | part with buttons | app/admin/moderation/Held.tsx:280 | not seen | did not come up for any of the made-up people |
 | Growth | empty, failed or waiting state | app/admin/money/Growth.tsx:85 | seen | 4 of 6 of its messages came up |
-| Approval Setting | empty, failed or waiting state | app/admin/money/PayControls.tsx:20 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Rate Editor | part with buttons | app/admin/money/PayControls.tsx:49 | not seen | did not appear on the walk |
-| Approve All | part with buttons | app/admin/money/PayControls.tsx:85 | not seen | did not appear on the walk |
-| Session Pay | part with buttons | app/admin/money/PayControls.tsx:104 | not seen | did not appear on the walk |
+| Approval Setting | empty, failed or waiting state | app/admin/money/PayControls.tsx:20 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Rate Editor | part with buttons | app/admin/money/PayControls.tsx:49 | not seen | did not come up for any of the made-up people |
+| Approve All | part with buttons | app/admin/money/PayControls.tsx:85 | not seen | did not come up for any of the made-up people |
+| Session Pay | part with buttons | app/admin/money/PayControls.tsx:104 | not seen | did not come up for any of the made-up people |
 | Snapshot Button | part with buttons | app/admin/money/SnapshotButton.tsx:7 | seen |  |
-| Tutor Pay | empty, failed or waiting state | app/admin/money/TutorPay.tsx:74 | not seen | 0 of 5 of its messages came up; did not appear on the walk |
+| Tutor Pay | empty, failed or waiting state | app/admin/money/TutorPay.tsx:74 | not seen | 0 of 5 of its messages came up; shows only when something fails, is empty or is loading |
 | Overview | empty, failed or waiting state | app/admin/money/page.tsx:91 | seen | 1 of 1 of its messages came up |
-| Money Not Read | empty, failed or waiting state | app/admin/money/tabs.tsx:67 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
-| Ledger | empty, failed or waiting state | app/admin/money/tabs.tsx:77 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
-| Due | empty, failed or waiting state | app/admin/money/tabs.tsx:163 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
+| Money Not Read | empty, failed or waiting state | app/admin/money/tabs.tsx:67 | not seen | 0 of 2 of its messages came up; shows only when something fails, is empty or is loading |
+| Ledger | empty, failed or waiting state | app/admin/money/tabs.tsx:77 | not seen | 0 of 2 of its messages came up; shows only when something fails, is empty or is loading |
+| Due | empty, failed or waiting state | app/admin/money/tabs.tsx:163 | not seen | 0 of 2 of its messages came up; shows only when something fails, is empty or is loading |
 | The Days | empty, failed or waiting state | app/admin/page.tsx:50 | seen | 0 of 1 of its messages came up |
-| Waiting Soon | message or banner | app/admin/page.tsx:59 | not seen | did not appear on the walk |
-| Job Detail Client | message or banner | app/admin/pdf-pipeline/jobs/[id]/JobDetailClient.tsx:69 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Waiting Soon | message or banner | app/admin/page.tsx:59 | not seen | shows only at its own moment, which did not come up |
+| Job Detail Client | message or banner | app/admin/pdf-pipeline/jobs/[id]/JobDetailClient.tsx:69 | not seen | 0 of 1 of its messages came up; shows only at its own moment, which did not come up |
 | Delete Person | message or banner | app/admin/people/[id]/DeletePerson.tsx:11 | seen | 0 of 1 of its messages came up |
 | Plan Controls | part with buttons | app/admin/people/[id]/PersonControls.tsx:23 | seen |  |
 | Class Controls | empty, failed or waiting state | app/admin/people/[id]/PersonControls.tsx:138 | seen | 0 of 1 of its messages came up |
-| Tutor Controls | empty, failed or waiting state | app/admin/people/[id]/PersonControls.tsx:194 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Tutor Controls | empty, failed or waiting state | app/admin/people/[id]/PersonControls.tsx:194 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Family Controls | part with buttons | app/admin/people/[id]/PersonControls.tsx:237 | seen |  |
 | Note Form | card or screen | app/admin/people/[id]/PersonControls.tsx:286 | seen |  |
 | See As | part with buttons | app/admin/people/[id]/PersonControls.tsx:326 | seen |  |
 | More Controls | part with buttons | app/admin/people/[id]/PersonControls.tsx:349 | seen |  |
 | Start Set | part with buttons | app/admin/people/[id]/StartSet.tsx:14 | seen |  |
-| Start Void | empty, failed or waiting state | app/admin/people/[id]/StartVoid.tsx:11 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Not Loaded | message or banner | app/admin/questions/NotLoaded.tsx:3 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Start Void | empty, failed or waiting state | app/admin/people/[id]/StartVoid.tsx:11 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Not Loaded | message or banner | app/admin/questions/NotLoaded.tsx:3 | not seen | 0 of 1 of its messages came up; shows only at its own moment, which did not come up |
 | Pager | part with buttons | app/admin/questions/Pager.tsx:10 | seen |  |
 | Chart Review Client | message or banner | app/admin/questions/chart-review/ChartReviewClient.tsx:36 | seen | 0 of 1 of its messages came up |
 | Review Card | empty, failed or waiting state | app/admin/questions/chart-review/ChartReviewClient.tsx:164 | seen | 0 of 1 of its messages came up |
@@ -280,40 +280,40 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Mode Tab | card or screen | app/admin/questions/import/BankImportClient.tsx:399 | seen |  |
 | Pdf Pipeline Upload Client | part with buttons | app/admin/questions/import/PdfPipelineUploadClient.tsx:3 | seen |  |
 | Inspector Client | message or banner | app/admin/questions/inspect/InspectorClient.tsx:74 | seen | 1 of 2 of its messages came up |
-| Inspector Row View | part with buttons | app/admin/questions/inspect/InspectorClient.tsx:422 | not seen | did not appear on the walk |
-| Inspector Detail Client | empty, failed or waiting state | app/admin/questions/inspect/[id]/InspectorDetailClient.tsx:91 | not seen | 0 of 3 of its messages came up; did not appear on the walk |
-| Edit Form | card or screen | app/admin/questions/inspect/[id]/_components/EditForm.tsx:44 | not seen | did not appear on the walk |
-| Figure Replace Block | empty, failed or waiting state | app/admin/questions/inspect/[id]/_components/EditForm.tsx:346 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
-| History Pane | empty, failed or waiting state | app/admin/questions/inspect/[id]/_components/HistoryPane.tsx:29 | not seen | 0 of 3 of its messages came up; did not appear on the walk |
-| Source Lineage Section | part with buttons | app/admin/questions/inspect/[id]/_components/SourceLineageSection.tsx:27 | not seen | did not appear on the walk |
-| Source Asset Row | card or screen | app/admin/questions/inspect/[id]/_components/SourceLineageSection.tsx:89 | not seen | did not appear on the walk |
-| Activity Card | empty, failed or waiting state | app/admin/questions/inspect/page.tsx:183 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Inspector Row View | part with buttons | app/admin/questions/inspect/InspectorClient.tsx:422 | not seen | did not come up for any of the made-up people |
+| Inspector Detail Client | empty, failed or waiting state | app/admin/questions/inspect/[id]/InspectorDetailClient.tsx:91 | not seen | 0 of 3 of its messages came up; shows only when something fails, is empty or is loading |
+| Edit Form | card or screen | app/admin/questions/inspect/[id]/_components/EditForm.tsx:44 | not seen | did not come up for any of the made-up people |
+| Figure Replace Block | empty, failed or waiting state | app/admin/questions/inspect/[id]/_components/EditForm.tsx:346 | not seen | 0 of 2 of its messages came up; shows only when something fails, is empty or is loading |
+| History Pane | empty, failed or waiting state | app/admin/questions/inspect/[id]/_components/HistoryPane.tsx:29 | not seen | 0 of 3 of its messages came up; shows only when something fails, is empty or is loading |
+| Source Lineage Section | part with buttons | app/admin/questions/inspect/[id]/_components/SourceLineageSection.tsx:27 | not seen | did not come up for any of the made-up people |
+| Source Asset Row | card or screen | app/admin/questions/inspect/[id]/_components/SourceLineageSection.tsx:89 | not seen | did not come up for any of the made-up people |
+| Activity Card | empty, failed or waiting state | app/admin/questions/inspect/page.tsx:183 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Device Frame Toggle | part with buttons | app/admin/questions/preview/DeviceFrame.tsx:61 | seen |  |
 | Editable Math Text | empty, failed or waiting state | app/admin/questions/preview/EditableMathText.tsx:38 | seen | 0 of 1 of its messages came up |
 | Keyboard Cheat Sheet | pop-up | app/admin/questions/preview/KeyboardCheatSheet.tsx:25 | seen |  |
-| Pdf Source Viewer | empty, failed or waiting state | app/admin/questions/preview/PdfSourceViewer.tsx:35 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Pdf Source Viewer | empty, failed or waiting state | app/admin/questions/preview/PdfSourceViewer.tsx:35 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Preview Action Bar | part with buttons | app/admin/questions/preview/PreviewActionBar.tsx:59 | seen |  |
 | Preview Client | empty, failed or waiting state | app/admin/questions/preview/PreviewClient.tsx:62 | seen | 0 of 4 of its messages came up |
-| Preview Side Panel | empty, failed or waiting state | app/admin/questions/preview/PreviewSidePanel.tsx:43 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
-| Panel Card | card or screen | app/admin/questions/preview/PreviewSidePanel.tsx:193 | not seen | did not appear on the walk |
-| Empty Hint | empty, failed or waiting state | app/admin/questions/preview/PreviewSidePanel.tsx:235 | not seen | did not appear on the walk |
-| Explanations Body | empty, failed or waiting state | app/admin/questions/preview/PreviewSidePanel.tsx:239 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Pdf Panel | empty, failed or waiting state | app/admin/questions/preview/PreviewSidePanel.tsx:287 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Grader Body | empty, failed or waiting state | app/admin/questions/preview/PreviewSidePanel.tsx:381 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Preview Side Panel | empty, failed or waiting state | app/admin/questions/preview/PreviewSidePanel.tsx:43 | not seen | 0 of 2 of its messages came up; shows only when something fails, is empty or is loading |
+| Panel Card | card or screen | app/admin/questions/preview/PreviewSidePanel.tsx:193 | not seen | did not come up for any of the made-up people |
+| Empty Hint | empty, failed or waiting state | app/admin/questions/preview/PreviewSidePanel.tsx:235 | not seen | shows only when something fails, is empty or is loading |
+| Explanations Body | empty, failed or waiting state | app/admin/questions/preview/PreviewSidePanel.tsx:239 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Pdf Panel | empty, failed or waiting state | app/admin/questions/preview/PreviewSidePanel.tsx:287 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Grader Body | empty, failed or waiting state | app/admin/questions/preview/PreviewSidePanel.tsx:381 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Preview Sidebar | empty, failed or waiting state | app/admin/questions/preview/PreviewSidebar.tsx:38 | seen | 0 of 1 of its messages came up |
 | Sidebar Row | card or screen | app/admin/questions/preview/PreviewSidebar.tsx:155 | seen |  |
 | Preview Toolbar | message or banner | app/admin/questions/preview/PreviewToolbar.tsx:43 | seen | 2 of 2 of its messages came up |
 | Preview Workspace | part with buttons | app/admin/questions/preview/PreviewWorkspace.tsx:21 | seen |  |
 | Question Preview | part with buttons | app/admin/questions/preview/QuestionPreview.tsx:39 | seen |  |
-| Rapid Review Client | message or banner | app/admin/questions/preview/rapid/RapidReviewClient.tsx:16 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
+| Rapid Review Client | message or banner | app/admin/questions/preview/rapid/RapidReviewClient.tsx:16 | seen | 0 of 2 of its messages came up |
 | Rejected Client | message or banner | app/admin/questions/rejected/RejectedClient.tsx:30 | seen | 1 of 2 of its messages came up |
-| Rejected Row | card or screen | app/admin/questions/rejected/RejectedClient.tsx:171 | not seen | did not appear on the walk |
-| Action Row | card or screen | app/admin/questions/rejected/RejectedClient.tsx:271 | not seen | did not appear on the walk |
-| Node Picker | empty, failed or waiting state | app/admin/questions/review/NodePicker.tsx:28 | not seen | 1 of 2 of its messages came up; did not appear on the walk |
+| Rejected Row | card or screen | app/admin/questions/rejected/RejectedClient.tsx:171 | not seen | did not come up for any of the made-up people |
+| Action Row | card or screen | app/admin/questions/rejected/RejectedClient.tsx:271 | not seen | did not come up for any of the made-up people |
+| Node Picker | empty, failed or waiting state | app/admin/questions/review/NodePicker.tsx:28 | not seen | 1 of 2 of its messages came up; shows only when something fails, is empty or is loading |
 | Question Card | card or screen | app/admin/questions/review/QuestionCard.tsx:33 | seen |  |
 | Review Client | message or banner | app/admin/questions/review/ReviewClient.tsx:51 | seen | 0 of 1 of its messages came up |
 | Tab Button | part with buttons | app/admin/questions/review/ReviewClient.tsx:459 | seen |  |
-| Empty State | empty, failed or waiting state | app/admin/questions/review/ReviewClient.tsx:484 | not seen | 0 of 3 of its messages came up; did not appear on the walk |
+| Empty State | empty, failed or waiting state | app/admin/questions/review/ReviewClient.tsx:484 | not seen | 0 of 3 of its messages came up; shows only when something fails, is empty or is loading |
 | Decision | empty, failed or waiting state | app/admin/scholarship/[id]/Decision.tsx:45 | seen | 0 of 1 of its messages came up |
 | New School | message or banner | app/admin/schools/NewSchool.tsx:10 | seen |  |
 | View As | part with buttons | app/admin/settings/SettingsControls.tsx:53 | seen |  |
@@ -325,55 +325,55 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Ahead | part with buttons | app/admin/workshops/Workshops.tsx:226 | seen |  |
 | Past | part with buttons | app/admin/workshops/Workshops.tsx:300 | seen |  |
 | Add | part with buttons | app/admin/workshops/Workshops.tsx:361 | seen |  |
-| Bulk Import Panel | empty, failed or waiting state | components/admin/BulkImportPanel.tsx:95 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
-| Import Result Banner | message or banner | components/admin/BulkImportPanel.tsx:276 | not seen | did not appear on the walk |
+| Bulk Import Panel | empty, failed or waiting state | components/admin/BulkImportPanel.tsx:95 | not seen | 0 of 2 of its messages came up; shows only when something fails, is empty or is loading |
+| Import Result Banner | message or banner | components/admin/BulkImportPanel.tsx:276 | not seen | shows only at its own moment, which did not come up |
 | Chart Figure Editor | part with buttons | components/admin/ChartFigureEditor.tsx:45 | seen |  |
 | Series Editor | empty, failed or waiting state | components/admin/ChartFigureEditor.tsx:339 | seen | 0 of 1 of its messages came up |
-| Edited Chip | empty, failed or waiting state | components/admin/EditedChip.tsx:43 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| History Body | empty, failed or waiting state | components/admin/EditedChip.tsx:133 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Generated Mark | message or banner | components/admin/GeneratedMark.tsx:10 | not seen | did not appear on the walk |
+| Edited Chip | empty, failed or waiting state | components/admin/EditedChip.tsx:43 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| History Body | empty, failed or waiting state | components/admin/EditedChip.tsx:133 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Generated Mark | message or banner | components/admin/GeneratedMark.tsx:10 | not seen | shows only at its own moment, which did not come up |
 | Exit Button | part with buttons | components/admin/ImpersonationBanner.tsx:22 | seen |  |
 | Impersonation Banner | message or banner | components/admin/ImpersonationBanner.tsx:37 | seen |  |
-| Inline Text Edit | empty, failed or waiting state | components/admin/InlineTextEdit.tsx:51 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Node Tabs | part with buttons | components/admin/NodeTabs.tsx:38 | not seen | did not appear on the walk |
-| Private Student Question View | part with buttons | components/admin/PrivateStudentQuestionView.tsx:12 | not seen | did not appear on the walk |
-| Provision Chat Button | part with buttons | components/admin/ProvisionChatButton.tsx:30 | not seen | did not appear on the walk |
-| Question Editor | message or banner | components/admin/QuestionEditor.tsx:33 | not seen | 0 of 4 of its messages came up; did not appear on the walk |
-| Filter Chip | part with buttons | components/admin/QuestionEditor.tsx:285 | not seen | did not appear on the walk |
+| Inline Text Edit | empty, failed or waiting state | components/admin/InlineTextEdit.tsx:51 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Node Tabs | part with buttons | components/admin/NodeTabs.tsx:38 | not seen | did not come up for any of the made-up people |
+| Private Student Question View | part with buttons | components/admin/PrivateStudentQuestionView.tsx:12 | not seen | did not come up for any of the made-up people |
+| Provision Chat Button | part with buttons | components/admin/ProvisionChatButton.tsx:30 | not seen | did not come up for any of the made-up people |
+| Question Editor | message or banner | components/admin/QuestionEditor.tsx:33 | not seen | 0 of 4 of its messages came up; shows only at its own moment, which did not come up |
+| Filter Chip | part with buttons | components/admin/QuestionEditor.tsx:285 | not seen | did not come up for any of the made-up people |
 | Source Pdf Filter | empty, failed or waiting state | components/admin/SourcePdfFilter.tsx:42 | seen | 1 of 2 of its messages came up |
 | Student Question Preview | pop-up | components/admin/StudentQuestionPreview.tsx:32 | seen |  |
-| Textbook Editor | message or banner | components/admin/TextbookEditor.tsx:19 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Video Uploader | empty, failed or waiting state | components/admin/VideoUploader.tsx:25 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Textbook Editor | message or banner | components/admin/TextbookEditor.tsx:19 | not seen | 0 of 1 of its messages came up; shows only at its own moment, which did not come up |
+| Video Uploader | empty, failed or waiting state | components/admin/VideoUploader.tsx:25 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | View As Banner | message or banner | components/admin/ViewAsBanner.tsx:6 | seen |  |
-| Add Question Form | message or banner | components/admin/question-editor/AddQuestionForm.tsx:34 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Difficulty Level Field | part with buttons | components/admin/question-editor/AddQuestionForm.tsx:543 | not seen | did not appear on the walk |
-| Choice Table Editor | part with buttons | components/admin/question-editor/ChoiceTableEditor.tsx:9 | not seen | did not appear on the walk |
+| Add Question Form | message or banner | components/admin/question-editor/AddQuestionForm.tsx:34 | not seen | 0 of 1 of its messages came up; shows only at its own moment, which did not come up |
+| Difficulty Level Field | part with buttons | components/admin/question-editor/AddQuestionForm.tsx:543 | not seen | did not come up for any of the made-up people |
+| Choice Table Editor | part with buttons | components/admin/question-editor/ChoiceTableEditor.tsx:9 | not seen | did not come up for any of the made-up people |
 | Question Card | card or screen | components/admin/question-editor/QuestionCard.tsx:43 | seen |  |
-| Image Attachment | message or banner | components/admin/question-editor/QuestionCard.tsx:281 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Tabs View | empty, failed or waiting state | components/admin/question-editor/TabsView.tsx:15 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Image Attachment | message or banner | components/admin/question-editor/QuestionCard.tsx:281 | not seen | 0 of 1 of its messages came up; shows only at its own moment, which did not come up |
+| Tabs View | empty, failed or waiting state | components/admin/question-editor/TabsView.tsx:15 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Orphan Warning Banner | message or banner | components/admin/source-lineage/OrphanWarningBanner.tsx:17 | seen | 0 of 1 of its messages came up |
-| Source Asset Image Panel | card or screen | components/admin/source-lineage/SourceAssetImagePanel.tsx:14 | not seen | did not appear on the walk |
+| Source Asset Image Panel | card or screen | components/admin/source-lineage/SourceAssetImagePanel.tsx:14 | not seen | did not come up for any of the made-up people |
 | Wb Tabs | part with buttons | components/admin/workbench/index.tsx:130 | seen |  |
-| Wb Search | part with buttons | components/admin/workbench/index.tsx:168 | not seen | did not appear on the walk |
-| Wb Empty | empty, failed or waiting state | components/admin/workbench/index.tsx:259 | not seen | did not appear on the walk |
+| Wb Search | part with buttons | components/admin/workbench/index.tsx:168 | not seen | did not come up for any of the made-up people |
+| Wb Empty | empty, failed or waiting state | components/admin/workbench/index.tsx:259 | not seen | shows only when something fails, is empty or is loading |
 
 ## Tutor (79)
 
 | Thing | Kind | Where in the code | Answer | Note |
 | --- | --- | --- | --- | --- |
 | /admin/tutors | page | src/app/admin/tutors/page.tsx | seen | opened as 1 kind(s) of person |
-| /tutors/welcome | page | src/app/tutors/welcome/page.tsx | not seen | not opened |
+| /tutors/welcome | page | src/app/tutors/welcome/page.tsx | seen | opened as 1 kind(s) of person |
 | /tutor | waiting screen | src/app/tutor/loading.tsx | not seen | shows only when a page fails, is missing or is slow |
 | /tutor | page | src/app/tutor/page.tsx | seen | opened as 7 kind(s) of person |
-| /tutor/[...old] | page | src/app/tutor/[...old]/page.tsx | not seen | not opened |
+| /tutor/[...old] | page | src/app/tutor/[...old]/page.tsx | seen | opened as 1 kind(s) of person |
 | Account | empty, failed or waiting state | app/tutor/_portal/Account.tsx:32 | seen | 2 of 5 of its messages came up |
 | Account Links | empty, failed or waiting state | app/tutor/_portal/AccountLinks.tsx:22 | seen | 1 of 2 of its messages came up |
 | All Homework | empty, failed or waiting state | app/tutor/_portal/AllHomework.tsx:16 | seen | 1 of 1 of its messages came up |
-| Ask Move | part with buttons | app/tutor/_portal/AskMove.tsx:24 | not seen | did not appear on the walk |
-| Assign | message or banner | app/tutor/_portal/Assign.tsx:54 | seen | 2 of 7 of its messages came up |
+| Ask Move | part with buttons | app/tutor/_portal/AskMove.tsx:24 | not seen | did not come up for any of the made-up people |
+| Assign | message or banner | app/tutor/_portal/Assign.tsx:54 | seen | 3 of 7 of its messages came up |
 | Assign Mistakes | message or banner | app/tutor/_portal/AssignMistakes.tsx:71 | seen | 1 of 1 of its messages came up |
 | Exam Picker | part with buttons | app/tutor/_portal/AssignParts.tsx:107 | seen |  |
-| Stamped | message or banner | app/tutor/_portal/AssignParts.tsx:212 | not seen | did not appear on the walk |
+| Stamped | message or banner | app/tutor/_portal/AssignParts.tsx:212 | not seen | shows only at its own moment, which did not come up |
 | Assign Who | empty, failed or waiting state | app/tutor/_portal/AssignWho.tsx:13 | seen | 1 of 1 of its messages came up |
 | Attend Sheet | pop-up | app/tutor/_portal/AttendSheet.tsx:23 | seen |  |
 | Who | empty, failed or waiting state | app/tutor/_portal/AttendSheet.tsx:45 | seen | 0 of 1 of its messages came up |
@@ -386,14 +386,14 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Class Page | empty, failed or waiting state | app/tutor/_portal/ClassPage.tsx:41 | seen | 1 of 3 of its messages came up |
 | Class | empty, failed or waiting state | app/tutor/_portal/ClassPage.tsx:85 | seen | 4 of 8 of its messages came up |
 | Code | empty, failed or waiting state | app/tutor/_portal/Code.tsx:46 | seen | 1 of 3 of its messages came up |
-| Pills | part with buttons | app/tutor/_portal/CodeStatus.tsx:62 | not seen | did not appear on the walk |
+| Pills | part with buttons | app/tutor/_portal/CodeStatus.tsx:62 | not seen | did not come up for any of the made-up people |
 | Code Status | message or banner | app/tutor/_portal/CodeStatus.tsx:97 | seen | 0 of 1 of its messages came up |
 | Connections | empty, failed or waiting state | app/tutor/_portal/Connections.tsx:54 | seen | 0 of 1 of its messages came up |
 | Dishonesty | empty, failed or waiting state | app/tutor/_portal/Dishonesty.tsx:45 | seen | 0 of 1 of its messages came up |
 | Homework List | message or banner | app/tutor/_portal/HomeworkList.tsx:17 | seen | 0 of 2 of its messages came up |
 | Join | part with buttons | app/tutor/_portal/Join.tsx:15 | seen |  |
-| Missed | message or banner | app/tutor/_portal/Missed.tsx:15 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Move Session | part with buttons | app/tutor/_portal/MoveSession.tsx:46 | not seen | did not appear on the walk |
+| Missed | message or banner | app/tutor/_portal/Missed.tsx:15 | not seen | 0 of 1 of its messages came up; shows only at its own moment, which did not come up |
+| Move Session | part with buttons | app/tutor/_portal/MoveSession.tsx:46 | not seen | did not come up for any of the made-up people |
 | Next Banner | message or banner | app/tutor/_portal/NextBanner.tsx:20 | seen | 1 of 1 of its messages came up |
 | No Transcript | message or banner | app/tutor/_portal/NoTranscript.tsx:8 | seen |  |
 | Join Next | part with buttons | app/tutor/_portal/OwnSession.tsx:23 | seen |  |
@@ -405,12 +405,12 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Plan Off | part with buttons | app/tutor/_portal/PlanOff.tsx:17 | seen |  |
 | Schedule | message or banner | app/tutor/_portal/Schedule.tsx:46 | seen | 2 of 2 of its messages came up |
 | Session | message or banner | app/tutor/_portal/Schedule.tsx:273 | seen |  |
-| Session Mode | empty, failed or waiting state | app/tutor/_portal/SessionMode.tsx:36 | not seen | 1 of 2 of its messages came up; did not appear on the walk |
-| Teach | message or banner | app/tutor/_portal/SessionMode.tsx:102 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
+| Session Mode | empty, failed or waiting state | app/tutor/_portal/SessionMode.tsx:36 | not seen | 1 of 2 of its messages came up; shows only when something fails, is empty or is loading |
+| Teach | message or banner | app/tutor/_portal/SessionMode.tsx:102 | not seen | 0 of 2 of its messages came up; shows only at its own moment, which did not come up |
 | Setup | message or banner | app/tutor/_portal/Setup.tsx:20 | seen | 2 of 4 of its messages came up |
 | Shell | part with buttons | app/tutor/_portal/Shell.tsx:91 | seen |  |
 | Start Zoom | message or banner | app/tutor/_portal/StartZoom.tsx:11 | seen | 0 of 1 of its messages came up |
-| Status Notes | empty, failed or waiting state | app/tutor/_portal/StatusNotes.tsx:34 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Status Notes | empty, failed or waiting state | app/tutor/_portal/StatusNotes.tsx:34 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Status Page | message or banner | app/tutor/_portal/StatusPage.tsx:43 | seen | 2 of 6 of its messages came up |
 | Row | card or screen | app/tutor/_portal/Statuses.tsx:46 | seen |  |
 | Statuses | empty, failed or waiting state | app/tutor/_portal/Statuses.tsx:86 | seen | 2 of 4 of its messages came up |
@@ -419,14 +419,14 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Student Facts | empty, failed or waiting state | app/tutor/_portal/StudentFacts.tsx:153 | seen | 1 of 3 of its messages came up |
 | Statuses | empty, failed or waiting state | app/tutor/_portal/StudentPage.tsx:90 | seen | 1 of 1 of its messages came up |
 | Plan View | empty, failed or waiting state | app/tutor/_portal/StudentPage.tsx:144 | seen | 2 of 2 of its messages came up |
-| Student Page | empty, failed or waiting state | app/tutor/_portal/StudentPage.tsx:235 | seen | 1 of 2 of its messages came up |
+| Student Page | empty, failed or waiting state | app/tutor/_portal/StudentPage.tsx:235 | seen | 2 of 2 of its messages came up |
 | Last Exam | empty, failed or waiting state | app/tutor/_portal/StudentPanels.tsx:23 | seen | 1 of 1 of its messages came up |
 | My Notes | message or banner | app/tutor/_portal/StudentPanels.tsx:84 | seen | 1 of 2 of its messages came up |
 | Row | empty, failed or waiting state | app/tutor/_portal/Students.tsx:36 | seen | 2 of 3 of its messages came up |
 | Students | message or banner | app/tutor/_portal/Students.tsx:91 | seen | 2 of 4 of its messages came up |
 | Teach List | message or banner | app/tutor/_portal/TeachList.tsx:39 | seen | 0 of 1 of its messages came up |
-| Tool Buttons | part with buttons | app/tutor/_portal/TeachTools.tsx:88 | not seen | did not appear on the walk |
-| Tool Tray | message or banner | app/tutor/_portal/TeachTools.tsx:139 | not seen | did not appear on the walk |
+| Tool Buttons | part with buttons | app/tutor/_portal/TeachTools.tsx:88 | not seen | did not come up for any of the made-up people |
+| Tool Tray | message or banner | app/tutor/_portal/TeachTools.tsx:139 | not seen | shows only at its own moment, which did not come up |
 | Today | empty, failed or waiting state | app/tutor/_portal/Today.tsx:39 | seen | 2 of 4 of its messages came up |
 | Session Row | card or screen | app/tutor/_portal/TodaySessions.tsx:27 | seen |  |
 | Today Sessions | empty, failed or waiting state | app/tutor/_portal/TodaySessions.tsx:46 | seen | 2 of 2 of its messages came up |
@@ -438,8 +438,8 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Urgent | empty, failed or waiting state | app/tutor/_portal/Urgent.tsx:203 | seen | 0 of 1 of its messages came up |
 | Slipping | empty, failed or waiting state | app/tutor/_portal/Urgent.tsx:304 | seen | 1 of 1 of its messages came up |
 | Zoom Link | empty, failed or waiting state | app/tutor/_portal/ZoomLink.tsx:13 | seen | 1 of 2 of its messages came up |
-| Leave Button | part with buttons | app/tutors/welcome/Leaving.tsx:57 | not seen | did not appear on the walk |
-| Stuck | message or banner | app/tutors/welcome/Leaving.tsx:88 | not seen | did not appear on the walk |
+| Leave Button | part with buttons | app/tutors/welcome/Leaving.tsx:57 | not seen | did not come up for any of the made-up people |
+| Stuck | message or banner | app/tutors/welcome/Leaving.tsx:88 | not seen | shows only at its own moment, which did not come up |
 
 ## School (62)
 
@@ -468,19 +468,19 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Assign Button | part with buttons | app/school/_portal/AssignRoom.tsx:31 | seen |  |
 | Assign Sheet | pop-up | app/school/_portal/AssignSheet.tsx:38 | seen | 0 of 1 of its messages came up |
 | Assignment Tools | part with buttons | app/school/_portal/AssignmentTools.tsx:8 | seen |  |
-| Billing Button | part with buttons | app/school/_portal/BillingButtons.tsx:8 | not seen | did not appear on the walk |
+| Billing Button | part with buttons | app/school/_portal/BillingButtons.tsx:8 | not seen | waits on the payment service, which does not answer here |
 | Board Frame | part with buttons | app/school/_portal/BoardFrame.tsx:18 | seen |  |
-| Board Question | part with buttons | app/school/_portal/BoardQuestion.tsx:16 | not seen | did not appear on the walk |
+| Board Question | part with buttons | app/school/_portal/BoardQuestion.tsx:16 | not seen | did not come up for any of the made-up people |
 | Class Groups | message or banner | app/school/_portal/ClassGroups.tsx:54 | seen |  |
 | One Student | empty, failed or waiting state | app/school/_portal/ClassGroups.tsx:147 | seen | 1 of 1 of its messages came up |
 | Copy Button | part with buttons | app/school/_portal/ClassTools.tsx:18 | seen |  |
 | Join Card | card or screen | app/school/_portal/ClassTools.tsx:38 | seen |  |
 | Name Form | card or screen | app/school/_portal/ClassTools.tsx:57 | seen |  |
-| Teacher Pick | empty, failed or waiting state | app/school/_portal/ClassTools.tsx:92 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
+| Teacher Pick | empty, failed or waiting state | app/school/_portal/ClassTools.tsx:92 | not seen | 1 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Class Sheet | pop-up | app/school/_portal/ClassTools.tsx:126 | seen |  |
 | Frame | part with buttons | app/school/_portal/Frame.tsx:78 | seen |  |
-| Not Found Panel | empty, failed or waiting state | app/school/_portal/Missing.tsx:13 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
-| Error Panel | empty, failed or waiting state | app/school/_portal/Missing.tsx:30 | not seen | 1 of 2 of its messages came up; did not appear on the walk |
+| Not Found Panel | empty, failed or waiting state | app/school/_portal/Missing.tsx:13 | not seen | 1 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Error Panel | empty, failed or waiting state | app/school/_portal/Missing.tsx:30 | not seen | 1 of 2 of its messages came up; shows only when something fails, is empty or is loading |
 | Needs You | empty, failed or waiting state | app/school/_portal/NeedsYou.tsx:33 | seen | 1 of 2 of its messages came up |
 | Homework Out | empty, failed or waiting state | app/school/_portal/NeedsYou.tsx:93 | seen | 0 of 1 of its messages came up |
 | New Class | part with buttons | app/school/_portal/NewClass.tsx:11 | seen |  |
@@ -489,67 +489,67 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Print Bar | part with buttons | app/school/_portal/PrintBar.tsx:6 | seen |  |
 | Question | empty, failed or waiting state | app/school/_portal/Question.tsx:26 | seen | 1 of 1 of its messages came up |
 | Review | empty, failed or waiting state | app/school/_portal/Review.tsx:36 | seen | 2 of 5 of its messages came up |
-| School Time | message or banner | app/school/_portal/SchoolTime.tsx:11 | not seen | did not appear on the walk |
+| School Time | message or banner | app/school/_portal/SchoolTime.tsx:11 | not seen | shows only at its own moment, which did not come up |
 | Sheet | pop-up | app/school/_portal/Sheet.tsx:16 | seen |  |
-| Skills | part with buttons | app/school/_portal/Skills.tsx:24 | not seen | did not appear on the walk |
+| Skills | part with buttons | app/school/_portal/Skills.tsx:24 | not seen | did not come up for any of the made-up people |
 | Teach | empty, failed or waiting state | app/school/_portal/Teach.tsx:39 | seen | 1 of 1 of its messages came up |
-| Early | part with buttons | app/school/_portal/Teach.tsx:87 | not seen | did not appear on the walk |
+| Early | part with buttons | app/school/_portal/Teach.tsx:87 | not seen | did not come up for any of the made-up people |
 | Skill | message or banner | app/school/_portal/Teach.tsx:106 | seen | 0 of 2 of its messages came up |
 | Team | empty, failed or waiting state | app/school/_portal/Team.tsx:39 | seen | 1 of 1 of its messages came up |
 | Member Tools | part with buttons | app/school/_portal/Team.tsx:110 | seen |  |
 | Add Teacher | message or banner | app/school/_portal/Team.tsx:156 | seen |  |
 | Hand On | part with buttons | app/school/_portal/Team.tsx:242 | seen |  |
 | Invited | message or banner | app/school/_portal/Team.tsx:278 | seen |  |
-| Retry Button | empty, failed or waiting state | app/school/_portal/Team.tsx:321 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
+| Retry Button | empty, failed or waiting state | app/school/_portal/Team.tsx:321 | not seen | 1 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Tray | part with buttons | app/school/_portal/Tray.tsx:10 | seen |  |
 | Way | part with buttons | app/school/_portal/Way.tsx:8 | seen |  |
 | Zoom Form | message or banner | app/school/_portal/ZoomForm.tsx:16 | seen |  |
 | Problem | message or banner | app/school/_portal/act.tsx:41 | seen |  |
 | Head | part with buttons | app/school/_portal/bits.tsx:10 | seen |  |
-| Action Message | message or banner | components/school/SchoolShell.tsx:6 | not seen | did not appear on the walk |
+| Action Message | message or banner | components/school/SchoolShell.tsx:6 | not seen | shows only at its own moment, which did not come up |
 
 ## Joining (38)
 
 | Thing | Kind | Where in the code | Answer | Note |
 | --- | --- | --- | --- | --- |
-| /auth/sign-up/[[...sign-up]] | page | src/app/auth/sign-up/[[...sign-up]]/page.tsx | not seen | not opened |
-| /auth/sign-in/[[...sign-in]] | page | src/app/auth/sign-in/[[...sign-in]]/page.tsx | not seen | not opened |
-| /photo | page | src/app/photo/page.tsx | not seen | not opened |
-| /onboarding | page | src/app/onboarding/page.tsx | seen | opened as 2 kind(s) of person |
+| /auth/sign-up/[[...sign-up]] | page | src/app/auth/sign-up/[[...sign-up]]/page.tsx | seen | opened as 1 kind(s) of person |
+| /auth/sign-in/[[...sign-in]] | page | src/app/auth/sign-in/[[...sign-in]]/page.tsx | seen | opened as 1 kind(s) of person |
+| /photo | page | src/app/photo/page.tsx | seen | opened as 1 kind(s) of person |
+| /onboarding | page | src/app/onboarding/page.tsx | seen | opened as 3 kind(s) of person |
 | /onboarding/questionnaire | waiting screen | src/app/onboarding/questionnaire/loading.tsx | not seen | shows only when a page fails, is missing or is slow |
 | /onboarding/questionnaire | page | src/app/onboarding/questionnaire/page.tsx | seen | opened as 2 kind(s) of person |
 | /onboarding/first-test | page | src/app/onboarding/first-test/page.tsx | seen | opened as 2 kind(s) of person |
 | /onboarding/sso-callback | page | src/app/onboarding/sso-callback/page.tsx | not seen | not opened |
-| /join | page | src/app/join/page.tsx | not seen | not opened |
-| /join/parent/[token] | page | src/app/join/parent/[token]/page.tsx | not seen | not opened |
-| /join/[code] | page | src/app/join/[code]/page.tsx | not seen | not opened |
-| /join/class | page | src/app/join/class/page.tsx | not seen | not opened |
-| /join/pay/[token] | page | src/app/join/pay/[token]/page.tsx | not seen | not opened |
-| /join/student/[token] | page | src/app/join/student/[token]/page.tsx | not seen | not opened |
-| Join Tutor | part with buttons | app/join/[code]/JoinTutor.tsx:8 | not seen | did not appear on the walk |
-| Pay Done | message or banner | app/join/pay/[token]/PayDone.tsx:12 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
-| Pay Offer | message or banner | app/join/pay/[token]/PayOffer.tsx:56 | not seen | did not appear on the walk |
-| Intake Waiting | message or banner | app/onboarding/IntakeWaiting.tsx:8 | not seen | did not appear on the walk |
+| /join | page | src/app/join/page.tsx | seen | opened as 1 kind(s) of person |
+| /join/parent/[token] | page | src/app/join/parent/[token]/page.tsx | seen | opened as 1 kind(s) of person |
+| /join/[code] | page | src/app/join/[code]/page.tsx | seen | opened as 1 kind(s) of person |
+| /join/class | page | src/app/join/class/page.tsx | seen | opened as 1 kind(s) of person |
+| /join/pay/[token] | page | src/app/join/pay/[token]/page.tsx | seen | opened as 1 kind(s) of person |
+| /join/student/[token] | page | src/app/join/student/[token]/page.tsx | seen | opened as 1 kind(s) of person |
+| Join Tutor | part with buttons | app/join/[code]/JoinTutor.tsx:8 | not seen | did not come up for any of the made-up people |
+| Pay Done | message or banner | app/join/pay/[token]/PayDone.tsx:12 | not seen | 0 of 2 of its messages came up; waits on the payment service, which does not answer here |
+| Pay Offer | message or banner | app/join/pay/[token]/PayOffer.tsx:56 | not seen | waits on the payment service, which does not answer here |
+| Intake Waiting | message or banner | app/onboarding/IntakeWaiting.tsx:8 | not seen | shows only at its own moment, which did not come up |
 | Onboarding Client | message or banner | app/onboarding/OnboardingClient.tsx:90 | seen |  |
-| Account Step | message or banner | app/onboarding/_steps/AccountStep.tsx:19 | not seen | did not appear on the walk |
-| Class Step | card or screen | app/onboarding/_steps/ClassStep.tsx:20 | not seen | did not appear on the walk |
+| Account Step | message or banner | app/onboarding/_steps/AccountStep.tsx:19 | not seen | shows only at its own moment, which did not come up |
+| Class Step | card or screen | app/onboarding/_steps/ClassStep.tsx:20 | seen |  |
 | Guide | message or banner | app/onboarding/_steps/Guide.tsx:20 | seen |  |
 | Progress | part with buttons | app/onboarding/_steps/Parts.tsx:8 | seen | pages opened, contents not read |
 | Options | part with buttons | app/onboarding/_steps/Parts.tsx:49 | seen |  |
-| Ready Step | card or screen | app/onboarding/_steps/ReadyStep.tsx:42 | not seen | did not appear on the walk |
-| Recommendation Step | message or banner | app/onboarding/_steps/RecommendationStep.tsx:27 | not seen | did not appear on the walk |
-| Score Wheel | part with buttons | app/onboarding/_steps/ScoreWheel.tsx:16 | not seen | did not appear on the walk |
+| Ready Step | card or screen | app/onboarding/_steps/ReadyStep.tsx:42 | not seen | did not come up for any of the made-up people |
+| Recommendation Step | message or banner | app/onboarding/_steps/RecommendationStep.tsx:27 | seen |  |
+| Score Wheel | part with buttons | app/onboarding/_steps/ScoreWheel.tsx:16 | seen |  |
 | First Test | message or banner | app/onboarding/first-test/FirstTest.tsx:15 | seen |  |
-| Questionnaire Client | part with buttons | app/onboarding/questionnaire/QuestionnaireClient.tsx:50 | not seen | did not appear on the walk |
-| Availability Step | card or screen | app/onboarding/questionnaire/_steps/Availability.tsx:17 | not seen | did not appear on the walk |
-| Background Step | empty, failed or waiting state | app/onboarding/questionnaire/_steps/Background.tsx:8 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Heard Step | card or screen | app/onboarding/questionnaire/_steps/Heard.tsx:19 | not seen | did not appear on the walk |
-| Sat Schedule Step | empty, failed or waiting state | app/onboarding/questionnaire/_steps/SatSchedule.tsx:29 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Yes No Choice | part with buttons | app/onboarding/questionnaire/_steps/shared.tsx:29 | not seen | did not appear on the walk |
-| Accounts | part with buttons | components/auth/CabinStage.tsx:63 | not seen | did not appear on the walk |
-| Stand In | part with buttons | components/auth/CabinStage.tsx:107 | not seen | did not appear on the walk |
-| Cabin Stage | message or banner | components/auth/CabinStage.tsx:220 | not seen | 1 of 2 of its messages came up; did not appear on the walk |
-| Password Help | message or banner | components/auth/PasswordHelp.tsx:14 | not seen | did not appear on the walk |
+| Questionnaire Client | part with buttons | app/onboarding/questionnaire/QuestionnaireClient.tsx:50 | not seen | did not come up for any of the made-up people |
+| Availability Step | card or screen | app/onboarding/questionnaire/_steps/Availability.tsx:17 | not seen | did not come up for any of the made-up people |
+| Background Step | empty, failed or waiting state | app/onboarding/questionnaire/_steps/Background.tsx:8 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Heard Step | card or screen | app/onboarding/questionnaire/_steps/Heard.tsx:19 | not seen | did not come up for any of the made-up people |
+| Sat Schedule Step | empty, failed or waiting state | app/onboarding/questionnaire/_steps/SatSchedule.tsx:29 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Yes No Choice | part with buttons | app/onboarding/questionnaire/_steps/shared.tsx:29 | not seen | did not come up for any of the made-up people |
+| Accounts | part with buttons | components/auth/CabinStage.tsx:63 | not seen | waits on the sign-in service, which does not answer here |
+| Stand In | part with buttons | components/auth/CabinStage.tsx:107 | not seen | waits on the sign-in service, which does not answer here |
+| Cabin Stage | message or banner | components/auth/CabinStage.tsx:220 | not seen | 1 of 2 of its messages came up; waits on the sign-in service, which does not answer here |
+| Password Help | message or banner | components/auth/PasswordHelp.tsx:14 | not seen | waits on the sign-in service, which does not answer here |
 
 ## Practice (168)
 
@@ -557,118 +557,118 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | --- | --- | --- | --- | --- |
 | /learn | waiting screen | src/app/learn/loading.tsx | not seen | shows only when a page fails, is missing or is slow |
 | /learn/exam/[form] | page | src/app/learn/exam/[form]/page.tsx | seen | opened as 2 kind(s) of person |
-| /learn/[subject]/[nodeId] | page | src/app/learn/[subject]/[nodeId]/page.tsx | seen | opened as 2 kind(s) of person |
+| /learn/[subject]/[nodeId] | page | src/app/learn/[subject]/[nodeId]/page.tsx | seen | opened as 4 kind(s) of person |
 | /learn/history | page | src/app/learn/history/page.tsx | seen | opened as 2 kind(s) of person |
-| /learn/test/[form] | page | src/app/learn/test/[form]/page.tsx | not seen | not opened |
+| /learn/test/[form] | page | src/app/learn/test/[form]/page.tsx | seen | opened as 1 kind(s) of person |
 | /learn/daily-ten | page | src/app/learn/daily-ten/page.tsx | seen | opened as 2 kind(s) of person |
 | /learn/tests | page | src/app/learn/tests/page.tsx | seen | opened as 2 kind(s) of person |
 | /learn/daily | page | src/app/learn/daily/page.tsx | seen | opened as 2 kind(s) of person |
 | /learn/diagnostic | page | src/app/learn/diagnostic/page.tsx | seen | opened as 2 kind(s) of person |
 | /learn/time-trial | page | src/app/learn/time-trial/page.tsx | seen | opened as 2 kind(s) of person |
-| /learn/strategy/[skillId] | page | src/app/learn/strategy/[skillId]/page.tsx | not seen | not opened |
-| /learn/domain/[domainId] | page | src/app/learn/domain/[domainId]/page.tsx | not seen | not opened |
-| /learn/set/[skillId] | page | src/app/learn/set/[skillId]/page.tsx | not seen | not opened |
+| /learn/strategy/[skillId] | page | src/app/learn/strategy/[skillId]/page.tsx | seen | opened as 1 kind(s) of person |
+| /learn/domain/[domainId] | page | src/app/learn/domain/[domainId]/page.tsx | seen | opened as 1 kind(s) of person |
+| /learn/set/[skillId] | page | src/app/learn/set/[skillId]/page.tsx | seen | opened as 1 kind(s) of person |
 | /learn/practice/[skillId] | page | src/app/learn/practice/[skillId]/page.tsx | not seen | not opened |
-| Calculator Loader | message or banner | components/calculator/CalculatorLoader.tsx:110 | not seen | did not appear on the walk |
+| Calculator Loader | message or banner | components/calculator/CalculatorLoader.tsx:110 | seen |  |
 | Calculator Scope | message or banner | components/calculator/CalculatorScope.tsx:233 | seen |  |
 | Calculator Trigger | part with buttons | components/calculator/CalculatorScope.tsx:562 | seen |  |
-| Calculator Window | pop-up | components/calculator/CalculatorWindow.tsx:129 | not seen | did not appear on the walk |
-| Body | part with buttons | components/calculator/TableTransferControl.tsx:61 | not seen | did not appear on the walk |
-| Transfer Chooser | menu | components/calculator/TransferChooser.tsx:69 | not seen | did not appear on the walk |
+| Calculator Window | pop-up | components/calculator/CalculatorWindow.tsx:129 | seen |  |
+| Body | part with buttons | components/calculator/TableTransferControl.tsx:61 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Transfer Chooser | menu | components/calculator/TransferChooser.tsx:69 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
 | Transfer Control Body | part with buttons | components/calculator/TransferControl.tsx:127 | seen |  |
-| Home Button | part with buttons | components/calculator/ui/graph/GraphPanel.tsx:162 | not seen | did not appear on the walk |
-| Graph Panel | card or screen | components/calculator/ui/graph/GraphPanel.tsx:213 | not seen | did not appear on the walk |
-| Poi Overlay | part with buttons | components/calculator/ui/graph/PoiOverlay.tsx:54 | not seen | did not appear on the walk |
-| Curve Hint | message or banner | components/calculator/ui/graph/curve-hint.tsx:122 | not seen | did not appear on the walk |
-| Functions Panel | card or screen | components/calculator/ui/keypad/FunctionsPanel.tsx:78 | not seen | did not appear on the walk |
-| Keypad | part with buttons | components/calculator/ui/keypad/Keypad.tsx:117 | not seen | did not appear on the walk |
-| Add Item Menu | menu | components/calculator/ui/list/AddItemMenu.tsx:75 | not seen | did not appear on the walk |
-| Angle Badge | part with buttons | components/calculator/ui/list/AngleBadge.tsx:30 | not seen | did not appear on the walk |
-| Column Style Menu | pop-up | components/calculator/ui/list/ColumnStyleMenu.tsx:110 | not seen | did not appear on the walk |
-| Edit Row Actions | part with buttons | components/calculator/ui/list/EditRowActions.tsx:12 | not seen | did not appear on the walk |
-| Error Marker | empty, failed or waiting state | components/calculator/ui/list/ErrorMarker.tsx:77 | not seen | did not appear on the walk |
-| Tool Button | part with buttons | components/calculator/ui/list/ExpressionPanel.tsx:98 | not seen | did not appear on the walk |
-| Expression Panel | card or screen | components/calculator/ui/list/ExpressionPanel.tsx:216 | not seen | did not appear on the walk |
-| Expression Row | card or screen | components/calculator/ui/list/ExpressionRow.tsx:117 | not seen | did not appear on the walk |
-| Fraction Toggle | part with buttons | components/calculator/ui/list/FractionToggle.tsx:14 | not seen | did not appear on the walk |
-| Regression Help | part with buttons | components/calculator/ui/list/RegressionHelp.tsx:15 | not seen | did not appear on the walk |
-| Regression Options Menu | pop-up | components/calculator/ui/list/RegressionOptionsMenu.tsx:33 | not seen | did not appear on the walk |
-| Regression Panel | card or screen | components/calculator/ui/list/RegressionPanel.tsx:31 | not seen | did not appear on the walk |
-| Regression Select | menu | components/calculator/ui/list/RegressionSelect.tsx:30 | not seen | did not appear on the walk |
-| Row Menu | menu | components/calculator/ui/list/RowMenu.tsx:65 | not seen | did not appear on the walk |
-| Add Slider Line | card or screen | components/calculator/ui/list/RowUnderMath.tsx:48 | not seen | did not appear on the walk |
-| Point Label Line | empty, failed or waiting state | components/calculator/ui/list/RowUnderMath.tsx:98 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Copyable Value | part with buttons | components/calculator/ui/list/RowValue.tsx:121 | not seen | did not appear on the walk |
-| Slider Gutter | part with buttons | components/calculator/ui/list/SliderGutter.tsx:19 | not seen | did not appear on the walk |
-| Slider Options Menu | pop-up | components/calculator/ui/list/SliderOptionsMenu.tsx:59 | not seen | did not appear on the walk |
-| Slider Track | part with buttons | components/calculator/ui/list/SliderTrack.tsx:48 | not seen | did not appear on the walk |
-| Table Item | part with buttons | components/calculator/ui/list/TableItem.tsx:93 | not seen | did not appear on the walk |
-| Table Regression | part with buttons | components/calculator/ui/list/TableRegression.tsx:52 | not seen | did not appear on the walk |
-| Toast Host | part with buttons | components/calculator/ui/list/Toast.tsx:21 | not seen | did not appear on the walk |
-| Section | part with buttons | components/calculator/ui/list/inference/InferenceFooter.tsx:40 | not seen | did not appear on the walk |
-| Inference Outputs | part with buttons | components/calculator/ui/list/inference/InferenceOutputs.tsx:45 | not seen | did not appear on the walk |
-| Inference Popover | pop-up | components/calculator/ui/list/inference/InferencePopover.tsx:23 | not seen | did not appear on the walk |
-| Inference Wizard | pop-up | components/calculator/ui/list/inference/InferenceWizard.tsx:108 | not seen | did not appear on the walk |
-| Create Button | part with buttons | components/calculator/ui/list/inference/WizardForms.tsx:26 | not seen | did not appear on the walk |
-| Sample Form | card or screen | components/calculator/ui/list/inference/WizardForms.tsx:94 | not seen | did not appear on the walk |
-| Independence Form | card or screen | components/calculator/ui/list/inference/WizardForms.tsx:167 | not seen | did not appear on the walk |
-| Fit Form | message or banner | components/calculator/ui/list/inference/WizardForms.tsx:221 | not seen | did not appear on the walk |
-| Distribution Form | card or screen | components/calculator/ui/list/inference/WizardForms.tsx:274 | not seen | did not appear on the walk |
-| Axis Section | part with buttons | components/calculator/ui/settings/AxisSection.tsx:136 | not seen | did not appear on the walk |
-| Help Tip | part with buttons | components/calculator/ui/settings/HelpTip.tsx:22 | not seen | did not appear on the walk |
-| More Options | empty, failed or waiting state | components/calculator/ui/settings/MoreOptions.tsx:44 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Settings Popover | menu | components/calculator/ui/settings/SettingsPopover.tsx:109 | not seen | did not appear on the walk |
-| Theme Section | menu | components/calculator/ui/settings/ThemeSection.tsx:84 | not seen | did not appear on the walk |
-| Grid Type Button | part with buttons | components/calculator/ui/settings/controls.tsx:145 | not seen | did not appear on the walk |
-| Shortcuts Dialog | pop-up | components/calculator/ui/shortcuts/ShortcutsDialog.tsx:190 | not seen | did not appear on the walk |
-| Style Popover | menu | components/calculator/ui/style-popover/StylePopover.tsx:148 | not seen | did not appear on the walk |
-| Diagnostic Client | message or banner | components/diagnostic/DiagnosticClient.tsx:60 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
-| Diagnostic Results | empty, failed or waiting state | components/diagnostic/DiagnosticResults.tsx:53 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Home Button | part with buttons | components/calculator/ui/graph/GraphPanel.tsx:162 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Graph Panel | card or screen | components/calculator/ui/graph/GraphPanel.tsx:213 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Poi Overlay | part with buttons | components/calculator/ui/graph/PoiOverlay.tsx:54 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Curve Hint | message or banner | components/calculator/ui/graph/curve-hint.tsx:122 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Functions Panel | card or screen | components/calculator/ui/keypad/FunctionsPanel.tsx:78 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Keypad | part with buttons | components/calculator/ui/keypad/Keypad.tsx:117 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Add Item Menu | menu | components/calculator/ui/list/AddItemMenu.tsx:75 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Angle Badge | part with buttons | components/calculator/ui/list/AngleBadge.tsx:30 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Column Style Menu | pop-up | components/calculator/ui/list/ColumnStyleMenu.tsx:110 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Edit Row Actions | part with buttons | components/calculator/ui/list/EditRowActions.tsx:12 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Error Marker | empty, failed or waiting state | components/calculator/ui/list/ErrorMarker.tsx:77 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Tool Button | part with buttons | components/calculator/ui/list/ExpressionPanel.tsx:98 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Expression Panel | card or screen | components/calculator/ui/list/ExpressionPanel.tsx:216 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Expression Row | card or screen | components/calculator/ui/list/ExpressionRow.tsx:117 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Fraction Toggle | part with buttons | components/calculator/ui/list/FractionToggle.tsx:14 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Regression Help | part with buttons | components/calculator/ui/list/RegressionHelp.tsx:15 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Regression Options Menu | pop-up | components/calculator/ui/list/RegressionOptionsMenu.tsx:33 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Regression Panel | card or screen | components/calculator/ui/list/RegressionPanel.tsx:31 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Regression Select | menu | components/calculator/ui/list/RegressionSelect.tsx:30 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Row Menu | menu | components/calculator/ui/list/RowMenu.tsx:65 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Add Slider Line | card or screen | components/calculator/ui/list/RowUnderMath.tsx:48 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Point Label Line | empty, failed or waiting state | components/calculator/ui/list/RowUnderMath.tsx:98 | not seen | 0 of 1 of its messages came up; the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Copyable Value | part with buttons | components/calculator/ui/list/RowValue.tsx:121 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Slider Gutter | part with buttons | components/calculator/ui/list/SliderGutter.tsx:19 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Slider Options Menu | pop-up | components/calculator/ui/list/SliderOptionsMenu.tsx:59 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Slider Track | part with buttons | components/calculator/ui/list/SliderTrack.tsx:48 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Table Item | part with buttons | components/calculator/ui/list/TableItem.tsx:93 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Table Regression | part with buttons | components/calculator/ui/list/TableRegression.tsx:52 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Toast Host | part with buttons | components/calculator/ui/list/Toast.tsx:21 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Section | part with buttons | components/calculator/ui/list/inference/InferenceFooter.tsx:40 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Inference Outputs | part with buttons | components/calculator/ui/list/inference/InferenceOutputs.tsx:45 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Inference Popover | pop-up | components/calculator/ui/list/inference/InferencePopover.tsx:23 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Inference Wizard | pop-up | components/calculator/ui/list/inference/InferenceWizard.tsx:108 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Create Button | part with buttons | components/calculator/ui/list/inference/WizardForms.tsx:26 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Sample Form | card or screen | components/calculator/ui/list/inference/WizardForms.tsx:94 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Independence Form | card or screen | components/calculator/ui/list/inference/WizardForms.tsx:167 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Fit Form | message or banner | components/calculator/ui/list/inference/WizardForms.tsx:221 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Distribution Form | card or screen | components/calculator/ui/list/inference/WizardForms.tsx:274 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Axis Section | part with buttons | components/calculator/ui/settings/AxisSection.tsx:136 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Help Tip | part with buttons | components/calculator/ui/settings/HelpTip.tsx:22 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| More Options | empty, failed or waiting state | components/calculator/ui/settings/MoreOptions.tsx:44 | not seen | 0 of 1 of its messages came up; the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Settings Popover | menu | components/calculator/ui/settings/SettingsPopover.tsx:109 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Theme Section | menu | components/calculator/ui/settings/ThemeSection.tsx:84 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Grid Type Button | part with buttons | components/calculator/ui/settings/controls.tsx:145 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Shortcuts Dialog | pop-up | components/calculator/ui/shortcuts/ShortcutsDialog.tsx:190 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Style Popover | menu | components/calculator/ui/style-popover/StylePopover.tsx:148 | not seen | the calculator is finished and has its own tests; its small menus were not opened one by one |
+| Diagnostic Client | message or banner | components/diagnostic/DiagnosticClient.tsx:60 | not seen | 0 of 2 of its messages came up; shows only at its own moment, which did not come up |
+| Diagnostic Results | empty, failed or waiting state | components/diagnostic/DiagnosticResults.tsx:53 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Daily Slot Card | message or banner | components/learn/DailyChallenge.tsx:62 | seen | 0 of 1 of its messages came up |
 | Daily Question | message or banner | components/learn/DailyChallenge.tsx:97 | seen | 0 of 1 of its messages came up |
 | Learn Layout | part with buttons | components/learn/LearnLayout.tsx:12 | seen |  |
-| Node Detail | part with buttons | components/learn/NodeDetail.tsx:72 | not seen | did not appear on the walk |
-| Quiz Results | part with buttons | components/learn/QuizResults.tsx:37 | not seen | did not appear on the walk |
-| Catalog Pool Preview | message or banner | components/learn/catalog-practice/CatalogPoolPreview.tsx:11 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
-| Catalog Practice | message or banner | components/learn/catalog-practice/CatalogPractice.tsx:39 | not seen | did not appear on the walk |
-| Catalog Question | part with buttons | components/learn/catalog-practice/CatalogQuestion.tsx:23 | not seen | did not appear on the walk |
-| Saved Practice History | message or banner | components/learn/catalog-practice/SavedPracticeHistory.tsx:4 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
+| Node Detail | part with buttons | components/learn/NodeDetail.tsx:72 | not seen | did not come up for any of the made-up people |
+| Quiz Results | part with buttons | components/learn/QuizResults.tsx:37 | not seen | did not come up for any of the made-up people |
+| Catalog Pool Preview | message or banner | components/learn/catalog-practice/CatalogPoolPreview.tsx:11 | not seen | 0 of 2 of its messages came up; shows only at its own moment, which did not come up |
+| Catalog Practice | message or banner | components/learn/catalog-practice/CatalogPractice.tsx:39 | not seen | shows only at its own moment, which did not come up |
+| Catalog Question | part with buttons | components/learn/catalog-practice/CatalogQuestion.tsx:23 | not seen | did not come up for any of the made-up people |
+| Saved Practice History | message or banner | components/learn/catalog-practice/SavedPracticeHistory.tsx:4 | not seen | 0 of 2 of its messages came up; shows only at its own moment, which did not come up |
 | Daily Learning Hub | part with buttons | components/learn/daily/DailyLearningHub.tsx:4 | seen |  |
-| Exam Break | message or banner | components/learn/exam/ExamBreak.tsx:11 | not seen | did not appear on the walk |
-| Exam Ending | message or banner | components/learn/exam/ExamEnding.tsx:91 | not seen | did not appear on the walk |
-| Exam Fix | part with buttons | components/learn/exam/ExamFix.tsx:12 | not seen | did not appear on the walk |
+| Exam Break | message or banner | components/learn/exam/ExamBreak.tsx:11 | not seen | shows only at its own moment, which did not come up |
+| Exam Ending | message or banner | components/learn/exam/ExamEnding.tsx:91 | not seen | shows only at its own moment, which did not come up |
+| Exam Fix | part with buttons | components/learn/exam/ExamFix.tsx:12 | not seen | did not come up for any of the made-up people |
 | Exam Flow | message or banner | components/learn/exam/ExamFlow.tsx:43 | seen | 1 of 2 of its messages came up |
-| Exam Intro | pop-up | components/learn/exam/ExamIntro.tsx:17 | not seen | did not appear on the walk |
-| Taken | part with buttons | components/learn/exam/ExamList.tsx:71 | not seen | did not appear on the walk |
-| Exam List | message or banner | components/learn/exam/ExamList.tsx:106 | seen | 0 of 1 of its messages came up |
-| Exam Module | message or banner | components/learn/exam/ExamModule.tsx:46 | not seen | did not appear on the walk |
-| Exam Next | part with buttons | components/learn/exam/ExamNext.tsx:43 | not seen | did not appear on the walk |
-| Exam Reach | part with buttons | components/learn/exam/ExamReach.tsx:68 | not seen | did not appear on the walk |
+| Exam Intro | pop-up | components/learn/exam/ExamIntro.tsx:17 | not seen | did not come up for any of the made-up people |
+| Taken | part with buttons | components/learn/exam/ExamList.tsx:71 | not seen | did not come up for any of the made-up people |
+| Exam List | message or banner | components/learn/exam/ExamList.tsx:106 | seen | 1 of 1 of its messages came up |
+| Exam Module | message or banner | components/learn/exam/ExamModule.tsx:46 | not seen | shows only at its own moment, which did not come up |
+| Exam Next | part with buttons | components/learn/exam/ExamNext.tsx:43 | not seen | did not come up for any of the made-up people |
+| Exam Reach | part with buttons | components/learn/exam/ExamReach.tsx:68 | not seen | did not come up for any of the made-up people |
 | Exam Start | pop-up | components/learn/exam/ExamStart.tsx:39 | seen |  |
-| Chart View | empty, failed or waiting state | components/learn/figures/ChartView.tsx:50 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Figure Choices View | part with buttons | components/learn/figures/FigureChoicesView.tsx:90 | not seen | did not appear on the walk |
-| Table Figure | empty, failed or waiting state | components/learn/figures/TableFigure.tsx:62 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Table View | empty, failed or waiting state | components/learn/figures/TableView.tsx:250 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Active Quiz Screen | part with buttons | components/learn/quiz/ActiveQuizScreen.tsx:32 | not seen | did not appear on the walk |
-| Passage Annotations | message or banner | components/learn/quiz/PassageAnnotations.tsx:43 | not seen | did not appear on the walk |
-| Explanations Panel | card or screen | components/learn/quiz/QuizPanels.tsx:17 | not seen | did not appear on the walk |
-| Timer Toggle | part with buttons | components/learn/quiz/QuizTools.tsx:63 | not seen | did not appear on the walk |
-| Highlight Tool | part with buttons | components/learn/quiz/QuizTools.tsx:103 | not seen | did not appear on the walk |
-| Question Guide | pop-up | components/learn/quiz/QuizTools.tsx:137 | not seen | did not appear on the walk |
-| Table Choice Option | part with buttons | components/learn/quiz/TableChoiceOption.tsx:15 | not seen | did not appear on the walk |
+| Chart View | empty, failed or waiting state | components/learn/figures/ChartView.tsx:50 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Figure Choices View | part with buttons | components/learn/figures/FigureChoicesView.tsx:90 | not seen | did not come up for any of the made-up people |
+| Table Figure | empty, failed or waiting state | components/learn/figures/TableFigure.tsx:62 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Table View | empty, failed or waiting state | components/learn/figures/TableView.tsx:250 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Active Quiz Screen | part with buttons | components/learn/quiz/ActiveQuizScreen.tsx:32 | not seen | did not come up for any of the made-up people |
+| Passage Annotations | message or banner | components/learn/quiz/PassageAnnotations.tsx:43 | not seen | shows only at its own moment, which did not come up |
+| Explanations Panel | card or screen | components/learn/quiz/QuizPanels.tsx:17 | not seen | did not come up for any of the made-up people |
+| Timer Toggle | part with buttons | components/learn/quiz/QuizTools.tsx:63 | not seen | did not come up for any of the made-up people |
+| Highlight Tool | part with buttons | components/learn/quiz/QuizTools.tsx:103 | not seen | did not come up for any of the made-up people |
+| Question Guide | pop-up | components/learn/quiz/QuizTools.tsx:137 | not seen | did not come up for any of the made-up people |
+| Table Choice Option | part with buttons | components/learn/quiz/TableChoiceOption.tsx:15 | not seen | did not come up for any of the made-up people |
 | Annotation Layer | part with buttons | components/learn/quiz-shell/AnnotationLayer.tsx:73 | seen |  |
 | Bottom Bar | part with buttons | components/learn/quiz-shell/BottomBar.tsx:8 | seen |  |
 | Calculator Frame | part with buttons | components/learn/quiz-shell/CalculatorSlot.tsx:23 | seen |  |
 | Choices | part with buttons | components/learn/quiz-shell/Choices.tsx:85 | seen |  |
 | Cross Out Button | part with buttons | components/learn/quiz-shell/CrossOutButton.tsx:7 | seen |  |
-| Hearts | message or banner | components/learn/quiz-shell/Hearts.tsx:17 | not seen | did not appear on the walk |
-| Highlight Menu | menu | components/learn/quiz-shell/HighlightMenu.tsx:30 | not seen | did not appear on the walk |
-| Leave Dialog | pop-up | components/learn/quiz-shell/LeaveDialog.tsx:11 | not seen | did not appear on the walk |
-| Level Up Card | pop-up | components/learn/quiz-shell/LevelUpCard.tsx:13 | not seen | did not appear on the walk |
+| Hearts | message or banner | components/learn/quiz-shell/Hearts.tsx:17 | not seen | shows only at its own moment, which did not come up |
+| Highlight Menu | menu | components/learn/quiz-shell/HighlightMenu.tsx:30 | not seen | did not come up for any of the made-up people |
+| Leave Dialog | pop-up | components/learn/quiz-shell/LeaveDialog.tsx:11 | not seen | did not come up for any of the made-up people |
+| Level Up Card | pop-up | components/learn/quiz-shell/LevelUpCard.tsx:13 | not seen | did not come up for any of the made-up people |
 | More Menu | pop-up | components/learn/quiz-shell/MoreMenu.tsx:51 | seen | 0 of 1 of its messages came up |
-| Question Picker | part with buttons | components/learn/quiz-shell/Navigator.tsx:100 | not seen | did not appear on the walk |
-| Navigator Dialog | pop-up | components/learn/quiz-shell/Navigator.tsx:205 | not seen | did not appear on the walk |
-| Numeric Entry | message or banner | components/learn/quiz-shell/NumericEntry.tsx:21 | not seen | did not appear on the walk |
+| Question Picker | part with buttons | components/learn/quiz-shell/Navigator.tsx:100 | seen |  |
+| Navigator Dialog | pop-up | components/learn/quiz-shell/Navigator.tsx:205 | seen |  |
+| Numeric Entry | message or banner | components/learn/quiz-shell/NumericEntry.tsx:21 | seen |  |
 | Pencil Strip | part with buttons | components/learn/quiz-shell/PencilStrip.tsx:24 | seen |  |
 | Primary Action | part with buttons | components/learn/quiz-shell/PrimaryAction.tsx:20 | seen |  |
 | Question Area | part with buttons | components/learn/quiz-shell/QuestionArea.tsx:28 | seen |  |
@@ -677,48 +677,48 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Quiz Shell | message or banner | components/learn/quiz-shell/QuizShell.tsx:69 | seen | 0 of 1 of its messages came up |
 | Reference Sheet | pop-up | components/learn/quiz-shell/ReferenceSheet.tsx:199 | seen |  |
 | Progress Dots | part with buttons | components/learn/quiz-shell/Rewards.tsx:19 | seen |  |
-| Second Chance | message or banner | components/learn/quiz-shell/SecondChance.tsx:25 | not seen | did not appear on the walk |
-| Send To Tutor | message or banner | components/learn/quiz-shell/SendToTutor.tsx:9 | not seen | did not appear on the walk |
-| Shell Skeleton | empty, failed or waiting state | components/learn/quiz-shell/ShellSkeleton.tsx:6 | not seen | did not appear on the walk |
+| Second Chance | message or banner | components/learn/quiz-shell/SecondChance.tsx:25 | not seen | shows only at its own moment, which did not come up |
+| Send To Tutor | message or banner | components/learn/quiz-shell/SendToTutor.tsx:9 | not seen | shows only at its own moment, which did not come up |
+| Shell Skeleton | empty, failed or waiting state | components/learn/quiz-shell/ShellSkeleton.tsx:6 | not seen | shows only when something fails, is empty or is loading |
 | Shell Tools | part with buttons | components/learn/quiz-shell/ShellTools.tsx:92 | seen |  |
 | Timer | message or banner | components/learn/quiz-shell/Timer.tsx:39 | seen |  |
-| Looks Wrong | message or banner | components/learn/quiz-shell/explain/AskBar.tsx:58 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Ask Bar | message or banner | components/learn/quiz-shell/explain/AskBar.tsx:121 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Calculator Walk | message or banner | components/learn/quiz-shell/explain/CalculatorWalk.tsx:58 | not seen | did not appear on the walk |
+| Looks Wrong | message or banner | components/learn/quiz-shell/explain/AskBar.tsx:58 | not seen | 0 of 1 of its messages came up; shows only at its own moment, which did not come up |
+| Ask Bar | message or banner | components/learn/quiz-shell/explain/AskBar.tsx:121 | not seen | 0 of 1 of its messages came up; shows only at its own moment, which did not come up |
+| Calculator Walk | message or banner | components/learn/quiz-shell/explain/CalculatorWalk.tsx:58 | not seen | shows only at its own moment, which did not come up |
 | Choice Guide | part with buttons | components/learn/quiz-shell/explain/ChoiceGuide.tsx:22 | seen |  |
-| Meaning Buttons | message or banner | components/learn/quiz-shell/explain/Meanings.tsx:43 | not seen | did not appear on the walk |
-| Tray | part with buttons | components/learn/quiz-shell/explain/Panel.tsx:39 | not seen | did not appear on the walk |
+| Meaning Buttons | message or banner | components/learn/quiz-shell/explain/Meanings.tsx:43 | not seen | shows only at its own moment, which did not come up |
+| Tray | part with buttons | components/learn/quiz-shell/explain/Panel.tsx:39 | not seen | did not come up for any of the made-up people |
 | Said | message or banner | components/learn/quiz-shell/explain/Panel.tsx:117 | seen |  |
-| Why | part with buttons | components/learn/quiz-shell/explain/Panel.tsx:163 | not seen | did not appear on the walk |
-| Step | card or screen | components/learn/quiz-shell/explain/Panel.tsx:392 | not seen | did not appear on the walk |
+| Why | part with buttons | components/learn/quiz-shell/explain/Panel.tsx:163 | not seen | did not come up for any of the made-up people |
+| Step | card or screen | components/learn/quiz-shell/explain/Panel.tsx:392 | not seen | did not come up for any of the made-up people |
 | Hint Button | part with buttons | components/learn/quiz-shell/hints/HintButton.tsx:8 | seen |  |
-| Hint Card | message or banner | components/learn/quiz-shell/hints/HintCard.tsx:16 | not seen | did not appear on the walk |
-| Add Photo | message or banner | components/learn/quiz-shell/work/AddPhoto.tsx:17 | not seen | did not appear on the walk |
-| Camera | part with buttons | components/learn/quiz-shell/work/Camera.tsx:16 | not seen | did not appear on the walk |
-| Phone Code | message or banner | components/learn/quiz-shell/work/PhoneCode.tsx:28 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
-| Your Work | message or banner | components/learn/quiz-shell/work/YourWork.tsx:63 | not seen | 1 of 2 of its messages came up; did not appear on the walk |
-| Again Button | message or banner | components/learn/remix/AgainButton.tsx:42 | not seen | did not appear on the walk |
-| Remix Button | part with buttons | components/learn/remix/RemixButton.tsx:9 | not seen | did not appear on the walk |
-| Remix Play | message or banner | components/learn/remix/RemixPlay.tsx:15 | not seen | did not appear on the walk |
-| Daily Ten Box | message or banner | components/quiz-flows/DailyTenBox.tsx:18 | not seen | did not appear on the walk |
-| Daily Ten End | card or screen | components/quiz-flows/DailyTenEnd.tsx:24 | not seen | did not appear on the walk |
+| Hint Card | message or banner | components/learn/quiz-shell/hints/HintCard.tsx:16 | not seen | shows only at its own moment, which did not come up |
+| Add Photo | message or banner | components/learn/quiz-shell/work/AddPhoto.tsx:17 | not seen | shows only at its own moment, which did not come up |
+| Camera | part with buttons | components/learn/quiz-shell/work/Camera.tsx:16 | not seen | did not come up for any of the made-up people |
+| Phone Code | message or banner | components/learn/quiz-shell/work/PhoneCode.tsx:28 | not seen | 1 of 1 of its messages came up; shows only at its own moment, which did not come up |
+| Your Work | message or banner | components/learn/quiz-shell/work/YourWork.tsx:63 | not seen | 1 of 2 of its messages came up; shows only at its own moment, which did not come up |
+| Again Button | message or banner | components/learn/remix/AgainButton.tsx:42 | not seen | shows only at its own moment, which did not come up |
+| Remix Button | part with buttons | components/learn/remix/RemixButton.tsx:9 | not seen | did not come up for any of the made-up people |
+| Remix Play | message or banner | components/learn/remix/RemixPlay.tsx:15 | not seen | shows only at its own moment, which did not come up |
+| Daily Ten Box | message or banner | components/quiz-flows/DailyTenBox.tsx:18 | not seen | shows only at its own moment, which did not come up |
+| Daily Ten End | card or screen | components/quiz-flows/DailyTenEnd.tsx:24 | not seen | did not come up for any of the made-up people |
 | Message | message or banner | components/quiz-flows/FlowFrame.tsx:41 | seen |  |
 | Flow Stage | part with buttons | components/quiz-flows/FlowStage.tsx:15 | seen |  |
 | Go | part with buttons | components/quiz-flows/FlowStage.tsx:42 | seen |  |
-| Level Banner | message or banner | components/quiz-flows/LevelBanner.tsx:10 | not seen | did not appear on the walk |
-| Level Check Plan | message or banner | components/quiz-flows/LevelCheckPlan.tsx:167 | not seen | did not appear on the walk |
-| Level Check Report | message or banner | components/quiz-flows/LevelCheckReport.tsx:45 | not seen | did not appear on the walk |
-| Level Check Review | card or screen | components/quiz-flows/LevelCheckReview.tsx:22 | not seen | did not appear on the walk |
-| Day Squares | part with buttons | components/quiz-flows/PlanArt.tsx:14 | not seen | did not appear on the walk |
-| Skills Moved | part with buttons | components/quiz-flows/RunEnd.tsx:40 | not seen | did not appear on the walk |
-| Run End | card or screen | components/quiz-flows/RunEnd.tsx:104 | not seen | did not appear on the walk |
+| Level Banner | message or banner | components/quiz-flows/LevelBanner.tsx:10 | not seen | shows only at its own moment, which did not come up |
+| Level Check Plan | message or banner | components/quiz-flows/LevelCheckPlan.tsx:167 | not seen | shows only at its own moment, which did not come up |
+| Level Check Report | message or banner | components/quiz-flows/LevelCheckReport.tsx:45 | not seen | shows only at its own moment, which did not come up |
+| Level Check Review | card or screen | components/quiz-flows/LevelCheckReview.tsx:22 | not seen | did not come up for any of the made-up people |
+| Day Squares | part with buttons | components/quiz-flows/PlanArt.tsx:14 | not seen | did not come up for any of the made-up people |
+| Skills Moved | part with buttons | components/quiz-flows/RunEnd.tsx:40 | not seen | did not come up for any of the made-up people |
+| Run End | card or screen | components/quiz-flows/RunEnd.tsx:104 | not seen | did not come up for any of the made-up people |
 | Run Player | empty, failed or waiting state | components/quiz-flows/RunPlayer.tsx:40 | seen | 1 of 2 of its messages came up |
-| Set Start | card or screen | components/quiz-flows/SetScreens.tsx:117 | not seen | did not appear on the walk |
-| Dots | part with buttons | components/quiz-flows/SetScreens.tsx:220 | not seen | did not appear on the walk |
-| Set End | message or banner | components/quiz-flows/SetScreens.tsx:254 | not seen | 2 of 2 of its messages came up; did not appear on the walk |
+| Set Start | card or screen | components/quiz-flows/SetScreens.tsx:117 | not seen | did not come up for any of the made-up people |
+| Dots | part with buttons | components/quiz-flows/SetScreens.tsx:220 | not seen | did not come up for any of the made-up people |
+| Set End | message or banner | components/quiz-flows/SetScreens.tsx:254 | not seen | 2 of 2 of its messages came up; shows only at its own moment, which did not come up |
 | Stage Frame | part with buttons | components/quiz-flows/StageFrame.tsx:21 | seen |  |
-| Test Report | part with buttons | components/quiz-flows/TestReport.tsx:18 | not seen | did not appear on the walk |
-| Trial End | card or screen | components/quiz-flows/TrialEnd.tsx:38 | not seen | did not appear on the walk |
+| Test Report | part with buttons | components/quiz-flows/TestReport.tsx:18 | not seen | did not come up for any of the made-up people |
+| Trial End | card or screen | components/quiz-flows/TrialEnd.tsx:38 | not seen | did not come up for any of the made-up people |
 | Trial Picker | part with buttons | components/quiz-flows/TrialPicker.tsx:18 | seen |  |
 | Upgrade Prompt | message or banner | components/quiz-flows/UpgradePrompt.tsx:35 | seen |  |
 | Daily Word Lab | message or banner | components/vocabulary/DailyWordLab.tsx:52 | seen | 1 of 2 of its messages came up |
@@ -730,8 +730,8 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | --- | --- | --- | --- | --- |
 | /dashboard/parent | waiting screen | src/app/dashboard/parent/loading.tsx | not seen | shows only when a page fails, is missing or is slow |
 | /dashboard/parent | page | src/app/dashboard/parent/page.tsx | seen | opened as 6 kind(s) of person |
-| /dashboard/parent/[studentId] | page | src/app/dashboard/parent/[studentId]/page.tsx | not seen | not opened |
-| /dashboard/parent/[studentId]/report | page | src/app/dashboard/parent/[studentId]/report/page.tsx | not seen | not opened |
+| /dashboard/parent/[studentId] | page | src/app/dashboard/parent/[studentId]/page.tsx | seen | opened as 1 kind(s) of person |
+| /dashboard/parent/[studentId]/report | page | src/app/dashboard/parent/[studentId]/report/page.tsx | seen | opened as 1 kind(s) of person |
 | Who For | part with buttons | app/dashboard/parent/_portal/Account.tsx:71 | seen |  |
 | Plan | part with buttons | app/dashboard/parent/_portal/Account.tsx:93 | seen |  |
 | Student | part with buttons | app/dashboard/parent/_portal/Account.tsx:262 | seen |  |
@@ -739,7 +739,7 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Yours | part with buttons | app/dashboard/parent/_portal/Account.tsx:487 | seen |  |
 | Said | message or banner | app/dashboard/parent/_portal/Account.tsx:512 | seen |  |
 | Stopped | part with buttons | app/dashboard/parent/_portal/BookSheet.tsx:50 | seen |  |
-| Cancel | part with buttons | app/dashboard/parent/_portal/BookSheet.tsx:69 | not seen | did not appear on the walk |
+| Cancel | part with buttons | app/dashboard/parent/_portal/BookSheet.tsx:69 | not seen | did not come up for any of the made-up people |
 | Book Sheet | pop-up | app/dashboard/parent/_portal/BookSheet.tsx:186 | seen |  |
 | Messages | message or banner | app/dashboard/parent/_portal/Chat.tsx:137 | seen | 0 of 1 of its messages came up |
 | Chat | part with buttons | app/dashboard/parent/_portal/Chat.tsx:267 | seen | pages opened, threads not read; code read in part |
@@ -753,8 +753,8 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Next | part with buttons | app/dashboard/parent/_portal/Home.tsx:148 | seen |  |
 | Tutor | part with buttons | app/dashboard/parent/_portal/Home.tsx:186 | seen |  |
 | Code Form | message or banner | app/dashboard/parent/_portal/LinkFirst.tsx:24 | seen | 0 of 1 of its messages came up |
-| Seat Billing | empty, failed or waiting state | app/dashboard/parent/_portal/LinkFirst.tsx:90 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Seat Link | message or banner | app/dashboard/parent/_portal/LinkFirst.tsx:116 | not seen | did not appear on the walk |
+| Seat Billing | empty, failed or waiting state | app/dashboard/parent/_portal/LinkFirst.tsx:90 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Seat Link | message or banner | app/dashboard/parent/_portal/LinkFirst.tsx:116 | not seen | shows only at its own moment, which did not come up |
 | Link First | part with buttons | app/dashboard/parent/_portal/LinkFirst.tsx:177 | seen |  |
 | Placard | pop-up | app/dashboard/parent/_portal/Placard.tsx:15 | seen |  |
 | Portal | message or banner | app/dashboard/parent/_portal/Portal.tsx:54 | seen |  |
@@ -770,7 +770,7 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Empty | empty, failed or waiting state | app/dashboard/parent/_portal/bits.tsx:57 | seen |  |
 | More | part with buttons | app/dashboard/parent/_portal/bits.tsx:68 | seen |  |
 | Next Session | part with buttons | app/dashboard/parent/_portal/bits.tsx:93 | seen |  |
-| Switch Account | part with buttons | components/parent/SwitchAccount.tsx:7 | not seen | did not appear on the walk |
+| Switch Account | part with buttons | components/parent/SwitchAccount.tsx:7 | not seen | did not come up for any of the made-up people |
 
 ## Student (186)
 
@@ -782,21 +782,21 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Card Pile | part with buttons | app/dashboard/student/_portal/CardPile.tsx:40 | seen |  |
 | Row | empty, failed or waiting state | app/dashboard/student/_portal/Chat.tsx:59 | seen | 0 of 1 of its messages came up |
 | Chat | pop-up | app/dashboard/student/_portal/Chat.tsx:130 | seen | pages opened, threads not read; code read in part; 1 of 1 of its messages came up |
-| Close | part with buttons | app/dashboard/student/_portal/ChatQuestions.tsx:77 | not seen | did not appear on the walk |
-| Question Picker | pop-up | app/dashboard/student/_portal/ChatQuestions.tsx:100 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
-| Question View | pop-up | app/dashboard/student/_portal/ChatQuestions.tsx:183 | not seen | did not appear on the walk |
-| Closed Line | card or screen | app/dashboard/student/_portal/ChatThread.tsx:43 | not seen | did not appear on the walk |
-| Chat Thread | message or banner | app/dashboard/student/_portal/ChatThread.tsx:115 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Choose First | message or banner | app/dashboard/student/_portal/ChooseFirst.tsx:40 | not seen | did not appear on the walk |
+| Close | part with buttons | app/dashboard/student/_portal/ChatQuestions.tsx:77 | not seen | needs a real chat between two signed-in people |
+| Question Picker | pop-up | app/dashboard/student/_portal/ChatQuestions.tsx:100 | seen | 0 of 2 of its messages came up |
+| Question View | pop-up | app/dashboard/student/_portal/ChatQuestions.tsx:183 | not seen | needs a real chat between two signed-in people |
+| Closed Line | card or screen | app/dashboard/student/_portal/ChatThread.tsx:43 | not seen | needs a real chat between two signed-in people |
+| Chat Thread | message or banner | app/dashboard/student/_portal/ChatThread.tsx:115 | not seen | 0 of 1 of its messages came up; needs a real chat between two signed-in people |
+| Choose First | message or banner | app/dashboard/student/_portal/ChooseFirst.tsx:40 | not seen | shows only at its own moment, which did not come up |
 | Class Meetings | part with buttons | app/dashboard/student/_portal/ClassMeetings.tsx:16 | seen |  |
-| Demo Switches | part with buttons | app/dashboard/student/_portal/DemoSwitches.tsx:12 | not seen | did not appear on the walk |
-| Didnt Load | message or banner | app/dashboard/student/_portal/DidntLoad.tsx:13 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
+| Demo Switches | part with buttons | app/dashboard/student/_portal/DemoSwitches.tsx:12 | not seen | did not come up for any of the made-up people |
+| Didnt Load | message or banner | app/dashboard/student/_portal/DidntLoad.tsx:13 | not seen | 1 of 1 of its messages came up; shows only at its own moment, which did not come up |
 | Domain Pick | card or screen | app/dashboard/student/_portal/DomainPick.tsx:16 | seen |  |
 | Earn Coins | part with buttons | app/dashboard/student/_portal/EarnCoins.tsx:20 | seen |  |
 | Entry | pop-up | app/dashboard/student/_portal/Entry.tsx:17 | seen |  |
 | Flashcards Page | message or banner | app/dashboard/student/_portal/Flashcards.tsx:130 | seen |  |
 | Go Button | part with buttons | app/dashboard/student/_portal/GoButton.tsx:22 | seen |  |
-| Grammar Lessons | empty, failed or waiting state | app/dashboard/student/_portal/GrammarLessons.tsx:14 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Grammar Lessons | empty, failed or waiting state | app/dashboard/student/_portal/GrammarLessons.tsx:14 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Guarantee Ad | card or screen | app/dashboard/student/_portal/GuaranteeAds.tsx:125 | seen |  |
 | Homework | message or banner | app/dashboard/student/_portal/Homework.tsx:96 | seen | 1 of 3 of its messages came up |
 | Item | empty, failed or waiting state | app/dashboard/student/_portal/HomeworkBits.tsx:34 | seen | 1 of 1 of its messages came up |
@@ -811,15 +811,15 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Challenge Card | card or screen | app/dashboard/student/_portal/HomeworkChallenge.tsx:267 | seen |  |
 | Homework List | part with buttons | app/dashboard/student/_portal/HomeworkList.tsx:16 | seen |  |
 | Homework Reinforce | part with buttons | app/dashboard/student/_portal/HomeworkReinforce.tsx:8 | seen |  |
-| Slow | empty, failed or waiting state | app/dashboard/student/_portal/LazyWait.tsx:26 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
+| Slow | empty, failed or waiting state | app/dashboard/student/_portal/LazyWait.tsx:26 | not seen | 1 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Tab Wait | message or banner | app/dashboard/student/_portal/LazyWait.tsx:39 | seen |  |
-| Play Wait Back | empty, failed or waiting state | app/dashboard/student/_portal/LazyWait.tsx:54 | not seen | did not appear on the walk |
+| Play Wait Back | empty, failed or waiting state | app/dashboard/student/_portal/LazyWait.tsx:54 | not seen | shows only when something fails, is empty or is loading |
 | Play Wait | message or banner | app/dashboard/student/_portal/LazyWait.tsx:57 | seen |  |
 | Lead Start | card or screen | app/dashboard/student/_portal/LeadStart.tsx:13 | seen |  |
 | Key | part with buttons | app/dashboard/student/_portal/Library.tsx:82 | seen |  |
 | Library | part with buttons | app/dashboard/student/_portal/Library.tsx:111 | seen | four accounts |
-| Domain Page | card or screen | app/dashboard/student/_portal/Library.tsx:260 | not seen | did not appear on the walk |
-| Level Page | card or screen | app/dashboard/student/_portal/Library.tsx:325 | not seen | did not appear on the walk |
+| Domain Page | card or screen | app/dashboard/student/_portal/Library.tsx:260 | not seen | did not come up for any of the made-up people |
+| Level Page | card or screen | app/dashboard/student/_portal/Library.tsx:325 | not seen | did not come up for any of the made-up people |
 | Library Hero | card or screen | app/dashboard/student/_portal/LibraryHero.tsx:57 | seen |  |
 | Next Up | part with buttons | app/dashboard/student/_portal/LibrarySign.tsx:18 | seen |  |
 | Mistake Log | part with buttons | app/dashboard/student/_portal/MistakeLog.tsx:108 | seen |  |
@@ -827,26 +827,26 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Mistake Log Bar | part with buttons | app/dashboard/student/_portal/MistakeLogBar.tsx:152 | seen |  |
 | Log Empty | empty, failed or waiting state | app/dashboard/student/_portal/MistakeLogEmpty.tsx:30 | seen |  |
 | Mistake Rows | part with buttons | app/dashboard/student/_portal/MistakeLogRows.tsx:36 | seen |  |
-| Session Rows | part with buttons | app/dashboard/student/_portal/MistakeLogRows.tsx:271 | not seen | did not appear on the walk |
-| Back In | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:113 | not seen | did not appear on the walk |
-| Close | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:122 | not seen | did not appear on the walk |
-| Question Row | card or screen | app/dashboard/student/_portal/MistakeLogViews.tsx:134 | not seen | did not appear on the walk |
-| Strip | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:190 | not seen | did not appear on the walk |
-| Session Overview | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:206 | not seen | did not appear on the walk |
-| Session Questions | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:343 | not seen | did not appear on the walk |
-| Question View | empty, failed or waiting state | app/dashboard/student/_portal/MistakeLogViews.tsx:430 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
+| Session Rows | part with buttons | app/dashboard/student/_portal/MistakeLogRows.tsx:271 | not seen | did not come up for any of the made-up people |
+| Back In | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:113 | not seen | did not come up for any of the made-up people |
+| Close | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:122 | not seen | did not come up for any of the made-up people |
+| Question Row | card or screen | app/dashboard/student/_portal/MistakeLogViews.tsx:134 | not seen | did not come up for any of the made-up people |
+| Strip | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:190 | not seen | did not come up for any of the made-up people |
+| Session Overview | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:206 | not seen | did not come up for any of the made-up people |
+| Session Questions | part with buttons | app/dashboard/student/_portal/MistakeLogViews.tsx:343 | not seen | did not come up for any of the made-up people |
+| Question View | empty, failed or waiting state | app/dashboard/student/_portal/MistakeLogViews.tsx:430 | not seen | 1 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Mistake Set | empty, failed or waiting state | app/dashboard/student/_portal/MistakeSet.tsx:31 | seen | 1 of 1 of its messages came up |
 | Account Menu | menu | app/dashboard/student/_portal/More.tsx:18 | seen |  |
-| Parent Ask | pop-up | app/dashboard/student/_portal/ParentAsk.tsx:25 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Parent Ask | pop-up | app/dashboard/student/_portal/ParentAsk.tsx:25 | not seen | 0 of 1 of its messages came up; did not come up for any of the made-up people |
 | Progress | part with buttons | app/dashboard/student/_portal/Progress.tsx:37 | seen | pages opened, contents not read |
 | Stats | empty, failed or waiting state | app/dashboard/student/_portal/ProgressActivity.tsx:101 | seen | 0 of 1 of its messages came up |
 | Calendar | menu | app/dashboard/student/_portal/ProgressActivity.tsx:188 | seen | 1 of 1 of its messages came up |
-| Skill Row | card or screen | app/dashboard/student/_portal/ProgressDetails.tsx:206 | not seen | did not appear on the walk |
+| Skill Row | card or screen | app/dashboard/student/_portal/ProgressDetails.tsx:206 | not seen | did not come up for any of the made-up people |
 | Waiting | empty, failed or waiting state | app/dashboard/student/_portal/ProgressScore.tsx:106 | seen |  |
 | Score Pane | message or banner | app/dashboard/student/_portal/ProgressScore.tsx:220 | seen | 0 of 1 of its messages came up |
 | Spans | part with buttons | app/dashboard/student/_portal/ProgressSpans.tsx:13 | seen |  |
 | Progress Start | card or screen | app/dashboard/student/_portal/ProgressStart.tsx:19 | seen |  |
-| Progress Stat | part with buttons | app/dashboard/student/_portal/ProgressStat.tsx:30 | not seen | did not appear on the walk |
+| Progress Stat | part with buttons | app/dashboard/student/_portal/ProgressStat.tsx:30 | not seen | did not come up for any of the made-up people |
 | Rewards | message or banner | app/dashboard/student/_portal/Rewards.tsx:92 | seen | text read; nothing bought; crawler reports of dead buttons not confirmed; 1 of 1 of its messages came up |
 | Mystery Box | message or banner | app/dashboard/student/_portal/RewardsBox.tsx:209 | seen |  |
 | Rewards Cards | part with buttons | app/dashboard/student/_portal/RewardsCards.tsx:17 | seen |  |
@@ -858,18 +858,18 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Next | part with buttons | app/dashboard/student/_portal/ScheduleBits.tsx:172 | seen |  |
 | Idle | empty, failed or waiting state | app/dashboard/student/_portal/ScheduleBits.tsx:262 | seen | 1 of 1 of its messages came up |
 | Hours | part with buttons | app/dashboard/student/_portal/ScheduleBits.tsx:281 | seen |  |
-| Past | part with buttons | app/dashboard/student/_portal/ScheduleBits.tsx:393 | not seen | did not appear on the walk |
+| Past | part with buttons | app/dashboard/student/_portal/ScheduleBits.tsx:393 | not seen | did not come up for any of the made-up people |
 | Sync Offer | message or banner | app/dashboard/student/_portal/ScheduleBits.tsx:529 | seen |  |
 | Book | message or banner | app/dashboard/student/_portal/ScheduleBook.tsx:94 | seen | 1 of 4 of its messages came up |
-| Cheer | message or banner | app/dashboard/student/_portal/ScheduleCheer.tsx:16 | not seen | did not appear on the walk |
-| Pay | pop-up | app/dashboard/student/_portal/SchedulePay.tsx:60 | not seen | 1 of 4 of its messages came up; did not appear on the walk |
+| Cheer | message or banner | app/dashboard/student/_portal/ScheduleCheer.tsx:16 | not seen | shows only at its own moment, which did not come up |
+| Pay | pop-up | app/dashboard/student/_portal/SchedulePay.tsx:60 | not seen | 1 of 4 of its messages came up; waits on the payment service, which does not answer here |
 | School Class | part with buttons | app/dashboard/student/_portal/SchoolClass.tsx:48 | seen |  |
 | Name For Class | part with buttons | app/dashboard/student/_portal/SchoolClass.tsx:122 | seen |  |
 | School Ending | card or screen | app/dashboard/student/_portal/SchoolEnding.tsx:13 | seen |  |
 | Settings | empty, failed or waiting state | app/dashboard/student/_portal/Settings.tsx:29 | seen | 0 of 1 of its messages came up |
 | Calendars | empty, failed or waiting state | app/dashboard/student/_portal/SettingsAccount.tsx:31 | seen | 0 of 2 of its messages came up |
 | Help | part with buttons | app/dashboard/student/_portal/SettingsAccount.tsx:146 | seen |  |
-| Claim | part with buttons | app/dashboard/student/_portal/SettingsGuarantee.tsx:80 | not seen | did not appear on the walk |
+| Claim | part with buttons | app/dashboard/student/_portal/SettingsGuarantee.tsx:80 | not seen | did not come up for any of the made-up people |
 | Guarantee | part with buttons | app/dashboard/student/_portal/SettingsGuarantee.tsx:150 | seen |  |
 | Parents | empty, failed or waiting state | app/dashboard/student/_portal/SettingsPeople.tsx:42 | seen | 0 of 1 of its messages came up |
 | Parent Locked | part with buttons | app/dashboard/student/_portal/SettingsPeople.tsx:109 | seen |  |
@@ -882,7 +882,7 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Sat Dates | empty, failed or waiting state | app/dashboard/student/_portal/SettingsSatDates.tsx:19 | seen | 0 of 2 of its messages came up |
 | Upload | empty, failed or waiting state | app/dashboard/student/_portal/SettingsScholarship.tsx:23 | seen | 0 of 1 of its messages came up |
 | Scholarship | empty, failed or waiting state | app/dashboard/student/_portal/SettingsScholarship.tsx:130 | seen | 1 of 1 of its messages came up |
-| Tester Switch | empty, failed or waiting state | app/dashboard/student/_portal/SettingsTester.tsx:29 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Tester Switch | empty, failed or waiting state | app/dashboard/student/_portal/SettingsTester.tsx:29 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Photo | empty, failed or waiting state | app/dashboard/student/_portal/SettingsYou.tsx:27 | seen | 0 of 1 of its messages came up |
 | Sign In | part with buttons | app/dashboard/student/_portal/SettingsYou.tsx:117 | seen |  |
 | Shell Page | card or screen | app/dashboard/student/_portal/ShellPage.tsx:83 | seen |  |
@@ -893,119 +893,119 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Student Nav | part with buttons | app/dashboard/student/_portal/StudentNav.tsx:70 | seen |  |
 | Tab Skeleton | empty, failed or waiting state | app/dashboard/student/_portal/TabSkeleton.tsx:15 | seen |  |
 | Next Workshop | empty, failed or waiting state | app/dashboard/student/_portal/TodayParts.tsx:23 | seen | 1 of 1 of its messages came up |
-| Spot | part with buttons | app/dashboard/student/_portal/TodayParts.tsx:39 | not seen | did not appear on the walk |
+| Spot | part with buttons | app/dashboard/student/_portal/TodayParts.tsx:39 | not seen | did not come up for any of the made-up people |
 | Level Check Left | part with buttons | app/dashboard/student/_portal/TodayParts.tsx:71 | seen |  |
-| More Endless | part with buttons | app/dashboard/student/_portal/TodayParts.tsx:92 | not seen | did not appear on the walk |
-| Tomorrow | part with buttons | app/dashboard/student/_portal/Tomorrow.tsx:56 | not seen | did not appear on the walk |
+| More Endless | part with buttons | app/dashboard/student/_portal/TodayParts.tsx:92 | not seen | did not come up for any of the made-up people |
+| Tomorrow | part with buttons | app/dashboard/student/_portal/Tomorrow.tsx:56 | not seen | did not come up for any of the made-up people |
 | Wardrobe | empty, failed or waiting state | app/dashboard/student/_portal/Wardrobe.tsx:21 | seen | 0 of 1 of its messages came up |
 | Welcome | pop-up | app/dashboard/student/_portal/Welcome.tsx:43 | seen | 1 of 2 of its messages came up |
-| Wordline Page | message or banner | app/dashboard/student/_portal/Wordline.tsx:89 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Spot Unread | empty, failed or waiting state | app/dashboard/student/_portal/Workshops.tsx:153 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
+| Wordline Page | message or banner | app/dashboard/student/_portal/Wordline.tsx:89 | not seen | 0 of 1 of its messages came up; shows only at its own moment, which did not come up |
+| Spot Unread | empty, failed or waiting state | app/dashboard/student/_portal/Workshops.tsx:153 | not seen | 1 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Row | card or screen | app/dashboard/student/_portal/Workshops.tsx:169 | seen |  |
 | Workshop Banner | message or banner | app/dashboard/student/_portal/Workshops.tsx:235 | seen | 0 of 1 of its messages came up |
-| Upcoming Workshops | empty, failed or waiting state | app/dashboard/student/_portal/Workshops.tsx:250 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Card Form | message or banner | app/dashboard/student/_portal/billing/CardForm.tsx:27 | not seen | did not appear on the walk |
-| Own Billing | part with buttons | app/dashboard/student/_portal/billing/OwnBilling.tsx:66 | not seen | did not appear on the walk |
+| Upcoming Workshops | empty, failed or waiting state | app/dashboard/student/_portal/Workshops.tsx:250 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Card Form | message or banner | app/dashboard/student/_portal/billing/CardForm.tsx:27 | not seen | waits on the payment service, which does not answer here |
+| Own Billing | part with buttons | app/dashboard/student/_portal/billing/OwnBilling.tsx:66 | not seen | waits on the payment service, which does not answer here |
 | Card Carousel | part with buttons | app/dashboard/student/_portal/cards/CardCarousel.tsx:25 | seen |  |
-| Card Close | part with buttons | app/dashboard/student/_portal/cards/CardClose.tsx:19 | not seen | did not appear on the walk |
-| Share Cards | pop-up | app/dashboard/student/_portal/cards/ShareCards.tsx:110 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Card Close | part with buttons | app/dashboard/student/_portal/cards/CardClose.tsx:19 | not seen | did not come up for any of the made-up people |
+| Share Cards | pop-up | app/dashboard/student/_portal/cards/ShareCards.tsx:110 | not seen | 0 of 1 of its messages came up; did not come up for any of the made-up people |
 | Subject | message or banner | app/dashboard/student/_portal/cards/SkillCards.tsx:72 | seen |  |
 | Free Day | pop-up | app/dashboard/student/_portal/flame/FreeDay.tsx:87 | seen | text only, in the Pro walk |
 | Cell | part with buttons | app/dashboard/student/_portal/folders/SkillShelves.tsx:36 | seen |  |
 | Bars | part with buttons | app/dashboard/student/_portal/folders/SkillShelves.tsx:104 | seen |  |
 | Up Next | part with buttons | app/dashboard/student/_portal/folders/UpNext.tsx:16 | seen |  |
-| Lesson End | card or screen | app/dashboard/student/_portal/lesson/LessonEnd.tsx:15 | not seen | did not appear on the walk |
-| Lesson Film | message or banner | app/dashboard/student/_portal/lesson/LessonFilm.tsx:34 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
+| Lesson End | card or screen | app/dashboard/student/_portal/lesson/LessonEnd.tsx:15 | not seen | did not come up for any of the made-up people |
+| Lesson Film | message or banner | app/dashboard/student/_portal/lesson/LessonFilm.tsx:34 | not seen | 1 of 1 of its messages came up; shows only at its own moment, which did not come up |
 | Card | message or banner | app/dashboard/student/_portal/lesson/LessonPlayer.tsx:73 | seen |  |
 | Lesson Player | pop-up | app/dashboard/student/_portal/lesson/LessonPlayer.tsx:207 | seen |  |
 | Sentence Fig | empty, failed or waiting state | app/dashboard/student/_portal/lesson/figures/RoadSentenceFigs.tsx:316 | seen | 0 of 1 of its messages came up |
 | Words Fig | empty, failed or waiting state | app/dashboard/student/_portal/lesson/figures/TextFigs.tsx:341 | seen | 0 of 1 of its messages came up |
-| Sort | message or banner | app/dashboard/student/_portal/lesson/steps/Sort.tsx:15 | not seen | did not appear on the walk |
-| Try | message or banner | app/dashboard/student/_portal/lesson/steps/Try.tsx:15 | not seen | did not appear on the walk |
+| Sort | message or banner | app/dashboard/student/_portal/lesson/steps/Sort.tsx:15 | not seen | shows only at its own moment, which did not come up |
+| Try | message or banner | app/dashboard/student/_portal/lesson/steps/Try.tsx:15 | not seen | shows only at its own moment, which did not come up |
 | Face | empty, failed or waiting state | app/dashboard/student/_portal/lesson/steps/kit.tsx:61 | seen | 0 of 1 of its messages came up |
-| Activity End | card or screen | app/dashboard/student/_portal/play/ActivityEnd.tsx:205 | not seen | did not appear on the walk |
-| Card Change | pop-up | app/dashboard/student/_portal/play/CardChange.tsx:249 | not seen | did not appear on the walk |
-| Result | empty, failed or waiting state | app/dashboard/student/_portal/play/ChallengeResults.tsx:31 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
+| Activity End | card or screen | app/dashboard/student/_portal/play/ActivityEnd.tsx:205 | not seen | did not come up for any of the made-up people |
+| Card Change | pop-up | app/dashboard/student/_portal/play/CardChange.tsx:249 | not seen | did not come up for any of the made-up people |
+| Result | empty, failed or waiting state | app/dashboard/student/_portal/play/ChallengeResults.tsx:31 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
 | Placard Over | pop-up | app/dashboard/student/_portal/play/Placard.tsx:233 | seen |  |
 | Play Layer | message or banner | app/dashboard/student/_portal/play/PlayLayer.tsx:73 | seen | 1 of 2 of its messages came up |
-| Skill Pill | part with buttons | app/dashboard/student/_portal/play/SkillPill.tsx:23 | not seen | did not appear on the walk |
-| Strategy Start | empty, failed or waiting state | app/dashboard/student/_portal/play/StrategyStart.tsx:20 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Frame | part with buttons | app/dashboard/student/_portal/play/endParts.tsx:48 | not seen | did not appear on the walk |
+| Skill Pill | part with buttons | app/dashboard/student/_portal/play/SkillPill.tsx:23 | not seen | did not come up for any of the made-up people |
+| Strategy Start | empty, failed or waiting state | app/dashboard/student/_portal/play/StrategyStart.tsx:20 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Frame | part with buttons | app/dashboard/student/_portal/play/endParts.tsx:48 | not seen | did not come up for any of the made-up people |
 | Go | part with buttons | app/dashboard/student/_portal/play/endParts.tsx:186 | seen |  |
-| Others | part with buttons | app/dashboard/student/_portal/play/endParts.tsx:230 | not seen | did not appear on the walk |
-| Free Left | part with buttons | app/dashboard/student/_portal/practice.tsx:392 | not seen | did not appear on the walk |
+| Others | part with buttons | app/dashboard/student/_portal/play/endParts.tsx:230 | not seen | did not come up for any of the made-up people |
+| Free Left | part with buttons | app/dashboard/student/_portal/practice.tsx:392 | not seen | did not come up for any of the made-up people |
 | Today | part with buttons | app/dashboard/student/_portal/practice.tsx:421 | seen |  |
 | Modes | part with buttons | app/dashboard/student/_portal/practice.tsx:507 | seen |  |
-| On One | part with buttons | app/dashboard/student/_portal/practice.tsx:603 | not seen | did not appear on the walk |
+| On One | part with buttons | app/dashboard/student/_portal/practice.tsx:603 | not seen | did not come up for any of the made-up people |
 | Toggle | part with buttons | app/dashboard/student/_portal/settingsControls.tsx:27 | seen |  |
 | Seg | part with buttons | app/dashboard/student/_portal/settingsControls.tsx:174 | seen |  |
 | Pick | card or screen | app/dashboard/student/_portal/settingsControls.tsx:263 | seen |  |
 | Say | message or banner | app/dashboard/student/_portal/settingsControls.tsx:297 | seen |  |
 | Me | part with buttons | app/dashboard/student/_portal/shellBits.tsx:12 | seen |  |
-| Chat Demo | part with buttons | app/dashboard/student/_portal/shellBits.tsx:73 | not seen | did not appear on the walk |
-| Start Guide | part with buttons | app/dashboard/student/_portal/start/StartGuide.tsx:30 | not seen | did not appear on the walk |
+| Chat Demo | part with buttons | app/dashboard/student/_portal/shellBits.tsx:73 | not seen | did not come up for any of the made-up people |
+| Start Guide | part with buttons | app/dashboard/student/_portal/start/StartGuide.tsx:30 | not seen | did not come up for any of the made-up people |
 | Tour | pop-up | app/dashboard/student/_portal/tour/Tour.tsx:75 | seen | opened and skipped; stops not walked |
 | Trial Bar | part with buttons | app/dashboard/student/_portal/trial/TrialBar.tsx:11 | seen |  |
 | Ask Parent | message or banner | app/dashboard/student/_portal/trial/TrialOffer.tsx:44 | seen |  |
 | Trial Offer | pop-up | app/dashboard/student/_portal/trial/TrialOffer.tsx:74 | seen |  |
-| Chat Shell | empty, failed or waiting state | components/chat/ChatShell.tsx:94 | not seen | 0 of 4 of its messages came up; did not appear on the walk |
-| Tab Button | part with buttons | components/chat/ChatShell.tsx:377 | not seen | did not appear on the walk |
-| Sidebar Item | part with buttons | components/chat/ChatShell.tsx:416 | not seen | did not appear on the walk |
-| Sidebar Thread | part with buttons | components/chat/ChatShell.tsx:449 | not seen | did not appear on the walk |
-| Peer Row | card or screen | components/chat/ChatShell.tsx:512 | not seen | did not appear on the walk |
-| Cohort Chat | empty, failed or waiting state | components/chat/CohortChat.tsx:79 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Direct Message | empty, failed or waiting state | components/chat/DirectMessage.tsx:64 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Copy Button | message or banner | components/portal-extras/CopyButton.tsx:5 | not seen | did not appear on the walk |
-| Join Button | part with buttons | components/portal-extras/JoinButton.tsx:9 | not seen | did not appear on the walk |
-| Balance | message or banner | components/rewards/Balance.tsx:11 | not seen | did not appear on the walk |
-| Companion Moment | message or banner | components/rewards/CompanionMoment.tsx:18 | not seen | did not appear on the walk |
+| Chat Shell | empty, failed or waiting state | components/chat/ChatShell.tsx:94 | not seen | 0 of 4 of its messages came up; needs a real chat between two signed-in people |
+| Tab Button | part with buttons | components/chat/ChatShell.tsx:377 | not seen | needs a real chat between two signed-in people |
+| Sidebar Item | part with buttons | components/chat/ChatShell.tsx:416 | not seen | needs a real chat between two signed-in people |
+| Sidebar Thread | part with buttons | components/chat/ChatShell.tsx:449 | not seen | needs a real chat between two signed-in people |
+| Peer Row | card or screen | components/chat/ChatShell.tsx:512 | not seen | needs a real chat between two signed-in people |
+| Cohort Chat | empty, failed or waiting state | components/chat/CohortChat.tsx:79 | not seen | 0 of 1 of its messages came up; needs a real chat between two signed-in people |
+| Direct Message | empty, failed or waiting state | components/chat/DirectMessage.tsx:64 | not seen | 0 of 1 of its messages came up; needs a real chat between two signed-in people |
+| Copy Button | message or banner | components/portal-extras/CopyButton.tsx:5 | not seen | shows only at its own moment, which did not come up |
+| Join Button | part with buttons | components/portal-extras/JoinButton.tsx:9 | not seen | did not come up for any of the made-up people |
+| Balance | message or banner | components/rewards/Balance.tsx:11 | not seen | shows only at its own moment, which did not come up |
+| Companion Moment | message or banner | components/rewards/CompanionMoment.tsx:18 | not seen | shows only at its own moment, which did not come up |
 | Entry Step | card or screen | components/score-report/EntryStep.tsx:20 | seen |  |
 | Score Report Upload | message or banner | components/score-report/ScoreReportUpload.tsx:42 | seen |  |
-| Fix | message or banner | components/score-report/ScoreReportUpload.tsx:203 | not seen | did not appear on the walk |
+| Fix | message or banner | components/score-report/ScoreReportUpload.tsx:203 | not seen | shows only at its own moment, which did not come up |
 
 ## Studio (24)
 
 | Thing | Kind | Where in the code | Answer | Note |
 | --- | --- | --- | --- | --- |
 | /studio | page | src/app/studio/page.tsx | seen | opened as 1 kind(s) of person |
-| /studio/join/[token] | page | src/app/studio/join/[token]/page.tsx | not seen | not opened |
-| Frame | part with buttons | app/studio/_ui/Frame.tsx:30 | not seen | did not appear on the walk |
-| Note Composer | pop-up | app/studio/_ui/NoteComposer.tsx:28 | not seen | did not appear on the walk |
-| Notes Panel | empty, failed or waiting state | app/studio/_ui/NotesPanel.tsx:54 | not seen | 0 of 3 of its messages came up; did not appear on the walk |
-| Note Card | card or screen | app/studio/_ui/NotesPanel.tsx:151 | not seen | did not appear on the walk |
-| Page List | empty, failed or waiting state | app/studio/_ui/PageList.tsx:27 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Studio | message or banner | app/studio/_ui/Studio.tsx:67 | not seen | did not appear on the walk |
-| Toolbar | part with buttons | app/studio/_ui/Toolbar.tsx:76 | not seen | did not appear on the walk |
-| Bar | part with buttons | app/studio/_ui/helper/Bar.tsx:24 | not seen | did not appear on the walk |
-| Dock | part with buttons | app/studio/_ui/helper/Dock.tsx:17 | not seen | did not appear on the walk |
-| Done List | empty, failed or waiting state | app/studio/_ui/helper/DoneList.tsx:28 | not seen | 1 of 1 of its messages came up; did not appear on the walk |
-| Answer | empty, failed or waiting state | app/studio/_ui/helper/DoneList.tsx:137 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Live Words | part with buttons | app/studio/_ui/helper/HelperList.tsx:32 | not seen | did not appear on the walk |
-| Helper List | part with buttons | app/studio/_ui/helper/HelperList.tsx:57 | not seen | did not appear on the walk |
-| Helper Studio | message or banner | app/studio/_ui/helper/HelperStudio.tsx:91 | not seen | 0 of 3 of its messages came up; did not appear on the walk |
-| Invite Helpers | message or banner | app/studio/_ui/helper/InviteHelpers.tsx:11 | not seen | did not appear on the walk |
-| More Panel | card or screen | app/studio/_ui/helper/MorePanel.tsx:41 | not seen | did not appear on the walk |
-| Note Sheet | pop-up | app/studio/_ui/helper/NoteSheet.tsx:23 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Page Picker | part with buttons | app/studio/_ui/helper/PagePicker.tsx:17 | not seen | did not appear on the walk |
-| Views | part with buttons | app/studio/_ui/helper/Views.tsx:21 | not seen | did not appear on the walk |
-| Welcome | pop-up | app/studio/_ui/helper/Welcome.tsx:25 | not seen | did not appear on the walk |
-| Who Can Put Live | empty, failed or waiting state | app/studio/_ui/helper/WhoCanPutLive.tsx:11 | not seen | 0 of 1 of its messages came up; did not appear on the walk |
-| Join Card | message or banner | app/studio/join/[token]/JoinCard.tsx:20 | not seen | did not appear on the walk |
+| /studio/join/[token] | page | src/app/studio/join/[token]/page.tsx | seen | opened as 1 kind(s) of person |
+| Frame | part with buttons | app/studio/_ui/Frame.tsx:30 | not seen | needs a signed-in studio helper |
+| Note Composer | pop-up | app/studio/_ui/NoteComposer.tsx:28 | not seen | needs a signed-in studio helper |
+| Notes Panel | empty, failed or waiting state | app/studio/_ui/NotesPanel.tsx:54 | not seen | 0 of 3 of its messages came up; shows only when something fails, is empty or is loading |
+| Note Card | card or screen | app/studio/_ui/NotesPanel.tsx:151 | not seen | needs a signed-in studio helper |
+| Page List | empty, failed or waiting state | app/studio/_ui/PageList.tsx:27 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Studio | message or banner | app/studio/_ui/Studio.tsx:67 | not seen | shows only at its own moment, which did not come up |
+| Toolbar | part with buttons | app/studio/_ui/Toolbar.tsx:76 | not seen | needs a signed-in studio helper |
+| Bar | part with buttons | app/studio/_ui/helper/Bar.tsx:24 | not seen | needs a signed-in studio helper |
+| Dock | part with buttons | app/studio/_ui/helper/Dock.tsx:17 | not seen | needs a signed-in studio helper |
+| Done List | empty, failed or waiting state | app/studio/_ui/helper/DoneList.tsx:28 | not seen | 1 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Answer | empty, failed or waiting state | app/studio/_ui/helper/DoneList.tsx:137 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Live Words | part with buttons | app/studio/_ui/helper/HelperList.tsx:32 | not seen | needs a signed-in studio helper |
+| Helper List | part with buttons | app/studio/_ui/helper/HelperList.tsx:57 | not seen | needs a signed-in studio helper |
+| Helper Studio | message or banner | app/studio/_ui/helper/HelperStudio.tsx:91 | not seen | 0 of 3 of its messages came up; shows only at its own moment, which did not come up |
+| Invite Helpers | message or banner | app/studio/_ui/helper/InviteHelpers.tsx:11 | not seen | shows only at its own moment, which did not come up |
+| More Panel | card or screen | app/studio/_ui/helper/MorePanel.tsx:41 | not seen | needs a signed-in studio helper |
+| Note Sheet | pop-up | app/studio/_ui/helper/NoteSheet.tsx:23 | not seen | 0 of 1 of its messages came up; needs a signed-in studio helper |
+| Page Picker | part with buttons | app/studio/_ui/helper/PagePicker.tsx:17 | not seen | needs a signed-in studio helper |
+| Views | part with buttons | app/studio/_ui/helper/Views.tsx:21 | not seen | needs a signed-in studio helper |
+| Welcome | pop-up | app/studio/_ui/helper/Welcome.tsx:25 | not seen | needs a signed-in studio helper |
+| Who Can Put Live | empty, failed or waiting state | app/studio/_ui/helper/WhoCanPutLive.tsx:11 | not seen | 0 of 1 of its messages came up; shows only when something fails, is empty or is loading |
+| Join Card | message or banner | app/studio/join/[token]/JoinCard.tsx:20 | not seen | shows only at its own moment, which did not come up |
 
 ## Shared (23)
 
 | Thing | Kind | Where in the code | Answer | Note |
 | --- | --- | --- | --- | --- |
-| Phone Photo | message or banner | app/photo/PhonePhoto.tsx:20 | not seen | did not appear on the walk |
-| Consent Choice | message or banner | components/consent/ConsentChoice.tsx:19 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
+| Phone Photo | message or banner | app/photo/PhonePhoto.tsx:20 | seen |  |
+| Consent Choice | message or banner | components/consent/ConsentChoice.tsx:19 | seen | 1 of 2 of its messages came up |
 | Replay Consent Banner | pop-up | components/consent/ReplayConsentBanner.tsx:105 | seen | 1 of 1 of its messages came up |
-| Calendar Subscribe | message or banner | components/dashboard/CalendarSubscribe.tsx:19 | not seen | 0 of 2 of its messages came up; did not appear on the walk |
+| Calendar Subscribe | message or banner | components/dashboard/CalendarSubscribe.tsx:19 | not seen | 0 of 2 of its messages came up; shows only at its own moment, which did not come up |
 | Sheet | pop-up | components/plans/Sheet.tsx:17 | seen |  |
 | Level Ring | empty, failed or waiting state | components/portal/Ring.tsx:46 | seen | 0 of 1 of its messages came up |
-| Banner | message or banner | components/portal/primitives.tsx:14 | not seen | did not appear on the walk |
+| Banner | message or banner | components/portal/primitives.tsx:14 | not seen | shows only at its own moment, which did not come up |
 | Row | card or screen | components/portal/primitives.tsx:62 | seen |  |
-| More Link | part with buttons | components/portal/primitives.tsx:101 | not seen | did not appear on the walk |
-| Cta | part with buttons | components/portal/primitives.tsx:115 | not seen | did not appear on the walk |
+| More Link | part with buttons | components/portal/primitives.tsx:101 | not seen | did not come up for any of the made-up people |
+| Cta | part with buttons | components/portal/primitives.tsx:115 | not seen | did not come up for any of the made-up people |
 | Plain | part with buttons | components/portal-kit/PageBar.tsx:34 | seen |  |
 | Page Bar | part with buttons | components/portal-kit/PageBar.tsx:40 | seen |  |
 | Page Loading | empty, failed or waiting state | components/portal-kit/PortalLoading.tsx:16 | seen |  |
@@ -1015,7 +1015,7 @@ Taken from the code by a script on December 30, 2026, before judging anything. "
 | Ask To Delete | part with buttons | components/portal-kit/You.tsx:156 | seen |  |
 | You | empty, failed or waiting state | components/portal-kit/You.tsx:186 | seen | 1 of 2 of its messages came up |
 | Empty | empty, failed or waiting state | components/portal-kit/kit.tsx:208 | seen |  |
-| Dialog Shell | pop-up | components/shared/ConfirmDialog.tsx:90 | not seen | did not appear on the walk |
+| Dialog Shell | pop-up | components/shared/ConfirmDialog.tsx:90 | not seen | did not come up for any of the made-up people |
 | Connection Notice | message or banner | components/shared/ConnectionNotice.tsx:39 | seen |  |
 | Loading Logo | message or banner | components/shared/LoadingLogo.tsx:18 | seen |  |
 | Sun Moon Switch | part with buttons | components/shared/SunMoonSwitch.tsx:24 | seen |  |
