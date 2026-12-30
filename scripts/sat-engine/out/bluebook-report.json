@@ -12,20 +12,20 @@
  "overall": {
   "all": {
    "n": 171,
-   "meanAbsError": 22,
-   "bias": 0.4,
-   "within20": 0.68,
-   "within40": 0.89,
-   "insidePatternRange": 0.57
+   "meanAbsError": 20.8,
+   "bias": -1.5,
+   "within20": 0.7,
+   "within40": 0.92,
+   "insidePatternRange": 0.58
   }
  },
  "sameRouteAsKarman": {
   "all": {
    "n": 120,
-   "meanAbsError": 19.6,
-   "bias": -0.9,
-   "within20": 0.73,
-   "within40": 0.9,
+   "meanAbsError": 18.5,
+   "bias": -2.8,
+   "within20": 0.75,
+   "within40": 0.92,
    "insidePatternRange": 0.62
   }
  },
@@ -40,11 +40,11 @@
   },
   "rw-easier": {
    "n": 8,
-   "meanAbsError": 27.5,
-   "bias": 27.5,
-   "within20": 0.5,
-   "within40": 0.75,
-   "insidePatternRange": 0.75
+   "meanAbsError": 10,
+   "bias": 7.5,
+   "within20": 0.88,
+   "within40": 1,
+   "insidePatternRange": 0.88
   },
   "math-harder": {
    "n": 70,
@@ -56,29 +56,29 @@
   },
   "math-easier": {
    "n": 6,
-   "meanAbsError": 40,
-   "bias": 26.7,
+   "meanAbsError": 28.3,
+   "bias": 1.7,
    "within20": 0.33,
-   "within40": 0.5,
+   "within40": 0.83,
    "insidePatternRange": 0.67
   }
  },
  "byTest": {
   "rw-test7": {
    "n": 19,
-   "meanAbsError": 26.1,
-   "bias": -1.3,
-   "within20": 0.58,
-   "within40": 0.79,
-   "insidePatternRange": 0.68
+   "meanAbsError": 19.7,
+   "bias": -7.6,
+   "within20": 0.74,
+   "within40": 0.89,
+   "insidePatternRange": 0.74
   },
   "math-test7": {
    "n": 9,
-   "meanAbsError": 19.4,
-   "bias": 8.3,
+   "meanAbsError": 15,
+   "bias": 3.9,
    "within20": 0.78,
-   "within40": 0.89,
-   "insidePatternRange": 0.67
+   "within40": 1,
+   "insidePatternRange": 0.78
   },
   "rw-test4": {
    "n": 12,
@@ -90,26 +90,26 @@
   },
   "math-test1": {
    "n": 15,
-   "meanAbsError": 26.7,
-   "bias": 5.3,
+   "meanAbsError": 22.7,
+   "bias": 0,
    "within20": 0.47,
-   "within40": 0.87,
-   "insidePatternRange": 0.73
+   "within40": 1,
+   "insidePatternRange": 0.67
   },
   "rw-test1": {
    "n": 15,
-   "meanAbsError": 19.3,
-   "bias": -7.3,
+   "meanAbsError": 18,
+   "bias": -10,
    "within20": 0.8,
    "within40": 0.87,
    "insidePatternRange": 0.73
   },
   "math-testbeta (pre-PT1 Bluebook practice test, 2022)": {
    "n": 2,
-   "meanAbsError": 35,
-   "bias": -35,
+   "meanAbsError": 50,
+   "bias": -50,
    "within20": 0,
-   "within40": 1,
+   "within40": 0.5,
    "insidePatternRange": 0
   },
   "rw-testnull": {
@@ -264,10 +264,10 @@
    "m2": 27,
    "total": 49,
    "bluebook": 600,
-   "karman": 680,
+   "karman": 630,
    "routeMatches": false,
-   "karmanIfHardestMissed": 680,
-   "karmanIfEasiestMissed": 660,
+   "karmanIfHardestMissed": 630,
+   "karmanIfEasiestMissed": 620,
    "kind": "analysis"
   },
   {
@@ -292,10 +292,10 @@
    "m2": 27,
    "total": 45,
    "bluebook": 570,
-   "karman": 600,
+   "karman": 580,
    "routeMatches": true,
-   "karmanIfHardestMissed": 610,
-   "karmanIfEasiestMissed": 580,
+   "karmanIfHardestMissed": 580,
+   "karmanIfEasiestMissed": 560,
    "kind": "analysis"
   },
   {
@@ -320,10 +320,10 @@
    "m2": 27,
    "total": 48,
    "bluebook": 600,
-   "karman": 650,
+   "karman": 620,
    "routeMatches": false,
-   "karmanIfHardestMissed": 660,
-   "karmanIfEasiestMissed": 640,
+   "karmanIfHardestMissed": 620,
+   "karmanIfEasiestMissed": 610,
    "kind": "analysis"
   },
   {
@@ -348,10 +348,10 @@
    "m2": 27,
    "total": 45,
    "bluebook": 570,
-   "karman": 600,
+   "karman": 580,
    "routeMatches": true,
-   "karmanIfHardestMissed": 610,
-   "karmanIfEasiestMissed": 580,
+   "karmanIfHardestMissed": 580,
+   "karmanIfEasiestMissed": 560,
    "kind": "analysis"
   },
   {
@@ -376,10 +376,10 @@
    "m2": 22,
    "total": 37,
    "bluebook": 570,
-   "karman": 640,
+   "karman": 600,
    "routeMatches": true,
-   "karmanIfHardestMissed": 620,
-   "karmanIfEasiestMissed": 590,
+   "karmanIfHardestMissed": 590,
+   "karmanIfEasiestMissed": 570,
    "kind": "analysis"
   },
   {
@@ -614,10 +614,10 @@
    "m2": 22,
    "total": 35,
    "bluebook": 540,
-   "karman": 600,
+   "karman": 570,
    "routeMatches": true,
-   "karmanIfHardestMissed": 590,
-   "karmanIfEasiestMissed": 540,
+   "karmanIfHardestMissed": 570,
+   "karmanIfEasiestMissed": 530,
    "kind": "analysis"
   },
   {
@@ -642,10 +642,10 @@
    "m2": 25,
    "total": 43,
    "bluebook": 560,
-   "karman": 570,
+   "karman": 560,
    "routeMatches": true,
-   "karmanIfHardestMissed": 580,
-   "karmanIfEasiestMissed": 540,
+   "karmanIfHardestMissed": 570,
+   "karmanIfEasiestMissed": 530,
    "kind": "analysis"
   },
   {
@@ -670,10 +670,10 @@
    "m2": null,
    "total": 43,
    "bluebook": 560,
-   "karman": 570,
+   "karman": 560,
    "routeMatches": true,
-   "karmanIfHardestMissed": 580,
-   "karmanIfEasiestMissed": 540,
+   "karmanIfHardestMissed": 570,
+   "karmanIfEasiestMissed": 530,
    "kind": "analysis"
   },
   {
@@ -754,10 +754,10 @@
    "m2": 25,
    "total": 43,
    "bluebook": 560,
-   "karman": 570,
+   "karman": 560,
    "routeMatches": true,
-   "karmanIfHardestMissed": 580,
-   "karmanIfEasiestMissed": 540,
+   "karmanIfHardestMissed": 570,
+   "karmanIfEasiestMissed": 530,
    "kind": "analysis"
   },
   {
@@ -782,10 +782,10 @@
    "m2": 22,
    "total": 35,
    "bluebook": 540,
-   "karman": 600,
+   "karman": 570,
    "routeMatches": true,
-   "karmanIfHardestMissed": 590,
-   "karmanIfEasiestMissed": 540,
+   "karmanIfHardestMissed": 570,
+   "karmanIfEasiestMissed": 530,
    "kind": "analysis"
   },
   {
@@ -824,9 +824,9 @@
    "m2": 27,
    "total": 42,
    "bluebook": 560,
-   "karman": 560,
+   "karman": 550,
    "routeMatches": true,
-   "karmanIfHardestMissed": 560,
+   "karmanIfHardestMissed": 550,
    "karmanIfEasiestMissed": 520,
    "kind": "analysis"
   },
@@ -866,9 +866,9 @@
    "m2": 22,
    "total": 33,
    "bluebook": 560,
-   "karman": 570,
+   "karman": 550,
    "routeMatches": true,
-   "karmanIfHardestMissed": 560,
+   "karmanIfHardestMissed": 540,
    "karmanIfEasiestMissed": 480,
    "kind": "analysis"
   },
@@ -964,10 +964,10 @@
    "m2": 22,
    "total": 36,
    "bluebook": 650,
-   "karman": 620,
+   "karman": 590,
    "routeMatches": true,
-   "karmanIfHardestMissed": 630,
-   "karmanIfEasiestMissed": 570,
+   "karmanIfHardestMissed": 600,
+   "karmanIfEasiestMissed": 550,
    "kind": "analysis"
   },
   {

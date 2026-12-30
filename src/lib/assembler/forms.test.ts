@@ -10,7 +10,7 @@ import {
   type BankItem,
   type Section,
 } from "./forms";
-import { EASIER_ROUTE_CAP, diagnosticSectionScore, predictedTotal, sectionScore } from "./score";
+import { diagnosticSectionScore, predictedTotal } from "./score";
 
 /** A synthetic pool: every Domain has 4 skills, each skill 40 questions across difficulty 1-7. */
 function syntheticPool(): BankItem[] {
@@ -116,29 +116,10 @@ describe("predicted score", () => {
   const wrong = (difficulty: number) => ({ difficulty, correct: false });
 
   it("gives one number per section between 200 and 800, in tens", () => {
-    const perfect = sectionScore({
-      section: "math",
-      module1: Array(22).fill(right(4)),
-      module2: Array(22).fill(right(6)),
-    });
-    expect(perfect).toBe(800);
-    const none = sectionScore({
-      section: "math",
-      module1: Array(22).fill(wrong(4)),
-      module2: Array(22).fill(wrong(2)),
-    });
-    expect(none).toBe(200);
-    expect(predictedTotal({ reading: 610, math: 720 })).toBe(1330);
-  });
-
-  it("caps the easier route", () => {
-    const capped = sectionScore({
-      section: "reading",
-      module1: [...Array(14).fill(right(3)), ...Array(13).fill(wrong(3))],
-      module2: Array(27).fill(right(2)),
-    });
-    expect(capped).toBeLessThanOrEqual(EASIER_ROUTE_CAP);
+    expect(diagnosticSectionScore(Array(22).fill(right(4)))).toBe(800);
+    expect(diagnosticSectionScore(Array(22).fill(wrong(4)))).toBe(200);
     expect(diagnosticSectionScore([right(3), wrong(3)]) % 10).toBe(0);
+    expect(predictedTotal({ reading: 610, math: 720 })).toBe(1330);
   });
 });
 

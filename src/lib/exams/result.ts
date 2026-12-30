@@ -16,6 +16,7 @@ import { predictionOf } from "@/lib/portal/predicted";
 import { buildPacing, type PaceNorms, type Pacing } from "./pacing";
 import { MODULE_ORDER, type ExamSection, type ModuleKey } from "./plan";
 import type { HeldSkill } from "./held";
+import { PLACEMENT_FORM } from "./placement";
 import { reinforceSkills, type ReinforceSkill } from "./reinforce";
 
 export type GradedAnswer = {
@@ -104,7 +105,8 @@ export function examCoins(total: number, previous: number | null): number {
 function sectionSummary(
   section: ExamSection,
   answers: readonly GradedAnswer[],
-  route: "harder" | "easier"
+  route: "harder" | "easier",
+  form: number
 ): SectionSummary {
   const key1: ModuleKey = section === "reading" ? "rw1" : "m1";
   const toItem = (a: GradedAnswer): AnsweredItem => ({
@@ -117,6 +119,7 @@ function sectionSummary(
     module1: answers.filter((a) => a.module === key1).map(toItem),
     module2: answers.filter((a) => a.module !== key1).map(toItem),
     route,
+    lowerEasierHalf: form !== PLACEMENT_FORM,
   });
   const domains = new Map<string, { right: number; total: number }>();
   for (const a of answers) {
@@ -156,12 +159,14 @@ export function buildResult(input: {
   const reading = sectionSummary(
     "reading",
     input.answers.filter((a) => a.module === "rw1" || a.module === "rw2"),
-    input.routes.reading
+    input.routes.reading,
+    input.form
   );
   const math = sectionSummary(
     "math",
     input.answers.filter((a) => a.module === "m1" || a.module === "m2"),
-    input.routes.math
+    input.routes.math,
+    input.form
   );
   const total = reading.score + math.score;
   // a left exam scored after a later one has none before it, yet the first exam's coins are already paid
