@@ -71,6 +71,9 @@ export const CALL_RULES: Record<CallField, (v: string) => string> = {
   callTime: (v) => (!v || oneOf(CALL_TIMES)(v) ? "" : CALL_ERRORS.callTime),
 };
 
+/** What the follow-up made with a request is called, before the school's name. */
+export const CALL_BACK = "Call back about ";
+
 /** The next weekday after `from`, when the follow-up is due in the CRM (a Friday request comes up on Monday).
  *  The page promises an answer within three business days. YYYY-MM-DD, UTC. */
 export function nextSchoolDay(from: Date): string {

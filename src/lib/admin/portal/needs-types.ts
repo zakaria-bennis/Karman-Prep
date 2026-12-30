@@ -7,9 +7,13 @@ import type { StartChoice } from "./start-choices";
 export type NeedKind =
   | "broken"
   | "payment"
+  | "renewal"
+  | "private"
   | "message"
   | "move"
   | "call"
+  | "task"
+  | "pay"
   | "claim"
   | "pro"
   | "score"
@@ -23,16 +27,22 @@ export type NeedKind =
   | "tutor"
   | "apply"
   | "school"
+  | "term"
   | "chat"
+  | "paused"
   | "people";
 
 /** The word on the item's pill. */
 export const KIND_WORD: Record<NeedKind, string> = {
   broken: "Broken",
   payment: "Payment",
+  renewal: "Payment",
+  private: "No tutor",
   message: "Message",
   move: "Move",
   call: "Call",
+  task: "Follow-up",
+  pay: "Tutor pay",
   claim: "Scholarship",
   pro: "Guarantee",
   score: "Score report",
@@ -46,17 +56,23 @@ export const KIND_WORD: Record<NeedKind, string> = {
   tutor: "Tutor",
   apply: "Application",
   school: "School",
+  term: "School time",
   chat: "Chat",
+  paused: "Paused",
   people: "New",
 };
 
 /** The same, said of several ("4 more calls"). */
 export const KIND_MANY: Record<NeedKind, string> = {
   broken: "that broke",
-  payment: "failed payments",
+  payment: "payments",
+  renewal: "payments to move",
+  private: "families with no tutor",
   message: "messages",
   move: "sessions to move",
   call: "calls",
+  task: "follow-ups",
+  pay: "tutors to pay",
   claim: "scholarship claims",
   pro: "guarantee claims",
   score: "score reports",
@@ -70,7 +86,9 @@ export const KIND_MANY: Record<NeedKind, string> = {
   tutor: "tutors",
   apply: "applications to teach",
   school: "schools",
+  term: "schools to renew",
   chat: "chat messages",
+  paused: "paused students",
   people: "sign-ups",
 };
 
@@ -107,6 +125,39 @@ export type Need = Base &
         email: string | null;
         stripe: string | null;
         person: string | null;
+      }
+    | {
+        /** Paid for Private and has no tutor yet, settled on the student's own page; a tutor's
+         *  sessions whose pay waits for his yes, settled in Money; or a student paused from chat
+         *  with no tutor to review it, settled in Moderation. */
+        kind: "private" | "pay" | "paused";
+        facts: Fact[];
+        email: string | null;
+        page: string;
+      }
+    | {
+        /** A school whose time ends or ended, or whose renewal failed. */
+        kind: "term";
+        facts: Fact[];
+        email: string | null;
+        page: string;
+      }
+    | {
+        /** A follow-up he wrote on someone's card in Leads, due today or late. */
+        kind: "task";
+        facts: Fact[];
+        email: string | null;
+        page: string;
+        contactKey: string;
+        taskId: string;
+      }
+    | {
+        /** A payment to move in Stripe after a guarantee claim gave free Pro (needs-renewals.ts). */
+        kind: "renewal";
+        said: string;
+        facts: Fact[];
+        stripe: string | null;
+        person: string;
       }
     | { kind: "message"; parentId: string; studentId: string; said: string; page: string }
     | {
