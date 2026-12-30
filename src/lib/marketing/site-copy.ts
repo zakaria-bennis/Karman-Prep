@@ -195,12 +195,12 @@ clock: days | hours | min | sec
 headline: ${W(MP.weeks)} weeks with a class at your student's level
 text: An online SAT class of up to ${MP.paidSeats} students: ${MP.totalClasses} live classes over ${MP.weeks} weeks.
 label: What the program looks like
-pieces: Homework = From the skills your student misses | Class = A class and a tutor, all week long | Parent portal = You see the same day your student does
-screens: A week of homework in the student portal, each piece on one skill, with the finished ones checked. | The class chat: students ask about an exam question and their tutor answers. | The parent portal: what a student finished today, what is left, and the predicted score.
+pieces: Homework = Personalized to the skills your student misses most | Cohort = Help at any hour, from the tutor by day and our AI assistant at night | Parent portal = Monitor your student's progress throughout the whole journey
+screens: A day of homework in the student portal, each piece on one skill, with the finished one checked. | The class chat: students ask about an exam question and their tutor answers. | The parent portal: what a student finished today, what is left, and the predicted score.
 
 ## 29 Program: the value
 headline: What the seat is worth
-rows: ${MP.totalClasses} live classes, ${MP.classMinutes} minutes each = Your student gets ${MP.totalClasses} hours of live instruction from an expert in the field. = ${$(MP.totalClasses * (P10.price / P10.hours))} | ${PRO.name}, for the whole program and the two weeks before it = Every question, the Daily 10 and the weekly workshops. = ${$(PRO.threeMonths)} | ${W(MP.fullLengthTests)} full-length practice tests = One a week, reviewed in class. = Complimentary | Cohort chat and after-hours support = Questions answered between classes. = Complimentary | A report for you, every day = Topics reviewed, predicted score, a note from the tutor. = Complimentary
+rows: ${MP.totalClasses} live classes, ${MP.classMinutes} minutes each = Your student gets ${MP.totalClasses} hours of live instruction from an expert in the field. = ${$(MP.totalClasses * (P10.price / P10.hours))} | ${PRO.name}, for the whole program and the two weeks before it = ${QB.verifiedCount} SAT questions, ${QB.proTests} full-length exams and weekly workshops. = ${$(PRO.threeMonths)} | ${W(MP.fullLengthTests)} full-length exam reviews = One a week, in class. = Complimentary | Cohort chat and after-hours support = Questions answered between classes. = Complimentary | A progress report, every day = Topics reviewed, predicted score, a note from the tutor. = Complimentary
 total: ${$(MP.totalClasses * (P10.price / P10.hours) + PRO.threeMonths)}
 price label: The ${w(MP.weeks)}-week cohort
 price: ${$(MP.price)}
@@ -208,11 +208,8 @@ price: ${$(MP.price)}
 ## 23 Program: the portal
 headline: We run the prep, and you stay close to it
 sees: The predicted score, next to the target | What your student finished today, and what's left | Notes from the tutor, in plain words | Whether the guarantee is on track | One press to remind your student or write to the tutor | A progress report by email every day
-alt: The parent portal in week {week}: Wyatt's predicted score is {score} and his target is {target}.
-today alt: Wyatt's evening in week {week}: three of his four pieces are done, and one button reminds him of the last.
-week: Week {n}
-to go: {n} to go
-past: {n} past target
+alt: The parent portal in week 6: Wyatt's predicted score is {score} and his target is {target}.
+today alt: Wyatt's evening in week 6: three of his four pieces are done, and one button reminds him of the last.
 
 ## 24 Program: the guarantee
 headline: How the guarantee works
@@ -223,13 +220,13 @@ points: points in ${w(MP.weeks)} weeks, or your money back.
 high title: A higher score
 high: From ${G.noGuaranteeFrom}, we guarantee a higher score. If it doesn't go up, your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free.
 terms title: What your student does
-sides: A class of ${w(CLASS)}, matched by starting score = Your student learns with students at their level, from a tutor trained to teach that level. Our tutors are PhD students, medical students and professors. = Attends ${G.minClassesAttended} of the ${MP.totalClasses} live classes | ${QB.proTests} full-length exams, with ${MP.fullLengthTests} chosen for your student = Each is timed and scored like the real SAT, and the next class goes over what the group missed. = Takes the ${MP.fullLengthTests} exams we assign | A practice plan that changes with every answer = It pulls from ${QB.verifiedCount} original questions across every SAT skill. A missed skill comes back until it sticks. = Does ${G.practicePct}% of the weekly practice | Help between classes, every day = A tutor answers in the class chat, and a live workshop each week covers the skills students miss most. = Takes the same SAT as the class | You see everything we see = You get a daily report, notes from the tutor and your own parent portal. = Sends their starting score before the first class
+sides: A class of ${w(CLASS)}, matched by starting score = Your student learns with students at their level, from a tutor with a reputation for getting results. = Attends ${G.minClassesAttended} of the ${MP.totalClasses} live classes | ${QB.proTests} adaptive full-length exams = Each is timed and scored like the real SAT. Classes are then built around the concepts students struggle with most, on the exam and beyond it. = Takes the ${MP.fullLengthTests} exams we assign | A study plan that changes with every answer = It is personalized to your student and adapts to their progress in real time. A missed skill comes back until it sticks. = Does ${G.practicePct}% of the weekly practice | Help between classes, every day = Your tutor answers questions in the class chat throughout the day, and hosts live workshops each week to dive into the skills students struggle with most. = Takes the same SAT as the class | You're always in the loop = Receive daily status reports, monitor student progress, and keep up to date with the guarantee in one unified parent portal. = Sends their starting score before the first class
 grace: One class can be made up at a workshop, and one test can be up to a week late as well.
 link: The guarantee, in full
 colleges link: Average SAT scores by college
 
 ## 27 Program: close
-bonus: ${PRO.name} opens two weeks before class, or right away when you pay in full. A personal prep plan comes with it.
+bonus: ${PRO.name} opens two weeks before class, or get a free month and a personal prep plan when you pay in full.
 plan: Prep plan
 later: Can't start in {month}? The next cohorts start the weeks of {starts}.
 later one: Can't start in {month}? The next cohort starts the week of {start}.
