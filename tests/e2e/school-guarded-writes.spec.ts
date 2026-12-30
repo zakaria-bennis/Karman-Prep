@@ -8,8 +8,8 @@
 //   claim_school_nudges          two claims at once: one row; a nudge 21 hours
 //                                old does not block, one 19 hours old does; a
 //                                student with no active seat is never claimed
-//   close_school_class_if_empty  a class with a student stays open; another
-//                                school's id is not_found; an empty one closes
+//   close_school_class           closes a class and lets its students go, once
+//                                (20261230090000); another school's id: null
 //   seat_student_in_open_class   seats once ('seated', then 'already'), never
 //                                in a closed class ('closed')
 //   all three                    refused to the anon key
@@ -114,17 +114,16 @@ test.describe("school guarded writes", () => {
       // ── a student with no seat in the class is never claimed, whatever the caller sends ──
       expect((await nudge([fresh])).data).toEqual([]);
 
-      // ── closing: refused with students in it, closed once empty ──
+      // ── closing: another school's never, this one with its students, and only once ──
       const close = (school: string) =>
-        db.rpc("close_school_class_if_empty", { p_school_id: school, p_class_id: classId });
-      expect((await close(schoolId)).data).toBe("has_students");
-      await db
-        .from("school_seats")
-        .update({ removed_at: new Date().toISOString(), removed_by_user_id: sender })
-        .eq("class_id", classId);
-      expect((await close("00000000-0000-4000-8000-000000000000")).data).toBe("not_found");
-      expect((await close(schoolId)).data).toBe("closed");
-      expect((await close(schoolId)).data).toBe("not_found");
+        db.rpc("close_school_class", {
+          p_school_id: school,
+          p_class_id: classId,
+          p_actor_id: sender,
+        });
+      expect((await close("00000000-0000-4000-8000-000000000000")).data).toBeNull();
+      expect((await close(schoolId)).data).toBeGreaterThan(0);
+      expect((await close(schoolId)).data).toBeNull();
 
       // ── a closed class seats no one ──
       expect((await seat(fresh)).data).toBe("closed");
@@ -149,7 +148,9 @@ test.describe("school guarded writes", () => {
             })
           ).error
         ).not.toBeNull();
-        expect((await anon.rpc("close_school_class_if_empty", args)).error).not.toBeNull();
+        expect(
+          (await anon.rpc("close_school_class", { ...args, p_actor_id: sender })).error
+        ).not.toBeNull();
         expect(
           (await anon.rpc("seat_student_in_open_class", { p_class_id: classId, p_student_id: mid }))
             .error

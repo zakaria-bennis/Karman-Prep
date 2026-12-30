@@ -60,6 +60,7 @@ import { DemoSwitches } from "./DemoSwitches";
 import { bringAhead } from "./bringAhead";
 import { useEntryAsk } from "./entryAsk";
 import { useQuizUp } from "./play/quizUp";
+import { schoolWaits } from "./homeworkStart";
 import { ShellOverlays } from "./ShellOverlays";
 import StartGuide from "./start/StartGuide";
 import Tour from "./tour/Tour";
@@ -109,9 +110,11 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   }, []);
   /* a taught plan's way in (Entry.tsx) follows the welcome; nothing else opens over either */
   const [entering, entered] = useEntryAsk(real?.entry ?? null);
+  const joining = q.get("class") !== null;
   /* a new student's first visit (or the first after paying): the welcome, once */
   const [welcome, setWelcome] = useState(
-    () => real !== null && (!real.welcomed || q.get("welcome") === "1")
+    // a student joining a class with its link does that first; the welcome comes with the plan it gives
+    () => real !== null && !joining && (!real.welcomed || q.get("welcome") === "1")
   );
   // null until the screen is known: both menus are drawn meanwhile and CSS shows one (StudentNav.tsx)
   const railNow = useRailNow();
@@ -460,7 +463,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         }}
       />
 
-      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && (
+      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && !joining && (
         <TrialBar cohortOpens={real?.cohortOpens} hadPlan={real?.hadPlan} />
       )}
 
@@ -473,7 +476,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         />
       ) : (
         <Tour
-          enabled={tours && !welcome && !entering && !quiz}
+          enabled={tours && !welcome && !entering && !quiz && !joining && !schoolWaits(real)}
           showTrial={real?.planId === "free" && !real.hadPlan}
         />
       )}

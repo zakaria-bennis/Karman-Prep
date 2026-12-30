@@ -8,6 +8,7 @@ import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { examName } from "@/lib/exams/placement";
 import type { ModuleKey } from "@/lib/exams/plan";
 import { servableOnly } from "@/lib/generator/gate";
+import { isClassScope } from "@/lib/play/class-scope";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { letterIndex, sampleOf } from "@/lib/portal/mistake-sample";
 import { fromBank, modeOfRun } from "@/lib/portal/mistakes";
@@ -53,7 +54,7 @@ async function latestAnswers(
     if (error) console.error("[tutor] a flagged question's answers not read:", error.message);
     return ((data ?? []) as T[]).map(given);
   };
-  type Run = { kind: string; play: string | null };
+  type Run = { kind: string; scope: string | null; play: string | null };
   type Response = {
     question_id: string;
     student_answer: string | null;
@@ -75,7 +76,7 @@ async function latestAnswers(
     read<Response & { quiz_runs: Run | null }>(
       db
         .from("quiz_run_responses")
-        .select(`${RESPONSE}, quiz_runs(kind, play:form->play->>mode)`)
+        .select(`${RESPONSE}, quiz_runs(kind, scope, play:form->play->>mode)`)
         .eq("student_id", clerkId)
         .in("question_id", ids)
         .order("answered_at", { ascending: false })
@@ -84,7 +85,11 @@ async function latestAnswers(
         const play = r.quiz_runs?.play ?? null;
         const form = play ? { play: { mode: play } } : null;
         const mode = modeOfRun(r.quiz_runs?.kind ?? "", form) ?? "skill";
-        return { ...ofResponse(r), shuffled: !!play, from: fromIn(mode, r.ordinal) };
+        return {
+          ...ofResponse(r),
+          shuffled: !!play && !isClassScope(r.quiz_runs?.scope),
+          from: fromIn(mode, r.ordinal),
+        };
       }
     ),
     read<{

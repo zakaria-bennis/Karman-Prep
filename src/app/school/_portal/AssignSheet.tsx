@@ -51,7 +51,7 @@ export default function AssignSheet({
   const first =
     kit.classes.find((c) => c.id === start.classId) ??
     (kit.classes.length === 1 ? kit.classes[0] : undefined);
-  const [to, setTo] = useState<string[]>(first ? [first.id] : kit.classes.map((c) => c.id));
+  const [to, setTo] = useState<string[]>(first ? [first.id] : []);
   const picked = kit.classes.filter((c) => to.includes(c.id));
   const one = picked.length === 1 ? picked[0] : null;
   const [kind, setKind] = useState<PieceKind>("skill_practice");
@@ -62,6 +62,7 @@ export default function AssignSheet({
   const [whom, setWhom] = useState<Whom>(start.seatIds ? "pick" : "all");
   const [seats, setSeats] = useState<string[]>(start.seatIds ?? []);
   const [due, setDue] = useState(addDays(kit.today, 7));
+  const [own, setOwn] = useState(false);
   const [find, setFind] = useState("");
   const [sent, setSent] = useState(false);
 
@@ -80,7 +81,7 @@ export default function AssignSheet({
 
   const suggestions = one
     ? one.suggestions
-    : picked
+    : (picked.length ? picked : kit.classes)
         .flatMap((c) =>
           c.suggestions.slice(0, 1).map((x) => ({ ...x, why: `${c.name}, ${x.why}` }))
         )
@@ -134,6 +135,7 @@ export default function AssignSheet({
           kind,
           targetId: target,
           dueOn: due,
+          ...(kind !== "full_length_test" && own ? { personalized: true } : {}),
           ...(only ? { seatIds: only } : {}),
         }),
       (r) => {
@@ -146,7 +148,10 @@ export default function AssignSheet({
   // The class's card stands at the row's end, and only once it is earned: an empty card in front of
   // the name read as a checkbox left unticked, on the chosen row too.
   const skillRow = (id: string, name: string, small?: string) => {
-    const level = levelOf(everyone, places.get(id) ?? 0);
+    const level = levelOf(
+      everyone.length ? everyone : kit.classes.flatMap((c) => c.students),
+      places.get(id) ?? 0
+    );
     return (
       <li key={id}>
         <button
@@ -300,6 +305,26 @@ export default function AssignSheet({
             )}
           </section>
 
+          {kind !== "full_length_test" && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={own}
+              className={a.own}
+              onClick={() => setOwn(!own)}
+            >
+              <span>
+                Personalized
+                <small>
+                  {own
+                    ? "Each student gets their own questions, at their level"
+                    : "Off: everyone gets the same questions and the same letters"}
+                </small>
+              </span>
+              <i aria-hidden="true" />
+            </button>
+          )}
+
           <section className={a.group}>
             <h3>Due</h3>
             <div className={a.week}>
@@ -384,7 +409,7 @@ export default function AssignSheet({
                       : "Pick a skill"
                     : only?.length === 0
                       ? "Pick a student"
-                      : `Assign to ${count}, due ${dayWords(due, kit.today)}`}
+                      : `Assign${count ? ` to ${count}` : ""}, due ${dayWords(due, kit.today)}`}
             </button>
           </div>
         </div>

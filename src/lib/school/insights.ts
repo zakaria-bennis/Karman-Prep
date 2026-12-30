@@ -177,11 +177,13 @@ export interface Suggestion {
   total: number;
   /** Students still below Silver on it. */
   below: number;
+  /** How many students miss it, when it is the skill to teach (teach.ts lessonFor). */
+  miss?: number;
 }
 
 /**
  * The skills to assign next, the first one first. Ahead: the lowest shares right across the class over
- * the last 21 days, among skills with at least 6 class tries and under 70% right. After them: the
+ * the last 21 days, among skills with at least 6 class tries by three students or more, and under 70% right. After them: the
  * lowest mean levels among skills someone has started. Skills with open homework are skipped. None with
  * no practice.
  */
@@ -193,18 +195,24 @@ export function suggest(
   most = 3
 ): Suggestion[] {
   const cells = new Map(map.flatMap((d) => d.skills.map((k) => [k.id, { k, d }] as const)));
-  const all = new Map<string, { right: number; total: number }>();
+  const all = new Map<string, { right: number; total: number; who: number }>();
+  // a few answers of one student say nothing about a class
+  const enough = Math.min(3, answersByStudent.length);
   for (const answers of answersByStudent) {
     for (const [id, t] of tally(answers, now.getTime() - 21 * DAY)) {
-      const row = all.get(id) ?? { right: 0, total: 0 };
+      const row = all.get(id) ?? { right: 0, total: 0, who: 0 };
       row.right += t.right;
       row.total += t.total;
+      row.who += 1;
       all.set(id, row);
     }
   }
   const share = (id: string) => all.get(id)!.right / all.get(id)!.total;
   const missed = [...all.entries()]
-    .filter(([id, t]) => cells.has(id) && !skip.has(id) && t.total >= 6 && share(id) < 0.7)
+    .filter(
+      ([id, t]) =>
+        cells.has(id) && !skip.has(id) && t.total >= 6 && t.who >= enough && share(id) < 0.7
+    )
     .sort(([x, a], [y, b]) => share(x) - share(y) || b.total - a.total)
     .map(([id]) => id);
   const low = [...cells.values()]

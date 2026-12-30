@@ -79,6 +79,7 @@ const requestSchema = z.discriminatedUnion("kind", [
     exam: z.number().int().min(1).max(99).optional(),
     setId: id.optional(),
     homeworkId: z.string().uuid().optional(),
+    classWork: z.string().uuid().optional(),
   }),
   z.object({ kind: z.literal("trial"), scope: trialScopeSchema }),
   z.object({ kind: z.literal("challenge"), noWorld: z.boolean().optional() }),

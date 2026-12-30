@@ -9,7 +9,9 @@ import { Problem, useAct } from "./act";
 import { Ask } from "./Ask";
 import { ON_SKY, QUIET } from "./btn";
 import Sheet from "./Sheet";
+import { ZoomForm } from "./ZoomForm";
 import s from "./school.module.css";
+import type { Meeting } from "@/lib/school/meeting-times";
 import list from "@/components/portal-kit/select.module.css";
 
 /** Copies, and says so on itself; where copying is not allowed, it says to select it instead. */
@@ -128,7 +130,8 @@ export function ClassSheet({
   link,
   teacherUserId,
   teachers,
-  empty,
+  students,
+  meeting,
 }: {
   classId: string;
   name: string;
@@ -137,7 +140,9 @@ export function ClassSheet({
   teacherUserId: string | null;
   /** The school's people a class can go to; null for a teacher (only admins hand classes over). */
   teachers: { userId: string; name: string }[] | null;
-  empty: boolean;
+  /** How many sit in it: closing it lets them all go. */
+  students: number;
+  meeting: Meeting | null;
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -154,6 +159,7 @@ export function ClassSheet({
       <Sheet open={open} onClose={() => setOpen(false)} title="Class settings">
         <JoinCard classId={classId} code={code} link={link} />
         <NameForm key={name} classId={classId} name={name} />
+        <ZoomForm classId={classId} meeting={meeting} />
         {teachers && (
           <TeacherPick classId={classId} teacherUserId={teacherUserId} teachers={teachers} />
         )}
@@ -181,22 +187,16 @@ export function ClassSheet({
             act={() => archiveClass({ classId })}
             after={() => router.push("/school/classes")}
             trigger={(ask) => (
-              <button
-                type="button"
-                className={s.minor}
-                data-tone="danger"
-                disabled={!empty}
-                title={empty ? undefined : "Remove its students first"}
-                onClick={ask}
-              >
+              <button type="button" className={s.minor} data-tone="danger" onClick={ask}>
                 Close class
               </button>
             )}
           >
+            {students > 0 &&
+              `${students === 1 ? "Its student leaves" : `Its ${students} students leave`} the class and its homework, and keep all their own work. The school's Pro ends for anyone who is in no other class here. `}
             Its code stops working and the class leaves your list. It cannot be opened again.
           </Ask>
         </div>
-        {!empty && <p className={s.note}>A class closes once it has no students.</p>}
       </Sheet>
     </>
   );

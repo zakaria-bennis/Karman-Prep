@@ -43,7 +43,13 @@ export async function spendSecondChance(
 ): Promise<RunView> {
   const run = await getOwnedRun(runId, clerkId);
   const play = run?.form.play;
-  if (!run || play?.mode !== "set" || (play.rescued && play.rescued !== questionId))
+  // a class's Domain quiz is on many skills: there is no one level to buy back
+  if (
+    !run ||
+    play?.mode !== "set" ||
+    !play.skillId ||
+    (play.rescued && play.rescued !== questionId)
+  )
     throw new Error("No second chance here");
   // a shorter set moves no level, so there is nothing for one to buy back
   if (!play.rescued && (run.form.adaptive?.size ?? SET_SIZE) < SET_SIZE)

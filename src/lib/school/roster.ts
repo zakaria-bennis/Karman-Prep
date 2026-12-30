@@ -18,6 +18,7 @@ import { untypedAdmin } from "@/lib/school/db";
 import type { ClassRecord } from "./access";
 import {
   ASSIGNMENT_COLUMNS,
+  beforeTheyJoined,
   completionFor,
   isFor,
   finishedExams,
@@ -92,7 +93,6 @@ type UserRow = {
   clerk_id: string;
   first_name: string | null;
   last_name: string | null;
-  email: string | null;
 };
 
 type Saved72Row = { student_id: string; skill_id: string; level: number; at_risk: boolean };
@@ -108,6 +108,25 @@ export function savedLevelsBy(rows: readonly Saved72Row[]): Map<string, Map<stri
     out.set(r.student_id, one);
   }
   return out;
+}
+
+/** A student who has not given a name yet (they are asked for one as they join). */
+export const NO_NAME = "New student";
+
+/** Two students of one class with the same name are told apart by a number, the first to join first. */
+export function toldApart<T extends { name: string; firstName: string }>(
+  students: readonly T[]
+): T[] {
+  const count = new Map<string, number>();
+  for (const s of students) count.set(s.name, (count.get(s.name) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return students.map((s) => {
+    if (count.get(s.name) === 1) return s;
+    const n = (seen.get(s.name) ?? 0) + 1;
+    seen.set(s.name, n);
+    const name = `${s.name} ${n}`;
+    return { ...s, name, firstName: s.name === NO_NAME ? name : s.firstName };
+  });
 }
 
 /** What a student's skill levels are read from, as their own portal reads them (portal/load.ts): their answers in the
@@ -145,7 +164,7 @@ export async function loadClasses(
       supabase
         .from("school_seats")
         .select(
-          "id, class_id, joined_at, student:users!school_seats_student_user_id_fkey (id, clerk_id, first_name, last_name, email)"
+          "id, class_id, joined_at, student:users!school_seats_student_user_id_fkey (id, clerk_id, first_name, last_name)"
         )
         .eq("school_id", schoolId)
         .in("class_id", ids)
@@ -278,12 +297,13 @@ export async function loadClasses(
     const act = activity.get(u.clerk_id);
     answers.set(u.id, act?.answers ?? []);
     const domains = levels72(ownLevelsOf(act, now), savedBy.get(u.clerk_id));
-    const name = [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email || "Student";
+    // never the email: these names stand on a projector
+    const name = [u.first_name, u.last_name].filter(Boolean).join(" ").trim() || NO_NAME;
     base.set(u.id, {
       userId: u.id,
       clerkId: u.clerk_id,
       name,
-      firstName: u.first_name || name.split(" ")[0],
+      firstName: u.first_name || (name === NO_NAME ? name : name.split(" ")[0]),
       domains,
       percent: percent72(domains),
       week: weekOf(act?.answers ?? [], now),
@@ -317,7 +337,12 @@ export async function loadClasses(
         const { clerkId, ...b } = base.get(s.user.id)!;
         const finished = finishedBy.get(clerkId) ?? [];
         const done = Object.fromEntries(
-          mine.filter((a) => isFor(a, s.user.id)).map((a) => [a.id, completionFor(a, finished)])
+          mine
+            .filter((a) => isFor(a, s.user.id))
+            .map((a) => [a, completionFor(a, finished)] as const)
+            // work that was over before they joined is not theirs, unless they did it all the same
+            .filter(([a, at]) => at || !beforeTheyJoined(a, s.joinedAt))
+            .map(([a, at]) => [a.id, at])
         );
         return {
           ...b,
@@ -335,7 +360,7 @@ export async function loadClasses(
       }))
       // work sent to a few who have all left the class is nobody's now
       .filter((a) => !a.student_user_ids || a.of > 0);
-    return { cls, students, assignments };
+    return { cls, students: toldApart(students), assignments };
   });
   return { classes: views, answers };
 }

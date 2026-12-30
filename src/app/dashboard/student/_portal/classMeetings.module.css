@@ -1,0 +1,38 @@
+/* A school class on Zoom, at the top of Homework (ClassMeetings.tsx). */
+.meetings {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meetings li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px 14px 20px;
+}
+
+.meetings span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meetings b {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.meetings small {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.meetings a {
+  flex: none;
+}

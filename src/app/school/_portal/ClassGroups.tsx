@@ -5,7 +5,7 @@
  * other groups. A name opens that student, an area its skills. The rules are src/lib/school/glance.ts.
  */
 import { motion } from "framer-motion";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { outOf, signed } from "@/components/portal-kit/format";
 import { Meter, Panel } from "@/components/portal-kit/kit";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -51,9 +51,6 @@ const BY: { id: By; label: string }[] = [
   { id: "skills", label: "Skills" },
 ];
 
-/** So many names stand under each other before a group takes another column. */
-const TALL = 8;
-
 export function ClassGroups({
   classId,
   className,
@@ -89,10 +86,6 @@ export function ClassGroups({
 
   const { head, line } = said(glance, by);
   const groups = groupsOf(glance, by);
-  // the areas in one group alone stand in two columns, not in bars across the whole page
-  const tall = by === "skills" && groups.length === 1 ? TALL / 2 : TALL;
-  const wide = (k: number) => Math.max(1, Math.ceil(k / tall));
-  const columns = groups.reduce((k, x) => k + wide(x.pieces.length), 0);
   return (
     <>
       <Panel label={className} className={g.look}>
@@ -101,17 +94,9 @@ export function ClassGroups({
           <h2>{head}</h2>
           <p>{line}</p>
         </div>
-        <div className={g.groups} data-by={by} style={{ "--columns": columns } as CSSProperties}>
+        <div className={g.groups} data-by={by}>
           {groups.map((x) => (
-            <section
-              key={x.name}
-              style={
-                {
-                  "--wide": wide(x.pieces.length),
-                  "--tall": Math.ceil(x.pieces.length / wide(x.pieces.length)),
-                } as CSSProperties
-              }
-            >
+            <section key={x.name}>
               <h3>
                 {x.name} <span>{x.pieces.length}</span>
               </h3>
