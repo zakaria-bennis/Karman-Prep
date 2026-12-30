@@ -315,18 +315,6 @@
   display: block;
 }
 
-/* paid, and no class yet: when it starts, and what to do until then */
-.homework .waiting {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  margin: 10px 0 0;
-  font-size: 15px;
-  line-height: 1.4;
-  text-align: center;
-  text-wrap: balance;
-}
-
 /* the next class: a big button with a chalkboard that draws itself and a clock counting down */
 .homework .classButton {
   position: relative;
@@ -1052,13 +1040,6 @@
     justify-items: start;
     font-size: 20px;
     text-align: left;
-  }
-
-  .homework .waiting {
-    grid-column: 1 / -1;
-    margin-top: 8px;
-    text-align: left;
-    text-wrap: wrap;
   }
 
   .homework .classButton {
