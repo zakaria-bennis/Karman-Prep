@@ -12,6 +12,12 @@ the quiz screen, the skill page and both bottom bars are the site's own parts, p
 4. `4-results`: every question by accuracy, the lowest first, or in order. 60, 25 and 3 students.
 5. `5-question`: one question for the projector. Approved. The name on the graph's side axis is being put right
    in the figure engine; the picture is taken again after that.
-6. The page afterwards waits for a direction.
+6. `6-did-it-work`: the page afterwards. The class's percent is a water level: it starts where the class was
+   and moves to where the class is now. The films are 4 seconds, the last one still. The pictures are the last
+   frame for 60, 25 and 3 students, for a class that went down, for one with no earlier record of the skill, and
+   for a very high one. No student is named. With reduced motion the last frame shows at once.
 
-`source/` is the page that drew 2, 4 and 5, kept for the build. It is not part of the site.
+For the build of 6: the server draws the last frame, so the first moment has to be held back until the film
+starts, or the end flashes before the beginning. "Before" and "now" have to compare the same students.
+
+`source/` is the page that drew 2, 4, 5 and 6, kept for the build. It is not part of the site.

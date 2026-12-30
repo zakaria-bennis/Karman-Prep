@@ -7,7 +7,7 @@ import { Tray } from "../../_portal/Tray";
 import { GO, QUIET, ON_SKY } from "../../_portal/btn";
 import s from "../../_portal/school.module.css";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
-import { Ring } from "@/components/portal-kit/kit";
+import { Level } from "./Level";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { NavigatorDialog } from "@/components/learn/quiz-shell/Navigator";
 import { ChevronIcon } from "@/components/learn/quiz-shell/icons";
@@ -38,7 +38,7 @@ export default function Mock({ s: view, n, sort, open }: { s: string; n: number;
             )
           }
         />
-        {view === "work" ? <Work n={n} open={open} /> : view === "results" ? <Results n={n} sort={sort} /> : <After n={n} />}
+        {view === "work" ? <Work n={n} open={open} /> : view === "results" ? <Results n={n} sort={sort} /> : <After n={n} kind={open} />}
       </div>
     </Frame>
   );
@@ -112,22 +112,26 @@ function Results({ n, sort }: { n: number; sort: string }) {
   );
 }
 
-function After({ n }: { n: number }) {
-  const left = n > 40 ? 7 : n > 10 ? 3 : 1;
-  const mean = Math.round((right(n).reduce((a, b) => a + b, 0) / n) * 10);
+const RESULT: Record<string, { before: number | null; now: number; up?: number; of: number; left: number }> = {
+  "60": { before: 46, now: 60, up: 41, of: 53, left: 7 },
+  "25": { before: 48, now: 60, up: 16, of: 22, left: 3 },
+  "3": { before: 40, now: 60, up: 2, of: 2, left: 1 },
+  down: { before: 68, now: 60, up: 7, of: 22, left: 3 },
+  first: { before: null, now: 60, of: 22, left: 3 },
+  high: { before: 81, now: 94, up: 18, of: 25, left: 0 },
+};
+function After({ n, kind }: { n: number; kind: string }) {
+  const { left, ...r } = RESULT[kind] ?? RESULT[n];
   return (
     <div className={m.after}>
+      <Level {...r} />
       <div className={m.side}>
-        <section className={`${lib.glass} ${m.mean}`}>
-          <Ring value={mean / 100} label={`${mean}% right`}>
-            <b>{mean}%</b>
-            <span className={m.was}>from {mean - 14}%</span>
-          </Ring>
-          <div>
-            <p className={m.leftover}><b>{left}</b> unfinished</p>
+        {left > 0 && (
+          <section className={`${lib.glass} ${m.leftover}`}>
+            <p><b>{left}</b> unfinished</p>
             <button type="button" className={QUIET}>Assign the rest</button>
-          </div>
-        </section>
+          </section>
+        )}
         <section className={`${lib.glass} ${m.next}`}>
           <h2>Next class</h2>
           <ol>
