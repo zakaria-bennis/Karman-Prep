@@ -7,7 +7,7 @@ import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { PRO_PLAN } from "@/lib/marketing/offer";
 import { stripeDashboardUrl, stripeTestMode } from "../stripe-link";
 import { adb, fullName } from "./db";
-import { LOOK_BACK, must, peopleBy } from "./needs-read";
+import { must, peopleBy } from "./needs-read";
 import type { Need } from "./needs-types";
 import {
   payoutIn,
@@ -86,7 +86,7 @@ async function knownOf(alerts: readonly PaymentAlert[]): Promise<Known> {
   };
 }
 
-export async function payments(now: number): Promise<Need[]> {
+export async function payments(): Promise<Need[]> {
   const kept = await must<{
     id: string;
     source: string;
@@ -100,7 +100,7 @@ export async function payments(now: number): Promise<Need[]> {
       .from("webhook_events")
       .select("id, source, external_event_id, processed, event_type, received_at, raw_payload")
       .in("source", ["billing-alert", BUYER_NOTICE])
-      .gte("received_at", new Date(now - LOOK_BACK).toISOString())
+      .neq("event_type", "sale")
       .order("received_at", { ascending: false })
       .limit(1000)
   );

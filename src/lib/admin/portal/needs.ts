@@ -3,7 +3,8 @@ import "server-only";
  * Everything that waits on the founder, one item at a time, for Today (./needs-types.ts). Each list is
  * read on its own: one that fails is named on the page and the others still show. A call, a failed
  * payment, a tutor or something broken has no "settled" of its own in its table, so those leave when he
- * marks them done (admin_activity), and come back if the thing happens again after that.
+ * marks them done (admin_activity), however old they are, and come back if the thing happens again after
+ * that.
  */
 import { centralDay } from "@/lib/dates/test-day";
 import { SCHOOL_CALL_SOURCE, nextSchoolDay } from "@/lib/marketing/school-call";
@@ -21,7 +22,7 @@ import { listClasses } from "./classes";
 import { doubtedAnswers } from "./ai";
 import { adb, DAY } from "./db";
 import { inboxOf, type InboxTriage } from "./inbox";
-import { LOOK_BACK, TZ, day, facts, must, text } from "./needs-read";
+import { TZ, day, facts, must, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
 import { followUps, schoolTimes } from "./needs-dates";
 import { noTutor, paused, tutorPay } from "./needs-owed";
@@ -54,9 +55,8 @@ async function calls(now: number): Promise<Need[]> {
       .from("marketing_leads")
       .select("id, email, name, source, details, updated_at")
       .or(`source.eq.private,source.eq.${SCHOOL_CALL_SOURCE},source.like.cohort-%`)
-      .gte("updated_at", new Date(now - LOOK_BACK).toISOString())
       .order("updated_at", { ascending: false })
-      .limit(200)
+      .limit(1000)
   );
   return leads.flatMap((l): Need[] => {
     const d = l.details ?? {};
@@ -377,10 +377,10 @@ async function remixes(): Promise<Need[]> {
 /* ---- all of them ---- */
 
 export async function loadNeeds(now = Date.now()): Promise<Needs> {
-  const settled = await settledAt(now);
+  const settled = await settledAt();
   const lists: Array<[name: string, read: Promise<Need[]>]> = [
-    ["Problems", broken(now)],
-    ["Payments", payments(now)],
+    ["Problems", broken()],
+    ["Payments", payments()],
     ["Payments to move", paymentsToMove(now)],
     ["Private families", noTutor(now)],
     ["Messages", messages()],

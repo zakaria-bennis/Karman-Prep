@@ -30,7 +30,7 @@ export interface Waiting {
   chatFlags: number | null;
   /** School call requests with no school made from them. */
   schoolRequests: number | null;
-  /** Private call requests and cohort applications he has not marked done, the last 30 days. */
+  /** Private call requests and cohort applications he has not marked done. */
   newLeads: number | null;
   /** Private students who paid and have no tutor yet. */
   noTutor: number | null;
@@ -104,8 +104,7 @@ async function messagesWaiting(): Promise<number | null> {
 
 export async function loadWaiting(now = Date.now()): Promise<Waiting> {
   const db = adb();
-  const since30 = new Date(now - 30 * 86_400_000).toISOString();
-  const settled = settledAt(now);
+  const settled = settledAt();
   const [
     messages,
     claims,
@@ -160,8 +159,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
         .from("marketing_leads")
         .select("id, at:updated_at")
         .or("source.eq.private,source.like.cohort-%")
-        .gte("updated_at", since30)
-        .limit(500),
+        .limit(1000),
       "call:",
       settled
     ),

@@ -10,7 +10,8 @@ vi.mock("server-only", () => ({}));
 function table(name: string) {
   const where: ((r: Record<string, unknown>) => boolean)[] = [];
   const q: Record<string, unknown> = {};
-  for (const k of ["select", "order", "limit", "gte", "eq"]) q[k] = () => q;
+  for (const k of ["select", "order", "limit", "eq"]) q[k] = () => q;
+  q.neq = (c: string, v: unknown) => (where.push((r) => r[c] !== v), q);
   q.in = (c: string, vs: unknown[]) => (where.push((r) => vs.includes(r[c])), q);
   q.then = (done: (v: unknown) => unknown) =>
     done({
@@ -47,7 +48,7 @@ describe("payments that need him", () => {
       event("buyer-notice", true, "buyer-notice", "Sent notice"),
       event("other-source", false, "bank-failed", "Not an alert"),
     ];
-    const list = await payments(Date.parse("2026-12-02T12:00:00Z"));
+    const list = await payments();
     expect(list.map((n) => [n.title, n.detail])).toEqual([
       ["A payment failed", "Bank payment failed"],
       ["A payment failed", "Email not sent: Your payment will be refunded"],

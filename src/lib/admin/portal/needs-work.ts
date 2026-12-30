@@ -164,9 +164,8 @@ const asWords = (type: string) => {
   return w.charAt(0).toUpperCase() + w.slice(1);
 };
 
-export async function broken(now: number): Promise<Need[]> {
+export async function broken(): Promise<Need[]> {
   const db = adb();
-  const since = new Date(now - LOOK_BACK).toISOString();
   const [emails, hooks] = await Promise.all([
     must<{ id: string; kind: string; last_error: string | null; given_up_at: string }>(
       db
@@ -174,8 +173,8 @@ export async function broken(now: number): Promise<Need[]> {
         .select("id, kind, last_error, given_up_at")
         .not("given_up_at", "is", null)
         .is("succeeded_at", null)
-        .gte("given_up_at", since)
-        .limit(100)
+        .order("given_up_at", { ascending: false })
+        .limit(500)
     ),
     must<{
       id: string;
@@ -189,8 +188,8 @@ export async function broken(now: number): Promise<Need[]> {
         .select("id, source, event_type, error_message, received_at")
         .not("error_message", "is", null)
         .eq("processed", false)
-        .gte("received_at", since)
-        .limit(100)
+        .order("received_at", { ascending: false })
+        .limit(500)
     ),
   ]);
   return [
