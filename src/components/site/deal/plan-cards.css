@@ -76,7 +76,12 @@
   left: 5px;
   width: calc(50% - 5px);
   border-radius: 999px;
-  background: var(--ink);
+  /* frosted glass over the glass, as the portals' menu marks its place (founder, 2026-12-30); the words keep
+     the page's own ink on both sides */
+  background: rgb(255 255 255 / 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.55),
+    0 4px 12px -6px rgb(24 28 58 / 0.3);
   transition: translate 0.5s var(--spring);
 }
 :is(.ks, .kp-plans) .pz[data-side="tutor"] .pz-switch i {
@@ -92,18 +97,12 @@
   font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
-  transition: color 0.3s;
-}
-:is(.ks, .kp-plans) .pz-switch button[aria-selected="true"] {
-  color: var(--cream);
 }
 :is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-switch i {
-  background: var(--cream);
-}
-:is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans)
-  .pz-switch
-  button[aria-selected="true"] {
-  color: #17151c;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.26),
+    0 4px 12px -6px rgb(0 0 0 / 0.5);
 }
 
 /* the cards */
@@ -362,7 +361,8 @@
   bottom: 4px;
   width: calc((100% - 8px) / var(--n));
   border-radius: 999px;
-  background: var(--ink);
+  background: rgb(255 255 255 / 0.42);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55);
   translate: calc(var(--at) * 100%) 0;
   transition: translate 0.45s var(--spring);
 }
@@ -376,18 +376,10 @@
   font-size: 14.5px;
   font-weight: 600;
   white-space: nowrap;
-  transition: color 0.3s;
-}
-:is(.ks, .kp-plans) .pz-dates button[aria-checked="true"] {
-  color: var(--cream);
 }
 :is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-dates i {
-  background: var(--cream);
-}
-:is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans)
-  .pz-dates
-  button[aria-checked="true"] {
-  color: #17151c;
+  background: rgb(255 255 255 / 0.2);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
 }
 :is(.ks, .kp-plans) .pz-head {
   display: flex;

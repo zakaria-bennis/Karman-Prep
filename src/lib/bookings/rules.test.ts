@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   BOOKING,
-  CALENDAR_LENGTH,
   FALLBACK_ZONE,
   checkBook,
   checkCancel,
@@ -13,8 +12,6 @@ import {
   inWindow,
   isLate,
   latePassLeft,
-  lengthOf,
-  lengthsFor,
   monthIn,
   movesLeftIn,
   overWeek,
@@ -22,6 +19,7 @@ import {
   refusal,
   stateOfBooking,
   weekIn,
+  weeklyCap,
   zoneOr,
   type Change,
 } from "./rules";
@@ -48,15 +46,8 @@ describe("the package", () => {
   it("takes its hours and sessions a week from the offer file", () => {
     expect(packHours("private-10")).toBe(10);
     expect(packHours("private-20")).toBe(20);
-    expect(lengthsFor("private-10")).toEqual([60]);
-    expect(lengthsFor("private-20")).toEqual([60, 90, 120]);
-  });
-
-  it("reads a stored session's length as one of the three", () => {
-    expect(lengthOf(60)).toBe(60);
-    expect(lengthOf(58)).toBe(60);
-    expect(lengthOf(90)).toBe(90);
-    expect(lengthOf(120)).toBe(120);
+    expect(weeklyCap("private-10")).toBe(2);
+    expect(weeklyCap("private-20")).toBeNull();
   });
 });
 
@@ -146,7 +137,6 @@ describe("the booking window", () => {
 describe("booking", () => {
   const base = {
     pack: "private-20" as const,
-    minutes: 60,
     start: NOW + 3 * DAY,
     now: NOW,
     zone: NY,
@@ -154,61 +144,47 @@ describe("booking", () => {
     others: [],
   };
 
-  it("lets Private 20 book 60, 90 or 120 minutes", () => {
-    for (const minutes of [60, 90, 120]) expect(checkBook({ ...base, minutes }).ok).toBe(true);
-  });
-
-  it("books Private 10 for 60 minutes only", () => {
-    expect(checkBook({ ...base, pack: "private-10" }).ok).toBe(true);
-    for (const minutes of [90, 120])
-      expect(checkBook({ ...base, pack: "private-10", minutes })).toMatchObject({
-        ok: false,
-        why: "length",
-        message: "Private 10 sessions are 60 minutes.",
-      });
-  });
-
-  it("refuses any other length", () => {
-    for (const minutes of [30, 45, 75, 150])
-      expect(checkBook({ ...base, minutes })).toMatchObject({ ok: false, why: "length" });
-  });
-
   it("refuses a time sooner than 24 hours or later than 4 weeks", () => {
     expect(checkBook({ ...base, start: NOW + 23 * HOUR })).toMatchObject({ why: "window" });
     expect(checkBook({ ...base, start: NOW + 29 * DAY })).toMatchObject({ why: "window" });
   });
 
-  it("needs the session's whole length in hours left", () => {
+  it("needs a whole hour left", () => {
     expect(checkBook({ ...base, left: 1 }).ok).toBe(true);
-    expect(checkBook({ ...base, left: 1, minutes: 90 })).toMatchObject({
+    expect(checkBook({ ...base, left: 0.5 })).toMatchObject({
       why: "hours",
-      message: "Not enough hours left for this length.",
+      message: "No hours left to book.",
     });
-    expect(checkBook({ ...base, left: 1.5, minutes: 90 }).ok).toBe(true);
-    expect(checkBook({ ...base, left: 1.5, minutes: 120 })).toMatchObject({ why: "hours" });
-    expect(checkBook({ ...base, left: 0.5 })).toMatchObject({ why: "hours" });
     expect(checkBook({ ...base, left: 0 })).toMatchObject({ why: "hours" });
   });
 
-  it("holds Private 10 to one session a week, Sunday to Saturday on the student's clock", () => {
+  it("holds Private 10 to two sessions a week, Sunday to Saturday on the student's clock", () => {
     const p10 = { ...base, pack: "private-10" as const };
+    const monday = { start: ny(11, 16, 16) };
     // Friday the 20th is in the week of the 15th, like Monday the 16th
     const friday = ny(11, 20, 16);
-    expect(checkBook({ ...p10, start: friday, others: [{ start: ny(11, 16, 16) }] })).toMatchObject(
-      { why: "week", status: 409 }
-    );
+    expect(checkBook({ ...p10, start: friday, others: [monday] }).ok).toBe(true);
     // a session held earlier in the week counts too
-    expect(checkBook({ ...p10, start: friday, others: [{ start: ny(11, 15, 9) }] })).toMatchObject({
+    const both = [{ start: ny(11, 15, 9) }, monday];
+    expect(checkBook({ ...p10, start: friday, others: both })).toMatchObject({
       why: "week",
+      status: 409,
     });
     // Sunday the 22nd begins the next week
-    expect(
-      checkBook({ ...p10, start: ny(11, 22, 16), others: [{ start: ny(11, 16, 16) }] }).ok
-    ).toBe(true);
+    expect(checkBook({ ...p10, start: ny(11, 22, 16), others: both }).ok).toBe(true);
     // a Saturday-night session in New York belongs to that week, though it is Sunday in UTC
     expect(
-      checkBook({ ...p10, start: ny(11, 23, 16), others: [{ start: ny(11, 28, 23) }] })
+      checkBook({
+        ...p10,
+        start: ny(11, 23, 16),
+        others: [{ start: ny(11, 24, 16) }, { start: ny(11, 28, 23) }],
+      })
     ).toMatchObject({ why: "week" });
+  });
+
+  it("lets two sessions stand back to back", () => {
+    const others = [{ start: ny(11, 20, 16) }];
+    expect(checkBook({ ...base, pack: "private-10", start: ny(11, 20, 17), others }).ok).toBe(true);
   });
 
   it("puts no weekly cap on Private 20", () => {
@@ -376,11 +352,11 @@ describe("moves", () => {
     expect(checkMove({ ...move, to: NOW + 30 * DAY })).toMatchObject({ why: "window" });
   });
 
-  it("keep Private 10 to one session a week, but may land in the session's own week", () => {
+  it("keep Private 10 to two sessions a week, but may land in the session's own week", () => {
     const p10 = { ...move, pack: "private-10" as const };
     const session = { start: ny(11, 24, 16), moved: false };
-    // the student's other session is in the week of the 29th
-    const others = [{ start: ny(11, 30, 16) }];
+    // the student's other two sessions are in the week of the 29th
+    const others = [{ start: ny(11, 30, 16) }, { start: ny(12, 1, 16) }];
     expect(checkMove({ ...p10, session, others, to: ny(11, 26, 16) }).ok).toBe(true);
     expect(checkMove({ ...p10, session, others, to: ny(12, 2, 16) })).toMatchObject({
       why: "week",
@@ -426,14 +402,13 @@ describe("the tutor", () => {
 
 describe("what a refusal says", () => {
   it("is one short plain sentence, with no dashes", () => {
-    const whys = ["plan", "length", "window", "week", "hours", "started", "moved", "pass", "moves"];
+    const whys = ["plan", "window", "week", "hours", "started", "moved", "pass", "moves"];
     for (const why of whys) {
       const { message, status } = refusal(why as Parameters<typeof refusal>[0]);
       expect(status).toBeGreaterThanOrEqual(400);
       expect(message.length).toBeLessThan(120);
       expect(message).not.toMatch(/[–—]/);
     }
-    expect(CALENDAR_LENGTH).toBe("Your tutor's calendar takes 60-minute sessions for now.");
   });
 });
 

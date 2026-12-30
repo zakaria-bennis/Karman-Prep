@@ -10,12 +10,11 @@ import {
   setCalendarTimes,
   RULES,
   changeOf,
-  lengthsFor,
   newId,
   standIn,
   HOUR,
   type Account,
-  type Length,
+  SESSION_MINUTES,
   type Pack,
   type Session,
 } from "./scheduleData";
@@ -118,8 +117,8 @@ export const schedule = {
       times: live ? "loading" : "none",
     });
     // with no booking calendar yet, nothing can be booked
-    setCalendarTimes(new Map());
-    if (live) void openTimes(live.eventTypeId, lengthsFor(real.account.pack));
+    setCalendarTimes(new Set());
+    if (live) void openTimes(live.eventTypeId);
   },
   sync: (choice: Sync) => {
     try {
@@ -130,10 +129,15 @@ export const schedule = {
     set({ ...state, sync: choice });
   },
   /** Books a session. Resolves true once it is booked (at once on the design page). */
-  book: async (wanted: { start: number; minutes: Length; focus: string[]; note?: string }) => {
+  book: async (wanted: { start: number; focus: string[]; note?: string }) => {
     const before = state.account;
     if (!before || cannot()) return false;
-    const made: Session = { id: newId(), ...wanted, state: "booked" };
+    const made: Session = {
+      id: newId(),
+      minutes: SESSION_MINUTES,
+      ...wanted,
+      state: "booked",
+    };
     edit((a) => ({ ...a, sessions: [...a.sessions, made] }), [made.id]);
     if (!state.live) return true;
     const row = await send(
@@ -143,7 +147,6 @@ export const schedule = {
         tutorClerkId: state.live.tutorClerkId,
         start: new Date(wanted.start).toISOString(),
         timeZone: zone(),
-        minutes: wanted.minutes,
         focus: wanted.focus,
         note: wanted.note,
         ...(state.child ? { studentId: state.child } : {}),
@@ -310,39 +313,32 @@ class Refused extends Error {
   }
 }
 
-/** The tutor's open times for the next four weeks, from their booking calendar: for each length the
- *  package books, the starts with room for the whole session. */
+/** The tutor's open times for the next four weeks, from their booking calendar. */
 let asked = 0;
-async function openTimes(eventTypeId: number, lengths: readonly Length[]) {
+async function openTimes(eventTypeId: number) {
   const mine = ++asked;
   const from = new Date();
   const to = new Date(from.getTime() + (RULES.aheadDays + 1) * 86_400_000);
-  const open = new Map<number, Set<number>>();
-  await Promise.all(
-    lengths.map(async (minutes) => {
-      const q = new URLSearchParams({
-        eventTypeId: String(eventTypeId),
-        dateFrom: from.toISOString(),
-        dateTo: to.toISOString(),
-        timeZone: zone(),
-        ...(minutes === 60 ? {} : { duration: String(minutes) }),
-        ...(state.child ? { student: state.child } : {}),
-      });
-      try {
-        const res = await fetch(`/api/availability?${q}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = (await res.json()) as { slots?: { start: string }[] };
-        open.set(minutes, new Set((json.slots ?? []).map((s) => Date.parse(s.start))));
-      } catch (e) {
-        // a length the calendar does not take is only not offered
-        console.error("[schedule] availability failed", e);
-      }
-    })
-  );
+  const q = new URLSearchParams({
+    eventTypeId: String(eventTypeId),
+    dateFrom: from.toISOString(),
+    dateTo: to.toISOString(),
+    timeZone: zone(),
+    ...(state.child ? { student: state.child } : {}),
+  });
+  let open: Set<number> | null = null;
+  try {
+    const res = await fetch(`/api/availability?${q}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = (await res.json()) as { slots?: { start: string }[] };
+    open = new Set((json.slots ?? []).map((s) => Date.parse(s.start)));
+  } catch (e) {
+    console.error("[schedule] availability failed", e);
+  }
   // another student's page was opened meanwhile: these times are not theirs
   if (mine !== asked) return;
-  setCalendarTimes(open);
-  set({ ...state, times: open.size > 0 ? "ready" : "failed" });
+  setCalendarTimes(open ?? new Set());
+  set({ ...state, times: open ? "ready" : "failed" });
 }
 
 /** Whether the student has a tutor the page can name. */

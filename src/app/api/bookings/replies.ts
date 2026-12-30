@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { CalAdapterError } from "@/lib/integrations/cal";
 import type { BookingRow } from "@/lib/supabase/queries/bookings";
-import { BOOKING, CALENDAR_LENGTH, type Refusal } from "@/lib/bookings/rules";
+import { type Refusal } from "@/lib/bookings/rules";
 
 export const say = (status: number, error: string, extra?: Record<string, unknown>) =>
   NextResponse.json({ error, ...extra }, { status });
@@ -31,12 +31,9 @@ export const already = (status: string) =>
   say(409, `That session is already ${status === "cancelled" ? "canceled" : "over"}.`);
 
 /** What a refusal from the tutor's calendar (Cal.com) means for the person. */
-export function calSays(err: unknown, action: "book" | "move" | "cancel", minutes?: number) {
+export function calSays(err: unknown, action: "book" | "move" | "cancel") {
   const status = err instanceof CalAdapterError ? err.statusCode : 0;
-  const text = err instanceof CalAdapterError ? JSON.stringify(err.body ?? "").toLowerCase() : "";
   const refused = status >= 400 && status < 500;
-  if (refused && minutes && minutes !== BOOKING.plainMinutes && text.includes("length"))
-    return say(422, CALENDAR_LENGTH);
   if (refused && action !== "cancel")
     return say(409, "That time is no longer open. Please pick another.");
   const what = action === "book" ? "booking" : action;
