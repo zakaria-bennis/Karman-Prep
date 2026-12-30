@@ -34,7 +34,7 @@
 }
 :is(.ks, .kp-plans) [data-plan="private-20"] {
   --plan-tint: #86182f;
-  --plan-paint: linear-gradient(165deg, #f1b9be, #dc8794);
+  --plan-paint: linear-gradient(165deg, #f0c6cb, #d9959f);
 }
 :is(.ks[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) [data-plan] {
   --plan-ink: var(--cream-night);
