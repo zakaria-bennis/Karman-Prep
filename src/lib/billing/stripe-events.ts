@@ -207,7 +207,7 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
     const { endedEarly } = await import("./installments-ended");
     const resumed = !(await endedEarly(plan)) && (await setCohortPaused(plan.deposit, false)) > 0;
     const { data: invoices } = await stripe.invoices.list({ subscription: subId, status: "paid" });
-    // the whole price is in: a seat not open yet opens now (plans/cohort-opening.ts)
+    // the whole price is in: the seat opens as one paid in full does (plans/cohort-opening.ts)
     if (invoices.filter((i) => i.amount_paid > 0).length >= MARCH_PROGRAM.installments.count)
       await markPaidInFull(plan.deposit);
     await alertOnce(

@@ -283,7 +283,7 @@ export const POST = withWebhookInstrumentation(
           // a package paid after its sale ended (a race at midnight Central, or a bank payment that
           // arrives late) is kept like any other and never refunded, and counts at once: hours never
           // end with an SAT (founder, 2026-12-17)
-          // a Cohort deposit's own terms first: its seat opens two weeks before the first class
+          // a Cohort seat's own terms first: when it opens (plans/cohort-opening.ts)
           await keepDeposit(session);
           await recordPurchaseGrant({
             userId: meta.data.userId,

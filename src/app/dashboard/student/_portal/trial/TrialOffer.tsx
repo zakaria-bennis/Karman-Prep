@@ -84,7 +84,7 @@ export default function TrialOffer({
   /** They have had a plan before: Pro is paid from today, and no trial is named. */
   hadPlan?: boolean;
   /** They hold a Cohort seat that has not opened yet: the day it does, and no offer of another. */
-  cohortOpens?: { at: string | null };
+  cohortOpens?: { at: string | null; full?: true };
   onClose: () => void;
 }) {
   const still = useStill();
@@ -167,7 +167,7 @@ export default function TrialOffer({
               {why?.title || (hadPlan ? PRO_WORDS : W).title}
             </h2>
             {why?.say ? <p className={styles.say}>{why.say}</p> : null}
-            {cohortOpens ? <p className={styles.say}>{seatWaitsLine(cohortOpens.at)}</p> : null}
+            {cohortOpens ? <p className={styles.say}>{seatWaitsLine(cohortOpens)}</p> : null}
             <div
               className={`kp-plans ${styles.card} ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
             >

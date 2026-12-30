@@ -76,7 +76,7 @@ export interface ChildView {
   /** The Cohort they bought is off until its payment is settled (class-seat.ts, cohortPaused). */
   paused?: boolean;
   /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
-  cohortOpens?: { at: string | null };
+  cohortOpens?: { at: string | null; full?: true };
   /** The SAT moved past the date Pro follows: how long Pro stays open, and who can keep it going. */
   proUntil?: string;
   /** Cohort or Private: the guarantee and the tracker apply. */

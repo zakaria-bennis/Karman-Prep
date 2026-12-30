@@ -271,7 +271,7 @@ export async function settleReservation(
 ): Promise<"paid" | "already" | "duplicate" | "missing"> {
   const id = session.metadata?.reservationId;
   if (!id) return "missing";
-  // a deposit's own terms first: its seat opens two weeks before the first class
+  // the seat's own terms first: when it opens (plans/cohort-opening.ts)
   await keepDeposit(session);
   const db = createAdminClient();
   const { data, error } = await db

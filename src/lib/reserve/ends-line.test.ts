@@ -61,7 +61,7 @@ const IF_AVA =
 describe("a seat held with the deposit (founder, 2026-12-28)", () => {
   const deposit = { payment_option: "installments", program_id: "undecided" };
   const OPENS =
-    "Everything in Pro opens two weeks before the first class. Pay in full and it opens right away.";
+    "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before.";
 
   it("a student hears when it opens, and that their own plan stays on until then", async () => {
     const own = seat({ ...deposit, filled_by: "student", details: { buyer: "user_kid" } });
@@ -76,6 +76,16 @@ describe("a seat held with the deposit (founder, 2026-12-28)", () => {
     s.children = [];
     expect(await seatEndsLine(seat(deposit))).toBe(
       `${OPENS} If Ava already has a Pro plan, it stays on until then and ends that day. Any time left on it isn't refunded.`
+    );
+  });
+});
+
+describe("a seat paid in full, more than a month before class (founder, 2026-12-30)", () => {
+  it("says when it opens, and that a plan stays on until then", async () => {
+    const full = { payment_option: "full", program_id: "undecided" };
+    const own = seat({ ...full, filled_by: "student", details: { buyer: "user_kid" } });
+    expect(await seatEndsLine(own)).toBe(
+      "Everything in Pro opens one month before the first class. Your Pro plan stays on until then and ends that day. Any time left on it isn't refunded."
     );
   });
 });

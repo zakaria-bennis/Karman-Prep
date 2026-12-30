@@ -1,24 +1,36 @@
 // ============================================================
-// When a Cohort seat opens (founder, 2026-12-28: "Two weeks before class. A deposit alone opens Pro two
-// weeks before the first class. Paid in full still opens at once."). Worked out from the student's class
+// When a Cohort seat opens: held with the deposit, two weeks before the first class (founder, 2026-12-28);
+// paid in full, a month before it (founder, 2026-12-30). Worked out from the student's class
 // each time the plan is read, so a class that moves before the opening moves it. The moment is kept too, and
-// once it has come the seat stays open, whatever the class does after. Only a deposit sold on these terms has
-// a row (cohort-deposits.ts); every other seat is open from the start.
+// once it has come the seat stays open, whatever the class does after. Only a seat sold on these terms has a
+// row (cohort-deposits.ts); every other seat is open from the start. With no class day settled a seat waits, however
+// it was paid: opening it then would give Pro for as long as no date is chosen.
 // Pure, safe anywhere.
 // ============================================================
-import { DEPOSIT_OPENS, MARCH_PROGRAM, NEXT_PROGRAMS, NOT_RUNNING } from "@/lib/marketing/offer";
+import {
+  DEPOSIT_OPENS,
+  FULL_OPENS,
+  MARCH_PROGRAM,
+  NEXT_PROGRAMS,
+  NOT_RUNNING,
+} from "@/lib/marketing/offer";
 import { centralDay, dayOf, endOfCentralDay } from "@/lib/dates/test-day";
 
-/** On every deposit checkout made since these terms (its metadata, stripe/client.ts). */
+/** On every Cohort checkout made now (its metadata, stripe/client.ts). */
+export const SEAT_TERMS = { opens: "month-or-two-weeks-before" } as const;
+/** On a deposit checkout made from 2026-12-28 until those terms: paid up, its seat opens at once, as it was sold.
+ *  A payment page opened before can still be paid. */
 export const DEPOSIT_TERMS = { opens: "two-weeks-before" } as const;
 
 const DAY = 86_400_000;
 const PROGRAMS = [MARCH_PROGRAM, ...NEXT_PROGRAMS].filter((p) => !NOT_RUNNING.includes(p.id));
 
-/** A deposit's seat, as its opening needs it. */
+/** A seat, as its opening needs it. */
 export interface DepositSeat {
-  /** Every installment has been paid since. */
+  /** Paid in full, at once or by every installment since. */
   paidInFull: boolean;
+  /** Sold on SEAT_TERMS: paid in full, it opens a month before class. Without it, at once. */
+  monthWhenFull: boolean;
   /** The first class day (YYYY-MM-DD); null while no class is settled. */
   startDay: string | null;
   /** The opening as it was last kept (ISO, keepOpenings); null before a day is known. */
@@ -80,24 +92,42 @@ export function seatStartDay(
   return week && first >= week && first < shift(week, 7) ? week : first;
 }
 
-/** The moment a deposit's seat opens: the start of the Central day two weeks before the first class.
- *  Null while the day is not known. */
-export function opensOn(startDay: string | null): Date | null {
-  const day = dayOf(startDay);
-  return day ? endOfCentralDay(shift(day, -DEPOSIT_OPENS.daysBefore - 1)) : null;
+/** The same day of the month before: March 1 gives February 1, and March 31 the last of February. */
+function monthBefore(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const month = m - 1 - FULL_OPENS.monthsBefore;
+  const last = new Date(Date.UTC(y, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, month, Math.min(d, last))).toISOString().slice(0, 10);
 }
+
+/** The moment a seat opens: the start of the Central day two weeks before the first class, or a month before
+ *  it when paid in full. Null while the day is not known. */
+export function opensOn(startDay: string | null, full = false): Date | null {
+  const day = dayOf(startDay);
+  if (!day) return null;
+  const opens = full ? monthBefore(day) : shift(day, -DEPOSIT_OPENS.daysBefore);
+  return endOfCentralDay(shift(opens, -1));
+}
+
+/** When a seat that is not open yet opens. `at` is null while its class has no day; `full` when it is paid in
+ *  full. */
+export type SeatWaits = { at: string | null; full?: true };
 
 /** Whether a seat is open now, and if not, when it opens (null: not known yet). */
 export function openingOf(
   seat: DepositSeat | undefined,
   now: Date
-): { open: true } | { open: false; at: string | null } {
-  if (!seat || seat.paidInFull) return { open: true };
+): { open: true } | ({ open: false } & SeatWaits) {
+  if (!seat || (seat.paidInFull && !seat.monthWhenFull)) return { open: true };
   // it has opened: it stays open
   if (seat.opensAt && Date.parse(seat.opensAt) <= now.getTime()) return { open: true };
-  const at = opensOn(seat.startDay);
+  const at = opensOn(seat.startDay, seat.paidInFull);
   if (at && at.getTime() <= now.getTime()) return { open: true };
-  return { open: false, at: at?.toISOString() ?? null };
+  return {
+    open: false,
+    at: at?.toISOString() ?? null,
+    ...(seat.paidInFull ? { full: true as const } : {}),
+  };
 }
 
 /** "February 15": the opening day in Central, the clock it is counted in. */

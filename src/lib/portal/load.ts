@@ -35,7 +35,7 @@ import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
-import { besideClass, hasStudyPlan, withSetWork } from "./own-plan";
+import { besideClass, hasStudyPlan, ownDone, planAnswers, withSetWork } from "./own-plan";
 import { endingToSay, ENDING_SEEN } from "@/lib/school/ending";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
@@ -43,8 +43,8 @@ import { examOpensAt } from "./exam-hold";
 import { givenBy } from "./given-work";
 import { lastReinforce } from "./last-reinforce";
 import { homeworkOf, homeworkReads, sessionsOf, withPlacementDue, workshopOf } from "./homework";
-import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
-import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
+import type { QuizRow } from "@/lib/study-plan/answers";
+import { loadStudyPlan } from "@/lib/study-plan/store";
 import { lessonProgressOf } from "@/lib/lessons/progress";
 import { planExams } from "@/lib/study-plan/student";
 import { withBegun } from "@/lib/study-plan/work";
@@ -144,15 +144,7 @@ function startAccountReads(
     calendar: showsCalendar(account.plan)
       ? loadCalendar({ clerkId, ...account }, nowMs).catch(() => null)
       : null,
-    planAnswers: hasStudyPlan(planId)
-      ? quiet(
-          loadPlanAnswers(db, clerkId, planSince(nowMs), {
-            quiz: rows.runAnswers,
-            exam: rows.examAnswers,
-            challenge: rows.challenges,
-          })
-        )
-      : undefined,
+    planAnswers: hasStudyPlan(planId) ? planAnswers(db, clerkId, rows, nowMs) : undefined,
     // only a student whose own plan is Pro can be covered; the read never fails the portal
     proGuarantee: ["pro", "free", "practice"].includes(planId)
       ? loadProGuarantee(clerkId, new Date(nowMs), {
@@ -554,16 +546,18 @@ export async function loadPortalData(
     dailyDone: doneToday(daily, nowMs),
     challengeDone: new Set(answeredToday).size >= CHALLENGE_SUBJECTS.length,
   };
+  // a Cohort student's own plan, until the class's homework takes over: who has one is known only now
+  const forPlan =
+    byAccount.planAnswers ?? (ctx.ownPlan ? planAnswers(db, ctx.clerkId, rows, nowMs) : undefined);
   const [drawSittings, setWork, schedule, rewards, generatedAdmin, entry, proGuarantee] =
     await Promise.all([
       want === "now" ? early.sittings() : null,
       // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
-      plan === "practice" &&
-      (!ctx.hasTutor || ctx.ownPlan) &&
+      (ctx.ownPlan || (plan === "practice" && !ctx.hasTutor)) &&
       (ownSessions.length === 0 || hasStudyPlan(ctx.plan.id)) &&
-      (byAccount.planAnswers || !ctx.taughtUnread)
+      (forPlan || !ctx.taughtUnread)
         ? // a tutor's code has no study plan
-          byAccount.planAnswers
+          forPlan
           ? loadStudyPlan(
               db,
               {
@@ -586,12 +580,19 @@ export async function loadPortalData(
               {
                 account: rows.account,
                 runs: rows.runs,
-                answers: byAccount.planAnswers,
+                answers: forPlan,
                 guarantee: byAccount.proGuarantee,
               },
               nowMs
             ).then((made) =>
-              withSetWork(made, taughtWork, done, nowMs, !!ctx.taughtUnread || levelsUnkept)
+              withSetWork(
+                made,
+                taughtWork,
+                done,
+                nowMs,
+                !!ctx.taughtUnread || levelsUnkept,
+                calendar
+              )
             )
           : null
         : (taughtWork ?? homeworkReads(db, ctx, nowMs)).then((reads) =>
@@ -608,10 +609,12 @@ export async function loadPortalData(
     (ctx.placedInClass || (plan !== "practice" && ctx.showCalendar)) &&
     (!calendar || calendar.unread.booked);
   const begun = begunOf(await early.open, dailyTenDay(new Date(nowMs)));
+  // the class's homework took over from the plan: what they did on it stays
+  const ownPieces = plan === "cohort" && !ctx.ownPlan ? ownDone(account, runs, begun, nowMs) : [];
   const homework = setWork && {
     ...withPlacementDue(
-      { ...setWork, work: withBegun(setWork.work, begun) },
-      ctx.cohortOpens ? entry : null,
+      { ...setWork, work: withBegun([...setWork.work, ...ownPieces], begun) },
+      entryPlan === "cohort" ? entry : null,
       today
     ),
     failed: bookedUnread || setWork.failed,

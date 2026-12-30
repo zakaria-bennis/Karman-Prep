@@ -13,6 +13,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
 import { lastSchoolDay } from "@/lib/school/ending";
 import { meetingsOf, termsOf, type ClassMeeting } from "@/lib/school/homework";
+import { classTookOver } from "./class-work";
 import { countOpenHomework, taughtRows } from "./homework";
 import { getPlan } from "@/lib/plans";
 import { refundedChatOf } from "@/lib/chat/refunded";
@@ -41,16 +42,16 @@ export interface StudentContext {
   plan: StudentPlan;
   /** The plan is the testing switch's choice (staff reviewing a plan), not one paid or granted. */
   planFromTester?: boolean;
-  /** A Cohort seat held with the deposit that has not opened yet, and when it does (getPlan). */
-  cohortOpens?: { at: string | null };
+  /** A Cohort seat that has not opened yet, and when it does (getPlan). */
+  cohortOpens?: { at: string | null; full?: true };
   /** The account has had a subscription before (getPlan): no free trial is offered to it. */
   hadPlan?: true;
   /** Open tutor homework, for the tab badge. */
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
-  /** In a school class, or on Free or Pro and taught only by the class of a Cohort seat that has not opened yet,
-   *  or on a Pro plan of their own and an outside tutor's code: their own study plan goes on, with anything set for them beside it. */
+  /** On the Cohort, until their class's homework takes over (class-work.ts); or in a school class; or on Free
+   *  or Pro and taught only by the class of a Cohort seat that has not opened yet, or on a Pro plan of their own and an outside tutor's code: their own study plan goes on, with anything set for them beside it. */
   ownPlan?: boolean;
   /** Seated in a school class (a teacher can set work), so the menu has Homework. */
   inSchool: boolean;
@@ -177,13 +178,29 @@ export async function studentContextFor(
     !!resolved?.sources?.some((s) => s.kind === "tutor-affiliate");
   // a school student has one too, beside the class's homework (founder, 2026-12-30); one in a Cohort or on a
   // Karman tutor's roster follows them
+  // a Cohort student has one from the day they pay until their class's homework takes over (class-work.ts)
+  let classUnread = false;
+  const beforeClass =
+    plan.id === "cohort" &&
+    !taught.failed &&
+    !taught.tutors.length &&
+    !(await classTookOver(
+      createAdminClient() as unknown as SupabaseClient,
+      taught,
+      !!resolved?.sources?.some((s) => s.kind === "tutor-affiliate")
+    ).catch((error: unknown) => {
+      console.error("[student] class work:", error instanceof Error ? error.message : error);
+      classUnread = true;
+      return true;
+    }));
   const hasOwnPlan =
     !taught.failed &&
     !taught.tutors.length &&
-    (inSchool
-      ? (!inCohort || !!resolved?.cohortOpens) && portalPlanOf(plan.id) === "practice"
-      : (resolved?.cohortOpens ? inCohort || onCode : onCode && !inCohort) &&
-        (plan.id === "free" || plan.id === "pro"));
+    (beforeClass ||
+      (inSchool
+        ? (!inCohort || !!resolved?.cohortOpens) && portalPlanOf(plan.id) === "practice"
+        : (resolved?.cohortOpens ? inCohort || onCode : onCode && !inCohort) &&
+          (plan.id === "free" || plan.id === "pro")));
   // on the school's Pro and nothing else: the day it ends is theirs to know
   const schoolEnds =
     plan.id === "practice" && resolved?.sources.every((s) => s.kind === "school")
@@ -218,6 +235,6 @@ export async function studentContextFor(
     ...(placedInClass ? { placedInClass } : {}),
     ...(refundedChat ? { refundedChat } : {}),
     showCalendar: showsCalendar(plan),
-    ...(taught.failed ? { taughtUnread: true } : {}),
+    ...(taught.failed || classUnread ? { taughtUnread: true } : {}),
   };
 }

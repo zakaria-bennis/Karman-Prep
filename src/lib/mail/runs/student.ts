@@ -459,6 +459,12 @@ export const comeBack: Reader = async ({ db, now }) => {
       db.from("study_plan_days").select("user_id").in("user_id", part).gt("day", day)
     ))
       quiet.delete(v.user_id);
+  // a class's homework takes the plan's place, so a student in one has no plan to come back to
+  for (const part of slices([...quiet], 100))
+    for (const v of await rows<{ user_id: string }>(
+      db.from("cohort_members").select("user_id").in("user_id", part).is("left_at", null)
+    ))
+      quiet.delete(v.user_id);
   const who = await people(db, [...quiet]);
   const minutes = `${CHALLENGE_MINUTES} minutes`;
   return [...quiet].flatMap((id) => {

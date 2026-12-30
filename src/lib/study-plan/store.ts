@@ -66,7 +66,7 @@ const mostlyBlank = ({ answered, total }: PlanRunRow) =>
   answered != null && answered * 2 < (total ?? 0);
 
 /** The runs finished since `since`, newest first. */
-const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
+export const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
   rows
     .filter(
       (r): r is PlanRunRow & { completed_at: string } =>
