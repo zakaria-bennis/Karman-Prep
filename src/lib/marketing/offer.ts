@@ -460,9 +460,9 @@ export const GUARANTEE = {
     /** A missed promise has the cohort's three outcomes (founder, 2026-11-29, replacing "half the price back
      *  or free sessions" of 2026-11-12): the target or more, the promise was kept; half the target or more,
      *  half the price back or `freeSessions` free sessions; under half, the full price back or
-     *  `freeSessions` free sessions. The family chooses. A full practice test every week; Private 10 is one
-     *  session a week at most, Private 20 has no weekly cap; a session past the package is
-     *  `extraSessionPrice`. */
+     *  `freeSessions` free sessions. The family chooses. A full practice test every week; Private 10 is two
+     *  sessions a week at most (founder, 2026-12-30; it was one), Private 20 has no weekly cap; a session past
+     *  the package is `extraSessionPrice`. */
     extraSessionPrice: 149.5,
     cancelHours: 24,
     satWithinDays: PRIVATE_SAT_WITHIN_DAYS,
@@ -474,7 +474,7 @@ export const GUARANTEE = {
       `Take the SAT within ${PRIVATE_SAT_WITHIN_DAYS} days of the last session.`,
     ],
     packages: {
-      "private-10": { freeSessions: 5, weeklyCap: 1 },
+      "private-10": { freeSessions: 5, weeklyCap: 2 },
       "private-20": { freeSessions: 10, weeklyCap: null },
     },
   },

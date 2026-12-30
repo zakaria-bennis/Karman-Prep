@@ -164,18 +164,15 @@ describe("the booking screen", () => {
   });
 
   it("says the hour of a session already booked, on its day and beside it", async () => {
-    await open(
-      [
-        {
-          id: "a",
-          start: Date.parse("2027-03-16T21:30:00Z"),
-          minutes: 60,
-          focus: [],
-          state: "booked",
-        },
-      ],
-      /March 15, nothing open/
-    );
+    await open([
+      {
+        id: "a",
+        start: Date.parse("2027-03-16T21:30:00Z"),
+        minutes: 60,
+        focus: [],
+        state: "booked",
+      },
+    ]);
     const day = screen.getByRole("button", { name: /March 16, nothing open, your session/ });
     expect(day.querySelector("em")?.textContent).toMatch(/^\d+:30$/);
     fireEvent.click(day);
