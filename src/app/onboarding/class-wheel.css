@@ -1,0 +1,38 @@
+/* the class wheel (_steps/ClassStep.tsx): the score wheel with words, so five rows show and the outer ones stay
+   readable. Loaded beside intake.css, whose .ob-wheel it builds on. */
+.ks .ob-classes {
+  --ob-row: 52px;
+}
+.ks .ob-classes::before {
+  inset: calc(2 * var(--ob-row)) 0;
+}
+.ks .ob-classes > div {
+  height: calc(5 * var(--ob-row));
+  padding-block: calc(2 * var(--ob-row));
+  -webkit-mask-image: linear-gradient(rgb(0 0 0 / 0.7), #000 30%, #000 70%, rgb(0 0 0 / 0.7));
+  mask-image: linear-gradient(rgb(0 0 0 / 0.7), #000 30%, #000 70%, rgb(0 0 0 / 0.7));
+}
+.ks .ob-classes > div > button {
+  font-size: 27px;
+  letter-spacing: -0.01em;
+  scale: 0.62;
+  opacity: 0.6;
+}
+.ks .ob-classes > div > button[data-near="1"] {
+  opacity: 0.8;
+}
+@media (max-height: 700px) {
+  .ks .ob-classes {
+    --ob-row: 40px;
+  }
+}
+/* the smallest phones: shorter rows, so the step's middle is not pushed down (tests/e2e/onboarding-fit) */
+@media (max-height: 600px) {
+  .ks .ob-classes {
+    --ob-row: 36px;
+  }
+}
+/* no lonely last word in the fox's line over the wheel */
+.ks .ob:has(.ob-classes) .ob-say {
+  text-wrap: balance;
+}

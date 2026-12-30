@@ -23,7 +23,8 @@ const MODES = ["dark", "light"] as const;
 
 /** Invented answers: a first-timer at 1200 who wants 1400 and studies on their own. */
 const ANSWERS = {
-  step: 10,
+  // the last step's place in ONBOARDING_STEPS (src/app/onboarding/_steps/shared.ts), counted from 0
+  step: 12,
   role: "student",
   satDate: "not_sure",
   score: "1200",
