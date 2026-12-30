@@ -20,6 +20,8 @@ It should say, in one line, that Assign all gives each student who has no homewo
 Why the first: it says all three things, that it is personalized, for how many, and that they have none. It counts students, not
 assignments, because a student can get two or three.
 
+On a phone all of them fit two lines, except the seventh, which takes three.
+
 ## The words on a row
 
 | Status | Means |
