@@ -151,7 +151,7 @@ async function mistakesLeft(to: readonly GiveTo[], target: string): Promise<Left
 }
 
 /** Whether an outside tutor may choose another exam over the one a Karman tutor set and the student has not
- *  taken yet (founder's pick to come, 2026-12-30: no, until they say otherwise). */
+ *  taken yet (founder, 2026-12-30: no). */
 const OUTSIDE_REPLACES_KARMAN = false;
 
 /** Whoever has an exam from a Karman tutor (or an admin) still to take. Null when it could not be read. */

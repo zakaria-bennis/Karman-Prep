@@ -416,9 +416,9 @@ describe("invites", () => {
     place.take.mockResolvedValueOnce({ ok: false, why: "limit" });
     expect(await admin.inviteMember({ email: "new@school.org", role: "teacher" })).toEqual({
       ok: false,
-      message: "Your school has sent 50 invites today. You can send more tomorrow.",
+      message: "Your school has sent 100 invites today. You can send more tomorrow.",
     });
-    expect(place.take).toHaveBeenCalledWith("school-invites:school-1", 50);
+    expect(place.take).toHaveBeenCalledWith("school-invites:school-1", 100);
     expect(writes).toEqual([{ table: "school_invites", op: "update" }]);
     failingWrites.add("school_invites");
     expect((await admin.inviteMember({ email: "new@school.org", role: "teacher" })).ok).toBe(false);

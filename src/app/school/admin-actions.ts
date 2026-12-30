@@ -37,7 +37,7 @@ const inviteSchema = z
   .strict();
 
 /** Invites one school may send in a day, those it canceled included. */
-const INVITES_A_DAY = 50;
+const INVITES_A_DAY = 100;
 
 export async function inviteMember(input: z.input<typeof inviteSchema>): Promise<Result> {
   const ctx = await adminContext();
