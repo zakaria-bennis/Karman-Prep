@@ -29,8 +29,8 @@ const SHOTS = {
     counts: "1430",
     only: "desk",
   },
-  // the status email to the parents at its end, over the button that sends it: the third point's phone. The address
-  // above it (`over`) is left out, and the letter's box is pulled taller by as much
+  // the status email to the parents, over the button that sends it: the third point's phone. The letter's box
+  // shows `lines` of it, down to the last one before the signature (`after`: the lines left below)
   update: {
     path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
     place: "lake",
@@ -38,8 +38,8 @@ const SHOTS = {
     only: "phone",
     phone: { width: 320, height: 701 },
     top: "section:has(> header > #write) textarea",
-    over: "label:has(input[type=email])",
-    end: "textarea",
+    lines: 15,
+    after: 3,
   },
 };
 /** The panels on their own. `take`: how each begins, or what it is called. `wide` and `narrow`: the window
@@ -66,12 +66,14 @@ const PANELS = {
     width: 1010,
     rows: 5,
   },
-  // the days practiced, beside what was done in them
+  // the days practiced, beside what was done in them: six numbers, each a piece of its own (`pieces`)
   practice: {
     path: "/dev/shell?real=0&page=progress",
     take: ["Activity", "Calendar"],
     press: ["2 months"],
     tab: "Calendar",
+    pair: { width: 944, height: 611 },
+    pieces: "button",
   },
   // the tutor's week on Schedule, wide enough for its seven days
   week: {
@@ -217,27 +219,20 @@ async function screen(name, shot, size, look) {
       [shot.top, inset + 16]
     );
   }
-  if (shot.end)
-    await page.evaluate((sel) => {
-      const el = document.querySelector(sel);
-      el.scrollTop = el.scrollHeight;
-      // from "For homework" on: the homework, then the next session to its last word
-      el.scrollTop -= 5.65 * parseFloat(getComputedStyle(el).lineHeight);
-    }, shot.end);
-  if (shot.over)
+  if (shot.lines)
     await page.evaluate(
-      ([sel, over]) => {
+      ([sel, lines, after]) => {
         const el = document.querySelector(sel);
-        const { top, height } = el.getBoundingClientRect();
-        const above = top - document.querySelector(over).getBoundingClientRect().top;
-        const line = parseFloat(getComputedStyle(el).lineHeight);
-        // by whole lines, so none is cut in half at its foot
-        const more = Math.floor(above / line) * line;
-        el.style.height = `${height + more}px`;
+        const { lineHeight, paddingTop, paddingBottom } = getComputedStyle(el);
+        const line = parseFloat(lineHeight);
+        const pad = parseFloat(paddingTop) + parseFloat(paddingBottom);
+        // by whole lines, so none is cut in half
+        el.style.height = `${lines * line + pad + 2}px`;
+        el.style.minHeight = "0";
         el.style.maxHeight = "none";
-        window.scrollBy({ top: more - above, behavior: "instant" });
+        el.scrollTop = el.scrollHeight - el.clientHeight - after * line;
       },
-      [shot.top, shot.over]
+      [shot.top, shot.lines, shot.after]
     );
   await page.waitForTimeout(1600);
   // and the page ends behind the bar at the foot, so no edge of a panel shows under it
@@ -262,9 +257,26 @@ async function panel(name, shot, size, look) {
   if (desk && shot.window) view.viewport = { ...view.viewport, width: shot.window };
   const page = await open(shot, view, look, PLACE, SOFT);
   await page.addStyleTag({ content: "main { padding-bottom: 100vh !important }" });
+  // two panels the portal has in different places are stood side by side, at one height
+  if (desk && shot.pair)
+    await page.evaluate(
+      ([take, { width, height }]) => {
+        const row = document.createElement("div");
+        row.style.cssText = `display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: ${width}px; height: ${height}px`;
+        const on = take.map((t) => document.querySelector(`main section[aria-label="${t}"]`));
+        // on the page's own board, outside the score they stood in
+        row.style.gridColumn = "1 / -1";
+        on[1].parentElement.parentElement.prepend(row);
+        row.append(...on);
+        for (const el of on) Object.assign(el.style, { height: "100%", minHeight: "0" });
+        const list = on[0].querySelector("ul");
+        Object.assign(list.style, { height: "100%", gridAutoRows: "1fr" });
+      },
+      [shot.take, shot.pair]
+    );
   await page.waitForTimeout(1200);
   const boxes = await page.evaluate(
-    ([take, width, height, rows, top, corner, shown]) => {
+    ([take, width, height, rows, top, corner, shown, pieces]) => {
       const all = [...document.querySelectorAll("main section, main nav")];
       const found = take.map((t) =>
         all.find((el) => (el.getAttribute("aria-label") ?? el.textContent.trim()).startsWith(t))
@@ -282,8 +294,12 @@ async function panel(name, shot, size, look) {
       window.scrollTo({ top: window.scrollY + at.top - top, behavior: "instant" });
       const wide = Math.max(...on.map((el) => el.getBoundingClientRect().right)) - at.left;
       const radius = (corner * wide) / shown;
-      for (const el of on) el.style.borderRadius = `${radius}px`;
-      return on.map((el) => {
+      // a panel with no ground of its own is cut out by its pieces
+      const cut = on.flatMap((el, i) =>
+        pieces && i === 0 ? [...el.querySelectorAll(pieces)] : [el]
+      );
+      for (const el of cut) el.style.borderRadius = `${radius}px`;
+      return cut.map((el) => {
         const { left, top: y, width: w, height: h } = el.getBoundingClientRect();
         return { x: left, y, w, h, radius };
       });
@@ -296,6 +312,7 @@ async function panel(name, shot, size, look) {
       PANEL_TOP,
       CORNER,
       shown,
+      desk ? shot.pieces : "",
     ]
   );
   await page.waitForTimeout(2500);

@@ -18,6 +18,7 @@ import { sessionWhen } from "./Statuses";
 import { Blank } from "./TeachList";
 import { Face, useStudentById, useTutor } from "./tutorData";
 import { useStudentView } from "./useStudentView";
+import st from "./statuses.module.css";
 import s from "./student.module.css";
 import t from "./tutor.module.css";
 
@@ -82,6 +83,17 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
   );
 }
 
+/** "Mon, Dec 21 · 5 to 6 PM"; on a phone the day alone, which is all the row has room for. */
+function When({ of }: { of: TutorSession }) {
+  const [day, hours] = sessionWhen(of.start, of.end).split(" · ");
+  return (
+    <span>
+      {day}
+      <span className={st.hours}> · {hours}</span>
+    </span>
+  );
+}
+
 export default function OwnStatuses({ open, onGo }: { open: string | null; onGo: Go }) {
   const { sessions, students, readOnly } = useTutor();
   const mounted = useMounted();
@@ -101,7 +113,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
             <Face name={x.who} />
             <span className={t.rowText}>
               <b>{x.who}</b>
-              <span>{sessionWhen(x.start, x.end)}</span>
+              <When of={x} />
             </span>
             <span className={t.rowEnd}>
               {word}
