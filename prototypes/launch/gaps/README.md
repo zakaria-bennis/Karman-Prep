@@ -2,14 +2,14 @@
 
 December 30, 2026. Nothing is fixed here. You say what gets built.
 
-Where this stands: the inventory and the threads are whole, read from the code, and 21 hand-offs tried for real with two people. The student portal has been walked on screen for nine kinds of student. The parent portal too, for six kinds of parent. Both tutor portals too, for six kinds of tutor. The school portal too, from an empty school to one with 245 students. Admin and website follow.
+Where this stands: the inventory and the threads are whole, read from the code, and 21 hand-offs tried for real with two people. The student portal has been walked on screen for nine kinds of student. The parent portal too, for six kinds of parent. Both tutor portals too, for six kinds of tutor. The school portal too, from an empty school to one with 245 students. The main menu pages of the admin too. Its inner pages and the website follow.
 
 ## In numbers
 
-- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **387** were opened, or a fault in them was found. **579** were not seen on screen. The rest were checked in the code or by a script.
+- **966** pages, pop-ups, states, emails, jobs, skills and exams are in the inventory. **433** were opened, or a fault in them was found. **533** were not seen on screen. The rest were checked in the code or by a script.
 - **157** threads between people are followed in `threads.md`.
-- **162** gaps: 93 just need building, 26 need your pick, 43 belong to another LAUNCH session.
-- 61 were seen on screen. 101 were read in the code and still have to be seen; they are marked "code".
+- **167** gaps: 96 just need building, 28 need your pick, 43 belong to another LAUNCH session.
+- 63 were seen on screen. 104 were read in the code and still have to be seen; they are marked "code".
 
 ## The ten that hurt most
 
@@ -49,7 +49,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G93 | The SAT date picked on the Pricing card is not carried to Reserve, which asks for it again. Hurts: Cohort families. | Pricing, Cohort card, Reserve a seat | minutes | Just build it | code |
 | G101 | A signed-in parent who presses Take the practice test is sent to a portal with no word that the test is for the student. Hurts: Parents. | Free practice test | hours | Just build it | on screen |
 
-### Student (25)
+### Student (27)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
@@ -70,6 +70,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G83 | A student who pays for a plan of their own and also joins an outside tutor's group is told that their Pro comes from the tutor, and that leaving moves them to Free. Hurts: Paying students with a tutor code. | Settings, Your tutor | minutes | Just build it | code |
 | G145 | A new Private student with no tutor yet reads Nothing due on Homework, while Schedule says Matching you with a tutor. Hurts: New Private students. | Homework, Private, no tutor yet | minutes | Just build it | on screen |
 | G152 | When a Cohort is over, the student simply finds themselves on Free with an offer for a 3-day trial. Nothing says the class has ended or what they keep. Hurts: Cohort students after their class. | Today, after the Cohort plan ends | hours | Your pick: Say it once with what comes next (scores, guarantee, scholarship, Pro), or say nothing. Recommended: one card, shown once. | on screen |
+| G171 | A student who holds two plans at once, such as Private hours and a Cohort seat, can book sessions only under the higher plan. Hurts: Families who bought two plans. | Schedule, two plans at once | hours | Just build it | code |
 | G80 | The offer to add sessions to Apple or Google Calendar on first opening Schedule is never shown to a real student, though the sync itself is built in Settings. Hurts: Private students. | Schedule, first opening | hours | Just build it | code |
 | G84 | A Cohort student whose seat gives the plan before a class is set reads the Scholarship page as if they were not in a cohort yet. Hurts: Cohort students waiting for a class. | Settings, Scholarship | minutes | Just build it | on screen |
 | G146 | When a Cohort or Pro plan ends, the portal changes to Free with no word that the plan ended or what stays open; only an email can say it. Hurts: Students whose Cohort or Pro ended. | Today, first open after a plan ended | hours | Your pick: One line on Today, put away with a press, or leave it to the email. Recommended: one line. | on screen |
@@ -78,8 +79,9 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G36 | The first-visit tour is remembered only on the device, so it opens again on every new phone or computer. Hurts: Students. | First visit on a second device | hours | Just build it | code |
 | G85 | The email address in Profile cannot be edited and nothing says where to change it. Hurts: Every student. | Settings, Profile | minutes | LAUNCH 10 | code |
 | G161 | After a yes or no to a parent, every student is sent to the level check, even one who already pays. Hurts: Paying students. | Invite page | minutes | Just build it | on screen |
+| G170 | The full-screen cards in Rewards take no Back step: on a phone, Back leaves the page instead of closing the card. Hurts: Students on a phone. | Rewards, a card opened full screen | minutes | Just build it | code |
 
-### Parent (17)
+### Parent (18)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
@@ -96,6 +98,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G7 | A request waiting for the student to confirm cannot be sent again or taken back from the parent's side. Hurts: New parents. | Account, Students, Waiting for them to confirm | hours | LAUNCH 2 | code |
 | G9 | Sending one more link than the limit cancels the oldest waiting one without telling the parent. Hurts: Parents of several children. | Account, Add another student | minutes | LAUNCH 2 | code |
 | G14 | When the bill cannot be read, a family that is paying sees the plan called Free. Hurts: Parents who pay, when Stripe is slow. | Account, Plan | minutes | Just build it | on screen |
+| G172 | After a refund, a parent can still read the student's old chat with the tutor. Hurts: Families after a refund. | Chat, after a refund | hours | Your pick: Keep it readable for a set time, or close it with the plan. Recommended: the same time the student gets. | code |
 | G8 | Several links sent look identical (Link sent, Works until), so a parent cannot tell which child each is for. Hurts: Parents of several children. | Account, Students | hours | LAUNCH 2 | on screen |
 | G12 | The Sunday, exam, low hours and SAT week emails have no switch in Account. Only a link inside each email stops them. Hurts: Parents. | Account, Updates | hours | Your pick: One switch per email, or one switch called Weekly and exam emails. Recommended: one switch. | code |
 | G154 | Two children with the same name look exactly the same in the row of children at the top. Hurts: Families with two children, or a child linked twice. | The row of children, every page | hours | LAUNCH 2 | on screen |
@@ -225,7 +228,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G125 | The day-before email skips outside tutors' sessions. Hurts: Outside tutors' students. | Email, day before | hours | LAUNCH 3 | code |
 | G127 | A student who misses a class gets no email; only a missed 1:1 has one. Hurts: Cohort students. | Email, missed session | hours | Just build it | code |
 
-### Skills and exams (15)
+### Skills and exams (17)
 
 | No. | What is missing | Where | Size | What it needs | Checked |
 | --- | --- | --- | --- | --- | --- |
@@ -235,6 +238,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G29 | That topic quiz promises that a skill moves up, but it changes the older skill levels, not the saved Bronze to Platinum level the cards show. Hurts: School students. | The start page of a Domain quiz | hours | Just build it | on screen |
 | G164 | The level check's result forgets the goal score and SAT date saved in the account when it is taken on another device than the sign-up; the plan then says 8 weeks for a test 23 weeks away. Hurts: New students who change device. | Level check, result and study plan | hours | Just build it | on screen |
 | G166 | With the 50 free questions used, the Daily 10 opens the full offer with prices, but a set, endless or time trial opens a bare card with no price and no word on what Pro gives. Hurts: Free students ready to buy. | Skill page, Start skill set, Free with none left | hours | Just build it | on screen |
+| G173 | A Pro student who has not taken the placement exam sees only that exam on the Exams page. Nothing says that the 20 exams they pay for open afterwards. Hurts: New Pro students. | Exams page, Pro, before the placement exam | minutes | Just build it | on screen |
 | G30 | Back and Done on a topic quiz lead to the Exams page instead of back to the homework. Hurts: School students. | Domain quiz, Back and Done | minutes | Just build it | on screen |
 | G31 | A time trial a tutor sets for a whole section links to the old time trial page, not the new one over the portal. Whether every list uses that link was not checked on screen. Hurts: Students with a tutor. | Homework, a time trial set by a tutor | hours | Just build it | on screen |
 | G34 | The day for the Daily 10, the Challenge and the streak ends at midnight Central for everyone, not at the student's own midnight. Hurts: Students outside Central time. | Today, Daily 10 and Challenge | a day | Your pick: Keep one Central day for everyone, or use each student's own midnight. Recommended: the student's own midnight for the Daily 10 and streak, the Challenge stays shared. | code |
@@ -244,6 +248,7 @@ Size is the time to build it. "Your pick" lists the choice and what we recommend
 | G168 | Coming back to a half-done Daily 10, Keep going opens a card that says Start Daily 10 and ten questions, as if nothing was done. Hurts: Students. | Today, Daily 10, Keep going | minutes | Just build it | on screen |
 | G163 | If the list of exams cannot be read, the Exams page shows an error with no Try again button. Hurts: Students on a weak connection. | Exams page, when the server cannot answer | minutes | Just build it | code |
 | G167 | With the free questions used, the empty Mistake Log still offers Start Daily 10, though Today shows it as Upgrade. Hurts: Free students. | Mistake Log, Free with none left | minutes | Just build it | on screen |
+| G174 | Three old pages still open by address: Daily practice, Earlier learning history and the old time trial. They look different and use old skill names. Hurts: Anyone with an old link. | Old addresses under Learn | minutes | Your pick: Forward them to the portal's own pages, or keep them. Recommended: forward, and delete them. | on screen |
 
 ## The batches, in the order we would build them
 
@@ -253,14 +258,14 @@ Each could be one pull request. Batches that mostly belong to another session co
 | --- | --- | --- | --- |
 | Today tells all | G37, G39, G38, G40, G46, G41, G42, G52 | 8 of 8 | free |
 | Class days | G109, G110 | 2 of 2 | free |
+| Schedule | G77, G81, G79, G78, G145, G171, G80 | 5 of 7 | free |
 | Email links | G115, G116, G117, G118, G119, G120 | 6 of 6 | free |
 | Reserve safety | G86, G87, G88, G93 | 4 of 4 | free |
 | Right account at checkout | G90, G89, G92, G91 | 4 of 4 | free |
 | Payment states | G144, G72, G153, G73, G146 | 3 of 5 | free |
 | Payment news | G136, G134, G135, G137, G138, G139 | 5 of 6 | free |
-| Schedule | G77, G81, G79, G78, G145, G80 | 4 of 6 | free |
 | Session news | G123, G122, G124, G126, G125, G127 | 3 of 6 | LAUNCH 3 |
-| Old quiz screens | G27, G28, G29, G30, G31, G165 | 6 of 6 | free |
+| Old quiz screens | G27, G28, G29, G30, G31, G165, G174 | 6 of 7 | free |
 | Buyer emails | G111, G112 | 1 of 2 | free |
 | Email failures | G114, G143 | 2 of 2 | free |
 | Answers | G157, G141 | 2 of 2 | free |
@@ -281,6 +286,7 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Turn emails on | G113 | 0 of 1 | free |
 | Reserve hand-off | G95 | 0 of 1 | free |
 | Guarantee promises | G106, G107 | 0 of 2 | LAUNCH 2 |
+| Exam page ends | G173, G33, G163 | 2 of 3 | free |
 | Free limit offer | G166, G167 | 2 of 2 | free |
 | First open | G76 | 0 of 1 | free |
 | Class dates | G94 | 0 of 1 | free |
@@ -291,12 +297,12 @@ Each could be one pull request. Batches that mostly belong to another session co
 | Level check result | G164 | 1 of 1 | free |
 | Email words | G121, G142 | 1 of 2 | LAUNCH 2 |
 | Contact follow-up | G55 | 0 of 1 | free |
-| Plan endings | G152 | 0 of 1 | free |
+| Plan endings | G152, G172 | 0 of 2 | free |
 | Tutor small repairs | G24, G25, G26 | 1 of 3 | LAUNCH 3 |
 | Student's own day | G34 | 0 of 1 | free |
 | Student first visit | G36 | 1 of 1 | free |
 | Daily 10 card | G168 | 1 of 1 | free |
-| Exam page ends | G33, G163 | 1 of 2 | free |
+| Student small repairs | G170 | 1 of 1 | free |
 | School time over | G58, G68, G69, G155, G59 | 1 of 5 | LAUNCH 1 |
 | Parent messages | G1, G2 | 0 of 2 | LAUNCH 2 |
 | Tutor schedule | G15, G16, G17 | 0 of 3 | LAUNCH 3 |
