@@ -36,15 +36,14 @@
 /* after */
 .after { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; height: min(100dvh - 118px, 660px); }
 .level { position: relative; overflow: hidden; min-height: 0; padding: 0 !important; }
-.level svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.level canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .level p { position: absolute; margin: 0; color: #fff; }
-.was { inset: 0 0 auto; border-top: 3px dashed rgb(255 255 255 / 0.85); }
-.was span { position: absolute; right: 28px; top: 10px; font: 700 26px/1.2 var(--font-heading); white-space: nowrap; }
-.was[data-down] span { top: auto; bottom: 8px; }
-.num { top: 0; left: 40px; font: 800 200px/0.86 var(--font-heading); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.was { top: 0; right: 28px; font: 700 26px/1.2 var(--font-heading); white-space: nowrap; }
+.was, .num, .say { text-shadow: 0 1px 10px rgb(8 28 58 / 0.55); }
+.num { top: 0; left: 76px; font: 800 200px/0.86 var(--font-heading); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .num span { font-size: 0.5em; letter-spacing: 0; margin-left: 0.04em; }
 .num em { font: 700 0.2em/1 var(--font-heading); letter-spacing: 0; margin-left: 0.3em; }
-.say { left: 44px; bottom: 34px; font-size: 30px; font-weight: 550; line-height: 1.2; }
+.say { left: 78px; bottom: 34px; font-size: 30px; font-weight: 550; line-height: 1.2; }
 .say b { font: 800 64px/1 var(--font-heading); margin-right: 4px; }
 .side { display: grid; grid-template-rows: auto 1fr; gap: 14px; }
 .side > :only-child { grid-row: 1 / -1; }
@@ -83,10 +82,10 @@
   .lists li { margin: 0 8px 0 44px; padding: 6px 0; font-size: 17px; }
   .after { grid-template-columns: minmax(0, 1fr); height: auto; }
   .level { height: calc(100dvh - 402px); }
-  .num { left: 22px; font-size: 108px; }
-  .was span { right: 16px; top: 6px; font-size: 19px; }
+  .num { left: 34px; font-size: 98px; }
+  .was { right: 16px; font-size: 16px; }
   .num em { font-size: 0.165em; margin-left: 0.28em; }
-  .say { left: 22px; bottom: 20px; font-size: 20px; }
+  .say { left: 36px; bottom: 14px; font-size: 20px; }
   .say b { font-size: 44px; }
               .rows button { grid-template-columns: 36px minmax(0, 1fr) 54px; grid-template-rows: auto auto; gap: 8px 12px; padding: 12px; }
   .rows i { grid-row: 1 / 3; }

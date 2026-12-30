@@ -118,6 +118,7 @@ const RESULT: Record<string, { before: number | null; now: number; up?: number; 
   "3": { before: 40, now: 60, up: 2, of: 2, left: 1 },
   down: { before: 68, now: 60, up: 7, of: 22, left: 3 },
   first: { before: null, now: 60, of: 22, left: 3 },
+  low: { before: 18, now: 31, up: 14, of: 22, left: 3 },
   high: { before: 81, now: 94, up: 18, of: 25, left: 0 },
 };
 function After({ n, kind }: { n: number; kind: string }) {
