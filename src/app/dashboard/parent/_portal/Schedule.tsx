@@ -7,6 +7,7 @@
 //   3. The rest, upcoming and past, with recordings where there are some.
 // Booking, moving and canceling are Private only (founder, 2026-11-16) and go straight into the tutor's
 // calendar (BookSheet.tsx). A class that will be missed is told to the tutor and the team.
+import { SUPPORT, type TutorParentLine } from "@/lib/tutor-parent/model";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
@@ -45,10 +46,10 @@ function Hours() {
 /** What a parent can do about one still to come: move or cancel a session, or say a class is missed. */
 function Change({ session, next = false }: { session: SessionView; next?: boolean }) {
   const { ask } = useParent();
-  const { thread } = useChild();
+  const { thread, letters, writesTo } = useChild();
   const look = next ? styles.glassBtn : kit.quiet;
-  if (session.kind !== "1:1" && toldMissing(thread, session))
-    return <span className={styles.told}>You told Karman</span>;
+  if (session.kind !== "1:1" && toldMissing([...thread, ...letters], session))
+    return <span className={styles.told}>You told {writesTo ?? SUPPORT}</span>;
   if (session.kind !== "1:1")
     return (
       <button
@@ -81,7 +82,7 @@ function Change({ session, next = false }: { session: SessionView; next?: boolea
 
 /** This parent has already said the class will be missed: a class moved since then is asked again. */
 export const toldMissing = (
-  thread: readonly Pick<FamilyMessage, "from" | "kind" | "sessionStartsAt">[],
+  thread: readonly Pick<FamilyMessage | TutorParentLine, "from" | "kind" | "sessionStartsAt">[],
   session: Pick<SessionView, "startsAt">
 ) =>
   thread.some(

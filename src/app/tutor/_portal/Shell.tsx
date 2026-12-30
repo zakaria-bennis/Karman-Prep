@@ -137,6 +137,7 @@ function Shell({ data }: { data: TutorData }) {
       if (to.session) next.set("session", to.session);
       if (to.class) next.set("class", to.class);
       if (to.chatWith) next.set("with", to.chatWith);
+      if (to.family) next.set("family", to.family);
       if (to.view) next.set("view", to.view);
       if (to.status) next.set("status", to.status);
       if (to.setup) next.set("setup", "1");
@@ -155,7 +156,9 @@ function Shell({ data }: { data: TutorData }) {
   );
 
   /** Messages not read yet, on Chat's picture. */
-  const unread = data.unread.reduce((n, c) => n + c.count, 0);
+  const unread =
+    data.unread.reduce((n, c) => n + c.count, 0) +
+    (data.families ?? []).reduce((n, f) => n + f.unread, 0);
   const lit: TutorPage = student || klass ? "students" : page;
   /** One form of the menu: its items, and the lit one's place in them. A page the phone's bar has no
    *  picture for (Pay) lights the profile picture it is reached from. */
@@ -237,6 +240,7 @@ function Shell({ data }: { data: TutorData }) {
       <TutorChat
         rail={rail}
         with={q.get("with")}
+        family={q.get("family")}
         statuses={q.get("view") === "statuses"}
         open={q.get("status")}
         reviewed={Number(q.get("reviewed")) || 0}

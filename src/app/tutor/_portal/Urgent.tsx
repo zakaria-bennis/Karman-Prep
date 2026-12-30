@@ -38,6 +38,11 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
             name: `${task.student.first} was warned in chat`,
             line: "A message looked like passing answers.",
           };
+    case "parent":
+      return {
+        name: `${task.family.parent} wrote`,
+        line: `${task.family.student}'s parent, ${dayIn(task.family.waitingSince!, now)}`,
+      };
     case "chat":
       return { name: `${task.student.first} wrote`, line: task.chat.last };
     case "flag":
@@ -69,6 +74,7 @@ const DO: Record<Task["kind"], string> = {
   status: "Review",
   paused: "Open",
   warned: "Got it",
+  parent: "Reply",
   chat: "Reply",
   flag: "Open",
   pro: KEEP_PRO,
@@ -150,13 +156,15 @@ function Row({
 }
 
 const who = (x: Task): string =>
-  "student" in x
-    ? x.student.first
-    : "session" in x
-      ? x.session.who.split(" ")[0]
-      : "who" in x
-        ? x.who.split(" ")[0]
-        : "";
+  x.kind === "parent"
+    ? x.family.parent
+    : "student" in x
+      ? x.student.first
+      : "session" in x
+        ? x.session.who.split(" ")[0]
+        : "who" in x
+          ? x.who.split(" ")[0]
+          : "";
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** A line that stands for many. `behind`: students with no homework who are not offered any yet. */
@@ -165,6 +173,8 @@ function groupWords(kind: Kind, tasks: Task[], behind: number): { name: string; 
   switch (kind) {
     case "status":
       return { name: `${tasks.length} more statuses`, line: people };
+    case "parent":
+      return { name: `${tasks.length} more parents wrote`, line: people };
     case "chat":
       return { name: `${tasks.length} more students wrote`, line: people };
     case "flag":
@@ -186,6 +196,7 @@ function groupWords(kind: Kind, tasks: Task[], behind: number): { name: string; 
 }
 const GROUP_DO: Record<Kind, string> = {
   status: "Review",
+  parent: "Open",
   chat: "Open",
   flag: "Open",
   homework: "Check",

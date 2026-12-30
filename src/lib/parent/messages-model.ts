@@ -1,8 +1,8 @@
 /*
  * The parent portal's Messages, as plain data (founder, 2026-11-12): the tutor's notes read like
  * an inbox, each with a glance at that week's practice so a parent can compare one session's note
- * with the last, and one conversation with the Karman Prep team for questions and a class that will
- * be missed. A Private session is booked, moved and canceled in the tutor's calendar instead
+ * with the last, and one conversation with Karman support. What a parent writes to the tutor is in
+ * src/lib/tutor-parent. A Private session is booked, moved and canceled in the tutor's calendar instead
  * (src/app/dashboard/parent/_portal/BookSheet.tsx). Pure, so it is unit-tested; the database lives in
  * ./messages.ts.
  */
@@ -15,6 +15,10 @@ export type MessageKind = (typeof MESSAGE_KINDS)[number];
  *  (2026-12-23), still read in old conversations. */
 export const SEND_KINDS = ["message", "miss_class"] as const satisfies readonly MessageKind[];
 export type SendKind = (typeof SEND_KINDS)[number];
+
+/** Who a parent writes to: the student's tutor, or Karman support (founder, 2026-12-30). */
+export const CHATS = ["tutor", "support"] as const;
+export type ChatWith = (typeof CHATS)[number];
 
 export const KIND_LABEL: Record<MessageKind, string> = {
   message: "Message",
@@ -37,6 +41,7 @@ export const NEEDS_SESSION: ReadonlySet<MessageKind> = new Set(["miss_class"]);
 export const sendMessageInput = z
   .object({
     studentId: z.string().uuid(),
+    to: z.enum(CHATS),
     kind: z.enum(SEND_KINDS),
     sessionId: z
       .string()

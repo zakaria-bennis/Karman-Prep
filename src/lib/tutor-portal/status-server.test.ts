@@ -117,7 +117,7 @@ describe("sendStatus", () => {
     expect(tables()).toEqual(
       expect.arrayContaining(["parent_session_notes", "tutor_notes", "status_email_log"])
     );
-    expect(tables()).not.toContain("family_messages");
+    expect(tables()).not.toContain("tutor_parent_messages");
     expect(mail.send).not.toHaveBeenCalled();
     const recap = db.updates.filter((u) => u.table === "bookings").at(-1)!.row as Record<
       string,
@@ -129,17 +129,18 @@ describe("sendStatus", () => {
     );
   });
 
-  it("posts to each parent's Messages when chat is chosen", async () => {
+  it("posts in the tutor's chat with each parent when chat is chosen", async () => {
     const r = await sendStatus(caller, "b1", booking, status, ["portal", "chat"]);
     expect(r).toEqual({ ok: true, sent: ["portal", "chat"] });
-    const chat = db.inserts.find((i) => i.table === "family_messages")!.row as Record<
+    const chat = db.inserts.find((i) => i.table === "tutor_parent_messages")!.row as Record<
       string,
       unknown
     >[];
     expect(chat[0]).toMatchObject({
       parent_user_id: "p1",
-      author_role: "staff",
-      kind: "message",
+      tutor_user_id: caller.userId,
+      author_role: "tutor",
+      kind: "status",
       session_ref: "b1",
     });
     expect(String(chat[0].body)).toMatch(/^Maya Status \(11\/27\)\n\nSession Duration/);
