@@ -1,10 +1,12 @@
-# For tutors on a phone: a mockup of the founder's idea
+# The phone on For tutors: the four tabs, in a loop
 
-Not built into the page. The screens are the real tutor portal over made-up students, at an iPhone's own size.
+The founder's direction (2026-12-30): exactly the tutor portal, dark by night and light by day, going through Today,
+Students, Schedule and Statuses in a loop, with only the portal's own selector sliding from one tab to the next. No dot
+where a finger would press. Full, as a working tutor's portal is.
 
-- `for-tutors-phone-night.mp4`: the phone shows the next lesson, opens the status with the portal's own button, reads the
-  letter, takes one skill out of the homework, and the letter rewrites its sentence. Then it goes back.
-- At about 13 seconds a finger holds the screen: the phone gives a little and stays down until the second tap.
-- `screen-1` to `screen-3`: the stills.
+- `for-tutors-phone-night.mp4`: one whole loop, on the real page. It ends on the picture it starts with.
 
-The captions are the two already on the page. The tutor portal has no tooltips today, so none are shown.
+The screens are the portal's own, photographed from `/dev/tutor-tour?sample=1` with a fuller made-up day: sixteen
+invented students, five sessions today. The slide is played at half speed, so the eye can follow it. The film is a
+mockup: nothing is built into the page yet. When it is, a tap holds it and a second tap lets it go on, and it stands
+still for someone who asked for less motion.
