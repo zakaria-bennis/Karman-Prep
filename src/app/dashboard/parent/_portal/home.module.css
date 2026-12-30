@@ -135,7 +135,7 @@
 }
 
 .glanceBig {
-  font: 400 28px/1.15 var(--font-serif);
+  font: 750 28px/1.15 var(--font-heading);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -418,7 +418,7 @@
 }
 
 .leaf b {
-  font: 400 22px/1 var(--font-serif);
+  font: 750 22px/1 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
 

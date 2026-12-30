@@ -25,7 +25,7 @@
 
 .card h2 {
   margin: 0;
-  font: 400 28px/1.15 var(--font-serif, serif);
+  font: 750 28px/1.15 var(--font-heading);
 }
 
 .card p {

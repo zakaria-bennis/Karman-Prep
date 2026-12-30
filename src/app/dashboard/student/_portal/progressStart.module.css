@@ -28,7 +28,7 @@
 }
 
 .big {
-  font: 400 88px/1 var(--font-serif);
+  font: 750 88px/1 var(--font-heading);
   /* the tail of the y hangs below its line: the button under it keeps clear */
   padding-bottom: 0.14em;
   letter-spacing: -0.02em;

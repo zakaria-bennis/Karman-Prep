@@ -258,7 +258,7 @@
 }
 
 .fact b {
-  font: 400 30px/1.1 var(--font-serif);
+  font: 750 30px/1.1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -372,7 +372,7 @@
 /* the score, in the serif of the predicted score (by class: a real student's table has no pace
    column, so the score is not always the fourth cell) */
 .exams .examScore {
-  font: 400 24px/1 var(--font-serif);
+  font: 750 24px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 

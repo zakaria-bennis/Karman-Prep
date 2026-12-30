@@ -59,7 +59,7 @@
   max-width: min(84vw, 640px);
   color: color-mix(in srgb, var(--new) var(--turned), var(--old));
   filter: brightness(var(--lit, 1));
-  font: 400 clamp(21px, 4.4svh, 38px) / 1.26 var(--font-young-serif);
+  font: 750 clamp(21px, 4.4svh, 38px) / 1.26 var(--font-heading);
   letter-spacing: 0.06em;
   text-align: center;
   text-transform: uppercase;

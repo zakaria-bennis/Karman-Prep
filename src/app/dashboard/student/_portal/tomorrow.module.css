@@ -59,7 +59,7 @@
 }
 
 .tomorrow > p > b {
-  font: 400 42px/1.08 var(--font-serif);
+  font: 750 42px/1.08 var(--font-heading);
   font-variant-numeric: lining-nums;
   text-wrap: balance;
   overflow-wrap: anywhere;
