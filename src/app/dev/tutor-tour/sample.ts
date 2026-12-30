@@ -68,6 +68,7 @@ function roster(now: number, meets: readonly TutorSession[]): RosterStudent[] {
     flags: 0,
     homeworkOpen: open,
     homeworkLate: late,
+    homework: open || late ? "has" : "none",
     slip,
     slipFrom: null,
     away: null,

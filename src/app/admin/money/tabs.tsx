@@ -61,6 +61,8 @@ const ALERT: Record<string, [string, Tone]> = {
   installment: ["Paid", "good"],
   refund: ["Refund", "warn"],
   failed: ["Failed", "bad"],
+  action: ["To settle", "warn"],
+  note: ["Note", undefined],
 };
 
 /** Shown in place of money figures when a read failed, so a failure never reads as $0. */
@@ -83,7 +85,11 @@ export async function Ledger({ now }: { now: number }) {
     .slice(0, 150);
   const [names, alerts] = await Promise.all([
     namesByClerk(charges.map((c) => c.userId)),
-    rows<{ event_type: string; received_at: string; raw_payload: { subject?: string } | null }>(
+    rows<{
+      event_type: string;
+      received_at: string;
+      raw_payload: { subject?: string; lines?: string[] } | null;
+    }>(
       adb()
         .from("webhook_events")
         .select("event_type, received_at, raw_payload")
@@ -126,10 +132,9 @@ export async function Ledger({ now }: { now: number }) {
           <Rows label="Payment alerts" max={8}>
             {alerts.map((a, i) => {
               const subject = a.raw_payload?.subject ?? a.event_type;
-              const [word, tone] = ALERT[alertKind(a.event_type, subject)] ?? [
-                "Payment",
-                undefined,
-              ];
+              const [word, tone] = ALERT[
+                alertKind(a.event_type, subject, a.raw_payload?.lines)
+              ] ?? ["Payment", undefined];
               return (
                 <Row
                   key={i}

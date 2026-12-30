@@ -6,6 +6,7 @@ import "server-only";
  */
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { adb, fullName, rows } from "./db";
+import { must, peopleBy } from "./needs-read";
 
 export interface PrivateStudent {
   id: string;
@@ -46,6 +47,83 @@ type U = {
   email: string | null;
   role: string;
 };
+
+/** Whose tutor a student has: the open assignment, else the tutor of a session that was not canceled. */
+const tutorIdOf = (
+  studentId: string,
+  assignments: readonly { tutor_user_id: string; student_user_id: string }[],
+  bookings: readonly { student_id: string; tutor_id: string | null }[]
+): string | null =>
+  assignments.find((x) => x.student_user_id === studentId)?.tutor_user_id ??
+  bookings.find((b) => b.student_id === studentId && b.tutor_id)?.tutor_id ??
+  null;
+
+const planName = (id: string) => (id === "private-20" ? "Private 20" : "Private 10");
+
+export interface NoTutorYet {
+  id: string;
+  name: string;
+  email: string | null;
+  plan: string;
+  since: string;
+}
+
+/** The same students the page lists under "Waiting", for Today and the menu's number. Throws when it
+ *  cannot be read, so a family who waits is never shown as nobody. */
+export async function waitingForTutor(): Promise<NoTutorYet[]> {
+  const db = adb();
+  const grants = await must<{ user_id: string; plan_id: string; created_at: string }>(
+    db
+      .from("plan_grants")
+      .select("user_id, plan_id, created_at")
+      .in("plan_id", ["private-10", "private-20"])
+      .is("revoked_at", null)
+      .order("created_at")
+      .limit(1000)
+  );
+  if (!grants.length) return [];
+  const keys = [...new Set(grants.map((g) => g.user_id))];
+  const [byClerk, byId] = await Promise.all([
+    peopleBy("clerk_id", keys),
+    peopleBy(
+      "id",
+      keys.filter((k) => /^[0-9a-f-]{36}$/i.test(k))
+    ),
+  ]);
+  const found = new Map<string, NoTutorYet>();
+  for (const g of grants) {
+    const u = byClerk.get(g.user_id) ?? byId.get(g.user_id);
+    if (u && !found.has(u.id))
+      found.set(u.id, {
+        id: u.id,
+        name: fullName(u),
+        email: u.email,
+        plan: planName(g.plan_id),
+        since: g.created_at,
+      });
+  }
+  const ids = [...found.keys()];
+  if (!ids.length) return [];
+  const [assignments, bookings] = await Promise.all([
+    must<{ tutor_user_id: string; student_user_id: string }>(
+      db
+        .from("tutor_assignments")
+        .select("tutor_user_id, student_user_id")
+        .is("ended_at", null)
+        .in("student_user_id", ids)
+    ),
+    must<{ student_id: string; tutor_id: string | null }>(
+      db
+        .from("bookings")
+        .select("student_id, tutor_id")
+        .is("cohort_id", null)
+        .neq("status", "cancelled")
+        .not("tutor_id", "is", null)
+        .in("student_id", ids)
+    ),
+  ]);
+  return [...found.values()].filter((s) => !tutorIdOf(s.id, assignments, bookings));
+}
 
 export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
   const db = adb();
@@ -118,8 +196,7 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
     const bought =
       grants.filter((x) => x.user_id === g.user_id).reduce((t, x) => t + hoursOf(x.plan_id), 0) +
       extra.filter((e) => e.user_id === u.id).reduce((t, e) => t + e.hours, 0);
-    const a = assignments.find((x) => x.student_user_id === u.id);
-    const tutorId = a?.tutor_user_id ?? mine.find((b) => b.tutor_id)?.tutor_id ?? null;
+    const tutorId = tutorIdOf(u.id, assignments, mine);
     const next =
       mine
         .filter((b) => b.status === "scheduled" && Date.parse(b.scheduled_start) >= now)
@@ -128,7 +205,7 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
     list.push({
       id: u.id,
       name: fullName(u),
-      plan: g.plan_id === "private-20" ? "Private 20" : "Private 10",
+      plan: planName(g.plan_id),
       bought,
       used: Math.round(used * 10) / 10,
       booked: Math.round(booked * 10) / 10,

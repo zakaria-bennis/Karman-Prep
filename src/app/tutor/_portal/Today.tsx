@@ -7,16 +7,13 @@
 //   Most urgent    at the right: at most five lines, the most pressing first (Urgent.tsx,
 //                  src/lib/tutor-portal/tasks.ts), and students who are slipping
 // On a phone, Most urgent stands above Sessions.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { finish, useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
-import { homeworkFrom } from "@/lib/tutor-portal/findings";
-import { offersFor, tasksOf, type Task } from "@/lib/tutor-portal/tasks";
+import { tasksOf, type Task } from "@/lib/tutor-portal/tasks";
 import type { TutorSession } from "@/lib/tutor-portal/types";
-import { actionAssign, actionAssignClass } from "./actions";
-import Assign from "./Assign";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head } from "./Bits";
 import { markDone, useDoneToday } from "./doneToday";
@@ -44,8 +41,6 @@ export default function Today({ onGo }: { onGo: Go }) {
   const doneList = useDoneToday();
   /** The class whose attendance is being taken. */
   const [attend, setAttend] = useState<AttendClass | null>(null);
-  /** The homework being changed before it is set: the Assign screen, with the skills chosen. */
-  const [change, setChange] = useState<Extract<Task, { kind: "homework" }> | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
   const rows = useRef(new Map<string, HTMLDivElement>());
@@ -57,54 +52,20 @@ export default function Today({ onGo }: { onGo: Go }) {
     [data.sessions, minute]
   );
   const nextStudent = next?.studentId ? find(next.studentId) : undefined;
-  /** Students read, with nothing to suggest: the next ones take their place. */
-  const [dry, setDry] = useState<readonly string[]>([]);
-  const skip = useMemo(
-    () =>
-      new Set([
-        ...dry,
-        ...doneList.filter((d) => d.kind === "homework").map((d) => d.id.replace("homework ", "")),
-      ]),
-    [dry, doneList]
-  );
-  const offers = useMemo(() => offersFor(data, minute, skip), [data, minute, skip]);
   const rest = useMemo(
     () => restOfToday(data.sessions, next, minute),
     [data.sessions, next, minute]
   );
   const readStudents = useMemo(() => {
     const meets = rest.flatMap((x) => find(x.studentId)?.clerkId ?? []);
-    const ids = [
-      ...(nextStudent ? [nextStudent.clerkId] : []),
-      ...offers.students.map((x) => x.clerkId),
-      ...meets,
-    ];
+    const ids = [...(nextStudent ? [nextStudent.clerkId] : []), ...meets];
     return [...new Set(ids)].slice(0, READ_MAX);
-  }, [nextStudent, offers, rest, find]);
-  const readClasses = useMemo(
-    () => [
-      ...new Set([...(next?.cohortId ? [next.cohortId] : []), ...offers.classes.map((c) => c.id)]),
-    ],
-    [next, offers]
-  );
+  }, [nextStudent, rest, find]);
+  const readClasses = useMemo(() => (next?.cohortId ? [next.cohortId] : []), [next]);
   const found = useFindings(readStudents, readClasses);
-  const none = offers.students
-    .filter((x) => {
-      const f = found.students[x.clerkId];
-      return f !== undefined && (!f || homeworkFrom(f, []).length === 0);
-    })
-    .map((x) => x.id)
-    .join(",");
-  useEffect(() => {
-    if (none) setDry((was) => [...was, ...none.split(",")]);
-  }, [none]);
-
   const connections = useConnections().all;
   const doneIds = new Set(doneList.map((d) => d.id));
-  const tasks = tasksOf(data, minute, found, connections, skip).filter((x) => !doneIds.has(x.id));
-  useEffect(() => {
-    if (change) window.scrollTo({ top: 0 });
-  }, [change]);
+  const tasks = tasksOf(data, minute, connections).filter((x) => !doneIds.has(x.id));
 
   if (!mounted)
     return (
@@ -125,21 +86,6 @@ export default function Today({ onGo }: { onGo: Go }) {
     const el = rows.current.get(task.id);
     if (el) finish(el, then);
     else then();
-  };
-
-  const assign = async (task: Extract<Task, { kind: "homework" }>) => {
-    setBusy(task.id);
-    setProblem(null);
-    const work = { skillIds: task.skills.map((k) => k.id), dueOn: task.dueOn };
-    const r = await (
-      "cohortId" in task.to
-        ? actionAssignClass({ cohortId: task.to.cohortId, ...work })
-        : actionAssign({ studentClerkId: task.to.clerkId, ...work })
-    ).catch(() => null);
-    setBusy(null);
-    if (!r?.ok)
-      return setProblem({ id: task.id, text: r?.error ?? "That didn't send. Try again." });
-    complete(task);
   };
 
   const keepPro = async (task: Extract<Task, { kind: "pro" }>) => {
@@ -198,7 +144,7 @@ export default function Today({ onGo }: { onGo: Go }) {
       case "pro":
         return void keepPro(task);
       case "homework":
-        return void assign(task);
+        return onGo({ page: "homework" });
       case "fix": {
         const { href } = task.of.fix!;
         if (data.readOnly) return onGo({ page: "account" });
@@ -210,23 +156,6 @@ export default function Today({ onGo }: { onGo: Go }) {
         return onGo({ page: "account" });
     }
   };
-
-  if (change)
-    return (
-      <Assign
-        title="Assign"
-        back={{ label: "Today", go: () => setChange(null) }}
-        source={"cohortId" in change.to ? change.to : { clerkIds: [change.to.clerkId] }}
-        start={
-          "cohortId" in change.to
-            ? "all"
-            : (data.students.find((x) => "clerkId" in change.to && x.clerkId === change.to.clerkId)
-                ?.id ?? "all")
-        }
-        picked={change.skills.map((k) => k.id)}
-        onChanged={() => markDone({ id: change.id, kind: "homework" })}
-      />
-    );
 
   /** What to teach at one, or null while it is read. */
   const teach = (x: TutorSession): Lesson[] | null => {
@@ -264,13 +193,11 @@ export default function Today({ onGo }: { onGo: Go }) {
           {tasks.length > 0 ? (
             <Urgent
               tasks={tasks}
-              behind={offers.more}
               bright={!data.readOnly}
               now={minute}
               busy={busy}
               problem={problem}
               onDo={start}
-              onChange={data.readOnly ? undefined : setChange}
               onPage={(kind, of) => (kind === "chat" ? onGo({ page: "chat" }) : start(of[0]))}
               hold={(id, el) => {
                 if (el) rows.current.set(id, el);
