@@ -6,7 +6,9 @@
      Cohort      the last orange of the dusk
      Pro         the dusty rose above it
      Private 10  the mauve where the sky turns to night
-     Private 20  deep wine in both modes, so it is the one that stands out beside Private 10
+     Private 20  wine, the deepest of the four
+   By day each is a lighter version of its night color, with dark words (founder, 2026-12-30: the deep wine
+   card was too jarring in light mode).
    A card names its plan (data-plan) and takes: --plan-paint its background, --plan-ink its words (--plan-ink-off
    what is written on that ink), --plan-tint its ticks and rim. The words hold 4.5 to 1 on both ends of every paint. */
 :root {
@@ -20,21 +22,19 @@
 }
 :is(.ks, .kp-plans) [data-plan="cohort"] {
   --plan-tint: var(--plan-cohort);
-  --plan-paint: linear-gradient(165deg, #fae3cf, #f3cfae);
+  --plan-paint: linear-gradient(165deg, #fbdcc2, #f3bf97);
 }
 :is(.ks, .kp-plans) [data-plan="pro"] {
-  --plan-tint: #a2455a;
-  --plan-paint: linear-gradient(165deg, #f8e0e1, #edc3c9);
+  --plan-tint: #93384f;
+  --plan-paint: linear-gradient(165deg, #f6d6dd, #e6adbc);
 }
 :is(.ks, .kp-plans) [data-plan="private-10"] {
-  --plan-tint: #7d4c7c;
-  --plan-paint: linear-gradient(165deg, #f2e6f1, #dcc5db);
+  --plan-tint: #6d3a6d;
+  --plan-paint: linear-gradient(165deg, #ead5ea, #d0abd1);
 }
 :is(.ks, .kp-plans) [data-plan="private-20"] {
-  --plan-tint: #f2a9b3;
-  --plan-ink: #f6efe3;
-  --plan-ink-off: #3d1420;
-  --plan-paint: linear-gradient(165deg, #7c2a41, #511a2c);
+  --plan-tint: #86182f;
+  --plan-paint: linear-gradient(165deg, #f0c6cb, #d9959f);
 }
 :is(.ks[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) [data-plan] {
   --plan-ink: var(--cream-night);
