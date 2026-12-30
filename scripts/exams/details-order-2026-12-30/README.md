@@ -1,0 +1,33 @@
+# Sixteen questions to their place (December 30, 2026)
+
+Each asks what a text says, suggests or supports. The exams have them after the evidence questions; the real SAT asks
+them before. Each moves up inside its own module, to just before the first evidence question.
+
+**Not applied to the live site.** It needs the founder's yes. No question ids or text are kept here.
+
+| Exam shown | Stored form | Reading and Writing | Question now | Question after |
+| ---------- | ----------: | ------------------- | -----------: | -------------: |
+| Exam 7     |           5 | Module 1            |           13 |             10 |
+| Exam 8     |          17 | Easier Module 2     |           14 |             10 |
+| Exam 9     |          19 | Module 1            |           16 |             12 |
+| Exam 10    |           1 | Easier Module 2     |           14 |             11 |
+| Exam 11    |          12 | Easier Module 2     |           13 |             10 |
+| Exam 12    |           4 | Module 1            |           12 |              9 |
+| Exam 14    |          20 | Module 1            |           13 |             10 |
+| Exam 16    |          10 | Easier Module 2     |           13 |              9 |
+| Exam 16    |          10 | Module 1            |           13 |              9 |
+| Exam 17    |           2 | Easier Module 2     |           12 |              9 |
+| Exam 17    |           2 | Harder Module 2     |           15 |              9 |
+| Exam 17    |           2 | Module 1            |           14 |             11 |
+| Exam 18    |           6 | Harder Module 2     |           15 |              9 |
+| Exam 20    |          18 | Easier Module 2     |           14 |             11 |
+| Exam 20    |          18 | Harder Module 2     |           14 |              8 |
+| Placement  |          99 | Harder Module 2     |           12 |              7 |
+
+1. `check.sql` reads only. All 16 modules must say `before`.
+2. `apply.sql` moves them, all or none. It stops by itself if any module is not as expected.
+3. `check.sql` again: all 16 say `after`.
+4. `undo.sql` puts the old order back, with the same guards.
+
+Exams already begun keep the order they started with, and finished exams keep their own question numbers: both are
+saved with the sitting (`src/lib/exams/plan.ts`, `exam_responses.position`).
