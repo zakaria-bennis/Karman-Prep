@@ -17,7 +17,8 @@ Good to know before showing them:
 - **Two children with the same animal** each show their name. Every student starts as the fox, so this will be common.
 - **The small colored dots** on the faces in the drawing are not built. They need each child's news read on every page. That belongs with today's actions, which are not picked yet.
 - **On a laptop** the faces are centered over the page's panels. That is 42 px right of the middle of the whole window, because the menu takes the left. The other way is a small change.
-- **The hours bar** now fills to match "5 of 10 left". Before, an hour already booked was missing from it, which only "Booked" explained.
+- **The hours bar** fills with what is left: 0 of 20 left is empty, 5 of 10 is half, 10 of 10 is full.
+- **Book with 0 hours left** already works, so nothing changed. Pressing Book says "No hours left" at once, before any day or time, with one button, "Add hours". It opens Account, where Private 10 and Private 20 have Buy buttons. Two cases to know: a child whose SAT date has passed, or who is on the Cohort now, is not sold hours. For the first, Account says why. For the second, it says nothing, so "Add hours" leads to a page with nothing to buy. Read in the code, not tried.
 - **The Day page on a phone** keeps its way back to Home: an arrow with the faces, "Home" with one child.
 - **Private with one session and nothing after it** still says "Only the one above" in the list. It is the only such line on the page.
 - **Light mode** was checked and is right. A white rabbit is a little faint on the pale glass.
