@@ -21,7 +21,7 @@ import {
 import { assignPeople, loadAssignView } from "@/lib/tutor-portal/assign";
 import { ASSIGN_MAX, type AssignView } from "@/lib/tutor-portal/assign-view";
 import { giveHomework } from "@/lib/tutor-portal/give";
-import { leftWords, type Given } from "@/lib/tutor-portal/give-words";
+import { leftWords, PLAN_ENDED, type Given } from "@/lib/tutor-portal/give-words";
 import { examName } from "@/lib/exams/placement";
 import { MIXED, type MistakeCount } from "@/lib/play/mistake-homework";
 import { countMistakesOf } from "@/lib/play/server/mistake-homework";
@@ -114,7 +114,6 @@ const assignSchema = workSchema.and(z.object({ studentClerkId: clerkIdSchema }))
 
 const NOTHING = "Pick what to assign, and a due date.";
 const NOT_SAVED = "The homework wasn't saved. Try again.";
-const PLAN_ENDED = "Your tutor plan isn't active, so homework can't be set.";
 
 /** What is wrong with the work itself, whoever it is for; null when nothing is. */
 function workProblem(caller: TutorCaller, { skillIds, dueOn }: Work): string | null {
