@@ -1,7 +1,7 @@
 // The For tutors page (founder, 2026-11-11: every page in the home page's world). It sells the Tutor
 // affiliate plan to independent tutors. Three parts on a desktop, in the SAT Program page's language:
-// 1, the offer beside the portal on a MacBook, with the update to the parents, already written, on a phone at its
-// foot, each with its caption; 2, the six reasons a tutor would pay for it (founder, 2026-12-28), each with its own piece of the real portal and no second laptop (PortalTour); 3, what the students get beside
+// 1, the offer beside the portal on a MacBook, with the portal on a phone at its foot, going through its
+// four tabs (PhoneFilm.tsx), each with its caption; 2, the six reasons a tutor would pay for it (founder, 2026-12-28), each with its own piece of the real portal and no second laptop (PortalTour); 3, what the students get beside
 // the close. The screens are the portal itself over made-up students (scripts/dev/tutor-page-shots.mjs).
 // Every price comes from offer.ts; words from site-copy.ts sections 111 to 114, 142 and 144.
 import { Arrow, Btn } from "@/components/site/parts";
@@ -12,13 +12,14 @@ import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import { ROUTES } from "@/components/site/routes";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { Check } from "./Check";
+import PhoneFilm from "./PhoneFilm";
 import PortalTour from "./PortalTour";
 
 /** The opening's devices. On a phone the second one stands below the screen, and waits its turn. */
 const FIRST: readonly First[] = [
   { src: "/site/tutors/macbook" },
   { src: "/site/tutors/prepare-desk" },
-  { src: "/site/tutors/parents-phone", on: "(min-width: 641px)" },
+  { src: "/site/tutors/film-phone", on: "(min-width: 641px)" },
 ];
 
 export default function TutorsSections({ start }: { start: string }) {
@@ -61,7 +62,7 @@ export default function TutorsSections({ start }: { start: string }) {
               <PhoneFrame>
                 <div className="scr-host">
                   <PhoneStatus />
-                  <ByMode src="/site/tutors/parents-phone" alt={onPhone} width={320} height={701} />
+                  <PhoneFilm alt={onPhone} hold={screens.hold} letGo={screens["let go"]} />
                 </div>
               </PhoneFrame>
               <figcaption>{screens["phone caption"]}</figcaption>

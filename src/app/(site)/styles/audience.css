@@ -373,6 +373,26 @@
   object-fit: cover;
   object-position: top;
 }
+/* the portal's film lies over its first picture, under the phone's own clock */
+.ks .au-film {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ks .au-film video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.ks .au-film:focus-visible {
+  outline: var(--ring-w) solid currentColor;
+  outline-offset: calc(-1 * var(--ring-w));
+}
 @media (min-width: 961px) {
   .ks .au-hero .pg-two:has(.au-set) {
     grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
@@ -548,10 +568,10 @@
     margin-inline: auto;
   }
 }
-/* a phone: the laptop over its caption, then the phone with its caption beside it */
+/* a phone: the laptop over its caption, then the phone, large enough to read, over its own */
 @media (max-width: 640px) {
   .ks .au-set {
-    --pw: 46vw;
+    --pw: min(72vw, 300px);
     gap: 34px;
   }
   .ks .au-set > * {
@@ -568,17 +588,17 @@
     text-align: center;
   }
   .ks .au-hand {
-    justify-self: stretch;
+    justify-self: center;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 20px;
+    justify-items: center;
+    gap: 14px;
     margin: 0;
   }
   .ks .au-hand figcaption {
     position: static;
     width: auto;
-    text-align: left;
+    max-width: 15em;
+    text-align: center;
   }
 }
 /* a phone: the six symbols in a row, the chosen one's words under them, then the portal on a phone */
