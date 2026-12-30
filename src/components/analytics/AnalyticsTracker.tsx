@@ -4,25 +4,35 @@
 // Page views, time on page and tracked clicks, on every page (mounted once, by ConsentGate).
 //
 // Time on page counts only while the tab is visible and someone has touched the page in the
-// last few minutes, in 5-second steps; it is sent as `page_time` when the page changes, the
+// last few minutes, second by second; it is sent as `page_time` when the page changes, the
 // tab is hidden or closed, or every 10 minutes on a long stay. Consent: src/lib/analytics/client.ts.
 // ============================================================
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { configureAnalytics, flush, recordingAllowed, track } from "@/lib/analytics/client";
+import {
+  configureAnalytics,
+  flush,
+  forgetVisit,
+  pageNow,
+  readChoice,
+  recordingAllowed,
+  track,
+} from "@/lib/analytics/client";
 import { surfaceOf } from "@/lib/analytics/shared";
 import { recordPageOpen, speedEnd, speedStart } from "@/lib/analytics/speed";
 
-const TICK_MS = 5_000;
+const TICK_MS = 1_000;
 const CHUNK_SECONDS = 600;
+/** One broken page can fail without end: the first few say enough. */
+const MOST_ERRORS = 5;
 
 function idleLimitMs(path: string) {
   // A student may read one passage for a while; a marketing page is skimmed.
   return surfaceOf(path) === "portal" ? 10 * 60_000 : 5 * 60_000;
 }
 
-function ctaTarget(href: string): "sign_up" | "checkout" | "sign_in" | null {
+function ctaTarget(href: string): "sign_up" | "checkout" | "sign_in" | "portal" | null {
   let path: string;
   try {
     const url = new URL(href, location.href);
@@ -35,10 +45,11 @@ function ctaTarget(href: string): "sign_up" | "checkout" | "sign_in" | null {
   if (path.startsWith("/auth/sign-up") || path.startsWith("/onboarding")) return "sign_up";
   if (path.startsWith("/checkout/start")) return "checkout";
   if (path.startsWith("/auth/sign-in")) return "sign_in";
+  if (path === "/portal" || surfaceOf(path) === "portal") return "portal";
   return null;
 }
 
-export default function AnalyticsTracker({ siteDefault }: { siteDefault: boolean }) {
+export default function AnalyticsTracker({ siteDefault }: { siteDefault: boolean | null }) {
   const pathname = usePathname() ?? "/";
   const page = useRef({ path: "", seconds: 0, viewed: false });
   const lastInput = useRef(0);
@@ -63,12 +74,16 @@ export default function AnalyticsTracker({ siteDefault }: { siteDefault: boolean
     track("page_view", undefined, p.path);
   });
 
-  useEffect(() => {
+  /** Another page, or another tab of the student portal, is on screen. */
+  const open = useRef((path: string) => {
+    if (page.current.path === path) return;
     sendTime.current(false);
-    page.current = { path: pathname, seconds: 0, viewed: false };
+    page.current = { path, seconds: 0, viewed: false };
     lastInput.current = Date.now();
     viewIfAllowed.current();
-  }, [pathname]);
+  });
+
+  useEffect(() => open.current(pageNow(pathname)), [pathname]);
 
   useEffect(() => {
     recordPageOpen();
@@ -91,7 +106,15 @@ export default function AnalyticsTracker({ siteDefault }: { siteDefault: boolean
       speedEnd("checkout");
       sendTime.current(true);
     };
-    const onConsent = () => viewIfAllowed.current();
+    const onConsent = () => {
+      if (readChoice() === "no") forgetVisit();
+      viewIfAllowed.current();
+    };
+    const onTab = () => open.current(pageNow(location.pathname));
+    let errors = 0;
+    const onError = () => {
+      if (++errors <= MOST_ERRORS) track("page_error", undefined, page.current.path);
+    };
     const onClick = (ev: MouseEvent) => {
       touch();
       const el = ev.target instanceof Element ? ev.target : null;
@@ -121,6 +144,9 @@ export default function AnalyticsTracker({ siteDefault }: { siteDefault: boolean
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", onHide);
     window.addEventListener("karman:consent", onConsent);
+    window.addEventListener("karman:tab", onTab);
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onError);
     return () => {
       window.clearInterval(tick);
       for (const [name, fn] of events) window.removeEventListener(name, fn, { capture: true });
@@ -128,6 +154,9 @@ export default function AnalyticsTracker({ siteDefault }: { siteDefault: boolean
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", onHide);
       window.removeEventListener("karman:consent", onConsent);
+      window.removeEventListener("karman:tab", onTab);
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onError);
     };
   }, []);
 

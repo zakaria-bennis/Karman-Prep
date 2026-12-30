@@ -170,7 +170,10 @@ export async function claimGuestPurchase(
     await stripe.checkout.sessions.update(session.id, {
       metadata: { ...session.metadata, claimedBy: userId },
     });
-    await trackServer("paid", userId, { plan: meta.planId });
+    const sub = session.subscription as Stripe.Subscription | null;
+    await trackServer(sub?.status === "trialing" ? "trial_started" : "paid", userId, {
+      plan: meta.planId,
+    });
   }
   // Private and the Cohort include all of Pro: the student's Pro plan ends
   // (package-rules.ts), once the claim above is saved, so a cancel that fails cannot leave the

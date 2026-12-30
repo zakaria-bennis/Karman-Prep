@@ -132,12 +132,19 @@ export const POST = withWebhookInstrumentation(
           if (saveError) throw saveError;
           if (!saved) throw new Error("Subscription was not persisted");
 
-          // Funnel step "paid": the subscription became live (now, or after a delayed payment).
-          const becameLive =
-            event.type === "customer.subscription.created" ||
-            !!(event.data.previous_attributes as { status?: string } | undefined)?.status;
+          // The subscription became live (now, or after a delayed payment). A free trial is not a payment:
+          // "paid" is counted when a trial ends in a plan, or at once when there was no trial.
+          const before = (event.data.previous_attributes as { status?: string } | undefined)
+            ?.status;
+          const becameLive = event.type === "customer.subscription.created" || !!before;
           if (becameLive && ["active", "trialing"].includes(sub.status)) {
-            await trackServer("paid", parsed.userId, { plan: parsed.row.plan_id });
+            // a late card put right (past_due before) paid already
+            if (before !== "past_due")
+              await trackServer(
+                sub.status === "trialing" ? "trial_started" : "paid",
+                parsed.userId,
+                { plan: parsed.row.plan_id }
+              );
             // A tutor's plan is not a student's: no student welcome for it. The tutor's code and
             // link are on /tutor, where /tutors/welcome sends them after paying.
             if (parsed.row.plan_id !== "tutor-affiliate")

@@ -9,6 +9,8 @@
 // once and not on every page. Where a card is asked nothing is kept until the visitor has chosen.
 import { useEffect, useState } from "react";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
+import PostHogGate from "@/components/analytics/PostHogGate";
+import { POSTHOG } from "@/lib/posthog/rules";
 import type { ConsentState } from "@/lib/consent/server";
 import ReplayConsentBanner from "./ReplayConsentBanner";
 
@@ -34,6 +36,7 @@ const notAsked = {
 const STATES: readonly ConsentState[] = [
   "banner_hidden",
   "banner_show",
+  "banner_ask",
   "consent_yes",
   "consent_no",
 ];
@@ -72,14 +75,16 @@ export default function ConsentGate() {
 
   // A visitor where no card is asked may be counted from now on: tell the counter, after it has been
   // drawn with the new setting below.
+  const counted = state === "banner_hidden" || state === "banner_ask";
   useEffect(() => {
-    if (state === "banner_hidden") window.dispatchEvent(new Event("karman:consent"));
-  }, [state]);
+    if (counted) window.dispatchEvent(new Event("karman:consent"));
+  }, [counted]);
 
   return (
     <>
-      <ReplayConsentBanner show={state === "banner_show"} />
-      <AnalyticsTracker siteDefault={state === "banner_hidden"} />
+      <ReplayConsentBanner show={state === "banner_show" || state === "banner_ask"} />
+      <AnalyticsTracker siteDefault={state === null ? null : counted} />
+      {POSTHOG.key ? <PostHogGate /> : null}
     </>
   );
 }
