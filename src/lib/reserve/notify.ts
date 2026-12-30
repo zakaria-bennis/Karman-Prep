@@ -51,10 +51,10 @@ export const describe = (r: Reservation) => [
   `Paying: ${r.payment_option === "installments" ? "deposit and three payments" : r.payment_option === "full" ? "in full" : "not chosen yet"}`,
 ];
 
-/** When a seat held with the deposit opens, in words; null when it is open now. */
+/** When a seat opens, in words; null when it is open now. */
 async function opensOf(r: Reservation): Promise<string | null> {
   const opening = await seatOpening(r.stripe_checkout_session_id);
-  return opening.open ? null : opensWhen(opening.at);
+  return opening.open ? null : opensWhen(opening);
 }
 
 /** The family's next steps, by email. `paid` is what Stripe really took today ("$895" with a promotion

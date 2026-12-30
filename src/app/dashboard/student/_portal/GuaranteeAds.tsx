@@ -232,7 +232,7 @@ export function GuaranteeAd({ start, satDates }: { start: Start; satDates: reado
             ))}
           </ul>
           {seat && program.key === "cohort" ? (
-            <p>{seatWaitsLine(seat.at)}</p>
+            <p>{seatWaitsLine(seat)}</p>
           ) : (
             <a className={kit.go} href={term?.href ?? plan.href}>
               {program.go}

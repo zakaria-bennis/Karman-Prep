@@ -45,7 +45,7 @@ vi.mock("./play/usePlay", () => ({
 }));
 vi.mock("./HomeworkBuddy", () => ({
   Buddy: ({ feeling }: { feeling?: string }) => <i data-testid="karman">{feeling ?? "rests"}</i>,
-  ClassButton: () => null,
+  ClassButton: () => <i>next class</i>,
   Ticker: ({ lines }: { lines: string[] }) => <p>{lines.join("|")}</p>,
 }));
 vi.mock("./exam-scenes/ExamScene", () => ({ ExamScene: () => null }));
@@ -175,6 +175,35 @@ describe("Today", () => {
     show();
     expect(screen.getByLabelText("4 left today").textContent).toBe("4");
     expect(screen.getByText(/4 left today/)).toBeTruthy();
+  });
+
+  it("on a Cohort before class work, shows the class ahead, and the exam waits out a class day", () => {
+    const at = new Date(2026, 11, 22, 18).getTime();
+    const mine = student({ due: TODAY });
+    data = {
+      ...mine,
+      plan: "cohort",
+      planId: "cohort",
+      homework: {
+        ...mine.homework,
+        classes: [{ from: 0, time: "6:00 PM", at, joinUrl: null }],
+        examOpensOn: "2026-12-23",
+      },
+    };
+    show();
+    expect(screen.getByLabelText("4 left today")).toBeTruthy();
+    expect(screen.getByText("next class")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Start .*exam/i })).toBeNull();
+  });
+
+  it("on a Cohort with no class yet, says so before what is left today", () => {
+    data = { ...student(), plan: "cohort", planId: "cohort", placementPending: true };
+    show();
+    expect(screen.getByText(/^Matching you with a tutor\|4 left today/)).toBeTruthy();
+    cleanup();
+    data = { ...student(), plan: "cohort", planId: "cohort", placementPending: false };
+    show();
+    expect(screen.queryByText(/Matching you/)).toBeNull();
   });
 
   it("has one bright Start, on what comes first", () => {

@@ -46,7 +46,7 @@ export function UpgradePrompt({
   /** The plan the student is on, which the exam lock's words depend on. */
   planId?: PlanId;
   /** They hold a Cohort seat that has not opened yet: the day it does. */
-  cohortOpens?: { at: string | null };
+  cohortOpens?: { at: string | null; full?: true };
   back?: { href: string; label: string };
 }) {
   const [term, setTerm] = useState<Term>(DEFAULT_TERM);
@@ -57,7 +57,7 @@ export function UpgradePrompt({
     <section role="alert" className={s.wall}>
       <h2>{words.title}</h2>
       <p className={s.say}>{[lock.extra, words.say].filter(Boolean).join(" ")}</p>
-      {cohortOpens && <p className={s.say}>{seatWaitsLine(cohortOpens.at)}</p>}
+      {cohortOpens && <p className={s.say}>{seatWaitsLine(cohortOpens)}</p>}
       <div className={s.term} role="radiogroup" aria-label="How to pay">
         {TERM_CHOICES.map((t) => (
           <button

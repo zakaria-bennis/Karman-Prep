@@ -73,7 +73,7 @@ export interface PlanDataSource {
    *  SATs, and the program SAT of the paid seat behind each of these Cohort grants' `source_ref`s.
    *  Each purchase takes its own (cohortSatFor). */
   cohortSats(userId: string, sourceRefs: readonly string[]): Promise<CohortSats>;
-  /** The deposits behind these Cohort grants' `source_ref`s that open two weeks before the first class
+  /** The seats behind these Cohort grants' `source_ref`s that open on a day before the first class
    *  (cohort-deposits.ts). Absent on a stand-in source: every seat is open. */
   depositSeats?(userId: string, sourceRefs: readonly string[]): Promise<DepositSeats>;
   /** Whether any of the user's Private hours are not yet held: bought (every current package plus
@@ -97,6 +97,8 @@ export interface PlanSource {
   endsAt: string | null;
   /** The tutor paying for a tutor-affiliate grant. */
   sponsorUserId?: string;
+  /** A Cohort seat bought: when its Pro opened (cohort-opening.ts), which the study plan counts from. */
+  openedAt?: string;
 }
 
 export interface ResolvedPlan extends PlanAccess {
@@ -112,7 +114,7 @@ export interface ResolvedPlan extends PlanAccess {
   /** A Cohort seat held with the deposit that has not opened yet, and the moment it does (null: its class
    *  has no day yet). It counts as a seat everywhere one is sold or refused, and opens nothing. Absent
    *  once the Cohort is open, and for everyone else. */
-  cohortOpens?: { at: string | null };
+  cohortOpens?: { at: string | null; full?: true };
   /** The account has had a subscription, whatever became of it: its free trial is behind it, and Pro is
    *  paid from the first day (start-checkout.ts). Absent for an account that never had one. */
   hadPlan?: true;

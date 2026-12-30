@@ -43,59 +43,160 @@
   line-height: 1.1;
 }
 .ks.lit .pv-hero h1 {
-  font-size: clamp(34px, 4vw, 56px);
+  font-size: clamp(34px, 3.5vw, 52px);
   line-height: 1.08;
 }
 .ks .pv-hero .lede {
   text-wrap: pretty;
 }
-.ks .pv-team {
-  list-style: none;
-  width: 100%;
-  max-width: 580px;
-  margin: 8px 0 0;
-  padding: 0;
+/* the curriculum (Curriculum.tsx): the portals' own panes, rows and week pieces, on frosted glass */
+.ks .pv-plan {
+  --pane: rgb(255 255 255 / 0.62);
+  --pane-edge: rgb(255 255 255 / 0.8);
+  --row: rgb(255 255 255 / 0.55);
+  --math: #2f6fd0;
+  --reading: #b03a78;
+  --session: #1f8a5b;
+  --fill: 24%;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px 8px;
-}
-.ks .pv-team li {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  white-space: nowrap;
-}
-.ks .pv-team img {
-  width: 100%;
-  max-width: 76px;
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: 50% 20%;
-}
-.ks .pv-who {
-  margin: 0;
-  font-size: 16.5px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-/* pieces of the real portals, by day and by night */
-.ks .pv-screen {
+  gap: 14px;
   justify-self: center;
   width: 100%;
   max-width: 639px;
+  color: #1d1a22;
 }
-.ks .pv-screen img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 18px;
-  box-shadow: 0 30px 60px -34px rgb(18 14 38 / 0.8);
+.ks[data-mode="dark"] .pv-plan {
+  --pane: rgb(15 18 46 / 0.72);
+  --pane-edge: rgb(255 255 255 / 0.16);
+  --row: rgb(255 255 255 / 0.07);
+  --math: #3f86ee;
+  --reading: #cf4a8f;
+  --session: #34b277;
+  --fill: 38%;
+  color: #f1ece4;
+}
+.ks .pv-pane {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--pane);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 1px var(--pane-edge),
+    0 30px 60px -38px rgb(18 14 38 / 0.8);
+}
+.ks .pv-pane-h {
+  font-size: 19px;
+  font-weight: 700;
+}
+.ks .pv-plan p {
+  margin: 0;
+}
+.ks .pv-plan svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.ks .pv-plan [data-kind="math"] {
+  --kind: var(--math);
+}
+.ks .pv-plan [data-kind="reading"] {
+  --kind: var(--reading);
+}
+.ks .pv-plan [data-kind="session"] {
+  --kind: var(--session);
+}
+.ks .pv-miss {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--row);
+  box-shadow: inset 0 0 0 1px var(--pane-edge);
+  font-size: 16px;
+}
+.ks .pv-miss b {
+  flex: 1;
+  font-weight: 600;
+}
+.ks .pv-miss span {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ks .pv-week {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.ks .pv-day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ks .pv-day small {
+  font-size: 14px;
+  font-weight: 600;
+}
+.ks .pv-work {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 82px;
+  padding: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kind) var(--fill), var(--row));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind) 62%, transparent);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+/* on a phone a day under a day, its work side by side, as in the portal */
+@media (max-width: 640px) {
+  .ks .pv-pane {
+    padding: 14px;
+  }
+  .ks .pv-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .pv-day {
+    flex-direction: row;
+    align-items: center;
+  }
+  .ks .pv-day small {
+    flex: none;
+    width: 34px;
+  }
+  .ks .pv-work {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    min-height: 46px;
+    padding: 6px 10px;
+  }
+}
+/* once: a missed skill, then its work takes its place in the week; the sessions come last */
+@media (prefers-reduced-motion: no-preference) {
+  .ks:not(.still-motion) .pv-miss {
+    animation: pv-in 0.5s var(--out) calc(0.35s + var(--n) * 0.7s) both;
+  }
+  .ks:not(.still-motion) .pv-work {
+    animation: pv-land 0.6s var(--bounce) calc(0.7s + var(--n) * 0.7s) both;
+  }
+}
+@keyframes pv-land {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.9);
+  }
 }
 @media (min-width: 1000px) {
   .ks .pg-hero.pv-hero {
@@ -111,11 +212,6 @@
   }
 }
 /* a low laptop screen holds the whole opening */
-@media (min-width: 1000px) {
-  .ks .pv-hero .pv-screen {
-    max-width: min(639px, calc((100svh - 130px) * 0.96));
-  }
-}
 @media (min-width: 1000px) and (max-height: 780px) {
   .ks.lit .pv-hero h1 {
     font-size: 44px;
@@ -184,11 +280,6 @@
 @media (max-width: 999px) {
   .ks .pv-trust .pg-say {
     order: -1;
-  }
-}
-@media (max-width: 520px) {
-  .ks .pv-team {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -493,7 +584,9 @@
   text-wrap: pretty;
 }
 .ks.lit[data-mode="dark"] .pv-points li {
-  text-shadow: 0 0 3px rgb(18 14 38 / 0.75), 0 1px 12px rgb(18 14 38 / 0.8);
+  text-shadow:
+    0 0 3px rgb(18 14 38 / 0.75),
+    0 1px 12px rgb(18 14 38 / 0.8);
 }
 .ks .cf-done {
   position: relative;
@@ -520,7 +613,6 @@
 .ks.lit[data-mode="dark"] .cf .sp {
   --on-ink: #17151c;
 }
-
 
 /* the colors the portal's calendar reads (shell.module.css), by day and by night */
 .ks .pv-cal {
@@ -586,11 +678,18 @@
   display: none;
 }
 /* by day this card is nearly white: an open day is a shade of ink on it, and a day with nothing open has no square */
-.ks.lit:not([data-mode="dark"]) .pv-cal button[data-open]:not([data-sky], [aria-pressed="true"]) > span {
+.ks.lit:not([data-mode="dark"])
+  .pv-cal
+  button[data-open]:not([data-sky], [aria-pressed="true"])
+  > span {
   background: rgb(36 73 184 / 0.13);
   box-shadow: inset 0 0 0 1px rgb(36 73 184 / 0.28);
 }
-.ks.lit:not([data-mode="dark"]) .pv-cal [aria-label="Day"] button:not([data-open], [data-sky], [data-sat], [aria-pressed="true"]) > span {
+.ks.lit:not([data-mode="dark"])
+  .pv-cal
+  [aria-label="Day"]
+  button:not([data-open], [data-sky], [data-sat], [aria-pressed="true"])
+  > span {
   box-shadow: none;
 }
 .ks.lit:not([data-mode="dark"]) .pv-cal ul button:not(:disabled, [aria-pressed="true"]) {

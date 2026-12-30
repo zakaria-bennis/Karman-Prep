@@ -360,7 +360,7 @@ export const ShellPage = memo(function ShellPage({
             examOpen={examOpen}
             tours={tours}
             onTrail={setTrail}
-            planned={menu.today === true}
+            planned={menu.today === true || Boolean(real?.homework?.plan)}
           />
         )}
         {page === "schedule" && plan === "private" && !unread && <Schedule onGo={go} />}

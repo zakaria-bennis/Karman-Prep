@@ -59,7 +59,7 @@ export default async function ReserveWelcomePage({
             goal: typeof seat.details?.goalScore === "number" ? String(seat.details.goalScore) : "",
           }}
           due={seatPlacementDue(seat.program_id, seat.paid_at, today)?.due ?? null}
-          opens={opening.open ? null : opensWhen(opening.at)}
+          opens={opening.open ? null : opensWhen(opening)}
           has={opening.open ? "unknown" : await seatStudentPlan(seat, me?.clerkId ?? null)}
         />
       </SitePage>

@@ -139,7 +139,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   // on whichever card shows the plan: the one below, or a renewing plan's own billing page
   const wayOn = (saidFirst || state?.cohortOpens) && (
     <>
-      {state?.cohortOpens && <Row name="Cohort" note={seatWaitsLine(state.cohortOpens.at)} />}
+      {state?.cohortOpens && <Row name="Cohort" note={seatWaitsLine(state.cohortOpens)} />}
       {cohortEnded && (
         <Row name="Talk to us first">
           <Link className={kit.quiet} href="/call">

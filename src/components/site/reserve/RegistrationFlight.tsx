@@ -64,7 +64,7 @@ export default function RegistrationFlight({
   known?: { score: string; goal: string };
   /** The day the placement exam is due ("YYYY-MM-DD"), when the seat's cohort is chosen. */
   due?: string | null;
-  /** When a seat held with the deposit opens, in words ("on February 15, two weeks before the first
+  /** When a seat opens, in words ("on February 15, two weeks before the first
    *  class"); null when it is open today. */
   opens?: string | null;
   /** The plan the student has until then, when it can be told. */
