@@ -9,12 +9,17 @@ The faces are gone. The founder asked for names, on a bar like the one at the bo
 - **Long names:** `long-name-3-children`, with Maximiliano-Alexander open.
 - **The selector sliding:** `selector-1-before`, `selector-2-sliding` and `selector-3-after`. The middle one is 64 thousandths of a second after the press.
 - **One first name twice:** `two-children-one-first-name`, where both whole names show.
+- **Today's ring, no animal:** `home-3-children` and `home-1-child`.
 - **One child, no bar:** `schedule-1-child` and `home-1-child`.
 - **From Schedule to a Pro child:** `schedule-then-pro-child-opens-home`. Home opens, and Schedule is not in the menu.
 - **A day:** `day-3-children`. On a phone its way back to Home stands under the bar.
 
 Good to know before showing them:
 
+- **The animal is gone** from the Today circle and from the welcome card a parent sees before a child is connected. No other parent page had one. The parent's page no longer reads the child's character at all.
+- **The ring** is the portal kit's own, with "0 of 4 done" in the middle. "Not started yet" and "2 of 4 done" beside it are gone, because the ring says them. Under it stands only what it can't say: "36 minutes so far", or "Day off". On a phone it is centered now, and a little larger.
+- **One line changed in the shared kit:** a ring at zero no longer shows a thin line at its top. The school portal's rings get that too.
+- **The headings' font** is untouched here. The places behind the pages differ between pictures because they change by day.
 - **The bar on a phone** has the bottom bar's edges (12 px each side), glass, selector and motion. It is the same style, not a copy.
 - **The selector moves at the press.** Before, it waited for the child's page to come.
 - **The bar scrolls away with the page.** Only the bottom one stays.
