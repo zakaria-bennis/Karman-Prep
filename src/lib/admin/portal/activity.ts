@@ -5,12 +5,14 @@ import "server-only";
  * cannot be read reads as empty, so everything works before the table is on a database.
  */
 import type { AdminUser } from "@/lib/auth/admin-guard";
-import { adb, DAY, rows } from "./db";
+import { adb, rows } from "./db";
 
 /** The action of a row he marked done on Today. */
 export const SETTLED = "settled";
-/** How far back Today looks for what he marked done: longer than any list it hides things from. */
-export const SETTLED_DAYS = 60;
+/** The database hands over this many rows at a time. */
+const PAGE = 1000;
+/** Far more than one person settles in years; it only stops a loop that would never end. */
+const MOST_PAGES = 50;
 
 export interface Did {
   at: string;
@@ -48,18 +50,24 @@ export async function unsettle(subject: string): Promise<boolean> {
   return !error;
 }
 
-/** When each subject was last marked done. */
-export async function settledAt(now = Date.now()): Promise<Map<string, string>> {
-  const found = await rows<{ subject: string; at: string }>(
-    adb()
-      .from("admin_activity")
-      .select("subject, at")
-      .eq("action", SETTLED)
-      .gte("at", new Date(now - SETTLED_DAYS * DAY).toISOString())
-      .order("at", { ascending: true })
-      .limit(5000)
-  );
-  return new Map(found.map((r) => [r.subject, r.at]));
+/** When each subject was last marked done, however long ago: a call or a warning he dealt with never
+ *  comes back because the note of it grew old. */
+export async function settledAt(): Promise<Map<string, string>> {
+  const last = new Map<string, string>();
+  for (let n = 0; n < MOST_PAGES; n++) {
+    const page = await rows<{ subject: string; at: string }>(
+      adb()
+        .from("admin_activity")
+        .select("subject, at")
+        .eq("action", SETTLED)
+        .order("at", { ascending: true })
+        .order("id")
+        .range(n * PAGE, (n + 1) * PAGE - 1)
+    );
+    for (const r of page) last.set(r.subject, r.at);
+    if (page.length < PAGE) break;
+  }
+  return last;
 }
 
 /** What he did since a moment, newest first. */
