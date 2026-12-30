@@ -2,7 +2,7 @@
 
 December 30, 2026. Nothing is fixed here. You say what gets built.
 
-Where this stands: the walk is finished. Every portal and the website were opened on a made-up copy, as 40 or so made-up people, on a phone and a laptop. The inventory and the threads are whole. 21 hand-offs were tried for real with two people. What could not be checked is at the end.
+Where this stands: the walk is finished. Every portal and the website were opened on a made-up copy, as 37 made-up people and one visitor, on a phone and a laptop. The inventory and the threads are whole. 21 hand-offs were tried for real with two people. What could not be checked is at the end.
 
 ## In numbers
 
