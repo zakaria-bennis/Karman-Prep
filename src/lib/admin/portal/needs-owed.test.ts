@@ -17,6 +17,10 @@ function table(name: string) {
   q.not = (c: string) => keep((r) => (r[c] ?? null) !== null);
   q.lte = (c: string, v: string) => keep((r) => String(r[c]) <= v);
   q.gte = (c: string, v: string) => keep((r) => String(r[c]) >= v);
+  q.maybeSingle = async () => ({
+    data: (m.tables[name] ?? []).find((r) => where.every((w) => w(r))) ?? null,
+    error: null,
+  });
   q.then = (done: (v: unknown) => unknown) =>
     done(
       name === m.fail
@@ -27,7 +31,7 @@ function table(name: string) {
 }
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
 
-import { noTutor } from "./needs-owed";
+import { noTutor, tutorPay } from "./needs-owed";
 
 const now = Date.parse("2026-12-30T18:00:00Z");
 const user = (id: string, first_name: string, role = "student"): Row => ({
@@ -68,5 +72,34 @@ describe("a family who paid for Private and has no tutor", () => {
     m.tables.plan_grants = [grant("a")];
     m.fail = "tutor_assignments";
     await expect(noTutor(now)).rejects.toThrow("unread");
+  });
+});
+
+describe("tutor pay that waits for his yes", () => {
+  const session = (more: Row = {}): Row => ({
+    tutor_id: "t",
+    scheduled_start: "2026-12-20T18:00:00Z",
+    payout_status: "pending",
+    payout_amount: "42.50",
+    status: "completed",
+    ...more,
+  });
+  it("is one row a tutor, with what is ready and nothing else", async () => {
+    m.tables.sessions = [
+      session({ scheduled_start: "2026-08-01T18:00:00Z" }), // older than the page's window
+      session(),
+      session({ pay_approved_at: "2026-12-21T00:00:00Z" }),
+      session({ pay_held_at: "2026-12-21T00:00:00Z" }),
+      session({ payout_status: "paid" }),
+      session({ status: "cancelled" }),
+    ];
+    expect((await tutorPay(now)).map((n) => [n.title, n.detail, n.at])).toEqual([
+      ["Tia Test", "2 sessions to approve, $85", "2026-08-01T18:00:00Z"],
+    ]);
+  });
+  it("shows nothing while pay does not wait for approval", async () => {
+    m.tables.sessions = [session()];
+    m.tables.tutor_pay_settings = [{ id: true, needs_approval: false }];
+    expect(await tutorPay(now)).toEqual([]);
   });
 });

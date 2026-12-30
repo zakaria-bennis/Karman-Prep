@@ -3,6 +3,7 @@ import "server-only";
  * More of Today's lists (./needs.ts): what someone is owed and only he can give. Each row leaves by
  * itself once the thing is done where its button leads.
  */
+import { payWaiting } from "@/lib/tutor-pay/waiting";
 import { DAY } from "./db";
 import { day, facts } from "./needs-read";
 import type { Need } from "./needs-types";
@@ -23,5 +24,27 @@ export async function noTutor(now: number): Promise<Need[]> {
     ]),
     email: s.email,
     page: `/admin/people/${s.id}`,
+  }));
+}
+
+const dollars = (n: number) =>
+  n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+  });
+
+/** Tutors whose pay waits for his yes: they cannot pay it out before. Late after a week. */
+export async function tutorPay(now: number): Promise<Need[]> {
+  return (await payWaiting(now)).map((t) => ({
+    kind: "pay",
+    id: `pay:${t.tutorId}`,
+    title: t.name,
+    detail: `${t.sessions === 1 ? "1 session" : `${t.sessions} sessions`} to approve, ${dollars(t.dollars)}`,
+    at: t.since,
+    late: now - Date.parse(t.since) > 7 * DAY,
+    facts: facts([["First taught", day(t.since)]]),
+    email: null,
+    page: "/admin/money?tab=pay",
   }));
 }

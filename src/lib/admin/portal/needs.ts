@@ -22,7 +22,7 @@ import { adb, DAY } from "./db";
 import { inboxOf, type InboxTriage } from "./inbox";
 import { LOOK_BACK, TZ, day, facts, must, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
-import { noTutor } from "./needs-owed";
+import { noTutor, tutorPay } from "./needs-owed";
 import { payments } from "./needs-payments";
 import { applications, broken, chats, newPeople, tutors } from "./needs-work";
 import { slotWords } from "./slot";
@@ -380,6 +380,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Messages", messages()],
     ["Session moves", moves(now)],
     ["Calls", calls(now)],
+    ["Tutor pay", tutorPay(now)],
     ["Scholarship claims", scholarship()],
     ["Guarantee claims", pro()],
     ["Score reports", scores()],

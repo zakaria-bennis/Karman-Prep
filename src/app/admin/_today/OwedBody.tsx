@@ -9,7 +9,10 @@ import { Facts } from "./Facts";
 import { Reach } from "./Reach";
 import type { Of } from "./settle";
 
-export function OwedBody({ need }: { need: Of<"private"> }) {
+/** The button that leads to where each is settled. */
+const GO = { private: "Choose a tutor", pay: "Approve in Money" } as const;
+
+export function OwedBody({ need }: { need: Of<"private" | "pay"> }) {
   return (
     <>
       <Facts facts={need.facts}>
@@ -17,7 +20,7 @@ export function OwedBody({ need }: { need: Of<"private"> }) {
       </Facts>
       <div className={op.buttons}>
         <Link className={kit.go} href={need.page}>
-          Choose a tutor
+          {GO[need.kind]}
         </Link>
       </div>
     </>

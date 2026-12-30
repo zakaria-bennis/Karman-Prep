@@ -6,6 +6,7 @@ import "server-only";
  */
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { pausedForAdmin } from "@/lib/chat/pause";
+import { payWaiting } from "@/lib/tutor-pay/waiting";
 import { settledAt } from "./activity";
 import { adb, count, rows } from "./db";
 import { waitingForTutor } from "./private";
@@ -33,6 +34,8 @@ export interface Waiting {
   newLeads: number | null;
   /** Private students who paid and have no tutor yet. */
   noTutor: number | null;
+  /** Tutors' sessions whose pay waits for his yes. */
+  tutorPay: number | null;
   /** Cohort students waiting for a class (classes.ts seatsToPlace). */
   toPlace: number | null;
   /** Emails that gave up and webhooks that failed. */
@@ -122,6 +125,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     answers,
     paused,
     noTutor,
+    tutorPay,
   ] = await Promise.all([
     messagesWaiting(),
     count(
@@ -221,6 +225,10 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
       (all) => all.length,
       () => null
     ),
+    payWaiting(now).then(
+      (all) => all.reduce((n, t) => n + t.sessions, 0),
+      () => null
+    ),
   ]);
   const add = (a: number | null, b: number | null) =>
     a === null && b === null ? null : (a ?? 0) + (b ?? 0);
@@ -234,6 +242,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     schoolRequests: schoolRows.filter((r) => !r.details?.schoolId).length,
     newLeads,
     noTutor,
+    tutorPay,
     toPlace,
     broken: add(failedEmails, failedHooks),
     proClaims,
@@ -254,6 +263,7 @@ export function badgesOf(w: Waiting): Partial<Record<AdminPlace, number>> {
     classes: n(w.toPlace),
     workshops: n(w.workshops),
     private: n(w.noTutor),
+    money: n(w.tutorPay),
     ai: n(w.answers),
     settings: n(w.chatFlags, w.broken),
   };

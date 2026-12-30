@@ -36,6 +36,7 @@ const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
   "call",
   "message",
   "move",
+  "pay",
   "claim",
   "pro",
   "score",

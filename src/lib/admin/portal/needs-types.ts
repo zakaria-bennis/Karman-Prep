@@ -11,6 +11,7 @@ export type NeedKind =
   | "message"
   | "move"
   | "call"
+  | "pay"
   | "claim"
   | "pro"
   | "score"
@@ -35,6 +36,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
   message: "Message",
   move: "Move",
   call: "Call",
+  pay: "Tutor pay",
   claim: "Scholarship",
   pro: "Guarantee",
   score: "Score report",
@@ -60,6 +62,7 @@ export const KIND_MANY: Record<NeedKind, string> = {
   message: "messages",
   move: "sessions to move",
   call: "calls",
+  pay: "tutors to pay",
   claim: "scholarship claims",
   pro: "guarantee claims",
   score: "score reports",
@@ -112,8 +115,9 @@ export type Need = Base &
         person: string | null;
       }
     | {
-        /** Paid for Private and has no tutor yet: settled on the student's own page. */
-        kind: "private";
+        /** Paid for Private and has no tutor yet, settled on the student's own page; or a tutor's
+         *  sessions whose pay waits for his yes, settled in Money. */
+        kind: "private" | "pay";
         facts: Fact[];
         email: string | null;
         page: string;
