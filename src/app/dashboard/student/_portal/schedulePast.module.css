@@ -11,7 +11,7 @@
 }
 
 .paneHead h2 {
-  font: 400 26px/1.1 var(--font-serif);
+  font: 750 26px/1.1 var(--font-heading);
   letter-spacing: -0.015em;
 }
 
@@ -55,7 +55,7 @@
   background: rgb(255 255 255 / 0.12);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
   color: #fff8ea;
-  font: 400 clamp(18px, 4vw, 30px) / 1 var(--font-serif);
+  font: 750 clamp(18px, 4vw, 30px) / 1 var(--font-heading);
   transition: opacity 0.3s var(--out);
 }
 

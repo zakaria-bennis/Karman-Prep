@@ -93,7 +93,7 @@
 }
 
 .rolling b {
-  font: 400 30px/1.1 var(--font-serif);
+  font: 750 30px/1.1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -130,7 +130,7 @@
 
 .next em {
   align-self: end;
-  font: 400 16px/1.25 var(--font-serif);
+  font: 750 16px/1.25 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
@@ -170,7 +170,7 @@
   flex: 1 1 auto;
   place-content: center;
   min-height: 160px;
-  font: 400 24px/1.2 var(--font-serif);
+  font: 750 24px/1.2 var(--font-heading);
 }
 
 .clear b {
@@ -435,7 +435,7 @@
 }
 
 .feed em {
-  font: 400 20px/1 var(--font-serif);
+  font: 750 20px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -504,7 +504,7 @@
 }
 
 .weekDay i {
-  font: 400 18px/1 var(--font-serif);
+  font: 750 18px/1 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
 
@@ -545,7 +545,7 @@
 }
 
 .weekValue {
-  font: 400 20px/1.1 var(--font-serif);
+  font: 750 20px/1.1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 

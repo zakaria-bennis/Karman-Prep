@@ -17,7 +17,7 @@
 }
 
 .sum {
-  font: 400 56px/1.05 var(--font-serif);
+  font: 750 56px/1.05 var(--font-heading);
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -129,7 +129,7 @@
 }
 
 .date b {
-  font: 400 20px/1 var(--font-serif);
+  font: 750 20px/1 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .amount {
-  font: 400 20px/1 var(--font-serif);
+  font: 750 20px/1 var(--font-heading);
   font-variant-numeric: lining-nums tabular-nums;
   text-align: right;
 }

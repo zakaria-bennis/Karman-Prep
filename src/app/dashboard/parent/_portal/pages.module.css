@@ -58,7 +58,7 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font: 400 34px/1.05 var(--font-serif);
+  font: 750 34px/1.05 var(--font-heading);
 }
 
 .when span {
@@ -175,7 +175,7 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font: 400 26px/1 var(--font-serif);
+  font: 750 26px/1 var(--font-heading);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -487,7 +487,7 @@
 }
 
 .portal .dayName {
-  font: 400 28px/1.15 var(--font-serif);
+  font: 750 28px/1.15 var(--font-heading);
   font-variant-numeric: lining-nums;
   text-align: center;
   text-wrap: balance;

@@ -83,7 +83,7 @@
 }
 
 .today .next h2 {
-  font: 400 36px/1.1 var(--font-serif);
+  font: 750 36px/1.1 var(--font-heading);
   font-variant-numeric: lining-nums;
   letter-spacing: -0.01em;
   white-space: normal;

@@ -151,10 +151,7 @@
 
 .placard h2 {
   margin: 0;
-  font:
-    400 36px/1.05 var(--font-young-serif),
-    Georgia,
-    serif;
+  font: 750 36px/1.05 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
 

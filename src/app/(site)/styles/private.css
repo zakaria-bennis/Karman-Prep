@@ -531,7 +531,6 @@
   --hover: rgb(255 255 255 / 0.2);
   --go: var(--brand-go-light, #ffd95c);
   --on-go: var(--brand-on-go, #1d1a22);
-  --font-serif: var(--font-young-serif), Georgia, serif;
   --font-sans: var(--font-hanken), system-ui, sans-serif;
   position: relative;
   width: 100%;
