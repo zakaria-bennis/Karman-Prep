@@ -91,6 +91,7 @@
 
 /* ---- the glass. Its edge is drawn inside it (a ring, not a border), so --pad is exact. ---- */
 .nav,
+.names,
 .demo,
 .account {
   background: var(--glass);
@@ -112,6 +113,15 @@
 }
 
 /* ---- the menu on a phone: a bar of five at the bottom ---- */
+/* the page scrolls under the bar, so the bar is thicker glass than the pieces beneath it: thick enough
+   that the words of a card passing under it can never be read, even with Settings' Frost turned down
+   (its blur never drops under 20px). `names`: the parent portal's bar of children, at the top (ChildSwitch.tsx) */
+.nav,
+.names {
+  --glass: rgb(255 251 244 / 0.9);
+  --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.7) brightness(1.06);
+}
+
 .nav {
   --pad: 8px;
   --cell: 60px;
@@ -124,11 +134,6 @@
   margin: 0 auto;
   padding: var(--pad);
   border-radius: calc(var(--r-lens) + var(--pad));
-  /* the page scrolls under the bar, so the bar is thicker glass than the pieces beneath it: thick enough
-     that the words of a card passing under it can never be read, even with Settings' Frost turned down
-     (its blur never drops under 20px) */
-  --glass: rgb(255 251 244 / 0.9);
-  --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.7) brightness(1.06);
   animation: settle var(--t-enter, 0.22s) var(--out) both;
 }
 
@@ -1187,7 +1192,7 @@
   }
 }
 
-.shell[data-mode="dark"] .nav {
+.shell[data-mode="dark"] :is(.nav, .names) {
   --glass: rgb(14 16 34 / 0.68);
   --frost: blur(calc(30px * var(--frost-k))) saturate(1.5) brightness(0.9);
 }
@@ -1195,7 +1200,7 @@
 /* on a phone the bar at night is frosted glass, not a dark slab: a blue-grey glass, well blurred, thick
    enough that the words passing under it cannot be read */
 @media not ((min-width: 960px) and (hover: hover)) {
-  .shell[data-mode="dark"] .nav {
+  .shell[data-mode="dark"] :is(.nav, .names) {
     --glass: rgb(30 34 58 / 0.86);
     --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.6) brightness(1);
   }

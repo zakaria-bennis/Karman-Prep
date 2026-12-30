@@ -18,7 +18,6 @@ import { kit } from "@/components/portal-kit/kit";
 import { Piece } from "./bits";
 import { useParent } from "./context";
 import { SendLink } from "./SendLink";
-import { DayRing } from "./TodayCard";
 import styles from "./styles";
 
 /** The code from a student's "Invite a parent" email. */
@@ -202,8 +201,6 @@ export function LinkFirst() {
       {/* a seat's own link is the way in while it waits: this card's link has no seat with it */}
       {!seatLinkWaiting(data.seats) && (
         <Piece className={styles.firstPiece} label="Link your student">
-          {/* Today's own ring, with nothing in it yet: the first thing that fills once they join */}
-          <DayRing share={0} look={{ face: "fox", outfit: {} }} label="Your student's day" />
           <h2 className={styles.firstTitle}>Your student</h2>
           <p className={styles.lead}>
             Send them a link. They make their account, connect it to yours and take the free test.

@@ -133,28 +133,6 @@
   transition: opacity 0.2s;
 }
 
-.crumbs {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.whose {
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--piece-glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow: inset 0 0 0 1px var(--glass-edge);
-  font-size: 13px;
-  /* a long name stops at the edge of a phone, not past it */
-  max-width: min(100%, 24ch);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .page {
   display: grid;
   gap: var(--pad);
@@ -162,58 +140,98 @@
   max-width: 1120px;
 }
 
-/* ---- the child switch: Home's title, one tray with a sliding lens ---- */
-.switch {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 18px;
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+/* ---- the top line: the page's name at the left on a desktop, the children's names in the middle ---- */
+.main .crumbs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(70%) minmax(0, 1fr);
+  gap: 10px;
 }
 
-.portal .switchItem {
-  position: relative;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 14px;
-  font: 700 18px/1 var(--font-sans);
-  white-space: nowrap;
-  opacity: 0.7;
-  transition: opacity 0.2s var(--out);
+.main .crumbs .switch {
+  grid-column: 2;
+  grid-row: 1;
 }
 
-/* on a phone, three children and one long name still end inside the tray */
-@media (max-width: 480px) {
-  .portal .switchItem {
-    padding: 0 11px;
-    font-size: 16px;
+@media not ((min-width: 960px) and (hover: hover)) {
+  /* no title on a phone, on any page: heard, never drawn */
+  .main .crumbs h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* one child: nothing stands above the page */
+  .main .crumbs:not([data-names], [data-back]) {
+    min-height: 0;
+    padding-top: env(safe-area-inset-top);
+    margin-bottom: -8px;
+  }
+
+  /* the names go from margin to margin, as wide as the bar at the bottom; a day's way back stands under them */
+  .main .crumbs[data-names] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main .crumbs[data-names] .switch {
+    grid-column: 1;
+    width: 100%;
+    max-width: 460px;
+    margin-inline: auto;
+  }
+
+  .main .switch .switchItem {
+    flex: 1 1 0;
+  }
+
+  .main .crumbs [data-page-bar] button {
+    padding-right: 14px;
+    color: inherit;
   }
 }
 
-.portal .switchItem[aria-selected="true"] {
-  opacity: 1;
+/* ---- changing child: the names, on the bottom bar's glass (shell.module.css, .names) ---- */
+.switch {
+  --pad: 6px;
+  --cell: 44px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--pad);
+  border-radius: calc(var(--r-lens) + var(--pad));
+}
+
+/* never narrower than its longest word, so a name is whole: the others give it the room */
+.portal .switchItem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--cell);
+  padding: 4px 8px;
+  border-radius: var(--r-lens);
+  font: 600 16px/1.1 var(--font-sans);
+  text-align: center;
 }
 
 .switchItem span {
-  position: relative;
+  opacity: 0.82;
+  transition: opacity 0.2s var(--out);
 }
 
-.switchLens {
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-  background: var(--lens);
-  box-shadow:
-    var(--lens-shade),
-    inset 0 0 0 1px var(--lens-edge);
+.switchItem[aria-selected="true"] span {
+  opacity: 1;
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .portal .switchItem {
+    padding-inline: 18px;
+  }
 }
 
 /* ---- pieces of glass ---- */
@@ -358,11 +376,11 @@
 /* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
    changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
 @media (pointer: coarse) {
-  .portal :is(.switchItem, .more, .glassBtn) {
+  .portal :is(.more, .glassBtn) {
     position: relative;
   }
 
-  .portal :is(.switchItem, .more, .glassBtn)::after {
+  .portal :is(.more, .glassBtn)::after {
     content: "";
     position: absolute;
     inset: min(0px, calc(50% - 22px));

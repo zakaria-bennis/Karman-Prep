@@ -253,7 +253,6 @@ function childOf(key: SampleCase): ChildView {
       { name: "Transitions", means: "The word that joins two ideas" },
     ],
     exam: { due: addDayKey(today, 3), name: "Full-length exam 2" },
-    look: { face: "fox", outfit: {} },
     upcoming: [],
     past: [],
     hours: null,
