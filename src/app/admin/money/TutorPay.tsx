@@ -53,7 +53,9 @@ function SessionRow({ s }: { s: PaySession }) {
       <div style={{ flex: "1 1 250px", minWidth: 0 }}>
         <Row
           title={s.who}
-          detail={[dayOf(s.at), hoursOf(s.hours)].filter(Boolean).join(", ")}
+          detail={[dayOf(s.at), hoursOf(s.hours), s.missed && "didn't come"]
+            .filter(Boolean)
+            .join(", ")}
           end={
             <>
               {s.amount !== null && <b>{money(s.amount)}</b>}

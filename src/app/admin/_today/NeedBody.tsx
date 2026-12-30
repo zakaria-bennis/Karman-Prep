@@ -4,11 +4,11 @@
 // button a row. Everything goes through settleNeed (today-actions.ts), which checks he is the admin.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { kit } from "@/components/portal-kit/kit";
 import MathText from "@/components/learn/MathText";
-import type { Fact, Need } from "@/lib/admin/portal/needs-types";
+import type { Need } from "@/lib/admin/portal/needs-types";
 import { KEEP_PRO } from "@/lib/plans/keep-pro-words";
 import { formatPhone } from "@/lib/marketing/lead-rules";
 import { op, useLeave } from "../_portal/opens";
@@ -21,24 +21,11 @@ import { keepOut, letThrough } from "../moderation/actions";
 import { StartSet } from "../people/[id]/StartSet";
 import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
+import { Facts } from "./Facts";
+import { MoveBody } from "./MoveBody";
 import { Problem, useSettle, type Done, type Of } from "./settle";
 import { roleWords } from "./words";
 import { Avatar } from "../_portal/ui";
-
-function Facts({ facts, children }: { facts: Fact[]; children?: ReactNode }) {
-  if (!facts.length && !children) return null;
-  return (
-    <dl className={op.facts}>
-      {facts.map(([name, value]) => (
-        <div key={name}>
-          <dt>{name}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-      {children}
-    </dl>
-  );
-}
 
 function Reach({ email, phone }: { email: string | null; phone?: string | null }) {
   return (
@@ -74,6 +61,8 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
       return <PaymentBody need={need} onGone={onGone} />;
     case "message":
       return <MessageBody need={need} onGone={onGone} />;
+    case "move":
+      return <MoveBody need={need} onGone={onGone} />;
     case "claim":
       return <ClaimBody need={need} onGone={onGone} />;
     case "pro":

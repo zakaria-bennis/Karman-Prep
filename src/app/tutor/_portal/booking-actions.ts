@@ -7,6 +7,9 @@
 // sessions, from Schedule. It never costs the student: the hours go
 // back (src/lib/bookings/rules.ts), and Cal emails both.
 //
+// actionAskToMove: only Karman moves a Private session, so the tutor
+// asks, with the time they suggest (src/lib/bookings/move-asks.ts).
+//
 // pickCalEventTypeAction saves the tutor's choice from the
 // dropdown shown after OAuth when keyword auto-match didn't find
 // exactly one Karman event-type.
@@ -24,11 +27,12 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { carryOutCancel } from "@/lib/bookings/cancel";
+import { askToMove } from "@/lib/bookings/move-asks";
 import { checkCancel } from "@/lib/bookings/rules";
 import { dropLock, takeLock } from "@/lib/bookings/state";
 import { findBookingById } from "@/lib/supabase/queries/bookings";
 import { createAdminClient } from "@/lib/supabase/server";
-import { ownsBooking, tutorWriter } from "@/lib/tutor-portal/access";
+import { fullNameOf, ownsBooking, tutorWriter } from "@/lib/tutor-portal/access";
 import type { Done } from "./actions";
 import { getValidCalAccessToken, setCalEventType } from "@/lib/supabase/queries/cal-oauth";
 import { listEventTypes } from "@/lib/integrations/cal/oauth";
@@ -111,4 +115,42 @@ export async function actionCancelSession(input: z.infer<typeof cancelSchema>): 
   } finally {
     await dropLock(db, mine.studentId, lock);
   }
+}
+
+const askSchema = z.object({
+  bookingId: z.string().uuid(),
+  /** When the page showed it, so nobody asks about a time the session no longer has. */
+  from: z.string().datetime(),
+  to: z.string().datetime(),
+});
+
+export async function actionAskToMove(input: z.infer<typeof askSchema>): Promise<Done> {
+  const parsed = askSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Pick a day and a time." };
+  const { bookingId, from, to } = parsed.data;
+  const caller = await tutorWriter();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  const mine = await ownsBooking(caller, bookingId);
+  if (!mine) return { ok: false, error: "This session isn't one of yours." };
+  const now = Date.now();
+  if (mine.status !== "scheduled" || Date.parse(mine.start) <= now)
+    return { ok: false, error: "This session has already begun, or it's off the Schedule." };
+  if (Date.parse(mine.start) !== Date.parse(from))
+    return { ok: false, error: "This session has a new time already. Open it again." };
+  if (Date.parse(to) <= now) return { ok: false, error: "That time has passed. Pick a later one." };
+  if (Date.parse(to) > now + 60 * 86_400_000)
+    return { ok: false, error: "Pick a day in the next two months." };
+  if (Date.parse(to) === Date.parse(from))
+    return { ok: false, error: "The session is at that time already." };
+  const asked = await askToMove({
+    bookingId,
+    tutorId: caller.userId,
+    tutor: caller.name,
+    student: (await fullNameOf(mine.studentId).catch(() => null)) ?? "a student",
+    from: mine.start,
+    to,
+  });
+  if (!asked) return { ok: false, error: "That didn't reach Karman. Try again in a minute." };
+  revalidatePath("/tutor");
+  return { ok: true, value: undefined };
 }

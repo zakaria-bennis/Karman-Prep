@@ -1,5 +1,6 @@
 // What the tutor portal draws, as plain data the server hands the page (src/app/tutor/_portal/).
 // Read on the server by load.ts; the rules that turn raw rows into these are in rules.ts.
+import type { ZoomGap } from "./no-transcript";
 import type { Connection } from "@/lib/tutor-connections/health";
 import type { PayRow } from "./pay";
 
@@ -32,6 +33,10 @@ export interface RosterStudent {
   homeworkOpen: number;
   homeworkLate: number;
   slip: Slip;
+  /** The day that began, when it has one. */
+  slipFrom: string | null;
+  /** The tutor marked them as away: the day they are back (YYYY-MM-DD). Never slipping until then. */
+  away: string | null;
   /** Their next session with this tutor (ISO): Private, or an outside tutor's own. */
   nextAt: string | null;
   testDate: string | null;
@@ -56,6 +61,9 @@ export interface TutorSession {
   noteSent: boolean;
   /** Attendance was taken (a class). */
   marked: boolean;
+  /** The tutor asked Karman to move it (a Private session): the time they suggest, and whether Karman
+   *  left it where it is. */
+  asked?: { to: string; kept: boolean };
 }
 
 export interface TutorClass {
@@ -256,6 +264,8 @@ export interface StudentView {
     parentEmail: string;
     sends: boolean;
     zoom: boolean;
+    /** What stands between their Zoom and its transcripts. Null: nothing. */
+    gap: ZoomGap | null;
     held: { id: string; start: string; minutes: number; written: string | null; sent: boolean }[];
   };
 }

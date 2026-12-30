@@ -4,41 +4,58 @@ import { buildBrief, noteDue, slipOf, trackFor, type BriefAnswer } from "./rules
 
 const NOW = Date.parse("2026-11-30T15:00:00Z");
 const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
+const TODAY = "2026-11-30";
 const base = {
   track: "private" as const,
   joinedAt: ago(30),
-  homeworkDone: 0,
-  homeworkDue: 0,
+  lastActive: ago(1),
+  late: [] as string[],
   absences: 0,
+  awayUntil: null as string | null,
 };
+const slip = (more: Partial<Parameters<typeof slipOf>[0]> = {}) =>
+  slipOf({ ...base, ...more }, NOW, TODAY);
 
 describe("slipOf", () => {
-  it("is on track when practicing and nothing is owed", () => {
-    expect(slipOf({ ...base, lastActive: ago(1) }, NOW)).toBeNull();
+  it("is on track when practicing and nothing is late", () => {
+    expect(slip()).toEqual({ slip: null, slipFrom: null, away: null });
   });
   it("calls a student quiet after five days, or with no practice at all", () => {
-    expect(slipOf({ ...base, lastActive: ago(6) }, NOW)).toBe("quiet");
-    expect(slipOf({ ...base, lastActive: null }, NOW)).toBe("quiet");
+    expect(slip({ lastActive: ago(4.9) }).slip).toBeNull();
+    expect(slip({ lastActive: ago(5) })).toMatchObject({ slip: "quiet", slipFrom: TODAY });
+    expect(slip({ lastActive: null }).slip).toBe("quiet");
   });
   it("gives a new student five days before calling them quiet", () => {
-    expect(slipOf({ ...base, lastActive: null, joinedAt: ago(0) }, NOW)).toBeNull();
-    expect(slipOf({ ...base, lastActive: null, joinedAt: ago(4) }, NOW)).toBeNull();
-    expect(slipOf({ ...base, lastActive: null, joinedAt: ago(6) }, NOW)).toBe("quiet");
-    expect(slipOf({ ...base, lastActive: null, joinedAt: null }, NOW)).toBeNull();
+    expect(slip({ lastActive: null, joinedAt: ago(0) }).slip).toBeNull();
+    expect(slip({ lastActive: null, joinedAt: ago(4) }).slip).toBeNull();
+    expect(slip({ lastActive: null, joinedAt: ago(6) }).slip).toBe("quiet");
+    expect(slip({ lastActive: null, joinedAt: null }).slip).toBeNull();
   });
-  it("counts homework only once two pieces are due, against the guarantee's share", () => {
-    expect(slipOf({ ...base, lastActive: ago(1), homeworkDue: 1 }, NOW)).toBeNull();
-    expect(slipOf({ ...base, lastActive: ago(1), homeworkDue: 4, homeworkDone: 2 }, NOW)).toBe(
-      "homework"
-    );
-    expect(
-      slipOf({ ...base, lastActive: ago(1), homeworkDue: 10, homeworkDone: 9 }, NOW)
-    ).toBeNull();
+  it("needs two late homeworks, and says when the second became late", () => {
+    expect(slip({ late: ["2026-11-20"] }).slip).toBeNull();
+    expect(slip({ late: ["2026-11-27", "2026-11-20", "2026-11-29"] })).toMatchObject({
+      slip: "homework",
+      slipFrom: "2026-11-28",
+    });
   });
   it("puts missed classes first, and only for a cohort student", () => {
-    const missed = { ...base, lastActive: null, absences: CLASSES_MAY_MISS };
-    expect(slipOf({ ...missed, track: "cohort" }, NOW)).toBe("classes");
-    expect(slipOf(missed, NOW)).toBe("quiet");
+    const missed = { lastActive: null, absences: CLASSES_MAY_MISS };
+    expect(slip({ ...missed, track: "cohort" }).slip).toBe("classes");
+    expect(slip(missed).slip).toBe("quiet");
+  });
+  it("never marks a student who is away, and counts the quiet days from the day they are back", () => {
+    const gone = { lastActive: ago(20), late: ["2026-11-20", "2026-11-21"], absences: 9 };
+    expect(slip({ ...gone, track: "cohort", awayUntil: "2026-12-04" })).toEqual({
+      slip: null,
+      slipFrom: null,
+      away: "2026-12-04",
+    });
+    expect(slip({ lastActive: ago(20), awayUntil: "2026-11-28" })).toEqual({
+      slip: null,
+      slipFrom: null,
+      away: null,
+    });
+    expect(slip({ lastActive: ago(20), awayUntil: "2026-11-24" }).slip).toBe("quiet");
   });
 });
 

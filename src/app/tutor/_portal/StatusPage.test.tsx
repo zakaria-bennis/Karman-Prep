@@ -185,19 +185,19 @@ describe("what the tutor is told", () => {
   };
 
   it("while Zoom has not sent the transcript", async () => {
-    await show({});
-    expect(screen.getByText(/^Zoom hasn't sent it yet. When it comes/)).toBeInTheDocument();
+    await show({ why: "soon" });
+    expect(screen.getByText(/^Zoom hasn't sent the transcript yet/)).toBeInTheDocument();
   });
 
   it("when Zoom has none, long after the session", async () => {
-    await show({ ended: new Date(Date.now() - 9 * 3_600_000).toISOString() });
-    expect(screen.getByText(/^Zoom has none for this session/)).toBeInTheDocument();
+    await show({ why: "none" });
+    expect(screen.getByText("Zoom has no recording of this session.")).toBeInTheDocument();
   });
 
   it("when the AI couldn't write it, and it can be tried again without Zoom", async () => {
     await show({ zoom: false, notes: NOTES, fromTranscript: true });
     expect(screen.getByText("Written from Ana's practice")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent(/couldn't write the status from this/);
+    expect(screen.getByText(/the AI couldn't write from it/)).toBeInTheDocument();
     // still not: it never says that it is written
     calls.draft.mockResolvedValueOnce({
       ok: true,

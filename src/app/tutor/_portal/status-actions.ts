@@ -12,6 +12,7 @@ import { mineToReport } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { keepEdits, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
 import { consumeTokenForBooking } from "@/lib/supabase/queries/tokens";
+import { payMissed, unpayMissed } from "@/lib/tutor-pay/missed";
 import { zoomMeeting } from "@/lib/tutor-portal/zoom";
 import type { Done } from "./actions";
 
@@ -71,7 +72,8 @@ export async function actionSendStatus(
 const absentSchema = z.object({ bookingId, undo: z.boolean() });
 
 /** The student never came: the session is marked missed, as the Zoom webhook does on its own
- *  (finalizeAttendanceForMeeting), so nobody is asked for a status. `undo` puts it back as held. */
+ *  (finalizeAttendanceForMeeting), so nobody is asked for a status, and it is paid in full. `undo` puts it
+ *  back as held, and its status makes its pay. */
 export async function actionNoShow(input: z.infer<typeof absentSchema>): Promise<Done> {
   const parsed = absentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "That session wasn't found." };
@@ -82,21 +84,35 @@ export async function actionNoShow(input: z.infer<typeof absentSchema>): Promise
   if (!booking) return { ok: false, error: NOT_YOURS };
   if (Date.parse(booking.start) > Date.now())
     return { ok: false, error: "This session hasn't begun yet." };
+  // the pay goes first on the way back: once it is on its way to the tutor, the session stays missed
+  if (undo) {
+    const back = await unpayMissed(id).catch(() => null);
+    if (back === null) return { ok: false, error: "That didn't save. Try again." };
+    if (!back)
+      return { ok: false, error: "This session's pay is already on its way. Message Karman." };
+  }
   const { data, error } = await db()
     .from("bookings")
     .update({ status: undo ? "completed" : "no_show" })
     .eq("id", id)
-    .in("status", undo ? ["no_show"] : ["scheduled", "completed"])
+    // one marked already is taken again: its pay may not have been made the first time
+    .in("status", undo ? ["no_show"] : ["scheduled", "completed", "no_show"])
     // a session whose status went out was held, and is on its way to being paid
     .or("recap_email_sent.is.null,recap_email_sent.eq.false")
     .select("id");
   if (error) return { ok: false, error: "That didn't save. Try again." };
   if ((data ?? []).length === 0)
     return { ok: false, error: "This session's status already went out." };
-  if (!undo)
-    await consumeTokenForBooking({ bookingId: id, reason: "no_show" }).catch((e: unknown) =>
-      console.error("[tutor] a missed session's token was not marked used:", e)
-    );
+  if (undo) return { ok: true, value: undefined };
+  await consumeTokenForBooking({ bookingId: id, reason: "no_show" }).catch((e: unknown) =>
+    console.error("[tutor] a missed session's token was not marked used:", e)
+  );
+  try {
+    await payMissed([id]);
+  } catch (e) {
+    console.error("[tutor] a missed session's pay was not made:", e);
+    return { ok: false, error: "It's marked as missed, but not in your pay yet. Press it again." };
+  }
   return { ok: true, value: undefined };
 }
 

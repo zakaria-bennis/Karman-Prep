@@ -17,6 +17,7 @@ const calls = vi.hoisted(() => ({
   list: vi.fn(),
   set: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/tutor-portal/access", () => ({
   tutorWriter: calls.writer,

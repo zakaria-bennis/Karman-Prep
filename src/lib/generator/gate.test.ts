@@ -49,6 +49,11 @@ const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
     why: ORIGIN_ONLY,
   },
   {
+    file: "src/lib/tutor-portal/assign-read.ts",
+    read: "${QUESTION_ORIGIN_AND_SKILL}",
+    why: ORIGIN_ONLY,
+  },
+  {
     file: "src/lib/tutor-affiliate/progress.ts",
     read: "${QUESTION_ORIGIN}",
     why: ORIGIN_ONLY,
