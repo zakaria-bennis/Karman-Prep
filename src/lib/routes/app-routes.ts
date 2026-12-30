@@ -68,7 +68,6 @@ export const APP_ROUTES: readonly string[] = [
   "/api/admin/upload-textbook-image",
   "/api/admin/users/[id]/links",
   "/api/ask",
-  "/api/attendance/override",
   "/api/auth/sync-user",
   "/api/availability",
   "/api/bookings/cancel",

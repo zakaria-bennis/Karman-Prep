@@ -9,6 +9,7 @@ export type NeedKind =
   | "payment"
   | "message"
   | "move"
+  | "session"
   | "call"
   | "claim"
   | "pro"
@@ -32,6 +33,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
   payment: "Payment",
   message: "Message",
   move: "Move",
+  session: "Session",
   call: "Call",
   claim: "Scholarship",
   pro: "Guarantee",
@@ -56,6 +58,7 @@ export const KIND_MANY: Record<NeedKind, string> = {
   payment: "failed payments",
   message: "messages",
   move: "sessions to move",
+  session: "sessions to decide",
   call: "calls",
   claim: "scholarship claims",
   pro: "guarantee claims",
@@ -115,6 +118,18 @@ export type Need = Base &
         askId: string;
         facts: Fact[];
         to: string;
+      }
+    | {
+        /** A session whose tutor never came, or one Zoom's record leaves unclear (attendance/decide.ts). */
+        kind: "session";
+        bookingId: string;
+        facts: Fact[];
+        /** Its first name, for the buttons. */
+        student: string;
+        /** A class uses no hours, so there is nothing to decide. */
+        isClass: boolean;
+        /** The tutor never came: giving the hour back comes first. */
+        noTutor: boolean;
       }
     | {
         kind: "claim";

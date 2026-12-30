@@ -45,6 +45,13 @@ function dayWord(start: number, now: number): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+/** A past session that has no recording or notes to open. */
+const WORD: Partial<Record<Session["state"], string>> = {
+  missed: "Missed",
+  not_held: "Not held, you keep the time",
+  unclear: "Karman is checking this one",
+};
+
 function Row({
   session,
   now,
@@ -79,11 +86,10 @@ function Row({
             {dayWord(session.start, now)}, {clock(session.start)}
           </b>
           <small>
-            {session.state === "missed"
-              ? "Missed"
-              : session.focus.length > 0
+            {WORD[session.state] ??
+              (session.focus.length > 0
                 ? session.focus.join(", ")
-                : (session.note ?? (gone ? "Recording and notes" : "Open session"))}
+                : (session.note ?? (gone ? "Recording and notes" : "Open session")))}
           </small>
         </span>
         <i>{session.minutes === 60 ? "1h" : session.minutes === 90 ? "1.5h" : "2h"}</i>

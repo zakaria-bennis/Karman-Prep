@@ -13,6 +13,7 @@
 //   setup     the booking calendar and payouts, until they are connected
 // A student who is slipping is not a task: nothing finishes it in one press, so Today lists them
 // apart (slipping).
+import { notTaught } from "@/lib/attendance/rules";
 import { toFix, type Connection } from "@/lib/tutor-connections/health";
 import { homeworkFrom, type ClassFinding, type Findings } from "./findings";
 import { noteDue } from "./rules";
@@ -142,7 +143,7 @@ export function tasksOf(
   tasks.push(
     ...data.sessions
       .flatMap((s): Extract<Task, { kind: "status" }>[] => {
-        if (s.kind === "class" || s.status === "no_show") return [];
+        if (s.kind === "class" || notTaught(s.status)) return [];
         const left = noteDue(s.end, s.noteSent, now);
         return left === null || left < -LOOK_BACK
           ? []

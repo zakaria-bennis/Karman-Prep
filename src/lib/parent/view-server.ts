@@ -248,6 +248,7 @@ async function loadChild(
     status: x.status,
     joinUrl: x.joinUrl,
     recordingUrl: x.recordingUrl,
+    came: x.came,
   });
   const upcoming = sessions.upcoming.map(toView);
   const past = sessions.past.map(toView);

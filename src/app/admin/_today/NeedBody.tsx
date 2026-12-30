@@ -23,6 +23,7 @@ import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
 import { Facts } from "./Facts";
 import { MoveBody } from "./MoveBody";
+import { SessionBody } from "./SessionBody";
 import { Problem, useSettle, type Done, type Of } from "./settle";
 import { roleWords } from "./words";
 import { Avatar } from "../_portal/ui";
@@ -63,6 +64,8 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
       return <MessageBody need={need} onGone={onGone} />;
     case "move":
       return <MoveBody need={need} onGone={onGone} />;
+    case "session":
+      return <SessionBody need={need} onGone={onGone} />;
     case "claim":
       return <ClaimBody need={need} onGone={onGone} />;
     case "pro":

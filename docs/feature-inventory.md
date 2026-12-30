@@ -1078,7 +1078,6 @@ Stable IDs for cross-reference. Use these when an AI needs to cite a specific fe
 
 - `feat.api.sessions.push` → `POST /api/sessions/push` (admin sends out group sessions)
 - `feat.api.cohorts.provision` → `POST /api/cohorts/provision` (admin re-runs Slack channel setup)
-- `feat.api.attendance.override` → `POST /api/attendance/override` (admin/tutor flips attendance)
 
 ## Webhooks (external services call us)
 

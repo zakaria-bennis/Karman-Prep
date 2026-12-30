@@ -3,6 +3,8 @@ import "server-only";
  * The rest of Today's lists (./needs.ts): failed payments, tutors who owe something, held chat messages,
  * what broke, and who is new. All but the chat have no "settled" of their own in their tables.
  */
+import { outcomesOf } from "@/lib/attendance/read";
+import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import { questionOf } from "@/lib/chat/extras";
 import { questionText } from "@/lib/chat/shared";
 import { NOTE_HOURS } from "@/lib/tutor-portal/rules";
@@ -86,7 +88,7 @@ export async function payments(now: number): Promise<Need[]> {
  *  their pay waits on it), and tutors with students who cannot be booked yet. */
 export async function tutors(now: number): Promise<Need[]> {
   const db = adb();
-  const [late, taught] = await Promise.all([
+  const [ended, taught] = await Promise.all([
     must<{ id: string; tutor_id: string; student_id: string; scheduled_end: string }>(
       db
         .from("bookings")
@@ -108,6 +110,11 @@ export async function tutors(now: number): Promise<Need[]> {
         .limit(1000)
     ),
   ]);
+  const outcomes = await outcomesOf(
+    db,
+    ended.map((b) => b.id)
+  );
+  const late = ended.filter((b) => !notTaught(shownStatus("scheduled", outcomes.get(b.id))));
   const who = await peopleBy("id", [
     ...late.flatMap((b) => [b.tutor_id, b.student_id]),
     ...taught.map((t) => t.tutor_user_id),

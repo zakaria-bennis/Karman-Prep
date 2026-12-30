@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   days: 120,
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/attendance/read", () => ({ outcomesOf: async () => new Map() }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "c-old" }) }));
 vi.mock("@/lib/supabase/queries/admin", () => ({
@@ -30,7 +31,6 @@ vi.mock("@/lib/tutor-portal/status-server", () => ({
   sendStatus: m.send,
   keepEdits: vi.fn(),
 }));
-vi.mock("@/lib/supabase/queries/tokens", () => ({ consumeTokenForBooking: vi.fn() }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({ pullZoomTranscript: vi.fn(), zoomMeeting: vi.fn() }));
 vi.mock("@/lib/tutor-portal/own-status", () => ({ writeOwnStatus: vi.fn() }));
 vi.mock("@/lib/tutor-portal/own-sessions", () => ({ markOwnStatusSent: vi.fn() }));

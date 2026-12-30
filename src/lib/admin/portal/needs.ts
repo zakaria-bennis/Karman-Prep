@@ -12,6 +12,8 @@ import { listFamilies } from "@/lib/parent/messages";
 import { adminClaims } from "@/lib/pro-guarantee/store";
 import { PRO_FREE } from "@/lib/pro-guarantee/words";
 import { proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
+import { waitingSessions } from "@/lib/attendance/decide";
+import { cameWords, type Came } from "@/lib/attendance/rules";
 import { waitingAsks } from "@/lib/bookings/move-asks";
 import { momentAt } from "@/lib/mail/session-at";
 import { dateAsks } from "@/lib/student/keep-pro-open";
@@ -145,6 +147,41 @@ async function moves(now: number): Promise<Need[]> {
       ["They suggest", momentAt(new Date(a.to), TZ)],
     ]),
   }));
+}
+
+/** "4:03 to 5:00 PM", by Zoom, in his own time; or that they never came. */
+const cameFact = (c: Came | null) => (c ? cameWords(c, TZ) : "Never came");
+
+/** Sessions whose tutor never came, and the ones Zoom's record leaves unclear. A class is one row. */
+async function sessionsToDecide(): Promise<Need[]> {
+  const seen = new Set<string>();
+  return (await waitingSessions()).flatMap((s): Need[] => {
+    const once = `${s.tutor} ${s.start}`;
+    if (s.isClass && seen.has(once)) return [];
+    if (s.isClass) seen.add(once);
+    const noTutor = s.outcome === "tutor_absent";
+    const whose = s.isClass ? "their class" : `${s.student}'s session`;
+    return [
+      {
+        kind: "session",
+        id: `session:${s.bookingId}`,
+        title: noTutor ? s.tutor : s.student,
+        detail: noTutor ? `Didn't come to ${whose}` : (s.why ?? "Zoom's record is unclear"),
+        at: s.decidedAt,
+        late: noTutor,
+        bookingId: s.bookingId,
+        student: s.student.split(" ")[0],
+        isClass: s.isClass,
+        noTutor,
+        facts: facts([
+          ["Session", momentAt(new Date(s.start), TZ)],
+          [s.student, s.isClass ? null : cameFact(s.times.student)],
+          [s.tutor, cameFact(s.times.tutor)],
+          ["Status", s.statusSent ? "Sent to the parents. The tutor's pay is on hold" : null],
+        ]),
+      },
+    ];
+  });
 }
 
 const VERDICT: Record<string, string> = {
@@ -376,6 +413,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Payments", payments(now)],
     ["Messages", messages()],
     ["Session moves", moves(now)],
+    ["Sessions", sessionsToDecide()],
     ["Calls", calls(now)],
     ["Scholarship claims", scholarship()],
     ["Guarantee claims", pro()],
