@@ -70,7 +70,7 @@ import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
 import { maybeExamName, PLACEMENT_FORM, shownNumber } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
-import { MATCHING_WORDS } from "@/lib/portal/placement-pending";
+import { MATCHING_WORDS, waitingLines } from "@/lib/portal/placement-pending";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
 import { isPackId } from "@/lib/vocabulary/packs";
@@ -521,6 +521,13 @@ export default function Homework({
             />
           </div>
           <Ticker lines={matching && all && day.from === 0 ? [MATCHING_WORDS, ...lines] : lines} />
+          {matching && data?.planId === "cohort" && (
+            <p className={styles.waiting}>
+              {waitingLines(data.classStarts).map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </p>
+          )}
           {/* the plan already leads with what the last exam cost them */}
           {!planned && <HomeworkReinforce />}
 
