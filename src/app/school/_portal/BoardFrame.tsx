@@ -29,7 +29,8 @@ export default function BoardFrame({
   const [dark] = useKeptMode();
   return (
     <div
-      className={`kp-shell ${portalFontVars} ${shell.shell} ${s.frame} ${b.frame}`}
+      // the quiz's screen keeps its own buttons: the shell's and the kit's rules stay off it
+      className={`kp-shell ${portalFontVars} ${bare ? "" : `${shell.shell} ${s.frame} ${b.frame}`}`}
       data-mode={dark ? "dark" : "light"}
       data-school-frame
       suppressHydrationWarning
@@ -37,7 +38,6 @@ export default function BoardFrame({
       <KeptModeScript />
       <EarlyTaps />
       <PortalPlace />
-      {/* the quiz's screen keeps its own buttons: the kit's rules stay off it */}
       {bare ? (
         children
       ) : (

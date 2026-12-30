@@ -5,7 +5,8 @@
  * answer and how many picked each choice wait for "Show answer", so the class thinks first. No name is here.
  */
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import lib from "@/app/dashboard/student/_portal/library.module.css";
 import { PicksOfClass } from "@/components/learn/quiz-shell/ClassPicks";
 import { NavigatorDialog } from "@/components/learn/quiz-shell/Navigator";
 import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
@@ -54,11 +55,17 @@ export function PracticeBoard({
     setShown(false);
     setList(false);
   };
+  // on a phone the choices are below the passage: the answer comes into view with them
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (shown && compact)
+      root.current?.querySelector("[data-ink-choice]")?.scrollIntoView({ block: "center" });
+  }, [shown, compact]);
   const leave = () => router.push(back);
   const rows = questions.map((q) => ({ ...q, math: q.question.subject === "math" }));
   return (
     <QuizGuardOff off>
-      <div className={b.board}>
+      <div className={b.board} ref={root}>
         <PicksOfClass.Provider
           value={shown && here.question.answer_choices?.length ? here.picks : null}
         >
@@ -99,7 +106,7 @@ export function PracticeBoard({
             }
             asking={
               list ? (
-                <div className={b.list}>
+                <div className={`${lib.library} ${b.list}`}>
                   <NavigatorDialog
                     compact={compact}
                     title="Questions"
