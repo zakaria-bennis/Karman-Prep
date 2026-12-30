@@ -3,7 +3,7 @@
 // Two kinds: whole screens, which stand in a MacBook or an iPhone, each in one of the portal's own places
 // (SHOTS); and panels on their own, each by day and by night, all lifted from one place so they share a
 // light, with clear corners of one size (PANELS). Run it again whenever one of these screens changes, then
-// look at every picture.
+// look at every picture. The film on the opening's phone is scripts/dev/tutor-film.mjs.
 // Usage: node scripts/dev/tutor-page-shots.mjs [names, comma separated] [desk|phone] [baseUrl]
 //        with the dev server running; needs Playwright's Chromium, or CHROMIUM=<path to one>.
 import { mkdirSync } from "node:fs";
@@ -29,19 +29,8 @@ const SHOTS = {
     counts: "1430",
     only: "desk",
   },
-  parents: {
-    path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
-    place: "lake",
-    below: "section:has(#notes)",
-    only: "phone",
-    // from the letter down, on the narrowest phone: it stands in the hero, where its words are read. The
-    // address above it (`over`) is left out, and the letter's box is pulled taller by as much, so the button
-    // under it keeps its place at the foot of the screen
-    phone: { width: 320, height: 701 },
-    top: "section:has(> header > #write) textarea",
-    over: "label:has(input[type=email])",
-  },
-  // the same letter at its end, over the button that sends it: the third point's phone
+  // the status email to the parents at its end, over the button that sends it: the third point's phone. The address
+  // above it (`over`) is left out, and the letter's box is pulled taller by as much
   update: {
     path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
     place: "lake",

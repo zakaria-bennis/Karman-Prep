@@ -8,6 +8,7 @@
 //                            the For tutors page's pictures (scripts/dev/tutor-page-shots.mjs)
 //   ?sample=1&own=off|on|late|refused|deleted   the tutor's own calendar: not connected, connected, and so on
 //   ?sample=1&after=1        the same just after a session with the first one, its status to send
+//   ?sample=1&busy=1         a full week with sixteen students (busy.ts), for the film (scripts/dev/tutor-film.mjs)
 // Production builds return 404.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -26,6 +27,7 @@ const Params = z.object({
   tour: z.enum(["new", "offered", "done"]).default("new"),
   sample: z.literal("1").optional(),
   after: z.literal("1").optional(),
+  busy: z.literal("1").optional(),
   own: z.enum(["off", "on", "late", "refused", "deleted"]).optional(),
   // the moment the made-up roster stands at, for pictures (scripts/dev/tutor-page-shots.mjs)
   now: z.coerce.number().int().positive().optional(),
@@ -40,7 +42,14 @@ export default async function TutorTourDevPage({
   const p = Params.safeParse(await searchParams);
   if (!p.success) notFound();
   if (p.data.sample)
-    return <SamplePortal now={p.data.now ?? Date.now()} after={!!p.data.after} own={p.data.own} />;
+    return (
+      <SamplePortal
+        now={p.data.now ?? Date.now()}
+        after={!!p.data.after}
+        busy={!!p.data.busy}
+        own={p.data.own}
+      />
+    );
   const staff = p.data.kind === "staff";
   const data: TutorData = {
     kind: p.data.kind,
