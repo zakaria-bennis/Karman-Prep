@@ -14,10 +14,11 @@ import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { untypedAdmin } from "@/lib/school/db";
 import { ASSIGNMENT_COLUMNS, isFor, type AssignmentRow } from "@/lib/school/homework";
+import { isLive } from "@/lib/school/practice-rules";
 import { target72 } from "@/lib/school/skills72";
 import { skill72 } from "@/lib/skills/ids72";
 import { classScope } from "../class-scope";
-import { CLASS_WORK_DONE, HOMEWORK_BACK } from "../nothing-to-review";
+import { CLASS_WORK_DONE, HOMEWORK_BACK, PRACTICE_OVER } from "../nothing-to-review";
 import { skills72Of } from "./pool72";
 import type { Allowed } from "./student-id";
 
@@ -62,6 +63,8 @@ export async function startClassWork(
     allowed,
   ]);
   if (!a) throw new Error(HOMEWORK_BACK);
+  // a practice in class opens while the class is in it
+  if (a.practice_started_at && !isLive(a, Date.now())) throw new Error(PRACTICE_OVER);
   if (open) return openView(open, await loadResponses(open.id));
   const access = await assertQuestionsLeft(clerkId);
   // the teacher chose these: they are looked up, never dropped by the pool's variant rule or its level

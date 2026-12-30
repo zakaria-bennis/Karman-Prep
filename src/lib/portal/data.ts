@@ -94,6 +94,8 @@ export interface PortalData {
   givenWork: boolean;
   /** Their school classes that meet on Zoom, each with its link and times. */
   meetings?: ClassMeeting[];
+  /** They sit in a school's class. */
+  inSchool?: boolean;
   /** Their school's time is nearly over, and they have no plan of their own: said on Today until put away. */
   schoolEnding?: SchoolEnding | null;
   /** An outside tutor's student, or one whose tutor is gone with homework still open: the menu has Homework

@@ -656,6 +656,7 @@ export async function loadPortalData(
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
     workshops,
     meetings: ctx.meetings,
+    inSchool: ctx.inSchool,
     schoolEnding: endingToSay(ctx.schoolEnds ?? null, today, settings?.prefs?.[ENDING_SEEN]),
     skills,
     student: sittings ? { ...student, sittings } : student,
