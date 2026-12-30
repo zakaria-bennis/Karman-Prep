@@ -13,6 +13,7 @@ vi.mock("next/headers", () => ({
     get: (name: string) =>
       name === "karman_replay_consent" && state.cookie ? { value: state.cookie } : undefined,
     set: () => {},
+    delete: () => {},
   }),
   headers: async () => ({ get: (k: string) => state.headers[k.toLowerCase()] ?? null }),
 }));

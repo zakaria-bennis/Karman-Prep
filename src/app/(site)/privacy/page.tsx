@@ -2,6 +2,7 @@
 // Privacy Policy page
 // ============================================================
 
+import { POSTHOG, onPublicPages } from "@/lib/posthog/rules";
 import SitePage from "@/components/site/SitePage";
 import LegalFrame from "@/components/site/company/LegalFrame";
 import { litFonts } from "@/components/site/home/fonts";
@@ -13,6 +14,9 @@ export const metadata = pageMeta(
   "Privacy Policy | Karman Prep",
   "How Karman collects, uses and protects your personal information, and the rights you have over it."
 );
+
+/** PostHog is named exactly when it may run (lib/posthog/rules.ts). */
+const named = onPublicPages(POSTHOG);
 
 const SECTIONS = [
   {
@@ -71,9 +75,16 @@ const SECTIONS = [
         items: [
           "Browser type, operating system and device size (phone, tablet or desktop)",
           "Your IP address, used to deliver pages, keep the service secure and tell which cookie rules apply where you are. Our usage records never store it.",
-          "Website visits: the pages opened, time on each page, each step of our sign-up questions, the site that sent you and campaign tags. When you have an account, your visits and steps such as starting a first test or a payment are linked to it. We keep this in our own database. No outside analytics or advertising company receives it.",
+          "Website visits: the pages opened, time on each page, each step of our sign-up questions, the site that sent you and campaign tags. When you have an account, your visits and steps such as starting a first test or a payment are linked to it. We keep this in our own database." +
+            (named ? "" : " No outside analytics or advertising company receives it."),
           "In New York, California, the European Union and the United Kingdom we record this only after you choose Allow all in our cookie note. Elsewhere we record it until you choose Essentials only on our Cookie Policy page.",
           "If you choose Essentials only, or your browser sends Do Not Track or Global Privacy Control, we record none of it, on the website or inside your account.",
+          ...(named
+            ? [
+                "Only if you choose Allow all: PostHog, a company that works for us, records how our public website is used: the pages opened, the steps of a form reached, and errors. On our information pages it also records the kind of button pressed and a replay of the visit. Everything you type is hidden, and so are names, emails, messages and pictures. It is given no name, no email and none of your sign-up answers, only a random id.",
+                "Your portal, quizzes and exams are never recorded this way. Choose Essentials only on the Cookie Policy page at any time: recording stops at once and the random id is removed from your browser.",
+              ]
+            : []),
           "Error logs (via Sentry) to identify and fix technical issues, and, only if you choose Allow all, a replay of a session with everything you type hidden",
         ],
       },
@@ -137,6 +148,16 @@ const SECTIONS = [
         purpose: "Error monitoring: captures anonymized crash reports to fix platform bugs",
         link: "https://sentry.io/privacy/",
       },
+      ...(named
+        ? [
+            {
+              service: "PostHog",
+              purpose:
+                "Website use: shows us where our public pages are hard to use and what breaks, only for people who choose Allow all. Its servers for us are in the United States",
+              link: "https://posthog.com/privacy",
+            },
+          ]
+        : []),
       // a kind of company, not a name: that is all the law asks for (founder, 2026-12-24)
       {
         service: "AI providers",
@@ -165,6 +186,11 @@ const SECTIONS = [
       "Account and progress data is kept while your account exists, also after you cancel a plan. Ask us to delete your account at any time and we delete it.",
       "Payment records are retained for 7 years as required by financial regulations.",
       "Records of website visits are deleted after 13 months. After that only daily and weekly totals remain, with no person in them.",
+      ...(named
+        ? [
+            "Replays held by PostHog are deleted after 30 days. Its other records are deleted after one year.",
+          ]
+        : []),
       "We do not keep voice recordings or pictures of handwriting after we answer you. Our AI providers may hold them for a limited time.",
       "Our records of families and schools are kept while you are a customer or in touch with us.",
       "An application to teach, with its resume and video, is kept until we delete it. Ask us at any time and we delete it.",

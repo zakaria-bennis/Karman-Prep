@@ -22,6 +22,9 @@ export function checkReleaseEnvironment(env) {
   // The payment pages read this at build time; a missing or secret key leaves every payment form blank.
   if (!/^pk_(test|live)_[A-Za-z0-9_-]+$/.test(env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY))
     problems.push("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY must be a Stripe publishable key");
+  // PostHog is optional. A key that is not the project's own public one must never be built into the pages.
+  if (env.NEXT_PUBLIC_POSTHOG_KEY && !/^phc_[A-Za-z0-9_]+$/.test(env.NEXT_PUBLIC_POSTHOG_KEY))
+    problems.push("NEXT_PUBLIC_POSTHOG_KEY must be PostHog's project key, which begins with phc_");
   if (required.some((key) => /placeholder|local_build_unused/i.test(env[key])))
     problems.push("Public release inputs cannot contain build placeholders");
 

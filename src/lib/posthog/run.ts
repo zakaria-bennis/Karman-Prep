@@ -4,7 +4,17 @@
 import type { PostHog } from "posthog-js";
 import { onQuestion } from "@/lib/analytics/client";
 import { under } from "@/lib/analytics/shared";
-import { BLOCKED, POSTHOG, cleanEvent, cleanUrl, maskAttribute, maskText } from "./rules";
+import {
+  BLOCKED,
+  POSTHOG,
+  cleanEvent,
+  cleanStep,
+  cleanUrl,
+  maskAttribute,
+  maskText,
+  mayReplay,
+  mayTell,
+} from "./rules";
 
 let ph: PostHog | null = null;
 let running = false;
@@ -27,9 +37,17 @@ function forget() {
   }
 }
 
+/** Replays run on the pages that may be replayed, and stop on the way to any other. */
+function replay() {
+  if (mayReplay(location.pathname)) ph?.startSessionRecording();
+  else ph?.stopSessionRecording();
+}
+
+/** Called on every page PostHog may run on. */
 export async function watch() {
   wanted = true;
-  if (running || typeof window === "undefined") return;
+  if (typeof window === "undefined" || !POSTHOG.key) return;
+  if (running) return replay();
   if (!ph) {
     const [{ default: posthog }] = await Promise.all([
       import("posthog-js/dist/module.no-external"),
@@ -61,6 +79,7 @@ export async function watch() {
       disable_product_tours: true,
       disable_conversations: true,
       disable_web_experiments: true,
+      disable_session_recording: !mayReplay(location.pathname),
       session_recording: {
         maskAllInputs: true,
         maskInputFn: (text) => "*".repeat(text.length),
@@ -78,7 +97,9 @@ export async function watch() {
         }),
       },
       before_send: (e) =>
-        e && mayLeave() ? (cleanEvent(e as never, location.origin) as unknown as typeof e) : null,
+        e && mayLeave() && mayTell(e.event, location.pathname)
+          ? (cleanEvent(e as never, location.origin) as unknown as typeof e)
+          : null,
       loaded: () => {
         running = true;
       },
@@ -88,7 +109,7 @@ export async function watch() {
   }
   running = true;
   ph.set_config({ disable_persistence: false });
-  ph.startSessionRecording();
+  replay();
 }
 
 /** Stops at once: nothing more is sent. `forever`: the visitor said no, and its traces go too. */
@@ -107,5 +128,5 @@ export function stopWatching(forever: boolean) {
 
 /** A step of a form, by its fixed name: where people stop. */
 export function tellStep(detail: Record<string, unknown>) {
-  if (running) ph?.capture("form_step", detail);
+  if (running) ph?.capture("form_step", cleanStep(detail));
 }
