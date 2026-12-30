@@ -262,7 +262,7 @@ describe("the tutor plan", () => {
       url: "https://checkout.stripe.com/x",
     });
     expect(sentTo()).toEqual({
-      successUrl: `${APP}/tutors/welcome`,
+      successUrl: `${APP}/tutors/welcome?from=stripe`,
       cancelUrl: `${APP}/for-tutors`,
     });
   });
@@ -343,8 +343,8 @@ describe("the tutor plan", () => {
 
     db.me = { id: "u2", role: "student" };
     getPlan.mockResolvedValue({ sources: [{ kind: "purchase", planId: "private-10" }] });
-    expect(await startCheckout("user_2", TUTOR)).toMatchObject({ ok: false, status: 403 });
-
+    const student = await startCheckout("user_2", TUTOR);
+    expect(student).toMatchObject({ status: 403, error: expect.stringMatching(/student account/) });
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
 

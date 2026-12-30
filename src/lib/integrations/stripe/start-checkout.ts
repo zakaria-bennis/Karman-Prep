@@ -27,7 +27,12 @@ import { isPackage, planPayPath, planPayReturnUrl } from "@/lib/checkout/plan-pa
 import { createAdminClient } from "@/lib/supabase/server";
 import { trackServer } from "@/lib/analytics/server";
 import { settingsHref } from "@/lib/portal/settings-rules";
-import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
+import {
+  TUTOR_WELCOME_FROM_STRIPE,
+  TUTOR_WELCOME_PATH,
+  tutorPlanRefusal,
+  tutorPlanRefused,
+} from "@/lib/tutor-affiliate/buyer";
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
 import {
   boughtCohort,
@@ -220,9 +225,14 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
 
   if (subsError) throw subsError;
 
-  if (forTutors && (await tutorPlanRefused(userId, role))) {
-    return { ok: false, status: 403, error: TUTOR_PLAN_REFUSED, redirect: "/tutors/welcome" };
-  }
+  const refused = forTutors ? await tutorPlanRefused(userId, role) : null;
+  if (refused)
+    return {
+      ok: false,
+      status: 403,
+      error: tutorPlanRefusal(refused),
+      redirect: TUTOR_WELCOME_PATH,
+    };
   // A plan bought on a parent's account would reach no student.
   if (role === "parent" && isSubscriptionPlan(spec.planId) && !forTutors) {
     return {
@@ -356,7 +366,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     ...(trialDays ? { trialDays } : {}),
     // A tutor lands on the page that makes the account a tutor's (its code, then the portal);
     // students go to their dashboard.
-    successUrl: forTutors ? `${appUrl}/tutors/welcome` : `${appUrl}/dashboard/student?welcome=1`,
+    successUrl: `${appUrl}${forTutors ? TUTOR_WELCOME_FROM_STRIPE : "/dashboard/student?welcome=1"}`,
     cancelUrl: `${appUrl}${cancelPath(spec.planId, role)}`,
   });
   if (!session.url) return { ok: false, status: 500, error: "Stripe returned no checkout link" };

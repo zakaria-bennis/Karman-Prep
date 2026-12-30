@@ -501,7 +501,12 @@ export class Flight {
     this.raf = 0;
     if (!this.scene || this.lost || this.frozen || document.hidden) return;
     /* woken again when the picture in front goes, or the page is back at its own size */
-    if (this.resting() || (this.ready && zoomed())) return;
+    if (this.ready && zoomed()) return;
+    if (this.resting()) {
+      /* the lake is still made ready behind it, so the first scroll (Contact's room lifting) does not wait for it */
+      if (!this.o.still()) this.ask(this.end().left);
+      return;
+    }
     const still = this.o.still();
     if (this.o.visit) return this.visiting(now, still, this.o.visit.fly);
     const { left, goal: down } = this.end();

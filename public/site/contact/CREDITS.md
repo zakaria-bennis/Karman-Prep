@@ -1,1 +1,1 @@
-- wood-day.webp, wood-night.webp: the autumn wood of `public/places/autumn-wood`, softened. Its credits are in the file beside it there.
+- room-*.webp, letters-*.webp, glass-*.webp: the room of our own cabin (`src/lib/valley/village`), drawn by `scripts/site/contact-room/make.mjs`. Karman is the site's own drawing (`src/components/portal/Fox.tsx`).

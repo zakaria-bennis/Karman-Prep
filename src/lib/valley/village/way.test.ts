@@ -62,4 +62,12 @@ describe("the way to our cabin", () => {
       }
     });
   });
+
+  it("turns the tutor's welcome to the wall its words stand on, further on a narrower screen", () => {
+    const turn = (aspect: number) => resting("desk", aspect).look[0];
+    expect(turn(1280 / 800)).toBeGreaterThan(resting("in", 1280 / 800).look[0]);
+    expect(turn(1024 / 768)).toBeGreaterThan(turn(1280 / 800));
+    expect(turn(1280 / 800)).toBeGreaterThan(turn(2560 / 1080));
+    expect(resting("desk", 390 / 844)).toEqual(resting("in", 390 / 844));
+  });
 });
