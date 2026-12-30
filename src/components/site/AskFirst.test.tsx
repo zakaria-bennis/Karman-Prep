@@ -1,11 +1,12 @@
 // @vitest-environment node
 // What a page asks for first is what its opening shows: every file is there, and is one the page itself draws, so
 // nothing is fetched for nothing. On each width a page asks for the pictures of that width alone.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import SchoolsSections from "./audience/SchoolsSections";
 import TutorsSections from "./audience/TutorsSections";
+import ResearchSections from "./company/ResearchSections";
 import ProgramSections from "./program/ProgramSections";
 
 vi.mock("next/navigation", () => ({ useRouter: vi.fn(), usePathname: () => "/" }));
@@ -43,4 +44,18 @@ describe.each(Object.entries(PAGES))("%s", (_, page) => {
     expect(phone.length).toBeGreaterThan(0);
     expect(phone.length).toBeLessThanOrEqual(2);
   });
+});
+
+it("The museum asks first for the photograph its styles put up, the day's and the dusk's", () => {
+  const html = renderToStaticMarkup(<ResearchSections />);
+  const css = readFileSync("src/app/(site)/styles/gallery.css", "utf8");
+  for (const [hour, scheme] of [
+    ["day", "light"],
+    ["dusk", "dark"],
+  ]) {
+    const file = `/gallery/open-${hour}.webp`;
+    expect(css).toContain(`url("${file}")`);
+    const link = html.match(new RegExp(`<link[^>]*href="${file}"[^>]*>`))?.[0] ?? "";
+    expect(attr(link, "media")).toContain(`(prefers-color-scheme: ${scheme})`);
+  }
 });
