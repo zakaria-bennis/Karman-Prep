@@ -242,7 +242,7 @@ alt: A student's next session, made of the three skills they miss most, above th
 skills title: Next session
 skills: M Quadratic graphs = Missed 4 of 9 | M Percentages = Missed 3 of 9 | R Boundaries: sentences = Missed 3 of 10
 week title: This week
-week: Mon = M Quadratic graphs | Tue = S Session 4:30 PM | Wed = M Percentages + R Boundaries: sentences | Thu = M Quadratic graphs | Fri = S Session 4:30 PM
+week: Mon = M Quadratic graphs | Tue = S Session 4:30\u00a0PM | Wed = M Percentages + R Boundaries: sentences | Thu = M Quadratic graphs | Fri = S Session 4:30\u00a0PM
 
 ## 35 Private: trust
 headline: You know what happened in each session
