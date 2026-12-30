@@ -27,7 +27,7 @@ Good to know before showing them:
 - **Book with 0 hours left** already works, so nothing changed. Pressing Book says "No hours left" at once, before any day or time, with one button, "Add hours". It opens Account, where Private 10 and Private 20 have Buy buttons. A child whose SAT date has passed, or who is on the Cohort now, is not sold hours. For the first, Account says why. For the second it says nothing. Read in the code, not tried.
 - **Light mode** was checked and is right.
 
-Held until the founder has chosen in words: a different Schedule for Pro and Cohort, inviting the second parent, messages, and the tutor's side. The drawings below stay as they are.
+Held until the founder has chosen in words: a different Schedule for Pro and Cohort, and inviting the second parent. The drawings below stay as they are.
 
 ## Built: Home and Progress (pull request 952, a draft)
 
@@ -47,7 +47,7 @@ The founder approved the drawing on December 30. The drawings are gone; these ar
 - **Progress:** how far has my child come, and in which skills?
 - **Guarantee:** is the promise on track, and what does it still need?
 - **Schedule:** when are the sessions, and how do I book or move one?
-- **Chat:** talk to the tutor or to Karman.
+- **Chat:** talk to the tutor or to Karman support.
 - **Account:** the plan, the payments and who is in the family.
 
 ### Different from the drawing
@@ -61,6 +61,118 @@ The founder approved the drawing on December 30. The drawings are gone; these ar
 ### For after it is live
 
 The program page's pictures of the parent portal still show the old Home (`portal-today`, and the parent screen in its opening). They need retaking.
+
+## Built: a parent writes to the tutor (pull request 954, a draft)
+
+It stands on 952 and goes live after it. Dark pictures of the real pages are in `built/`, each one `-phone` and `-laptop` unless it says otherwise. Every family is made up.
+
+- **The parent:** `chat-parent-tutor` (Helen writes to Elena), `chat-parent-support` (Karman support answered), `chat-parent-notes`, `chat-parent-student` (Nora's own chat, to read), `chat-parent-no-tutor` (only Karman support), `chat-parent-tutor-changed` (phone).
+- **The tutor:** `chat-tutor-today` (parents waiting more than a day), `chat-tutor-list` (parents above the students), `chat-tutor-parent`.
+- **The founder:** `chat-founder-list`, `chat-founder-chat` (Helen's message with the ones before it, the plan, and the box that answers her), `chat-founder-answered` (laptop).
+
+### How it works
+
+- **Two names on top:** the tutor by first name, and Karman support. Notes and the student's own chat are two smaller buttons beside them.
+- **A payment message** goes to the tutor. The founder's Today and Leads, Messages show it by itself, and it opens on the page that answers it. Neither the parent nor the tutor is told a copy was made.
+- **Follow-ups count too:** "Can you fix that?" within an hour of a payment message is copied as well.
+- **When it is not clear, the copy goes.** "Can we cancel Thursday?" is copied. "Is she paying attention?" is not.
+- **After a refund, or with a new tutor,** the parent still reads the old words. The old tutor does not. A new tutor starts with an empty chat.
+- **Two parents** each have their own chat with the tutor. Neither sees the other's.
+- **A parent with two students** is on a tutor's list once for each.
+- **A tutor with many families** sees four parents, plus every one that is new or waiting, then "Show all".
+- **"Can't make it"** for a class now goes to the tutor, not to the founder. With no tutor it goes to Karman support.
+- **A status sent to chat** arrives in the tutor's chat with each parent.
+- **No email goes out** when someone answers. The marks are inside the portal, as before.
+- **Database:** one new table, written and not applied.
+- **When main moves on:** the founder's Today has changed on `main` since 952 began, so one small file needs joining by hand (`needs-types.ts`).
+
+### Wording that is not the founder's, ten options each
+
+The first of each is what is built now.
+
+**An empty chat with the tutor**
+1. Ask Elena anything about Nora
+2. Say hello to Elena
+3. Elena teaches Nora. Ask away
+4. Questions about Nora go here
+5. Write to Elena about Nora
+6. How is Nora doing? Ask Elena
+7. Your chat with Elena starts here
+8. Tell Elena what would help Nora
+9. Nothing here yet
+10. You and Elena, about Nora
+
+**A tutor who has stopped teaching the student**
+1. Elena no longer teaches Nora
+2. Elena is not Nora's tutor anymore
+3. This chat is closed
+4. Elena can't answer here now
+5. Nora has no tutor right now
+6. You can still read this chat
+7. This chat with Elena has ended
+8. Elena has stopped teaching Nora
+9. Elena taught Nora until now
+10. For anything new, ask Karman support
+
+**The tutor's button that clears a waiting parent** (the founder's own side already says the first)
+1. No reply needed
+2. No answer needed
+3. Done
+4. All good
+5. Nothing to answer
+6. Mark as answered
+7. Clear it
+8. Leave it there
+9. Take off Today
+10. Got it
+
+**A parent on the tutor's Today**
+1. Helen Marsh wrote / Nora's parent, yesterday
+2. Helen Marsh is waiting / Nora's parent, since yesterday
+3. Answer Helen Marsh / Nora's parent
+4. Nora's parent wrote / Helen Marsh, yesterday
+5. A parent is waiting / Helen Marsh, for Nora
+6. Reply to Helen Marsh / Nora's parent, one day
+7. Helen Marsh has a question / Nora's parent
+8. Waiting a day / Helen Marsh, Nora's parent
+9. Helen Marsh, about Nora / yesterday
+10. Nora's parent is waiting / since yesterday
+
+**On Home, when the tutor wrote first**
+1. Elena wrote to you
+2. Elena sent you a message
+3. A message from Elena
+4. New from Elena
+5. Elena has news about Nora
+6. Elena wrote about Nora
+7. Elena left you a note
+8. You have a message from Elena
+9. Read what Elena wrote
+10. Elena says hello
+
+**Over the copy, on the founder's side**
+1. Helen Marsh to Elena
+2. Helen Marsh wrote this to Elena
+3. A payment question for Elena
+4. Said to Elena
+5. From the chat with Elena
+6. Asked in Elena's chat
+7. Elena got this from Helen Marsh
+8. About a payment, to Elena
+9. Helen Marsh asked Elena
+10. Copied from Elena's chat
+
+**Too many messages at once**
+1. That's a lot of messages at once. Wait a few minutes, then send it again.
+2. Slow down a little. Try again in a few minutes.
+3. Too many at once. Try again in a few minutes.
+4. Wait a few minutes before the next one.
+5. This one did not send. Wait a few minutes.
+6. You've sent a lot. Take a short break.
+7. Give it a few minutes, then send this.
+8. One moment. You can write again soon.
+9. Not sent yet. Try again in ten minutes.
+10. You can send more in a few minutes.
 
 ## For the founder: every animal a parent still meets
 
@@ -93,27 +205,19 @@ Checked in the code on `main`, December 30, after 932.
 - **The pages before the portal,** which students see too: take the foxes off those a parent uses to pay, reserve and book a call, off all of them, or leave them? The pick here: paying, reserving and booking a call.
 - **The logo:** leave it? The pick here: yes. It is the brand's name, not a companion.
 
-The drawings below that are still waiting (messages, the tutor's side) show animals beside children's names. If one is chosen, it is drawn again without them.
-
 # Mockups to choose from
 
 Drawn inside the real parent and tutor portals with invented families. Night pictures only, in `pictures/`.
 
 | What | Choices |
 | --- | --- |
-| Changing child, from every page | Chosen: the names, in a bar at the top. Built, see above. |
-| Writing a message | `message-1-one-sheet` one sheet, one tap says who answers. `message-2-two-conversations` two conversations. |
-| A child with no tutor | `message-no-tutor` Karman answers, and the sheet says so. |
-| The tutor's side | `tutor-1-parents-first` parents above students. `tutor-2-beside-the-student` each parent under their student. |
+| Inviting the second parent | `invite-1-by-email` or `invite-2-by-link`. |
 
 `draw.mjs` draws them again from a running local copy.
 
 ## Questions for the founder
 
-- **Writing a message?** `message-1` one sheet, one tap says who answers (the pick), or `message-2` two conversations.
-- **The tutor's side?** `tutor-1` parents above students (the pick: a waiting parent is seen first), or `tutor-2` each parent under their student.
 - **Inviting the second parent?** `invite-1` type their email and Karman sends it (the pick: the row can say who it waits for), or `invite-2` share a link yourself.
-- **A tutor has not answered a parent?** It shows in the founder's inbox after one day (the pick), after two days, or never.
 
 ## After the invitation
 
