@@ -1,11 +1,13 @@
 "use server";
 
-// A message from the Contact page (ContactChat.tsx). It is checked again here, then emailed to the founder's
-// inbox with the visitor as the reply address. Nothing is stored, and nothing is sent to the visitor: a form that
+// A message from the Contact page (ContactChat.tsx). It is checked again here, sorted into one of
+// the page's four subjects (lib/contact/sort.ts) and emailed to that subject's address, with the visitor as the
+// reply address. Nothing is stored, and nothing is sent to the visitor: a form that
 // emails whatever address is typed into it can be used to bother strangers. The page says "Sent" only once the
 // email provider has taken it.
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { DESKS, SUBJECTS, sortMessage, type Subject } from "@/lib/contact/sort";
 import { FROM, resend } from "@/lib/integrations/resend/client";
 import { sendCheckedEmail } from "@/lib/integrations/resend/send-checked-email";
 import { captured } from "@/lib/mail/capture";
@@ -47,6 +49,11 @@ const schema = z.object({
   company: z.string().optional(),
 });
 
+/** The provider already took this message under its key, with something in it different. */
+const takenAlready = (e: unknown) =>
+  e instanceof Error &&
+  (e.cause as { name?: string } | undefined)?.name === "invalid_idempotent_request";
+
 export async function sendContact(input: Record<string, string>): Promise<ContactResult> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "server" };
@@ -61,18 +68,37 @@ export async function sendContact(input: Record<string, string>): Promise<Contac
   if (!(await withinLimit("form", await actionIp()))) return { ok: false, error: "many" };
 
   const { name, email, message, id } = parsed.data;
-  const subject = `Message from ${name}`;
   const lines = [`${name} (${email}) wrote on the Contact page:`, "", message];
+  const sorted = await sortMessage(message);
+  const title = (s: Subject) => `${DESKS[s].label}: message from ${name}`;
   try {
-    if (await captured(subject, lines)) return { ok: true };
-    const to = process.env.ADMIN_NOTIFICATION_EMAIL;
-    if (!to || !process.env.RESEND_API_KEY) throw new Error("the admin inbox is not set up");
+    if (await captured(title(sorted), lines, DESKS[sorted].to)) return { ok: true };
+    if (!process.env.RESEND_API_KEY) throw new Error("email is not set up");
     const once = createHash("sha256").update([id, name, email, message].join("\n")).digest("hex");
-    await sendCheckedEmail(
-      resend,
-      { from: FROM, to, replyTo: email, subject, text: `${lines.join("\n")}\n` },
-      { idempotencyKey: `contact/${once}` }
-    );
+    const sendAs = (s: Subject) =>
+      sendCheckedEmail(
+        resend,
+        {
+          from: FROM,
+          to: DESKS[s].to,
+          replyTo: email,
+          subject: title(s),
+          text: `${lines.join("\n")}\n`,
+        },
+        { idempotencyKey: `contact/${once}` }
+      );
+    // A second try may be sorted differently, and the provider refuses one key with two different emails. The
+    // first try was then one of the other subjects: asked for as it was, the provider answers that it has it,
+    // and nothing is sent twice
+    const tries = [sorted, ...SUBJECTS.filter((s) => s !== sorted)];
+    for (const [i, s] of tries.entries()) {
+      try {
+        await sendAs(s);
+        break;
+      } catch (e) {
+        if (!takenAlready(e) || i === tries.length - 1) throw e;
+      }
+    }
     return { ok: true };
   } catch (e) {
     console.error("[contact] not sent:", e instanceof Error ? e.message : "unknown");
