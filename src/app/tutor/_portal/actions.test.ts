@@ -39,7 +39,6 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 }));
 vi.mock("@/lib/tutor-portal/student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@/lib/tutor-portal/assign", () => ({
-  ASSIGN_MAX: 30,
   assignPeople: vi.fn(),
   loadAssignView: vi.fn(),
 }));

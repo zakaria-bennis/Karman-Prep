@@ -4,6 +4,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { METHODS } from "./methods";
 import {
   draftStatus,
+  homeworkIn,
   homeworkSentence,
   lengthWords,
   mailtoLink,
@@ -113,11 +114,11 @@ describe("draftStatus", () => {
     expect(paragraphs[0]).toContain("84 questions in the portal and got 79 percent");
   });
 
-  it("says how each skill was taught, section by section", () => {
-    expect(paragraphs[1]).toMatch(/^In Math, we covered Percentages, setting a starting value/);
-    expect(paragraphs[1]).toContain("had missed four of the last nine questions on this skill.");
-    expect(paragraphs[1]).toContain("We also worked on Circle Equations, reading the center");
-    expect(paragraphs[2]).toMatch(/^In Reading and Writing, we reviewed Transitions \(Contrast\)/);
+  it("names each skill, section by section, and never guesses how it was taught", () => {
+    expect(paragraphs[1]).toBe(
+      "In Math, we covered Percentages and Circle Equations. Maya had missed four of the last nine questions on Percentages."
+    );
+    expect(paragraphs[2]).toMatch(/^In Reading and Writing, we covered [^,]+\./);
   });
 
   it("says what is improving, what is left and what it is for", () => {
@@ -153,6 +154,12 @@ describe("draftStatus", () => {
     expect(two.text).toContain("practice sets on Area and Perimeter, and Unit Conversion in the");
   });
 
+  it("knows which homework a written status names", () => {
+    const skills = ["Circle equations", "Transitions: contrast"];
+    expect(homeworkIn(draftStatus({ ...base, homework: skills }).text)).toEqual(skills);
+    expect(homeworkIn("A line of the tutor's own.")).toBeNull();
+  });
+
   it("still reads with nothing known, taught, set or booked, and claims nothing", () => {
     const bare = draftStatus({
       ...base,
@@ -163,9 +170,7 @@ describe("draftStatus", () => {
       due: null,
       next: null,
     });
-    expect(summaryOf(bare.text)).toBe(
-      "In this session, Maya and I worked through SAT practice together."
-    );
+    expect(bare.text).not.toMatch(/Session Summary|covered|session, Maya and I/);
     expect(bare.text).toContain("keep up with the study plan");
     expect(bare.text).not.toMatch(/scheduled|undefined|null|NaN/);
   });

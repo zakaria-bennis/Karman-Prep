@@ -46,16 +46,20 @@ describe("classes a cohort student may miss", () => {
       track: "cohort" as const,
       lastActive: null,
       joinedAt: null,
-      homeworkDone: 0,
-      homeworkDue: 0,
+      late: [],
+      awayUntil: null,
     };
     const now = Date.parse("2026-12-02T12:00:00Z");
     // missed all they may: the admin watches, the tutor is told
     expect(attendanceRisk(CLASSES_MAY_MISS)).toBe("watch");
-    expect(slipOf({ ...student, absences: CLASSES_MAY_MISS }, now)).toBe("classes");
+    expect(slipOf({ ...student, absences: CLASSES_MAY_MISS }, now, "2026-12-02").slip).toBe(
+      "classes"
+    );
     // one more loses it; one fewer is fine on attendance
     expect(attendanceRisk(CLASSES_MAY_MISS + 1)).toBe("lost");
     expect(attendanceRisk(CLASSES_MAY_MISS - 1)).toBe("fine");
-    expect(slipOf({ ...student, absences: CLASSES_MAY_MISS - 1 }, now)).not.toBe("classes");
+    expect(slipOf({ ...student, absences: CLASSES_MAY_MISS - 1 }, now, "2026-12-02").slip).not.toBe(
+      "classes"
+    );
   });
 });

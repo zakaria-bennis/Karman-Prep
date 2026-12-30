@@ -2,7 +2,8 @@
 
 // Moving one of an outside tutor's own sessions, inside its sheet on Schedule: the new day and time, and
 // whether the same session in the weeks after goes with it. A time the tutor teaches at already is refused, with
-// the reason, as soon as it is picked (useFits.ts). The student sees the new time in Karman; nobody is written to.
+// the reason, as soon as it is picked (useFits.ts). The family is emailed at once (founder, 2026-12-30), and the
+// tutor is told who was, so nobody is left thinking someone knows.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
@@ -10,16 +11,14 @@ import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import { startOf } from "@/lib/tutor-portal/code-status";
 import { weeksBetween } from "@/lib/tutor-portal/own-session-days";
+import type { Told } from "@/lib/tutor-portal/own-session-told";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { actionMoveOwnSession } from "./own-session-actions";
+import { atOf, NewTime } from "./NewTime";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
 import { clock, dateLong, useTutor } from "./tutorData";
 import { useFits, zoneHere } from "./useFits";
-
-const two = (n: number) => String(n).padStart(2, "0");
-/** A day as the date field has it. */
-const dayOf = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 
 /** The same session, on other weeks. */
 export const otherWeeks = (of: TutorSession, sessions: readonly TutorSession[]) =>
@@ -31,6 +30,18 @@ export const otherWeeks = (of: TutorSession, sessions: readonly TutorSession[]) 
       x.minutes === of.minutes &&
       weeksBetween(of.start, x.start, zoneHere()) !== null
   );
+
+/** Who has the new time, and who the tutor still has to tell. */
+export function toldLine({ student, parents }: Told, first: string): string {
+  if (student && parents === "sent") return `${first} and the parents were emailed.`;
+  const them = student ? `${first} was emailed.` : `The email to ${first} didn't go out.`;
+  if (parents === "sent") return `${them} The parents were emailed. Tell ${first} yourself.`;
+  const why =
+    parents === "none"
+      ? "No parents' email is saved for them"
+      : "The email to the parents didn't go out";
+  return `${them} ${why}, so tell ${student ? "the parents" : "them all"} yourself.`;
+}
 
 export function MoveSession({
   of,
@@ -47,15 +58,12 @@ export function MoveSession({
 }) {
   const router = useRouter();
   const { sessions } = useTutor();
-  const [at, setAt] = useState(() => {
-    const d = new Date(of.start);
-    return { day: dayOf(d), time: `${two(d.getHours())}:${two(d.getMinutes())}` };
-  });
+  const [at, setAt] = useState(() => atOf(of.start));
   const [following, setFollowing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Moved, while Zoom still says the old time. */
-  const [late, setLate] = useState<string | null>(null);
+  /** Moved: to when, who was told, and whether Zoom still says the old time. */
+  const [moved, setMoved] = useState<{ to: string; told: Told; zoomLate: boolean } | null>(null);
 
   const weekly = otherWeeks(of, sessions).some((x) => x.start > of.start);
   const to = startOf({ ...at, minutes: of.minutes });
@@ -82,21 +90,23 @@ export function MoveSession({
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "The session wasn't moved. Check your connection.");
     router.refresh();
-    if (r.value.zoomLate) return setLate(ask.start);
-    onMoved(ask.start);
+    setMoved({ to: ask.start, told: r.value.told, zoomLate: r.value.zoomLate });
   };
 
-  if (late)
+  if (moved)
     return (
       <>
         <Say tone="done">
-          Moved to {dateLong(late)}, {clock(late)}.
+          Moved to {dateLong(moved.to)}, {clock(moved.to)}.
         </Say>
-        <p className={s.when}>
-          Zoom still shows the old time. The link to join is the same and still works.
-        </p>
+        <p className={s.when}>{toldLine(moved.told, first)}</p>
+        {moved.zoomLate && (
+          <p className={s.when}>
+            Zoom still shows the old time. The link to join is the same and still works.
+          </p>
+        )}
         <div className={s.ends}>
-          <button type="button" className={kit.go} onClick={() => onMoved(late)}>
+          <button type="button" className={kit.go} onClick={() => onMoved(moved.to)}>
             Done
           </button>
         </div>
@@ -108,21 +118,7 @@ export function MoveSession({
       <p className={s.when}>
         Now: {dateLong(of.start)}, {clock(of.start)} to {clock(of.end)}
       </p>
-      <div className={st.when}>
-        <label>
-          New day
-          <input
-            type="date"
-            min={dayOf(new Date())}
-            value={at.day}
-            onChange={(e) => pick({ day: e.target.value })}
-          />
-        </label>
-        <label>
-          New time
-          <input type="time" value={at.time} onChange={(e) => pick({ time: e.target.value })} />
-        </label>
-      </div>
+      <NewTime at={at} onPick={pick} />
       {weekly && (
         <div className={settings.settings}>
           <Row name="Move the later weeks too">
@@ -138,8 +134,8 @@ export function MoveSession({
         </div>
       )}
       <p className={s.when}>
-        {first} will see the new {weekly && following ? "times" : "time"} in Karman. We don&apos;t
-        email students about it.
+        {first} and the parents get an email with the new {weekly && following ? "times" : "time"}{" "}
+        right away.
       </p>
       {why && <Say tone="problem">{why}</Say>}
       <div className={s.ends}>

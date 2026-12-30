@@ -80,15 +80,33 @@ export const POINTS: readonly {
     icon: <Sticker name="schedule" size={44} />,
   },
 ];
-/** One point's picture, by day and by night (ByMode.tsx). A panel is laid out anew for a phone. */
+/** One point's picture, by day and by night (ByMode.tsx). A panel is laid out anew for a phone. They stand below the
+ *  opening, whose pictures come first ("low"). */
 function Shot({ point, alt }: { point: (typeof POINTS)[number]; alt: string }) {
   const { shot, phone, desk, narrow } = point;
   const at = `/site/tutors/${shot}`;
-  if (phone) return <ByMode src={`${at}-phone`} alt={alt} width={narrow[0]} height={narrow[1]} />;
+  if (phone)
+    return (
+      <ByMode
+        fetchPriority="low"
+        src={`${at}-phone`}
+        alt={alt}
+        width={narrow[0]}
+        height={narrow[1]}
+      />
+    );
   return (
     <>
-      <ByMode className="pt-wide" src={`${at}-desk`} alt={alt} width={desk[0]} height={desk[1]} />
       <ByMode
+        fetchPriority="low"
+        className="pt-wide"
+        src={`${at}-desk`}
+        alt={alt}
+        width={desk[0]}
+        height={desk[1]}
+      />
+      <ByMode
+        fetchPriority="low"
         className="pt-narrow"
         src={`${at}-phone`}
         alt={alt}

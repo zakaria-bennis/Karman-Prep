@@ -19,6 +19,8 @@ export interface PaySession {
   hours: number | null;
   amount: number | null;
   state: PayState;
+  /** The student didn't come (./missed.ts). */
+  missed: boolean;
 }
 
 export interface PayTutor {
@@ -129,6 +131,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         hours: num(s.tutor_hours),
         amount: num(s.payout_amount),
         state: payStateOf(s, needsApproval),
+        missed: s.status === "no_show",
       }))
       // only sessions with a pay record: a class, or a Private session whose status has not gone
       // out, has nothing to approve or pay

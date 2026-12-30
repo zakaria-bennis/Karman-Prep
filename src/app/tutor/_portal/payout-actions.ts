@@ -98,7 +98,8 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     .from("sessions")
     .select("id, payout_amount, tutor_hours, payout_status, pay_approved_at, pay_held_at")
     .eq("tutor_id", caller.id)
-    .eq("recap_email_sent", true)
+    // its status went out, or the student didn't come (src/lib/tutor-pay/missed.ts)
+    .or("recap_email_sent.eq.true,status.eq.no_show")
     .eq("payout_status", "pending");
   const needsApproval = await payNeedsApproval();
   const eligible = (pending ?? []).filter((s) => payStateOf(s, needsApproval) === "approved");

@@ -1,7 +1,8 @@
 /*
  * The tutor's Pay page: each session they taught and where its pay stands, in the words a tutor needs.
  * Pure (pay.test.ts). The rules of pay itself are in src/lib/tutor-pay/rules.ts and are not changed
- * here: a Private session's pay is made by its first status, and a class has no pay record.
+ * here: a Private session's pay is made by its first status, or by the student not coming, and a class has
+ * no pay record.
  */
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { payStateOf, type PayRecord } from "@/lib/tutor-pay/rules";
@@ -17,10 +18,8 @@ export type PayStep =
   /** On its way through Stripe. */
   | "sending"
   | "paid"
-  /** No pay record: a class, or a session whose status went out before there were any. */
-  | "none"
-  /** The student did not come. */
-  | "missed";
+  /** No pay record: a class, or a session that was closed before there were any. */
+  | "none";
 
 export const PAY_STEP_WORDS: Record<PayStep, string> = {
   status: "Status owed",
@@ -30,7 +29,6 @@ export const PAY_STEP_WORDS: Record<PayStep, string> = {
   sending: "On its way",
   paid: "Paid",
   none: "Not in pay yet",
-  missed: "Didn't come",
 };
 
 export interface PayRow {
@@ -43,11 +41,14 @@ export interface PayRow {
   /** Dollars. From the pay record once there is one; before that, what the rate comes to. */
   amount: number | null;
   step: PayStep;
+  /** The student didn't come: paid in full all the same. */
+  missed: boolean;
 }
 
 /** A sessions row with a pay record. */
 export interface PaidSession extends PayRecord {
   id: string;
+  status: string;
   scheduled_start: string;
   duration_minutes: number | null;
   tutor_hours: number | string | null;
@@ -87,8 +88,9 @@ export function payRows(
   for (const r of records) {
     const state = payStateOf(r, needsApproval);
     if (state === "none") continue;
-    // Pay out sends only a session whose status went out (payout-actions.ts)
-    if (state === "approved" && !r.recap_email_sent) continue;
+    const missed = r.status === "no_show";
+    // Pay out sends only a session whose status went out, or that the student missed (payout-actions.ts)
+    if (state === "approved" && !r.recap_email_sent && !missed) continue;
     made.add(r.id);
     out.push({
       id: r.id,
@@ -101,6 +103,7 @@ export function payRows(
           : Number(r.tutor_hours),
       amount: r.payout_amount === null ? null : Number(r.payout_amount),
       step: state === "paid" ? "paid" : STEP[state],
+      missed,
     });
   }
 
@@ -108,8 +111,8 @@ export function payRows(
     if (Date.parse(t.end) > now || t.status === "cancelled") continue;
     if (t.sessionId && made.has(t.sessionId)) continue;
     const pay = computePayout(t.minutes, rate);
-    const step: PayStep =
-      t.status === "no_show" ? "missed" : t.kind === "class" || t.noteSent ? "none" : "status";
+    const missed = t.status === "no_show";
+    const step: PayStep = missed || t.kind === "class" || t.noteSent ? "none" : "status";
     out.push({
       id: t.id,
       bookingId: step === "status" ? t.id : null,
@@ -118,6 +121,7 @@ export function payRows(
       hours: pay.paidHours,
       amount: step === "status" && rate !== null ? pay.payoutAmount : null,
       step,
+      missed,
     });
   }
   return out.sort((a, b) => b.start.localeCompare(a.start));
@@ -148,7 +152,7 @@ export function payMonths(rows: readonly PayRow[]): PayMonth[] {
     last = key;
     const m = out[out.length - 1];
     m.rows.push(r);
-    if (r.step !== "missed") m.hours = cents(m.hours + r.hours);
+    m.hours = cents(m.hours + r.hours);
   }
   return out;
 }

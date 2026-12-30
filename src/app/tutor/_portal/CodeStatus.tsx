@@ -2,38 +2,36 @@
 
 // The status to a student's parents, for an outside tutor (the Tutor affiliate plan; founder,
 // 2026-12-22: "we generate the status emails for you, based on the session, and you can edit it and send
-// it to the parents in one click"). At the left, when the session was, what was taught and the homework it
-// sets; at the right the email, already written: from Zoom's transcript of the session, once, when the
-// tutor's Zoom is connected (own-status.ts), else in the founder's way from the student's own record
-// (src/lib/tutor-portal/code-status.ts). The tutor changes any word of it. Send sets the homework in the
+// it to the parents in one click"). When the session was and the homework it sets, beside the email, already
+// written: from Zoom's transcript of the session, once, when the tutor's Zoom is connected (own-status.ts).
+// Only the transcript says what was taught (founder, 2026-12-30): with none the email comes from the student's
+// own record (src/lib/tutor-portal/code-status.ts), leaves that out, and says here why. The tutor changes any word of it. Send sets the homework in the
 // portal and emails the parents; what they were told is kept in the list below.
 import { useEffect, useMemo, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
 import {
-  coveredSkills,
   draftCodeStatus,
   homeworkFor,
   LENGTHS,
   MOST_HOMEWORK,
-  MOST_TAUGHT,
-  offeredSkills,
   startOf,
   type SessionTime,
 } from "@/lib/tutor-portal/code-status";
-import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
+import { homeworkIn, mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import { dueFor } from "@/lib/tutor-portal/tasks";
+import { whyNone } from "@/lib/tutor-portal/no-transcript";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { actionAssign } from "./actions";
 import { actionKeepCodeStatus, actionSendCodeStatus } from "./code-status-actions";
 import { askOwnStatus } from "./askStatus";
 import { dayIn, useTutor } from "./tutorData";
+import { NoTranscript } from "./NoTranscript";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
 
-const NAMES = SKILLS72.map((k) => k.name);
 const ID_OF = new Map(SKILLS72.map((k) => [k.name, k.id]));
 /** Homework offered at once. */
 const SHOW = 4;
@@ -111,13 +109,13 @@ export function CodeStatus({
     asked ? v.code?.held.find((h) => h.id === asked) : v.code?.held.find((h) => !h.sent)
   );
   const [at, setAt] = useState(() => (held ? timeOf(held) : justNow()));
-  /** Only what the tutor marked covered: the plan fills itself, and parents are never told a skill was
-   *  taught because it was planned. */
-  const [taught, setTaught] = useState<string[]>(() => coveredSkills(v).slice(0, MOST_TAUGHT));
-  /** The tutor's own homework picks; until they touch them, what fits what was taught. */
+  /** The tutor's own homework picks; until they touch them, what the written status names, else
+   *  what fits the student's week. */
   const [picked, setPicked] = useState<string[] | null>(null);
   /** What Zoom's transcript wrote. Asked for once, when the session has none yet. */
   const [written, setWritten] = useState<string | null>(held?.written ?? null);
+  /** The transcript is there, and no status could be written from it. */
+  const [unwritten, setUnwritten] = useState(false);
   const [asking, setAsking] = useState(!!held && !held.written && !held.sent && !!v.code?.zoom);
   /** The email once the tutor has changed a word of it. */
   const [own, setOwn] = useState<string | null>(null);
@@ -126,19 +124,11 @@ export function CodeStatus({
   /** Homework set from here: never set twice when Send is pressed again after an error. */
   const [set, setSet] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
-  /** Skills typed in, beside the ones offered. */
-  const [added, setAdded] = useState<string[]>([]);
-  const [typed, setTyped] = useState("");
-  const offered = [...new Set([...offeredSkills(v), ...taught, ...added])];
-  const type = (word: string) => {
-    const found = NAMES.find((n) => n.toLowerCase() === word.trim().toLowerCase());
-    if (!found) return setTyped(word);
-    setTyped("");
-    setAdded((was) => [...was, found]);
-    setTaught((was) => (was.includes(found) ? was : [...was, found]));
-  };
-  const work = useMemo(() => homeworkFor(v, taught), [v, taught]);
-  const homework = picked ?? work.picks;
+  const work = useMemo(() => homeworkFor(v, []), [v]);
+  const homework = useMemo(
+    () => picked ?? (written ? homeworkIn(written) : null) ?? work.picks,
+    [picked, written, work]
+  );
   const start = startOf(at);
   const session = useMemo(
     () =>
@@ -146,10 +136,10 @@ export function CodeStatus({
         start,
         minutes: at.minutes,
         zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        taught,
+        taught: [],
         homework,
       },
-    [start, at.minutes, taught, homework]
+    [start, at.minutes, homework]
   );
   const draft = useMemo(
     () => (session ? draftCodeStatus(v, session, name) : null),
@@ -166,7 +156,8 @@ export function CodeStatus({
       .catch(() => null)
       .then((r) => {
         if (!live) return;
-        if (r?.ok && r.value) setWritten(r.value);
+        if (r?.ok && r.value.text) setWritten(r.value.text);
+        else if (r?.ok) setUnwritten(r.value.heard);
         setAsking(false);
       });
     return () => {
@@ -174,7 +165,7 @@ export function CodeStatus({
     };
   }, [asking, held]);
   // what was said goes when the tutor changes something, not when the page is read again after a send
-  useEffect(() => setSaid(null), [own, picked, taught, at, written]);
+  useEffect(() => setSaid(null), [own, picked, at, written]);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
 
   const flipHomework = (skill: string) => {
@@ -275,6 +266,19 @@ export function CodeStatus({
               />
             </label>
           )}
+          {!written && !asking && own === null && start && (
+            <NoTranscript
+              why={
+                unwritten
+                  ? "unwritten"
+                  : whyNone(
+                      v.code?.gap ?? null,
+                      new Date(Date.parse(start) + at.minutes * 60_000).toISOString(),
+                      Date.now()
+                    )
+              }
+            />
+          )}
           <textarea
             className={st.words}
             value={text}
@@ -356,38 +360,6 @@ export function CodeStatus({
               </select>
             </label>
           </div>
-          {!written && (
-            <div className={st.part}>
-              <h3>What you taught</h3>
-              {offered.length > 0 && (
-                <Pills
-                  name="What you taught"
-                  of={offered}
-                  on={taught}
-                  most={MOST_TAUGHT}
-                  off={own !== null || busy}
-                  flip={(skill) => setTaught(flipped(taught, skill))}
-                />
-              )}
-              {own === null && taught.length < MOST_TAUGHT && (
-                <>
-                  <input
-                    className={st.skill}
-                    list="taught-skills"
-                    value={typed}
-                    aria-label="Add a skill you taught"
-                    placeholder={offered.length > 0 ? "Add another skill" : "Type a skill"}
-                    onChange={(e) => type(e.target.value)}
-                  />
-                  <datalist id="taught-skills">
-                    {NAMES.map((n) => (
-                      <option key={n} value={n} />
-                    ))}
-                  </datalist>
-                </>
-              )}
-            </div>
-          )}
           {work.offered.length > 0 && (
             <div className={st.part}>
               <h3>Homework to set, due {dayIn(`${due}T12:00:00`)}</h3>
