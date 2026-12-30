@@ -16,6 +16,7 @@ import { countOpenHomework, taughtRows } from "./homework";
 import { getPlan } from "@/lib/plans";
 import { refundedChatOf } from "@/lib/chat/refunded";
 import { cohortRefunded, placedByHand } from "@/lib/plans/class-seat";
+import { onFreeMonth } from "@/lib/plans/full-payment";
 import { requestPlanSource } from "@/lib/plans/request-source";
 import { isTesterPlan } from "@/lib/plans/tester";
 import { portalPlanOf } from "@/lib/portal/plan";
@@ -49,7 +50,7 @@ export interface StudentContext {
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
   /** On Free or Pro, taught only by the class of a Cohort seat that has not opened yet, or on a Pro plan of
-   *  their own and an outside tutor's code: their own study plan goes on, with anything set for them beside it. */
+   *  their own and an outside tutor's code, or in the free month after a Cohort paid in full: their own study plan goes on, with anything set for them beside it. */
   ownPlan?: boolean;
   /** Seated in a school class (a teacher can set work), so the menu has Homework. */
   inSchool: boolean;
@@ -167,6 +168,8 @@ export async function studentContextFor(
   const onCode =
     portalPlanOf(plan.id) === "practice" &&
     !!resolved?.sources?.some((s) => s.kind === "tutor-affiliate");
+  // the month of Pro after a Cohort paid in full: its class is over but still on the account
+  const freeMonth = onFreeMonth(resolved?.sources);
   const testType = row.test_type === "psat" || row.test_type === "sat" ? row.test_type : null;
 
   return {
@@ -186,7 +189,7 @@ export async function studentContextFor(
     ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
     homeworkOpen,
     hasTutor: inCohort || taught.tutors.length > 0 || inSchool || onCode || homeworkOpen > 0,
-    ...((resolved?.cohortOpens ? inCohort || onCode : onCode && !inCohort) &&
+    ...((freeMonth || (resolved?.cohortOpens ? inCohort || onCode : onCode && !inCohort)) &&
     (plan.id === "free" || plan.id === "pro") &&
     !taught.failed &&
     !taught.tutors.length &&

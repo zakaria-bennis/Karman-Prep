@@ -64,6 +64,7 @@ const seatRow = z.object({
   id: z.string(),
   stripe_checkout_session_id: z.string().nullable(),
   program_id: z.string().nullable(),
+  payment_option: z.string().nullish(),
 });
 /** A seat's statuses once paid (seat_reservations' check: started, paid, placed, cancelled). */
 const SEAT_PAID = ["paid", "placed"];
@@ -301,7 +302,7 @@ export function supabasePlanDataSource(
           ? readAccount(() =>
               db
                 .from("seat_reservations")
-                .select("id, stripe_checkout_session_id, program_id")
+                .select("id, stripe_checkout_session_id, program_id, payment_option")
                 .in("stripe_checkout_session_id", sessions)
                 .in("status", SEAT_PAID)
             )
@@ -310,7 +311,7 @@ export function supabasePlanDataSource(
           ? readAccount(() =>
               db
                 .from("seat_reservations")
-                .select("id, stripe_checkout_session_id, program_id")
+                .select("id, stripe_checkout_session_id, program_id, payment_option")
                 .in("id", reservations)
                 .in("status", SEAT_PAID)
             )
@@ -321,6 +322,7 @@ export function supabasePlanDataSource(
         (ref: (s: z.infer<typeof seatRow>) => string | null) => (s: z.infer<typeof seatRow>) => ({
           ref: ref(s) ?? `reservation:${s.id}`,
           programId: s.program_id,
+          payment: s.payment_option,
         });
       return cohortSatsOf({
         classSatDates: z

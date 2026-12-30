@@ -102,3 +102,13 @@ it("is never called for a student with no account yet", async () => {
   await new Promise((r) => setTimeout(r, 0));
   expect(onAccount).not.toHaveBeenCalled();
 });
+
+it("gives a student in the free month after a Cohort paid in full their own study plan", async () => {
+  const pro = { planId: "pro", entitlements: studentPlan("pro").entitlements };
+  hold.gate.open();
+  plan.read.mockResolvedValue({ ...pro, sources: [{ kind: "purchase", planId: "pro" }] });
+  expect((await studentContextFor("user_a"))?.ownPlan).toBe(true);
+  // a Pro plan they pay for goes by who teaches them, as before
+  plan.read.mockResolvedValue({ ...pro, sources: [{ kind: "subscription", planId: "pro" }] });
+  expect((await studentContextFor("user_a"))?.ownPlan).toBeUndefined();
+});

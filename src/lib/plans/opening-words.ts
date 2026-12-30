@@ -2,7 +2,7 @@
 // the first class, or right away when paid in full (founder, 2026-12-28). `at` is the opening
 // (cohort-opening.ts), or null while the class has no day yet. One place, so the payment page, the emails
 // and the portals say the same. Pure, safe on the client.
-import { DEPOSIT_OPENS } from "@/lib/marketing/offer";
+import { DEPOSIT_OPENS, FULL_PAYMENT } from "@/lib/marketing/offer";
 import { openingDay } from "./cohort-opening";
 
 type At = string | null;
@@ -13,7 +13,7 @@ export const opensWhen = (at: At, before: string = DEPOSIT_OPENS.before) =>
 
 /** Before paying the deposit. */
 export const depositPayWords = (at: At) =>
-  `Everything in Pro opens ${opensWhen(at)}. Pay in full and it opens right away.`;
+  `Everything in Pro opens ${opensWhen(at)}. Pay in full and it opens right away, with ${FULL_PAYMENT.gift}.`;
 
 /** Said to the student, in their portal: the bar on the Free plan, and Settings' plan. */
 export const seatWaitsLine = (at: At) =>

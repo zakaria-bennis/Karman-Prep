@@ -61,7 +61,7 @@ const IF_AVA =
 describe("a seat held with the deposit (founder, 2026-12-28)", () => {
   const deposit = { payment_option: "installments", program_id: "undecided" };
   const OPENS =
-    "Everything in Pro opens two weeks before the first class. Pay in full and it opens right away.";
+    "Everything in Pro opens two weeks before the first class. Pay in full and it opens right away, with one more month of Pro free after the SAT.";
 
   it("a student hears when it opens, and that their own plan stays on until then", async () => {
     const own = seat({ ...deposit, filled_by: "student", details: { buyer: "user_kid" } });

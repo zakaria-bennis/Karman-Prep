@@ -32,6 +32,9 @@ export interface CohortSats {
   classDays: readonly string[];
   /** The program SAT of each Cohort grant's own paid seat, by the grant's `source_ref`. */
   seatDays: Readonly<Record<string, string>>;
+  /** How each of those seats was paid ("full", "installments"; null: not on record), by the same reference
+   *  (full-payment.ts). A purchase with no seat reserved on the site is not in it. */
+  payments?: Readonly<Record<string, string | null>>;
 }
 
 export const NO_COHORT_SATS: CohortSats = { classDays: [], seatDays: {} };
@@ -39,15 +42,21 @@ export const NO_COHORT_SATS: CohortSats = { classDays: [], seatDays: {} };
 export function cohortSatsOf(input: {
   classSatDates: readonly (string | null | undefined)[];
   /** The paid seats behind the Cohort grants: the grant's `source_ref` and the seat's program. */
-  seats: readonly { ref: string; programId: string | null | undefined }[];
+  seats: readonly {
+    ref: string;
+    programId: string | null | undefined;
+    payment?: string | null;
+  }[];
 }): CohortSats {
   const seatDays: Record<string, string> = {};
+  const payments: Record<string, string | null> = {};
   for (const seat of input.seats) {
+    payments[seat.ref] = seat.payment ?? null;
     const day = programSatDate(seat.programId);
     // two seats on one reference keep the later SAT (errs toward the payer)
     if (day && !(seatDays[seat.ref] && seatDays[seat.ref] >= day)) seatDays[seat.ref] = day;
   }
-  return { classDays: validDays(input.classSatDates), seatDays };
+  return { classDays: validDays(input.classSatDates), seatDays, payments };
 }
 
 /**

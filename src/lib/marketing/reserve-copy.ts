@@ -2,6 +2,7 @@
 import {
   CONTACT,
   DEPOSIT_OPENS,
+  FULL_PAYMENT,
   GUARANTEE as G,
   MARCH_PROGRAM as MP,
   FREE_PLAN,
@@ -110,7 +111,7 @@ export const RESERVE = {
     headline: "How would you like to pay?",
     full: "Pay in full",
     fullPrice: formatPrice(MP.price),
-    fullNote: `One payment, and everything in ${PRO_PLAN.name} opens right away. Financing available.`,
+    fullNote: `One payment. Everything in ${PRO_PLAN.name} opens right away, and your student gets ${FULL_PAYMENT.gift}. Financing available.`,
     parts: "Deposit, then three payments",
     partsPrice: `${formatPrice(MP.depositAmount)} today`,
     partsNote: `Then ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}, every two weeks, starting on the first class day. Everything in ${PRO_PLAN.name} opens ${DEPOSIT_OPENS.before}. The total is the same: ${formatPrice(MP.price)}.`,
