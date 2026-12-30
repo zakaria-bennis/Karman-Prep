@@ -64,3 +64,32 @@ export function TaskBody({ need, onGone }: { need: Of<"task">; onGone: Done }) {
     </>
   );
 }
+
+export function RenewalBody({ need, onGone }: { need: Of<"renewal">; onGone: Done }) {
+  const { busy, problem, settle } = useSettle(need, onGone);
+  return (
+    <>
+      <p className={op.quote}>{need.said}</p>
+      <Facts facts={need.facts} />
+      <div className={op.buttons}>
+        {need.stripe && (
+          <a className={kit.go} href={need.stripe} target="_blank" rel="noreferrer">
+            Open in Stripe
+          </a>
+        )}
+        <button
+          type="button"
+          className={kit.quiet}
+          aria-busy={busy === "done" || undefined}
+          onClick={() => settle({ do: "done" }, "Taken off the list.", true)}
+        >
+          I moved it
+        </button>
+        <Link className={kit.quiet} href={`/admin/people/${need.person}`}>
+          Their page
+        </Link>
+      </div>
+      <Problem>{problem}</Problem>
+    </>
+  );
+}

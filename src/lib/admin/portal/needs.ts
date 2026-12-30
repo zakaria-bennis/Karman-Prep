@@ -26,6 +26,7 @@ import { inOrder, type Need, type Needs } from "./needs-types";
 import { followUps, schoolTimes } from "./needs-dates";
 import { noTutor, paused, tutorPay } from "./needs-owed";
 import { payments } from "./needs-payments";
+import { paymentsToMove } from "./needs-renewals";
 import { applications, broken, chats, newPeople, tutors } from "./needs-work";
 import { slotWords } from "./slot";
 import { loadStartsToSet } from "./start-choices";
@@ -380,6 +381,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
   const lists: Array<[name: string, read: Promise<Need[]>]> = [
     ["Problems", broken(now)],
     ["Payments", payments(now)],
+    ["Payments to move", paymentsToMove(now)],
     ["Private families", noTutor(now)],
     ["Messages", messages()],
     ["Session moves", moves(now)],

@@ -7,6 +7,7 @@ import type { StartChoice } from "./start-choices";
 export type NeedKind =
   | "broken"
   | "payment"
+  | "renewal"
   | "private"
   | "message"
   | "move"
@@ -35,6 +36,7 @@ export type NeedKind =
 export const KIND_WORD: Record<NeedKind, string> = {
   broken: "Broken",
   payment: "Payment",
+  renewal: "Payment",
   private: "No tutor",
   message: "Message",
   move: "Move",
@@ -64,6 +66,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
 export const KIND_MANY: Record<NeedKind, string> = {
   broken: "that broke",
   payment: "payments",
+  renewal: "payments to move",
   private: "families with no tutor",
   message: "messages",
   move: "sessions to move",
@@ -147,6 +150,14 @@ export type Need = Base &
         page: string;
         contactKey: string;
         taskId: string;
+      }
+    | {
+        /** A payment to move in Stripe after a guarantee claim gave free Pro (needs-renewals.ts). */
+        kind: "renewal";
+        said: string;
+        facts: Fact[];
+        stripe: string | null;
+        person: string;
       }
     | { kind: "message"; parentId: string; studentId: string; said: string; page: string }
     | {

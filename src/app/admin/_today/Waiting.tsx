@@ -32,6 +32,7 @@ const SHOWN = 3;
  *  glance, and a pane much taller than the screen loses its frost at a Mac's sharpness. */
 const FIRST = 8;
 const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
+  "renewal",
   "private",
   "call",
   "task",

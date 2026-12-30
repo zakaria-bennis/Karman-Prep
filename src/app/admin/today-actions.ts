@@ -28,7 +28,10 @@ export type SettleResult = { ok: true; message?: string } | { ok: false; error: 
 const uuid = z.string().uuid("That was not found.");
 const subject = z
   .string()
-  .regex(/^(call|school|payment|tutor|broken|people|remix|term):[\w@.:+-]{1,150}$/, "Unknown row.");
+  .regex(
+    /^(call|school|payment|tutor|broken|people|remix|term|renewal):[\w@.:+-]{1,150}$/,
+    "Unknown row."
+  );
 
 const input = z.object({
   /** The row's id, and its name for the log. */
@@ -90,6 +93,7 @@ const DONE: Record<string, string> = {
   payment: "Dealt with the payment",
   tutor: "Told the tutor",
   broken: "Cleared",
+  renewal: "Moved the payment",
   term: "Dealt with the school's time",
   people: "Saw",
   remix: "Kept a remix out",
