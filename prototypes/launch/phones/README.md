@@ -10,3 +10,13 @@ reviews in dark mode, so only that is kept here; light mode is built and checked
   away while the page moves
 
 The styles are in `src/app/(site)/styles/home-phone.css`; the button is in `film.css` and `live/tuck.ts`.
+
+# The SAT Program on a phone, tightened
+
+The same rule, waiting for the founder's yes. The three weeks and the price list's total stop short of the light and
+dark button, so it never covers a score or the price.
+
+- `sat-program-night.jpg` and `sat-program-small-iphone-night.jpg`: the same two phones
+- `sat-program-scroll-night.mp4`: a scroll through the page
+
+The styles are in `src/app/(site)/styles/program-phone.css`.

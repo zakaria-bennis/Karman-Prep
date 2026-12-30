@@ -50,6 +50,12 @@
   .ks .pgm-shown .pgm-panels {
     width: min(100%, max(302px, calc((100svh - 168px) * 0.628)));
   }
+  /* the light and dark button (44px, 16px from the edge) rests in the corner where these three and the total below end,
+     so both stop short of it and it never covers a score or the price (founder's review, 2026-12-30) */
+  .ks .pgm-weeks {
+    grid-template-columns: minmax(0, 0.8fr) repeat(2, minmax(0, 1fr));
+    margin-right: calc(68px - var(--gutter));
+  }
   .ks .pgm-weeks button {
     min-height: 74px;
     padding-block: 6px 7px;
@@ -123,6 +129,7 @@
   .ks #reserve .pg-sum {
     gap: 0;
     margin-top: 4px;
+    padding-right: calc(74px - var(--gutter) - 18px);
   }
 
   /* "Registration closes in" over the brightest of the painted sky (measured, 4.5:1) */
@@ -137,5 +144,21 @@
   .ks:has(.pgm-open) .nx a {
     gap: 4px;
     padding-block: 16px;
+  }
+}
+
+/* a small iPhone: the three weeks and the whole price list still end inside the screen */
+@media (max-width: 380px) {
+  .ks .pgm-shown .pgm-panels {
+    width: min(100%, max(288px, calc((100svh - 188px) * 0.628)));
+  }
+  .ks #reserve .pg-bill {
+    padding-bottom: 8px;
+  }
+  .ks #reserve .pg-bill li {
+    padding: 4px 0;
+  }
+  .ks #reserve .pg-bill :is(li, .pg-sum) span {
+    line-height: 1.3;
   }
 }
