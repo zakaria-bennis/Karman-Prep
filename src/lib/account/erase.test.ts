@@ -4,7 +4,7 @@ const said: string[] = [];
 let rpcError: Record<string, { message: string } | null> = {};
 let signIn: unknown = null;
 let reports: { storage_path: string }[] = [];
-let photos: { name: string }[][] = [];
+let photos: Record<string, { name: string }[][]> = {};
 let removeError: { message: string } | null = null;
 let schedules: { status: string }[] = [];
 
@@ -28,7 +28,7 @@ const db = {
   }),
   storage: {
     from: (bucket: string) => ({
-      list: async () => ({ data: photos.shift() ?? [], error: null }),
+      list: async (folder: string) => ({ data: photos[folder]?.shift() ?? [], error: null }),
       remove: async (paths: string[]) => {
         said.push(`${bucket}: ${paths.join(" ")}`);
         return { error: removeError };
@@ -60,6 +60,7 @@ vi.mock("@clerk/nextjs/server", () => ({
   }),
 }));
 
+import { pictureFolder } from "@/lib/chat/own-picture";
 import { CannotErase, erasePerson } from "./erase";
 
 beforeEach(() => {
@@ -69,7 +70,7 @@ beforeEach(() => {
   removeError = null;
   schedules = [];
   reports = [{ storage_path: "a.pdf" }, { storage_path: "deleted" }];
-  photos = [[{ name: "1.png" }], []];
+  photos = { user_1: [[{ name: "1.png" }]], [pictureFolder("user_1")]: [[{ name: "2.png" }]] };
   rowsOf.users = [{ clerk_id: "user_1" }];
   rowsOf.scholarship_claims = [{ report_storage_driver: "r2", report_storage_key: "k" }];
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
@@ -82,6 +83,7 @@ describe("erasePerson", () => {
       "check",
       "score-reports: a.pdf",
       "claim: k",
+      `chat-media: ${pictureFolder("user_1")}/2.png`,
       "chat-media: user_1/1.png",
       "rows",
       "sign-in",

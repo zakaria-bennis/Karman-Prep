@@ -27,7 +27,7 @@ import { unlessAccountUnread } from "@/lib/auth/account-read-route";
 import { currentUser } from "@clerk/nextjs/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { isOwnPicture } from "@/lib/chat/media";
+import { isOwnPicture } from "@/lib/chat/own-picture";
 import { mustOpen, SLACK_LINK_SECONDS } from "@/lib/chat/pictures";
 import { questionText, sentRow } from "@/lib/chat/shared";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
