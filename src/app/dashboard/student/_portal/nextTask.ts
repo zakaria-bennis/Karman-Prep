@@ -64,7 +64,8 @@ export function tasksLeft({
   /** False on the design page, where every piece starts. */
   real?: boolean;
 }): Task[] {
-  const starts = (w: Work) => !real || !!(w.task || w.review || w.mistakes || w.href);
+  const starts = (w: Work) =>
+    !real || !!(w.task || w.review || w.mistakes || w.classWork || w.href);
   return [
     ...(challengeDone ? [] : [{ id: CHALLENGE, name: "Challenge", minutes: CHALLENGE_MINUTES }]),
     ...(dailyDone || (out && !dailyBegun)

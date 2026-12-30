@@ -225,6 +225,9 @@ export default async function ClaimsPage({
                       title={c.studentName ?? c.email ?? "A student"}
                       detail={[
                         `${c.startScore} to ${c.finalScore} (target ${c.target ?? "none"})`,
+                        c.finalScore === c.finalRead
+                          ? null
+                          : `${c.finalScore} was typed by the student, the report ${c.finalRead === null ? "could not be read" : `says ${c.finalRead}`}`,
                         ...c.items.map((i) => `${PRO_WORDS.items[i.key]} ${i.count} of ${i.of}`),
                         `started ${day(c.startDay)}`,
                         c.remedy === "refund" ? "money back" : null,

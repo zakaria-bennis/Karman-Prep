@@ -11,6 +11,7 @@ import { redirect } from "next/navigation";
 import { accountRow, signedInStudent } from "./account";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
+import { meetingsOf, type ClassMeeting } from "@/lib/school/homework";
 import { countOpenHomework, taughtRows } from "./homework";
 import { getPlan } from "@/lib/plans";
 import { refundedChatOf } from "@/lib/chat/refunded";
@@ -52,6 +53,8 @@ export interface StudentContext {
   ownPlan?: boolean;
   /** Seated in a school class (a teacher can set work), so the menu has Homework. */
   inSchool: boolean;
+  /** Their school classes that meet on Zoom. */
+  meetings?: ClassMeeting[];
   /** On a Karman tutor's roster, so the menu has Homework too. */
   onRoster?: boolean;
   /** On Free or Pro, on the code of an outside tutor whose plan is running: they teach the student now. */
@@ -191,6 +194,7 @@ export async function studentContextFor(
       ? { ownPlan: true }
       : {}),
     inSchool,
+    meetings: meetingsOf(taught.seats),
     onRoster: taught.tutors.length > 0,
     ...(onCode ? { onCode } : {}),
     hasChat: inCohort,

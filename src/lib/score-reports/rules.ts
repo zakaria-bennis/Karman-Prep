@@ -197,6 +197,8 @@ export interface ReportForStudent {
   math: number | null;
   testDate: string | null;
   corrected: boolean;
+  /** A person at Karman has checked it: its scores no longer change from the student's side. */
+  locked: boolean;
 }
 
 /** The way into the portal for a Cohort or Private student (founder, 2026-11-28): the score report

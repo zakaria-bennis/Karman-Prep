@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { cspReportUri } from "./scripts/build/csp-report.mjs";
+import { pageDates } from "./scripts/build/page-dates.mjs";
 
 /** Clerk's Frontend API host, read from the publishable key (pk_test_ or pk_live_ + base64 of "host$").
  *  Development instances fall back to Clerk's shared *.clerk.accounts.dev hosts. */
@@ -39,6 +40,10 @@ function clerkFrontendApiHost() {
 // no report from Karman's own pages.
 const CLERK_FAPI = clerkFrontendApiHost();
 const CSP_REPORT_URI = cspReportUri(process.env.NEXT_PUBLIC_SENTRY_DSN);
+// PostHog, only on a site built with its key (src/lib/posthog/rules.ts)
+const POSTHOG_HOSTS = process.env.NEXT_PUBLIC_POSTHOG_KEY
+  ? ` ${process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com"} https://us-assets.i.posthog.com`
+  : "";
 const CSP_RULES = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${CLERK_FAPI} https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://static.cloudflareinsights.com`,
@@ -46,7 +51,7 @@ const CSP_RULES = [
   "img-src 'self' data: blob: https://img.clerk.com https://*.r2.dev https://*.r2.cloudflarestorage.com https://images.karmanprep.com https://*.supabase.co",
   "font-src 'self' data:",
   "media-src 'self' blob: https://*.r2.dev https://images.karmanprep.com https://*.supabase.co",
-  `connect-src 'self' ${CLERK_FAPI} https://api.stripe.com https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://cloudflareinsights.com`,
+  `connect-src 'self' ${CLERK_FAPI} https://api.stripe.com https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://cloudflareinsights.com${POSTHOG_HOSTS}`,
   "frame-src 'self' https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://m.stripe.network",
   "worker-src 'self' blob:",
   "object-src 'none'",
@@ -117,8 +122,18 @@ const KP_BUILD_ID = (process.env.KP_BUILD_ID ||= [gitCommit(), Date.now().toStri
   .join("-")
   .replace(/[^a-zA-Z0-9_-]/g, "-"));
 
+/** The day each public page last changed, for sitemap.xml (scripts/build/page-dates.mjs). Worked out once per
+ *  production build, and kept in process.env like the stamp above. */
+if (process.env.KP_PAGE_DATES === undefined) {
+  const dates = process.env.NODE_ENV === "production" ? pageDates() : {};
+  process.env.KP_PAGE_DATES = JSON.stringify(dates);
+  if (process.env.NODE_ENV === "production")
+    console.log(`sitemap: ${Object.keys(dates).length} pages with a date`);
+}
+const { KP_PAGE_DATES } = process.env;
+
 const nextConfig = {
-  env: { KP_BUILD_ID },
+  env: { KP_BUILD_ID, KP_PAGE_DATES },
   deploymentId: KP_BUILD_ID,
   // No "x-powered-by: Next.js" on responses.
   poweredByHeader: false,

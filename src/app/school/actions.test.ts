@@ -45,6 +45,8 @@ vi.mock("@/lib/school/access", () => ({
 
 /** Every write that reaches the database is recorded; reads answer from `rows`. */
 const writes: { table: string; op: string }[] = [];
+/** What the last insert held. */
+let inserted: unknown = null;
 const rows: Record<string, unknown> = {};
 /** What a read of many rows answers, by table (nothing unless a test sets it). */
 const lists: Record<string, unknown[]> = {};
@@ -59,8 +61,9 @@ function query(table: string) {
   for (const m of ["select", "eq", "in", "is", "gte", "lte", "not", "order", "limit", "ilike"])
     q[m] = chain;
   for (const op of ["insert", "update", "delete", "upsert"])
-    q[op] = () => {
+    q[op] = (values: unknown) => {
       wrote = true;
+      if (op === "insert") inserted = values;
       if (!failingWrites.has(table)) writes.push({ table, op });
       return q;
     };
@@ -76,7 +79,7 @@ function query(table: string) {
 }
 /** The two database functions, as the tests need them. claim_school_nudges claims each asked student
  *  once across calls (the database's lock and record), unless a test limits it with `only` or fails
- *  it; close_school_class_if_empty answers `close.outcome` or fails. Each call is recorded. */
+ *  it; close_school_class answers how many students left (`close.left`; null for no such class) or fails. Each call is recorded. */
 const claim = {
   only: null as string[] | null,
   error: null as { message: string } | null,
@@ -84,16 +87,16 @@ const claim = {
   calls: [] as { p_student_ids: string[] }[],
 };
 const close = {
-  outcome: "closed" as string,
+  left: 0 as number | null,
   error: null as { message: string } | null,
-  calls: [] as { p_school_id: string; p_class_id: string }[],
+  calls: [] as { p_school_id: string; p_class_id: string; p_actor_id: string }[],
 };
 async function rpc(name: string, args: Record<string, unknown>) {
   // the database answers after a moment, so two requests at once interleave as they would
   await new Promise((r) => setTimeout(r, 0));
-  if (name === "close_school_class_if_empty") {
+  if (name === "close_school_class") {
     close.calls.push(args as (typeof close.calls)[number]);
-    return close.error ? { data: null, error: close.error } : { data: close.outcome, error: null };
+    return close.error ? { data: null, error: close.error } : { data: close.left, error: null };
   }
   if (name !== "claim_school_nudges") throw new Error(`unexpected rpc ${name}`);
   const asked = args.p_student_ids as string[];
@@ -105,6 +108,11 @@ async function rpc(name: string, args: Record<string, unknown>) {
   for (const id of ids) claim.taken.add(id);
   return { data: ids.map((id) => ({ student_user_id: id, nudge_id: `nudge-${id}` })), error: null };
 }
+const place = vi.hoisted(() => {
+  const back = vi.fn(async () => undefined);
+  return { back, take: vi.fn(async (): Promise<object> => ({ ok: true, giveBack: back })) };
+});
+vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: place.take }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query, rpc }) }));
 vi.mock("@/lib/school/email", () => ({
   sendNudgeEmail: vi.fn(async () => false),
@@ -121,6 +129,14 @@ vi.mock("@/lib/school/teachers", () => ({
   isMember: vi.fn(async (_s: string, id: string) => id === OTHER_USER),
 }));
 
+const chosen = vi.hoisted(() => ({ ids: ["q1", "q2"] as string[] | null, had: [] as string[] }));
+vi.mock("@/lib/school/class-questions", () => ({
+  questionsForClass: vi.fn(async (_k: string, _t: string, had: ReadonlySet<string>) => {
+    chosen.had = [...had];
+    return chosen.ids;
+  }),
+}));
+
 const actions = await import("./actions");
 const admin = await import("./admin-actions");
 
@@ -134,7 +150,8 @@ beforeEach(() => {
   claim.error = null;
   claim.taken.clear();
   claim.calls.length = 0;
-  close.outcome = "closed";
+  close.left = 0;
+  chosen.ids = ["q1", "q2"];
   close.error = null;
   close.calls.length = 0;
   failing.clear();
@@ -255,6 +272,44 @@ describe("bad input is refused before any write", () => {
     expect((await to(36)).ok).toBe(true);
     more.length = 0;
     expect(await to(201)).toEqual({ ok: false, message: "Pick fewer classes." });
+  });
+});
+
+describe("the same questions for the class, or each student's own", () => {
+  const work = (over: object = {}) =>
+    actions.assignWork({
+      classIds: [MINE],
+      kind: "skill_practice",
+      targetId: "m-linear-functions",
+      dueOn: SOON,
+      ...over,
+    });
+
+  it("keeps one list of questions on the homework, the same for every class it goes to", async () => {
+    more.push({ ...myClass, id: THEIRS });
+    lists.school_assignments = [{ question_ids: ["old"] }];
+    expect((await work({ classIds: [MINE, THEIRS] })).ok).toBe(true);
+    more.length = 0;
+    expect(inserted).toMatchObject([
+      { class_id: MINE, question_ids: ["q1", "q2"] },
+      { class_id: THEIRS, question_ids: ["q1", "q2"] },
+    ]);
+    expect(chosen.had).toEqual(["old"]);
+  });
+
+  it("keeps none when it is personalized, or a full-length test", async () => {
+    await work({ personalized: true });
+    expect((inserted as object[])[0]).not.toHaveProperty("question_ids");
+    await work({ kind: "full_length_test", targetId: null });
+    expect((inserted as object[])[0]).not.toHaveProperty("question_ids");
+  });
+
+  it("says so, and assigns nothing, when the bank has too few", async () => {
+    chosen.ids = null;
+    const r = await work();
+    expect(r.ok).toBe(false);
+    expect(r.message).toContain("Personalized");
+    expect(writes).toEqual([]);
   });
 });
 
@@ -398,6 +453,7 @@ describe("nothing changes while a Karman admin is viewing as a member", () => {
 describe("invites", () => {
   beforeEach(() => {
     state.role = "admin";
+    place.back.mockClear();
   });
   it("closes an expired invite to the same email before sending a new one", async () => {
     const r = await admin.inviteMember({ email: "new@school.org", role: "teacher" });
@@ -406,6 +462,32 @@ describe("invites", () => {
       { table: "school_invites", op: "update" },
       { table: "school_invites", op: "insert" },
     ]);
+  });
+  it("stops at the school's invites for the day, and gives back one that was not saved", async () => {
+    const message = "Your school has sent 100 invites today. You can send more tomorrow.";
+    place.take.mockResolvedValueOnce({ ok: false, why: "limit" });
+    expect(await admin.resendInvite({ inviteId: OTHER_USER })).toEqual({ ok: false, message });
+    place.take.mockResolvedValueOnce({ ok: false, why: "limit" });
+    const invited = await admin.inviteMember({ email: "new@school.org", role: "teacher" });
+    expect(invited).toEqual({ ok: false, message });
+    expect(place.take).toHaveBeenCalledWith("school-invites:school-1", 100);
+    expect(writes).toEqual([{ table: "school_invites", op: "update" }]);
+    failingWrites.add("school_invites");
+    expect((await admin.inviteMember({ email: "new@school.org", role: "teacher" })).ok).toBe(false);
+    failingWrites.delete("school_invites");
+    expect(place.back).toHaveBeenCalledOnce();
+  });
+  it("sends an open invite again, with its days started over", async () => {
+    lists.school_invites = [{ email: "new@school.org", role: "teacher" }];
+    const { sendInviteEmail } = await import("@/lib/school/email");
+    vi.mocked(sendInviteEmail).mockResolvedValueOnce(true);
+    const r = await admin.resendInvite({ inviteId: OTHER_USER });
+    expect(r).toEqual({ ok: true, message: "Invite sent to new@school.org again." });
+    expect(writes).toEqual([{ table: "school_invites", op: "update" }]);
+    expect(place.back).not.toHaveBeenCalled();
+    lists.school_invites = [];
+    expect((await admin.resendInvite({ inviteId: OTHER_USER })).ok).toBe(false);
+    expect(place.back).toHaveBeenCalledOnce();
   });
   it("removing a teacher also closes any invite still open for them", async () => {
     rows.users = { email: "gone@school.org" };
@@ -451,16 +533,16 @@ describe("closing a class, held by the database", () => {
   it("closes an empty class of mine, through the guarded function only", async () => {
     const r = await actions.archiveClass({ classId: MINE });
     expect(r).toEqual({ ok: true, message: "Period 3 is closed." });
-    expect(close.calls).toEqual([{ p_school_id: "school-1", p_class_id: MINE }]);
+    expect(close.calls).toEqual([{ p_school_id: "school-1", p_class_id: MINE, p_actor_id: ME }]);
     expect(writes).toEqual([]);
   });
 
-  it("refuses when a student joined between the page and the close", async () => {
-    close.outcome = "has_students";
-    expect(await actions.archiveClass({ classId: MINE })).toEqual({
-      ok: false,
-      message: "Remove its students first, or hand it to a teacher.",
-    });
+  it("closes one with students too, and counts the school's seats again", async () => {
+    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
+    vi.mocked(syncSeatsQuietly).mockClear();
+    close.left = 47;
+    expect((await actions.archiveClass({ classId: MINE })).ok).toBe(true);
+    expect(syncSeatsQuietly).toHaveBeenCalledWith("school-1");
   });
 
   it("refuses when the database cannot answer, or the class is already gone", async () => {
@@ -471,7 +553,7 @@ describe("closing a class, held by the database", () => {
       message: "We couldn't close the class. Try again.",
     });
     close.error = null;
-    close.outcome = "not_found";
+    close.left = null;
     expect(await actions.archiveClass({ classId: MINE })).toEqual(NOT_FOUND);
   });
 

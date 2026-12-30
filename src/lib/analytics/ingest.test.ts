@@ -6,7 +6,6 @@ import { EVENTS_PER_MINUTE, normalizePath, surfaceOf } from "./shared";
 const NOW = Date.UTC(2026, 10, 12, 18);
 const A = "11111111-1111-4111-8111-111111111111";
 const S = "22222222-2222-4222-8222-222222222222";
-const Q = "33333333-3333-4333-8333-333333333333";
 
 function body(events: unknown[], extra: Record<string, unknown> = {}) {
   return JSON.stringify({ anonymousId: A, sessionId: S, device: "phone", events, ...extra });
@@ -70,7 +69,7 @@ describe("validation", () => {
       body: body([
         ev("page_view", "/", { note: "my email is a@b.com" }),
         ev("ui_click", "/", { target: "hello there friend" }),
-        ev("question_viewed", "/learn/practice/x", { questionId: "not-a-uuid" }),
+        ev("calculator_opened", "/learn/practice/x", { note: "a question" }),
         ev("page_time", "/", { seconds: 42 }),
       ]),
     });
@@ -97,6 +96,18 @@ describe("validation", () => {
     expect(surfaceOf("/")).toBe("site");
     expect(surfaceOf("/pricing")).toBe("site");
     expect(surfaceOf("/dashboard/student")).toBe("portal");
+    // the pages that were taken for portals until 2026-12-30, and an address that does not exist
+    for (const p of [
+      "/onboarding",
+      "/reserve/pay",
+      "/call",
+      "/contact",
+      "/teach",
+      "/checkout/pay",
+      "/nope",
+    ])
+      expect(surfaceOf(p)).toBe("site");
+    expect(surfaceOf("/admin/money")).toBe("ours");
   });
 
   it("puts where the visit came from on its first site page view only", () => {
@@ -120,22 +131,39 @@ describe("consent gate", () => {
     ev("page_view", "/pricing"),
     ev("cta_click", "/pricing", { to: "sign_up" }),
     ev("page_view", "/dashboard/student"),
-    ev("question_viewed", "/learn/practice/:id", { questionId: Q, mode: "instant" }),
+    ev("page_time", "/dashboard/student/library", { seconds: 40 }),
   ]);
 
-  it("drops site events after Essentials only, keeps signed-in portal events", () => {
+  it("adds portal use to the day's totals, with nobody on them", () => {
+    const r = run({ body: mixed, userId: "user_1" });
+    expect(r.rows.map((x) => x.name)).toEqual(["page_view", "cta_click"]);
+    expect(r.counts).toEqual([
+      { name: "page", key: "/pricing", n: 1, amount: 0 },
+      { name: "portal", key: "Student portal", n: 1, amount: 0 },
+      { name: "portal", key: "Library", n: 0, amount: 40 },
+    ]);
+  });
+
+  it("keeps no visit without its ids, and totals an unknown address as other", () => {
+    const r = run({
+      body: body([ev("page_view", "/made-up-address")], {
+        anonymousId: undefined,
+        sessionId: undefined,
+      }),
+    });
+    expect(r.rows).toEqual([]);
+    expect(r.counts).toEqual([{ name: "page", key: "other", n: 1, amount: 0 }]);
+  });
+
+  it("keeps nothing at all after Essentials only", () => {
     const r = run({ body: mixed, consentCookie: "no", userId: "user_1" });
-    expect(r.rows.map((x) => x.surface)).toEqual(["portal", "portal"]);
-    expect(r.rows.every((x) => x.user_id === "user_1")).toBe(true);
+    expect([...r.rows, ...r.counts]).toEqual([]);
   });
 
   it("drops site events under Global Privacy Control or Do Not Track", () => {
     expect(run({ body: mixed, gpc: "1" }).rows).toHaveLength(0);
     expect(run({ body: mixed, dnt: "1" }).rows).toHaveLength(0);
-    expect(run({ body: mixed, dnt: "1", userId: "user_1" }).rows.map((x) => x.surface)).toEqual([
-      "portal",
-      "portal",
-    ]);
+    expect(run({ body: mixed, dnt: "1", userId: "user_1" }).counts).toEqual([]);
   });
 
   it("drops site events before an answer where the banner asks first", () => {

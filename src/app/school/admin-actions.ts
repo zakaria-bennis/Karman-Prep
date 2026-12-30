@@ -8,6 +8,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { takeAsk } from "@/lib/question-ask/limit";
 import { VIEWING_AS, requireSchoolContext, type SchoolContext } from "@/lib/school/access";
 import { recordRenewal, renewalCheckoutUrl, schoolPortalUrl } from "@/lib/school/billing";
 import { exactly } from "@/lib/db/exact-email";
@@ -19,6 +20,8 @@ import type { Result } from "./actions";
 const uuid = z.string().uuid();
 const fail = (message: string): Result => ({ ok: false, message });
 const refresh = () => revalidatePath("/school", "layout");
+/** How long an invite can be used, as the table gives a new one. */
+const INVITE_DAYS = 14;
 const ONLY_ADMIN = "Only a school admin can do that.";
 
 /** The school admin who may change things, or the line to show anyone else. */
@@ -34,6 +37,17 @@ const inviteSchema = z
     role: z.enum(["teacher", "admin"]),
   })
   .strict();
+
+/** Invites one school may send in a day: those it canceled and those sent again are included. */
+const INVITES_A_DAY = 100;
+const takeInvite = (ctx: SchoolContext) =>
+  takeAsk(`school-invites:${ctx.school.id}`, INVITES_A_DAY);
+const noInviteLeft = (why: string) =>
+  fail(
+    why === "limit"
+      ? `Your school has sent ${INVITES_A_DAY} invites today. You can send more tomorrow.`
+      : "We couldn't send the invite. Try again."
+  );
 
 export async function inviteMember(input: z.input<typeof inviteSchema>): Promise<Result> {
   const ctx = await adminContext();
@@ -59,13 +73,21 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
     .is("accepted_at", null)
     .is("revoked_at", null)
     .lte("expires_at", new Date().toISOString());
+  const place = await takeInvite(ctx);
+  if (!place.ok) return noInviteLeft(place.why);
   const { error } = await supabase.from("school_invites").insert({
     school_id: ctx.school.id,
     email,
     role,
     invited_by_user_id: ctx.viewer.userId,
   });
-  if (error?.code === "23505") return fail("They already have an invite.");
+  // asked again, on purpose or not: the invite they have starts its days over, and its email goes out
+  if (error?.code === "23505") {
+    const again = await sendAgain(ctx, { email });
+    if (!again.ok) await place.giveBack();
+    return again;
+  }
+  if (error) await place.giveBack();
   if (error) {
     console.error("[school] invite failed", error.message);
     return fail("We couldn't save the invite. Try again.");
@@ -82,6 +104,52 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
       ? `Invite sent to ${email}.`
       : `Invite saved. ${email} signs in at karmanprep.com/school with that email.`,
   };
+}
+
+/** An open invite's days start over and its email goes out again. The role is the one it was made with. */
+async function sendAgain(
+  ctx: SchoolContext,
+  which: { email: string } | { id: string }
+): Promise<Result> {
+  const open = untypedAdmin()
+    .from("school_invites")
+    .update({ expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString() })
+    .eq("school_id", ctx.school.id)
+    .is("accepted_at", null)
+    .is("revoked_at", null);
+  const { data, error } = await (
+    "id" in which ? open.eq("id", which.id) : open.ilike("email", exactly(which.email))
+  ).select("email, role");
+  if (error) {
+    console.error("[school] invite not sent again", error.message);
+    return fail("We couldn't send it again. Try again.");
+  }
+  const invite = data?.[0] as { email: string; role: "admin" | "teacher" } | undefined;
+  if (!invite) return fail("That invite was not found.");
+  const sent = await sendInviteEmail(invite.email, {
+    from: ctx.viewer.firstName ?? "Your school",
+    school: ctx.school.name,
+    role: invite.role,
+  });
+  refresh();
+  return {
+    ok: true,
+    message: sent
+      ? `Invite sent to ${invite.email} again.`
+      : `The invite is open. ${invite.email} signs in at karmanprep.com/school with that email.`,
+  };
+}
+
+export async function resendInvite(input: { inviteId: string }): Promise<Result> {
+  const ctx = await adminContext();
+  if (typeof ctx === "string") return fail(ctx);
+  const id = uuid.safeParse(input?.inviteId);
+  if (!id.success) return fail("That invite was not found.");
+  const place = await takeInvite(ctx);
+  if (!place.ok) return noInviteLeft(place.why);
+  const again = await sendAgain(ctx, { id: id.data });
+  if (!again.ok) await place.giveBack();
+  return again;
 }
 
 export async function revokeInvite(input: { inviteId: string }): Promise<Result> {
@@ -182,6 +250,40 @@ export async function handClass(input: z.input<typeof handSchema>): Promise<Resu
   if (error || !data?.length) return fail("That class was not found.");
   refresh();
   return { ok: true, message: teacherUserId ? "Handed over." : "The class has no teacher now." };
+}
+
+const aboutSchema = z
+  .object({
+    name: z.string().trim().min(2, "Type the school's name.").max(120),
+    contactName: z.string().trim().max(120),
+    contactEmail: z.union([
+      z.literal(""),
+      z.string().trim().email("Check the email address.").max(254),
+    ]),
+  })
+  .strict()
+  .refine((v) => !/[<>\p{Cc}]/u.test(v.name + v.contactName), "Use letters and numbers only.");
+
+/** The school's name, and who Karman writes to there. Nothing else about a school is changed by its admin. */
+export async function saveSchool(input: z.input<typeof aboutSchema>): Promise<Result> {
+  const ctx = await adminContext();
+  if (typeof ctx === "string") return fail(ctx);
+  const parsed = aboutSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check what you typed.");
+  const { name, contactName, contactEmail } = parsed.data;
+  const { data, error } = await untypedAdmin()
+    .from("schools")
+    .update({
+      name,
+      contact_name: contactName || null,
+      contact_email: contactEmail || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", ctx.school.id)
+    .select("id");
+  if (error || !data?.length) return fail("That didn't save. Try again in a moment.");
+  refresh();
+  return { ok: true, message: "Saved." };
 }
 
 export async function startRenewal(): Promise<Result> {

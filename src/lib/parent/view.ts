@@ -63,6 +63,8 @@ export interface Payment {
   label: string;
   receiptUrl: string | null;
   refunded: boolean;
+  /** Paid for a running Pro plan, whose own billing rows list it already. */
+  pro?: boolean;
 }
 
 export interface ChildView {
@@ -71,6 +73,8 @@ export interface ChildView {
   name: string;
   planId: PlanId;
   planName: string;
+  /** The Cohort they bought is off until its payment is settled (class-seat.ts, cohortPaused). */
+  paused?: boolean;
   /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
   cohortOpens?: { at: string | null };
   /** The SAT moved past the date Pro follows: how long Pro stays open, and who can keep it going. */
@@ -118,7 +122,8 @@ export interface ChildView {
    *  was sent. Null unless start is "review". */
   startWhy: "report" | "placement" | "voided" | null;
   promise: PromiseStatus | null;
-  billing: { status: string | null; canManage: boolean; payments: Payment[] };
+  /** `renewing`: a Pro plan is running, or its failed payment is being tried again. */
+  billing: { status: string | null; renewing: boolean; canManage: boolean; payments: Payment[] };
   /** A child on Free: the page where this parent can start Pro for them (/join/pay). */
   pay: string | null;
   parents: { id: string; name: string; me: boolean }[];

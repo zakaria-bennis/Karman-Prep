@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   owns: vi.fn(),
   build: vi.fn(),
   zoom: vi.fn(),
+  said: null as string | null,
   own: vi.fn(),
   insert: vi.fn(),
   settings: null as object | null,
@@ -29,6 +30,7 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 vi.mock("@/lib/tutor-portal/status-server", () => ({ buildStatusDraft: m.build }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({ pullZoomTranscript: m.zoom }));
 vi.mock("@/lib/tutor-portal/own-status", () => ({ writeOwnStatus: m.own }));
+vi.mock("@/lib/tutor-portal/own-sessions", () => ({ ownTranscript: async () => m.said }));
 vi.mock("@/lib/tutor-portal/fireflies", () => ({ firefliesNear: vi.fn() }));
 vi.mock("@/lib/tutor-portal/secrets", () => ({ unseal: () => null }));
 
@@ -115,7 +117,7 @@ describe("refusals", () => {
     m.caller.mockResolvedValue({ ...tutor, readOnly: true });
     m.build.mockResolvedValue({ text: "Kept." });
     expect((await ask({ ...draft, fresh: true })).ok).toBe(true);
-    expect(m.build.mock.calls[0][4]).toEqual({ fresh: false });
+    expect(m.build.mock.calls[0][4]).toEqual({ fresh: false, viewing: true });
   });
 });
 
@@ -126,7 +128,7 @@ describe("answers", () => {
       ok: true,
       value: { text: "Written." },
     });
-    expect(m.build).toHaveBeenCalledWith(tutor, ID, booking, 3, { fresh: true });
+    expect(m.build).toHaveBeenCalledWith(tutor, ID, booking, 3, { fresh: true, viewing: false });
   });
 
   it("whether Zoom had a transcript, and what is missing for Fireflies", async () => {
@@ -144,13 +146,13 @@ describe("answers", () => {
   });
 
   it("an outside tutor's status, or nothing yet", async () => {
-    expect(await ask(own)).toMatchObject({ ok: true, value: null }); // a Karman tutor has none
+    expect(await ask(own)).toMatchObject({ ok: true, value: { text: null, heard: false } }); // a Karman tutor has none
     expect(m.own).not.toHaveBeenCalled();
     m.writer.mockResolvedValue({ ...tutor, kind: "affiliate" });
     m.own.mockResolvedValue("Written.");
-    expect(await ask(own)).toMatchObject({ ok: true, value: "Written." });
+    expect(await ask(own)).toMatchObject({ ok: true, value: { text: "Written.", heard: true } });
     m.own.mockRejectedValue(new Error("no"));
-    expect(await ask(own)).toMatchObject({ ok: true, value: null });
+    expect(await ask(own)).toMatchObject({ ok: true, value: { text: null, heard: false } });
   });
 
   it("a plain sentence when it breaks, never the error's words", async () => {

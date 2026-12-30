@@ -5,12 +5,13 @@
 // (Entry.tsx: the score report or the placement exam). And, after a reload, the activity the student
 // was in (play/ResumeIfKept.tsx); and what the portal says when something did not go through (Said.tsx).
 import { Suspense } from "react";
-import { Entry, Welcome } from "./lazyTabs";
+import { Entry, ParentAsk, Welcome } from "./lazyTabs";
 import { ResumeIfKept } from "./play/ResumeIfKept";
 import { useQuizUp } from "./play/quizUp";
 import { usePortalData } from "./portalData";
 import Said from "./Said";
 import Upgrade from "./Upgrade";
+import type { StudentClaim } from "@/lib/parent/invites";
 
 export function ShellOverlays({
   welcome,
@@ -19,6 +20,7 @@ export function ShellOverlays({
   entering,
   onEntered,
   still,
+  claims,
 }: {
   welcome: boolean;
   /** The student has just paid (?welcome=1): the welcome celebrates. */
@@ -28,6 +30,8 @@ export function ShellOverlays({
   entering: boolean;
   onEntered: () => void;
   still: boolean;
+  /** Parents who have asked to see this student's progress and wait for an answer. */
+  claims: StudentClaim[];
 }) {
   const real = usePortalData();
   const entry = real?.entry ?? null;
@@ -40,6 +44,7 @@ export function ShellOverlays({
       <Said still={still} />
       {real && <ResumeIfKept />}
       <Suspense>
+        {claims.length > 0 && <ParentAsk claims={claims} />}
         {welcome && !quiz && <Welcome paid={paid} onDone={onWelcomed} />}
         {asking && entry && !quiz && <Entry entry={entry} onDone={onEntered} />}
       </Suspense>

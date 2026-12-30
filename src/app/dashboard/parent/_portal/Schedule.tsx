@@ -12,6 +12,7 @@ import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import { Meter, Pill, Stat, kit } from "@/components/portal-kit/kit";
 import { joinOpen } from "@/lib/parent/join-window";
+import type { FamilyMessage } from "@/lib/parent/messages-model";
 import type { SessionView } from "@/lib/parent/view";
 import { Empty, NextSession, Piece, dayWord, timeOf } from "./bits";
 import { useChild, useParent } from "./context";
@@ -50,7 +51,10 @@ function Hours() {
 /** What a parent can do about one still to come: move or cancel a session, or say a class is missed. */
 function Change({ session, next = false }: { session: SessionView; next?: boolean }) {
   const { ask } = useParent();
+  const { thread } = useChild();
   const look = next ? styles.glassBtn : kit.quiet;
+  if (session.kind !== "1:1" && toldMissing(thread, session))
+    return <span className={styles.told}>You told Karman</span>;
   if (session.kind !== "1:1")
     return (
       <button
@@ -80,6 +84,19 @@ function Change({ session, next = false }: { session: SessionView; next?: boolea
     </span>
   );
 }
+
+/** This parent has already said the class will be missed: a class moved since then is asked again. */
+export const toldMissing = (
+  thread: readonly Pick<FamilyMessage, "from" | "kind" | "sessionStartsAt">[],
+  session: Pick<SessionView, "startsAt">
+) =>
+  thread.some(
+    (m) =>
+      m.from === "parent" &&
+      m.kind === "miss_class" &&
+      !!m.sessionStartsAt &&
+      Date.parse(m.sessionStartsAt) === Date.parse(session.startsAt)
+  );
 
 function After({ session }: { session: SessionView }) {
   if (session.recordingUrl)

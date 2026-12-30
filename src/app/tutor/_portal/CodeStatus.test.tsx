@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// The email to the parents starts with only the skills the tutor marked covered. The plan fills itself, so
-// a planned skill is offered but never ticked: a quick Send cannot say it was taught.
-import { cleanup, render, screen, within } from "@testing-library/react";
+// The email to the parents says what was taught only when Zoom's transcript wrote it. With none it leaves that out,
+// whatever was planned or ticked, and says why, with the way to put it right.
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 
@@ -19,17 +19,19 @@ vi.mock("./tutorData", async (real) => ({
 }));
 
 import { SKILLS72 } from "@/lib/skills/ids72";
+import { skillTitle } from "@/lib/tutor-portal/status";
+import { askOwnStatus } from "./askStatus";
 import { CodeStatus } from "./CodeStatus";
 
 const [A, B] = SKILLS72.map((k) => k.name);
 type Props = ComponentProps<typeof CodeStatus>;
-const student = (covered: boolean) =>
+const student = (gap: string | null, held: object[] = []) =>
   ({
     clerkId: "k1",
     first: "Ken",
     name: "Ken Walker",
     plan: [
-      { skill: A, why: "", covered },
+      { skill: A, why: "", covered: true },
       { skill: B, why: "", covered: false },
     ],
     homework: [],
@@ -37,24 +39,40 @@ const student = (covered: boolean) =>
     next: null,
     findings: null,
     student: { sittings: [], days: 0, skills: [] },
-    code: { held: [], parentEmail: null, zoom: false },
+    code: { held, parentEmail: null, zoom: false, gap },
   }) as unknown as Props["v"];
 
 afterEach(cleanup);
 
-const ticked = () =>
-  within(screen.getByRole("group", { name: "What you taught" }))
-    .getAllByRole("button", { pressed: true })
-    .map((b) => b.textContent);
+const words = () => (screen.getByRole("textbox", { name: "Status" }) as HTMLTextAreaElement).value;
 
-it("ticks nothing that was only planned", () => {
-  render(<CodeStatus v={student(false)} onKept={() => {}} />);
-  const group = screen.getByRole("group", { name: "What you taught" });
-  expect(within(group).getByRole("button", { name: A })).toBeInTheDocument();
-  expect(within(group).queryAllByRole("button", { pressed: true })).toEqual([]);
+it("claims nothing was taught without a transcript, and says Zoom isn't connected", () => {
+  render(<CodeStatus v={student("connect")} onKept={() => {}} />);
+  expect(screen.getByText("Zoom isn't connected.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Connect Zoom" })).toHaveAttribute(
+    "href",
+    "/tutor?page=account"
+  );
+  expect(words()).not.toMatch(/covered|worked on/);
+  expect(words().toLowerCase()).not.toContain(A.toLowerCase());
+  expect(screen.queryByRole("group", { name: "What you taught" })).not.toBeInTheDocument();
 });
 
-it("ticks what the tutor marked covered", () => {
-  render(<CodeStatus v={student(true)} onKept={() => {}} />);
-  expect(ticked()).toEqual([A]);
+it("says so when the transcript came and no status was written from it", async () => {
+  const start = new Date(Date.now() - 2 * 3_600_000).toISOString();
+  const held = [{ id: "s1", start, minutes: 60, written: null, sent: false }];
+  const v = student(null, held);
+  v.code!.zoom = true;
+  vi.mocked(askOwnStatus).mockResolvedValue({ ok: true, value: { text: null, heard: true } });
+  render(<CodeStatus v={v} onKept={() => {}} />);
+  expect(await screen.findByText(/the AI couldn't write from it/)).toBeInTheDocument();
+});
+
+it("ticks the homework the written status names", () => {
+  const written = `We covered it.\n\nFor homework, Ken was assigned a practice set on ${skillTitle(B)} in the Karman portal.`;
+  const start = new Date(Date.now() - 2 * 3_600_000).toISOString();
+  const held = [{ id: "s1", start, minutes: 60, written, sent: false }];
+  render(<CodeStatus v={student(null, held)} onKept={() => {}} />);
+  expect(words()).toContain(skillTitle(B));
+  expect(screen.queryByText(/transcript/)).not.toBeInTheDocument();
 });

@@ -5,7 +5,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { changeRole, handClass, inviteMember, removeMember, revokeInvite } from "../admin-actions";
+import {
+  changeRole,
+  handClass,
+  inviteMember,
+  removeMember,
+  resendInvite,
+  revokeInvite,
+} from "../admin-actions";
 import { Problem, useAct } from "./act";
 import { Ask } from "./Ask";
 import { Chevron, Who } from "./bits";
@@ -269,12 +276,31 @@ export function HandOn({
 }
 
 export function Invited({ id, email, line }: { id: string; email: string; line: string }) {
+  const act = useAct();
+  const [said, setSaid] = useState<string | null>(null);
   return (
     <li className={p.hand}>
       <span className={s.rowText}>
         <b>{email}</b>
-        <small>{line}</small>
+        <small role="status">{said ?? line}</small>
+        <Problem of={act} />
       </span>
+      {!said && (
+        <button
+          type="button"
+          className={s.minor}
+          aria-label={`Send ${email} the invite again`}
+          aria-busy={act.pending || undefined}
+          onClick={() =>
+            act.run(
+              () => resendInvite({ inviteId: id }),
+              (r) => r.ok && setSaid(r.message)
+            )
+          }
+        >
+          Send again
+        </button>
+      )}
       <Ask
         title="Cancel this invite?"
         yes="Cancel invite"

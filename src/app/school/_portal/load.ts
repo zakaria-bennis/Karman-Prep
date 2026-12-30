@@ -4,6 +4,7 @@ import "server-only";
 import { visibleClasses, type SchoolContext } from "@/lib/school/access";
 import { SCHOOL_EXAM_LIMIT } from "@/lib/school/homework";
 import { classMap, suggest, type Suggestion } from "@/lib/school/insights";
+import { lessonFor } from "@/lib/school/teach";
 import { dueWords } from "@/lib/school/piece";
 import {
   loadClasses,
@@ -37,16 +38,23 @@ export function suggestionsFor(view: ClassView, read: SchoolRead, now: Date): Su
       )
       .map((a) => target72(a.target_id!) ?? "")
   );
-  return suggest(
-    classMap(view.students),
-    view.students.map((st) => read.answers.get(st.userId) ?? []),
-    now,
-    open
-  );
+  const answers = view.students.map((st) => read.answers.get(st.userId) ?? []);
+  const map = classMap(view.students);
+  const after = suggest(map, answers, now, open);
+  // the skill Today says to teach leads here too, for the same reason
+  const lesson = lessonFor(answers, now);
+  if (lesson.state !== "teach" || open.has(lesson.skillId)) return after;
+  const { skillId, name, miss } = lesson;
+  const domain = map.find((d) => d.skills.some((k) => k.id === skillId))?.label ?? "";
+  return [
+    { skillId, name, domain, right: 0, total: 0, below: 0, miss },
+    ...after.filter((x) => x.skillId !== skillId),
+  ].slice(0, 3);
 }
 
 /** Why a skill is suggested, in a few words. */
 export function why(sg: Suggestion, students: number): string {
+  if (sg.miss) return `${sg.miss} of ${students} students miss this`;
   if (sg.total > 0) return `${sg.right} of ${sg.total} right lately`;
   return `${sg.below} of ${students} still learning it`;
 }

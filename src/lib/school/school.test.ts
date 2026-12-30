@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+import type { AssignmentRow } from "./homework";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 
 const {
   SCHOOL_EXAM_LIMIT,
+  beforeTheyJoined,
   completionFor,
   finishedExams,
   finishedRuns,
@@ -18,16 +20,12 @@ const {
   freeYearLeft,
   makeJoinCode,
   normalizeJoinCode,
-  planStatusLine,
   trialEndFor,
   yearlyCost,
 } = await import("./terms");
 
 describe("school terms", () => {
   it("states the plan the founder set", () => {
-    expect(planStatusLine("2027-08-31")).toBe(
-      "Free until August 31, 2027, then $8 per student a year"
-    );
     expect(yearlyCost(120)).toBe(960);
     expect(yearlyCost(-3)).toBe(0);
   });
@@ -176,5 +174,36 @@ describe("free year left", () => {
 
   it("caps the share at a full ring", () => {
     expect(freeYearLeft("2028-06-01", new Date("2026-11-12T12:00:00Z")).share).toBe(1);
+  });
+});
+
+describe("work a class shares", () => {
+  const shared: AssignmentRow = {
+    id: "a1",
+    class_id: "c1",
+    kind: "skill_practice",
+    target_id: "m-linear-functions",
+    title: "Practice: Linear functions",
+    due_on: "2026-12-10",
+    created_at: "2026-12-01T10:00:00Z",
+    question_ids: ["q1", "q2"],
+  };
+  const done = (skill_id: string) => [{ skill_id, completed_at: "2026-12-02T10:00:00Z" }];
+
+  it("is finished by that very set, not by the student's own on the same skill", () => {
+    expect(completionFor(shared, done("set72:m-linear-functions"))).toBeNull();
+    expect(completionFor(shared, done("class:a2"))).toBeNull();
+    expect(completionFor(shared, done("class:a1"))).toBe("2026-12-02T10:00:00Z");
+    // personalized: any set of their own on the skill
+    const own = { ...shared, question_ids: null };
+    expect(completionFor(own, done("set72:m-linear-functions"))).toBe("2026-12-02T10:00:00Z");
+    expect(completionFor(own, done("class:a1"))).toBeNull();
+  });
+
+  it("was never a new student's when it was due before they joined (Central days)", () => {
+    expect(beforeTheyJoined(shared, "2026-12-11T15:00:00Z")).toBe(true);
+    expect(beforeTheyJoined(shared, "2026-12-10T15:00:00Z")).toBe(false);
+    // 11 PM on the 10th in Chicago
+    expect(beforeTheyJoined(shared, "2026-12-11T05:00:00Z")).toBe(false);
   });
 });

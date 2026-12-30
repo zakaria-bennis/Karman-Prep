@@ -27,7 +27,7 @@ const saved = (id: string, over: Row = {}): Row => ({
   checked_at: iso(NOW - DAY),
   ...over,
 });
-const open = () => loadDishonesty(SOFIA, { classmates: false, viewer, nowMs: NOW });
+const open = () => loadDishonesty(SOFIA, { classmates: null, viewer, nowMs: NOW });
 const other = { userId: "u-other", admin: true };
 
 beforeEach(() => {
@@ -150,7 +150,7 @@ describe("opening a student", () => {
     });
     expect(await open()).toBeNull();
     expect(
-      await loadDishonesty(SOFIA, { classmates: false, viewer: other, nowMs: NOW })
+      await loadDishonesty(SOFIA, { classmates: null, viewer: other, nowMs: NOW })
     ).not.toBeNull();
   });
 });

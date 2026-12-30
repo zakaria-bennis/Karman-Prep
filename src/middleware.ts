@@ -24,6 +24,7 @@ import {
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { KARMAN_AUTH_ROUTES } from "@/lib/auth/routes";
 import { ROUTES, SITE_PAGES } from "@/components/site/routes";
+import { clientIp, withinLimit } from "@/lib/security/rate-limit";
 import { siteLock } from "@/lib/site-lock/lock";
 import { isSharedCachePath } from "@/lib/cache/shared";
 import { backstopFrom, isUnknownAddress } from "@/lib/routes/known";
@@ -68,6 +69,7 @@ const isMaintenanceExempt = createRouteMatcher([
   "/api/ask", // the home page's question bar; the route caps how often it answers
   "/api/build", // which build is serving: a page left open across a deploy asks before it reloads
   "/api/up", // asked every half hour from outside: do the site and its database answer
+  "/api/numbers", // the week in counts; its own key opens it (NUMBERS_KEY)
   "/api/track", // first-party usage events; the route applies the consent rules itself
   "/photo", // a phone that scanned the code beside a student's work; the code is the credential
   "/api/photo", // where that phone sends the photo
@@ -120,10 +122,12 @@ const isPublicRoute = createRouteMatcher([
   "/api/email/subscribe",
   "/api/email/stop",
   "/api/consent",
+  "/api/consent/school",
   "/api/ask",
   "/api/build",
   "/api/up",
   "/api/track",
+  "/api/numbers",
   "/api/cron(.*)",
   "/photo",
   "/api/photo",
@@ -240,7 +244,9 @@ export default async function middleware(request: NextRequest, event: NextFetchE
   // the Worker's shared cache lives under this path and may hold an answer key: never a page
   if (isSharedCachePath(request.nextUrl.pathname)) return new NextResponse(null, { status: 404 });
   if (request.headers.get("host") !== "www.karmanprep.com") {
-    const locked = await siteLock(request, process.env.SITE_PASSWORD);
+    const locked = await siteLock(request, process.env.SITE_PASSWORD, () =>
+      withinLimit("form", `site-lock:${clientIp(request.headers)}`)
+    );
     if (locked) return locked;
   }
   return innerMiddleware(request, event);

@@ -1,22 +1,26 @@
 // The tutor portal's rules, pure so they are unit-tested (rules.test.ts):
-//   slipOf       who is falling behind what the guarantee asks of them
+//   slipOf       who is slipping
 //   buildBrief   what a tutor reads before a session, built from the student's own work
 //   noteDue      how long is left to send a finished session's status
-import { CLASSES_MAY_MISS, GUARANTEE } from "@/lib/marketing/offer";
+import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import type { Slip, Track } from "./types";
 
 const DAY = 86_400_000;
 
-/** No practice for this many days reads as gone quiet. */
+/** This many homeworks late, or this many days with no work, and a student is slipping (founder, 2026-12-30).
+ *  The one rule: Today, Students, the class, the student's page and the tutor's email all read slipOf. */
+export const LATE_HOMEWORKS = 2;
 export const QUIET_DAYS = 5;
 
 /**
- * Why a student is slipping, the most serious first, or null.
+ * Why a student is slipping, the most serious first, and the day it began (YYYY-MM-DD).
  *   classes   a cohort student has missed as many classes as the guarantee allows
- *   homework  under the guarantee's share of the homework done (once there is some to count)
+ *   homework  LATE_HOMEWORKS homeworks past their day and not done
  *   quiet     nothing answered for QUIET_DAYS days. A student who has never answered counts from
  *             the day their account was made, so a new student is not quiet before QUIET_DAYS days
  *             have passed (tutor walk, 2026-12-01: day one read as slipping)
+ * A student their tutor marked as away is never slipping, and the quiet days count from the day they are
+ * back.
  */
 export function slipOf(
   s: {
@@ -24,25 +28,38 @@ export function slipOf(
     lastActive: string | null;
     /** When the student's account was made (ISO). Null: unknown, so never quiet for no answers. */
     joinedAt: string | null;
-    homeworkDone: number;
-    homeworkDue: number;
+    /** The day each late homework was due (YYYY-MM-DD). */
+    late: readonly string[];
     absences: number;
+    /** The day they are back, passed or not. */
+    awayUntil: string | null;
   },
-  nowMs: number
-): Slip {
-  if (s.track === "cohort" && s.absences >= CLASSES_MAY_MISS) return "classes";
-  if (s.homeworkDue >= 2 && (s.homeworkDone / s.homeworkDue) * 100 < GUARANTEE.practicePct)
-    return "homework";
-  const since = s.lastActive ?? s.joinedAt;
-  if (since && nowMs - Date.parse(since) > QUIET_DAYS * DAY) return "quiet";
-  return null;
+  nowMs: number,
+  /** The day it is for the tutor. */
+  today: string
+): { slip: Slip; slipFrom: string | null; away: string | null } {
+  if (s.awayUntil && s.awayUntil > today) return { slip: null, slipFrom: null, away: s.awayUntil };
+  const is = (slip: Slip, from: number | null = null) => ({
+    slip,
+    slipFrom: from === null ? null : new Date(from).toISOString().slice(0, 10),
+    away: null,
+  });
+  if (s.track === "cohort" && s.absences >= CLASSES_MAY_MISS) return is("classes");
+  if (s.late.length >= LATE_HOMEWORKS)
+    return is("homework", Date.parse([...s.late].sort()[LATE_HOMEWORKS - 1]) + DAY);
+  const last = s.lastActive ?? s.joinedAt;
+  if (last) {
+    const since = Math.max(Date.parse(last), s.awayUntil ? Date.parse(s.awayUntil) : 0);
+    if (nowMs - since >= QUIET_DAYS * DAY) return is("quiet", since + QUIET_DAYS * DAY);
+  }
+  return is(null);
 }
 
 /** The words for a slip, as a tutor reads them on a row. */
 export const SLIP_WORDS: Record<Exclude<Slip, null>, string> = {
   classes: "Missed classes",
-  homework: "Homework behind",
-  quiet: "Quiet",
+  homework: "Homework late",
+  quiet: "No work in 5 days",
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -11,19 +11,18 @@
 //   Students   every child connected, a link to send a new one, a code from a student's invite
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
-//   Look       light or dark; sign out
+//   You        name, ways to sign in, light or dark, support, delete, sign out (portal-kit/You.tsx)
 // A child on Free has one button the others do not: Get Pro, to the page a student's own link opens.
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Pill, kit } from "@/components/portal-kit/kit";
+import { You } from "@/components/portal-kit/You";
 import list from "@/components/portal-kit/select.module.css";
 import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
 import { SkySwitch } from "@/components/shared/SkySwitch";
 import { Group, Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
-import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
-import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { CONTACT, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import {
   DAILY_EMAIL_TIMES,
@@ -37,6 +36,7 @@ import { MAX_PARENTS } from "@/lib/parent/view";
 import { openBillingAction, saveAlertsAction, saveDailyEmailAction } from "../actions";
 import { cancelStudentInviteAction, disconnectStudentAction } from "../invite-actions";
 import { CodeForm, SeatLink } from "./LinkFirst";
+import { SendLink } from "./SendLink";
 import { dateOf } from "./bits";
 import { useParent } from "./context";
 import { OwnBilling } from "@/app/dashboard/student/_portal/billing/OwnBilling";
@@ -95,34 +95,40 @@ function Plan() {
   const [opening, start] = useTransition();
   if (!child) return null;
   const b = child.billing;
-  // the parent who pays: Karman's own billing rows for a renewing plan, and the payments and
-  // Stripe's link for anything else (a Cohort seat, Private hours)
-  const own = b.canManage && !data.parent.isAdmin;
+  // the parent who pays for a running Pro plan: Karman's own billing rows. The payments and Stripe's
+  // link for anything else (a Cohort seat, Private hours, a plan that has ended)
+  const own = b.canManage && b.renewing && !data.parent.isAdmin;
+  // a failed payment takes Pro away at once, and it is still the plan being paid for
+  const owing = b.renewing && child.planId === "free" && !child.paused;
+  // the running plan's own rows list its payments; these are the others
+  const others = b.payments.filter((p) => !p.pro);
+  const paymentRows = (rows: typeof b.payments) =>
+    rows.length > 0 && (
+      <ul className={styles.payments} aria-label="Payments">
+        {rows.map((p) => (
+          <li key={p.id}>
+            <span>
+              {p.label}
+              <small>{dateOf(p.at)}</small>
+            </span>
+            <b>
+              {money(p.cents)}
+              {p.refunded && <small>Refunded</small>}
+            </b>
+            {p.receiptUrl && (
+              <a className={kit.quiet} href={p.receiptUrl} target="_blank" rel="noreferrer">
+                Receipt
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
   const billing = child.failed.includes("billing") ? (
     <Say tone="problem">{UNREAD_WORDS}</Say>
   ) : (
     <>
-      {b.payments.length > 0 && (
-        <ul className={styles.payments} aria-label="Payments">
-          {b.payments.map((p) => (
-            <li key={p.id}>
-              <span>
-                {p.label}
-                <small>{dateOf(p.at)}</small>
-              </span>
-              <b>
-                {money(p.cents)}
-                {p.refunded && <small>Refunded</small>}
-              </b>
-              {p.receiptUrl && (
-                <a className={kit.quiet} href={p.receiptUrl} target="_blank" rel="noreferrer">
-                  Receipt
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      {paymentRows(b.payments)}
       {b.canManage ? (
         <button
           type="button"
@@ -147,15 +153,19 @@ function Plan() {
     </>
   );
   const planRow = (
-    <Row name={child.planName} note={child.firstName}>
+    <Row name={owing ? PRO_PLAN.name : child.planName} note={child.firstName}>
       {child.pay ? (
         // on Free: the same page a student's own link opens (/join/pay), on this parent's card
         <a className={kit.go} href={child.pay}>
           Get {PRO_PLAN.name}
         </a>
-      ) : (
-        <Pill tone={b.status === "past_due" || b.status === "incomplete" ? "bad" : "good"}>
-          {b.status ? (STATUS[b.status] ?? b.status) : "Active"}
+      ) : child.planId === "free" && !owing && !child.paused ? null : (
+        <Pill
+          tone={
+            child.paused || b.status === "past_due" || b.status === "incomplete" ? "bad" : "good"
+          }
+        >
+          {child.paused ? STATUS.paused : b.status ? (STATUS[b.status] ?? b.status) : "Active"}
         </Pill>
       )}
     </Row>
@@ -164,6 +174,12 @@ function Plan() {
     data.children.some((c) => c.id === child.id && c.hours === "open") && !data.parent.isAdmin;
   const satPassed =
     data.children.some((c) => c.id === child.id && c.hours === "sat-date") && !data.parent.isAdmin;
+  const pausedLine = child.paused && (
+    <Say tone="problem">
+      {child.firstName}&rsquo;s class is paused until the last payment is settled.
+      {b.canManage && !own ? " Open Card and invoices to pay it." : ""}
+    </Say>
+  );
   const extras = (
     <>
       {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens.at)} />}
@@ -196,6 +212,7 @@ function Plan() {
     return (
       <Group title="Plan">
         {planRow}
+        {pausedLine}
         {extras}
         {billing}
       </Group>
@@ -203,6 +220,8 @@ function Plan() {
   // the payer: Karman's own Plan card names the plan, so it is not said twice; the hours and
   // Private packages follow it
   const more =
+    others.length > 0 ||
+    child.paused ||
     !!child.cohortOpens ||
     !!child.proUntil ||
     child.guaranteed ||
@@ -223,7 +242,18 @@ function Plan() {
           </Group>
         }
       />
-      {more && <Group>{extras}</Group>}
+      {more && (
+        <Group>
+          {child.paused && (
+            <Row name="Cohort">
+              <Pill tone="bad">{STATUS.paused}</Pill>
+            </Row>
+          )}
+          {pausedLine}
+          {extras}
+          {paymentRows(others)}
+        </Group>
+      )}
     </>
   );
 }
@@ -279,8 +309,6 @@ function Student({ id, name }: { id: string; name: string }) {
 
 function Students() {
   const { data, say, refresh } = useParent();
-  const W = FINDER_PARENT.plan;
-  const { state, send } = useSendStudentLink(W.message);
   const [busy, start] = useTransition();
   const waiting = data.invites.filter((i) => i.status === "waiting");
   if (data.parent.isAdmin) return null;
@@ -318,29 +346,10 @@ function Students() {
       ))}
       {data.failed.includes("links") && <Say tone="problem">{UNREAD_WORDS}</Say>}
       <div className={styles.stack}>
-        <button
-          type="button"
+        <SendLink
+          label={many ? "Add another student" : undefined}
           className={many ? kit.quiet : kit.go}
-          aria-busy={state.kind === "busy" || undefined}
-          data-now
-          disabled={state.kind === "busy"}
-          onClick={() => void send().then(refresh)}
-        >
-          {many ? "Add another student" : W.send}
-        </button>
-        {(state.kind === "sent" || state.kind === "copied") && (
-          <Say tone="done">{state.kind === "sent" ? W.shared : W.sent}</Say>
-        )}
-        {state.kind === "error" && <Say tone="problem">{state.text}</Say>}
-        {state.kind === "ready" && (
-          <input
-            className={styles.input}
-            readOnly
-            aria-label={W.link}
-            value={state.url}
-            onFocus={(e) => e.currentTarget.select()}
-          />
-        )}
+        />
         <CodeForm />
       </div>
     </Group>
@@ -475,25 +484,27 @@ function Updates() {
   );
 }
 
-function Look() {
-  const { dark, setDark, data } = useParent();
+function Yours() {
+  const { dark, setDark } = useParent();
   const { signOut, leaving } = useSignOut();
   return (
-    <Group title="You">
-      <Row name={data.parent.firstName ?? "Parent"} note={data.parent.email ?? undefined} />
+    <You
+      end={
+        <button
+          type="button"
+          className={`${kit.quiet} ${styles.fill}`}
+          aria-busy={leaving || undefined}
+          disabled={leaving}
+          onClick={signOut}
+        >
+          {leaving ? "Signing out" : "Sign out"}
+        </button>
+      }
+    >
       <Row name="Appearance">
         <SkySwitch dark={dark} onDark={setDark} />
       </Row>
-      <button
-        type="button"
-        className={`${kit.quiet} ${styles.fill}`}
-        aria-busy={leaving || undefined}
-        disabled={leaving}
-        onClick={signOut}
-      >
-        Sign out
-      </button>
-    </Group>
+    </You>
   );
 }
 
@@ -521,9 +532,9 @@ export function Account() {
         <Updates />
       </div>
       <div className={styles.accountCol}>
+        <Yours />
         <Students />
         {child && <Parents />}
-        <Look />
       </div>
     </div>
   );

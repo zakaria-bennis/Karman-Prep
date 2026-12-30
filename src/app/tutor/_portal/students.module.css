@@ -77,6 +77,28 @@
   font-weight: 500;
 }
 
+/* their next session and homework, on a screen with no column for them */
+.group .under {
+  display: none;
+}
+
+.under i {
+  font-style: normal;
+}
+
+.search {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.search::placeholder {
+  color: inherit;
+  opacity: 0.8;
+}
+
 .score {
   font: 400 24px/1 var(--font-serif);
   font-variant-numeric: lining-nums tabular-nums;
@@ -133,6 +155,15 @@
   .group [data-wide] {
     display: none;
   }
+
+  .group .under {
+    display: block;
+  }
+
+  /* homework still has its column here */
+  .under i {
+    display: none;
+  }
 }
 
 @media (max-width: 899px) {
@@ -154,6 +185,10 @@
   .group .row svg {
     grid-column: 4;
     grid-row: 1;
+  }
+
+  .under i {
+    display: block;
   }
 
   .end {

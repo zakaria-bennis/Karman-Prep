@@ -30,6 +30,8 @@ async function get<T>(access: string, path: string): Promise<T | null> {
     signal: giveUp(),
     headers: { authorization: `Bearer ${access}` },
   });
+  // a refusal is written down: without this a transcript that never came left no trace
+  if (!res.ok) console.error(`[tutor-zoom] Zoom answered ${res.status} to ${path.split("?")[0]}`);
   return res.ok ? ((await res.json()) as T) : null;
 }
 
@@ -128,7 +130,10 @@ export async function zoomTranscript(
       headers: { authorization: `Bearer ${access}` },
     });
     // half a session is never kept as if it were all of it: the next look takes them all
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(`[tutor-zoom] a transcript file answered ${res.status}`);
+      return null;
+    }
     said.push(transcriptText(parseTranscript(await res.text())));
   }
   const text = said.filter(Boolean).join("\n");

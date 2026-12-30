@@ -24,7 +24,7 @@ import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { catalogSessionHref } from "@/lib/catalog-practice/student-entry";
 import { hasClassSeat } from "@/lib/plans/class-seat";
 import { SEAT_COLUMNS, listSchoolHomeworkForStudent, type SeatRow } from "@/lib/school/homework";
-import { PIECE_QUESTIONS } from "@/lib/school/piece";
+import { target72 } from "@/lib/school/skills72";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAll } from "@/lib/db/read-all";
 import { twice } from "@/lib/db/twice";
@@ -464,11 +464,21 @@ export async function loadStudentHomework(
       size:
         s.kind === "full_length_test"
           ? { questions: FULL_LENGTH.questions, timedMinutes: FULL_LENGTH.minutes }
-          : { questions: PIECE_QUESTIONS[s.kind] },
+          : { questions: s.questions },
       dueOn: s.dueOn,
       dueAt: null,
       state: done ? "done" : "open",
       href: s.href,
+      ...(s.shared
+        ? {
+            classWork: {
+              id: s.id,
+              ...(s.kind === "skill_practice" && s.targetId
+                ? { skillId: target72(s.targetId) ?? undefined }
+                : {}),
+            },
+          }
+        : {}),
       note: null,
       from: s.className,
       completedAt: s.completedAt,

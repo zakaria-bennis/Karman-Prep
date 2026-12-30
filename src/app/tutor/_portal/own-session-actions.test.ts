@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
   moveClash: vi.fn(),
   name: vi.fn(),
   soon: vi.fn(),
+  tell: vi.fn(),
 }));
 vi.mock("@/lib/tutor-calendar/connection", () => ({ calendarSoon: m.soon }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -31,6 +32,7 @@ vi.mock("@/lib/tutor-portal/own-sessions", () => ({
   ownSessionById: m.byId,
   ownSessionClash: m.clash,
 }));
+vi.mock("@/lib/tutor-portal/own-session-told", () => ({ tellMoved: m.tell }));
 vi.mock("@/lib/tutor-portal/own-session-move", () => ({
   moveOwnSessions: m.move,
   moveClash: m.moveClash,
@@ -74,6 +76,7 @@ beforeEach(() => {
   m.add.mockResolvedValue(1);
   m.cancel.mockResolvedValue(true);
   m.clerk.mockResolvedValue("c-leo");
+  m.tell.mockResolvedValue({ student: true, parents: "sent" });
   m.move.mockResolvedValue({ moved: 1, zoomLate: false });
   m.name.mockResolvedValue("Mia Park");
   m.clash.mockResolvedValue(null);
@@ -141,7 +144,13 @@ describe("moving", () => {
   beforeEach(() => m.byId.mockResolvedValue(held));
 
   it("moves one, or the weeks after too", async () => {
-    expect(await move()).toEqual({ ok: true, value: { moved: 1, zoomLate: false } });
+    expect(await move()).toEqual({
+      ok: true,
+      value: { moved: 1, zoomLate: false, told: { student: true, parents: "sent" } },
+    });
+    expect(m.tell).toHaveBeenCalledWith(
+      expect.objectContaining({ studentUserId: "u-leo", from: start, moved: 1 })
+    );
     expect(m.move.mock.calls[0][3]).toBe(false);
     await move({ following: true });
     expect(m.move.mock.calls[1][3]).toBe(true);

@@ -546,8 +546,7 @@ export async function loadPortalData(
     early.satDates,
     settingsRead,
   ]);
-  // a Free student whose usage could not be read is shown no counter and nothing locked; the server
-  // still counts
+  // a Free student whose usage could not be read is shown no counter and nothing locked; the server counts
   const access = quizAccessFor(ctx.plan, limited ? (usage ?? undefined) : undefined);
   // both challenge questions, on every plan
   const challengeDay = challengeDayKey(new Date(nowMs));
@@ -644,7 +643,7 @@ export async function loadPortalData(
       satDates.map((d) => d.test_date),
       nowMs
     ),
-    prefs: settings?.prefs ?? {},
+    prefs: { ...settings?.prefs, remindEmail: settings?.remindEmail ?? true },
     welcomed: Boolean(settings?.welcomed_at),
     // waiting for a class (a Cohort student the founder has not placed) or for a tutor
     placementPending:
@@ -660,6 +659,7 @@ export async function loadPortalData(
     today: { ...done, kept: kept && kept.includes(today) },
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
     workshops,
+    meetings: ctx.meetings,
     skills,
     student: sittings ? { ...student, sittings } : student,
     ...(later ? { sittingsLater: later } : {}),

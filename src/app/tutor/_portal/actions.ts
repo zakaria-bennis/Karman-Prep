@@ -18,8 +18,8 @@ import {
   tutorCaller,
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
-import { ASSIGN_MAX, assignPeople, loadAssignView } from "@/lib/tutor-portal/assign";
-import type { AssignView } from "@/lib/tutor-portal/assign-view";
+import { assignPeople, loadAssignView } from "@/lib/tutor-portal/assign";
+import { ASSIGN_MAX, type AssignView } from "@/lib/tutor-portal/assign-view";
 import { giveHomework } from "@/lib/tutor-portal/give";
 import { leftWords, type Given } from "@/lib/tutor-portal/give-words";
 import { examName } from "@/lib/exams/placement";
@@ -155,6 +155,7 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
     work,
     send,
     whole: true,
+    outside: caller.kind === "affiliate",
   });
   if (!done) return { ok: false, error: NOT_SAVED };
   const first = (student.first_name as string | null) || "This student";
@@ -195,7 +196,13 @@ export async function actionAssignMany(input: z.infer<typeof manySchema>): Promi
     .filter((clerkId) => !found.has(clerkId))
     .map((clerkId) => ({ clerkId, why: "roster" as const }));
   if (!to.length) return { ok: true, value: { given: 0, got: {}, left: gone } };
-  const done = await giveHomework({ by: caller.userId, to, work, send });
+  const done = await giveHomework({
+    by: caller.userId,
+    to,
+    work,
+    send,
+    outside: caller.kind === "affiliate",
+  });
   return done
     ? { ok: true, value: { ...done, left: [...gone, ...done.left] } }
     : { ok: false, error: NOT_SAVED };

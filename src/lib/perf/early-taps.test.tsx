@@ -160,11 +160,11 @@ it("never presses, later and by itself, a button that acts at once", () => {
 // The buttons that act at once and are in the page as the server sends it, by what each does.
 it.each([
   ["tutor/_portal/Pay.tsx", "payOut()", "pays the tutor out"],
-  ["tutor/_portal/Today.tsx", "onClick={onDo}", "assigns homework"],
+  ["tutor/_portal/Urgent.tsx", "onClick={onDo}", "assigns homework"],
   ["tutor/_portal/HomeworkList.tsx", "actionCancelHomework(", "takes homework back"],
   ["school/_portal/Nudge.tsx", "nudgeStudents(", "messages students"],
   ["dashboard/parent/_portal/Account.tsx", "cancelStudentInviteAction(", "ends an invite"],
-  ["dashboard/parent/_portal/Account.tsx", "void send()", "makes an invite"],
+  ["dashboard/parent/_portal/SendLink.tsx", "setSure(true) : go()", "makes an invite"],
   ["dashboard/student/_portal/Rewards.tsx", "buy(pass)", "spends coins"],
   ["dashboard/student/_portal/RewardsGlass.tsx", "press(t.id)", "spends coins"],
   ["dashboard/student/_portal/RewardsBox.tsx", "onClick={shake}", "spends coins"],

@@ -27,7 +27,10 @@ vi.mock("@/lib/access-codes/redeem", async (real) => ({
 }));
 vi.mock("@/lib/school/join-class", () => ({ joinSchoolClass: m.looked }));
 vi.mock("@/lib/portal/own-student", () => ({
-  ownStudent: async () => ({ ok: true, student: { id: "s1", clerkId: "user_me" } }),
+  ownStudent: async () => ({
+    ok: true,
+    student: { id: "s1", clerkId: "user_me", firstName: "Ada" },
+  }),
   viewedStudent: vi.fn(),
   portalDb: vi.fn(),
 }));

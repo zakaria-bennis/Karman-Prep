@@ -29,6 +29,14 @@ describe("the date a purchase's access follows", () => {
     expect(of(MAY, move(null, MAR), move(MAR, MAY))).toEqual({ day: MAY, waiting: null });
   });
 
+  it("a later date that is no SAT date is saved and waits, and leaves the one move", () => {
+    const PSAT = "2027-10-13";
+    expect(of(PSAT, move(MAR, PSAT))).toEqual({ day: MAR, waiting: PSAT });
+    expect(of(MAY, move(MAR, PSAT), move(PSAT, MAY))).toEqual({ day: MAY, waiting: null });
+    expect(of(PSAT, move(MAR, PSAT, true))).toEqual({ day: PSAT, waiting: null });
+    expect(of(PSAT, move(null, PSAT))).toEqual({ day: PSAT, waiting: null });
+  });
+
   it("keeps the date it had after a further move, and says which one waits", () => {
     expect(of(JUN, move(MAR, MAY), move(MAY, JUN))).toEqual({ day: MAY, waiting: JUN });
     expect(of(AUG, move(MAR, MAY), move(MAY, JUN), move(JUN, AUG))).toEqual({

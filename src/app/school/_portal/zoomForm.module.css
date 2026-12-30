@@ -1,0 +1,22 @@
+/* The class's Zoom link, days and time (ZoomForm.tsx). */
+.zoom {
+  display: grid;
+  gap: 12px;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.days > button {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.time {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}

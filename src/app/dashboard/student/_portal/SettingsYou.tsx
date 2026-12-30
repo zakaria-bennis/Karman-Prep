@@ -8,8 +8,8 @@
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useRef, useState } from "react";
 import { openAccountWindow } from "@/lib/accountWindow";
-import { plainName } from "@/lib/marketing/lead-rules";
 import { actionSaveName, actionSyncPhoto } from "@/lib/portal/settings-actions";
+import { NameFields, waysOf } from "@/components/portal-kit/You";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say, Seg } from "./settingsControls";
 import { ScoreReports } from "./SettingsScores";
@@ -22,12 +22,6 @@ import styles from "./settings.module.css";
 type Said = { tone: "done" | "problem"; text: string } | null;
 
 const MAX_PHOTO_MB = 10;
-const PROVIDERS: Record<string, string> = {
-  google: "Google",
-  microsoft: "Microsoft",
-  apple: "Apple",
-  github: "GitHub",
-};
 
 /** The student's picture: their own (Clerk keeps it), or Karman's default one. */
 function Photo() {
@@ -108,50 +102,14 @@ function Name() {
   const real = usePortalData();
   const s = useSettings();
   const full = real ? real.name : s.name;
-  const firstWord = real?.firstName?.trim() || full.split(" ")[0] || "";
-  const [first, setFirst] = useState(firstWord);
-  const [last, setLast] = useState(
-    full.startsWith(firstWord) ? full.slice(firstWord.length).trim() : ""
-  );
-  const [kept, setKept] = useState({ first, last });
-  const [said, setSaid] = useState<Said>(null);
-
-  const save = async () => {
-    const next = { first: plainName(first).trim(), last: plainName(last).trim() };
-    if (next.first === kept.first && next.last === kept.last) return;
-    setSaid(null);
-    if (!next.first) return setSaid({ tone: "problem", text: "Type your first name." });
-    if (!real) {
-      setKept(next);
-      return setSetting("name", `${next.first} ${next.last}`.trim());
-    }
-    const r = await actionSaveName(next);
-    if (!r.ok) return setSaid({ tone: "problem", text: r.error });
-    setKept({ first: r.first, last: r.last });
-    setSetting("name", `${r.first} ${r.last}`.trim());
-    setSaid({ tone: "done", text: "Name saved." });
-  };
-  const field = (label: string, value: string, set: (v: string) => void, auto: string) => (
-    <label className={styles.field}>
-      <span>{label}</span>
-      <input
-        value={value}
-        maxLength={60}
-        autoComplete={auto}
-        onChange={(e) => (set(e.target.value), setSaid(null))}
-        onBlur={() => void save()}
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      />
-    </label>
-  );
+  const first = real?.firstName?.trim() || full.split(" ")[0] || "";
   return (
-    <>
-      <div className={styles.twin}>
-        {field("First name", first, setFirst, "given-name")}
-        {field("Last name", last, setLast, "family-name")}
-      </div>
-      {said && <Say tone={said.tone}>{said.text}</Say>}
-    </>
+    <NameFields
+      first={first}
+      last={full.startsWith(first) ? full.slice(first.length).trim() : ""}
+      save={async (next) => (real ? actionSaveName(next) : { ok: true, ...next })}
+      onSaved={(n) => setSetting("name", `${n.first} ${n.last}`.trim())}
+    />
   );
 }
 
@@ -162,14 +120,7 @@ function SignIn() {
   const clerk = useClerk();
   if (real && !user) return null;
   const ways: { name: string; note?: string }[] = user
-    ? [
-        { name: "Email code", note: user.primaryEmailAddress?.emailAddress },
-        ...(user.passwordEnabled ? [{ name: "Password" }] : []),
-        ...user.externalAccounts.map((a) => ({
-          name: PROVIDERS[a.provider] ?? a.provider.charAt(0).toUpperCase() + a.provider.slice(1),
-          note: a.emailAddress || undefined,
-        })),
-      ]
+    ? waysOf(user)
     : [{ name: "Google", note: "maya.okafor@example.com" }, { name: "Password" }];
   return (
     <Group title="Ways to sign in">
@@ -223,6 +174,7 @@ export function Sat() {
           ]}
           onChange={(x) => setSetting("extraTime", x)}
         />
+        <Say>Counts from your next practice exam.</Say>
       </Group>
     </>
   );

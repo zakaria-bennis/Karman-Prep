@@ -12,7 +12,9 @@ import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 
+import { trackServer } from "@/lib/analytics/server";
 import { learnLater } from "@/lib/exams/learn-later";
+import { isPlacement } from "@/lib/exams/placement";
 import {
   ExamError,
   endBreak,
@@ -119,6 +121,7 @@ export async function actionExamStart(input: {
     });
     // Start pressed on an exam whose time had run out: this is where it was found to have ended
     learnLater(form, out.finishedNow);
+    if (isPlacement(form)) await trackServer("test_started", id, { kind: "exam" });
     return out.view;
   });
 }

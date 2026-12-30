@@ -44,6 +44,7 @@ import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
 import { startsDark } from "@/lib/portal/prefs";
+import { showTab } from "@/lib/analytics/client";
 import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
 import { StudentNav, navForm } from "./StudentNav";
@@ -60,6 +61,7 @@ import { DemoSwitches } from "./DemoSwitches";
 import { bringAhead } from "./bringAhead";
 import { useEntryAsk } from "./entryAsk";
 import { useQuizUp } from "./play/quizUp";
+import { schoolWaits } from "./homeworkStart";
 import { ShellOverlays } from "./ShellOverlays";
 import StartGuide from "./start/StartGuide";
 import Tour from "./tour/Tour";
@@ -74,6 +76,7 @@ import { watchStrain } from "@/lib/flight/strain";
 import { useNewDay } from "./useNewDay";
 import { useSureMove } from "./useSureMove";
 import type { FaceKind } from "./characters";
+import type { StudentClaim } from "@/lib/parent/invites";
 
 import { useStill } from "@/lib/painting/useStill";
 /** Where a flick would come to rest (Apple's projection, deceleration 0.99). */
@@ -81,7 +84,7 @@ import { useStill } from "@/lib/painting/useStill";
 /** The number a step of Progress names, if any. */
 const statOf = ([key]: Open): StatKey | null => (key && key in STATS ? (key as StatKey) : null);
 
-function Shell({ viewingAs }: { viewingAs: boolean }) {
+function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim[] }) {
   const q = useSearchParams();
   const planQ = q.get("plan");
   const guided = q.get("start") === "guide";
@@ -109,9 +112,11 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   }, []);
   /* a taught plan's way in (Entry.tsx) follows the welcome; nothing else opens over either */
   const [entering, entered] = useEntryAsk(real?.entry ?? null);
+  const joining = q.get("class") !== null;
   /* a new student's first visit (or the first after paying): the welcome, once */
   const [welcome, setWelcome] = useState(
-    () => real !== null && (!real.welcomed || q.get("welcome") === "1")
+    // a student joining a class with its link does that first; the welcome comes with the plan it gives
+    () => real !== null && !joining && (!real.welcomed || q.get("welcome") === "1")
   );
   // null until the screen is known: both menus are drawn meanwhile and CSS shows one (StudentNav.tsx)
   const railNow = useRailNow();
@@ -230,6 +235,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const [menu, setMenu] = useState(false);
   // speed: a menu tab is on screen once the browser has painted it
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
+  useEffect(() => showTab(page), [page]);
   useEffect(preloadTabs, []);
   useEffect(bringAhead, []);
   useEffect(watchStrain, []);
@@ -452,6 +458,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         entering={entering}
         still={still}
         onEntered={entered}
+        claims={claims}
         onWelcomed={() => {
           setWelcome(false);
           const url = new URL(window.location.href);
@@ -460,7 +467,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         }}
       />
 
-      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && (
+      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && !joining && (
         <TrialBar cohortOpens={real?.cohortOpens} hadPlan={real?.hadPlan} />
       )}
 
@@ -473,7 +480,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         />
       ) : (
         <Tour
-          enabled={tours && !welcome && !entering && !quiz}
+          enabled={tours && !welcome && !entering && !quiz && !joining && !schoolWaits(real)}
           showTrial={real?.planId === "free" && !real.hadPlan}
         />
       )}
@@ -495,19 +502,24 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   );
 }
 
+const NONE: StudentClaim[] = [];
+
 /** The portal, given the signed-in student's data (null shows the stand-ins). `viewingAs`: an admin
  *  is looking as the student. */
 export default function Portal({
   data,
   viewingAs = false,
+  claims = NONE,
 }: {
   data: PortalData | null;
   viewingAs?: boolean;
+  /** Parents waiting for this student's yes (ParentAsk.tsx). */
+  claims?: StudentClaim[];
 }) {
   return (
     <PortalDataProvider data={data}>
       <Suspense>
-        <Shell viewingAs={viewingAs} />
+        <Shell viewingAs={viewingAs} claims={claims} />
       </Suspense>
     </PortalDataProvider>
   );

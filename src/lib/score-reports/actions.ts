@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 import { adminOrNull } from "@/lib/auth/admin-guard";
+import { SCORE_REPORT } from "./copy";
 import { correctionSchema, type ReportForStudent } from "./rules";
 import { correctReport, ownerFor, reportsFor, reviewReport, type ReviewOutcome } from "./store";
 
@@ -33,7 +34,8 @@ export async function actionCorrectReport(
   const saved = await correctReport(who.owner, parsed.data);
   if (saved.ok) return saved;
   // after the plan, in the claim window: the starting report stays as it is (the route's own sentence)
-  if ("refused" in saved && saved.refused)
+  if (saved.locked) return { ok: false, error: SCORE_REPORT.upload.locked };
+  if (saved.refused)
     return { ok: false, error: "Score reports are for Cohort, Private and Pro students." };
   return { ok: false, error: "That didn't save. Try again in a moment." };
 }

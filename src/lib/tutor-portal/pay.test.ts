@@ -16,6 +16,7 @@ const taught = (o: Partial<Taught>): Taught => ({
 });
 const record = (o: Partial<PaidSession>): PaidSession => ({
   id: "s1",
+  status: "completed",
   scheduled_start: "2026-12-15T20:00:00Z",
   duration_minutes: 60,
   tutor_hours: 1,
@@ -60,7 +61,7 @@ describe("a tutor's pay, session by session", () => {
     expect(payAt(rows, "ready")).toBe(40);
   });
 
-  it("leaves out what has not been held, and says a class and a missed session are not paid", () => {
+  it("leaves out what has not been held, and says a class is not in pay", () => {
     const rows = payRows(
       [
         taught({ id: "later", start: "2026-12-22T20:00:00Z", end: "2026-12-22T21:00:00Z" }),
@@ -74,12 +75,22 @@ describe("a tutor's pay, session by session", () => {
       NOW
     );
     expect(rows.map((r) => [r.step, r.amount])).toEqual([
-      ["missed", null],
+      ["none", null],
       ["none", null],
     ]);
   });
 
-  it("groups by month, newest first, and counts no hours for a missed session", () => {
+  it("pays a missed session in full, with no status asked for", () => {
+    const t = [taught({ sessionId: "s1", status: "no_show" })];
+    const missed = record({ status: "no_show", recap_email_sent: false });
+    expect(payRows(t, [missed], 40, true, NOW)).toEqual([
+      expect.objectContaining({ step: "waiting", amount: 40, missed: true, bookingId: null }),
+    ]);
+    const ready = payRows(t, [missed], 40, false, NOW);
+    expect(payAt(ready, "ready")).toBe(40);
+  });
+
+  it("groups by month, newest first, and counts a missed session's hours", () => {
     const rows = payRows(
       [
         taught({ id: "a" }),
@@ -97,7 +108,7 @@ describe("a tutor's pay, session by session", () => {
       NOW
     );
     expect(payMonths(rows).map((m) => [m.name, m.hours])).toEqual([
-      ["December", 1],
+      ["December", 2],
       ["November", 1.5],
     ]);
   });

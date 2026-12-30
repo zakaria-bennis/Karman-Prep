@@ -19,9 +19,10 @@ import s from "@/components/learn/exam/exam.module.css";
 import e from "@/components/learn/exam/ending.module.css";
 import { Fox } from "@/components/portal/Fox";
 import type { RunView } from "@/lib/assembler/run-types";
-import { readKnown } from "@/lib/onboarding/known";
+import { knownClasses, readKnown } from "@/lib/onboarding/known";
 import { actionSaveStudyChoice } from "@/lib/portal/settings-actions";
 import { FlowStage, Go } from "./FlowStage";
+import type { Classes } from "@/lib/study-plan/classes";
 import { LevelCheckPlan } from "./LevelCheckPlan";
 import { LevelCheckReview } from "./LevelCheckReview";
 import {
@@ -68,7 +69,11 @@ export function LevelCheckReport({
   const total = predicted?.total ?? 400;
   const { value: shown, landed } = useRise(total);
   const [goal, setGoal] = useState<number | null>(null);
-  const [mine, setMine] = useState<{ satDate: string | null; hours: number | null } | null>(null);
+  const [mine, setMine] = useState<{
+    satDate: string | null;
+    hours: number | null;
+    classes: Classes | null;
+  } | null>(null);
   const [size, setSize] = useState<{ days: number; exams: number } | null>(null);
   const [offer, setOffer] = useState(false);
   const [asked, setAsked] = useState<"sent" | "copied" | null>(null);
@@ -80,7 +85,11 @@ export function LevelCheckReport({
     const known = readKnown();
     const kept = Number(known.goal);
     setGoal(Number.isFinite(kept) && kept > 0 ? kept : null);
-    setMine({ satDate: known.satDate || null, hours: known.hours ?? null });
+    setMine({
+      satDate: known.satDate || null,
+      hours: known.hours ?? null,
+      classes: knownClasses(known),
+    });
   }, []);
   // the plan's hours and days go with the account, a moment after the last change of a day
   const hours = mine?.hours ?? null;
@@ -242,6 +251,7 @@ export function LevelCheckReport({
             known={known}
             satDate={mine.satDate}
             hours={mine.hours}
+            classes={mine.classes}
             goal={ahead ? goal : null}
             onPlan={setSize}
             onDays={keepDays}

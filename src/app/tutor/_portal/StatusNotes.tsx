@@ -1,9 +1,8 @@
 "use client";
 
 // The session's transcript, under its status: the one the status was written from, word for word with
-// who said what, and a way to fetch it now from the tutor's own Zoom or Fireflies once connected. It
-// says when Zoom has none yet, and when the AI could not write from the one there is, with a way to try
-// again. There is nothing to paste or upload (founder, 2026-12-23: tutors only teach and set homework);
+// who said what, and a way to fetch it now from the tutor's own Zoom or Fireflies once connected, or to
+// write from it again. Why there is none is said over the status (NoTranscript.tsx). There is nothing to paste or upload (founder, 2026-12-23: tutors only teach and set homework);
 // with neither connected the status is written from the student's record, and nothing shows here.
 // Students and parents never see it.
 import { useState } from "react";
@@ -32,9 +31,6 @@ const UNREAD = {
   tone: "problem",
   text: "The transcript is saved. Open this page again to see it.",
 } as const;
-/** After this Zoom is not expected to send one any more. */
-const LATE_MS = 6 * 3_600_000;
-
 export function StatusNotes({
   draft,
   readOnly,
@@ -42,7 +38,7 @@ export function StatusNotes({
 }: {
   draft: Pick<
     StatusDraft,
-    "bookingId" | "first" | "notes" | "zoom" | "fireflies" | "polished" | "edited" | "ended"
+    "bookingId" | "first" | "notes" | "zoom" | "fireflies" | "polished" | "edited"
   >;
   readOnly: boolean;
   /** `fresh`: writes the status again from the transcript. `keep`: leaves the tutor's words. */
@@ -99,23 +95,7 @@ export function StatusNotes({
           <pre>{notes.body}</pre>
         </details>
       )}
-      {!notes && draft.zoom && !said && (
-        <p className={s.quiet}>
-          {Date.now() - Date.parse(draft.ended) < LATE_MS
-            ? `Zoom hasn't sent it yet. ${draft.edited ? "Your words stay when it comes." : "When it comes, the status is written again from it."}`
-            : "Zoom has none for this session. It makes one only when the session is recorded to the cloud."}
-        </p>
-      )}
-      {said ? (
-        <Say tone={said.tone}>{said.text}</Say>
-      ) : (
-        unwritten && (
-          <Say tone="problem">
-            The AI couldn&apos;t write the status from this. For now it comes from {draft.first}
-            &apos;s practice.
-          </Say>
-        )
-      )}
+      {said && <Say tone={said.tone}>{said.text}</Say>}
       {(ways.length > 0 || again) && (
         <div className={s.go}>
           {again && (

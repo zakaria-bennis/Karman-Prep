@@ -6,7 +6,6 @@ import {
   mapInBatches,
   searchTokens,
   summarizeAttempts,
-  timingLabel,
   tokenFilter,
 } from "./students";
 import {
@@ -113,14 +112,6 @@ describe("summarizeAttempts", () => {
       averageScore: 71,
     });
     expect(summarizeAttempts([])).toEqual({ count: 0, averageScore: null });
-  });
-});
-
-describe("timingLabel", () => {
-  it("labels each accommodation and defaults to standard", () => {
-    expect(timingLabel("double")).toBe("Double time");
-    expect(timingLabel(null)).toBe("Standard time");
-    expect(timingLabel("weird")).toBe("Standard time");
   });
 });
 

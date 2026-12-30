@@ -51,6 +51,18 @@ export const FINDER = {
     headline: "What score are you aiming for?",
     field: "Goal score",
   },
+  math: {
+    say: "This tells me what to teach you first.",
+    headline: "Which math class are you in now?",
+    field: "Math class",
+    none: "Another class, or none right now",
+  },
+  english: {
+    say: "This sets how hard your first reading questions are.",
+    headline: "Which English class are you in now?",
+    field: "English class",
+    none: "Another class, or none right now",
+  },
   time: {
     say: "Pick what you can really keep up. The plan fits around it.",
     headline: "How much time can you give the SAT each week?",
@@ -199,6 +211,16 @@ export const FINDER_PARENT = {
     say: "Now the fun part. Aim high, the plan is built to get them there.",
     headline: "What score should your student aim for?",
   },
+  math: {
+    ...FINDER.math,
+    say: "This tells me what to teach them first.",
+    headline: "Which math class is your student in now?",
+  },
+  english: {
+    ...FINDER.english,
+    say: "This sets how hard their first reading questions are.",
+    headline: "Which English class is your student in now?",
+  },
   time: {
     ...FINDER.time,
     headline: "How much time can your student give the SAT each week?",
@@ -262,6 +284,8 @@ export const ONBOARDING_STEPS = [
   "score",
   "goal",
   "gap",
+  "math",
+  "english",
   "time",
   "study",
   "miss",

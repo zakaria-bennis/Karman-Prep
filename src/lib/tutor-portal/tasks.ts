@@ -79,13 +79,22 @@ export function dueFor(next: string | null, now: number): string {
   return local(now + 7 * DAY);
 }
 
-/** Whom to read the findings of, for the homework to suggest: students and classes with none open. */
-export function offersFor(data: Pick<TutorData, "students" | "classes" | "sessions">, now: number) {
+const NOBODY: ReadonlySet<string> = new Set();
+
+/** Whom to read the findings of, for the homework to suggest: students and classes with none open. `skip`:
+ *  students (users.id) given theirs since the page was read, or with nothing to suggest, so the next ones
+ *  move up; `more` is how many still wait behind the ones offered. */
+export function offersFor(
+  data: Pick<TutorData, "students" | "classes" | "sessions">,
+  now: number,
+  skip: ReadonlySet<string> = NOBODY
+) {
   const soon = (s: RosterStudent) => (s.nextAt ? Date.parse(s.nextAt) : Infinity);
-  const students = data.students
-    .filter((s) => !s.cohortId && s.homeworkOpen === 0)
-    .sort((a, b) => soon(a) - soon(b))
-    .slice(0, OFFERS_MAX);
+  const waiting = data.students
+    .filter((s) => !s.cohortId && s.homeworkOpen === 0 && !skip.has(s.id))
+    // two with no session are both at Infinity, and one less the other is no number
+    .sort((a, b) => (soon(a) === soon(b) ? 0 : soon(a) - soon(b)));
+  const students = waiting.slice(0, OFFERS_MAX);
   const classes = data.classes.filter((c) => {
     const members = data.students.filter((s) => c.memberIds.includes(s.id));
     const none = members.filter((m) => m.homeworkOpen === 0).length;
@@ -94,7 +103,7 @@ export function offersFor(data: Pick<TutorData, "students" | "classes" | "sessio
     );
     return running && members.length > 0 && none * 2 > members.length;
   });
-  return { students, classes: classes.slice(0, 4) };
+  return { students, classes: classes.slice(0, 4), more: waiting.length - students.length };
 }
 
 export function tasksOf(
@@ -115,7 +124,8 @@ export function tasksOf(
     students: Readonly<Record<string, Findings | null>>;
     classes: Readonly<Record<string, ClassFinding[] | null>>;
   },
-  connections: readonly Connection[] = []
+  connections: readonly Connection[] = [],
+  skip: ReadonlySet<string> = NOBODY
 ): Task[] {
   const by = new Map(data.students.map((s) => [s.id, s]));
   const tasks: Task[] = [];
@@ -160,7 +170,7 @@ export function tasksOf(
     const student = by.get(ask.studentId);
     if (student) tasks.push({ kind: "pro", id: `pro ${student.id} ${ask.date}`, student, ask });
   }
-  const offers = offersFor(data, now);
+  const offers = offersFor(data, now, skip);
   for (const c of offers.classes) {
     const skills = (found.classes[c.id] ?? []).slice(0, 2);
     const next = data.sessions.find((s) => s.cohortId === c.id && Date.parse(s.start) > now);

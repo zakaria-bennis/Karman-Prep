@@ -29,7 +29,7 @@ import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
 import { ChallengeFlight, firstToday } from "./HomeworkChallenge";
 import { StreakLine } from "./flame/StreakFlame";
 import { useFreeDay } from "./flame/useFreeDay";
-import { DAILY, startOf } from "./homeworkStart";
+import { DAILY, schoolWaits, startOf } from "./homeworkStart";
 import { firstAhead, weakestFromExam } from "./ahead";
 import { Tomorrow } from "./Tomorrow";
 import {
@@ -45,6 +45,7 @@ import {
 } from "./nextTask";
 import { Numeral } from "@/components/portal-kit/Numeral";
 import { arrive, finish, useClock, useLate } from "./homeworkMotion";
+import { FromClass } from "./ClassMeetings";
 import { useScreenClear } from "./tour/tourStore";
 import {
   CLASS,
@@ -269,10 +270,10 @@ export default function Homework({
   }
   // asked for by an ending somewhere else in the portal (nextTask.ts)
   const asked = useAskedTask();
-  // the challenge comes up by itself the first time Today is opened each day (remembered in this browser)
-  // (the day a missed one was free for the first time, that is shown instead, and the challenge waits on its card).
-  // A new student's tour goes before all of it.
+  // the challenge comes up by itself the first time Today is opened each day (kept in this browser), but not on the
+  // day a missed one was first free (that shows instead), nor over a new student's tour or a teacher's work.
   const clear = useScreenClear(tours);
+  const may = !asked && !real?.challengeDone && !schoolWaits(data);
   const free = useFreeDay({
     ready: clear,
     asked: !!asked,
@@ -280,8 +281,7 @@ export default function Homework({
     onStart: tasks.some((t) => t.id === DAILY) ? () => start(DAILY) : undefined,
   });
   useEffect(() => {
-    if (clear && !asked && firstToday() && !real?.challengeDone && !free.isDue())
-      setChallenge("asks");
+    if (clear && may && firstToday() && !free.isDue()) setChallenge("asks");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clear]);
   useEffect(() => {
@@ -465,6 +465,7 @@ export default function Homework({
       {lesson.layer}
       {free.layer}
       {lesson.failed && <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>}
+      <FromClass />
       {planned && check && <LevelCheckLeft {...check} />}
       {kept !== null && (
         <p className={`${lib.glass} ${styles.streak}`} data-streak>

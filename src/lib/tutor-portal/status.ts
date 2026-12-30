@@ -9,7 +9,7 @@
 //               Session Summary
 //               where the student stands: the last exam with both halves, the homework finished, and
 //               where the points went, so why the session covered what it did
-//               In Math, each skill by name with the method taught for it (./methods.ts)
+//               In Math, each skill by name, and how it was taught when the transcript was read
 //               In Reading and Writing, the same
 //               what is improving, what remains the priority, and the SAT ahead
 //               Next Steps
@@ -20,9 +20,7 @@
 // "We" is the tutor and the student. Every time is in the family's time zone. The draft never invents:
 // it uses only what the portal knows (./status-facts.ts), and with a key configured the same facts are
 // written out by a model held to them (./status-ai.ts).
-import { skill72IdOfName } from "@/lib/bank/skills72";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { METHODS } from "./methods";
 import type { StatusFacts } from "./status-facts";
 
 export interface StatusInput {
@@ -33,10 +31,11 @@ export interface StatusInput {
   end: string;
   /** The family's time zone (IANA). */
   zone: string;
-  /** Skills covered, in the order taught. */
+  /** Skills covered, in the order taught: from the session's transcript, never from a plan. */
   covered: readonly string[];
-  /** The skills above are only what was planned: the transcript says what was taught. */
-  planned?: boolean;
+  /** Skills only planned, when nothing says what was taught: for the model to look for in the transcript
+   *  (./status-ai.ts). The draft never says they were taught. */
+  planned?: readonly string[];
   /** Missed practice questions gone through together. */
   reviewed: number;
   /** What the portal knows of how they are doing. */
@@ -220,26 +219,31 @@ function standing(i: StatusInput): string {
   return out.join(" ");
 }
 
-/** One section's skills, each with the method taught for it. */
-function taught(i: StatusInput, section: "Math" | "Reading and Writing", first: boolean): string {
+/** One section's skills, by name alone. How each was taught is only in what was said, which the model reads
+ *  (./status-ai.ts): a method written here would be a guess. */
+function taught(i: StatusInput, section: "Math" | "Reading and Writing"): string {
   const skills = i.covered.filter((c) => SECTION.get(c) === section);
   if (skills.length === 0) return "";
-  const weak = new Map(i.facts.weak.map((w) => [w.skill, w]));
-  const out = skills.map((skill, n) => {
-    const name = skillTitle(skill);
-    const how = METHODS[skill72IdOfName(skill) ?? ""];
-    const said =
-      n === 0
-        ? `In ${section}, we ${first ? "covered" : "reviewed"} ${name}, ${how}.`
-        : n === 1
-          ? `We also worked on ${name}, ${how}.`
-          : `Finally, we went over ${name}, ${how}.`;
-    const w = weak.get(skill);
-    return n === 0 && w && w.missed >= 2
-      ? `${said} ${i.first} had missed ${count(w.missed)} of the last ${count(w.of)} questions on this skill.`
-      : said;
-  });
-  return out.join(" ");
+  const w = i.facts.weak.find((x) => x.skill === skills[0]);
+  return [
+    `In ${section}, we covered ${titles(skills)}.`,
+    w &&
+      w.missed >= 2 &&
+      `${i.first} had missed ${count(w.missed)} of the last ${count(w.of)} questions on ${skills.length === 1 ? "this skill" : skillTitle(skills[0])}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** The homework a written status names: what it said was set, whoever chose it. Null: it has no such sentence. */
+export function homeworkIn(text: string): string[] | null {
+  const said = HOMEWORK.exec(text)?.[0];
+  if (!said) return null;
+  return SKILLS72.map((k) => ({ name: k.name, at: said.indexOf(skillTitle(k.name)) }))
+    .filter((k) => k.at >= 0)
+    .sort((a, b) => a.at - b.at || b.name.length - a.name.length)
+    .filter((k, n, all) => all.findIndex((x) => x.at === k.at) === n)
+    .map((k) => k.name);
 }
 
 /** What is improving, what is left, and what it is for. */
@@ -283,21 +287,23 @@ export function wrapStatus(i: StatusInput, summary: string): Status {
   const text = [
     "Session Duration",
     `${timeRange(i.start, i.end, i.zone)} (${lengthWords(i.start, i.end)})`,
-    "Session Summary",
-    summary,
+    // with nothing known there is no summary, and no heading over nothing
+    summary && `Session Summary\n\n${summary}`,
     "Next Steps",
     nextSteps(i),
     `Best regards,\n${i.tutorName}`,
-  ].join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   return { subject: statusSubject(i.first, i.start, i.zone), text };
 }
 
 export function draftStatus(i: StatusInput): Status {
-  const math = taught(i, "Math", true);
-  const reading = taught(i, "Reading and Writing", math === "");
+  const math = taught(i, "Math");
+  const reading = taught(i, "Reading and Writing");
   const reviewed =
     i.reviewed > 0
-      ? `We also went back through ${i.reviewed === 1 ? "a question" : `${count(i.reviewed)} questions`} ${i.first} had missed in practice and worked out where ${i.reviewed === 1 ? "it" : "each one"} went wrong.`
+      ? `We ${i.covered.length > 0 ? "also " : ""}went back through ${i.reviewed === 1 ? "a question" : `${count(i.reviewed)} questions`} ${i.first} had missed in practice and worked out where ${i.reviewed === 1 ? "it" : "each one"} went wrong.`
       : "";
   const paragraphs = [
     standing(i),
@@ -305,12 +311,6 @@ export function draftStatus(i: StatusInput): Status {
     reading,
     [reviewed, outlook(i)].filter(Boolean).join(" "),
   ].filter(Boolean);
-  if (i.covered.length === 0)
-    paragraphs.splice(
-      standing(i) ? 1 : 0,
-      0,
-      `In this session, ${i.first} and I worked through SAT practice together.`
-    );
   return wrapStatus(i, paragraphs.join("\n\n"));
 }
 

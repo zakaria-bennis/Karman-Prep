@@ -152,6 +152,9 @@ export async function abandonOpenRun(run: Pick<RunRecord, "id" | "studentId" | "
   if (error) throw new Error("Run could not be saved");
 }
 
+/** The student's own run. The older full-length test, from before the exams had their own table, is closed:
+ *  one never finished reads as gone, so it cannot be opened, answered or scored (founder, 2026-12-30). One
+ *  that was finished still opens on its result. */
 export async function getOwnedRun(runId: string, studentId: string): Promise<RunRecord | null> {
   const { data, error } = await db()
     .from("quiz_runs")
@@ -160,7 +163,8 @@ export async function getOwnedRun(runId: string, studentId: string): Promise<Run
     .eq("student_id", studentId)
     .maybeSingle();
   if (error) throw new Error("Saved run could not be loaded");
-  return data ? toRecord(data) : null;
+  const run = data ? toRecord(data) : null;
+  return run?.kind === "full-test" && !run.completedAt ? null : run;
 }
 
 export type NewRun = {
@@ -354,34 +358,6 @@ export async function answeredInRuns(studentId: string): Promise<Map<string, str
   });
   // oldest first, so the last one kept is the latest
   return new Map(rows.map((r) => [r.question_id, r.answered_at]));
-}
-
-/** Families of questions in the student's earlier full-length tests (both Module 2 variants). */
-/** Whether the student has a full-length test started and not yet finished. */
-export async function openFullTest(studentId: string): Promise<boolean> {
-  const { count, error } = await db()
-    .from("quiz_runs")
-    .select("id", { count: "exact", head: true })
-    .eq("student_id", studentId)
-    .eq("kind", "full-test")
-    .is("completed_at", null);
-  if (error) throw new Error("Saved tests could not be loaded");
-  return (count ?? 0) > 0;
-}
-
-export async function fullTestQuestionIds(studentId: string): Promise<string[]> {
-  const { data, error } = await db()
-    .from("quiz_runs")
-    .select("form")
-    .eq("student_id", studentId)
-    .eq("kind", "full-test");
-  if (error) throw new Error("Saved tests could not be loaded");
-  return ((data ?? []) as { form: RunForm }[]).flatMap((row) =>
-    row.form.sections.flatMap((s) => [
-      ...s.questionIds,
-      ...(s.variants ? [...s.variants.easier, ...s.variants.harder] : []),
-    ])
-  );
 }
 
 /** Tokens (points) awarded in one run. */

@@ -58,6 +58,8 @@ export interface RawLead {
   name: string | null;
   role: string | null;
   details: Record<string, string>;
+  /** What the same address sent on the same form before, oldest first. */
+  earlier?: Array<{ at: string; name: string | null; details: Record<string, string> }>;
   createdAt: string;
   updatedAt: string | null;
 }

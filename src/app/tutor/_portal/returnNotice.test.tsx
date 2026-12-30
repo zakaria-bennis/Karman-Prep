@@ -12,6 +12,7 @@ vi.mock("./payment-actions", () => ({
   actionStartOnboarding: vi.fn(),
 }));
 vi.mock("./AccountLinks", () => ({ AccountLinks: () => null }));
+vi.mock("@/components/portal-kit/You", () => ({ You: () => null }));
 vi.mock("./Connections", () => ({
   Connections: ({ notice, here }: { notice: string | null; here: boolean }) => (
     <>

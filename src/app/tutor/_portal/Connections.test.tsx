@@ -23,6 +23,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh }) })
 vi.mock("./tutorData", () => ({ useTutor: () => m.data }));
 vi.mock("./calendar-actions", () => ({ actionDisconnectCalendar: m.off }));
 vi.mock("./settings-actions", () => ({ actionUnlink: m.unlink }));
+vi.mock("./ZoomLink", () => ({ ZoomLink: () => null }));
 vi.mock("./connection-actions", () => ({
   actionCheckConnections: m.check,
   actionAppleLink: m.apple,
@@ -179,8 +180,8 @@ it("says once how connecting went, and nothing when it worked", () => {
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
-it("shows nothing when the connections could not be read", () => {
-  expect(show(null).container.textContent).toBe("");
+it("keeps the meeting link in reach when the connections could not be read", () => {
+  expect(show(null).container.textContent).toBe("ConnectionsZoom");
   expect(m.check).not.toHaveBeenCalled();
 });
 

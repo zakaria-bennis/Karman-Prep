@@ -68,9 +68,9 @@ describe("the first step", () => {
   });
 
   it("one address, or one connection, begins only so many in a day", async () => {
-    for (const key of ["apply:dana@example.org", "apply-from:ip"]) {
+    for (const key of ["apply:dana@example.org", "apply-from:"]) {
       limit.take.mockImplementation(async (k: string) =>
-        k === key ? { ok: false, why: "limit" } : { ok: true }
+        k.startsWith(key) ? { ok: false, why: "limit" } : { ok: true }
       );
       expect(await startApplication(about, null)).toEqual({ ok: false, error: "many" });
     }

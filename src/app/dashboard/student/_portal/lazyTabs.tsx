@@ -20,6 +20,7 @@ export const SkillPage = dynamic(() => import("./SkillPage"));
 export const TrialOffer = dynamic(() => import("./trial/TrialOffer"));
 export const Welcome = dynamic(() => import("./Welcome"));
 export const Entry = dynamic(() => import("./Entry"));
+export const ParentAsk = dynamic(() => import("./ParentAsk"));
 
 /** Fetches every tab's code, a skill's page, the offer and the quiz player when the browser is next idle. */
 export function preloadTabs() {

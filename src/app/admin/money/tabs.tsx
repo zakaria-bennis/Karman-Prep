@@ -1,24 +1,19 @@
-// Money's other tabs: the ledger (every payment, newest first), what is due, and growth over time.
+// Money's other tabs: the ledger (every payment, newest first) and what is due. Growth is Growth.tsx.
 import { installmentDates, ledger } from "@/lib/admin/money/ledger";
 import { loadRevenueOrNull } from "@/lib/admin/money/load";
-import { REAL_SIGN_IN, readMadeUp } from "@/lib/admin/money/made-up";
+import { readMadeUp } from "@/lib/admin/money/made-up";
 import { isRenewingPlan, paymentFor } from "@/lib/admin/money/economics";
-import { loadVisits } from "@/lib/analytics/load";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { termLabel } from "@/lib/integrations/stripe/prices";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { adb, DAY, fullName, rows } from "@/lib/admin/portal/db";
-import { answersPerDay } from "@/lib/admin/portal/answers-per-day";
-import { readAll } from "@/lib/db/read-all";
 import { alertKind } from "@/lib/admin/portal/today";
 import {
-  BarChart,
   Chip,
   Empty,
   Figure,
   Figures,
   Fold,
-  LineChart,
   Pane,
   Row,
   Rows,
@@ -293,130 +288,6 @@ export async function Due({ now }: { now: number }) {
           </Rows>
         )}
       </Pane>
-    </div>
-  );
-}
-
-export async function Growth({ now }: { now: number }) {
-  const since = new Date(now - 84 * DAY).toISOString();
-  const [users, answers, visits] = await Promise.all([
-    readAll<{ created_at: string; role: string }>((from, to) =>
-      adb()
-        .from("users")
-        .select("created_at, role")
-        .like(...REAL_SIGN_IN)
-        .gte("created_at", since)
-        .order("id")
-        .range(from, to)
-    ).catch(() => []),
-    // every answer of the last 30 days, wherever it was saved; null when it could not be counted
-    answersPerDay(adb(), new Date(now - 30 * DAY).toISOString()),
-    loadVisits(30, new Date(now)).catch(() => null),
-  ]);
-  const weeks = Array.from({ length: 12 }, (_, i) => {
-    const end = now - (11 - i) * 7 * DAY;
-    const start = end - 7 * DAY;
-    const label = new Date(start).toLocaleDateString("en-US", {
-      timeZone: "America/Chicago",
-      month: "short",
-      day: "numeric",
-    });
-    return {
-      label,
-      value: users.filter((u) => {
-        const t = Date.parse(u.created_at);
-        return t > start && t <= end && u.role === "student";
-      }).length,
-    };
-  });
-  const chicago = (t: number | string) =>
-    new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
-  const days = Array.from({ length: 30 }, (_, i) => {
-    const t = now - (29 - i) * DAY;
-    return {
-      label: new Date(t).toLocaleDateString("en-US", {
-        timeZone: "America/Chicago",
-        month: "short",
-        day: "numeric",
-      }),
-      value: answers?.get(chicago(t)) ?? 0,
-    };
-  });
-  const active = visits?.daily ?? [];
-  return (
-    <div className={ui.cols}>
-      <Pane title="Growth" wide>
-        <Figures n={4}>
-          <Figure
-            label="New students"
-            value={show(weeks.reduce((t, w) => t + w.value, 0))}
-            note="Last 12 weeks"
-          />
-          <Figure
-            label="Answers"
-            value={show(answers ? [...answers.values()].reduce((a, b) => a + b, 0) : null)}
-            note="Last 30 days"
-          />
-          <Figure
-            label="Active students"
-            value={show(visits?.students ?? null)}
-            note="Last 30 days"
-          />
-          <Figure
-            label="Site visitors"
-            value={show(visits?.visitors ?? null)}
-            note="Last 30 days"
-          />
-        </Figures>
-      </Pane>
-      <Pane title="Sign-ups">
-        <BarChart tall bars={weeks} label="New students each week" />
-      </Pane>
-      {/* not drawn when the answers could not be counted: an empty chart would look real */}
-      {answers && (
-        <Pane title="Practice">
-          <BarChart tall bars={days} label="Questions answered each day" />
-        </Pane>
-      )}
-      <Fold title="Active" wide>
-        {active.length === 0 ? (
-          <Empty title="No visits counted yet">
-            Students active each day show here once the portal records visits.
-          </Empty>
-        ) : (
-          <LineChart
-            points={active.map((d) => ({ label: day(d.day), value: d.students }))}
-            label="Students active each day"
-          />
-        )}
-      </Fold>
-      <Fold title="Funnel" wide>
-        {!visits || visits.funnel.length === 0 ? (
-          <Empty title="No visitors counted yet">
-            From the first visit to a paid plan, step by step.
-          </Empty>
-        ) : (
-          <Rows label="Sign-up funnel">
-            {visits.funnel.map((f) => (
-              <Row key={f.key} title={f.label} end={show(f.reached)} />
-            ))}
-          </Rows>
-        )}
-      </Fold>
-      {visits && visits.features.length > 0 && (
-        <Fold title="Time spent" wide>
-          <Rows label="Minutes by feature">
-            {visits.features.slice(0, 8).map((f) => (
-              <Row
-                key={f.feature}
-                title={f.feature}
-                detail={`${f.people} people`}
-                end={`${Math.round(f.minutes)} min`}
-              />
-            ))}
-          </Rows>
-        </Fold>
-      )}
     </div>
   );
 }

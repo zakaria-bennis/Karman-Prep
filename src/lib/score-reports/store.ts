@@ -141,10 +141,11 @@ interface Row {
   student_math: number | null;
   student_test_date: string | null;
   corrected_at: string | null;
+  review_verdict: "real" | "fake" | null;
 }
 
 const STUDENT_COLUMNS =
-  "id, kind, created_at, read_total, read_reading_writing, read_math, read_test_date, student_total, student_reading_writing, student_math, student_test_date, corrected_at";
+  "id, kind, created_at, read_total, read_reading_writing, read_math, read_test_date, student_total, student_reading_writing, student_math, student_test_date, corrected_at, review_verdict";
 
 /** What the student sees: their own numbers when they corrected them, else what was read. */
 const forStudent = (r: Row): ReportForStudent => {
@@ -158,6 +159,7 @@ const forStudent = (r: Row): ReportForStudent => {
     math: own ? r.student_math : r.read_math,
     testDate: own ? r.student_test_date : r.read_test_date,
     corrected: own,
+    locked: r.review_verdict !== null,
   };
 };
 
@@ -295,14 +297,15 @@ export async function reportsFor(owner: Owner): Promise<ReportForStudent[]> {
 /** The student's own numbers in place of what was read. A change from what was read is for a
  *  person to look at, so the verdict becomes "needs a look". Once the plan has ended and only the claim
  *  window lets the student in (afterOnly), the starting report, the guarantee's baseline, is read-only:
- *  `refused` says so. */
+ *  `refused` says so. A report a person has checked is settled: `locked` says so. */
 export async function correctReport(
   owner: Owner,
   c: Correction
-): Promise<{ ok: true; report: ReportForStudent } | { ok: false; refused?: true }> {
+): Promise<{ ok: true; report: ReportForStudent } | { ok: false; refused?: true; locked?: true }> {
   const mine = (await reportsFor(owner)).find((r) => r.id === c.id);
   if (!mine) return { ok: false };
   if (owner.afterOnly && mine.kind === "before") return { ok: false, refused: true };
+  if (mine.locked) return { ok: false, locked: true };
   const { data: before } = await db()
     .from(TABLE)
     .select("read_total, read_reading_writing, read_math, read_test_date, flags")
@@ -339,12 +342,15 @@ export async function correctReport(
       verdict: verdictOf(flags),
     })
     .eq("id", c.id)
+    // checked while the student was typing: the check stands
+    .is("review_verdict", null)
     .select(STUDENT_COLUMNS)
-    .single();
-  if (error || !data) {
-    console.error("[score-report] correction not saved:", error?.message);
+    .maybeSingle();
+  if (error) {
+    console.error("[score-report] correction not saved:", error.message);
     return { ok: false };
   }
+  if (!data) return { ok: false, locked: true };
   return { ok: true, report: forStudent(data as Row) };
 }
 
@@ -368,7 +374,7 @@ export async function adminReports(): Promise<ReportForAdmin[]> {
   const { data, error } = await db()
     .from(TABLE)
     .select(
-      `${STUDENT_COLUMNS}, student_clerk_id, reservation_id, read_name, file_name, verdict, flags, model_note, review_verdict, storage_path`
+      `${STUDENT_COLUMNS}, student_clerk_id, reservation_id, read_name, file_name, verdict, flags, model_note, storage_path`
     )
     .order("created_at", { ascending: false })
     .limit(200);
@@ -384,7 +390,6 @@ export async function adminReports(): Promise<ReportForAdmin[]> {
     verdict: Verdict | null;
     flags: Flag[] | null;
     model_note: string | null;
-    review_verdict: "real" | "fake" | null;
     storage_path: string;
   };
   const rows = (data ?? []) as Full[];

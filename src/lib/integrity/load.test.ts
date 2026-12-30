@@ -29,7 +29,7 @@ const use = (rows: Record<string, Row[]>, failAt = -1) => {
   m.client = c.db;
   return c.seen;
 };
-const load = () => loadDishonesty(SOFIA, { classmates: true, viewer, nowMs: NOW });
+const load = () => loadDishonesty(SOFIA, { classmates: "c1", viewer, nowMs: NOW });
 
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -177,4 +177,11 @@ describe("questions met before", () => {
     use(met(tables(), NOW - DAY / 4));
     expect(await load()).not.toBeNull();
   });
+});
+
+it("compares nobody in a class the student is not in now, and saves nothing when only looking", async () => {
+  const seen = use(tables());
+  await loadDishonesty(SOFIA, { classmates: "c-other", viewer, readOnly: true, nowMs: NOW });
+  expect(seen).not.toContain("parent_student_links");
+  expect(seen.at(-1)).not.toBe("integrity_results");
 });

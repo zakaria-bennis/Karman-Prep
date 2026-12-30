@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const m = vi.hoisted(() => ({ ask: vi.fn(async (): Promise<unknown> => null) }));
+const m = vi.hoisted(() => ({
+  ask: vi.fn(async (): Promise<unknown> => null),
+  paused: vi.fn(async () => false),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/cohort-now", () => ({ holdsCohortCached: vi.fn(async () => false) }));
 vi.mock("@/lib/checkout/package-rules", () => ({ packageSaleEndsFor: vi.fn(async () => null) }));
@@ -17,6 +20,10 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
   isPayer: vi.fn(),
   isPlaceholderCustomer: vi.fn(),
   mayCreateTestCustomer: vi.fn(),
+}));
+vi.mock("@/lib/plans/class-seat", async (real) => ({
+  ...(await real<typeof import("@/lib/plans/class-seat")>()),
+  cohortPaused: m.paused,
 }));
 vi.mock("@/lib/student/keep-pro-open", () => ({ dateAskWithHours: m.ask }));
 import { loadPortalData } from "@/lib/portal/load";
@@ -184,6 +191,23 @@ describe("a Cohort purchase in the parent view", () => {
     expect((await viewWithSat("2027-06-05")).child?.proUntil).toBe(
       "Sofia's SAT moved to June 5. Pro stays open until May 1. The tutor or Karman can keep it going until the new date."
     );
+  });
+
+  it("calls a paused Cohort paused, never Free with Pro for sale", async () => {
+    vi.stubEnv("CRON_SECRET", "secret");
+    const past = new Date("2027-05-01T12:00:00Z");
+    // with no plan standing: Free, and Pro is for sale only once billing was read
+    const free = await viewWithSat("2027-01-05", past);
+    expect([free.child?.planName, free.child?.paused]).toEqual(["Free", undefined]);
+    m.paused.mockResolvedValueOnce(true);
+    const off = await viewWithSat("2027-01-05", past);
+    expect(off.child).toMatchObject({ planName: "9-week Cohort", paused: true, pay: null });
+    // unread: the plan's card says so, and nothing is offered over it
+    m.paused.mockRejectedValueOnce(new Error("no"));
+    const unread = await viewWithSat("2027-01-05", past);
+    expect(unread.child?.failed).toContain("billing");
+    expect(unread.child?.pay).toBeNull();
+    vi.unstubAllEnvs();
   });
 
   it("is guaranteed, not Private, while the SAT is still ahead", async () => {

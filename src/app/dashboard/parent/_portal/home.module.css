@@ -249,7 +249,7 @@
   display: grid;
   gap: 8px;
   /* the rows take a little more height when the panel beside this one is taller */
-  grid-auto-rows: minmax(48px, 60px);
+  grid-auto-rows: minmax(max-content, 60px);
   align-content: start;
   height: 100%;
 }

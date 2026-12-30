@@ -16,7 +16,9 @@ import {
 } from "@/lib/school/access";
 import { untypedAdmin } from "@/lib/school/db";
 import { sendNudgeEmail } from "@/lib/school/email";
+import { questionsForClass } from "@/lib/school/class-questions";
 import { SCHOOL_HOMEWORK_KINDS, homeworkTitle } from "@/lib/school/homework";
+import { meetingSchema } from "@/lib/school/meeting";
 import { revokeSchoolPracticeIfUnseated } from "@/lib/school/plan-bridge";
 import { syncSeatsQuietly } from "@/lib/school/seat-sync";
 import { formatLongDate, makeJoinCode } from "@/lib/school/terms";
@@ -59,7 +61,11 @@ export async function createClass(input: { name: string }): Promise<Result> {
   const parsed = nameSchema.safeParse(input?.name);
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   try {
-    const id = await insertClassWithCode(ctx.school.id, parsed.data, ctx.viewer.userId);
+    const id = await insertClassWithCode(
+      ctx.school.id,
+      parsed.data,
+      ctx.role === "admin" ? null : ctx.viewer.userId
+    );
     refresh();
     return { ok: true, message: `${parsed.data} is ready.`, id };
   } catch (e) {
@@ -86,25 +92,48 @@ export async function renameClass(input: { classId: string; name: string }): Pro
   return { ok: true, message: "Renamed." };
 }
 
+const saveMeetingSchema = z.object({ classId: uuid, meeting: meetingSchema.nullable() }).strict();
+
+/** Keeps the class's Zoom link with its days and time, or takes it away: its students' Join button. */
+export async function saveMeeting(input: z.input<typeof saveMeetingSchema>): Promise<Result> {
+  const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
+  const parsed = saveMeetingSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the link.");
+  const cls = await classForMember(ctx, parsed.data.classId);
+  if (!cls) return fail("That class was not found.");
+  const { error } = await untypedAdmin()
+    .from("school_classes")
+    .update({ meeting: parsed.data.meeting })
+    .eq("id", cls.id);
+  if (error) {
+    console.error("[school] meeting not saved", error.message);
+    return fail("We couldn't save the link. Try again.");
+  }
+  refresh();
+  return { ok: true, message: parsed.data.meeting ? "Saved." : "The link is gone." };
+}
+
 export async function archiveClass(input: { classId: string }): Promise<Result> {
   const ctx = await requireSchoolContext();
   if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.classId);
   const cls = id.success ? await classForMember(ctx, id.data) : null;
   if (!cls) return fail("That class was not found.");
-  // counted and closed in one guarded statement (close_school_class_if_empty locks the class row),
-  // so a student joining in between, or a count that fails, never leaves a closed class with a student
-  const { data: outcome, error } = await untypedAdmin().rpc("close_school_class_if_empty", {
+  // its students leave and it closes in one guarded step (close_school_class locks the class row), so a
+  // student joining in between never sits in a closed class. One who sits in another class of the school
+  // keeps the school's Pro
+  const { data: left, error } = await untypedAdmin().rpc("close_school_class", {
     p_school_id: ctx.school.id,
     p_class_id: cls.id,
+    p_actor_id: ctx.viewer.userId,
   });
   if (error) {
     console.error("[school] close class failed", error.message);
     return fail("We couldn't close the class. Try again.");
   }
-  if (outcome === "has_students")
-    return fail("Remove its students first, or hand it to a teacher.");
-  if (outcome !== "closed") return fail("That class was not found.");
+  if (typeof left !== "number") return fail("That class was not found.");
+  if (left) await syncSeatsQuietly(ctx.school.id);
   refresh();
   return { ok: true, message: `${cls.name} is closed.` };
 }
@@ -139,6 +168,8 @@ const assignSchema = z
     dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a due date."),
     /** Only these students of the one class picked; left out, the whole class. */
     seatIds: z.array(uuid).min(1, "Pick a student.").max(200).nullable().optional(),
+    /** Each student gets their own questions; left out, everyone gets the same ones. */
+    personalized: z.boolean().optional(),
   })
   .strict()
   .refine((v) => !v.seatIds || v.classIds.length === 1, "Pick students from one class.");
@@ -157,7 +188,29 @@ async function studentsIn(classId: string, seatIds: readonly string[]): Promise<
   return rows.length === want.length ? [...new Set(rows.map((r) => r.student_user_id))] : null;
 }
 
-/** Assigns one piece of work to one or more classes at once, or to a few students of one class. */
+/** The questions of work a class shares, never the ones it was given before while there are others; null
+ *  when the bank has too few. */
+async function sharedQuestions(
+  classIds: readonly string[],
+  kind: "skill_practice" | "domain_quiz",
+  targetId: string
+): Promise<string[] | null> {
+  const { data, error } = await untypedAdmin()
+    .from("school_assignments")
+    .select("question_ids")
+    .in("class_id", [...classIds])
+    .not("question_ids", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  const had = new Set(
+    ((data ?? []) as { question_ids: string[] }[]).flatMap((r) => r.question_ids)
+  );
+  return questionsForClass(kind, targetId, had);
+}
+
+/** Assigns one piece of work to one or more classes at once, or to a few students of one class. Everyone
+ *  gets the same questions, unless it is personalized; a full-length test is each student's next one. */
 export async function assignWork(input: z.input<typeof assignSchema>): Promise<Result> {
   const ctx = await requireSchoolContext();
   if (ctx.readOnly) return fail(VIEWING_AS);
@@ -183,6 +236,21 @@ export async function assignWork(input: z.input<typeof assignSchema>): Promise<R
     }
     if (!few) return fail("Those students are not in this class.");
   }
+  let questions: string[] | null = null;
+  if (kind !== "full_length_test" && !parsed.data.personalized) {
+    try {
+      questions = await sharedQuestions(
+        classes.map((c) => c!.id),
+        kind,
+        targetId!
+      );
+    } catch (e) {
+      console.error("[school] assign could not choose the questions", e);
+      return fail("We couldn't assign it. Try again.");
+    }
+    if (!questions)
+      return fail("There aren't enough questions here for the whole class. Turn on Personalized.");
+  }
   const { error } = await untypedAdmin()
     .from("school_assignments")
     .insert(
@@ -195,6 +263,7 @@ export async function assignWork(input: z.input<typeof assignSchema>): Promise<R
         title,
         due_on: dueOn,
         ...(few ? { student_user_ids: few } : {}),
+        ...(questions ? { question_ids: questions } : {}),
       }))
     );
   if (error) {
