@@ -3,9 +3,9 @@
 // starts or stops it. Drawn only when the site was built with a PostHog key (ConsentGate).
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { onQuestion, privacySignal, readChoice } from "@/lib/analytics/client";
+import { onQuestion, privacySignal } from "@/lib/analytics/client";
 import { surfaceOf } from "@/lib/analytics/shared";
-import { POSTHOG, anyOn, mayWatch } from "@/lib/posthog/rules";
+import { POSTHOG, agreed, anyOn, mayWatch } from "@/lib/posthog/rules";
 import { stopWatching, tellStep, watch } from "@/lib/posthog/run";
 
 export default function PostHogGate() {
@@ -47,7 +47,7 @@ export default function PostHogGate() {
   }, [yes, surface]);
 
   useEffect(() => {
-    const choice = readChoice();
+    const choice = agreed(document.cookie);
     const may = mayWatch(POSTHOG, {
       path,
       choice,
@@ -63,5 +63,5 @@ export default function PostHogGate() {
 
 /** The choice while the page is drawn: none on the server. */
 function readChoiceSafe() {
-  return typeof document === "undefined" ? null : readChoice();
+  return typeof document === "undefined" ? null : agreed(document.cookie);
 }

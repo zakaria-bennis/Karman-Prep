@@ -1,6 +1,7 @@
 // The Cookie Policy (founder, 8 November): what karmanprep.com keeps in a visitor's browser, in the
 // short plain style of the first-pass draft (.impeccable/mocks/fresh/morning/cookies.html), written to
 // match what the site really stores. Update it whenever a cookie or storage key is added.
+import { AGREED_COOKIE, POSTHOG, onPublicPages } from "@/lib/posthog/rules";
 import SitePage from "@/components/site/SitePage";
 import LegalFrame, { type LegalPart } from "@/components/site/company/LegalFrame";
 import { litFonts } from "@/components/site/home/fonts";
@@ -16,6 +17,9 @@ export const metadata = pageMeta(
   "The cookies and browser storage karmanprep.com uses: sign-in, your consent choice, counting visits and your display settings. No advertising cookies."
 );
 
+/** PostHog is named exactly when it may run (lib/posthog/rules.ts). */
+const named = onPublicPages(POSTHOG);
+
 const COOKIES: [string, string][] = [
   [
     "__session, __client_uat and other __clerk cookies",
@@ -25,6 +29,12 @@ const COOKIES: [string, string][] = [
     CONSENT_COOKIE,
     "Remembers your choice in the cookie note: Allow all (we count visits and may replay a session to fix bugs) or Essentials only. Kept so we don't ask again.",
   ],
+  ...(named
+    ? ([[AGREED_COOKIE, "Remembers that Allow all was pressed on a note that named PostHog."]] as [
+        string,
+        string,
+      ][])
+    : []),
 ];
 
 const STORAGE: [string, string][] = [
@@ -33,6 +43,14 @@ const STORAGE: [string, string][] = [
     "A random id for this device, so we can count visits. Set only on the public website, and never after Essentials only.",
   ],
   ["karman-visit", "A random id for the current visit and when it was last active."],
+  ...(named
+    ? ([
+        [
+          "Names that begin with ph_",
+          "A random id and settings for PostHog. Set only after Allow all. Removed when you choose Essentials only.",
+        ],
+      ] as [string, string][])
+    : []),
   ["karman-site-theme", "Your light or dark choice on the website, if you picked one."],
   ["karman-portal-mode", "Your light or dark choice in the portal, copied from your account."],
   [
@@ -85,8 +103,10 @@ export default function CookiesPage() {
             <p>Updated {UPDATED}.</p>
             <p>
               karmanprep.com uses a few cookies and small notes in your browser&apos;s own storage.
-              None are for advertising, and nothing is shared with outside analytics or advertising
-              companies. Questions: <a href={`mailto:${CONTACT.general}`}>{CONTACT.general}</a>.
+              {named
+                ? "None are for advertising. One outside company, PostHog, receives a record of your visit, and only if you choose Allow all."
+                : "None are for advertising, and nothing is shared with outside analytics or advertising companies."}{" "}
+              Questions: <a href={`mailto:${CONTACT.general}`}>{CONTACT.general}</a>.
             </p>
           </>
         }
@@ -106,7 +126,7 @@ export default function CookiesPage() {
           <h2>{CONTENTS[1].title}</h2>
           <p>
             These stay on your device. Only the two visit ids are ever sent to Karman, with the
-            visit records they label.
+            visit records they label{named ? ", and PostHog's own id to PostHog" : ""}.
           </p>
           <Table rows={STORAGE} />
         </section>

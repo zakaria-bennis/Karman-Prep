@@ -10,7 +10,7 @@
 // ============================================================
 
 import { cookies, headers } from "next/headers";
-import { POSTHOG, anyOn } from "@/lib/posthog/rules";
+import { AGREED_COOKIE, POSTHOG, onPublicPages } from "@/lib/posthog/rules";
 import { requiresOptInConsent, type Region } from "./regions";
 
 /** Cookie name used by the banner. */
@@ -54,9 +54,14 @@ export type ConsentState =
 
 export async function resolveConsentState(): Promise<ConsentState> {
   const choice = await getConsent();
-  if (choice === "yes") return "consent_yes";
+  const named = onPublicPages(POSTHOG);
+  // a yes from before PostHog was named is asked once more (lib/posthog/rules.ts)
+  if (choice === "yes")
+    return named && (await cookies()).get(AGREED_COOKIE)?.value !== "yes"
+      ? "banner_ask"
+      : "consent_yes";
   if (choice === "no") return "consent_no";
   const region = await getVisitorRegion();
   if (requiresOptInConsent(region)) return "banner_show";
-  return anyOn(POSTHOG) ? "banner_ask" : "banner_hidden";
+  return named ? "banner_ask" : "banner_hidden";
 }

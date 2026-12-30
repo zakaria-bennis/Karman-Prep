@@ -41,7 +41,7 @@ function clerkFrontendApiHost() {
 const CLERK_FAPI = clerkFrontendApiHost();
 const CSP_REPORT_URI = cspReportUri(process.env.NEXT_PUBLIC_SENTRY_DSN);
 // PostHog, only on a site built with its key (src/lib/posthog/rules.ts)
-const POSTHOG_HOSTS = process.env.NEXT_PUBLIC_POSTHOG_KEY
+const POSTHOG_HOSTS = /^phc_/.test(process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "")
   ? ` ${process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com"} https://us-assets.i.posthog.com`
   : "";
 const CSP_RULES = [
