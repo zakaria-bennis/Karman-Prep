@@ -1,14 +1,13 @@
 // The Private tutoring page, in the home page's world. Five screens (founder, 2026-12-29: trust, flexibility and a
 // tutor who works from what the student needs, "I just don't want it all to be scheduling"):
-//   1 The opening: a tutor who gets to know the student, and what a tutor's page says about one student before a
-//     session, on the tutor portal's own page. No faces here (founder, 2026-12-30)
+//   1 The opening: a curriculum that adapts to the student, and one drawn from the portals' own pieces: the skills
+//     they miss and the week built from them (Curriculum.tsx). No faces here (founder, 2026-12-30)
 //   2 Trust: what a parent hears after each session, beside a parent's phone with the tutor's texts on it
 //   3 Flexibility: the portal's own booking calendar, which books one session by itself and can then be used
 //   4 The two packages, the same size, each in its plan's own color; under them the optional free call (each
 //     card buys its package at checkout, with no call) and the guarantee, whose page lists what the student does
 //   5 The free-call form: a name, a number, an email and a time
 // Words: site-copy.ts sections 31, 35, 32, 33 and 36; numbers: facts.ts.
-import { MODES } from "@/components/site/ByMode";
 import { privatePack } from "@/components/site/deal/pricing-data";
 import { Arrow, Btn } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
@@ -17,6 +16,7 @@ import BookingPane from "./BookingPane";
 import { callWords } from "./call-words";
 import CallForm from "./CallForm";
 import { PRIVATE_FACTS as F } from "./facts";
+import Curriculum from "./Curriculum";
 import ParentTexts from "./ParentTexts";
 import PlanPicker from "./PlanPicker";
 
@@ -41,7 +41,7 @@ export default function PrivateSections({ today, sat }: { today: string; sat: st
             {/* into the packages, for everyone (founder, 2026-12-28) */}
             <Btn label={top.button} href={ROUTES.privateStart} />
           </div>
-          <Knows alt={top.alt} />
+          <Curriculum w={top} />
         </div>
       </section>
 
@@ -118,32 +118,5 @@ function Points({ rows }: { rows: string }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/** The tutor's page for one student, from the real portal (scripts/dev/private-page-shots.mjs), in the page's own day
- *  or night. Each picture's width and height are given, so nothing moves while it loads. */
-function Knows({ alt }: { alt: string }) {
-  return (
-    <div className="pv-screen">
-      {MODES.map((mode) => (
-        <picture key={mode} data-when={mode}>
-          <source
-            media="(max-width: 620px)"
-            srcSet={`/site/private/knows-phone-${mode}.webp`}
-            width={366}
-            height={790}
-          />
-          <img
-            src={`/site/private/knows-desk-${mode}.webp`}
-            alt={alt}
-            width={639}
-            height={666}
-            loading="lazy"
-            decoding="async"
-          />
-        </picture>
-      ))}
-    </div>
   );
 }

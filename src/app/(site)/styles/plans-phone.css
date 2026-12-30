@@ -26,8 +26,8 @@
   .ks .pv-hero .pg-say {
     gap: 14px;
   }
-  /* the air under the main button, with the tutor's page right after it */
-  .ks .pg-in.pv-two:has(> .pv-screen) {
+  /* the air under the main button, with the curriculum right after it */
+  .ks .pg-in.pv-two:has(> .pv-plan) {
     gap: 34px;
   }
   .ks .pv-hero ~ .pg-sect {
