@@ -7,6 +7,7 @@
  *    fixed and priors centred on each question's cold-start values from its 1 to 7 rating.
  * The results go to quiz_questions.calib_* (column-only updates). Scoring blends them in by how many answers
  * back them (src/lib/sat-engine/params.ts), and not at all until a question has 50 (founder, 2026-12-29).
+ * An exam on hold learns nothing (learning-hold.ts).
  * Measured on invented students (calibration.test.ts), the same answers then score at most 30 points
  * differently.
  */
@@ -25,6 +26,7 @@ import {
   paramsOf,
   type EngineItem,
 } from "@/lib/sat-engine/params";
+import { learningOnHold } from "./learning-hold";
 import { loadExamQuestions } from "./questions";
 import { NORM_MIN_ANSWERS, bandOf, median } from "./pacing";
 import { skill72Tags } from "./store";
@@ -95,6 +97,7 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 export async function recalibrateForm(
   form: number
 ): Promise<{ sittings: number; updated: number }> {
+  if (learningOnHold(form)) return { sittings: 0, updated: 0 };
   // every row, a page at a time: one read stops at 1,000 rows, so a hundred sittings' ~9,800 answers
   // were calibrated from about a tenth of them (data audit, 2026-12-04)
   const sittings = await readAll<{ id: string }>((from, to) =>
