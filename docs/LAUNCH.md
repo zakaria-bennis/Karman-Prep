@@ -9,11 +9,11 @@ also when it is small and finished.
 
 - The rebuilt portals, 55 places, the study plan, hands-on lessons (no videos yet), the public pages' new words
 - The new explanations (717, with 708, and the display fixes of 733), the home headline (720), the slim cookie note (719)
-- The 80 engagement changes (711), search and the state, country and college pages (742), the footer pages (722)
+- The 80 engagement changes (711), the college scores page (742; its state and country pages were removed December 29), the footer pages (722)
 - The AI (721 to 752) with every switch off, the pencil (740), the bank tool (744)
 - Everything already live on `main` up to December 25
 
-Held back inside it: West Virginia (`HELD_PAGES`), and every AI switch.
+Held back inside it: every AI switch.
 
 ## How to add something
 

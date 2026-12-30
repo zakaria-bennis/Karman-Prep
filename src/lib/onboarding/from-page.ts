@@ -1,6 +1,6 @@
-// A score and a goal given on a public page (the college scores, a country page), carried into the
+// A score and a goal given on a public page (the college scores), carried into the
 // plan-finder so it never asks for them again (founder, 2026-11-25: never the same thing twice; 2026-12-24:
-// the search pages lead into the funnel). Kept in this tab only, read once. Never in the address: a score is
+// the college scores lead into the funnel). Kept in this tab only, read once. Never in the address: a score is
 // the student's own.
 import { okScore } from "@/lib/marketing/lead-rules";
 import { keepKnown } from "./known";

@@ -1,5 +1,12 @@
 # The college list: what is on it, what is not, and how the search finds a college
 
+The one page made to be found in search. The pages by country, the admissions guides and the state pages were removed
+on December 29, 2026 (founder); their old addresses open the home page (`next.config.mjs`).
+
+A visitor types a score, taps a college and sees the points to go. The score and the goal go to the plan-finder in the
+browser's own storage, never in the address (`src/lib/onboarding/from-page.ts`). After changing how the page looks, run
+`node scripts/dev/public-edges-check.mjs --base <address>`: it measures both sides of the page at five widths.
+
 Checked December 25, 2026. Page: `/sat-scores-for-colleges`. Numbers: `src/lib/marketing/college-sat.ts`. Names:
 `src/lib/marketing/search/college-names.ts`.
 

@@ -556,7 +556,6 @@ privacy: Privacy Policy = What we collect, and why.
 refunds: Refund Policy = What is refunded, plan by plan.
 cookies: Cookie Policy = What we keep in your browser.
 test link: Take a free SAT practice test
-abroad link: SAT prep outside the U.S.
 
 ## 141 Schools: a class in the portal
 headline: See how a whole class is doing
@@ -595,7 +594,6 @@ tutors link: For tutors
 pricing link: Pricing
 free test link: Free practice test
 college scores link: College SAT scores
-abroad link: Outside the U.S.
 guarantee link: The guarantee
 faq link: FAQ
 about link: About

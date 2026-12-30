@@ -1,8 +1,8 @@
 "use client";
-// The score box the college list and the country pages open with, and the two ways on from it: the
+// The score box the college list opens with, and the two ways on from it: the
 // plan-finder, which is handed the score and the goal and never asks for them again, or the free practice
 // test for a student with no score yet.
-import { useEffect, useId, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useSyncExternalStore } from "react";
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { track } from "@/lib/analytics/client";
@@ -105,9 +105,8 @@ export function ScoreAsk({
   state,
   goal,
   says,
-  children,
 }: {
-  /** Which page this is, for the count of who goes on: "colleges" or "country-kenya". */
+  /** Which page this is, for the count of who goes on: "colleges". */
   at: string;
   words: ScoreWords;
   state: ReturnType<typeof useScore>;
@@ -115,7 +114,6 @@ export function ScoreAsk({
   goal: number | null;
   /** What the score means here, said again whenever it changes. */
   says: string;
-  children?: ReactNode;
 }) {
   const id = useId();
   const { typed, score, wrong, fixed, type, settle } = state;
@@ -154,7 +152,6 @@ export function ScoreAsk({
       <p id={`${id}r`} aria-live="polite">
         {wrong ? W.wrong : fixed ? `${W.wrong} ${says}` : says}
       </p>
-      {children}
       <div className="spa-go">
         <a className="btn when-out" href={ROUTES.start} onClick={() => carry(at, state, goal)}>
           <span className="lb">{W.plan}</span>

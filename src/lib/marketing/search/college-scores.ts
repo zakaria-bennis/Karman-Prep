@@ -104,10 +104,6 @@ export const COLLEGE_SCORES = {
       : n === all
         ? "Your score is at or above the average at every college shown."
         : `Your score is at or above the average at ${n} of the ${all} colleges shown.`,
-  /** The pages about one state, and the list of countries: small, at the side of the free test. */
-  states: "What a score is worth in",
-  abroad: "SAT scores outside the U.S.",
-  more: "More about scores",
   source: [
     "These are averages of admitted students, not cutoffs, from the U.S. Department of Education's",
     "College Scorecard",

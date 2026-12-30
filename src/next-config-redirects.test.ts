@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 import { matchRoute } from "@/lib/page-studio/routes";
 
@@ -49,5 +50,31 @@ describe("the old Learn addresses", () => {
     expect(fs.existsSync(path.join(app, "reading"))).toBe(false);
     for (const kept of ["layout.tsx", "loading.tsx", "daily-ten/page.tsx", "history/page.tsx"])
       expect(fs.existsSync(path.join(app, kept)), kept).toBe(true);
+  });
+});
+
+describe("the old country, guide and state pages", () => {
+  /** Where an address goes, read the way Next.js reads the table: the first source that matches. */
+  const goes = async (address: string) =>
+    (await redirects()).find((r) => getPathMatch(r.source, { strict: true })(address));
+
+  it("open the home page for good, in every language and at any depth", async () => {
+    for (const old of [
+      "/sat-prep",
+      "/sat-prep/india",
+      "/sat-prep/morocco/fr",
+      "/sat-prep/kenya/us-universities",
+      "/sat-prep/bangladesh/bn/us-universities",
+      "/sat-scores",
+      "/sat-scores/florida",
+      "/sat-scores/west-virginia",
+      "/sat-scores/texas/anything/deeper",
+    ])
+      expect(await goes(old), old).toMatchObject({ destination: "/", permanent: true });
+  });
+
+  it("leave the college scores page and the other pages alone", async () => {
+    for (const kept of ["/sat-scores-for-colleges", "/free-practice-test", "/research", "/schools"])
+      expect(await goes(kept), kept).toBeUndefined();
   });
 });
