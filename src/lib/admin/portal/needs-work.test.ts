@@ -26,7 +26,8 @@ function table(name: string) {
 }
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
 
-import { chats, payments } from "./needs-work";
+import { payments } from "./needs-payments";
+import { chats } from "./needs-work";
 
 const event = (source: string, processed: boolean, type: string, subject: string) => ({
   id: subject,

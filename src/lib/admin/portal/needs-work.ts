@@ -1,86 +1,17 @@
 import "server-only";
 /*
- * The rest of Today's lists (./needs.ts): failed payments, tutors who owe something, held chat messages,
+ * The rest of Today's lists (./needs.ts): tutors who owe something, held chat messages,
  * what broke, and who is new. All but the chat have no "settled" of their own in their tables.
  */
 import { questionOf } from "@/lib/chat/extras";
 import { questionText } from "@/lib/chat/shared";
 import { NOTE_HOURS } from "@/lib/tutor-portal/rules";
-import { stripeDashboardUrl, stripeTestMode } from "../stripe-link";
 import { adb, DAY, fullName } from "./db";
 import { LOOK_BACK, day, facts, must, peopleBy, type Person } from "./needs-read";
 import type { Need } from "./needs-types";
-import { alertKind } from "./today";
 
-/** webhook_events source of an email to a buyer (billing/alerts.ts emailBuyerUntilSent). */
-const BUYER_NOTICE = "buyer-notice";
 /** Sign-ups show for two days, or until he has seen them. */
 const NEW_FOR = 2 * DAY;
-
-/** An alert's subject, without its shouted front ("Cohort PAUSED: …" reads "Cohort paused: …"). */
-const plainSubject = (s: string | undefined) =>
-  (s ?? "Stripe could not take it")
-    .replace(/^[A-Z ]+:\s*/, "")
-    .replace(/\b[A-Z]{4,}\b/g, (w) => w.toLowerCase());
-
-/** The alert without the person's name at its end: the row is called by it already. */
-const said = (subject: string, person: Parameters<typeof fullName>[0]) => {
-  const end = `, ${fullName(person)}`;
-  return person && subject.endsWith(end) ? subject.slice(0, -end.length) : subject;
-};
-
-/** Payments that failed and cohort seats paused for one (the alerts Stripe's webhook records). */
-export async function payments(now: number): Promise<Need[]> {
-  const alerts = await must<{
-    id: string;
-    source: string;
-    processed: boolean | null;
-    event_type: string;
-    received_at: string;
-    raw_payload: { subject?: string; lines?: string[] } | null;
-  }>(
-    adb()
-      .from("webhook_events")
-      .select("id, source, processed, event_type, received_at, raw_payload")
-      .in("source", ["billing-alert", BUYER_NOTICE])
-      .gte("received_at", new Date(now - LOOK_BACK).toISOString())
-      .order("received_at", { ascending: false })
-      .limit(300)
-  );
-  // a buyer's own email counts only while it has not been sent
-  const failed = alerts.filter((a) =>
-    a.source === BUYER_NOTICE
-      ? !a.processed
-      : alertKind(a.event_type, a.raw_payload?.subject ?? "") === "failed"
-  );
-  const emailOf = (lines: string[]) => /[^\s@:,]+@[^\s@,]+\.[a-z]+/i.exec(lines.join("\n"))?.[0];
-  const emails = failed.flatMap((a) => emailOf(a.raw_payload?.lines ?? []) ?? []);
-  const who = emails.length
-    ? await must<{ id: string; email: string } & Parameters<typeof fullName>[0]>(
-        adb().from("users").select("id, email, first_name, last_name").in("email", emails)
-      )
-    : [];
-  return failed.map((a) => {
-    const lines = a.raw_payload?.lines ?? [];
-    const subject = plainSubject(a.raw_payload?.subject);
-    const email = emailOf(lines) ?? null;
-    const person = who.find((u) => u.email.toLowerCase() === email?.toLowerCase());
-    const stripeId = /\b(?:cus|sub|in|pi|ch)_[A-Za-z0-9_]{6,}/.exec(lines.join("\n"))?.[0];
-    return {
-      kind: "payment",
-      id: `payment:${a.id}`,
-      title: person ? fullName(person) : "A payment failed",
-      detail: said(a.source === BUYER_NOTICE ? `Email not sent: ${subject}` : subject, person),
-      at: a.received_at,
-      late: true,
-      // their email and Stripe's id are the buttons beside it
-      lines: lines.filter((l) => l !== email && l !== stripeId),
-      email,
-      stripe: stripeId ? stripeDashboardUrl(stripeId, stripeTestMode()) : null,
-      person: person?.id ?? null,
-    };
-  });
-}
 
 /** Tutors with a finished session they have not written up (it is due to the parents within a day, and
  *  their pay waits on it), and tutors with students who cannot be booked yet. */

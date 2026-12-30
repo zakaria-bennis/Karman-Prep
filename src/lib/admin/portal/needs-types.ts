@@ -55,7 +55,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
 /** The same, said of several ("4 more calls"). */
 export const KIND_MANY: Record<NeedKind, string> = {
   broken: "that broke",
-  payment: "failed payments",
+  payment: "payments",
   private: "families with no tutor",
   message: "messages",
   move: "sessions to move",
