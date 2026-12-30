@@ -1,0 +1,331 @@
+/* The tutor's welcome (page.tsx): words and choices on the bare wall of our cabin's room, beside its window. By day the
+   room is full of snow light and the words are dark; at night the lamp is on, the window is dark and the words are
+   light. No box and no edge: the wall is only lighter or darker behind the words. */
+.ks.tw-page {
+  --tw-ink: #fbf4ea;
+  --tw-wall: 26 13 6;
+  --tw-go: #f9b548;
+  --tw-pill:
+    linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.04)), rgb(44 23 14 / 0.62);
+  --tw-edge: rgb(255 240 222 / 0.36);
+  --tw-line: rgb(255 240 222 / 0.55);
+  /* the ceiling stays dark by day too, so what lies on it is light in both */
+  --tw-top: #fbf4ea;
+  --tw-side: var(--gutter);
+  --tw-wide: clamp(372px, 29vw, 440px);
+}
+.ks.tw-page[data-mode="light"] {
+  --tw-ink: #2a1a0e;
+  --tw-wall: 255 249 240;
+  --tw-go: #ee9a2a;
+  --tw-pill:
+    linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.2)), rgb(255 246 232 / 0.5);
+  --tw-edge: rgb(92 58 30 / 0.42);
+  --tw-line: rgb(42 26 14 / 0.5);
+}
+/* nothing scrolls under the name, so the bar has no color of its own */
+.ks.lit.tw-page .hd {
+  background: none;
+  animation: none;
+  color: var(--tw-ink);
+}
+.ks.tw-page .hd::before {
+  display: none;
+}
+.ks .tw-out {
+  min-height: 44px;
+  margin-right: -8px;
+  padding: 0 8px;
+  background: none;
+  color: var(--tw-top);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.ks .tw {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: end;
+  min-height: 100svh;
+  padding: 100px var(--tw-side) 76px;
+  color: var(--tw-ink);
+}
+.ks .tw::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    270deg,
+    rgb(var(--tw-wall) / 0.84),
+    rgb(var(--tw-wall) / 0.78) calc(var(--tw-side) + var(--tw-wide) * 0.8),
+    rgb(var(--tw-wall) / 0.6) calc(var(--tw-side) + var(--tw-wide)),
+    transparent calc(var(--tw-side) + var(--tw-wide) + 170px)
+  );
+}
+.ks[data-mode="light"] .tw::before {
+  -webkit-mask-image: linear-gradient(transparent 76px, #000 156px);
+  mask-image: linear-gradient(transparent 76px, #000 156px);
+}
+/* behind the name and "Sign out" */
+.ks .tw::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 130px;
+  pointer-events: none;
+  background: linear-gradient(rgb(30 16 8 / 0.66), rgb(30 16 8 / 0.5) 56px, transparent);
+}
+.ks .tw-in {
+  position: relative;
+  width: var(--tw-wide);
+}
+.ks.lit .tw h1 {
+  margin: 0;
+  color: var(--tw-ink);
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: clamp(38px, 3vw, 46px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.ks .tw p {
+  margin: 18px 0 0;
+  color: var(--tw-ink);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ks .tw b {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- the choices ---------- */
+.ks .tw-ways {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+}
+.ks .tw :is(.tw-way, .tw-go) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 28px;
+  border: 0;
+  border-radius: 36px;
+  background: var(--tw-pill);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 1px var(--tw-edge);
+  color: var(--tw-ink);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    scale var(--t-press) var(--out),
+    box-shadow var(--t-ui) var(--out);
+}
+.ks .tw-way small {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+}
+.ks .tw :is(.tw-way, .tw-go) > svg {
+  flex: none;
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .tw .tw-main {
+  background: var(--tw-go);
+  box-shadow: none;
+  color: #24160a;
+}
+.ks .tw .tw-go {
+  justify-content: center;
+  width: fit-content;
+  min-height: 60px;
+  margin-top: 28px;
+  padding: 0 32px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .tw .tw-way:not(.tw-main, [aria-disabled]):hover {
+    box-shadow: inset 0 0 0 2px var(--tw-line);
+  }
+  .ks .tw .tw-main:not([aria-disabled]):hover {
+    box-shadow: 0 10px 24px -12px rgb(20 8 0 / 0.75);
+  }
+  .ks .tw-out:hover {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+  }
+}
+.ks .tw :is(.tw-way, .tw-go):not([aria-disabled]):active {
+  scale: 0.97;
+}
+/* one is on its way: the others wait */
+.ks.tw-page [aria-disabled] {
+  cursor: default;
+}
+.ks .tw [aria-disabled]:not([aria-busy]) {
+  opacity: 0.55;
+}
+.ks .tw-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 14px;
+}
+.ks .tw-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--tw-ink);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--tw-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
+}
+.ks.tw-page :is(.tw-out, .tw-way, .tw-go, .tw-link):focus-visible {
+  outline: var(--ring-w) solid var(--tw-ink);
+  outline-offset: var(--ring-gap);
+}
+.ks.tw-page .tw-out:focus-visible {
+  outline-color: var(--tw-top);
+}
+.ks.tw-page :is(.tw-out, .tw-link):focus-visible {
+  border-radius: 10px;
+}
+
+/* ---------- waiting for Stripe ---------- */
+.ks .tw-wait {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  height: 44px;
+  margin-top: 18px;
+}
+.ks .tw-wait i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  animation: tw-wait 1.5s ease-in-out infinite;
+}
+.ks .tw-wait i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.ks .tw-wait i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes tw-wait {
+  35% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- phones, and any screen higher than it is wide: the window above, the words under it ---------- */
+@media (orientation: portrait) {
+  .ks.tw-page {
+    --tw-wide: min(100%, 520px);
+  }
+  .ks .tw {
+    align-content: end;
+    justify-items: center;
+    /* the light and dark button has the corner under the last choice */
+    padding: 96px var(--tw-side) max(76px, calc(env(safe-area-inset-bottom) + 72px));
+  }
+  .ks .tw::before {
+    background: linear-gradient(
+      transparent 38%,
+      rgb(var(--tw-wall) / 0.86) 58%,
+      rgb(var(--tw-wall) / 0.9)
+    );
+  }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .ks .tw::before {
+    background: linear-gradient(
+      transparent 24%,
+      rgb(var(--tw-wall) / 0.86) 46%,
+      rgb(var(--tw-wall) / 0.9)
+    );
+  }
+  /* fewer words start lower, and leave more of the window clear */
+  .ks .tw:not(:has(.tw-ways))::before {
+    background: linear-gradient(
+      transparent 36%,
+      rgb(var(--tw-wall) / 0.86) 58%,
+      rgb(var(--tw-wall) / 0.9)
+    );
+  }
+  .ks.lit .tw h1 {
+    font-size: 34px;
+  }
+  .ks .tw p {
+    margin-top: 10px;
+    font-size: 17px;
+    line-height: 1.42;
+  }
+  .ks .tw-ways {
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .ks .tw .tw-way {
+    min-height: 62px;
+    padding: 8px 22px;
+    font-size: 17px;
+  }
+  .ks .tw-way small {
+    font-size: 14.5px;
+  }
+  .ks .tw .tw-go {
+    width: 100%;
+    margin-top: 20px;
+  }
+}
+/* ---------- a phone on its side: the page scrolls, and what belongs to its top and bottom goes with it ---------- */
+@media (orientation: landscape) and (max-height: 620px) {
+  .ks.lit.tw-page .hd,
+  .ks.tw-page .theme.theme.theme.theme,
+  .ks .tw::after {
+    position: absolute;
+  }
+  .ks .tw::after {
+    height: 92px;
+    background: linear-gradient(rgb(30 16 8 / 0.82), rgb(30 16 8 / 0.74) 62%, transparent);
+  }
+  .ks[data-mode="light"] .tw::before {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .tw-wait i {
+    animation: none;
+    opacity: 0.8;
+  }
+  .ks .tw :is(.tw-way, .tw-go) {
+    transition: none;
+  }
+}

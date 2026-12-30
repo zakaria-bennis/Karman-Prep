@@ -12,12 +12,6 @@
  *     content and cream cards on it, lifted by a soft shadow;
  *   - Young Serif for headings, Hanken Grotesk for everything else (the logo is KarmanLogo);
  *   - springy movement that settles when pressed.
- * The painted landscape stays behind the portals (PRODUCT.md); the founder decides whether the
- * home page's flown landscape should replace it.
- *
- * The look is on by default. `?look=painted` (remembered in this browser) shows the approved
- * painted look of 2026-11-08 for comparison, and `?look=lit` comes back. Once the founder picks,
- * delete the losing look and the switch (PortalShell's BOOT script).
  */
 
 :root:not([data-kp-look="painted"]) .kp-shell {
@@ -90,14 +84,6 @@
   color-scheme: dark;
 }
 
-/* ---------- The box: a soft band of mist with rounded ends, not a tinted square ---------- */
-:root:not([data-kp-look="painted"]) .kp-shell .kp-panel {
-  border-radius: 30px;
-  background: color-mix(in srgb, var(--mist) 82%, transparent);
-  box-shadow: 0 30px 70px -40px rgb(29 26 34 / 0.55);
-  backdrop-filter: saturate(1.2);
-  -webkit-backdrop-filter: saturate(1.2);
-}
 :root:not([data-kp-look="painted"]) .kp-shell .kp-banner {
   border-radius: 22px;
   background: color-mix(in srgb, var(--accent) 14%, var(--card));
@@ -171,33 +157,6 @@
   color: var(--accent-ink);
 }
 
-/* ---------- The heading: Young Serif, ink on a soft glow of mist, as on the home page ---------- */
-:root:not([data-kp-look="painted"]) .kp-shell .kp-top,
-:root:not([data-kp-look="painted"]) .kp-shell[data-picture="light"] .kp-top {
-  color: var(--ink);
-  text-shadow:
-    0 0 26px var(--mist),
-    0 0 10px var(--mist);
-}
-/* Sign out: the site bar's ink, kept readable on bright snow or a dark slope by a close glow of mist */
-:root:not([data-kp-look="painted"]) .kp-shell .kp-out {
-  color: var(--ink);
-  text-shadow:
-    0 0 1px var(--mist),
-    0 0 3px var(--mist),
-    0 0 3px var(--mist),
-    0 0 8px var(--mist),
-    0 0 8px var(--mist),
-    0 0 16px var(--mist),
-    0 0 28px var(--mist);
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-greet {
-  font-size: clamp(32px, 3.2vw, 48px);
-  line-height: 1.1;
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-caret {
-  background: var(--accent);
-}
 :root:not([data-kp-look="painted"]) .kp-shell :focus-visible {
   outline: 3px solid var(--focus-ink, var(--ink));
   outline-offset: 4px;
@@ -213,12 +172,5 @@
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-kp-look="painted"]) .kp-shell :is(.kp-card, .kp-cta) {
     transition: none;
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root:not([data-kp-look="painted"]) .kp-shell .kp-panel {
-    background: var(--bg);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }

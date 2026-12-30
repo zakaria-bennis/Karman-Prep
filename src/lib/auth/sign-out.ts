@@ -5,14 +5,18 @@
  *  cookies alone, which Clerk has already cleared. */
 type SignsOut = { signOut: (afterSignOut: () => void) => Promise<unknown> };
 
-/** Where everyone lands after signing out: the home page. */
+/** Where everyone lands after signing out, unless a button goes somewhere of its own: the home page. */
 export const AFTER_SIGN_OUT = "/";
 
-export function signOutFully(clerk: SignsOut, to: string = AFTER_SIGN_OUT): Promise<void> {
+export function signOutFully(
+  clerk: SignsOut,
+  to: string = AFTER_SIGN_OUT,
+  /** What to do if Clerk fails. Left out, the page still loads, and it shows what the cookies say. */
+  failed?: () => void
+): Promise<void> {
   const leave = () => window.location.assign(to);
-  // if Clerk fails, the home page still loads, and it shows what the cookies say
   return clerk.signOut(leave).then(
     () => undefined,
-    () => leave()
+    () => (failed ?? leave)()
   );
 }
