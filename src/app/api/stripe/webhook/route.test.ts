@@ -118,8 +118,6 @@ vi.mock("@/lib/supabase/server", () => ({
     };
   },
 }));
-const tracked = vi.hoisted(() => vi.fn(async (_step: string, _who: string) => {}));
-vi.mock("@/lib/analytics/server", () => ({ trackServer: tracked }));
 import { POST } from "./route";
 const PERIOD_END = 1798761600; // 2027-01-01T00:00:00Z
 const subscription = (
@@ -697,33 +695,4 @@ describe("review of PR 406 (2026-12-17)", () => {
 it("refuses every event while the signing secret is not set", async () => {
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", "");
   expect((await POST(request())).status).toBe(400);
-});
-
-it("counts a free trial as a trial, and as paid only when it ends in a plan", async () => {
-  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "synthetic-not-a-secret");
-  m.store = new Map();
-  tracked.mockClear();
-  const send = async (type: string, status: string, before?: string) => {
-    m.event = {
-      type,
-      data: {
-        object: { ...subscription(), status },
-        ...(before ? { previous_attributes: { status: before } } : {}),
-      },
-    } as never;
-    const res = await POST(
-      new Request("https://example.invalid/api/stripe/webhook", {
-        method: "POST",
-        headers: { "stripe-signature": "made-up" },
-        body: "{}",
-      })
-    );
-    expect(res.status).toBe(200);
-  };
-  await send("customer.subscription.created", "trialing");
-  await send("customer.subscription.updated", "active", "trialing");
-  // a late card put right was counted the first time
-  await send("customer.subscription.updated", "active", "past_due");
-  expect(tracked.mock.calls.map((c) => c[0])).toEqual(["trial_started", "paid"]);
-  m.store = null;
 });

@@ -5,7 +5,7 @@ import { figureLeadsText } from "@/lib/figures/figure-order";
 import { sectionStart } from "@/lib/quiz/workspace";
 import { showsDots } from "@/lib/quiz/rewards";
 import { toOriginal } from "@/lib/quiz/shuffle";
-import { track } from "@/lib/analytics/client";
+import { questionOpen, track } from "@/lib/analytics/client";
 import { speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import styles from "./quiz-shell.module.css";
 import { AnnotationContext } from "./annotation-context";
@@ -141,6 +141,10 @@ export function QuizShell(props: QuizShellProps) {
   // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)
   const pinched = usePinched();
   const mark = useTraceMark(attemptKey, guarded);
+  useEffect(() => {
+    questionOpen(true);
+    return () => questionOpen(false);
+  }, []);
   useEffect(() => {
     if (q && !props.loading) {
       // speed: the quiz's first question, or the next one, is on screen

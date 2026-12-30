@@ -50,10 +50,21 @@ function readCookie(name: string): string | null {
   return m ? decodeURIComponent(m[1]) : null;
 }
 
-function privacySignal(): boolean {
+export function privacySignal(): boolean {
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
   return nav.doNotTrack === "1" || nav.globalPrivacyControl === true;
 }
+
+/** The answer in the cookie note, when there is one. */
+export const readChoice = () => readCookie(CONSENT_COOKIE);
+
+let question = false;
+/** A quiz or an exam is on screen (QuizShell), or no longer. Nothing outside Karman may watch it. */
+export function questionOpen(open: boolean) {
+  question = open;
+  window.dispatchEvent(new Event("karman:question"));
+}
+export const onQuestion = () => question;
 
 /** May this page record anything at all? */
 export function recordingAllowed(path: string): boolean {
@@ -156,6 +167,8 @@ export function track(name: ClientEventName, props?: Record<string, unknown>, pa
   try {
     if (typeof window === "undefined") return;
     const where = path ?? location.pathname;
+    if (name === "form_step")
+      window.dispatchEvent(new CustomEvent("karman:step", { detail: props }));
     const e = { name, path: where, at: Date.now(), props };
     if (recordingAllowed(where)) add(e);
     else if (siteDefault === null && !privacySignal() && !readCookie(CONSENT_COOKIE))

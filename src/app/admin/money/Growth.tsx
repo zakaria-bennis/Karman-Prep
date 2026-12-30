@@ -4,7 +4,6 @@
 import Link from "next/link";
 import { WEEKS_BACK, loadWeeks, type StepRow, type Week } from "@/lib/analytics/week";
 import {
-  BarChart,
   Chip,
   Empty,
   Facts,
@@ -63,7 +62,23 @@ const date = (d: string) =>
     day: "numeric",
     timeZone: "UTC",
   });
-const address = (p: string) => (p === "/" ? "Home" : p);
+const NAMED: Record<string, string> = {
+  "/": "Home",
+  "/onboarding": "Plan questions",
+  "/onboarding/first-test": "First test",
+  "/pricing": "Pricing",
+  "/reserve": "Reserve a seat",
+  "/reserve/pay": "Pay for a seat",
+  "/checkout/pay": "Pay for a plan",
+  "/program": "SAT Program",
+  "/private-tutoring": "Private",
+  "/for-tutors": "Tutors",
+  "/schools": "Schools",
+  "/faq": "FAQ",
+  "/contact": "Contact",
+  "/free-practice-test": "Free practice test",
+};
+const address = (p: string) => NAMED[p] ?? p;
 
 export async function Growth({ now, back }: { now: number; back: number }) {
   const read = await loadWeeks(back, now).catch((err) => {
@@ -147,7 +162,9 @@ export async function Growth({ now, back }: { now: number; back: number }) {
           />
           <Figure
             label="Trials that paid"
-            value={cash ? outOf(cash.trialsPaid, cash.trialsEnded) : show(null)}
+            value={
+              !cash ? show(null) : cash.trialsEnded ? outOf(cash.trialsPaid, cash.trialsEnded) : "0"
+            }
             note={cash ? `${show(cash.trialsStarted)} started` : "Not read"}
           />
           <Figure
@@ -228,13 +245,12 @@ export async function Growth({ now, back }: { now: number; back: number }) {
                 <Row key={label} title={label} detail={share(n, price.visits)} end={show(n)} />
               ))}
             </Rows>
-            <BarChart
-              label="How long the pricing page was looked at"
-              bars={[
-                { label: "Under 10 s", value: price.under10 },
-                { label: "10 to 30 s", value: price.under30 },
-                { label: "30 to 60 s", value: price.under60 },
-                { label: "Longer", value: price.longer },
+            <Facts
+              items={[
+                { label: "Under 10 s", value: show(price.under10) },
+                { label: "10 to 30 s", value: show(price.under30) },
+                { label: "30 to 60 s", value: show(price.under60) },
+                { label: "Over a minute", value: show(price.longer) },
               ]}
             />
           </>

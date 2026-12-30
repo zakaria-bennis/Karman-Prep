@@ -41,6 +41,7 @@ export default function ConsentChoice() {
         }
       }
       setChoice(next);
+      window.dispatchEvent(new Event("karman:consent"));
     } catch {
       setError(true);
     } finally {

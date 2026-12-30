@@ -121,6 +121,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/email/subscribe",
   "/api/email/stop",
   "/api/consent",
+  "/api/consent/school",
   "/api/ask",
   "/api/build",
   "/api/up",
