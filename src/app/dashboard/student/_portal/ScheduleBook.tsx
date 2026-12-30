@@ -37,7 +37,6 @@ import {
   clockShort,
   dateLong,
   dateShort,
-  hours,
   lengthText,
   skyOf,
   standInSat,
@@ -174,7 +173,6 @@ export default function Book({
   const [note, setNote] = useState(moving?.note ?? "");
   const [done, setDone] = useState<{ start: number; minutes: number } | null>(null);
 
-  const left = hours(account).left + (moving ? moving.minutes / 60 : 0);
   const nothing = days.every((d) => d.times.length === 0);
   const short = nothing && days.every((d) => d.why === "hours");
   // the student came to book and the tutor has no booking calendar: Karman is told

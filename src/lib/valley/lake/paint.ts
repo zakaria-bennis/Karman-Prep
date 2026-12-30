@@ -328,7 +328,9 @@ void main() {
   float drift = texture2D(uNoise, at * .34 + uTime * vec2(.0050, .0032)).r;
   float heat = texture2D(uNoise, at * .72 + drift * .30 - uTime * vec2(.0036, .0060)).r;
   heat = smoothstep(.30, .70, mix(heat, drift, .40));
-  vec3 cool = vec3(.93, .49, .09), cta = vec3(.988, .737, .318), hot = vec3(1., .85, .47);
+  // the main button's own yellow (brand-buttons.css), by day and at dusk
+  vec3 cta = mix(vec3(.976, .710, .282), vec3(.910, .557, .102), uDay);
+  vec3 cool = cta * vec3(.94, .68, .32), hot = mix(cta, vec3(1., .90, .56), .55);
   vec3 glass = heat < .5 ? mix(cool, cta, heat * 2.) : mix(cta, hot, heat * 2. - 1.);
   // the sides and the rounded edge are the heat seen from beside: deeper, never dark
   glass = mix(mix(vec3(.74, .27, .03), vec3(.96, .52, .10), side * side), glass, front);
