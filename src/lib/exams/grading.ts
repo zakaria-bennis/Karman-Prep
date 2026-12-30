@@ -4,6 +4,7 @@
  */
 import { gradeAgainst } from "@/lib/assembler/run-view";
 import { laterOf } from "./answers";
+import { scoredAs } from "./learning-hold";
 import { moduleOf, type ModuleKey, type PlannedModule, type SittingPlan } from "./plan";
 import type { ReadQuestions } from "./question-reader";
 import type { ExamQuestion } from "./questions";
@@ -17,6 +18,7 @@ import {
 } from "./store";
 
 function graded(
+  form: number,
   part: PlannedModule,
   questions: Map<string, ExamQuestion>,
   saved: Map<string, ResponseRow>
@@ -44,7 +46,7 @@ function graded(
     if (q)
       answers.push({
         module: part.key,
-        item: q.engine,
+        item: scoredAs(form, q.engine),
         correct,
         trial,
         answered: !!answer,
@@ -71,7 +73,7 @@ export async function gradeModule(
     responses.filter((r) => r.module === part.key).map((r) => [r.question_id, r])
   );
   for (const row of latest) saved.set(row.question_id, laterOf(saved.get(row.question_id), row));
-  const { rows, answers } = graded(part, questions, saved);
+  const { rows, answers } = graded(sitting.form, part, questions, saved);
   await writeResponses(sitting.id, rows);
   return answers;
 }
@@ -101,7 +103,7 @@ export async function gradedAnswers(
         row?.is_correct ?? (row?.answer ? gradeAgainst(row.answer, q.snapshot) : false);
       answers.push({
         module: part.key,
-        item: q.engine,
+        item: scoredAs(sitting.form, q.engine),
         correct,
         trial: part.trialIds.includes(id),
         answered: !!row?.answer,
