@@ -613,12 +613,18 @@ export async function onSchoolSubscription(sent: Stripe.Subscription): Promise<b
     })
     .eq("id", schoolId);
   if (schoolError) throw schoolError;
-  const { error: grantError } = await db
-    .from("plan_grants")
-    .update({ expires_at: endsAt })
-    .eq("source", "school")
-    .eq("source_ref", schoolId)
-    .is("revoked_at", null);
+  const now = new Date().toISOString();
+  const seats = (expires_at: string) =>
+    db
+      .from("plan_grants")
+      .update({ expires_at })
+      .eq("source", "school")
+      .eq("source_ref", schoolId)
+      .is("revoked_at", null);
+  // time already over ends now, never back at the free year's end: a student's Free questions count from
+  // the day their school's time really ended (plans/free-start.ts). One that had ended keeps its day.
+  const over = Date.parse(endsAt) <= Date.parse(now);
+  const { error: grantError } = await (over ? seats(now).gt("expires_at", now) : seats(endsAt));
   if (grantError) throw grantError;
   return true;
 }

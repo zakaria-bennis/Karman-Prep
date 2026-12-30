@@ -29,17 +29,23 @@ export type QuizAccess = {
   questionLimit: number | null;
   /** Core plans read only the fixed set Free reads of 5,000 (levels 1 to 6). */
   practiceSet: boolean;
+  /** The moment a limited plan's questions count from, for a student whose school's time ended. */
+  freeFrom?: string;
 };
 
 /** Pure: the quiz-flow view of a resolved plan and its usage (usage only matters with limits). A
  *  limited plan whose usage is not known says so with null, never a full 50: Today shows its counter
  *  only with a number (human audit 12). What answers a question always reads it (loadQuizAccess). */
-export function quizAccessFor(plan: PlanAccess, usage?: PlanUsage): QuizAccess {
+export function quizAccessFor(
+  plan: PlanAccess & { freeFrom?: string },
+  usage?: PlanUsage
+): QuizAccess {
   return {
     maxDifficulty: difficultyRangeFor(plan).maximumDifficulty,
     questionsLeft: usage ? questionsLeft(plan, usage) : null,
     questionLimit: plan.entitlements.questionLimit,
     practiceSet: usesPracticeSet(plan),
+    ...(plan.freeFrom ? { freeFrom: plan.freeFrom } : {}),
   };
 }
 
@@ -48,12 +54,12 @@ export async function loadQuizAccess(clerkId: string): Promise<QuizAccess & { li
   // A plan that cannot be read is an error to try again, never Free: read as Free, a paying student
   // past 100 answers met the upgrade wall mid-quiz, and a run started then kept Free's limits for
   // the day (reliability sweep, 2026-12-09). A plan read that finds no plan is Free (getPlan).
-  const plan: PlanAccess = await getPlan(clerkId).catch((error: unknown) => {
+  const plan = await getPlan(clerkId).catch((error: unknown) => {
     console.error("[quiz access] plan could not be read", error);
     throw new Error("Plan could not be read");
   });
   const limited = plan.entitlements.questionLimit !== null;
-  const usage = limited ? await getUsage(clerkId) : undefined;
+  const usage = limited ? await getUsage(clerkId, plan.freeFrom) : undefined;
   return { ...quizAccessFor(plan, usage), limited };
 }
 
@@ -71,10 +77,10 @@ export async function assertQuestionsLeft(clerkId: string): Promise<QuizAccess> 
 /** The same check again for a plan read a moment ago: only its count is read. */
 export async function assertStillLeft(
   clerkId: string,
-  { questionLimit }: Pick<QuizAccess, "questionLimit">
+  { questionLimit, freeFrom }: Pick<QuizAccess, "questionLimit" | "freeFrom">
 ): Promise<void> {
   if (questionLimit === null) return;
-  if ((await getUsage(clerkId)).questionsAnswered >= questionLimit)
+  if ((await getUsage(clerkId, freeFrom)).questionsAnswered >= questionLimit)
     throw new PlanLimitError(FREE_QUESTIONS_MESSAGE);
 }
 

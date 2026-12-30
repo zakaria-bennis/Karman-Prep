@@ -7,7 +7,7 @@ import { countedQuestionIds } from "@/lib/plans";
 import { inHandInTurn } from "./hand-in-turn";
 import { assertStillLeft, type QuizAccess } from "./plan-gate";
 
-type Left = Pick<QuizAccess, "questionsLeft">;
+type Left = Pick<QuizAccess, "questionsLeft" | "freeFrom">;
 
 /** Pure: of `ids`, in order, those counted already and the first `left` new ones. */
 export function fitting(
@@ -23,12 +23,12 @@ export function fitting(
  *  spoken for by other work already begun (play/server/mistake-homework.ts), new ones of which take their room first. */
 export async function idsThatFit(
   clerkId: string,
-  { questionsLeft }: Left,
+  { questionsLeft, freeFrom }: Left,
   ids: readonly string[],
   held: ReadonlySet<string> = new Set()
 ): Promise<Set<string> | null> {
   if (questionsLeft === null || ids.length + held.size <= questionsLeft) return null;
-  const counted = await countedQuestionIds(clerkId);
+  const counted = await countedQuestionIds(clerkId, freeFrom);
   let left = questionsLeft;
   for (const id of held) if (!counted.has(id)) left -= 1;
   return fitting(ids, new Set([...counted, ...held]), Math.max(0, left));
@@ -39,7 +39,7 @@ export async function idsThatFit(
  *  for an answer that does not count. */
 export async function saveInTurn<T>(
   clerkId: string,
-  access: Pick<QuizAccess, "questionLimit"> | null,
+  access: Pick<QuizAccess, "questionLimit" | "freeFrom"> | null,
   save: () => Promise<T>
 ): Promise<T> {
   if (!access || access.questionLimit === null) return save();

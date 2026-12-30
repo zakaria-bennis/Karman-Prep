@@ -51,6 +51,7 @@ const OF_USER: Record<string, string> = {
   tutor_homework: "student_user_id",
   school_seats: "student_user_id",
 };
+const oneOf = (table: string, local: string): Join => ({ table, many: false, local, remote: "id" });
 const EMBEDS: Record<string, Join> = {
   ...Object.fromEntries(
     Object.entries(OF_USER).map(([table, remote]) => [
@@ -79,12 +80,9 @@ const EMBEDS: Record<string, Join> = {
   "chat_channels.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "cohort_members.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "users.study_plans": { table: "study_plans", many: false, local: "id", remote: "user_id" },
-  "school_seats.school_classes": {
-    table: "school_classes",
-    many: false,
-    local: "class_id",
-    remote: "id",
-  },
+  "school_seats.school_classes": oneOf("school_classes", "class_id"),
+  "school_classes.users": oneOf("users", "teacher_user_id"),
+  "school_classes.schools": oneOf("schools", "school_id"),
   "tutor_affiliate_redemptions.tutor_affiliates": {
     table: "tutor_affiliates",
     many: false,

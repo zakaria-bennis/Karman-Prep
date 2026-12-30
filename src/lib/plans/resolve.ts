@@ -280,7 +280,8 @@ export async function getPlan(
   const [tester, own, grants] = await Promise.all([
     testerChoice(id, source, env),
     source.subscriptions([id]),
-    source.grants(id),
+    // the revoked ones too: a school's seat that was given up still tells (freeFrom below)
+    (source.everyGrant ?? source.grants)(id),
   ]);
   if (tester) return testerResolvedPlan(id, tester);
   const current = grants.filter((grant) => isGrantCurrent(grant, now));
@@ -314,7 +315,7 @@ export async function getPlan(
   )
     ? await hoursLeftOf(id, source)
     : undefined;
-  return resolvePlan({
+  const plan = resolvePlan({
     userId: id,
     subscriptions: [...own, ...sponsors],
     grants,
@@ -325,6 +326,12 @@ export async function getPlan(
     depositSeats,
     now,
   });
+  // asked only for a student on Free who has had a school's seat, so nobody else waits for it
+  const freeFrom =
+    plan.entitlements.questionLimit !== null && grants.some((g) => g.source === "school")
+      ? await source.freeFrom?.(id)
+      : null;
+  return freeFrom ? { ...plan, freeFrom } : plan;
 }
 
 const isPrivatePlan = (planId: string) => planId === "private-10" || planId === "private-20";
@@ -361,13 +368,15 @@ export async function setTesterPlan(
   return testerResolvedPlan(id, planId);
 }
 
-/** Free-plan usage. Only needed when the plan has a `questionLimit`. */
+/** Free-plan usage. Only needed when the plan has a `questionLimit`. `freeFrom` is the plan's own
+ *  (ResolvedPlan): the moment its questions count from. */
 export async function getUsage(
   userId: string,
+  freeFrom: string | undefined,
   source: PlanDataSource = supabasePlanDataSource()
 ): Promise<PlanUsage> {
   const id = clerkIdSchema.parse(userId);
-  return { questionsAnswered: await source.answeredQuestionCount(id) };
+  return { questionsAnswered: await source.answeredQuestionCount(id, freeFrom) };
 }
 
 async function roster(tutorUserId: string, source: PlanDataSource, now: Date) {

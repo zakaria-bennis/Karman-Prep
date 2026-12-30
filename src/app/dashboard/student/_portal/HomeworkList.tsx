@@ -8,7 +8,7 @@ import { DailyTen, Item } from "./HomeworkBits";
 import { ChallengeCard } from "./HomeworkChallenge";
 import type { HomeworkDay, Work } from "./homeworkData";
 import { DAILY, startOf } from "./homeworkStart";
-import { asksOut, held } from "./nextTask";
+import { asksOut, held, laterExam } from "./nextTask";
 import { usePortalData } from "./portalData";
 import type { useBegun } from "./useBegun";
 import styles from "./homework.module.css";
@@ -49,43 +49,57 @@ export function HomeworkList({
   const real = usePortalData() !== null;
   const [open, setOpen] = useState(false);
   const left = day.work.filter((w) => w.state !== "done");
+  /** A school class's homework comes before the rest of the day (founder, 2026-12-30). */
+  const given = left.filter((w) => w.className);
+  const ofClass = [...given.filter((w) => !laterExam(w)), ...given.filter(laterExam)];
+  const mine = left.filter((w) => !w.className);
+  const classFirst = ofClass.find((w) => !held(w, out) && !laterExam(w));
   // a Daily 10 half done can be finished, whatever the plan has left
   const tenBegun = has.begun(DAILY, { kind: "daily" });
   const tenOut = out && !tenBegun;
-  const first = daily && !tenOut ? undefined : left.find((w) => !held(w, out));
+  const first = classFirst ?? (daily && !tenOut ? undefined : mine.find((w) => !held(w, out)));
+  const list = (work: Work[]) =>
+    work.length > 0 && (
+      <ul className={styles.list}>
+        {work.map((w) => (
+          <Item
+            key={w.id}
+            work={w}
+            quiet={behind || (challenge && !classFirst) || w !== first}
+            out={asksOut(w, out)}
+            begun={has.begun(w.id, startOf(w, real))}
+            midway={has.midLesson(w)}
+            onStart={planned && day.from > 0 ? undefined : onStart}
+          />
+        ))}
+      </ul>
+    );
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
   return (
     <>
+      {list(ofClass)}
       {/* the challenge question leads the day, then the Daily 10. The first one left is the big card with the one
           bright Start; a level check left half way comes before both */}
       {(daily || challenge) && (
         <div className={styles.lead}>
-          {challenge && <ChallengeCard onStart={onChallenge} big={!behind} quiet={behind} />}
+          {challenge && (
+            <ChallengeCard
+              onStart={onChallenge}
+              big={!behind && !classFirst}
+              quiet={behind || !!classFirst}
+            />
+          )}
           {daily && (
             <DailyTen
               onStart={onDaily}
               begun={tenBegun}
               out={tenOut}
-              big={!behind && !challenge && !tenOut}
+              big={!behind && !challenge && !tenOut && !classFirst}
             />
           )}
         </div>
       )}
-      {left.length > 0 ? (
-        <ul className={styles.list}>
-          {left.map((work) => (
-            <Item
-              key={work.id}
-              work={work}
-              quiet={behind || challenge || work !== first}
-              out={asksOut(work, out)}
-              begun={has.begun(work.id, startOf(work, real))}
-              midway={has.midLesson(work)}
-              onStart={planned && day.from > 0 ? undefined : onStart}
-            />
-          ))}
-        </ul>
-      ) : null}
+      {list(mine)}
       {/* opened, the done work rises to sit right under what is left, the same width */}
       {done.length > 0 && (
         <AnimatePresence initial={false}>

@@ -24,8 +24,7 @@ import { getsReviewSets } from "./review-set-rules";
 import { studentSets } from "./review-sets";
 
 /** A piece of work on its day: days from today (0 today, less than 0 past), and where it opens. */
-/** `className`: the school class it was given in. */
-export type RealWork = Work & { from: number; href: string | null; className?: string };
+export type RealWork = Work & { from: number; href: string | null };
 
 export interface RealHomework {
   work: RealWork[];

@@ -11,7 +11,8 @@ import { redirect } from "next/navigation";
 import { accountRow, signedInStudent } from "./account";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
-import { meetingsOf, type ClassMeeting } from "@/lib/school/homework";
+import { lastSchoolDay } from "@/lib/school/ending";
+import { meetingsOf, termsOf, type ClassMeeting } from "@/lib/school/homework";
 import { countOpenHomework, taughtRows } from "./homework";
 import { getPlan } from "@/lib/plans";
 import { refundedChatOf } from "@/lib/chat/refunded";
@@ -48,13 +49,15 @@ export interface StudentContext {
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
   hasTutor: boolean;
-  /** On Free or Pro, taught only by the class of a Cohort seat that has not opened yet, or on a Pro plan of
-   *  their own and an outside tutor's code: their own study plan goes on, with anything set for them beside it. */
+  /** In a school class, or on Free or Pro and taught only by the class of a Cohort seat that has not opened yet,
+   *  or on a Pro plan of their own and an outside tutor's code: their own study plan goes on, with anything set for them beside it. */
   ownPlan?: boolean;
   /** Seated in a school class (a teacher can set work), so the menu has Homework. */
   inSchool: boolean;
   /** Their school classes that meet on Zoom. */
   meetings?: ClassMeeting[];
+  /** On their school's Pro alone, with no renewal set: its last day (YYYY-MM-DD). */
+  schoolEnds?: string;
   /** On a Karman tutor's roster, so the menu has Homework too. */
   onRoster?: boolean;
   /** On Free or Pro, on the code of an outside tutor whose plan is running: they teach the student now. */
@@ -85,7 +88,12 @@ type Db = SupabaseClient;
 
 /** The plan the student holds: the resolved one, or Free when there is none or it could not be read. */
 const planOf = (resolved: Awaited<ReturnType<typeof getPlan>> | null): StudentPlan =>
-  resolved ? studentPlan(resolved.planId, resolved.entitlements) : studentPlan("free");
+  resolved
+    ? {
+        ...studentPlan(resolved.planId, resolved.entitlements),
+        ...(resolved.freeFrom ? { freeFrom: resolved.freeFrom } : {}),
+      }
+    : studentPlan("free");
 
 export async function loadStudentContext(
   /** Called with the student's Clerk id the moment it is known, before their account is read: the
@@ -167,6 +175,20 @@ export async function studentContextFor(
   const onCode =
     portalPlanOf(plan.id) === "practice" &&
     !!resolved?.sources?.some((s) => s.kind === "tutor-affiliate");
+  // a school student has one too, beside the class's homework (founder, 2026-12-30); one in a Cohort or on a
+  // Karman tutor's roster follows them
+  const hasOwnPlan =
+    !taught.failed &&
+    !taught.tutors.length &&
+    (inSchool
+      ? (!inCohort || !!resolved?.cohortOpens) && portalPlanOf(plan.id) === "practice"
+      : (resolved?.cohortOpens ? inCohort || onCode : onCode && !inCohort) &&
+        (plan.id === "free" || plan.id === "pro"));
+  // on the school's Pro and nothing else: the day it ends is theirs to know
+  const schoolEnds =
+    plan.id === "practice" && resolved?.sources.every((s) => s.kind === "school")
+      ? lastSchoolDay(termsOf(taught.seats))
+      : null;
   const testType = row.test_type === "psat" || row.test_type === "sat" ? row.test_type : null;
 
   return {
@@ -186,15 +208,10 @@ export async function studentContextFor(
     ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
     homeworkOpen,
     hasTutor: inCohort || taught.tutors.length > 0 || inSchool || onCode || homeworkOpen > 0,
-    ...((resolved?.cohortOpens ? inCohort || onCode : onCode && !inCohort) &&
-    (plan.id === "free" || plan.id === "pro") &&
-    !taught.failed &&
-    !taught.tutors.length &&
-    !inSchool
-      ? { ownPlan: true }
-      : {}),
+    ...(hasOwnPlan ? { ownPlan: true } : {}),
     inSchool,
     meetings: meetingsOf(taught.seats),
+    ...(schoolEnds ? { schoolEnds } : {}),
     onRoster: taught.tutors.length > 0,
     ...(onCode ? { onCode } : {}),
     hasChat: inCohort,
