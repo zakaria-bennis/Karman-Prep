@@ -1,9 +1,13 @@
 /** What a review says when every mistake it was asked for has been put right since. It is good news, so
  *  the player shows it as the end of the matter, with nothing to try again (openActivity.ts). */
 export const NOTHING_TO_REVIEW = "All fixed. Nothing left to review here.";
-/** A tutor's homework taken back before it was begun: nothing to try again either. */
-export const HOMEWORK_TAKEN_BACK = "Your tutor took this homework back.";
+/** Homework a tutor or a teacher took back before it was begun: nothing to try again either. */
+export const HOMEWORK_TAKEN_BACK = "This homework was taken back.";
+
+/** A class's homework already finished, on another screen perhaps. */
+export const HOMEWORK_FINISHED = "You've finished this homework.";
 
 /** What the server throws for each (play-actions.ts says the words above). */
 export const NOTHING = "Nothing to review";
 export const HOMEWORK_BACK = "Homework was taken back";
+export const CLASS_WORK_DONE = "Class homework is finished";

@@ -12,6 +12,8 @@ import { AccountReadError, readAccount } from "@/lib/auth/account-read";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
+import { meetingOf } from "@/lib/school/meeting";
+import type { Meeting } from "@/lib/school/meeting-times";
 
 export interface SchoolViewer {
   userId: string;
@@ -44,6 +46,8 @@ export interface ClassRecord {
   id: string;
   name: string;
   joinCode: string;
+  /** Its Zoom link and times, or null. */
+  meeting: Meeting | null;
   teacherUserId: string | null;
   /** The teacher's first and last name, or null for a class with no teacher. */
   teacherName: string | null;
@@ -200,7 +204,7 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
   let query = supabase
     .from("school_classes")
     .select(
-      "id, name, join_code, teacher_user_id, created_at, teacher:users!school_classes_teacher_user_id_fkey (first_name, last_name)"
+      "id, name, join_code, meeting, teacher_user_id, created_at, teacher:users!school_classes_teacher_user_id_fkey (first_name, last_name)"
     )
     .eq("school_id", ctx.school.id)
     .is("archived_at", null)
@@ -214,6 +218,7 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
       id: string;
       name: string;
       join_code: string;
+      meeting: unknown;
       teacher_user_id: string | null;
       created_at: string;
       teacher: Teacher | Teacher[] | null;
@@ -225,6 +230,7 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
       id: c.id,
       name: c.name,
       joinCode: c.join_code,
+      meeting: meetingOf(c.meeting),
       teacherUserId: c.teacher_user_id,
       teacherName: c.teacher_user_id ? (teacherName ?? "A teacher") : null,
       createdAt: c.created_at,

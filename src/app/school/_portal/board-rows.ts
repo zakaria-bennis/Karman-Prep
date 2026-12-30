@@ -2,6 +2,9 @@
 // since when), or finished. Pure. No score: the board is projected to the whole class.
 import type { RosterStudent } from "@/lib/school/roster";
 
+/** As roster.ts names a student who has not given one (it is server only; this is not). */
+const NO_NAME = "New student";
+
 export interface BoardRow {
   seatId: string;
   name: string;
@@ -21,13 +24,28 @@ export function testBoard(students: readonly RosterStudent[], since: string): Bo
   });
 }
 
-/** Names short enough to read from the back row: the first name, with the last one's first letter
- *  where two students share it. */
+/** Names short enough to read from the back row: the first name, with as much of the last one as it takes
+ *  to tell two students apart ("Kevin Pa.", "Kevin Pr."). A student without a name keeps the whole of
+ *  "New student", and two with the very same name keep their number (roster.ts). */
 export function boardNames(names: readonly string[]): string[] {
-  const parts = names.map((n) => n.trim().split(/\s+/));
-  return parts.map((w) =>
-    w.length > 1 && parts.filter((x) => x[0] === w[0]).length > 1
-      ? `${w[0]} ${[...w[w.length - 1]][0]}.`
-      : w[0]
-  );
+  const all = names.map((n) => {
+    const whole = n.trim();
+    const [first, ...rest] = whole.split(/\s+/);
+    return whole.startsWith(NO_NAME)
+      ? { whole, first: whole, last: [] as string[] }
+      : { whole, first, last: [...(rest.filter((w) => !/^\d+$/.test(w)).at(-1) ?? "")] };
+  });
+  const cut = (x: (typeof all)[number], k: number) =>
+    x.last.length > k
+      ? `${x.first} ${[...x.last].slice(0, k).join("")}.`
+      : [x.first, ...(x.last.length ? [[...x.last].join("")] : [])].join(" ");
+  // "Li" and "Li." are the same to a reader
+  const bare = (name: string) => name.replace(/\.$/, "");
+  return all.map((x, i) => {
+    const same = all.filter((y, j) => j !== i && y.first === x.first);
+    if (!same.length) return x.first;
+    for (let k = 1; k <= Math.max(1, x.last.length); k += 1)
+      if (same.every((y) => bare(cut(y, k)) !== bare(cut(x, k)))) return cut(x, k);
+    return x.whole;
+  });
 }

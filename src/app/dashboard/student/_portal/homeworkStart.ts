@@ -1,7 +1,10 @@
 // What Start plays for a piece of the day's work.
 import { skill72 } from "@/lib/skills/ids72";
+import { classScope } from "@/lib/play/class-scope";
 import { homeworkScope } from "@/lib/play/mistake-homework";
 import { trialNames, trialScopeOf } from "@/lib/play/trial-name";
+import type { PortalData } from "@/lib/portal/data";
+import { nextMeeting } from "@/lib/school/meeting-times";
 import type { Work } from "./homeworkData";
 import { demoOf } from "./play/requestOf";
 import type { PlayRequest } from "./play/usePlay";
@@ -24,8 +27,26 @@ export function startOf(piece: Work, real: boolean): PlayRequest | null {
   if (task?.type === "review") return { kind: "review", skillId: skill?.id };
   if (task?.type === "set" && skill)
     return { kind: "set", skillId: skill.id, skill: skill.name, aim: task.aim };
+  if (piece.classWork)
+    return { kind: "review", classWork: piece.classWork.id, skillId: piece.classWork.skillId };
   if (piece.mistakes) return { kind: "review", homeworkId: piece.mistakes.id };
   return piece.review ? { kind: "review", setId: piece.review } : null;
+}
+
+/** Whether work a school teacher set is still to do, or the class is on Zoom now. Both come before anything
+ *  the portal opens by itself. */
+export const schoolWaits = (data: Pick<PortalData, "homework" | "meetings"> | null): boolean =>
+  !!data?.homework?.work.some(
+    (w) => w.className && (w.state === "todo" || w.state === "missing")
+  ) || !!data?.meetings?.some((m) => nextMeeting(m.meeting, Date.now()).on);
+
+/** More after homework that is given once: a set of the student's own. Null when the same can go again. */
+export function moreAfter(request: PlayRequest): PlayRequest | null {
+  if (request.kind !== "review") return null;
+  if (request.homeworkId) return { kind: "review" };
+  if (!request.classWork) return null;
+  const skill = skill72(request.skillId ?? "");
+  return skill ? { kind: "set", skillId: skill.id, skill: skill.name } : { kind: "daily" };
 }
 
 /** The name the account keeps an activity by (src/lib/portal/begun.ts), so a row and what was played are
@@ -33,6 +54,7 @@ export function startOf(piece: Work, real: boolean): PlayRequest | null {
 export function keyOf(request: PlayRequest | null): string | null {
   if (request?.kind === "daily") return "daily";
   if (request?.kind === "set") return `set:${request.skillId}`;
+  if (request?.kind === "review" && request.classWork) return classScope(request.classWork);
   if (request?.kind === "review" && request.homeworkId) return homeworkScope(request.homeworkId);
   if (request?.kind === "review" && !request.setId && !request.exam)
     return `review:${request.skillId ?? "log"}`;

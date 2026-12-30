@@ -50,7 +50,8 @@ export type PlayRequest =
   | { kind: "daily" }
   | { kind: "endless"; scope: PlayScope }
   /** Mistakes to review, those of one finished full-length exam (`exam`, the stored exam), (`setId`) a
-   *  curated review set the tutor sent, or (`homeworkId`) a mistake set the tutor gave as homework. */
+   *  curated review set the tutor sent, (`homeworkId`) a mistake set the tutor gave
+   *  as homework, or (`classWork`) the work a teacher gave the whole class. */
   | {
       kind: "review";
       skillId?: string;
@@ -58,6 +59,7 @@ export type PlayRequest =
       exam?: number;
       setId?: string;
       homeworkId?: string;
+      classWork?: string;
     }
   | { kind: "trial"; scope: TrialScope }
   | { kind: "challenge"; noWorld?: boolean }

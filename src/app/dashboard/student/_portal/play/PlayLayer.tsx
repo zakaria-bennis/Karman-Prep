@@ -24,6 +24,7 @@ import type { Begun } from "@/lib/portal/begun";
 import { offersPro } from "@/lib/portal/locks";
 import { skill72 } from "@/lib/skills/ids72";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
+import { moreAfter } from "../homeworkStart";
 import { readPlay } from "./readPlay";
 import { workOn } from "@/lib/skills/work-on";
 import { keepsStreak } from "@/lib/student/streak";
@@ -660,8 +661,8 @@ export function PlayLayer({
             done: close,
             again: () => {
               setBegun(false);
-              // a tutor's mistake set is given once: more of them is a set of the student's own
-              if (request.kind === "review" && request.homeworkId) setRequest({ kind: "review" });
+              const more = moreAfter(request);
+              if (more) setRequest(more);
               setAttempt((n) => n + 1);
             },
             review: () =>

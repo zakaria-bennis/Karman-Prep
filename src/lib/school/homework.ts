@@ -14,7 +14,11 @@ import "server-only";
  * skill set on it after it was assigned. Older rows hold a sub-skill id and read as the one of the
  * 72 the bridge files it under, so they keep working before and after their migration.
  *
- * A Domain quiz is done when the student finished that Domain's quiz. A full-length test is "the
+ * Work for the class is the same for everyone unless the teacher makes it personalized (founder,
+ * 2026-12-29): the row holds its questions (`question_ids`), it opens over the student's page
+ * (src/lib/play/server/class-work.ts), and only that very set finishes it.
+ *
+ * A personalized Domain quiz is done when the student finished that Domain's quiz. A full-length test is "the
  * next full-length exam": exams open in order and each is sat once, so it is done when the student
  * finished an exam after it was assigned, counting only exams their plan opened (a school seat is
  * Practice: PLAN_ENTITLEMENTS' full-length limit, none while it is null).
@@ -23,9 +27,14 @@ import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { SCHOOL_PLAN } from "@/lib/marketing/offer";
 import { PLAN_ENTITLEMENTS } from "@/lib/plans/catalog";
 import { skill72 } from "@/lib/skills/ids72";
+import { centralDay } from "@/lib/student/homework-model";
 import { domainQuiz, practiceSet } from "@/lib/student/quiz-routes";
+import { classScope } from "@/lib/play/class-scope";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { readAll } from "@/lib/db/read-all";
+import { meetingOf } from "./meeting";
+import type { Meeting } from "./meeting-times";
+import { PIECE_QUESTIONS } from "./piece";
 import { skill72Href, skills72Of, target72 } from "./skills72";
 
 export const SCHOOL_HOMEWORK_KINDS = ["skill_practice", "domain_quiz", "full_length_test"] as const;
@@ -49,7 +58,10 @@ export interface SchoolHomeworkItem {
   dueOn: string;
   status: "assigned" | "completed";
   completedAt: string | null;
-  /** Where the student starts the work. */
+  /** Everyone in the class has the same questions: it opens over the page, by its id. */
+  shared: boolean;
+  questions: number;
+  /** Where the student starts work of their own. */
   href: string;
 }
 
@@ -85,15 +97,25 @@ export interface AssignmentRow {
   created_at: string;
   /** The students it is for (users.id); null for the whole class. */
   student_user_ids?: string[] | null;
+  /** The questions the whole class shares, in order; null when each student gets their own. */
+  question_ids?: string[] | null;
 }
+
+/** Whether everyone gets the same questions, in one order, with the same letters. */
+export const isShared = (a: Pick<AssignmentRow, "question_ids">): boolean =>
+  !!a.question_ids?.length;
 
 /** Every column an assignment is read with. */
 export const ASSIGNMENT_COLUMNS =
-  "id, class_id, kind, target_id, title, due_on, created_at, student_user_ids";
+  "id, class_id, kind, target_id, title, due_on, created_at, student_user_ids, question_ids";
 
 /** Whether an assignment is this student's: the whole class's, or one sent to them. */
 export const isFor = (a: Pick<AssignmentRow, "student_user_ids">, userId: string): boolean =>
   !a.student_user_ids || a.student_user_ids.includes(userId);
+
+/** Whether work was already over when a student joined: it was never theirs to miss. */
+export const beforeTheyJoined = (a: Pick<AssignmentRow, "due_on">, joinedAt: string): boolean =>
+  a.due_on < centralDay(joinedAt);
 
 export interface FinishedPractice {
   /** The skill (a skill set's scope, one of the skills or an old sub-skill) or the Domain (Domain quiz)
@@ -133,9 +155,10 @@ export const finishedRuns = (
 
 /** Whether finished work is the work an assignment asks for (kind and target; not the time). */
 export function matches(
-  a: Pick<AssignmentRow, "kind" | "target_id">,
+  a: Pick<AssignmentRow, "id" | "kind" | "target_id" | "question_ids">,
   p: FinishedPractice
 ): boolean {
+  if (isShared(a)) return p.skill_id === classScope(a.id);
   if ((p.kind ?? "skill_practice") !== a.kind) return false;
   if (a.kind === "full_length_test") return true;
   if (a.kind === "domain_quiz") return p.skill_id === a.target_id;
@@ -157,11 +180,43 @@ export function completionFor(
 
 type Admin = UntypedAdmin;
 
-type SeatClass = { id: string; name: string; archived_at: string | null };
+type Teacher = { first_name: string | null; last_name: string | null };
+type SeatClass = {
+  id: string;
+  name: string;
+  archived_at: string | null;
+  meeting?: unknown;
+  teacher?: Teacher | Teacher[] | null;
+};
 /** A seat a student holds, with its class. */
-export type SeatRow = { class_id: string; class: SeatClass | SeatClass[] | null };
+export type SeatRow = {
+  class_id: string;
+  joined_at: string;
+  class: SeatClass | SeatClass[] | null;
+};
 export const SEAT_COLUMNS =
-  "class_id, class:school_classes!school_seats_class_id_fkey(id, name, archived_at)";
+  "class_id, joined_at, class:school_classes!school_seats_class_id_fkey(id, name, archived_at, meeting, teacher:users!school_classes_teacher_user_id_fkey(first_name, last_name))";
+
+const one = <T>(x: T | T[] | null | undefined): T | null => (Array.isArray(x) ? x[0] : x) ?? null;
+
+/** A class of the student's that meets on Zoom. */
+export interface ClassMeeting {
+  classId: string;
+  name: string;
+  teacher: string | null;
+  meeting: Meeting;
+}
+
+/** The classes a student sits in that meet on Zoom; one without a real link is not among them. */
+export const meetingsOf = (seats: readonly SeatRow[]): ClassMeeting[] =>
+  seats.flatMap((s) => {
+    const c = one(s.class);
+    const meeting = c && !c.archived_at ? meetingOf(c.meeting) : null;
+    if (!c || !meeting) return [];
+    const t = one(c.teacher);
+    const teacher = [t?.first_name, t?.last_name].filter(Boolean).join(" ") || null;
+    return [{ classId: c.id, name: c.name, teacher, meeting }];
+  });
 
 async function seatsOf(userId: string, supabase: Admin): Promise<SeatRow[]> {
   const { data, error } = await supabase
@@ -180,10 +235,10 @@ export async function listSchoolHomeworkForStudent(
   /** The student's live seats, where the caller has read them. */
   seats?: readonly SeatRow[]
 ): Promise<SchoolHomeworkItem[]> {
-  const classes = new Map<string, string>();
+  const classes = new Map<string, { name: string; joinedAt: string }>();
   for (const s of seats ?? (await seatsOf(student.userId, supabase))) {
-    const c = Array.isArray(s.class) ? s.class[0] : s.class;
-    if (c && !c.archived_at) classes.set(c.id, c.name);
+    const c = one(s.class);
+    if (c && !c.archived_at) classes.set(c.id, { name: c.name, joinedAt: s.joined_at });
   }
   if (!classes.size) return [];
   // the finished work pages past Supabase's 1,000-row stop (readAll): a student with more finished
@@ -228,18 +283,21 @@ export async function listSchoolHomeworkForStudent(
   const done: FinishedPractice[] = [...finished, ...finishedRuns(runs), ...finishedExams(exams)];
   return ((rows ?? []) as AssignmentRow[])
     .filter((a) => isFor(a, student.userId))
-    .map((a) => {
-      const completedAt = completionFor(a, done);
+    .map((a) => ({ a, cls: classes.get(a.class_id)!, completedAt: completionFor(a, done) }))
+    .filter(({ a, cls, completedAt }) => completedAt || !beforeTheyJoined(a, cls.joinedAt))
+    .map(({ a, cls, completedAt }) => {
       return {
         id: a.id,
         classId: a.class_id,
-        className: classes.get(a.class_id) ?? "",
+        className: cls.name,
         kind: a.kind,
         targetId: a.target_id,
         title: a.title,
         dueOn: a.due_on,
         status: completedAt ? ("completed" as const) : ("assigned" as const),
         completedAt,
+        shared: isShared(a),
+        questions: a.question_ids?.length || PIECE_QUESTIONS[a.kind],
         href: homeworkHref(a.kind, a.target_id),
       };
     })

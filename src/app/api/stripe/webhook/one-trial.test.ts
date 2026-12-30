@@ -5,7 +5,9 @@ const m = vi.hoisted(() => ({
   update: vi.fn(async () => ({})),
   saved: vi.fn(),
   check: vi.fn(),
+  tracked: vi.fn(async (_step: string, _who: string) => {}),
 }));
+vi.mock("@/lib/analytics/server", () => ({ trackServer: m.tracked }));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
   addBreadcrumb: vi.fn(),
@@ -59,8 +61,9 @@ const plan = (term: string, over: Record<string, unknown> = {}) => ({
   },
   ...over,
 });
-const send = async (sub: unknown, type = "customer.subscription.updated") => {
-  m.event = { type, data: { object: sub } };
+const send = async (sub: unknown, type = "customer.subscription.updated", before?: string) => {
+  const was = before ? { previous_attributes: { status: before } } : {};
+  m.event = { type, data: { object: sub, ...was } };
   const answer = await POST(
     new Request("https://example.invalid/api/stripe/webhook", {
       method: "POST",
@@ -94,4 +97,13 @@ it("12 months charged on the first day are set to end with those 12 months", asy
   m.check.mockImplementation(async (sub: object) => ({ ...sub, status: "active" }));
   await send(plan("year", { status: "trialing" }), "customer.subscription.created");
   expect(m.update).toHaveBeenCalledExactlyOnceWith("sub_fixture", { cancel_at_period_end: true });
+});
+
+it("counts a free trial as a trial, and as paid only when it ends in a plan", async () => {
+  m.check.mockImplementation(async (sub: object) => sub);
+  await send(plan("month", { status: "trialing" }), "customer.subscription.created");
+  await send(plan("month"), "customer.subscription.updated", "trialing");
+  // a late card put right was counted the first time
+  await send(plan("month"), "customer.subscription.updated", "past_due");
+  expect(m.tracked.mock.calls.map((c) => c[0])).toEqual(["trial_started", "paid"]);
 });
