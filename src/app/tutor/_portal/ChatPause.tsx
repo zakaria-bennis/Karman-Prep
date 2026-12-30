@@ -57,7 +57,6 @@ export function ChatPause({ clerkId, inChat = false }: { clerkId: string; inChat
     markDone({
       id: markId("paused", clerkId, card.pausedAt),
       kind: "paused",
-      name: `${card.first} is back in the chats`,
     });
     refresh();
   };

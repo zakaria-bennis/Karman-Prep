@@ -43,7 +43,7 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       const self = () => chain;
-      for (const k of ["select", "eq", "in"]) chain[k] = vi.fn(self);
+      for (const k of ["select", "eq", "in", "or"]) chain[k] = vi.fn(self);
       chain.maybeSingle = async () => ({
         data: {
           id: "t1",

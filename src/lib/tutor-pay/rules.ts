@@ -4,6 +4,7 @@
 //   - a tutor has one hourly rate (users.hourly_rate), the same for a Private session and a class;
 //   - sending a Private session's status sets payout_status 'pending' and fixes the amount
 //     (hours taught, in 15-minute steps, times the rate that day: src/lib/payouts/compute-amount.ts);
+//   - a Private session the student didn't come to is paid in full, with no status (./missed.ts);
 //   - the tutor's own Pay out button moves the money through Stripe ('requested', then 'approved'
 //     while it is at Stripe, then 'paid' when it reaches their bank);
 //   - a class session has no status to send, so nothing ever makes its pay record. It shows here as
@@ -13,7 +14,7 @@
 import { z } from "zod";
 
 export type PayState =
-  /** No pay record: a class, or a Private session whose status has not gone out. */
+  /** No pay record: a class, or a Private session held whose status has not gone out. */
   | "none"
   /** Pay record made, waiting on the admin. */
   | "ready"

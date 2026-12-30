@@ -1,8 +1,8 @@
-// The status an outside tutor writes to a student's parents: what the tutor says they taught, the
+// The status an outside tutor writes to a student's parents: what Zoom's transcript says was taught, the
 // homework ticked with it, and what the student's own record shows. Invented names only.
 import { describe, expect, it } from "vitest";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { coveredSkills, draftCodeStatus, homeworkFor, offeredSkills, startOf } from "./code-status";
+import { draftCodeStatus, homeworkFor, startOf } from "./code-status";
 import { skillTitle } from "./status";
 import type { StudentView } from "./types";
 
@@ -38,11 +38,11 @@ const session = (taught: string[], homework: string[] = []) => ({
 });
 
 describe("an outside tutor's status", () => {
-  it("names what was taught, how, what comes next and the homework set with it", () => {
+  it("names what was taught, what comes next and the homework set with it", () => {
     const s = draftCodeStatus(view, session([A], [A]), "Priya Shah");
     expect(s.subject).toBe("Leo Status (12/5)");
     expect(s.text).toContain("4:30–5:30 PM");
-    expect(s.text).toContain(`we covered ${skillTitle(A)}, `);
+    expect(s.text).toContain(`we covered ${skillTitle(A)}.`);
     expect(s.text).toContain(`${skillTitle(B)} and ${skillTitle(C)} remains the priority`);
     expect(s.text).toContain(`a practice set on ${skillTitle(A)} in the Karman portal, due `);
     expect(s.text).toContain(`The earlier homework on ${skillTitle(B)} is still open.`);
@@ -57,11 +57,6 @@ describe("an outside tutor's status", () => {
   it("waits for a real day and time", () => {
     expect(startOf({ ...at, day: "" })).toBeNull();
     expect(startOf({ ...at, time: "" })).toBeNull();
-  });
-
-  it("offers the plan first, then what is worth teaching, and ticks what was covered", () => {
-    expect(offeredSkills(view)).toEqual([A, B, C]);
-    expect(coveredSkills(view)).toEqual([A]);
   });
 
   it("offers homework on what was taught, never what is already set", () => {

@@ -142,7 +142,7 @@ export const TUTOR_ROWS: Row[] = [
     "mail/runs/tutor.ts",
     tutor.studentSlipping({
       student: "Maya",
-      what: "No practice since Tuesday, and Exam 3 is due Saturday.",
+      what: "No practice since Tuesday.",
       url: URL,
     }),
   ],

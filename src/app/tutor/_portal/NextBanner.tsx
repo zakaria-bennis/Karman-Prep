@@ -1,15 +1,13 @@
 "use client";
 
-// The next session, across the top of Today where the student's Homework has the exam: the same
-// painted place its student sees on their Schedule for this session (pictureFor, seeded by its start),
-// a clock counting down to it, the skills to teach, and one button. Ten minutes before, the button
-// starts the meeting.
+// The next session, across the top of Today: the same painted place its student sees on their Schedule for
+// this session (pictureFor, seeded by its start), when it is, and the skills to teach (not on a phone). Join
+// Meeting is one button; a press anywhere else opens the student's page. The two lie side by side in the page,
+// not one inside the other, so each is reached by keyboard and read out by its own name.
 import type { ReactNode } from "react";
-import hw from "@/app/dashboard/student/_portal/homework.module.css";
 import PhotoScene from "@/app/dashboard/student/_portal/SchedulePhoto";
 import { pictureFor } from "@/app/dashboard/student/_portal/scenes/photos";
 import { skyOf } from "@/app/dashboard/student/_portal/scheduleData";
-import { cut, two } from "@/app/dashboard/student/_portal/homeworkMotion";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { clock, dayWord } from "./tutorData";
 import s from "./today.module.css";
@@ -23,40 +21,34 @@ export function NextBanner({
   next,
   now,
   lessons,
+  open,
   children,
 }: {
   next: TutorSession | null;
   now: number;
   /** What to teach at it. Null: still being read, and its place is kept. */
   lessons: Lesson[] | null;
+  /** Where a press on the card goes; null when the student is no longer on the roster. */
+  open: { label: string; go: () => void } | null;
+  /** Join Meeting. */
   children?: ReactNode;
 }) {
   const at = next ? Date.parse(next.start) : now;
   const sky = skyOf(at);
-  const left = cut(at - now);
   const begun = !!next && at <= now;
-  const tiles: [string, string][] = left.days
-    ? [
-        [String(left.days), left.days === 1 ? "day" : "days"],
-        [two(left.hours), "hours"],
-        [two(left.minutes), "min"],
-      ]
-    : [
-        [two(left.hours), "hours"],
-        [two(left.minutes), "min"],
-        [two(left.seconds), "sec"],
-      ];
   return (
-    <section
-      className={`${hw.exam} ${s.next}`}
-      aria-label={next ? `Next: ${next.who}` : "Next session"}
-    >
+    <section className={s.next} aria-label={next ? `Next: ${next.who}` : "Next session"}>
       <PhotoScene photo={pictureFor(at, sky)} night={sky === "night"} className={s.scene} />
+      {open && (
+        <button type="button" className={s.whole} aria-label={open.label} onClick={open.go} />
+      )}
       <div className={s.nextWords}>
         <h2>{next ? next.who : "Nothing booked"}</h2>
         {next && (
           <p>
-            {dayWord(next.start, now)}, {clock(next.start)} to {clock(next.end)}
+            {begun
+              ? `Now, until ${clock(next.end)}`
+              : `${dayWord(next.start, now)}, ${clock(next.start)}`}
           </p>
         )}
         {next && (lessons === null || lessons.length > 0) && (
@@ -69,27 +61,7 @@ export function NextBanner({
           </ul>
         )}
       </div>
-      {next && (
-        <div className={s.nextEnd}>
-          {begun ? (
-            <b className={s.nowOn}>On now</b>
-          ) : (
-            <div
-              className={hw.clock}
-              role="timer"
-              aria-label={`Starts in ${tiles.map((t) => t.join(" ")).join(" ")}`}
-            >
-              {tiles.map(([n, word]) => (
-                <span key={word}>
-                  <b>{n}</b>
-                  {word}
-                </span>
-              ))}
-            </div>
-          )}
-          <div className={s.nextGo}>{children}</div>
-        </div>
-      )}
+      {next && <div className={s.nextGo}>{children}</div>}
     </section>
   );
 }

@@ -63,8 +63,9 @@
   margin-left: auto;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  height: 34px;
+  min-height: 34px;
 }
 
 .head:has(> .headEnd) {

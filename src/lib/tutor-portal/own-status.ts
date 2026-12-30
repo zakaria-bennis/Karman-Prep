@@ -7,8 +7,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { mayTeach, type TutorCaller } from "./access";
-import { codeStatusInput, coveredSkills, homeworkFor } from "./code-status";
+import { codeStatusInput, homeworkFor } from "./code-status";
 import { claimOwnStatus, keepOwnStatus, ownSessionById, ownTranscript } from "./own-sessions";
+import { skillsNamed } from "./status";
 import { writeStatus } from "./status-ai";
 import { loadStudentView } from "./student";
 
@@ -23,6 +24,7 @@ export async function writeOwnStatus(
   const session = await ownSessionById(tutor.userId, sessionId);
   if (!session) return null;
   if (session.written) return session.written;
+  if (session.missed) return null;
   if (!process.env.ANTHROPIC_API_KEY || Date.parse(session.end) > Date.now()) return null;
   const transcript = await ownTranscript(tutor.userId, sessionId);
   if (!transcript) return null;
@@ -39,7 +41,7 @@ export async function writeOwnStatus(
   try {
     const view = await loadStudentView(tutor, clerkId);
     if (view) {
-      const taught = coveredSkills(view);
+      const taught = skillsNamed(transcript);
       const at = {
         start: session.start,
         minutes: session.minutes,
@@ -47,7 +49,10 @@ export async function writeOwnStatus(
         taught,
         homework: homeworkFor(view, taught).picks,
       };
-      text = (await writeStatus(codeStatusInput(view, at, tutor.name), transcript))?.text ?? null;
+      const input = codeStatusInput(view, at, tutor.name);
+      // the plan is told to the model alone, to look for in what was said
+      const planned = taught.length ? undefined : view.plan.map((p) => p.skill).slice(0, 3);
+      text = (await writeStatus({ ...input, planned }, transcript))?.text ?? null;
     }
   } finally {
     await keepOwnStatus(sessionId, text);

@@ -69,6 +69,8 @@ function roster(now: number, meets: readonly TutorSession[]): RosterStudent[] {
     homeworkOpen: open,
     homeworkLate: late,
     slip,
+    slipFrom: null,
+    away: null,
     nextAt:
       meets.find((s) => s.studentId === `sample-${i}` && Date.parse(s.end) > now)?.start ?? null,
     testDate: DATES[i % DATES.length],
@@ -209,6 +211,7 @@ export function sampleStudent(now: number, after: boolean): StudentView {
       parentEmail: "parents@lu.test",
       sends: true,
       zoom: false,
+      gap: null,
       held: [{ id: last.id, start: last.start, minutes: 60, written: null, sent: !after }],
     },
   };
