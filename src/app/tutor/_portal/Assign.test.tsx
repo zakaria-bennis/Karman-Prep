@@ -345,6 +345,31 @@ describe("a tutor's own students, several at once", () => {
     expect(screen.getByText("Pick a student")).toBeTruthy();
   });
 
+  it("finds a student by name in a long list, and keeps the ticks", async () => {
+    showOwn();
+    await box("Amara Okafor");
+    expect(screen.queryByRole("searchbox", { name: "Find a student" })).toBeNull();
+    cleanup();
+    const many = ["Ada", "Ben", "Cole", "Dina", "Eli", "Faye"].map((first) =>
+      student({ id: `u-${first}`, clerkId: `c-${first}`, name: `${first} Reyes`, first })
+    );
+    calls.view.mockResolvedValue({
+      ok: true,
+      value: own({ students: [...own().students, ...many] }),
+    });
+    showOwn();
+    const find = await screen.findByRole("searchbox", { name: "Find a student" });
+    fireEvent.change(find, { target: { value: "cole" } });
+    expect(screen.queryByRole("checkbox", { name: /All students/ })).toBeNull();
+    fireEvent.click(await box("Cole Reyes"));
+    expect(screen.queryByRole("checkbox", { name: "Amara Okafor" })).toBeNull();
+    fireEvent.change(find, { target: { value: "zz" } });
+    expect(screen.getByText("No student by that name.")).toBeTruthy();
+    fireEvent.change(find, { target: { value: "" } });
+    expect(await box("Amara Okafor")).toBeChecked();
+    expect(await box("Cole Reyes")).toBeChecked();
+  });
+
   it("sends once to those ticked, keeping the work chosen before the second tick", async () => {
     showOwn();
     await box("Amara Okafor");
