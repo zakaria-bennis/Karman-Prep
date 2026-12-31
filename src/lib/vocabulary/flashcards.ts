@@ -3,8 +3,7 @@
 //   Prefixes, Roots  front the part, back its meaning and example words
 //   Vocabulary       the 400 hard words (src/data/vocabulary/hard-words.ts): front the word, back its meaning, prefix and root
 //   Transitions      front the transition, back its type and an example, most frequent first
-// The sets' names and their packs are in packs.ts. Pure data: the portal's screen is src/app/dashboard/student/_portal/Flashcards.tsx (the older one on
-// /learn/daily is src/components/vocabulary/Flashcards.tsx).
+// The sets' names and their packs are in packs.ts. Pure data: the portal's screen is src/app/dashboard/student/_portal/Flashcards.tsx.
 import { HARD_WORDS } from "@/data/vocabulary/hard-words";
 import { PARTS, findWord, usesOf, type PartKind, type VocabWord, type WordPart } from "./word-list";
 import { DECKS, type DeckId } from "./packs";

@@ -22,7 +22,6 @@ it("AR-33 the eager transfer code reaches the classifier, TransferControl and th
     "src/components/learn/quiz/TableChoiceOption.tsx",
     "src/components/learn/catalog-practice/CatalogQuestion.tsx",
     "src/components/learn/QuestionTable.tsx",
-    "src/components/learn/DailyChallenge.tsx",
     "src/components/learn/quiz-shell/Choices.tsx",
     "src/components/learn/quiz-shell/CalculatorSlot.tsx",
   ];

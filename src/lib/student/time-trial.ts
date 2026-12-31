@@ -64,9 +64,6 @@ export const TRIAL_LEVELS = Math.round((TRIAL_START - TRIAL_FLOOR) / TRIAL_STEP)
 export const trialLevel = (multiplier: number) =>
   Math.min(TRIAL_LEVELS, Math.max(1, Math.round((TRIAL_START - multiplier) / TRIAL_STEP) + 1));
 
-/** "68%" for the screen. */
-export const formatPercent = (share: number) => `${Math.round(share * 100)}%`;
-
 /** Seconds on the clock: the real per-question pace, times the round's multiplier. */
 export function trialSeconds(
   section: TrialSection,
@@ -119,14 +116,6 @@ export function baselineAccuracy(
 /** The accuracy a round needs to hold: the baseline minus the tolerance, and at least half. */
 export const accuracyBar = (baseline: TrialBaseline) =>
   two(Math.max(ACCURACY_LEAST, baseline.accuracy - ACCURACY_TOLERANCE));
-
-/** One plain line naming the bar, for the intro and the result. */
-export function barLine(baseline: TrialBaseline): string {
-  const bar = formatPercent(accuracyBar(baseline));
-  return baseline.basis === "history"
-    ? `Keep at least ${bar} right. Your untimed accuracy is ${formatPercent(baseline.accuracy)}.`
-    : `Keep at least ${bar} right. That's our starting bar until you have ${BASELINE_MIN_ANSWERS} untimed answers in this section.`;
-}
 
 export const accuracyHolds = (accuracy: number, baseline: TrialBaseline) =>
   accuracy >= accuracyBar(baseline);
