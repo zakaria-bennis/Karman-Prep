@@ -75,6 +75,7 @@ vi.mock("@/lib/school/db", () => ({
   }),
 }));
 
+import { NO_NOTE } from "@/lib/parent/messages-model";
 import {
   familiesOf,
   parentRead,
@@ -154,7 +155,7 @@ describe("a parent and the tutor", () => {
   });
 
   it("the same words about two classes are two messages; one class pressed twice is one", async () => {
-    const miss = (sessionRef: string) =>
+    const miss = (sessionRef: string, body = "Sick") =>
       parentWrites(
         {
           parentUserId: "helen",
@@ -162,12 +163,20 @@ describe("a parent and the tutor", () => {
           kind: "miss_class",
           sessionRef,
           sessionStartsAt: null,
-          body: "Sick",
+          body,
         },
         (at += 1000)
       );
     for (const ref of ["mon", "wed", "wed"]) expect(await miss(ref)).toBe("sent");
     expect(h.tables.tutor_parent_messages.map((m) => m.session_ref)).toEqual(["mon", "wed"]);
+    // and with nothing written
+    for (const ref of ["thu", "fri", "fri"]) expect(await miss(ref, NO_NOTE)).toBe("sent");
+    expect(h.tables.tutor_parent_messages.map((m) => m.session_ref)).toEqual([
+      "mon",
+      "wed",
+      "thu",
+      "fri",
+    ]);
   });
 
   it("two parents of one student each have their own", async () => {

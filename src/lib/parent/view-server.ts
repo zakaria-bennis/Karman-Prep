@@ -174,6 +174,8 @@ export async function loadParentView(
         .filter(
           (i) =>
             i.status === "declined" &&
+            // no name: they connected later (student-invites.ts, closeRequestsFor)
+            !!i.label &&
             now.getTime() - Date.parse(i.createdAt) < REFUSED_LINK_MS &&
             !ctx.children.some((c) => sameLabel(c.firstName, i.label))
         )

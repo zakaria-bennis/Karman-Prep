@@ -83,6 +83,7 @@ const EMBEDS: Record<string, Join> = {
   "cohort_members.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "users.study_plans": { table: "study_plans", many: false, local: "id", remote: "user_id" },
   "school_seats.school_classes": oneOf("school_classes", "class_id"),
+  "school_seats.schools": oneOf("schools", "school_id"),
   "school_classes.users": oneOf("users", "teacher_user_id"),
   "school_classes.schools": oneOf("schools", "school_id"),
   "tutor_affiliate_redemptions.tutor_affiliates": {

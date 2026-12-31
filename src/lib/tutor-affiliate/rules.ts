@@ -77,6 +77,20 @@ export function affiliateAccess(
   return until !== null && Date.parse(until) > now.getTime() ? "active" : "lapsed";
 }
 
+/** Whether a tutor plan gave students Pro at a moment gone by, from its row as it stands now. */
+export function affiliateRanAt(
+  sub: { status: string; canceledAt?: string | null } & TutorPlanDates,
+  at: string
+): boolean {
+  const then = Date.parse(at);
+  const after = (day: string | null | undefined) => !!day && Date.parse(day) > then;
+  if (sub.createdAt && after(sub.createdAt)) return false;
+  // the free days count, whatever became of the first payment
+  if (after(sub.trialEnd) && !(sub.canceledAt && !after(sub.canceledAt))) return true;
+  if (sub.status === "canceled") return after(sub.canceledAt ?? sub.currentPeriodEnd);
+  return affiliateAccess(sub, new Date(then)) === "active";
+}
+
 /**
  * Who may pay for the tutor plan. It belongs to an account with no other Karman role and no student
  * plan of its own: a new account (still a plain student record, or no record yet) or a tutor coming

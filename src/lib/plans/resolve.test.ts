@@ -268,6 +268,31 @@ describe("the day Free counts from, once a school's time has ended", () => {
     expect(await asked([school({ expiresAt: null })])).toEqual(none);
     expect(await asked([school()], [sub(STUDENT, "pro")])).toEqual(none);
   });
+
+  // a tutor's plan as its row stands today, and the student taken off ten days ago
+  const tutored = (plan: Partial<SubscriptionRecord>, off: number | null = -10) =>
+    asked(
+      [grant(STUDENT, "practice", "tutor-affiliate", { revokedAt: off === null ? null : at(off) })],
+      [{ ...sub(TUTOR, "tutor-affiliate"), createdAt: at(-200), ...plan }]
+    );
+  it("is asked for when a tutor whose plan ran took them off, though the plan ended since", async () => {
+    const yes = { from: DAY, times: 1 };
+    expect(await tutored({})).toEqual(yes);
+    expect(await tutored({ status: "canceled", canceledAt: at(-3) })).toEqual(yes);
+    // its free days, and a first payment that then failed
+    const free = { createdAt: at(-15), trialEnd: at(-8), currentPeriodEnd: at(22) };
+    expect(await tutored({ ...free, status: "past_due" })).toEqual(yes);
+  });
+  it("gives no second 50 to one long on Free when the tutor whose plan had stopped takes them off", async () => {
+    const none = { from: undefined, times: 0 };
+    expect(await tutored({ status: "canceled", canceledAt: at(-60) })).toEqual(none);
+    // not paid since a month ago
+    expect(await tutored({ status: "past_due", currentPeriodEnd: at(1) })).toEqual(none);
+    // the tutor came back after
+    expect(await tutored({ createdAt: at(-2) })).toEqual(none);
+    // still on the list of a tutor whose plan stopped
+    expect(await tutored({ status: "canceled", canceledAt: at(-60) }, null)).toEqual(none);
+  });
 });
 
 describe("purchase grants", () => {
