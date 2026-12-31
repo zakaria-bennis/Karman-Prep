@@ -1,12 +1,19 @@
 "use client";
 
-// Classes' small controls: make a class, place a paid seat, add or take out a student, mark setup.
+// Classes' small controls: make a class, change or close one, place a paid seat, add or take out a student, mark setup.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Confirm, Sheet, Toast, useAction } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 import { placeInClass, takeOutOfClass } from "../people/actions";
-import { addByEmail, bringBack, createClass, setSetupDone } from "./class-actions";
+import {
+  addByEmail,
+  bringBack,
+  closeClass,
+  createClass,
+  saveClass,
+  setSetupDone,
+} from "./class-actions";
 
 /** "Sat, Mar 13, 2027" for an official SAT date (a plain date, read at noon so no time zone moves it). */
 const satWords = (d: string) =>
@@ -17,20 +24,88 @@ const satWords = (d: string) =>
     year: "numeric",
   });
 
+type ClassValues = { name: string; tutorId: string; satDate: string; seats: number };
+type Choices = { tutors: Array<{ id: string; name: string }>; satDates: string[] };
+
+function ClassFields({
+  v,
+  set,
+  tutors,
+  satDates,
+}: Choices & { v: ClassValues; set: (part: Partial<ClassValues>) => void }) {
+  return (
+    <>
+      <label className={ui.field}>
+        <span>Name</span>
+        <input
+          className={ui.input}
+          value={v.name}
+          onChange={(e) => set({ name: e.target.value })}
+          placeholder="Cohort 1200 to 1400"
+        />
+      </label>
+      <label className={ui.field}>
+        <span>Tutor</span>
+        <select
+          className={ui.select}
+          value={v.tutorId}
+          onChange={(e) => set({ tutorId: e.target.value })}
+        >
+          {tutors.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={ui.field}>
+        <span>SAT date</span>
+        <select
+          className={ui.select}
+          value={v.satDate}
+          onChange={(e) => set({ satDate: e.target.value })}
+          disabled={satDates.length === 0}
+        >
+          {satDates.length === 0 && <option value="">No SAT dates ahead yet</option>}
+          {satDates.map((d) => (
+            <option key={d} value={d}>
+              {satWords(d)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={ui.field}>
+        <span>Seats</span>
+        <input
+          className={ui.input}
+          type="number"
+          min={1}
+          max={6}
+          value={v.seats}
+          onChange={(e) => set({ seats: Number(e.target.value) })}
+        />
+      </label>
+    </>
+  );
+}
+
 export function NewClass({
   tutors,
   satDates,
-}: {
-  tutors: Array<{ id: string; name: string }>;
-  satDates: string[];
+  sat,
+}: Choices & {
+  /** Opens the form at once, on this SAT. */
+  sat?: string;
 }) {
   const router = useRouter();
   const { run, pending, said } = useAction();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [tutorId, setTutorId] = useState(tutors[0]?.id ?? "");
-  const [satDate, setSatDate] = useState(satDates[0] ?? "");
-  const [seats, setSeats] = useState(6);
+  const [open, setOpen] = useState(!!sat);
+  const [v, setV] = useState<ClassValues>({
+    name: "",
+    tutorId: tutors[0]?.id ?? "",
+    satDate: sat ?? satDates[0] ?? "",
+    seats: 6,
+  });
   return (
     <>
       <button type="button" className={ui.btn} data-kind="main" onClick={() => setOpen(true)}>
@@ -42,7 +117,7 @@ export function NewClass({
           onSubmit={(e) => {
             e.preventDefault();
             run(
-              () => createClass({ name, tutorId, satDate, seats }),
+              () => createClass(v),
               (r) => {
                 if (r.ok) {
                   setOpen(false);
@@ -53,60 +128,75 @@ export function NewClass({
             );
           }}
         >
-          <label className={ui.field}>
-            <span>Name</span>
-            <input
-              className={ui.input}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Cohort 1200 to 1400"
-              autoFocus
-            />
-          </label>
-          <label className={ui.field}>
-            <span>Tutor</span>
-            <select
-              className={ui.select}
-              value={tutorId}
-              onChange={(e) => setTutorId(e.target.value)}
-            >
-              {tutors.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={ui.field}>
-            <span>SAT date</span>
-            <select
-              className={ui.select}
-              value={satDate}
-              onChange={(e) => setSatDate(e.target.value)}
-              disabled={satDates.length === 0}
-            >
-              {satDates.length === 0 && <option value="">No SAT dates ahead yet</option>}
-              {satDates.map((d) => (
-                <option key={d} value={d}>
-                  {satWords(d)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={ui.field}>
-            <span>Seats</span>
-            <input
-              className={ui.input}
-              type="number"
-              min={1}
-              max={6}
-              value={seats}
-              onChange={(e) => setSeats(Number(e.target.value))}
-            />
-          </label>
+          <ClassFields
+            v={v}
+            set={(part) => setV((was) => ({ ...was, ...part }))}
+            tutors={tutors}
+            satDates={satDates}
+          />
           <button className={ui.btn} data-kind="main" disabled={pending}>
             {pending ? "Making it" : "Make the class"}
           </button>
+        </form>
+      </Sheet>
+      <Toast said={said} />
+    </>
+  );
+}
+
+/** Change a class, or close it once nobody is in it. */
+export function ChangeClass({
+  cohortId,
+  now,
+  tutors,
+  satDates,
+}: Choices & { cohortId: string; now: ClassValues }) {
+  const { run, pending, said } = useAction();
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState(now);
+  const done = (r: { ok: boolean }) => {
+    if (r.ok) setOpen(false);
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className={ui.btn}
+        data-kind="small"
+        onClick={() => {
+          setV(now);
+          setOpen(true);
+        }}
+      >
+        Change
+      </button>
+      <Sheet open={open} close={() => setOpen(false)} title="Change this class">
+        <form
+          className={ui.stack}
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() => saveClass({ cohortId, ...v }), done);
+          }}
+        >
+          <ClassFields
+            v={v}
+            set={(part) => setV((was) => ({ ...was, ...part }))}
+            tutors={tutors}
+            satDates={satDates}
+          />
+          <span className={ui.actions}>
+            <button className={ui.btn} data-kind="main" disabled={pending}>
+              {pending ? "Saving" : "Save"}
+            </button>
+            <Confirm
+              kind="danger"
+              sure="Close it?"
+              disabled={pending}
+              onConfirm={() => run(() => closeClass({ cohortId }), done)}
+            >
+              Close this class
+            </Confirm>
+          </span>
         </form>
       </Sheet>
       <Toast said={said} />

@@ -16,6 +16,7 @@ import {
   proByTheMonth,
   type ProTerm,
 } from "@/lib/marketing/offer";
+import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { openPrograms, satLabel } from "@/lib/reserve/programs";
 import { list, section } from "@/lib/marketing/site-copy";
 
@@ -51,6 +52,8 @@ export interface PriceTerm {
 
 /** One cohort, named by the SAT it ends on. */
 export interface PriceCohort {
+  /** The class in offer.ts, which Reserve opens on. */
+  id: string;
   sat: string;
   starts: string;
   closes: string;
@@ -80,6 +83,8 @@ export interface PricePlan {
   /** A ribbon across the card's corner: "Save 16%". */
   ribbon?: string;
   cohorts?: PriceCohort[];
+  /** No class is on sale: said where its dates stand. */
+  closed?: string;
   award?: PriceAward;
 }
 
@@ -189,6 +194,7 @@ export function pricingData(now: Date): PriceProps {
   // the cohorts still open, from the same list Reserve sells from and the Program page names
   // (lib/reserve/programs.ts): the SAT each ends on, its start, and the day its enrollment closes
   const cohorts = openPrograms(now).map((p) => ({
+    id: p.id,
     sat: p.sat,
     starts: satLabel(p.startDate),
     closes: satLabel(p.closeDay),
@@ -233,10 +239,15 @@ export function pricingData(now: Date): PriceProps {
         note: s["cohort note"],
         lead: s["cohort lead"],
         bullets: list(s["cohort bullets"]),
-        cta: s["cohort button"],
-        href: ROUTES.reserve,
+        // with no class on sale there is nothing to reserve: Reserve's own closed words, and a call
+        ...(cohorts.length
+          ? { cta: s["cohort button"], href: ROUTES.reserve, cohorts }
+          : {
+              cta: RESERVE.closed.button,
+              href: RESERVE.closed.href,
+              closed: RESERVE.closed.headline,
+            }),
         best: true,
-        cohorts,
         // no open cohort offers it: no badge, and no empty place where it stood
         award: cohorts.some((c) => c.award)
           ? {

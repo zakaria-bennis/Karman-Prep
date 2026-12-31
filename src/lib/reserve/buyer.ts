@@ -6,6 +6,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import { STAFF_ROLES } from "@/lib/checkout/staff-roles";
 import type { Buyer } from "./service";
 
 export interface BuyerProfile extends Buyer {
@@ -17,6 +18,8 @@ export interface BuyerProfile extends Buyer {
   /** The SAT the account already said it is taking, YYYY-MM-DD. */
   satDate: string;
   goal: string;
+  /** A tutor's or a teacher's account: a seat is never theirs. */
+  staff: boolean;
   /** An admin viewing the site as this account: they may look, and nothing is saved for them. */
   viewing: boolean;
 }
@@ -27,10 +30,11 @@ export async function reserveBuyer(): Promise<Buyer | null> {
   return me ? { clerkId: me.clerkId, email: me.email } : null;
 }
 
-/** The account a call on the form acts for: signed in as itself, never an admin viewing as someone. */
+/** The account a call on the form acts for: signed in as itself, never an admin viewing as someone, and never a
+ *  tutor or a teacher (the page says why). */
 export async function reservingAccount(): Promise<Buyer | null> {
   const me = await reserveProfile();
-  return me && !me.viewing ? { clerkId: me.clerkId, email: me.email } : null;
+  return me && !me.viewing && !me.staff ? { clerkId: me.clerkId, email: me.email } : null;
 }
 
 export async function reserveProfile(): Promise<BuyerProfile | null> {
@@ -75,6 +79,7 @@ export async function reserveProfile(): Promise<BuyerProfile | null> {
     fullName: [first, last].filter(Boolean).join(" "),
     satDate: (data?.sat_test_date as string | null) ?? "",
     goal: data?.goal_sat_score ? String(data.goal_sat_score) : "",
+    staff: STAFF_ROLES.has(role ?? ""),
     viewing: isImpersonating,
   };
 }

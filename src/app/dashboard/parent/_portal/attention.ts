@@ -2,6 +2,7 @@
 // 2026-12-30: "a little banner that pops up on top, especially if it's something for payments"). The rest wait
 // on their own pages. Nothing here is news for its own sake: a line shows only while there is something to do
 // or to read. Pure.
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import { startMissingLine } from "@/lib/guarantee/start-words";
 import { LOW_HOURS, hoursWords } from "@/lib/parent/low-hours";
 import type { ChildView } from "@/lib/parent/view";
@@ -22,6 +23,7 @@ type Facts = Pick<
   | "billing"
   | "paused"
   | "thread"
+  | "letters"
   | "private"
   | "hours"
   | "start"
@@ -42,10 +44,14 @@ export function attentionOf(child: Facts): Attention | null {
   // everyone who follows the student sees that the class is off, whoever pays for it
   if (child.paused)
     return { say: "The Cohort is paused", tone: "bad", act: "See why", to: "account" };
-  const reply = child.thread.findLast((m) => m.from === "staff" && !m.readAt);
-  if (reply)
+  const letter = child.letters.findLast((m) => m.from === "tutor" && !m.readAt);
+  const reply = child.thread.some((m) => m.from === "staff" && !m.readAt);
+  if (letter || reply)
     return {
-      say: `${reply.authorName ?? "Karman"} wrote back`,
+      // a tutor may write first, or send a session's status: only an answer is "back"
+      say: !letter
+        ? `${SUPPORT} wrote back`
+        : `${letter.who ?? "The tutor"} ${child.letters.some((m) => m.from === "parent") && letter.kind !== "status" ? "wrote back" : "wrote to you"}`,
       tone: "good",
       act: "Read",
       to: "chat",

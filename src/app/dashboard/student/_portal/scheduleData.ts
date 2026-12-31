@@ -25,6 +25,7 @@ import {
   BOOKING,
   SESSION_MINUTES,
   hoursLedger,
+  type SessionState,
   hoursText,
   movesLeftIn,
   packHours,
@@ -69,7 +70,7 @@ export interface Session {
   /** What the student asked to work on. */
   focus: string[];
   note?: string;
-  state: "booked" | "done" | "missed" | "canceled";
+  state: SessionState;
   joined?: boolean;
   recap?: Recap;
   /** The meeting's address (a Zoom link). The tutor's and the admin's portals will set it; when
@@ -203,7 +204,9 @@ export function choices(
   const last = now + RULES.aheadDays * DAY;
   const mine = account.sessions.filter((s) => s.state === "booked" && s.id !== moving?.id);
   // sessions already held that week count toward Private 10's two a week too
-  const held = account.sessions.filter((s) => s.state !== "canceled" && s.id !== moving?.id);
+  const held = account.sessions.filter(
+    (s) => s.state !== "canceled" && s.state !== "not_held" && s.id !== moving?.id
+  );
   const cap = weeklyCap(account.pack);
   const left = hours(account).left + (moving ? moving.minutes / 60 : 0);
   const days: DayChoice[] = [];

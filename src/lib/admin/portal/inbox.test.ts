@@ -22,6 +22,33 @@ const read = (over: Partial<InboxTriage> = {}): InboxTriage => ({
   ...over,
 });
 
+describe("a parent's message to the tutor about a payment", () => {
+  const note = {
+    parentUserId: "p1",
+    studentUserId: "s1",
+    parentName: "Pat Example",
+    studentName: "Sam Example",
+    tutor: "Elena",
+    body: "I was charged twice",
+    at: "2026-12-03T10:00:00Z",
+  };
+  it("waits on him with no chat with support yet, and beside a handled one, once each", () => {
+    for (const families of [[], [family({ open: 0 })]]) {
+      const rows = inboxOf(families, [], [note]);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        state: "needs_you",
+        detail: "To Elena: I was charged twice",
+        note,
+      });
+    }
+  });
+  it("a newer message to support itself is said first", () => {
+    const [row] = inboxOf([family({ lastAt: "2026-12-04T10:00:00Z" })], [], [note]);
+    expect(row).toMatchObject({ state: "needs_you", detail: "Can we move Thursday?" });
+  });
+});
+
 describe("inboxOf", () => {
   it("lists a parent's message the assistant never read, as waiting on him", () => {
     const rows = inboxOf([family()], []);

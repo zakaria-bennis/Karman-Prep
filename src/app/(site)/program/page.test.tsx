@@ -58,7 +58,7 @@ it("sells the seat at the opening and at the end alike, for everyone", async () 
 });
 
 it("offers a call in both places when no cohort is open", async () => {
-  const { html } = await visit("2027-03-30T05:30:00Z");
+  const { html } = await visit("2028-03-28T05:30:00Z");
   expect(mainButtons(html)).toEqual([
     ["Book a call", "/call"],
     ["Book a call", "/call"],
@@ -70,7 +70,9 @@ describe("the Program page names the cohort still open", () => {
     const { html, ld, clock } = await visit("2026-12-29T18:00:00Z");
     expect(html).not.toContain("January 4");
     expect(html).toContain("Classes start the week of March 1.");
-    expect(html).toContain("Can't start in March? The next cohort starts the week of April 5.");
+    expect(html).toContain(
+      "Can't start in March? The next cohorts start the weeks of April 5 and June 28."
+    );
     expect(clock).toHaveLength(4);
     expect(clock.some((n) => n > 0)).toBe(true);
     expect(clock[0]).toBe(55); // to the end of February 22, Central
@@ -84,16 +86,16 @@ describe("the Program page names the cohort still open", () => {
     expect(ld.description).toContain("Classes start the week of March 1.");
   });
 
-  it("once only the April 5 cohort is left: no later line", async () => {
+  it("once the March 1 cohort closes: April 5 is sold, with the two after it", async () => {
     const { html, ld } = await visit("2027-02-23T18:00:00Z");
     expect(html).toContain("Classes start the week of April 5.");
-    expect(html).not.toContain("Can't start in");
+    expect(html).toContain("The next cohorts start the weeks of June 28 and July 19.");
     expect(ld.hasCourseInstance.startDate).toBe("2027-04-05");
   });
 
-  it("after March 29: Reserve's closed words, no clock, no course instance", async () => {
-    // the last cohort's registration closes March 29, 2027, through midnight Central (CDT)
-    const { html, ld, clock } = await visit("2027-03-30T05:30:00Z");
+  it("after the last published SAT's class closes: Reserve's closed words, no clock, no course instance", async () => {
+    // the last cohort's registration closes March 27, 2028, through midnight Central (CDT)
+    const { html, ld, clock } = await visit("2028-03-28T05:30:00Z");
     expect(html).toContain("Registration is closed for now.");
     expect(html).toContain("Every cohort has closed its registration.");
     expect(html).toContain('href="/call"');
@@ -124,7 +126,7 @@ it("names the same cohort as Reserve, Pricing, the home page, the FAQ and the as
   ]) {
     const { html } = await visit(at);
     mocks.reserveForm.mockClear();
-    renderToStaticMarkup(await ReservePage());
+    renderToStaticMarkup(await ReservePage({ searchParams: Promise.resolve({}) }));
     const sold = mocks.reserveForm.mock.calls[0][0].programs[0];
     const week = sold.starts.replace(/, \d{4}$/, ""); // "the week of March 1"
     expect(html).toContain(`Classes start ${week}.`);

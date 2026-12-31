@@ -1,5 +1,7 @@
 // What the tutor portal draws, as plain data the server hands the page (src/app/tutor/_portal/).
 // Read on the server by load.ts; the rules that turn raw rows into these are in rules.ts.
+import type { Times } from "@/lib/attendance/rules";
+import type { TutorFamily } from "@/lib/tutor-parent/model";
 import type { ZoomGap } from "./no-transcript";
 import type { Connection } from "@/lib/tutor-connections/health";
 import type { PayRow } from "./pay";
@@ -58,7 +60,8 @@ export interface TutorSession {
   studentId: string | null;
   cohortId: string | null;
   joinUrl: string | null;
-  /** Cancelled sessions are kept out; this is booked, completed or no_show. */
+  /** Cancelled sessions are kept out; this is scheduled, completed, no_show, not_held or unclear
+   *  (attendance/rules.ts). */
   status: string;
   /** The parents' status went out (a class has none). */
   noteSent: boolean;
@@ -67,6 +70,8 @@ export interface TutorSession {
   /** The tutor asked Karman to move it (a Private session): the time they suggest, and whether Karman
    *  left it where it is. */
   asked?: { to: string; kept: boolean };
+  /** Who was there and when, by Zoom (a Private session that is over). */
+  came?: Times;
 }
 
 export interface TutorClass {
@@ -169,6 +174,9 @@ export interface TutorData {
   flags: FlaggedQuestion[];
   /** Newest first; Karman tutors only (an affiliate tutor has no Chat). */
   unread: UnreadChat[];
+  /** The parents who may write to this tutor (src/lib/tutor-parent): Karman tutors only; null when they could
+   *  not be read. */
+  families?: TutorFamily[] | null;
   /** Karman tutors only: absent for an outside tutor. */
   proAsks?: ProAsk[];
   /** The same: an outside tutor has no class chat, and is told nothing of it. */

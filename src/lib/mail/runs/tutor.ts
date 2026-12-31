@@ -1,3 +1,5 @@
+import { outcomesOf } from "@/lib/attendance/read";
+import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import "server-only";
 /* Who is due each of the tutor's emails. Outside tutors have a code and students who used it; Karman's own have
  * students assigned to them and sessions booked with them. */
@@ -341,8 +343,8 @@ export const weekAhead: Reader = async ({ db, now }) => {
 };
 
 /** Private sessions that ended between `from` and `until` ago with no status sent to the family. */
-const unsent = ({ db, now }: Run, from: number, until: number) =>
-  rows<Unsent>(
+const unsent = async ({ db, now }: Run, from: number, until: number) => {
+  const list = await rows<Unsent>(
     db
       .from("bookings")
       .select(`${BOOKING}, status_draft`)
@@ -353,6 +355,12 @@ const unsent = ({ db, now }: Run, from: number, until: number) =>
       .lte("scheduled_end", ago(now, from))
       .limit(1000)
   );
+  const outcomes = await outcomesOf(
+    db,
+    list.map((b) => b.id)
+  );
+  return list.filter((b) => !notTaught(shownStatus("scheduled", outcomes.get(b.id))));
+};
 
 /** Two hours after a session, by when Zoom's transcript and the draft are usually there. */
 export const statusDue: Reader = async (run) => {

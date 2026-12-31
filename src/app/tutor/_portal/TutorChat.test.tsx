@@ -30,6 +30,7 @@ vi.mock("@/app/dashboard/student/_portal/chatStore", () => ({ chat: { empty: () 
 vi.mock("./ChatPause", () => ({
   ChatPause: ({ clerkId }: { clerkId: string }) => <p>Pause of {clerkId}</p>,
 }));
+vi.mock("./parent-actions", () => ({}));
 vi.mock("./Statuses", () => ({
   default: ({ open, wide }: { open: string | null; wide: boolean }) => (
     <p>

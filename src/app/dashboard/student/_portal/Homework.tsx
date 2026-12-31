@@ -64,7 +64,7 @@ import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { Say } from "./settingsControls";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
 import { usePlay } from "./play/usePlay";
-import { LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
+import { ClassWaits, LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
@@ -413,8 +413,7 @@ export default function Homework({
             ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
             ...(day.class ? [`${day.session ? "Session" : "Class"} at ${day.class}`] : []),
           ];
-  // on a study plan the exam waits under the day's tasks until the day it is due: at the top, its Start was
-  // the first button a student met, and it opens more than two hours of testing (founder, 2026-12-23)
+  // on a study plan the exam waits under the day's tasks until it is due: its Start opens two hours of testing
   const examLast = planned && !!due && now < due.getTime();
   // a real week's exam is done once they finished one in it; a past week without one has no banner
   const took = data?.student.exams.some(({ day: d, form }) => {
@@ -521,6 +520,7 @@ export default function Homework({
             />
           </div>
           <Ticker lines={matching && all && day.from === 0 ? [MATCHING_WORDS, ...lines] : lines} />
+          <ClassWaits />
           {/* the plan already leads with what the last exam cost them */}
           {!planned && <HomeworkReinforce />}
 

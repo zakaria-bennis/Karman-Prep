@@ -103,7 +103,7 @@ describe("the plan cards in the Every plan card", () => {
     const self = renderToStaticMarkup(<PlanCards {...plans} best="pro" inSheet />);
     expect(card(self, "pro")).toContain('href="/checkout/start?plan=pro&amp;term=quarter"');
     const tutor = renderToStaticMarkup(<PlanCards {...plans} best="cohort" inSheet />);
-    expect(card(tutor, "cohort")).toContain('href="/reserve"');
+    expect(card(tutor, "cohort")).toMatch(/href="\/reserve\?sat=[a-z0-9-]+"/);
     expect(card(tutor, "private-10")).toContain('href="/checkout/start?plan=private-10"');
     expect(card(tutor, "private-20")).toContain('href="/checkout/start?plan=private-20"');
     expect(tutor).not.toContain('href="/call"');

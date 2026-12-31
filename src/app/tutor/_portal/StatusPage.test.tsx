@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Sending a status: the homework ticked is set first, so the parents are never told of homework that
-// was not; a failed send never sets it twice; and "didn't come" ends it with no status. Invented
+// was not; and a failed send never sets it twice. Invented
 // names only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -10,7 +10,6 @@ const calls = vi.hoisted(() => ({
   send: vi.fn(),
   draft: vi.fn(),
   fetch: vi.fn(),
-  noShow: vi.fn(),
   keep: vi.fn(),
   order: [] as string[],
 }));
@@ -18,7 +17,6 @@ vi.mock("./actions", () => ({ actionAssign: calls.assign }));
 vi.mock("./askStatus", () => ({ askDraft: calls.draft, askTranscript: calls.fetch }));
 vi.mock("./status-actions", () => ({
   actionKeepStatus: calls.keep,
-  actionNoShow: calls.noShow,
   actionSendStatus: calls.send,
 }));
 vi.mock("./tutorData", async (real) => ({

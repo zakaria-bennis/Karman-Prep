@@ -3,6 +3,7 @@
  * the subject says something true about THEM, never about us. Numbers are always their own. No exclamation marks,
  * no guilt, no invented urgency (CLAUDE.md, Marketing honesty). Pure.
  */
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import { LEVEL_NAMES, TOP_LEVEL } from "@/lib/play/mastery";
 import { ASK, capital, type Mail } from "./mail";
 import type { EmailRow } from "./look";
@@ -542,7 +543,7 @@ export const claimRefused = (p: { first: string | null; reason: string; url: str
   title: "Your claim was not approved",
   body: [
     "We checked your score report and your claim. This is the reason:",
-    { quote: p.reason, from: "Karman" },
+    { quote: p.reason, from: SUPPORT },
     "If you think we got it wrong, reply to this email and tell us.",
     { button: "Open my guarantee", href: p.url },
   ],

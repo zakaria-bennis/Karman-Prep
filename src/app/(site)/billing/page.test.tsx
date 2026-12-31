@@ -5,7 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 
-const m = vi.hoisted(() => ({ role: "parent" as string, redirectedTo: null as string | null }));
+const m = vi.hoisted(() => ({
+  role: "parent" as string,
+  students: 0,
+  redirectedTo: null as string | null,
+}));
 vi.mock("@/lib/live-words/load", () => ({ liveWords: async () => {} }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
@@ -32,7 +36,8 @@ vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     const q: Record<string, unknown> = {};
     for (const k of ["from", "select", "eq", "order", "limit"]) q[k] = () => q;
-    q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: [] }).then(ok);
+    q.then = (ok: (v: unknown) => unknown) =>
+      Promise.resolve({ data: Array(m.students).fill({ id: "l", plan_id: null }) }).then(ok);
     return q;
   },
 }));
@@ -45,6 +50,7 @@ const open = async (params: Record<string, string>) =>
 afterEach(() => {
   cleanup();
   m.role = "parent";
+  m.students = 0;
   m.redirectedTo = null;
 });
 
@@ -81,5 +87,23 @@ describe("/billing after checkout broke", () => {
     expect(new URL(m.redirectedTo!, "https://karmanprep.test").searchParams.has("said")).toBe(
       false
     );
+  });
+
+  it("sends a parent to the child's plan they pay for, not to the shop", async () => {
+    m.students = 1;
+    await expect(open({})).rejects.toThrow("NEXT_REDIRECT");
+    expect(m.redirectedTo).toBe("/dashboard/parent?page=account");
+    m.redirectedTo = null;
+    // a plan they picked, and a parent with nobody connected yet, still see the plans
+    await open({ plan: "pro" });
+    m.students = 0;
+    await open({});
+    expect(m.redirectedTo).toBeNull();
+  });
+
+  it("tells a tutor why a student's plan was not sold", async () => {
+    m.role = "tutor";
+    await open({ said: "staff-plan" });
+    expect(screen.getByRole("alert")).toHaveTextContent(/^This is a tutor or teacher account/);
   });
 });

@@ -73,7 +73,7 @@ async function unsettled(
  *  itself is built the same way in ./inbox.ts. Null when it cannot be read. */
 async function messagesWaiting(): Promise<number | null> {
   const db = adb();
-  const [open, read] = await Promise.all([
+  const [open, read, notes] = await Promise.all([
     db
       .from("family_messages")
       .select("parent_user_id, student_user_id, created_at")
@@ -85,8 +85,15 @@ async function messagesWaiting(): Promise<number | null> {
       .from("family_message_triage")
       .select("parent_user_id, student_user_id, state, updated_at")
       .limit(2000),
+    // written to a tutor about a payment
+    db
+      .from("tutor_parent_messages")
+      .select("parent_user_id, student_user_id")
+      .not("support_at", "is", null)
+      .is("support_done_at", null)
+      .limit(2000),
   ]);
-  if (open.error || read.error) return null;
+  if (open.error || read.error || notes.error) return null;
   type Key = { parent_user_id: string; student_user_id: string };
   const key = (r: Key) => `${r.parent_user_id}:${r.student_user_id}`;
   const readAt = new Map<string, string>();
@@ -99,6 +106,7 @@ async function messagesWaiting(): Promise<number | null> {
     const at = readAt.get(key(m));
     if (!at || m.created_at > at) waiting.add(key(m));
   }
+  for (const n of (notes.data ?? []) as Key[]) waiting.add(key(n));
   return waiting.size;
 }
 

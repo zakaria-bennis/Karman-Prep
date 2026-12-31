@@ -215,7 +215,8 @@ export default function PlanCards({
     const picked = term[p.id] ?? p.defaultTerm ?? 0;
     const t = p.terms?.[picked];
     const cohort = p.cohorts?.[Math.min(when, p.cohorts.length - 1)];
-    const href = t?.href ?? p.href;
+    // the SAT picked here is not asked again on Reserve
+    const href = t?.href ?? (cohort ? `${p.href}?sat=${cohort.id}` : p.href);
     const go = (
       <>
         <span className="lb">{p.cta}</span>
@@ -342,6 +343,12 @@ export default function PlanCards({
               <small>
                 {words.closes} {cohort.closes}
               </small>
+            </p>
+          </div>
+        ) : p.closed ? (
+          <div className="pz-when">
+            <p>
+              <small>{p.closed}</small>
             </p>
           </div>
         ) : null}

@@ -82,10 +82,7 @@ export function questionOf(value: unknown): SharedQuestion | null {
 export async function tutorOf(
   studentUuid: string,
   /** The parent's page says when this didn't load, so there a failed read throws. */
-  {
-    strict = false,
-    refundedToo = false,
-  }: { strict?: boolean; /** The class's tutor after a refund too. */ refundedToo?: boolean } = {}
+  { strict = false }: { strict?: boolean } = {}
 ): Promise<{ tutorUuid: string; cohortId: string | null } | null> {
   const supa = createAdminClient();
   const { data: memberships, error: classError } = await supa
@@ -101,14 +98,12 @@ export async function tutorOf(
     | undefined;
   let unread: { cause: unknown } | null = null;
   if (first?.cohorts?.tutor_user_id) {
-    const closed = refundedToo
-      ? false
-      : await classTutorChatClosed(studentUuid).catch((cause: unknown) => {
-          // the class could not be checked: their own tutor, when they have one, is still theirs
-          if (!strict) throw cause;
-          unread = { cause };
-          return true;
-        });
+    const closed = await classTutorChatClosed(studentUuid).catch((cause: unknown) => {
+      // the class could not be checked: their own tutor, when they have one, is still theirs
+      if (!strict) throw cause;
+      unread = { cause };
+      return true;
+    });
     if (!closed) return { tutorUuid: first.cohorts.tutor_user_id, cohortId: first.cohort_id };
   }
   const { data: own, error: ownError } = await supa

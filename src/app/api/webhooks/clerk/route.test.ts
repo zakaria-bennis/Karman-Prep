@@ -23,7 +23,9 @@ vi.mock("@clerk/nextjs/server", () => ({
 }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: t.alert }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
-  stripe: { subscriptions: { update: t.stripe } },
+  stripe: {
+    subscriptions: { update: t.stripe, retrieve: async (id: string) => ({ id, metadata: {} }) },
+  },
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({

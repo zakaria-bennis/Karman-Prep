@@ -8,6 +8,9 @@ import { reminderMail } from "@/lib/session-reminders/reminders";
 import { ownMoved } from "./own-session";
 import * as parent from "./parent";
 import * as student from "./student";
+import { CLASS_ROWS } from "./samples-class";
+import { PLAN_ROWS } from "./samples-plan";
+import { SEAT_ROWS } from "./samples-seat";
 import { TUTOR_ROWS, URL, at } from "./samples-tutor";
 
 export interface Sample {
@@ -630,6 +633,9 @@ const rows: Row[] = [
       url: URL,
     }),
   ],
+  ...CLASS_ROWS,
+  ...PLAN_ROWS,
+  ...SEAT_ROWS,
   ...TUTOR_ROWS,
 ];
 

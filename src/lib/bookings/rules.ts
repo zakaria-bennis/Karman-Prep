@@ -45,7 +45,9 @@ export const weeklyCap = (pack: Pack): number | null => GUARANTEE.private.packag
 
 // ---- hours ----
 
-export type SessionState = "booked" | "done" | "missed" | "canceled";
+/** not_held: over, and the family keeps the hour (the tutor never came). unclear: over, and the founder
+ *  decides. Neither uses an hour. */
+export type SessionState = "booked" | "done" | "missed" | "canceled" | "not_held" | "unclear";
 
 /** Hours bought, used, booked and left. `bonusMinutes` come on top (a session the tutor missed). */
 export function hoursLedger(account: {
@@ -80,7 +82,8 @@ export const hoursNotHeld = (hours: { total: number; used: number }): boolean =>
 export const hoursText = (n: number) => String(Math.round(n * 2) / 2);
 
 /** A bookings row as the hours count it. A session still "scheduled" after its end was held (its
- *  hours are used); a canceled one whose credit was forfeited counts as used too. */
+ *  hours are used), unless Zoom's record says otherwise (attendance/rules.ts, shownStatus); a canceled one
+ *  whose credit was forfeited counts as used too. */
 export function stateOfBooking(
   booking: { status: string; start: number; minutes: number; creditForfeited: boolean },
   now: number
@@ -90,6 +93,9 @@ export function stateOfBooking(
       return "done";
     case "no_show":
       return "missed";
+    case "not_held":
+    case "unclear":
+      return booking.status;
     case "cancelled":
       return booking.creditForfeited ? "missed" : "canceled";
     default:

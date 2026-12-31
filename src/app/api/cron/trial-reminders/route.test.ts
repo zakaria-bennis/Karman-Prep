@@ -10,6 +10,7 @@ vi.mock("@/lib/security/cron-secret", () => ({
   fromOurCron: (req: Request) => req.headers.has("ours"),
 }));
 vi.mock("@/lib/billing/alerts", () => ({ sendWaitingAlerts: async () => 0 }));
+vi.mock("@/lib/billing/renewal-notice", () => ({ sendRenewalNotices: async () => 0 }));
 vi.mock("@/lib/billing/trial-reminder", () => ({ sendTrialReminders: async () => 0 }));
 vi.mock("@/lib/session-reminders/cron", () => ({ runRemindersNow: async () => 0 }));
 vi.mock("@/lib/workshops/called-off", () => ({ tellAllCalledOff: async () => 0 }));

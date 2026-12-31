@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { adb } from "@/lib/admin/portal/db";
+import { tellPlaced } from "@/lib/classes/tell";
 import { classTutorChatClosed } from "@/lib/chat/refunded";
 import { welcomeKarmanTutor } from "@/lib/mail/tutor";
 import { postNow } from "@/lib/mail/post";
@@ -82,7 +83,8 @@ export async function placeInClass(input: unknown): Promise<PersonActionResult> 
       .from("cohort_members")
       .upsert({ cohort_id: cohortId, user_id: userId, joined_at: now, left_at: null });
     if (error) throw new Error(error.message);
-    return `Placed in ${cohort.name}.`;
+    later(() => tellPlaced(cohortId, userId));
+    return `Placed in ${cohort.name}. They are being emailed.`;
   });
 }
 

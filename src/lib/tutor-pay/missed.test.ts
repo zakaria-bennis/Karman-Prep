@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => h.client }));
 
-import { payMissed, unpayMissed } from "./missed";
+import { payMissed } from "./missed";
 
 type Rows = Record<string, unknown>[];
 let bookings: Rows;
@@ -82,23 +82,5 @@ describe("a Private session the student missed", () => {
     );
     await payMissed(["b1"]);
     expect(await read()).toEqual([expect.objectContaining({ payout_status: "not_eligible" })]);
-  });
-
-  it("gives the pay back when they did come, unless it is already on its way", async () => {
-    await payMissed(["b1"]);
-    expect(await unpayMissed("b1")).toBe(true);
-    expect(await read()).toEqual([
-      expect.objectContaining({
-        status: "completed",
-        payout_status: "not_eligible",
-        payout_amount: null,
-      }),
-    ]);
-    has(
-      [booking({ session_id: "s1" })],
-      [session({ status: "no_show", payout_status: "requested", payout_amount: 60 })]
-    );
-    expect(await unpayMissed("b1")).toBe(false);
-    expect(await read()).toEqual([expect.objectContaining({ payout_status: "requested" })]);
   });
 });

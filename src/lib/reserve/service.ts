@@ -291,7 +291,7 @@ export async function settleReservation(
   if (!data) {
     const { data: seen, error: seenError } = await db
       .from(TABLE)
-      .select("id, student_first_name, stripe_checkout_session_id")
+      .select("id, student_first_name, parent_email, stripe_checkout_session_id")
       .eq("id", id)
       .maybeSingle();
     // a failed read is not "missing": thrown, so Stripe sends it again (both steps safe to repeat)
@@ -303,7 +303,8 @@ export async function settleReservation(
     // a second checkout for a seat another already paid (two payment tabs): refund it (duplicate.ts)
     await tellDuplicatePayment({
       reservationId: id,
-      studentFirstName: (seen as { student_first_name: string | null }).student_first_name,
+      studentFirstName: seen.student_first_name,
+      parentEmail: seen.parent_email,
       paidBy: settledBy,
       refund: session,
     });
