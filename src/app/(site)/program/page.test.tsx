@@ -126,7 +126,7 @@ it("names the same cohort as Reserve, Pricing, the home page, the FAQ and the as
   ]) {
     const { html } = await visit(at);
     mocks.reserveForm.mockClear();
-    renderToStaticMarkup(await ReservePage());
+    renderToStaticMarkup(await ReservePage({ searchParams: Promise.resolve({}) }));
     const sold = mocks.reserveForm.mock.calls[0][0].programs[0];
     const week = sold.starts.replace(/, \d{4}$/, ""); // "the week of March 1"
     expect(html).toContain(`Classes start ${week}.`);

@@ -33,6 +33,7 @@ import {
   tutorPlanRefusal,
   tutorPlanRefused,
 } from "@/lib/tutor-affiliate/buyer";
+import { STAFF_ROLES } from "@/lib/checkout/staff-roles";
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
 import { studentInUse } from "@/lib/parent/account";
 import { siteOrder, sitePayPath } from "@/lib/private-orders/store";
@@ -176,6 +177,9 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   const role: string | null = me?.role ?? null;
   const forTutors = spec.planId === "tutor-affiliate";
 
+  // nor would one on a tutor's or a teacher's: their portal shows none
+  if (role && STAFF_ROLES.has(role) && !forTutors) return refuse("staff-plan", "/billing");
+
   // Families join a call before any cohort seat. Karman adds the student to a
   // cohort after the call; only then can that seat be paid here.
   // The seat's payment page expires as its SAT day starts in Central, like a package's (sale-window.ts).
@@ -246,12 +250,16 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     };
   // A plan bought on a parent's account would reach no student.
   if (role === "parent" && isSubscriptionPlan(spec.planId) && !forTutors) {
-    return {
-      ok: false,
-      status: 409,
-      error: "A student plan belongs to a student account. Add your student in the parent portal.",
-      redirect: "/dashboard/parent",
-    };
+    const linked = await connectedStudents(supabase as unknown as UntypedAdmin, me!.id);
+    return linked.length
+      ? refuse("pro-parent", parentBack)
+      : {
+          ok: false,
+          status: 409,
+          error: "A student plan belongs to a student account. Connect your student first.",
+          // the page that connects one says so (LinkFirst.tsx)
+          redirect: `/dashboard/parent?buy=${PRO_PLAN.id}`,
+        };
   }
 
   // A private package bought by a parent is for a connected student (founder, 2026-12-02): the hours

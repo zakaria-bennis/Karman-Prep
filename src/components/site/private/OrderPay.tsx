@@ -60,11 +60,7 @@ export default function OrderPay({
     welcome: {
       plan: link ? familyTitle(o) : name,
       cheer: W.paid.cheer,
-      line: o.for_self
-        ? W.paid.lineSelf
-        : o.students.length > 1
-          ? W.paid.lineMany
-          : W.paid.line,
+      line: o.for_self ? W.paid.lineSelf : o.students.length > 1 ? W.paid.lineMany : W.paid.line,
       clearing: W.paid.clearing,
     },
     what,

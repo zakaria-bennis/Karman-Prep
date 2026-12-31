@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   open: vi.fn(),
   first: vi.fn(),
   seat: vi.fn(),
+  already: vi.fn(),
+  paying: vi.fn(),
   form: vi.fn((_props: unknown) => null),
   redirect: vi.fn((path: string) => {
     throw new Error(`redirect:${path}`);
@@ -21,18 +23,27 @@ vi.mock("@/lib/reserve/hours-first", () => ({
   seatHoursFirst: mocks.seat,
 }));
 vi.mock("@/lib/reserve/service", () => ({ openReservation: mocks.open }));
+vi.mock("@/lib/reserve/already", () => ({
+  seatAlready: mocks.already,
+  parentPaying: mocks.paying,
+}));
 vi.mock("@/components/site/SitePage", () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("@/components/site/home/fonts", () => ({ litFonts: "" }));
 vi.mock("@/components/site/reserve/ReserveForm", () => ({ default: mocks.form }));
+import { openPrograms } from "@/lib/reserve/programs";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
-import ReservePage from "./page";
+import Page from "./page";
+
+const ReservePage = (sat?: string) => Page({ searchParams: Promise.resolve({ sat }) });
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.first.mockResolvedValue(null);
   mocks.seat.mockResolvedValue(null);
+  mocks.already.mockResolvedValue(null);
+  mocks.paying.mockResolvedValue(null);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.useRealTimers());
@@ -138,4 +149,38 @@ it("tells a parent coming back to a seat that its student has hours to use first
   mocks.seat.mockResolvedValue({ line: "Maya has 4 left." });
   renderToStaticMarkup(await ReservePage());
   expect(mocks.form.mock.calls[0][0]).toMatchObject({ open: { wait: "Maya has 4 left." } });
+});
+
+it("tells a student who holds a seat, and a tutor, that there is nothing to reserve", async () => {
+  mocks.already.mockResolvedValue(RESERVE.have);
+  mocks.profile.mockResolvedValue({ ...family, who: "student" });
+  expect((await ReservePage()).props).toMatchObject({ headline: RESERVE.have.headline });
+  mocks.profile.mockResolvedValue({ ...family, who: null, staff: true });
+  expect((await ReservePage()).props).toMatchObject({ headline: RESERVE.staff.headline });
+  expect(mocks.open).not.toHaveBeenCalled();
+});
+
+it("says over a parent's form that a seat's bank payment is on its way, and still opens it", async () => {
+  mocks.profile.mockResolvedValue(family);
+  mocks.open.mockResolvedValue(null);
+  mocks.paying.mockResolvedValue("On its way.");
+  renderToStaticMarkup(await ReservePage());
+  expect(mocks.form.mock.calls[0][0]).toMatchObject({ note: "On its way.", open: null });
+});
+
+it("opens on the SAT picked on Pricing, through making an account, and only one on sale", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-30T18:00:00Z"));
+  mocks.open.mockResolvedValue(null);
+  mocks.profile.mockResolvedValue(family);
+  const [, second] = openPrograms(new Date());
+  renderToStaticMarkup(await ReservePage(second.id));
+  expect(mocks.form.mock.calls[0][0]).toMatchObject({ picked: second.id });
+  renderToStaticMarkup(await ReservePage("gone"));
+  expect(mocks.form.mock.calls[1][0]).toMatchObject({ picked: undefined });
+  mocks.profile.mockResolvedValue(null);
+  mocks.auth.mockResolvedValue({ userId: null });
+  await expect(ReservePage(second.id)).rejects.toThrow(
+    `redirect_url=${encodeURIComponent(`/reserve?sat=${second.id}`)}`
+  );
 });

@@ -7,6 +7,8 @@
 // has been asked (paying connects nobody; the student says yes in their Settings), and billing for
 // the parent who paid. The linking rules and their abuse limits are in src/lib/parent
 // (student-invites.ts, invites.ts).
+import { useSearchParams } from "next/navigation";
+import { PRO_PLAN } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
@@ -181,6 +183,8 @@ export function SeatLink({ seat }: { seat: Seat }) {
 
 export function LinkFirst() {
   const { data } = useParent();
+  // sent here by checkout: Pro is paid on a connected student's account
+  const asked = useSearchParams().get("buy");
   // links this parent sent; a student who was asked on a paid seat is not a link (the seat says so)
   const waiting = data.invites.filter((i) => i.status === "waiting").length;
   return (
@@ -201,8 +205,8 @@ export function LinkFirst() {
             </p>
           </Piece>
         ))}
-      {/* a seat's own link is the way in while it waits: this card's link has no seat with it */}
-      {/* nor beside a student who was named as Private was paid, and only has to press Connect */}
+      {/* a seat's own link is the way in while it waits: this card's link has no seat with it. Not
+          beside a student who was named as Private was paid, and only has to press Connect */}
       {!seatLinkWaiting(data.seats) && !(data.wait && data.waiting.length) && (
         <Piece className={styles.firstPiece} label="Link your student">
           <h2 className={styles.firstTitle}>Your student</h2>
@@ -210,6 +214,11 @@ export function LinkFirst() {
             Send them a link. They make their account, connect it to yours and take the free test.
             Then their week shows here.
           </p>
+          {asked === PRO_PLAN.id && (
+            <p className={styles.small}>
+              {PRO_PLAN.name} goes on your student&rsquo;s account, so connect them first.
+            </p>
+          )}
           {data.parent.isAdmin ? (
             <p className={styles.small}>An admin account can&rsquo;t be linked to a student.</p>
           ) : (

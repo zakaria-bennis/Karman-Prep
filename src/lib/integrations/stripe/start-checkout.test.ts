@@ -90,7 +90,6 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
-
 import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { cancelPath, startCheckout } from "./start-checkout";
 
@@ -375,15 +374,16 @@ describe("the tutor plan", () => {
 });
 
 describe("a student's plan", () => {
-  it("is never charged to a parent's own account: the parent portal opens instead", async () => {
+  it("is never charged to a parent's own account, or a tutor's: a page that says why opens instead", async () => {
     db.me = { id: "u1", role: "parent" };
     for (const plan of [PRO, { plan: "pro", term: "quarter" }, { plan: "pro", term: "year" }]) {
       expect(await startCheckout("user_1", plan)).toMatchObject({
-        ok: false,
-        status: 409,
-        redirect: "/dashboard/parent",
+        redirect: "/dashboard/parent?buy=pro",
       });
     }
+    db.me = { id: "u1", role: "tutor" };
+    const no = await startCheckout("user_1", PRO);
+    expect(no).toMatchObject({ redirect: "/billing?said=staff-plan" });
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
   });
