@@ -256,6 +256,8 @@ export class ValleyScene {
   ): Promise<ValleyScene> {
     /* smooth edges on a phone too: the footer's letters are large and plain, and their steps would show */
     const renderer = makeRenderer(canvas, small, soft, true);
+    /* asked for beside the land, so the valley never waits for a second trip */
+    const far = Village.files();
     const [heights, ...pictures] = await Promise.all([
       loadHeights(),
       picture(file("land.webp")),
@@ -264,7 +266,7 @@ export class ValleyScene {
     ]);
     const it = new ValleyScene(renderer, heights, pictures, small);
     /* the valley is whole without its village, so a village that fails to load never costs the page its valley */
-    it.village = await Village.load(it.uniforms, small).catch(() => null);
+    it.village = await Village.load(it.uniforms, small, far).catch(() => null);
     if (it.village) it.scene.add(it.village.group);
     return it;
   }

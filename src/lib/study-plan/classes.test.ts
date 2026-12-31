@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import {
+  ENGLISH_IDS,
+  MATH_IDS,
+  asClasses,
   ENGLISH_CLASSES,
   MATH_CLASSES,
   firstAim,
@@ -9,6 +12,7 @@ import {
   taught,
   type Classes,
 } from "./classes";
+import { classesSchema } from "./classes-schema";
 import { buildDay, type Student } from "./engine";
 import { buildPlan, skillOrder } from "./level-check-plan";
 import { skillsNow } from "./read";
@@ -179,5 +183,24 @@ it("the first week on Today is the one the result page shows, with a class", () 
           .map((w) => ({ type: w.type, id: w.skill!.id }))
       )
     );
+  }
+});
+
+it("reads classes in the browser exactly as the server checks them", () => {
+  const good = { math: MATH_IDS[1], english: null };
+  for (const value of [
+    good,
+    { math: null, english: ENGLISH_IDS[0] },
+    { ...good, more: 1 },
+    { math: "nope", english: null },
+    { math: null },
+    { math: 3, english: null },
+    [null, null],
+    "math",
+    null,
+    undefined,
+  ]) {
+    const checked = classesSchema.safeParse(value);
+    expect(asClasses(value)).toEqual(checked.success ? checked.data : null);
   }
 });
