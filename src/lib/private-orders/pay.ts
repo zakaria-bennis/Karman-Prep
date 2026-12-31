@@ -18,14 +18,16 @@ import { createOrderCheckout, getOrCreateCustomer, stripe } from "@/lib/integrat
 import { findStripePrice } from "@/lib/integrations/stripe/prices";
 import { realZone } from "@/lib/calls/store";
 import { dialPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
+import { firstName, PRIVATE_ORDER as W } from "@/lib/marketing/private-order-copy";
 import { refusedName } from "@/lib/moderation/names";
-import { appUrl, later } from "@/lib/reserve/notify";
-import { giveHours } from "./join";
+import { appUrl } from "@/lib/reserve/notify";
+import { connected, giveHours } from "./join";
 import {
   changeUnpaid,
   linkOver,
   orderById,
   orders,
+  outOfDate,
   packOf,
   payPageOf,
   saveStudents,
@@ -46,7 +48,7 @@ export type OrderPayment =
       retried: boolean;
     }
   | { state: "paid" | "clearing" }
-  /** Turned off, or its days are up. */
+  /** Turned off, its days are up, or (on the site) its price is no longer today's. */
   | { state: "over" }
   /** A student on it holds a Cohort seat: no hours beside it. */
   | { state: "cohort" }
@@ -135,6 +137,35 @@ const anyCohort = async (o: Order) => {
   return false;
 };
 
+/** Every renewing plan this payment ends, said before it: one line a student. A connected student's ends as it is
+ *  paid; anybody else's only once they take their hours. On the site the payer names the student as they pay, so
+ *  there only a student's own plan is known. Throws when it could not be read: nobody pays without having read it. */
+async function endsLine(o: Order): Promise<string | null> {
+  const pack = packOf(o);
+  if (o.made_for === "site") {
+    const payer = await accountOf(o.payer_email);
+    return payer && !payer.other && payer.id === o.payer_id
+      ? endsOnPaymentLine(payer.clerkId, pack, null, W.ends.self)
+      : null;
+  }
+  const lines: string[] = [];
+  for (const s of o.students) {
+    const account = await accountOf(s.email);
+    if (!account || account.other) continue;
+    const name = firstName(s.name);
+    const line = (await connected(o.payer_id, account.id))
+      ? await endsOnPaymentLine(account.clerkId, pack, name)
+      : await endsOnPaymentLine(
+          account.clerkId,
+          pack,
+          name,
+          W.ends.asked.replaceAll("{name}", name)
+        );
+    if (line) lines.push(line);
+  }
+  return lines.join(" ") || null;
+}
+
 /** What the payment page shows. */
 export async function orderPayment(o: Order): Promise<OrderPayment> {
   if (o.paid_checkout) return { state: "paid" };
@@ -145,12 +176,14 @@ export async function orderPayment(o: Order): Promise<OrderPayment> {
       const session = await stripe.checkout.sessions.retrieve(id, { expand: ["payment_intent"] });
       if (session.status !== "complete" || bankFailed(session)) continue;
       const done = await settleOrder(session);
+      if (done === "returned") return { state: "over" };
       return { state: done === "clearing" ? "clearing" : "paid" };
     }
-    if (linkOver(o)) return { state: "over" };
+    if (linkOver(o) || outOfDate(o)) return { state: "over" };
     if (o.made_for === "link" && (await anyCohort(o))) return { state: "cohort" };
     const page = pageExpiry(o.expires_at ? new Date(o.expires_at) : null, new Date());
     if (!page.open) return { state: "over" };
+    const ends = await endsLine(o);
     const customerId = await customerOf(o);
     const [list, tap] = await Promise.all([
       checkoutOf(o, false, customerId, page.expiresAt),
@@ -160,15 +193,11 @@ export async function orderPayment(o: Order): Promise<OrderPayment> {
       }),
     ]);
     if ("done" in list || !list.session.client_secret) return { state: "trouble" };
-    const known = o.made_for === "link" ? await accountOf(o.students[0]?.email ?? "") : null;
     return {
       state: "open",
       clientSecret: list.session.client_secret,
       tapSecret: tap && !("done" in tap) ? (tap.session.client_secret ?? "") : "",
-      ends:
-        known && !known.other
-          ? await endsOnPaymentLine(known.clerkId, packOf(o), o.students[0].name).catch(() => null)
-          : null,
+      ends,
       retried: list.retried,
     };
   } catch (e) {
@@ -185,7 +214,16 @@ export interface Who {
 /** Why a payment may not go on. `field`: which box to go back to. */
 export type NotReady = {
   ok: false;
-  why: "name" | "email" | "own-email" | "cohort" | "sat-date" | "again";
+  why:
+    | "name"
+    | "email"
+    | "own-email"
+    /** Another person's account cannot take the hours. Why is not said: it is about them, not the payer. */
+    | "cant-add"
+    /** The payer's own account cannot, and they may know why. */
+    | "cohort"
+    | "sat-date"
+    | "again";
 };
 
 /** Asked as a payment is pressed, before anything is charged: the student is kept, the phone too, and the order
@@ -198,7 +236,7 @@ export async function readyToPay(
   zone = ""
 ): Promise<{ ok: true } | NotReady> {
   const o = await orderById(id);
-  if (!o || linkOver(o) || o.paid_checkout) return { ok: false, why: "again" };
+  if (!o || linkOver(o) || o.paid_checkout || outOfDate(o)) return { ok: false, why: "again" };
   for (const checkout of [o.checkout_id, o.tap_id]) {
     if (!checkout) continue;
     const { status } = await stripe.checkout.sessions.retrieve(checkout);
@@ -215,21 +253,21 @@ export async function readyToPay(
       if (email === o.payer_email) return { ok: false, why: "own-email" };
     }
     const account = who.self ? { id: o.payer_id, clerkId: clerk } : await accountOf(email);
-    if (account && "other" in account) return { ok: false, why: "own-email" };
+    if (account && "other" in account) return { ok: false, why: "cant-add" };
     if (account) {
-      if (await holdsCohort(account.clerkId)) return { ok: false, why: "cohort" };
+      if (await holdsCohort(account.clerkId))
+        return { ok: false, why: who.self ? "cohort" : "cant-add" };
       if (!pageExpiry(await packageSaleEndsFor(account.clerkId), new Date()).open)
-        return { ok: false, why: "sat-date" };
+        return { ok: false, why: who.self ? "sat-date" : "cant-add" };
     }
-    await saveStudents(
-      o.id,
-      [{ name, email, ...(who.self ? { userId: o.payer_id } : {}) }],
-      o.hours
-    );
-    if (!(await changeUnpaid(o.id, { for_self: who.self }))) return { ok: false, why: "again" };
+    const student = { name, email, ...(who.self ? { userId: o.payer_id } : {}) };
+    if (!(await saveStudents(o.id, [student], o.hours, who.self)))
+      return { ok: false, why: "again" };
   } else if (await anyCohort(o)) return { ok: false, why: "again" };
+  // whoever holds a link may have been sent it: until it is paid it changes no number that is there already
+  const keep = okPhone(phone) && (o.made_for === "site" || !o.payer_phone);
   await changeUnpaid(o.id, {
-    ...(okPhone(phone) ? { payer_phone: dialPhone(phone) } : {}),
+    ...(keep ? { payer_phone: dialPhone(phone) } : {}),
     zone: realZone(zone) || o.zone,
   });
   return { ok: true };
@@ -248,6 +286,8 @@ export async function settleOrder(
   if (session.payment_status === "unpaid") return "clearing";
   if (await moneyWentBack(session.payment_intent)) {
     await alertGivenBack(session.id, "Private hours");
+    // nothing can be paid on it any more: buying again starts a new order
+    await changeUnpaid(id, { canceled_at: new Date().toISOString() });
     return "returned";
   }
   const db = orders();
@@ -282,8 +322,10 @@ export async function settleOrder(
   if (phone && !o.payer_phone)
     sure(await db.from("private_orders").update({ payer_phone: phone }).eq("id", id), "the phone");
   await payerIsParent(o);
-  await keepPhone(await clerkOf(o.payer_id), phone, true);
-  await giveHours(o, idOf(session.payment_intent));
+  // the number on a link may be another person's, so it only fills in an account that has none
+  await keepPhone(await clerkOf(o.payer_id), phone, o.made_for === "site");
+  let failed: unknown = null;
+  await giveHours(o, idOf(session.payment_intent)).catch((e) => (failed = e));
   const hours = `Private tutoring, ${o.hours} ${o.hours === 1 ? "hour" : "hours"}`;
   const text = saleText({
     what: hours,
@@ -306,12 +348,16 @@ export async function settleOrder(
         : ["No student was named. Ask the family who the hours are for."]),
     ],
   });
-  if (first.length) {
+  if (first.length)
     await trackServer("paid", (await clerkOf(o.payer_id)) ?? `order:${o.id}`, {
       plan: packOf(o),
     });
-    await later(() => Promise.allSettled([tellPayer(o), inviteStudents(o)]));
-  }
+  // the emails say who still has to take their hours, so they wait for that to be right. Each goes once, whichever
+  // try it is
+  if (failed) throw failed;
+  const told = await Promise.allSettled([tellPayer(o), inviteStudents(o)]);
+  const unsent = told.find((r) => r.status === "rejected");
+  if (unsent) throw unsent.reason;
   return "paid";
 }
 

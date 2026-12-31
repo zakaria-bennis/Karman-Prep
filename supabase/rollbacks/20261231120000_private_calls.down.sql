@@ -173,6 +173,7 @@ $$;
 revoke all on function public.erase_person(uuid, boolean) from public, anon, authenticated;
 grant execute on function public.erase_person(uuid, boolean) to service_role;
 
+drop function if exists public.save_private_order_students(uuid, jsonb, boolean);
 drop table if exists public.private_order_students;
 drop table if exists public.private_orders;
 alter table public.plan_grants drop column if exists hours, drop column if exists paid_cents;

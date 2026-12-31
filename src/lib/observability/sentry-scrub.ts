@@ -7,8 +7,8 @@
 //   - URL query strings (sign-in tickets, invite tokens, webhook
 //     ?token= secrets, search terms) — the path is kept.
 //   - Email addresses, anywhere in the text — replaced by "[email]".
-//   - The secret in an address that is itself a key (a parent's or student's invite, a calendar
-//     feed, a Page Studio invite), replaced by "[secret]".
+//   - The secret in an address that is itself a key (a parent's or student's invite, a
+//     family's payment link, hours that wait for a student, a calendar feed, a Page Studio invite), replaced by "[secret]".
 //   - The sign-in, cookie and address headers of a request.
 // Errors go through scrubEvent; the one page load in ten that is timed goes through
 // scrubTransaction (Sentry sends those apart, and beforeSend never sees them).
@@ -27,10 +27,11 @@ const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const URL_QUERY = /((?:\bhttps?:\/\/|\/)[^\s?#"'<>]*)\?[^\s#"'<>]*/gi;
 
 // Addresses whose next part is a secret: a Page Studio invite (src/lib/page-studio/token.ts), a family's
-// invites (src/lib/parent/invite-core.ts), a calendar feed (src/lib/calendar-feed). A route's own name for
+// invites (src/lib/parent/invite-core.ts), its payment link and its students' hours (src/lib/private-orders), a
+// calendar feed (src/lib/calendar-feed). A route's own name for
 // it ("[token]") stays readable.
 const INVITE_SECRET =
-  /(\/(?:studio\/join|join\/(?:parent|student|pay)|api\/calendar\/feed|api\/lessons\/film)\/)(?!\[)[^\s/?#"'<>]+/gi;
+  /(\/(?:studio\/join|join\/(?:parent|student|pay|hours)|family|api\/calendar\/feed|api\/lessons\/film)\/)(?!\[)[^\s/?#"'<>]+/gi;
 
 /** Values kept under these names are a URL's query by itself, or say who is asking. */
 const SECRET_KEYS =

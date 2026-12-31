@@ -4,11 +4,13 @@
 // signed-in payer's own order) and the founder's link (the token in its address). Neither ever sends a price.
 import { z } from "zod";
 import { stripe } from "@/lib/integrations/stripe/client";
-import { okPhone } from "@/lib/marketing/lead-rules";
+import { dialPhone, okPhone } from "@/lib/marketing/lead-rules";
 import { PRIVATE_ORDER } from "@/lib/marketing/private-order-copy";
 import { readyToPay, settleOrder } from "@/lib/private-orders/pay";
 import { orderById, orderByLink, changeUnpaid, type Order } from "@/lib/private-orders/store";
 import { reservingAccount } from "@/lib/reserve/buyer";
+import { roomToday } from "@/lib/security/day-limit";
+import { TOO_MANY_TRIES, withinLimit } from "@/lib/security/rate-limit";
 import { userIdOf } from "@/lib/tutor-portal/access";
 
 const REF = z.union([
@@ -32,23 +34,37 @@ async function mine(input: unknown): Promise<Order | null> {
   return order?.payer_id === userId ? order : null;
 }
 
-/** Asked as a payment is pressed. true: go on and charge. false: this page is out of date and loads again. */
+/** Presses of Pay in a day from one account, or on one link: far more than anybody needs to pay once. */
+const A_DAY = 40;
+
+/** Asked as a payment is pressed. true: go on and charge. false: this page is out of date and loads again.
+ *  `field`: which box `said` is about; none when it is about the payment. */
 export async function orderReady(
   ref: OrderRef,
   input: { student: unknown; phone: string; zone?: string }
-): Promise<boolean | { field: "name" | "email"; said: string }> {
+): Promise<boolean | { field?: "name" | "email"; said: string }> {
   const order = await mine(ref);
   const who = WHO.safeParse(input.student);
-  const phone = z.string().max(24).refine(okPhone).safeParse(input.phone);
+  // a link's page may leave the number we have as it is
+  const kept = order?.made_for === "link" && !!order.payer_phone;
+  const phone = z
+    .string()
+    .max(24)
+    .refine((v) => okPhone(v) || (kept && !v))
+    .safeParse(input.phone);
   const zone = z.string().max(64).catch("").parse(input.zone);
   if (!order || !who.success || !phone.success) return false;
+  // the site's payer is the signed-in account (mine)
+  const key = order.made_for === "link" ? order.id : order.payer_id;
+  if (!(await withinLimit("form", `${key}`)) || !(await roomToday(`order-ready:${key}`, A_DAY)))
+    return { said: TOO_MANY_TRIES };
   const answer = await readyToPay(order.id, who.data, phone.data, zone);
   if (answer.ok) return true;
   if (answer.why === "again") return false;
-  return {
-    field: answer.why === "name" ? "name" : "email",
-    said: PRIVATE_ORDER.who.errors[answer.why],
-  };
+  const said = PRIVATE_ORDER.who.errors[answer.why];
+  // about the payer's own account: there is no box for it
+  if (answer.why === "cohort" || answer.why === "sat-date") return { said };
+  return { field: answer.why === "name" ? "name" : "email", said };
 }
 
 /** The moment Stripe says the payment is made: the order is settled now. If that fails here Stripe's own message
@@ -61,7 +77,7 @@ export async function orderPaid(ref: OrderRef, session: string, phone?: string) 
   try {
     const found = await stripe.checkout.sessions.retrieve(id.data);
     if (found.metadata?.orderId !== order.id || found.status !== "complete") return paid;
-    if (phone && okPhone(phone)) await changeUnpaid(order.id, { payer_phone: phone });
+    if (phone && okPhone(phone)) await changeUnpaid(order.id, { payer_phone: dialPhone(phone) });
     const state = await settleOrder(found);
     if (state === "returned") return { ...paid, said: "payment-returned" as const };
     return state === "clearing" ? { state: "clearing" as const, phone: "" } : paid;

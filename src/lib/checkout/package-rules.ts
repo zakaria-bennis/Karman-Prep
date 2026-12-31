@@ -18,7 +18,7 @@ import "server-only";
  *    don't lose Pro features." The same holds for a Cohort seat (billing test, 2026-12-17: the Cohort
  *    includes "Everything in Pro", offer.ts, so billing both is double billing). Once a package is confirmed paid and its grant written, the student's
  *    renewing Pro plan is cancelled in Stripe at once (`endReplacedPlans`). It runs once
- *    per checkout, never before the payment, and never when it would leave the student worse off:
+ *    per checkout and student, never before the payment, and never when it would leave the student worse off:
  *    - only a plan that started before the payment; one started after it is left running and the
  *      founder is told (it bills beside Private);
  *    - not when the grant is revoked or the payment refunded or disputed;
@@ -44,6 +44,7 @@ import { alertUntilSent } from "@/lib/billing/alerts";
 import { notAtStripe } from "@/lib/billing/rules";
 import { stripeKeyMode } from "@/lib/integrations/key-mode";
 import { hoursText } from "@/lib/bookings/rules";
+import { alreadyRan, keyOf, markKept, markRan, wasKept } from "./package-records";
 import { hoursToUse, type HoursToUse } from "./private-hours";
 import { syncProWithCohort } from "./pro-until-cohort";
 import { BILLING, ENDED, ENDS_WITH_COHORT, REPLACED } from "./renewing";
@@ -59,10 +60,6 @@ export const replacesRenewing = (planId: string) =>
   planId === "cohort" || planId === "private-10" || planId === "private-20";
 /** An environment without SITE_PASSWORD: getPlan reads only what was paid or granted. */
 const PAID_ONLY = {} as const;
-/** The record that a checkout's cancel has run (webhook_events, unique per source and key). */
-const DONE_SOURCE = "package-plan-end";
-/** The record that a checkout's package kept Pro because it gave no access yet. */
-const KEPT_SOURCE = "package-plan-kept";
 
 const db = () => createAdminClient();
 
@@ -212,58 +209,16 @@ export interface PaidPackage {
   buyerId?: string | null;
 }
 
+/** Who paid a checkout, for PaidPackage.buyerId. A family that paid from the founder's link may have no account:
+ *  it is still not the student. */
+export const buyerOfCheckout = (session: Stripe.Checkout.Session): string | null =>
+  session.metadata?.buyerId ?? (session.metadata?.orderId ? "family" : null);
+
 /** Whether "Stripe does not know this checkout" can be trusted: always for a test checkout (a test row,
  *  on whichever database), for a live one only when Stripe was asked with a live key. */
 function oursToSettle(checkoutId: string): boolean {
   if (checkoutId.startsWith("cs_test_")) return true;
   return checkoutId.startsWith("cs_live_") && stripeKeyMode() === "live";
-}
-
-/** Whether this checkout's cancel already ran. */
-async function alreadyRan(checkoutId: string): Promise<boolean> {
-  const { data, error } = await db()
-    .from("webhook_events")
-    .select("id")
-    .eq("source", DONE_SOURCE)
-    .eq("external_event_id", checkoutId)
-    .limit(1);
-  if (error) throw new Error(`the cancel record could not be read: ${error.message}`);
-  return (data ?? []).length > 0;
-}
-
-async function markRan(checkoutId: string, ended: string[]) {
-  await record(DONE_SOURCE, checkoutId, "plan-ended", { ended });
-}
-
-/** Whether this checkout's package kept Pro (endReplacedPlans, "Pro kept"). */
-async function wasKept(checkoutId: string): Promise<boolean> {
-  const { data, error } = await db()
-    .from("webhook_events")
-    .select("id")
-    .eq("source", KEPT_SOURCE)
-    .eq("external_event_id", checkoutId)
-    .limit(1);
-  if (error) throw new Error(`the kept record could not be read: ${error.message}`);
-  return (data ?? []).length > 0;
-}
-
-async function record(
-  source: string,
-  checkoutId: string,
-  kind: string,
-  payload: Record<string, string | string[]>
-) {
-  const { error } = await db().from("webhook_events").insert({
-    source,
-    external_event_id: checkoutId,
-    event_type: kind,
-    raw_payload: payload,
-    processed: true,
-    processed_at: new Date().toISOString(),
-  });
-  // a second writer (the page and the webhook at once) is fine
-  if (error && error.code !== "23505")
-    throw new Error(`could not record ${kind}: ${error.message}`);
 }
 
 /** The grant this checkout wrote, still in force. */
@@ -392,20 +347,22 @@ export async function endReplacedPlans(
 ): Promise<string[]> {
   if (!replacesRenewing(paid.planId)) return [];
   const bought = boughtName(paid.planId);
-  if (await alreadyRan(paid.id)) return [];
+  if (await alreadyRan(paid.id, studentClerkId)) return [];
   if (!(await grantStands(studentClerkId, paid.id))) return [];
   const payment = await paymentOf(paid.paymentIntent);
   if (payment.takenBack) {
     // a kept plan is retried on each portal load (endKeptPlans): a package refunded or disputed ends
     // nothing, so it is settled here for good rather than asked of Stripe on every load
-    if (from === "kept") await markRan(paid.id, []);
+    if (from === "kept") await markRan(paid.id, studentClerkId, []);
     return [];
   }
   // a Cohort seat that opens later: Pro goes on until then, and a plan still on ends as a kept one does
   if (paid.planId === "cohort") {
     const seat = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
     if (seat.cohortOpens)
-      await record(KEPT_SOURCE, paid.id, "plan-kept", { student: studentClerkId });
+      await markKept(paid.id, studentClerkId, {
+        student: studentClerkId,
+      });
     // for a seat open now, its moment is kept before the plan ends
     await syncProWithCohort(studentClerkId);
     if (seat.cohortOpens) return [];
@@ -415,7 +372,7 @@ export async function endReplacedPlans(
   const customer = typeof paid.customer === "string" ? paid.customer : (paid.customer?.id ?? null);
   const rows = await billing(studentClerkId, customer);
   if (!rows.length) {
-    await markRan(paid.id, []);
+    await markRan(paid.id, studentClerkId, []);
     return [];
   }
   // the package must really give Pro-level access before Pro goes. Its hours never end with an SAT
@@ -423,19 +380,32 @@ export async function endReplacedPlans(
   // ordinary package too: Pro ends, so the student never pays twice
   const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
   if (!plan.planIds.includes(paid.planId as PlanId)) {
-    await record(KEPT_SOURCE, paid.id, "plan-kept", { student: studentClerkId });
-    await alertUntilSent(`package-no-access:${paid.id}`, "package-no-access", {
-      subject: `${capital(bought)} bought, but it gives no access yet: Pro kept`,
-      lines: [
-        `A student bought ${bought}, but it does not count on their account yet (its plan read came back without it).`,
-        "Their Pro plan was NOT cancelled, so they lose nothing. It ends by itself once the package counts, the next time they open the portal.",
-        `Checkout ${paid.id}. Student ${studentClerkId}.`,
-      ],
+    await markKept(paid.id, studentClerkId, {
+      student: studentClerkId,
     });
+    await alertUntilSent(
+      `package-no-access:${keyOf(paid.id, studentClerkId)}`,
+      "package-no-access",
+      {
+        subject: `${capital(bought)} bought, but it gives no access yet: Pro kept`,
+        lines: [
+          `A student bought ${bought}, but it does not count on their account yet (its plan read came back without it).`,
+          "Their Pro plan was NOT cancelled, so they lose nothing. It ends by itself once the package counts, the next time they open the portal.",
+          `Checkout ${paid.id}. Student ${studentClerkId}.`,
+        ],
+      }
+    );
     return [];
   }
-  const ended = await settle(paid.id, paidAt, rows, `package-plan-left:${paid.id}`, from, bought);
-  await markRan(paid.id, ended);
+  const ended = await settle(
+    paid.id,
+    paidAt,
+    rows,
+    `package-plan-left:${keyOf(paid.id, studentClerkId)}`,
+    from,
+    bought
+  );
+  await markRan(paid.id, studentClerkId, ended);
   if (ended.length && paid.paymentIntent) {
     // said on the receipt page too, now that it is true (the emailed receipt went out at payment);
     // to the payer, as on the paid screen
@@ -479,7 +449,11 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
   let counts: Promise<PlanId[]> | null = null;
   for (const g of grants) {
     try {
-      if (!(await wasKept(g.source_ref)) || (await alreadyRan(g.source_ref))) continue;
+      if (
+        !(await wasKept(g.source_ref, studentClerkId)) ||
+        (await alreadyRan(g.source_ref, studentClerkId))
+      )
+        continue;
       // only once the package counts: until then nothing is asked of Stripe
       counts ??= getPlan(studentClerkId, undefined, undefined, PAID_ONLY).then((p) => p.planIds);
       if (!(await counts).includes(g.plan_id as PlanId)) continue;
@@ -492,7 +466,7 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
         // it is not asked again on every portal load. Only when Stripe was asked in the checkout's own
         // mode: a live checkout looked up with a test key (local development reads the live database)
         // also comes back unknown, and is not this server's to settle
-        if (oursToSettle(g.source_ref)) await markRan(g.source_ref, []);
+        if (oursToSettle(g.source_ref)) await markRan(g.source_ref, studentClerkId, []);
         continue;
       }
       ended.push(
@@ -504,7 +478,7 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
             planId: g.plan_id,
             paymentIntent: session.payment_intent,
             customer: session.customer,
-            buyerId: session.metadata?.buyerId ?? null,
+            buyerId: buyerOfCheckout(session),
           },
           "kept"
         ))
@@ -673,7 +647,7 @@ export async function endPlanOrAlert(studentClerkId: string, paid: PaidPackage):
   } catch (e) {
     console.error(`[package] plan not ended for ${paid.id}:`, e instanceof Error ? e.message : e);
     const bought = boughtName(paid.planId);
-    await alertUntilSent(`end-plan-failed:${paid.id}`, "end-plan-failed", {
+    await alertUntilSent(`end-plan-failed:${keyOf(paid.id, studentClerkId)}`, "end-plan-failed", {
       subject: `${capital(bought)} paid, but the student's Pro plan did not end`,
       lines: [
         `The payment went through and ${bought} is open, but ending their renewing plan failed.`,

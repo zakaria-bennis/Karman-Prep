@@ -27,10 +27,13 @@ export default async function PrivatePayPage({
   if (!order || !userId || order.payer_id !== userId) redirect(ROUTES.privateStart);
   // an admin viewing the site as somebody pays for nothing in their name
   if (me.viewing) redirect(ROUTES.privateStart);
+  const pay = await orderPayment(order);
+  // refunded, or from before a price changed: the package is picked again, at today's price
+  if (pay.state === "over") redirect(`${ROUTES.privateStart}?plan=${order.pack}`);
   return (
     <OrderPay
       order={order}
-      pay={await orderPayment(order)}
+      pay={pay}
       at={{ order: order.id }}
       here={sitePayPath(order)}
       next={`/call?paid=${order.pack}`}

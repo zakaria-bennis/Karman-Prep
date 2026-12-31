@@ -216,7 +216,7 @@ describe("a plan that will not end (review of PR 406, 2026-12-17)", () => {
     m.retrieve.mockRejectedValue(new Error("Synthetic Stripe outage"));
     await expect(endPlanOrAlert(STUDENT, SEAT)).resolves.toBeUndefined();
     expect(m.alert).toHaveBeenCalledWith(
-      "end-plan-failed:cs_seat",
+      "end-plan-failed:cs_seat:user_1",
       "end-plan-failed",
       expect.objectContaining({
         subject: "The Cohort paid, but the student's Pro plan did not end",

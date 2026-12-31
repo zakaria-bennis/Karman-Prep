@@ -123,7 +123,7 @@ describe("once a package counts, the Pro it kept ends (review of PR 477, 2026-12
     expect(await endKeptPlans(STUDENT)).toEqual([]);
     expect(m.cancel).not.toHaveBeenCalled();
     expect(m.alert).toHaveBeenCalledWith(
-      "package-plan-left:cs_paid",
+      "package-plan-left:cs_paid:user_1",
       "package-plan-left",
       expect.anything()
     );
@@ -171,7 +171,9 @@ describe("once a package counts, the Pro it kept ends (review of PR 477, 2026-12
     // settled: never asked again; not settled: asked again on the next load, with nothing written
     expect(m.sessionRetrieve).toHaveBeenCalledTimes(settles ? 0 : 1);
     expect(
-      m.events.some((e) => e.source === "package-plan-end" && e.external_event_id === id)
+      m.events.some(
+        (e) => e.source === "package-plan-end" && e.external_event_id === `${id}:${STUDENT}`
+      )
     ).toBe(settles);
     vi.unstubAllEnvs();
   });

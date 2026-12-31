@@ -39,6 +39,7 @@ describe("the pages that load no Clerk for a visitor who is not signed in", () =
       "/billing",
       "/checkout/start",
       "/join/abc",
+      "/family/abc",
       "/appearance",
       "/pricing/extra",
       "/no-such-page",

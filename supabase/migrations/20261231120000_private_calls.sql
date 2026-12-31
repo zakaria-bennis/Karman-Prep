@@ -13,7 +13,11 @@
 --     amount_cents  what is due, worked out by the server when the order is made. paid_cents: what was paid.
 --     checkout_id, tap_id   the two open Stripe checkouts (the list of ways, the one-tap buttons).
 --     paid_checkout         the one that paid. Only one ever can: it is written once.
+--     refunded_at           its whole payment went back: nothing of it waits for anybody.
 --   private_order_students  who the hours are for. They wait there until the student has an account (user_id).
+--     joined_at     the hours are on that account and everything about it is done. Set with no user_id: the account
+--                   was deleted since, so they were given and nobody can take them again.
+--   save_private_order_students   names an unpaid order's students, the check and the write in one step.
 --   plan_grants.hours, paid_cents   a package of another size than the plan's own, and what was paid for it.
 --   erase_person    deletes the calls, empties the phone, and takes the person out of the orders. As 20261230230000 otherwise, so
 --                   this runs after that one.
@@ -77,6 +81,7 @@ create table if not exists public.private_orders (
   paid_checkout text unique,
   paid_cents integer,
   paid_at timestamptz,
+  refunded_at timestamptz,
   created_at timestamptz not null default now(),
   constraint private_orders_one_discount check (off_percent is null or off_cents is null),
   constraint private_orders_link_ends check (made_for = 'site' or expires_at is not null)
@@ -104,6 +109,32 @@ alter table public.private_order_students enable row level security;
 revoke all on public.private_orders, public.private_order_students from anon, authenticated;
 comment on table public.private_orders is 'Private hours being bought, with or without an account. Server only.';
 comment on table public.private_order_students is 'Who a Private order is for. Server only.';
+
+-- Who an order is for, replaced whole while nobody has paid it. The order's row is held first, and a payment writes
+-- that same row, so a payment and a change of student can never cross. False: it was paid already.
+create or replace function public.save_private_order_students(
+  p_order uuid, p_students jsonb, p_for_self boolean default null
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.private_orders set for_self = coalesce(p_for_self, for_self)
+    where id = p_order and paid_checkout is null;
+  if not found then
+    return false;
+  end if;
+  delete from public.private_order_students where order_id = p_order;
+  insert into public.private_order_students (order_id, place, name, email, hours, user_id)
+    select p_order, (s.at - 1)::integer, s.one ->> 'name', lower(s.one ->> 'email'),
+      (s.one ->> 'hours')::integer, (s.one ->> 'user_id')::uuid
+    from jsonb_array_elements(p_students) with ordinality as s (one, at);
+  return true;
+end;
+$$;
+revoke all on function public.save_private_order_students(uuid, jsonb, boolean) from public, anon, authenticated;
+grant execute on function public.save_private_order_students(uuid, jsonb, boolean) to service_role;
 
 alter table public.plan_grants add column if not exists hours integer check (hours between 1 and 100);
 alter table public.plan_grants add column if not exists paid_cents integer check (paid_cents >= 0);

@@ -13,6 +13,8 @@ export async function takeHours(form: FormData) {
   const token = TOKEN.safeParse(form.get("token"));
   if (!token.success) redirect("/portal");
   const here = `/join/hours/${token.data}`;
+  // the page said that their Pro plan ends by it; without that, and with a plan to end, it comes back and says so
+  const told = form.get("told") === "1";
   const me = await reservingAccount();
   if (!me) redirect(`/auth/sign-up?redirect_url=${encodeURIComponent(here)}`);
   let done: Joined | "server" = "server";
@@ -22,7 +24,7 @@ export async function takeHours(form: FormData) {
       await orders().from("users").select("id, clerk_id, role").eq("clerk_id", me.clerkId).single(),
       "the account"
     ) as { id: string; clerk_id: string; role: string | null };
-    if (found) done = await joinHours(found.order, found.student, account);
+    if (found) done = await joinHours(found.order, found.student, account, { told });
   } catch (e) {
     console.error("[private-orders] the hours were not taken", e);
   }

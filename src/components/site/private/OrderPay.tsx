@@ -19,6 +19,7 @@ import {
   hoursWords,
   namesOf,
 } from "@/lib/marketing/private-order-copy";
+import { maskEmail, maskPhone } from "@/lib/marketing/mask";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { SITE } from "@/lib/marketing/site-copy";
 import type { OrderPayment } from "@/lib/private-orders/pay";
@@ -135,8 +136,9 @@ export default function OrderPay({
                 : planBullets(pack)
             }
             promise={`${privatePack(pack).guarantee}.`}
-            email={o.payer_email}
-            phone={o.payer_phone ?? ""}
+            email={link ? maskEmail(o.payer_email) : o.payer_email}
+            phone={link ? "" : (o.payer_phone ?? "")}
+            phoneHint={link && o.payer_phone ? maskPhone(o.payer_phone) : undefined}
             promo={!link}
             whole={link}
             straight={!link}

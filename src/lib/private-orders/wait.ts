@@ -117,7 +117,9 @@ export async function parentWait(
   now = Date.now()
 ): Promise<{ wait: TutorWait | null; unjoined: Order[] }> {
   const read = async () => {
-    const paid = (await ordersOfPayer(me)).filter((o) => o.paid_checkout && !o.for_self);
+    const paid = (await ordersOfPayer(me)).filter(
+      (o) => o.paid_checkout && !o.refunded_at && !o.for_self
+    );
     const joined = paid.flatMap((o) => o.students.flatMap((s) => (s.user_id ? [s.user_id] : [])));
     const taught = joined.length
       ? new Set(

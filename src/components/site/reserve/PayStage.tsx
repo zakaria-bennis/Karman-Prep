@@ -64,7 +64,7 @@ export interface PayStageProps {
     student: StudentOf | null;
     phone: string;
     zone: string;
-  }) => Promise<boolean | { field: "name" | "email"; said: string }>;
+  }) => Promise<boolean | { field?: "name" | "email"; said: string }>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
@@ -100,6 +100,9 @@ export interface PayStageProps {
   email: string;
   /** The mobile number we already have, or "". */
   phone: string;
+  /** The page is open to whoever holds its link, so the number we have is only hinted at ("•••• 0142"): left
+   *  alone it stands, and typing another replaces it. */
+  phoneHint?: string;
   /** Whether a promotion code can be entered (not on a deposit). */
   promo: boolean;
   /** The two links in the sentence under the pay button: what paying agrees to. */
@@ -196,10 +199,11 @@ export default function PayStage(p: PayStageProps) {
   const typed = useRef({ phone, student });
   typed.current = { phone, student };
   const missing = p.student ? studentGap(student, p.student.w) : null;
-  const whole = okPhone(phone) && !missing;
+  const phoneOk = (typedIn: string) => okPhone(typedIn) || (!!p.phoneHint && !typedIn);
+  const whole = phoneOk(phone) && !missing;
   const filled = (): boolean => {
     const now = typed.current;
-    const noPhone = !okPhone(now.phone);
+    const noPhone = !phoneOk(now.phone);
     const gap = p.student ? studentGap(now.student, p.student.w) : null;
     setPhoneBad(noPhone);
     setStudentBad(gap);
@@ -219,7 +223,11 @@ export default function PayStage(p: PayStageProps) {
     if (open === true) return true;
     if (open && typeof open === "object") {
       setBusy(false);
-      setStudentBad(open);
+      if (!open.field) {
+        setBad(open.said);
+        return false;
+      }
+      setStudentBad({ field: open.field, said: open.said });
       document.getElementById(`co-student-${open.field}`)?.focus();
       return false;
     }
@@ -395,7 +403,10 @@ export default function PayStage(p: PayStageProps) {
     setBusy(true);
     setBad("");
     if (!(await mayPay())) return;
-    const result = await go.confirm({ redirect: "if_required", phoneNumber: dialPhone(phone) });
+    const result = await go.confirm({
+      redirect: "if_required",
+      ...(phone ? { phoneNumber: dialPhone(phone) } : {}),
+    });
     // a way that leaves the site (a pay-later plan, a wallet) comes back to this page, which then
     // shows "paid"; a card is settled right here
     if (result.type === "error") {
@@ -465,7 +476,7 @@ export default function PayStage(p: PayStageProps) {
               <button
                 type="button"
                 className="co-ask"
-                aria-label={okPhone(phone) ? missing?.said : RESERVE.errors.phone}
+                aria-label={phoneOk(phone) ? missing?.said : RESERVE.errors.phone}
                 onClick={filled}
               />
             )}
@@ -484,14 +495,15 @@ export default function PayStage(p: PayStageProps) {
             </p>
             <label
               className="co-row"
-              data-filled={phone ? true : undefined}
+              data-filled={phone || p.phoneHint ? true : undefined}
               data-bad={phoneBad || undefined}
             >
               <span>{RESERVE.names.phone}</span>
               <input
                 id="co-phone"
                 {...PHONE_INPUT}
-                required
+                required={!p.phoneHint}
+                placeholder={p.phoneHint}
                 value={phone}
                 aria-invalid={phoneBad || undefined}
                 aria-describedby={phoneBad ? "co-phone-msg" : undefined}

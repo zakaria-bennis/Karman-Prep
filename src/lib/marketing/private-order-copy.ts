@@ -15,9 +15,16 @@ export const PRIVATE_ORDER = {
       name: "Enter your student's name.",
       email: "Enter your student's email.",
       "own-email": "Enter your student's own email, not yours.",
+      "cant-add": "We can't add Private hours for this email. Check it, or write to us.",
       cohort: "Cohort students can't buy Private hours.",
-      "sat-date": "Their SAT date has passed. Set a new one, then buy hours.",
+      "sat-date": "Your SAT date has passed. Set a new one, then buy hours.",
     },
+  },
+  /** Inside the line about a Pro plan this ends ("Maya's Pro plan ends ..., so you won't be billed for it again"). */
+  ends: {
+    self: "once you pay for hours of your own",
+    asked: "once {name} takes these hours, and we ask {name} first",
+    joining: "once you take these hours",
   },
   /** The page the founder's link opens. */
   family: {
@@ -32,6 +39,8 @@ export const PRIVATE_ORDER = {
     overLine: "Write to us and we'll send a new one.",
     cohort: "These hours can't be added yet",
     cohortLine: "A student here holds a Cohort seat. Write to us and we'll sort it out.",
+    payer: "Sign in as the parent who paid",
+    payerLine: "Use the account with {email}.",
   },
   /** Once it is paid. */
   paid: {

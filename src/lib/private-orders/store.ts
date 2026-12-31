@@ -51,6 +51,8 @@ export interface Order {
   paid_checkout: string | null;
   paid_cents: number | null;
   paid_at: string | null;
+  /** Its whole payment went back. */
+  refunded_at: string | null;
   created_at: string;
   students: OrderStudent[];
 }
@@ -112,7 +114,8 @@ export async function studentByLink(token: string) {
   return order && student ? { order, student } : null;
 }
 
-/** Orders whose payer is this account, or this email while no account holds them. Newest first. */
+/** Orders whose payer is this account, or this email while no account holds them. An email alone (the founder's
+ *  own screens) finds every order under it. Newest first. */
 export async function ordersOfPayer(who: { id?: string | null; email?: string | null }) {
   const read = async (column: string, value: string) =>
     sure(
@@ -130,6 +133,7 @@ export async function ordersOfPayer(who: { id?: string | null; email?: string | 
   ].map(orderOf);
   const seen = new Set<string>();
   return rows
+    .filter((o) => !who.id || !o.payer_id || o.payer_id === who.id)
     .filter((o) => !seen.has(o.id) && seen.add(o.id))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
@@ -150,11 +154,27 @@ export async function ordersOfStudent(userId: string): Promise<Order[]> {
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-/** A package picked on the site: the payer's own unfinished order for it, or a new one. */
+/** What a package costs on the site today. */
+const priceNow = (pack: Pack) => {
+  const { hours } = PRIVATE_PACKAGES.find((p) => p.id === pack)!;
+  const price = orderPrice(hours, null)!;
+  return { hours, list_cents: price.list, amount_cents: price.due };
+};
+/** An unpaid order from the site whose price or hours are no longer the package's. */
+export function outOfDate(o: Order): boolean {
+  if (o.made_for !== "site" || !o.pack || o.paid_checkout) return false;
+  const now = priceNow(o.pack);
+  return (
+    o.hours !== now.hours || o.list_cents !== now.list_cents || o.amount_cents !== now.amount_cents
+  );
+}
+
+/** A package picked on the site: the payer's own unfinished order for it at today's price, or a new one. */
 export async function siteOrder(
   payer: { id: string; email: string; name: string; phone: string | null },
   pack: Pack
 ): Promise<Order> {
+  const now = priceNow(pack);
   const open = sure(
     await orders()
       .from("private_orders")
@@ -164,14 +184,13 @@ export async function siteOrder(
       .eq("pack", pack)
       .is("paid_checkout", null)
       .is("canceled_at", null)
+      .match(now)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
     "the order"
   );
   if (open) return orderOf(open);
-  const { hours } = PRIVATE_PACKAGES.find((p) => p.id === pack)!;
-  const price = orderPrice(hours, null)!;
   return orderOf(
     sure(
       await orders()
@@ -183,9 +202,7 @@ export async function siteOrder(
           payer_email: payer.email.toLowerCase(),
           payer_name: payer.name,
           payer_phone: payer.phone,
-          hours,
-          list_cents: price.list,
-          amount_cents: price.due,
+          ...now,
         })
         .select(COLUMNS)
         .single(),
@@ -242,29 +259,28 @@ export async function makeLink(n: NewLink, now = Date.now()): Promise<Order | nu
   return one("id", made.id);
 }
 
-/** Who an unpaid order is for: replaced whole. The hours are shared evenly. */
+/** Who an unpaid order is for: replaced whole, the check that nobody has paid and the write in one step. The hours
+ *  are shared evenly. False when somebody has paid it. `forSelf`: they are the payer's own. */
 export async function saveStudents(
   orderId: string,
   students: { name: string; email: string; userId?: string }[],
-  hours: number
-) {
+  hours: number,
+  forSelf: boolean | null = null
+): Promise<boolean> {
   const each = shares(hours, students.length);
-  sure(
-    await orders()
-      .from("private_order_students")
-      .upsert(
-        students.map((s, place) => ({
-          order_id: orderId,
-          place,
-          name: s.name,
-          email: s.email.toLowerCase(),
-          hours: each[place],
-          user_id: s.userId ?? null,
-        })),
-        { onConflict: "order_id,place" }
-      ),
+  return sure(
+    await orders().rpc("save_private_order_students", {
+      p_order: orderId,
+      p_students: students.map((s, place) => ({
+        name: s.name,
+        email: s.email,
+        hours: each[place],
+        user_id: s.userId ?? null,
+      })),
+      p_for_self: forSelf,
+    }),
     "the students"
-  );
+  ) as boolean;
 }
 
 /** Changes an order nobody has paid. False when somebody has. */

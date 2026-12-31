@@ -47,7 +47,7 @@ export const hoursPaid = (p: {
   title: p.call ? "Pick a time for your call" : "We're matching you with a tutor",
   body: [
     `${p.hours} of private tutoring are paid.`,
-    p.invited && `We emailed ${p.invited} an invitation. The hours wait for them until they join.`,
+    p.invited && `We emailed ${p.invited} an invitation. The hours wait until they open it.`,
     p.call
       ? { button: "Pick a time", href: p.call }
       : { button: "Open my parent portal", href: p.portal },
@@ -61,7 +61,7 @@ export const hoursWaiting = (p: { payer: string | null; hours: string; url: stri
   picture: "river-day",
   title: p.payer ? `${p.payer} got you a tutor` : "Your tutoring is waiting",
   body: [
-    `${p.hours} of private tutoring, one-on-one. Make your account and we'll match you with a tutor.`,
+    `${p.hours} of private tutoring, one-on-one. Get started and we'll match you with a tutor.`,
     { button: "Get started", href: p.url },
   ],
   foot: ASK,
