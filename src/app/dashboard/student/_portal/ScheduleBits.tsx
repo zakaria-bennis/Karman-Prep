@@ -27,9 +27,7 @@ import {
   hoursText,
   lengthText,
   meetingOf,
-  monthDay,
   movesLeft,
-  recordingUntil,
   skyOf,
   subjectOf,
   type Account,
@@ -40,6 +38,7 @@ import {
 import { isReal, noCalendar, schedule, tutorFirst, type Sync } from "./scheduleStore";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
+import { Recording } from "./Recording";
 import past from "./schedulePast.module.css";
 
 /** Move and Cancel for one session, with the rule that applies said beside them. */
@@ -399,35 +398,16 @@ export function Hours({
   );
 }
 
-const mmss = (seconds: number) => `${Math.floor(seconds / 60)}:${two(Math.floor(seconds % 60))}`;
-
-/** A past session: its recording (kept 6 months, watched here, never downloaded), the tutor's
- *  notes, what was covered and the homework set. The recording is a stand-in: the bar moves and
- *  no picture plays. */
+/** A past session: its recording, the tutor's notes, what was covered and the homework set. */
 export function Past({
   session,
-  now,
   onDone,
   onHomework,
 }: {
   session: Session;
-  now: number;
   onDone: () => void;
   onHomework: () => void;
 }) {
-  // real sessions have no recording yet: nothing to play is shown
-  const kept = !!session.recording && now < recordingUntil(session);
-  const [playing, setPlaying] = useState(false);
-  const [at, setAt] = useState(0);
-  const length = session.minutes * 60;
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(
-      () => setAt((n) => (n + 1 >= length ? (setPlaying(false), length) : n + 1)),
-      1000
-    );
-    return () => window.clearInterval(timer);
-  }, [playing, length]);
   const recap = session.recap;
   return (
     <div className={past.past}>
@@ -445,66 +425,22 @@ export function Past({
         <p className={past.gone}>
           We&apos;re checking whether this session was held. Its time isn&apos;t used.
         </p>
-      ) : kept ? (
-        <div className={past.player} data-playing={playing || undefined}>
-          <div className={past.screen}>
-            <span>{tutorFirst()[0]}</span>
-            <span>You</span>
-            <button
-              type="button"
-              aria-label={playing ? "Pause the recording" : "Play the recording"}
-              onClick={() => {
-                setPlaying(!playing);
-              }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="28"
-                height="28"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                {playing ? (
-                  <path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" />
-                ) : (
-                  <path d="M8 5l11 7-11 7z" />
-                )}
-              </svg>
-            </button>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={length}
-            value={at}
-            onChange={(e) => setAt(Number(e.target.value))}
-            aria-label="Place in the recording"
-            style={{ "--at": `${(at / length) * 100}%` } as React.CSSProperties}
-          />
-          <p>
-            <span>
-              {mmss(at)} of {mmss(length)}
-            </span>
-            <span>Here until {monthDay(recordingUntil(session))}</span>
-          </p>
-        </div>
-      ) : !session.recording ? (
-        !recap && (
-          <>
-            {/* a real session's notes are written for the parents (tutor-portal/status-server.ts) */}
-            <p className={past.gone}>
-              {upper(tutorFirst())} writes to your parents about each session. Homework from it is
-              in Homework.
-            </p>
-            <button type="button" className={styles.quiet} onClick={onHomework}>
-              Open Homework
-            </button>
-          </>
-        )
       ) : (
-        <p className={past.gone}>
-          Recordings are kept for {RULES.recordingMonths} months. This one is gone.
-        </p>
+        <>
+          {session.recording && <Recording of={session.recording} name={dateLong(session.start)} />}
+          {!recap && (
+            <>
+              {/* a real session's notes are written for the parents (tutor-portal/status-server.ts) */}
+              <p className={past.gone}>
+                {upper(tutorFirst())} writes to your parents about each session. Homework from it is
+                in Homework.
+              </p>
+              <button type="button" className={styles.quiet} onClick={onHomework}>
+                Open Homework
+              </button>
+            </>
+          )}
+        </>
       )}
       {recap && (
         <>

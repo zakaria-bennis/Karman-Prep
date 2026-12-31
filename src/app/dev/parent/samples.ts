@@ -137,7 +137,6 @@ const session = (id: string, kind: SessionView["kind"], start: string): SessionV
   with: "Elena",
   status: "scheduled",
   joinUrl: null,
-  recordingUrl: null,
 });
 
 /** What each taught plan adds. */

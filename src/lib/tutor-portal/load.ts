@@ -5,6 +5,7 @@ import { familiesOf } from "@/lib/tutor-parent/server";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withAttendance } from "@/lib/attendance/read";
+import { recordingViews } from "@/lib/recordings/read";
 import { asksOf } from "@/lib/bookings/move-asks";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
@@ -399,6 +400,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const own = (await personalZoomLinks(d, [caller.userId]).catch(() => new Map())).get(
     caller.userId
   ) as string | undefined;
+  const recordings = await recordingViews(d, bookings, nowMs);
   const sessions: TutorSession[] = [
     ...bookings
       .filter((b) => b.status !== "cancelled")
@@ -418,6 +420,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         marked: false,
         asked: asked.get(b.id),
         came: b.came,
+        recording: recordings.get(b.id),
       })),
     ...classSessions
       .filter((s) => s.status !== "cancelled")

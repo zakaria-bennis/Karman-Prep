@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 const h = vi.hoisted(() => ({ real: true, miss: vi.fn(), join: vi.fn(), chat: vi.fn() }));
+vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn() }));
 vi.mock("gsap", () => ({ default: { to: vi.fn(), fromTo: vi.fn(), set: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/app/dashboard/calendar-feed-actions", () => ({
@@ -83,10 +84,19 @@ describe("a real session with something missing", () => {
   it("a past one without notes says where they went, and opens Homework", () => {
     h.real = true;
     const homework = vi.fn();
-    render(<Past session={session} now={now} onDone={() => {}} onHomework={homework} />);
+    render(<Past session={session} onDone={() => {}} onHomework={homework} />);
     expect(document.body.textContent).toContain("Jordan writes to your parents");
     screen.getByRole("button", { name: "Open Homework" }).click();
     expect(homework).toHaveBeenCalledOnce();
+  });
+
+  it("a past one's recording comes first, and the same words stay under it", () => {
+    h.real = true;
+    const recording = { id: "r1", state: "making" as const, until: "2027-04-05T23:00:00Z" };
+    render(<Past session={{ ...session, recording }} onDone={() => {}} onHomework={() => {}} />);
+    expect(document.body.textContent).toMatch(
+      /The recording is being made\..*Jordan writes to your parents.*Open Homework/
+    );
   });
 
   it("offers their calendar with the account's own link", async () => {

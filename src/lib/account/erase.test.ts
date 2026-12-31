@@ -38,6 +38,9 @@ const db = {
 };
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => db }));
+vi.mock("@/lib/recordings/erase", () => ({
+  removeRecordings: async (_: unknown, id: string) => said.push(`recordings: ${id}`),
+}));
 vi.mock("@/lib/score-reports/store", () => ({ BUCKET: "score-reports" }));
 vi.mock("@/lib/scholarship/storage", () => ({
   getPrivateFileStore: () => ({ delete: async (k: string) => said.push(`claim: ${k}`) }),
@@ -81,6 +84,7 @@ describe("erasePerson", () => {
     expect(await erasePerson("u")).toEqual({ signInGone: true });
     expect(said).toEqual([
       "check",
+      "recordings: u",
       "score-reports: a.pdf",
       "claim: k",
       `chat-media: ${pictureFolder("user_1")}/2.png`,

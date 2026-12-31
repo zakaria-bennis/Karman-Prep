@@ -6,7 +6,6 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 
 const askUpgrade = vi.hoisted(() => vi.fn());
 vi.mock("../upgradeStore", () => ({ askUpgrade }));
-vi.mock("../practice", () => ({ Lock: () => null }));
 
 import { LessonFilm } from "./LessonFilm";
 

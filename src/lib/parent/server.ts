@@ -7,6 +7,8 @@ import "server-only";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withAttendance } from "@/lib/attendance/read";
+import { recordingViews } from "@/lib/recordings/read";
+import type { RecordingView } from "@/lib/recordings/rules";
 import type { Times } from "@/lib/attendance/rules";
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -140,7 +142,8 @@ export interface SessionGlance {
   status: string;
   /** Who was there and when, by Zoom (a 1:1 session that is over). */
   came?: Times;
-  recordingUrl: string | null;
+  /** A 1:1 session's recording; a class's is never shown (lib/recordings). */
+  recording?: RecordingView;
   /** The Zoom meeting, joined from the account at session time. */
   joinUrl: string | null;
   endsAt: string;
@@ -254,7 +257,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     supabase
       .from("bookings")
       .select(
-        "id, tutor_id, plan_tier, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, tutor:users!bookings_tutor_id_fkey (first_name), session:sessions!bookings_session_id_fkey (zoom_recording_url)"
+        "id, tutor_id, plan_tier, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, tutor:users!bookings_tutor_id_fkey (first_name)"
       )
       .eq("student_id", child.id)
       .order("scheduled_start", { ascending: true })
@@ -292,11 +295,15 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     status: string;
     zoom_join_url: string | null;
     tutor: One<{ first_name: string | null }>;
-    session: One<{ zoom_recording_url: string | null }>;
   };
   const seen = await withAttendance(
     supabase as unknown as SupabaseClient,
     bookings as unknown as (Mine & { scheduled_end: string })[],
+    now.getTime()
+  );
+  const recordings = await recordingViews(
+    supabase as unknown as SupabaseClient,
+    seen,
     now.getTime()
   );
   const all: SessionGlance[] = seen.map((b: Mine & { came?: Times }) => ({
@@ -306,7 +313,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     startsAt: b.scheduled_start,
     with: pick(b.tutor)?.first_name ?? null,
     status: b.status,
-    recordingUrl: pick(b.session)?.zoom_recording_url ?? null,
+    recording: recordings.get(b.id),
     joinUrl: safeZoomUrl(b.zoom_join_url ?? (b.tutor_id ? links.get(b.tutor_id) : null) ?? null),
     endsAt: sessionEnd(b.scheduled_start, b.scheduled_end, b.duration_minutes),
   }));
@@ -319,13 +326,12 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
       duration_minutes: number | null;
       status: string | null;
       zoom_join_url: string | null;
-      zoom_recording_url: string | null;
       tutor: One<{ first_name: string | null }>;
     };
     const classes = await supabase
       .from("sessions")
       .select(
-        "id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, zoom_recording_url, tutor:users!sessions_tutor_id_fkey (first_name)"
+        "id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, tutor:users!sessions_tutor_id_fkey (first_name)"
       )
       .eq("cohort_id", member.cohort_id)
       .order("scheduled_start", { ascending: true })
@@ -346,7 +352,6 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
         startsAt: s.scheduled_start,
         with: pick(s.tutor)?.first_name ?? null,
         status: s.status,
-        recordingUrl: s.zoom_recording_url,
         joinUrl: safeZoomUrl(
           s.zoom_join_url ?? (s.tutor_id ? classLinks.get(s.tutor_id) : null) ?? null
         ),

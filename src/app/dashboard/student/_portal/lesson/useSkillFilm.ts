@@ -6,13 +6,17 @@ import { useCallback, useEffect, useState } from "react";
 import { filmFor } from "@/lib/lessons/films";
 import { openFilmAction, type OpenFilm } from "@/lib/lessons/film-actions";
 
-export interface SkillFilm {
+/** What the player needs (LessonFilm.tsx). */
+export interface PlayedFilm {
   seconds: number;
   /** What the server gave, or null while it is on its way. */
-  open: OpenFilm | null;
+  open: { still?: string; watch: { video: string; captions?: string } | null } | null;
   failed: boolean;
   /** Asks again: after a failure, or when the film's pass has run out. */
   ask(): Promise<void>;
+}
+export interface SkillFilm extends PlayedFilm {
+  open: OpenFilm | null;
 }
 
 /** Null when the skill has no film, or this visitor is given none. */
