@@ -26,8 +26,10 @@ import { safeTimeZone } from "@/lib/daily-ten/day";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import { guaranteeFor } from "./guarantee";
-import { asOfSat, isPromisePlan, promiseStatus } from "./promise";
-import { guaranteeCounts } from "@/lib/guarantee/facts";
+import { isPromisePlan } from "./promise";
+import { statusOf } from "@/lib/guarantee/claim-rules";
+import { readGuarantee } from "@/lib/guarantee/claim-store";
+import { claimSay } from "@/lib/guarantee/claim-words";
 import { cohortPaused } from "@/lib/plans/class-seat";
 import { parentThread, tutorToWrite } from "@/lib/tutor-parent/server";
 import { loadFamilyThread, readAlertPrefs } from "./messages";
@@ -246,10 +248,18 @@ async function loadChild(
   if (data.unread?.includes("progress")) failed.add("progress");
   if (data.unread?.includes("schedule")) failed.add("hours");
   if (data.proGuarantee?.workUnread) failed.add("guarantee");
-  const official = isPromisePlan(data.planId as PlanId)
+  const planId = data.planId as PlanId;
+  const guaranteed = isPromisePlan(planId);
+  // after the plan too, while a claim can still be made or one was: the page and its email's button stay (as the
+  // student's own folder does, settingsFolders.ts: once the claim days are over, Pro's guarantee is the one shown)
+  const covered =
+    guaranteed ||
+    !!data.claimPlan ||
+    (!!data.guaranteeStays && data.proGuarantee?.covered !== true);
+  const official = covered
     ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
     : NO_START;
-  const start = isPromisePlan(data.planId as PlanId)
+  const start = covered
     ? official.unknown
       ? ("unknown" as const)
       : official.start
@@ -258,8 +268,6 @@ async function loadChild(
           ? ("review" as const)
           : ("none" as const)
     : null;
-  const planId = data.planId as PlanId;
-  const guaranteed = isPromisePlan(planId);
   const nowMs = now.getTime();
 
   // the day the student's own pages count to: a parent and their child see the same list
@@ -297,22 +305,10 @@ async function loadChild(
   const day = dayView(data, today);
   if (day.failed) failed.add("day");
 
-  // counted from the same records as the student's own Guarantee page and the claim (guarantee/facts.ts)
-  const counts = guaranteed
-    ? await quiet(
-        guaranteeCounts(db, child, planId, nowMs),
-        null,
-        "what the guarantee counts",
-        lost("guarantee")
-      )
+  // read as the student's own Guarantee page and the claim are (guarantee/claim-store.ts), so they never disagree
+  const read = covered
+    ? await quiet(readGuarantee(child, now), null, "what the guarantee counts", lost("guarantee"))
     : null;
-  const promise =
-    counts &&
-    promiseStatus({
-      // the Cohort ends with its own SAT, and its plan with it
-      ...(planId === "cohort" ? counts : asOfSat(counts, data.testDate)),
-      baseline: start,
-    });
 
   const billing = await quiet(
     billingOf(db, child, planId, ctx.viewer),
@@ -363,11 +359,17 @@ async function loadChild(
     writesTo: writesTo?.first ?? null,
     letters,
     thread,
-    guarantee: guaranteeFor(planId, official.start?.score ?? null, scoreOf(s).now),
+    guarantee: guaranteeFor(
+      read?.counts.plan ?? planId,
+      official.start?.score ?? null,
+      scoreOf(s).now
+    ),
     pro: data.proGuarantee?.standing ?? null,
     start,
     startWhy: start === "review" ? official.reviewWhy : null,
-    promise,
+    promise: read && statusOf(read),
+    promisePlan: read?.counts.plan ?? null,
+    claim: read?.claim ? claimSay(read.claim) : null,
     billing,
     // never to a family whose plan is only waiting on a payment, or when that could not be read
     pay:

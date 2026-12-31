@@ -14,7 +14,7 @@ import type { RealSchedule } from "@/lib/portal/schedule";
 import type { FamilyMessage } from "./messages-model";
 import type { GuaranteeStatus } from "./guarantee";
 import type { Standing as ProStanding } from "@/lib/pro-guarantee/rules";
-import type { PromiseStatus } from "./promise";
+import type { PromisePlan, PromiseStatus } from "./promise";
 import type { DailyEmailChoice } from "./daily-email-schedule";
 import type { InviteStatus } from "./student-invite-model";
 import type { DailyReport } from "./daily-report-build";
@@ -134,6 +134,10 @@ export interface ChildView {
    *  was sent. Null unless start is "review". */
   startWhy: "report" | "placement" | "voided" | null;
   promise: PromiseStatus | null;
+  /** The plan that guarantee is of: it stays for the claim once the plan has ended. */
+  promisePlan: PromisePlan | null;
+  /** The claim the student sent, and what came of it in words. */
+  claim: { status: "submitted" | "approved" | "refused"; say: string } | null;
   /** `renewing`: a Pro plan is running, or its failed payment is being tried again. */
   billing: { status: string | null; renewing: boolean; canManage: boolean; payments: Payment[] };
   /** A child on Free: the page where this parent can start Pro for them (/join/pay). */

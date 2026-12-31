@@ -5,7 +5,14 @@
 import { GUARANTEE as G } from "@/lib/marketing/offer";
 import { TEST_TO_MAKE_UP, type PromisePlan, type Requirement } from "@/lib/parent/promise";
 import { saysMonths } from "@/lib/pro-guarantee/words";
-import type { ClaimRefusal, ClaimRemedy, ClaimResult, Gauge, GuaranteeView } from "./claim-rules";
+import type {
+  ClaimRefusal,
+  ClaimRemedy,
+  ClaimResult,
+  Gauge,
+  GuaranteeClaim,
+  GuaranteeView,
+} from "./claim-rules";
 
 const P = G.private;
 const isCohort = (plan: PromisePlan) => plan === "cohort";
@@ -34,13 +41,13 @@ export const outcomesFor = (plan: PromisePlan) =>
 export const HIGHER = `From a start of ${G.noGuaranteeFrom} we guarantee a higher score, or ${G.highStartProMonths} months of Pro free.`;
 
 /** What to do about a requirement that needs something: said to the student, or about them to a parent (`name`).
- *  Null once it is missed for good. */
+ *  Null once it is missed for good, or its weeks are over. */
 export function todoFor(
-  { key, state, say }: Pick<Requirement, "key" | "state" | "say">,
+  { key, state, say, over }: Pick<Requirement, "key" | "state" | "say" | "over">,
   plan: PromisePlan,
   name?: string
 ): string | null {
-  if (state === "missed") return null;
+  if (state === "missed" || over) return null;
   switch (key) {
     case "baseline":
       return name
@@ -83,12 +90,16 @@ export const CLAIM_WORDS = {
   short: "If your score falls short",
   terms: "Terms",
   send,
+  /** While a later program is shown and an earlier one's report can still be sent. */
+  earlier: `Upload your score report from the {day} SAT, within ${G.claimDays} days of the test.`,
   newScore: "New score",
   owed: {
     full: "Your score rose less than half way to the target. Send your claim, and we will ask which one you want:",
     half: "Your score rose at least half way to the target, but missed it. Send your claim, and we will ask which one you want:",
     higher: `Your score did not go up, so you get ${G.highStartProMonths} months of Pro free. Send your claim.`,
   } satisfies Record<ClaimResult, string>,
+  /** Instead of `owed` when the founder weighs the claim by hand: nothing is told as decided. */
+  byHand: "Send your claim. We check it ourselves and answer by email.",
   claim: {
     title: "Your claim",
     submitted: "Claim received. We check the score report and answer by email.",
@@ -192,3 +203,16 @@ export const choseLine = (
     : remedy === "refund"
       ? `chose ${c.result === "half" ? "half the price" : "the full price"} back (refund it in Stripe)`
       : `chose ${freeInstead(c.plan)} (add it on their page)`;
+
+/** What a claim came to, in a line for the parent. */
+export const claimSay = (
+  c: Pick<GuaranteeClaim, "status" | "remedy" | "result" | "reason" | "plan">
+) => ({
+  status: c.status,
+  say:
+    c.status === "refused"
+      ? (c.reason ?? "")
+      : c.status === "approved" && c.remedy
+        ? givesFor({ remedy: c.remedy, result: c.result, plan: c.plan })
+        : CLAIM_WORDS.claim.submitted,
+});

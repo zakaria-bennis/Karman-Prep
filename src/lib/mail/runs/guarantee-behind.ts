@@ -7,7 +7,7 @@ import "server-only";
  */
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { TEST_TO_MAKE_UP, isPromisePlan } from "@/lib/parent/promise";
-import { GUARANTEE } from "@/lib/marketing/offer";
+import { GUARANTEE, ONE_TEST_NEVER_MADE_UP } from "@/lib/marketing/offer";
 import type { GuaranteeView } from "@/lib/guarantee/claim-rules";
 import { loadGuarantee } from "@/lib/guarantee/claim-store";
 import { todoFor } from "@/lib/guarantee/claim-words";
@@ -29,9 +29,13 @@ import {
 } from "./kit";
 
 const ID = "parent/guarantee-behind";
-/** Six reads in the hour: one that fails is tried again the same evening. */
 const FROM = 17;
 const TO = 18;
+/** The runs in that hour (isMailTick, run.ts). A student is read in one of them, another each day: once an evening,
+ *  and never all of them at once. One that fails is read again the next evening. */
+const RUNS = 6;
+const runOf = (id: string, day: string) =>
+  [...`${id}${day}`].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % RUNS;
 /** Students read at once. */
 const AT_ONCE = 5;
 
@@ -74,8 +78,11 @@ export const guaranteeBehind: Reader = async ({ db, now }) => {
     db,
     students.map((s) => s.id)
   );
+  const thisRun = Math.floor(now.getUTCMinutes() / 10);
   const inTime = (id: string) =>
-    (parents.get(id) ?? []).filter((p) => between(now, p.time_zone, FROM, TO));
+    (parents.get(id) ?? []).filter(
+      (p) => between(now, p.time_zone, FROM, TO) && runOf(id, today(now, p.time_zone)) === thisRun
+    );
   const due = students.filter((s) => inTime(s.id).length);
   if (!due.length) return [];
 
@@ -106,9 +113,17 @@ export const guaranteeBehind: Reader = async ({ db, now }) => {
     // only while the plan is running: after it, the claim is what is left
     if (!isPromisePlan((await getPlan(s.clerk_id)).planId)) return [];
     const v = await loadGuarantee({ id: s.id, clerkId: s.clerk_id }, now);
-    if (!v || v.claim || v.afterSat || !v.behind.length) return [];
+    // a history the founder weighs by hand is never told as behind
+    if (!v || v.claim || v.afterSat || v.byHand) return [];
     const lost = v.state === "lost";
-    const behind = v.behind.filter((b) => !lost || b.state === "missed");
+    // one weekly test that can no longer be made up: whether it can still be caught up is the founder's answer to give
+    const unsure =
+      ONE_TEST_NEVER_MADE_UP === "undecided" &&
+      v.behind.some((b) => b.key === "tests" && b.state === "warn" && b.say !== TEST_TO_MAKE_UP);
+    if (unsure && !lost) return [];
+    // nor is a thing nobody can do anything about any more
+    const behind = v.behind.filter((b) => (lost ? b.state === "missed" : !b.over));
+    if (!behind.length) return [];
     return listening.flatMap((p): Due[] => {
       const words = newsOf(behind, lost, sundayOf(today(now, p.time_zone)));
       const told = new Set(toldOf(s.id, p.id).flatMap((x) => x.words));

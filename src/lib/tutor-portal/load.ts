@@ -38,7 +38,6 @@ import type {
   TutorClass,
   TutorData,
   TutorSession,
-  Track,
   UnreadChat,
 } from "./types";
 
@@ -74,7 +73,7 @@ const nameOf = (p: Pick<Person, "first_name" | "last_name" | "email">) =>
 /** The glance at each student: practice this week, last seen, predicted score, homework, flags. */
 export async function glance(
   people: Person[],
-  trackOf: (p: Person) => { track: Track; cohortId: string | null },
+  trackOf: (p: Person) => Pick<RosterStudent, "track" | "cohortId" | "joinedAt">,
   nowMs: number,
   absences: Map<string, number>,
   nextAt: Map<string, string>,
@@ -196,7 +195,7 @@ export async function glance(
 
   return people
     .map((p): RosterStudent => {
-      const { track, cohortId } = trackOf(p);
+      const { track, cohortId, joinedAt } = trackOf(p);
       const mine = zoneOf.get(p.id)!;
       const today = dayIn(mine, nowMs);
       const set = hw.get(p.id) ?? [];
@@ -212,6 +211,7 @@ export async function glance(
         first: p.first_name?.trim() || nameOf(p).split(" ")[0],
         track,
         cohortId,
+        joinedAt,
         predicted: predicted.get(p.clerk_id) ?? null,
         week: week.get(p.clerk_id) ?? 0,
         lastActive,
@@ -291,10 +291,10 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     await Promise.all([
       people(scope.studentClerkIds, "clerk_id"),
       cohortIds.length
-        ? needed<{ cohort_id: string; user_id: string }>(() =>
+        ? needed<{ cohort_id: string; user_id: string; joined_at: string }>(() =>
             d
               .from("cohort_members")
-              .select("cohort_id, user_id")
+              .select("cohort_id, user_id, joined_at")
               .in("cohort_id", cohortIds)
               .is("left_at", null)
           )
@@ -449,7 +449,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     students,
     (p) => {
       const cohortId = cohortOf.get(p.id) ?? null;
-      return { track: cohortId ? "cohort" : "private", cohortId };
+      const joinedAt = members.find((m) => m.user_id === p.id)?.joined_at;
+      return { track: cohortId ? "cohort" : "private", cohortId, joinedAt };
     },
     nowMs,
     absences,

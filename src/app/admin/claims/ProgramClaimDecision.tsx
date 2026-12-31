@@ -86,7 +86,10 @@ export default function ProgramClaimDecision({
   return (
     <div className={ui.stack}>
       <label className={ui.field}>
-        <span>Reason (needed to refuse; it is emailed to the family)</span>
+        <span>
+          Reason (needed to refuse). The student and their parent both read it: write &ldquo;the
+          student&rsquo;s account&rdquo;, not &ldquo;your account&rdquo;
+        </span>
         <textarea
           className={ui.textarea}
           rows={2}

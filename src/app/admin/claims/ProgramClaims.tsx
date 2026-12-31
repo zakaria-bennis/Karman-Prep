@@ -21,9 +21,11 @@ export default function ProgramClaims({ claims }: { claims: GuaranteeClaimForAdm
     <Pane title="Cohort and Private guarantee claims">
       <p className={ui.note}>
         A claim is saved only when the score missed the target, on the right SAT, and no requirement
-        was plainly missed. Before you approve one: check both score reports, that it is the
-        family&rsquo;s first Karman program and paid in full or on time, and ask them what they
-        choose. If the SAT is far below the practice tests, talk with them first.
+        was plainly missed. One that says &ldquo;Needs your eye&rdquo; was not judged by those
+        rules: its classes or purchases are not simple enough to count alone. Before you approve
+        one: check both score reports, that it is the family&rsquo;s first Karman program and paid
+        in full or on time, and ask them what they choose. If the SAT is far below the practice
+        tests, talk with them first.
       </p>
       {claims === null ? (
         <p className={ui.note}>This list did not load. Try again in a moment.</p>
@@ -57,6 +59,13 @@ export default function ProgramClaims({ claims }: { claims: GuaranteeClaimForAdm
                     .join(", ")}
                   end={<Chip tone={tone}>{word}</Chip>}
                 />
+                {c.eye.length > 0 && (
+                  <li className={ui.rowUnder}>
+                    <p>
+                      <b>Needs your eye:</b> {c.eye.join("; ")}
+                    </p>
+                  </li>
+                )}
                 {c.owesMonths && (
                   <li className={ui.rowUnder}>
                     <AddMonths id={c.id} />

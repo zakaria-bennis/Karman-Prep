@@ -5,6 +5,7 @@
 // class, and validates its input with Zod.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { isTheirs } from "@/lib/guarantee/seats";
 import { createAdminClient } from "@/lib/supabase/server";
 import { MAX_SAT_DATES, saveSatDates } from "@/lib/student/sat-dates";
 import { keepProOpen } from "@/lib/student/keep-pro-open";
@@ -46,17 +47,21 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
     return { ok: false, error: "Attendance opens when the class begins." };
   const { data: members, error: unread } = await d
     .from("cohort_members")
-    .select("user_id")
+    .select("user_id, joined_at")
     .eq("cohort_id", session.cohort_id)
     .is("left_at", null);
   if (unread) return { ok: false, error: "That didn't save. Try again." };
-  const ids = ((members ?? []) as { user_id: string }[]).map((m) => m.user_id);
+  const seats = (members ?? []) as { user_id: string; joined_at: string | null }[];
+  const ids = seats.map((m) => m.user_id);
   if (ids.length === 0) return { ok: false, error: "Nobody is in this class yet." };
   if (missed.some((id) => !ids.includes(id)))
     return { ok: false, error: "That student isn't in this class." };
+  // who joined after this class was not in it: a mark would count it for them (guarantee/seats.ts)
+  const there = seats.filter((m) => isTheirs({ joinedAt: m.joined_at }, session.scheduled_start));
+  if (!there.length) return { ok: false, error: "Nobody had joined this class yet." };
   const now = new Date().toISOString();
   const { error } = await d.from("class_attendance").upsert(
-    ids.map((id) => ({
+    there.map(({ user_id: id }) => ({
       session_id: sessionId,
       student_user_id: id,
       present: !missed.includes(id),
