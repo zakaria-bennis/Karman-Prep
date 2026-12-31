@@ -144,8 +144,7 @@ export function resolvePlan(input: {
       const seat =
         grant.source === "school" ? "school" : grant.source === "tutor-affiliate" ? "tutor" : null;
       const at = grant.revokedAt ?? grant.expiresAt;
-      if (seat && at && Date.parse(at) <= now.getTime())
-        over.push({ planId: seat, at, ...(grant.revokedAt ? { off: true as const } : {}) });
+      if (seat && at && Date.parse(at) <= now.getTime()) over.push({ planId: seat, at });
       continue;
     }
     const sponsor = grant.sponsorUserId;

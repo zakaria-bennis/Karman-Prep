@@ -122,7 +122,7 @@ export const FINDER = {
     backToPlan: "Back to my plan",
     /** A parent cannot take the test: they send their student a link, which first makes the
      *  student's account and then opens the test (founder, 2026-11-28). */
-    send: "Send the link to my student",
+    send: "Send invitation link",
     sent: "Link copied. Paste it in a message to your student.",
     shared: "Sent. It works once, for a week.",
     /** Some browsers won't open the share sheet after the link is made: it is shown to copy. */

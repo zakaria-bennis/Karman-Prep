@@ -71,7 +71,7 @@ export const seatEnded = (p: { by: string; school: boolean; url: string }): Mail
   body: [
     // the founder's own sentences (2026-12-31)
     `${p.by} has removed you from ${p.school ? "their class" : "their student list"}. As a result, you have lost access to your Pro membership. All your progress is still saved under the same account.`,
-    `You're on ${FREE_PLAN.name} now: ${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test. The questions you've already answered count toward the ${FREE_PLAN.questionLimit}.`,
+    `You're on ${FREE_PLAN.name} now: ${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test.`,
     `If this was a mistake, ask ${p.school ? "your teacher for the class code" : `${p.by} for their code`} and join again. Your Pro membership comes back with it.`,
     { button: "Open Karman", href: p.url },
   ],

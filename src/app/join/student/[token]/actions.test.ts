@@ -1,4 +1,4 @@
-// A parent's own link (/join/student, "Send the link to my student") connects a student on ANY plan,
+// A parent's own link (/join/student, "Send invitation link") connects a student on ANY plan,
 // Free and Practice included, so the parent can then buy Private for them: a lock must never stop a
 // sale (src/lib/parent/plan-rule.ts). The parent-portal lock is only on the student's own invite.
 import { beforeEach, describe, expect, it, vi } from "vitest";

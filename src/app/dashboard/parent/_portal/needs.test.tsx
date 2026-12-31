@@ -148,19 +148,20 @@ describe("links to a student", () => {
     label: null,
   });
   const named = async (name: string) => {
-    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    const send = () => screen.getByRole("button", { name: "Send invitation link" });
+    fireEvent.click(send());
     fireEvent.change(screen.getByLabelText("Your student's first name"), {
       target: { value: name },
     });
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send" })));
+    await act(async () => void fireEvent.click(send()));
   };
   it("asks who it is for, and says when a new one cancels the oldest", async () => {
-    show(<SendLink label="Add" className="" />, { invites: [link(1), link(2), link(3)] });
+    show(<SendLink className="" />, { invites: [link(1), link(2), link(3)] });
     await named("  ");
     expect(screen.getByText(/A new request cancels the oldest/)).toBeInTheDocument();
     expect(make).not.toHaveBeenCalled();
     cleanup();
-    show(<SendLink label="Add" className="" />, { invites: [link(1), link(2)] });
+    show(<SendLink className="" />, { invites: [link(1), link(2)] });
     await named("Maya");
     expect(screen.queryByText(/cancels the oldest/)).toBeNull();
     expect(make).toHaveBeenCalledWith("Maya");

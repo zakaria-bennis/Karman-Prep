@@ -381,10 +381,7 @@ function Students() {
       ))}
       {data.failed.includes("links") && <Say tone="problem">{UNREAD_WORDS}</Say>}
       <div className={styles.stack}>
-        <SendLink
-          label={many ? "Add another student" : undefined}
-          className={many ? kit.quiet : kit.go}
-        />
+        <SendLink className={many ? kit.quiet : kit.go} />
         <CodeForm />
       </div>
     </Group>

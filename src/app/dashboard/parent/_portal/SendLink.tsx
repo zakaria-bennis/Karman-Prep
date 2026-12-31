@@ -14,7 +14,7 @@ import styles from "./styles";
 
 const W = FINDER_PARENT.plan;
 
-export function SendLink({ label = W.send, className }: { label?: string; className: string }) {
+export function SendLink({ className }: { className: string }) {
   const { data, refresh } = useParent();
   const { state, send } = useSendStudentLink(W.message);
   const [open, setOpen] = useState(false);
@@ -26,7 +26,7 @@ export function SendLink({ label = W.send, className }: { label?: string; classN
     return (
       <>
         <button type="button" className={className} onClick={() => setOpen(true)}>
-          {label}
+          {W.send}
         </button>
         {(state.kind === "sent" || state.kind === "copied") && (
           <Say tone="done">{state.kind === "sent" ? W.shared : W.sent}</Say>
@@ -67,7 +67,7 @@ export function SendLink({ label = W.send, className }: { label?: string; classN
         aria-busy={busy || undefined}
         disabled={busy || !name.trim()}
       >
-        Send
+        {W.send}
       </button>
       {made ? (
         <input

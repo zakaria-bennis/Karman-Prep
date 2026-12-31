@@ -14,15 +14,12 @@ export const SAID_FOR_DAYS = 60;
 export interface EndedPlan {
   planId: "pro" | "cohort" | "school" | "tutor";
   at: string;
-  /** Their school or tutor took them off, and the time given did not simply run out. */
-  off?: true;
 }
 
 export interface PlanEndWord {
   planId: EndedPlan["planId"];
   /** YYYY-MM-DD, Central. */
   day: string;
-  off?: true;
   /** What putting it away keeps. */
   key: string;
 }
@@ -37,9 +34,7 @@ export function planEndToSay(
   if (!(at <= now) || now - at > SAID_FOR_DAYS * 864e5) return null;
   const day = centralDay(at);
   const key = `${ended.planId}:${day}`;
-  return seen === key
-    ? null
-    : { planId: ended.planId, day, key, ...(ended.off ? { off: ended.off } : {}) };
+  return seen === key ? null : { planId: ended.planId, day, key };
 }
 
 /** What the page is told of the student's plan beside its name and a seat's days (seatFacts). */

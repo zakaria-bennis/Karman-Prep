@@ -51,7 +51,7 @@ describe("a plan that ended", () => {
   it("is a school's or a tutor's Pro too, once they are off it (G132)", () => {
     const taken = { planId: "practice" as const, revokedAt: "2027-04-12T00:00:00Z" };
     const school = seat({ ...taken, source: "school", expiresAt: "2027-08-01T00:00:00Z" });
-    expect(plan([], [school]).ended).toEqual({ planId: "school", at: taken.revokedAt, off: true });
+    expect(plan([], [school]).ended).toEqual({ planId: "school", at: taken.revokedAt });
     const code = seat({ ...taken, source: "tutor-affiliate", sponsorUserId: "t", expiresAt: null });
     expect(plan([], [code]).ended?.planId).toBe("tutor");
     // the school's time ran out
