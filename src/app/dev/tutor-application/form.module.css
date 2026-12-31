@@ -1,0 +1,478 @@
+/* What is filled in, in both versions (Fields.tsx, shared.tsx). */
+.kit.kit h1 {
+  margin: 0;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(26px, 2.5vw, 36px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: inherit;
+  outline: 0;
+}
+.kit p,
+.kit dl,
+.kit dd {
+  margin: 0;
+}
+.kit :global(.btn) {
+  justify-self: start;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kit :global(.btn)::before {
+  animation: none;
+}
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.kit :global(.rs-pill) {
+  color: var(--ink);
+}
+.kit :global(.rs-pill) input:is(:focus, :focus-visible) {
+  outline: 0;
+  box-shadow: none;
+  border: 0;
+  background: none;
+}
+.problem.problem,
+.problemRow .problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #a3203a;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+:global(.ks.lit[data-mode="dark"]) .problem.problem {
+  color: #ffb4bf;
+}
+.problem svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.problemRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.problemRow:not(:has(p)) {
+  display: none;
+}
+.quiet.quiet {
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  color: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 4px;
+}
+.line {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.tell {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.38;
+  text-wrap: pretty;
+  animation: tell 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes tell {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.tell[data-phone] {
+  display: none;
+}
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+
+/* 18 or older */
+.adult {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding-left: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adult input {
+  position: absolute;
+  opacity: 0;
+  width: 30px;
+  height: 30px;
+}
+.adult i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 34%, transparent);
+}
+.adult svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.35s cubic-bezier(0.3, 1.2, 0.45, 1);
+}
+.adult input:checked + i svg {
+  stroke-dashoffset: 0;
+}
+.adult input:focus-visible + i {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* the two subjects */
+.subjects {
+  display: grid;
+  grid-template-columns: 1fr 1.55fr;
+  gap: 10px;
+}
+.subjects button {
+  --kind: #2f8bff;
+  min-height: 64px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--kind) 12%, var(--lens));
+  font-size: 18px;
+  font-weight: 700;
+  transition:
+    transform 0.35s cubic-bezier(0.3, 1.6, 0.45, 1),
+    background-color 0.25s ease;
+}
+.subjects button[data-kind="rw"] {
+  --kind: #ff5a8a;
+}
+.subjects button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--kind) 46%, var(--lens));
+}
+.subjects button:active {
+  transform: scale(0.97);
+}
+
+/* the two files */
+.upload.upload {
+  text-align: center;
+  gap: 8px;
+}
+.upload label {
+  align-content: center;
+  gap: 8px;
+  min-height: 176px;
+  padding: 14px 16px 16px;
+}
+.upload label > svg {
+  width: 32px;
+  height: 38px;
+}
+.what {
+  font-size: 17px;
+  font-weight: 700;
+}
+.big.big {
+  font-size: 16px;
+  font-weight: 600;
+}
+.quietPick.quietPick {
+  min-height: 44px;
+  color: inherit;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.got {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.got u {
+  font-size: 15px;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.fileName {
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.resume {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 62px;
+  padding: 8px 12px 8px 18px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  cursor: pointer;
+}
+.resume > span {
+  display: grid;
+  min-width: 0;
+}
+.resume b {
+  font-size: 17px;
+  font-weight: 700;
+}
+.resume small {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.resume em {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 700;
+}
+.resume:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* the opening's three parts, in a row */
+.parts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 14px 28px;
+}
+.parts dt {
+  font-size: 18px;
+  font-weight: 700;
+}
+.parts dd {
+  font-size: 15.5px;
+  font-weight: 500;
+}
+
+/* looking it over */
+.look {
+  display: grid;
+}
+.look > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+}
+.look > div + div {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.look dt {
+  font-size: 15px;
+  font-weight: 500;
+}
+.look dd {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* sent */
+.sent {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.sent > * {
+  animation: tell 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.kit.kit .sent h1 {
+  font-size: clamp(30px, 3.4vw, 46px);
+}
+.sent .line {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.sent :global(.btn) {
+  justify-self: center;
+}
+.link {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 100%;
+  padding: 10px 10px 10px 22px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  text-align: left;
+}
+.link > span {
+  display: grid;
+  min-width: 0;
+}
+.link small {
+  font-size: 14px;
+  font-weight: 500;
+}
+.link b {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.link button {
+  flex: none;
+  min-width: 84px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+  font-weight: 700;
+}
+
+/* coming back */
+.back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.back p {
+  overflow-wrap: anywhere;
+}
+
+.index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 90px;
+  padding: 130px clamp(20px, 6vw, 90px) 60px;
+}
+.index section {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.index h1 {
+  margin: 0 0 12px;
+  font:
+    400 30px/1.15 var(--font-young-serif),
+    serif;
+}
+.index a {
+  display: grid;
+  align-items: center;
+  min-height: 40px;
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 820px) {
+  .tell[data-phone] {
+    display: block;
+  }
+  .subjects button {
+    min-height: 56px;
+    font-size: 17px;
+  }
+  .upload label {
+    min-height: 132px;
+    padding: 12px 14px 14px;
+  }
+  .upload label > svg {
+    display: none;
+  }
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .parts > div {
+    display: grid;
+    grid-template-columns: 122px minmax(0, 1fr);
+    align-items: baseline;
+  }
+  .link {
+    gap: 10px;
+    padding: 10px 10px 10px 16px;
+  }
+  .link b {
+    font-size: 15px;
+  }
+  .link button {
+    min-width: 70px;
+    padding: 0 12px;
+  }
+  .look > div {
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+    gap: 8px;
+    min-height: 46px;
+  }
+}
+@media (max-width: 360px) {
+  .link {
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+    padding: 14px;
+  }
+  .subjects {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tell,
+  .sent > * {
+    animation: none;
+  }
+  .adult svg,
+  .subjects button {
+    transition: none;
+  }
+}
+
+/* nothing stands under the bar until the page is scrolled, so its shade waits for that (painted.css) */
+:global(.ks.lit):has(.kit) :global(.hd)::before {
+  opacity: 0;
+}
+:global(.ks.lit):has(.kit) :global(.hd) {
+  background: none;
+}
+
+/* a title takes the focus so it is read out; it is not something to press */
+.kit.kit.kit h1:is(:focus, :focus-visible) {
+  outline: 0 !important;
+  box-shadow: none !important;
+}

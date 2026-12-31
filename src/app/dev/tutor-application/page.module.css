@@ -1,0 +1,418 @@
+/* The page an applicant builds (PagePieces.tsx): the tutor portal's glass and banner, set in its own frame. Sizes follow
+   the page's width (cqw), so the same page stands beside the form, fills the screen, or is a card on a phone. */
+.page {
+  --math: #2f8bff;
+  --rw: #ff5a8a;
+  container-type: inline-size;
+  position: relative;
+  min-width: 0;
+}
+.page.page {
+  display: grid;
+  grid-template: 168px minmax(0, 1fr) 124px / 60px minmax(0, 1.22fr) minmax(0, 1fr);
+  grid-template-areas: "rail banner banner" "rail video lesson" "rail resume pay";
+  gap: 12px;
+  height: min(660px, calc(100svh - 190px));
+  min-height: 540px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.rail.rail {
+  grid-area: rail;
+  align-self: start;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 24px;
+}
+.rail span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 16px;
+}
+.rail span[data-on] {
+  background: var(--lens);
+}
+
+/* ---- the banner and the hours that pass over it ---- */
+.banner.banner.banner {
+  grid-area: banner;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 20px 24px;
+  border-radius: 16px;
+  color: #fffdf8;
+}
+.scene,
+.hour,
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scene {
+  z-index: -2;
+}
+.hour[data-new] {
+  animation: dawn 1.9s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+@keyframes dawn {
+  from {
+    opacity: 0;
+  }
+}
+.words {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+.banner.banner .words h2 {
+  margin: 0;
+  font: 750 clamp(26px, 5.6cqw, 44px) / 1.08 var(--font-heading);
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.banner.banner[data-long] .words h2 {
+  font-size: clamp(20px, 3.7cqw, 32px);
+}
+.words p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.empty {
+  opacity: 0.62;
+}
+.letter {
+  position: relative;
+  animation: ink 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes ink {
+  from {
+    top: 0.16em;
+    opacity: 0;
+    text-shadow: 0 0 14px #fff;
+  }
+}
+.pills.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: auto 0 0;
+  min-height: 32px;
+}
+.pills li {
+  --kind: var(--math, #2f8bff);
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--kind) 46%, rgb(10 12 34 / 0.55));
+  font-size: 15px;
+  font-weight: 600;
+}
+.pills li[data-kind="rw"] {
+  --kind: var(--rw, #ff5a8a);
+}
+
+/* ---- the panes: dim glass until there is something on them ---- */
+.pane.pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 18px;
+  border-radius: 16px;
+  overflow: hidden;
+  animation: none;
+  transition: background-color 0.7s ease;
+}
+.pane:not([data-full]) {
+  background: color-mix(in srgb, var(--glass) 62%, transparent);
+}
+.pane header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pane h3 {
+  margin: 0;
+  font:
+    600 18px/1.2 var(--font-hanken),
+    sans-serif;
+  letter-spacing: 0;
+}
+.pane:not([data-full]) h3 {
+  opacity: 0.78;
+}
+.video {
+  grid-area: video;
+}
+.lesson {
+  grid-area: lesson;
+}
+.resume {
+  grid-area: resume;
+}
+.pay {
+  grid-area: pay;
+}
+.rows.rows {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  overflow: hidden;
+}
+.rows li {
+  --kind: var(--math);
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  min-height: 50px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kind) 24%, transparent);
+  animation: land 0.6s 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.rows li:nth-child(even) {
+  animation-delay: 0.5s;
+}
+.rows li[data-kind="rw"] {
+  --kind: var(--rw);
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.rows b {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.rows small {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.payIn,
+.file {
+  align-self: end;
+  animation: land 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.sum.sum {
+  font-size: 16px;
+  font-weight: 600;
+}
+.sum b {
+  font: 750 34px/1.05 var(--font-heading);
+}
+.small.small {
+  font-size: 14px;
+  font-weight: 500;
+}
+.file.file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+  font-size: 16px;
+  font-weight: 600;
+  min-width: 0;
+}
+.file span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.file svg {
+  flex: none;
+}
+
+/* ---- their lesson ---- */
+.player {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #15121f;
+  color: #fffdf8;
+  animation: open 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.player video,
+.standIn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.player button {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: -32px;
+  border-radius: 50%;
+  color: #fffdf8;
+  background: rgb(14 12 28 / 0.62);
+  transition: transform 0.2s var(--out);
+}
+.player button:active {
+  transform: scale(0.95);
+}
+.player button svg {
+  width: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.time {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  padding: 3px 9px;
+  border-radius: 9px;
+  background: rgb(14 12 28 / 0.72);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.along {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: #fffdf8;
+  transform-origin: 0 50%;
+}
+
+/* ---- on a phone: a card that grows as things are put on it ---- */
+@media (max-width: 820px) {
+  .page.page {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    height: auto;
+    min-height: 0;
+  }
+  .rail.rail {
+    display: none;
+  }
+  .page .pane {
+    display: none;
+  }
+  .banner.banner.banner {
+    flex: 1 0 100%;
+    height: auto;
+    min-height: 96px;
+    padding: 14px 16px;
+  }
+  .banner.banner .words h2 {
+    font-size: 26px;
+  }
+  .banner.banner[data-long] .words h2 {
+    font-size: 19px;
+  }
+  .words p {
+    font-size: 15px;
+  }
+  .pills.pills {
+    min-height: 0;
+    padding-top: 6px;
+  }
+  .pills li {
+    min-height: 28px;
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  .page .pane.pane[data-full]:is(.resume, .pay, .video) {
+    display: grid;
+    flex: 1 1 calc(50% - 4px);
+    padding: 10px 14px;
+    gap: 2px;
+    animation: land 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .pane h3 {
+    font-size: 14px;
+  }
+  .page .small {
+    display: none;
+  }
+  .sum b {
+    font-size: 21px;
+  }
+  .sum.sum,
+  .file.file {
+    font-size: 14px;
+  }
+  .file.file {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .file svg {
+    display: none;
+  }
+  .page .pane.pane.video {
+    order: 5;
+    flex-basis: 100%;
+  }
+  .page .pane.video .player {
+    height: 176px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter,
+  .rows li,
+  .payIn,
+  .file,
+  .player,
+  .page .pane.pane {
+    animation: none;
+  }
+  .hour[data-new] {
+    animation-duration: 0.6s;
+  }
+}
+/* a copy of the page while it is folded (fold.ts): still, whole and opaque enough to be paper */
+.page[data-print],
+.page[data-print] * {
+  animation: none !important;
+  transition: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
