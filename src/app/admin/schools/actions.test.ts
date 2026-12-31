@@ -14,6 +14,7 @@ const invites = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/invites", () => ({ saveInvite: invites.save }));
+vi.mock("@/lib/school/member-news", () => ({ tellRole: vi.fn() }));
 vi.mock("@/lib/school/email", () => ({ sendInviteEmail: invites.send }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/admin-guard", () => {

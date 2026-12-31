@@ -13,6 +13,7 @@ import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
 import { sendInviteEmail } from "@/lib/school/email";
 import { inviteEnds, saveInvite } from "@/lib/school/invites";
+import { tellHanded, tellRemoved, tellRole } from "@/lib/school/member-news";
 import { isMember, takeOffSchool } from "@/lib/school/teachers";
 import type { Result } from "./actions";
 
@@ -77,6 +78,9 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
   return sendInvite(ctx, email, saved);
 }
 
+/** Who an email about a change says made it. */
+const nameOf = (ctx: SchoolContext) => ctx.viewer.firstName ?? "Your school";
+
 /** The invite's email, and what the admin reads. */
 async function sendInvite(
   ctx: SchoolContext,
@@ -84,7 +88,7 @@ async function sendInvite(
   invite: { role: "admin" | "teacher"; again: boolean }
 ): Promise<Result> {
   const sent = await sendInviteEmail(email, {
-    from: ctx.viewer.firstName ?? "Your school",
+    from: nameOf(ctx),
     school: ctx.school.name,
     role: invite.role,
   });
@@ -148,6 +152,7 @@ export async function removeMember(input: { userId: string }): Promise<Result> {
   if (!(await isMember(ctx.school.id, id.data))) return fail("That person was not found.");
   if (!(await takeOffSchool(ctx.school.id, id.data)))
     return fail("We couldn't remove them. Try again.");
+  await tellRemoved(id.data, { from: nameOf(ctx), school: ctx.school });
   refresh();
   return { ok: true, message: "Removed. Their classes wait for a new teacher." };
 }
@@ -167,6 +172,11 @@ export async function changeRole(input: z.input<typeof roleSchema>): Promise<Res
     .eq("user_id", parsed.data.userId)
     .select("user_id");
   if (error || !data?.length) return fail("That person was not found.");
+  await tellRole(parsed.data.userId, {
+    from: nameOf(ctx),
+    school: ctx.school,
+    admin: parsed.data.role === "admin",
+  });
   refresh();
   return { ok: true, message: parsed.data.role === "admin" ? "Now an admin." : "Now a teacher." };
 }
@@ -190,6 +200,13 @@ export async function handClass(input: z.input<typeof handSchema>): Promise<Resu
     .is("archived_at", null)
     .select("name");
   if (error || !data?.length) return fail("That class was not found.");
+  // an admin who takes the class themselves knows
+  if (teacherUserId && teacherUserId !== ctx.viewer.userId)
+    await tellHanded(teacherUserId, {
+      from: nameOf(ctx),
+      classId,
+      className: data[0].name as string,
+    });
   refresh();
   return { ok: true, message: teacherUserId ? "Handed over." : "The class has no teacher now." };
 }

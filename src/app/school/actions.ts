@@ -21,6 +21,7 @@ import { questionsForClass } from "@/lib/school/class-questions";
 import { SCHOOL_HOMEWORK_KINDS, homeworkTitle } from "@/lib/school/homework";
 import { meetingSchema } from "@/lib/school/meeting";
 import { revokeSchoolPracticeIfUnseated } from "@/lib/school/plan-bridge";
+import { tellHanded } from "@/lib/school/member-news";
 import { isMember } from "@/lib/school/teachers";
 import { formatLongDate, makeJoinCode } from "@/lib/school/terms";
 
@@ -70,6 +71,12 @@ export async function createClass(input: z.input<typeof createSchema>): Promise<
     return fail("That teacher is not part of your school.");
   try {
     const id = await insertClassWithCode(ctx.school.id, name, teacher);
+    if (teacher && teacher !== ctx.viewer.userId)
+      await tellHanded(teacher, {
+        from: ctx.viewer.firstName ?? "Your school",
+        classId: id,
+        className: name,
+      });
     refresh();
     return { ok: true, message: `${name} is ready.`, id };
   } catch (e) {

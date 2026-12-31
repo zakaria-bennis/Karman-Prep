@@ -13,6 +13,7 @@ const t = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/admin/portal/activity", () => ({ logAdmin: t.log }));
+vi.mock("@/lib/school/member-news", () => ({ tellRemoved: vi.fn() }));
 vi.mock("@/lib/school/teachers", () => ({ takeOffSchool: t.off }));
 vi.mock("./add-admin", () => ({ addAdmin: async () => "We emailed them an invite." }));
 vi.mock("@/lib/auth/admin-guard", () => {

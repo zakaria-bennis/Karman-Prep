@@ -120,6 +120,12 @@ const place = vi.hoisted(() => {
   const back = vi.fn(async () => undefined);
   return { back, take: vi.fn(async (): Promise<object> => ({ ok: true, giveBack: back })) };
 });
+const told = vi.hoisted(() => ({
+  tellHanded: vi.fn(),
+  tellRole: vi.fn(),
+  tellRemoved: vi.fn(),
+}));
+vi.mock("@/lib/school/member-news", () => told);
 vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: place.take }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query, rpc }) }));
 vi.mock("@/lib/school/email", () => ({
@@ -249,7 +255,7 @@ describe("bad input is refused before any write", () => {
     expect(writes).toEqual([]);
   });
   it("an empty class name and ids that are not ids", async () => {
-    expect((await actions.createClass({ name: "   " })).ok).toBe(false);
+    expect((await actions.createClass({ name: "   ", teacherUserId: null })).ok).toBe(false);
     expect((await actions.removeStudent({ seatId: "1 or 1=1" })).ok).toBe(false);
     expect(writes).toEqual([]);
   });
@@ -482,8 +488,10 @@ describe("invites", () => {
   });
   it("removing a teacher also closes any invite still open for them", async () => {
     rows.users = { email: "gone@school.org" };
+    told.tellRemoved.mockClear();
     const r = await admin.removeMember({ userId: OTHER_USER });
     expect(r.ok).toBe(true);
+    expect(told.tellRemoved).toHaveBeenCalledExactlyOnceWith(OTHER_USER, expect.anything());
     expect(writes).toEqual([
       { table: "school_classes", op: "update" },
       { table: "school_members", op: "delete" },
@@ -627,15 +635,22 @@ describe("one nudge a day, held by the database", () => {
 });
 
 describe("a new class", () => {
+  beforeEach(() => told.tellHanded.mockClear());
   it("is the teacher's own, and whoever's an admin picks from the school", async () => {
     rows.school_classes = { id: MINE };
     const make = (teacherUserId: string | null) =>
       actions.createClass({ name: "Period 4", teacherUserId });
     await make(OTHER_USER);
     expect(inserted).toMatchObject({ teacher_user_id: ME });
+    expect(told.tellHanded).not.toHaveBeenCalled();
     state.role = "admin";
     await make(OTHER_USER);
     expect(inserted).toMatchObject({ teacher_user_id: OTHER_USER });
+    // the teacher hears of it; the admin who takes it, or a class with nobody, tells no one
+    expect(told.tellHanded).toHaveBeenCalledExactlyOnceWith(
+      OTHER_USER,
+      expect.objectContaining({ className: "Period 4" })
+    );
     await make(null);
     expect(inserted).toMatchObject({ teacher_user_id: null });
     writes.length = 0;

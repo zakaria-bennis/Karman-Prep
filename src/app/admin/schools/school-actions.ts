@@ -11,6 +11,7 @@ import { adminDb } from "@/lib/admin/plans";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { exactly } from "@/lib/db/exact-email";
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import { tellRemoved } from "@/lib/school/member-news";
 import { takeOffSchool } from "@/lib/school/teachers";
 import { formatLongDate } from "@/lib/school/terms";
 import type { Result } from "../_portal/client";
@@ -144,6 +145,7 @@ export async function removeSchoolAdmin(input: z.input<typeof personInput>): Pro
       return { ok: false, error: "Add another admin first. A school needs one." };
     if (runs.includes(id)) {
       if (!(await takeOffSchool(school.id, id))) return { ok: false, error: AGAIN };
+      await tellRemoved(id, { from: "Karman support", school });
     } else {
       const { error } = await db
         .from("school_invites")

@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/admin/plans";
 import type { AdminUser } from "@/lib/auth/admin-guard";
 import { sendInviteEmail } from "@/lib/school/email";
 import { saveInvite } from "@/lib/school/invites";
+import { tellRole } from "@/lib/school/member-news";
 
 /** What to tell the founder, or null when it could not be written. */
 export async function addAdmin(
@@ -21,7 +22,9 @@ export async function addAdmin(
         { onConflict: "school_id,user_id" }
       );
     if (error) console.error("[schools] admin not added:", error.message);
-    return error ? null : `${email} runs it. They open it at karmanprep.com/school.`;
+    if (error) return null;
+    await tellRole(userId, { from: "Karman support", school, admin: true });
+    return `${email} runs it. They open it at karmanprep.com/school.`;
   }
   const saved = await saveInvite({
     schoolId: school.id,

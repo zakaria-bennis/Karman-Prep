@@ -20,6 +20,8 @@ export const SWITCHED = {
   "student/parent-asked": { stop: false },
   "student/chat-waiting": { stop: true },
   "student/announcement": { stop: true },
+  "student/school-homework": { stop: true },
+  "student/school-ending": { stop: false },
   "student/card-failed": { stop: false },
   "student/plan-ended": { stop: false },
   "student/payment-coming": { stop: false },
@@ -57,6 +59,10 @@ export const SWITCHED = {
   "tutor/status-due": { stop: true },
   "tutor/student-slipping": { stop: true },
   "tutor/chat-waiting": { stop: true },
+  "tutor/school-time-ends": { stop: false },
+  "tutor/class-handed": { stop: false },
+  "tutor/school-role": { stop: false },
+  "tutor/school-removed": { stop: false },
 } as const satisfies Record<string, { stop: boolean }>;
 
 export type MailId = keyof typeof SWITCHED;
