@@ -1,6 +1,6 @@
 # Recording private sessions: cost, words and steps
 
-For the founder to decide. Nothing here is built, bought or switched on. Prices were looked up on December 30, 2026,
+He said yes on December 30, 2026: "Yes, build it". It is built and switched off; nothing is bought. Prices were looked up on December 30, 2026,
 in US dollars, without tax. (The homework drawings are described in `HOMEWORK.md`; pictures of real pages are in `built/`.)
 
 What he has chosen: tutors teach in Karman's Zoom, a paid seat each. A family can watch a private session for 3 months,
@@ -92,7 +92,7 @@ by state.** It goes live together with the recording, not before.
 > We delete the video of a private session 3 months after the session. We delete it sooner if you ask us to delete the
 > student's account.
 
-**Still open in these words**
+**Still open in these words** (what is built follows my picks)
 
 1. How long the transcript is kept. My pick: 3 months, like the video. The recap stays.
 2. How long a class's video is kept, since families don't watch it. My pick: delete it once its transcript is read.
@@ -107,7 +107,7 @@ by state.** It goes live together with the recording, not before.
 
 ## 3. What only he can do in Zoom
 
-Wait with step 2 until the cost is approved: it is the first one that costs money. Zoom moves its menus, so a name may differ a little.
+Step 2 is the first one that costs money. Do it when he is ready. Zoom moves its menus, so a name may differ a little.
 
 **The account, at zoom.us, signed in as Karman's owner**
 
@@ -126,11 +126,26 @@ Wait with step 2 until the cost is approved: it is the first one that costs mone
 10. Choose **Develop**, then **Build App**, then **Server-to-Server OAuth**. This is a second app, only for Karman's own
     account. The one registered on December 29 stays for outside tutors.
 11. Name it "Karman sessions", and type your name and email where it asks.
-12. Under **Scopes**, tick the ones on the list I will give him. They cover meetings, people joining, and recordings.
-13. Under **Event Subscriptions**, add the address I will give him, and tick these messages: joined, left, meeting ended,
-    joined the waiting room, waiting for the host, recording completed, and transcript completed.
+12. Under **Scopes**, tick these two: `cloud_recording:read:list_user_recordings:admin` and
+    `cloud_recording:delete:meeting_recording:admin`. Zoom adds the ones for step 13 by itself.
+13. Under **Event Subscriptions**, add the address `https://karmanprep.com/api/webhooks/zoom`, and tick these
+    messages: joined, left, meeting ended, joined the waiting room, waiting for the host. The site looks for
+    recordings by itself every hour.
 14. Put the app's keys into the website's secret settings. Never in a chat, an email or a file.
 15. Press **Activate**.
+
+**On Cloudflare, once**
+
+- A private storage named `karmanprep-session-recordings`, with no public address. Free to make.
+
+**The site's secret settings, by name**
+
+- `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`, `ZOOM_WEBHOOK_SECRET`: from the app in step 10.
+- `SESSION_RECORDINGS_SECRET`: any long random text. We can make it with him.
+- `SESSION_RECORDINGS`: the switch. It is turned on last, together with the new words above.
+
+Each tutor also connects their seat in Karman's Zoom once, in Account. Their sessions' rooms and transcripts come
+through that connection.
 
 **The trial**
 
