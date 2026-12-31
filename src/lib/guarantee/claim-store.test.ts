@@ -444,7 +444,13 @@ describe("a student who bought the next Cohort too", () => {
     });
     t.score_reports = [];
     open();
-    expect(await loadGuarantee(STUDENT, may)).toMatchObject({ satDay: "2027-06-05" });
+    const next = await loadGuarantee(STUDENT, may);
+    // none of the first's classes, though its claim days are over
+    expect(next).toMatchObject({ satDay: "2027-06-05" });
+    expect(next?.gauges[0].count).toBe(4);
+    // nor when it was bought while the first was still running
+    m.bought![1].boughtAt = "2027-02-10T00:00:00Z";
+    expect((await loadGuarantee(STUDENT, may))?.gauges[0].count).toBe(4);
   });
 
   it("shows a refusal with the program it was for, and judges each report by its own", async () => {

@@ -55,6 +55,8 @@ export function classesSatIn<T extends ClassOf>(
   markedAt: ReadonlyMap<string, string | null>,
   program?: Program | null
 ): { mine: T[]; before: number; eye: string[] } {
+  // a class whose SAT had come by the day this was bought is an earlier program's, as for its claim (claim-window.ts)
+  const bought = program ? day(program.boughtAt) : "";
   const inOrder = [...seats].sort(
     (a, b) => Date.parse(a.joinedAt ?? "2000-01-01") - Date.parse(b.joinedAt ?? "2000-01-01")
   );
@@ -62,12 +64,14 @@ export function classesSatIn<T extends ClassOf>(
     const on = day(c.scheduled_start);
     return !(program?.after && on <= program.after) && !(program?.satDay && on > program.satDay);
   });
-  const seatOf = new Map(seats.map((s) => [s.cohortId, s]));
+  const seatOf = new Map(
+    seats.filter((s) => !s.satDay || s.satDay > bought).map((s) => [s.cohortId, s])
+  );
   const theirs = (c: T) => {
     const seat = seatOf.get(c.cohort_id);
     return !!seat && isTheirs(seat, c.scheduled_start, markedAt.get(c.id));
   };
-  const first = inOrder[0];
+  const first = inOrder.find((s) => seatOf.has(s.cohortId));
   const early = within.filter(
     (c) =>
       c.cohort_id === first?.cohortId &&

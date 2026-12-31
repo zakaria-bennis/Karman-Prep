@@ -216,6 +216,14 @@ async function readAll(student: Student, now: Date) {
   const today = centralDay(now);
   const satOf = (p: Covered) => p.purchase?.satDay ?? null;
   const read = async (of: Covered) => {
+    // the programs before it, whose classes and work are not this one's: also one whose claim days are over by now
+    const then = of.purchase
+      ? await getClaimPurchases(
+          student.clerkId,
+          requestPlanSource(),
+          new Date(of.purchase.boughtAt)
+        )
+      : [];
     const { counts, eye } = await guaranteeCounts(
       db,
       student,
@@ -223,10 +231,9 @@ async function readAll(student: Student, now: Date) {
       now.getTime(),
       of.purchase && {
         ...of.purchase,
-        // the program before it, whose classes and work are not this one's
         after:
-          programs
-            .flatMap((p) => satOf(p) ?? [])
+          [...then.map((p) => p.satDay), ...programs.map(satOf)]
+            .flatMap((d) => d ?? [])
             .filter((d) => d < (satOf(of) ?? "9999"))
             .sort()
             .at(-1) ?? null,
