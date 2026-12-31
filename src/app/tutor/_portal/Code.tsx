@@ -104,7 +104,7 @@ export default function Code({ onGo }: { onGo: Go }) {
     <div className={t.page}>
       <Head title="Code" />
       <div className={p.pay}>
-        <section className={`${glass} ${p.ready}`} aria-labelledby="code">
+        <section className={`${glass} ${p.ready} ${p.side}`} aria-labelledby="code">
           <h2 id="code">Your code</h2>
           {seats.code ? (
             <>

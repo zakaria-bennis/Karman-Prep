@@ -28,6 +28,7 @@ import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed } from "./paged";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
+import { payoutsOf } from "./payouts";
 import { payRows, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
@@ -268,6 +269,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const cohortIds = scope.cohorts.map((c) => c.id);
   const from = new Date(nowMs - 98 * DAY).toISOString();
   const to = new Date(nowMs + 35 * DAY).toISOString();
+  const paying = payoutsOf(d, caller.userId);
   const [students, members, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
       people(scope.studentClerkIds, "clerk_id"),
@@ -346,7 +348,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         d
           .from("sessions")
           .select(
-            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, pay_approved_at, pay_held_at"
+            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, payout_request_id, pay_approved_at, pay_held_at"
           )
           .eq("tutor_id", caller.userId)
           .neq("payout_status", "not_eligible")
@@ -460,6 +462,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     setupOf(caller.userId),
     tourState(caller.userId),
   ]);
+  const payouts = await paying;
   return {
     kind: "staff",
     name: caller.name,
@@ -477,6 +480,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     setup,
     pay: {
       rate,
+      payouts,
       rows: payRows(
         [
           ...bookings.map((b) => ({
@@ -505,7 +509,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         records,
         rate,
         needsApproval,
-        nowMs
+        nowMs,
+        payouts
       ),
     },
     seats: null,
@@ -650,6 +655,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
       joinUrl: s.join,
       status: s.missed ? "no_show" : "scheduled",
       noteSent: s.sent,
+      byHand: s.byHand,
       marked: false,
     })),
     classes: [],

@@ -12,6 +12,7 @@ import { dayKey } from "@/lib/student/streak";
 import { between } from "@/lib/portal/progress";
 import type { TutorCaller } from "./access";
 import { ownSessions, zoomFor } from "./own-sessions";
+import { keptStatuses } from "./own-status-kept";
 import { loadExamMisses } from "./exam-misses";
 import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
@@ -202,11 +203,10 @@ export async function loadStudentView(
     loadFlagged(d, { clerkId, userId }),
   ]);
 
-  // an outside tutor's own sessions with this student, never a Karman booking
+  // an outside tutor's own sessions with this student, never a Karman booking. One that can't be read fails the page:
+  // without it a status that went out would open as one to send
   const own =
-    caller.kind === "affiliate"
-      ? await ownSessions(caller.userId, [userId], nowMs).catch(() => [])
-      : null;
+    caller.kind === "affiliate" ? await ownSessions(caller.userId, [userId], nowMs) : null;
   const track: Track = trackFor(caller.kind, bookings.length > 0, membership);
   const student = summary.data.student;
   const today = dayKey(nowMs);
@@ -274,6 +274,15 @@ export async function loadStudentView(
       sent: !!s.recap_email_sent,
       join: s.zoom_join_url ?? links.get(s.tutor_id ?? "") ?? null,
     }));
+  // an outside tutor's last two weeks, each with its status
+  const told = (own ?? []).filter((s) => {
+    const end = Date.parse(s.end);
+    return !s.missed && end <= nowMs && end > nowMs - 14 * 86_400_000;
+  });
+  const kept = await keptStatuses(
+    caller.userId,
+    told.map((s) => s.id)
+  );
   const past = held.filter((h) => Date.parse(h.end) <= nowMs);
   const last = past.at(-1) ?? null;
   const next = held.find((h) => Date.parse(h.end) > nowMs && h.status === "scheduled") ?? null;
@@ -401,17 +410,14 @@ export async function loadStudentView(
             sends: EMAIL_ON,
             zoom: !!zoom?.writes,
             gap: zoom?.gap ?? null,
-            held: (own ?? [])
-              .filter((s) => {
-                const end = Date.parse(s.end);
-                return !s.missed && end <= nowMs && end > nowMs - 14 * 86_400_000;
-              })
-              .map(({ id, start, minutes, written, sent }) => ({
+            held: told
+              .map(({ id, start, minutes, written }) => ({
                 id,
                 start,
                 minutes,
                 written,
-                sent,
+                draft: kept.get(id)?.draft ?? null,
+                went: kept.get(id)?.went ?? null,
               }))
               .reverse(),
           },

@@ -127,6 +127,16 @@ describe("a tutor cancels three hours before", () => {
     ]);
   });
 
+  it("Cal's message never comes, or comes twice: the family is told, once", async () => {
+    expect((await pressCancel()).status).toBe(200);
+    expect(t.emails).toEqual([
+      expect.objectContaining({ withinWindow: true, creditForfeited: false, canceledBy: "tutor" }),
+    ]);
+    await calSaysCancelled();
+    await calSaysCancelled();
+    expect(t.emails).toHaveLength(1);
+  });
+
   it("the decision cannot be kept: Cal is not asked, and the session stays booked", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     Object.defineProperty(t.tables, "booking_cancellation_intents", {
