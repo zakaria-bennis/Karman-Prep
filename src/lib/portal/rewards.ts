@@ -201,17 +201,20 @@ export async function loadRewards(
   db: SupabaseClient,
   clerkId: string,
   nowMs: number,
-  { exams, runs, challenges, saves }: RewardSources
+  { exams, runs, challenges, saves }: RewardSources,
+  /** The student's own time zone: "today" and "best day" are theirs, as the streak is. */
+  ownZone: Promise<string>
 ): Promise<RealRewards> {
   // the page still draws when the student's things cannot be read, with no coins to spend (and
   // nothing is written from it); never with a balance worked out from part of the awards
-  const [earned, read, boxes, answers, saved, ran] = await Promise.all([
+  const [earned, read, boxes, answers, saved, ran, zone] = await Promise.all([
     loadAwards(db, clerkId, exams).catch(() => null),
     loadRewardRow(db, clerkId).catch(() => null),
     loadOldBoxes(db, clerkId).catch(() => null),
     challenges.catch(() => []),
     saves.catch(() => []),
     runs.catch(() => []),
+    ownZone.catch(() => undefined),
   ]);
   const row = read ?? { spent: 0, owned: [], passes: {}, face: "fox", unlocked: [], outfit: {} };
   const awards = earned ?? [];
@@ -223,7 +226,7 @@ export async function loadRewards(
   for (const a of awards) {
     if (seen.has(a.awardKey)) continue;
     seen.add(a.awardKey);
-    const day = dayKey(a.createdAt);
+    const day = dayKey(a.createdAt, zone);
     byDay.set(day, (byDay.get(day) ?? 0) + a.points);
     if (Date.parse(a.createdAt) < weekAgo) continue;
     const name = sourceOf(a.awardKey, (id) => kinds.get(id));
@@ -234,7 +237,7 @@ export async function loadRewards(
     coins: earned && read && boxes !== null ? balanceOf(lifetime, boxes, row) : 0,
     failed: !earned || !read || boxes === null,
     lifetime,
-    today: byDay.get(dayKey(nowMs)) ?? 0,
+    today: byDay.get(dayKey(nowMs, zone)) ?? 0,
     bestDay: Math.max(0, ...byDay.values()),
     week: [...week].map(([name, coins]) => ({ name, coins })).sort((a, b) => b.coins - a.coins),
     owned: row.owned,

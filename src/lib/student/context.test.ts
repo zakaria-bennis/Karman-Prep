@@ -81,6 +81,14 @@ it("gives the account id and plan before the teachers and homework are counted",
   expect(ctx?.plan).toEqual(account.plan);
 });
 
+it("reads the plan once more when the first read fails, before saying Free", async () => {
+  plan.read
+    .mockRejectedValueOnce(new Error("dropped"))
+    .mockResolvedValue({ planId: "pro", entitlements: studentPlan("pro").entitlements });
+  hold.gate.open();
+  expect((await loadStudentContext())?.plan.id).toBe("pro");
+});
+
 it("gives the Free plan, as the context does, when the plan cannot be read", async () => {
   plan.read.mockRejectedValue(new Error("down"));
   vi.spyOn(console, "error").mockImplementation(() => {});
