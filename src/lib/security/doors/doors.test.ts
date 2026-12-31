@@ -55,6 +55,7 @@ const BY_HAND: Record<string, string> = {
   "src/app/api/admin/pdf-pipeline/jobs/[id]/route.ts#GET": "an admin's, one id looked up",
   "src/app/api/admin/source-pdf/route.ts#GET":
     "an admin's, a file found by its row and never by its name",
+  "src/app/(site)/family/[token]/start/route.ts#GET": "the signature covers what is read",
   "src/app/api/admin/upload-textbook-image/route.ts#POST": "an admin's, size and first bytes",
   "src/app/api/admin/users/[id]/links/route.ts#GET": "an admin's, one id looked up",
   "src/app/api/cal/oauth/callback/route.ts#GET": "the state must match the cookie",
