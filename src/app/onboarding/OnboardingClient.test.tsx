@@ -274,3 +274,29 @@ describe("the welcome, for an account that cannot be a parent's", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });
+
+describe("the line for a tutor and a school (G96)", () => {
+  const others = <p>I&apos;m a tutor</p>;
+  const show = (props: object) =>
+    render(
+      <OnboardingClient
+        satDates={["2027-03-13"]}
+        call={call}
+        others={others}
+        signedIn={false}
+        {...props}
+      />
+    );
+  it("stands under the two cards, for a visitor who hasn't said who they are", async () => {
+    show({});
+    expect(await screen.findByRole("radio", { name: /student/i })).toBeInTheDocument();
+    expect(screen.getByText("I'm a tutor")).toBeInTheDocument();
+  });
+  it("is there for a new account too, and not once who they are is known", () => {
+    show({ who: "student" });
+    expect(screen.queryByText("I'm a tutor")).toBeNull();
+    cleanup();
+    show({ signedIn: true });
+    expect(screen.getByText("I'm a tutor")).toBeInTheDocument();
+  });
+});

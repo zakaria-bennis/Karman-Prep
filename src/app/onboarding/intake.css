@@ -824,6 +824,12 @@
   justify-self: center;
   margin-top: 4px;
 }
+.ks .ob-others {
+  margin-bottom: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-align: center;
+}
 
 /* going from the plan-finder into the portal's exam screens, one page dissolves into the next instead
    of cutting (founder, 2026-11-28). Browsers without it change pages as before. */
