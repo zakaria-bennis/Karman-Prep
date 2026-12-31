@@ -3,6 +3,7 @@
 // here on the server; one student's or one class's page is read when it is opened.
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { KeepZone } from "@/components/portal/useKeepZone";
 import { connectionsOf } from "@/lib/tutor-connections/server";
 import { tutorCaller } from "@/lib/tutor-portal/access";
 import { loadTutorData } from "@/lib/tutor-portal/load";
@@ -17,5 +18,10 @@ export default async function TutorPage() {
   const [data, connections] = await Promise.all([loadTutorData(caller), connectionsOf(caller)]);
   // a Tutor plan that has ended has nothing kept connected
   const open = caller.kind === "staff" || data.seats?.active;
-  return <TutorPortal data={{ ...data, connections: open ? connections : null }} />;
+  return (
+    <>
+      <KeepZone who={caller.clerkId} />
+      <TutorPortal data={{ ...data, connections: open ? connections : null }} />
+    </>
+  );
 }

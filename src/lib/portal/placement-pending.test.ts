@@ -20,6 +20,11 @@ describe("MEDIUM 2: the waiting state", () => {
       false
     );
   });
+  it("shows for a Private student with no tutor yet, and clears with one", () => {
+    const at = (hasTutor: boolean) =>
+      placementPending({ planId: "private-20", placementFailureAt: null, hasTutor });
+    expect([at(false), at(true)]).toEqual([true, false]);
+  });
   it("366 M2: not for staff who switched to Cohort with the testing switch", () => {
     expect(
       placementPending({

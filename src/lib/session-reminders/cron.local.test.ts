@@ -111,9 +111,9 @@ describe.skipIf(!local)("session reminders on the local database", () => {
     const first = await run();
     expect(first.result).toEqual({ on: true, sent: 3, failed: 0 });
     expect(first.mail).toEqual([
-      ["Leo@example.invalid", "Tomorrow: 2 sessions, first at 1:00 PM PST"],
-      ["Maya@example.invalid", "Tomorrow at 4:00 PM PST: 1:1 session with Sam"],
-      ["Pat@example.invalid", "Maya, tomorrow at 4:00 PM PST: 1:1 session with Sam"],
+      ["Leo@example.invalid", "Tomorrow: 2 sessions, first at 1:00 PM"],
+      ["Maya@example.invalid", "Tomorrow at 4:00 PM: 1:1 session with Sam"],
+      ["Pat@example.invalid", "Maya, tomorrow at 4:00 PM: 1:1 session with Sam"],
     ]);
     const { data } = await db()
       .from("session_reminder_log")

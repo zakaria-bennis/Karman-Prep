@@ -42,6 +42,7 @@ interface UserMini {
   email: string;
   first_name: string | null;
   last_name: string | null;
+  time_zone?: string | null;
 }
 
 function fullName(u: UserMini): string {
@@ -121,7 +122,7 @@ export async function POST(req: NextRequest) {
 
   const { data: studentRows, error: sErr } = await supa
     .from("users")
-    .select("id, clerk_id, email, first_name, last_name")
+    .select("id, clerk_id, email, first_name, last_name, time_zone")
     .in("id", memberIds);
   if (sErr) {
     console.error("[sessions/push] student lookup error:", sErr);
@@ -157,13 +158,20 @@ export async function POST(req: NextRequest) {
     allParentIds.add(link.parent_user_id);
   }
   const parentEmailById = new Map<string, string>();
+  const parentZones: Record<string, string | null> = {};
   if (allParentIds.size > 0) {
     const { data: parentRows } = await supa
       .from("users")
-      .select("id, email")
+      .select("id, email, time_zone")
       .in("id", Array.from(allParentIds));
-    for (const p of (parentRows ?? []) as Array<{ id: string; email: string }>) {
-      if (p.email) parentEmailById.set(p.id, p.email);
+    for (const p of (parentRows ?? []) as Array<{
+      id: string;
+      email: string;
+      time_zone: string | null;
+    }>) {
+      if (!p.email) continue;
+      parentEmailById.set(p.id, p.email);
+      parentZones[p.email] = p.time_zone;
     }
   }
 
@@ -193,7 +201,6 @@ export async function POST(req: NextRequest) {
   }
 
   // Send emails in batches of EMAIL_BATCH_SIZE.
-  const tz = body.timeZone ?? "America/New_York";
   const start = new Date(body.sessionStart);
   const end = new Date(body.sessionEnd);
   let emailsQueued = 0;
@@ -218,11 +225,12 @@ export async function POST(req: NextRequest) {
           studentFirstName: student.first_name || "there",
           studentFullName: fullName(student),
           parentEmails,
+          parentZones,
           tutorName,
           start,
           end,
           meetingUrl: body.zoomJoinUrl,
-          timeZone: tz,
+          timeZone: student.time_zone ?? body.timeZone ?? null,
         });
         return true;
       })

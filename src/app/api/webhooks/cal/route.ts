@@ -77,12 +77,12 @@ function verifySignature(rawBody: string, signature: string, secret: string): bo
   }
 }
 
-function resolveStudentTimeZone(payload: CalBookingPayload, studentEmail: string): string {
+function resolveStudentTimeZone(payload: CalBookingPayload, studentEmail: string): string | null {
   const direct = payload.attendees?.find((a) => a.email === studentEmail)?.timeZone;
   if (direct) return direct;
   const first = payload.attendees?.[0]?.timeZone;
   if (first) return first;
-  return "America/New_York";
+  return null;
 }
 
 async function handle(req: Request): Promise<Response> {
@@ -137,7 +137,7 @@ async function handle(req: Request): Promise<Response> {
     return NextResponse.json({ received: true, note: "missing user records" });
   }
 
-  const { student, tutor, parentEmails } = people;
+  const { student, tutor, parentEmails, parentZones } = people;
   const tz = resolveStudentTimeZone(p, student.email);
   const studentFirstName = student.first_name || "there";
   const studentFullName = fullName(student);
@@ -219,11 +219,12 @@ async function handle(req: Request): Promise<Response> {
             studentFirstName,
             studentFullName,
             parentEmails,
+            parentZones,
             tutorName,
             start: new Date(booking.scheduled_start),
             end: new Date(booking.scheduled_end),
             meetingUrl: booking.zoom_join_url,
-            timeZone: tz,
+            timeZone: student.time_zone ?? tz,
             withinWindow,
             creditForfeited: forfeit,
             planTier: booking.plan_tier,

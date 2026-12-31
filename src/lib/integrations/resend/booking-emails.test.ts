@@ -93,13 +93,13 @@ it("says what a cancellation did to a package's hours, and nothing on a plan wit
   expect(texts[1]).toContain("Your hour is back");
   expect(texts[2]).not.toMatch(/hour (used|is back)/);
 });
-it("says a session's time once, with the zone", () => {
+it("says a session's time once, and names the zone only when it is not the reader's own", () => {
   const at = (h: number, m = 0) => new Date(Date.UTC(2027, 0, 5, h, m));
   expect(sessionAt(at(23), at(24), "America/Chicago")).toEqual({
     day: "Tuesday, January 5",
-    time: "5:00 to 6:00 PM CST",
+    time: "5:00 to 6:00 PM",
   });
-  expect(sessionAt(at(17, 30), at(18, 30), "America/Chicago").time).toBe(
-    "11:30 AM to 12:30 PM CST"
-  );
+  expect(sessionAt(at(17, 30), at(18, 30), "America/Chicago").time).toBe("11:30 AM to 12:30 PM");
+  expect(sessionAt(at(23), at(24), null).time).toBe("5:00 to 6:00 PM CST");
+  expect(sessionAt(at(23), at(24), "UTC", "America/New_York").time).toBe("6:00 to 7:00 PM EST");
 });
