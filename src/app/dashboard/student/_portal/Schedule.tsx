@@ -89,11 +89,16 @@ function Row({
             {WORD[session.state] ??
               (session.focus.length > 0
                 ? session.focus.join(", ")
-                : (session.note ?? (gone ? "Recording and notes" : "Open session")))}
+                : (session.note ??
+                  (!gone
+                    ? "Open session"
+                    : session.recording?.state === "ready"
+                      ? "Recording"
+                      : "Done")))}
           </small>
         </span>
         <i>{session.minutes === 60 ? "1h" : session.minutes === 90 ? "1.5h" : "2h"}</i>
-        {gone && (session.recording || session.state === "missed") ? (
+        {gone && (session.recording?.state === "ready" || session.state === "missed") ? (
           <span className={rows.play} data-missed={session.state === "missed" || undefined}>
             <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
               {session.state === "missed" ? (
@@ -215,7 +220,14 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
         data-arrive
       >
         {next ? (
-          <Next account={account} session={next} now={now} sky={sky} onMove={move} />
+          <Next
+            account={account}
+            session={next}
+            now={now}
+            sky={sky}
+            onMove={move}
+            onChat={() => onGo("chat")}
+          />
         ) : (
           <Idle now={now} sky={sky} />
         )}
@@ -231,7 +243,6 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
           <Past
             key={viewed.id}
             session={viewed}
-            now={now}
             onDone={() => setPane({ kind: "book" })}
             onHomework={() => onGo("homework")}
           />

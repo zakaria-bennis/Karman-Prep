@@ -3,8 +3,7 @@
 // Schedule tab (src/app/dashboard/student/_portal/scheduleData.ts) shows it, so the two agree.
 //   Length   One hour, always (founder, 2026-12-30: "only bookable for 1 hour"). Two sessions may be
 //            booked back to back.
-//   Week     Private 10 books two sessions a week at most (offer.ts, `weeklyCap`); Private 20 has no
-//            weekly cap.
+//   Week     Private books two sessions a week at most (offer.ts, `weeklyCap`).
 //   Hours    A session uses an hour of the package's hours plus any bought on the Schedule. Used and
 //            booked hours both count.
 //   Window   From 24 hours to 4 weeks ahead.
@@ -40,8 +39,8 @@ export const isPack = (value: unknown): value is Pack =>
   PRIVATE_PACKAGES.some((pkg) => pkg.id === value);
 export const packHours = (pack: Pack): number =>
   PRIVATE_PACKAGES.find((pkg) => pkg.id === pack)!.hours;
-/** Sessions a week the package allows, or null for no cap. */
-export const weeklyCap = (pack: Pack): number | null => GUARANTEE.private.packages[pack].weeklyCap;
+/** Sessions a week the package allows. */
+export const weeklyCap = (pack: Pack): number => GUARANTEE.private.packages[pack].weeklyCap;
 
 // ---- hours ----
 
@@ -206,7 +205,6 @@ export function overWeek(
   zone: string
 ): boolean {
   const cap = weeklyCap(pack);
-  if (cap === null) return false;
   const week = weekIn(start, zone);
   return others.filter((s) => weekIn(s.start, zone) === week).length >= cap;
 }
@@ -225,7 +223,7 @@ export interface Refusal {
 const SAYS: Record<Why, [number, string]> = {
   plan: [403, "Booking sessions comes with Private 10 and Private 20."],
   window: [422, "Sessions can be booked from 24 hours to 4 weeks ahead."],
-  week: [409, "Private 10 has two sessions a week, and that week already has both."],
+  week: [409, "Private has two sessions a week, and that week already has both."],
   hours: [403, "No hours left to book."],
   started: [409, "This session has already started."],
   moved: [403, "This session was moved once already. Message your tutor to move it again."],

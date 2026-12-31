@@ -12,11 +12,11 @@ import type { EmailRow } from "./look";
 const TOP = LEVEL_NAMES[TOP_LEVEL];
 
 export interface Session {
-  /** "Tuesday, January 5" and "5:00 to 6:00 PM CST", in the reader's own time zone. */
+  /** "Tuesday, January 5" and "5:00 to 6:00 PM", in the reader's own time zone. */
   day: string;
   time: string;
 }
-const named = (first: string | null, rest: string) =>
+export const named = (first: string | null, rest: string) =>
   first ? `${first}, ${rest}` : rest.charAt(0).toUpperCase() + rest.slice(1);
 
 // ---------- starting ----------

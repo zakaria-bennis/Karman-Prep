@@ -29,6 +29,11 @@
   cursor: pointer;
 }
 
+/* a recording has someone's work in its corners: none of it is cut off */
+.film[data-whole] video {
+  object-fit: contain;
+}
+
 /* the whole still starts the film */
 .big {
   position: absolute;

@@ -7,6 +7,8 @@ import gsap from "gsap";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { CalendarFeedLinks } from "@/lib/calendar-feed/links";
+import { getCalendarFeedLinks } from "@/app/dashboard/calendar-feed-actions";
 import { MOVES_USED } from "@/lib/bookings/rules";
 import { Buddy } from "./HomeworkBuddy";
 import { calm, cut, two } from "./homeworkMotion";
@@ -25,18 +27,18 @@ import {
   hoursText,
   lengthText,
   meetingOf,
-  monthDay,
   movesLeft,
-  recordingUntil,
   skyOf,
   subjectOf,
   type Account,
   type Session,
   type Sky,
+  upper,
 } from "./scheduleData";
 import { isReal, noCalendar, schedule, tutorFirst, type Sync } from "./scheduleStore";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
+import { Recording } from "./Recording";
 import past from "./schedulePast.module.css";
 
 /** Move and Cancel for one session, with the rule that applies said beside them. */
@@ -175,6 +177,7 @@ export function Next({
   now,
   sky,
   onMove,
+  onChat,
 }: {
   account: Account;
   session: Session;
@@ -182,6 +185,7 @@ export function Next({
   /** To look at one light whatever the time or the session (the page's ?sky=). */
   sky?: Sky;
   onMove: (session: Session) => void;
+  onChat: () => void;
 }) {
   // A real session's joining is not kept on this device, so a reload or a second device would
   // read "not joined" and close it. For a real student Join stays open until the session ends;
@@ -189,6 +193,8 @@ export function Next({
   const real = isReal();
   const raw = doorOf(session, now);
   const door = real && raw === "closed" ? "open" : raw;
+  // a real session with no meeting to open: Join would open nothing and say they are in it
+  const noLink = real && door === "open" && !meetingOf(session);
   const join = useRef<HTMLButtonElement>(null);
   useEffect(() => (door === "open" ? breathe(join.current) : undefined), [door]);
   // the design page: not joined ten minutes in, the session is closed and its hours are used
@@ -219,6 +225,13 @@ export function Next({
               <i aria-hidden="true" />
               In session until {clock(endOf(session))}
             </p>
+          ) : noLink ? (
+            <>
+              <button type="button" className={styles.join} onClick={onChat}>
+                Message {tutorFirst()}
+              </button>
+              <small>This session has no link yet. Ask {tutorFirst()} for it.</small>
+            </>
           ) : (
             <button
               type="button"
@@ -245,7 +258,7 @@ export function Next({
             <Changes account={account} session={session} now={now} onMove={onMove} />
           )}
           {/* a real session never closes on this page, so it never says when it closes */}
-          {door === "open" && (now < session.start || !real) && (
+          {door === "open" && !noLink && (now < session.start || !real) && (
             <small>
               {now < session.start
                 ? `Starts in ${Math.max(1, Math.ceil((session.start - now) / MIN))} min`
@@ -385,35 +398,16 @@ export function Hours({
   );
 }
 
-const mmss = (seconds: number) => `${Math.floor(seconds / 60)}:${two(Math.floor(seconds % 60))}`;
-
-/** A past session: its recording (kept 6 months, watched here, never downloaded), the tutor's
- *  notes, what was covered and the homework set. The recording is a stand-in: the bar moves and
- *  no picture plays. */
+/** A past session: its recording, the tutor's notes, what was covered and the homework set. */
 export function Past({
   session,
-  now,
   onDone,
   onHomework,
 }: {
   session: Session;
-  now: number;
   onDone: () => void;
   onHomework: () => void;
 }) {
-  // real sessions have no recording yet: nothing to play is shown
-  const kept = !!session.recording && now < recordingUntil(session);
-  const [playing, setPlaying] = useState(false);
-  const [at, setAt] = useState(0);
-  const length = session.minutes * 60;
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(
-      () => setAt((n) => (n + 1 >= length ? (setPlaying(false), length) : n + 1)),
-      1000
-    );
-    return () => window.clearInterval(timer);
-  }, [playing, length]);
   const recap = session.recap;
   return (
     <div className={past.past}>
@@ -431,53 +425,22 @@ export function Past({
         <p className={past.gone}>
           We&apos;re checking whether this session was held. Its time isn&apos;t used.
         </p>
-      ) : kept ? (
-        <div className={past.player} data-playing={playing || undefined}>
-          <div className={past.screen}>
-            <span>{tutorFirst()[0]}</span>
-            <span>You</span>
-            <button
-              type="button"
-              aria-label={playing ? "Pause the recording" : "Play the recording"}
-              onClick={() => {
-                setPlaying(!playing);
-              }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="28"
-                height="28"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                {playing ? (
-                  <path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" />
-                ) : (
-                  <path d="M8 5l11 7-11 7z" />
-                )}
-              </svg>
-            </button>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={length}
-            value={at}
-            onChange={(e) => setAt(Number(e.target.value))}
-            aria-label="Place in the recording"
-            style={{ "--at": `${(at / length) * 100}%` } as React.CSSProperties}
-          />
-          <p>
-            <span>
-              {mmss(at)} of {mmss(length)}
-            </span>
-            <span>Here until {monthDay(recordingUntil(session))}</span>
-          </p>
-        </div>
-      ) : !session.recording ? null : (
-        <p className={past.gone}>
-          Recordings are kept for {RULES.recordingMonths} months. This one is gone.
-        </p>
+      ) : (
+        <>
+          {session.recording && <Recording of={session.recording} name={dateLong(session.start)} />}
+          {!recap && (
+            <>
+              {/* a real session's notes are written for the parents (tutor-portal/status-server.ts) */}
+              <p className={past.gone}>
+                {upper(tutorFirst())} writes to your parents about each session. Homework from it is
+                in Homework.
+              </p>
+              <button type="button" className={styles.quiet} onClick={onHomework}>
+                Open Homework
+              </button>
+            </>
+          )}
+        </>
       )}
       {recap && (
         <>
@@ -529,7 +492,7 @@ export function Past({
 
 /** Offered once, on first opening: keep sessions in the family's own calendar. On a wide screen it
  *  is a small banner that slides in at the top right; on a phone it is the first thing on the page.
- *  Declined, the choice lives in Settings. (A stand-in: nothing is connected yet.) */
+ *  Declined, the choice lives in Settings, which adds them the same way. */
 export function SyncOffer({ sync }: { sync: Sync }) {
   const el = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState<"apple" | "google" | null>(null);
@@ -543,7 +506,22 @@ export function SyncOffer({ sync }: { sync: Sync }) {
   }, []);
   // nothing is synced for a real student yet, so the offer is not made to them (calendar feeds
   // are being wired in Settings)
-  const showing = !isReal() && (sync === "ask" || said !== null) && wide !== null;
+  // a real student's own calendar link; without it there is nothing to offer
+  const real = isReal();
+  const [links, setLinks] = useState<CalendarFeedLinks | null>(null);
+  const asks = real && sync === "ask";
+  useEffect(() => {
+    if (!asks) return;
+    let live = true;
+    getCalendarFeedLinks().then(
+      (l) => live && setLinks(l),
+      () => undefined
+    );
+    return () => {
+      live = false;
+    };
+  }, [asks]);
+  const showing = (!real || !!links) && (sync === "ask" || said !== null) && wide !== null;
   useEffect(() => {
     if (!showing || !el.current || calm()) return;
     gsap.fromTo(el.current, wide ? { x: 60, opacity: 0 } : { y: -12, opacity: 0 }, {
@@ -569,6 +547,9 @@ export function SyncOffer({ sync }: { sync: Sync }) {
   };
   const answer = (choice: "apple" | "google" | "later") => {
     if (choice === "later") return away(() => schedule.sync("later"));
+    if (links)
+      if (choice === "google") window.open(links.googleUrl, "_blank", "noopener,noreferrer");
+      else window.location.href = links.webcalUrl;
     setSaid(choice);
     window.setTimeout(() => away(() => schedule.sync(choice)), 1700);
   };
@@ -577,7 +558,7 @@ export function SyncOffer({ sync }: { sync: Sync }) {
       {said ? (
         <p role="status">
           {said === "apple" ? <AppleCalendarLogo size={22} /> : <GoogleCalendarLogo size={22} />}
-          Added to {said === "apple" ? "Apple" : "Google"} Calendar
+          {real ? "Opening" : "Added to"} {said === "apple" ? "Apple" : "Google"} Calendar
         </p>
       ) : (
         <>

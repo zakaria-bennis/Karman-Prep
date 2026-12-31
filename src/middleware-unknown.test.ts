@@ -143,6 +143,7 @@ it("keeps every folder of pages under the backstop except the marketing ones", a
     "coming-soon",
     "dashboard",
     "dev",
+    "family",
     "favicon.ico",
     "join",
     "learn",

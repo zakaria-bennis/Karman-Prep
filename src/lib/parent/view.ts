@@ -8,6 +8,7 @@
 import type { TutorWait } from "@/lib/private-orders/wait";
 import type { ParentChoice } from "@/lib/mail/parent-choices";
 import type { Times } from "@/lib/attendance/rules";
+import type { RecordingView } from "@/lib/recordings/rules";
 import type { PlanId } from "@/lib/plans/catalog";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import type { RealSchedule } from "@/lib/portal/schedule";
@@ -48,7 +49,7 @@ export interface SessionView {
   joinUrl: string | null;
   /** Who was there and when, by Zoom (a 1:1 session that is over). */
   came?: Times;
-  recordingUrl: string | null;
+  recording?: RecordingView;
 }
 
 export interface ChatLine {

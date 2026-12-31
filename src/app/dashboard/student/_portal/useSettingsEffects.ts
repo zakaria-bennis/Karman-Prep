@@ -8,6 +8,7 @@ import {
   actionSavePrefs,
   actionSyncPhoto,
 } from "@/lib/portal/settings-actions";
+import { useKeepZone } from "@/components/portal/useKeepZone";
 import { usePortalData } from "./portalData";
 import { flushSettings, saveSettingsWith, setSetting, type Settings } from "./settingsStore";
 
@@ -32,20 +33,7 @@ export function useSettingsEffects(s: Settings) {
 
   // the account learns which time zone the student is in, once in each browser
   const viewer = data?.viewer;
-  useEffect(() => {
-    if (!viewer) return;
-    const key = `karman-zone:${viewer}`;
-    try {
-      if (localStorage.getItem(key)) return;
-      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      actionKeepTimeZone(zone).then(
-        (r) => r.ok && localStorage.setItem(key, zone),
-        () => undefined
-      );
-    } catch {
-      /* storage blocked: the next visit tries again */
-    }
-  }, [viewer]);
+  useKeepZone(viewer, actionKeepTimeZone);
 
   // the picture they sign in with is theirs here too: one set at sign-up, or in the account window, was
   // shown there and on the website while the portal still drew the plain figure (founder's list, L13).

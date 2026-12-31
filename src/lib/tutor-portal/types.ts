@@ -1,6 +1,7 @@
 // What the tutor portal draws, as plain data the server hands the page (src/app/tutor/_portal/).
 // Read on the server by load.ts; the rules that turn raw rows into these are in rules.ts.
 import type { Times } from "@/lib/attendance/rules";
+import type { RecordingView } from "@/lib/recordings/rules";
 import type { TutorFamily } from "@/lib/tutor-parent/model";
 import type { ZoomGap } from "./no-transcript";
 import type { Connection } from "@/lib/tutor-connections/health";
@@ -72,6 +73,8 @@ export interface TutorSession {
   asked?: { to: string; kept: boolean };
   /** Who was there and when, by Zoom (a Private session that is over). */
   came?: Times;
+  /** Its recording (a Private session that was held; lib/recordings). */
+  recording?: RecordingView;
 }
 
 export interface TutorClass {

@@ -63,14 +63,29 @@ describe("waitingToday: a teacher's work shows before its day", () => {
     ]);
   });
 
-  it("leaves out what is due today (it is there already), done, closed, or not a school's", () => {
+  it("shows a tutor's new work the day it is set, with who set it", () => {
+    const list = waitingToday(
+      [
+        item({ key: "t1", source: "tutor", dueOn: "2026-12-25", from: "Elena" }),
+        item({ key: "t2", source: "cohort", dueAt: "2026-12-24T04:00:00Z", size: null }),
+      ],
+      today
+    );
+    expect(list.map((w) => [w.id, w.much])).toEqual([
+      // 10 PM Central the day before
+      ["t2", "Due tomorrow"],
+      ["t1", "8 questions, due Friday, Elena"],
+    ]);
+  });
+
+  it("leaves out what is due today (it is there already), done, closed, and a tutor's missed work", () => {
     expect(
       waitingToday(
         [
           school("today", { dueOn: today }),
           school("done", { dueOn: "2026-12-25", state: "done" }),
           school("closed", { dueOn: "2026-12-10" }),
-          item({ key: "tutor", source: "tutor", dueOn: "2026-12-25" }),
+          item({ key: "tutor", source: "tutor", dueOn: "2026-12-19" }),
         ],
         today
       )

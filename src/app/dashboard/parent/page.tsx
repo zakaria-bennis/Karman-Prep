@@ -4,6 +4,7 @@
 //   ?child=<id>   the student open (one of the parent's own; admins may open any for support)
 //   ?page=        home | progress | guarantee | chat | schedule | account | day (&day=YYYY-MM-DD)
 import type { Metadata } from "next";
+import { KeepZone } from "@/components/portal/useKeepZone";
 import { requireChild, requireParentContext } from "@/lib/parent/server";
 import { loadParentView } from "@/lib/parent/view-server";
 import Portal from "./_portal/Portal";
@@ -26,5 +27,10 @@ export default async function ParentPortalPage({
   const data = await loadParentView(ctx, child, { page, day });
   // the asked child is no longer connected (an old email link): the page says so, once
   const gone = !!asked && !linked && !ctx.isAdmin;
-  return <Portal data={data} asked={page ?? null} gone={gone} />;
+  return (
+    <>
+      <KeepZone who={ctx.viewer.userId} />
+      <Portal data={data} asked={page ?? null} gone={gone} />
+    </>
+  );
 }

@@ -71,18 +71,18 @@ describe("what it says", () => {
   const links = { open: "https://x.test/d", stop: "https://x.test/s?a=1&b=2" };
 
   it("the session and its time where they are", () => {
-    expect(reminderSubject(mine)).toBe("Tomorrow at 4:00 PM PST: 1:1 session with Sam");
+    expect(reminderSubject(mine)).toBe("Tomorrow at 4:00 PM: 1:1 session with Sam");
     const html = drawMail(reminderMail(mine, links.open), links).html;
     expect(html).toContain("Wednesday, January 13");
-    expect(html).toContain("4:00 PM PST");
+    expect(html).toContain("4:00 PM");
     expect(html).toContain('href="https://x.test/s?a=1&amp;b=2"');
   });
 
   it("whose it is, to a parent; how many, when there are more", () => {
     const [theirs] = remindersDue([parent], NOW);
-    expect(reminderSubject(theirs)).toBe("Maya, tomorrow at 4:00 PM PST: 1:1 session with Sam");
+    expect(reminderSubject(theirs)).toBe("Maya, tomorrow at 4:00 PM: 1:1 session with Sam");
     const two = { ...mine, coming: [session, session] };
-    expect(reminderSubject(two)).toBe("Tomorrow: 2 sessions, first at 4:00 PM PST");
+    expect(reminderSubject(two)).toBe("Tomorrow: 2 sessions, first at 4:00 PM");
   });
 
   it("a name or a title cannot break the page", () => {

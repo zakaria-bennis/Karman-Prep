@@ -17,7 +17,7 @@ const DAYS: Row[] = READERS.flatMap(([to, group, p]): Row[] => [
     "class-moved",
     "You move a class day",
     "classes/tell.ts",
-    classMoved({ ...day, ...p, was: "Monday, January 4, 5:00 PM CST" }),
+    classMoved({ ...day, ...p, was: "Monday, January 4, 5:00 PM" }),
   ],
   [
     to,

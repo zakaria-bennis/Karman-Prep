@@ -7,12 +7,13 @@
 // phone's own player, the only full screen an iPhone allows; there the captions are the player's.
 // A plan without films (Free, or one that has ended) sees the still with a padlock in the button's place:
 // it says so before it is pressed, and opens the Upgrade sheet (founder, 2026-12-25: "Paid plans only").
+// A session's recording plays here too (../Recording.tsx): with no still and no captions, and shown whole.
 // It stops, sound and all, the moment the student goes to anything else: another part of the lesson, a skill
 // set, another page, Back (founder, 2026-12-28). It never starts again by itself; Play goes on from its place.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Lock } from "../practice";
+import { Lock } from "../Lock";
 import { askUpgrade } from "../upgradeStore";
-import type { SkillFilm } from "./useSkillFilm";
+import type { PlayedFilm } from "./useSkillFilm";
 import s from "./film.module.css";
 
 type AppleVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
@@ -34,11 +35,13 @@ const FullMark = () => (
 export function LessonFilm({
   film: { seconds, open, failed, ask },
   name,
+  what = "video lesson",
   main,
   onSeen,
 }: {
-  film: SkillFilm;
+  film: PlayedFilm;
   name: string;
+  what?: "video lesson" | "recording";
   /** Its play button is the page's one main button. */
   main: boolean;
   /** It played to its end. */
@@ -254,7 +257,7 @@ export function LessonFilm({
 
   const big = watch && (!begun || ended);
   return (
-    <div ref={frame} className={s.film}>
+    <div ref={frame} className={s.film} data-whole={what === "recording" || undefined}>
       {side && (
         <button
           type="button"
@@ -275,7 +278,7 @@ export function LessonFilm({
           preload="none"
           playsInline
           controls={away}
-          aria-label={`Video lesson: ${name}`}
+          aria-label={`${what === "recording" ? "Recording" : "Video lesson"}: ${name}`}
           onClick={away || locked ? undefined : toggle}
           onPlay={() => setOn(true)}
           onPause={() => setOn(false)}
@@ -287,8 +290,8 @@ export function LessonFilm({
           }}
           onError={watch ? onError : undefined}
         >
-          {watch && (
-            <track kind="captions" srcLang="en" label="English" src={watch.captions} default />
+          {captions && (
+            <track kind="captions" srcLang="en" label="English" src={captions} default />
           )}
         </video>
         {locked && (
@@ -312,7 +315,7 @@ export function LessonFilm({
               type="button"
               className={s.big}
               data-main={main || undefined}
-              aria-label={ended ? "Play the video lesson again" : "Play the video lesson"}
+              aria-label={ended ? `Play the ${what} again` : `Play the ${what}`}
               onClick={start}
             >
               <span className={s.disc}>
@@ -340,7 +343,7 @@ export function LessonFilm({
       )}
       {begun && (
         <>
-          {words && (
+          {captions && words && (
             <p className={s.words} aria-hidden="true">
               {line}
             </p>
@@ -381,14 +384,16 @@ export function LessonFilm({
             >
               {speed}x
             </button>
-            <button
-              type="button"
-              aria-label="Captions"
-              aria-pressed={words}
-              onClick={() => setWords(!words)}
-            >
-              CC
-            </button>
+            {captions && (
+              <button
+                type="button"
+                aria-label="Captions"
+                aria-pressed={words}
+                onClick={() => setWords(!words)}
+              >
+                CC
+              </button>
+            )}
             <button type="button" aria-label="Full screen" onClick={full}>
               <FullMark />
             </button>

@@ -1,4 +1,6 @@
 /* The emails about chat, about what a family bought, and the payer's copies about Pro, for samples.ts. All made up. */
+import { claimLine } from "@/lib/portal/settings-rules";
+import { reportRefused, scholarshipAnswer } from "./answers";
 import { announcement, chatWaiting } from "./chat";
 import { bought, claimAnswered, proEnded, proStarted } from "./family-news";
 import type { Row } from "./samples";
@@ -7,6 +9,38 @@ import { URL } from "./samples-tutor";
 const pro = { student: "Maya", plan: "Pro", url: URL };
 
 export const NEWS_ROWS: Row[] = [
+  [
+    "student",
+    "Money",
+    "scholarship-answer",
+    "A scholarship claim is decided or paid",
+    "mail/tell-answers.ts",
+    scholarshipAnswer({
+      first: "Maya",
+      status: "approved",
+      said: claimLine(
+        {
+          id: "c",
+          cohortId: "c",
+          status: "approved",
+          submittedAt: "2027-03-20T15:00:00Z",
+          reviewReason: null,
+          refundCents: null,
+          bonusCents: null,
+        },
+        ""
+      ),
+      url: URL,
+    }),
+  ],
+  [
+    "student",
+    "Money",
+    "report-refused",
+    "You mark their score report fake",
+    "mail/tell-answers.ts",
+    reportRefused({ first: "Maya", url: URL }),
+  ],
   [
     "student",
     "Chat",

@@ -8,12 +8,14 @@
 
 import { revalidatePath } from "next/cache";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
+import { tellScholarship } from "@/lib/mail/tell-answers";
 import {
   approveClaimSchema,
   claimIdSchema,
   markBonusPaidSchema,
   payClaimSchema,
   rejectClaimSchema,
+  type ClaimRow,
 } from "@/lib/scholarship/schemas";
 import {
   ScholarshipError,
@@ -45,6 +47,12 @@ async function run(
   }
 }
 
+/** Decided, so the student hears it (Settings says we email them). Refunded with the bonus still to send is not
+ *  the end: they hear once it is all paid. */
+async function told(decided: Promise<ClaimRow>): Promise<void> {
+  await tellScholarship(await decided);
+}
+
 function invalid(error: { issues: { message: string }[] }): ActionResult {
   return { ok: false, error: error.issues[0]?.message ?? "Check the form and try again." };
 }
@@ -58,13 +66,13 @@ export async function actionRerunScholarshipCheck(input: unknown): Promise<Actio
 export async function actionApproveScholarship(input: unknown): Promise<ActionResult> {
   const v = approveClaimSchema.safeParse(input);
   if (!v.success) return invalid(v.error);
-  return run(v.data.claimId, (admin) => approveClaim(v.data.claimId, admin, v.data));
+  return run(v.data.claimId, (admin) => told(approveClaim(v.data.claimId, admin, v.data)));
 }
 
 export async function actionRejectScholarship(input: unknown): Promise<ActionResult> {
   const v = rejectClaimSchema.safeParse(input);
   if (!v.success) return invalid(v.error);
-  return run(v.data.claimId, (admin) => rejectClaim(v.data.claimId, admin, v.data.reason));
+  return run(v.data.claimId, (admin) => told(rejectClaim(v.data.claimId, admin, v.data.reason)));
 }
 
 export async function actionReopenScholarship(input: unknown): Promise<ActionResult> {
@@ -76,13 +84,17 @@ export async function actionReopenScholarship(input: unknown): Promise<ActionRes
 export async function actionPayScholarship(input: unknown): Promise<ActionResult> {
   const v = payClaimSchema.safeParse(input);
   if (!v.success) return invalid(v.error);
-  return run(v.data.claimId, (admin) => payClaim(v.data.claimId, admin, v.data.paymentIntentId));
+  return run(v.data.claimId, (admin) =>
+    told(payClaim(v.data.claimId, admin, v.data.paymentIntentId))
+  );
 }
 
 export async function actionMarkScholarshipBonusPaid(input: unknown): Promise<ActionResult> {
   const v = markBonusPaidSchema.safeParse(input);
   if (!v.success) return invalid(v.error);
   return run(v.data.claimId, (admin) =>
-    markBonusPaid(v.data.claimId, admin, { paidOn: v.data.paidOn, reference: v.data.reference })
+    told(
+      markBonusPaid(v.data.claimId, admin, { paidOn: v.data.paidOn, reference: v.data.reference })
+    )
   );
 }

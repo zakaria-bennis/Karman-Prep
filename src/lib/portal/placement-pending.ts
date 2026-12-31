@@ -1,9 +1,11 @@
 import type { PlanId } from "@/lib/plans/catalog";
 
+import { isPack } from "@/lib/bookings/rules";
+import { PRIVATE_ORDER } from "@/lib/marketing/private-order-copy";
 import { satLabel } from "@/lib/reserve/programs";
 
 /** What a student without a tutor yet reads, on Homework and in Chat. */
-export const MATCHING_WORDS = "Matching you with a tutor";
+export const MATCHING_WORDS = PRIVATE_ORDER.wait.title;
 
 /** A Cohort seat's days, as the page reads them: when it opens, or when its class starts while that is ahead. */
 export const seatFacts = (
@@ -29,8 +31,8 @@ export const CHAT_WAITS = "Your chat opens when your tutor is set. Need us befor
  * the founder has not placed in a class yet, or a Private one he has not matched with a tutor: he does it
  * after their call, and nothing does it by itself (founder, 2026-12-30). An account that onboarding once could
  * not match (placement_failure_at) waits too. It clears once they have a class or a tutor. Only a real plan
- * waits: staff who switch plan with the testing
- * switch (site lock on) see the Homework screen itself. Pure, safe anywhere.
+ * waits: staff who switch plan with the testing switch (site lock on) see the Homework screen itself. Pure,
+ * safe anywhere.
  */
 export function placementPending(input: {
   planId: PlanId;
@@ -40,6 +42,6 @@ export function placementPending(input: {
   hasTutor: boolean;
 }): boolean {
   if (input.hasTutor) return false;
-  const paidFor = input.planId === "cohort" || input.planId.startsWith("private-");
-  return (paidFor && !input.fromTester) || Boolean(input.placementFailureAt);
+  const paid = input.planId === "cohort" || isPack(input.planId);
+  return (paid && !input.fromTester) || Boolean(input.placementFailureAt);
 }

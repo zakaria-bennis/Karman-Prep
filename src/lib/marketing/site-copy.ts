@@ -269,7 +269,7 @@ small lead: Everything in ${PRO.name}, plus
 small bullets: ${W(P10.hours)} 60-minute sessions, up to twice a week | One tutor for the whole package | A study plan that guides every session | ${PACK.test} | ${PACK.homework} | A recording and a recap of each session | ${PACK.update} | Directly message your tutor anytime
 small guarantee: ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
 large lead: Everything in ${P10.name}, plus
-large bullets: ${P20.hours - P10.hours} extra sessions | No limit on sessions per week
+large bullets: ${P20.hours - P10.hours} extra sessions | Up to twice a week
 large guarantee: ${UP_TO.private}, or money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions
 save: Save
 per: a session

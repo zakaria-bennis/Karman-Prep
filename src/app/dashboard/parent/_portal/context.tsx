@@ -14,7 +14,9 @@ export interface MessageAsk {
 }
 /** Booking, moving or canceling a Private session (BookSheet.tsx). */
 export type BookingAsk = { kind: "book" } | { kind: "move" | "cancel"; sessionId: string };
-export type Ask = MessageAsk | BookingAsk;
+/** Watching a past session (WatchSheet.tsx). */
+export type WatchAsk = { kind: "watch"; sessionId: string };
+export type Ask = MessageAsk | BookingAsk | WatchAsk;
 export const isBooking = (ask: Ask): ask is BookingAsk =>
   ask.kind === "book" || ask.kind === "move" || ask.kind === "cancel";
 
