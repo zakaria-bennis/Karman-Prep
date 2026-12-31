@@ -24,6 +24,26 @@ export async function readAll<T>(
   throw new ReadFailed(`More than ${max} rows`);
 }
 
+/** A list of ids travels in the read's address, which holds about 200 of them before it is refused (414). */
+const IDS = 100;
+
+/** Reads a list of ids a hundred at a time, side by side, however long it is: a big school has more classes and
+ *  students than one address holds. The rows keep their order within each hundred ids; no ids, no read. */
+export async function inParts<T>(
+  ids: readonly string[],
+  read: (part: string[]) => Promise<T[]>
+): Promise<T[]> {
+  const parts: string[][] = [];
+  for (let i = 0; i < ids.length; i += IDS) parts.push(ids.slice(i, i + IDS));
+  return (await Promise.all(parts.map(read))).flat();
+}
+
+/** As readAll, for the rows of a list of ids (inParts). */
+export const readAllIn = <T>(
+  ids: readonly string[],
+  page: (part: string[], from: number, to: number) => Page<T>
+): Promise<T[]> => inParts(ids, (part) => readAll((from, to) => page(part, from, to)));
+
 type Counted<T> = PromiseLike<{
   data: T[] | null;
   error: { message: string } | null;

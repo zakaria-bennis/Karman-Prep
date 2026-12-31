@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { today } from "@/app/school/_portal/dates";
 import type { AssignmentRow } from "./homework";
 
 vi.mock("server-only", () => ({}));
@@ -153,20 +154,25 @@ describe("where a school stands", () => {
 
 describe("the time left", () => {
   it("counts whole days to the end date and their share of a year", () => {
-    const left = timeLeft("2027-08-31", new Date("2026-11-12T22:00:00Z"));
+    const left = timeLeft("2027-08-31", "2026-11-12");
     expect(left.days).toBe(292);
     expect(left.share).toBeCloseTo(292 / 365);
   });
 
+  it("loses no day in the evening, when it is tomorrow in London already", () => {
+    const evening = new Date("2026-11-13T02:30:00Z"); // 8:30 pm Central, November 12
+    expect(timeLeft("2026-11-20", today(evening)).days).toBe(8);
+  });
+
   it("never goes below zero once the year has ended", () => {
-    expect(timeLeft("2026-01-01", new Date("2026-11-12T12:00:00Z"))).toEqual({
+    expect(timeLeft("2026-01-01", "2026-11-12")).toEqual({
       days: 0,
       share: 0,
     });
   });
 
   it("caps the share at a full ring", () => {
-    expect(timeLeft("2028-06-01", new Date("2026-11-12T12:00:00Z")).share).toBe(1);
+    expect(timeLeft("2028-06-01", "2026-11-12").share).toBe(1);
   });
 });
 

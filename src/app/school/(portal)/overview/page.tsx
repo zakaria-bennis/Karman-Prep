@@ -14,7 +14,7 @@ import { SchoolTime } from "../../_portal/SchoolTime";
 import { NewClass } from "../../_portal/NewClass";
 import { Way } from "../../_portal/Way";
 import { Chevron, Done, Head, Who, shareTone } from "../../_portal/bits";
-import { short } from "../../_portal/dates";
+import { short, today } from "../../_portal/dates";
 import { loadMine } from "../../_portal/load";
 import p from "../../_portal/people.module.css";
 import s from "../../_portal/school.module.css";
@@ -47,7 +47,7 @@ export default async function OverviewPage() {
     )
   ).at(-1);
   const share = all.length ? active / all.length : 0;
-  const { days } = timeLeft(ctx.school.until, now);
+  const { days } = timeLeft(ctx.school.until, today(now));
   const noTeacher = read.classes.filter((c) => !c.cls.teacherUserId).length;
 
   return (

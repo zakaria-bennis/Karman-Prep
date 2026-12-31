@@ -7,6 +7,28 @@ import { sendInviteEmail } from "@/lib/school/email";
 import { saveInvite } from "@/lib/school/invites";
 import { tellRole } from "@/lib/school/member-news";
 
+/** Why this person can't run it: one account opens one school (lib/school/access.ts), and they are at another that is
+ *  open. Null when they can. */
+export async function atAnotherSchool(
+  userId: string,
+  email: string,
+  schoolId: string | null
+): Promise<string | null> {
+  const { data, error } = await adminDb()
+    .from("school_members")
+    .select("school_id, school:schools!school_members_school_id_fkey (name, closed_at)")
+    .eq("user_id", userId);
+  if (error) throw new Error(error.message);
+  type School = { name: string; closed_at: string | null };
+  const other = ((data ?? []) as { school_id: string; school: School | School[] | null }[])
+    .filter((m) => m.school_id !== schoolId)
+    .flatMap((m) => m.school ?? [])
+    .find((s) => !s.closed_at);
+  return other
+    ? `${email} is at ${other.name} already, and one account opens one school. Use another email.`
+    : null;
+}
+
 /** What to tell the founder, or null when it could not be written. */
 export async function addAdmin(
   school: { id: string; name: string },

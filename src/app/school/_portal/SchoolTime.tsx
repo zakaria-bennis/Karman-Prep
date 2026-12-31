@@ -8,7 +8,7 @@ import { Way } from "./Way";
 import s from "./school.module.css";
 
 export function SchoolTime({ ctx, now }: { ctx: SchoolContext; now: Date }) {
-  const { days } = timeLeft(ctx.school.until, now);
+  const { days } = timeLeft(ctx.school.until, today(now));
   if (days > SOON_DAYS) return null;
   const day = formatLongDate(ctx.school.until);
   // the last day itself is still theirs

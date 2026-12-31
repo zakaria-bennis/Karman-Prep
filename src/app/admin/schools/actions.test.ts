@@ -128,6 +128,17 @@ describe("createSchool", () => {
     expect(on("marketing_leads", "update")).toHaveLength(0);
   });
 
+  it("makes no school for someone who is at another open one", async () => {
+    world({
+      "school_members.select": {
+        data: [{ school_id: "school-0", school: { name: "Oakdale Academy", closed_at: null } }],
+      },
+    });
+    const r = await createSchool(input);
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("Oakdale Academy") });
+    expect(on("schools", "insert")).toHaveLength(0);
+  });
+
   it("invites an admin who has no account yet, by email", async () => {
     world({ "users.select": { data: [] } });
     const r = await createSchool(input);

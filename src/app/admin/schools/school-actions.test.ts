@@ -7,15 +7,19 @@ const t = vi.hoisted(() => ({
   ops: [] as FakeOp[],
   rpc: vi.fn(async (_name: string, _args: object) => ({ data: true as unknown, error: null })),
   admin: true,
+  add: vi.fn(async (..._: unknown[]) => "We emailed them an invite."),
   log: vi.fn(async (..._: unknown[]) => true),
   off: vi.fn(async (_s: string, _u: string) => true),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/admin/portal/activity", () => ({ logAdmin: t.log }));
-vi.mock("@/lib/school/member-news", () => ({ tellRemoved: vi.fn() }));
+vi.mock("@/lib/school/member-news", () => ({ tellRemoved: vi.fn(), tellRole: vi.fn() }));
 vi.mock("@/lib/school/teachers", () => ({ takeOffSchool: t.off }));
-vi.mock("./add-admin", () => ({ addAdmin: async () => "We emailed them an invite." }));
+vi.mock("./add-admin", async (actual) => ({
+  ...(await actual<typeof import("./add-admin")>()),
+  addAdmin: t.add,
+}));
 vi.mock("@/lib/auth/admin-guard", () => {
   class AdminRequiredError extends Error {}
   return {
@@ -93,6 +97,24 @@ describe("a school's time", () => {
 
 describe("a school's admins", () => {
   const remove = (id: string) => a.removeSchoolAdmin({ schoolId: SCHOOL, id });
+  it("someone at another open school is not added, and at a closed one or this one is", async () => {
+    const add = (school_id: string, closed_at: string | null) => {
+      world({
+        users: [{ id: DANA }],
+        school_members: [{ school_id, school: { name: "Lakeview High School", closed_at } }],
+      });
+      return a.addSchoolAdmin({ schoolId: SCHOOL, email: "dana@school.test" });
+    };
+    expect(await add(ASKED, null)).toEqual({
+      ok: false,
+      error:
+        "dana@school.test is at Lakeview High School already, and one account opens one school. Use another email.",
+    });
+    expect(t.add).not.toHaveBeenCalled();
+    expect((await add(ASKED, "2026-12-01T00:00:00Z")).ok).toBe(true);
+    expect((await add(SCHOOL, null)).ok).toBe(true);
+    expect(t.add).toHaveBeenCalledTimes(2);
+  });
   it("one is always left, and a teacher is not taken off here", async () => {
     world({ school_members: [{ user_id: DANA }], school_invites: [] });
     expect(await remove(DANA)).toEqual({

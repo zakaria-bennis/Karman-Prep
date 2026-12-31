@@ -2,8 +2,14 @@
 // about Free is true for them. Invented people.
 import { beforeEach, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
+const db = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]> }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", async () => {
+  const { memorySupabase } = await import("@/test/memory-supabase");
+  return { createAdminClient: () => memorySupabase(db.tables).client };
+});
 import { drawMail } from "../mail";
+import { classHanded } from "../school";
 import type { Due, Run } from "./kit";
 import { schoolEnding, schoolHomework, schoolTimeEnds } from "./school";
 
@@ -118,8 +124,9 @@ it("reaches every one of 600 students, sixty a run, and nobody twice", async () 
 it("promises new questions only to a student who has not had theirs", async () => {
   world(["kit", "ada"], "2027-02-10");
   tables.plan_grants = [
-    { user_id: "user_ada", source: "school", revoked_at: null, fresh_free_at: at("10:00") },
+    { user_id: "user_ada", source: "school", revoked_at: at("10:00"), fresh_free_at: at("10:00") },
   ];
+  db.tables = tables;
   const due = await schoolEnding(run());
   const said = Object.fromEntries(due.map((d) => [d.userId, text(d)]));
   expect(said.kit).toContain("you're on the Free plan, with 50 new questions.");
@@ -129,15 +136,64 @@ it("promises new questions only to a student who has not had theirs", async () =
   expect(text(staff)).not.toContain("new questions");
 });
 
-it("is not kept from a student whose own plan is over", async () => {
-  world(["kit", "ada"], "2027-02-10");
-  const own = (id: string, expires_at: string | null) => ({
+it("is kept only from a student with Pro of their own that is live now", async () => {
+  const kids = ["none", "ended", "lapsed-card", "unpaid-tutor", "bought", "pays", "paid-tutor"];
+  world(kids, "2027-02-10");
+  const grant = (id: string, over: object) => ({
+    id: `grant-${id}`,
     user_id: `user_${id}`,
-    source: "purchase",
+    plan_id: "pro",
+    source: "admin",
+    source_ref: null,
+    sponsor_user_id: null,
+    starts_at: "2026-10-01T00:00:00+00:00",
+    created_at: "2026-10-01T00:00:00+00:00",
+    expires_at: null,
     revoked_at: null,
-    expires_at,
     fresh_free_at: null,
+    ...over,
   });
-  tables.plan_grants = [own("kit", "2027-01-01T00:00:00+00:00"), own("ada", null)];
-  expect((await schoolEnding(run())).map((d) => d.userId)).toEqual(["kit"]);
+  const sub = (user_id: string, status: string, plan_id = "pro") => ({
+    id: `sub-${user_id}`,
+    user_id,
+    plan_id,
+    status,
+    current_period_end: "2027-02-01T00:00:00+00:00",
+    created_at: "2026-10-01T00:00:00+00:00",
+    trial_end: null,
+    canceled_at: null,
+    stripe_subscription_id: `stripe-${user_id}`,
+  });
+  const seatOf = (id: string, tutor: string) =>
+    grant(id, { plan_id: "practice", source: "tutor-affiliate", sponsor_user_id: tutor });
+  tables.plan_grants = [
+    grant("none", { plan_id: "practice", source: "school", source_ref: "s1" }),
+    // who is on what goes by the real clock
+    grant("ended", { expires_at: "2026-11-01T00:00:00+00:00" }),
+    grant("bought", {}),
+    seatOf("unpaid-tutor", "user_gone"),
+    seatOf("paid-tutor", "user_tutor"),
+  ];
+  tables.subscriptions = [
+    sub("user_lapsed-card", "past_due"),
+    sub("user_pays", "active"),
+    sub("user_gone", "canceled", "tutor-affiliate"),
+    sub("user_tutor", "active", "tutor-affiliate"),
+  ];
+  db.tables = tables;
+  expect((await schoolEnding(run())).map((d) => d.userId)).toEqual([
+    "none",
+    "ended",
+    "lapsed-card",
+    "unpaid-tutor",
+  ]);
+});
+
+it("says a class is new, or came with what is in it, never both", () => {
+  const p = { from: "Dana", className: "Period 3", url: "https://example.com" };
+  const words = (fresh: boolean) =>
+    drawMail(classHanded({ ...p, fresh })).text.replace(/\s+/g, " ");
+  expect(words(true)).toContain("Dana made Period 3 for you. Your students join it");
+  expect(words(false)).toContain("Dana gave you Period 3, with everything in it.");
+  expect(words(true)).not.toContain("everything in it");
 });

@@ -153,6 +153,7 @@ describe("who a change is about is told", () => {
       from: "Thomas",
       classId: MINE,
       className: "Period 3",
+      fresh: false,
     });
   });
   it("a new role, only once it is saved", async () => {

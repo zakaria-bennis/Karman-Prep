@@ -167,12 +167,12 @@ export async function acceptInvite(
     .gt("expires_at", at)
     .select("id");
   if (claimError || claimed?.length !== 1) return false;
-  const { error: memberError } = await supabase
-    .from("school_members")
-    .upsert(
-      { school_id: invite.school_id, user_id: userId, role: invite.role },
-      { onConflict: "school_id,user_id", ignoreDuplicates: true }
-    );
+  const { error: memberError } = await supabase.from("school_members").upsert(
+    { school_id: invite.school_id, user_id: userId, role: invite.role },
+    // one who teaches there already becomes the admin they were asked to be; a teacher's invite takes no
+    // admin's place away
+    { onConflict: "school_id,user_id", ignoreDuplicates: invite.role !== "admin" }
+  );
   if (memberError) {
     console.error("[school] invite could not be taken up", memberError.message);
     // give the invite back, so the next visit can try again

@@ -206,6 +206,7 @@ export async function handClass(input: z.input<typeof handSchema>): Promise<Resu
       from: nameOf(ctx),
       classId,
       className: data[0].name as string,
+      fresh: false,
     });
   refresh();
   return { ok: true, message: teacherUserId ? "Handed over." : "The class has no teacher now." };

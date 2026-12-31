@@ -7,6 +7,8 @@ vi.mock("server-only", () => ({}));
 type Row = Record<string, unknown>;
 const tables: Record<string, Row[]> = {};
 const failing = new Set<string>();
+/** The longest list of ids a read was sent with: over about 200 the database refuses it. */
+let longest = 0;
 /** The columns each table was ordered by. */
 const orders: Record<string, Set<string>> = {};
 /** Like Supabase: a read without a range stops at 1,000 rows, with no error. */
@@ -20,6 +22,7 @@ function query(table: string) {
     return q;
   };
   q.in = (c: string, vs: unknown[]) => {
+    longest = Math.max(longest, vs.length);
     rows = rows.filter((r) => vs.includes(r[c]));
     return q;
   };
@@ -91,6 +94,30 @@ describe("the seat count sent to Stripe", () => {
   it("throws when the seats cannot be read, so the sync is skipped", async () => {
     failing.add("school_seats");
     await expect(schoolStudentCount("s1")).rejects.toThrow("school_seats down");
+  });
+});
+
+describe("a school with 230 classes", () => {
+  it("is read whole, a hundred ids at a time", async () => {
+    const classes = Array.from({ length: 230 }, (_, i) => ({
+      id: `c${i}`,
+      name: `Period ${i}`,
+      joinCode: "X",
+      meeting: null,
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "2026-09-01T00:00:00Z",
+    }));
+    tables.school_seats = classes.map((c, i) => ({
+      ...seat(i, `s${i}`, c.id),
+      joined_at: "2026-09-01T00:00:00Z",
+      student: { id: `u${i}`, clerk_id: `k${i}`, first_name: "A", last_name: "B" },
+    }));
+    longest = 0;
+    const read = await loadClasses("s1", classes, new Date("2026-11-20T00:00:00Z"));
+    expect(read.classes).toHaveLength(230);
+    expect(read.classes.every((c) => c.students.length === 1)).toBe(true);
+    expect(longest).toBe(100);
   });
 });
 

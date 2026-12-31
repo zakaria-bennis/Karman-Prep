@@ -13,7 +13,7 @@ import {
  */
 import { clampLevel, type SkillLevel } from "@/components/portal/skill-levels";
 import { decayedLevel } from "@/lib/levels/rules";
-import { readAll } from "@/lib/db/read-all";
+import { readAll, readAllIn } from "@/lib/db/read-all";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { LEVEL_RUN_KINDS } from "@/lib/student/skill-levels-server";
 import type { PracticeAnswer } from "./levels";
@@ -49,11 +49,11 @@ export async function loadSavedLevels(
   };
   let data: Row[];
   try {
-    data = await readAll<Row>((from, to) =>
+    data = await readAllIn<Row>(studentClerkIds, (part, from, to) =>
       supabase
         .from("student_skill_levels")
         .select("student_id, skill_id, level, last_practiced_at")
-        .in("student_id", [...studentClerkIds])
+        .in("student_id", part)
         .order("student_id", { ascending: true })
         .order("skill_id", { ascending: true })
         .range(from, to)
@@ -111,16 +111,16 @@ async function addCatalogPractice(
   add: AddAnswer,
   finished: Finished
 ) {
-  const sessionRows = await readAll<{
+  const sessionRows = await readAllIn<{
     id: string;
     student_id: string;
     skill_id: string;
     completed_at: string | null;
-  }>((from, to) =>
+  }>(studentClerkIds, (part, from, to) =>
     supabase
       .from("catalog_practice_sessions")
       .select("id, student_id, skill_id, completed_at")
-      .in("student_id", [...studentClerkIds])
+      .in("student_id", part)
       .order("id", { ascending: true })
       .range(from, to)
   );
@@ -172,16 +172,16 @@ async function addQuizRuns(
   add: AddAnswer,
   finished: Finished
 ) {
-  const runRows = await readAll<{
+  const runRows = await readAllIn<{
     id: string;
     student_id: string;
     kind: string;
     completed_at: string | null;
-  }>((from, to) =>
+  }>(studentClerkIds, (part, from, to) =>
     supabase
       .from("quiz_runs")
       .select("id, student_id, kind, completed_at")
-      .in("student_id", [...studentClerkIds])
+      .in("student_id", part)
       .order("id", { ascending: true })
       .range(from, to)
   );

@@ -15,7 +15,7 @@ import { tellRemoved } from "@/lib/school/member-news";
 import { takeOffSchool } from "@/lib/school/teachers";
 import { formatLongDate } from "@/lib/school/terms";
 import type { Result } from "../_portal/client";
-import { addAdmin } from "./add-admin";
+import { addAdmin, atAnotherSchool } from "./add-admin";
 import {
   addAdminInput,
   closeInput,
@@ -108,6 +108,8 @@ export async function addSchoolAdmin(input: z.input<typeof addAdminInput>): Prom
         ok: false,
         error: `Two Karman accounts use ${email}. Open People and remove or fix one of them first.`,
       };
+    const elsewhere = people[0] && (await atAnotherSchool(people[0].id, email, school.id));
+    if (elsewhere) return { ok: false, error: elsewhere };
     const said = await addAdmin(school, email, people[0]?.id ?? null, admin);
     if (!said) return { ok: false, error: AGAIN };
     await logAdmin(

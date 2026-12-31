@@ -137,6 +137,13 @@ describe("deriveStage", () => {
     );
   });
 
+  it("keeps a student with a plan of their own enrolled after their school's time is over", () => {
+    const over = { now: NOW, schoolStatuses: ["over" as const] };
+    expect(deriveStage({ subs: [sub("a")], grants: [], ...over })).toBe("enrolled");
+    expect(deriveStage({ subs: [], grants: [grant("a")], ...over })).toBe("deposit");
+    expect(deriveStage({ subs: [], grants: [], inCohort: true, ...over })).toBe("enrolled");
+  });
+
   it("needs a live sponsor for a tutor-code seat", () => {
     const seat = grant("kid", {
       planId: "practice",

@@ -14,6 +14,7 @@ import {
   TUTOR_AFFILIATE_PLAN,
   formatPrice,
 } from "@/lib/marketing/offer";
+import { dayKey } from "@/lib/student/streak";
 import {
   ONE_TIME_PLANS,
   RENEWING_PLANS,
@@ -200,7 +201,9 @@ export function planLadder(
             .join(", ");
 
   const seats = sum(input.schools.map((s) => s.seats));
-  const firstEnd = input.schools.map((s) => s.until).sort()[0];
+  const ends = input.schools.map((s) => s.until.slice(0, 10)).sort();
+  // the last day itself is still theirs
+  const firstEnd = ends.find((day) => day >= dayKey(now));
   const pkg = (id: "private-10" | "private-20") => PRIVATE_PACKAGES.find((p) => p.id === id)!;
 
   return [
@@ -245,7 +248,7 @@ export function planLadder(
       note:
         input.schools.length === 0
           ? "No schools yet"
-          : `${plural(input.schools.length, "school")}, the first one ends ${shortDate(firstEnd)}`,
+          : `${plural(input.schools.length, "school")}, ${firstEnd ? `the next one ends ${shortDate(firstEnd)}` : `the last one ended ${shortDate(ends.at(-1)!)}`}`,
     },
   ];
 }
