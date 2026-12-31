@@ -1,5 +1,6 @@
--- Undoes 20261230210000_private_calls.sql. Put the older code back first. Every call booked since is lost
+-- Undoes 20261231120000_private_calls.sql. Put the older code back first. Every call booked since is lost
 -- (the request itself stays in marketing_leads), and so are the phones kept on accounts (Stripe has them).
+-- erase_person as 20261230230000_tutor_parent_messages.sql left it: undo this file before that one
 create or replace function public.erase_person(p_user uuid, p_check boolean default false) returns void
 language plpgsql
 security definer
@@ -46,7 +47,8 @@ declare
     'student_settings.user_id',
     'student_test_dates.user_id', 'study_plan_days.user_id', 'study_plans.user_id', 'tokens.user_id',
     'tutor_affiliate_redemptions.student_user_id', 'tutor_assignments.student_user_id',
-    'tutor_homework.student_user_id', 'tutor_notes.student_user_id', 'tutor_own_sessions.student_user_id',
+    'tutor_homework.student_user_id', 'tutor_notes.student_user_id', 'tutor_parent_messages.parent_user_id',
+    'tutor_parent_messages.student_user_id', 'tutor_own_sessions.student_user_id',
     'tutor_private_notes.student_user_id', 'tutor_session_plans.student_user_id',
     'tutor_student_prefs.student_user_id'
   ];

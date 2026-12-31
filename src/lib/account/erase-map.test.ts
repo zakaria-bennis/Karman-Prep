@@ -85,6 +85,17 @@ describe("deleting a person", () => {
       ).toBe(true);
   });
 
+  it("the newest version keeps what each one before it added", () => {
+    const versions = readdirSync(DIR)
+      .sort()
+      .map((f) => readFileSync(DIR + f, "utf8"))
+      .filter((s) => /create or replace function public\.erase_person\b/.test(s));
+    const before = versions.flatMap((s) => [...s.matchAll(/'(\w+\.\w+)'/g)].map((m) => m[1]));
+    expect(before.filter((c) => all.has(c) && !deletedBy.has(c))).toEqual([]);
+    for (const c of ["private_calls.user_id", "tutor_parent_messages.parent_user_id"])
+      expect(deletedBy).toContain(c);
+  });
+
   it("everything said to be handled is in the function", () => {
     for (const c of Object.keys(HANDLED)) {
       const [table, column] = c.split(".");

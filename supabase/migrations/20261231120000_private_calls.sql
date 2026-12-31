@@ -7,12 +7,13 @@
 --     key_hash      the fingerprint of the secret in the family's own link, to move or cancel with no
 --                   account. The secret itself is never kept.
 --   users.phone     the mobile number a buyer gave with a payment. It was only on the Stripe customer.
---   erase_person    deletes the calls and empties the phone. As 20261228210000 otherwise.
+--   erase_person    deletes the calls and empties the phone. As 20261230230000 otherwise, so
+--                   this runs after that one.
 -- Read and written by the server (service role) only.
 --
 -- Safe beside the code that is live before the next deploy: a table and a column it does not know, and the
 -- function is called the same way. The new code without it: a call says it didn't go through.
--- Rollback: supabase/rollbacks/20261230210000_private_calls.down.sql
+-- Rollback: supabase/rollbacks/20261231120000_private_calls.down.sql
 create table if not exists public.private_calls (
   id uuid primary key default gen_random_uuid(),
   starts_at timestamptz not null,
@@ -89,7 +90,8 @@ declare
     'student_settings.user_id',
     'student_test_dates.user_id', 'study_plan_days.user_id', 'study_plans.user_id', 'tokens.user_id',
     'tutor_affiliate_redemptions.student_user_id', 'tutor_assignments.student_user_id',
-    'tutor_homework.student_user_id', 'tutor_notes.student_user_id', 'tutor_own_sessions.student_user_id',
+    'tutor_homework.student_user_id', 'tutor_notes.student_user_id', 'tutor_parent_messages.parent_user_id',
+    'tutor_parent_messages.student_user_id', 'tutor_own_sessions.student_user_id',
     'tutor_private_notes.student_user_id', 'tutor_session_plans.student_user_id',
     'tutor_student_prefs.student_user_id'
   ];
