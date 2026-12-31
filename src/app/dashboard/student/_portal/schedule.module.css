@@ -13,14 +13,14 @@
   --free: #2fd08c;
   --held: #5aa9ff;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "sync" "left" "next" "pane" "list";
+  grid-template-areas: "sync" "left" "next" "pane" "list" "day";
   align-items: start;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* with no offer above the hours its empty row goes too, or it would leave a second gap under the title */
 .schedule:not(:has(> .sync)) {
-  grid-template-areas: "left" "next" "pane" "list";
+  grid-template-areas: "left" "next" "pane" "list" "day";
 }
 
 /* the sky at a time: night, sunrise, day, sunset. --sky is its accent; --sky-fill fills a square
@@ -543,17 +543,29 @@
   grid-area: list;
 }
 
+/* the day's report: its own panes of glass, across the page (components/day-report) */
+.day {
+  grid-area: day;
+  min-width: 0;
+}
+
+.schedule .dayPiece {
+  padding: 16px;
+}
+
 @media (min-width: 960px) {
   .schedule.schedule {
     grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
     grid-template-areas:
       "left pane"
       "next pane"
-      "list pane";
-    grid-template-rows: auto auto 1fr;
+      "list pane"
+      "day day";
+    grid-template-rows: auto auto 1fr auto;
   }
 
-  .pane {
+  .pane,
+  .schedule .dayPiece {
     padding: 22px;
   }
 }
@@ -566,14 +578,16 @@
       "sync sync"
       "left next"
       "pane pane"
-      "list list";
+      "list list"
+      "day day";
   }
 
   .schedule:not(:has(> .sync)) {
     grid-template-areas:
       "left next"
       "pane pane"
-      "list list";
+      "list list"
+      "day day";
   }
 
   .next {

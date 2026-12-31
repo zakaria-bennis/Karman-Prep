@@ -33,7 +33,6 @@ import {
   type Account,
   type Session,
   type Sky,
-  upper,
 } from "./scheduleData";
 import { isReal, noCalendar, schedule, tutorFirst, type Sync } from "./scheduleStore";
 import styles from "./schedule.module.css";
@@ -398,7 +397,29 @@ export function Hours({
   );
 }
 
-/** A past session: its recording, the tutor's notes, what was covered and the homework set. */
+/** The headings of a status (lib/tutor-portal/status.ts, wrapStatus), each on a line of its own. */
+const HEADINGS = new Set(["Session Duration", "Session Summary", "Next Steps"]);
+
+/** The tutor's status, word for word as the parents were sent it. */
+function Status({ text }: { text: string }) {
+  return (
+    <div className={past.status}>
+      {text
+        .split(/\n\s*\n/)
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part, i) => (HEADINGS.has(part) ? <h3 key={i}>{part}</h3> : <p key={i}>{part}</p>))}
+    </div>
+  );
+}
+
+const GONE: Partial<Record<Session["state"], string>> = {
+  missed: "You weren't there, so its time was used.",
+  not_held: "This session wasn't held. You keep its time.",
+  unclear: "We're checking whether this session was held. Its time isn't used.",
+};
+
+/** A past session: its recording, and the tutor's status, the same one the parents get (founder, 2026-12-30). */
 export function Past({
   session,
   onDone,
@@ -408,7 +429,7 @@ export function Past({
   onDone: () => void;
   onHomework: () => void;
 }) {
-  const recap = session.recap;
+  const gone = GONE[session.state];
   return (
     <div className={past.past}>
       <header className={past.paneHead}>
@@ -417,74 +438,19 @@ export function Past({
           Back
         </button>
       </header>
-      {session.state === "missed" ? (
-        <p className={past.gone}>You weren&apos;t there, so its time was used.</p>
-      ) : session.state === "not_held" ? (
-        <p className={past.gone}>This session wasn&apos;t held. You keep its time.</p>
-      ) : session.state === "unclear" ? (
-        <p className={past.gone}>
-          We&apos;re checking whether this session was held. Its time isn&apos;t used.
-        </p>
-      ) : (
-        <>
-          {session.recording && <Recording of={session.recording} name={dateLong(session.start)} />}
-          {!recap && (
-            <>
-              {/* a real session's notes are written for the parents (tutor-portal/status-server.ts) */}
-              <p className={past.gone}>
-                {upper(tutorFirst())} writes to your parents about each session. Homework from it is
-                in Homework.
-              </p>
-              <button type="button" className={styles.quiet} onClick={onHomework}>
-                Open Homework
-              </button>
-            </>
-          )}
-        </>
+      {gone && <p className={past.gone}>{gone}</p>}
+      {!gone && session.recording && (
+        <Recording of={session.recording} name={dateLong(session.start)} />
       )}
-      {recap && (
-        <>
-          <section>
-            <h3>Notes</h3>
-            <p className={past.notes}>{recap.notes}</p>
-          </section>
-          {recap.covered.length > 0 && (
-            <section>
-              <h3>Covered</h3>
-              <p className={styles.tags} style={{ marginTop: 0 }}>
-                {recap.covered.map((skill) => (
-                  <span key={skill} data-kind={subjectOf(skill)}>
-                    {skill}
-                  </span>
-                ))}
-              </p>
-            </section>
-          )}
-          {recap.homework.length > 0 && (
-            <section>
-              <h3>Homework</h3>
-              <ul className={past.set}>
-                {recap.homework.map((work) => (
-                  <li key={work}>
-                    <button type="button" onClick={onHomework}>
-                      <span>{work}</span>
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="18"
-                        height="18"
-                        fill="none"
-                        stroke="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path d="M9.500 6.500L15 12l-5.500 5.500" />
-                      </svg>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
+      {session.status ? (
+        <Status text={session.status} />
+      ) : (
+        !gone && <p className={past.gone}>The status for this session isn&apos;t here yet.</p>
+      )}
+      {!gone && (
+        <button type="button" className={`${styles.quiet} ${past.homework}`} onClick={onHomework}>
+          Open Homework
+        </button>
       )}
     </div>
   );

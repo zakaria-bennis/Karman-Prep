@@ -44,6 +44,8 @@ export function sessionOf(
     joinUrl: b.zoom_join_url ?? tutorLink ?? undefined,
     moved: s.moved,
     recording,
+    // only what the parents were sent: a draft is the tutor's alone
+    status: (b.recap_sent_at && b.status_text?.trim()) || undefined,
   };
 }
 

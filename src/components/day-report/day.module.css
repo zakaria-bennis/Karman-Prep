@@ -1,0 +1,283 @@
+/*
+ * One day of the student's work (DayReport.tsx), the same for a parent and for a Private student. It stands under the
+ * Library's and the kit's roots (kitRoot), which hold its colors and corners. (Both portals clear every button's own
+ * look, so the arrows are named through the page.)
+ */
+.page,
+.side {
+  display: grid;
+  gap: var(--pad);
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* as tall as the day's three numbers make it, so nothing moves when they come, or when it is one line */
+.wait {
+  min-height: 144px;
+}
+
+.head > .nav + div:not([style*="--n"]) {
+  min-height: 53px;
+  padding-block: 0;
+}
+
+.page .head {
+  gap: 16px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* the arrows: glass, 44 px to press */
+.page .step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  background: var(--lens);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 1px var(--lens-edge);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  color: inherit;
+  transition: transform 0.15s var(--out);
+}
+
+.page .step:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, var(--lens));
+  transform: scale(0.95);
+}
+
+/* in dark mode the glass is dark, so a press lifts it toward white instead, a step big enough to see */
+:global([data-kp-mode="dark"]) .page .step:active:not(:disabled) {
+  background: color-mix(in srgb, #fff 18%, var(--lens));
+}
+
+.page .step:disabled {
+  opacity: 0.35;
+}
+
+.step svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.page .name {
+  font: 750 28px/1.15 var(--font-heading);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.head [style*="--n"] > div {
+  align-items: center;
+  text-align: center;
+}
+
+.small {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+@media (max-width: 699px) {
+  .small {
+    font-size: 15px;
+  }
+}
+
+.note {
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+@media (min-width: 960px) {
+  .page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .head {
+    grid-column: 1 / -1;
+  }
+
+  .work:has(+ .side:empty) {
+    grid-column: 1 / -1;
+  }
+}
+
+.side:empty {
+  display: none;
+}
+
+/* ---- what was practiced: the skill at the left, how many were right at the right ---- */
+.rows {
+  display: grid;
+}
+
+.rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-top: 1px solid var(--track);
+}
+
+.rows li:first-child {
+  border-top: 0;
+}
+
+.rows li > span {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.rows li > .rowEnd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.rowEnd b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- the day's work ---- */
+/* the day's work: the student's own tinted glass, a row lower */
+.tasks {
+  display: grid;
+  gap: 8px;
+}
+
+.tasks li {
+  --kind: #22c36b;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto 24px;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kind) 34%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.tasks li[data-kind="rw"] {
+  --kind: #ff3d9a;
+}
+
+.tasks li[data-kind="math"] {
+  --kind: #2f8bff;
+}
+
+/* not done yet: clear glass, to be filled in */
+.tasks li:not([data-state="done"]) {
+  background: var(--hover);
+}
+
+.tasks li > svg:first-child {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.8;
+}
+
+.tasks b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tasks small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.taskState {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.taskState circle {
+  stroke-width: 1.6;
+  opacity: 0.5;
+}
+
+.taskState[data-state="done"] circle {
+  fill: var(--ink);
+  stroke: none;
+  opacity: 1;
+}
+
+@keyframes tick-drawn {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.taskState[data-state="done"] path {
+  stroke: var(--on-ink);
+  stroke-dasharray: 1;
+  animation: tick-drawn 0.45s var(--out) 0.2s both;
+}
+
+.taskState[data-state="late"] circle {
+  fill: #d9372a;
+  stroke: none;
+  opacity: 1;
+}
+
+.taskState[data-state="late"] path {
+  stroke: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .taskState path {
+    transition: none;
+    animation: none;
+  }
+}
+
+:global(:root[data-kp-still]) .taskState path {
+  transition: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page .step:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+:global(:root[data-kp-still]) .page .step:active:not(:disabled) {
+  transform: none;
+}

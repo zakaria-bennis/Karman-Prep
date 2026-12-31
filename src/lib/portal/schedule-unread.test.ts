@@ -73,9 +73,16 @@ function student(plan: "private-10" | "cohort") {
   };
 }
 
-async function open(plan: "private-10" | "cohort", down: string | null = null, times = Infinity) {
+async function open(
+  plan: "private-10" | "cohort",
+  down: string | null = null,
+  times = Infinity,
+  booking: Record<string, unknown> = {}
+) {
   let failed = 0;
-  state.db = memorySupabase(student(plan), {
+  const made = student(plan);
+  Object.assign(made.bookings[0] ?? {}, booking);
+  state.db = memorySupabase(made, {
     fails: (table) => table === down && failed++ < times,
   });
   const ctx = (await studentContextFor(MADE_UP.clerkId))!;
@@ -92,6 +99,15 @@ it("a Private session with no meeting of its own joins on the tutor's own link, 
   expect(data.homework?.classes[0].joinUrl).toBe(LINK);
   expect(data.homework?.failed).toBe(false);
   expect(data.unread).toBeUndefined();
+});
+
+it("a session carries its tutor's status once it has gone out, and never a draft", async () => {
+  const words = { student_performance_progress: "Session Summary\n\nWe covered Percentages." };
+  const read = async (sentAt: string | null) =>
+    (await open("private-10", null, Infinity, { status_draft: words, recap_sent_at: sentAt }))
+      .schedule?.account.sessions[0].status;
+  expect(await read(iso(-1))).toBe(words.student_performance_progress);
+  expect(await read(null)).toBeUndefined();
 });
 
 it("a class with no meeting of its own does too", async () => {

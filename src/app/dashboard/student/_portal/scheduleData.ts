@@ -15,7 +15,7 @@
 //   The day   Join opens 5 minutes before. A student who has not joined 10 minutes in loses the
 //             session, which still ends on time. If the tutor misses it, the hours go back with 30
 //             minutes more.
-//   After     The recording, the tutor's notes, what was covered and the homework set.
+//   After     The recording, and the tutor's status, the same one the parents get (founder, 2026-12-30).
 // A real Private student's sessions come from the server (src/lib/portal/schedule.ts); while they are
 // shown, the tutor's open times are the ones their booking calendar gives (`setCalendarTimes`).
 // The rules the booking endpoints enforce live in src/lib/bookings/rules.ts and are used here too,
@@ -58,11 +58,6 @@ export type { Pack };
 export { SESSION_MINUTES };
 export const hoursIn = packHours;
 
-export interface Recap {
-  notes: string;
-  covered: string[];
-  homework: string[];
-}
 export interface Session {
   id: string;
   start: number;
@@ -72,7 +67,9 @@ export interface Session {
   note?: string;
   state: SessionState;
   joined?: boolean;
-  recap?: Recap;
+  /** The tutor's status after it, word for word as the parents were sent it (tutor-portal/status-server.ts);
+   *  nothing until it has gone out. */
+  status?: string;
   /** The meeting's address (a Zoom link). The tutor's and the admin's portals will set it; when
    *  it is there, Join opens it. */
   joinUrl?: string;
@@ -419,73 +416,64 @@ export const newId = () => `s${n++}`;
 const past = (
   days: number,
   hour: number,
-  minutes: number,
-  recap: Recap,
-  focus: string[]
+  focus: string[],
+  /** The status's summary, and its next steps. */
+  [summary, next]: [string, string]
 ): Session => ({
   id: newId(),
   start: at(days, hour),
-  minutes,
+  minutes: SESSION_MINUTES,
   focus,
   state: "done",
   joined: true,
-  recap,
+  // laid out as a real one is (lib/tutor-portal/status.ts, wrapStatus)
+  status: [
+    "Session Duration",
+    hour === 10 ? "10–11 AM (1 hour)" : "4:30–5:30 PM (1 hour)",
+    "Session Summary",
+    summary,
+    "Next Steps",
+    next,
+    `Best regards,\n${TUTOR}`,
+  ].join("\n\n"),
 });
 
 const HISTORY: Session[] = [
   past(
     -4,
     16.5,
-    60,
-    {
-      notes:
-        "We worked through linear equations from word problems. You set them up well once you name the unknown first. Slow down on the last step: two answers were lost to sign slips, not to method.",
-      covered: ["Equation word problems", "Linear equations in one variable"],
-      homework: [
-        "Skill set: Equation word problems",
-        "Time trial: Linear equations in one variable",
-      ],
-    },
-    ["Equation word problems"]
+    ["Equation word problems"],
+    [
+      "In Math, we covered Equation Word Problems and Linear Equations in One Variable, naming the unknown before writing anything else. Maya sets the equations up well once that is done. The points still being lost come from sign slips on the last step, not from the method.\n\nBuilding consistency in Equation Word Problems remains the priority going forward.",
+      "For homework, Maya was assigned practice sets on Equation Word Problems, and Linear Equations in One Variable in the Karman portal. In our next session, we will go over any missed questions from the homework.",
+    ]
   ),
   past(
     -11,
     16.5,
-    60,
-    {
-      notes:
-        "Went over full-length exam 2 together. Reading held steady. Most of the missed Math questions were in the second module, where pacing slipped after question 14. We practiced skipping and coming back.",
-      covered: ["Slope and rate of change", "Number of solutions: linear", "Transitions: contrast"],
-      homework: [
-        "Strategy quiz: Pacing the second module",
-        "Skill set: Number of solutions: linear",
-      ],
-    },
-    ["Slope and rate of change"]
+    ["Slope and rate of change"],
+    [
+      "We went over the second full practice exam together. Reading and Writing held steady. Most of the missed points in Math came from the second module, where the pace slipped after question 14, so we practiced skipping a hard question and coming back to it.\n\nIn Math, we covered Slope and Rate of Change. In Reading and Writing, we covered Transitions (Contrast).",
+      "For homework, Maya was assigned a practice set on Slope and Rate of Change in the Karman portal. In our next session, we will go over any missed questions from the homework.",
+    ]
   ),
   past(
     -18,
     10,
-    60,
-    {
-      notes:
-        "Punctuation day. Colons and dashes are now solid. Commas around extra details still need the read-it-without-it test every time.",
-      covered: ["Colons, dashes, and lists", "Nonessential elements"],
-      homework: ["Skill set: Nonessential elements"],
-    },
-    ["Colons, dashes, and lists"]
+    ["Colons, dashes, and lists"],
+    [
+      "In Reading and Writing, we covered Colons, Dashes, and Lists, and Nonessential Elements. Maya is now steady with colons and dashes. Commas around extra details still need the same check every time: read the sentence without them.",
+      "For homework, Maya was assigned a practice set on Nonessential Elements in the Karman portal. In our next session, we will go over any missed questions from the homework.",
+    ]
   ),
   past(
     -25,
     16.5,
-    60,
-    {
-      notes:
-        "First session. We set a plan from your diagnostic: Algebra first, then punctuation, with one full-length exam every week.",
-      covered: ["Linear equations in one variable"],
-      homework: ["Skill set: Solving linear equations", "Flashcards: Transition words"],
-    },
-    []
+    [],
+    [
+      "This was our first session. We set a plan from the placement exam: Algebra first, then punctuation, with a full practice exam every week.\n\nIn Math, we covered Linear Equations in One Variable.",
+      "For homework, Maya was assigned a practice set on Linear Equations in One Variable in the Karman portal. In our next session, we will go over any missed questions from the homework.",
+    ]
   ),
 ];
 

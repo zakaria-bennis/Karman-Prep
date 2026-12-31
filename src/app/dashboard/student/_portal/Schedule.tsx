@@ -6,8 +6,9 @@
 //               (free, booked, used) and a button to add hours, paid for on the spot.
 //   Next        the next session, a clock counting down to it, Join from five minutes before, and
 //               Move and Cancel.
-//   The pane    booking (or moving) a session, or a past session's recording and notes.
+//   The pane    booking (or moving) a session, or a past session's recording and status.
 //   Sessions    what is booked, and what is behind.
+//   The day     the day's report, the same one the parents read (ScheduleDay.tsx); a real student's only.
 // On first opening a banner offers the family's own calendar. Sessions are a stand-in held in
 // memory: no real session is booked, moved or synced from here yet. Buying hours is real (Stripe;
 // see SchedulePay.tsx), and the hours bought are added to the stand-in.
@@ -25,6 +26,7 @@ import lib from "./library.module.css";
 import Book from "./ScheduleBook";
 import { Changes, Hours, Idle, Next, Past, SyncOffer } from "./ScheduleBits";
 import Pay from "./SchedulePay";
+import ScheduleDay from "./ScheduleDay";
 import { arrive, flash, press, wave } from "./scheduleMotion";
 import { clock, doorOf, hours, skyOf, standIn, type Pack, type Session } from "./scheduleData";
 import { schedule, split, useSchedule } from "./scheduleStore";
@@ -45,12 +47,22 @@ function dayWord(start: number, now: number): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-/** A past session that has no recording or notes to open. */
+/** A past session that did not take place, or may not have. */
 const WORD: Partial<Record<Session["state"], string>> = {
   missed: "Missed",
   not_held: "Not held, you keep the time",
   unclear: "We're checking this one",
 };
+
+/** What a past session has to open. */
+const behind = (s: Session) =>
+  s.recording?.state === "ready"
+    ? s.status
+      ? "Recording and status"
+      : "Recording"
+    : s.status
+      ? "Status"
+      : "Done";
 
 function Row({
   session,
@@ -89,12 +101,7 @@ function Row({
             {WORD[session.state] ??
               (session.focus.length > 0
                 ? session.focus.join(", ")
-                : (session.note ??
-                  (!gone
-                    ? "Open session"
-                    : session.recording?.state === "ready"
-                      ? "Recording"
-                      : "Done")))}
+                : (session.note ?? (!gone ? "Open session" : behind(session))))}
           </small>
         </span>
         <i>{session.minutes === 60 ? "1h" : session.minutes === 90 ? "1.5h" : "2h"}</i>
@@ -141,7 +148,8 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   const now = useClock();
   const firstNow = useRef(now);
   /* a real Private student's own sessions, hours and tutor */
-  const real = usePortalData()?.schedule ?? null;
+  const data = usePortalData();
+  const real = data?.schedule ?? null;
   useEffect(() => {
     if (real) return schedule.load(real);
     schedule.start(pack, firstNow.current, {
@@ -318,6 +326,8 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
           </ul>
         )}
       </section>
+
+      {data && real && <ScheduleDay data={data} />}
 
       {paying && (
         <Pay

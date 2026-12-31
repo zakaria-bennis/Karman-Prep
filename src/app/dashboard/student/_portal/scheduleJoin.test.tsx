@@ -81,21 +81,48 @@ describe("a real session with something missing", () => {
     expect(h.join).not.toHaveBeenCalled();
   });
 
-  it("a past one without notes says where they went, and opens Homework", () => {
+  it("a past one says when its status isn't here yet, and opens Homework", () => {
     h.real = true;
     const homework = vi.fn();
     render(<Past session={session} onDone={() => {}} onHomework={homework} />);
-    expect(document.body.textContent).toContain("Jordan writes to your parents");
+    expect(document.body.textContent).toContain("The status for this session isn't here yet.");
     screen.getByRole("button", { name: "Open Homework" }).click();
     expect(homework).toHaveBeenCalledOnce();
   });
 
-  it("a past one's recording comes first, and the same words stay under it", () => {
+  it("shows the tutor's status word for word, whatever became of the session", () => {
+    h.real = true;
+    const status =
+      "Session Duration\n\n4–5 PM (1 hour)\n\nNext Steps\n\nRead chapter 2.\n\nBest regards,\nJordan";
+    render(<Past session={{ ...session, status }} onDone={() => {}} onHomework={() => {}} />);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((x) => x.textContent)).toEqual([
+      "Session Duration",
+      "Next Steps",
+    ]);
+    expect(document.body.textContent).toContain("Best regards,\nJordan");
+    expect(document.body.textContent).not.toMatch(/isn't here yet|parents|\bnote/i);
+    cleanup();
+    render(
+      <Past
+        session={{ ...session, state: "missed", status }}
+        onDone={() => {}}
+        onHomework={() => {}}
+      />
+    );
+    expect(document.body.textContent).toMatch(/You weren't there.*Read chapter 2\./);
+    cleanup();
+    render(
+      <Past session={{ ...session, state: "missed" }} onDone={() => {}} onHomework={() => {}} />
+    );
+    expect(document.body.textContent).not.toContain("isn't here yet");
+  });
+
+  it("a past one's recording comes first, with the status under it", () => {
     h.real = true;
     const recording = { id: "r1", state: "making" as const, until: "2027-04-05T23:00:00Z" };
     render(<Past session={{ ...session, recording }} onDone={() => {}} onHomework={() => {}} />);
     expect(document.body.textContent).toMatch(
-      /The recording is being made\..*Jordan writes to your parents.*Open Homework/
+      /The recording is being made\..*isn't here yet.*Open Homework/
     );
   });
 

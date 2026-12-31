@@ -182,7 +182,7 @@ export default function Statuses({
       {total === 0 ? (
         <Empty
           title="No statuses yet"
-          line="After each Private session, its status to the parents is written here for you to check and send."
+          line="After each Private session, its status to the student and their parents is written here for you to check and send."
         />
       ) : (
         <>

@@ -2,7 +2,7 @@ import "server-only";
 /*
  * Loads one day of a child's work for the parent's daily report. The pure builder and the plan
  * rule live in ./daily-report-build.ts; this file only reads rows. Callers must have checked the
- * parent's link to the child (requireChild). Question ids are read only to place an answer in its
+ * parent's link to the child (requireChild), or that it is the student's own. Question ids are read only to place an answer in its
  * sub-skill, the same as the Week page; none leave this module.
  *
  * Sources:
@@ -113,15 +113,16 @@ export interface DailyReportPage {
   today: string;
 }
 
-/** One day's report for `child`, in the parent's time zone (`parentUserId` is users.id). */
+/** One day's report for `child`, in the time zone of who reads it (`readerUserId` is users.id): a parent, or a
+ *  Private student on their own Schedule. */
 export async function loadDailyReport(
-  parentUserId: string,
+  readerUserId: string,
   child: Child,
   requestedDay: string | null | undefined,
   now: Date = new Date()
 ): Promise<DailyReportPage> {
   const supabase = untypedAdmin();
-  const zone = await parentTimeZone(supabase, parentUserId);
+  const zone = await parentTimeZone(supabase, readerUserId);
   const { day, today, timeZone } = resolveReportDay(requestedDay, zone, now);
   const [practice, runs, others, school, tutorItems, notes] = await Promise.all([
     loadSkillAnswers(child.clerkId),
