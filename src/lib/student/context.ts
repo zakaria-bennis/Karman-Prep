@@ -13,6 +13,7 @@ import { accountRow, signedInStudent } from "./account";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
 import { lastSchoolDay } from "@/lib/school/ending";
+import { hidesOffers } from "@/lib/school/offers";
 import { meetingsOf, termsOf, type ClassMeeting } from "@/lib/school/homework";
 import { classTookOver } from "./class-work";
 import { countOpenHomework, taughtRows } from "./homework";
@@ -162,7 +163,7 @@ export async function studentContextFor(
     countOpenHomework({ userId, clerkId }, taughtRead),
   ]);
   const inCohort = taught.cohorts.length > 0;
-  const inSchool = taught.seats.length > 0;
+  const inSchool = hidesOffers(taught.seats, "student");
   const plan = planOf(resolved);
   const placedInClass =
     inCohort &&

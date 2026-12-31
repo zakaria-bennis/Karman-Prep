@@ -243,17 +243,6 @@ async function seatsOf(userId: string, supabase: Admin): Promise<SeatRow[]> {
   return ((data ?? []) as unknown as SeatRow[]).filter(inOpenSchool);
 }
 
-/** Whether a student sits in the class of an open school. Unreadable counts as no. */
-export async function sitsInSchool(clerkId: string): Promise<boolean> {
-  const db = untypedAdmin();
-  const { data } = await db.from("users").select("id").eq("clerk_id", clerkId).maybeSingle();
-  if (!data) return false;
-  return seatsOf(data.id as string, db).then(
-    (seats) => seats.length > 0,
-    () => false
-  );
-}
-
 /** Open and finished school work for one student, soonest due first. */
 export async function listSchoolHomeworkForStudent(
   student: { userId: string; clerkId: string },

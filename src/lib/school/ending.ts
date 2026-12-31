@@ -25,6 +25,11 @@ export function lastSchoolDay(schools: readonly SchoolTerm[]): string | null {
   );
 }
 
+/** Whether a school's time still runs: its students' Pro ends 36 hours after its last day begins in UTC, that
+ *  day's end everywhere in the country (set_school_time, 20261231230000_school_time.sql). */
+export const timeRuns = (lastDay: string, now: Date): boolean =>
+  now.getTime() < Date.parse(`${lastDay.slice(0, 10)}T00:00:00Z`) + 36 * 3_600_000;
+
 export interface SchoolEnding {
   /** The last day of the school's time, YYYY-MM-DD. */
   day: string;

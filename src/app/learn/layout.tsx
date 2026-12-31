@@ -12,7 +12,7 @@ import { InSchool } from "@/components/quiz-flows/in-school";
 import { QuizChoices } from "@/components/learn/QuizChoices";
 import { readPrefs } from "@/lib/portal/prefs";
 import { studentSettings } from "@/lib/portal/student-settings";
-import { sitsInSchool } from "@/lib/school/homework";
+import { hiddenFromStudent } from "@/lib/school/offers";
 import { signedInStudent } from "@/lib/student/account";
 import ViewAsBanner from "@/components/admin/ViewAsBanner";
 
@@ -22,7 +22,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const who = await signedInStudent();
   const [settings, school] = await Promise.all([
     who && studentSettings(who.clerkId),
-    !!who && sitsInSchool(who.clerkId),
+    !!who && hiddenFromStudent(who.clerkId),
   ]);
   const { showClock, angle } = readPrefs(settings?.prefs);
 
