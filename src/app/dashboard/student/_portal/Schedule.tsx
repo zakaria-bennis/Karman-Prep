@@ -8,7 +8,6 @@
 //               Move and Cancel.
 //   The pane    booking (or moving) a session, or a past session's recording.
 //   Sessions    what is booked, and what is behind.
-//   The day     the day's report (ScheduleDay.tsx); a real student's only.
 // On first opening a banner offers the family's own calendar. Sessions are a stand-in held in
 // memory: no real session is booked, moved or synced from here yet. Buying hours is real (Stripe;
 // see SchedulePay.tsx), and the hours bought are added to the stand-in.
@@ -26,7 +25,6 @@ import lib from "./library.module.css";
 import Book from "./ScheduleBook";
 import { Changes, Hours, Idle, Next, Past, SyncOffer } from "./ScheduleBits";
 import Pay from "./SchedulePay";
-import ScheduleDay from "./ScheduleDay";
 import { arrive, flash, press, wave } from "./scheduleMotion";
 import { clock, doorOf, hours, skyOf, standIn, type Pack, type Session } from "./scheduleData";
 import { schedule, split, useSchedule } from "./scheduleStore";
@@ -167,8 +165,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   const now = useClock();
   const firstNow = useRef(now);
   /* a real Private student's own sessions, hours and tutor */
-  const data = usePortalData();
-  const real = data?.schedule ?? null;
+  const real = usePortalData()?.schedule ?? null;
   useEffect(() => {
     if (real) return schedule.load(real);
     schedule.start(pack, firstNow.current, {
@@ -345,8 +342,6 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
           </ul>
         )}
       </section>
-
-      {data && real && <ScheduleDay data={data} />}
 
       {paying && (
         <Pay

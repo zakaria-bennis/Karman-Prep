@@ -4,7 +4,6 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn(async () => null) }));
-vi.mock("./ScheduleDay", () => ({ default: () => null }));
 vi.mock("./SchedulePay", () => ({ default: () => null }));
 vi.mock("./SchedulePhoto", () => ({ default: () => null }));
 vi.mock("@/app/dashboard/calendar-feed-actions", () => ({}));

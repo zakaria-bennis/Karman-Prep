@@ -67,7 +67,6 @@ const EMBEDS: Record<string, Join> = {
     remote: "user_id",
   },
   "cohort_members.users": { table: "users", many: false, local: "user_id", remote: "id" },
-  "parent_session_notes.users": oneOf("users", "tutor_user_id"),
   "tutor_homework.users": { table: "users", many: false, local: "student_user_id", remote: "id" },
   "tutor_assignments.users": {
     table: "users",

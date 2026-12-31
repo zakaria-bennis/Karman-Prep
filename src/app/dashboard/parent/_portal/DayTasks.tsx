@@ -6,7 +6,8 @@ import { SortIcon } from "@/app/dashboard/student/_portal/SortIcon";
 import { Icon } from "@/app/dashboard/student/_portal/practice";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import type { DayTask } from "@/lib/parent/today";
-import styles from "./day.module.css";
+import { useParent } from "./context";
+import styles from "./styles";
 
 /** A tick, an open circle or the student's own red mark for late work. */
 function State({ state }: { state: DayTask["state"] }) {
@@ -22,15 +23,8 @@ function State({ state }: { state: DayTask["state"] }) {
 const STATE = { done: "Done", todo: "Waiting", late: "Late" } as const;
 
 /** The day's work, one row each. `past`: a day gone by, where what is unfinished is not waiting. */
-export function DayTasks({
-  tasks,
-  still,
-  past = false,
-}: {
-  tasks: DayTask[];
-  still: boolean;
-  past?: boolean;
-}) {
+export function DayTasks({ tasks, past = false }: { tasks: DayTask[]; past?: boolean }) {
+  const { still } = useParent();
   return (
     <ul className={styles.tasks}>
       {tasks.map((t, i) => (

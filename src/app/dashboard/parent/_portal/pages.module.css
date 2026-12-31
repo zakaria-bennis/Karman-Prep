@@ -306,6 +306,19 @@
   }
 }
 
+.rows li > .rowEnd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.rowCount {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---- Progress: the student's own three pieces, then the words under them ---- */
 .progressPage,
 .thirds {
@@ -414,6 +427,90 @@
   .schedule[data-hours] > .sessions:first-child {
     grid-column: auto;
   }
+}
+
+/* ---- Day ---- */
+.dayPage,
+.daySide {
+  display: grid;
+  gap: var(--pad);
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* as tall as the day's three numbers make it, so nothing moves when they come, or when it is one line */
+.dayWait {
+  min-height: 144px;
+}
+
+.dayHead > .dayNav + div:not([style*="--n"]) {
+  min-height: 53px;
+  padding-block: 0;
+}
+
+.dayHead {
+  gap: 16px;
+}
+
+.dayNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.portal .dayNav button {
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.portal .dayNav button:disabled {
+  opacity: 0.35;
+}
+
+.dayNav svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.portal .dayName {
+  font: 750 28px/1.15 var(--font-heading);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.dayHead [style*="--n"] > div {
+  align-items: center;
+  text-align: center;
+}
+
+.dayNote {
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+@media (min-width: 960px) {
+  .dayPage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dayHead {
+    grid-column: 1 / -1;
+  }
+
+  .dayWork:has(+ .daySide:empty) {
+    grid-column: 1 / -1;
+  }
+}
+
+.daySide:empty {
+  display: none;
 }
 
 /* light mode: the student's own panes on Home, Progress and Account take this portal's thicker glass, as every
