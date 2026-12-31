@@ -1,0 +1,119 @@
+-- Deletes a tutor or a member of a school's staff, as erase_person does a student or a parent. Refused while someone
+-- still counts on them: a session or a student, pay that is owed, a plan that charges, a school with no other admin.
+-- What they wrote for a student (statuses, messages, homework) stays with that student, with no name on it, and so do
+-- the records of what they were paid. Everything only they used goes. It can be run again.
+create or replace function public.erase_staff(p_user uuid, p_check boolean default false) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  who public.users;
+  spot text;
+  owed constant text[] := array['pending', 'requested', 'approved', 'processing', 'failed'];
+  by_id constant text[] := array[
+    'booking_creation_intents.tutor_id', 'calendar_feed_tokens.user_id', 'chat_channel_reads.user_id',
+    'chat_presence.user_id', 'chat_reactions.user_id', 'chat_standing.user_id', 'cohort_members.user_id',
+    'live_event_rsvps.user_id', 'mail_log.user_id', 'mail_stops.user_id', 'notifications.user_id',
+    'page_studio_helpers.user_id', 'school_members.user_id', 'session_reminder_log.user_id',
+    'session_reminder_stops.user_id', 'tutor_calendars.tutor_user_id', 'tutor_private_notes.tutor_user_id',
+    'tutor_session_plans.tutor_user_id', 'tutor_settings.tutor_user_id', 'tutor_student_prefs.tutor_user_id'
+  ];
+begin
+  select * into who from public.users where id = p_user for update;
+  if not found then
+    raise exception 'erase_person: not_found';
+  end if;
+  if who.role not in ('tutor', 'affiliate_tutor') then
+    raise exception 'erase_person: role';
+  end if;
+  if exists (
+    select 1 from public.subscriptions
+    where user_id = who.clerk_id and stripe_subscription_id like 'sub\_%'
+      and status in ('active', 'trialing', 'past_due', 'unpaid') and not cancel_at_period_end
+  ) then
+    raise exception 'erase_person: plan';
+  end if;
+  if exists (
+    select 1 from public.bookings
+    where tutor_id = p_user and status = 'scheduled' and scheduled_end > now()
+  ) or exists (
+    select 1 from public.sessions
+    where tutor_id = p_user and status = 'scheduled' and scheduled_end > now()
+  ) then
+    raise exception 'erase_person: teaching';
+  end if;
+  if exists (
+    select 1 from public.tutor_assignments where tutor_user_id = p_user and ended_at is null
+  ) or exists (
+    select 1 from public.cohorts
+    where tutor_user_id = p_user and status <> 'completed' and archived_at is null
+  ) then
+    raise exception 'erase_person: students';
+  end if;
+  if exists (
+    select 1 from public.bookings
+    where tutor_id = p_user and status = 'completed' and payout_status::text = any (owed)
+  ) or exists (
+    select 1 from public.sessions
+    where tutor_id = p_user and status = 'completed' and payout_status::text = any (owed)
+  ) or exists (
+    select 1 from public.payout_requests
+    where tutor_user_id = p_user and paid_at is null and cancelled_at is null
+  ) then
+    raise exception 'erase_person: pay';
+  end if;
+  if exists (
+    select 1 from public.school_members m
+    where m.user_id = p_user and m.role = 'admin' and not exists (
+      select 1 from public.school_members o
+      where o.school_id = m.school_id and o.role = 'admin' and o.user_id <> p_user
+    ) and (
+      -- a school nobody else uses and nobody pays for has nothing to hand on
+      exists (select 1 from public.school_members o where o.school_id = m.school_id and o.user_id <> p_user)
+      or exists (select 1 from public.school_seats t where t.school_id = m.school_id and t.removed_at is null)
+      or exists (select 1 from public.schools c where c.id = m.school_id and c.stripe_subscription_id is not null)
+    )
+  ) then
+    raise exception 'erase_person: school';
+  end if;
+  if p_check then
+    return;
+  end if;
+
+  foreach spot in array by_id loop
+    execute format('delete from public.%I where %I = $1', split_part(spot, '.', 1), split_part(spot, '.', 2))
+      using p_user;
+  end loop;
+
+  -- a class of a school waits for another teacher, as when its admin takes a teacher off
+  update public.school_classes set teacher_user_id = null where teacher_user_id = p_user;
+  -- an outside tutor's code stops working, and their students are told once that their Pro ended
+  update public.tutor_affiliate_codes set retired_at = now() where retired_at is null
+    and affiliate_id in (select id from public.tutor_affiliates where tutor_user_id = p_user);
+  update public.tutor_affiliate_redemptions set removed_at = now(), removed_by = 'admin' where removed_at is null
+    and affiliate_id in (select id from public.tutor_affiliates where tutor_user_id = p_user);
+  delete from public.tutor_own_sessions where tutor_user_id = p_user and starts_at > now();
+
+  delete from public.marketing_leads where lower(email) = lower(who.email);
+  delete from public.crm_contacts where contact_key in (lower(btrim(who.email)), 'user:' || p_user);
+  delete from public.school_invites where lower(email) = lower(who.email) or accepted_user_id = p_user;
+  delete from public.failed_emails where position(lower(who.email) in lower(payload::text)) > 0;
+  update public.webhook_events set raw_payload = '{}'::jsonb
+    where position(lower(who.email) in lower(raw_payload::text)) > 0;
+  update public.sessions set zoom_attended_emails = array_remove(zoom_attended_emails, who.email)
+    where who.email = any (zoom_attended_emails);
+  update public.admin_activity set words = 'Deleted' where subject like '%' || p_user || '%';
+
+  update public.users set
+    email = 'deleted-' || id || '@deleted.invalid', first_name = null, last_name = null, avatar_url = null,
+    signup_ip = null, time_zone = null, heard_about_karman = null, email_signature = null, zelle_email = null,
+    zelle_phone = null, bank_name = null, cal_oauth_access_token = null, cal_oauth_refresh_token = null,
+    cal_oauth_expires_at = null, cal_event_type_id = null, cal_event_type_title = null, cal_connected_at = null,
+    erased_at = coalesce(erased_at, now())
+    where id = p_user;
+end;
+$$;
+
+revoke all on function public.erase_staff(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.erase_staff(uuid, boolean) to service_role;

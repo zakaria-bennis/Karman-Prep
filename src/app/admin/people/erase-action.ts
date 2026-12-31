@@ -1,6 +1,6 @@
 "use server";
 
-// Deletes one student or parent for good, from their page. The email is typed again and checked here, so the
+// Deletes one person for good, from their page. The email is typed again and checked here, so the
 // wrong person is never deleted by one press.
 import { revalidatePath } from "next/cache";
 import { z } from "zod";

@@ -1,6 +1,6 @@
 import "server-only";
-// Deletes a student or a parent for good: their files, then every row about them (erase_person, the newest
-// migration that defines it), then their sign-in. Payments stay, with no name on them, as the privacy page says. Each
+// Deletes a person for good: a student's or a parent's files, then every row about them (erase_person, or erase_staff
+// for a tutor or a school's staff; the newest migration that defines each), then their sign-in. Payments stay, with no name on them, as the privacy page says. Each
 // step can be run again, so a press that stopped half way is finished by the next one.
 import { clerkClient } from "@clerk/nextjs/server";
 import { pictureFolders } from "@/lib/chat/own-picture";
@@ -14,14 +14,24 @@ export class CannotErase extends Error {}
 
 const WHY: Record<string, string> = {
   not_found: "That person was not found.",
-  role: "Only a student or a parent can be deleted here.",
+  role: "An admin cannot be deleted here.",
   plan: "They have a plan that still charges. End it in Stripe first, so nobody keeps paying.",
   session: "They have a session coming up. Cancel it first, so their tutor knows.",
+  teaching:
+    "They have a session or a class coming up. Move or cancel it first, so their students know.",
+  students: "They still have students. Give each one another tutor first.",
+  pay: "They are still owed pay. Settle it in Money first.",
+  school: "They are their school's only admin. Make someone else an admin first.",
   claim: "They have a guarantee claim waiting. Decide it first.",
 };
 
-async function erase(db: UntypedAdmin, userId: string, check: boolean) {
-  const { error } = await db.rpc("erase_person", { p_user: userId, p_check: check });
+const STAFF = new Set(["tutor", "affiliate_tutor"]);
+
+async function erase(db: UntypedAdmin, userId: string, check: boolean, staff: boolean) {
+  const { error } = await db.rpc(staff ? "erase_staff" : "erase_person", {
+    p_user: userId,
+    p_check: check,
+  });
   if (!error) return;
   const why = WHY[error.message.match(/erase_person: (\w+)/)?.[1] ?? ""];
   if (why) throw new CannotErase(why);
@@ -101,15 +111,17 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   const db = untypedAdmin();
   const { data: who, error } = await db
     .from("users")
-    .select("clerk_id")
+    .select("clerk_id, role")
     .eq("id", userId)
     .maybeSingle();
   if (error) throw new Error(`erase: ${error.message}`);
   if (!who) throw new CannotErase(WHY.not_found);
-  await erase(db, userId, true);
+  const staff = STAFF.has(who.role);
+  await erase(db, userId, true, staff);
   if (await stillCharging(db, who.clerk_id)) throw new CannotErase(WHY.plan);
-  await removeFiles(db, userId, who.clerk_id);
-  await erase(db, userId, false);
+  // what a tutor recorded or sent belongs to the student it was for
+  if (!staff) await removeFiles(db, userId, who.clerk_id);
+  await erase(db, userId, false, staff);
   try {
     await (await clerkClient()).users.deleteUser(who.clerk_id);
   } catch (e) {

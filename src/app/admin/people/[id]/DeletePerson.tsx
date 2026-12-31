@@ -1,6 +1,6 @@
 "use client";
 
-// Delete a student or a parent and everything about them. It opens a sheet that says what goes and what
+// Delete a person and everything about them. It opens a sheet that says what goes and what
 // stays, and the button works only once their email is typed.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -8,16 +8,31 @@ import { Sheet } from "../../_portal/client";
 import ui from "../../_portal/admin.module.css";
 import { deletePerson } from "../erase-action";
 
+const GOES: Record<string, string> = {
+  student: "Their answers, scores, messages, reports and sign-in are deleted for good.",
+  parent: "Their messages, settings and sign-in are deleted for good. Their student stays.",
+  staff:
+    "Their name, private notes, settings, connected accounts and sign-in are deleted for good.",
+};
+const FAMILY =
+  "Payment records stay for 7 years, with no name on them. Zoom keeps its own recordings: delete those there.";
+const STAYS: Record<string, string> = {
+  student: FAMILY,
+  parent: FAMILY,
+  staff:
+    "What they wrote to a student or a parent stays with that student, with no name on it. So do their classes, and the records of what they were paid.",
+};
+
 export function DeletePerson({
   userId,
   name,
   email,
-  student,
+  role,
 }: {
   userId: string;
   name: string;
   email: string;
-  student: boolean;
+  role: string;
 }) {
   const [pending, start] = useTransition();
   // why it was refused: it stays, since it says what to do first
@@ -60,15 +75,8 @@ export function DeletePerson({
             });
           }}
         >
-          <p>
-            {student
-              ? "Their answers, scores, messages, reports and sign-in are deleted for good."
-              : "Their messages, settings and sign-in are deleted for good. Their student stays."}
-          </p>
-          <p className={ui.note}>
-            Payment records stay for 7 years, with no name on them. Zoom keeps its own recordings:
-            delete those there.
-          </p>
+          <p>{GOES[role] ?? GOES.staff}</p>
+          <p className={ui.note}>{STAYS[role] ?? STAYS.staff}</p>
           <label className={ui.field}>
             <span>Type {email}</span>
             <input
