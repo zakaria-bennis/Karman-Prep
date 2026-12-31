@@ -88,6 +88,11 @@ vi.mock("@/lib/mail/billing", () => mails);
 const told = vi.hoisted(() => ({ refund: vi.fn(async (_: Record<string, unknown>) => {}) }));
 vi.mock("@/lib/mail/plan-told", () => ({ refundTold: told.refund }));
 const renewed = vi.hoisted(() => vi.fn(async (..._: unknown[]) => {}));
+const order = vi.hoisted(() => ({ about: vi.fn(), refunded: vi.fn(async () => {}) }));
+vi.mock("@/lib/private-orders/about", () => ({
+  aboutOrder: order.about,
+  orderRefunded: order.refunded,
+}));
 vi.mock("./renewals", () => ({ onRenewalInvoice: renewed }));
 const parent = vi.hoisted(() => ({ payer: vi.fn(async () => null as { email: string } | null) }));
 vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: parent.payer }));
@@ -331,6 +336,38 @@ describe("a refund", () => {
     alerts.sent.length = 0;
     await onRefund(charge(149500, 74750));
     expect(alerts.sent[0].lines.join("\n")).not.toContain("still booked");
+  });
+
+  it("a Private order: the alert has its payer, every student and what is still booked", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { orderId: "o1", planId: "private-20", hours: "30" },
+    });
+    order.about.mockResolvedValue({
+      paidBy: "cs_deposit",
+      buyer: { name: "Dana Carter", email: "dana@example.com", phone: null, role: "parent" },
+      students: ["Student: Maya, maya@example.com, 15 hours", "Student: Leo, leo@example.com"],
+      accounts: ["c_maya", "c_leo"],
+      booked: async () => ["Maya: Tuesday"],
+    });
+    await onRefund(charge(399000, 399000));
+    const text = alerts.sent[0].lines.join("\n");
+    expect(alerts.sent[0].subject).toContain("Dana Carter");
+    for (const part of ["Private tutoring, 30 hours", "maya@", "leo@", "Maya: Tuesday"])
+      expect(text).toContain(part);
+    expect(order.refunded).toHaveBeenCalledWith("o1", "cs_deposit");
+    expect(told.refund.mock.calls.map(([p]) => (p as { clerkId: string }).clerkId)).toEqual([
+      "c_maya",
+      "c_leo",
+    ]);
+    // nobody had taken them yet
+    db.changed = 0;
+    alerts.sent.length = 0;
+    await onRefund(charge(399000, 399000));
+    expect(alerts.sent[0].lines[1]).toContain("An invitation to them gives nothing now.");
+    // a partial refund takes nothing back
+    order.refunded.mockClear();
+    await onRefund(charge(399000, 1000));
+    expect(order.refunded).not.toHaveBeenCalled();
   });
 
   // review, 2026-12-17: refunded extra hours used to keep counting as unused

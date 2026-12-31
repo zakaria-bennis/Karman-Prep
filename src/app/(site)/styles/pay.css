@@ -294,8 +294,7 @@
     gap: 14px;
     padding-bottom: 6px;
   }
-  .ks .co-incl,
-  .ks .co-promise {
+  .ks .co-sum:not([data-whole]) :is(.co-incl, .co-promise) {
     display: none;
   }
 }
@@ -319,6 +318,14 @@
 }
 .ks .co[data-ready] .co-fast[data-off] {
   display: none;
+}
+.ks .co-tap {
+  position: relative;
+}
+.ks .co-ask {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
 }
 .ks .co-express {
   min-height: 55px;
@@ -374,6 +381,53 @@
   border-radius: 0 0 22px 22px;
   cursor: text;
   transition: box-shadow var(--t-ui) var(--out);
+}
+/* the student's part starts with a field, so its focus ring follows the box's top */
+.ks label.co-row:first-child {
+  border-radius: 22px 22px 0 0;
+}
+.ks label.co-row:only-child {
+  border-radius: 22px;
+}
+/* whose the hours are, when the account does not say: two halves of one pill (PayStudent.tsx) */
+.ks .co-whose {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.ks .co-whose label {
+  position: relative;
+  cursor: pointer;
+}
+.ks .co-whose input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ks .co-whose span {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ks .co-whose input:checked + span {
+  background: var(--marigold);
+  color: var(--on-mari);
+}
+.ks .co-whose input:focus-visible + span {
+  outline: 3px solid var(--a);
+  outline-offset: 2px;
 }
 .ks label.co-row:focus-within {
   box-shadow: inset 0 0 0 2.5px var(--a);
@@ -456,6 +510,20 @@
 .ks :is(.co, .pp-paid) :is(.co-go, .pp-go) {
   justify-content: center;
   width: 100%;
+}
+/* "Sign in with another account" stays on one line on the narrowest phone */
+@media (max-width: 480px) {
+  .ks .pp-paid button.pp-go {
+    padding-inline: 14px;
+    font-size: 18px;
+  }
+}
+/* a card alone on a page too short to scroll: with less motion the bar's wash (painted.css) lay over its title */
+.ks.lit:has(.pp-paid) .hd {
+  background: none;
+}
+.ks.lit:has(.pp-paid) .hd::before {
+  opacity: 0;
 }
 /* the payment did not load: Pay is off, and Try again under the message opens it anew */
 .ks .co-go:disabled {

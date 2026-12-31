@@ -203,7 +203,7 @@ export function choices(
   const first = now + RULES.noticeHours * HOUR;
   const last = now + RULES.aheadDays * DAY;
   const mine = account.sessions.filter((s) => s.state === "booked" && s.id !== moving?.id);
-  // sessions already held that week count toward Private 10's two a week too
+  // sessions already held that week count toward the two a week too
   const held = account.sessions.filter(
     (s) => s.state !== "canceled" && s.state !== "not_held" && s.id !== moving?.id
   );
@@ -220,7 +220,7 @@ export function choices(
       days.push({ day, times: [], slots: shut(day), why: "hours" });
       continue;
     }
-    if (cap !== null && held.filter((s) => weekStart(s.start) === weekStart(day)).length >= cap) {
+    if (held.filter((s) => weekStart(s.start) === weekStart(day)).length >= cap) {
       days.push({ day, times: [], slots: shut(day), why: "week" });
       continue;
     }

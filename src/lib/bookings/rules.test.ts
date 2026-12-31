@@ -47,7 +47,7 @@ describe("the package", () => {
     expect(packHours("private-10")).toBe(10);
     expect(packHours("private-20")).toBe(20);
     expect(weeklyCap("private-10")).toBe(2);
-    expect(weeklyCap("private-20")).toBeNull();
+    expect(weeklyCap("private-20")).toBe(2);
   });
 });
 
@@ -187,10 +187,11 @@ describe("booking", () => {
     expect(checkBook({ ...base, pack: "private-10", start: ny(11, 20, 17), others }).ok).toBe(true);
   });
 
-  it("puts no weekly cap on Private 20", () => {
+  it("holds Private 20 to two sessions a week as well", () => {
     const others = [{ start: ny(11, 23, 9) }, { start: ny(11, 24, 9) }];
-    expect(checkBook({ ...base, start: ny(11, 25, 9), others }).ok).toBe(true);
-    expect(overWeek("private-20", ny(11, 25, 9), others, NY)).toBe(false);
+    expect(checkBook({ ...base, start: ny(11, 25, 9), others })).toMatchObject({ why: "week" });
+    expect(overWeek("private-20", ny(11, 25, 9), others, NY)).toBe(true);
+    expect(overWeek("private-20", ny(11, 25, 9), others.slice(1), NY)).toBe(false);
   });
 });
 

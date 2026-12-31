@@ -17,6 +17,30 @@
 }
 
 /* ---- what needs the parent: one line and its button ---- */
+/* Private is paid, no tutor yet: his words, when the call is, and one button (TutorWaits.tsx) */
+.waits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 18px;
+}
+
+.waits > div {
+  flex: 1 1 260px;
+  display: grid;
+  gap: 6px;
+}
+
+.waits h2 {
+  font: 750 26px/1.15 var(--font-heading);
+}
+
+.waits p {
+  font: 600 17px/1.4 var(--font-sans);
+  text-wrap: pretty;
+}
+
 .attention {
   display: flex;
   align-items: center;

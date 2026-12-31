@@ -48,6 +48,9 @@ describe("the security headers", () => {
     expect(quiet.map((r: { source: string }) => r.source)).toEqual([
       "/reserve/:path*",
       "/join/:path*",
+      // the founder's payment link, and a booked call's own link
+      "/family/:path*",
+      "/call",
       "/auth/:path*",
       // a Page Studio invite carries its secret in the address
       "/studio/join/:path*",

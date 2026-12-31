@@ -34,7 +34,7 @@ export async function takeRevenueSnapshot(
   // One-time purchases (Cohort, Private 10, Private 20).
   const { data: grantRows } = await supabase
     .from("plan_grants")
-    .select("user_id, plan_id, created_at, expires_at")
+    .select("user_id, plan_id, created_at, expires_at, paid_cents")
     .eq("source", "purchase")
     .is("revoked_at", null);
   const purchases = (
@@ -43,6 +43,7 @@ export async function takeRevenueSnapshot(
       plan_id: string;
       created_at: string;
       expires_at: string | null;
+      paid_cents: number | null;
     }>
   ).filter((g) => isOneTimePlan(g.plan_id) && !isMadeUp(g.user_id));
   const activeGrants = purchases.filter((g) => g.expires_at === null || g.expires_at > nowIso);

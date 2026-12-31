@@ -203,6 +203,9 @@ export const OPENS_NOW = "or right away if that day has passed";
 
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;
+/** The free calls, every day, in Central Time: 10 am to 9 pm (founder, 2026-12-30). `last` is when the last one
+ *  can start: 8:30 pm, so it is over by 9 (his, too). */
+export const CALL_HOURS = { from: 10, to: 21, last: 20.5 } as const;
 
 /** Founder, 2026-11-08. Both packages carry the guarantee (see GUARANTEE.private). */
 export const PRIVATE_PACKAGES = [
@@ -475,9 +478,8 @@ export const GUARANTEE = {
     /** A missed promise has the cohort's three outcomes (founder, 2026-11-29, replacing "half the price back
      *  or free sessions" of 2026-11-12): the target or more, the promise was kept; half the target or more,
      *  half the price back or `freeSessions` free sessions; under half, the full price back or
-     *  `freeSessions` free sessions. The family chooses. A full practice test every week; Private 10 is two
-     *  sessions a week at most (founder, 2026-12-30; it was one), Private 20 has no weekly cap; a session past
-     *  the package is `extraSessionPrice`. */
+     *  `freeSessions` free sessions. The family chooses. A full practice test every week; two sessions a
+     *  week at most on both (founder, 2026-12-30); a session past the package is `extraSessionPrice`. */
     extraSessionPrice: 149.5,
     cancelHours: 24,
     satWithinDays: PRIVATE_SAT_WITHIN_DAYS,
@@ -490,7 +492,7 @@ export const GUARANTEE = {
     ],
     packages: {
       "private-10": { freeSessions: 5, weeklyCap: 2 },
-      "private-20": { freeSessions: 10, weeklyCap: null },
+      "private-20": { freeSessions: 10, weeklyCap: 2 },
     },
   },
 } as const;
@@ -652,7 +654,7 @@ export const SOCIALS = {
 
 /**
  * Enrollment links. Both are optional: when unset, CTAs fall back
- * to the on-site lead form (see LeadForm).
+ * to the on-site lead form (CallForm.tsx).
  */
 export const ENROLL_LINKS = {
   /** Stripe Payment Link for the $95 refundable cohort deposit (part of the $995). */

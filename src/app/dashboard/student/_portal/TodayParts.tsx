@@ -7,8 +7,10 @@ import lib from "./library.module.css";
 import styles from "./todayParts.module.css";
 import type { Begun } from "@/lib/portal/begun";
 import { isLocked } from "@/lib/portal/locks";
-import { waitingLines } from "@/lib/portal/placement-pending";
+import { MATCHING_WORDS, waitingLines } from "@/lib/portal/placement-pending";
 import { LEVEL_CHECK } from "@/lib/student/quiz-routes";
+import { PRIVATE_ORDER } from "@/lib/marketing/private-order-copy";
+import { Ticker } from "./HomeworkBuddy";
 import { cut } from "./homeworkMotion";
 import { LeadStart } from "./LeadStart";
 import { useLessKnown } from "./lessKnown";
@@ -28,6 +30,31 @@ export function ClassWaits() {
         <span key={line}>{line}</span>
       ))}
     </p>
+  );
+}
+
+/** The words under the character. A Private student without a tutor reads his words, when the call is, or the way
+ *  to pick one (founder, 2026-12-30); anyone else, `lines` in turn. */
+export function TodayWords({ lines, today }: { lines: string[]; today: boolean }) {
+  const data = usePortalData();
+  const wait = data?.tutorWait;
+  const W = PRIVATE_ORDER.wait;
+  // a Cohort student not in a class yet reads it first, before what there is to do meanwhile
+  const first =
+    data?.placementPending && today && ![MATCHING_WORDS, UNREAD_WORDS].includes(lines[0]);
+  if (!wait || !today) return <Ticker lines={first ? [MATCHING_WORDS, ...lines] : lines} />;
+  return (
+    <div className={styles.tutorWait}>
+      <b>{W.title}</b>
+      {wait.line && <p>{wait.line}</p>}
+      {wait.pick ? (
+        <a className={kit.go} href="/call?paid=1">
+          {W.pick}
+        </a>
+      ) : (
+        wait.mine && <a href="/call?c=mine">{W.change}</a>
+      )}
+    </div>
   );
 }
 

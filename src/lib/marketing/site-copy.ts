@@ -269,7 +269,7 @@ small lead: Everything in ${PRO.name}, plus
 small bullets: ${W(P10.hours)} 60-minute sessions, up to twice a week | One tutor for the whole package | A study plan that guides every session | ${PACK.test} | ${PACK.homework} | A recording and a recap of each session | ${PACK.update} | Directly message your tutor anytime
 small guarantee: ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
 large lead: Everything in ${P10.name}, plus
-large bullets: ${P20.hours - P10.hours} extra sessions | No limit on sessions per week
+large bullets: ${P20.hours - P10.hours} extra sessions | Up to twice a week
 large guarantee: ${UP_TO.private}, or money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions
 save: Save
 per: a session
@@ -296,6 +296,18 @@ form email: Email
 form button: Schedule my call
 form done: We'll call you at {time} on {day}.
 form home: Back to the home page
+form change: Move or cancel
+form taken: Someone just took that time. Pick another.
+form held: You already have a call booked. Use the link in your email to move or cancel it, or write to us.
+form many: That's a lot of calls at once. Try again later, or write to us.
+kept move: Move it
+kept cancel: Cancel the call
+kept sure: Yes, cancel it
+kept keep: Keep it
+kept canceled: Your call is canceled.
+kept gone: This call has already passed or was canceled.
+kept trouble: We couldn't load your call
+kept again: Try again
 
 ## 51 Guarantee: opening
 headline: ${UP_TO.private}, or your money back

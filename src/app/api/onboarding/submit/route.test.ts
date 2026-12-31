@@ -14,7 +14,6 @@ vi.mock("@/lib/supabase/queries/bookings", () => ({
   getActiveSubscription: async () => ({ tier: "small_group", planId: "cohort" }),
   getUserUuidByClerkId: async () => "uuid-1",
 }));
-vi.mock("@/lib/onboarding/placement", () => ({ assignTutorOneToOne: vi.fn() }));
 vi.mock("@/lib/checkout/package-rules", () => ({ endKeptPlans: m.endKept }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({

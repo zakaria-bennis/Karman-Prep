@@ -231,6 +231,8 @@ export function supabasePlanDataSource(
             sponsor_user_id: grant.sponsorUserId,
             starts_at: grant.startsAt,
             expires_at: grant.expiresAt,
+            ...(grant.hours !== undefined ? { hours: grant.hours } : {}),
+            ...(grant.paidCents !== undefined ? { paid_cents: grant.paidCents } : {}),
           },
           { onConflict: "source,source_ref,user_id", ignoreDuplicates: true }
         )

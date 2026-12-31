@@ -104,7 +104,11 @@ export default async function PlanPayPage({
     amount,
     note: trialOn && term ? startedLine(term, now, zone) : null,
     // a parent's account opens the parent portal, where the student is
-    next: me?.role === "parent" ? "/dashboard/parent" : "/dashboard/student?welcome=1",
+    next: isPackage(spec.planId)
+      ? `/call?paid=${spec.planId}`
+      : me?.role === "parent"
+        ? "/dashboard/parent"
+        : "/dashboard/student?welcome=1",
   };
   return (
     <SitePage kind="lit" bare noTheme className={litFonts}>

@@ -13,7 +13,7 @@ const doors = new DoorScan(path.resolve(__dirname, "../../../..")).doors();
 /** Doors that do not read a signed-in account, and what stands in its place. */
 const OPEN: Record<string, string> = {
   "src/app/(site)/contact/actions.ts#sendContact": "public form, limited by address",
-  "src/app/(site)/lead-actions.ts#submitLead": "public form, limited by address",
+  "src/app/(site)/call-actions.ts#takenCallTimes": "times only, no names, limited by address",
   "src/app/(site)/schools/school-call-actions.ts#submitSchoolCall":
     "public form, limited by address",
   "src/app/(site)/teach/actions.ts#startApplication": "public form, limited by address",
@@ -57,6 +57,7 @@ const BY_HAND: Record<string, string> = {
   "src/app/api/admin/pdf-pipeline/jobs/[id]/route.ts#GET": "an admin's, one id looked up",
   "src/app/api/admin/source-pdf/route.ts#GET":
     "an admin's, a file found by its row and never by its name",
+  "src/app/(site)/family/[token]/start/route.ts#GET": "the signature covers what is read",
   "src/app/api/admin/upload-textbook-image/route.ts#POST": "an admin's, size and first bytes",
   "src/app/api/admin/users/[id]/links/route.ts#GET": "an admin's, one id looked up",
   "src/app/api/cal/oauth/callback/route.ts#GET": "the state must match the cookie",
@@ -65,7 +66,6 @@ const BY_HAND: Record<string, string> = {
   "src/app/api/chat/upload/route.ts#POST": "size, type and first bytes",
   "src/app/api/cron/cohort-setup-reminder/route.ts#POST": "reads only the secret",
   "src/app/api/cron/ingest-csv-inbox/route.ts#POST": "reads only the secret",
-  "src/app/api/cron/trial-reminders/route.ts#POST": "reads only the secret",
   "src/app/api/email/stop/route.ts#GET": "the signature covers what is read",
   "src/app/api/email/stop/route.ts#POST": "the signature covers what is read",
   "src/app/api/lessons/film/[pass]/route.ts#GET": "the signature covers what is read",

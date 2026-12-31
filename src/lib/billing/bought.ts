@@ -10,6 +10,7 @@ import { MARCH_PROGRAM, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { sendOnce } from "@/lib/mail/again";
 import { bought } from "@/lib/mail/family-news";
 import { name, userBy } from "@/lib/mail/money-kit";
+import { nextStep } from "@/lib/private-orders/wait";
 import { appUrl } from "@/lib/reserve/notify";
 import { money } from "./alert-text";
 
@@ -50,6 +51,8 @@ async function tell(p: {
       : tutored
         ? `Next, pick the times in Schedule. The sessions are with ${own ? "your" : "the same"} tutor.`
         : `Next, we choose ${own ? "your" : `${student}'s`} tutor. Then the times to book open in Schedule.`;
+    // Private with no tutor yet: the call comes first, and the times to book after it (founder, 2026-12-30)
+    const call = p.cohort || tutored ? null : await nextStep({ student: who, buyer, own });
     const key = `bought:${p.ref}`;
     await sendOnce({
       id: "bought",
@@ -60,9 +63,9 @@ async function tell(p: {
         student: own ? null : student,
         what: p.what,
         paid: p.paid,
-        next,
-        button: p.cohort ? "Open the portal" : "Open Schedule",
-        url: `${appUrl()}${page}`,
+        next: call?.next ?? next,
+        button: call?.button ?? (p.cohort ? "Open the portal" : "Open Schedule"),
+        url: `${appUrl()}${call?.path ?? page}`,
       }),
     });
   } catch (e) {

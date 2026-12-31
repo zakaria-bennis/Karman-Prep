@@ -96,6 +96,8 @@ describe("booking", () => {
   it("offers the hour right after one of the student's own", () => {
     const a = fresh();
     const [first] = booked(a);
+    // the only one that week: two a week is the most
+    a.sessions = [first];
     const after = first.start + first.minutes * MIN;
     setCalendarTimes(new Set([first.start, after]));
     try {

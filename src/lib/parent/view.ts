@@ -5,6 +5,7 @@
  *
  * The pure parts live here too: the predicted score as Home and Progress show it.
  */
+import type { TutorWait } from "@/lib/private-orders/wait";
 import type { ParentChoice } from "@/lib/mail/parent-choices";
 import type { Times } from "@/lib/attendance/rules";
 import type { RecordingView } from "@/lib/recordings/rules";
@@ -165,7 +166,16 @@ export interface ParentView {
   /** Paid Cohort seats this parent is on whose student is not connected to them: the student's
    *  link while they have no account (`path`), then whether they have been asked and not answered.
    *  `billingId` is set only for the parent who paid. Nothing of the student's work. */
-  seats: { name: string | null; path: string | null; asked: boolean; billingId: string | null }[];
+  seats: {
+    name: string | null;
+    path: string | null;
+    asked: boolean;
+    billingId: string | null;
+    /** Private hours that wait for the student, not a seat (src/lib/private-orders). */
+    hours?: true;
+  }[];
+  /** Somebody of theirs on Private has no tutor yet: when the call is, or the way to pick one. */
+  wait: TutorWait | null;
   settings: {
     dailyTime: DailyEmailChoice;
     zone: string;

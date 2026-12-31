@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { PRIVATE_ORDER } from "@/lib/marketing/private-order-copy";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 
 const m = vi.hoisted(() => ({ loadStripe: vi.fn() }));
@@ -279,4 +280,80 @@ it("charges only while the page may still be paid: not once hours were bought in
   expect(reload).toHaveBeenCalledTimes(1);
   expect(confirm).toHaveBeenCalledTimes(1);
   vi.unstubAllGlobals();
+});
+
+it("takes a one-tap payment only with a mobile number, and keeps the one typed", async () => {
+  const heard: Record<string, (e: unknown) => unknown> = {};
+  const confirm = vi.fn(async () => ({
+    type: "success",
+    session: { id: "cs_test_1", total: { total: { minorUnitsAmount: 3900 } } },
+  }));
+  const { list, actions } = openingCheckout(never);
+  m.loadStripe.mockResolvedValue({
+    initCheckoutElementsSdk: () => ({
+      loadActions: async () => ({ type: "success", actions: { ...actions, confirm } }),
+      on: vi.fn(),
+      createPaymentElement: () => list,
+      createExpressCheckoutElement: () => ({
+        on: (name: string, f: (e: unknown) => unknown) => (heard[name] = f),
+        mount: vi.fn(),
+      }),
+    }),
+  });
+  const settle = vi.fn(async () => ({ state: "paid" as const, phone: "" }));
+  const { container } = render(<PayStage {...props} phone="" tapSecret="tap" settle={settle} />);
+  await waitFor(() => expect(heard.confirm).toBeDefined());
+  // no number: a press goes to the field, which says why, and nothing could be charged
+  const cover = container.querySelector(".co-ask")!;
+  fireEvent.click(cover);
+  const field = container.querySelector<HTMLInputElement>("#co-phone")!;
+  expect(document.activeElement).toBe(field);
+  expect(container.querySelector("#co-phone-msg")).toHaveTextContent(RESERVE.errors.phone);
+  const paymentFailed = vi.fn();
+  await act(async () => void (await heard.confirm({ paymentFailed })));
+  expect(paymentFailed).toHaveBeenCalled();
+  expect(confirm).not.toHaveBeenCalled();
+  // typed after the buttons were drawn: they are free
+  fireEvent.change(field, { target: { value: "5125550142" } });
+  expect(container.querySelector(".co-ask")).toBeNull();
+  await act(async () => void (await heard.confirm({ paymentFailed: vi.fn() })));
+  expect(settle).toHaveBeenCalledWith("cs_test_1", "+15125550142");
+});
+
+it("asks for the student between the contact and the payment, and says plainly what is missing", async () => {
+  const { actions } = openingCheckout(async () => ({ type: "success", actions }));
+  const { container } = render(
+    <PayStage
+      {...props}
+      phone="(512) 555-0142"
+      student={{ w: PRIVATE_ORDER.who, whose: true, first: { self: false, name: "", email: "" } }}
+    />
+  );
+  await waitFor(() => expect(container.querySelector(".co")).toHaveAttribute("data-ready"));
+  const heads = [...container.querySelectorAll(".co-part h2")].map((h) => h.textContent);
+  expect(heads.indexOf(PRIVATE_ORDER.who.ask)).toBe(1);
+  fireEvent.click(container.querySelector(".co-go")!);
+  expect(await screen.findByText(PRIVATE_ORDER.who.errors.name)).toBeTruthy();
+  expect(document.activeElement?.id).toBe("co-student-name");
+  // the hours are their own: nothing more is asked
+  fireEvent.click(screen.getByLabelText(PRIVATE_ORDER.who.whose.self));
+  expect(container.querySelector("#co-student-name")).toBeNull();
+});
+
+it("a number that is only hinted at may be left alone: none is sent, and the payment goes on", async () => {
+  const confirm = vi.fn(async () => ({ type: "error", error: { message: "made up" } }));
+  const { actions } = openingCheckout(async () => ({
+    type: "success",
+    actions: { ...actions, confirm },
+  }));
+  const payable = vi.fn(async () => true);
+  vi.useFakeTimers();
+  const { container } = render(
+    <PayStage {...props} phone="" phoneHint="•••• 0142" payable={payable} />
+  );
+  await wait(4_000);
+  fireEvent.click(container.querySelector(".co-go")!);
+  await wait(0);
+  expect(payable).toHaveBeenCalledWith(expect.objectContaining({ phone: "" }));
+  expect(confirm).toHaveBeenCalledWith({ redirect: "if_required" });
 });

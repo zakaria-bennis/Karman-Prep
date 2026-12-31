@@ -55,7 +55,7 @@ describe("a paid package ends the renewing plan", () => {
     expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
     expect(m.cancel).not.toHaveBeenCalled();
     expect(m.alert).toHaveBeenCalledWith(
-      "package-plan-left:cs_paid",
+      "package-plan-left:cs_paid:user_1",
       "package-plan-left",
       expect.anything()
     );
@@ -81,7 +81,7 @@ describe("a paid package ends the renewing plan", () => {
     expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
     expect(m.cancel).not.toHaveBeenCalled();
     expect(m.alert).toHaveBeenCalledWith(
-      "package-no-access:cs_paid",
+      "package-no-access:cs_paid:user_1",
       "package-no-access",
       expect.objectContaining({ subject: expect.stringContaining("Pro kept") })
     );
@@ -101,7 +101,7 @@ describe("a paid package ends the renewing plan", () => {
         m.charge = { ...m.charge, created: Date.parse("2027-03-03T15:00:00Z") / 1000 };
         expect(await endReplacedPlans(STUDENT, PAID)).toEqual(["Pro"]);
         expect(m.alert).not.toHaveBeenCalledWith(
-          "package-no-access:cs_paid",
+          "package-no-access:cs_paid:user_1",
           expect.anything(),
           expect.anything()
         );
@@ -181,13 +181,13 @@ describe("MEDIUM C: a plan is judged against when the package was paid", () => {
     expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
     expect(m.cancel).not.toHaveBeenCalled();
     expect(m.alert).toHaveBeenCalledWith(
-      "package-plan-left:cs_paid",
+      "package-plan-left:cs_paid:user_1",
       "package-plan-left",
       expect.objectContaining({
         lines: expect.arrayContaining([expect.stringContaining("sub_pro")]),
       })
     );
-    expect(m.events).toEqual([expect.objectContaining({ external_event_id: "cs_paid" })]);
+    expect(m.events).toEqual([expect.objectContaining({ external_event_id: "cs_paid:user_1" })]);
   });
 
   it("LOW 4: reads every page of a customer's plans, not the first 20", async () => {
@@ -239,7 +239,7 @@ describe("MEDIUM C: a plan is judged against when the package was paid", () => {
     m.subs = [];
     expect(await endReplacedPlans(STUDENT, { ...PAID, customer: "cus_1" })).toEqual([]);
     expect(m.alert).not.toHaveBeenCalled();
-    expect(m.events).toEqual([expect.objectContaining({ external_event_id: "cs_paid" })]);
+    expect(m.events).toEqual([expect.objectContaining({ external_event_id: "cs_paid:user_1" })]);
   });
 });
 
@@ -333,5 +333,28 @@ describe("the Cohort paid for by a student with Private hours to use", () => {
     hours.toUse.mockResolvedValue(null);
     await alertCohortOverPrivate(STUDENT, "cs_cohort");
     expect(m.alert).not.toHaveBeenCalled();
+  });
+});
+
+describe("one payment for two students", () => {
+  const second = () => {
+    m.subs = [pro(), { ...pro("sub_two"), user_id: "user_2" }];
+    m.stripeSubs.sub_two = { status: "active", created: 500 };
+    m.grants = [...m.grants, { ...m.grants[0], user_id: "user_2" }];
+  };
+
+  it("ends each one's plan, once", async () => {
+    second();
+    expect(await endReplacedPlans(STUDENT, PAID)).toEqual(["Pro"]);
+    expect(await endReplacedPlans("user_2", PAID)).toEqual(["Pro"]);
+    expect(m.cancel.mock.calls.map(([id]) => id)).toEqual(["sub_pro", "sub_two"]);
+    expect(await endReplacedPlans("user_2", PAID)).toEqual([]);
+    expect(m.cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it("a record that names the checkout alone still counts as done", async () => {
+    m.events.push({ source: "package-plan-end", external_event_id: PAID.id });
+    expect(await endReplacedPlans(STUDENT, PAID)).toEqual([]);
+    expect(m.cancel).not.toHaveBeenCalled();
   });
 });

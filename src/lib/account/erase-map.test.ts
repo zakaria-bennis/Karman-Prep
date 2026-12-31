@@ -4,7 +4,7 @@ import { GOES_WITH, HANDLED, KEPT, STAFF } from "./erase-map";
 
 const DIR = "supabase/migrations/";
 const PERSON =
-  /(user_ids?|clerk_ids?|student_ids?|parent_ids?|sender_id|recipient_id|recipient_emails|attended_emails|email|phone|first_name|last_name|parent_name|author_name|email_signature|_collected)$/;
+  /(user_ids?|clerk_ids?|student_ids?|parent_ids?|sender_id|recipient_id|recipient_emails|attended_emails|email|phone|first_name|last_name|parent_name|payer_id|payer_name|author_name|email_signature|_collected)$/;
 
 /** Every column that names a person, as the migrations leave the database. */
 function personColumns(): Set<string> {
@@ -83,6 +83,17 @@ describe("deleting a person", () => {
         [...deletedBy].some((c) => c.startsWith(`${parent}.`)),
         parent
       ).toBe(true);
+  });
+
+  it("the newest version keeps what each one before it added", () => {
+    const versions = readdirSync(DIR)
+      .sort()
+      .map((f) => readFileSync(DIR + f, "utf8"))
+      .filter((s) => /create or replace function public\.erase_person\b/.test(s));
+    const before = versions.flatMap((s) => [...s.matchAll(/'(\w+\.\w+)'/g)].map((m) => m[1]));
+    expect(before.filter((c) => all.has(c) && !deletedBy.has(c))).toEqual([]);
+    for (const c of ["private_calls.user_id", "tutor_parent_messages.parent_user_id"])
+      expect(deletedBy).toContain(c);
   });
 
   it("everything said to be handled is in the function", () => {

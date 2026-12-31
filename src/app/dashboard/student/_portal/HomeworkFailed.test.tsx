@@ -19,12 +19,12 @@ vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() 
 vi.mock("./TodayParts", () => ({
   ClassWaits: () => null,
   NextWorkshop: () => null,
+  TodayWords: ({ lines }: { lines: string[] }) => <p data-testid="ticker">{lines.join("|")}</p>,
 }));
 vi.mock("@/lib/study-plan/actions", () => ({ planTaskDoneAction: vi.fn() }));
 vi.mock("./HomeworkBuddy", () => ({
   Buddy: () => null,
   ClassButton: () => null,
-  Ticker: ({ lines }: { lines: string[] }) => <p data-testid="ticker">{lines.join("|")}</p>,
 }));
 vi.mock("./HomeworkReinforce", () => ({ HomeworkReinforce: () => null }));
 vi.mock("./HomeworkBits", async (actual) => ({

@@ -36,6 +36,10 @@ import { hasDailyReport } from "./daily-report-build";
 import { claimsWaiting } from "./invites";
 import { connectedParents, listStudentInvites } from "./student-invites";
 import { parentSeats } from "./seats";
+import { firstName } from "@/lib/marketing/private-order-copy";
+import { joinPath } from "@/lib/private-orders/store";
+import { provenOrNone } from "@/lib/auth/proven-emails";
+import { parentWait } from "@/lib/private-orders/wait";
 import { sessionsFor, type Child, type ParentContext } from "./server";
 import {
   scoreOf,
@@ -88,6 +92,8 @@ export async function loadParentView(
   const me = ctx.viewer.userId;
   const failed = new Set<ParentView["failed"][number]>();
   const lost = (part: ParentView["failed"][number]) => () => failed.add(part);
+  // asked beside the reads below, not after them
+  const proven = provenOrNone(ctx.viewer.clerkId);
   const [opened, seats, dailyTime, zone, alerts, stopped, invites, waiting, day] =
     await Promise.all([
       child ? loadChild(ctx, child, now) : null,
@@ -120,6 +126,15 @@ export async function loadParentView(
         : null,
     ]);
   const childView = opened?.view ?? null;
+  const { wait, unjoined } = await parentWait(
+    { id: me, emails: await proven },
+    childView && {
+      id: childView.id,
+      waits:
+        childView.private && childView.writesTo === null && !childView.failed.includes("letters"),
+    },
+    now.getTime()
+  );
   // which children may be offered Private hours: not on the Cohort now (cohort-now.ts, kept a minute
   // per child), and their SAT date still ahead (sale-window.ts). The same checks checkout refuses
   // with; unsure means no offer, as checkout would
@@ -141,12 +156,26 @@ export async function loadParentView(
       hours: hours[i] ?? "closed",
     })),
     child: childView,
-    seats: seats.map((s) => ({
-      name: s.studentFirstName,
-      path: s.claimPath,
-      asked: s.asked,
-      billingId: s.billingId,
-    })),
+    seats: [
+      ...seats.map((s) => ({
+        name: s.studentFirstName,
+        path: s.claimPath,
+        asked: s.asked,
+        billingId: s.billingId,
+      })),
+      ...unjoined.flatMap((o) =>
+        o.students
+          .filter((s) => !s.joined_at)
+          .map((s) => ({
+            name: firstName(s.name) || null,
+            path: joinPath(s),
+            asked: false,
+            billingId: null,
+            hours: true as const,
+          }))
+      ),
+    ],
+    wait,
     settings: {
       dailyTime,
       zone: safeTimeZone(zone),

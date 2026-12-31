@@ -28,7 +28,7 @@ const SOON_MS = 3 * 3_600_000;
 
 /** Sends it, once for its key. The key is claimed before it is sent, so two at once cannot both write. True when it
  *  went out now. One the provider refuses keeps its key and waits; throws when the log refuses, or when it cannot
- *  wait either. */
+ *  wait either, and then gives the key back, so whoever tries again can send it. */
 export async function sendOnce(w: Waiting & { userId: string | null }): Promise<boolean> {
   const { userId, ...wait } = w;
   const db = untypedAdmin();
@@ -41,8 +41,10 @@ export async function sendOnce(w: Waiting & { userId: string | null }): Promise<
     return sent;
   } catch (e) {
     console.error(`[mail] ${w.id} was refused`, e);
-    if (!(await tryLater(wait, e))) throw e;
-    return false;
+    if (await tryLater(wait, e)) return false;
+    const { error: kept } = await db.from("mail_log").delete().eq("key", w.key);
+    if (kept) console.error(`[mail] ${w.id} could not give its key back`, kept.message);
+    throw e;
   } finally {
     await db
       .from("mail_log")

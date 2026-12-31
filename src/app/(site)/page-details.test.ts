@@ -19,7 +19,7 @@ vi.mock("@/components/site/SitePage", () => ({ default: () => null }));
 vi.mock("@/lib/reserve/buyer", () => ({ reserveProfile: vi.fn() }));
 vi.mock("@/lib/reserve/service", () => ({ openReservation: vi.fn() }));
 vi.mock("@/app/(site)/reserve/actions", () => ({}));
-vi.mock("@/app/(site)/lead-actions", () => ({}));
+vi.mock("@/app/(site)/call-actions", () => ({}));
 
 const PAGES = import.meta.glob("./**/page.tsx");
 const load = async (route: string) => {

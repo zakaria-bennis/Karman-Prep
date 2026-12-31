@@ -89,6 +89,8 @@ describe("one email", () => {
     // with nowhere to wait it is an error, as before
     t.queue.mockRejectedValueOnce(new Error("no queue"));
     await expect(post(one)).rejects.toThrow("no");
+    // and its key is free again, so whoever tries again can send it
+    expect(t.ops.at(-2)).toMatchObject({ table: "mail_log", action: "delete" });
   });
   it("tried again goes once under its key, and never when it is too late to be true", async () => {
     const wait = { id: "student/sat-eve", key: "k", to: one.to, mail };
@@ -163,6 +165,7 @@ describe("a run", () => {
 describe("the list of switches", () => {
   /** Sent the moment a payment or a role changes, not by a run. */
   const AT_ONCE = [
+    "parent/call-booked",
     "student/card-failed",
     "student/plan-ended",
     "parent/payment-coming",

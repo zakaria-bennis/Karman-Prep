@@ -6,7 +6,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import { isErased } from "@/lib/account/erased";
 import { accountName } from "@/lib/moderation/names";
 import { createAdminClient } from "@/lib/supabase/server";
-import { accountEmail } from "./account-email";
+import { accountEmail, verifiedPrimaryEmail } from "./account-email";
 
 /** The `users.id` for this Clerk account, creating a student record if there is none. Null if it could
  *  not be read or made, or was deleted (no Clerk session in this request, or the database refused). */
@@ -38,5 +38,21 @@ export async function ensureUserRow(clerkId: string): Promise<string | null> {
     console.error("[ensure-user] could not create the record", error);
     return null;
   }
-  return (await find())?.id ?? null;
+  const id = (await find())?.id ?? null;
+  if (id) await waitingHours({ id, clerk_id: clerkId }, clerk);
+  return id;
+}
+
+/** Private hours somebody bought for a new account's address wait for it (src/lib/private-orders). Called by whatever
+ *  makes the record: here, or the end of the intake (api/auth/sync-user). Never throws. */
+export async function waitingHours(
+  account: { id: string; clerk_id: string },
+  clerk: Parameters<typeof verifiedPrimaryEmail>[0]
+): Promise<void> {
+  const email = verifiedPrimaryEmail(clerk);
+  if (!email) return;
+  // called on the module: nothing a door was handed is checked in there, so the door scan
+  // (security/doors) must not count its work as the door's own check
+  const waiting = await import("@/lib/private-orders/join");
+  await waiting.hoursForNewAccount(email, account);
 }

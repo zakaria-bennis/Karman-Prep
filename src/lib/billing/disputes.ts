@@ -15,6 +15,7 @@ import { buyerWhat } from "./buyer-email";
 import { addHold, dropHold, heldBy, markOf } from "./holds";
 import {
   boughtWith,
+  orderOf,
   payerFor,
   endSubscription,
   removeCheckoutGrant,
@@ -162,8 +163,15 @@ export async function onDispute(sent: Stripe.Dispute): Promise<void> {
     else if (stage === "lost" && bought?.paidFor === "cohort-installment")
       effect = "installment-lost";
   }
-  const buyer =
-    bought && charge
+  const order = await orderOf(bought?.orderId);
+  // lost: the money is gone for good, so hours nobody has taken yet wait for nobody
+  if (order && stage === "lost" && bought?.checkoutSession) {
+    const { orderRefunded } = await import("@/lib/private-orders/about");
+    await orderRefunded(bought.orderId!, bought.checkoutSession);
+  }
+  const buyer = order
+    ? order.buyer
+    : bought && charge
       ? await payerFor(bought, charge)
       : await buyerOf(null, charge?.billing_details?.phone ?? null);
   const hoursOrPackage = bought?.paidFor === "package" || bought?.paidFor === "hours";
@@ -180,9 +188,14 @@ export async function onDispute(sent: Stripe.Dispute): Promise<void> {
         bought?.paidFor === "cohort-deposit" || bought?.paidFor === "cohort-installment",
       // the hours are off but the sessions are not: whether they happen is the founder's to decide
       booked:
-        hoursOrPackage && bought?.userId && (effect === "held" || effect === "lost")
-          ? await sessionsBooked(bought.userId)
+        hoursOrPackage && (effect === "held" || effect === "lost")
+          ? order
+            ? await order.booked()
+            : bought?.userId
+              ? await sessionsBooked(bought.userId)
+              : []
           : [],
+      students: order?.students,
       reason: dispute.reason,
       dueBy: dispute.evidence_details?.due_by ?? null,
       charge: chargeId ?? dispute.id,
@@ -195,12 +208,14 @@ export async function onDispute(sent: Stripe.Dispute): Promise<void> {
   );
   // whose plan it is hears it too: it stopped, or came back. One taken back for good is a plan that ended
   if (bought && (effect === "held" || (effect === "over" && !charge?.refunded)))
-    await disputeTold({
-      dispute: dispute.id,
-      back: effect === "over",
-      what: bought.paidFor === "hours" ? "Private hours" : buyerWhat(bought.planId),
-      cents: dispute.amount,
-      clerkId: bought.userId,
-      payer: { ...buyer, email: buyer.email ?? charge?.billing_details?.email ?? null },
-    });
+    // every student who has the hours; the payer is written to once, with the first
+    for (const clerkId of order?.accounts.length ? order.accounts : [bought.userId])
+      await disputeTold({
+        dispute: dispute.id,
+        back: effect === "over",
+        what: bought.paidFor === "hours" ? "Private hours" : buyerWhat(bought.planId),
+        cents: dispute.amount,
+        clerkId,
+        payer: { ...buyer, email: buyer.email ?? charge?.billing_details?.email ?? null },
+      });
 }

@@ -40,6 +40,20 @@ async function cachedRetrieve(id: string): Promise<Stripe.Checkout.Session> {
   return session;
 }
 
+/** Who paid a Private order made before they had an account (src/lib/private-orders): its row knows, once
+ *  they have one. */
+async function payerOfOrder(db: UntypedAdmin, orderId: string | undefined) {
+  if (!orderId) return null;
+  const { data } = await db
+    .from("private_orders")
+    .select("payer:users!private_orders_payer_id_fkey (clerk_id)")
+    .eq("id", orderId)
+    .maybeSingle();
+  const payer = (data as { payer: { clerk_id: string } | { clerk_id: string }[] | null } | null)
+    ?.payer;
+  return (Array.isArray(payer) ? payer[0] : payer)?.clerk_id ?? null;
+}
+
 /** The receipts for the student's packages that `payerClerkId` paid for, newest first. */
 export async function packageReceipts(
   db: UntypedAdmin,
@@ -64,7 +78,10 @@ export async function packageReceipts(
     refs.map(async (r) => {
       const session = await get(r.source_ref!).catch(() => null);
       if (!session) return null;
-      const payer = session.metadata?.buyerId ?? session.metadata?.userId;
+      const payer =
+        session.metadata?.buyerId ??
+        session.metadata?.userId ??
+        (await payerOfOrder(db, session.metadata?.orderId));
       if (payer !== payerClerkId) return null;
       const intent = session.payment_intent;
       const charge =

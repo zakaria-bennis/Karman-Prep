@@ -235,6 +235,9 @@ export const grantPlanInputSchema = z
     sponsorUserId: clerkIdSchema.optional(),
     startsAt: instantSchema.optional(),
     expiresAt: instantSchema.optional(),
+    /** A Private package of another size than the plan's own, and what was paid for it. */
+    hours: z.number().int().min(1).max(100).optional(),
+    paidCents: z.number().int().min(0).optional(),
   })
   .strict()
   .superRefine((input, ctx) => {
@@ -268,6 +271,9 @@ export const purchaseGrantInputSchema = z
     checkoutSessionId: refSchema,
     /** When the payment happened (Stripe's `created`); defaults to now. */
     purchasedAt: instantSchema.optional(),
+    /** A Private package of another size than the plan's own, and what was paid for it. */
+    hours: z.number().int().min(1).max(100).optional(),
+    paidCents: z.number().int().min(0).optional(),
   })
   .strict();
 export type PurchaseGrantInput = z.input<typeof purchaseGrantInputSchema>;
@@ -457,6 +463,8 @@ export async function grantPlan(
     userId: g.userId,
     source: g.source,
     sourceRef: g.sourceRef,
+    ...(g.hours !== undefined ? { hours: g.hours } : {}),
+    ...(g.paidCents !== undefined ? { paidCents: g.paidCents } : {}),
   });
   if (stored.created) return { grant: stored.grant, status: "created" };
   if (stored.grant.revokedAt === null || stored.grant.source === "purchase")
@@ -486,6 +494,8 @@ export async function recordPurchaseGrant(
       source: "purchase",
       sourceRef: p.checkoutSessionId,
       startsAt: p.purchasedAt ?? now,
+      hours: p.hours,
+      paidCents: p.paidCents,
     },
     source,
     now

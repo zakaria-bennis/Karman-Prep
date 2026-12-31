@@ -41,7 +41,14 @@ export interface PlanGrant {
 }
 
 export type GrantTerms = Pick<PlanGrant, "planId" | "sponsorUserId" | "startsAt" | "expiresAt">;
-export type NewPlanGrant = GrantTerms & { userId: string; source: GrantSource; sourceRef: string };
+export type NewPlanGrant = GrantTerms & {
+  userId: string;
+  source: GrantSource;
+  sourceRef: string;
+  /** A Private package of another size than the plan's own, and what was paid for it. */
+  hours?: number;
+  paidCents?: number;
+};
 export type GrantMatch =
   | { grantId: string }
   | { source: GrantSource; sourceRef: string; userId: string };

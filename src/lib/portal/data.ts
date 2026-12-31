@@ -6,6 +6,7 @@
  * Screens are wired one at a time (founder, 2026-11-21); a screen with no part here yet still
  * shows its stand-ins.
  */
+import type { TutorWait } from "@/lib/private-orders/wait";
 import type { PlanEndWord } from "./plan-word";
 import type { SchoolEnding } from "@/lib/school/ending";
 import type { ClassMeeting } from "@/lib/school/homework";
@@ -78,6 +79,8 @@ export interface PortalData {
   welcomed: boolean;
   /** Onboarding could not place them with a tutor or cohort yet: "We're matching you with a tutor". */
   placementPending: boolean;
+  /** A Private student without a tutor yet: when the call is, or the way to pick one. */
+  tutorWait?: TutorWait;
   /** Whether today's Daily 10 and challenge are done, and whether any finished task has kept the streak
    *  today (null when that could not be read: no streak is shown then). `own`: the student's own
    *  today, by which the page turns over (src/lib/student/own-day.ts). `shared`: the Challenge's day, the

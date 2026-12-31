@@ -34,6 +34,9 @@ const rules = vi.hoisted(() => ({
 /** The checkout already open in another tab, if any (checkout/one-checkout.ts). */
 const one = vi.hoisted(() => ({ openRenewal: vi.fn() }));
 
+// the two that open an order for a student named as it is paid: start-checkout.orders.test.ts
+vi.mock("@/lib/parent/account", () => ({ studentInUse: async () => true }));
+vi.mock("@/lib/private-orders/store", () => ({}));
 /** Whose Stripe customer an earlier plan was billed to. */
 const payer = vi.hoisted(() => ({ is: true }));
 vi.mock("@/lib/billing-portal/stripe", () => ({ isPayer: async () => payer.is }));
@@ -424,16 +427,6 @@ describe("a student's plan", () => {
         await startCheckout("user_parent", { plan: "private-10", forStudent: stranger })
       ).toMatchObject({ ok: false, redirect: "/dashboard/parent?page=account&buy=private-10" });
       expect(client.createPlanPaySession).not.toHaveBeenCalled();
-    });
-
-    it("with no student connected, asks the parent to connect one; nothing lands on the parent", async () => {
-      expect(await startCheckout("user_parent", { plan: "private-20" })).toMatchObject({
-        ok: false,
-        status: 409,
-        redirect: "/dashboard/parent?buy=private-20",
-      });
-      expect(client.createPlanPaySession).not.toHaveBeenCalled();
-      expect(client.createCheckoutSession).not.toHaveBeenCalled();
     });
   });
 

@@ -5,27 +5,23 @@
 // group. The call form keeps the fields first, as on main.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
-vi.mock("@/app/(site)/lead-actions", () => ({ submitLead: vi.fn() }));
+vi.mock("@/app/(site)/call-actions", () => ({
+  bookFreeCall: vi.fn(),
+  takenCallTimes: async () => [],
+}));
 
 import CallForm, { type CallWords } from "./CallForm";
-import SlotPicker, { dayKey, useDays } from "./SlotPicker";
+import { callDays, callTimes } from "@/lib/calls/times";
+import SlotPicker from "./SlotPicker";
 
 // jsdom draws nothing, so it has no scrolling
 beforeAll(() => {
   Element.prototype.scrollTo = () => {};
   Element.prototype.scrollBy = () => {};
 });
-afterEach(() => vi.useRealTimers());
-
-/** The clock at a Central time on Friday 11 December 2026 (Central is six hours behind UTC then). */
-const at = (hhmm: string) => {
-  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
-  vi.setSystemTime(new Date(`2026-12-11T${hhmm}:00-06:00`));
-};
-const wait = (minutes: number) => act(() => void vi.advanceTimersByTime(minutes * 60_000));
 
 const words = {
   pickDay: "Pick a day",
@@ -35,21 +31,23 @@ const words = {
   none: "Nothing open",
 };
 
-// today is Friday 11 December 2026
-function Picker({ start = "2026-12-12" }: { start?: string }) {
-  const days = useDays("2026-12-11");
-  const [day, setDay] = useState(days.find((d) => dayKey(d) === start) ?? days[0]);
-  const [hour, setHour] = useState<number | null>(null);
+// today is Friday 11 December 2026: the first day offered is Saturday
+const central = (time: string) => Date.parse(`2026-12-12T${time}:00-06:00`);
+function Picker({ taken = [], zone = "America/Chicago" }: { taken?: number[]; zone?: string }) {
+  const days = callDays(callTimes("2026-12-11"), taken, zone);
+  const [day, setDay] = useState("2026-12-12");
+  const [time, setTime] = useState<number | null>(null);
   return (
     <SlotPicker
       days={days}
       day={day}
-      hour={hour}
+      time={time}
+      zone={zone}
       onDay={(d) => {
         setDay(d);
-        setHour(null);
+        setTime(null);
       }}
-      onHour={setHour}
+      onTime={setTime}
       w={words}
     />
   );
@@ -67,16 +65,15 @@ const checked = (el: HTMLElement) =>
 const press = (el: Element, key: string) => act(() => void fireEvent.keyDown(el, { key }));
 
 describe("the days", () => {
-  it("give focus back to the group when the focused day runs out of times", () => {
-    at("23:40");
-    render(<Picker start="2026-12-11" />);
-    wait(0);
+  it("give focus back to the group when the focused day fills up", () => {
+    const { rerender } = render(<Picker />);
     const days = group("Pick a day");
-    const fri = within(days).getByRole("radio", { name: /December 11/ }) as HTMLButtonElement;
-    act(() => fri.focus());
-    wait(6);
-    expect(fri.disabled).toBe(true);
-    expect(document.activeElement).toBe(within(days).getByRole("radio", { name: /December 12/ }));
+    const sat = within(days).getByRole("radio", { name: /December 12/ }) as HTMLButtonElement;
+    act(() => sat.focus());
+    rerender(<Picker taken={callTimes("2026-12-11").slice(0, 44)} />);
+    expect(sat.disabled).toBe(true);
+    expect(document.activeElement).toBe(within(days).getByRole("radio", { name: /December 13/ }));
+    expect(group("Pick a time").textContent).toBe("Nothing open");
   });
 
   it("are one Tab stop: the picked day", () => {
@@ -166,30 +163,35 @@ describe("the times", () => {
     render(<Picker />);
     const times = group("Pick a time");
     const name = (h: string) => within(times).getByRole("radio", { name: h });
-    act(() => name("8:15 am").focus());
-    press(name("8:15 am"), "ArrowDown");
-    expect(document.activeElement).toBe(name("9:15 am"));
-    expect(checked(times)).toBe(name("9:15 am"));
-    press(name("9:15 am"), "ArrowUp");
-    press(name("8:15 am"), "ArrowUp");
-    expect(document.activeElement).toBe(name("8:15 am"));
-    press(name("8:15 am"), "End");
-    press(name("11:45 pm"), "ArrowDown");
-    expect(document.activeElement).toBe(name("11:45 pm"));
-    press(name("11:45 pm"), "ArrowLeft");
-    expect(document.activeElement).toBe(name("11:30 pm"));
+    act(() => name("10:15 am").focus());
+    press(name("10:15 am"), "ArrowDown");
+    expect(document.activeElement).toBe(name("11:15 am"));
+    expect(checked(times)).toBe(name("11:15 am"));
+    press(name("11:15 am"), "ArrowUp");
+    press(name("10:15 am"), "ArrowUp");
+    expect(document.activeElement).toBe(name("10:15 am"));
+    press(name("10:15 am"), "End");
+    press(name("8:30 pm"), "ArrowDown");
+    expect(document.activeElement).toBe(name("8:30 pm"));
+    press(name("8:30 pm"), "ArrowLeft");
+    expect(document.activeElement).toBe(name("8:15 pm"));
   });
 
-  it("give focus back to the group when the focused time passes", () => {
-    at("23:20");
-    render(<Picker start="2026-12-11" />);
-    wait(0);
+  it("give focus back to the group when somebody takes the focused time", () => {
+    const { rerender } = render(<Picker />);
     const times = group("Pick a time");
-    const half = within(times).getByRole("radio", { name: "11:30 pm" });
-    act(() => half.focus());
-    wait(11);
-    expect(within(times).queryByRole("radio", { name: "11:30 pm" })).toBeNull();
-    expect(document.activeElement).toBe(within(times).getByRole("radio", { name: "11:45 pm" }));
+    act(() => within(times).getByRole("radio", { name: "12:30 pm" }).focus());
+    rerender(<Picker taken={[central("12:30")]} />);
+    // a call lasts longer than a quarter hour, so the quarters beside it go too
+    for (const name of ["12:15 pm", "12:30 pm", "12:45 pm"])
+      expect(within(times).queryByRole("radio", { name })).toBeNull();
+    expect(document.activeElement).toBe(within(times).getByRole("radio", { name: "10 am" }));
+  });
+
+  it("are the family's own, with no rows for the hours in between", () => {
+    render(<Picker zone="Europe/London" />);
+    const all = within(group("Pick a time")).getAllByRole("radio");
+    expect([all[0].textContent, all.at(-1)!.textContent]).toEqual(["4 pm", "11:45 pm"]);
   });
 
   it("leave other keys alone, so Tab still leaves the group", () => {
@@ -213,12 +215,26 @@ describe("the call form", () => {
     sending: "Booking",
     done: "Booked for {time} on {day}.",
     home: "Home",
+    change: "Change",
+    kept: {
+      move: "Move",
+      cancel: "Cancel",
+      sure: "Yes",
+      keep: "Keep",
+      canceled: "Off",
+      gone: "Gone",
+      trouble: "Not loaded",
+      again: "Again",
+    },
     errors: {
       first: "Your first name",
       last: "Your last name",
       phone: "A phone number",
       email: "An email",
       slot: "Pick a time",
+      taken: "Taken",
+      held: "Booked already",
+      many: "Too many",
       server: "Something went wrong",
       network: "You are offline",
     },
@@ -255,18 +271,5 @@ describe("the call form", () => {
     act(() => void fireEvent.submit(container.querySelector("form")!));
     const firstTime = within(group("Pick a time")).getAllByRole("radio")[0];
     expect(document.activeElement).toBe(firstTime);
-  });
-
-  it("sends focus to a day that can be picked when the picked day has run out", () => {
-    at("23:40");
-    const me = { first: "Ada", last: "Lovelace", email: "ada@example.com" };
-    const { container } = render(<CallForm w={callWords} today="2026-12-11" me={me} />);
-    wait(0);
-    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "5125550100" } });
-    const days = group("Pick a day");
-    act(() => void fireEvent.click(within(days).getByRole("radio", { name: /December 11/ })));
-    wait(6);
-    act(() => void fireEvent.submit(container.querySelector("form")!));
-    expect(document.activeElement).toBe(within(days).getByRole("radio", { name: /December 12/ }));
   });
 });

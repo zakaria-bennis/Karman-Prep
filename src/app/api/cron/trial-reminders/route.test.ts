@@ -12,6 +12,7 @@ vi.mock("@/lib/security/cron-secret", () => ({
 vi.mock("@/lib/billing/alerts", () => ({ sendWaitingAlerts: async () => 0 }));
 vi.mock("@/lib/billing/renewal-notice", () => ({ sendRenewalNotices: async () => 0 }));
 vi.mock("@/lib/billing/trial-reminder", () => ({ sendTrialReminders: async () => 0 }));
+vi.mock("@/lib/private-orders/join", () => ({ finishJoins: async () => 0 }));
 vi.mock("@/lib/session-reminders/cron", () => ({ runRemindersNow: async () => 0 }));
 vi.mock("@/lib/classes/tell", () => ({ tellAllClassNews: async () => 0 }));
 vi.mock("@/lib/workshops/called-off", () => ({ tellAllCalledOff: async () => 0 }));

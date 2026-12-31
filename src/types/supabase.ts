@@ -2827,7 +2827,9 @@ export type Database = {
         Row: {
           created_at: string;
           expires_at: string | null;
+          hours: number | null;
           id: string;
+          paid_cents: number | null;
           plan_id: string;
           revoked_at: string | null;
           source: string;
@@ -2839,7 +2841,9 @@ export type Database = {
         Insert: {
           created_at?: string;
           expires_at?: string | null;
+          hours?: number | null;
           id?: string;
+          paid_cents?: number | null;
           plan_id: string;
           revoked_at?: string | null;
           source: string;
@@ -2851,7 +2855,9 @@ export type Database = {
         Update: {
           created_at?: string;
           expires_at?: string | null;
+          hours?: number | null;
           id?: string;
+          paid_cents?: number | null;
           plan_id?: string;
           revoked_at?: string | null;
           source?: string;
@@ -3247,6 +3253,7 @@ export type Database = {
           parent_phone_collected: string | null;
           payment_info_updated_at: string | null;
           payment_method: string | null;
+          phone: string | null;
           placement_failure_at: string | null;
           psat_score: number | null;
           recent_sat_math: number | null;
@@ -3294,6 +3301,7 @@ export type Database = {
           parent_phone_collected?: string | null;
           payment_info_updated_at?: string | null;
           payment_method?: string | null;
+          phone?: string | null;
           placement_failure_at?: string | null;
           psat_score?: number | null;
           recent_sat_math?: number | null;
@@ -3341,6 +3349,7 @@ export type Database = {
           parent_phone_collected?: string | null;
           payment_info_updated_at?: string | null;
           payment_method?: string | null;
+          phone?: string | null;
           placement_failure_at?: string | null;
           psat_score?: number | null;
           recent_sat_math?: number | null;

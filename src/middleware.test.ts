@@ -63,6 +63,9 @@ it("opens marketing pages while protecting parent, tutor, admin and student rout
     "/auth/sign-up",
     // a tutor's link: the page itself sends a signed-out student to sign up, then back
     "/join/TUTR-8KQ2",
+    // a family's payment link, paid with no account, and the way on from it
+    "/family/AbC-123",
+    "/family/AbC-123/start",
   ]) {
     const result = await run(auth, new NextRequest("https://karmanprep.com" + path));
     expect(result.headers.get("x-middleware-rewrite")).toBeNull();

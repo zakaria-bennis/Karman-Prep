@@ -83,6 +83,9 @@ const isPublicRoute = createRouteMatcher([
   "/checkout/done", // a payment made before an account existed (the old rule): Get started, then the portal
   // a tutor's, class's or parent's link: each page sends a signed-out visitor to sign up or in itself
   "/join(.*)",
+  // the founder's payment link to a family, paid before anybody has an account; the signature in it is the credential,
+  // and the way on from it (/start) sends a signed-out visitor to sign up itself
+  "/family(.*)",
   "/reserve(.*)", // reserve a cohort seat: the form, the welcome page and the account link
   "/call", // book a free call, by itself: where the plan-finder sends a private-tutoring plan
   "/private-tutoring/start", // pick a private package: buy it (sign-up comes first), or an optional free call

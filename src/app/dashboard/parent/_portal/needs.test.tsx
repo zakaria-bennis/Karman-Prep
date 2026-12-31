@@ -169,3 +169,30 @@ describe("links to a student", () => {
     expect(screen.getByText(/Waiting for Luc/)).toBeInTheDocument();
   });
 });
+
+describe("Private with no tutor yet", () => {
+  it("says when the call is, or asks for a time, on Home and before the student has joined", () => {
+    const line = "We'll shoot you a quick call on Thursday, March 5, at 7 PM.";
+    const { unmount } = show(<LinkFirst />, {
+      child: null,
+      children: [],
+      wait: { pick: false, line, mine: true },
+      seats: [{ name: "Maya", path: "/join/hours/x", asked: false, billingId: null, hours: true }],
+    });
+    expect(screen.getByText("Matching you with a tutor")).toBeTruthy();
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Move or cancel" }).getAttribute("href")).toBe(
+      "/call?c=mine"
+    );
+    expect(screen.getByText("Maya's hours")).toBeTruthy();
+    unmount();
+    show(<LinkFirst />, {
+      child: null,
+      children: [],
+      wait: { pick: true, line: null, mine: false },
+    });
+    expect(
+      screen.getByRole("link", { name: "Pick a time for your call" }).getAttribute("href")
+    ).toBe("/call?paid=1");
+  });
+});

@@ -29,6 +29,7 @@ import {
 } from "@/lib/checkout/package-rules";
 import { PRO_PLAN } from "@/lib/marketing/offer";
 import { proBesideSeatLine } from "@/lib/checkout/deposit-line";
+import { keepPhone } from "@/lib/checkout/keep-phone";
 import { closeOpenRenewals, openRenewal } from "@/lib/checkout/one-checkout";
 import { recordPurchaseGrant } from "@/lib/plans";
 import { pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
@@ -149,12 +150,17 @@ type Recorded =
   | { ok: false; refused?: Refusal };
 
 /** Writes the plan to the account from a finished checkout. The webhook writes the same row. The
- *  mobile number given on the page is kept on the Stripe customer, where the founder reads it (he
+ *  mobile number typed on the page is kept on the payer's account and on the Stripe customer (the founder
  *  calls a family who bought a package without a call). A paid package then ends the student's
  *  Pro plan (package-rules.ts); if Stripe refuses, the webhook tries again. */
-async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): Promise<Recorded> {
+async function record(
+  session: Stripe.Checkout.Session,
+  spec: StripePriceSpec,
+  typed?: string
+): Promise<Recorded> {
   const customer = customerOf(session);
-  const phone = session.customer_details?.phone;
+  const phone = typed || session.customer_details?.phone;
+  await keepPhone(session.metadata?.buyerId ?? session.metadata?.userId, phone, Boolean(typed));
   if (customer && phone && phone !== customer.phone)
     await stripe.customers.update(customer.id, { phone }).catch(() => null);
   if (session.mode === "payment") {
@@ -257,7 +263,9 @@ export async function alertCohortPackage(session: Stripe.Checkout.Session): Prom
  *  the account holds the plan from now. */
 export async function confirmPlanPaid(
   userId: string,
-  sessionId: string
+  sessionId: string,
+  /** The mobile number typed on the page: a wallet may have sent Stripe another one, or none. */
+  typed?: string
 ): Promise<
   | {
       state: "paid" | "clearing";
@@ -273,14 +281,14 @@ export async function confirmPlanPaid(
     const found = await mine(userId, sessionId);
     if (!found || found.session.status !== "complete") return false;
     const { session, spec } = found;
-    const done = await record(session, spec);
+    const done = await record(session, spec, typed);
     if (!done.ok) return done.refused ? { state: "refused", said: done.refused } : false;
     // the founder hears of a card sale now; a bank one when the money arrives (the webhook). Sent
     // once, whichever of this page and the webhook gets there first (billing/alerts.ts).
     await alertCheckoutSale(session);
     return {
       state: stateOf(session, done),
-      phone: phoneOf(session),
+      phone: typed || phoneOf(session),
       ended: done.ended,
       ...(done.trial ? { trial: done.trial } : {}),
       ...(done.late ? { late: true as const } : {}),

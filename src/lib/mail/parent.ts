@@ -104,6 +104,23 @@ export const accountReady = (p: {
   foot: "Two parents? Forward this email. The portal opens for both of you.",
 });
 
+/** The free call is booked, or has another time. The link moves or cancels it, with no account. */
+export const callBooked = (p: {
+  day: string;
+  time: string;
+  minutes: number;
+  url: string;
+}): Mail => ({
+  subject: `Your call is on ${p.day}`,
+  peek: `We'll call you at ${p.time}.`,
+  picture: "clouds-day",
+  title: "We'll call you",
+  body: [
+    { session: { day: p.day, time: p.time, who: `${p.minutes} minutes, on your phone` } },
+    { button: "Move or cancel", href: p.url },
+  ],
+});
+
 export const connected = (p: { student: string; url: string }): Mail => ({
   subject: `${p.student} said yes`,
   peek: "Here's what you can see now, and what helps most.",

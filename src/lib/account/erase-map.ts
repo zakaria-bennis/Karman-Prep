@@ -17,7 +17,15 @@ export const HANDLED: Record<string, string> = {
   "direct_messages.sender_id": "the words go, the row stays",
   "direct_messages.recipient_id": "the words go, the row stays",
   "bookings.student_id": "what was said goes, the session stays for the tutor's pay",
+  "users.phone": "emptied",
   "marketing_leads.email": "deleted",
+  "private_calls.email": "deleted",
+  "private_orders.payer_id": "emptied; the payment stays, with no name",
+  "private_orders.payer_name": "emptied",
+  "private_orders.payer_email": "emptied",
+  "private_orders.payer_phone": "emptied",
+  "private_order_students.user_id": "emptied; the payment stays, with no name",
+  "private_order_students.email": "emptied",
   "school_invites.email": "deleted",
   "school_invites.accepted_user_id": "deleted, whichever email it was sent to",
   "school_assignments.student_user_ids": "taken out of the list",
@@ -67,6 +75,7 @@ export const KEPT: Record<string, string> = {
 /** Goes when the row it belongs to does (deleting the quiz or exam deletes its answers). */
 export const GOES_WITH: Record<string, string> = {
   "quiz_run_responses.student_id": "quiz_runs",
+  "private_calls.phone": "private_calls",
   "exam_responses.student_id": "exam_sittings",
   "catalog_practice_responses.student_id": "catalog_practice_sessions",
   "question_responses.student_id": "quiz_attempts",

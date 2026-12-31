@@ -31,11 +31,4 @@ describe("pickStudent", () => {
   it("refuses a student who is not connected to this parent", () => {
     expect(pickStudent([ANA], "private-10", "someone-else")).toMatchObject({ ok: false });
   });
-
-  it("sends a parent with no student to connect one first", () => {
-    expect(pickStudent([], "private-20", undefined)).toMatchObject({
-      ok: false,
-      redirect: "/dashboard/parent?buy=private-20",
-    });
-  });
 });

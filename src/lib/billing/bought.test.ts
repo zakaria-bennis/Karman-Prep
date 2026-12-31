@@ -9,6 +9,7 @@ const t = vi.hoisted(() => ({
   tables: {} as Record<string, Record<string, unknown>[]>,
   tutor: null as null | { tutorUuid: string },
   payer: null as null | { email: string; manageUrl: string },
+  next: vi.fn(async (..._: unknown[]) => null as null | Record<string, string>),
   send: vi.fn(async (..._: unknown[]) => true),
 }));
 vi.mock("server-only", () => ({}));
@@ -16,6 +17,7 @@ vi.mock("@/lib/school/db", async () => {
   const { memorySupabase: db } = await import("@/test/memory-supabase");
   return { untypedAdmin: () => db(t.tables).client };
 });
+vi.mock("@/lib/private-orders/wait", () => ({ nextStep: t.next }));
 vi.mock("@/lib/chat/extras", () => ({ tutorOf: async () => t.tutor }));
 vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: async () => t.payer }));
 vi.mock("@/lib/reserve/notify", () => ({ appUrl: () => "https://k.test" }));
@@ -75,6 +77,20 @@ it("tells a parent what they bought, for whom and what comes next, once a paymen
     expect(text).toContain(part);
 });
 
+it("sends Private hours with no tutor yet to the call", async () => {
+  t.next.mockResolvedValueOnce({
+    next: "Next, pick a time for your call.",
+    button: "Pick a time",
+    path: "/call?paid=1",
+  });
+  await tellBought(session(), "private-10", "c_maya");
+  expect(sent()[0].text).toContain("Next, pick a time for your call.");
+  expect(sent()[0].text).toContain("https://k.test/call?paid=1");
+  expect(t.next).toHaveBeenCalledWith(
+    expect.objectContaining({ own: false, buyer: expect.objectContaining({ id: "u_dana" }) })
+  );
+});
+
 it("tells a student who paid alone in their own words, with the payments to come", async () => {
   const own = {
     amount_total: 9500,
@@ -99,6 +115,7 @@ it("sends hours to Schedule when there is a tutor already", async () => {
   });
   expect(sent()[0].text).toContain("1 Private hour");
   expect(sent()[0].text).toContain("pick the times in Schedule");
+  expect(t.next).not.toHaveBeenCalled();
 });
 
 it("writes to the parent who pays for Pro, and to nobody when the student does", async () => {

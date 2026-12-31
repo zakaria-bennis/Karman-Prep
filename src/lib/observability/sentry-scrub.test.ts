@@ -93,6 +93,9 @@ describe("addresses that are themselves a key", () => {
     `/join/student/${SECRET}`,
     `/join/parent/${SECRET}`,
     `/join/pay/${SECRET}`,
+    `/join/hours/${SECRET}`,
+    `/family/${SECRET}`,
+    `/family/${SECRET}/start`,
     `/api/lessons/film/${SECRET}`,
     `/api/calendar/feed/${SECRET}.ics`,
   ];

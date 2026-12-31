@@ -9,6 +9,8 @@ import { endKeptPlans } from "@/lib/checkout/package-rules";
 import { syncProWithCohort } from "@/lib/checkout/pro-until-cohort";
 import { claimsToAnswer } from "@/lib/parent/invites";
 import { keepMet } from "@/lib/portal/characters-kept";
+import { provenOrNone } from "@/lib/auth/proven-emails";
+import { studentWait } from "@/lib/private-orders/wait";
 import { loadPortalData, startPortalReads, within, type PortalReads } from "@/lib/portal/load";
 import { accountRow } from "@/lib/student/account";
 import { loadStudentContext } from "@/lib/student/context";
@@ -68,6 +70,11 @@ export default async function StudentPortalPage() {
           return [];
         }),
   ]);
+  if (data.placementPending && ctx.plan.id.startsWith("private-"))
+    data.tutorWait = await studentWait({
+      id: ctx.userId,
+      emails: await provenOrNone(ctx.clerkId),
+    });
   // a character whose challenge is met is theirs for good from this moment on
   if (!ctx.isImpersonating) after(() => keepMet(ctx.clerkId, data));
   return <Portal data={data} viewingAs={ctx.isImpersonating} claims={claims} />;
