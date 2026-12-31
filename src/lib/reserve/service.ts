@@ -9,7 +9,7 @@
 //      sends the family their next steps. Paying never connects a parent to the student's account
 //      (review S7, 2026-12-01): the parent asks, and the student says yes or no in their Settings
 //      (askToConnect in src/lib/parent/invites.ts). The seat, the plan and the payment wait on neither.
-//      saveRegistration: right after paying, the family answers the few questions that get the student
+//      saveRegistration (registration.ts): right after paying, the family answers the few questions that get the student
 //      started (score, goal, what is hardest, class times). Asked after payment on purpose.
 //   4. claimReservation: when a parent bought the seat, the student opens their own link and makes
 //      their account; the paid seat is attached to it. The founder then places the student in a class
@@ -46,7 +46,7 @@ import { UNDECIDED, allPrograms, notRunning, seatPaidFor, seatSale } from "./pro
 import { isSeatParent, newLinks, seatPayPath } from "./pay-path";
 import { rememberOnAccount } from "./remember";
 import type { Buyer, Reservation } from "./types";
-import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./schemas";
+import { detailsSchema, emailSchema, seatSchema } from "./schemas";
 
 export type ReserveResult<T> =
   | { ok: true; value: T }
@@ -95,8 +95,19 @@ export async function startReservation(
   const open = await newestStarted(buyer.clerkId);
   if (open && (await checkoutMade(open)) === "free") {
     const change = { filled_by: c.filledBy, parent_email: c.email, ...newLinks(open, c.email) };
-    await db.from(TABLE).update(change).eq("id", open.id);
-    return { ok: true, value: { id: open.id } };
+    // still unpaid as this is written: a payment that lands first keeps its links, and this is a new one
+    const { data: kept, error: unsaved } = await db
+      .from(TABLE)
+      .update(change)
+      .eq("id", open.id)
+      .eq("status", "started")
+      .select("id")
+      .maybeSingle();
+    if (unsaved) {
+      console.error("[reserve] could not save the reservation", unsaved);
+      return { ok: false, error: "server" };
+    }
+    if (kept) return { ok: true, value: { id: open.id } };
   }
   const { data, error } = await db
     .from(TABLE)
@@ -507,58 +518,6 @@ export async function reservationExpired(
     ],
     r.parent_email
   );
-}
-
-/** The questions asked right after payment, saved to the paid seat, and sent on to the founder. */
-export async function saveRegistration(
-  input: unknown,
-  by: string | null
-): Promise<ReserveResult<null>> {
-  const parsed = registrationSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "invalid" };
-  const a = parsed.data;
-  const before = await findReservation(a.token);
-  const { data, error } = await createAdminClient()
-    .from(TABLE)
-    .update({
-      start_score: a.startScore ? Number(a.startScore) : null,
-      details: {
-        ...(before?.details ?? {}),
-        goalScore: Number(a.goalScore),
-        hardest: a.hardest,
-        times: a.times,
-        note: a.note,
-      },
-      registered_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("claim_token", a.token)
-    .in("status", ["paid", "placed"])
-    .select("*")
-    .maybeSingle();
-  if (error) {
-    console.error("[reserve] could not save the registration", error);
-    return { ok: false, error: "server" };
-  }
-  if (!data) return { ok: false, error: "invalid" };
-  const r = data as Reservation;
-  // the student's account learns the first answers too, and later ones only from the student (`by`)
-  if (r.clerk_user_id && (!before?.registered_at || by === r.clerk_user_id))
-    await rememberOnAccount(r, r.clerk_user_id);
-  await tellFounder(
-    `Registered: ${r.student_first_name ?? r.parent_email}`,
-    [
-      "The family answered the questions that get the student started.",
-      "",
-      ...describe(r),
-      `Goal score: ${a.goalScore}`,
-      `Hardest right now: ${a.hardest}`,
-      `Can make classes: ${a.times.join(", ")}`,
-      a.note ? `Note: ${a.note}` : "",
-    ].filter((l, i) => l !== "" || i === 1),
-    r.parent_email
-  );
-  return { ok: true, value: null };
 }
 
 export async function findReservation(token: string): Promise<Reservation | null> {
