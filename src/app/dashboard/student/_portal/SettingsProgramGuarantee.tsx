@@ -87,18 +87,20 @@ function Claim({
       )}
       {(report || (v.afterSat && v.takes.final)) && (
         <Group title={W.newScore}>
-          <div className={styles.block}>
-            {report?.total ? (
-              <p className={styles.note}>
-                <b>{PRO_WORDS.read.replace("{total}", String(report.total))}</b>
-                {report.testDate
-                  ? ` ${PRO_WORDS.readDate.replace("{date}", sayDay(report.testDate))}`
-                  : ""}
-              </p>
-            ) : v.takes.final ? (
-              <p className={styles.note}>{W.send(v.plan)}</p>
-            ) : null}
-          </div>
+          {(report?.total || v.takes.final) && (
+            <div className={styles.block}>
+              {report?.total ? (
+                <p className={styles.note}>
+                  <b>{PRO_WORDS.read.replace("{total}", String(report.total))}</b>
+                  {report.testDate
+                    ? ` ${PRO_WORDS.readDate.replace("{date}", sayDay(report.testDate))}`
+                    : ""}
+                </p>
+              ) : (
+                <p className={styles.note}>{W.send(v.plan)}</p>
+              )}
+            </div>
+          )}
           {report && v.why && v.why !== "answered" && (
             <Say tone={v.why === "kept" ? "done" : undefined}>{whyFor(v.why)}</Say>
           )}
