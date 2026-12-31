@@ -224,7 +224,7 @@
   font-weight: 600;
 }
 .sum b {
-  font: 750 34px/1.05 var(--font-heading);
+  font: 750 28px/1.05 var(--font-heading);
 }
 .small.small {
   font-size: 14px;
@@ -372,7 +372,7 @@
     display: none;
   }
   .sum b {
-    font-size: 21px;
+    font-size: 18px;
   }
   .sum.sum,
   .file.file {
@@ -415,4 +415,14 @@
   transition: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+/* on a low screen the rows give way together, so the last one is never cut */
+@media (min-width: 821px) {
+  .rows.rows {
+    grid-auto-rows: minmax(0, 54px);
+  }
+  .rows.rows li {
+    min-height: 0;
+    padding-block: 2px;
+  }
 }

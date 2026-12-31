@@ -476,3 +476,24 @@
   outline: 0 !important;
   box-shadow: none !important;
 }
+
+.sent {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 360px) {
+  .kit.kit :global(.btn) {
+    max-width: 100%;
+    padding-inline: 20px;
+    font-size: 16px;
+  }
+  .kit.kit .link {
+    justify-self: stretch;
+  }
+}
+
+.back b {
+  display: block;
+}
+.problem.problem {
+  text-align: left;
+}

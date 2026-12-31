@@ -133,3 +133,36 @@
     animation: none;
   }
 }
+
+/* by day the valley is snow, so what stands on it is dark */
+:global(.ks.lit[data-mode="light"]) .a[data-at="open"] .form {
+  color: var(--ink);
+}
+:global(.ks.lit[data-mode="light"]) .a[data-at="open"] :is(h1, p, dl) {
+  text-shadow: 0 0 18px rgb(255 255 255 / 0.85);
+}
+@media (min-width: 821px) {
+  :global(.ks.lit[data-mode="light"]) .a[data-at="open"] .form {
+    padding: 32px;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+  }
+}
+@media (min-width: 821px) and (max-height: 800px) {
+  .a[data-at] {
+    padding-top: 78px;
+    padding-bottom: 16px;
+  }
+  .form {
+    gap: 11px;
+    padding-block: 20px;
+  }
+  .form label[data-busy],
+  .a[data-at="teach"] .form label {
+    min-height: 60px;
+  }
+  .a .side [data-pane="lesson"] li small {
+    display: none;
+  }
+}

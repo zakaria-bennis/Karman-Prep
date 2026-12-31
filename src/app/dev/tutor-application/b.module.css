@@ -64,13 +64,13 @@
 .part[data-part="resume"] {
   --x: 57;
   --y: 78;
-  --w: 21;
+  --w: 18;
   --h: 22;
 }
 .part[data-part="pay"] {
-  --x: 79;
+  --x: 76;
   --y: 78;
-  --w: 21;
+  --w: 24;
   --h: 22;
 }
 .b[data-at="open"] .part[data-part="banner"] {
@@ -317,7 +317,7 @@
   display: none;
 }
 .b[data-at="teach"] .part[data-part="lesson"] section > ul {
-  grid-auto-rows: minmax(50px, 92px);
+  grid-auto-rows: minmax(0, 92px);
 }
 .dock {
   display: flex;
@@ -448,7 +448,7 @@
     opacity: 0;
     visibility: hidden;
   }
-  .b[data-at="you"] .page p {
+  .b[data-at="you"] .page p:not([role="alert"]) {
     display: block;
   }
   .b[data-at="teach"] .page.page {
@@ -560,5 +560,91 @@
   .private,
   .big > * {
     animation: none;
+  }
+}
+
+:global(.ks.lit[data-mode="light"]) .dock {
+  color: var(--ink);
+}
+:global(.ks.lit[data-mode="light"]) .dock > p {
+  text-shadow: 0 0 14px rgb(255 255 255 / 0.9);
+}
+.private.private > div > label:not([data-over]) {
+  background: none !important;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (max-width: 820px) {
+  .dock > .wide {
+    display: none;
+  }
+  .b .pick [role="group"] {
+    grid-template-columns: 1fr 1.55fr;
+  }
+  .b[data-at="teach"] .part[data-part="banner"] {
+    height: auto;
+    min-height: 116px;
+  }
+  .b [data-long] h2 + p {
+    display: none;
+  }
+  .b[data-at="review"] .page.page {
+    min-height: 690px;
+  }
+  .b[data-at="review"] .part[data-part="lesson"] li {
+    min-height: 0;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .b[data-at="review"] .part[data-part="lesson"] li :is(b, small) {
+    font-size: 13px;
+    line-height: 1.15;
+  }
+  .b[data-at="review"] section[data-pane] {
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .b .pick [role="group"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nameIn[data-long] {
+    font-size: 25px;
+  }
+  .b[data-at="review"] .part[data-part="lesson"] li small {
+    display: none;
+  }
+}
+
+/* its line lights up and the cursor stands in the name itself; a frame would cut through the painting */
+.nameIn.nameIn textarea:is(:focus, :focus-visible) {
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+/* a low laptop screen: everything still stands on it at once */
+@media (min-width: 821px) and (max-height: 800px) {
+  .b[data-at] {
+    grid-template-rows: minmax(470px, 1fr) auto;
+    gap: 8px;
+    padding-top: 78px;
+    padding-bottom: 10px;
+  }
+  .b[data-at="open"] {
+    grid-template-rows: minmax(470px, 1fr);
+    padding-bottom: 20px;
+  }
+  .b .page section[data-pane] {
+    gap: 4px;
+    padding-block: 12px;
+  }
+  .b[data-at="review"] .part[data-part="lesson"] li small {
+    display: none;
+  }
+  .after.after {
+    padding: 76px 20px 16px;
+  }
+  .after.after .over {
+    height: 118px;
   }
 }

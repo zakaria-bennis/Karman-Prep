@@ -3,7 +3,7 @@
 // B, "On the page": there is no form. The page is the whole screen and each part of it is filled in where it will stay:
 // the name is typed as the page's own headline, the subjects are pressed onto the lesson, the video is recorded in its
 // frame. The part being filled in is large; when it is done it shrinks to its place and the next one opens.
-import { Adult, Pill, ResumeUpload, ScoreUpload, Subjects } from "./Fields";
+import { Adult, Pill, Problem, ResumeUpload, ScoreUpload, Subjects } from "./Fields";
 import Later from "./Later";
 import { Banner, LessonPane, PayPane, Pills, ResumePane, VideoPane, Written } from "./PagePieces";
 import t from "@/app/tutor/_portal/today.module.css";
@@ -85,11 +85,7 @@ export default function VersionB({ app, next, send, record, fail, stage, onStage
                     }}
                   />
                 </label>
-                {app.problems.name ? (
-                  <p className={f.problem} id="ta-name-msg" role="alert">
-                    <span>{app.problems.name}</span>
-                  </p>
-                ) : null}
+                <Problem app={app} k="name" />
                 <div className={s.under}>
                   <Pill app={app} k="email" label={W.you.email} />
                   <Adult app={app} />
@@ -122,6 +118,11 @@ export default function VersionB({ app, next, send, record, fail, stage, onStage
             <div className={s.pick}>
               <h1>{W.teach.title}</h1>
               <Subjects app={app} />
+              {a.subjects.length ? (
+                <p className={f.tell} data-phone>
+                  {W.teach.tell}
+                </p>
+              ) : null}
             </div>
           ) : null}
           <LessonPane a={a} corner={change("teach")} />
@@ -152,7 +153,10 @@ export default function VersionB({ app, next, send, record, fail, stage, onStage
               Back
             </button>
           )}
-          {at === "teach" && a.subjects.length ? <p className={f.tell}>{W.teach.tell}</p> : null}
+          {at !== "you" && at !== "review" && app.back ? <Back app={app} onGo={app.fresh} /> : null}
+          {at === "teach" && !app.back && a.subjects.length ? (
+            <p className={`${f.tell} ${s.wide}`}>{W.teach.tell}</p>
+          ) : null}
           {at === "record" ? null : (
             <Go
               label={at === "you" ? W.you.go : at === "teach" ? W.teach.go : W.review.go}

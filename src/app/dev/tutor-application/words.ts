@@ -1,9 +1,10 @@
 // Every word of the tutor application mockups (/dev/tutor-application). Not the live site's copy: when one of the two
 // versions is chosen, the words move to src/lib/marketing/site-copy.ts.
-// Not decided yet, and shown as a blank: the pay for an hour, the gift card and the pay for the exam.
+// The three amounts are the founder's (2026-12-31). The two thank-yous are for time given live: only he sends them, one
+// per person, after he has seen the person. Nothing is sent by itself, and nothing is given for the application.
 import { SAMPLE_DAYS } from "./when";
 
-export const RATE = "$__";
+export const RATE = "$30 to $60";
 export type Subject = "Math" | "Reading and Writing";
 export const SUBJECTS: readonly Subject[] = ["Math", "Reading and Writing"];
 
@@ -100,7 +101,7 @@ export const W = {
     score: "Add an image of your best SAT score report.",
     scoreType: "That isn't an image. Upload a photo or a screenshot of your score report.",
     size: "That file is over 10 MB. Try a smaller one.",
-    failed: "That didn't upload. Your file is fine. Try again.",
+    failed: "That didn't upload. Your file is fine.",
     resume: "Add your resume as a PDF.",
     resumeType: "That isn't a PDF. Save your resume as a PDF, then choose it.",
     video: "Record your video, then press Use this video.",
@@ -137,14 +138,14 @@ export const LATER = {
   booked: { title: "Your teaching call is booked", line: "The link to join is in your email." },
   thanks: {
     title: "Thank you for teaching with us",
-    line: "Zakaria sent you a gift card for your time.",
+    line: "Zakaria sent you a gift card to thank you for your time.",
     card: "Gift card",
-    amount: RATE,
+    amount: "$20",
     go: "Open your gift card",
   },
   exam: {
     title: "The last part is an SAT",
-    line: `A full SAT, taken live with Zakaria. It's paid: ${RATE}.`,
+    line: "A full SAT, taken live with Zakaria. Afterward he sends you $75 to thank you for your time.",
     before: "We don't share exam scores. We'll tell you our decision.",
     go: "Book it",
   },
@@ -153,8 +154,8 @@ export const LATER = {
     line: "The link to join is in your email. Zakaria is there the whole time.",
   },
   paid: {
-    title: "Your exam pay is on its way",
-    line: `Zakaria sent your ${RATE}. We'll email you our decision by ${SAMPLE_DAYS.decide}.`,
+    title: "Thank you for taking the exam",
+    line: `Zakaria sent you $75 for your time. We'll email you our decision by ${SAMPLE_DAYS.decide}.`,
   },
 } as const;
 export type Stage = "wait" | "call" | "booked" | "thanks" | "exam" | "sat" | "paid";
