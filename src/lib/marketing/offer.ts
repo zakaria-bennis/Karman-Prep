@@ -135,7 +135,7 @@ export const MARCH_PROGRAM = {
     },
     {
       title: "A daily report for parents",
-      detail: "The work done, the predicted score and a note from the tutor.",
+      detail: "The work done and the predicted score.",
     },
   ] satisfies ProgramInclusion[],
 } as const;
@@ -238,7 +238,7 @@ export const PRIVATE_INCLUDES: ProgramInclusion[] = [
     detail: "Test mechanics and skill workshops, with everyone in the program.",
   },
   {
-    title: "A note to parents after every session",
+    title: "An update to parents after every session",
     detail: "What you worked on, what improved and what comes next.",
   },
 ];
