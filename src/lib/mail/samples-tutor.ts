@@ -3,7 +3,7 @@ import type { Row } from "./samples";
 import * as tutor from "./tutor";
 
 export const URL = "https://karmanprep.com";
-export const at = { day: "Tuesday, January 5", time: "5:00 to 6:00 PM CST" };
+export const at = { day: "Tuesday, January 5", time: "5:00 to 6:00 PM" };
 
 export const TUTOR_ROWS: Row[] = [
   [
@@ -97,7 +97,7 @@ export const TUTOR_ROWS: Row[] = [
       kind: "moved",
       student: "Maya",
       session: at,
-      was: "Monday, January 4, 4:00 PM CST",
+      was: "Monday, January 4, 4:00 PM",
       url: URL,
     }),
   ],
