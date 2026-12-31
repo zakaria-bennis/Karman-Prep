@@ -11,6 +11,7 @@ import { DANGER_STOPPED } from "@/lib/moderation/danger";
 import { steadyLinks } from "@/lib/chat/media";
 import { preparePhoto } from "@/lib/chat/photo";
 import { CHAT_CLOSED, type SharedQuestion } from "@/lib/chat/shared";
+import { follow, withLocal } from "./chatCopies";
 import { meet, newId, store, type Msg, type Reaction, type Remote, type Thread } from "./chatStore";
 
 type Reactions = { mine: string | null; counts: Record<string, number> };
@@ -92,30 +93,6 @@ const post = <T>(url: string, body: unknown) =>
 const oldestFirst = <T extends { created_at: string }>(rows: T[]) =>
   [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
 
-/** The messages that were in the chat when one was sent from here, by that one's id. A copy the server gives
- *  back is told by not being among them: never by its time, since the device's clock may be wrong. */
-const heldBefore = new Map<string, ReadonlySet<string>>();
-/** The server's own copy of a message sent from here, under its own id: one it stopped, and one whose answer
- *  was lost on the way back though it was delivered. */
-const isCopy = (kept: Msg, here: Msg) =>
-  kept.from === "me" &&
-  (kept.text ?? "") === (here.text ?? "") &&
-  !kept.photo === !here.photo &&
-  // sent before the chat had been read: only the time is left to go by
-  (heldBefore.has(here.id) ? !heldBefore.get(here.id)?.has(kept.id) : kept.at > here.at - 2000);
-/** What was typed here and the server does not hold (still going, or stopped) stays on the page, right after
- *  the messages that were there when it was sent. */
-export const withLocal = (fresh: Msg[], old: Msg[] | undefined): Msg[] => {
-  const out = [...fresh];
-  for (const m of old ?? []) {
-    if (m.state !== "sending" && m.state !== "blocked") continue;
-    if (fresh.some((x) => x.id === m.id || isCopy(x, m))) continue;
-    const held = heldBefore.get(m.id);
-    const last = held ? out.findLastIndex((x) => held.has(x.id)) : -1;
-    out.splice(last < 0 ? out.length : last + 1, 0, m);
-  }
-  return out;
-};
 /** Sent without waiting: a lost connection is no error here, the next read puts it right. */
 const quietly = (going: Promise<unknown>) => void going.catch(() => undefined);
 
@@ -529,13 +506,26 @@ export async function connectLive(
       typedAt = 0;
       const now = store.get().threads.find((t) => t.id === thread.id);
       // a chat not read yet cannot tell an old message from a new one
-      if (now?.loaded) heldBefore.set(id, new Set([...now.msgs.map((m) => m.id), id]));
+      const copies = follow(mine, now?.loaded ? now.msgs : null);
       own.change(thread.id, (t) => ({ ...t, msgs: [...t.msgs, mine] }));
       const mark = (patch: Partial<Msg>) =>
         own.change(thread.id, (t) => ({
           ...t,
           msgs: t.msgs.map((m) => (m.id === id ? { ...m, ...patch } : m)),
         }));
+      /** One hidden behind a copy that was not its own is shown again. */
+      const show = (back: Msg | null) =>
+        back && own.change(thread.id, (t) => ({ ...t, msgs: withLocal(t.msgs, [back]) }));
+      /** Not sent, and said so: also when another's copy had been taken for this one. */
+      const failed = (note: string, stopped = false) => {
+        mark({ state: "blocked", note });
+        show(copies.refused({ ...mine, state: "blocked", note }, stopped));
+      };
+      /** No answer came back: it may have been kept all the same. */
+      const lost = (note: string) => {
+        copies.lost({ ...mine, state: "blocked", note });
+        mark({ state: "blocked", note });
+      };
       void (async () => {
         try {
           let mediaUrls: string[] = [];
@@ -547,10 +537,7 @@ export async function connectLive(
               body: form,
             });
             if (!up.ok || !up.body.path)
-              return mark({
-                state: "blocked",
-                note: up.body.error ?? "The photo could not be uploaded.",
-              });
+              return failed(up.body.error ?? "The photo could not be uploaded.");
             mediaUrls = [up.body.path];
           }
           const extras = {
@@ -559,6 +546,7 @@ export async function connectLive(
             ...(body.question ? { question: body.question } : {}),
             ...(body.replyTo && UUID.test(body.replyTo) ? { parentMessageId: body.replyTo } : {}),
           };
+          copies.asked();
           const sent = await post<SendAnswer>(
             thread.channelId ? "/api/chat/send" : "/api/chat/dm",
             thread.channelId
@@ -571,6 +559,7 @@ export async function connectLive(
           );
           if (sent.ok && !sent.body.rejected) {
             mark({ state: "sent" });
+            show(copies.arrived((sent.body.message as { id?: string } | undefined)?.id));
             if (thread.kind === "tutor" && me.afterHours) assistantSince = Date.now();
             stamps.delete(thread.id);
             return quietly(load());
@@ -580,7 +569,9 @@ export async function connectLive(
             typeof sent.body.message === "string"
               ? sent.body.message
               : (sent.body.error ?? "Not sent.");
-          mark({ state: "blocked", note: said });
+          // with no words of Karman's own it broke on the way, and may have been kept before that
+          if (sent.body.rejected || sent.body.error) failed(said, sent.body.rejected);
+          else lost(said);
           // kept with what the server last said of this student, or the next read would forget it
           if (sent.body.paused) me = { ...me, paused: true, tutorReviews: sent.body.tutorReviews };
           if (sent.body.warning || sent.body.paused)
@@ -592,7 +583,7 @@ export async function connectLive(
         } catch (error) {
           // a photo that can't be used says why itself; a lost connection has only the browser's words
           const why = error instanceof Error && !(error instanceof TypeError) ? error.message : "";
-          mark({ state: "blocked", note: why || "That didn't send. Try again in a minute." });
+          lost(why || "That didn't send. Try again in a minute.");
         }
       })();
     },

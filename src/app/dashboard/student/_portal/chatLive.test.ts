@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chat, personOf, store } from "./chatStore";
-import { connectLive, withLocal } from "./chatLive";
+import { withLocal } from "./chatCopies";
+import { connectLive } from "./chatLive";
 
 const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 

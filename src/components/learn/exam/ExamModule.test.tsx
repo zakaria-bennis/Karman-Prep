@@ -649,4 +649,32 @@ describe("the page goes away before the timer has saved", () => {
     second.shown.unmount();
     expect(second.onLeaving).not.toHaveBeenCalled();
   });
+
+  it("closed or left while a save is on its way: the answers go again, since that save may go with it", async () => {
+    const onLeaving = vi.fn();
+    const shown = show(
+      vi.fn(() => new Promise<void>(() => {})),
+      undefined,
+      undefined,
+      undefined,
+      onLeaving
+    );
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(onLeaving).toHaveBeenLastCalledWith(sentB);
+    shown.unmount();
+    expect(onLeaving).toHaveBeenCalledTimes(2);
+  });
+
+  it("a module that is in sends nothing more", async () => {
+    const onLeaving = vi.fn();
+    const shown = show(vi.fn(), undefined, undefined, undefined, onLeaving);
+    fireEvent.click(screen.getByText("pick"));
+    fireEvent.click(screen.getByText("submit"));
+    await flush();
+    window.dispatchEvent(new Event("pagehide"));
+    shown.unmount();
+    expect(onLeaving).not.toHaveBeenCalled();
+  });
 });

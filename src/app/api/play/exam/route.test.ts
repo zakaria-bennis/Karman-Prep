@@ -2,8 +2,18 @@
 // answer comes back as it is. Invented ids only.
 import { beforeEach, expect, it, vi } from "vitest";
 
-const { submit, save } = vi.hoisted(() => ({ submit: vi.fn(), save: vi.fn() }));
-vi.mock("@/app/learn/exam-actions", () => ({ actionExamSubmit: submit, actionExamSave: save }));
+const { submit, save, state, endBreak } = vi.hoisted(() => ({
+  submit: vi.fn(),
+  save: vi.fn(),
+  state: vi.fn(),
+  endBreak: vi.fn(),
+}));
+vi.mock("@/app/learn/exam-actions", () => ({
+  actionExamSubmit: submit,
+  actionExamSave: save,
+  actionExamState: state,
+  actionExamEndBreak: endBreak,
+}));
 
 import { POST } from "./route";
 
@@ -45,4 +55,16 @@ it("a page going away saves its answers and submits nothing", async () => {
   });
   expect(submit).not.toHaveBeenCalled();
   expect(await res.json()).toEqual({ ok: true, value: { saved: 1 } });
+});
+
+it("reads where the exam is, and ends its break, each by its own action", async () => {
+  state.mockResolvedValue({ ok: true, value: { stage: "break" } });
+  endBreak.mockResolvedValue({ ok: true, value: { stage: "module" } });
+  const read = await post({ form: 3, read: true });
+  expect(state).toHaveBeenCalledExactlyOnceWith({ form: 3 });
+  expect(await read.json()).toEqual({ ok: true, value: { stage: "break" } });
+  const ended = await post({ sittingId: "sitting", endBreak: true });
+  expect(endBreak).toHaveBeenCalledExactlyOnceWith({ sittingId: "sitting" });
+  expect(await ended.json()).toEqual({ ok: true, value: { stage: "module" } });
+  expect(submit).not.toHaveBeenCalled();
 });

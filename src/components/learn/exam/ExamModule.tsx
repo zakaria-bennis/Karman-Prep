@@ -246,9 +246,10 @@ export function ExamModule({
 
   // The page may never come back once it is hidden (a phone closes it in the background), closed or left by
   // Back: what the timer has not saved yet goes now. The tab stays the one to say it was saved, so a send
-  // that fails is sent again by the timer when the page is still there.
+  // that fails is sent again by the timer when the page is still there. A save still on its way may go with
+  // the page, so until it is answered its answers go again (the server keeps the later of two).
   useEffect(() => {
-    const send = () => dirty.current && onLeaving(list());
+    const send = () => (dirty.current || inFlight.current) && onLeaving(list());
     const hidden = () => document.hidden && send();
     window.addEventListener("pagehide", send);
     document.addEventListener("visibilitychange", hidden);
@@ -266,7 +267,7 @@ export function ExamModule({
   useEffect(
     () => () => {
       // a module being submitted takes its answers along
-      if (dirty.current && !sending.current) lastSend.current(list());
+      if ((dirty.current || inFlight.current) && !sending.current) lastSend.current(list());
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
@@ -299,6 +300,7 @@ export function ExamModule({
 
   /** The module is in: nothing of it is kept on this device any more. */
   const forget = () => {
+    dirty.current = false;
     clearWorkspaces(attemptKey);
     clearAnswerTimes(attemptKey);
     clearMarks(attemptKey);

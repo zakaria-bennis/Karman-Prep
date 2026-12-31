@@ -3,7 +3,7 @@
 // move and cancel also goes to the booking endpoints (/api/bookings/*, through Cal.com), and is put
 // back if the server refuses it, with the server's own sentence said to the student. A parent books, moves
 // and cancels for their child with the same store (`schedule.load(real, child)`).
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { RealSchedule } from "@/lib/portal/schedule";
 import {
   TUTOR,
@@ -268,6 +268,18 @@ const zone = () => {
     return "America/Chicago";
   }
 };
+
+/** A change whose answer was lost: whoever shows the sessions reads the page again, once, also when it was
+ *  opened only after the answer was lost. */
+export function useReadAgain(read: () => void): void {
+  const { unsure } = useSchedule();
+  useEffect(() => {
+    if (!state.unsure) return;
+    set({ ...state, unsure: 0 });
+    // once the menu has written the address: a tab just opened still stands at the one before (useFreshPage)
+    setTimeout(read);
+  }, [unsure, read]);
+}
 
 let toldBlocked = false;
 /** The booking screen has no times to offer because the tutor has no booking calendar yet: Karman is

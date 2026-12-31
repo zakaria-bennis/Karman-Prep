@@ -3,7 +3,7 @@
 // once when the store module loads (review of PR 474): a page left open, or opened after midnight,
 // must not show sessions counted from the day the code was first loaded.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { dayStart } from "@/lib/dates/calendar-days";
 
 afterEach(() => {
@@ -132,6 +132,27 @@ describe("a real student's Schedule after a change", () => {
     expect(await schedule.book({ start })).toBe(false);
     expect(renderHook(() => useSaid()).result.current?.text).toMatch(/couldn't confirm/);
     expect(renderHook(() => useSchedule()).result.current.unsure).toBe(1);
+  });
+
+  it("is read again once after a lost answer, by whoever shows the sessions next", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    answers(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const { schedule, useReadAgain } = await import("./scheduleStore");
+    schedule.load(real());
+    await schedule.book({ start });
+    // the tab was left before the answer was lost: opened after it, it reads again
+    const read = vi.fn();
+    const shown = renderHook(() => useReadAgain(read));
+    await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
+    // and one that stays open reads again each time
+    await act(async () => void (await schedule.book({ start })));
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    shown.unmount();
+    renderHook(() => useReadAgain(read));
+    await new Promise((done) => setTimeout(done, 5));
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it("puts one child's refused booking back on that child only", async () => {
