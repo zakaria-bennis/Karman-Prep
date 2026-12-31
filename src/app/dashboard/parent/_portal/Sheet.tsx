@@ -36,7 +36,10 @@ export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () =>
 
   if (!child) return null;
   const session = ask?.sessionId ? child.upcoming.find((s) => s.id === ask.sessionId) : undefined;
-  const when = session ? `${dayWord(session.startsAt)}, ${timeOf(session.startsAt)}` : "";
+  // "Tomorrow" stands inside a sentence here; a weekday or a month keeps its capital
+  const when = session
+    ? `${dayWord(session.startsAt).replace(/^To(day|morrow)\b/, "to$1")}, ${timeOf(session.startsAt)}`
+    : "";
   const to = child.writesTo ? "tutor" : "support";
   const title: Record<SendKind, string> = {
     message: `Write to ${child.writesTo ?? SUPPORT}`,
