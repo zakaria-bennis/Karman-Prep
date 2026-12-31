@@ -11,7 +11,7 @@ vi.mock("./links", () => ({ zoomOpenTo: () => true }));
 vi.mock("./zoom-links", () => ({ personalZoomLinks: async () => new Map() }));
 vi.mock("./zoom", () => ({ moveZoomMeeting: h.zoom, zoomMeeting: h.made }));
 
-import { moveClash, moveOwnSessions } from "./own-session-move";
+import { cancelOwnSessions, moveClash, moveOwnSessions } from "./own-session-move";
 import { addOwnSessions, type OwnSession } from "./own-sessions";
 
 const tutor = { userId: "u-priya", zone: "UTC" };
@@ -24,6 +24,7 @@ const row = (id: string, starts_at: string, more = {}) => ({
   minutes: 60,
   join_url: null as string | null,
   canceled_at: null as string | null,
+  status_sent_at: null as string | null,
   ...more,
 });
 const of = (id: string, start: string) =>
@@ -57,6 +58,32 @@ beforeEach(() => {
   vi.clearAllMocks();
   answer = { done: "moved" };
   h.zoom.mockResolvedValue(true);
+});
+
+describe("canceling", () => {
+  const weeks = () => [
+    row("before", at(5)),
+    row("a", at(12)),
+    row("b", at(19)),
+    row("sent", at(26), { status_sent_at: at(26, 20) }),
+    row("other day", at(20)),
+    row("longer", at(26), { minutes: 90 }),
+    row("mia", at(26), { student_user_id: "u-mia" }),
+  ];
+
+  it("takes off one alone, or it and the same session in the weeks after, at one moment", async () => {
+    const all = weeks();
+    has(all);
+    expect(await cancelOwnSessions(tutor, of("a", at(12)), false)).toEqual(["a"]);
+    has(all.map((r) => ({ ...r, canceled_at: null })));
+    expect(await cancelOwnSessions(tutor, of("a", at(12)), true)).toEqual(["a", "b"]);
+  });
+
+  it("answers none when it is not this tutor's", async () => {
+    has(weeks());
+    const theirs = { ...tutor, userId: "u-omar" };
+    expect(await cancelOwnSessions(theirs, of("a", at(12)), true)).toEqual([]);
+  });
 });
 
 describe("moving", () => {

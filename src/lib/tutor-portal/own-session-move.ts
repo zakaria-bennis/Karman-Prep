@@ -1,5 +1,5 @@
-// Moving an outside tutor's own sessions: one, or it and the same session in the weeks after, every one of them
-// or none (move_own_sessions in the database). Server only; the caller has been checked
+// Moving and canceling an outside tutor's own sessions: one, or it and the same session in the weeks after, every one
+// of them or none (a move by move_own_sessions in the database). Server only; the caller has been checked
 // (own-session-actions.ts).
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -44,6 +44,29 @@ type Tutor = { userId: string; zone: string };
 /** Where this session goes, and the weeks after it when they go too. */
 const movesOf = async (tutor: Tutor, of: OwnSession, to: string, following: boolean) =>
   movedRow(await fromHere(tutor.userId, of, following), of.start, to, tutor.zone);
+
+/** Cancels this session, or it and the weeks after it. Answers which are off; none when nothing was. */
+export async function cancelOwnSessions(
+  tutor: Tutor,
+  of: OwnSession,
+  following: boolean
+): Promise<string[]> {
+  const row = await movesOf(tutor, of, of.start, following).catch(() => []);
+  if (row.length === 0) return [];
+  const { data, error } = await db()
+    .from("tutor_own_sessions")
+    // one moment for them all: the family gets one email about it (mail/runs/sessions.ts)
+    .update({ canceled_at: new Date().toISOString() })
+    .in(
+      "id",
+      row.map((r) => r.of.id)
+    )
+    .eq("tutor_user_id", tutor.userId)
+    .is("canceled_at", null)
+    .is("status_sent_at", null)
+    .select("id");
+  return error ? [] : ((data ?? []) as { id: string }[]).map((r) => r.id);
+}
 
 /** What the move would run into, before it is asked for. */
 export async function moveClash(

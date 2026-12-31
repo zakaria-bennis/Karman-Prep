@@ -58,7 +58,7 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
       <Sheet open={missing} title={of.who} onClose={() => setMissing(false)}>
         <Missed
           of={of}
-          first={student?.first ?? of.who}
+          student={{ clerkId: student?.clerkId ?? "", first: student?.first ?? of.who }}
           onSaved={() => undefined}
           onKeep={() => setMissing(false)}
           onDone={close}

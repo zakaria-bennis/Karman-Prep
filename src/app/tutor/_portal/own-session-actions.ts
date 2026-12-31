@@ -13,11 +13,12 @@ import { codeStudent } from "@/lib/tutor-portal/code-student";
 import { calendarSoon } from "@/lib/tutor-calendar/connection";
 import { clashLine, type Clash } from "@/lib/tutor-portal/own-session-clash";
 import { weekly, weeksUntil } from "@/lib/tutor-portal/own-session-days";
-import { moveClash, moveOwnSessions } from "@/lib/tutor-portal/own-session-move";
+import { ownMailsFor } from "@/lib/tutor-portal/own-session-mails";
+import { cancelOwnSessions, moveClash, moveOwnSessions } from "@/lib/tutor-portal/own-session-move";
 import { tellMoved, type Told } from "@/lib/tutor-portal/own-session-told";
+import type { OwnMails } from "@/lib/tutor-portal/own-session-words";
 import {
   addOwnSessions,
-  cancelOwnSession,
   markOwnNoShow,
   ownSessionById,
   ownSessionClash,
@@ -156,15 +157,34 @@ export async function actionMoveOwnSession(
   return { ok: true, value: { ...done, told } };
 }
 
-export async function actionCancelOwnSession(raw: z.infer<typeof one>): Promise<Done> {
-  const parsed = one.safeParse(raw);
+/** Whether a student's family is emailed when a session of theirs is added, canceled or marked missed. */
+export async function actionOwnMails(raw: { studentClerkId: string }): Promise<Done<OwnMails>> {
+  const parsed = addInput.pick({ studentClerkId: true }).safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "That student wasn't found." };
+  const who = await codeStudent(parsed.data.studentClerkId);
+  if (typeof who === "string") return { ok: false, error: who };
+  const mails = await ownMailsFor(who.studentUserId).catch(() => null);
+  return mails ? { ok: true, value: mails } : { ok: false, error: "That couldn't be read." };
+}
+
+/** The weeks after it too, by the tutor's own clock. */
+const cancelInput = one.extend({ following: z.boolean(), zone });
+
+/** Cancels a session, or it and the same session in the weeks after. Answers which are off the Schedule. */
+export async function actionCancelOwnSession(
+  raw: z.infer<typeof cancelInput>
+): Promise<Done<string[]>> {
+  const parsed = cancelInput.safeParse(raw);
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (!parsed.success || !(await cancelOwnSession(caller.userId, parsed.data.sessionId)))
-    return { ok: false, error: "That session wasn't found." };
+  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
+  const { sessionId, following, zone } = parsed.data;
+  const session = await ownSessionById(caller.userId, sessionId);
+  const off = session && (await cancelOwnSessions({ ...caller, zone }, session, following));
+  if (!off?.length) return { ok: false, error: "That session wasn't found." };
   calendarSoon(caller.userId);
   revalidatePath("/tutor");
-  return { ok: true, value: undefined };
+  return { ok: true, value: off };
 }
 
 const missedInput = one.extend({ undo: z.boolean() });
