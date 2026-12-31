@@ -52,11 +52,13 @@ export async function assertAnswerPace(studentId: string, now = Date.now()): Pro
     steps.map((step) =>
       db()
         .from("quiz_run_responses")
-        .select("id, quiz_runs!inner(kind)", { count: "exact", head: true })
+        .select("id, quiz_runs!inner(kind, form)", { count: "exact", head: true })
         .eq("student_id", studentId)
         // a timed section's answers are saved together when it ends: a 27-question time trial
         // finished a moment ago is not 27 answers in a minute (reliability sweep, 2026-12-09)
         .not("quiz_runs.kind", "in", `(${SECTION_GRADED.join(",")})`)
+        // nor are the 20 answers of a mistakes homework, handed in the same way
+        .or("form->>grading.is.null,form->>grading.neq.end", { referencedTable: "quiz_runs" })
         .gte("answered_at", new Date(now - step.windowMs).toISOString())
     )
   );

@@ -50,7 +50,7 @@ export function useAnswerRecord({
   /** The question has been graded and its explanation is on screen. */
   answered: boolean;
   onSignals?(signals: NoteSignals): void;
-}): (what: Happened) => void {
+}): { noteRecord(what: Happened): void; sendOpen(): void } {
   // a timed section's key is the run's id, a colon and the section
   const runId = attemptKey.split(":")[0];
   const on = enabled && UUID.test(runId);
@@ -170,5 +170,12 @@ export function useAnswerRecord({
       document.removeEventListener("copy", copied, true);
     };
   }, [on, apply, flush]);
-  return apply;
+  /** Hands over the question on screen as it stands, without leaving it: a section is handed in from its
+   *  last question, and that one's time has to be in it. */
+  const sendOpen = useCallback(() => {
+    if (!id) return;
+    apply({ type: "touched" });
+    flush(id);
+  }, [id, apply, flush]);
+  return { noteRecord: apply, sendOpen };
 }

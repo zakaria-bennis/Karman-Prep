@@ -138,3 +138,41 @@ it("Escape closes the More menu wherever the keyboard is, and leaves the highlig
   fireEvent.keyDown(document.body, { key: "Escape" });
   expect(on()).toBe(false);
 });
+
+describe("the keys behind an open window", () => {
+  it("never pick an answer behind the question list or the question about leaving", () => {
+    const { props, again } = setup({ onExit: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: "Exit" }));
+    fireEvent.keyDown(window, { key: "a" });
+    expect(props.onSelectAnswer).not.toHaveBeenCalled();
+    again({ asking: <p>Leave?</p> });
+    fireEvent.keyDown(window, { key: "a" });
+    expect(props.onSelectAnswer).not.toHaveBeenCalled();
+  });
+
+  it("nor while the section is being sent", () => {
+    const { props } = setup({ submitting: true });
+    fireEvent.keyDown(window, { key: "a" });
+    expect(props.onSelectAnswer).not.toHaveBeenCalled();
+  });
+});
+
+it("a section handed in carries the time of the question still open", () => {
+  vi.useFakeTimers();
+  const said: string[] = [];
+  const times: number[] = [];
+  const { props } = setup({
+    attemptKey: "00000000-0000-4000-8000-0000000000aa:rw1",
+    onSignals: (s) => {
+      said.push("signals");
+      times.push(s.items[0].activeMs);
+    },
+    onFinish: vi.fn(() => void said.push("finish")),
+  });
+  act(() => void vi.advanceTimersByTime(20_000));
+  fireEvent.click(screen.getByRole("button", { name: /^Review/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Submit/ }));
+  expect(props.onFinish).toHaveBeenCalledOnce();
+  expect(said).toEqual(["signals", "finish"]);
+  expect(times[0]).toBeGreaterThan(19_000);
+});

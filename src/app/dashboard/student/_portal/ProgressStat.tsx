@@ -27,6 +27,9 @@ import { STATS, ledger, minSec, startIn, wayOf, type StatKey } from "./progressS
 import { usePortalData } from "./portalData";
 import { useStill } from "@/lib/painting/useStill";
 
+/** Numbers that are a rate, not a count: they begin at their first value. */
+const RATES: ReadonlySet<StatKey> = new Set(["accuracy", "pace"]);
+
 export default function ProgressStat({
   rail,
   student,
@@ -72,7 +75,9 @@ export default function ProgressStat({
   );
   const day = at === null ? student.days : Math.min(student.days, start + at);
   const past = day !== student.days;
-  const moved = series[day] - series[start];
+  // a count begins from nothing: from the first day, that day's own work is part of what was gained
+  const base = start === 0 && !RATES.has(shownKey) ? 0 : series[start];
+  const moved = series[day] - base;
   const over = goal === null ? 0 : series[day] - goal;
   // a count of exams over time says nothing, so that page is its list alone, across the whole page
   const lone = key === "exams";
@@ -123,9 +128,7 @@ export default function ProgressStat({
           className={`${lib.glass} ${styles.score} ${page.trend}`}
           aria-label={stat.name}
           data-trend={
-            wayOf(series[student.days] - series[start], stat.lessIsBetter) === "down"
-              ? "down"
-              : "up"
+            wayOf(series[student.days] - base, stat.lessIsBetter) === "down" ? "down" : "up"
           }
         >
           <div className={styles.head}>

@@ -1,5 +1,6 @@
 import "server-only";
-/* The email that tells the team at once that a student may be in danger. It says where, never what. */
+/* The emails the chat sends the team: at once that a student may be in danger, and once a day that class
+ * messages are not reaching Slack. They say where, never what. */
 import { takeAsk } from "@/lib/question-ask/limit";
 import { resend, FROM } from "@/lib/integrations/resend/client";
 import { sendCheckedEmail } from "@/lib/integrations/resend/send-checked-email";
@@ -54,4 +55,24 @@ export async function alertUrgent(student: string, lines: string[]): Promise<voi
         : []),
     ].join("\n"),
   }).catch((error: unknown) => console.error("[chat-assistant] urgent alert was not sent:", error));
+}
+
+/** A class message is in Karman's chat, but its copy did not reach Slack, where a tutor may read the class.
+ *  One email a day: when Slack is down every message misses it. */
+export async function alertSlackMissing(channel: string | null): Promise<void> {
+  const to = process.env.MODERATION_ALERT_EMAIL || process.env.ADMIN_NOTIFICATION_EMAIL;
+  if (!to) return;
+  const place = await takeAsk("slack-missing", 1).catch(() => null);
+  if (place && !place.ok && place.why === "limit") return;
+  await sendCheckedEmail(resend, {
+    from: FROM,
+    to,
+    subject: "Class messages are not reaching Slack",
+    text: [
+      `A message in ${channel ?? "a class chat"} could not be copied to Slack.`,
+      "",
+      "The class reads it in Karman as usual. Anyone who follows the class only in Slack has not seen it: read the chat in Karman.",
+      "More may be missing today. This email comes once a day, so check that Slack is connected.",
+    ].join("\n"),
+  }).catch((error: unknown) => console.error("[chat] the Slack alert was not sent:", error));
 }
