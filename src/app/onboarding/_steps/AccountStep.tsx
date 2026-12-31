@@ -7,6 +7,8 @@
 // Clerk does the work (components/auth/use-account-flow.ts); every word is in shared.ts. Styles:
 // ../account.css.
 import { useEffect, useRef, useState } from "react";
+import { LAST_USED, useLastWay } from "@/components/auth/last-way";
+import "@/components/auth/last-used.css";
 import { PASSWORD_RULES } from "@/components/auth/password-rules";
 import { PROVIDER_LOGO } from "@/components/auth/provider-logos";
 import { useAccountFlow } from "@/components/auth/use-account-flow";
@@ -42,6 +44,8 @@ export function AccountStep({
     },
   });
   const { stage, busy, problem } = flow;
+  const last = useLastWay();
+  const badge = <span className="last-used">{LAST_USED}</span>;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [shown, setShown] = useState(false);
@@ -77,6 +81,7 @@ export function AccountStep({
       data-busy={busy === mine || undefined}
     >
       <span className="lb">{busy === mine ? W.busy : label}</span>
+      {mine === "email" && last === "email" && busy !== mine ? badge : null}
     </button>
   );
 
@@ -99,7 +104,10 @@ export function AccountStep({
             <>
               <h1>{forPlan ? W.planTitle : W.title}</h1>
               <div className="ob-opts ob-sso">
-                {(["google", "microsoft"] as const).map((p) => (
+                {(last === "microsoft"
+                  ? (["microsoft", "google"] as const)
+                  : (["google", "microsoft"] as const)
+                ).map((p) => (
                   <button
                     type="button"
                     key={p}
@@ -109,6 +117,7 @@ export function AccountStep({
                   >
                     {PROVIDER_LOGO[p === "google" ? "Google" : "Microsoft"]}
                     {busy === p ? W.busy : W[p]}
+                    {last === p && busy !== p ? badge : null}
                   </button>
                 ))}
               </div>
