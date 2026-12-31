@@ -15,12 +15,14 @@ export function SchoolTime({ ctx, now }: { ctx: SchoolContext; now: Date }) {
   const over = ctx.school.until.slice(0, 10) < today(now);
   return (
     <p className={s.time} role="status">
-      {`Your school's time with Karman ${over ? "ended" : "ends"} ${day}.`}{" "}
-      {over ? "Students are on the Free plan now." : "After that, students move to the Free plan."}{" "}
+      {`Your school's Karman license ${over ? "ended" : "ends"} ${day}.`}{" "}
+      {over
+        ? "Student accounts are now on the Free plan."
+        : "Student accounts then move to the Free plan."}{" "}
       {ctx.role === "admin" ? (
         <Way href="/school/billing">See Billing</Way>
       ) : (
-        "Your school's admin can help."
+        "For questions about your access, contact your school's IT department."
       )}
     </p>
   );

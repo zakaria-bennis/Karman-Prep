@@ -22,7 +22,7 @@ import { formatPhone } from "@/lib/marketing/lead-rules";
 import { formatLongDate, type Standing } from "@/lib/school/terms";
 import { ManageSchool, SettleRequest } from "./ManageSchool";
 import { NewSchool } from "./NewSchool";
-import { nextLastDay, oneYearOut, sameLastDay } from "./schemas";
+import { nextLastDay, sameLastDay } from "./schemas";
 
 export const metadata: Metadata = { title: "Schools | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -56,11 +56,10 @@ export default async function SchoolsPage({
   const list = schools.rows ?? [];
   const seatsOf = (id: string) => seats.filter((s) => s.school_id === id).length;
   const classesOf = (id: string) => classes.filter((c) => c.school_id === id).length;
-  const defaultEnd = oneYearOut(new Date(now));
 
   return (
     <div className={ui.stack}>
-      <Pane title="Schools" action={<NewSchool defaultEnd={defaultEnd} />}>
+      <Pane title="Schools" action={<NewSchool />}>
         <Figures n={4}>
           <Figure
             label="Requests"
@@ -98,10 +97,7 @@ export default async function SchoolsPage({
                   <>
                     <span className={ui.note}>{when(r.sentAt, now)}</span>
                     <SettleRequest id={r.id} goingAhead={false} />
-                    <NewSchool
-                      defaultEnd={defaultEnd}
-                      request={{ id: r.id, school: r.school, email: r.email }}
-                    />
+                    <NewSchool request={{ id: r.id, school: r.school, email: r.email }} />
                   </>
                 }
               />
@@ -137,12 +133,14 @@ export default async function SchoolsPage({
                   title={s.name}
                   detail={[
                     s.admins.map((a) => a.email).join(", ") ||
-                      (s.invited.length ? `${s.invited[0].email} (invited)` : "No admin yet"),
+                      (s.invited.length
+                        ? `${s.invited[0].email} (invited)`
+                        : "No administrator yet"),
                     seatsOf(s.id) === 1 ? "1 seat" : `${seatsOf(s.id)} seats`,
                     classesOf(s.id) === 1 ? "1 class" : `${classesOf(s.id)} classes`,
                     s.standing === "closed"
                       ? null
-                      : `${{ free: "free until", paid: "paid until", over: "ended" }[s.standing]} ${formatLongDate(s.until)}`,
+                      : `${{ free: "free until", paid: "paid until", over: "license ended" }[s.standing]} ${formatLongDate(s.until)}`,
                   ]
                     .filter(Boolean)
                     .join(", ")}

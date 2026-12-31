@@ -1,5 +1,5 @@
 /*
- * Billing: until when, and how to go on. The school's time as the kit's ring (it empties as the days run
+ * Billing: until when, and how to renew. The school's time as the kit's ring (it empties as the days run
  * out) beside its students. A school pays by an invoice Karman sends, and the founder marks it paid with a
  * new last day (admin/schools): nothing is paid here, so there is no price and one way to reach us.
  * Admins only.
@@ -25,7 +25,7 @@ export default async function BillingPage() {
   const seats = await schoolStudentCount(school.id);
   const { days, share } = timeLeft(school.until, today(now));
   const over = school.until.slice(0, 10) < today(now);
-  const left = `${school.paid ? "" : "free "}${days === 1 ? "day" : "days"} left`;
+  const left = `${school.paid || over ? "" : "free "}${days === 1 ? "day" : "days"} left`;
 
   return (
     <div className={s.page}>
@@ -37,22 +37,22 @@ export default async function BillingPage() {
         </Ring>
         <div className={v.sum}>
           <p className={v.total}>
-            <small>{over ? "Your time ended" : school.paid ? "Paid until" : "Free until"}</small>{" "}
+            <small>{over ? "License ended" : school.paid ? "Paid until" : "Free until"}</small>{" "}
             {formatLongDate(school.until)}
           </p>
           <p className={s.says}>
-            {count(seats)} {seats === 1 ? "student has" : "students have"} a seat.{" "}
+            {count(seats)} student {seats === 1 ? "account is" : "accounts are"} in your classes.{" "}
             {over
-              ? "Write to us to go on, and we'll send an invoice."
+              ? "To renew the license, contact Karman billing. We will send an invoice."
               : school.paid
-                ? "We'll send the next invoice before that day."
-                : "Nothing to pay before that day. We'll agree on the price with your school, then send an invoice."}
+                ? "We will send the next invoice before that day."
+                : "No payment is due before that day. We will agree on a price with your school for the time after it, then send an invoice."}
           </p>
           <a
             className={over ? GO : QUIET}
             href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent(school.name)}`}
           >
-            Write to us
+            Email billing
           </a>
           {/* the button opens an email app, and a school's computer may have none */}
           <p className={s.says}>{CONTACT.billing}</p>

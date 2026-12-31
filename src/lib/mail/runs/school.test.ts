@@ -121,18 +121,21 @@ it("reaches every one of 600 students, sixty a run, and nobody twice", async () 
   expect(await schoolHomework(run())).toEqual([]);
 });
 
-it("promises new questions only to a student who has not had theirs", async () => {
+it("tells a student of the new questions each time, and sends staff to no one who cannot help", async () => {
   world(["kit", "ada"], "2027-02-10");
+  // Ada had a start before: a school's end brings another
   tables.plan_grants = [
     { user_id: "user_ada", source: "school", revoked_at: at("10:00"), fresh_free_at: at("10:00") },
   ];
   db.tables = tables;
   const due = await schoolEnding(run());
-  const said = Object.fromEntries(due.map((d) => [d.userId, text(d)]));
-  expect(said.kit).toContain("you're on the Free plan, with 50 new questions.");
-  expect(said.ada).toContain("you're on the Free plan. Your scores");
+  expect(due).toHaveLength(2);
+  for (const d of due) {
+    expect(text(d)).toContain("moves to the Free plan, with 50 new practice questions.");
+    expect(text(d)).toContain("contact your school's IT department");
+  }
   const [staff] = await schoolTimeEnds(run());
-  expect(text(staff)).toContain("your students move to the Free plan.");
+  expect(text(staff)).toContain("Student accounts then move to the Free plan.");
   expect(text(staff)).not.toContain("new questions");
 });
 
@@ -193,7 +196,9 @@ it("says a class is new, or came with what is in it, never both", () => {
   const p = { from: "Dana", className: "Period 3", url: "https://example.com" };
   const words = (fresh: boolean) =>
     drawMail(classHanded({ ...p, fresh })).text.replace(/\s+/g, " ");
-  expect(words(true)).toContain("Dana made Period 3 for you. Your students join it");
-  expect(words(false)).toContain("Dana gave you Period 3, with everything in it.");
-  expect(words(true)).not.toContain("everything in it");
+  expect(words(true)).toContain("Dana created Period 3 and assigned it to you. Students join it");
+  expect(words(false)).toContain(
+    "Dana assigned Period 3 to you, with its students, homework and results."
+  );
+  expect(words(true)).not.toContain("homework and results");
 });

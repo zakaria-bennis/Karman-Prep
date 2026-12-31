@@ -23,10 +23,11 @@ export default function Upgrade() {
   const planId = real?.planId ?? "free";
   // "plan" is the bare ask (no reason to give): the offer's own heading says it
   const school = real?.inSchool === true;
+  const limit = real?.access?.questionLimit ?? undefined;
   const words = school
-    ? schoolWords(why ?? (plain === "lock" ? "days" : "plan"), planId)
+    ? schoolWords(why ?? (plain === "lock" ? "days" : "plan"), planId, limit)
     : why && why !== "plan"
-      ? upgradeWords(why, planId)
+      ? upgradeWords(why, planId, limit)
       : null;
   const asked = (why !== null || plain !== null) && offersPro(planId);
   const owes = asked && real?.proOverdue === true;

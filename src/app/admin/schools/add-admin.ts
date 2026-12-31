@@ -25,7 +25,7 @@ export async function atAnotherSchool(
     .flatMap((m) => m.school ?? [])
     .find((s) => !s.closed_at);
   return other
-    ? `${email} is at ${other.name} already, and one account opens one school. Use another email.`
+    ? `${email} already has access to ${other.name}. An account can belong to one school only. Use another email address.`
     : null;
 }
 
@@ -46,7 +46,7 @@ export async function addAdmin(
     if (error) console.error("[schools] admin not added:", error.message);
     if (error) return null;
     await tellRole(userId, { from: "Karman support", school, admin: true });
-    return `${email} runs it. They open it at karmanprep.com/school.`;
+    return `${email} is now an administrator. They sign in at karmanprep.com/school.`;
   }
   const saved = await saveInvite({
     schoolId: school.id,
@@ -61,6 +61,6 @@ export async function addAdmin(
     role: saved.role,
   });
   return sent
-    ? `We emailed ${email} an invite.`
-    : `The invite is saved, but its email did not go out. Tell ${email} to sign up at karmanprep.com/school with that email.`;
+    ? `An invite was sent to ${email}.`
+    : `The invite is saved, but the email was not sent. Ask ${email} to sign up at karmanprep.com/school with that address.`;
 }

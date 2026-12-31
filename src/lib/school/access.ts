@@ -196,7 +196,7 @@ export async function requireSchoolContext(): Promise<SchoolContext> {
 export async function loadNoSchool(): Promise<{
   email: string | null;
   role: string | null;
-  closed: string | null;
+  closed: { name: string; admin: boolean } | null;
   /** A Karman admin looking as them: never offered their sign out. */
   viewing: boolean;
 } | null> {
@@ -210,17 +210,18 @@ export async function loadNoSchool(): Promise<{
   const { data } = user
     ? await supabase
         .from("school_members")
-        .select("school:schools!school_members_school_id_fkey (name)")
+        .select("role, school:schools!school_members_school_id_fkey (name)")
         .eq("user_id", user.id)
         .limit(1)
         .maybeSingle()
     : { data: null };
-  const school = data?.school as { name: string } | { name: string }[] | null | undefined;
+  const read = data?.school as { name: string } | { name: string }[] | null | undefined;
+  const school = Array.isArray(read) ? read[0] : read;
   return {
     // the address an invite is checked against
     email: (await verifiedEmailOf(clerkId)) ?? user?.email ?? null,
     role: user?.role ?? null,
-    closed: (Array.isArray(school) ? school[0] : school)?.name ?? null,
+    closed: school ? { name: school.name, admin: data?.role === "admin" } : null,
     viewing: isImpersonating,
   };
 }

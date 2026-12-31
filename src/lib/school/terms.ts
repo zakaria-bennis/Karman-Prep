@@ -1,7 +1,6 @@
 /*
  * A school's dates in words, how much of its time is left, and the codes its classes are joined with. A
- * school's time is a last day the founder sets: its first year is free, then he sends an invoice and marks it
- * paid.
+ * school's time is a last day the founder sets: paid by his invoice, or free when he gave that school free time.
  */
 export function formatLongDate(isoDate: string): string {
   const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);

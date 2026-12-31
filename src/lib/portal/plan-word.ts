@@ -3,6 +3,7 @@
  * each put away with a press. Pure, safe on the client and the server.
  */
 import { centralDay } from "@/lib/dates/test-day";
+import { schoolProDay } from "@/lib/school/ending";
 
 /** Which one the student has put away, among their saved choices (student_settings.prefs). */
 export const PLAN_END_SEEN = "planEndSeen";
@@ -32,7 +33,7 @@ export function planEndToSay(
   if (!ended) return null;
   const at = Date.parse(ended.at);
   if (!(at <= now) || now - at > SAID_FOR_DAYS * 864e5) return null;
-  const day = centralDay(at);
+  const day = ended.planId === "school" ? schoolProDay(ended.at) : centralDay(at);
   const key = `${ended.planId}:${day}`;
   return seen === key ? null : { planId: ended.planId, day, key };
 }

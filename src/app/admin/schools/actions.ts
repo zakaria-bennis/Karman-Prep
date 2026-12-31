@@ -32,7 +32,7 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
     if (err instanceof AdminRequiredError) return { ok: false, error: "Admins only." };
     throw err;
   }
-  const { name, freeUntil, adminEmail, requestId } = parsed.data;
+  const { name, paid, until, adminEmail, requestId } = parsed.data;
   const db = adminDb();
   let told = "";
 
@@ -95,7 +95,7 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
 
     const school = await db
       .from("schools")
-      .insert({ name, free_until: freeUntil })
+      .insert({ name, free_until: until, ...(paid ? { paid_at: new Date().toISOString() } : {}) })
       .select("id")
       .single();
     if (school.error || !school.data) throw new Error(school.error?.message ?? "no school row");
@@ -124,6 +124,6 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
   revalidatePath("/admin/leads");
   return {
     ok: true,
-    message: `${name} is set up, free until ${formatLongDate(freeUntil)}. ${told}`,
+    message: `${name} is set up, ${paid ? "paid" : "free"} until ${formatLongDate(until)}. ${told}`,
   };
 }

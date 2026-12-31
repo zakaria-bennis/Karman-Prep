@@ -126,9 +126,11 @@ function ParentLocked() {
             : seat
               ? seatWaitsLine(seat)
               : given
-                ? `Not in the Pro your ${data?.inSchool ? "school" : "tutor"} gives you`
+                ? data?.inSchool
+                  ? "Not included in your school's license"
+                  : "Not in the Pro your tutor gives you"
                 : data?.inSchool
-                  ? "Not on the Free plan"
+                  ? "Not included in the Free plan"
                   : "Comes with Pro, Cohort and Private"
         }
       >

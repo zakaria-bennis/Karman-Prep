@@ -30,7 +30,9 @@ afterEach(() => {
 it("a locked study plan task says it is the study plan that is locked", () => {
   render(<Upgrade />);
   act(() => openTrialOffer("lock"));
-  expect(screen.getByText("note: The rest of your study plan isn't on the Free plan")).toBeTruthy();
+  expect(
+    screen.getByText("note: The rest of your study plan is not included in the Free plan")
+  ).toBeTruthy();
 });
 
 it("offers the trial to a Free student outside a school", () => {

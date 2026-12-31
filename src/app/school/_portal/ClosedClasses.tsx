@@ -46,8 +46,8 @@ export function ClosedClasses({
                   </button>
                 )}
               >
-                The students who were in it when it closed are back in it, with its homework. Its
-                code works again.
+                The students who were in the class when it closed are added to it again, with its
+                homework. The class code works again.
               </Ask>
             )}
           </li>

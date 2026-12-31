@@ -82,7 +82,9 @@ export function SchoolClass({
       ))}
       {joined ? (
         <>
-          <Say tone="done">You joined {joined}. Your Pro plan from the school is on.</Say>
+          <Say tone="done">
+            You joined {joined}. Your school&rsquo;s Pro access is active on your account.
+          </Say>
           <a className={`${kit.go} ${styles.onward}`} href="/dashboard/student?page=homework">
             Go to Homework
           </a>

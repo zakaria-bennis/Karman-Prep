@@ -67,7 +67,7 @@ export async function setSchoolTime(input: z.input<typeof timeInput>): Promise<R
     const day = formatLongDate(until);
     const words = paid ? `${school.name} is paid until ${day}` : `${school.name} ends ${day}`;
     await logAdmin(admin, paid ? "school paid" : "school date", `school:${school.id}`, words);
-    return { ok: true, message: `${words}. Its students keep Pro until then.` };
+    return { ok: true, message: `${words}. Its students have Pro through that day.` };
   });
 }
 
@@ -77,7 +77,10 @@ export async function closeSchool(input: z.input<typeof closeInput>): Promise<Re
     if (error) throw new Error(error.message);
     if (!data) return { ok: false, error: `${school.name} is already closed.` };
     await logAdmin(admin, "school closed", `school:${school.id}`, `Closed ${school.name}`);
-    return { ok: true, message: `${school.name} is closed. Its students are on Free now.` };
+    return {
+      ok: true,
+      message: `${school.name} is closed. Its students are now on the Free plan.`,
+    };
   });
 }
 
@@ -89,7 +92,7 @@ export async function renameSchool(input: z.input<typeof renameInput>): Promise<
       .eq("id", school.id);
     if (error) throw new Error(error.message);
     await logAdmin(admin, "school renamed", `school:${school.id}`, `${school.name} is now ${name}`);
-    return { ok: true, message: `It is called ${name} now.` };
+    return { ok: true, message: `The school is now called ${name}.` };
   });
 }
 
@@ -145,11 +148,11 @@ export async function removeSchoolAdmin(input: z.input<typeof personInput>): Pro
     if (![...runs, ...asked].includes(id))
       return { ok: false, error: "That person was not found." };
     if (runs.length + asked.length === 1)
-      return { ok: false, error: "Add another admin first. A school needs one." };
+      return { ok: false, error: "A school needs an administrator. Add another one first." };
     if (runs.length === 1 && runs.includes(id))
       return {
         ok: false,
-        error: "Nobody else has answered their invite yet. Wait until another admin has signed in.",
+        error: "No other administrator has signed in yet. Remove this one after another has.",
       };
     if (runs.includes(id)) {
       if (!(await takeOffSchool(school.id, id))) return { ok: false, error: AGAIN };
@@ -163,8 +166,13 @@ export async function removeSchoolAdmin(input: z.input<typeof personInput>): Pro
         .is("accepted_at", null);
       if (error) throw new Error(error.message);
     }
-    await logAdmin(admin, "school admin", `school:${school.id}`, `Took one off ${school.name}`);
-    return { ok: true, message: "Removed." };
+    await logAdmin(
+      admin,
+      "school admin",
+      `school:${school.id}`,
+      `Removed an administrator of ${school.name}`
+    );
+    return { ok: true, message: "Access removed." };
   });
 }
 

@@ -3,7 +3,6 @@ import "server-only";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { SOON_DAYS, endingToSay, lastSchoolDay } from "@/lib/school/ending";
 import { SEAT_COLUMNS, inOpenSchool, isFor, termsOf, type SeatRow } from "@/lib/school/homework";
-import { hadFreshStart } from "@/lib/plans/free-start";
 import { getPlans } from "@/lib/plans/many";
 import { appUrl } from "@/lib/reserve/notify";
 import * as say from "../school";
@@ -246,10 +245,6 @@ export const schoolEnding: Reader = async (run) => {
     (p) => about.get(p.id)!,
     60
   );
-  const had = await hadFreshStart(
-    untold.map((p) => p.clerk_id),
-    db as never
-  );
   return untold.map((p) => ({
     about: about.get(p.id)!,
     userId: p.id,
@@ -257,7 +252,6 @@ export const schoolEnding: Reader = async (run) => {
     mail: say.schoolEnding({
       first: p.first_name?.trim() || null,
       day: shortDay(day.get(p.id)!),
-      fresh: !had.has(p.clerk_id),
       url: links.student(),
     }),
   }));

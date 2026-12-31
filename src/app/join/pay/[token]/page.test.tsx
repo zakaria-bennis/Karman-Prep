@@ -40,8 +40,8 @@ it("says a student has Pro from their school, and sells nothing", async () => {
     });
   };
   render(await open(true));
-  expect(screen.getByText("Maya has Pro from their school")).toBeInTheDocument();
-  expect(screen.getByText("There’s nothing to pay.")).toBeInTheDocument();
+  expect(screen.getByText("Maya’s school provides Pro")).toBeInTheDocument();
+  expect(screen.getByText(/^No payment is required\./)).toBeInTheDocument();
   expect(screen.queryByRole("button")).toBeNull();
   await expect(open(null)).rejects.toThrow("could not be read");
 });

@@ -37,12 +37,13 @@ vi.mock("@/lib/admin/plans", async () => {
 });
 
 import { createSchool } from "./actions";
-import { createSchoolInput, nextLastDay, oneYearOut, sameLastDay } from "./schemas";
+import { createSchoolInput, nextLastDay, sameLastDay } from "./schemas";
 
 const REQ = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const input = {
   name: "Lakeview High School",
-  freeUntil: "2030-08-31",
+  paid: true,
+  until: "2030-08-31",
   adminEmail: "Dana@Lakeview.org",
   requestId: "",
 };
@@ -75,22 +76,28 @@ describe("createSchoolInput", () => {
     const r = createSchoolInput.parse({ ...input, name: "  Lakeview  High " });
     expect(r).toEqual({
       name: "Lakeview High",
-      freeUntil: "2030-08-31",
+      paid: true,
+      until: "2030-08-31",
       adminEmail: "dana@lakeview.org",
       requestId: null,
     });
   });
 
-  it("refuses a past free-until date, a bad email and a made-up request id", () => {
-    expect(createSchoolInput.safeParse({ ...input, freeUntil: "2020-01-01" }).success).toBe(false);
-    expect(createSchoolInput.safeParse({ ...input, freeUntil: "2030-02-30" }).success).toBe(false);
+  it("refuses a past last day, a bad email and a made-up request id", () => {
+    expect(createSchoolInput.safeParse({ ...input, until: "2020-01-01" }).success).toBe(false);
+    expect(createSchoolInput.safeParse({ ...input, until: "2030-02-30" }).success).toBe(false);
     expect(createSchoolInput.safeParse({ ...input, adminEmail: "dana@" }).success).toBe(false);
     expect(createSchoolInput.safeParse({ ...input, requestId: "abc" }).success).toBe(false);
   });
 
-  it("defaults the free year to one year out", () => {
-    expect(oneYearOut(new Date("2026-11-12T20:00:00Z"))).toBe("2027-11-12");
-    expect(oneYearOut(new Date("2028-02-29T12:00:00Z"))).toBe("2029-03-01");
+  it("takes neither free nor paid, nor any day, for granted", () => {
+    const { paid: _paid, ...noChoice } = input;
+    const { until: _until, ...noDay } = input;
+    expect(createSchoolInput.safeParse(noChoice).error?.issues[0].message).toBe(
+      "Choose Paid until or Free until."
+    );
+    expect(createSchoolInput.safeParse(noDay).success).toBe(false);
+    expect(createSchoolInput.safeParse({ ...input, until: "" }).success).toBe(false);
   });
 });
 
@@ -105,9 +112,19 @@ it("offers a year after the day a school has, or after today once that is over",
   const now = new Date("2026-11-12T20:00:00Z");
   expect(nextLastDay("2027-06-30", now)).toBe("2028-06-30");
   expect(nextLastDay("2026-06-30", now)).toBe("2027-11-12");
+  expect(nextLastDay("2028-02-29", now)).toBe("2029-03-01");
 });
 
 describe("createSchool", () => {
+  it("is free only when he gave it free time", async () => {
+    const r = await createSchool({ ...input, paid: false });
+    expect(on("schools", "insert")[0]?.payload).toEqual({
+      name: "Lakeview High School",
+      free_until: "2030-08-31",
+    });
+    expect(r).toMatchObject({ message: expect.stringContaining("free until August 31, 2030") });
+  });
+
   it("creates the school with its admin, found by email whatever its case", async () => {
     const r = await createSchool(input);
     expect(r.ok).toBe(true);
@@ -119,7 +136,9 @@ describe("createSchool", () => {
     expect(on("schools", "insert")[0]?.payload).toEqual({
       name: "Lakeview High School",
       free_until: "2030-08-31",
+      paid_at: expect.any(String),
     });
+    expect(r).toMatchObject({ message: expect.stringContaining("paid until August 31, 2030") });
     expect(on("school_members", "upsert")[0]?.payload).toEqual({
       school_id: "school-1",
       user_id: "user-dana",

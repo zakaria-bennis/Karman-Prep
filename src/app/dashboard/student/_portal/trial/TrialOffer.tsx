@@ -199,7 +199,7 @@ export default function TrialOffer({
               </>
             )}
             <button type="button" className={note ? styles.parent : styles.later} onClick={onClose}>
-              {note ? "Got it" : W.later}
+              {note ? "Close" : W.later}
             </button>
           </motion.section>
         </motion.div>

@@ -1,8 +1,9 @@
 /*
  * The word a student gets before their school's time ends (founder, 2026-12-30: "Students hear about it ahead
- * of time, then start Free with 50 new questions"): once from 30 days ahead, as their teachers and principal
+ * of time, then start Free with new questions"): once from 30 days ahead, as their teachers and principal
  * do, and again in the last week. Each is put away with one press. Pure, safe on the client and the server.
  */
+import { centralDay } from "@/lib/dates/test-day";
 import { between } from "@/lib/portal/progress";
 
 /** Said this many days ahead, to the student and the school alike (school/_portal/SchoolTime.tsx). */
@@ -30,13 +31,20 @@ export function lastSchoolDay(schools: readonly SchoolTerm[]): string | null {
 export const timeRuns = (lastDay: string, now: Date): boolean =>
   now.getTime() < Date.parse(`${lastDay.slice(0, 10)}T00:00:00Z`) + 36 * 3_600_000;
 
+/** The day to say for the moment a school's Pro ends or ended: the school's own last day, not the day after, which the
+ *  36 hours reach into. A seat taken back, or a closed school, ends at its own moment, and that day is said. */
+export function schoolProDay(endsAt: string): string {
+  const at = new Date(endsAt);
+  return at.toISOString().endsWith("T12:00:00.000Z")
+    ? new Date(at.getTime() - 36 * 3_600_000).toISOString().slice(0, 10)
+    : centralDay(at.getTime());
+}
+
 export interface SchoolEnding {
   /** The last day of the school's time, YYYY-MM-DD. */
   day: string;
   /** What putting it away keeps: this day's first word, or its last. */
   key: string;
-  /** Free's questions start over for them that day (endingFor, plans/free-start.ts). */
-  fresh?: boolean;
 }
 
 /** What to say today, or null: too early, over, or put away. */

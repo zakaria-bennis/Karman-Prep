@@ -20,7 +20,7 @@ export function schoolTimeToSay(
 ): { state: "over" | "soon"; detail: string; late: boolean } | null {
   const until = s.free_until.slice(0, 10);
   const left = between(today, until);
-  const time = s.paid_at ? "Paid time" : "Free time";
+  const time = s.paid_at ? "Paid license" : "Free license";
   if (left < 0) return { state: "over", detail: `${time} ended ${day(until)}`, late: true };
   if (left > SOON_DAYS) return null;
   return { state: "soon", detail: `${time} ends ${day(until)}`, late: left <= LAST_DAYS };

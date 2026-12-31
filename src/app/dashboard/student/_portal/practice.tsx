@@ -389,10 +389,9 @@ const TASKS = [
   },
 ] as const;
 
-/** Free's questions, said plainly at the top of Today: how many of the 50 are left, as a count and
+/** Free's questions, said plainly at the top of Today: how many are left, as a count and
  *  a thin band. Pressing it opens the Upgrade sheet; once none are left it says so. */
-function FreeLeft({ left }: { left: number }) {
-  const total = FREE_PLAN.questionLimit;
+function FreeLeft({ left, total }: { left: number; total: number }) {
   const word = useLockedWord();
   return (
     <button
@@ -452,7 +451,12 @@ export function Today() {
           </StreakLine>
         </p>
       </div>
-      {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}
+      {real?.access.questionsLeft != null && (
+        <FreeLeft
+          left={real.access.questionsLeft}
+          total={real.access.questionLimit ?? FREE_PLAN.questionLimit}
+        />
+      )}
       <ul>
         {TASKS.map((task) => (
           <li key={task.key} className={styles.task} data-done={done[task.key] || undefined}>

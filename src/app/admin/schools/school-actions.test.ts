@@ -66,7 +66,7 @@ describe("a school's time", () => {
     const r = await a.setSchoolTime({ schoolId: SCHOOL, until: "2099-06-30", paid: true });
     expect(r).toEqual({
       ok: true,
-      message: "Lakeside High is paid until June 30, 2099. Its students keep Pro until then.",
+      message: "Lakeside High is paid until June 30, 2099. Its students have Pro through that day.",
     });
     expect(t.rpc).toHaveBeenCalledWith("set_school_time", {
       p_school_id: SCHOOL,
@@ -108,7 +108,7 @@ describe("a school's admins", () => {
     expect(await add(ASKED, null)).toEqual({
       ok: false,
       error:
-        "dana@school.test is at Lakeview High School already, and one account opens one school. Use another email.",
+        "dana@school.test already has access to Lakeview High School. An account can belong to one school only. Use another email address.",
     });
     expect(t.add).not.toHaveBeenCalled();
     expect((await add(ASKED, "2026-12-01T00:00:00Z")).ok).toBe(true);
@@ -119,7 +119,7 @@ describe("a school's admins", () => {
     world({ school_members: [{ user_id: DANA }], school_invites: [] });
     expect(await remove(DANA)).toEqual({
       ok: false,
-      error: "Add another admin first. A school needs one.",
+      error: "A school needs an administrator. Add another one first.",
     });
     expect((await remove(ASKED)).ok).toBe(false);
     expect(t.off).not.toHaveBeenCalled();
@@ -128,7 +128,7 @@ describe("a school's admins", () => {
     world({ school_members: [{ user_id: DANA }], school_invites: [{ id: ASKED }] });
     expect(await remove(DANA)).toEqual({
       ok: false,
-      error: "Nobody else has answered their invite yet. Wait until another admin has signed in.",
+      error: "No other administrator has signed in yet. Remove this one after another has.",
     });
     expect(t.off).not.toHaveBeenCalled();
     expect((await remove(ASKED)).ok).toBe(true);

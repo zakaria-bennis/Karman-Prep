@@ -100,8 +100,11 @@ export default async function PayForStudentPage({
   // while their school's time runs, nothing is for sale (founder, 2026-12-31)
   if (student.school)
     return (
-      <JoinFrame title={`${name} has ${PRO_PLAN.name} from their school`}>
-        <p className={frame.meta}>There’s nothing to pay.</p>
+      <JoinFrame title={`${name}’s school provides ${PRO_PLAN.name}`}>
+        <p className={frame.meta}>
+          No payment is required. For questions about this access, contact the school’s IT
+          department.
+        </p>
         <div className={frame.actions}>
           <Link className={kit.quiet} href="/dashboard/parent">
             Open the parent portal

@@ -48,6 +48,7 @@ export default async function OverviewPage() {
   ).at(-1);
   const share = all.length ? active / all.length : 0;
   const { days } = timeLeft(ctx.school.until, today(now));
+  const over = ctx.school.until.slice(0, 10) < today(now);
   const noTeacher = read.classes.filter((c) => !c.cls.teacherUserId).length;
 
   return (
@@ -167,7 +168,7 @@ export default async function OverviewPage() {
             </span>
             <span className={v.big}>{count(days)}</span>
             <span className={v.line}>
-              {ctx.school.paid ? "" : "free "}
+              {ctx.school.paid || over ? "" : "free "}
               {days === 1 ? "day" : "days"} left
             </span>
           </Way>

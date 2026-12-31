@@ -81,7 +81,7 @@ describe("joining a class", () => {
     expect(await joinSchoolClass(STUDENT, "LKV3PQ")).toEqual({
       ok: false,
       error:
-        "This school's time with Karman has ended, so its classes can't take new students. Check with your teacher.",
+        "This school's Karman license has ended, and its classes are closed to new students. Contact your school's IT department.",
     });
   });
 

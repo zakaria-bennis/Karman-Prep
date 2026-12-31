@@ -163,7 +163,7 @@ describe("deriveStage with cohorts and school seats", () => {
     expect(deriveStage({ subs: [], grants: [], now: NOW, pastCohort: true })).toBe("churned");
   });
 
-  it("enrolls a student with a live seat at a school in its free year", () => {
+  it("enrolls a student with a live seat at a school whose time runs", () => {
     const [kid] = buildContacts(
       raw({
         users: [user(1, "student", "kid@school.test")],

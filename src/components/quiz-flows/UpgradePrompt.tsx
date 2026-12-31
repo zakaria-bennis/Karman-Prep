@@ -7,11 +7,7 @@
 // checkout. A student in a school's class reads why it is locked, with nothing to buy.
 import Link from "next/link";
 import { useState } from "react";
-import {
-  FREE_QUESTIONS_MESSAGE,
-  HARDEST_MESSAGE,
-  isFewQuestions,
-} from "@/lib/assembler/plan-limit";
+import { HARDEST_MESSAGE, isFewQuestions, usedLimit } from "@/lib/assembler/plan-limit";
 import type { PlanId } from "@/lib/plans/catalog";
 import { seatWaitsLine } from "@/lib/plans/opening-words";
 import {
@@ -28,10 +24,11 @@ import { useInSchool } from "./in-school";
 import s from "./paywall.module.css";
 
 /** The lock a server message stands for; a message it does not know is Free's question limit. */
-function lockOf(text: string): { why: Locked; extra: string } {
+function lockOf(text: string): { why: Locked; extra: string; limit?: number } {
   if (text === HARDEST_MESSAGE) return { why: "hardest", extra: "" };
   if (isFewQuestions(text)) return { why: "plan", extra: text };
-  return { why: "questions", extra: text === FREE_QUESTIONS_MESSAGE ? "" : text };
+  const limit = usedLimit(text);
+  return { why: "questions", extra: limit === undefined ? text : "", limit };
 }
 
 export function UpgradePrompt({
@@ -52,9 +49,9 @@ export function UpgradePrompt({
   back?: { href: string; label: string };
 }) {
   const [term, setTerm] = useState<Term>(DEFAULT_TERM);
-  const lock = why ? { why, extra: "" } : lockOf(text);
+  const lock = why ? { why, extra: "", limit: undefined } : lockOf(text);
   const school = useInSchool();
-  const words = (school ? schoolWords : upgradeWords)(lock.why, planId);
+  const words = (school ? schoolWords : upgradeWords)(lock.why, planId, lock.limit);
   const card = proCard(term);
   return (
     <section role="alert" className={s.wall}>

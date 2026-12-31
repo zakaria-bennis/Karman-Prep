@@ -63,5 +63,5 @@ it("says what a student taken off a class lost, what is left and what to do", ()
     "Lincoln High School has removed you from their class. As a result, you have lost access to your Pro membership. All your progress is still saved under the same account."
   );
   expect(said).toMatch(/50 practice questions in total and one full-length practice test/);
-  expect(said).toMatch(/If this was a mistake, ask your teacher for the class code/);
+  expect(said).toMatch(/contact your school's IT department/);
 });

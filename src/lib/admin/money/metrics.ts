@@ -240,7 +240,7 @@ export function planLadder(
     {
       id: "schools",
       label: SCHOOL_PLAN.name,
-      price: "By invoice, first year free",
+      price: "By invoice",
       customers: seats,
       unit: "seats",
       revenue: 0,

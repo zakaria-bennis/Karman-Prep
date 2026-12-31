@@ -93,7 +93,7 @@ export function ManageSchool({
             {
               free: `Free until ${day}.`,
               paid: `Paid until ${day}.`,
-              over: `Its time ended ${day}.`,
+              over: `The license ended ${day}.`,
               closed: `Closed ${formatLongDate(school.closedAt ?? school.until)}.`,
             }[standing]}
         </p>
@@ -101,7 +101,7 @@ export function ManageSchool({
         {/* each starts over when the school's day has changed */}
         <DayForm
           key={`paid ${paidDay}`}
-          label="Last day once it has paid"
+          label="Paid until"
           start={paidDay}
           button="Mark paid"
           main
@@ -110,9 +110,9 @@ export function ManageSchool({
         />
         <DayForm
           key={`same ${sameDay}`}
-          label={closed ? "Open until" : "Last day now"}
+          label={closed ? "Open until" : "Last day"}
           start={sameDay}
-          button={closed ? "Open again" : "Only move the day"}
+          button={closed ? "Reopen" : "Change the day"}
           pending={pending}
           save={(until) => act(() => setSchoolTime({ schoolId, until, paid: false }))}
         />
@@ -145,7 +145,7 @@ export function ManageSchool({
 
         <section className={st.part} aria-labelledby={heading}>
           <h3 id={heading} className={ui.sub3}>
-            Admins
+            Administrators
           </h3>
           <ul className={st.people}>
             {[
@@ -176,7 +176,7 @@ export function ManageSchool({
             }}
           >
             <label className={ui.field}>
-              <span>Add an admin by email</span>
+              <span>Add an administrator by email</span>
               <span className={st.line}>
                 <input
                   className={ui.input}
@@ -196,11 +196,11 @@ export function ManageSchool({
         {!closed && (
           <div className={st.part}>
             <p className={ui.note}>
-              Closing it puts its students on Free today, and its teachers can no longer open it.
-              Nothing is deleted.
+              Closing the school moves its students to the Free plan today and ends access for its
+              teachers and administrators. Nothing is deleted.
             </p>
             <Confirm
-              sure="Close it now?"
+              sure="Close the school now?"
               disabled={pending}
               onConfirm={() => act(() => closeSchool({ schoolId }))}
             >

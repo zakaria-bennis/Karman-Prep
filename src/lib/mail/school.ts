@@ -1,7 +1,10 @@
 /* What Karman writes to the people of a school: its students, its teachers and its admins. Pure. */
-import { FREE_PLAN } from "@/lib/marketing/offer";
+import { CONTACT, SCHOOL_PLAN } from "@/lib/marketing/offer";
 import { ASK, type Mail } from "./mail";
 import type { EmailRow } from "./look";
+
+/** Whom a school's students and teachers ask, never their teacher and never us (founder, 2026-12-31). */
+const IT = "For questions about your access, contact your school's IT department.";
 
 export const schoolHomework = (p: {
   teacher: string;
@@ -22,23 +25,17 @@ export const schoolHomework = (p: {
 });
 
 /** To a student, a month before their school's last day and again in its last week. */
-export const schoolEnding = (p: {
-  first: string | null;
-  day: string;
-  /** Free's questions start over for them that day: once a student, for good (free_questions_from). */
-  fresh: boolean;
-  url: string;
-}): Mail => ({
-  subject: `Your school's Pro ends ${p.day}`,
-  peek: "What you have done stays yours.",
+export const schoolEnding = (p: { first: string | null; day: string; url: string }): Mail => ({
+  subject: `Your school's Karman license ends ${p.day}`,
+  peek: "Your scores, mistakes and progress stay in your account.",
   picture: "lake-day",
-  title: `Your school's time ends ${p.day}`,
+  title: `Your school's license ends ${p.day}`,
   body: [
-    `${p.first ? `${p.first}, your` : "Your"} school's time with Karman ends ${p.day}. Until then, nothing changes.`,
-    `After that you're on the Free plan${p.fresh ? `, with ${FREE_PLAN.questionLimit} new questions` : ""}. Your scores, mistakes and progress stay.`,
+    `${p.first ? `${p.first}, your` : "Your"} school's Karman license ends ${p.day}. You have full access through that day.`,
+    `Your account then moves to the Free plan, with ${SCHOOL_PLAN.newQuestions} new practice questions. Your scores, mistakes and progress stay in your account.`,
     { button: "Open Karman", href: p.url },
   ],
-  foot: "Questions? Your teacher can help.",
+  foot: IT,
 });
 
 /** To its teachers and admins, on the same two days. */
@@ -48,21 +45,19 @@ export const schoolTimeEnds = (p: {
   admin: boolean;
   url: string;
 }): Mail => ({
-  subject: `Your school's time with Karman ends ${p.day}`,
-  peek: p.admin ? "Reply to keep it going." : "What changes for your students that day.",
+  subject: `Your school's Karman license ends ${p.day}`,
+  peek: p.admin ? "How to renew the license." : "What changes for your students on that day.",
   picture: "lake-day",
-  title: `Your school's time ends ${p.day}`,
+  title: `Your school's license ends ${p.day}`,
   body: [
-    `${p.school}'s time with Karman ends ${p.day}. Until then, nothing changes.`,
-    "After that, your students move to the Free plan. Your classes stay.",
-    p.admin
-      ? "To keep going, reply to this email and we'll send an invoice."
-      : "Your school's admin can keep it going.",
+    `The Karman license for ${p.school} ends ${p.day}. Teachers and students have full access through that day.`,
+    "Student accounts then move to the Free plan. Your classes, homework and results are kept.",
+    p.admin && `To renew the license, contact ${CONTACT.billing}. We will send an invoice.`,
     p.admin
       ? { button: "See Billing", href: `${p.url}/billing` }
       : { button: "Open my classes", href: p.url },
   ],
-  foot: ASK,
+  foot: p.admin ? undefined : IT,
 });
 
 export const classHanded = (p: {
@@ -72,14 +67,14 @@ export const classHanded = (p: {
   fresh: boolean;
   url: string;
 }): Mail => ({
-  subject: `${p.className} is your class now`,
-  peek: `${p.from} ${p.fresh ? "made it for you" : "gave it to you"} on Karman.`,
+  subject: `You are now the teacher of ${p.className}`,
+  peek: `${p.from} ${p.fresh ? "created this class" : "assigned this class to you"} on Karman.`,
   picture: "clouds-day",
-  title: "You have a new class",
+  title: "A class has been assigned to you",
   body: [
     p.fresh
-      ? `${p.from} made ${p.className} for you. Your students join it with its class code.`
-      : `${p.from} gave you ${p.className}, with everything in it.`,
+      ? `${p.from} created ${p.className} and assigned it to you. Students join it with its class code.`
+      : `${p.from} assigned ${p.className} to you, with its students, homework and results.`,
     { button: "Open the class", href: p.url },
   ],
   foot: ASK,
@@ -91,27 +86,30 @@ export const schoolRole = (p: {
   admin: boolean;
   url: string;
 }): Mail => ({
-  subject: p.admin ? "You are an admin of your school now" : "Your role at your school changed",
-  peek: p.admin ? "You can see every class and teacher." : "You are a teacher there now.",
+  subject: p.admin
+    ? "You are now an administrator of your school"
+    : "Your role at your school has changed",
+  peek: p.admin
+    ? "You have access to every class, the teachers and billing."
+    : "Your role is now teacher.",
   picture: "clouds-day",
-  title: p.admin ? "You are an admin now" : "You are a teacher now",
+  title: p.admin ? "You are now an administrator" : "Your role is now teacher",
   body: [
     p.admin
-      ? `${p.from} made you an admin of ${p.school}. You can see every class, add teachers and give them classes.`
-      : `${p.from} changed your role at ${p.school} from admin to teacher. You see your own classes.`,
+      ? `${p.from} gave you the administrator role at ${p.school}. You have access to every class, the teachers and billing.`
+      : `${p.from} changed your role at ${p.school} from administrator to teacher. You have access to your own classes only, and not to billing.`,
     { button: "Open my school", href: p.url },
   ],
-  foot: ASK,
+  foot: p.admin ? ASK : IT,
 });
 
 export const schoolRemoved = (p: { from: string; school: string }): Mail => ({
-  subject: "You are no longer on your school's Karman account",
-  peek: `${p.from} took you off it.`,
+  subject: "Your access to your school's Karman account has ended",
+  peek: `${p.from} removed your access.`,
   picture: "clouds-day",
-  title: "You are off the school's account",
+  title: "Your access to your school's account has ended",
   body: [
-    `${p.from} took you off ${p.school} on Karman. You can't open its classes anymore.`,
-    `If that is a mistake, ask an admin at ${p.school} to add you again.`,
+    `${p.from} removed you from ${p.school} on Karman. You no longer have access to its classes.`,
+    "If you believe this is a mistake, contact your school's IT department.",
   ],
-  foot: ASK,
 });

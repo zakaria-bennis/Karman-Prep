@@ -362,12 +362,20 @@ export async function getPlan(
     depositSeats,
     now,
   });
-  // asked only for a student on Free who has had a school's seat, so nobody else waits for it
-  const freeFrom =
-    plan.entitlements.questionLimit !== null && grants.some((g) => g.source === "school")
-      ? await source.freeFrom?.(id)
+  // asked only for a student on Free who has had a school's or a tutor's seat, so nobody else waits for it
+  const start =
+    plan.entitlements.questionLimit !== null &&
+    grants.some((g) => g.source === "school" || g.source === "tutor-affiliate")
+      ? await source.freeStart?.(id)
       : null;
-  return freeFrom ? { ...plan, freeFrom } : plan;
+  if (!start) return plan;
+  return {
+    ...plan,
+    freeFrom: start.from,
+    ...(start.ended
+      ? { entitlements: { ...plan.entitlements, questionLimit: SCHOOL_PLAN.newQuestions } }
+      : {}),
+  };
 }
 
 const isPrivatePlan = (planId: string) => planId === "private-10" || planId === "private-20";

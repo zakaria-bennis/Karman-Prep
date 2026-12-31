@@ -12,7 +12,7 @@ export type JoinClassResult = { ok: true; joined: string } | { ok: false; error:
 
 const NOT_NOW = "We couldn't add you just now. Try again in a moment.";
 const TIME_OVER =
-  "This school's time with Karman has ended, so its classes can't take new students. Check with your teacher.";
+  "This school's Karman license has ended, and its classes are closed to new students. Contact your school's IT department.";
 
 /** `code` is already normalized and checked (classCodeSchema). */
 export async function joinSchoolClass(
@@ -20,7 +20,7 @@ export async function joinSchoolClass(
   code: string
 ): Promise<JoinClassResult> {
   if (student.role !== "student")
-    return { ok: false, error: "Only student accounts can join a class." };
+    return { ok: false, error: "Only a student account can join a class." };
   const supabase = untypedAdmin();
   const { data: cls, error: unread } = await supabase
     .from("school_classes")

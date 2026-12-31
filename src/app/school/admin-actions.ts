@@ -20,7 +20,7 @@ import type { Result } from "./actions";
 const uuid = z.string().uuid();
 const fail = (message: string): Result => ({ ok: false, message });
 const refresh = () => revalidatePath("/school", "layout");
-const ONLY_ADMIN = "Only a school admin can do that.";
+const ONLY_ADMIN = "Only a school administrator can make this change.";
 
 /** The school admin who may change things, or the line to show anyone else. */
 async function adminContext(): Promise<SchoolContext | string> {
@@ -61,7 +61,7 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
     .ilike("email", exactly(email))
     .maybeSingle();
   if (user && (await isMember(ctx.school.id, user.id as string)))
-    return fail("They are already part of your school.");
+    return fail("This account already has access to your school.");
   const place = await takeInvite(ctx);
   if (!place.ok) return noInviteLeft(place.why);
   const saved = await saveInvite({
@@ -97,7 +97,7 @@ async function sendInvite(
     ok: true,
     message: sent
       ? `Invite sent to ${email}${invite.again ? " again" : ""}.`
-      : `${invite.again ? "The invite is open" : "Invite saved"}. ${email} signs in at karmanprep.com/school with that email.`,
+      : `The invite is saved, but the email was not sent. Ask ${email} to sign in at karmanprep.com/school with that address.`,
   };
 }
 
@@ -148,13 +148,13 @@ export async function removeMember(input: { userId: string }): Promise<Result> {
   if (typeof ctx === "string") return fail(ctx);
   const id = uuid.safeParse(input?.userId);
   if (!id.success) return fail("That person was not found.");
-  if (id.data === ctx.viewer.userId) return fail("You can't remove yourself.");
+  if (id.data === ctx.viewer.userId) return fail("You cannot remove your own access.");
   if (!(await isMember(ctx.school.id, id.data))) return fail("That person was not found.");
   if (!(await takeOffSchool(ctx.school.id, id.data)))
-    return fail("We couldn't remove them. Try again.");
+    return fail("Their access could not be removed. Try again.");
   await tellRemoved(id.data, { from: nameOf(ctx), school: ctx.school });
   refresh();
-  return { ok: true, message: "Removed. Their classes wait for a new teacher." };
+  return { ok: true, message: "Access removed. Their classes need a new teacher." };
 }
 
 const roleSchema = z.object({ userId: uuid, role: z.enum(["teacher", "admin"]) }).strict();
@@ -164,7 +164,8 @@ export async function changeRole(input: z.input<typeof roleSchema>): Promise<Res
   if (typeof ctx === "string") return fail(ctx);
   const parsed = roleSchema.safeParse(input);
   if (!parsed.success) return fail("That person was not found.");
-  if (parsed.data.userId === ctx.viewer.userId) return fail("Another admin can change your role.");
+  if (parsed.data.userId === ctx.viewer.userId)
+    return fail("Another administrator has to change your role.");
   const { data, error } = await untypedAdmin()
     .from("school_members")
     .update({ role: parsed.data.role })
@@ -178,7 +179,11 @@ export async function changeRole(input: z.input<typeof roleSchema>): Promise<Res
     admin: parsed.data.role === "admin",
   });
   refresh();
-  return { ok: true, message: parsed.data.role === "admin" ? "Now an admin." : "Now a teacher." };
+  return {
+    ok: true,
+    message:
+      parsed.data.role === "admin" ? "The role is now administrator." : "The role is now teacher.",
+  };
 }
 
 const handSchema = z.object({ classId: uuid, teacherUserId: uuid.nullable() }).strict();
@@ -209,7 +214,10 @@ export async function handClass(input: z.input<typeof handSchema>): Promise<Resu
       fresh: false,
     });
   refresh();
-  return { ok: true, message: teacherUserId ? "Handed over." : "The class has no teacher now." };
+  return {
+    ok: true,
+    message: teacherUserId ? "The class has a new teacher." : "The class no longer has a teacher.",
+  };
 }
 
 const aboutSchema = z

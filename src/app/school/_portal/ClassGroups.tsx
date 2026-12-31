@@ -248,7 +248,9 @@ function OneStudent({
             </button>
           )}
         >
-          {x.firstName} leaves {className} and its homework. Their practice stays theirs.
+          {x.firstName} will be removed from {className} and its homework. Their Pro access ends if
+          they are in no other class at your school. Their scores and progress stay in their
+          account.
         </Ask>
       </div>
     </>

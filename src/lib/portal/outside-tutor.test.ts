@@ -199,7 +199,6 @@ describe("a school class's student has the daily plan, with the homework on top 
     expect((await ending("practice")).data.schoolEnding).toEqual({
       day,
       key: `${day}:month`,
-      fresh: true,
     });
     expect((await ending("pro")).data.schoolEnding).toBeNull();
     expect((await ending("practice", "2026-12-01T00:00:00Z")).data.schoolEnding).toBeNull();

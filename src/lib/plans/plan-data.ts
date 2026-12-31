@@ -8,6 +8,7 @@ import type { SatDateMove } from "./access-date";
 import type { GrantPlanId, PlanEntitlements } from "./catalog";
 import type { DepositSeats } from "./cohort-opening";
 import type { CohortSats } from "./cohort-sat";
+import type { FreeStart } from "./free-start";
 import type { TesterPlanId } from "./tester";
 
 export const GRANT_SOURCES = ["purchase", "school", "tutor-affiliate", "admin"] as const;
@@ -64,8 +65,8 @@ export interface PlanDataSource {
   revokeGrants(match: GrantMatch, revokedAt: string): Promise<number>;
   /** Distinct questions the user has answered, from the day theirs count from (ResolvedPlan.freeFrom). */
   answeredQuestionCount(userId: string, freeFrom?: string): Promise<number>;
-  /** That day for a student who had a school's seat (free-start.ts), or null. Absent on a stand-in source. */
-  freeFrom?(userId: string): Promise<string | null>;
+  /** That day for a student who had a school's or a tutor's seat (free-start.ts), or null. Absent on a stand-in source. */
+  freeStart?(userId: string): Promise<FreeStart | null>;
   /** The user's `users.sat_test_date` (YYYY-MM-DD), or null when none is set. */
   satTestDate(userId: string): Promise<string | null>;
   /** Every change of that date and each yes to a later one, oldest first (access-date.ts). Absent on a
@@ -127,8 +128,8 @@ export interface ResolvedPlan extends PlanAccess {
   /** On Free since a plan they paid for ended by itself: the last one, and when. A refunded Cohort, or one
    *  paused, has not. */
   ended?: EndedPlan;
-  /** On Free since their school's time ended: the moment Free's questions count from (free-start.ts).
-   *  Absent for everyone else, whose every answer counts. */
+  /** On Free since their school's time ended, or since a school or a tutor took them off: the moment Free's
+   *  questions count from (free-start.ts). Absent for everyone else, whose every answer counts. */
   freeFrom?: string;
 }
 

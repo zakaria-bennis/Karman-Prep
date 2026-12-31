@@ -72,4 +72,12 @@ describe("a plan that ended", () => {
     expect(planEndToSay(at, Date.parse("2027-08-01T00:00:00Z"), undefined)).toBeNull();
     expect(planEndToSay(undefined, now.getTime(), undefined)).toBeNull();
   });
+
+  it("names the school's own last day, not the day its last hours reach into", () => {
+    const day = (at: string) =>
+      planEndToSay({ planId: "school", at }, now.getTime(), undefined)?.day;
+    expect(day("2027-04-11T12:00:00+00:00")).toBe("2027-04-10");
+    // taken off, or closed, in the evening of the 9th
+    expect(day("2027-04-10T01:30:00Z")).toBe("2027-04-09");
+  });
 });

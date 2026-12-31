@@ -7,12 +7,6 @@ export function isoDay(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** The free year's default end: the same day next year (Feb 29 becomes Mar 1). */
-export function oneYearOut(now: Date): string {
-  const d = new Date(Date.UTC(now.getUTCFullYear() + 1, now.getUTCMonth(), now.getUTCDate()));
-  return isoDay(d);
-}
-
 const nameInput = z
   .string()
   .transform((v) =>
@@ -39,7 +33,9 @@ const emailInput = z
 
 export const createSchoolInput = z.object({
   name: nameInput,
-  freeUntil: lastDayInput,
+  /** Paid by his invoice, or free because he gave this school free time. He says which: neither is the usual one. */
+  paid: z.boolean({ message: "Choose Paid until or Free until." }),
+  until: lastDayInput,
   adminEmail: emailInput,
   /** The school_call request this school answers, if any (marketing_leads.id). */
   requestId: z
@@ -63,7 +59,10 @@ export const requestInput = z
 /** The last day "Mark paid" starts with: a year after the one it has, or after today once that is over. */
 export function nextLastDay(until: string, now: Date): string {
   const today = isoDay(now);
-  return oneYearOut(new Date(`${until > today ? until.slice(0, 10) : today}T12:00:00Z`));
+  const from = new Date(`${until > today ? until.slice(0, 10) : today}T12:00:00Z`);
+  // Feb 29 becomes Mar 1
+  from.setUTCFullYear(from.getUTCFullYear() + 1);
+  return isoDay(from);
 }
 
 /** The last day that is only moved, or opened again with, starts at the one the school has. Once that is over there

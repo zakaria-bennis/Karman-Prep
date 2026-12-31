@@ -368,7 +368,7 @@ describe("homework for some of a class", () => {
 });
 
 describe("admin actions refuse teachers", () => {
-  const ONLY = { ok: false, message: "Only a school admin can do that." };
+  const ONLY = { ok: false, message: "Only a school administrator can make this change." };
   it("every one of them", async () => {
     expect(await admin.inviteMember({ email: "a@b.org", role: "teacher" })).toEqual(ONLY);
     expect(await admin.revokeInvite({ inviteId: OTHER_USER })).toEqual(ONLY);

@@ -17,8 +17,8 @@ describe("a school's time on Today", () => {
   });
   it("says it is over, free or paid", () => {
     expect(say("2026-12-29")).toMatchObject({ state: "over", late: true });
-    expect(say("2026-12-01")?.detail).toMatch(/^Free time ended/);
-    expect(say("2026-12-01", "2026-01-01T00:00:00Z")?.detail).toMatch(/^Paid time ended/);
+    expect(say("2026-12-01")?.detail).toMatch(/^Free license ended/);
+    expect(say("2026-12-01", "2026-01-01T00:00:00Z")?.detail).toMatch(/^Paid license ended/);
   });
 });
 
