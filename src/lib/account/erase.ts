@@ -5,6 +5,7 @@ import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import { pictureFolders } from "@/lib/chat/own-picture";
 import { BUCKET as REPORTS } from "@/lib/score-reports/store";
+import { removeRecordings } from "@/lib/recordings/erase";
 import { getPrivateFileStore, type StorageDriver } from "@/lib/scholarship/storage";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
@@ -59,8 +60,9 @@ async function stillCharging(db: UntypedAdmin, clerkId: string): Promise<boolean
   return false;
 }
 
-/** Their score reports, claim reports and chat photos. Throws if one could not be deleted. */
+/** Their session recordings, score reports, claim reports and chat photos. Throws if one could not be deleted. */
 async function removeFiles(db: UntypedAdmin, userId: string, clerkId: string) {
+  await removeRecordings(db, userId);
   const [reports, claims] = await Promise.all([
     db.from("score_reports").select("storage_path").eq("student_clerk_id", clerkId),
     db

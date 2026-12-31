@@ -15,6 +15,8 @@
 //   · meeting:read:meeting:admin
 //   · meeting:write:meeting:admin       (for PATCH meeting)
 //   · meeting:write:registrant:admin    (for adding registrants)
+//   · cloud_recording:read:list_user_recordings:admin      (src/lib/recordings: list, download)
+//   · cloud_recording:delete:meeting_recording:admin       (delete once our copy is whole)
 // ============================================================
 
 import { giveUp } from "@/lib/integrations/outside";
@@ -199,4 +201,84 @@ export async function registerAttendee(args: {
       email: args.email,
     },
   });
+}
+
+/** All three keys of Karman's own Zoom are set. */
+export const zoomKeysSet = (env: Record<string, string | undefined> = process.env): boolean =>
+  !!(env.ZOOM_ACCOUNT_ID && env.ZOOM_CLIENT_ID && env.ZOOM_CLIENT_SECRET);
+
+/** A user's cloud recordings of these days (YYYY-MM-DD), or null when they are not in Karman's account. `user`: their
+ *  Zoom id or email. */
+export async function listUserRecordings<M>(
+  user: string,
+  from: string,
+  to: string
+): Promise<M[] | null> {
+  const out: M[] = [];
+  let next = "";
+  do {
+    try {
+      const page = await callZoom<{ meetings?: M[]; next_page_token?: string }>({
+        operation: "listUserRecordings",
+        method: "GET",
+        path: `/users/${encodeURIComponent(user)}/recordings?from=${from}&to=${to}&page_size=300${
+          next && `&next_page_token=${encodeURIComponent(next)}`
+        }`,
+      });
+      out.push(...(page.meetings ?? []));
+      next = page.next_page_token ?? "";
+    } catch (e) {
+      if (notOurs(e)) return null;
+      throw e;
+    }
+  } while (next);
+  return out;
+}
+
+/** 1010: the user is in another account. A user or a recording that does not exist is a 404. */
+const notOurs = (e: unknown) =>
+  e instanceof ZoomAdapterError &&
+  (e.statusCode === 404 || (e.body as { code?: number } | null)?.code === 1010);
+
+/** Deletes every file of one recording for good. One that is not there, or not ours, is already done. */
+export async function deleteZoomRecording(uuid: string): Promise<void> {
+  // Zoom asks for a uuid that has a slash to be encoded twice
+  const once = encodeURIComponent(uuid);
+  try {
+    await callZoom<void>({
+      operation: "deleteZoomRecording",
+      method: "DELETE",
+      path: `/meetings/${uuid.includes("/") ? encodeURIComponent(once) : once}/recordings?action=delete`,
+    });
+  } catch (e) {
+    if (notOurs(e)) return;
+    throw e;
+  }
+}
+
+const isZoom = (url: URL) =>
+  url.protocol === "https:" && /(^|\.)zoom\.(us|com)$/.test(url.hostname);
+
+/** Opens a recording's file to be read. Zoom sends it on to its storage: our token goes to Zoom's own addresses
+ *  only. */
+export async function openZoomFile(from: string, signal: AbortSignal): Promise<Response> {
+  let url = new URL(from);
+  if (!isZoom(url)) throw new ZoomAdapterError("openZoomFile", 0, null, "not one of Zoom's files");
+  const token = await getAccessToken();
+  for (let hop = 0; hop < 6; hop += 1) {
+    const res = await fetch(url, {
+      signal,
+      cache: "no-store",
+      redirect: "manual",
+      headers: isZoom(url) ? { Authorization: `Bearer ${token}` } : {},
+    });
+    const to = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!to) {
+      if (!res.ok || !res.body) throw new ZoomAdapterError("openZoomFile", res.status, null);
+      return res;
+    }
+    url = new URL(to, url);
+    if (url.protocol !== "https:") break;
+  }
+  throw new ZoomAdapterError("openZoomFile", 0, null, "sent on too many times");
 }

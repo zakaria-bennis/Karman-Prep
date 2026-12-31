@@ -12,6 +12,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CalendarData } from "@/components/student-portal/calendar/load";
 import type { StudentContext } from "@/lib/student/context";
 import type { Account, Session } from "@/app/dashboard/student/_portal/scheduleData";
+import { recordingViews } from "@/lib/recordings/read";
+import type { RecordingView } from "@/lib/recordings/rules";
 import { isPack } from "@/lib/bookings/rules";
 import { loadStudentBookings, sessionFrom, type BookingRecord } from "@/lib/bookings/state";
 import { personalZoomLinkOf } from "@/lib/tutor-portal/zoom-links";
@@ -25,7 +27,12 @@ export interface RealSchedule {
 }
 
 /** `tutorLink`: the tutor's personal Zoom link, for a session with no meeting of its own. */
-export function sessionOf(b: BookingRecord, nowMs: number, tutorLink?: string | null): Session {
+export function sessionOf(
+  b: BookingRecord,
+  nowMs: number,
+  tutorLink?: string | null,
+  recording?: RecordingView
+): Session {
   const s = sessionFrom(b, nowMs);
   return {
     id: s.id,
@@ -36,6 +43,7 @@ export function sessionOf(b: BookingRecord, nowMs: number, tutorLink?: string | 
     state: s.state,
     joinUrl: b.zoom_join_url ?? tutorLink ?? undefined,
     moved: s.moved,
+    recording,
   };
 }
 
@@ -58,13 +66,14 @@ export async function loadSchedule(
   );
   const t = calendar.tutor;
   const tutorLink = t ? await personalZoomLinkOf(db, t.clerkId).catch(() => null) : null;
+  const recordings = await recordingViews(db, mine.bookings, nowMs);
   const account: Account = {
     pack,
     bought: mine.bought,
     bonusMinutes: 0,
     latePass: mine.latePass,
     moves: mine.moves,
-    sessions: mine.bookings.map((b) => sessionOf(b, nowMs, tutorLink)),
+    sessions: mine.bookings.map((b) => sessionOf(b, nowMs, tutorLink, recordings.get(b.id))),
   };
   return {
     account,

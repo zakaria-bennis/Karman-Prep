@@ -1,0 +1,61 @@
+/* A session's recording (Recording.tsx), in any of the portals: it takes its ink from where it stands. */
+.recording,
+.says {
+  --lens-edge: color-mix(in srgb, currentColor 22%, transparent);
+  --hover: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.recording {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.says {
+  margin: 0;
+  padding: 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.under p {
+  margin: 0 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.parts button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.parts button[aria-pressed="true"] {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}

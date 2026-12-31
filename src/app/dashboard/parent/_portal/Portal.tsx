@@ -49,6 +49,7 @@ import { Day } from "./Day";
 import { LinkFirst } from "./LinkFirst";
 import { Sheet } from "./Sheet";
 import { BookSheet } from "./BookSheet";
+import { WatchSheet } from "./WatchSheet";
 import { ChildSwitch } from "./ChildSwitch";
 
 export default function Portal({
@@ -407,7 +408,11 @@ export default function Portal({
           )}
         </main>
 
-        <Sheet ask={asking && !isBooking(asking) ? asking : null} onClose={hush} />
+        <Sheet
+          ask={asking && !isBooking(asking) && asking.kind !== "watch" ? asking : null}
+          onClose={hush}
+        />
+        <WatchSheet ask={asking?.kind === "watch" ? asking : null} onClose={hush} />
         <BookSheet ask={asking && isBooking(asking) ? asking : null} onClose={hush} />
 
         <AnimatePresence>

@@ -4,6 +4,7 @@ import "server-only";
  * what broke, and who is new. All but the chat have no "settled" of their own in their tables.
  */
 import { outcomesOf } from "@/lib/attendance/read";
+import { troubles } from "@/lib/recordings/read";
 import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import { questionOf } from "@/lib/chat/extras";
 import { questionText } from "@/lib/chat/shared";
@@ -221,6 +222,21 @@ export async function broken(): Promise<Need[]> {
       page: "/admin/settings#health",
     })),
   ];
+}
+
+/** Session recordings that could not be copied or deleted (src/lib/recordings); each is tried again every hour. */
+export async function recordings(): Promise<Need[]> {
+  return (await troubles(adb())).map((t) => ({
+    kind: "broken",
+    id: `broken:recording-${t.id}`,
+    title: t.who ? `${t.who}'s session recording` : "A class recording",
+    detail: t.said,
+    at: t.at,
+    late: false,
+    said: t.said,
+    page: t.studentId ? `/admin/people/${t.studentId}` : "/admin/settings#health",
+    pageWord: t.studentId ? "Their page" : undefined,
+  }));
 }
 
 const MOST_NEW = 40;

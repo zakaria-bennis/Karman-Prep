@@ -12,6 +12,7 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
+import { recordingWords } from "@/app/dashboard/student/_portal/Recording";
 import { Meter, Pill, Stat, kit } from "@/components/portal-kit/kit";
 import { joinOpen } from "@/lib/parent/join-window";
 import type { FamilyMessage } from "@/lib/parent/messages-model";
@@ -109,16 +110,22 @@ function Came({ of, child }: { of: SessionView; child: string }) {
         : null,
     of.status === "not_held" ? "It wasn't held, so you keep the hour" : null,
     of.status === "unclear" ? "We're checking it. The hour isn't used" : null,
+    of.recording ? recordingWords(of.recording) : null,
   ].filter(Boolean);
   return said.map((line) => <small key={line}>{line}</small>);
 }
 
 function After({ session }: { session: SessionView }) {
-  if (session.recordingUrl)
+  const { ask } = useParent();
+  if (session.recording?.state === "ready")
     return (
-      <a className={kit.quiet} href={session.recordingUrl} target="_blank" rel="noreferrer">
-        Recording
-      </a>
+      <button
+        type="button"
+        className={kit.quiet}
+        onClick={() => ask({ kind: "watch", sessionId: session.id })}
+      >
+        Watch
+      </button>
     );
   if (session.status === "not_held") return <Pill tone="good">Time kept</Pill>;
   if (session.status === "unclear") return <Pill tone="good">Checking</Pill>;

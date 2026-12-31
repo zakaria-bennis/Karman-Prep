@@ -30,7 +30,7 @@ import { followUps, schoolTimes } from "./needs-dates";
 import { noTutor, paused, tutorPay } from "./needs-owed";
 import { payments } from "./needs-payments";
 import { paymentsToMove } from "./needs-renewals";
-import { applications, broken, chats, newPeople, tutors } from "./needs-work";
+import { applications, broken, chats, newPeople, recordings, tutors } from "./needs-work";
 import { slotWords } from "./slot";
 import { loadStartsToSet } from "./start-choices";
 import { leadWords } from "./today";
@@ -418,6 +418,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
   const settled = await settledAt();
   const lists: Array<[name: string, read: Promise<Need[]>]> = [
     ["Problems", broken()],
+    ["Session recordings", recordings()],
     ["Payments", payments()],
     ["Payments to move", paymentsToMove(now)],
     ["Private families", noTutor(now)],
