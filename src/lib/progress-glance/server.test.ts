@@ -7,7 +7,7 @@ vi.mock("@/lib/school/db", () => ({
   },
 }));
 
-import { PAGE, ROW_IDS } from "@/lib/db/read-all";
+import { PAGE } from "@/lib/db/read-all";
 import { loadPracticeActivity } from "./server";
 
 type Row = Record<string, unknown>;
@@ -36,11 +36,11 @@ function fake(tables: Record<string, Row[]>, failing: string[] = []) {
           range = [from, to];
           return q;
         },
-        then<T>(resolve: (v: { data: Row[] | null; error: Error | null }) => T) {
+        then<T>(resolve: (v: { data: Row[] | null; error: Error | null; count?: number }) => T) {
           if (failing.includes(table))
             return Promise.resolve(resolve({ data: null, error: new Error("down") }));
           const page = range ? rows.slice(range[0], range[1] + 1) : rows.slice(0, PAGE);
-          return Promise.resolve(resolve({ data: page, error: null }));
+          return Promise.resolve(resolve({ data: page, error: null, count: rows.length }));
         },
       };
       return q;
@@ -49,11 +49,12 @@ function fake(tables: Record<string, Row[]>, failing: string[] = []) {
 }
 
 describe("practice activity for parents and schools", () => {
-  it("asks for 100 students, and 180 of their quizzes, at a time, and counts each answer once", async () => {
+  it("asks for a few dozen students at a time, and counts each answer once", async () => {
     const students = Array.from({ length: 250 }, (_, i) => `k${i}`);
     const client = fake({
       quiz_runs: students.map((id) => ({ id: `r-${id}`, student_id: id, completed_at: null })),
       quiz_run_responses: students.map((id) => ({
+        student_id: id,
         run_id: `r-${id}`,
         question_id: `q-${id}`,
         skill_id: "ma-02",
@@ -65,8 +66,8 @@ describe("practice activity for parents and schools", () => {
     longest = 0;
     const out = await loadPracticeActivity(students, new Date("2026-11-01"), client as never);
     expect(students.every((id) => out.get(id)!.answers.length === 1)).toBe(true);
-    // what one address holds: 8 KB refuses 205 of a quiz's ids (measured 2026-12-31)
-    expect(longest).toBe(ROW_IDS);
+    // what one address holds: 8 KB refuses about 230 students (measured 2026-12-31)
+    expect(longest).toBe(40);
   });
 
   it("counts time and answers from skill practice and the quiz-flow runs", async () => {
@@ -76,6 +77,7 @@ describe("practice activity for parents and schools", () => {
       ],
       catalog_practice_responses: [
         {
+          student_id: "me",
           session_id: "s1",
           question_id: "q1",
           is_correct: true,
@@ -86,6 +88,7 @@ describe("practice activity for parents and schools", () => {
       quiz_runs: [{ id: "r1", student_id: "me", completed_at: "2026-11-08T10:00:00Z" }],
       quiz_run_responses: [
         {
+          student_id: "me",
           run_id: "r1",
           question_id: "q2",
           skill_id: "ma-02",
@@ -94,6 +97,7 @@ describe("practice activity for parents and schools", () => {
           response_time_seconds: 90,
         },
         {
+          student_id: "me",
           run_id: "r1",
           question_id: "q3",
           skill_id: "ma-02",
@@ -119,6 +123,7 @@ describe("reads past Supabase's 1,000-row stop", () => {
   const answers = (n: number) =>
     Array.from({ length: n }, (_, i) => ({
       id: `a${i}`,
+      student_id: "me",
       run_id: "r1",
       question_id: `q${i}`,
       skill_id: "ma-02",

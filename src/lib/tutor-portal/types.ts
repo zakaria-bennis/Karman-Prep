@@ -267,7 +267,8 @@ export interface StudentView {
       "mode" | "sessionName" | "number"
     > | null;
     question:
-      | import("@/app/dashboard/student/_portal/mistakeLogData").RealSitting["asked"][number]
+      | (import("@/app/dashboard/student/_portal/mistakeLogData").RealAnswer &
+          import("@/app/dashboard/student/_portal/mistakeLogData").Words)
       | null;
   }[];
   /** The tutor's own private words on this student. */

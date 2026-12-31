@@ -15,7 +15,6 @@ import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { chatMarksOf } from "./chat-marks";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { tutorCalendar } from "@/lib/tutor-calendar/connection";
-import { closedAmong } from "@/lib/chat/refunded";
 import { attendanceOf } from "./attendance-of";
 import { awayOf } from "./away";
 import { tourState } from "./tour-state";
@@ -26,7 +25,8 @@ import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
 import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
-import { again, allPages, chunks, dayIn, needed } from "./paged";
+import { again, allPages, chunks, dayIn, needed, rows } from "./paged";
+import { unreadChats } from "./unread-chats";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payoutsOf } from "./payouts";
 import { payRows, type PaidSession } from "./pay";
@@ -42,23 +42,11 @@ import type {
   TutorData,
   TutorSession,
   Track,
-  UnreadChat,
 } from "./types";
 
 const DAY = 86_400_000;
 type Db = SupabaseClient;
 const db = () => createAdminClient() as unknown as Db;
-
-/** A read the page can do without: a failed one counts as empty. The students, classes and sessions
- *  are `needed` (paged.ts), so the page says it didn't load. */
-async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
-  try {
-    const { data, error } = await q;
-    return error || !data ? [] : (data as T[]);
-  } catch {
-    return [];
-  }
-}
 
 export type Person = {
   id: string;
@@ -94,7 +82,7 @@ export async function glance(
   const since60 = new Date(nowMs - 60 * DAY).toISOString();
   const since7 = new Date(nowMs - 7 * DAY).toISOString();
   // each list is read a page at a time: one read stops at 1,000 rows (./paged.ts)
-  const [runs, sets, sittings, homework, flags, older] = await Promise.all([
+  const [runs, sets, sittings, homework, flags, older, answers] = await Promise.all([
     allPages<{
       id: string;
       student_id: string;
@@ -147,17 +135,14 @@ export async function glance(
         .range(from, to)
     ),
     olderTests(d, clerkIds),
-  ]);
-  const runOwner = new Map(runs.map((r) => [r.id, r.student_id]));
-  // this week's answers only: a busy roster's sixty days are tens of thousands of rows
-  const answers = (
-    await Promise.all(
-      chunks([...runOwner.keys()]).map((ids) =>
+    // this week's answers only: a busy roster's sixty days are tens of thousands of rows
+    Promise.all(
+      chunks(clerkIds, 10).map((ids) =>
         allPages<{ run_id: string; answered_at: string }>((from, to) =>
           d
             .from("quiz_run_responses")
             .select("run_id, answered_at")
-            .in("run_id", ids)
+            .in("student_id", ids)
             .gte("answered_at", since7)
             // a question the clock ran out on is kept as a blank row: not an answer
             .neq("student_answer", "")
@@ -166,8 +151,9 @@ export async function glance(
             .range(from, to)
         )
       )
-    )
-  ).flat();
+    ).then((parts) => parts.flat()),
+  ]);
+  const runOwner = new Map(runs.map((r) => [r.id, r.student_id]));
   const week = new Map<string, number>();
   const last = new Map<string, string>();
   for (const a of answers) {
@@ -356,13 +342,26 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       ),
     ]);
 
-  const bookings = await withAttendance(d, booked, nowMs);
   const cohortOf = new Map(members.map((m) => [m.user_id, m.cohort_id]));
-  const classSessionIds = classSessions.map((s) => s.id);
-  const marks = await attendanceOf(classSessionIds).catch((e: unknown) => {
-    console.error("[tutor portal] the attendance could not be read:", e);
-    return null;
-  });
+  // none of these needs another, so they are asked for together
+  const [{ bookings, recordings }, marks, asked, links, away, off, setup, tour] = await Promise.all(
+    [
+      withAttendance(d, booked, nowMs).then(async (bookings) => ({
+        bookings,
+        recordings: await recordingViews(d, bookings, nowMs),
+      })),
+      attendanceOf(classSessions.map((s) => s.id)).catch((e: unknown) => {
+        console.error("[tutor portal] the attendance could not be read:", e);
+        return null;
+      }),
+      asksOf(caller.userId, booked),
+      personalZoomLinks(d, [caller.userId]).catch(() => new Map<string, string>()),
+      awayOf(caller.userId),
+      offNow(students, cohortOf, scope.cohorts),
+      setupOf(caller.userId),
+      tourState(caller.userId),
+    ]
+  );
   const taken = new Set((marks ?? []).map((m) => m.session_id));
   const absences = new Map<string, number>();
   for (const m of marks ?? [])
@@ -378,13 +377,9 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     )
       nextAt.set(b.student_id, b.scheduled_start);
 
-  const asked = await asksOf(caller.userId, bookings);
   const className = new Map(scope.cohorts.map((c) => [c.id, c.name]));
   // a session with no meeting of its own opens on the tutor's personal Zoom link (Account)
-  const own = (await personalZoomLinks(d, [caller.userId]).catch(() => new Map())).get(
-    caller.userId
-  ) as string | undefined;
-  const recordings = await recordingViews(d, bookings, nowMs);
+  const own = links.get(caller.userId);
   const sessions: TutorSession[] = [
     ...bookings
       .filter((b) => b.status !== "cancelled")
@@ -442,8 +437,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     absences,
     nextAt,
     caller.zone,
-    await awayOf(caller.userId),
-    await offNow(students, cohortOf, scope.cohorts)
+    away,
+    off
   );
   const classes: TutorClass[] = scope.cohorts.map((c) => ({
     id: c.id,
@@ -451,7 +446,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     status: c.status,
     memberIds: members.filter((m) => m.cohort_id === c.id).map((m) => m.user_id),
   }));
-  const [flags, unread, families, proAsks, chatMarks, setup, tour] = await Promise.all([
+  const [flags, unread, families, proAsks, chatMarks] = await Promise.all([
     openFlags(roster),
     unreadChats(caller.userId, roster),
     familiesOf(caller.userId, roster).catch(
@@ -459,8 +454,6 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     ),
     proAsksOf(roster, nowMs),
     chatMarksOf(roster),
-    setupOf(caller.userId),
-    tourState(caller.userId),
   ]);
   const payouts = await paying;
   return {
@@ -567,59 +560,16 @@ async function proAsksOf(roster: RosterStudent[], nowMs: number): Promise<ProAsk
   }
 }
 
-/** What students have written that the tutor has not opened, one row a student. */
-async function unreadChats(userId: string, roster: RosterStudent[]): Promise<UnreadChat[]> {
-  if (roster.length === 0) return [];
-  const got = await rows<{
-    sender_id: string;
-    content: string | null;
-    question: unknown;
-    created_at: string;
-  }>(
-    db()
-      .from("direct_messages")
-      .select("sender_id, content, question, created_at")
-      .eq("recipient_id", userId)
-      .in(
-        "sender_id",
-        roster.map((s) => s.id)
-      )
-      .is("read_at", null)
-      .neq("moderation_status", "rejected")
-      .order("created_at", { ascending: false })
-      .limit(200)
-  );
-  // a chat a refund has closed is not one to open; one where that cannot be read shows no words
-  const checked = await closedAmong(userId, [...new Set(got.map((m) => m.sender_id))]).catch(
-    (e: unknown) => (console.error("[tutor portal] closed chats could not be read:", e), null)
-  );
-  const by = new Map<string, UnreadChat>();
-  for (const m of got) {
-    if (checked?.closed.has(m.sender_id)) continue;
-    const seen = by.get(m.sender_id);
-    if (seen) seen.count++;
-    else
-      by.set(m.sender_id, {
-        studentId: m.sender_id,
-        count: 1,
-        last:
-          !checked || checked.unread.has(m.sender_id)
-            ? "New message"
-            : m.content?.trim() || (m.question ? "Sent a question" : "Sent a picture"),
-        at: m.created_at,
-      });
-  }
-  return [...by.values()];
-}
-
 /** An affiliate tutor: the students on their code, when they meet, the code and its seats. */
 async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const overview = await again(() => getAffiliateOverview(affiliateDeps, caller.clerkId));
   const ids = overview?.students.map((s) => s.student.id) ?? [];
-  const [who, own, calendar] = await Promise.all([
+  const [who, own, calendar, away, tour] = await Promise.all([
     people(ids, "id"),
     again(() => ownSessions(caller.userId, ids, nowMs)),
     tutorCalendar(caller),
+    awayOf(caller.userId),
+    tourState(caller.userId),
   ]);
   const nextAt = new Map<string, string>();
   for (const s of own)
@@ -631,7 +581,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
     new Map(),
     nextAt,
     caller.zone,
-    await awayOf(caller.userId),
+    away,
     // no homework is set while the plan is off
     new Set(overview?.access === "active" ? [] : who.map((p) => p.clerk_id))
   );
@@ -679,7 +629,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
       : { code: null, used: 0, limit: 0, active: false, status: null, renews: null, unread: true },
     // a plan that has ended has its calendar taken out
     calendar: overview?.access === "active" ? calendar : null,
-    tour: await tourState(caller.userId),
+    tour,
     now: new Date(nowMs).toISOString(),
   };
 }

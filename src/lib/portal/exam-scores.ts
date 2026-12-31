@@ -6,7 +6,7 @@ import "server-only";
  * so an admin saw "First exam" and a predicted score for someone who had taken none.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { readAll, readByIds } from "@/lib/db/read-all";
+import { readAllOf } from "@/lib/db/read-all";
 import type { ExamResult } from "@/lib/exams/result";
 import { OLDER_TEST, scoredExams, type ScoreRows, type ScoredExam } from "./predicted";
 
@@ -22,21 +22,20 @@ type Sitting = {
 
 /** The older full tests of these students, from any time: a prediction has no last date. */
 export const olderTests = (db: SupabaseClient, clerkIds: readonly string[]) =>
-  readByIds(clerkIds, (part) =>
-    readAll<OlderTest>(
-      (from, to) =>
-        db
-          .from("quiz_runs")
-          .select("student_id, kind, completed_at, predicted:result->predicted")
-          .in("student_id", part)
-          .eq("kind", OLDER_TEST)
-          .not("completed_at", "is", null)
-          .order("id", { ascending: true })
-          .range(from, to) as unknown as PromiseLike<{
-          data: OlderTest[] | null;
-          error: { message: string } | null;
-        }>
-    )
+  readAllOf<OlderTest>(
+    clerkIds,
+    (some, from, to, count) =>
+      db
+        .from("quiz_runs")
+        .select("student_id, kind, completed_at, predicted:result->predicted", count)
+        .in("student_id", some)
+        .eq("kind", OLDER_TEST)
+        .not("completed_at", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to) as unknown as PromiseLike<{
+        data: OlderTest[] | null;
+        error: { message: string } | null;
+      }>
   );
 
 /** Every scored exam by the student's sign-in id; everyone asked for gets a list. */
@@ -48,16 +47,14 @@ export async function loadScoredExams(
   if (!clerkIds.length) return new Map();
   const [runs, sittings] = await Promise.all([
     olderTests(db, clerkIds),
-    readByIds(clerkIds, (part) =>
-      readAll<Sitting>((from, to) =>
-        db
-          .from("exam_sittings")
-          .select("id, student_id, form, completed_at, result")
-          .in("student_id", part)
-          .not("completed_at", "is", null)
-          .order("id", { ascending: true })
-          .range(from, to)
-      )
+    readAllOf<Sitting>(clerkIds, (some, from, to, count) =>
+      db
+        .from("exam_sittings")
+        .select("id, student_id, form, completed_at, result", count)
+        .in("student_id", some)
+        .not("completed_at", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to)
     ),
   ]);
   const runsOf = Map.groupBy(runs, (r) => r.student_id);

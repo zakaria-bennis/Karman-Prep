@@ -3,6 +3,7 @@
 // (pressed through on 2026-12-23). And what a tutor's chat says and offers.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/portal/sittings-actions", () => ({}));
 import ChatThread from "./ChatThread";
 import { chat, meet, type Msg, type Thread } from "./chatStore";
 

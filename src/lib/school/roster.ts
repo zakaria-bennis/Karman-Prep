@@ -8,7 +8,7 @@ import "server-only";
  * missed on its homework, question by question, is review.ts.
  */
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
-import { readAll, readAllCounted, readByIds } from "@/lib/db/read-all";
+import { readAll, readAllOf } from "@/lib/db/read-all";
 import { loadPracticeActivity, type PracticeActivity } from "@/lib/progress-glance/server";
 import type { ExamResult } from "@/lib/exams/result";
 import { predictionOf, scoredExams, type Prediction } from "@/lib/portal/predicted";
@@ -193,70 +193,73 @@ export async function loadClasses(
   const people = new Map(seats.map((s) => [s.user.id, s.user]));
   const clerkIds = [...people.values()].map((u) => u.clerk_id);
   const userIds = [...people.keys()];
-  // every read pages past Supabase's 1,000-row stop (readAll), so a big class is never cut short
+  // every read pages past Supabase's 1,000-row stop, and names a few dozen students at a time (readAllOf), so a big
+  // school is neither cut short nor refused
   const [activity, finishedRows, runRows, examRows, olderRows, nudges, saved72] = await Promise.all(
     [
       loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
-      readByIds(clerkIds, (part) =>
-        readAll<FinishedPractice & { student_id: string }>((from, to) =>
-          supabase
-            .from("catalog_practice_sessions")
-            .select("student_id, skill_id, completed_at")
-            .in("student_id", part)
-            .not("completed_at", "is", null)
-            .order("id", { ascending: true })
-            .range(from, to)
-        )
-      ),
-      readByIds(clerkIds, (part) =>
-        readAll<Run>((from, to) =>
-          supabase
-            .from("quiz_runs")
-            .select("student_id, kind, scope, completed_at")
-            .in("student_id", part)
-            .in("kind", ["practice-set", "domain-quiz"])
-            .not("completed_at", "is", null)
-            .order("id", { ascending: true })
-            .range(from, to)
-        )
-      ),
-      readByIds(clerkIds, (part) =>
-        readAll<Exam>((from, to) =>
-          supabase
-            .from("exam_sittings")
-            .select("id, student_id, form, started_at, completed_at, result")
-            .in("student_id", part)
-            .order("id", { ascending: true })
-            .range(from, to)
-        )
-      ),
+      clerkIds.length
+        ? readAllOf<FinishedPractice & { student_id: string }>(clerkIds, (some, from, to, count) =>
+            supabase
+              .from("catalog_practice_sessions")
+              .select("student_id, skill_id, completed_at", count)
+              .in("student_id", some)
+              .not("completed_at", "is", null)
+              .order("id", { ascending: true })
+              .range(from, to)
+          )
+        : [],
+      clerkIds.length
+        ? readAllOf<Run>(clerkIds, (some, from, to, count) =>
+            supabase
+              .from("quiz_runs")
+              .select("student_id, kind, scope, completed_at", count)
+              .in("student_id", some)
+              .in("kind", ["practice-set", "domain-quiz"])
+              .not("completed_at", "is", null)
+              .order("id", { ascending: true })
+              .range(from, to)
+          )
+        : [],
+      clerkIds.length
+        ? readAllOf<Exam>(clerkIds, (some, from, to, count) =>
+            supabase
+              .from("exam_sittings")
+              .select("id, student_id, form, started_at, completed_at, result", count)
+              .in("student_id", some)
+              .order("id", { ascending: true })
+              .range(from, to)
+          )
+        : [],
       // the older full tests count in the score as they do on Progress
-      olderTests(supabase, clerkIds),
-      readByIds(userIds, (part) =>
-        readAll<{ student_user_id: string; created_at: string }>((from, to) =>
-          supabase
-            .from("school_nudges")
-            .select("student_user_id, created_at")
-            .eq("school_id", schoolId)
-            .in("student_user_id", part)
-            .gte("created_at", new Date(now.getTime() - 14 * DAY).toISOString())
-            .order("id", { ascending: true })
-            .range(from, to)
-        )
-      ).catch(() => []),
+      clerkIds.length ? olderTests(supabase, clerkIds) : [],
+      userIds.length
+        ? readAllOf<{ student_user_id: string; created_at: string }>(
+            userIds,
+            (some, from, to, count) =>
+              supabase
+                .from("school_nudges")
+                .select("student_user_id, created_at", count)
+                .eq("school_id", schoolId)
+                .in("student_user_id", some)
+                .gte("created_at", new Date(now.getTime() - 14 * DAY).toISOString())
+                .order("id", { ascending: true })
+                .range(from, to)
+          ).catch(() => [])
+        : [],
       // the skills' saved levels (student_skill72_levels), read first, as the student's portal does
       // (a row for each skill and student: the first page with the count, then the others side by side)
-      readByIds(clerkIds, (part) =>
-        readAllCounted<Saved72Row>((from, to, count) =>
-          supabase
-            .from("student_skill72_levels")
-            .select("student_id, skill_id, level, at_risk", count)
-            .in("student_id", part)
-            .order("student_id", { ascending: true })
-            .order("skill_id", { ascending: true })
-            .range(from, to)
-        )
-      ).catch(() => []),
+      clerkIds.length
+        ? readAllOf<Saved72Row>(clerkIds, (some, from, to, count) =>
+            supabase
+              .from("student_skill72_levels")
+              .select("student_id, skill_id, level, at_risk", count)
+              .in("student_id", some)
+              .order("student_id", { ascending: true })
+              .order("skill_id", { ascending: true })
+              .range(from, to)
+          ).catch(() => [])
+        : [],
     ]
   );
   const savedBy = savedLevelsBy(saved72);

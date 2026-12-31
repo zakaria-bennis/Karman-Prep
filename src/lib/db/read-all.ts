@@ -68,20 +68,32 @@ export async function readAllCounted<T>(
   return [first.rows, ...pages].flat();
 }
 
-/** How many of the database's own ids (36 letters, shorter than a sign-in id) fit in one address. */
-export const ROW_IDS = 180;
-
 /** A read for a long list of ids: 100 of them at a time, since the database refuses an address over 8 KB
  *  (about 230 students in one). The parts are read side by side, `together` at a time, and come back as one
- *  list in the order of the ids; one that fails fails them all. `size`: ROW_IDS when they are rows' ids. */
+ *  list in the order of the ids; one that fails fails them all. */
 export async function readByIds<T>(
   ids: readonly string[],
   read: (part: string[]) => Promise<T[]>,
-  together = 6,
-  size = 100
+  together = 6
 ): Promise<T[]> {
   const out: T[] = [];
-  for (const some of chunks(chunks(ids, size), together))
+  for (const some of chunks(chunks(ids, 100), together))
     for (const rows of await Promise.all(some.map(read))) for (const row of rows) out.push(row);
   return out;
+}
+
+/** readAllCounted for the rows of a long list of people (or anything named by id), `each` of them at a time and
+ *  every part side by side. An address over 8 KB is refused by the database (414), which about 400 students
+ *  made: a school that size could not open its pages. The rows of a part come in the page's own order. */
+export async function readAllOf<T>(
+  ids: readonly string[],
+  page: (some: string[], from: number, to: number, count?: typeof COUNTED) => Counted<T>,
+  { each = 40 }: { each?: number } = {}
+): Promise<T[]> {
+  const parts: string[][] = [];
+  for (let i = 0; i < ids.length; i += each) parts.push(ids.slice(i, i + each));
+  const read = parts.map((some) =>
+    readAllCounted<T>((from, to, count) => page(some, from, to, count))
+  );
+  return (await Promise.all(read)).flat();
 }

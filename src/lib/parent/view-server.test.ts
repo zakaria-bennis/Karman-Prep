@@ -148,7 +148,10 @@ describe("a Cohort purchase in the parent view", () => {
         }
       ) as never
     );
-    vi.mocked(studentContextFor).mockResolvedValue({ userId: "kid" } as never);
+    vi.mocked(studentContextFor).mockResolvedValue({
+      userId: "kid",
+      plan: { id: plan.planId },
+    } as never);
     vi.mocked(loadPortalData).mockResolvedValue({
       planId: plan.planId,
       testDate: sat,
@@ -198,6 +201,11 @@ describe("a Cohort purchase in the parent view", () => {
       { ...no, id: "2", label: null },
     ]);
     expect((await viewWithSat("2027-03-06")).refused).toEqual([{ id: "1", name: "Leo" }]);
+  });
+
+  it("leaves the student's past questions unread: a parent's page never shows them", async () => {
+    await viewWithSat("2027-03-06");
+    expect(vi.mocked(loadPortalData).mock.lastCall?.[2]).toEqual({ sittings: "none" });
   });
 
   it("tells the parent when Pro will stop before the new SAT date, and only then", async () => {
