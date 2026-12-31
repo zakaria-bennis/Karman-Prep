@@ -5,6 +5,7 @@ import { planBullets } from "@/components/site/deal/pricing-data";
 import Notice from "@/components/site/reserve/Notice";
 import Paid from "@/components/site/reserve/Paid";
 import PayStage from "@/components/site/reserve/PayStage";
+import SendToParent from "@/components/site/reserve/SendToParent";
 import PayTrouble from "@/components/site/reserve/PayTrouble";
 import { ROUTES } from "@/components/site/routes";
 import { MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
@@ -117,6 +118,11 @@ export default async function ReservePayPage({
         ) : (
           <Paid {...paid} state={pay.state} />
         )}
+        {/* the student's own page, never the parent's, who came by the seat's own link */}
+        {pay.state === "open" &&
+          seat.filled_by === "student" &&
+          buyer &&
+          !isSeatParent(seat, p) && <SendToParent seat={seat.id} email={seat.parent_email} />}
       </section>
     </SitePage>
   );

@@ -15,6 +15,7 @@ import CheckoutFailed from "@/components/site/deal/CheckoutFailed";
 import { pricingData } from "@/components/site/deal/pricing-data";
 import { fraunces } from "@/components/site/display-font";
 import { litFonts } from "@/components/site/home/fonts";
+import { noticeOf } from "@/lib/checkout/notices";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { findStripePrice, isBillingTerm, priceLabel } from "@/lib/integrations/stripe/prices";
 import {
@@ -46,6 +47,16 @@ const NAMES: Record<string, string> = {
 /** Where a term sits on Pro's card, which lists them in PRO_TERMS' order (pricing-data.ts). */
 const termAt = (term: string) => PRO_TERMS.findIndex((t) => t.term === term);
 
+/** Whether a parent has a connected student. A read that fails says no: the plans are shown, as before. */
+async function hasStudent(clerkId: string): Promise<boolean> {
+  const { data } = await createAdminClient()
+    .from("parent_student_links")
+    .select("id, parent:users!parent_student_links_parent_user_id_fkey!inner (clerk_id)")
+    .eq("parent.clerk_id", clerkId)
+    .limit(1);
+  return !!data?.length;
+}
+
 export default async function BillingPage({
   searchParams,
 }: {
@@ -67,7 +78,11 @@ export default async function BillingPage({
   const { clerkId } = await resolveEffectiveClerkId(userId);
   // The plan picked and a failed checkout go along (SettingsPlan.tsx reads both).
   const failed = params.said === "checkout-failed";
-  if ((await resolveEffectiveRole(clerkId)) === "student")
+  const role = await resolveEffectiveRole(clerkId);
+  // what a parent pays for is on their child's plan, in the parent portal; a plan picked, or a word to say, stays
+  if (role === "parent" && !plan && !params.said && (await hasStudent(clerkId)))
+    redirect("/dashboard/parent?page=account");
+  if (role === "student")
     redirect(
       settingsHref("plan", {
         plan,
@@ -89,6 +104,7 @@ export default async function BillingPage({
       ? findStripePrice(live.plan_id, live.billing_term)
       : null;
 
+  const said = params.said === "staff-plan" ? noticeOf(params.said) : null;
   const s = section(58);
   const selfStudy = plan === PRO_PLAN.id;
   return (
@@ -126,6 +142,8 @@ export default async function BillingPage({
             // checkout broke on the way to payment (checkout/start): the page's own line, the plan
             // still picked below, never the error itself; gone from the address once shown
             <CheckoutFailed line={s["plan trouble"].replace("{email}", CONTACT.support)} />
+          ) : said ? (
+            <CheckoutFailed line={said} />
           ) : params.required === "1" ? (
             <p className="pz-now pz-need">{s["plan required"]}</p>
           ) : null

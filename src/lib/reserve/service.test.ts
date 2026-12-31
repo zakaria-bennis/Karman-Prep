@@ -44,6 +44,8 @@ vi.mock("@/lib/parent/account", () => ({
     return me?.role === "parent" ? { ok: true, userId: me.id } : { ok: false, reason: "role" };
   },
 }));
+const sendMail = vi.hoisted(() => vi.fn(async (..._: unknown[]) => true));
+vi.mock("@/lib/mail/send", () => ({ sendMail }));
 vi.mock("./notify", () => ({
   appUrl: () => "https://karman.test",
   describe: () => [],
@@ -192,6 +194,12 @@ describe("a parent pays for the seat", () => {
     expect(tellFounder).toHaveBeenCalledWith(
       expect.stringContaining("REFUND"),
       expect.arrayContaining([expect.stringContaining("cs_test_2")])
+    );
+    // and the family that it comes back, once however often Stripe sends it
+    expect(sendMail).toHaveBeenCalledExactlyOnceWith(
+      seat().parent_email,
+      expect.objectContaining({ subject: expect.stringContaining("paid for twice") }),
+      { once: "seat-paid-twice:cs_test_2" }
     );
   });
 
