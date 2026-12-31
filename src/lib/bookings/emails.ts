@@ -69,6 +69,7 @@ export async function loadBookingPeople(
 
 const argsFor = (booking: BookingRow, people: BookingPeople, timeZone: string) => ({
   uid: booking.cal_booking_uid ?? booking.id,
+  studentId: people.student.id,
   studentEmail: people.student.email,
   studentFirstName: people.student.first_name || "there",
   studentFullName: fullName(people.student),

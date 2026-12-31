@@ -7,10 +7,16 @@ import { examName, isPlacement } from "@/lib/exams/placement";
 import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor } from "@/lib/parent/guarantee";
 import { LOW_HOURS, hoursWords } from "@/lib/parent/low-hours";
-import { loadScoreHistory } from "@/lib/progress-glance/server";
-import { predictedScore } from "@/lib/progress-glance/levels";
 import * as say from "../parent";
-import { doneExams, practicedThisWeek, satIn, scoresToday, sundayEvening, unsaid } from "./student";
+import {
+  doneExams,
+  scoredExams,
+  practicedThisWeek,
+  satIn,
+  scoresToday,
+  sundayEvening,
+  unsaid,
+} from "./student";
 import {
   DAY,
   ago,
@@ -129,7 +135,7 @@ export const guaranteeOn: Reader = async (run) => {
       target: g.target,
       needs,
       back: "half your money back, or all of it if the score rose less than half way.",
-      url: links.parent(student.id),
+      url: links.parent(student.id, "guarantee"),
     });
     return (parents.get(student.id) ?? []).map((p) => to(p, `start:${s.id}`, mail));
   });
@@ -142,25 +148,31 @@ export const examDone: Reader = async (run) => {
     done.map((d) => d.student_id),
     "clerk_id"
   );
-  const ids = [...who.values()].map((p) => p.id);
-  const [parents, scores] = await Promise.all([
-    parentsOf(run.db, ids),
-    ids.length ? loadScoreHistory(ids, run.db) : new Map<string, never[]>(),
+  const [parents, all] = await Promise.all([
+    parentsOf(
+      run.db,
+      [...who.values()].map((p) => p.id)
+    ),
+    scoredExams(
+      run,
+      done.map((d) => d.student_id)
+    ),
   ]);
   return done.flatMap((d) => {
     const student = who.get(d.student_id);
     if (!student) return [];
-    const start = (scores.get(student.id) ?? [])[0];
-    const from =
-      start && start.takenAt < d.completed_at ? predictedScore(start.low, start.high) : null;
+    // from their first full-length exam, as the portal counts it; never from the level check
+    const from = all
+      .filter((x) => x.student_id === d.student_id && x.completed_at < d.completed_at)
+      .sort((a, b) => a.completed_at.localeCompare(b.completed_at))[0];
     const mail = say.examDone({
       student: nameOf(student),
       exam: isPlacement(d.form) ? "the placement exam" : examName(d.form, true),
       score: d.result!.total,
       reading: d.result!.reading.score,
       math: d.result!.math.score,
-      since: from ? Math.max(0, d.result!.total - from) : 0,
-      url: links.parent(student.id),
+      since: from ? Math.max(0, d.result!.total - from.total) : 0,
+      url: links.parent(student.id, "progress"),
     });
     return (parents.get(student.id) ?? []).map((p) => to(p, `sitting:${d.id}`, mail));
   });
@@ -304,7 +316,7 @@ export const scoresOut: Reader = async (run) => {
         `sat:${date}:${student.id}`,
         say.scoresOut({
           student: nameOf(student),
-          url: links.parent(student.id),
+          url: links.parent(student.id, "progress"),
           claimBy: plans.has(student.clerk_id)
             ? dayOf(addDayKey(date, GUARANTEE.claimDays)).split(", ")[1]
             : null,

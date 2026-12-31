@@ -7,10 +7,13 @@ import * as parent from "@/lib/mail/parent";
 import { sendMail } from "@/lib/mail/send";
 import { momentAt, sessionAt } from "@/lib/mail/session-at";
 import * as student from "@/lib/mail/student";
+import type { CanceledBy } from "@/lib/bookings/canceled-by";
 import { appUrl } from "@/lib/reserve/notify";
 import type { BookingPlanTier } from "@/lib/supabase/queries/bookings";
 
 interface BaseCtx {
+  /** users.id. */
+  studentId?: string;
   /** cal_booking_uid: stays the same when a session moves, so the calendar event moves too. */
   uid: string;
   studentEmail: string;
@@ -66,7 +69,9 @@ const base = (ctx: BaseCtx) => ({
   session: sessionAt(ctx.start, ctx.end, ctx.timeZone),
   joinUrl: ctx.meetingUrl ?? null,
 });
-const parentUrl = () => `${appUrl()}/dashboard/parent`;
+/** The Schedule of the child it is about. An email that waited in the queue from before may not name them. */
+const parentUrl = (ctx: BaseCtx) =>
+  `${appUrl()}/dashboard/parent?${ctx.studentId ? `child=${ctx.studentId}&` : ""}page=schedule`;
 
 export async function sendBookingConfirmation(ctx: BaseCtx) {
   const b = base(ctx);
@@ -74,7 +79,7 @@ export async function sendBookingConfirmation(ctx: BaseCtx) {
     ctx,
     "REQUEST",
     student.booked(b),
-    parent.sessionNews({ ...b, kind: "booked", url: parentUrl() })
+    parent.sessionNews({ ...b, kind: "booked", url: parentUrl(ctx) })
   );
 }
 
@@ -85,21 +90,27 @@ export async function sendBookingReschedule(ctx: BaseCtx & { oldStart: Date }) {
     ctx,
     "REQUEST",
     student.moved({ ...b, was }),
-    parent.sessionNews({ ...b, was, kind: "moved", url: parentUrl() })
+    parent.sessionNews({ ...b, was, kind: "moved", url: parentUrl(ctx) })
   );
 }
 
 export async function sendBookingCancellation(
-  ctx: BaseCtx & { withinWindow: boolean; creditForfeited: boolean; planTier: BookingPlanTier }
+  ctx: BaseCtx & {
+    withinWindow: boolean;
+    creditForfeited: boolean;
+    planTier: BookingPlanTier;
+    canceledBy?: CanceledBy | null;
+  }
 ) {
   const b = base(ctx);
   // only a package is counted in hours
   const counted = ctx.planTier === "private" || ctx.planTier === "elite";
+  const by = ctx.canceledBy ?? null;
   const hours = !counted ? null : ctx.creditForfeited ? "used" : "kept";
   await sendAll(
     ctx,
     "CANCEL",
-    student.canceled({ ...b, hours, url: `${appUrl()}/dashboard/student?page=schedule` }),
-    parent.sessionNews({ ...b, hours, kind: "canceled", url: parentUrl() })
+    student.canceled({ ...b, by, hours, url: `${appUrl()}/dashboard/student?page=schedule` }),
+    parent.sessionNews({ ...b, by, hours, kind: "canceled", url: parentUrl(ctx) })
   );
 }

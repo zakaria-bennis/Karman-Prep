@@ -13,6 +13,8 @@ import {
   isPayer,
   mayCreateTestCustomer,
 } from "@/lib/billing-portal/stripe";
+import { PARENT_CHOICE_IDS, type ParentChoice } from "@/lib/mail/parent-choices";
+import { chooseMail } from "@/lib/mail/stops";
 import { billingSource } from "@/lib/parent/billing";
 import { DAILY_EMAIL_TIMES, isTimeZone } from "@/lib/parent/daily-email-schedule";
 import { saveDailyEmailChoice, saveParentTimeZone } from "@/lib/parent/daily-email-settings";
@@ -207,6 +209,24 @@ export async function saveAlertsAction(input: {
     await saveAlertPrefs(ctx.viewer.userId, parsed.data);
   } catch (error) {
     console.error("[parent] alert choices could not be saved", error);
+    return { ok: false, text: AGAIN };
+  }
+  return { ok: true, text: "Saved" };
+}
+
+const mailChoice = z.object({ id: z.enum(PARENT_CHOICE_IDS), on: z.boolean() });
+
+/** One of the emails with its own switch in Account, on or off for this parent. */
+export async function chooseMailAction(input: { id: ParentChoice; on: boolean }): Promise<Result> {
+  const ctx = await requireParentContext();
+  const refused = viewingAs(ctx);
+  if (refused) return refused;
+  const parsed = mailChoice.safeParse(input);
+  if (!parsed.success) return { ok: false, text: AGAIN };
+  try {
+    await chooseMail(ctx.viewer.userId, parsed.data.id, parsed.data.on);
+  } catch (error) {
+    console.error("[parent] an email choice could not be saved", error);
     return { ok: false, text: AGAIN };
   }
   return { ok: true, text: "Saved" };

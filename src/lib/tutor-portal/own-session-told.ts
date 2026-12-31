@@ -60,7 +60,8 @@ export async function tellMoved(m: {
       was: momentAt(new Date(m.from), m.tutor.zone),
       later: m.moved - 1,
       joinUrl: m.joinUrl,
-      url: `${appUrl()}/dashboard/student?page=schedule`,
+      // these students have no Schedule: Today names the session
+      url: `${appUrl()}/dashboard/student`,
     };
     const send = (to: string, who: "student" | "parent") =>
       sendMail(to, ownMoved({ ...words, to: who }), {
