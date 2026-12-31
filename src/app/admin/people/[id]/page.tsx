@@ -470,8 +470,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <div className={ui.stack}>
               <h3 className={ui.sub3}>Account</h3>
               <MoreControls userId={p.id} role={p.role} student={student} retakes={p.retakes} />
-              {hasFamily && p.email && (
-                <DeletePerson userId={p.id} name={p.name} email={p.email} student={student} />
+              {p.role !== "admin" && p.email && (
+                <DeletePerson userId={p.id} name={p.name} email={p.email} role={p.role} />
               )}
             </div>
           </div>

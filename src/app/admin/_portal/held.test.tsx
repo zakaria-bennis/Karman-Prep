@@ -1,0 +1,47 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { HOLD_MS, Held, useHeld } from "./held";
+
+const save = vi.fn();
+function Verdict() {
+  const { held, hold, undo } = useHeld<string>(save);
+  return held ? (
+    <Held words={`Marked ${held}`} onUndo={undo} />
+  ) : (
+    <button onClick={() => hold("fake")}>Fake</button>
+  );
+}
+beforeEach(() => {
+  save.mockClear();
+  vi.useFakeTimers();
+});
+afterEach(() => vi.useRealTimers());
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+it("saves once the moment has passed, and only once", () => {
+  const { unmount } = render(<Verdict />);
+  fireEvent.click(screen.getByText("Fake"));
+  wait(HOLD_MS - 100);
+  expect(save).not.toHaveBeenCalled();
+  wait(200);
+  unmount();
+  expect(save.mock.calls).toEqual([["fake"]]);
+});
+
+it("saves nothing after Undo, and asks again", () => {
+  const { unmount } = render(<Verdict />);
+  fireEvent.click(screen.getByText("Fake"));
+  fireEvent.click(screen.getByText("Undo"));
+  expect(screen.getByText("Fake")).toBeTruthy();
+  wait(HOLD_MS * 2);
+  unmount();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("saves at once when the row is left before the moment is over", () => {
+  const { unmount } = render(<Verdict />);
+  fireEvent.click(screen.getByText("Fake"));
+  unmount();
+  expect(save.mock.calls).toEqual([["fake"]]);
+});

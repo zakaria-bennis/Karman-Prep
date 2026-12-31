@@ -268,7 +268,14 @@ export type Need = Base &
       }
     | { kind: "apply"; facts: Fact[]; email: string; page: string }
     | { kind: "chat"; from: "chat" | "dm"; messageId: string; said: string; why: string | null }
-    | { kind: "broken"; said: string; page: string; pageWord?: string }
+    | {
+        kind: "broken";
+        said: string;
+        page: string;
+        pageWord?: string;
+        /** An email that never went: it can be sent again. */
+        emailId?: string;
+      }
     | {
         kind: "people";
         people: Array<{ id: string; name: string; role: string; at: string }>;

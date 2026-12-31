@@ -2,6 +2,7 @@ import "server-only";
 // Applications to teach: the row, and the resume and video in the private bucket. The files never pass
 // through our server: the browser sends each one straight to storage with a link made here, good for one
 // place only. Migration: 20261224090100_tutor_applications.sql.
+import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
 import type { ApplyFile, ApplyStatus } from "./rules";
 
@@ -22,9 +23,11 @@ export interface Application {
   note: string;
   submitted_at: string | null;
   created_at: string;
+  /** An accepted applicant has opened their tutor account. */
+  account_opened_at: string | null;
 }
 const COLUMNS =
-  "id, status, name, email, phone, occupation, subjects, sat_score, experience, video_seconds, note, submitted_at, created_at";
+  "id, status, name, email, phone, occupation, subjects, sat_score, experience, video_seconds, note, submitted_at, created_at, account_opened_at";
 
 export interface Own {
   id: string;
@@ -142,16 +145,30 @@ export async function fileLink(id: string, kind: ApplyFile): Promise<string | nu
   return data?.signedUrl ?? null;
 }
 
-export async function decide(id: string, status: ApplyStatus, by: string): Promise<string | null> {
+/** Null when there is nothing to change: it is gone, or it stands there already (two presses, one email). */
+export async function decide(
+  id: string,
+  status: ApplyStatus,
+  by: string
+): Promise<{ name: string; email: string; at: string } | null> {
+  const at = now();
   const { data, error } = await untypedAdmin()
     .from(TABLE)
-    .update({ status, decided_by: by, decided_at: now(), updated_at: now() })
+    .update({
+      status,
+      decided_by: by,
+      decided_at: at,
+      updated_at: at,
+      ...(status === "accepted" ? { account_opened_at: null } : {}),
+    })
     .eq("id", id)
     .neq("status", "started")
-    .select("name")
+    .neq("status", status)
+    .select("name, email")
     .maybeSingle();
   if (error) throw new Error(`decide: ${error.message}`);
-  return (data as { name: string } | null)?.name ?? null;
+  const who = data as { name: string; email: string } | null;
+  return who && { ...who, at };
 }
 
 export async function saveNote(id: string, note: string): Promise<void> {
@@ -162,10 +179,32 @@ export async function saveNote(id: string, note: string): Promise<void> {
   if (error) throw new Error(`note: ${error.message}`);
 }
 
-/** Gone for good: the files first, so a row never disappears and leaves its video behind. */
-export async function remove(id: string): Promise<void> {
+/** Throws unless both are gone: storage can answer without an error and leave a file. */
+async function removeFiles(id: string): Promise<void> {
   const gone = await files().remove([pathOf(id, "resume"), pathOf(id, "video")]);
   if (gone.error) throw new Error(`delete files: ${gone.error.message}`);
+  if ((await filesOf(id)).size) throw new Error("delete files: one is still there");
+}
+
+/** The files of a tutor who is being deleted: of the application that opened their account, and of any sent with
+ *  exactly their email. The rows go after, with the rest of theirs (erase_staff). */
+export async function removeFilesOfTutor(userId: string, email: string): Promise<void> {
+  const mine = () => untypedAdmin().from(TABLE).select("id");
+  const found = await Promise.all([
+    mine().eq("account_user_id", userId),
+    mine().ilike("email", exactly(email)),
+  ]);
+  const ids = new Set<string>();
+  for (const { data, error } of found) {
+    if (error) throw new Error(`their application: ${error.message}`);
+    for (const r of (data ?? []) as { id: string }[]) ids.add(r.id);
+  }
+  for (const id of ids) await removeFiles(id);
+}
+
+/** Gone for good: the files first, so a row never disappears and leaves its video behind. */
+export async function remove(id: string): Promise<void> {
+  await removeFiles(id);
   const { error } = await untypedAdmin().from(TABLE).delete().eq("id", id);
   if (error) throw new Error(`delete: ${error.message}`);
 }

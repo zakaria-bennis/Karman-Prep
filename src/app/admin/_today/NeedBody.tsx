@@ -20,6 +20,7 @@ import { keepOut, letThrough } from "../moderation/actions";
 import { StartSet } from "../people/[id]/StartSet";
 import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
+import { BrokenBody } from "./BrokenBody";
 import { Facts } from "./Facts";
 import { MoveBody } from "./MoveBody";
 import { SessionBody } from "./SessionBody";
@@ -29,6 +30,7 @@ import { Reach } from "./Reach";
 import { Problem, useSettle, type Done, type Of } from "./settle";
 import { roleWords } from "./words";
 import { SUPPORT } from "@/lib/tutor-parent/model";
+import { Held, useHeld } from "../_portal/held";
 import { Avatar } from "../_portal/ui";
 
 export default function NeedBody({ need, onGone }: { need: Need; onGone: Done }) {
@@ -361,32 +363,37 @@ function ScoreBody({ need, onGone }: { need: Of<"score">; onGone: Done }) {
       { do: "score", reportId: need.reportId, verdict, shownTotal: need.total },
       `Marked ${verdict}.`
     );
+  const { held, hold, undo } = useHeld<"real" | "fake">(judge);
   return (
     <>
       <Facts facts={need.facts} />
-      <div className={op.buttons}>
-        <button
-          type="button"
-          className={kit.go}
-          disabled={busy !== null}
-          onClick={() => judge("real")}
-        >
-          It&rsquo;s real
-        </button>
-        <button
-          type="button"
-          className={kit.quiet}
-          disabled={busy !== null}
-          onClick={() => judge("fake")}
-        >
-          It&rsquo;s fake
-        </button>
-        {need.link && (
-          <a className={kit.quiet} href={need.link} target="_blank" rel="noreferrer">
-            See the report
-          </a>
-        )}
-      </div>
+      {held ? (
+        <Held words={`Marked ${held}`} onUndo={undo} />
+      ) : (
+        <div className={op.buttons}>
+          <button
+            type="button"
+            className={kit.go}
+            disabled={busy !== null}
+            onClick={() => hold("real")}
+          >
+            It&rsquo;s real
+          </button>
+          <button
+            type="button"
+            className={kit.quiet}
+            disabled={busy !== null}
+            onClick={() => hold("fake")}
+          >
+            It&rsquo;s fake
+          </button>
+          {need.link && (
+            <a className={kit.quiet} href={need.link} target="_blank" rel="noreferrer">
+              See the report
+            </a>
+          )}
+        </div>
+      )}
       <Problem>{problem}</Problem>
     </>
   );
@@ -616,31 +623,6 @@ function ChatBody({ need, onGone }: { need: Of<"chat">; onGone: Done }) {
         </button>
         <Link className={kit.quiet} href="/admin/moderation">
           All held messages
-        </Link>
-      </div>
-      <Problem>{problem}</Problem>
-    </>
-  );
-}
-
-function BrokenBody({ need, onGone }: { need: Of<"broken">; onGone: Done }) {
-  const { busy, problem, settle } = useSettle(need, onGone);
-  return (
-    <>
-      <p className={op.quote} data-clamp>
-        {need.said}
-      </p>
-      <div className={op.buttons}>
-        <button
-          type="button"
-          className={kit.go}
-          aria-busy={busy === "done" || undefined}
-          onClick={() => settle({ do: "done" }, "Taken off the list.", true)}
-        >
-          Done
-        </button>
-        <Link className={kit.quiet} href={need.page}>
-          {need.pageWord ?? (need.page.endsWith("#jobs") ? "Every job" : "Everything that failed")}
         </Link>
       </div>
       <Problem>{problem}</Problem>

@@ -148,7 +148,8 @@ export default async function SchoolsPage({
                     .join(", ")}
                   end={
                     <>
-                      {focus === s.id && <Chip tone="good">New</Chip>}
+                      {/* opened from the search */}
+                      {focus === s.id && <Chip tone="good">Found</Chip>}
                       <Chip tone={tone}>{word}</Chip>
                       <ManageSchool
                         school={s}
