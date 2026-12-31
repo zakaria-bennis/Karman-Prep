@@ -3,6 +3,7 @@
 // student's first visit, which is the welcome and the placement exam: what else opens by itself waits for the next
 // one (founder, 2026-12-30).
 import { useSyncExternalStore } from "react";
+import { ownKey } from "../browserKeys";
 import { useQuizUp } from "../play/quizUp";
 import { useTrialOffer } from "../trial/offerStore";
 
@@ -19,7 +20,7 @@ const heard = new Set<() => void>();
 export function tourDone(): boolean {
   if (seenHere || seenElsewhere) return true;
   try {
-    return localStorage.getItem(TOUR_KEY) === "1";
+    return localStorage.getItem(ownKey(TOUR_KEY)) === "1";
   } catch {
     return false;
   }
@@ -28,7 +29,7 @@ export function tourDone(): boolean {
 export function markTourDone() {
   seenHere = true;
   try {
-    localStorage.setItem(TOUR_KEY, "1");
+    localStorage.setItem(ownKey(TOUR_KEY), "1");
   } catch {
     /* storage blocked: remembered for this page only */
   }
@@ -85,7 +86,7 @@ export function restartTour() {
     /* storage blocked: nothing was kept */
   }
   try {
-    localStorage.removeItem(TOUR_KEY);
+    localStorage.removeItem(ownKey(TOUR_KEY));
   } catch {
     /* storage blocked: nothing was kept */
   }

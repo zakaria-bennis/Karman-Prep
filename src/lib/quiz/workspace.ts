@@ -171,6 +171,15 @@ export function sectionStart(attemptKey: string, now = Date.now()): number {
   return now;
 }
 
+/** Whether this section was begun in this tab. Starts nothing. */
+export function sectionBegun(attemptKey: string): boolean {
+  try {
+    return Number(sessionStorage.getItem(startKey(attemptKey))) > 0;
+  } catch {
+    return false;
+  }
+}
+
 /** Moves the section's start on by a wait that was not the student's, and returns it. */
 export function moveSectionStart(attemptKey: string, ms: number): number {
   const start = sectionStart(attemptKey) + ms;
