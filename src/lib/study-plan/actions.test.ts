@@ -95,7 +95,10 @@ describe("a lesson or a pack finished past midnight, on a page left open", () =>
     // 12:06 am Central on the 23rd: the new day has no list yet
     vi.setSystemTime(Date.parse("2026-12-23T06:06:00Z"));
     expect(await planTaskDoneAction({ taskId: lesson.id })).toEqual({ ok: true });
-    expect(row.tasks).toEqual([own, { ...lesson, done: true, doneOn: "2026-12-23" }]);
+    expect(row.tasks).toEqual([
+      own,
+      { ...lesson, done: true, doneAt: "2026-12-23T06:06:00.000Z", doneOn: "2026-12-23" },
+    ]);
     // said again by a second tab a day later: the first day stands
     vi.setSystemTime(Date.parse("2026-12-24T18:00:00Z"));
     expect(await planTaskDoneAction({ taskId: lesson.id })).toEqual({ ok: true });
@@ -106,6 +109,6 @@ describe("a lesson or a pack finished past midnight, on a page left open", () =>
     row.tasks = [lesson];
     vi.setSystemTime(Date.parse("2026-12-23T05:59:00Z"));
     await planTaskDoneAction({ taskId: lesson.id });
-    expect(row.tasks).toEqual([{ ...lesson, done: true }]);
+    expect(row.tasks).toEqual([{ ...lesson, done: true, doneAt: "2026-12-23T05:59:00.000Z" }]);
   });
 });
