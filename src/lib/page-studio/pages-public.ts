@@ -168,6 +168,15 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     hint: "Needs a real parent invite: type it in the address bar",
   },
   {
+    id: "start.join-teach",
+    area: "start",
+    title: "Open a tutor account",
+    path: "/join/teach",
+    file: "src/app/join/teach/page.tsx",
+    as: "student",
+    hint: "Opens an account only for someone whose application was accepted",
+  },
+  {
     id: "start.billing",
     area: "start",
     title: "Plans and billing",
