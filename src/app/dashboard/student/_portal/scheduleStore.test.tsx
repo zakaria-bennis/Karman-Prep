@@ -112,7 +112,7 @@ describe("a real student's Schedule after a change", () => {
     const { schedule, useSchedule } = await import("./scheduleStore");
     const mine = real();
     schedule.load(mine);
-    expect(await schedule.book({ start, focus: [] })).toBe(true);
+    expect(await schedule.book({ start })).toBe(true);
     schedule.load(mine);
     const { account } = renderHook(() => useSchedule()).result.current;
     expect(account?.sessions.map((s) => s.id)).toEqual(["b1"]);
@@ -129,7 +129,7 @@ describe("a real student's Schedule after a change", () => {
     const { schedule, useSchedule } = await import("./scheduleStore");
     const { useSaid } = await import("./say");
     schedule.load(real());
-    expect(await schedule.book({ start, focus: [] })).toBe(false);
+    expect(await schedule.book({ start })).toBe(false);
     expect(renderHook(() => useSaid()).result.current?.text).toMatch(/couldn't confirm/);
     expect(renderHook(() => useSchedule()).result.current.unsure).toBe(1);
   });
@@ -145,7 +145,7 @@ describe("a real student's Schedule after a change", () => {
     );
     const { schedule, useSchedule } = await import("./scheduleStore");
     schedule.load(real(), "child-a");
-    const going = schedule.book({ start, focus: [] });
+    const going = schedule.book({ start });
     const other = { ...real(), account: { ...real().account, bought: 20 } };
     schedule.load(other, "child-b");
     refuse();
