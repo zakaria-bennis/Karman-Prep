@@ -5,7 +5,7 @@ import type { RecordingView } from "@/lib/recordings/rules";
 import type { TutorFamily } from "@/lib/tutor-parent/model";
 import type { ZoomGap } from "./no-transcript";
 import type { Connection } from "@/lib/tutor-connections/health";
-import type { PayRow } from "./pay";
+import type { Payout, PayRow } from "./pay";
 
 /** A Karman tutor (cohort classes and Private students) or an affiliate tutor (their own students
  *  on a code). Each sees only what applies to them. */
@@ -75,6 +75,20 @@ export interface TutorSession {
   came?: Times;
   /** Its recording (a Private session that was held; lib/recordings). */
   recording?: RecordingView;
+}
+
+/** A tutor's changes to a status not sent yet, each null when not touched. */
+export interface OwnDraft {
+  text: string | null;
+  homework: string[] | null;
+}
+/** From Karman, opened in the tutor's own email, or copied. */
+export type SentHow = "karman" | "mail" | "copy";
+export interface OwnSent {
+  at: string;
+  /** Null: sent before the words were kept. */
+  text: string | null;
+  how: SentHow | null;
 }
 
 export interface TutorClass {
@@ -189,7 +203,8 @@ export interface TutorData {
   /** Null when it does not apply, or could not be read: nothing is then asked for on a guess. */
   setup: TutorSetup | null;
   /** Staff only. */
-  pay: { rate: number | null; rows: PayRow[] } | null;
+  /** `payouts` is null when they could not be read. */
+  pay: { rate: number | null; rows: PayRow[]; payouts: Payout[] | null } | null;
   /** Affiliate only. */
   seats: AffiliateSeats | null;
   /** Affiliate only; absent or null while no calendar is set up on this server. */
@@ -282,6 +297,15 @@ export interface StudentView {
     zoom: boolean;
     /** What stands between their Zoom and its transcripts. Null: nothing. */
     gap: ZoomGap | null;
-    held: { id: string; start: string; minutes: number; written: string | null; sent: boolean }[];
+    held: {
+      id: string;
+      start: string;
+      minutes: number;
+      written: string | null;
+      /** The tutor's own changes, not sent yet. */
+      draft: OwnDraft | null;
+      /** Null: not sent yet. */
+      went: OwnSent | null;
+    }[];
   };
 }

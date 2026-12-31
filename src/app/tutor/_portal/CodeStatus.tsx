@@ -5,9 +5,10 @@
 // it to the parents in one click"). When the session was and the homework it sets, beside the email, already
 // written: from Zoom's transcript of the session, once, when the tutor's Zoom is connected (own-status.ts).
 // Only the transcript says what was taught (founder, 2026-12-30): with none the email comes from the student's
-// own record (src/lib/tutor-portal/code-status.ts), leaves that out, and says here why. The tutor changes any word of it. Send sets the homework in the
-// portal and emails the parents; what they were told is kept in the list below.
-import { useEffect, useMemo, useState } from "react";
+// own record (src/lib/tutor-portal/code-status.ts), leaves that out, and says here why. The tutor changes any
+// word of it, and their changes are kept as they type. Send sets the homework in the portal and emails the
+// parents; from then on it opens as the words that went out (SentStatus.tsx).
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
@@ -22,13 +23,18 @@ import {
 import { homeworkIn, mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import { dueFor } from "@/lib/tutor-portal/tasks";
 import { whyNone } from "@/lib/tutor-portal/no-transcript";
-import type { StudentView } from "@/lib/tutor-portal/types";
+import type { OwnSent, StudentView } from "@/lib/tutor-portal/types";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { actionAssign } from "./actions";
-import { actionKeepCodeStatus, actionSendCodeStatus } from "./code-status-actions";
+import {
+  actionKeepCodeDraft,
+  actionKeepCodeStatus,
+  actionSendCodeStatus,
+} from "./code-status-actions";
 import { askOwnStatus } from "./askStatus";
 import { dayIn, useTutor } from "./tutorData";
 import { NoTranscript } from "./NoTranscript";
+import { SentStatus } from "./SentStatus";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
 
@@ -36,6 +42,8 @@ const ID_OF = new Map(SKILLS72.map((k) => [k.name, k.id]));
 /** Homework offered at once. */
 const SHOW = 4;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Changes are kept this long after the last one. */
+const KEEP_AFTER = 1000;
 const two = (n: number) => String(n).padStart(2, "0");
 
 /** The hour just taught: today, starting an hour ago on the hour. */
@@ -106,24 +114,33 @@ export function CodeStatus({
 }) {
   const { name, readOnly } = useTutor();
   const [held] = useState(() =>
-    asked ? v.code?.held.find((h) => h.id === asked) : v.code?.held.find((h) => !h.sent)
+    asked ? v.code?.held.find((h) => h.id === asked) : v.code?.held.find((h) => !h.went)
   );
   const [at, setAt] = useState(() => (held ? timeOf(held) : justNow()));
   /** The tutor's own homework picks; until they touch them, what the written status names, else
    *  what fits the student's week. */
-  const [picked, setPicked] = useState<string[] | null>(null);
+  const [picked, setPicked] = useState<string[] | null>(
+    held?.draft?.homework?.filter((h) => ID_OF.has(h)) ?? null
+  );
   /** What Zoom's transcript wrote. Asked for once, when the session has none yet. */
   const [written, setWritten] = useState<string | null>(held?.written ?? null);
   /** The transcript is there, and no status could be written from it. */
   const [unwritten, setUnwritten] = useState(false);
-  const [asking, setAsking] = useState(!!held && !held.written && !held.sent && !!v.code?.zoom);
+  const [asking, setAsking] = useState(!!held && !held.written && !held.went && !!v.code?.zoom);
   /** The email once the tutor has changed a word of it. */
-  const [own, setOwn] = useState<string | null>(null);
+  const [own, setOwn] = useState<string | null>(held?.draft?.text ?? null);
   const [email, setEmail] = useState(v.code?.parentEmail ?? "");
   const [busy, setBusy] = useState(false);
   /** Homework set from here: never set twice when Send is pressed again after an error. */
   const [set, setSet] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
+  /** It has gone, before this page or from it. */
+  const [went, setWent] = useState<OwnSent | null>(held?.went ?? null);
+  /** Copied, or opened in their own email: it stays here to be sent another way, and nothing more is kept. */
+  const out = useRef(false);
+  const [kept, setKept] = useState<{ ok: boolean; text: string } | null>(
+    held?.draft ? { ok: true, text: "Your edits are kept" } : null
+  );
   const work = useMemo(() => homeworkFor(v, []), [v]);
   const homework = useMemo(
     () => picked ?? (written ? homeworkIn(written) : null) ?? work.picks,
@@ -164,6 +181,38 @@ export function CodeStatus({
       live = false;
     };
   }, [asking, held]);
+  // what the tutor changed is kept a moment after they stop, and as they leave
+  const mine = JSON.stringify([own, picked]);
+  const saved = useRef(mine);
+  const keep = useRef(() => {});
+  keep.current = () => {
+    if (!held || readOnly || went || out.current || busy || mine === saved.current) return;
+    const before = saved.current;
+    saved.current = mine;
+    const failed = (text: string) => {
+      if (saved.current === mine) saved.current = before;
+      setKept({ ok: false, text });
+    };
+    actionKeepCodeDraft({
+      studentClerkId: v.clerkId,
+      sessionId: held.id,
+      text: own,
+      homework: picked,
+    }).then(
+      (r) =>
+        r.ok
+          ? setKept(
+              own === null && picked === null ? null : { ok: true, text: "Your edits are kept" }
+            )
+          : failed(r.error),
+      () => failed("Your changes weren't kept. Check the connection.")
+    );
+  };
+  useEffect(() => {
+    const id = window.setTimeout(() => keep.current(), KEEP_AFTER);
+    return () => window.clearTimeout(id);
+  }, [mine, busy]);
+  useEffect(() => () => keep.current(), []);
   // what was said goes when the tutor changes something, not when the page is read again after a send
   useEffect(() => setSaid(null), [own, picked, at, written]);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
@@ -204,6 +253,7 @@ export function CodeStatus({
       }).catch(() => null);
       if (r?.ok) {
         setSaid({ tone: "done", text: `Sent to ${email.trim()}.${andHomework}` });
+        setWent({ at: new Date().toISOString(), text, how: "karman" });
         onKept();
       } else problem(r?.error ?? "It didn't send. Check the connection.");
     }
@@ -232,7 +282,9 @@ export function CodeStatus({
           studentClerkId: v.clerkId,
           text,
           sessionId: held?.id,
+          how,
         }).catch(() => null);
+        if (kept?.ok) out.current = true;
         const did = `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework}`;
         if (kept?.ok) setSaid({ tone: "done", text: did });
         // it still shows as one to send, so it says why
@@ -244,6 +296,8 @@ export function CodeStatus({
     setBusy(false);
   };
 
+  if (went) return <SentStatus first={v.first} went={went} said={said?.text} />;
+
   const ready = !!draft && text.trim().length > 0 && !readOnly && !busy;
   const sends = !!v.code?.sends;
 
@@ -251,6 +305,7 @@ export function CodeStatus({
     <section className={`${glass} ${s.panel}`} aria-labelledby="write">
       <header>
         <h2 id="write">Write to {v.first}&apos;s parents</h2>
+        {kept?.ok && <small role="status">{kept.text}</small>}
       </header>
       <div className={st.write}>
         <div>
@@ -300,6 +355,7 @@ export function CodeStatus({
           )}
           <div className={st.sendBar}>
             {said && <Say tone={said.tone}>{said.text}</Say>}
+            {kept && !kept.ok && <Say tone="problem">{kept.text}</Say>}
             {sends && (
               <button
                 type="button"
@@ -360,7 +416,7 @@ export function CodeStatus({
               </select>
             </label>
           </div>
-          {work.offered.length > 0 && (
+          {(work.offered.length > 0 || homework.length > 0) && (
             <div className={st.part}>
               <h3>Homework to set, due {dayIn(`${due}T12:00:00`)}</h3>
               <Pills

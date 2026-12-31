@@ -195,7 +195,9 @@ export const schedule = {
   cancel: async (id: string, now: number) => {
     const before = state.account;
     if (!before || cannot()) return false;
-    const sent = state.live ? send("/api/bookings/cancel", { bookingId: id }, before) : null;
+    const sent = state.live
+      ? send("/api/bookings/cancel", { bookingId: id, timeZone: zone() }, before)
+      : null;
     edit((a) => {
       const session = a.sessions.find((s) => s.id === id);
       if (!session) return a;

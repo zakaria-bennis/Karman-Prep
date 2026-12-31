@@ -102,7 +102,8 @@ export async function markOwnNoShow(
   return !error && (data ?? []).length > 0;
 }
 
-/** A tutor's sessions with these students, the earliest first: thirteen weeks back and five ahead. */
+/** A tutor's sessions with these students, the earliest first: thirteen weeks back, and every one ahead: one
+ *  can be set up to a year out. */
 export async function ownSessions(
   tutorUserId: string,
   studentIds: readonly string[],
@@ -123,7 +124,7 @@ export async function ownSessions(
           .in("student_user_id", [...studentIds])
           .is("canceled_at", null)
           .gte("starts_at", first)
-          .lte("starts_at", new Date(nowMs + 35 * DAY).toISOString())
+          .lte("starts_at", new Date(nowMs + 366 * DAY).toISOString())
           .order("starts_at")
           .order("id")
           .range(from, to),
@@ -235,26 +236,6 @@ export async function ownSessionById(tutorUserId: string, id: string): Promise<O
     personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
   ]);
   return data ? ofRow(data as Row, links.get(tutorUserId) ?? null) : null;
-}
-
-export async function cancelOwnSession(tutorUserId: string, id: string): Promise<boolean> {
-  const { data, error } = await db()
-    .from("tutor_own_sessions")
-    .update({ canceled_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("tutor_user_id", tutorUserId)
-    .is("canceled_at", null)
-    .select("id");
-  return !error && (data ?? []).length > 0;
-}
-
-export async function markOwnStatusSent(tutorUserId: string, id: string): Promise<void> {
-  await db()
-    .from("tutor_own_sessions")
-    .update({ status_sent_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("tutor_user_id", tutorUserId)
-    .is("status_sent_at", null);
 }
 
 /** The session's transcript: the one kept, else fetched from the tutor's Zoom now and kept. */

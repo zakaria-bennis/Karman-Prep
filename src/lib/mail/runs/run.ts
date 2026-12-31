@@ -12,6 +12,7 @@ import * as chat from "./chat";
 import { guaranteeBehind } from "./guarantee-behind";
 import * as parent from "./parent";
 import * as who from "./people";
+import * as sessions from "./sessions";
 import * as student from "./student";
 import * as tutor from "./tutor";
 
@@ -26,6 +27,11 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "student/week": student.week,
   "student/come-back": student.comeBack,
   "student/missed-session": student.missedSession,
+  "student/missed-class": sessions.missedClass,
+  "student/tutor-absent": sessions.studentTutorAbsent,
+  "student/own-added": sessions.studentOwnAdded,
+  "student/own-canceled": sessions.studentOwnCanceled,
+  "student/own-missed": sessions.studentOwnMissed,
   "student/sat-week": student.satWeek,
   "student/sat-eve": student.satEve,
   "student/sat-done": student.satDone,
@@ -44,6 +50,10 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "parent/week": parent.week,
   "parent/exam-done": parent.examDone,
   "parent/hours-low": parent.hoursLow,
+  "parent/tutor-absent": sessions.parentTutorAbsent,
+  "parent/own-added": sessions.parentOwnAdded,
+  "parent/own-canceled": sessions.parentOwnCanceled,
+  "parent/own-missed": sessions.parentOwnMissed,
   "parent/sat-week": parent.satWeek,
   "parent/scores-out": parent.scoresOut,
   "tutor/welcome-tutor": tutor.welcomeTutor,

@@ -11,7 +11,7 @@ export type Place = "zoom" | "calendar" | Cal | "done";
 
 /** Let in, whether or not every step is done. */
 const linked = (c: Connection | undefined): c is Connection =>
-  !!c && c.health !== "soon" && c.health !== "off" && c.fix?.label !== "Connect again";
+  !!c && c.health !== "off" && c.fix?.label !== "Connect again";
 const isCal = (place: Place): place is Cal => (CALS as readonly string[]).includes(place);
 
 /** How many of its steps are done. `unknown`: the service has not said whether the next one is. */
@@ -37,17 +37,14 @@ export function useSetup(at: string) {
   const full = (service: "zoom" | Cal) => doneOf(of(service)).n === STEPS[service].steps.length;
   const cals = all.filter((c): c is Connection & { service: Cal } => c.service !== "zoom");
   const zoom = of("zoom");
-  const zoomOpen = !!zoom && zoom.health !== "soon";
   const cal = cals.find(linked);
-  const calOpen = cals.some((c) => c.health !== "soon");
-  const afterZoom: Place = cal || !calOpen ? "done" : "calendar";
+  const afterZoom: Place = cal || !cals.length ? "done" : "calendar";
 
-  const [chosen, setChosen] = useState<Place | null>(() => {
-    const asked = [zoom, ...cals].find((c) => c?.service === at);
-    return asked && asked.health !== "soon" ? asked.service : null;
-  });
+  const [chosen, setChosen] = useState<Place | null>(
+    () => [zoom, ...cals].find((c) => c?.service === at)?.service ?? null
+  );
   // the first thing not done, kept once the connections are known
-  const place = chosen ?? (zoomOpen && !full("zoom") ? "zoom" : afterZoom);
+  const place = chosen ?? (zoom && !full("zoom") ? "zoom" : afterZoom);
   useEffect(() => {
     if (!chosen && all.length) setChosen(place);
   }, [chosen, all.length, place]);
@@ -129,7 +126,7 @@ export function useSetup(at: string) {
       .filter((c) => !!c)
       .filter((c) => c.health !== "waiting"),
     /** Something is left that can be done in Account. */
-    left: (zoomOpen && !full("zoom")) || (calOpen && !cal),
+    left: (!!zoom && !full("zoom")) || (cals.length > 0 && !cal),
     press: () => setPressed({ n: seen, back: false }),
     choose: go,
     skip: () => go(place === "zoom" ? afterZoom : "done"),

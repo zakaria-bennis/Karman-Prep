@@ -135,6 +135,28 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 export const payAt = (rows: readonly PayRow[], step: PayStep) =>
   cents(rows.reduce((n, r) => (r.step === step ? n + (r.amount ?? 0) : n), 0));
 
+/** Money sent, or on its way, to the tutor's bank. */
+export interface Payout {
+  id: string;
+  /** When it was paid; until then, when it was asked for. */
+  at: string;
+  amount: number;
+  sessions: number;
+  /** "failed": no money moved, and its sessions can be asked for again. */
+  state: "paid" | "sending" | "failed";
+}
+
+/** What was paid in each year, the newest first, by the calendar of whoever is reading. */
+export function payoutYears(all: readonly Payout[]): { year: number; amount: number }[] {
+  const by = new Map<number, number>();
+  for (const p of all)
+    if (p.state === "paid") {
+      const year = new Date(p.at).getFullYear();
+      by.set(year, cents((by.get(year) ?? 0) + p.amount));
+    }
+  return [...by].map(([year, amount]) => ({ year, amount })).sort((a, b) => b.year - a.year);
+}
+
 export interface PayMonth {
   /** The month's name, "December". */
   name: string;
