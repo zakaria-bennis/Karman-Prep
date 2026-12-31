@@ -14,6 +14,7 @@ import { PEOPLE_ROWS } from "./samples-people";
 import { PLAN_ROWS } from "./samples-plan";
 import { SEAT_ROWS } from "./samples-seat";
 import { SESSION_ROWS } from "./samples-session";
+import { SCHOOL_ROWS } from "./samples-school";
 import { TUTOR_ROWS, URL, at } from "./samples-tutor";
 
 export interface Sample {
@@ -632,6 +633,7 @@ const rows: Row[] = [
   ...PEOPLE_ROWS,
   ...SEAT_ROWS,
   ...TUTOR_ROWS,
+  ...SCHOOL_ROWS,
 ];
 
 export const SAMPLES: readonly Sample[] = rows.map(([to, group, id, when, sends, mail]) => ({

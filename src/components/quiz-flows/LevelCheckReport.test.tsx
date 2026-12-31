@@ -31,6 +31,7 @@ vi.mock("@/components/learn/quiz-shell/ReviewedQuestion", () => ({
 }));
 
 import { keepKnown } from "@/lib/onboarding/known";
+import { InSchool } from "./in-school";
 import { LevelCheckReport } from "./LevelCheckReport";
 import { LEVEL_CHECK_WORDS as W } from "./level-check-words";
 
@@ -84,6 +85,24 @@ it("a student with a plan sees no offer", () => {
   show(false);
   expect(screen.queryByText(W.offerTitle)).toBeNull();
   expect(screen.queryByRole("button", { name: W.trial })).toBeNull();
+});
+
+it("a Free student in a school's class is sold nothing, and leaves by the same way as any Free student", () => {
+  render(
+    <InSchool on>
+      <LevelCheckReport
+        user={{ name: "Maya", email: null, free: true }}
+        run={run}
+        exitHref="/portal"
+      />
+    </InSchool>
+  );
+  expect(screen.queryByText(W.offerTitle)).toBeNull();
+  expect(screen.queryByRole("button", { name: W.trial })).toBeNull();
+  expect(screen.queryByRole("button", { name: W.parent })).toBeNull();
+  // the plan is shown whole, with no "more" to buy
+  expect(plan.mock.calls.at(-1)![0]).not.toHaveProperty("onMore");
+  expect(screen.getByRole("link", { name: W.portal }).getAttribute("href")).toBe("/portal");
 });
 
 it("every question is a button that says how it went and opens its review", () => {

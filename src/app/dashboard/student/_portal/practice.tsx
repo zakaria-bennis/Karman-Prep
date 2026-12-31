@@ -33,6 +33,7 @@ import { useWarm } from "./play/warm";
 import { usePlay } from "./play/usePlay";
 import type { Section } from "./skills72";
 import { useStill } from "@/lib/painting/useStill";
+import { useLockedWord } from "./lockedWord";
 
 const LOOP =
   "M8 8.300c-2.300 0-4 1.700-4 3.700s1.700 3.700 4 3.700c3.700 0 4.300-7.400 8-7.400 2.300 0 4 1.700 4 3.700s-1.700 3.700-4 3.700c-3.700 0-4.300-7.400-8-7.400z";
@@ -392,6 +393,7 @@ const TASKS = [
  *  a thin band. Pressing it opens the Upgrade sheet; once none are left it says so. */
 function FreeLeft({ left }: { left: number }) {
   const total = FREE_PLAN.questionLimit;
+  const word = useLockedWord();
   return (
     <button
       type="button"
@@ -410,7 +412,7 @@ function FreeLeft({ left }: { left: number }) {
           </>
         )}
       </span>
-      <em>Upgrade</em>
+      <em>{word}</em>
       <i aria-hidden="true">
         <i style={{ width: `${Math.round((left / total) * 100)}%` }} />
       </i>
@@ -540,6 +542,7 @@ export function Modes({
         <h2>More practice</h2>
         {/* a Pro student opens the workshops coming up from here */}
         {showWorkshops &&
+          !(lockedWorkshops && real?.inSchool) &&
           (lockedWorkshops ? (
             <button
               type="button"

@@ -14,12 +14,13 @@ import { Empty, Panel } from "@/components/portal-kit/kit";
 import { AssignRoom } from "../_portal/AssignRoom";
 import { JoinCard } from "../_portal/ClassTools";
 import { HomeworkOut, NeedsYou, type NeedRow, type QuietGroup } from "../_portal/NeedsYou";
+import { OpenZoom } from "../_portal/OpenZoom";
 import { SchoolTime } from "../_portal/SchoolTime";
 import { NewClass } from "../_portal/NewClass";
 import { Teach, type TeachClass } from "../_portal/Teach";
 import { Head } from "../_portal/bits";
 import { agoIn, today } from "../_portal/dates";
-import { assignKit, canNudge, joinLink, loadMine, pieceOf } from "../_portal/load";
+import { assignKit, canNudge, joinLink, loadMine, pieceOf, teachersFor } from "../_portal/load";
 import s from "../_portal/school.module.css";
 import t from "../_portal/today.module.css";
 
@@ -41,8 +42,12 @@ export default async function TodayPage() {
     return (
       <div className={s.page}>
         <Head title="Today" />
+        <SchoolTime ctx={ctx} now={now} />
         <Panel label="Classes" className={s.hollow}>
-          <Empty title="Make your first class" action={<NewClass label="New class" />}>
+          <Empty
+            title="Make your first class"
+            action={<NewClass label="New class" teachers={await teachersFor(ctx)} />}
+          >
             It gets a code. Students type it and they&apos;re in.
           </Empty>
         </Panel>
@@ -54,6 +59,7 @@ export default async function TodayPage() {
     return (
       <div className={s.page}>
         <Head title="Today" />
+        <SchoolTime ctx={ctx} now={now} />
         <Panel title={cls.name} className={s.hollow}>
           <JoinCard classId={cls.id} code={cls.joinCode} link={joinLink(cls.joinCode)} />
         </Panel>
@@ -67,7 +73,7 @@ export default async function TodayPage() {
   return (
     <AssignRoom kit={assignKit(read, now)}>
       <div className={s.page}>
-        <Head title="Today" />
+        <Head title="Today" actions={<OpenZoom classes={read.classes.map((v) => v.cls)} soon />} />
         <SchoolTime ctx={ctx} now={now} />
         <div className={t.today}>
           <Teach classes={lessons} first={neediest(lessons)} />

@@ -4,7 +4,6 @@
  * do, and again in the last week. Each is put away with one press. Pure, safe on the client and the server.
  */
 import { between } from "@/lib/portal/progress";
-import { renewalIsSet } from "./terms";
 
 /** Said this many days ahead, to the student and the school alike (school/_portal/SchoolTime.tsx). */
 export const SOON_DAYS = 30;
@@ -14,16 +13,16 @@ export const ENDING_SEEN = "schoolEndingSeen";
 
 export interface SchoolTerm {
   free_until: string;
-  billing_status: string;
 }
 
-/** The last day of a student whose schools are all ending, or null while one of them goes on. */
+/** The last day of a student's schools: the one that goes on longest. */
 export function lastSchoolDay(schools: readonly SchoolTerm[]): string | null {
-  if (!schools.length || schools.some((s) => renewalIsSet(s.billing_status))) return null;
-  return schools
-    .map((s) => s.free_until.slice(0, 10))
-    .sort()
-    .at(-1)!;
+  return (
+    schools
+      .map((s) => s.free_until.slice(0, 10))
+      .sort()
+      .at(-1) ?? null
+  );
 }
 
 export interface SchoolEnding {
@@ -31,6 +30,8 @@ export interface SchoolEnding {
   day: string;
   /** What putting it away keeps: this day's first word, or its last. */
   key: string;
+  /** Free's questions start over for them that day (endingFor, plans/free-start.ts). */
+  fresh?: boolean;
 }
 
 /** What to say today, or null: too early, over, or put away. */

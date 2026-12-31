@@ -27,6 +27,7 @@ import type { RealWork } from "@/lib/portal/homework";
 import { openTrialOffer } from "./trial/offerStore";
 import { FULL_LENGTH_TESTS } from "@/lib/student/quiz-routes";
 import { about } from "@/lib/study-plan/summary";
+import { useLockedWord } from "./lockedWord";
 
 /** A piece of work: tinted glass on the pane, the sort's picture, its name and how much, and a
  *  Start button. Started and left, it stays where it was and says how far they got. It leaves the list
@@ -173,14 +174,15 @@ export function Item({
 
 /** Free's questions are used up: the same sheet the Library opens (practice.tsx). */
 function OutOfQuestions({ name }: { name: string }) {
+  const word = useLockedWord();
   return (
     <button
       type="button"
       className={`${kit.quiet} ${styles.begin}`}
-      aria-label={`Upgrade for ${name}`}
+      aria-label={`${word} for ${name}`}
       onClick={() => askUpgrade("questions")}
     >
-      Upgrade
+      {word}
     </button>
   );
 }

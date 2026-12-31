@@ -237,6 +237,7 @@ export const APP_ROUTES: readonly string[] = [
   "/school/classes/[classId]/practice/[practiceId]",
   "/school/homework",
   "/school/homework/[assignmentId]",
+  "/school/no-school",
   "/school/overview",
   "/school/report/[classId]",
   "/school/teachers",

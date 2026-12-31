@@ -13,6 +13,7 @@ import { guaranteeBehind } from "./guarantee-behind";
 import * as parent from "./parent";
 import * as who from "./people";
 import * as sessions from "./sessions";
+import * as school from "./school";
 import * as student from "./student";
 import * as tutor from "./tutor";
 
@@ -39,6 +40,8 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "student/parent-asked": student.parentAsked,
   "student/chat-waiting": chat.studentChat,
   "student/announcement": chat.announced,
+  "student/school-homework": school.schoolHomework,
+  "student/school-ending": school.schoolEnding,
   "student/new-tutor": who.studentTutor,
   "student/seat-ended": who.seatEnds,
   "parent/chat-waiting": chat.parentChat,
@@ -68,6 +71,7 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "tutor/status-due": tutor.statusDue,
   "tutor/student-slipping": tutor.studentSlipping,
   "tutor/chat-waiting": chat.tutorChat,
+  "tutor/school-time-ends": school.schoolTimeEnds,
 };
 
 /** One run holds the cron no longer than this; the next one goes on from there. */

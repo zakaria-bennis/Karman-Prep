@@ -126,8 +126,10 @@ function ParentLocked() {
             : seat
               ? seatWaitsLine(seat)
               : given
-                ? "Not in the Pro your school or tutor gives you"
-                : "Comes with Pro, Cohort and Private"
+                ? `Not in the Pro your ${data?.inSchool ? "school" : "tutor"} gives you`
+                : data?.inSchool
+                  ? "Not on the Free plan"
+                  : "Comes with Pro, Cohort and Private"
         }
       >
         {data?.proOverdue ? (
@@ -135,9 +137,11 @@ function ParentLocked() {
             {OVERDUE.go}
           </Link>
         ) : (
-          <button type="button" className={kit.go} onClick={() => askUpgrade("parent")}>
-            Upgrade
-          </button>
+          !data?.inSchool && (
+            <button type="button" className={kit.go} onClick={() => askUpgrade("parent")}>
+              Upgrade
+            </button>
+          )
         )}
       </Row>
     </Group>

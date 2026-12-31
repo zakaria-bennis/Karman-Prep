@@ -15,21 +15,10 @@ const {
   isFor,
 } = await import("./homework");
 const { PLAN_ENTITLEMENTS } = await import("@/lib/plans/catalog");
-const {
-  JOIN_CODE_PATTERN,
-  freeYearLeft,
-  makeJoinCode,
-  normalizeJoinCode,
-  trialEndFor,
-  yearlyCost,
-} = await import("./terms");
+const { JOIN_CODE_PATTERN, makeJoinCode, normalizeJoinCode, standingOf, timeLeft } =
+  await import("./terms");
 
 describe("school terms", () => {
-  it("states the plan the founder set", () => {
-    expect(yearlyCost(120)).toBe(960);
-    expect(yearlyCost(-3)).toBe(0);
-  });
-
   it("makes six-character codes without look-alikes", () => {
     for (let i = 0; i < 200; i += 1) expect(makeJoinCode()).toMatch(JOIN_CODE_PATTERN);
     expect(makeJoinCode(() => new Uint8Array([0, 1, 2, 3, 4, 31]))).toBe("ABCDE9");
@@ -151,30 +140,33 @@ describe("school homework", () => {
   });
 });
 
-describe("renewal trial end", () => {
-  it("waits for the free year to end, or bills now when it is close", () => {
-    const now = new Date("2026-11-08T12:00:00Z");
-    expect(trialEndFor("2027-08-31", now)).toBe(Date.parse("2027-08-31T00:00:00Z") / 1000);
-    expect(trialEndFor("2026-11-09", now)).toBeUndefined();
+describe("where a school stands", () => {
+  const on = (over: Partial<Parameters<typeof standingOf>[0]> = {}) =>
+    standingOf({ until: "2027-08-31", paidAt: null, closedAt: null, ...over }, "2027-08-31");
+  it("is free or paid through its last day, then over, and closed whatever the day", () => {
+    expect(on()).toBe("free");
+    expect(on({ paidAt: "2026-09-01T00:00:00Z" })).toBe("paid");
+    expect(on({ until: "2027-08-30", paidAt: "2026-09-01T00:00:00Z" })).toBe("over");
+    expect(on({ closedAt: "2027-01-01T00:00:00Z" })).toBe("closed");
   });
 });
 
-describe("free year left", () => {
+describe("the time left", () => {
   it("counts whole days to the end date and their share of a year", () => {
-    const left = freeYearLeft("2027-08-31", new Date("2026-11-12T22:00:00Z"));
+    const left = timeLeft("2027-08-31", new Date("2026-11-12T22:00:00Z"));
     expect(left.days).toBe(292);
     expect(left.share).toBeCloseTo(292 / 365);
   });
 
   it("never goes below zero once the year has ended", () => {
-    expect(freeYearLeft("2026-01-01", new Date("2026-11-12T12:00:00Z"))).toEqual({
+    expect(timeLeft("2026-01-01", new Date("2026-11-12T12:00:00Z"))).toEqual({
       days: 0,
       share: 0,
     });
   });
 
   it("caps the share at a full ring", () => {
-    expect(freeYearLeft("2028-06-01", new Date("2026-11-12T12:00:00Z")).share).toBe(1);
+    expect(timeLeft("2028-06-01", new Date("2026-11-12T12:00:00Z")).share).toBe(1);
   });
 });
 

@@ -127,6 +127,10 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   // a student already paying for Pro is never offered it again
   const canUpgrade = !!state && !state.renewing && offersPro(planId);
   const offer = choice && canUpgrade ? choice : null;
+  // a student in a school's class is sold nothing here; only what they came to buy themselves is offered
+  const sells = !real?.inSchool;
+  // one with Private hours of their own tops them up here, in a school's class or not
+  const sellsHours = sells || planId.startsWith("private");
   const line = state ? planStateLine(state) : null;
   // the founder's Cohort sentence asks for a call: said first, above the card, and the call is a row
   // on the card's glass (it reads on any sky), only with that sentence. Every other notice keeps its
@@ -210,7 +214,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       )}
 
       {/* while testing, plans are tried with the switch above, never bought by mistake */}
-      {!offer && !state?.testing && canUpgrade && (
+      {!offer && !state?.testing && canUpgrade && sells && (
         <Group title="Upgrade">
           <Seg label="How to pay" value={term} options={TERM_CHOICES} onChange={setTerm} />
           <Row name={PRO_PLAN.name} note={price(term)}>
@@ -225,40 +229,42 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
           other way in (founder, 2026-12-02). Each package adds its hours to what is left. A Cohort
           student cannot buy them (founder, 2026-12-02), so sees none of this: the server's own check
           (cohort-now.ts) decides, so the offer and checkout agree. */}
-      {!state?.testing && (real ? state?.hoursOffered === true : planId !== "cohort") && (
-        <Group title="Private hours">
-          {PRIVATE_PACKAGES.map((p) => (
-            <Row key={p.id} name={p.name} note={`${p.hours} hours, ${dollars(p.price)}`}>
-              {real ? (
-                <a
-                  className={kit.go}
-                  href={`/checkout/start?plan=${p.id}`}
-                  onClick={() => speedStart("checkout")}
-                >
-                  Buy
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  className={kit.go}
-                  onClick={() => setSaid("On a real account this opens checkout.")}
-                >
-                  Buy
-                </button>
-              )}
-            </Row>
-          ))}
-          {/* beside the Cohort sentence, its own call on the Plan card is the one: that call is
+      {!state?.testing &&
+        sellsHours &&
+        (real ? state?.hoursOffered === true : planId !== "cohort") && (
+          <Group title="Private hours">
+            {PRIVATE_PACKAGES.map((p) => (
+              <Row key={p.id} name={p.name} note={`${p.hours} hours, ${dollars(p.price)}`}>
+                {real ? (
+                  <a
+                    className={kit.go}
+                    href={`/checkout/start?plan=${p.id}`}
+                    onClick={() => speedStart("checkout")}
+                  >
+                    Buy
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className={kit.go}
+                    onClick={() => setSaid("On a real account this opens checkout.")}
+                  >
+                    Buy
+                  </button>
+                )}
+              </Row>
+            ))}
+            {/* beside the Cohort sentence, its own call on the Plan card is the one: that call is
               about the next cohort, not these hours, and one "Book a call" is enough */}
-          {!cohortEnded && (
-            <Row name="Talk to us first">
-              <Link className={kit.quiet} href={`/call?plan=${PRIVATE_PACKAGES[0].id}`}>
-                Book a call
-              </Link>
-            </Row>
-          )}
-        </Group>
-      )}
+            {!cohortEnded && (
+              <Row name="Talk to us first">
+                <Link className={kit.quiet} href={`/call?plan=${PRIVATE_PACKAGES[0].id}`}>
+                  Book a call
+                </Link>
+              </Row>
+            )}
+          </Group>
+        )}
 
       {/* the SAT date has passed: no hours are offered, and checkout's own words say why, but only
           to a student it concerns: one who has bought Private hours (their receipts are listed
@@ -273,36 +279,42 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       {said && !saidFirst && <Say tone="problem">{said}</Say>}
 
       {/* nothing to bill and no receipt to ask for on the Free plan */}
-      {state && (state.hasBilling || planId !== "free" || !!state.receipts?.length) && (
-        <Group title="Billing">
-          {state.receipts?.map((r) => (
-            <Row key={r.id} name={r.label} note={dayOf(r.at)}>
-              {r.receiptUrl && (
-                <a className={kit.quiet} href={r.receiptUrl} target="_blank" rel="noreferrer">
-                  Receipt
-                </a>
-              )}
-            </Row>
-          ))}
-          {/* a renewing plan's receipts are on its own billing page above; a plan paid once
+      {state &&
+        (state.hasBilling ||
+          !!state.receipts?.length ||
+          // the Pro a school gives has no bill of theirs
+          (planId !== "free" && (sells || planId !== "practice"))) && (
+          <Group title="Billing">
+            {state.receipts?.map((r) => (
+              <Row key={r.id} name={r.label} note={dayOf(r.at)}>
+                {r.receiptUrl && (
+                  <a className={kit.quiet} href={r.receiptUrl} target="_blank" rel="noreferrer">
+                    Receipt
+                  </a>
+                )}
+              </Row>
+            ))}
+            {/* a renewing plan's receipts are on its own billing page above; a plan paid once
               shows its receipts here, or a way to ask for one */}
-          {!state.renewing && !state.receipts?.length && (
-            <Row name="Receipts" note="Emailed when you paid">
-              <a
-                className={kit.quiet}
-                href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent("A copy of my receipt")}`}
-              >
-                Ask for a copy
-              </a>
-            </Row>
-          )}
-          <Row name="Every plan">
-            <Link className={kit.quiet} href="/pricing">
-              Compare
-            </Link>
-          </Row>
-        </Group>
-      )}
+            {!state.renewing && !state.receipts?.length && (
+              <Row name="Receipts" note="Emailed when you paid">
+                <a
+                  className={kit.quiet}
+                  href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent("A copy of my receipt")}`}
+                >
+                  Ask for a copy
+                </a>
+              </Row>
+            )}
+            {sells && (
+              <Row name="Every plan">
+                <Link className={kit.quiet} href="/pricing">
+                  Compare
+                </Link>
+              </Row>
+            )}
+          </Group>
+        )}
 
       {/* report a problem, contact support, delete my account: for every student, on every plan */}
       <Help />
