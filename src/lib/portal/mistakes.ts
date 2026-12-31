@@ -325,8 +325,6 @@ export async function readSittings(
 
   // A session's frozen copy of its questions is used first; a question without one (older and
   // seeded sessions) is read from the bank as it is now.
-  const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
-    !!x && typeof x === "object" && "student" in x && "answer" in x;
   const missing = new Set<string>();
   for (const s of all) {
     const have = new Set(s.snapshots.filter(frozen).map((x) => x.student.id));
@@ -377,6 +375,10 @@ export async function readSittings(
     { failed, earlier: earlier.practice || earlier.exams ? earlier : null }
   );
 }
+
+/** Whether a session's kept copy is a whole one; a question whose copy is not is read from the bank. */
+export const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
+  !!x && typeof x === "object" && "student" in x && "answer" in x;
 
 /** Later than any sitting. */
 const LATER = "9999-12-31";
@@ -436,8 +438,6 @@ function drawSittings(
   dayOf: (at: string) => number,
   light: boolean
 ): RealSitting[] {
-  const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
-    !!x && typeof x === "object" && "student" in x && "answer" in x;
   const out: RealSitting[] = [];
   for (const s of all) {
     const snaps = new Map(s.snapshots.filter(frozen).map((x) => [x.student.id, x]));

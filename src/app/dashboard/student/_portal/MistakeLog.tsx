@@ -443,6 +443,8 @@ function MistakeLog({
                       at={begunAt}
                       current={rail ? question?.id : undefined}
                       whole={past.whole}
+                      failed={past.failed}
+                      onRetry={past.retry}
                       sent={(q) => flags && markOf(q).flagged}
                       onOpen={(q) => pick(() => setOpenQuestion(q.id))}
                     />

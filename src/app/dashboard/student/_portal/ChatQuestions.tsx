@@ -135,11 +135,13 @@ export function QuestionPicker({
         return whole ? [sharedOf(real.student, whole)] : [];
       })
     : BROUGHT;
-  const unread = soon === "failed" || saved.some(past.failed);
-  const coming = soon === null || saved.some((q) => !past.whole(q));
-  const shown = mine.filter(
-    (q) => sort === "All" || (sort === "Flagged" ? q.flagged : q.section === sort)
-  );
+  const sorted = (flagged: boolean | undefined, section: string) =>
+    sort === "All" || (sort === "Flagged" ? !!flagged : section === sort);
+  const shown = mine.filter((q) => sorted(q.flagged, q.section));
+  // what is still to come, or was not read, of the sort that is chosen
+  const rest = saved.filter((q) => sorted(q.flagged, q.found.section) && !past.whole(q));
+  const unread = soon === "failed" || rest.some(past.failed);
+  const coming = soon === null || rest.length > 0;
   return (
     <Whole>
       <div className={styles.screen} onClick={onLeave}>
@@ -167,7 +169,7 @@ export function QuestionPicker({
               ))}
             </div>
           </header>
-          {shown.length === 0 && (
+          {(shown.length === 0 || unread) && (
             <p className={styles.none}>
               {unread
                 ? UNREAD_WORDS

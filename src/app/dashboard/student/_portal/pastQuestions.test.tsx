@@ -3,7 +3,7 @@
 // opens one at once; one that could not be read says so and can be read again; and one student's are never drawn
 // for another.
 import { Suspense } from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { PortalData, SittingsRead } from "@/lib/portal/data";
 import type { RealSitting, Words } from "./mistakeLogData";
@@ -16,6 +16,12 @@ vi.mock("@/lib/portal/sittings-actions", () => ({
   actionEarlierSittings: vi.fn(),
 }));
 vi.mock("./MistakeLogMore", () => ({ useMistakeMore: () => ({ play: vi.fn(), layer: null }) }));
+// the calculator walk begins again when it is handed another question object
+const drawn = vi.hoisted(() => ({ questions: [] as unknown[] }));
+vi.mock("@/components/learn/quiz-shell/Explanation", () => ({
+  Explanation: ({ q }: { q: unknown }) => (drawn.questions.push(q), null),
+}));
+vi.mock("./saveMark", () => ({ NOT_SAVED: "", saveMark: async () => true }));
 vi.mock("./play/useGenerated", () => ({ useGenerated: () => ({}) }));
 import MistakeLog from "./MistakeLog";
 import { QuestionPicker } from "./ChatQuestions";
@@ -47,11 +53,16 @@ const words = (id: string): Words => ({
 });
 const all = async (ids: string[]) => Object.fromEntries(ids.map((id) => [id, words(id)]));
 
-const open = (viewer: string, many: number, what: "log" | "picker" = "log") =>
+const open = (
+  viewer: string,
+  many: number,
+  what: "log" | "picker" = "log",
+  sit: (viewer: string, n: number) => RealSitting = light
+) =>
   act(async () => {
     const own = { days: 9, today: "2026-12-28", exams: [], now: 0, testIn: null, label: "" };
     const later: SittingsRead = {
-      sittings: Array.from({ length: many }, (_, n) => light(viewer, n)),
+      sittings: Array.from({ length: many }, (_, n) => sit(viewer, n)),
       failed: false,
     };
     const data = {
@@ -85,7 +96,12 @@ const open = (viewer: string, many: number, what: "log" | "picker" = "log") =>
 const press = (of: HTMLElement) => act(async () => void fireEvent.click(of));
 const rows = () => screen.getAllByRole("button", { name: /^Circles and radians/ });
 
-beforeEach(() => void read.mockReset());
+const online = () => act(async () => void window.dispatchEvent(new Event("online")));
+
+beforeEach(() => {
+  read.mockReset();
+  drawn.questions.length = 0;
+});
 afterEach(cleanup);
 
 it("reads the ones on the screen ahead, once, a few dozen at a time, and opens one at once", async () => {
@@ -155,4 +171,96 @@ it("the question picker in Chat says it is loading until their words are here", 
   expect(screen.getByText("Loading your questions")).toBeTruthy();
   await act(async () => come(await all(["r:f0:0"])));
   expect(screen.getByText("Words of r:f0:0")).toBeTruthy();
+});
+
+it("one that failed is asked for again when the screen opens again, and never in a loop", async () => {
+  read.mockResolvedValue(null);
+  await open("h", 3, "picker");
+  expect(screen.getByText(UNREAD_WORDS)).toBeTruthy();
+  expect(read).toHaveBeenCalledTimes(1);
+  // drawn again: not asked again
+  await press(screen.getByRole("button", { name: "Math" }));
+  await press(screen.getByRole("button", { name: "All" }));
+  expect(read).toHaveBeenCalledTimes(1);
+  cleanup();
+  read.mockImplementation(all);
+  await open("h", 3, "picker");
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText(UNREAD_WORDS)).toBeNull();
+  expect(screen.getByText("Words of r:h2:0")).toBeTruthy();
+});
+
+it("one that failed is asked for again when the browser is back online, and one that is here is not", async () => {
+  read.mockImplementation(async (ids: string[]) => {
+    const got: Record<string, Words> = await all(ids);
+    delete got["r:i1:0"];
+    return got;
+  });
+  await open("i", 3, "picker");
+  // the two that came are shown, and that one is missing is said
+  expect(screen.getByText("Words of r:i0:0")).toBeTruthy();
+  expect(screen.getByText(UNREAD_WORDS)).toBeTruthy();
+  await online();
+  expect(read.mock.calls.map(([ids]) => ids).slice(1)).toEqual([["r:i1:0"]]);
+  read.mockImplementation(all);
+  await online();
+  expect(screen.getByText("Words of r:i1:0")).toBeTruthy();
+  expect(screen.queryByText(UNREAD_WORDS)).toBeNull();
+  await online();
+  expect(read).toHaveBeenCalledTimes(3);
+});
+
+it("Preview says one didn't load, and stays open while it is read again", async () => {
+  read.mockResolvedValue(null);
+  await open("j", 2);
+  await press(screen.getAllByRole("button", { name: /^Preview, / })[1]);
+  const panel = () => screen.getByRole("group", { name: /^Preview of / });
+  const again = () => within(panel()).getByRole("button", { name: "Try again" });
+  expect(within(panel()).getByText(UNREAD_WORDS)).toBeTruthy();
+  let come: (got: Record<string, Words> | null) => void = () => undefined;
+  read.mockImplementation(() => new Promise((done) => (come = done)));
+  await press(again());
+  expect(read).toHaveBeenLastCalledWith(["r:j1:0"]);
+  expect(again().hasAttribute("disabled")).toBe(true);
+  await act(async () => come(null));
+  expect(again().hasAttribute("disabled")).toBe(false);
+  // the row's own button reads it again too, for a student with only a keyboard
+  await press(screen.getAllByRole("button", { name: /^Preview, / })[1]);
+  await act(async () => come(await all(["r:j1:0"])));
+  expect(within(panel()).getByText("Words of r:j1:0")).toBeTruthy();
+});
+
+it("an open explanation is not begun again by a bookmark, or by its neighbors' words arriving", async () => {
+  const come: (() => void)[] = [];
+  read.mockImplementation(
+    (ids: string[]) => new Promise((done) => come.push(async () => done(await all(ids))))
+  );
+  await open("k", 12);
+  await act(async () => come.shift()!());
+  await press(rows()[1]);
+  const before = drawn.questions.length;
+  expect(before).toBeGreaterThan(0);
+  while (come.length) await act(async () => come.shift()!());
+  await press(screen.getByRole("button", { name: "Bookmark" }));
+  await press(screen.getByRole("button", { name: "Bookmark" }));
+  expect(drawn.questions.length).toBeGreaterThan(before);
+  expect(new Set(drawn.questions).size).toBe(1);
+});
+
+it("the picker's sorts speak only for their own questions", async () => {
+  // the first is flagged, and only the second could not be read
+  read.mockImplementation(async (ids: string[]) => {
+    const got: Record<string, Words> = await all(ids);
+    delete got["r:l1:0"];
+    return got;
+  });
+  await open("l", 2, "picker", (viewer, n) => {
+    const s = light(viewer, n);
+    return { ...s, asked: s.asked.map((q) => ({ ...q, flagged: n === 0 })) };
+  });
+  expect(screen.getByText(UNREAD_WORDS)).toBeTruthy();
+  await press(screen.getByRole("button", { name: "Flagged" }));
+  expect(screen.queryByText(UNREAD_WORDS)).toBeNull();
+  await press(screen.getByRole("button", { name: "Reading and Writing" }));
+  expect(screen.getByText("None here yet")).toBeTruthy();
 });

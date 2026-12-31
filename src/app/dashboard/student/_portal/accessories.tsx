@@ -51,16 +51,14 @@ export function Dressed({
   wait,
   narrow,
 }: { face: FaceKind; outfit: Outfit; size: number } & Acting) {
+  const rest = { outfit, size, narrow, feeling, start, wait };
   if (face !== "fox")
     return (
       <DrawnAnimal
         face={face}
-        outfit={outfit}
-        size={size}
-        narrow={narrow}
-        feeling={feeling}
-        start={start}
-        wait={wait}
+        {...rest}
+        // Karman stands in for one that did not load
+        instead={<Dressed face="fox" {...rest} />}
       />
     );
   const worn = ORDER.flatMap((slot) => kindOf(outfit[slot] ?? "") ?? []);

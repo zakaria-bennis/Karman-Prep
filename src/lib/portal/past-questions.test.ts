@@ -177,6 +177,23 @@ describe("a light list and its questions", () => {
     expect([given(mine), given(theirs)]).toEqual(["402 apples", "400 apples"]);
   });
 
+  it("reads a question from the bank when its session's copy is not whole, and the others as they were", async () => {
+    const run = tables.quiz_runs.find((r) => r.id === uuid(901))!;
+    const [first, ...others] = [1, 2, 3].map(copy);
+    // no answer, as a copy cut short; and one that is nothing at all
+    run.answered_snapshots = [{ student: first.student }, null, ...others];
+    const ids = [0, 1, 2].map((n) => `r:${uuid(901)}:${n}`);
+    const words = await readPastQuestions(db(), "me", ids);
+    expect(ids.map((id) => words[id]?.sample.prompt)).toEqual([
+      "Bank words 1",
+      "Invented question 2",
+      "Invented question 3",
+    ]);
+    // the same as the whole list says
+    const whole = (await readSittings(db(), "me"))(() => 0).flatMap((s) => s.asked);
+    for (const id of ids) expect(whole.find((q) => q.id === id)).toMatchObject(words[id]);
+  });
+
   it("says a read failed, rather than that there is no such question", async () => {
     const down = memorySupabase(tables, { fails: (table) => table === "quiz_runs" });
     await expect(

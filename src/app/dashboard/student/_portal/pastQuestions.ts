@@ -2,7 +2,9 @@
 // The words of the past questions a screen draws. The portal is sent the student's answers without them
 // (lib/portal/mistakes.ts, `light`); the Mistake Log and the question picker in Chat ask for the ones they are
 // about to show, a few dozen at a time, before any is opened. Each is read once and kept while the page is open.
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+// One that could not be read is asked for again when a screen that draws it opens, when the browser is back online,
+// and when the student presses for it: never by itself over and over.
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { actionPastQuestions } from "@/lib/portal/sittings-actions";
 import { isWhole, WORDS_AT_ONCE, type Asked, type Listed, type Words } from "./mistakeLogData";
 import { usePortalData } from "./portalData";
@@ -54,6 +56,17 @@ async function bring(viewer: string, ids: string[]): Promise<void> {
   }
 }
 
+/** The answer with its words: the same object for as long as both are, or an explanation that is playing would
+ *  begin again whenever the log is drawn (MistakeLogViews.tsx, QuestionBody). */
+const joined = new WeakMap<Listed, { words: Words; asked: Asked }>();
+function join(q: Listed, words: Words): Asked {
+  const had = joined.get(q);
+  if (had?.words === words) return had.asked;
+  const asked = { ...q, ...words };
+  joined.set(q, { words, asked });
+  return asked;
+}
+
 /** `wanted` are read ahead, the first of them first, and `open` too, again if it was not read before. */
 export function usePastQuestions(
   wanted: readonly Listed[],
@@ -75,16 +88,31 @@ export function usePastQuestions(
   useEffect(() => {
     if (opened) void bring(viewer, [opened]);
   }, [viewer, opened]);
+  // each is read ahead once for as long as this screen is open, whether or not that read failed
+  const ahead = useRef({ viewer, ids: new Set<string>() });
   useEffect(() => {
-    const ids = missing.split(" ").filter((id) => id && store.state.get(id) !== "failed");
+    if (ahead.current.viewer !== viewer) ahead.current = { viewer, ids: new Set() };
+    const asked = ahead.current.ids;
+    const ids = missing.split(" ").filter((id) => id && !asked.has(id));
+    for (const id of ids) asked.add(id);
     if (ids.length) void bring(viewer, ids);
   }, [viewer, missing]);
+  useEffect(() => {
+    const online = () => {
+      const ids = [opened, ...missing.split(" ")].filter(
+        (id) => id && store.viewer === viewer && store.state.get(id) === "failed"
+      );
+      if (ids.length) void bring(viewer, ids);
+    };
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, [viewer, missing, opened]);
   const mine = store.viewer === viewer ? store : null;
   return {
     whole: (q) => {
       if (isWhole(q)) return q;
       const words = mine?.words.get(q.id);
-      return words ? { ...q, ...words } : null;
+      return words ? join(q, words) : null;
     },
     failed: (q) => mine?.state.get(q.id) === "failed",
     retry: useCallback((q) => void bring(viewer, [q.id]), [viewer]),

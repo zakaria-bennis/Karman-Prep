@@ -14,7 +14,7 @@ import { servableOnly } from "@/lib/generator/gate";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { wordsAsked } from "./mistake-sample";
-import { fromBank, modeOfRun, shuffled } from "./mistakes";
+import { frozen, fromBank, modeOfRun, shuffled } from "./mistakes";
 
 /** By the id each was named by. */
 export type PastQuestions = Record<string, Words>;
@@ -136,7 +136,8 @@ export async function readPastQuestions(
   // the copy its own session kept is used first; one with none is read from the bank as it is now
   const copies = new Map<string, CatalogDeliverySnapshot>();
   for (const s of [...runs, ...sessions])
-    for (const copy of s.snapshots ?? []) copies.set(`${s.id} ${copy.student.id}`, copy);
+    for (const copy of (s.snapshots ?? []).filter(frozen))
+      copies.set(`${s.id} ${copy.student.id}`, copy);
   const copyOf = (f: Found) => copies.get(`${f.sitting} ${f.answer.question_id}`);
   const missing = new Set(found.filter((f) => !copyOf(f)).map((f) => f.answer.question_id));
   const bank = new Map(
