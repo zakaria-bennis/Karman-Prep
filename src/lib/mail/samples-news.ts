@@ -72,6 +72,14 @@ export const NEWS_ROWS: Row[] = [
   ],
   [
     "parent",
+    "Chat",
+    "chat-waiting",
+    "An answer to them sat unread for 3 hours, once a day at most",
+    "mail/runs/chat.ts",
+    chatWaiting({ from: ["Elena"], count: 1, url: URL }),
+  ],
+  [
+    "parent",
     "Money",
     "bought",
     "They pay for Private hours or a Cohort on an account",

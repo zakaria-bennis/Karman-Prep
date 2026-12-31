@@ -163,6 +163,8 @@ describe("a run", () => {
 describe("the list of switches", () => {
   /** Sent the moment a payment or a role changes, not by a run. */
   const AT_ONCE = [
+    "parent/account-deleted",
+    "tutor/account-deleted",
     "student/card-failed",
     "student/plan-ended",
     "parent/payment-coming",

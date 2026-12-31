@@ -425,7 +425,7 @@ export const satDone = (p: { first: string | null; out: string | null }): Mail =
     "No homework today. Go outside, eat something good, and don't look up the answers.",
     p.out && `Scores come out around ${p.out}. We'll remind you then.`,
   ],
-  foot: "How did it go? Reply and tell us. A person reads it.",
+  foot: "How did it go? Reply and tell us.",
 });
 
 export const scoresOut = (p: { first: string | null; url: string }): Mail => ({
@@ -524,7 +524,7 @@ export const planEnded = (p: { first: string | null; plan: string; url: string }
     `${p.first ? `${p.first}, everything` : "Everything"} you did is saved: your scores, your mistakes and your study plan. You're on the free plan now.`,
     { button: "See what's free", href: p.url },
   ],
-  foot: "Something we should have done better? Reply and tell us. A person reads it.",
+  foot: "Something we should have done better? Reply and tell us.",
 });
 
 /** The answer to a Pro guarantee claim. `gives` is what it brings, in one sentence. */
