@@ -9,13 +9,15 @@ export interface Played {
   /** Subscriptions ended in Stripe. */
   ended: string[];
 }
+/** In every checkout's id, as no two of Stripe's are the same: what an earlier run recorded as done stays in the database. */
+const RUN = Date.now().toString(36);
 /** Stripe's client: checkouts open, are read and expire; one Pro plan answers for every subscription. */
 export const stripeStandIn = (m: Played) => ({
   getOrCreateCustomer: async (clerk: string) => ({ id: `cus_${clerk}` }),
   createOrderCheckout: async (o: Record<string, unknown>) => {
     const made = m.once.get(o.once);
     if (made) return made;
-    const id = `cs_test_order${String(++m.made).padStart(8, "0")}`;
+    const id = `cs_test_${RUN}order${String(++m.made).padStart(8, "0")}`;
     const session = {
       id,
       status: "open",
