@@ -7,7 +7,12 @@
 // Someone at Karman reads it in the admin and writes back.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { keepLead } from "@/lib/marketing/keep-lead";
-import { CALL_RULES, nextSchoolDay, SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import {
+  CALL_BACK,
+  CALL_RULES,
+  nextSchoolDay,
+  SCHOOL_CALL_SOURCE,
+} from "@/lib/marketing/school-call";
 import { schoolCallSchema } from "@/lib/marketing/school-call-schema";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -81,7 +86,7 @@ async function addToCrm(db: SupabaseClient, key: string, school: string, now: Da
       { onConflict: "contact_key,tag", ignoreDuplicates: true }
     );
   if (tag.error) throw new Error(tag.error.message);
-  const title = `Call back about ${school}`;
+  const title = `${CALL_BACK}${school}`;
   const open = await db
     .from("crm_tasks")
     .select("id")

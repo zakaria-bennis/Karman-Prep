@@ -6,8 +6,10 @@ import "server-only";
  */
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { pausedForAdmin } from "@/lib/chat/pause";
+import { payWaiting } from "@/lib/tutor-pay/waiting";
 import { settledAt } from "./activity";
 import { adb, count, rows } from "./db";
+import { waitingForTutor } from "./private";
 import { seatsToPlace } from "./to-place";
 import { workshopsToSet } from "./workshops";
 import type { AdminPlace } from "@/app/admin/_portal/nav";
@@ -28,8 +30,12 @@ export interface Waiting {
   chatFlags: number | null;
   /** School call requests with no school made from them. */
   schoolRequests: number | null;
-  /** Private call requests and cohort applications he has not marked done, the last 30 days. */
+  /** Private call requests and cohort applications he has not marked done. */
   newLeads: number | null;
+  /** Private students who paid and have no tutor yet. */
+  noTutor: number | null;
+  /** Tutors' sessions whose pay waits for his yes. */
+  tutorPay: number | null;
   /** Cohort students waiting for a class (classes.ts seatsToPlace). */
   toPlace: number | null;
   /** Emails that gave up and webhooks that failed. */
@@ -106,8 +112,7 @@ async function messagesWaiting(): Promise<number | null> {
 
 export async function loadWaiting(now = Date.now()): Promise<Waiting> {
   const db = adb();
-  const since30 = new Date(now - 30 * 86_400_000).toISOString();
-  const settled = settledAt(now);
+  const settled = settledAt();
   const [
     messages,
     claims,
@@ -126,6 +131,8 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     startsToSet,
     answers,
     paused,
+    noTutor,
+    tutorPay,
   ] = await Promise.all([
     messagesWaiting(),
     count(
@@ -160,8 +167,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
         .from("marketing_leads")
         .select("id, at:updated_at")
         .or("source.eq.private,source.like.cohort-%")
-        .gte("updated_at", since30)
-        .limit(500),
+        .limit(1000),
       "call:",
       settled
     ),
@@ -221,6 +227,14 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
       (all) => all.filter((s) => !s.tutor).length,
       () => null
     ),
+    waitingForTutor().then(
+      (all) => all.length,
+      () => null
+    ),
+    payWaiting(now).then(
+      (all) => all.reduce((n, t) => n + t.sessions, 0),
+      () => null
+    ),
   ]);
   const add = (a: number | null, b: number | null) =>
     a === null && b === null ? null : (a ?? 0) + (b ?? 0);
@@ -233,6 +247,8 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     chatFlags: add(add(chat, dms), paused),
     schoolRequests: schoolRows.filter((r) => !r.details?.schoolId).length,
     newLeads,
+    noTutor,
+    tutorPay,
     toPlace,
     broken: add(failedEmails, failedHooks),
     proClaims,
@@ -252,6 +268,8 @@ export function badgesOf(w: Waiting): Partial<Record<AdminPlace, number>> {
     schools: n(w.schoolRequests),
     classes: n(w.toPlace),
     workshops: n(w.workshops),
+    private: n(w.noTutor),
+    money: n(w.tutorPay),
     ai: n(w.answers),
     settings: n(w.chatFlags, w.broken),
   };
