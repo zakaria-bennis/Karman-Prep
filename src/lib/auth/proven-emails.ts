@@ -26,3 +26,10 @@ export async function provenEmails(clerkId: string): Promise<string[]> {
     .filter((e) => e.verification?.status === "verified")
     .map((e) => e.emailAddress.toLowerCase());
 }
+
+/** The same for a page that can do without: none when it could not be asked, so only the account itself is matched. */
+export const provenOrNone = (clerkId: string): Promise<string[]> =>
+  provenEmails(clerkId).catch((e) => {
+    console.error("[auth] the proved addresses could not be read", e);
+    return [];
+  });

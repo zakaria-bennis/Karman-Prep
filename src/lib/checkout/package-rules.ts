@@ -22,6 +22,9 @@ import "server-only";
  *    - only a plan that started before the payment; one started after it is left running and the
  *      founder is told (it bills beside Private);
  *    - not when the grant is revoked or the payment refunded or disputed;
+ *    - hours a student takes from an order (src/lib/private-orders) go by what that student was told instead
+ *      (PaidPackage.agreed): every plan there when they said yes ends, though it started after the payment or part
+ *      of the payment went back, and one nobody told them of is left running and the founder is told;
  *    - not when the package does not count on the account yet; the founder is told instead, and a
  *      plan kept that way ends once the package counts (endKeptPlans), at the student's next portal
  *      load. A package paid after its SAT counts at once: hours never end with an SAT (founder,
@@ -41,10 +44,11 @@ import { packageSaleEnds } from "./sale-window";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { alertUntilSent } from "@/lib/billing/alerts";
+import { moneyWentBack } from "@/lib/billing/given-back";
 import { notAtStripe } from "@/lib/billing/rules";
 import { stripeKeyMode } from "@/lib/integrations/key-mode";
 import { hoursText } from "@/lib/bookings/rules";
-import { alreadyRan, keyOf, markKept, markRan, wasKept } from "./package-records";
+import { alreadyRan, keptAs, keyOf, markKept, markRan } from "./package-records";
 import { hoursToUse, type HoursToUse } from "./private-hours";
 import { syncProWithCohort } from "./pro-until-cohort";
 import { BILLING, ENDED, ENDS_WITH_COHORT, REPLACED } from "./renewing";
@@ -207,7 +211,14 @@ export interface PaidPackage {
   customer?: string | Stripe.Customer | Stripe.DeletedCustomer | null;
   /** A parent who paid for the student (metadata.buyerId), for the receipt's wording. */
   buyerId?: string | null;
+  /** Hours from an order (src/lib/private-orders): the moment, in ms, somebody said yes to Pro ending by them. Null:
+   *  nobody was asked, so nothing is ended. Left out for every other purchase: its own payment page said it. */
+  agreed?: number | null;
 }
+
+/** When a checkout was paid, in ms: whoever paid had read what ends by it. */
+export const paidMoment = async (session: Stripe.Checkout.Session): Promise<number> =>
+  ((await paymentOf(session.payment_intent)).paidAt ?? session.created) * 1000;
 
 /** Who paid a checkout, for PaidPackage.buyerId. A family that paid from the founder's link may have no account:
  *  it is still not the student. */
@@ -265,15 +276,17 @@ async function markEnded(row: Billing) {
 
 const nameOf = (planId: string) => PLAN_NAMES[planId as PlanId] ?? planId;
 
-/** Cancels each plan that started before the package was paid; one started after it is left running
- *  and the founder is told (under `leftKey`, once). Returns the names of the plans ended. */
+/** Cancels each plan that started before `until` (seconds): when the package was paid, or when the student said yes
+ *  (`asked`). One started after it is left running and the founder is told (under `leftKey`, once). Returns the
+ *  names of the plans ended. */
 async function settle(
   paidId: string,
-  paidAt: number,
+  until: number,
   rows: Billing[],
   leftKey: string,
   from: From = "webhook",
-  bought = "Private"
+  bought = "Private",
+  asked = false
 ): Promise<string[]> {
   const ended: string[] = [];
   const left: Billing[] = [];
@@ -289,7 +302,7 @@ async function settle(
     }
     // a plan started after the payment is the student's new choice: left running, and the founder
     // is told below (it bills beside Private), unless it was set to end with this seat
-    if (sub.created >= paidAt && !sub.metadata?.[ENDS_WITH_COHORT]) {
+    if (sub.created >= until && (asked || !sub.metadata?.[ENDS_WITH_COHORT])) {
       if (!ENDED.has(sub.status)) left.push(row);
       continue;
     }
@@ -323,7 +336,9 @@ async function settle(
     await alertUntilSent(leftKey, "package-plan-left", {
       subject: `A plan still billing beside ${bought}`,
       lines: [
-        `A student who holds ${bought} also has a Pro plan that started after the ${bought} payment, so it was not cancelled.`,
+        asked
+          ? `A student who holds ${bought} also has a Pro plan they were not told would end, so it was not cancelled.`
+          : `A student who holds ${bought} also has a Pro plan that started after the ${bought} payment, so it was not cancelled.`,
         `${capital(bought)} includes everything in it. Cancel it by hand if they did not mean to keep paying.`,
         `Checkout ${paidId}. Subscriptions: ${left.map((r) => r.stripe_subscription_id).join(", ")}.`,
       ],
@@ -350,7 +365,9 @@ export async function endReplacedPlans(
   if (await alreadyRan(paid.id, studentClerkId)) return [];
   if (!(await grantStands(studentClerkId, paid.id))) return [];
   const payment = await paymentOf(paid.paymentIntent);
-  if (payment.takenBack) {
+  const asked = paid.agreed !== undefined;
+  // hours from an order stand when part of its payment went back (for one brother, say), and so does the yes
+  if (asked ? await moneyWentBack(paid.paymentIntent) : payment.takenBack) {
     // a kept plan is retried on each portal load (endKeptPlans): a package refunded or disputed ends
     // nothing, so it is settled here for good rather than asked of Stripe on every load
     if (from === "kept") await markRan(paid.id, studentClerkId, []);
@@ -368,7 +385,7 @@ export async function endReplacedPlans(
     if (seat.cohortOpens) return [];
   }
   // "after the purchase" is judged against when it was paid (a checkout can wait a day before it is)
-  const paidAt = payment.paidAt ?? paid.created;
+  const until = asked ? (paid.agreed ?? 0) / 1000 : (payment.paidAt ?? paid.created);
   const customer = typeof paid.customer === "string" ? paid.customer : (paid.customer?.id ?? null);
   const rows = await billing(studentClerkId, customer);
   if (!rows.length) {
@@ -382,6 +399,7 @@ export async function endReplacedPlans(
   if (!plan.planIds.includes(paid.planId as PlanId)) {
     await markKept(paid.id, studentClerkId, {
       student: studentClerkId,
+      ...(asked ? { agreed: String(paid.agreed ?? 0) } : {}),
     });
     await alertUntilSent(
       `package-no-access:${keyOf(paid.id, studentClerkId)}`,
@@ -399,11 +417,12 @@ export async function endReplacedPlans(
   }
   const ended = await settle(
     paid.id,
-    paidAt,
+    until,
     rows,
     `package-plan-left:${keyOf(paid.id, studentClerkId)}`,
     from,
-    bought
+    bought,
+    asked
   );
   await markRan(paid.id, studentClerkId, ended);
   if (ended.length && paid.paymentIntent) {
@@ -449,11 +468,8 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
   let counts: Promise<PlanId[]> | null = null;
   for (const g of grants) {
     try {
-      if (
-        !(await wasKept(g.source_ref, studentClerkId)) ||
-        (await alreadyRan(g.source_ref, studentClerkId))
-      )
-        continue;
+      const kept = await keptAs(g.source_ref, studentClerkId);
+      if (!kept || (await alreadyRan(g.source_ref, studentClerkId))) continue;
       // only once the package counts: until then nothing is asked of Stripe
       counts ??= getPlan(studentClerkId, undefined, undefined, PAID_ONLY).then((p) => p.planIds);
       if (!(await counts).includes(g.plan_id as PlanId)) continue;
@@ -479,6 +495,7 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
             paymentIntent: session.payment_intent,
             customer: session.customer,
             buyerId: buyerOfCheckout(session),
+            ...(kept.agreed ? { agreed: Number(kept.agreed) } : {}),
           },
           "kept"
         ))

@@ -14,7 +14,7 @@ export async function takeHours(form: FormData) {
   if (!token.success) redirect("/portal");
   const here = `/join/hours/${token.data}`;
   // the page said that their Pro plan ends by it; without that, and with a plan to end, it comes back and says so
-  const told = form.get("told") === "1";
+  const told = form.get("told") === "1" ? "now" : undefined;
   const me = await reservingAccount();
   if (!me) redirect(`/auth/sign-up?redirect_url=${encodeURIComponent(here)}`);
   let done: Joined | "server" = "server";

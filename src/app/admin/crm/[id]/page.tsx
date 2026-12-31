@@ -48,7 +48,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
   if (p.id !== id) redirect(`/admin/crm/${p.id}`);
   const [extras, orders] = await Promise.all([
     loadContactExtras(p.key),
-    p.email ? ordersOfPayer({ email: p.email }).catch(() => []) : [],
+    p.email ? ordersOfPayer({ emails: [p.email] }).catch(() => []) : [],
   ]);
   const links = orders.filter((o) => o.made_for === "link").slice(0, 5);
   const authors = new Map(data.owners.map((o) => [o.id, o.name]));

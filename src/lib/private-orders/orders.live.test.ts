@@ -29,10 +29,20 @@ const m = vi.hoisted(() => {
     grantFails: 0,
     /** Subscriptions ended in Stripe. */
     ended: [] as string[],
+    /** When a subscription or a charge began, by its id (seconds). */
+    began: new Map<string, number>(),
+    /** Payments of which a part went back. */
+    partly: new Set<string>(),
+    /** Sign-ins deleted at Clerk, and accounts whose address nobody verified. */
+    closed: new Set<string>(),
+    unproven: new Set<string>(),
   };
 });
 vi.mock("server-only", () => ({}));
-vi.mock("@clerk/nextjs/server", () => ({ currentUser: async () => null }));
+vi.mock("@clerk/nextjs/server", async () => ({
+  currentUser: async () => null,
+  ...(await import("./orders.live.clerk")).clerkStandIn(m),
+}));
 vi.mock("@/lib/plans", async (real) => {
   const all = await real<typeof import("@/lib/plans")>();
   return {
@@ -66,7 +76,8 @@ import { bookCall, callByKey, callOfUser, changeCall, takenTimes } from "@/lib/c
 import { callTimes, centralSlot } from "@/lib/calls/times";
 import { centralDay } from "@/lib/dates/test-day";
 import { aboutOrder, orderRefunded } from "./about";
-import { connect, grants, hoursOf, link, pro, user, wipe } from "./orders.live.kit";
+import { accountTests } from "./orders.live.accounts";
+import { as, connect, grants, hoursOf, link, pro, user, wipe } from "./orders.live.kit";
 import { finishJoins, hoursForNewAccount, joinHours } from "./join";
 import { nextStep, parentWait, studentWait } from "./wait";
 import { orderPayment, readyToPay, settleOrder } from "./pay";
@@ -91,7 +102,7 @@ describe.skipIf(!m.local)("against a real database", () => {
   beforeEach(async () => {
     m.sessions.clear();
     m.once.clear();
-    m.back.clear();
+    for (const kept of [m.back, m.began, m.partly, m.closed, m.unproven]) kept.clear();
     m.mails.length = m.alerts.length = m.ended.length = m.grantFails = 0;
     await wipe();
   });
@@ -277,7 +288,7 @@ describe.skipIf(!m.local)("against a real database", () => {
       { id: dana.id, email: dana.email, name: "Dana Carter", phone: null },
       "private-20"
     );
-    expect((await parentWait(dana, null)).wait).toBeNull();
+    expect((await parentWait(as(dana), null)).wait).toBeNull();
     await orderPayment(o);
     const maya = { self: false, name: "Maya Carter", email: "maya@example.com" };
     await readyToPay(o.id, maya, "(512) 555-0142");
@@ -287,7 +298,7 @@ describe.skipIf(!m.local)("against a real database", () => {
       path: "/call?paid=1",
     });
     // paid, no call yet: the parent is asked, and Maya's hours still wait for her
-    const before = await parentWait(dana, null);
+    const before = await parentWait(as(dana), null);
     expect(before.wait).toEqual({ pick: true, line: null, mine: false });
     expect(before.unjoined.map((x) => x.id)).toEqual([o.id]);
 
@@ -295,7 +306,7 @@ describe.skipIf(!m.local)("against a real database", () => {
     const done = (await orderById(o.id))!;
     await joinHours(done, done.students[0], kid);
     // nobody asks the student to pick their parent's call
-    expect(await studentWait(kid)).toEqual({ pick: false, line: null, mine: false });
+    expect(await studentWait(as(kid))).toEqual({ pick: false, line: null, mine: false });
     const at = callTimes(centralDay())[60];
     const made = await bookCall(
       {
@@ -309,7 +320,7 @@ describe.skipIf(!m.local)("against a real database", () => {
       at
     );
     if (typeof made === "string") throw new Error(made);
-    const theirs = (await parentWait(dana, null)).wait!;
+    const theirs = (await parentWait(as(dana), null)).wait!;
     expect(theirs).toMatchObject({ pick: false, mine: true });
     expect(theirs.line).toMatch(
       /^We'll shoot you a quick call on \w+day,\s\w+\s\d+, at \d+(:\d\d)?\s[AP]M\.$/
@@ -319,20 +330,20 @@ describe.skipIf(!m.local)("against a real database", () => {
       button: "Move or cancel",
       path: "/call?c=mine",
     });
-    const hers = await studentWait(kid);
+    const hers = await studentWait(as(kid));
     expect(hers).toMatchObject({ pick: false, mine: false });
     expect(hers.line).toBe(theirs.line!.replace("shoot you", "shoot your parent"));
     // moved and cancelled from the portal, by the account it belongs to and no other
     expect(await changeCall({ userId: kid.id, emails: [kid.email] }, null)).toBe("gone");
     expect(await changeCall({ userId: dana.id, emails: [] }, null)).toMatchObject({ at });
-    expect((await parentWait(dana, null)).wait).toMatchObject({ pick: true });
+    expect((await parentWait(as(dana), null)).wait).toMatchObject({ pick: true });
     // a tutor ends it
     const tutor = await user("tutor", "tutor", "Elena");
     await orders()
       .from("tutor_assignments")
       .insert({ tutor_user_id: tutor.id, student_user_id: kid.id })
       .throwOnError();
-    expect((await parentWait(dana, null)).wait).toBeNull();
+    expect((await parentWait(as(dana), null)).wait).toBeNull();
   });
 
   it("a family from his link reads the first session he typed", async () => {
@@ -344,7 +355,7 @@ describe.skipIf(!m.local)("against a real database", () => {
     });
     await settleOrder(pay((await orderById(o.id))!.checkout_id!));
     const dana = await user("dana", "parent");
-    const { wait } = await parentWait(dana, null);
+    const { wait } = await parentWait(as(dana), null);
     expect(wait).toMatchObject({ pick: false, mine: false });
     expect(wait!.line).toMatch(/^Maya and Leo's first session is on .*\s[AP]M\.$/);
   });
@@ -418,7 +429,7 @@ describe.skipIf(!m.local)("against a real database", () => {
     expect(await joinHours(order, order.students[0], maya)).toBe("ends");
     expect((await orderById(order.id))!.students[0].user_id).toBeNull();
     expect(m.ended).toEqual(["sub_leo"]);
-    expect(await joinHours(order, order.students[0], maya, { told: true })).toBe("joined");
+    expect(await joinHours(order, order.students[0], maya, { told: "now" })).toBe("joined");
     expect(m.ended).toEqual(["sub_leo", "sub_maya"]);
   });
 
@@ -541,7 +552,7 @@ describe.skipIf(!m.local)("against a real database", () => {
     expect((await orderById(order.id))!.refunded_at).toBeNull();
     await orderRefunded(order.id, order.paid_checkout!);
     expect((await orderById(order.id))!.refunded_at).not.toBeNull();
-    expect((await parentWait(await user("dana", "parent"), null)).unjoined).toEqual([]);
+    expect((await parentWait(as(await user("dana", "parent")), null)).unjoined).toEqual([]);
     await orders().from("bookings").delete().eq("student_id", maya.id).throwOnError();
   });
 
@@ -614,6 +625,8 @@ describe.skipIf(!m.local)("against a real database", () => {
       .throwOnError();
     expect(await changeCall(other.key, times[130])).toBe("taken");
   });
+
+  accountTests(m, pay);
 
   it("the founder's alert of a sale is sent once, and marked sent", async () => {
     const real =

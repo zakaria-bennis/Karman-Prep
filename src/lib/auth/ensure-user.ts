@@ -39,13 +39,20 @@ export async function ensureUserRow(clerkId: string): Promise<string | null> {
     return null;
   }
   const id = (await find())?.id ?? null;
-  // Private hours somebody bought for this address wait for the account (src/lib/private-orders)
-  const email = verifiedPrimaryEmail(clerk);
-  if (id && email) {
-    // called on the module: nothing a door was handed is checked in there, so the door scan
-    // (security/doors) must not count its work as the door's own check
-    const waiting = await import("@/lib/private-orders/join");
-    await waiting.hoursForNewAccount(email, { id, clerk_id: clerkId });
-  }
+  if (id) await waitingHours({ id, clerk_id: clerkId }, clerk);
   return id;
+}
+
+/** Private hours somebody bought for a new account's address wait for it (src/lib/private-orders). Called by whatever
+ *  makes the record: here, or the end of the intake (api/auth/sync-user). Never throws. */
+export async function waitingHours(
+  account: { id: string; clerk_id: string },
+  clerk: Parameters<typeof verifiedPrimaryEmail>[0]
+): Promise<void> {
+  const email = verifiedPrimaryEmail(clerk);
+  if (!email) return;
+  // called on the module: nothing a door was handed is checked in there, so the door scan
+  // (security/doors) must not count its work as the door's own check
+  const waiting = await import("@/lib/private-orders/join");
+  await waiting.hoursForNewAccount(email, account);
 }

@@ -42,6 +42,22 @@ describe("once a package counts, the Pro it kept ends (review of PR 477, 2026-12
     expect(m.alert).not.toHaveBeenCalled();
   });
 
+  it("keeps what the student of an order said yes to, for when it counts", async () => {
+    // the plan began after the payment (second 1000), and before their yes
+    m.stripeSubs.sub_pro = { status: "active", created: 5000 };
+    await keptThenNewDate({ ...PAID, agreed: 6_000_000 } as typeof PAID);
+    m.charge = { refunded: false, amount_refunded: 100, disputed: false };
+    expect(await endKeptPlans(STUDENT)).toEqual(["Pro"]);
+    expect(m.alert).not.toHaveBeenCalled();
+  });
+
+  it("ends nothing for an order's student who was never asked, and tells the founder", async () => {
+    await keptThenNewDate({ ...PAID, agreed: null } as unknown as typeof PAID);
+    expect(await endKeptPlans(STUDENT)).toEqual([]);
+    expect(m.cancel).not.toHaveBeenCalled();
+    expect(m.alert).toHaveBeenCalledOnce();
+  });
+
   it("asks Stripe nothing while the package still does not count (each portal load)", async () => {
     await keptThenNewDate();
     m.planIds = ["pro"];

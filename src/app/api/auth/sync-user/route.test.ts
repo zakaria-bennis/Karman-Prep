@@ -1,5 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const m = vi.hoisted(() => ({ lookup: vi.fn(), upsert: vi.fn(), userId: "synthetic", first: "" }));
+const m = vi.hoisted(() => ({
+  lookup: vi.fn(),
+  upsert: vi.fn(),
+  userId: "synthetic",
+  first: "",
+  hours: vi.fn(async (..._: unknown[]) => {}),
+}));
+vi.mock("@/lib/auth/ensure-user", () => ({ waitingHours: m.hours }));
 vi.mock("@clerk/nextjs/server", () => ({
   auth: async () => ({ userId: m.userId }),
   currentUser: async () => ({
@@ -86,4 +93,16 @@ it("keeps a real first name, and none in place of a swear word", async () => {
     expect(m.upsert.mock.lastCall![0]).toMatchObject({ first_name });
   }
   m.first = "";
+});
+it("adds the hours waiting for an account it makes, and asks nothing for one that was there", async () => {
+  m.lookup.mockResolvedValueOnce({ data: null, error: null });
+  m.lookup.mockResolvedValueOnce({ data: { id: "u1", role: "student" }, error: null });
+  expect((await POST(request() as never)).status).toBe(200);
+  expect(m.hours).toHaveBeenCalledExactlyOnceWith(
+    { id: "u1", clerk_id: "synthetic" },
+    expect.anything()
+  );
+  m.lookup.mockResolvedValue({ data: { id: "u1", role: "student" }, error: null });
+  expect((await POST(request() as never)).status).toBe(200);
+  expect(m.hours).toHaveBeenCalledOnce();
 });

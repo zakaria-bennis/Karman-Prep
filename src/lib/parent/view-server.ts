@@ -38,6 +38,7 @@ import { connectedParents, listStudentInvites } from "./student-invites";
 import { parentSeats } from "./seats";
 import { firstName } from "@/lib/marketing/private-order-copy";
 import { joinPath } from "@/lib/private-orders/store";
+import { provenOrNone } from "@/lib/auth/proven-emails";
 import { parentWait } from "@/lib/private-orders/wait";
 import { sessionsFor, type Child, type ParentContext } from "./server";
 import {
@@ -91,6 +92,8 @@ export async function loadParentView(
   const me = ctx.viewer.userId;
   const failed = new Set<ParentView["failed"][number]>();
   const lost = (part: ParentView["failed"][number]) => () => failed.add(part);
+  // asked beside the reads below, not after them
+  const proven = provenOrNone(ctx.viewer.clerkId);
   const [opened, seats, dailyTime, zone, alerts, stopped, invites, waiting, day] =
     await Promise.all([
       child ? loadChild(ctx, child, now) : null,
@@ -124,7 +127,7 @@ export async function loadParentView(
     ]);
   const childView = opened?.view ?? null;
   const { wait, unjoined } = await parentWait(
-    { id: me, email: ctx.viewer.email },
+    { id: me, emails: await proven },
     childView && {
       id: childView.id,
       waits:

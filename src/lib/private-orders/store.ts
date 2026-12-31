@@ -9,6 +9,7 @@ import "server-only";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readSignedId, signId } from "@/lib/checkout/signed-id";
+import { livingAccount } from "@/lib/auth/living";
 import { dialPhone } from "@/lib/marketing/lead-rules";
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -24,6 +25,9 @@ export interface OrderStudent {
   hours: number;
   user_id: string | null;
   joined_at: string | null;
+  /** When somebody said yes to the student's Pro plan ending by these hours: the student as they took them, or
+   *  whoever paid, when the payment page said it. Null: nobody was asked. */
+  agreed_at: string | null;
 }
 export interface Order {
   id: string;
@@ -57,7 +61,7 @@ export interface Order {
   students: OrderStudent[];
 }
 const COLUMNS =
-  "*, students:private_order_students (id, name, email, hours, user_id, joined_at, place)";
+  "*, students:private_order_students (id, name, email, hours, user_id, joined_at, agreed_at, place)";
 
 export const orders = () => createAdminClient() as unknown as SupabaseClient;
 const secret = () => process.env.CRON_SECRET;
@@ -114,22 +118,28 @@ export async function studentByLink(token: string) {
   return order && student ? { order, student } : null;
 }
 
-/** Orders whose payer is this account, or this email while no account holds them. An email alone (the founder's
- *  own screens) finds every order under it. Newest first. */
-export async function ordersOfPayer(who: { id?: string | null; email?: string | null }) {
-  const read = async (column: string, value: string) =>
+/** Orders whose payer is this account, or one of these emails while no account holds them: only ever addresses the
+ *  account has proved (auth/proven-emails.ts). An email alone (the founder's own screens) finds every order under it.
+ *  Newest first. */
+export async function ordersOfPayer(who: { id?: string | null; emails: readonly string[] }) {
+  const read = async (column: string, values: readonly string[]) =>
     sure(
       await orders()
         .from("private_orders")
         .select(COLUMNS)
-        .eq(column, value)
+        .in(column, [...values])
         .order("created_at", { ascending: false })
         .limit(20),
       "the orders"
     ) as unknown[];
   const rows = [
-    ...(who.id ? await read("payer_id", who.id) : []),
-    ...(who.email ? await read("payer_email", who.email.toLowerCase()) : []),
+    ...(who.id ? await read("payer_id", [who.id]) : []),
+    ...(who.emails.length
+      ? await read(
+          "payer_email",
+          who.emails.map((e) => e.toLowerCase())
+        )
+      : []),
   ].map(orderOf);
   const seen = new Set<string>();
   return rows
@@ -224,10 +234,7 @@ export async function makeLink(n: NewLink, now = Date.now()): Promise<Order | nu
   const price = orderPrice(n.hours, n.off);
   if (!price) return null;
   const email = n.payer.email.toLowerCase();
-  const account = sure(
-    await orders().from("users").select("id, role").eq("email", email).maybeSingle(),
-    "the account"
-  ) as { id: string; role: string } | null;
+  const account = await livingAccount(email);
   const made = sure(
     await orders()
       .from("private_orders")

@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { syncUserBodySchema } from "../schemas";
 import { trackServer } from "@/lib/analytics/server";
 import { accountEmail } from "@/lib/auth/account-email";
+import { waitingHours } from "@/lib/auth/ensure-user";
 import { accountName } from "@/lib/moderation/names";
 import { clientAddress } from "@/lib/security/rate-limit";
 
@@ -84,6 +85,16 @@ export async function POST(req: NextRequest) {
     if (error) {
       console.error("[sync-user] Supabase error:", error);
       return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
+
+    if (!existing) {
+      const { data: made } = await supabase
+        .from("users")
+        .select("id, role")
+        .eq("clerk_id", userId)
+        .maybeSingle();
+      if (made?.role === "student")
+        await waitingHours({ id: made.id, clerk_id: userId }, clerkUser);
     }
 
     // The intake is done (OnboardingClient calls this at its end): the funnel's next step.

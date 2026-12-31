@@ -43,16 +43,21 @@ export const markKept = (
   payload: Record<string, string | string[]>
 ) => record(KEPT_SOURCE, keyOf(checkoutId, studentClerkId), "plan-kept", payload);
 
-/** Whether this checkout's package kept this student's Pro (endReplacedPlans, "Pro kept"). */
-export async function wasKept(checkoutId: string, studentClerkId: string): Promise<boolean> {
+/** What was written when this checkout's package kept this student's Pro (endReplacedPlans, "Pro kept"); null when it
+ *  did not. `agreed`: PaidPackage.agreed, for hours from an order. */
+export async function keptAs(
+  checkoutId: string,
+  studentClerkId: string
+): Promise<{ agreed?: string } | null> {
   const { data, error } = await db()
     .from("webhook_events")
-    .select("id")
+    .select("id, raw_payload")
     .eq("source", KEPT_SOURCE)
     .in("external_event_id", keysOf(checkoutId, studentClerkId))
     .limit(1);
   if (error) throw new Error(`the kept record could not be read: ${error.message}`);
-  return (data ?? []).length > 0;
+  const [row] = (data ?? []) as { raw_payload?: unknown }[];
+  return row ? ((row.raw_payload ?? {}) as { agreed?: string }) : null;
 }
 
 async function record(

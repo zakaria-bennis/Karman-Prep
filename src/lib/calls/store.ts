@@ -61,8 +61,9 @@ const failed = (what: string, e: { message: string }) => new Error(`${what}: ${e
 
 /** Times asked for on the form before calls had a table of their own (private_calls): they stand in
  *  marketing_leads only, and are taken all the same. Not of a family with a call in the table, which is then the
- *  truth, nor of `except`, who is picking again. A time that is missing or not one is passed over. */
-async function oldRequests(except = "", now = new Date()): Promise<number[]> {
+ *  truth, nor under `except`, the addresses of whoever is picking again. A time that is missing or not one is passed
+ *  over. */
+async function oldRequests(except: readonly string[] = [], now = new Date()): Promise<number[]> {
   const { data, error } = await db()
     .from("marketing_leads")
     .select("email, details")
@@ -76,7 +77,7 @@ async function oldRequests(except = "", now = new Date()): Promise<number[]> {
   ).flatMap(({ email, details }) => {
     const slot = details?.slot;
     const at = typeof slot === "string" && !details?.canceled ? slotWords(slot, +now)?.at : null;
-    return at && at > +now && email !== except ? [{ email, at }] : [];
+    return at && at > +now && !except.includes(email) ? [{ email, at }] : [];
   });
   if (!asked.length) return [];
   const { data: kept, error: unread } = await db()
@@ -102,7 +103,7 @@ export async function takenTimes(now = new Date()): Promise<number[]> {
     .limit(1000);
   if (error) throw failed("calls", error);
   const calls = ((data ?? []) as { starts_at: string }[]).map((r) => Date.parse(r.starts_at));
-  return [...calls, ...(await oldRequests("", now))];
+  return [...calls, ...(await oldRequests([], now))];
 }
 
 /** The request in marketing_leads says the call's time, or that it was canceled. */
@@ -118,6 +119,40 @@ async function noteLead(c: Call, on: boolean) {
       ...(on ? { slot: centralSlot(c.at) } : { canceled: centralSlot(c.at) }),
     },
   }).catch((e) => console.error("[calls] the request was not kept", e));
+}
+
+/** Somebody who booked under one address had asked under others of theirs: those requests stop holding a time and
+ *  showing on Today. One with another call still ahead shows that call instead. */
+async function letGo(emails: readonly string[]) {
+  if (!emails.length) return;
+  try {
+    const [{ data, error }, ahead] = await Promise.all([
+      db()
+        .from("marketing_leads")
+        .select("email, name, details")
+        .eq("source", "private")
+        .in("email", [...emails]),
+      callsAhead({ emails }),
+    ]);
+    if (error) throw failed("requests", error);
+    type Lead = { email: string; name: string | null; details: Record<string, string> | null };
+    for (const { email, name, details } of (data ?? []) as Lead[]) {
+      const { slot, earlier: _, ...rest } = details ?? {};
+      const at = typeof slot === "string" ? slotWords(slot, Date.now())?.at : null;
+      if (!at || at <= Date.now()) continue;
+      const other = ahead.find((c) => c.email === email);
+      if (other) await noteLead(callOf(other), true);
+      else
+        await keepLead(db(), {
+          email,
+          source: "private",
+          name,
+          details: { ...rest, canceled: slot },
+        });
+    }
+  } catch (e) {
+    console.error("[calls] an earlier request was not let go", e);
+  }
 }
 
 /** Whoever is signed in: their users.id, and the addresses they have proved are theirs (auth/proven-emails.ts). */
@@ -153,9 +188,10 @@ async function callsAhead(who: { emails: readonly string[]; userId?: string | nu
 const MOST_AHEAD = 2;
 
 /** Books it. A family holds one time: a signed-in person who has a call ahead, under their account or an email they
- *  have proved, has that one moved. Anybody else who asks again for a call that is there ("held": the same email and
- *  phone, or an email with MOST_AHEAD of them) changes nothing: the link in that family's email moves it. "taken":
- *  another family has the time. Throws when it could not be kept. */
+ *  have proved, has that one moved, and what they asked for under another address of theirs is let go. Anybody else
+ *  who asks again for a call that is there ("held": the same email and phone, or an email with MOST_AHEAD of them)
+ *  changes nothing: the link in that family's email moves it. "taken": another family has the time. Throws when it
+ *  could not be kept. */
 export async function bookCall(
   who: Pick<Call, "name" | "email" | "phone" | "zone" | "plan"> & { by: Caller | null },
   at: number
@@ -168,7 +204,10 @@ export async function bookCall(
     const theirs = ahead.filter((c) => c.email === who.email);
     if (theirs.length >= MOST_AHEAD || theirs.some((c) => c.phone === phone)) return "held";
   }
-  if ((await oldRequests(who.email)).some((t) => clash(t, at))) return "taken";
+  const others = [...new Set([...(by?.emails ?? []), ...(held ? [held.email] : [])])].filter(
+    (e) => e !== who.email
+  );
+  if ((await oldRequests([who.email, ...others])).some((t) => clash(t, at))) return "taken";
   const key = randomBytes(32).toString("base64url");
   const row = {
     ...rest,
@@ -187,7 +226,7 @@ export async function bookCall(
   if (refused && TAKEN.has(refused.code)) return "taken";
   if (refused) throw failed("call", refused);
   const call = callOf(made as Row);
-  await noteLead(call, true);
+  await Promise.all([noteLead(call, true), letGo(others)]);
   return { call, key, moved: !!held };
 }
 
@@ -242,7 +281,7 @@ export async function changeCall(
   if (typeof by === "string" && !CALL_KEY.test(by)) return "gone";
   const mine = typeof by === "string" ? await callByKey(by) : await callOfUser(by);
   if (!mine) return "gone";
-  if (at !== null && (await oldRequests(mine.email)).some((t) => clash(t, at))) return "taken";
+  if (at !== null && (await oldRequests([mine.email])).some((t) => clash(t, at))) return "taken";
   const now = new Date().toISOString();
   const { data, error } = await db()
     .from("private_calls")

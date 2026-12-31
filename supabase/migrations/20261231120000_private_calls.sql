@@ -17,6 +17,8 @@
 --   private_order_students  who the hours are for. They wait there until the student has an account (user_id).
 --     joined_at     the hours are on that account and everything about it is done. Set with no user_id: the account
 --                   was deleted since, so they were given and nobody can take them again.
+--     agreed_at     when somebody said yes to the student's Pro plan ending by them. Null: nobody was asked.
+--     tried_at      when the hourly job last tried to finish them, so each gets its turn.
 --   save_private_order_students   names an unpaid order's students, the check and the write in one step.
 --   plan_grants.hours, paid_cents   a package of another size than the plan's own, and what was paid for it.
 --   erase_person    deletes the calls, empties the phone, and takes the person out of the orders. As 20261230230000 otherwise, so
@@ -103,6 +105,9 @@ create table if not exists public.private_order_students (
 create unique index if not exists private_order_students_email_idx
   on public.private_order_students (order_id, lower(email)) where email <> '';
 create index if not exists private_order_students_user_idx on public.private_order_students (user_id);
+
+alter table public.private_order_students add column if not exists agreed_at timestamptz;
+alter table public.private_order_students add column if not exists tried_at timestamptz;
 
 alter table public.private_orders enable row level security;
 alter table public.private_order_students enable row level security;

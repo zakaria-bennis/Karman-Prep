@@ -10,6 +10,7 @@ import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { alertOnce, alertUntilSent } from "@/lib/billing/alerts";
 import { money, saleText } from "@/lib/billing/alert-text";
 import { bankFailed } from "@/lib/billing/rules";
+import { livingAccount } from "@/lib/auth/living";
 import { trackServer } from "@/lib/analytics/server";
 import { keepPhone } from "@/lib/checkout/keep-phone";
 import { endsOnPaymentLine, holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
@@ -63,18 +64,9 @@ export const clerkOf = async (userId: string | null): Promise<string | null> => 
   ) as { clerk_id: string | null } | null;
   return row?.clerk_id ?? null;
 };
-/** The student account an email belongs to. `other`: an account of another kind has it. */
+/** The student account an email belongs to, one that can still sign in. `other`: an account of another kind has it. */
 export async function accountOf(email: string) {
-  const row = email
-    ? (sure(
-        await orders()
-          .from("users")
-          .select("id, clerk_id, role")
-          .eq("email", email.toLowerCase())
-          .maybeSingle(),
-        "the account"
-      ) as { id: string; clerk_id: string; role: string } | null)
-    : null;
+  const row = await livingAccount(email);
   if (!row) return null;
   return row.role === "student"
     ? { id: row.id, clerkId: row.clerk_id }

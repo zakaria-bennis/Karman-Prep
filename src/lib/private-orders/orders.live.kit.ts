@@ -8,7 +8,19 @@ export interface Played {
   made: number;
   /** Subscriptions ended in Stripe. */
   ended: string[];
+  began: Map<string, number>;
+  partly: Set<string>;
+  closed: Set<string>;
+  unproven: Set<string>;
+  /** How many of the next writes of a grant fail. */
+  grantFails: number;
 }
+export interface Alerts {
+  alerts: { key: string; text: { subject: string; lines: string[] } }[];
+  mails: { to: string }[];
+}
+/** Somebody reading a page of theirs, with their address proved. */
+export const as = (u: { id: string; email: string }) => ({ id: u.id, emails: [u.email] });
 /** In every checkout's id, as no two of Stripe's are the same: what an earlier run recorded as done stays in the database. */
 const RUN = Date.now().toString(36);
 /** Stripe's client: checkouts open, are read and expire; one Pro plan answers for every subscription. */
@@ -46,13 +58,18 @@ export const stripeStandIn = (m: Played) => ({
       retrieve: async (id: string) => ({
         id,
         status: "active",
-        created: 1_700_000_000,
+        created: m.began.get(id) ?? 1_700_000_000,
         metadata: {},
       }),
       cancel: async (id: string) => (m.ended.push(id), { id, status: "canceled" }),
     },
     paymentIntents: {
-      retrieve: async (id: string) => ({ id, latest_charge: null }),
+      retrieve: async (id: string) => ({
+        id,
+        latest_charge: m.partly.has(id)
+          ? { created: 1_800_000_000, refunded: false, amount_refunded: 100, disputed: false }
+          : null,
+      }),
       update: async () => ({}),
     },
     checkout: {
@@ -85,13 +102,18 @@ export const wipe = async () => {
       .neq(t === "parent_student_links" ? "parent_user_id" : "id", all)
       .throwOnError();
 };
-export const user = async (clerk_id: string, role: string, first = "Dana") => {
+export const user = async (
+  clerk_id: string,
+  role: string,
+  first = "Dana",
+  email = `${clerk_id}@example.com`
+) => {
   const { data } = await orders()
     .from("users")
     .insert({
       clerk_id,
       role,
-      email: `${clerk_id}@example.com`,
+      email,
       first_name: first,
       last_name: "Carter",
     })

@@ -3,8 +3,10 @@ import "server-only";
  * What a Private family reads until there is a tutor (founder, 2026-12-30): "Matching you with a tutor", then
  * when the call is, or the way to pick one. The call belongs to the family: it may be the student's own, or that
  * of the parent who paid or is connected to them, and the student's page then says "your parent". The time is said
- * in the zone the call was booked in, never the reader's guess.
+ * in the zone the call was booked in, never the reader's guess. A call or an order that only an email ties to
+ * somebody is theirs when they have proved that address (auth/proven-emails.ts), never because their account carries it.
  */
+import { livingOf } from "@/lib/auth/living";
 import { sayCall } from "@/lib/calls/times";
 import { PRIVATE_ORDER, firstName } from "@/lib/marketing/private-order-copy";
 import { orders, ordersOfPayer, ordersOfStudent, sure, type Order } from "./store";
@@ -28,14 +30,18 @@ const say = (line: string, at: number, zone: string) =>
   sayCall(line, at, zone).replace(/(\d)(\s)([ap]m)\b/, (_, d, gap, m) => d + gap + m.toUpperCase());
 
 /** The family's newest call still on: ahead, or not long past. */
-async function callOf(ids: string[], emails: string[], now: number): Promise<CallRow | null> {
-  const read = async (column: string, values: string[]) =>
+async function callOf(
+  ids: string[],
+  emails: readonly string[],
+  now: number
+): Promise<CallRow | null> {
+  const read = async (column: string, values: readonly string[]) =>
     values.length
       ? (sure(
           await orders()
             .from("private_calls")
             .select("starts_at, zone, user_id, email")
-            .in(column, values)
+            .in(column, [...values])
             .is("canceled_at", null)
             .gt("starts_at", new Date(now - RECENT).toISOString())
             .order("starts_at", { ascending: false })
@@ -47,13 +53,33 @@ async function callOf(ids: string[], emails: string[], now: number): Promise<Cal
   return found.flat().sort((a, b) => b.starts_at.localeCompare(a.starts_at))[0] ?? null;
 }
 
+/** Whoever reads it, with the addresses they have proved, in lower case. */
+export interface Reader {
+  id: string;
+  emails: readonly string[];
+}
+
+/** The payer's address, where a call may have been booked before they had an account: the founder typed it on his
+ *  link, and on the site it is the paying account's, once that account has proved it. */
+async function payerEmails(o: Order): Promise<string[]> {
+  if (o.for_self) return [];
+  const email = o.payer_email.toLowerCase();
+  if (o.made_for === "link") return [email];
+  if (!o.payer_id) return [];
+  const { clerk_id } = sure(
+    await orders().from("users").select("clerk_id").eq("id", o.payer_id).single(),
+    "the payer"
+  ) as { clerk_id: string };
+  return ((await livingOf([clerk_id])).get(clerk_id) ?? []).filter((e) => e === email);
+}
+
 function waitOf(
   call: CallRow | null,
-  me: { id: string; email: string | null; parent: boolean; asked: boolean },
+  me: Reader & { parent: boolean; asked: boolean },
   order: Order | null,
   now: number
 ): TutorWait {
-  const mine = !!call && (call.user_id === me.id || call.email === me.email?.toLowerCase());
+  const mine = !!call && (call.user_id === me.id || me.emails.includes(call.email));
   if (call && Date.parse(call.starts_at) > now)
     return {
       pick: false,
@@ -79,10 +105,7 @@ const quiet = async <T>(read: Promise<T>): Promise<T | null> =>
 const PLAIN: TutorWait = { pick: false, line: null, mine: false };
 
 /** A student on Private with no tutor yet (the caller has checked). */
-export async function studentWait(
-  me: { id: string; email: string | null },
-  now = Date.now()
-): Promise<TutorWait> {
+export async function studentWait(me: Reader, now = Date.now()): Promise<TutorWait> {
   const read = async () => {
     const [mine, links] = await Promise.all([
       ordersOfStudent(me.id),
@@ -97,12 +120,8 @@ export async function studentWait(
       ...links.map((l) => l.parent_user_id),
       ...(order?.payer_id && order.payer_id !== me.id ? [order.payer_id] : []),
     ];
-    const emails = [me.email, order && !order.for_self ? order.payer_email : null];
-    const call = await callOf(
-      [me.id, ...parents],
-      emails.filter((e): e is string => !!e).map((e) => e.toLowerCase()),
-      now
-    );
+    const emails = [...me.emails, ...(order ? await payerEmails(order) : [])];
+    const call = await callOf([me.id, ...parents], emails, now);
     const asked = order ? order.for_self : !parents.length;
     return waitOf(call, { ...me, parent: false, asked }, order, now);
   };
@@ -112,7 +131,7 @@ export async function studentWait(
 /** A parent: null when nobody of theirs waits for a tutor. `child`: the open student, when they are on Private
  *  with no tutor yet and it was not bought by an order. */
 export async function parentWait(
-  me: { id: string; email: string | null },
+  me: Reader,
   child: { id: string; waits: boolean } | null,
   now = Date.now()
 ): Promise<{ wait: TutorWait | null; unjoined: Order[] }> {
@@ -143,11 +162,7 @@ export async function parentWait(
     );
     const unjoined = paid.filter((o) => o.students.some((s) => !s.joined_at));
     if (!waiting && !child?.waits) return { wait: null, unjoined };
-    const call = await callOf(
-      [me.id, ...(child ? [child.id] : [])],
-      me.email ? [me.email.toLowerCase()] : [],
-      now
-    );
+    const call = await callOf([me.id, ...(child ? [child.id] : [])], me.emails, now);
     return {
       wait: waitOf(call, { ...me, parent: true, asked: true }, waiting ?? null, now),
       unjoined,
@@ -159,16 +174,21 @@ export async function parentWait(
 const N = PRIVATE_ORDER.next;
 /** What comes next in the email about Private hours just paid, while there is no tutor: the call, or picking it.
  *  `buyer`: the parent's account that paid; without one, the student's own purchase or a payer with no account
- *  (`own` false), who can still book a call as anybody can. */
+ *  (`own` false), who can still book a call as anybody can. The email goes to the very address it is looked up by, so
+ *  nobody else reads what is found under it. */
 export async function nextStep(p: {
   student: { id: string; email: string | null };
   buyer: { id: string; email: string | null } | null;
   own: boolean;
 }): Promise<{ next: string; button: string; path: string } | null> {
+  const reader = (u: { id: string; email: string | null }): Reader => ({
+    id: u.id,
+    emails: u.email ? [u.email.toLowerCase()] : [],
+  });
   const wait = p.buyer
-    ? (await parentWait(p.buyer, { id: p.student.id, waits: true })).wait
+    ? (await parentWait(reader(p.buyer), { id: p.student.id, waits: true })).wait
     : p.own
-      ? await studentWait(p.student)
+      ? await studentWait(reader(p.student))
       : { pick: true, line: null, mine: false };
   if (wait?.line && wait.mine)
     return { next: wait.line, button: PRIVATE_ORDER.wait.change, path: "/call?c=mine" };
