@@ -347,13 +347,13 @@ export const guaranteeBehind = (p: {
     p.lost
       ? `The guarantee needs a few things from ${p.student}, and one of them was missed:`
       : `The guarantee needs a few things from ${p.student}. ${p.behind.length === 1 ? "This one needs" : "These need"} care now:`,
-    { steps: p.behind.map((b) => ({ do: b.say, ...(b.todo ? { why: b.todo } : {}) })) },
+    { points: p.behind.map((b) => ({ what: b.say, ...(b.todo ? { why: b.todo } : {}) })) },
     p.lost
       ? `Classes, tests and tutoring go on as before. If this looks wrong, write to ${p.claimEmail}.`
       : "Your portal keeps count, and it updates as soon as the work is done.",
     { button: "See where it stands", href: p.url },
   ],
-  foot: ASK,
+  foot: "Questions? Reply to this email.",
 });
 
 export const satWeek = (p: { student: string; day: string; url: string }): Mail => ({

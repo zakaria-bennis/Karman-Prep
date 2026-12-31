@@ -99,6 +99,8 @@ describe("a student behind on the guarantee", () => {
     expect(subject).toBe("Alexandria is behind on the guarantee");
     expect(text).toContain("Practice at 81%, 90% needed");
     expect(text).toContain("Alexandria needs to be at every class that is left.");
+    // no order to them, so no numbers
+    expect(text).not.toMatch(/^\d+\. /m);
   });
 
   it("waits for the parent's own early evening, and reads nothing before it", async () => {
