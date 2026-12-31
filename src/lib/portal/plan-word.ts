@@ -9,9 +9,10 @@ export const PLAN_END_SEEN = "planEndSeen";
 /** Said this long after the day it ended, not to someone who comes back a year later. */
 export const SAID_FOR_DAYS = 60;
 
-/** The last plan the student paid for that has ended, with the moment it did. */
+/** The last plan the student had that has ended, with the moment it did: one they paid for, or the Pro that came with
+ *  a school's class or an outside tutor's code. */
 export interface EndedPlan {
-  planId: "pro" | "cohort";
+  planId: "pro" | "cohort" | "school" | "tutor";
   at: string;
 }
 
