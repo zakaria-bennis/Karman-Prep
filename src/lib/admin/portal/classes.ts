@@ -11,6 +11,7 @@ import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows } from "./db";
 import { madeUp, workshopsJoined } from "@/lib/guarantee/make-up";
+import { isTheirs } from "@/lib/guarantee/seats";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
 export type Risk = "fine" | "watch" | "lost" | "unknown";
@@ -197,10 +198,15 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
   );
   // the tutor's own marks in their portal come first; Zoom's record fills in where there are none
   const marks = held.length
-    ? await rows<{ session_id: string; student_user_id: string; present: boolean }>(
+    ? await rows<{
+        session_id: string;
+        student_user_id: string;
+        present: boolean;
+        marked_at: string | null;
+      }>(
         db
           .from("class_attendance")
-          .select("session_id, student_user_id, present")
+          .select("session_id, student_user_id, present, marked_at")
           .in(
             "session_id",
             held.map((s) => s.id)
@@ -224,16 +230,26 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
       const u = byId.get(m.user_id);
       const email = u?.email?.toLowerCase() ?? null;
       // per class: the tutor's mark, else Zoom's list, else not known (counts as neither)
-      const was = recorded.map((s) => {
+      // one held before they joined is not theirs, as on the family's page (guarantee/seats.ts)
+      const theirs = recorded.filter((s) =>
+        isTheirs(
+          { joinedAt: m.joined_at },
+          s.scheduled_start,
+          marks.find((x) => x.session_id === s.id && x.student_user_id === m.user_id)?.marked_at
+        )
+      );
+      const was = theirs.map((s) => {
         const mark = marked.get(s.id)?.get(m.user_id);
         if (mark !== undefined) return mark;
         if (!Array.isArray(s.zoom_attended_emails) || !email) return null;
         return s.zoom_attended_emails.some((e) => e.toLowerCase() === email);
       });
-      const attended = recorded.length ? was.filter((w) => w === true).length : null;
-      const gone = recorded.filter((_, i) => was[i] === false).map((s) => s.scheduled_start);
-      const missed = recorded.length ? gone.length : null;
-      const made = madeUp(gone, joined?.get(m.user_id) ?? []).size;
+      const attended = theirs.length ? was.filter((w) => w === true).length : null;
+      const gone = theirs.filter((_, i) => was[i] === false).map((s) => s.scheduled_start);
+      const missed = theirs.length ? gone.length : null;
+      const before = (at: string) =>
+        !c.sat_date || centralDay(new Date(at)) <= c.sat_date.slice(0, 10);
+      const made = madeUp(gone, (joined?.get(m.user_id) ?? []).filter(before)).size;
       const predicted = predictionOf((u && scores.get(u.clerk_id)) ?? [], now).now;
       return {
         id: m.user_id,

@@ -53,7 +53,7 @@ function Claim({
       <Group title={W.claim.title}>
         <Say tone="done">
           {claim?.status === "approved" && claim.remedy
-            ? `Approved. ${givesFor({ remedy: claim.remedy, result: claim.result, plan: v.plan })}`
+            ? `Approved. ${givesFor({ remedy: claim.remedy, result: claim.result, plan: claim.plan })}`
             : W.claim.submitted}
         </Say>
       </Group>
@@ -85,7 +85,7 @@ function Claim({
           </div>
         </Group>
       )}
-      {(report || (v.afterSat && v.takes.final)) && (
+      {(report || ((v.afterSat || v.earlierSat) && v.takes.final)) && (
         <Group title={W.newScore}>
           {(report?.total || v.takes.final) && (
             <div className={styles.block}>
@@ -97,7 +97,11 @@ function Claim({
                     : ""}
                 </p>
               ) : (
-                <p className={styles.note}>{W.send(v.plan)}</p>
+                <p className={styles.note}>
+                  {v.earlierSat
+                    ? W.earlier.replace("{day}", monthDay(v.earlierSat))
+                    : W.send(v.plan)}
+                </p>
               )}
             </div>
           )}
@@ -107,7 +111,13 @@ function Claim({
           {report && v.result && (
             <div className={styles.block}>
               <p className={styles.note}>
-                {W.owed[v.result]} <b>{chooseFor(v.result, v.plan)}</b>
+                {v.byHand ? (
+                  W.byHand
+                ) : (
+                  <>
+                    {W.owed[v.result]} <b>{chooseFor(v.result, v.plan)}</b>
+                  </>
+                )}
               </p>
               <button
                 type="button"

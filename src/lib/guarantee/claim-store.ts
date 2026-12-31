@@ -8,15 +8,18 @@ import { centralDay } from "@/lib/dates/test-day";
 import { twice } from "@/lib/db/twice";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import { isPromisePlan, type PromisePlan } from "@/lib/parent/promise";
-import { getClaimPurchases, getPlan } from "@/lib/plans";
+import { getClaimPurchases, getPlan, taughtPurchases } from "@/lib/plans";
 import type { ClaimPurchase } from "@/lib/plans/claim-window";
 import type { PlanDataSource } from "@/lib/plans/plan-data";
 import { requestPlanSource } from "@/lib/plans/request-source";
 import { grantFreePro, paidThrough } from "@/lib/pro-guarantee/free-months";
+import { sayDay } from "@/lib/pro-guarantee/words";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import {
   CHOICES,
   claimOf,
+  countsLost,
+  openLines,
   viewOf,
   type ClaimRefusal,
   type ClaimRemedy,
@@ -61,6 +64,7 @@ const CLAIM_COLUMNS =
   "id, plan_id, status, final_score, final_report_id, result, remedy, reason, created_at";
 const claimFrom = (r: ClaimRow): GuaranteeClaim => ({
   id: r.id,
+  plan: r.plan_id,
   status: r.status,
   finalScore: r.final_score,
   result: r.result,
@@ -131,11 +135,16 @@ interface Covered {
 }
 
 /** The purchase a report was sent for: of those whose claim was open at that moment, the one that ends on the
- *  report's SAT, else the first. A report sent in time keeps the claim, however late the claim itself is read,
- *  answered or sent again. */
+ *  report's SAT, whichever plan it is; else Private's, since a Cohort ends on one SAT only; else the first. A report
+ *  sent in time keeps the claim, however late the claim itself is read, answered or sent again. */
 async function purchaseFor(clerkId: string, report: FinalReport, source: PlanDataSource) {
   const open = await getClaimPurchases(clerkId, source, new Date(report.sentAt));
-  return open.find((p) => p.plan === "cohort" && p.satDay === report.testDate) ?? open[0] ?? null;
+  return (
+    open.find((p) => p.satDay === report.testDate) ??
+    (report.testDate ? open.find((p) => p.plan !== "cohort") : null) ??
+    open[0] ??
+    null
+  );
 }
 
 /** Every program the student's guarantee may be about, the one to settle first in front: those whose claim days are
@@ -177,14 +186,17 @@ async function programsOf(
   return { programs, takes };
 }
 
-/** Whether a program still has something to settle, so the page stays on it and not on the student's next one: the
- *  score report is awaited, or was sent and is not answered for good. */
-function unsettled(r: GuaranteeRead, of: Covered): boolean {
-  if (r.claim?.status === "submitted") return of.reports.some((x) => x.id === r.claim!.reportId);
-  if (!r.report) return of.open;
-  const verdict = claimOf(r, r.report);
-  if (verdict.owed || verdict.why === "unread") return true;
-  return of.open && verdict.why !== "kept" && verdict.why !== "claimed";
+/** What makes the student's purchases one for the founder to weigh, for Admin. */
+function purchasesEye(bought: number, purchase: ClaimPurchase | null): string[] {
+  const { paidSat, satDay } = purchase ?? {};
+  return [
+    ...(bought > 1 ? [`bought ${bought} programs`] : []),
+    ...(paidSat && satDay && paidSat !== satDay
+      ? [
+          `paid for the SAT of ${sayDay(paidSat)}, and their class ends on the SAT of ${sayDay(satDay)}`,
+        ]
+      : []),
+  ];
 }
 
 async function readAll(student: Student, now: Date) {
@@ -195,39 +207,74 @@ async function readAll(student: Student, now: Date) {
   ]);
   // the guarantee is once a student, so a claim that stands is theirs whichever program is read
   const stands = claims.find((c) => c.status !== "refused") ?? null;
-  const { programs, takes } = await programsOf(
-    student.clerkId,
-    stands ?? claims[0] ?? null,
-    reports,
-    now
-  );
+  const [{ programs, takes }, bought] = await Promise.all([
+    programsOf(student.clerkId, stands ?? claims[0] ?? null, reports, now),
+    taughtPurchases(student.clerkId, requestPlanSource()),
+  ]);
   if (!programs.length) return null;
   const start = await loadOfficialStart(db, student.clerkId);
-  const read = async (of: Covered): Promise<GuaranteeRead> => {
-    // a refusal is shown with the program its report was for
+  const today = centralDay(now);
+  const satOf = (p: Covered) => p.purchase?.satDay ?? null;
+  const read = async (of: Covered) => {
+    const { counts, eye } = await guaranteeCounts(
+      db,
+      student,
+      of.plan,
+      now.getTime(),
+      of.purchase && {
+        ...of.purchase,
+        // the program before it, whose classes and work are not this one's
+        after:
+          programs
+            .flatMap((p) => satOf(p) ?? [])
+            .filter((d) => d < (satOf(of) ?? "9999"))
+            .sort()
+            .at(-1) ?? null,
+      }
+    );
+    // while another program's claim days run, its report can be sent from this page, and a refusal is shown on it
+    const others = programs.filter((p) => p !== of);
     const elsewhere = (c: ClaimRow) =>
-      programs.some((p) => p !== of && p.reports.some((r) => r.id === c.final_report_id));
+      others.some((p) => !p.open && p.reports.some((r) => r.id === c.final_report_id));
     const claim = stands ?? claims.find((c) => !elsewhere(c)) ?? null;
-    return {
-      counts: await guaranteeCounts(db, student, of.plan, now.getTime(), of.purchase),
+    const waits = others.find((p) => p.open && !p.reports.length && (satOf(p) ?? "9999") < today);
+    const all: GuaranteeRead = {
+      counts,
       start,
       purchase: of.purchase,
+      eye: [...purchasesEye(bought.length, of.purchase), ...eye],
+      earlierSat: stands ? null : ((waits && satOf(waits)) ?? null),
       report: of.reports[0] ?? null,
       claim: claim && claimFrom(claim),
       answered: claims.flatMap((c) => (c.status === "refused" ? [c.final_report_id] : [])),
-      takes: { ...takes, final: takes.final && of.open },
+      takes: { ...takes, final: takes.final && (of.open || !!waits) },
     };
+    return { of, all };
   };
-  let at = 0;
-  let all = await read(programs[at]);
-  while (at < programs.length - 1 && !unsettled(all, programs[at]))
-    all = await read(programs[++at]);
+  const every = await Promise.all(programs.map(read));
+  const verdictOf = ({ all }: (typeof every)[number]) => all.report && claimOf(all, all.report);
+  // the program the page is about: one whose report is still to settle, then the one running, then one that waits
+  // for its report. A finished program never hides the next once that has begun, or once nothing can come of it
+  const shown =
+    every.find((x) => {
+      if (stands?.status === "submitted")
+        return x.of.reports.some((r) => r.id === stands.final_report_id);
+      const verdict = verdictOf(x);
+      return verdict && (verdict.owed || (verdict.why === "unread" && x.of.open));
+    }) ??
+    every.find(
+      ({ of, all }) =>
+        all.counts.firstAt !== null &&
+        Date.parse(all.counts.firstAt) <= now.getTime() &&
+        (satOf(of) ?? "9999") >= today
+    ) ??
+    every.find((x) => x.of.open && !verdictOf(x) && !countsLost(x.all)) ??
+    every.find((x) => x.of.open && !verdictOf(x)) ??
+    every[0];
   /** As it stood for the program this report was sent for. */
-  const readFor = async (reportId: string) => {
-    const of = programs.find((p) => p.reports.some((r) => r.id === reportId));
-    return !of || of === programs[at] ? all : read(of);
-  };
-  return { all, reports, readFor };
+  const readFor = (reportId: string) =>
+    (every.find((x) => x.of.reports.some((r) => r.id === reportId)) ?? shown).all;
+  return { all: shown.all, reports, readFor };
 }
 
 /** Whether the Guarantee page stays for someone who bought a taught plan, once its claim days are over: they sent a
@@ -268,7 +315,7 @@ export async function loadGuarantee(
 
 export type SendResult = { ok: true } | { ok: false; why: ClaimRefusal | "report" | "save" };
 
-/** The student's claim: saved only when the rules say it is owed. */
+/** The student's claim: saved when the rules say it is owed, or leave it to the founder (`standing.eye`). */
 export async function sendGuaranteeClaim(
   student: Student,
   input: { reportId: string },
@@ -280,7 +327,7 @@ export async function sendGuaranteeClaim(
   if (!report) return { ok: false, why: "report" };
   // the start could not be read: nothing is judged on that
   if (got.all.start.unknown) return { ok: false, why: "save" };
-  const all = await got.readFor(report.id);
+  const all = got.readFor(report.id);
   const verdict = claimOf(all, report);
   if (!verdict.owed) return { ok: false, why: verdict.why };
   const view = viewOf(all);
@@ -296,7 +343,8 @@ export async function sendGuaranteeClaim(
       result: verdict.result,
       standing: {
         gauges: view.gauges,
-        behind: view.behind.map((b) => b.say),
+        behind: openLines(all),
+        eye: verdict.eye,
         testDate: report.testDate,
       },
     });
@@ -306,7 +354,6 @@ export async function sendGuaranteeClaim(
 
 /** A claim as an admin sees it. */
 export interface GuaranteeClaimForAdmin extends GuaranteeClaim {
-  plan: PromisePlan;
   studentId: string | null;
   studentName: string | null;
   email: string | null;
@@ -318,6 +365,8 @@ export interface GuaranteeClaimForAdmin extends GuaranteeClaim {
   gauges: Gauge[];
   /** What was still open when it was sent, in words. */
   behind: string[];
+  /** Why the rules did not decide it alone; empty when they did. */
+  eye: string[];
   /** Approved with free Pro that was never added: the page offers to add it. */
   owesMonths: boolean;
 }
@@ -328,7 +377,12 @@ export async function adminGuaranteeClaims(): Promise<GuaranteeClaimForAdmin[]> 
     student_clerk_id: string;
     start_score: number;
     target: number | null;
-    standing: { gauges?: Gauge[]; behind?: string[]; testDate?: string | null } | null;
+    standing: {
+      gauges?: Gauge[];
+      behind?: string[];
+      eye?: string[];
+      testDate?: string | null;
+    } | null;
     score_reports: { read_total: number | null } | null;
   };
   const rows =
@@ -369,7 +423,6 @@ export async function adminGuaranteeClaims(): Promise<GuaranteeClaimForAdmin[]> 
       const u = who.get(r.student_clerk_id);
       return {
         ...claimFrom(r),
-        plan: r.plan_id,
         studentId: u?.id ?? null,
         studentName: u ? [u.first_name, u.last_name].filter(Boolean).join(" ") || null : null,
         email: u?.email ?? null,
@@ -379,6 +432,7 @@ export async function adminGuaranteeClaims(): Promise<GuaranteeClaimForAdmin[]> 
         testDate: r.standing?.testDate ?? null,
         gauges: r.standing?.gauges ?? [],
         behind: r.standing?.behind ?? [],
+        eye: r.standing?.eye ?? [],
         owesMonths: free.includes(r) && !added.has(r.id),
       };
     })

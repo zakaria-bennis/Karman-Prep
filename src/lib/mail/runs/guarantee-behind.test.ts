@@ -72,7 +72,18 @@ const run = async (now = EVENING, zone: string | null = "America/Chicago") => {
     parent_student_links: [{ parent_user_id: "p1", student_user_id: "u1" }],
     mail_log: log,
   }).client;
-  return guaranteeBehind({ db, now, since: "" } as unknown as Run);
+  // every run of that hour: a student is read in one of them
+  const hour = Math.floor(now.getTime() / 3_600_000) * 3_600_000;
+  const out = [];
+  for (let i = 0; i < 6; i++)
+    out.push(
+      ...(await guaranteeBehind({
+        db,
+        now: new Date(hour + i * 600_000),
+        since: "",
+      } as unknown as Run))
+    );
+  return out;
 };
 const tell = (due: Awaited<ReturnType<typeof run>>, at: Date) =>
   due.forEach((d) =>
@@ -94,6 +105,7 @@ describe("a student behind on the guarantee", () => {
   it("is told to the parent, with what to do about it", async () => {
     m.view = view([classes, practice]);
     const [due] = await run();
+    expect(m.loads).toBe(1);
     expect(due).toMatchObject({ userId: "p1", about: "u1:classes+practice-2027-02-07" });
     const { text, subject } = drawMail(due.mail);
     expect(subject).toBe("Alexandria is behind on the guarantee");
@@ -142,6 +154,11 @@ describe("a student behind on the guarantee", () => {
     m.view = view([]);
     expect(await run()).toEqual([]);
     m.view = view([practice], { afterSat: true });
+    expect(await run()).toEqual([]);
+    // a history the founder weighs by hand, and a week nobody can make up any more
+    m.view = view([practice], { byHand: true });
+    expect(await run()).toEqual([]);
+    m.view = view([{ key: "tests", state: "warn", say: "1 week with no test", over: true }]);
     expect(await run()).toEqual([]);
     m.view = "down";
     expect(await run()).toEqual([]);

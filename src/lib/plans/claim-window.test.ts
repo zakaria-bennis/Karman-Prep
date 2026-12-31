@@ -1,5 +1,7 @@
 // The guarantee claim after access ends (independent review of PR 525, 2026-12-09): the claim is made
 // within GUARANTEE.claimDays days of the SAT, so it must not end with the plan.
+import { memorySupabase } from "@/test/memory-supabase";
+import { supabasePlanDataSource } from "./supabase-source";
 import { describe, expect, it, vi } from "vitest";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import {
@@ -288,8 +290,66 @@ describe("what the claim is for", () => {
       plan: "cohort",
       satDay: SAT,
       boughtAt: "2026-12-01T00:00:00Z",
+      paidSat: null,
     });
     expect(of(on(addDays(LAST, 1)))).toBeNull();
+  });
+});
+
+describe("the class they last sat in decides a claim's SAT", () => {
+  const MAY = "2027-05-01";
+  const of = (cohortSats: { classDays: string[]; lastClassDay?: string }) =>
+    claimPurchasesOf({
+      userId: STUDENT,
+      grants: [grant("cohort", { sourceRef: "cs_may" })],
+      satTestDate: null,
+      cohortSats: { seatDays: { cs_may: MAY }, ...cohortSats },
+      now: on("2027-04-01"),
+    });
+
+  it("also when it is earlier than the one paid for, or they were taken out of it since", () => {
+    expect(of({ classDays: [SAT] })).toMatchObject([{ satDay: SAT, paidSat: MAY }]);
+    expect(of({ classDays: [], lastClassDay: SAT })).toMatchObject([{ satDay: SAT }]);
+    // a class that was over before this was bought is another program's
+    expect(of({ classDays: ["2026-11-07"] })).toMatchObject([{ satDay: MAY }]);
+  });
+});
+
+it("reads the class they last sat in, left since or not", async () => {
+  const seat = (cohort_id: string, joined_at: string) => ({
+    cohort_id,
+    user_id: "u1",
+    joined_at,
+    left_at: "2027-03-20T00:00:00Z",
+  });
+  const db = memorySupabase({
+    users: [{ id: "u1", clerk_id: STUDENT }],
+    cohorts: [
+      { id: "k1", tier: "small_group", sat_date: "2027-05-01" },
+      { id: "k2", tier: "small_group", sat_date: SAT },
+    ],
+    cohort_members: [seat("k2", "2027-01-20T00:00:00Z"), seat("k1", "2027-01-02T00:00:00Z")],
+    seat_reservations: [],
+  }).client as never;
+  expect(await supabasePlanDataSource(db).cohortSats(STUDENT, [])).toEqual({
+    classDays: [],
+    lastClassDay: SAT,
+    seatDays: {},
+  });
+});
+
+describe("a taught plan refunded in full", () => {
+  it("was still bought, so the page with the claim's answer stays", async () => {
+    const refunded = grant("cohort", { revokedAt: "2027-04-01T00:00:00Z" });
+    const source = {
+      grants: async () => [],
+      everyGrant: async () => [refunded],
+    } as unknown as PlanDataSource;
+    expect(await getClaimState(STUDENT, source, on("2027-04-02"))).toEqual({
+      plan: null,
+      heldCohort: false,
+      bought: true,
+    });
   });
 });
 

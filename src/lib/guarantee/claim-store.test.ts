@@ -5,7 +5,7 @@ import { memorySupabase } from "@/test/memory-supabase";
 
 const m = vi.hoisted(() => ({
   client: null as unknown,
-  purchase: null as { plan: string; satDay: string } | null,
+  purchase: null as { plan: string; satDay: string; boughtAt?: string; paidSat?: string } | null,
   /** When its claim days end. */
   closes: "9999",
   /** More than one, the first to claim in front. */
@@ -31,8 +31,16 @@ vi.mock("@/lib/plans", async (real) => ({
     m.bought
       ? m.bought.filter((p) => p.boughtAt <= now.toISOString() && now.toISOString() < p.closes)
       : m.purchase && now.toISOString() < m.closes
-        ? [{ id: "g1", boughtAt: "2026-12-01T00:00:00Z", ...m.purchase }]
+        ? [
+            {
+              id: "g1",
+              boughtAt: "2026-12-01T00:00:00Z",
+              paidSat: m.purchase.satDay,
+              ...m.purchase,
+            },
+          ]
         : [],
+  taughtPurchases: async () => m.bought ?? (m.purchase ? [m.purchase] : []),
   getPlan: async () => ({ planId: m.planId, sources: [] }),
   grantPlan: async (g: Record<string, unknown>) => {
     if (m.grantFails-- > 0) throw new Error("down");
@@ -54,6 +62,7 @@ import {
   loadGuarantee,
   sendGuaranteeClaim,
 } from "./claim-store";
+import { claimSay } from "./claim-words";
 
 const REPORT = "00000000-0000-4000-8000-0000000000a1";
 const STUDENT = { id: "u1", clerkId: "clerk_1" };
@@ -225,29 +234,49 @@ describe("the classes a student is held to", () => {
   const gauges = async () =>
     Object.fromEntries((await loadGuarantee(STUDENT, AFTER))!.gauges.map((g) => [g.key, g]));
 
+  const LATE_BUY = { plan: "cohort", satDay: "2027-03-06", boughtAt: at(13) };
+
   it("are the ones after a late student joined, with the tests of the weeks that were left", async () => {
-    // joined in the third week, after four classes, marked away from all four by mistake
+    // bought and joined in the third week, after four classes. Their tutor saved those four afterwards, which marks
+    // everyone in the class now: here at one, away from three
+    m.purchase = LATE_BUY;
     t.cohort_members = [seat("k1", 14, null)];
     t.class_attendance = [0, 1, 2, 3, 9].map((i) => ({
       session_id: `s${i}`,
       student_user_id: "u1",
-      present: false,
+      present: i === 3,
+      marked_at: at(i + 20),
     }));
     t.exam_sittings = t.exam_sittings.slice(2);
     open();
     const v = await loadGuarantee(STUDENT, AFTER);
     expect(v?.state).not.toBe("lost");
-    expect(v?.result).toBe("full");
+    expect(v).toMatchObject({ result: "full", byHand: false });
     // the workshop makes up the one class missed since
     expect((await gauges()).classes).toMatchObject({ count: 12, of: 12, done: true });
     expect((await gauges()).tests).toMatchObject({ count: 7, of: 7, done: true });
   });
 
-  it("and one before it their tutor marked them present at", async () => {
+  it("take in one marked before their seat's day, and the founder weighs a seat given back", async () => {
+    m.purchase = LATE_BUY;
     t.cohort_members = [seat("k1", 14, null)];
-    t.class_attendance = [{ session_id: "s3", student_user_id: "u1", present: true }];
+    t.class_attendance = [
+      { session_id: "s3", student_user_id: "u1", present: true, marked_at: at(10) } as never,
+    ];
     open();
     expect((await gauges()).classes).toMatchObject({ of: 13, done: true });
+    expect((await loadGuarantee(STUDENT, AFTER))?.byHand).toBe(true);
+    // paid in December, and the seat dates from the third week
+    t.class_attendance = [];
+    m.purchase = { ...LATE_BUY, boughtAt: "2026-12-01T00:00:00Z" };
+    open();
+    expect((await loadGuarantee(STUDENT, AFTER))?.byHand).toBe(true);
+  });
+
+  it("are never made up at a workshop after the SAT", async () => {
+    t.live_events[0].starts_at = "2027-03-10T23:00:00Z";
+    open();
+    expect((await loadGuarantee(STUDENT, AFTER))?.why).toBe("work");
   });
 
   it("are each class's own time after a move: a missed one is not erased, and none counts twice", async () => {
@@ -271,9 +300,14 @@ describe("the classes a student is held to", () => {
     }));
     open();
     const v = await loadGuarantee(STUDENT, AFTER);
-    expect(v).toMatchObject({ state: "lost", why: "work" });
-    expect(v?.behind[0].say).toBe("3 classes missed, 2 allowed");
+    // moved, so nothing is refused or called lost: the founder is told why, beside the counts
+    expect(v).toMatchObject({ state: "open", behind: [], why: null, byHand: true });
     expect(v?.gauges[0]).toMatchObject({ count: 15, of: 16 });
+    expect(await sendGuaranteeClaim(STUDENT, { reportId: REPORT }, AFTER)).toEqual({ ok: true });
+    expect((await adminGuaranteeClaims())[0]).toMatchObject({
+      eye: ["moved classes on February 1, 2027"],
+      behind: ["3 classes missed, 2 allowed"],
+    });
   });
 });
 
@@ -320,6 +354,76 @@ describe("a student who bought the next Cohort too", () => {
     expect(v).toMatchObject({ satDay: "2027-03-06", result: "full", why: null });
     expect(v?.gauges.map((g) => g.count)).toEqual([16, 9, 95]);
     expect(await sendGuaranteeClaim(STUDENT, { reportId: REPORT }, LATER)).toEqual({ ok: true });
+    expect((await adminGuaranteeClaims())[0].eye).toContain("bought 2 programs");
+  });
+
+  it("matches a report to the program with its SAT, whichever plan that is", async () => {
+    m.bought![1] = {
+      ...m.bought![1],
+      id: "g2",
+      plan: "private-10",
+      boughtAt: "2027-01-05T00:00:00Z",
+    };
+    const now = new Date("2027-04-30T18:00:00Z");
+    for (const [test, plan] of [
+      ["2027-06-05", "private-10"],
+      ["2027-03-06", "cohort"],
+      // neither's: a Cohort has one SAT, so it is Private's
+      ["2027-05-01", "private-10"],
+    ]) {
+      t.score_reports[0].read_test_date = test;
+      t.guarantee_claims = [];
+      open();
+      expect(await sendGuaranteeClaim(STUDENT, { reportId: REPORT }, now)).toEqual({ ok: true });
+      expect(t.guarantee_claims[0]).toMatchObject({ plan_id: plan });
+    }
+  });
+
+  it("answers a claim in the words of its own plan", async () => {
+    t.guarantee_claims = [
+      {
+        id: "c1",
+        student_clerk_id: "clerk_1",
+        plan_id: "private-10",
+        final_score: 1240,
+        final_report_id: null,
+        result: "full",
+        status: "approved",
+        remedy: "free",
+        reason: null,
+        created_at: "2027-03-28T18:00:00Z",
+      },
+    ];
+    open();
+    const v = await loadGuarantee(STUDENT, LATER);
+    expect(v?.plan).toBe("cohort");
+    expect(claimSay(v!.claim!).say).toBe("You get 5 free sessions.");
+  });
+
+  it("shows the running one while the first waits for its report, and still takes that report", async () => {
+    t.score_reports = [];
+    open();
+    // before the next has begun, the first is the page
+    expect(await loadGuarantee(STUDENT, new Date("2027-04-01T18:00:00Z"))).toMatchObject({
+      satDay: "2027-03-06",
+      earlierSat: null,
+    });
+    // nor once nothing can come of the first
+    const taken = t.exam_sittings;
+    t.exam_sittings = [];
+    open();
+    expect(await loadGuarantee(STUDENT, new Date("2027-04-01T18:00:00Z"))).toMatchObject({
+      satDay: "2027-06-05",
+      earlierSat: "2027-03-06",
+    });
+    t.exam_sittings = taken;
+    open();
+    expect(await loadGuarantee(STUDENT, LATER)).toMatchObject({
+      satDay: "2027-06-05",
+      afterSat: false,
+      earlierSat: "2027-03-06",
+      takes: { final: true },
+    });
   });
 
   it("goes on to the next once the first was kept, and its report is not judged by the new one", async () => {

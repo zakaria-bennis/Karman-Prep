@@ -20,9 +20,11 @@ export function programGuaranteeStandIn(plan: Plan, state: string): GuaranteeVie
     state: "on-track",
     gauges: gauges(cohort, 9, 5, 94),
     behind: [],
+    byHand: false,
     satDay: cohort ? "2027-03-06" : null,
     satBy: null,
     afterSat: false,
+    earlierSat: null,
     report: null,
     why: null,
     result: null,
@@ -43,6 +45,7 @@ export function programGuaranteeStandIn(plan: Plan, state: string): GuaranteeVie
   };
   const claim = {
     id: "stand-in",
+    plan: base.plan,
     finalScore: 1240,
     result: "full" as const,
     remedy: null,

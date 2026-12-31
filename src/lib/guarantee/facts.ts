@@ -25,7 +25,7 @@ import type { UntypedAdmin } from "@/lib/school/db";
 import { everTaughtRows, loadStudentHomework } from "@/lib/student/homework";
 import { dayKey } from "@/lib/student/streak";
 import { madeUp, workshopsJoined } from "./make-up";
-import { classesSatIn, seatsOf, type Program } from "./seats";
+import { classesSatIn, type Program } from "./seats";
 
 export type GuaranteeCounts = Omit<PromiseInput, "baseline">;
 
@@ -51,7 +51,8 @@ const endOf = (m: Meeting) =>
   m.scheduled_end ? Date.parse(m.scheduled_end) : Date.parse(m.scheduled_start) + HOUR;
 type Held = PromiseInput["held"][number];
 
-/** The classes of the student's Cohort, each for the time they sat in it (seats.ts). */
+/** The classes of the student's Cohort, each for the time they sat in it, and what the founder should know of their
+ *  seats (seats.ts). */
 async function classesOf(db: UntypedAdmin, userId: string, program?: Program | null) {
   type Sat = { sat_date: string | null };
   const rowsOf = await rows<{
@@ -65,17 +66,16 @@ async function classesOf(db: UntypedAdmin, userId: string, program?: Program | n
       .select("cohort_id, joined_at, left_at, cohorts(sat_date)")
       .eq("user_id", userId)
   );
-  const seats = seatsOf(
-    rowsOf.map((r) => ({
+  const seats = rowsOf
+    .map((r) => ({
       cohortId: r.cohort_id,
       satDay: (Array.isArray(r.cohorts) ? r.cohorts[0] : r.cohorts)?.sat_date?.slice(0, 10) ?? null,
       joinedAt: r.joined_at,
       leftAt: r.left_at,
-    })),
-    program
-  );
+    }))
+    .sort((a, b) => Date.parse(a.joinedAt ?? "") - Date.parse(b.joinedAt ?? ""));
   const satDay = program?.satDay ?? seats.at(-1)?.satDay ?? null;
-  if (!seats.length) return { meetings: [], before: 0, satDay };
+  if (!seats.length) return { meetings: [], before: 0, satDay, eye: [] };
   const [classes, marks, workshops] = await Promise.all([
     rows<Meeting & { cohort_id: string }>(
       db
@@ -87,10 +87,10 @@ async function classesOf(db: UntypedAdmin, userId: string, program?: Program | n
         )
         .order("scheduled_start")
     ),
-    rows<{ session_id: string; present: boolean }>(
+    rows<{ session_id: string; present: boolean; marked_at: string | null }>(
       db
         .from("class_attendance")
-        .select("session_id, present")
+        .select("session_id, present, marked_at")
         .eq("student_user_id", userId)
         .limit(500)
     ),
@@ -99,7 +99,8 @@ async function classesOf(db: UntypedAdmin, userId: string, program?: Program | n
   const sat = classesSatIn(
     seats,
     classes,
-    new Set(marks.flatMap((x) => (x.present ? [x.session_id] : [])))
+    new Map(marks.map((x) => [x.session_id, x.marked_at])),
+    program
   );
   const mine = withClassAttendance(
     sat.mine.map((c) => ({ ...c, status: c.status ?? "scheduled" })),
@@ -107,13 +108,14 @@ async function classesOf(db: UntypedAdmin, userId: string, program?: Program | n
   );
   const made = madeUp(
     mine.filter((c) => c.status === "no_show").map((c) => c.scheduled_start),
-    workshops.get(userId) ?? []
+    // one after the SAT makes up nothing: the program was over
+    (workshops.get(userId) ?? []).filter((w) => !satDay || centralDay(new Date(w)) <= satDay)
   );
   const meetings = mine.map((c) => ({
     ...c,
     madeUp: c.status === "no_show" && made.has(c.scheduled_start),
   }));
-  return { meetings, before: sat.before, satDay };
+  return { meetings, before: sat.before, satDay, eye: sat.eye };
 }
 
 /** The student's own sessions, one to one. One their tutor never came to, or that Zoom's record leaves for the
@@ -187,11 +189,16 @@ export async function guaranteeCounts(
   now: number,
   /** The purchase it is about, for a student who bought more than one. */
   program?: Program | null
-): Promise<GuaranteeCounts> {
+): Promise<{ counts: GuaranteeCounts; eye: string[] }> {
   const [taught, exams, work] = await Promise.all([
     plan === "cohort"
       ? classesOf(db, student.id, program)
-      : sessionsOf(db, student.id, now).then((meetings) => ({ meetings, before: 0, satDay: null })),
+      : sessionsOf(db, student.id, now).then((meetings) => ({
+          meetings,
+          before: 0,
+          satDay: null,
+          eye: [],
+        })),
     examsOf(db, student.clerkId),
     practiceOf(student, now),
   ]);
@@ -200,6 +207,7 @@ export async function guaranteeCounts(
   );
   // work that came due before this was bought is an earlier program's
   const from = program ? centralDay(new Date(program.boughtAt)) : "";
+  const after = program?.after ?? "";
   const held = on
     .filter((m) => endOf(m) < now)
     .map(
@@ -210,15 +218,16 @@ export async function guaranteeCounts(
       })
     );
   const hours = PRIVATE_PACKAGES.find((p) => p.id === plan)?.hours ?? null;
-  return {
+  const counts: GuaranteeCounts = {
     plan,
     now,
     held,
     firstAt: on[0]?.scheduled_start ?? null,
     until: hours !== null && on.length >= hours ? (on.at(-1)?.scheduled_start ?? null) : null,
     exams,
-    due: work.filter((d) => d.day >= from),
+    due: work.filter((d) => d.day >= from && d.day > after),
     ...(taught.satDay ? { satDay: taught.satDay } : {}),
     ...(taught.before ? { before: taught.before } : {}),
   };
+  return { counts, eye: taught.eye };
 }

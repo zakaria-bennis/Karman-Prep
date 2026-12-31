@@ -1,9 +1,10 @@
-// Which classes a Cohort student is held to, from the seats they had (cohort_members). A student sits in one class
-// at a time; a move closes the old seat and opens a new one, and each class counts for the time they sat in it, so a
-// move neither erases a missed class nor adds one. Which classes a late student is held to is one line in offer.ts
-// (LATE_STUDENT_CLASSES). Pure.
+// The class seats a Cohort student had (cohort_members), which classes they are held to, and what in their history
+// is for the founder to weigh. The rules decide a claim alone only for a plain history: one taught purchase and one
+// class seat, never moved and never put back. Anything else is counted for the rings as well as it can be, and Admin
+// is told why it needs an eye (claim-rules.ts, needsEye). Pure.
 import { centralDay } from "@/lib/dates/test-day";
 import { LATE_STUDENT_CLASSES } from "@/lib/marketing/offer";
+import { sayDay } from "@/lib/pro-guarantee/words";
 
 export interface Seat {
   cohortId: string;
@@ -13,34 +14,29 @@ export interface Seat {
   leftAt: string | null;
 }
 
-/** The purchase the guarantee is about: the SAT its class ends on, and when it was bought. */
+/** The purchase the guarantee is about. */
 export interface Program {
+  /** The SAT its claim follows. */
   satDay: string | null;
   boughtAt: string;
+  /** The SAT of the program before it: what came by then is that one's. */
+  after?: string | null;
 }
 
 const day = (iso: string) => centralDay(new Date(iso));
-const time = (iso: string | null) => (iso ? Date.parse(iso) : -Infinity);
 
-/** The seats of one program, oldest first: the class it ends in, and each one the student moved out of before that
- *  class was over. A class finished earlier, or left before this program was bought, is another program's. */
-export function seatsOf(seats: readonly Seat[], program?: Program | null): Seat[] {
-  const bought = program ? day(program.boughtAt) : null;
-  const mine = seats
-    .filter((s) => !bought || !s.leftAt || day(s.leftAt) >= bought)
-    .sort((a, b) => time(a.joinedAt) - time(b.joinedAt));
-  let last = program?.satDay ? mine.findLastIndex((s) => s.satDay === program.satDay) : -1;
-  if (last < 0) {
-    // no class of that SAT: the latest one that was not over when this was bought
-    const open = mine.filter((s) => !bought || !s.satDay || s.satDay > bought);
-    const latest = [...open].sort((a, b) => (a.satDay ?? "").localeCompare(b.satDay ?? "")).at(-1);
-    last = latest ? mine.indexOf(latest) : -1;
-  }
-  if (last < 0) return [];
-  let first = last;
-  const movedOut = (s: Seat) => !!s.leftAt && (!s.satDay || day(s.leftAt) < s.satDay);
-  while (first > 0 && movedOut(mine[first - 1])) first--;
-  return mine.slice(first, last + 1);
+/** Whether a class is this student's: they sat in it then, or were marked before the day their seat now carries,
+ *  so they had one earlier. A mark made later says nothing: it was made for everyone in the class that day. */
+export function isTheirs(
+  seat: { joinedAt: string | null; leftAt?: string | null },
+  startsAt: string,
+  markedAt?: string | null
+): boolean {
+  const at = Date.parse(startsAt);
+  if (seat.leftAt && at >= Date.parse(seat.leftAt)) return false;
+  if (!seat.joinedAt || LATE_STUDENT_CLASSES === "all") return true;
+  const joined = Date.parse(seat.joinedAt);
+  return at >= joined || (!!markedAt && Date.parse(markedAt) < joined);
 }
 
 interface ClassOf {
@@ -50,29 +46,51 @@ interface ClassOf {
   status: string | null;
 }
 
-/** The classes that count: held while the student sat in that class, or with their tutor's mark that they were there.
- *  `before`: how many went by in their first class before they joined it. */
+/** The classes that count, how many went by before the student joined, and what the founder should know of their
+ *  seats (nothing, for a plain history). */
 export function classesSatIn<T extends ClassOf>(
   seats: readonly Seat[],
   classes: readonly T[],
-  present: ReadonlySet<string>
-): { mine: T[]; before: number } {
-  const first = seats[0];
-  const late = (c: T, seat: Seat) =>
-    Date.parse(c.scheduled_start) < time(seat.joinedAt) &&
-    !(seat === first && LATE_STUDENT_CLASSES === "all");
-  const mine = classes.filter((c) => {
-    if (present.has(c.id)) return true;
-    const seat = seats.find((s) => s.cohortId === c.cohort_id);
-    if (!seat || late(c, seat)) return false;
-    return !seat.leftAt || Date.parse(c.scheduled_start) < Date.parse(seat.leftAt);
+  /** When each class was marked for this student, by its id. */
+  markedAt: ReadonlyMap<string, string | null>,
+  program?: Program | null
+): { mine: T[]; before: number; eye: string[] } {
+  const inOrder = [...seats].sort(
+    (a, b) => Date.parse(a.joinedAt ?? "2000-01-01") - Date.parse(b.joinedAt ?? "2000-01-01")
+  );
+  const within = classes.filter((c) => {
+    const on = day(c.scheduled_start);
+    return !(program?.after && on <= program.after) && !(program?.satDay && on > program.satDay);
   });
-  const before = classes.filter(
+  const seatOf = new Map(seats.map((s) => [s.cohortId, s]));
+  const theirs = (c: T) => {
+    const seat = seatOf.get(c.cohort_id);
+    return !!seat && isTheirs(seat, c.scheduled_start, markedAt.get(c.id));
+  };
+  const first = inOrder[0];
+  const early = within.filter(
     (c) =>
-      first?.cohortId === c.cohort_id &&
+      c.cohort_id === first?.cohortId &&
       c.status !== "cancelled" &&
-      !present.has(c.id) &&
-      late(c, first)
-  ).length;
-  return { mine, before };
+      !!first.joinedAt &&
+      Date.parse(c.scheduled_start) < Date.parse(first.joinedAt)
+  );
+  const eye: string[] = [];
+  const moves = inOrder.slice(1).flatMap((s) => (s.joinedAt ? [sayDay(day(s.joinedAt))] : []));
+  if (seats.length > 1) eye.push(`moved classes on ${moves.join(" and ")}`);
+  else if (first?.leftAt && (!first.satDay || day(first.leftAt) < first.satDay))
+    eye.push(`taken out of their class on ${sayDay(day(first.leftAt))}`);
+  // one row a class: a seat given back carries the new day, and the old one is gone
+  if (
+    first?.joinedAt &&
+    early.some(
+      (c) =>
+        Date.parse(markedAt.get(c.id) ?? "") < Date.parse(first.joinedAt!) ||
+        (program && Date.parse(c.scheduled_start) > Date.parse(program.boughtAt))
+    )
+  )
+    eye.push(
+      `seat dates from ${sayDay(day(first.joinedAt))}, after classes they had paid for or sat in`
+    );
+  return { mine: within.filter(theirs), before: early.filter((c) => !theirs(c)).length, eye };
 }

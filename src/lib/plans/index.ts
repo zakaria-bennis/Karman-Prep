@@ -98,6 +98,7 @@ export {
   getClaimState,
   claimPlanOf,
   getClaimPurchases,
+  taughtPurchases,
   heldCohortPurchase,
   CLAIM_PLANS,
   type ClaimPlan,

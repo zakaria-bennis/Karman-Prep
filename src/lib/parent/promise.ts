@@ -26,6 +26,7 @@ import {
   CLASSES_MAY_MISS,
   GUARANTEE,
   MARCH_PROGRAM,
+  ONE_TEST_NEVER_MADE_UP,
   PRIVATE_PACKAGES,
 } from "@/lib/marketing/offer";
 import { isPlacement } from "@/lib/exams/placement";
@@ -62,7 +63,8 @@ export interface PromiseInput {
   baseline: "in" | "review" | "none" | "unknown" | null;
 }
 
-export type ReqState = "met" | "ok" | "warn" | "missed" | "later";
+/** "count": the number alone, with no word beside it (the program is over, or the founder will weigh it). */
+export type ReqState = "met" | "ok" | "warn" | "missed" | "later" | "count";
 
 export interface Requirement {
   key: "baseline" | "classes" | "tests" | "practice";
@@ -75,9 +77,12 @@ export interface Requirement {
   state: ReqState;
   /** What to do or know, one short line; empty when there is nothing to say. */
   say: string;
+  /** The weeks for it are over, so there is nothing left to do about it. */
+  over?: boolean;
 }
 
-export type PromiseState = "starting" | "on-track" | "attention" | "lost";
+/** "done": the program is over with nothing missed. "open": nothing is said of it, the founder will weigh it. */
+export type PromiseState = "starting" | "on-track" | "attention" | "lost" | "done" | "open";
 
 /** One week went by with no test, and this week can still make it up, with a second one. */
 export const TEST_TO_MAKE_UP = "1 week missed: test this week to make it up";
@@ -174,6 +179,11 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
     });
   } else {
     const taken = tests.weeks - tests.missedWeeks;
+    // one week with no test that can no longer be made up (offer.ts, ONE_TEST_NEVER_MADE_UP)
+    const unmade = cohort && tests.missedWeeks === 1 && !tests.canMakeUp;
+    const missed =
+      tests.missedWeeks > lateAllowed || (unmade && ONE_TEST_NEVER_MADE_UP === "loses");
+    const enough = unmade && tests.over && ONE_TEST_NEVER_MADE_UP === "passes";
     reqs.push({
       key: "tests",
       name: "Weekly tests",
@@ -181,26 +191,25 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
       count: taken + (tests.thisWeek ? 1 : 0),
       // a test not yet due is not behind (founder, 2026-12-08: a new student is never off track): this
       // week's test, still ahead, is the neutral "Not yet"; only a week that went by with none warns
-      state:
-        tests.missedWeeks > lateAllowed
-          ? "missed"
-          : tests.missedWeeks > 0
-            ? "warn"
-            : tests.over
-              ? "met"
-              : tests.thisWeek
-                ? "ok"
-                : "later",
-      say:
-        tests.missedWeeks > lateAllowed
-          ? `${tests.missedWeeks === 1 ? "1 week" : `${tests.missedWeeks} weeks`} with no test`
-          : tests.missedWeeks > 0
-            ? tests.canMakeUp
-              ? TEST_TO_MAKE_UP
-              : "1 week with no test"
-            : tests.over || tests.thisWeek
-              ? ""
-              : "This week's test still due",
+      state: missed
+        ? "missed"
+        : tests.missedWeeks > 0 && !enough
+          ? "warn"
+          : tests.over
+            ? "met"
+            : tests.thisWeek
+              ? "ok"
+              : "later",
+      say: missed
+        ? `${tests.missedWeeks === 1 ? "1 week" : `${tests.missedWeeks} weeks`} with no test`
+        : tests.missedWeeks > 0 && !enough
+          ? tests.canMakeUp
+            ? TEST_TO_MAKE_UP
+            : "1 week with no test"
+          : tests.over || tests.thisWeek
+            ? ""
+            : "This week's test still due",
+      ...(tests.over ? { over: true } : {}),
     });
   }
 
@@ -262,7 +271,7 @@ export function packageGoesOn(counts: Counts, day: string): boolean {
 export function asOfSat(counts: Counts, day: string | null | undefined): Counts {
   if (!day || day >= centralDay(new Date(counts.now)) || packageGoesOn(counts, day)) return counts;
   const held = counts.held.filter((h) => dayOf(h.startsAt) <= day);
-  if (!held.length) return counts;
+  if (!held.length && counts.plan !== "cohort") return counts;
   return {
     ...counts,
     held,
@@ -339,9 +348,14 @@ export function weeklyTests(
     thisWeek: !over && (taken.has(weeks) || (weeks === short && early())),
     over,
     open,
-    // only the week that just went by, and only while the one after it runs
+    // only the week that just went by, and only while the one after it runs and the SAT is ahead
     canMakeUp:
-      late > madeUp && missedWeeks === 1 && weeks > 0 && !taken.has(weeks - 1) && gone === weeks,
+      late > madeUp &&
+      missedWeeks === 1 &&
+      weeks > 0 &&
+      !taken.has(weeks - 1) &&
+      gone === weeks &&
+      input.now < sat,
   };
 }
 

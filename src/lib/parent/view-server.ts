@@ -369,7 +369,7 @@ async function loadChild(
     startWhy: start === "review" ? official.reviewWhy : null,
     promise: read && statusOf(read),
     promisePlan: read?.counts.plan ?? null,
-    claim: read?.claim ? claimSay(read.claim, read.counts.plan) : null,
+    claim: read?.claim ? claimSay(read.claim) : null,
     billing,
     // never to a family whose plan is only waiting on a payment, or when that could not be read
     pay:

@@ -72,8 +72,12 @@ export async function loadClassView(
   );
   if (!cohort) return null;
   const [members, sessions, needs] = await Promise.all([
-    needed<{ user_id: string }>(() =>
-      d.from("cohort_members").select("user_id").eq("cohort_id", cohortId).is("left_at", null)
+    needed<{ user_id: string; joined_at: string }>(() =>
+      d
+        .from("cohort_members")
+        .select("user_id, joined_at")
+        .eq("cohort_id", cohortId)
+        .is("left_at", null)
     ),
     needed<{
       id: string;
@@ -114,7 +118,11 @@ export async function loadClassView(
       members.map((m) => m.user_id),
       "id"
     ),
-    () => ({ track: "cohort", cohortId }),
+    (p) => ({
+      track: "cohort",
+      cohortId,
+      joinedAt: members.find((m) => m.user_id === p.id)?.joined_at,
+    }),
     nowMs,
     absent,
     new Map()

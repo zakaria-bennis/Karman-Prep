@@ -2,8 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { GUARANTEE } from "@/lib/marketing/offer";
 import { NO_START, UNKNOWN_START } from "./official-start";
-import { claimOf, resultOf, viewOf, type FinalReport, type GuaranteeRead } from "./claim-rules";
-import { CLAIM_WORDS, freeInstead, outcomesFor, whyFor } from "./claim-words";
+import {
+  claimOf,
+  openLines,
+  resultOf,
+  statusOf,
+  viewOf,
+  type FinalReport,
+  type GuaranteeRead,
+} from "./claim-rules";
+import { CLAIM_WORDS, freeInstead, outcomesFor, todoFor, whyFor } from "./claim-words";
 
 const DAY = 86_400_000;
 const FIRST = Date.parse("2027-01-04T23:00:00Z");
@@ -35,7 +43,8 @@ const cohort = (missed = 0): GuaranteeRead => ({
     due: Array.from({ length: 20 }, (_, i) => ({ done: i !== 3 })),
   },
   start,
-  purchase: { plan: "cohort", satDay: SAT },
+  purchase: { plan: "cohort", satDay: SAT, paidSat: SAT },
+  eye: [],
   report,
   claim: null,
   answered: [],
@@ -97,7 +106,7 @@ describe("a claim", () => {
     const one = { ...r, counts: { ...r.counts, exams: r.counts.exams.slice(1) } };
     expect(why(one)).toBe("full");
     expect(viewOf(one).behind).toEqual([
-      { key: "tests", state: "warn", say: "1 week with no test" },
+      { key: "tests", state: "count", say: "1 week with no test", over: true },
     ]);
   });
 
@@ -125,6 +134,7 @@ describe("a claim", () => {
   it("goes once; after a refusal, only with another report (G75)", () => {
     const claim = {
       id: "c",
+      plan: "cohort" as const,
       finalScore: 1230,
       result: "full" as const,
       remedy: null,
@@ -178,7 +188,7 @@ describe("Private, as it stood at the SAT", () => {
     expect(why(r)).toBe("full");
     // before the report is in, by the SAT on the account
     const v = viewOf({ ...r, report: null });
-    expect(v).toMatchObject({ state: "on-track", behind: [], afterSat: true });
+    expect(v).toMatchObject({ state: "done", behind: [], afterSat: true });
     // a week with no test before the last session still counts
     expect(why(with_({ held, until: null, exams: r.counts.exams.slice(1) }))).toBe("work");
   });
@@ -201,6 +211,76 @@ describe("Private, as it stood at the SAT", () => {
     });
     expect(v.gauges[0].count).toBe(5);
     expect(viewOf({ ...r, report: null }).gauges[0].count).toBe(5);
+  });
+});
+
+describe("a history that is not plain", () => {
+  const moved = (r: GuaranteeRead): GuaranteeRead => ({ ...r, eye: ["moved classes on May 1"] });
+  const lazy = (r: GuaranteeRead): GuaranteeRead => ({
+    ...r,
+    counts: { ...r.counts, exams: [], due: [{ done: false }] },
+  });
+
+  it("is never refused on classes, tests, work or which SAT, and Admin is told why", () => {
+    expect(claimOf(moved(lazy(cohort(9))), report)).toMatchObject({
+      owed: true,
+      result: "full",
+      eye: ["moved classes on May 1"],
+    });
+    expect(claimOf(moved(cohort()), { ...report, testDate: "2027-05-01" })).toMatchObject({
+      owed: true,
+      eye: ["moved classes on May 1", "their class ends on the SAT of March 6, 2027"],
+    });
+    expect(why(moved(privately()), { testDate: "2027-03-06" })).toBe("full");
+    // what is plain of the report itself still holds
+    expect(why(moved(cohort()), { total: 1340 })).toBe("kept");
+    expect(why(moved(cohort()), { fake: true })).toBe("fake");
+    expect(why(moved(cohort()), { sentAt: "2027-06-06T12:00:00Z" })).toBe("sent-late");
+  });
+
+  it("is never called lost or behind: the rings and numbers stay, and Admin keeps the lines", () => {
+    const r = moved(lazy(cohort(9)));
+    for (const x of [r, { ...r, counts: { ...r.counts, now: FIRST + 50 * DAY }, report: null }]) {
+      const v = viewOf(x);
+      expect(v).toMatchObject({ state: "open", behind: [], byHand: true });
+      expect(v.gauges[0]).toMatchObject({ of: 16 });
+      expect(statusOf(x).requirements.map((q) => q.state)).not.toContain("missed");
+    }
+    expect(openLines(r)[0]).toBe("9 classes missed, 2 allowed");
+  });
+
+  it("takes in a Cohort student with no class on record, and a class whose paid SAT is not known", () => {
+    const none = cohort();
+    expect(claimOf({ ...none, counts: { ...none.counts, held: [] } }, report)).toMatchObject({
+      owed: true,
+      eye: ["no class attended on record"],
+    });
+    // nor does the family read that its classes are done
+    const read = statusOf({ ...none, counts: { ...none.counts, held: [] } });
+    expect(read).toMatchObject({ state: "open" });
+    expect(statusOf(moved(cohort())).requirements.map((q) => q.state)).toEqual([
+      "met",
+      "count",
+      "count",
+      "count",
+    ]);
+    const unsure = { ...cohort(), purchase: { plan: "cohort" as const, satDay: SAT } };
+    expect(claimOf(unsure, report)).toMatchObject({ eye: [] });
+    expect(claimOf(unsure, { ...report, testDate: "2027-05-01" })).toMatchObject({
+      eye: ["their class ends on the SAT of March 6, 2027"],
+    });
+  });
+});
+
+describe("a program that is over", () => {
+  it("is done, not on track, and one bare week is only its number", () => {
+    const of = (r: GuaranteeRead) => statusOf(r).requirements.map((q) => q.state);
+    expect(statusOf(cohort()).state).toBe("done");
+    expect(of(cohort())).toEqual(["met", "met", "met", "met"]);
+    const r = cohort();
+    const one = { ...r, counts: { ...r.counts, exams: r.counts.exams.slice(1) } };
+    expect(of(one)).toEqual(["met", "met", "count", "met"]);
+    expect(viewOf(one).behind.map((b) => todoFor(b, "cohort"))).toEqual([null]);
   });
 });
 

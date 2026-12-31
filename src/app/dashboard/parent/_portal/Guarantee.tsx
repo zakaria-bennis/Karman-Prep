@@ -29,21 +29,24 @@ import type { Standing } from "@/lib/pro-guarantee/rules";
 import { PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
 import styles from "./styles";
 
-export const STATE_WORD: Record<PromiseState, string> = {
+/** None for "open": the page keeps to the counts. */
+export const STATE_WORD: Record<Exclude<PromiseState, "open">, string> = {
   starting: "Starts soon",
   "on-track": "On track",
   attention: "Needs attention",
   lost: "Off track",
+  done: "Done",
 };
 
-export const STATE_TONE: Record<PromiseState, Tone> = {
+export const STATE_TONE: Record<Exclude<PromiseState, "open">, Tone> = {
   starting: "calm",
   "on-track": "good",
   attention: "warn",
   lost: "bad",
+  done: "good",
 };
 
-const REQ: Record<ReqState, { word: string; tone: Tone }> = {
+const REQ: Record<Exclude<ReqState, "count">, { word: string; tone: Tone }> = {
   met: { word: "Done", tone: "good" },
   ok: { word: "On track", tone: "good" },
   warn: { word: "Needs attention", tone: "warn" },
@@ -106,8 +109,10 @@ export function guaranteeState(
 ): { word: string; tone: Tone } | null {
   if (child.guarantee && child.promise && child.claim)
     return { word: CLAIM_WORD[child.claim.status], tone: claimTone(child.claim.status) };
-  if (child.guarantee && child.promise)
-    return { word: STATE_WORD[child.promise.state], tone: STATE_TONE[child.promise.state] };
+  if (child.guarantee && child.promise) {
+    const { state } = child.promise;
+    return state === "open" ? null : { word: STATE_WORD[state], tone: STATE_TONE[state] };
+  }
   return child.pro && !child.failed.includes("guarantee") ? proState(child.pro) : null;
 }
 
@@ -198,7 +203,7 @@ export function Guarantee() {
       ? o.remedy.replace("the next cohort free", `${pkg.freeSessions} free sessions`)
       : o.remedy,
   }));
-  const state = guaranteeState(child)!;
+  const state = guaranteeState(child);
   // how the student is doing now: the predicted score, never called the guarantee's gain
   const predicted = scoreOf(child.student).now;
   const road = roadOf(g);
@@ -212,7 +217,7 @@ export function Guarantee() {
         title={
           <span className={styles.titled}>
             Status
-            <Pill tone={state.tone}>{state.word}</Pill>
+            {state && <Pill tone={state.tone}>{state.word}</Pill>}
           </span>
         }
         className={styles.module}
@@ -290,7 +295,7 @@ export function Guarantee() {
                 {r.name}
                 <small>{r.value}</small>
               </span>
-              <Pill tone={REQ[r.state].tone}>{REQ[r.state].word}</Pill>
+              {r.state !== "count" && <Pill tone={REQ[r.state].tone}>{REQ[r.state].word}</Pill>}
             </li>
           ))}
         </ul>

@@ -4,11 +4,11 @@
 // claimed AFTER that SAT: the score report goes in within GUARANTEE.claimDays days of the test
 // (offer.ts). So what the claim needs, the student's score-report upload (score-reports/store.ts,
 // ownerFor), rests on a taught purchase whose claim window is still open, not on the live plan. The
-// parent's Guarantee page does not: it is the live enrolled status and ends with the plan
-// (parent/view-server.ts). The guarantee's own rules are not touched here.
+// parent's Guarantee page stays with it (parent/view-server.ts). The guarantee's own rules are not touched here.
 // ============================================================
 import type { PlanDataSource, PlanGrant } from "./plan-data";
-import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
+import { centralDay } from "@/lib/dates/test-day";
+import { NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
 import { isClaimOpen } from "./purchase-access";
 import { isGrantCurrent } from "./resolve";
 import { supabasePlanDataSource } from "./supabase-source";
@@ -37,6 +37,8 @@ export interface ClaimPurchase {
   plan: ClaimPlan;
   satDay: string | null;
   boughtAt: string;
+  /** The SAT of the Cohort seat that was paid for; null when it names none, and for Private. */
+  paidSat: string | null;
 }
 
 interface ClaimInput {
@@ -44,22 +46,24 @@ interface ClaimInput {
   grants: readonly PlanGrant[];
   satTestDate: string | null;
   /** The SATs the student's Cohort could end with (cohort-sat.ts, CohortSats); each Cohort purchase
-   *  takes its own (cohortSatFor), as the plan does. */
+   *  takes its own (claimSatOf). */
   cohortSats?: CohortSats;
   now: Date;
 }
 
-/** The SAT one Cohort purchase is claimed on: its own seat's, or a later class they moved to. Never the SAT of
- *  another Cohort they bought: access may run to the later of the two (cohort-sat.ts), a claim may not. */
+/** The program SAT of the seat a Cohort purchase paid for, when it names one. */
+const paidSatOf = (g: PlanGrant, sats: CohortSats): string | null =>
+  (g.sourceRef && sats.seatDays[g.sourceRef]) || null;
+
+/** The SAT one Cohort purchase is claimed on: that of the class they last sat in, earlier or later than the one paid
+ *  for, else the paid seat's own. Never the SAT of another Cohort they bought, or of a class that was over before this
+ *  was bought. Access may run to the later of two (cohort-sat.ts); a claim is about one test. */
 function claimSatOf(g: PlanGrant, cohorts: readonly PlanGrant[], sats: CohortSats): string | null {
-  const ownOf = (x: PlanGrant) => (x.sourceRef ? sats.seatDays[x.sourceRef] : undefined);
-  const own = ownOf(g);
-  const others = cohorts.filter((x) => x.id !== g.id);
-  const theirs = new Set(others.map(ownOf));
-  // a Cohort bought since whose seat names no program: the class they are in now is most likely that one's
-  const newer = others.some((x) => !ownOf(x) && Date.parse(x.startsAt) > Date.parse(g.startsAt));
-  const classDays = own && newer ? [] : sats.classDays.filter((d) => d === own || !theirs.has(d));
-  return cohortSatFor({ classDays, seatDays: g.sourceRef && own ? { [g.sourceRef]: own } : {} }, g);
+  const own = paidSatOf(g, sats);
+  const others = cohorts.filter((x) => x.id !== g.id).map((x) => paidSatOf(x, sats));
+  const last = sats.lastClassDay ?? sats.classDays.at(-1) ?? null;
+  const theirs = others.includes(last) || (own !== null && last !== own && others.includes(null));
+  return last && last > centralDay(new Date(g.startsAt)) && !theirs ? last : own;
 }
 
 /** Every purchase whose claim is still open, the one to claim first in front: the Cohort's before Private's, then the
@@ -77,13 +81,19 @@ export function claimPurchasesOf(input: ClaimInput): ClaimPurchase[] {
   return mine
     .flatMap((g): ClaimPurchase[] => {
       if (!isClaimPlan(g.planId) || !isGrantCurrent(g, input.now)) return [];
-      const satDay =
-        (g.planId === "cohort"
-          ? claimSatOf(g, cohorts, input.cohortSats ?? NO_COHORT_SATS)
-          : null) ?? input.satTestDate;
-      return isClaimOpen(satDay, input.now)
-        ? [{ id: g.id, plan: g.planId, satDay: satDay?.slice(0, 10) ?? null, boughtAt: g.startsAt }]
-        : [];
+      const sats = input.cohortSats ?? NO_COHORT_SATS;
+      const cohort = g.planId === "cohort";
+      const satDay = (cohort ? claimSatOf(g, cohorts, sats) : null) ?? input.satTestDate;
+      if (!isClaimOpen(satDay, input.now)) return [];
+      return [
+        {
+          id: g.id,
+          plan: g.planId,
+          satDay: satDay?.slice(0, 10) ?? null,
+          boughtAt: g.startsAt,
+          paidSat: cohort ? paidSatOf(g, sats) : null,
+        },
+      ];
     })
     .sort(
       (a, b) =>
@@ -120,6 +130,15 @@ export function heldCohortPurchase(
   );
 }
 
+/** Every taught plan the student ever bought, refunded since or not. */
+export const taughtPurchases = async (
+  userId: string,
+  source: PlanDataSource = supabasePlanDataSource()
+): Promise<PlanGrant[]> =>
+  (await (source.everyGrant ?? source.grants)(userId)).filter(
+    (g) => g.source === "purchase" && isClaimPlan(g.planId)
+  );
+
 /** claimPlanOf and heldCohortPurchase, read from the database in one go. */
 export async function getClaimState(
   userId: string,
@@ -131,10 +150,9 @@ export async function getClaimState(
   /** They bought a taught plan once, refunded since or not. */
   bought: boolean;
 }> {
-  const grants = (await source.grants(userId)).filter(
-    (g) => g.source === "purchase" && isClaimPlan(g.planId)
-  );
-  if (!grants.length) return { plan: null, heldCohort: false, bought: false };
+  const every = await taughtPurchases(userId, source);
+  const grants = every.filter((g) => g.revokedAt === null);
+  if (!grants.length) return { plan: null, heldCohort: false, bought: every.length > 0 };
   return {
     plan: (await claimPurchasesFrom(userId, grants, source, now))[0]?.plan ?? null,
     heldCohort: heldCohortPurchase(userId, grants, now),
