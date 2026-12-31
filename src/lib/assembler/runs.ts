@@ -222,7 +222,8 @@ async function serveNext(
   return buildView(now, responses);
 }
 
-/** About 12 questions across one Domain's skills. Resumes an open one. */
+/** A Domain quiz: about 12 questions across one Domain's skills. Resumes an open one. It is a portal activity
+ *  (`form.play`), so its finish moves the Library skills' levels and banks coins (play/server/plan-play.ts). */
 export async function startDomainQuiz(
   clerkId: string,
   domainId: string,
@@ -235,7 +236,13 @@ export async function startDomainQuiz(
   const heard = early(answeredInRuns(clerkId));
   await allowed;
   const open = await openRead;
-  if (open) return view(open);
+  if (open) {
+    if (open.form.play) return view(open);
+    // begun before a Domain quiz was a portal activity (2026-12-31): it finishes as one
+    const form: RunForm = { ...open.form, play: { mode: "set" } };
+    await updateRun(open.id, clerkId, { form });
+    return view({ ...open, form });
+  }
   const access = await accessRead;
   const [history, bank] = await Promise.all([
     heard,
@@ -260,6 +267,7 @@ export async function startDomainQuiz(
   const form: RunForm = {
     title: `${domain.label} quiz`,
     grading: "instant",
+    play: { mode: "set", practiceSet: access.practiceSet },
     sections: [
       {
         key: "main",
@@ -478,12 +486,8 @@ export async function answerQuestion(
   const levels = await levelsRead;
   const before = levels.get(levelKey) ?? NOT_STARTED;
   const now = new Date();
-  // Domain quizzes move levels by the quiz rule when they finish; sets and the Daily 10 by runs.
   // A portal run moves the skills' levels when it finishes (src/lib/play), not answer by answer.
-  const moved =
-    run.kind === "domain-quiz" || run.form.play
-      ? null
-      : applyAnswer(before, { correct, usedHint, at: now });
+  const moved = run.form.play ? null : applyAnswer(before, { correct, usedHint, at: now });
   const response: RunResponse = {
     ordinal: responses.length,
     sectionKey: "main",

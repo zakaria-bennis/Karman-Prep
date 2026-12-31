@@ -124,8 +124,8 @@ function quizRun(ids: string[], sources: Record<string, string>, snapshots: unkn
   return {
     id: RUN,
     studentId: "dev_seed_invented",
-    kind: "domain-quiz",
-    runKey: "domain-quiz:invented",
+    kind: "diagnostic",
+    runKey: "diagnostic:invented",
     scope: "algebra",
     form: {
       title: "Invented quiz",
@@ -170,8 +170,8 @@ describe("grading and finishing a run file credit without a read", () => {
     m.run = {
       id: RUN,
       studentId: "dev_seed_invented",
-      kind: "domain-quiz",
-      runKey: "domain-quiz:invented",
+      kind: "diagnostic",
+      runKey: "diagnostic:invented",
       scope: "algebra",
       form: {
         title: "Invented quiz",
@@ -201,9 +201,8 @@ describe("grading and finishing a run file credit without a read", () => {
         usedHint: false,
         seconds: 20,
       });
-    // finishRun ran (the quiz's levels were saved) and nothing read the database
+    // each answer moved its level, finishRun saved them again, and nothing read the database
     expect(m.dbCalls).toBe(0);
-    expect(m.levels.length).toBe(1);
-    expect([...m.levels[0].keys()]).toEqual([real.sub]);
+    expect(m.levels.map((l) => [...l.keys()])).toEqual([[real.sub], [real.sub], [real.sub]]);
   });
 });

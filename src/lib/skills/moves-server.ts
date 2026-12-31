@@ -5,7 +5,7 @@ import { readAll } from "@/lib/db/read-all";
 import type { MoveRun } from "./moves";
 
 /** Only these save a level (src/lib/play/server/plan-play.ts). */
-const KINDS = ["practice-set", "daily-ten"];
+const KINDS = ["practice-set", "domain-quiz", "daily-ten"];
 
 export const readMoves = (db: SupabaseClient, clerkId: string): Promise<MoveRun[]> =>
   readAll<MoveRun>((from, to) =>

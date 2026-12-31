@@ -267,15 +267,6 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     samples: { skillId: "skill72" },
   },
   {
-    id: "quiz.domain",
-    area: "quiz",
-    title: "Domain quiz",
-    path: "/learn/domain/[domainId]",
-    file: "src/app/learn/domain/[domainId]/page.tsx",
-    as: "student",
-    samples: { domainId: "domain" },
-  },
-  {
     id: "quiz.photo",
     area: "quiz",
     title: "Photo of paper work (phone)",

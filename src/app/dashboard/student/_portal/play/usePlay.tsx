@@ -47,6 +47,8 @@ export function preloadPlay() {
 export type PlayRequest =
   /** `aim`: the study plan starts it easier or harder than the skill's level would. */
   | { kind: "set"; skillId: string; skill: string; aim?: "easier" | "harder" }
+  /** A Domain quiz a teacher or tutor set: about 12 questions across the Domain's skills. */
+  | { kind: "domain"; domainId: string; name: string }
   | { kind: "daily" }
   | { kind: "endless"; scope: PlayScope }
   /** Mistakes to review, those of one finished full-length exam (`exam`, the stored exam), (`setId`) a
@@ -70,7 +72,13 @@ export type PlayRequest =
   | { kind: "demo"; title: string; questions: LocalQuestion[]; placard?: DemoPlacard };
 
 /** What the server keeps when it is left part way (a time trial too, but it says so itself). */
-const KEPT: ReadonlySet<PlayRequest["kind"]> = new Set(["set", "daily", "endless", "review"]);
+const KEPT: ReadonlySet<PlayRequest["kind"]> = new Set([
+  "set",
+  "domain",
+  "daily",
+  "endless",
+  "review",
+]);
 
 /** The design page's placard, with made-up numbers. */
 export type DemoPlacard = { kind: "trial" | "endless" | "daily"; name: string };

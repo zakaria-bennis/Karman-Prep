@@ -77,3 +77,19 @@ it("offers a tutor's mistake set, holds it on Free with no questions left, and l
     "Mistake set"
   );
 });
+
+it("starts a Domain quiz and a section's time trial set as homework over the page, and lists them as left", () => {
+  const piece = { ...plan[1], task: undefined, href: null, className: "Period 2" };
+  const quiz = {
+    ...piece,
+    opens: { kind: "domain", domainId: "algebra", name: "Algebra quiz", section: "Math" } as const,
+  };
+  const request = startOf(quiz, true);
+  expect(request).toEqual({ kind: "domain", domainId: "algebra", name: "Algebra quiz" });
+  expect(keyOf(request)).toBe("domain:algebra");
+  expect(names({ work: [quiz] })[0]).toBe("Percentages");
+  expect(startOf({ ...piece, opens: { kind: "trial", section: "Math" } }, true)).toEqual({
+    kind: "trial",
+    scope: { kind: "section", section: "Math" },
+  });
+});

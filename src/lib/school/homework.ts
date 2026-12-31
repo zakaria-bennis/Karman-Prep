@@ -28,7 +28,7 @@ import { SCHOOL_PLAN } from "@/lib/marketing/offer";
 import { PLAN_ENTITLEMENTS } from "@/lib/plans/catalog";
 import { skill72 } from "@/lib/skills/ids72";
 import { centralDay } from "@/lib/student/homework-model";
-import { domainQuiz, practiceSet } from "@/lib/student/quiz-routes";
+import { practiceSet } from "@/lib/student/quiz-routes";
 import { classScope } from "@/lib/play/class-scope";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { readAll } from "@/lib/db/read-all";
@@ -64,7 +64,7 @@ export interface SchoolHomeworkItem {
   shared: boolean;
   questions: number;
   /** Where the student starts work of their own. */
-  href: string;
+  href: string | null;
 }
 
 /** The title for a new assignment's target, or null when the target does not fit the kind. */
@@ -78,14 +78,14 @@ export function homeworkTitle(kind: SchoolHomeworkKind, targetId: string | null)
   return domain ? `Domain quiz: ${domain.label}` : null;
 }
 
-/** A practice set opens the skill's page in the Library, a Domain quiz its quiz, a full-length
- *  test the tests page. */
-export function homeworkHref(kind: SchoolHomeworkKind, targetId: string | null): string {
+/** A practice set opens the skill's page in the Library, a full-length test the tests page. A Domain quiz has no
+ *  page: it opens over the portal (lib/student/homework.ts). */
+export function homeworkHref(kind: SchoolHomeworkKind, targetId: string | null): string | null {
   if (kind === "skill_practice" && targetId) {
     const id = target72(targetId);
     return id ? skill72Href(id) : practiceSet(targetId).path;
   }
-  if (kind === "domain_quiz" && targetId) return domainQuiz(targetId).path;
+  if (kind === "domain_quiz") return null;
   return "/learn/tests";
 }
 

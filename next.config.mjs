@@ -236,6 +236,12 @@ const nextConfig = {
         destination: "/dashboard/student?page=library",
         permanent: false,
       },
+      // a Domain quiz is homework, and opens over the portal (2026-12-31)
+      {
+        source: "/learn/domain/:domainId",
+        destination: "/dashboard/student?page=homework",
+        permanent: false,
+      },
       { source: "/free-diagnostic", destination: "/auth/sign-up", permanent: false },
       { source: "/diagnostic", destination: "/learn/diagnostic", permanent: true },
       { source: "/blog", destination: "/", permanent: true },

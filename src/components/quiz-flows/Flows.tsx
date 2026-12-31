@@ -6,7 +6,6 @@ import {
   actionDiagnosticBegun,
   actionOpenDailyTen,
   actionStartDiagnostic,
-  actionStartDomainQuiz,
   actionStartPracticeSet,
   actionStartTimeTrial,
 } from "@/app/learn/quiz-run-actions";
@@ -85,36 +84,6 @@ export function PracticeSetFlow({
         />
       )}
       againHref={`/learn/set/${encodeURIComponent(skillId)}?again=${Date.now()}`}
-    />
-  );
-}
-
-export function DomainQuizFlow({
-  user,
-  domainId,
-  label,
-  exitHref,
-}: {
-  user: ShellUser;
-  domainId: string;
-  label: string;
-  exitHref: string;
-}) {
-  const open = useCallback(() => actionStartDomainQuiz({ domainId }), [domainId]);
-  return (
-    <RunPlayer
-      user={user}
-      title={`${label} quiz`}
-      open={open}
-      exitHref={exitHref}
-      intro={(start, pending) => (
-        <Message
-          title={`${label} quiz`}
-          text="About 12 questions across this Domain's skills. Each answer is checked as you go. A skill moves up a level when every question on it is right."
-          action={{ onClick: start, label: pending ? "Loading" : "Start the quiz" }}
-          back={{ href: exitHref, label: "Back" }}
-        />
-      )}
     />
   );
 }

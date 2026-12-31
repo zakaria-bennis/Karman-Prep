@@ -65,9 +65,9 @@ const RW_NAMES = new Set(
   SKILLS["Reading and Writing"].flatMap((d) => [d.name, ...d.skills.map((s) => s.name)])
 );
 
-/** Reading and Writing, Math or Mixed, from the work's words or its link. */
-export function kindOf(item: Pick<StudentHomeworkItem, "title" | "href">): Kind {
-  const words = `${item.title} ${item.href ?? ""}`.toLowerCase();
+/** Reading and Writing, Math or Mixed, from the work's words, its link or what it opens. */
+export function kindOf(item: Pick<StudentHomeworkItem, "title" | "href" | "opens">): Kind {
+  const words = `${item.title} ${item.href ?? ""} ${item.opens?.section ?? ""}`.toLowerCase();
   const math =
     /\bma-skill|math|section=math/.test(words) ||
     [...MATH_NAMES].some((n) => words.includes(n.toLowerCase()));
@@ -111,12 +111,14 @@ export function workOf(item: StudentHomeworkItem, todayKey: string): RealWork | 
     ...(className ? { className } : {}),
     state,
     from,
-    // a mistake set opens over the page, never by a link
+    // a mistake set, a Domain quiz and a time trial open over the page, never by a link
     ...(item.classWork
       ? { href: null, classWork: item.classWork }
       : item.mistakes
         ? { href: null, mistakes: { id: item.mistakes } }
-        : { href: item.state === "open" ? item.href : (item.result?.reviewHref ?? null) }),
+        : item.opens
+          ? { href: null, opens: item.opens }
+          : { href: item.state === "open" ? item.href : (item.result?.reviewHref ?? null) }),
   };
 }
 

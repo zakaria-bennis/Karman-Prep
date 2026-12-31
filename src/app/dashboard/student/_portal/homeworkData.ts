@@ -19,6 +19,7 @@
 // What is mine: the names of the work, how much there is, and the class days and time.
 import { addDays, daysBetween } from "@/lib/dates/calendar-days";
 import type { RealHomework } from "@/lib/portal/homework";
+import type { HomeworkOpens } from "@/lib/student/homework-model";
 
 export const KINDS = { rw: "Reading and Writing", math: "Math", mixed: "Mixed" } as const;
 export type Kind = keyof typeof KINDS;
@@ -54,6 +55,8 @@ export type Work = {
   mistakes?: { id: string; finishes?: true };
   /** Work the whole class shares, by the assignment's id, with its skill when it is on one. */
   classWork?: { id: string; skillId?: string };
+  /** A Domain quiz, or a section's time trial, set as homework. */
+  opens?: HomeworkOpens;
   /** A task of the study plan: what Start opens. Locked, it waits behind the free trial. */
   task?: {
     type: "lesson" | "set" | "trial" | "review" | "cards";

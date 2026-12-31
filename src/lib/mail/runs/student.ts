@@ -273,7 +273,7 @@ export const skillUp: Reader = async ({ db, since, now }) => {
     db
       .from("quiz_runs")
       .select("student_id, completed_at, level:result->play->level, moves:result->play->moves")
-      .in("kind", ["practice-set", "daily-ten"])
+      .in("kind", ["practice-set", "domain-quiz", "daily-ten"])
       .gte("completed_at", since)
       .order("completed_at")
       .limit(1000)
