@@ -16,6 +16,7 @@ import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 import { heldBy } from "./holds";
 import { markPaidInFull } from "@/lib/plans/cohort-deposits";
 import * as mails from "@/lib/mail/billing";
+import { refundTold } from "@/lib/mail/plan-told";
 import { appUrl } from "@/lib/reserve/notify";
 import { hoursStillPaid } from "@/lib/bookings/rules";
 import { testDateOpen } from "@/lib/dates/test-day";
@@ -195,8 +196,9 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
   if (!subId) return;
   const plan = await installmentPlan(subId);
   if (!plan) {
-    if (!paid) await mails.renewalDeclined(invoice, subId);
-    return;
+    // loaded only here: it leads back to this file
+    const { onRenewalInvoice } = await import("./renewals");
+    return onRenewalInvoice(invoice, subId, paid);
   }
   const action = installmentRule({ paid, nextAttempt: invoice.next_payment_attempt });
   const buyer = await payerOf(plan, invoice.customer_phone ?? null);
@@ -349,7 +351,7 @@ export async function stopInstallments(customerId: string | null, depositSession
 }
 
 /** The parent who pays for a student's Pro (checkout/parent-pay.ts); null when the student does. */
-async function parentOf(
+export async function parentOf(
   clerkId: string,
   plan: { customerId: string | null; subscriptionId: string }
 ): Promise<string | null> {
@@ -433,6 +435,21 @@ export async function boughtWith(pi: Stripe.PaymentIntent): Promise<Bought | nul
   };
 }
 
+/** Who paid, for a refund or a dispute: the family on a reservation, the parent who pays a student's Pro or bought
+ *  a package for them, or the student. */
+export async function payerFor(bought: Bought, charge: Stripe.Charge): Promise<Buyer> {
+  const { paidFor, userId, subscriptionId, reservationId, buyerId } = bought;
+  const phone = charge.billing_details?.phone ?? null;
+  if (reservationId) return payerOf({ userId: null, reservationId }, null);
+  const parent =
+    paidFor === "subscription" && userId && subscriptionId
+      ? await parentOf(userId, { customerId: idOf(charge.customer), subscriptionId })
+      : null;
+  return parent
+    ? { name: charge.billing_details?.name ?? null, email: parent, phone, role: "parent" }
+    : buyerOf(buyerId ?? userId, phone);
+}
+
 /** A charge was refunded, in full or in part: the plan is taken back or kept (refundRule), and the
  *  founder is told either way. */
 export async function onRefund(charge: Stripe.Charge, before = 0) {
@@ -450,17 +467,7 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
     !(await removeCheckoutGrant(checkoutSession));
   if (action === "remove-grant-and-stop-installments" && checkoutSession)
     await stopInstallments(idOf(charge.customer), checkoutSession);
-  const phone = charge.billing_details?.phone ?? null;
-  const parent =
-    paidFor === "subscription" && userId && subscriptionId
-      ? await parentOf(userId, { customerId: idOf(charge.customer), subscriptionId })
-      : null;
-  const buyer: Buyer = bought.reservationId
-    ? await payerOf({ userId: null, reservationId: bought.reservationId }, null)
-    : parent
-      ? { name: charge.billing_details?.name ?? null, email: parent, phone, role: "parent" }
-      : // the parent who paid, when a parent bought a package for a student
-        await buyerOf(bought.buyerId ?? userId, phone);
+  const buyer = await payerFor(bought, charge);
   await alertOnce(
     `refund:${charge.id}:${charge.amount_refunded}`,
     "refund",
@@ -481,6 +488,15 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
     })
   );
   await mails.refunded(charge, before, buyerWhat(planId), buyer);
+  // a Pro that ends has an email of its own (mail/billing.ts planEnded)
+  if (action !== "keep" && !gaveNothing && paidFor !== "subscription" && userId)
+    await refundTold({
+      charge: charge.id,
+      what: buyerWhat(planId),
+      cohort: paidFor !== "package",
+      clerkId: userId,
+      payer: buyer,
+    });
 }
 
 /** Extra hours bought on the Schedule, refunded in full or in part: only the hours still paid for

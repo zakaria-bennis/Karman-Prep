@@ -184,10 +184,14 @@
 
 /* [type]: the portal clears every button's own look (.shell button), and which of two equal rules wins
    would hang on the order the files arrive in */
-.bar button[type] {
+.bar :is(button[type], a[href]) {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 36px;
   padding: 0 16px;
+  text-decoration: none;
   border-radius: 10px;
   background: var(--go);
   color: var(--on-go);
@@ -198,7 +202,7 @@
   transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
-.bar button[type]:active {
+.bar :is(button[type], a[href]):active {
   transform: scale(0.96);
 }
 
@@ -264,7 +268,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar button[type] {
+  .bar :is(button[type], a[href]) {
     transition: none;
   }
 }

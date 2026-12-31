@@ -28,6 +28,8 @@ import { welcomeStudent } from "@/lib/billing/welcome";
 import { alertSecondPro } from "@/lib/billing/two-pro";
 import { oneTrialPerCard } from "@/lib/billing/one-trial";
 import { endYearPlan } from "@/lib/billing/year-plan";
+import { settleTermChange } from "@/lib/portal/next-term";
+import { onProCanceled } from "@/lib/billing/renewals";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { onDispute } from "@/lib/billing/disputes";
 import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
@@ -151,9 +153,14 @@ export const POST = withWebhookInstrumentation(
             if (parsed.row.plan_id !== "tutor-affiliate")
               await welcomeStudent(parsed.userId, sub.id);
           }
+          await onProCanceled(
+            sub,
+            event.data.previous_attributes as Partial<Stripe.Subscription> | undefined
+          );
           // the 12-month plan is one payment: it ends with its 12 months. After the save, so a refusal
           // from Stripe (it throws, and this event comes again) never holds up the plan itself; the end
           // is saved by the `updated` event this change sends
+          await settleTermChange(sub, parsed.row.billing_term);
           await endYearPlan(sub, parsed.row.billing_term);
           // a student and a parent can each pay for the same Pro: the founder is told. Last, so an
           // alert that cannot be sent (it throws, and this event comes again) holds up nothing above

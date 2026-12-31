@@ -47,6 +47,7 @@ const subscriptionRowSchema = z.object({
   current_period_end: z.string().nullable(),
   created_at: z.string().nullable(),
   trial_end: z.string().nullable(),
+  canceled_at: z.string().nullish(),
   stripe_subscription_id: z.string(),
 });
 const idRow = z.object({ id: z.string() });
@@ -196,7 +197,7 @@ export function supabasePlanDataSource(
           db
             .from("subscriptions")
             .select(
-              "user_id, plan_id, status, current_period_end, created_at, trial_end, stripe_subscription_id"
+              "user_id, plan_id, status, current_period_end, created_at, trial_end, canceled_at, stripe_subscription_id"
             )
             .in("user_id", [...userIds])
             .order("id", { ascending: true })
@@ -210,6 +211,7 @@ export function supabasePlanDataSource(
         currentPeriodEnd: row.current_period_end,
         createdAt: row.created_at,
         trialEnd: row.trial_end,
+        canceledAt: row.canceled_at,
         stripeSubscriptionId: row.stripe_subscription_id,
       }));
     },

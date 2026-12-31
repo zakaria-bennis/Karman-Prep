@@ -10,6 +10,7 @@ import * as parent from "./parent";
 import * as privateMail from "./private";
 import * as student from "./student";
 import { CLASS_ROWS } from "./samples-class";
+import { PLAN_ROWS } from "./samples-plan";
 import { TUTOR_ROWS, URL, at } from "./samples-tutor";
 
 export interface Sample {
@@ -678,6 +679,7 @@ const rows: Row[] = [
     }),
   ],
   ...CLASS_ROWS,
+  ...PLAN_ROWS,
   ...TUTOR_ROWS,
 ];
 

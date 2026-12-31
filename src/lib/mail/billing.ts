@@ -14,8 +14,10 @@ import { untypedAdmin } from "@/lib/school/db";
 import { money, type Buyer } from "@/lib/billing/alert-text";
 import { ROUTES } from "@/components/site/routes";
 import { neverBegan, TUTOR_GRACE_DAYS } from "@/lib/tutor-affiliate/rules";
+import { day, ifOn, name, one, userBy } from "./money-kit";
 import * as parent from "./parent";
-import { mailsOn, post } from "./post";
+import { installmentSoon } from "./plan-news";
+import { post } from "./post";
 import * as student from "./student";
 import type { MailId } from "./switches";
 import * as tutor from "./tutor";
@@ -23,47 +25,6 @@ import * as tutor from "./tutor";
 const COHORT = "Cohort";
 const TUTOR_PLAN = "tutor-affiliate";
 const PARENT_ACCOUNT = "/dashboard/parent?page=account";
-
-type On = Map<MailId, Date>;
-/** Runs `work` only when one of these emails is on. Never throws. */
-async function ifOn(ids: readonly MailId[], work: (on: On) => Promise<unknown>): Promise<void> {
-  try {
-    const on = await mailsOn();
-    if (ids.some((id) => on.has(id))) await work(on);
-  } catch (e) {
-    console.error(`[mail] ${ids[0]} was not sent`, e);
-  }
-}
-
-interface User {
-  id: string;
-  clerk_id: string;
-  email: string | null;
-  first_name: string | null;
-}
-async function one<T>(
-  read: PromiseLike<{ data: unknown; error: { message: string } | null }>
-): Promise<T | null> {
-  const { data, error } = await read;
-  if (error) throw new Error(error.message);
-  return (data as T | null) ?? null;
-}
-const userBy = (clerkId: string) =>
-  one<User>(
-    untypedAdmin()
-      .from("users")
-      .select("id, clerk_id, email, first_name")
-      .eq("clerk_id", clerkId)
-      .maybeSingle()
-  );
-
-const day = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    timeZone: "America/Chicago",
-  });
-const name = (first: string | null | undefined) => first?.trim() || "Your student";
 
 /** The cohort's installments: who pays, and for whom. */
 interface CohortPayer {
@@ -121,14 +82,15 @@ export const installmentComing = (
   buyer: Buyer,
   subId: string
 ) =>
-  ifOn(["parent/payment-coming"], async () => {
+  ifOn(["parent/payment-coming", "student/payment-coming"], async (on) => {
     const at = invoice.next_payment_attempt ?? invoice.period_end;
-    if (!at || !invoice.amount_due || buyer.role === "student") return;
+    const alone = buyer.role === "student";
+    const id = alone ? "student/payment-coming" : "parent/payment-coming";
+    if (!at || !invoice.amount_due || !on.has(id)) return;
     const { data: paid } = await stripe.invoices.list({ subscription: subId, status: "paid" });
     const left = MARCH_PROGRAM.installments.count - paid.length - 1;
     const amount = money(invoice.amount_due);
-    const mail = parent.paymentComing({
-      student: await cohortStudent(plan),
+    const facts = {
       what: COHORT,
       amount,
       day: day(at),
@@ -138,10 +100,16 @@ export const installmentComing = (
           : left === 1
             ? `One more payment of ${amount}`
             : `${left} more payments of ${amount}`,
-      url: `${appUrl()}${PARENT_ACCOUNT}`,
-    });
+    };
+    const mail = alone
+      ? installmentSoon({ ...facts, url: `${appUrl()}${settingsHref("plan")}` })
+      : parent.paymentComing({
+          ...facts,
+          student: await cohortStudent(plan),
+          url: `${appUrl()}${PARENT_ACCOUNT}`,
+        });
     await post({
-      id: "parent/payment-coming",
+      id,
       about: `sub:${subId}:${at}`,
       userId: null,
       to: buyer.email,

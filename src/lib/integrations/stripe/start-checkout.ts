@@ -268,15 +268,15 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       : [];
   // a parent with nobody connected types the student's name and email as they pay, and the hours wait for that
   // student (founder, 2026-12-30)
-  const nameStudent = async () => {
+  const nameStudent = async (pack: "private-10" | "private-20") => {
     const order = await siteOrder(
       { id: me!.id, email, name: nameOf(me) ?? "", phone: me!.phone ?? null },
-      spec.planId
+      pack
     );
-    after(() => trackServer("checkout_started", userId, { plan: spec.planId }));
+    after(() => trackServer("checkout_started", userId, { plan: pack }));
     return { ok: true as const, url: sitePayPath(order) };
   };
-  if (role === "parent" && isPackage(spec.planId) && !linked.length) return nameStudent();
+  if (role === "parent" && isPackage(spec.planId) && !linked.length) return nameStudent(spec.planId);
   if (role === "parent" && isPackage(spec.planId)) {
     const cohort = new Set<string>();
     for (const s of linked) if (await holdsCohort(s.clerkId)) cohort.add(s.id);
@@ -318,7 +318,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     !me!.onboarding_completed_at &&
     !(await studentInUse(userId))
   )
-    return nameStudent();
+    return nameStudent(spec.planId);
 
   if (isSubscriptionPlan(spec.planId) && subs?.some((s) => LIVE_STATUSES.has(s.status))) {
     return {

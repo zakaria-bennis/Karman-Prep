@@ -6,6 +6,7 @@
  * (founder ladder, 2026-11-08). Admins previewing a student see that student's portal.
  */
 import "server-only";
+import type { EndedPlan } from "@/lib/portal/plan-word";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { accountRow, signedInStudent } from "./account";
@@ -48,6 +49,10 @@ export interface StudentContext {
   classStarts?: string;
   /** The account has had a subscription before (getPlan): no free trial is offered to it. */
   hadPlan?: true;
+  /** Their own Pro is off until its failed payment is paid (getPlan). */
+  proOverdue?: true;
+  /** On Free since a plan they paid for ended (getPlan). */
+  ended?: EndedPlan;
   /** Open tutor homework, for the tab badge. */
   homeworkOpen: number;
   /** A tutor, cohort or school teacher can assign this student work. */
@@ -237,6 +242,8 @@ export async function studentContextFor(
     ...(cohortOpened ? { cohortOpened } : {}),
     ...(classStarts ? { classStarts } : {}),
     ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
+    ...(resolved?.proOverdue ? { proOverdue: resolved.proOverdue } : {}),
+    ...(resolved?.ended ? { ended: resolved.ended } : {}),
     homeworkOpen,
     hasTutor: inCohort || taught.tutors.length > 0 || inSchool || onCode || homeworkOpen > 0,
     ...(hasOwnPlan ? { ownPlan: true } : {}),

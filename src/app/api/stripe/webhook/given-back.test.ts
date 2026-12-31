@@ -27,7 +27,9 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   },
 }));
 vi.mock("@/lib/billing/welcome", () => ({ welcomeStudent: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/mail/billing", () => ({ planEnded: vi.fn() }));
+vi.mock("@/lib/mail/plan-told", () => ({}));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: vi.fn() }));
