@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { GuaranteeClaimForAdmin } from "@/lib/guarantee/claim-store";
-import { countsLine, givesFor } from "@/lib/guarantee/claim-words";
+import { choseLine, countsLine } from "@/lib/guarantee/claim-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { Chip, Empty, Pane, Row, Rows, day, ui, type Tone } from "../_portal/ui";
 import ProgramClaimDecision from "./ProgramClaimDecision";
@@ -50,7 +50,7 @@ export default function ProgramClaims({ claims }: { claims: GuaranteeClaimForAdm
                     ...c.behind,
                     c.testDate ? `SAT ${day(c.testDate)}` : null,
                     `sent ${day(c.sentAt)}`,
-                    c.remedy ? givesFor({ ...c, remedy: c.remedy }).replace(/\.$/, "") : null,
+                    c.remedy ? choseLine(c.remedy, c) : null,
                     c.reason,
                   ]
                     .filter(Boolean)

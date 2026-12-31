@@ -94,7 +94,6 @@ function Claim({
             ) : (
               <p className={styles.note}>{W.send(v.plan)}</p>
             )}
-            {real && <ScoreReportUpload kind="after" onReceived={again} />}
           </div>
           {report && v.why && v.why !== "answered" && (
             <Say tone={v.why === "kept" ? "done" : undefined}>{whyFor(v.why)}</Say>
@@ -113,6 +112,11 @@ function Claim({
                 {busy ? W.claim.sending : refused ? W.claim.sendAgain : W.claim.send}
               </button>
               {problem && <Say tone="problem">{problem}</Say>}
+            </div>
+          )}
+          {real && (
+            <div className={styles.block}>
+              <ScoreReportUpload kind="after" onReceived={again} />
             </div>
           )}
         </Group>
@@ -158,7 +162,7 @@ function Standing({ v, real, again }: { v: GuaranteeView; real: boolean; again: 
               ? {
                   says: (g.count === null
                     ? ["0", "due so far"]
-                    : [`${g.count}%`, `${g.of}% needed`]) as [string, string],
+                    : [`${g.count}%`, `need ${g.of}%`]) as [string, string],
                 }
               : {}),
           }))}

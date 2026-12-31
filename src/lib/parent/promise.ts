@@ -105,6 +105,13 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
   const gone = input.held.filter((s) => s.status === "no_show");
   const missedClasses = gone.filter((s) => !s.madeUp).length;
   const attended = input.held.length - missedClasses;
+  // a full-length exam each week since the first class or session
+  const lateAllowed = cohort ? GUARANTEE.lateTestsAllowed : 0;
+  const tests = weeklyTests(input, {
+    late: lateAllowed,
+    ...(cohort ? { most: MARCH_PROGRAM.weeks } : {}),
+  });
+
   const allowed = cohort ? CLASSES_MAY_MISS : 0;
   const classesName = cohort ? "Classes" : "Sessions";
   if (!input.held.length) {
@@ -128,28 +135,22 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
         : `${missedClasses === 1 ? "1 session" : `${missedClasses} sessions`} missed`,
     });
   } else {
-    const left = allowed - missedClasses;
+    // two missed is the most there may be; once the classes are over there is nothing left to be careful of
+    const noneLeft = cohort && missedClasses === allowed && !tests.over;
     reqs.push({
       key: "classes",
       name: classesName,
       value: `${attended} of ${input.held.length}`,
       count: attended,
-      state: cohort && left === 0 ? "warn" : "ok",
-      say:
-        cohort && left === 0 && missedClasses > 0
-          ? "No more classes can be missed"
-          : gone.length > missedClasses
-            ? "One class made up at a workshop"
-            : "",
+      state: noneLeft ? "warn" : "ok",
+      say: noneLeft
+        ? "No more classes can be missed"
+        : gone.length > missedClasses
+          ? "One class made up at a workshop"
+          : "",
     });
   }
 
-  // a full-length exam each week since the first class or session
-  const lateAllowed = cohort ? GUARANTEE.lateTestsAllowed : 0;
-  const tests = weeklyTests(input, {
-    late: lateAllowed,
-    ...(cohort ? { most: MARCH_PROGRAM.weeks } : {}),
-  });
   if (tests.weeks === 0) {
     reqs.push({
       key: "tests",

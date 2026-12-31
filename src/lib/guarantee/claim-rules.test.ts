@@ -183,3 +183,14 @@ describe("the words", () => {
     expect(freeInstead("private-10")).toBe("5 free sessions");
   });
 });
+
+it("asks for no more care about classes once they are over", () => {
+  expect(viewOf(cohort(2)).behind).toEqual([]);
+  const r = cohort(2);
+  const mid = {
+    ...r,
+    counts: { ...r.counts, now: FIRST + 30 * DAY, held: r.counts.held.slice(0, 8) },
+    report: null,
+  };
+  expect(viewOf(mid).behind.map((b) => b.say)).toContain("No more classes can be missed");
+});

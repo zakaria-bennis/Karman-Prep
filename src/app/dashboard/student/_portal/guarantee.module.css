@@ -109,7 +109,8 @@
   }
 }
 
-.rings {
+/* the group sets a list's padding to nothing, so this says it louder */
+ul.rings {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
@@ -190,11 +191,13 @@
   gap: 12px;
   min-height: 48px;
   margin: 0;
+  padding: 8px 0;
   color: var(--ink);
   font-weight: 700;
 }
 
 .then output {
+  text-align: right;
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
@@ -208,5 +211,6 @@
 .terms {
   color: var(--ink);
   font-weight: 700;
+  text-decoration: underline;
   text-underline-offset: 3px;
 }

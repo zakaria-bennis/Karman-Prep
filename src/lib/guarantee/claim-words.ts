@@ -180,3 +180,11 @@ export const countsLine = (c: { plan: PromisePlan; gauges: readonly Gauge[] }) =
         : `${gaugeName(g.key, c.plan)} ${g.count} of ${g.of}`
     )
     .join(", ");
+
+/** What an approved claim came to, for the admin, with what is theirs to do. */
+export const choseLine = (remedy: ClaimRemedy, c: { plan: PromisePlan; result: ClaimResult }) =>
+  remedy === "pro-months"
+    ? `${G.highStartProMonths} months of Pro added`
+    : remedy === "refund"
+      ? `chose ${c.result === "half" ? "half the price" : "the full price"} back (refund it in Stripe)`
+      : `chose ${freeInstead(c.plan)} (add it on their page)`;
