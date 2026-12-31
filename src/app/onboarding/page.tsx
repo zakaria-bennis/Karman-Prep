@@ -16,6 +16,7 @@ import { INVITE_COOKIE } from "@/lib/parent/invite-resume";
 import { centralDay } from "@/lib/dates/test-day";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
+import { OtherWays } from "@/components/auth/OtherWays";
 import SitePage from "@/components/site/SitePage";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
@@ -144,6 +145,7 @@ async function Intake({
       saved={saved === "1"}
       who={who}
       call={call}
+      others={<OtherWays className="ob-fix ob-others" link="ob-quiet" />}
     />
   );
 }

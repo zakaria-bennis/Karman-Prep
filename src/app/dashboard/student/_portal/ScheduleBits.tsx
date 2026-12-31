@@ -33,7 +33,6 @@ import {
   type Account,
   type Session,
   type Sky,
-  upper,
 } from "./scheduleData";
 import { isReal, noCalendar, schedule, tutorFirst, type Sync } from "./scheduleStore";
 import styles from "./schedule.module.css";
@@ -283,13 +282,27 @@ export function Idle({ now, sky }: { now: number; sky?: Sky }) {
   );
 }
 
-type Kind = "used" | "booked" | "left";
+type Kind = "used" | "half" | "left";
 /** The most squares drawn: beyond this the rest is said as a number. */
 const MOST = 50;
 
+/** A square for every hour of the package, never one split in two: what is spent (used or booked), then a last half
+ *  hour as one dim square, then the free hours. */
+export function squares(left: number, spent: number): Kind[] {
+  const halves = (n: number) => Math.round(n * 2);
+  const free = Math.floor(halves(left) / 2);
+  const half = halves(left) % 2;
+  const all = Math.ceil((halves(left) + halves(spent)) / 2);
+  return [
+    ...Array<Kind>(all - free - half).fill("used"),
+    ...Array<Kind>(half).fill("half"),
+    ...Array<Kind>(free).fill("left"),
+  ];
+}
+
 /** The hours: the student's own character, the number left, and a square for every hour (green
- *  and glowing is free to book, blue is booked, clear is used; a half hour is half a square). The
- *  squares fit themselves to as many as fifty. A square that changes pops; hours just bought land
+ *  and glowing is free to book, a dim hazy green is the last half hour, clear is used or booked: a
+ *  booked hour is out of the number beside them too). The squares fit themselves to as many as fifty. A square that changes pops; hours just bought land
  *  one after another. */
 export function Hours({
   left,
@@ -307,18 +320,9 @@ export function Hours({
   onBuy: () => void;
 }) {
   const shown = useCount(left);
-  const halves = (n: number) => Math.round(n * 2);
-  const row: Kind[] = [
-    ...Array<Kind>(halves(used)).fill("used"),
-    ...Array<Kind>(halves(booked)).fill("booked"),
-    ...Array<Kind>(halves(left)).fill("left"),
-  ];
-  const units = Array.from({ length: Math.ceil(row.length / 2) }, (_, n) => ({
-    a: row[n * 2],
-    b: row[n * 2 + 1] ?? null,
-  }));
+  const units = squares(left, used + booked);
   const drawn = units.slice(0, MOST);
-  const key = drawn.map((u) => `${u.a[0]}${u.b?.[0] ?? "-"}`).join("");
+  const key = drawn.map((kind) => kind[0]).join("");
   const cells = useRef<HTMLDivElement>(null);
   const before = useRef<string | null>(null);
   useEffect(() => {
@@ -328,9 +332,7 @@ export function Hours({
     if (!el || calm()) return;
     const all = Array.from(el.querySelectorAll<HTMLElement>("i"));
     // the first time every square arrives; after that only the ones that changed
-    const changed = all.filter(
-      (_, n) => was === null || key.slice(n * 2, n * 2 + 2) !== was.slice(n * 2, n * 2 + 2)
-    );
+    const changed = all.filter((_, n) => key[n] !== was?.[n]);
     if (changed.length === 0) return;
     gsap.fromTo(
       changed,
@@ -366,12 +368,8 @@ export function Hours({
         role="img"
         aria-label={`${hoursText(left)} hours free, ${hoursText(booked)} booked, ${hoursText(used)} used`}
       >
-        {drawn.map((u, n) => (
-          <i
-            key={n}
-            data-kind={u.a}
-            data-half={u.b && u.b !== u.a ? u.b : u.b === null ? "none" : undefined}
-          />
+        {drawn.map((kind, n) => (
+          <i key={n} data-kind={kind} />
         ))}
         {units.length > MOST && <span>+{units.length - MOST}</span>}
       </div>
@@ -399,7 +397,7 @@ export function Hours({
   );
 }
 
-/** A past session: its recording, the tutor's notes, what was covered and the homework set. */
+/** A past session's recording, and the way to the homework set in it. */
 export function Past({
   session,
   onDone,
@@ -409,7 +407,6 @@ export function Past({
   onDone: () => void;
   onHomework: () => void;
 }) {
-  const recap = session.recap;
   return (
     <div className={past.past}>
       <header className={past.paneHead}>
@@ -418,75 +415,10 @@ export function Past({
           Back
         </button>
       </header>
-      {session.state === "missed" ? (
-        <p className={past.gone}>You weren&apos;t there, so its time was used.</p>
-      ) : session.state === "not_held" ? (
-        <p className={past.gone}>This session wasn&apos;t held. You keep its time.</p>
-      ) : session.state === "unclear" ? (
-        <p className={past.gone}>
-          We&apos;re checking whether this session was held. Its time isn&apos;t used.
-        </p>
-      ) : (
-        <>
-          {session.recording && <Recording of={session.recording} name={dateLong(session.start)} />}
-          {!recap && (
-            <>
-              {/* a real session's notes are written for the parents (tutor-portal/status-server.ts) */}
-              <p className={past.gone}>
-                {upper(tutorFirst())} writes to your parents about each session. Homework from it is
-                in Homework.
-              </p>
-              <button type="button" className={styles.quiet} onClick={onHomework}>
-                Open Homework
-              </button>
-            </>
-          )}
-        </>
-      )}
-      {recap && (
-        <>
-          <section>
-            <h3>Notes</h3>
-            <p className={past.notes}>{recap.notes}</p>
-          </section>
-          {recap.covered.length > 0 && (
-            <section>
-              <h3>Covered</h3>
-              <p className={styles.tags} style={{ marginTop: 0 }}>
-                {recap.covered.map((skill) => (
-                  <span key={skill} data-kind={subjectOf(skill)}>
-                    {skill}
-                  </span>
-                ))}
-              </p>
-            </section>
-          )}
-          {recap.homework.length > 0 && (
-            <section>
-              <h3>Homework</h3>
-              <ul className={past.set}>
-                {recap.homework.map((work) => (
-                  <li key={work}>
-                    <button type="button" onClick={onHomework}>
-                      <span>{work}</span>
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="18"
-                        height="18"
-                        fill="none"
-                        stroke="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path d="M9.500 6.500L15 12l-5.500 5.500" />
-                      </svg>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
-      )}
+      {session.recording && <Recording of={session.recording} name={dateLong(session.start)} />}
+      <button type="button" className={`${styles.quiet} ${past.homework}`} onClick={onHomework}>
+        Open Homework
+      </button>
     </div>
   );
 }

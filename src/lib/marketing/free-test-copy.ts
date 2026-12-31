@@ -78,5 +78,17 @@ export const FREE_TEST = {
     busy: "One moment",
     /** Said while the one already chosen on the free test page opens. */
     opening: { full: "Opening your practice test", short: "Opening your level check" },
+    /** A signed-in parent or tutor, who can't take it themselves. */
+    notStudent: {
+      parent: [
+        "The test is for your student",
+        "They take it in their own account, so the score and the study plan are theirs.",
+      ],
+      tutor: [
+        "The test is for students",
+        "A student takes it in their own account, so the score and the study plan are theirs.",
+      ],
+      portal: "Go to your portal",
+    },
   },
 } as const;

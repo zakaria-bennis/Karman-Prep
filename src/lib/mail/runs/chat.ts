@@ -3,6 +3,7 @@ import "server-only";
  * day at most, and a class announcement, always its own. */
 import { closedAmong } from "@/lib/chat/refunded";
 import { closedClassSeats } from "@/lib/plans/class-seat";
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import { announcement, chatWaiting } from "../chat";
 import {
   HOUR,
@@ -70,6 +71,59 @@ async function waiting(run: Run, role: "student" | "tutor"): Promise<Due[]> {
 }
 export const studentChat: Reader = (run) => waiting(run, "student");
 export const tutorChat: Reader = (run) => waiting(run, "tutor");
+
+/** A parent's answers, from their student's tutor and from Karman support, by the same rule. */
+export const parentChat: Reader = async (run) => {
+  const left = <T>(table: string, author: string, columns: string) =>
+    rows<T>(
+      run.db
+        .from(table)
+        .select(columns)
+        .eq("author_role", author)
+        .is("read_at", null)
+        .gte("created_at", run.since)
+        .lte("created_at", ago(run.now, UNREAD_HOURS * HOUR))
+        .order("created_at", { ascending: false })
+        .limit(1000)
+    );
+  type Line = { parent_user_id: string; student_user_id: string; created_at: string };
+  const [fromTutor, fromSupport] = await Promise.all([
+    left<Line & { author_user_id: string | null }>(
+      "tutor_parent_messages",
+      "tutor",
+      "parent_user_id, student_user_id, created_at, author_user_id"
+    ),
+    left<Line>("family_messages", "staff", "parent_user_id, student_user_id, created_at"),
+  ]);
+  const all = [
+    ...fromTutor.map((m) => ({ ...m, by: m.author_user_id })),
+    ...fromSupport.map((m) => ({ ...m, by: null })),
+  ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const who = await people(
+    run.db,
+    all.flatMap((m) => [m.parent_user_id, m.by ?? m.parent_user_id])
+  );
+  return [...new Set(all.map((m) => m.parent_user_id))].flatMap((id): Due[] => {
+    const p = who.get(id);
+    if (!p?.email || p.role !== "parent" || !between(run.now, p.time_zone, 9, 21)) return [];
+    const mine = all.filter((m) => m.parent_user_id === id);
+    const from = [
+      ...new Set(mine.map((m) => (m.by ? nameOf(who.get(m.by), "The tutor") : SUPPORT))),
+    ];
+    return [
+      {
+        about: `day:${today(run.now, p.time_zone)}`,
+        userId: id,
+        to: p.email,
+        mail: chatWaiting({
+          from,
+          count: mine.length,
+          url: links.parent(mine[0].student_user_id, "chat"),
+        }),
+      },
+    ];
+  });
+};
 
 export const announced: Reader = async ({ db, since }) => {
   const posted = await rows<{

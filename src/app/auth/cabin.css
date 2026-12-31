@@ -599,6 +599,10 @@
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
 }
+/* the line for a tutor and a school, close under the way to sign in */
+.ks .cb .cb-others {
+  margin-top: -14px;
+}
 .ks .cb ::selection {
   background: var(--words);
   color: rgb(var(--shade));

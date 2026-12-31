@@ -10,6 +10,7 @@ import {
   getStudentAffiliateStatus,
   type StudentAffiliateStatus,
 } from "@/lib/tutor-affiliate/service";
+import { getPlan } from "@/lib/plans";
 import { actionSaveName } from "@/lib/portal/settings-actions";
 import { joinSchoolClass, type JoinClassResult } from "@/lib/school/join-class";
 import { tryCode } from "@/lib/security/code-tries";
@@ -18,6 +19,8 @@ import { joinClassSchema, emptySchema } from "./settings-schemas";
 
 export interface PeopleState {
   tutor: StudentAffiliateStatus;
+  /** A plan that doesn't come from the tutor's code (their own, their school's): it stays when they leave. */
+  otherPlan: boolean;
   /** The school classes the student sits in: "Algebra 2", "Lincoln High". */
   classes: { name: string; school: string | null }[];
 }
@@ -47,8 +50,9 @@ export async function actionPeople(
   const who = await viewedStudent();
   if (!who.ok) return who;
   try {
-    const [tutor, seats] = await Promise.all([
+    const [tutor, plan, seats] = await Promise.all([
       getStudentAffiliateStatus(affiliateDeps, who.student.clerkId),
+      getPlan(who.student.clerkId),
       portalDb()
         .from("school_seats")
         .select(
@@ -64,7 +68,8 @@ export async function actionPeople(
       if (!cls || cls.archived_at) return [];
       return [{ name: cls.name, school: one(cls.school)?.name ?? null }];
     });
-    return { ok: true, tutor, classes };
+    const otherPlan = plan.sources.some((s) => s.kind !== "tutor-affiliate");
+    return { ok: true, tutor, otherPlan, classes };
   } catch (e) {
     console.error("[settings] people read failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "This didn't load. Try again in a moment." };

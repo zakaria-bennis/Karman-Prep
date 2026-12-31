@@ -14,8 +14,11 @@ import "server-only";
  *      Connecting spends the invite and writes parent_student_links in one transaction
  *      (accept_student_invite in supabase/migrations/20261128120000_student_invites.sql).
  *   4. Either way they go on to the free test at a fixed address (STUDENT_INVITE_NEXT).
- *   5. The parent sees each link as waiting, connected, declined, cancelled or expired, and can
- *      cancel a waiting one. Either side can disconnect later.
+ *   5. The parent sees each request under the first name they typed for it, as waiting or declined,
+ *      and can cancel a waiting one. The name is the parent's own label: it proves nothing and is
+ *      never shown to whoever opens the link. Once a student accepts, the parent's other open
+ *      requests for that student close; a brother's or sister's stays. Either side can disconnect
+ *      later.
  *
  * Threat model: the parent portal shows a child's results, so the rule above all is that nobody
  * becomes a child's parent, and no child's data becomes visible, without both sides agreeing. The
@@ -44,7 +47,7 @@ import "server-only";
  *   Open redirects                   The page builds its own sign-up return address from the
  *                                    checked token, and after the choice always goes to
  *                                    STUDENT_INVITE_NEXT. Nothing is taken from a redirect_url.
- *   Flooding                         10 links per parent in any 24 hours; at most 3 waiting at
+ *   Flooding                         3 links per parent in any 24 hours; at most 3 waiting at
  *                                    once (a new one cancels the oldest).
  *   A leaked database or log         Only hashes are stored; a hash cannot be turned into a link.
  *   The link in the Referer header   The join page sends no referrer.
@@ -60,6 +63,8 @@ import {
   decideAccept,
   decideCreate,
   inviteStatus,
+  LABEL_MAX,
+  sameLabel,
   STUDENT_INVITE_LIMITS,
   type AcceptOutcome,
   type InviteRow,
@@ -69,7 +74,7 @@ import {
 type Db = UntypedAdmin;
 
 const COLUMNS =
-  "id, parent_user_id, created_at, expires_at, accepted_at, accepted_by_user_id, declined_at, revoked_at";
+  "id, parent_user_id, created_at, expires_at, accepted_at, accepted_by_user_id, declined_at, revoked_at, student_label";
 
 type RawRow = {
   id: string;
@@ -80,6 +85,7 @@ type RawRow = {
   accepted_by_user_id: string | null;
   declined_at: string | null;
   revoked_at: string | null;
+  student_label?: string | null;
 };
 
 const toRow = (r: RawRow): InviteRow => ({
@@ -91,6 +97,7 @@ const toRow = (r: RawRow): InviteRow => ({
   acceptedByUserId: r.accepted_by_user_id,
   declinedAt: r.declined_at,
   revokedAt: r.revoked_at,
+  label: r.student_label ?? null,
 });
 
 const nameOf = (u: { first_name: string | null; last_name: string | null }) =>
@@ -102,6 +109,8 @@ export type CreateResult = { ok: true; token: string } | { ok: false; reason: "l
 
 export async function createStudentInvite(
   parentUserId: string,
+  /** The student's first name, as the parent calls them. */
+  label: string,
   db: Db = untypedAdmin(),
   now = new Date()
 ): Promise<CreateResult> {
@@ -126,7 +135,7 @@ export async function createStudentInvite(
   if (decision.cancel.length) {
     const { error: cancelError } = await db
       .from("student_invites")
-      .update({ revoked_at: now.toISOString() })
+      .update({ revoked_at: now.toISOString(), student_label: null })
       .in("id", decision.cancel)
       .eq("parent_user_id", parentUserId)
       .is("accepted_at", null)
@@ -139,6 +148,7 @@ export async function createStudentInvite(
     token_hash: await hashInviteToken(token),
     created_at: now.toISOString(),
     expires_at: decision.expiresAt,
+    student_label: label.trim().slice(0, LABEL_MAX) || null,
   });
   if (insertError) throw insertError;
   return { ok: true, token };
@@ -153,6 +163,9 @@ export interface InviteListItem {
   expiresAt: string;
   /** The student who connected; only for a connected invite. */
   studentName: string | null;
+  /** Who the parent said it is for. */
+  label: string | null;
+  declinedAt: string | null;
 }
 
 export async function listStudentInvites(
@@ -180,6 +193,8 @@ export async function listStudentInvites(
       createdAt: row.createdAt,
       expiresAt: row.expiresAt,
       studentName: status === "connected" && s ? nameOf(s) || s.email || "Your student" : null,
+      label: row.label,
+      declinedAt: row.declinedAt,
     };
   });
 }
@@ -193,7 +208,7 @@ export async function cancelStudentInvite(
 ): Promise<boolean> {
   const { data, error } = await db
     .from("student_invites")
-    .update({ revoked_at: now.toISOString() })
+    .update({ revoked_at: now.toISOString(), student_label: null })
     .eq("id", inviteId)
     .eq("parent_user_id", parentUserId)
     .is("accepted_at", null)
@@ -288,7 +303,71 @@ export async function acceptStudentInvite(
     | { outcome: AcceptOutcome; linked_parent_id: string | null }
     | undefined;
   if (!row) throw new Error("accept_student_invite returned nothing");
+  if (row.outcome === "linked" && invite) {
+    await closeRequestsFor(
+      { parentUserId: invite.parentUserId, studentUserId: student.id },
+      db,
+      now,
+      invite
+    );
+  }
   return { outcome: row.outcome, parentUserId: row.linked_parent_id ?? undefined };
+}
+
+/** The two are connected: every other request this parent has open for the same student closes, by the name the
+ *  parent gave it or by the student's own; one for a brother or sister stays. Never throws: they are connected
+ *  already. */
+export async function closeRequestsFor(
+  { parentUserId, studentUserId }: { parentUserId: string; studentUserId: string },
+  db: Db = untypedAdmin(),
+  now = new Date(),
+  /** The parent's link that was accepted, when it was one. */
+  accepted: Pick<InviteRow, "id" | "label"> | null = null
+): Promise<void> {
+  try {
+    const at = now.toISOString();
+    const [open, student] = await Promise.all([
+      db
+        .from("student_invites")
+        .select("id, student_label")
+        .eq("parent_user_id", parentUserId)
+        .is("accepted_at", null)
+        .is("declined_at", null)
+        .is("revoked_at", null),
+      db.from("users").select("first_name").eq("id", studentUserId).maybeSingle(),
+    ]);
+    if (open.error ?? student.error) throw open.error ?? student.error;
+    const names = [accepted?.label, student.data?.first_name as string | null | undefined];
+    const same = ((open.data ?? []) as { id: string; student_label: string | null }[])
+      .filter((r) => names.some((n) => sameLabel(n, r.student_label)))
+      .map((r) => r.id);
+    const done = await Promise.all([
+      same.length
+        ? db
+            .from("student_invites")
+            .update({ revoked_at: at, student_label: null })
+            .in("id", same)
+            .is("accepted_at", null)
+            .is("declined_at", null)
+        : null,
+      // the label did its work: nothing about the student stays on the parent's old request
+      accepted
+        ? db.from("student_invites").update({ student_label: null }).eq("id", accepted.id)
+        : null,
+      // a request of this parent's that waited for this student's answer in Settings
+      db
+        .from("parent_invites")
+        .update({ revoked_at: at })
+        .eq("student_user_id", studentUserId)
+        .eq("claimed_by_user_id", parentUserId)
+        .is("accepted_at", null)
+        .is("declined_at", null)
+        .is("revoked_at", null),
+    ]);
+    for (const d of done) if (d?.error) throw d.error;
+  } catch (error) {
+    console.error("[parent] the other requests were not closed", error);
+  }
 }
 
 /** Says no: closes the invite so it can't be used again. Only a student account can. */

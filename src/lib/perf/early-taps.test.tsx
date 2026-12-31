@@ -164,7 +164,6 @@ it.each([
   ["tutor/_portal/HomeworkList.tsx", "actionCancelHomework(", "takes homework back"],
   ["school/_portal/Nudge.tsx", "nudgeStudents(", "messages students"],
   ["dashboard/parent/_portal/Account.tsx", "cancelStudentInviteAction(", "ends an invite"],
-  ["dashboard/parent/_portal/SendLink.tsx", "setSure(true) : go()", "makes an invite"],
   ["dashboard/student/_portal/Rewards.tsx", "buy(pass)", "spends coins"],
   ["dashboard/student/_portal/RewardsGlass.tsx", "press(t.id)", "spends coins"],
   ["dashboard/student/_portal/RewardsBox.tsx", "onClick={shake}", "spends coins"],

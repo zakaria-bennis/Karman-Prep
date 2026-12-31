@@ -1,7 +1,7 @@
 /*
  * A student opens their parent's invite. Signed out, they make their account first and come back
  * here. Signed in as a student, they read who invited them and choose; either way the free test is
- * next. The rules and the threat model are in src/lib/parent/student-invites.ts.
+ * next, or their portal when they are not new. The rules and the threat model are in src/lib/parent/student-invites.ts.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import frame from "@/components/portal-kit/joinFrame.module.css";
 import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
+import { afterInvite } from "@/lib/parent/after-invite";
 import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
 import { signUpForInvite } from "@/lib/parent/invite-resume";
 import {
@@ -70,6 +71,8 @@ export default async function JoinStudentPage({
   ]);
   const own = invite.state === "open" && invite.parent.id === me?.id;
   const student = me?.role === "student";
+  // the free test for someone new, their own portal for anyone else (after-invite.ts)
+  const next = await afterInvite(clerkId);
 
   // a link that failed the pattern check comes back to the fixed path, never to text from the address
   const back = valid ? studentInvitePath(token) : "/join/student/";
@@ -135,7 +138,9 @@ export default async function JoinStudentPage({
             </button>
           </form>
         </div>
-        <p className={frame.meta}>Either way, your free test is next.</p>
+        {next === STUDENT_INVITE_NEXT && (
+          <p className={frame.meta}>Either way, your free test is next.</p>
+        )}
       </JoinFrame>
     );
   return (
@@ -154,8 +159,8 @@ export default async function JoinStudentPage({
           : "Ask your parent to send a new one."}
       </p>
       <div className={frame.actions}>
-        <Link className={kit.quiet} href={STUDENT_INVITE_NEXT}>
-          Go to your free test
+        <Link className={kit.quiet} href={next}>
+          {next === STUDENT_INVITE_NEXT ? "Go to your free test" : "Go to your portal"}
         </Link>
         <SwitchAccount backTo={back} className={kit.quiet} />
       </div>
