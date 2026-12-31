@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { toSettings } from "@/lib/portal/settings-redirects";
-import { withinLimit } from "@/lib/security/rate-limit";
+import { tryCode } from "@/lib/security/code-tries";
 import { redeemCodeSchema } from "@/lib/tutor-affiliate/schemas";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { isOwnAffiliateCode, viewAffiliateCode } from "@/lib/tutor-affiliate/service";
@@ -26,14 +26,17 @@ export const dynamic = "force-dynamic";
 async function look(clerkId: string, rawCode: string) {
   const parsed = redeemCodeSchema.safeParse({ code: rawCode });
   if (!parsed.success) return null;
-  // too many codes in a minute: Settings opens with this one filled in, and says so when it is sent
-  if (!(await withinLimit("form", clerkId))) return null;
   try {
     await ensureUserRow(clerkId);
-    return await viewAffiliateCode(affiliateDeps, {
-      studentClerkId: clerkId,
-      rawCode: parsed.data.code,
+    // too many codes: Settings opens with this one filled in, and says so when it is sent
+    const read = await tryCode(clerkId, async () => {
+      const found = await viewAffiliateCode(affiliateDeps, {
+        studentClerkId: clerkId,
+        rawCode: parsed.data.code,
+      });
+      return { ok: !!found, found };
     });
+    return "found" in read ? read.found : null;
   } catch (error) {
     console.error("[join] reading a tutor's link failed:", error);
     return null;

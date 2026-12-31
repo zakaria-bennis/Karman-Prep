@@ -653,9 +653,12 @@ describe("removing a student", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: true,
-      message: "Kai left Period 3.",
+      message: expect.stringMatching(/^Kai left Period 3\. The class's new code is \w{6}\.$/),
     });
-    expect(writes).toEqual([{ table: "school_seats", op: "update" }]);
+    expect(writes).toEqual([
+      { table: "school_seats", op: "update" },
+      { table: "school_classes", op: "update" },
+    ]);
     expect(syncSeatsQuietly).toHaveBeenCalledWith("school-1");
   });
 
@@ -670,7 +673,7 @@ describe("removing a student", () => {
     vi.mocked(syncSeatsQuietly).mockResolvedValueOnce("failed");
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: true,
-      message: "Kai left Period 3.",
+      message: expect.stringMatching(/^Kai left Period 3\. The class's new code is \w{6}\.$/),
     });
   });
 

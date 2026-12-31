@@ -12,7 +12,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
 import { mineToReport } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
-import { keepEdits, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
+import { keepEdits, sendMissed, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
 import { zoomMeeting } from "@/lib/tutor-portal/zoom";
 import type { Done } from "./actions";
 
@@ -52,7 +52,7 @@ const sendSchema = z.object({
 
 export async function actionSendStatus(
   input: z.infer<typeof sendSchema>
-): Promise<Done<Channel[]>> {
+): Promise<Done<{ sent: Channel[]; missed: string[] }>> {
   const parsed = sendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Write the status before sending." };
   const caller = await tutorWriter();
@@ -66,7 +66,22 @@ export async function actionSendStatus(
     return { ok: false, error: "This session wasn't held, so it has no status." };
   const { subject, text, via } = parsed.data;
   const res = await sendStatus(caller, parsed.data.bookingId, booking, { subject, text }, via);
-  return res.ok ? { ok: true, value: res.sent } : res;
+  return res.ok ? { ok: true, value: { sent: res.sent, missed: res.missed ?? [] } } : res;
+}
+
+const againSchema = z.object({ bookingId, email: z.string().email().max(254) });
+
+/** The status again, to the one parent whose email did not go: nobody else hears twice. */
+export async function actionSendMissed(input: z.infer<typeof againSchema>): Promise<Done> {
+  const parsed = againSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That isn't an email address." };
+  const caller = await tutorWriter();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  const { bookingId: id, email } = parsed.data;
+  const booking = await mineToReport(caller, id);
+  if (!booking) return { ok: false, error: NOT_YOURS };
+  const res = await sendMissed(caller, id, booking.studentId, email);
+  return res.ok ? { ok: true, value: undefined } : res;
 }
 
 // ---------------------------------------------------------------------------------------------

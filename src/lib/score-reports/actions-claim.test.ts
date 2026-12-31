@@ -29,6 +29,14 @@ describe("actionCorrectReport in the claim window", () => {
     });
   });
 
+  it("asks for the student, for a last report only they may change", async () => {
+    m.result = { ok: false, student: true };
+    expect(await actionCorrectReport(input)).toEqual({
+      ok: false,
+      error: "Sign in as the student and change it in Settings.",
+    });
+  });
+
   it("keeps its own words for a save that failed", async () => {
     m.result = { ok: false };
     expect(await actionCorrectReport(input)).toEqual({

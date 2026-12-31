@@ -13,3 +13,9 @@ export function seatPayPath(
 /** Whether a link carries this seat's own secret parent token, as the parents' emails do. */
 export const isSeatParent = (r: { parent_token: string }, token: string) =>
   !!token && token === r.parent_token;
+
+/** Another parent address: the seat's links are new too, so one already sent opens nothing. */
+export const newLinks = (seat: { parent_email: string }, email: string) =>
+  seat.parent_email.trim().toLowerCase() === email.trim().toLowerCase()
+    ? {}
+    : { parent_token: crypto.randomUUID(), claim_token: crypto.randomUUID() };
