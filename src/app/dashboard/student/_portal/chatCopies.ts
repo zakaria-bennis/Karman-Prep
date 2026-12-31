@@ -11,6 +11,8 @@ type Sent = {
   /** The messages in the chat when it was sent; null when the chat had not been read. A copy is told by not
    *  being among them: never by its time, since the device's clock may be wrong. */
   held: ReadonlySet<string> | null;
+  /** The messages it stands after on the page: what the chat held when it was first sent. */
+  after: ReadonlySet<string> | null;
   /** here: nothing of it has gone to the chat yet. asked: gone, and no answer (yet). */
   is: "here" | "asked" | "stopped" | "refused" | "arrived";
 };
@@ -51,8 +53,8 @@ export const withLocal = (fresh: Msg[], old: Msg[] | undefined): Msg[] => {
   const out = [...fresh];
   for (const m of local) {
     if (gone.has(m.id)) continue;
-    const held = sent.get(m.id)?.held;
-    const last = held ? out.findLastIndex((x) => held.has(x.id)) : -1;
+    const after = sent.get(m.id)?.after;
+    const last = after ? out.findLastIndex((x) => after.has(x.id)) : -1;
     out.splice(last < 0 ? out.length : last + 1, 0, m);
   }
   return out;
@@ -60,9 +62,12 @@ export const withLocal = (fresh: Msg[], old: Msg[] | undefined): Msg[] => {
 
 /** Follows one message sent from here. `before`: what the chat held then, null when it had not been read. */
 export function follow(msg: Msg, before: Msg[] | null) {
+  const heldBy = (msgs: Msg[]) => new Set([...msgs.map((m) => m.id), msg.id]);
+  const held = before && heldBy(before);
   const mine: Sent = {
     msg,
-    held: before && new Set([...before.map((m) => m.id), msg.id]),
+    held,
+    after: held,
     is: "here",
   };
   sent.set(msg.id, mine);
@@ -76,6 +81,12 @@ export function follow(msg: Msg, before: Msg[] | null) {
   return {
     /** It goes to the chat now. */
     asked: () => void (mine.is = "asked"),
+    /** It is being sent again. One that was refused never arrived, so nothing in the chat by `now` is its copy;
+     *  one whose answer was lost may still have a copy there. */
+    again: (as: Msg, now: Msg[] | null) => {
+      mine.msg = as;
+      if (mine.is !== "asked") mine.held = now && heldBy(now);
+    },
     /** No answer came back, so it may have arrived. */
     lost: (as: Msg) => void (mine.msg = as),
     /** Karman did not take it. Gives it back when it had been hidden behind another's copy. */
