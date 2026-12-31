@@ -259,6 +259,28 @@ describe("sendStatus", () => {
     expect(db.updates.at(-1)).toEqual({ table: "bookings", row: { recap_email_sent: false } });
   });
 
+  it("emails each parent on their own, and keeps the send when one of them fails", async () => {
+    const parent = db.parents[0].parent;
+    db.parents = ["parent@example.com", "sam@example.com"].map((email, i) => ({
+      parent: { ...parent, id: `p${i + 1}`, email },
+    }));
+    mail.send.mockResolvedValueOnce({ data: { id: "msg-1" }, error: null });
+    mail.send.mockResolvedValueOnce({ data: null, error: { message: "rate limited" } });
+    expect(await sendStatus(caller, "b1", booking, status, ["portal", "email"])).toEqual({
+      ok: true,
+      sent: ["portal", "email"],
+    });
+    expect(mail.send.mock.calls.map(([m]) => m.to)).toEqual([
+      ["parent@example.com"],
+      ["sam@example.com"],
+    ]);
+    expect(db.inserts.find((i) => i.table === "status_email_log")!.row).toMatchObject({
+      recipient_emails: ["parent@example.com"],
+      resend_message_id: "msg-1",
+    });
+    db.parents = db.parents.slice(0, 1);
+  });
+
   it("treats a thrown email error the same way", async () => {
     mail.send.mockRejectedValue(new Error("network down"));
     const r = await sendStatus(caller, "b1", booking, status, ["portal", "email"]);

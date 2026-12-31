@@ -495,6 +495,15 @@ export async function sendStatus(
   let messageId: string | null = null;
   let emailError: string | null = null;
   const mailed: Channel[] = [];
+  // each parent gets their own email; `left` are the ones it has not gone to yet
+  let left = to;
+  const each = async (send: (address: string) => Promise<boolean>) => {
+    const missed: string[] = [];
+    for (const address of left) if (!(await send(address))) missed.push(address);
+    const some = missed.length < left.length;
+    left = missed;
+    return some;
+  };
   if (via.includes("linked") && to.length > 0) {
     const { data: s } = await d
       .from("tutor_settings")
@@ -502,27 +511,40 @@ export async function sendStatus(
       .eq("tutor_user_id", caller.userId)
       .maybeSingle();
     const provider = (s as { mail_provider: "google" | "microsoft" | null } | null)?.mail_provider;
-    if (provider && (await sendFromLinkedMail(caller.userId, provider, { to, ...status }))) {
+    if (
+      provider &&
+      (await each((address) =>
+        sendFromLinkedMail(caller.userId, provider, { to: address, ...status }).catch(() => false)
+      ))
+    ) {
       mailed.push("linked");
       emailStatus = "sent";
-    } else emailError = "linked send failed";
+    }
+    if (left.length > 0) emailError = "linked send failed";
   }
-  if (via.includes("email") && mailed.length === 0 && to.length > 0 && EMAIL_ON) {
-    const res = await resend.emails
-      .send({
-        from: `${caller.name} via Karman <${FROM}>`,
-        to,
-        subject: status.subject,
-        text: status.text,
-        ...(caller.email ? { replyTo: caller.email } : {}),
-      })
-      .catch((e: unknown) => ({ data: null, error: { message: String(e) } }));
-    if (res.data?.id) {
+  if (via.includes("email") && left.length > 0 && EMAIL_ON) {
+    const some = await each(async (address) => {
+      const res = await resend.emails
+        .send({
+          from: `${caller.name} via Karman <${FROM}>`,
+          to: [address],
+          subject: status.subject,
+          text: status.text,
+          ...(caller.email ? { replyTo: caller.email } : {}),
+        })
+        .catch((e: unknown) => ({ data: null, error: { message: String(e) } }));
+      if (res.data?.id) messageId ??= res.data.id;
+      else emailError = res.error?.message?.slice(0, 300) ?? "send failed";
+      return !!res.data?.id;
+    });
+    if (some) {
       mailed.push("email");
       emailStatus = "sent";
-      messageId = res.data.id;
-    } else emailError = res.error?.message?.slice(0, 300) ?? "send failed";
+    }
   }
+  // it went to one parent, so it stays sent: a second press would email that one twice
+  if (mailed.length > 0 && left.length > 0)
+    console.error(`[status] ${left.length} parent email(s) did not go: ${emailError}`);
   if (wantsEmail && mailed.length === 0) {
     await d.from("status_email_log").insert({
       booking_id: bookingId,
@@ -631,7 +653,7 @@ export async function sendStatus(
     booking_id: bookingId,
     tutor_user_id: caller.userId,
     student_user_id: booking.studentId,
-    recipient_emails: to,
+    recipient_emails: mailed.length > 0 ? to.filter((a) => !left.includes(a)) : to,
     channels_used: sent,
     status: emailStatus,
     resend_message_id: messageId,
