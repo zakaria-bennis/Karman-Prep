@@ -32,8 +32,20 @@ vi.mock("./ChatThread", () => ({
   gist: () => "",
 }));
 vi.mock("@/lib/portal/reward-actions", () => ({}));
-vi.mock("./cards/SkillCards", () => ({ default: () => null }));
-vi.mock("./RewardsCards", () => ({ RewardsCards: () => null }));
+vi.mock("./cards/SkillCards", () => ({
+  default: ({ close, onClose }: { close: string | null; onClose: (s: string | null) => void }) => (
+    <button type="button" onClick={() => onClose("Circles")}>
+      {close ? `Close up: ${close}` : "Every card"}
+    </button>
+  ),
+}));
+vi.mock("./RewardsCards", () => ({
+  RewardsCards: ({ onOpen }: { onOpen: (skill?: string) => void }) => (
+    <button type="button" onClick={() => onOpen()}>
+      Open cards
+    </button>
+  ),
+}));
 import Chat from "./Chat";
 import MistakeLog from "./MistakeLog";
 import Rewards from "./Rewards";
@@ -332,4 +344,18 @@ it("beside the page, going back over a step of something else leaves what is ope
   window.history.pushState({ ...window.history.state, kpPlay: true }, "");
   await back();
   expect(at()).toBe("1");
+});
+
+it("Rewards: Back puts a close card down, then leaves the cards, and never the page", async () => {
+  render(<Rewards rail={false} onTrail={() => {}} onSkill={() => {}} />, { wrapper: StrictMode });
+  await press("Open cards");
+  expect(window.history.length).toBe(first + 1);
+  await press("Every card");
+  expect(screen.getByRole("button", { name: "Close up: Circles" })).toBeInTheDocument();
+  await back();
+  expect(screen.getByRole("button", { name: "Every card" })).toBeInTheDocument();
+  await back();
+  expect(screen.getByRole("button", { name: "Open cards" })).toBeInTheDocument();
+  await forward();
+  expect(screen.getByRole("button", { name: "Every card" })).toBeInTheDocument();
 });
