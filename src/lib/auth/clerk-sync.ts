@@ -62,6 +62,13 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
     .delete()
     .eq("user_id", user.id);
   if (feedError) throw new Error(`clerk delete: ${feedError.message}`);
+  // a parent who left is no one's parent here: the emails about a student go by these links
+  const { data: unlinked, error: linkError } = await db
+    .from("parent_student_links")
+    .delete()
+    .eq("parent_user_id", user.id)
+    .select("student_user_id");
+  if (linkError) throw new Error(`clerk delete: ${linkError.message}`);
   const renews = new Set<string>(SUBSCRIPTION_PLAN_IDS);
   const ended: string[] = [];
   const left: string[] = [];
@@ -85,6 +92,7 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
         ? `Set to end and never renew: ${ended.join(", ")}.`
         : "They had no plan that renews.",
       ...(left.length ? [`Still open, for you to decide: ${left.join(", ")}.`] : []),
+      ...(unlinked?.length ? ["They are no longer connected to a student as a parent."] : []),
       `Their record and work are still here. To delete them: Admin, People, ${appUrl()}/admin/people/${user.id}`,
     ],
   });

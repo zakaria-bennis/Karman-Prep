@@ -1,4 +1,4 @@
-// An account deleted in Clerk: its private calendar address stops answering. In-memory database, made-up ids.
+// An account deleted in Clerk: its private calendar address stops answering, and its parent links end. In-memory database, made-up ids.
 import { expect, it, vi } from "vitest";
 
 const t = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]> }));
@@ -17,7 +17,7 @@ vi.mock("@/lib/account/deleted-told", () => ({
 }));
 import { closeClerkUser } from "./clerk-sync";
 
-it("only the closed account's calendar address goes", async () => {
+it("only the closed account's calendar address and parent links go", async () => {
   t.tables = {
     users: [{ id: "u1", clerk_id: "c1", role: "parent", email: "p@example.com" }],
     subscriptions: [],
@@ -25,8 +25,13 @@ it("only the closed account's calendar address goes", async () => {
       { user_id: "u1", token: "one" },
       { user_id: "u2", token: "two" },
     ],
+    parent_student_links: [
+      { parent_user_id: "u1", student_user_id: "kid" },
+      { parent_user_id: "u2", student_user_id: "kid" },
+    ],
   };
   await closeClerkUser("c1");
   expect(t.tables.calendar_feed_tokens).toEqual([{ user_id: "u2", token: "two" }]);
   expect(told).toHaveBeenCalledWith({ studentId: "u1" }, false);
+  expect(t.tables.parent_student_links).toEqual([{ parent_user_id: "u2", student_user_id: "kid" }]);
 });
