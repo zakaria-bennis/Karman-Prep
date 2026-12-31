@@ -25,10 +25,12 @@ const SOON: ReadonlySet<string> = new Set([
   "tutor/week-ahead",
 ]);
 const SOON_MS = 3 * 3_600_000;
+/** They name somebody whose record has just been deleted: tried once, and never kept to try again. */
+const NOT_KEPT: ReadonlySet<string> = new Set(["parent/account-deleted", "tutor/account-deleted"]);
 
 /** Sends it, once for its key. The key is claimed before it is sent, so two at once cannot both write. True when it
  *  went out now. One the provider refuses keeps its key and waits; throws when the log refuses, or when it cannot
- *  wait either. */
+ *  wait either (NOT_KEPT never does). */
 export async function sendOnce(w: Waiting & { userId: string | null }): Promise<boolean> {
   const { userId, ...wait } = w;
   const db = untypedAdmin();
@@ -41,7 +43,7 @@ export async function sendOnce(w: Waiting & { userId: string | null }): Promise<
     return sent;
   } catch (e) {
     console.error(`[mail] ${w.id} was refused`, e);
-    if (!(await tryLater(wait, e))) throw e;
+    if (NOT_KEPT.has(w.id) || !(await tryLater(wait, e))) throw e;
     return false;
   } finally {
     await db

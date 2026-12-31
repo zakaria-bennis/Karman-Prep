@@ -363,18 +363,18 @@ async function refresh(
   return { access: fresh.access! };
 }
 
-/** Sends a plain-text status from the tutor's own linked Gmail or Outlook. */
+/** Sends a plain-text status to one parent from the tutor's own linked Gmail or Outlook. */
 export async function sendFromLinkedMail(
   tutorUserId: string,
   provider: "google" | "microsoft",
-  mail: { to: string[]; subject: string; text: string }
+  mail: { to: string; subject: string; text: string }
 ): Promise<boolean> {
   const access = await accessFor(provider, tutorUserId);
   if (!access) return false;
   const auth = { authorization: `Bearer ${access}`, "content-type": "application/json" };
   if (provider === "google") {
     const raw = [
-      `To: ${mail.to.join(", ")}`,
+      `To: ${mail.to}`,
       `Subject: ${mail.subject}`,
       "Content-Type: text/plain; charset=UTF-8",
       "",
@@ -394,7 +394,7 @@ export async function sendFromLinkedMail(
       message: {
         subject: mail.subject,
         body: { contentType: "Text", content: mail.text },
-        toRecipients: mail.to.map((address) => ({ emailAddress: { address } })),
+        toRecipients: [{ emailAddress: { address: mail.to } }],
       },
       saveToSentItems: true,
     }),

@@ -9,7 +9,7 @@
 //      sends the family their next steps. Paying never connects a parent to the student's account
 //      (review S7, 2026-12-01): the parent asks, and the student says yes or no in their Settings
 //      (askToConnect in src/lib/parent/invites.ts). The seat, the plan and the payment wait on neither.
-//      saveRegistration: right after paying, the family answers the few questions that get the student
+//      saveRegistration (registration.ts): right after paying, the family answers the few questions that get the student
 //      started (score, goal, what is hardest, class times). Asked after payment on purpose.
 //   4. claimReservation: when a parent bought the seat, the student opens their own link and makes
 //      their account; the paid seat is attached to it. The founder then places the student in a class
@@ -43,10 +43,11 @@ import {
 } from "./notify";
 import { tellNotRunning } from "./not-running";
 import { UNDECIDED, allPrograms, notRunning, seatPaidFor, seatSale } from "./programs";
-import { isSeatParent, seatPayPath } from "./pay-path";
+import { isSeatParent, newLinks, seatPayPath } from "./pay-path";
+import { stillOpen } from "@/lib/parent/closed";
 import { rememberOnAccount } from "./remember";
 import type { Buyer, Reservation } from "./types";
-import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./schemas";
+import { detailsSchema, emailSchema, seatSchema } from "./schemas";
 
 export type ReserveResult<T> =
   | { ok: true; value: T }
@@ -94,8 +95,24 @@ export async function startReservation(
   // bank is still sending the money) is left alone, and this is a new one (checkout-made.ts)
   const open = await newestStarted(buyer.clerkId);
   if (open && (await checkoutMade(open)) === "free") {
-    await db.from(TABLE).update({ filled_by: c.filledBy, parent_email: c.email }).eq("id", open.id);
-    return { ok: true, value: { id: open.id } };
+    const links = newLinks(open, c.email);
+    const customer =
+      "parent_token" in links ? await customerMoves(open.stripe_customer_id, c.email) : {};
+    if (!customer) return { ok: false, error: "server" };
+    const change = { filled_by: c.filledBy, parent_email: c.email, ...links, ...customer };
+    // still unpaid as this is written: a payment that lands first keeps its links, and this is a new one
+    const { data: kept, error: unsaved } = await db
+      .from(TABLE)
+      .update(change)
+      .eq("id", open.id)
+      .eq("status", "started")
+      .select("id")
+      .maybeSingle();
+    if (unsaved) {
+      console.error("[reserve] could not save the reservation", unsaved);
+      return { ok: false, error: "server" };
+    }
+    if (kept) return { ok: true, value: { id: open.id } };
   }
   const { data, error } = await db
     .from(TABLE)
@@ -127,6 +144,20 @@ export async function startReservation(
     r.parent_email
   );
   return { ok: true, value: { id: r.id } };
+}
+
+/** Another parent address: Stripe's receipts follow it. A customer Stripe no longer has is let go, and the payment
+ *  makes a new one. Null: Stripe did not answer, so nothing is changed yet. */
+async function customerMoves(customerId: string | null, email: string) {
+  if (!customerId) return {};
+  try {
+    await stripe.customers.update(customerId, { email });
+    return {};
+  } catch (e) {
+    if (notAtStripe(e)) return { stripe_customer_id: null };
+    console.error("[reserve] Stripe did not take the new address", e);
+    return null;
+  }
 }
 
 /** The account's unfinished reservation, so coming back (or Back from the payment page) carries on
@@ -508,54 +539,6 @@ export async function reservationExpired(
   );
 }
 
-/** The questions asked right after payment, saved to the paid seat, and sent on to the founder. */
-export async function saveRegistration(input: unknown): Promise<ReserveResult<null>> {
-  const parsed = registrationSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "invalid" };
-  const a = parsed.data;
-  const before = await findReservation(a.token);
-  const { data, error } = await createAdminClient()
-    .from(TABLE)
-    .update({
-      start_score: a.startScore ? Number(a.startScore) : null,
-      details: {
-        ...(before?.details ?? {}),
-        goalScore: Number(a.goalScore),
-        hardest: a.hardest,
-        times: a.times,
-        note: a.note,
-      },
-      registered_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("claim_token", a.token)
-    .in("status", ["paid", "placed"])
-    .select("*")
-    .maybeSingle();
-  if (error) {
-    console.error("[reserve] could not save the registration", error);
-    return { ok: false, error: "server" };
-  }
-  if (!data) return { ok: false, error: "invalid" };
-  const r = data as Reservation;
-  // the student's account already holds the seat: it learns the answers too
-  if (r.clerk_user_id) await rememberOnAccount(r, r.clerk_user_id);
-  await tellFounder(
-    `Registered: ${r.student_first_name ?? r.parent_email}`,
-    [
-      "The family answered the questions that get the student started.",
-      "",
-      ...describe(r),
-      `Goal score: ${a.goalScore}`,
-      `Hardest right now: ${a.hardest}`,
-      `Can make classes: ${a.times.join(", ")}`,
-      a.note ? `Note: ${a.note}` : "",
-    ].filter((l, i) => l !== "" || i === 1),
-    r.parent_email
-  );
-  return { ok: true, value: null };
-}
-
 export async function findReservation(token: string): Promise<Reservation | null> {
   if (!/^[0-9a-f-]{36}$/i.test(token)) return null;
   const { data } = await createAdminClient()
@@ -588,7 +571,9 @@ async function askForParents(r: Reservation, clerkUserId: string) {
   try {
     const studentId = await ensureUserRow(clerkUserId);
     if (!studentId) return;
-    for (const parent of r.parent_clerk_ids) {
+    // Clerk not answering: every parent on the seat, as it stands
+    const parents = await stillOpen(r.parent_clerk_ids).catch(() => r.parent_clerk_ids);
+    for (const parent of parents) {
       const parentId = await userIdOf(parent);
       if (parentId) await askStudent(studentId, parentId);
     }
@@ -612,7 +597,11 @@ export async function joinAsParent(
   if (r.status !== "paid" && r.status !== "placed") return "unpaid";
   if (r.clerk_user_id === clerkUserId) return "not-a-parent";
   const known = r.parent_clerk_ids.includes(clerkUserId);
-  if (!known && r.parent_clerk_ids.length >= 2) return "full";
+  if (!known && r.parent_clerk_ids.length >= 2) {
+    // one who closed their account leaves room; Clerk not answering frees none
+    const there = await stillOpen(r.parent_clerk_ids).catch(() => r.parent_clerk_ids);
+    if (there.length >= 2) return "full";
+  }
   const { becomeParent } = await import("@/lib/parent/account");
   const parent = await becomeParent(clerkUserId);
   if (!parent.ok) return "not-a-parent";
