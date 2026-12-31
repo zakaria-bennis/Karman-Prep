@@ -1,4 +1,5 @@
 import { dropTermChange } from "@/lib/portal/next-term";
+import { tellDeleted, whoToTell } from "@/lib/account/deleted-told";
 import "server-only";
 // What Clerk tells us about an account after sign-up (/api/webhooks/clerk): a new email or name, and a deleted
 // account. Throws when our database or Stripe could not be written, so Clerk sends the event again.
@@ -87,4 +88,5 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
       `Their record and work are still here. To delete them: Admin, People, ${appUrl()}/admin/people/${user.id}`,
     ],
   });
+  await tellDeleted(await whoToTell(user.id), left.length > 0);
 }

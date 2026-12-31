@@ -1,0 +1,249 @@
+import "server-only";
+/* Who hears that who they work with changed: a Private student's tutor, a tutor's list, a paused chat. */
+import { tutorOf } from "@/lib/chat/extras";
+import { stillTeaches } from "@/lib/supabase/queries/chat";
+import { getPlan } from "@/lib/plans/resolve";
+import { chatPaused, seatEnded, studentLeft, tutorGiven } from "../people-news";
+import {
+  links,
+  nameOf,
+  parentsOf,
+  people,
+  rows,
+  type Due,
+  type Person,
+  type Reader,
+  type Run,
+} from "./kit";
+
+const to = (p: Person, about: string, mail: Due["mail"]): Due => ({
+  about,
+  userId: p.id,
+  to: p.email,
+  mail,
+});
+
+type Given = {
+  id: string;
+  tutor_user_id: string;
+  student_user_id: string;
+  started_at: string;
+  ended_at: string | null;
+};
+const GIVEN = "id, tutor_user_id, student_user_id, started_at, ended_at";
+
+/** Private students given a tutor lately, with the tutor before. */
+async function given({ db, since }: Run) {
+  const now = await rows<Given>(
+    db
+      .from("tutor_assignments")
+      .select(GIVEN)
+      .gte("started_at", since)
+      .is("ended_at", null)
+      .limit(200)
+  );
+  if (!now.length) return { now, before: [] as Given[], who: new Map<string, Person>() };
+  const before = await rows<Given>(
+    db
+      .from("tutor_assignments")
+      .select(GIVEN)
+      .in(
+        "student_user_id",
+        now.map((g) => g.student_user_id)
+      )
+      .not("ended_at", "is", null)
+      .order("ended_at", { ascending: false })
+      .limit(1000)
+  );
+  const who = await people(
+    db,
+    [...now, ...before].flatMap((g) => [g.tutor_user_id, g.student_user_id])
+  );
+  return { now, before, who };
+}
+
+const lastOf = (g: Given, before: readonly Given[]) =>
+  before.find((b) => b.student_user_id === g.student_user_id);
+
+export const studentTutor: Reader = async (run) => {
+  const { now, before, who } = await given(run);
+  return now.flatMap((g) => {
+    const [s, t] = [who.get(g.student_user_id), who.get(g.tutor_user_id)];
+    if (!s || !t) return [];
+    const was = lastOf(g, before);
+    const mail = tutorGiven({
+      student: null,
+      tutor: nameOf(t, "Your tutor"),
+      was:
+        was && was.tutor_user_id !== t.id
+          ? nameOf(who.get(was.tutor_user_id), "the last one")
+          : null,
+      url: links.student("schedule"),
+    });
+    return [to(s, `assigned:${g.id}`, mail)];
+  });
+};
+
+export const parentTutor: Reader = async (run) => {
+  const { now, before, who } = await given(run);
+  const families = await parentsOf(
+    run.db,
+    now.map((g) => g.student_user_id)
+  );
+  return now.flatMap((g) => {
+    const [s, t] = [who.get(g.student_user_id), who.get(g.tutor_user_id)];
+    if (!s || !t) return [];
+    const was = lastOf(g, before);
+    return (families.get(s.id) ?? []).map((p) =>
+      to(
+        p,
+        `assigned:${g.id}`,
+        tutorGiven({
+          student: nameOf(s),
+          tutor: nameOf(t, "their tutor"),
+          was:
+            was && was.tutor_user_id !== t.id
+              ? nameOf(who.get(was.tutor_user_id), "the last one")
+              : null,
+          url: links.parent(s.id, "schedule"),
+        })
+      )
+    );
+  });
+};
+
+/** The tutor a student was taken from: a Private student who has another now, or one who left their class. A refund
+ *  has its own email ("tutor/student-refunded"), and ends neither. */
+export const tutorLost: Reader = async (run) => {
+  const { now, before, who } = await given(run);
+  const out: Due[] = [];
+  for (const g of now) {
+    const was = lastOf(g, before);
+    const old = was && was.tutor_user_id !== g.tutor_user_id && who.get(was.tutor_user_id);
+    const s = who.get(g.student_user_id);
+    if (!was || !old || !s || was.ended_at! < run.since) continue;
+    out.push(
+      to(
+        old,
+        `unassigned:${was.id}`,
+        studentLeft({ student: nameOf(s, "Your student"), className: null, url: links.tutor() })
+      )
+    );
+  }
+  const left = await rows<{
+    user_id: string;
+    left_at: string;
+    cohort: {
+      id: string;
+      name: string;
+      tutor_user_id: string | null;
+      archived_at: string | null;
+    } | null;
+  }>(
+    run.db
+      .from("cohort_members")
+      .select(
+        "user_id, left_at, cohort:cohorts!cohort_members_cohort_id_fkey (id, name, tutor_user_id, archived_at)"
+      )
+      .gte("left_at", run.since)
+      .limit(200)
+  );
+  // a class that closed empties itself, and its tutor heard that already (classes/tell-tutor.ts)
+  const open = left.filter((l) => l.cohort?.tutor_user_id && !l.cohort.archived_at);
+  const them = await people(
+    run.db,
+    open.flatMap((l) => [l.user_id, l.cohort!.tutor_user_id!])
+  );
+  for (const l of open) {
+    const [s, t] = [them.get(l.user_id), them.get(l.cohort!.tutor_user_id!)];
+    if (!s || !t) continue;
+    const mail = studentLeft({
+      student: nameOf(s, "A student"),
+      className: l.cohort!.name,
+      url: links.tutor(),
+    });
+    out.push(to(t, `left:${l.cohort!.id}:${l.user_id}:${l.left_at}`, mail));
+  }
+  return out;
+};
+
+/** A student whose tutor or school took them off, with nothing of their own to go on with. */
+export const seatEnds: Reader = async ({ db, since }) => {
+  const [codes, seats] = await Promise.all([
+    rows<{ id: string; student_user_id: string; group: { tutor_user_id: string } | null }>(
+      db
+        .from("tutor_affiliate_redemptions")
+        .select("id, student_user_id, group:tutor_affiliates (tutor_user_id)")
+        .gte("removed_at", since)
+        // one who left by themselves knows
+        .neq("removed_by", "student")
+        .limit(300)
+    ),
+    rows<{
+      id: string;
+      student_user_id: string;
+      removed_by_user_id: string | null;
+      school: { name: string } | null;
+    }>(
+      db
+        .from("school_seats")
+        .select("id, student_user_id, removed_by_user_id, school:schools (name)")
+        .gte("removed_at", since)
+        .limit(300)
+    ),
+  ]);
+  const who = await people(db, [
+    ...codes.flatMap((c) => [c.student_user_id, c.group?.tutor_user_id ?? c.student_user_id]),
+    ...seats.map((s) => s.student_user_id),
+  ]);
+  const gone = [
+    ...codes.map((c) => ({
+      about: `code:${c.id}`,
+      student: who.get(c.student_user_id),
+      by: nameOf(who.get(c.group?.tutor_user_id ?? ""), "Your tutor"),
+      school: false,
+    })),
+    // one who left by themselves, or took another class's code, knows
+    ...seats
+      .filter((s) => s.removed_by_user_id !== s.student_user_id)
+      .map((s) => ({
+        about: `seat:${s.id}`,
+        student: who.get(s.student_user_id),
+        by: s.school?.name ?? "Your school",
+        school: true,
+      })),
+  ];
+  const out: Due[] = [];
+  for (const { about, student, by, school } of gone) {
+    // one with a plan of their own, or moved to another class, lost nothing
+    if (!student || (await getPlan(student.clerk_id)).planId !== "free") continue;
+    out.push(to(student, about, seatEnded({ by, school, url: links.student() })));
+  }
+  return out;
+};
+
+/** The tutor who can read what happened and end the pause (chat/pause.ts). With none, only Admin can. */
+export const paused: Reader = async ({ db, since }) => {
+  const now = await rows<{ user_id: string; paused_at: string }>(
+    db.from("chat_standing").select("user_id, paused_at").gte("paused_at", since).limit(200)
+  );
+  const out: Due[] = [];
+  for (const p of now) {
+    const mine = await tutorOf(p.user_id, { strict: true });
+    if (!mine || !(await stillTeaches(mine.tutorUuid))) continue;
+    const who = await people(db, [p.user_id, mine.tutorUuid]);
+    const [s, t] = [who.get(p.user_id), who.get(mine.tutorUuid)];
+    if (!s || !t) continue;
+    out.push(
+      to(
+        t,
+        `paused:${p.user_id}:${p.paused_at}`,
+        chatPaused({
+          student: nameOf(s),
+          url: links.tutor(`?page=chat&with=${encodeURIComponent(s.clerk_id)}`),
+        })
+      )
+    );
+  }
+  return out;
+};

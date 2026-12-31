@@ -1,0 +1,105 @@
+/*
+ * What people hear when who they work with changes: a Private student gets a tutor, a tutor loses a student, a tutor or
+ * a school takes a student off their list, a chat is paused, an account is deleted. `student` is the child's name for a
+ * parent, null for the student. Pure.
+ */
+import { ASK, type Mail } from "./mail";
+
+export const tutorGiven = (p: {
+  student: string | null;
+  tutor: string;
+  /** The tutor before, when this one takes over. */
+  was: string | null;
+  url: string;
+}): Mail => ({
+  subject: `${p.student ? `${p.student}'s` : "Your"} ${p.was ? "new " : ""}tutor is ${p.tutor}`,
+  peek: "You can book a session now.",
+  picture: "lake-day",
+  title: `Meet ${p.tutor}`,
+  body: [
+    p.was
+      ? `${p.tutor} takes over from ${p.was}. The hours and the work so far stay as they are.`
+      : `${p.tutor} teaches ${p.student ?? "you"} one to one.`,
+    "Pick a time that works, and the session is booked.",
+    { button: "Book a session", href: p.url },
+  ],
+  foot: ASK,
+});
+
+/** To the tutor they had. */
+export const studentLeft = (p: {
+  student: string;
+  /** Their class; null for a Private student, who has a new tutor. */
+  className: string | null;
+  url: string;
+}): Mail => ({
+  subject: p.className
+    ? `${p.student} is no longer in ${p.className}`
+    : `${p.student} has a new tutor`,
+  peek: `${p.student} is off your list.`,
+  picture: "river-day",
+  title: p.className ? `${p.student} left your class` : `${p.student} has a new tutor`,
+  body: [
+    p.className
+      ? `${p.student} is no longer in ${p.className}. The class goes on as before.`
+      : `Another Karman tutor teaches ${p.student} now, so they are off your list.`,
+    { button: "Open my students", href: p.url },
+  ],
+  foot: ASK,
+});
+
+/** An outside tutor or a school took them off its list, and they have no plan of their own. */
+export const seatEnded = (p: { by: string; school: boolean; url: string }): Mail => ({
+  subject: `${p.by} took you off ${p.school ? "a class" : "their student list"}`,
+  peek: "You're on the free plan now. Your work is saved.",
+  picture: "river-night",
+  title: "You're on the free plan now",
+  body: [
+    `${p.by} took you off ${p.school ? "a class" : "their student list"}, so the Pro that came with it has ended.`,
+    "Everything you've done is saved.",
+    `If that was a mistake, ask ${p.school ? "your teacher" : p.by} for the code and join again.`,
+    { button: "Open Karman", href: p.url },
+  ],
+  foot: ASK,
+});
+
+export const chatPaused = (p: { student: string; url: string }): Mail => ({
+  subject: `${p.student}'s chat is paused`,
+  peek: "It stays quiet until you look at it.",
+  picture: "river-night",
+  title: `${p.student}'s chat is paused`,
+  body: [
+    `A message ${p.student} wrote broke the chat rules. They can still write to you, and to nobody else.`,
+    "Read what happened, then end the pause when you're ready.",
+    { button: `Open ${p.student}'s chat`, href: p.url },
+  ],
+});
+
+/** To a parent who pays. */
+export const accountDeletedPayer = (p: { student: string; stillOpen: boolean }): Mail => ({
+  subject: `${p.student}'s Karman account was deleted`,
+  peek: p.stillOpen ? "Their plan is still open." : "No plan will renew.",
+  picture: "river-night",
+  title: `${p.student}'s account was deleted`,
+  body: [
+    `${p.student} can no longer sign in to Karman.`,
+    p.stillOpen
+      ? "The plan you paid for is still open. Reply to this email, and we'll settle it with you."
+      : "No plan of theirs will renew.",
+    "If this was a mistake, reply to this email soon.",
+  ],
+  foot: ASK,
+});
+
+export const accountDeletedTutor = (p: { student: string; url: string }): Mail => ({
+  subject: `${p.student} deleted their Karman account`,
+  peek: "They can no longer sign in or join a session.",
+  picture: "river-night",
+  title: `${p.student} deleted their account`,
+  body: [
+    `${p.student} can no longer sign in, write to you or join a session.`,
+    "If you still have a session booked with them, reply to this email and we'll sort it out.",
+    { button: "Open my students", href: p.url },
+  ],
+  foot: ASK,
+});

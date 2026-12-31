@@ -1,16 +1,24 @@
 "use client";
 // At the top of Today, once, for a student whose plan is over (src/lib/portal/plan-word.ts says when): one line
-// after Pro; after a Cohort, what they keep and what comes next.
+// after Pro, their own or one that came with a school or a tutor; after a Cohort, what they keep and what comes next.
 import Link from "next/link";
 import { useState } from "react";
 import { ROUTES } from "@/components/site/routes";
 import kit from "@/components/portal-kit/kit.module.css";
 import { formatLongDate } from "@/lib/school/terms";
+import type { PlanEndWord } from "@/lib/portal/plan-word";
 import { actionPlanEndSeen } from "@/lib/portal/plan-word-actions";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import lib from "./library.module.css";
 import { usePortalData } from "./portalData";
 import styles from "./classMeetings.module.css";
+
+const TITLE: Record<PlanEndWord["planId"], (day: string) => string> = {
+  pro: (day) => `Your Pro plan ended ${day}`,
+  cohort: () => "Your Cohort is over",
+  school: (day) => `Pro from your school ended ${day}`,
+  tutor: (day) => `Pro from your tutor ended ${day}`,
+};
 
 export function PlanEnded() {
   const end = usePortalData()?.planEnd;
@@ -20,7 +28,7 @@ export function PlanEnded() {
   return (
     <section className={`${lib.glass} ${styles.ending}`} aria-label="Your plan">
       <div>
-        <h2>{cohort ? "Your Cohort is over" : `Your Pro plan ended ${formatLongDate(end.day)}`}</h2>
+        <h2>{TITLE[end.planId](formatLongDate(end.day))}</h2>
         <p>You&rsquo;re on Free now. You keep everything you&rsquo;ve done.</p>
         {cohort && (
           <ul>
