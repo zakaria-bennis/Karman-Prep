@@ -72,6 +72,7 @@ export const SWITCHED = {
   "tutor/tutor-canceled": { stop: false },
   "tutor/student-refunded": { stop: false },
   "tutor/school-card-failed": { stop: false },
+  "tutor/school-call": { stop: false },
   "tutor/week-ahead": { stop: true },
   "tutor/status-due": { stop: true },
   "tutor/student-slipping": { stop: true },

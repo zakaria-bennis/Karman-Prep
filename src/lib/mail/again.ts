@@ -69,8 +69,19 @@ async function tryLater(w: Waiting, error: unknown): Promise<boolean> {
   }
 }
 
-/** One more try, from the queue. Throws when it did not go. One that is no longer so is let go. */
-export async function sendAgain(payload: Record<string, unknown>, since: string): Promise<void> {
+/** Whether the one with this key is in the queue. A read that fails says no, so nothing is promised that may not be. */
+export async function isWaiting(key: string): Promise<boolean> {
+  const { data, error } = await untypedAdmin()
+    .from("failed_emails")
+    .select("id")
+    .eq("dedupe_key", `mail:${key}`)
+    .is("succeeded_at", null)
+    .limit(1);
+  return !error && !!data?.length;
+}
+
+/** One more try, from the queue. Throws when it did not go. False when it is no longer so, and was let go. */
+export async function sendAgain(payload: Record<string, unknown>, since: string): Promise<boolean> {
   const w = payload as unknown as Waiting;
   if (SOON.has(w.id) && Date.now() - Date.parse(since) > SOON_MS)
     throw new Error("It was too late to send it.");
@@ -81,8 +92,9 @@ export async function sendAgain(payload: Record<string, unknown>, since: string)
     const { error } = await db.from("mail_log").delete().eq("key", w.key);
     if (error) throw new Error(`mail log: ${error.message}`);
   }
-  if (old) return;
+  if (old) return false;
   if (!(await sendMail(w.to, w.mail, { stop: w.stop, replyTo: w.replyTo, once: w.key })))
     throw new Error("Email is switched off.");
   await db.from("mail_log").update({ status: "sent" }).eq("key", w.key);
+  return true;
 }
