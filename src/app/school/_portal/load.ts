@@ -13,9 +13,11 @@ import {
   type SchoolRead,
 } from "@/lib/school/roster";
 import { DOMAINS72, target72 } from "@/lib/school/skills72";
+import type { PastPractice } from "@/lib/school/practice";
+import { centralDay } from "@/lib/student/homework-model";
 import { skill72 } from "@/lib/skills/ids72";
 import type { AssignKit, DomainList } from "./assignKit";
-import { today as dayToday } from "./dates";
+import { short, today as dayToday } from "./dates";
 import type { PieceView } from "./Pieces";
 
 export async function loadMine(ctx: SchoolContext, now = new Date()): Promise<SchoolRead> {
@@ -28,7 +30,12 @@ export const canNudge = (nudgedAt: string | null, now: Date): boolean =>
   !nudgedAt || Date.parse(nudgedAt) < now.getTime() - NUDGE_GAP;
 
 /** What to assign a class next, leaving out skills already on its open homework. */
-export function suggestionsFor(view: ClassView, read: SchoolRead, now: Date): Suggestion[] {
+export function suggestionsFor(
+  view: ClassView,
+  read: SchoolRead,
+  now: Date,
+  most = 3
+): Suggestion[] {
   const today = dayToday(now);
   const open = new Set(
     view.assignments
@@ -40,7 +47,7 @@ export function suggestionsFor(view: ClassView, read: SchoolRead, now: Date): Su
   );
   const answers = view.students.map((st) => read.answers.get(st.userId) ?? []);
   const map = classMap(view.students);
-  const after = suggest(map, answers, now, open);
+  const after = suggest(map, answers, now, open, most);
   // the skill Today says to teach leads here too, for the same reason
   const lesson = lessonFor(answers, now);
   if (lesson.state !== "teach" || open.has(lesson.skillId)) return after;
@@ -49,7 +56,7 @@ export function suggestionsFor(view: ClassView, read: SchoolRead, now: Date): Su
   return [
     { skillId, name, domain, right: 0, total: 0, below: 0, miss },
     ...after.filter((x) => x.skillId !== skillId),
-  ].slice(0, 3);
+  ].slice(0, most);
 }
 
 /** Why a skill is suggested, in a few words. */
@@ -126,6 +133,26 @@ export function pieceOf(
     done: a.done,
     of: a.of,
     late: a.due_on < today && a.done < a.of,
+  };
+}
+
+/** A practice done in class, among the homework behind it: it opens its results. */
+export function practicePiece(
+  { row, done }: PastPractice,
+  view: ClassView,
+  { withClass = false }: { withClass?: boolean } = {}
+): PieceView {
+  const day = `In class, ${short(centralDay(row.practice_started_at))}`;
+  return {
+    id: row.id,
+    title: plainTitle(row.title),
+    kind: kindOfWork(row),
+    test: false,
+    line: withClass ? `${view.cls.name}, ${day[0].toLowerCase()}${day.slice(1)}` : day,
+    done,
+    of: Math.max(done, view.students.length),
+    late: false,
+    href: `/school/classes/${row.class_id}/practice/${row.id}`,
   };
 }
 

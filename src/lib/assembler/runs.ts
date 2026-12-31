@@ -48,6 +48,7 @@ import {
 import type { RunForm, RunRecord, RunResponse, RunView } from "./run-types";
 import { timedSections } from "./timed-sections";
 import { nextEndless, playOver } from "@/lib/play/server/play-runs";
+import { assertPracticeOn } from "@/lib/play/server/practice-gate";
 import { finishIfDue, finishRun, isDue, viewAfterFinish } from "./finish-run";
 import { answersToGrade, loadPicks, openView } from "./run-picks";
 import { sourceInRun } from "./variant-source";
@@ -385,6 +386,7 @@ export async function resumeRun(clerkId: string, runId: string): Promise<RunView
   // all answered but not finished (a finish that failed or stopped): finished now
   const current = await finishIfDue(run, responses);
   if (current.completedAt || isDue(current, responses)) return viewAfterFinish(current, responses);
+  await assertPracticeOn(current, responses);
   return current.form.adaptive ? serveNext(current, responses) : openView(current, responses);
 }
 
@@ -437,6 +439,7 @@ export async function answerQuestion(
   const next = ids.find((id) => !responses.some((r) => r.questionId === id));
   if (run.completedAt || next !== input.questionId)
     throw new Error("Question is not next in this session");
+  await assertPracticeOn(run, responses);
   // Full-length tests and the diagnostic sit outside Free's 50 questions; work already begun is finished.
   const counted = (COUNTED_RUN_KINDS as readonly string[]).includes(run.kind);
   // The same answer sent twice at once: when the first one used the plan's last question, the second is

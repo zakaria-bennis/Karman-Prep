@@ -181,6 +181,17 @@ export interface Suggestion {
   miss?: number;
 }
 
+/** The class's share right on each skill over the last 21 days, for those with at least 6 tries. */
+export function sharesOf(
+  answersByStudent: readonly (readonly PracticeAnswer[])[],
+  now: Date
+): Map<string, number> {
+  const all = tally(answersByStudent.flat(), now.getTime() - 21 * DAY);
+  return new Map(
+    [...all].flatMap(([id, t]) => (t.total >= 6 ? [[id, t.right / t.total] as const] : []))
+  );
+}
+
 /**
  * The skills to assign next, the first one first. Ahead: the lowest shares right across the class over
  * the last 21 days, among skills with at least 6 class tries by three students or more, and under 70% right. After them: the

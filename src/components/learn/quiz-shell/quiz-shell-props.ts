@@ -74,6 +74,11 @@ export type QuizShellProps = {
   noWorld?: boolean;
   /** The host draws its own clock (Time Trial); the shell shows none and never expires. */
   hideClock?: boolean;
+  /** The number on the question's own tile, where it is not its place on the screen (a class going over a
+   *  set by accuracy). */
+  number?: number;
+  /** A second button, beside the primary one. */
+  beside?: ReactNode;
   /** Replaces the counter in the bottom bar. */
   progress?: ReactNode;
   /** A completed skill set moved the skill's band (skill practice only). */
