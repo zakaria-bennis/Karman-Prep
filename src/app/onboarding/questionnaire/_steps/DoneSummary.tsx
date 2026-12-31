@@ -1,26 +1,8 @@
 "use client";
+import { MATCHING_WORDS } from "@/lib/portal/placement-pending";
 
-export function DoneSummary({
-  tier,
-  placement,
-}: {
-  tier: string;
-  placement: Record<string, unknown>;
-}) {
-  // a Cohort student waits for the founder to place them in a class (admin, Classes, "To place")
-  if (tier === "small_group") {
-    return <p className="text-sm text-ivory">Matching you with a tutor</p>;
-  }
-  if (tier === "private" || tier === "elite") {
-    const matched = placement.matchedAvailability as boolean | undefined;
-    return (
-      <p className="text-sm text-ivory">
-        You&apos;ve been paired with a tutor.{" "}
-        {matched
-          ? "Their availability matches yours."
-          : "We'll fine-tune the match once your tutor reviews your schedule."}
-      </p>
-    );
-  }
-  return <p className="text-sm text-ivory">You&apos;re all set.</p>;
+/** Whoever paid for a tutor waits for the founder to choose them: a class, or their own after the call. */
+export function DoneSummary({ tier }: { tier: string }) {
+  const waits = tier === "small_group" || tier === "private" || tier === "elite";
+  return <p className="text-sm text-ivory">{waits ? MATCHING_WORDS : "You\u2019re all set."}</p>;
 }

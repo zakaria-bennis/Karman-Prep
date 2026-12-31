@@ -318,6 +318,7 @@ export function sampleView(asked: string | undefined, child: string | undefined)
       hours: "closed",
     })),
     child: childOf(key),
+    wait: null,
     seats: [],
     settings: {
       dailyTime: null,

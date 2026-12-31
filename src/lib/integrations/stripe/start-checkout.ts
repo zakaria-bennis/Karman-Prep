@@ -34,6 +34,8 @@ import {
   tutorPlanRefused,
 } from "@/lib/tutor-affiliate/buyer";
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
+import { studentInUse } from "@/lib/parent/account";
+import { siteOrder, sitePayPath } from "@/lib/private-orders/store";
 import {
   boughtCohort,
   endsOnPaymentLine,
@@ -135,7 +137,8 @@ export function cancelPath(planId: string, role: string | null): string {
  * plan is refused for an account that is a parent's or holds a student plan (it would pay and then
  * be refused), and a parent buying Pro is sent to the parent portal, where a student is
  * added. A parent buys a private package FOR a connected student: the hours land on the student's
- * account and the parent pays (for-student.ts).
+ * account and the parent pays (for-student.ts); one with nobody connected yet names the student on the
+ * payment page (src/lib/private-orders).
  */
 export async function startCheckout(userId: string, input: unknown): Promise<StartCheckoutResult> {
   const parsed = createCheckoutBodySchema.safeParse(input);
@@ -161,7 +164,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // Who is buying. A brand-new account may have no record yet (role null).
   const meQuery = supabase
     .from("users")
-    .select("id, role, first_name, last_name")
+    .select("id, role, first_name, last_name, phone, onboarding_completed_at")
     .eq("clerk_id", userId)
     .maybeSingle();
   const [email, { data: subs, error: subsError }, { data: me }] = await Promise.all([
@@ -253,14 +256,28 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
 
   // A private package bought by a parent is for a connected student (founder, 2026-12-02): the hours
   // land on the student's account, never the parent's (a parent once paid $1,495 onto their own
-  // account and saw nothing, 2026-12-01). With two or more the parent picks; with none, connects one.
+  // account and saw nothing, 2026-12-01). With two or more the parent picks; with none, names one.
   // A Cohort seat cannot hold Private hours (founder, 2026-12-02): a parent is offered only their
   // other students, and a Cohort student is refused.
   // an admin (looking at a family's portal, say) would buy a package onto their own account
   if (role === "admin" && isPackage(spec.planId)) return refuse("admin-view", parentBack);
   let student = userId;
+  const linked =
+    role === "parent" && isPackage(spec.planId)
+      ? await connectedStudents(supabase as unknown as UntypedAdmin, me!.id)
+      : [];
+  // a parent with nobody connected types the student's name and email as they pay, and the hours wait for that
+  // student (founder, 2026-12-30)
+  const nameStudent = async () => {
+    const order = await siteOrder(
+      { id: me!.id, email, name: nameOf(me) ?? "", phone: me!.phone ?? null },
+      spec.planId
+    );
+    after(() => trackServer("checkout_started", userId, { plan: spec.planId }));
+    return { ok: true as const, url: sitePayPath(order) };
+  };
+  if (role === "parent" && isPackage(spec.planId) && !linked.length) return nameStudent();
   if (role === "parent" && isPackage(spec.planId)) {
-    const linked = await connectedStudents(supabase as unknown as UntypedAdmin, me!.id);
     const cohort = new Set<string>();
     for (const s of linked) if (await holdsCohort(s.clerkId)) cohort.add(s.id);
     const asked = parsed.data.forStudent;
@@ -293,6 +310,15 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       ? refuse("sat-date", studentBack)
       : refuse("sat-date-parent", parentBack);
   }
+
+  // an account nobody has used yet may be a parent's: the payment page asks whose the hours are
+  if (
+    role === "student" &&
+    isPackage(spec.planId) &&
+    !me!.onboarding_completed_at &&
+    !(await studentInUse(userId))
+  )
+    return nameStudent();
 
   if (isSubscriptionPlan(spec.planId) && subs?.some((s) => LIVE_STATUSES.has(s.status))) {
     return {

@@ -7,6 +7,7 @@ import type { Mail } from "./mail";
 import { reminderMail } from "@/lib/session-reminders/reminders";
 import { ownMoved } from "./own-session";
 import * as parent from "./parent";
+import * as privateMail from "./private";
 import * as student from "./student";
 import { CLASS_ROWS } from "./samples-class";
 import { TUTOR_ROWS, URL, at } from "./samples-tutor";
@@ -383,10 +384,42 @@ const rows: Row[] = [
     "lib/calls/tell.ts",
     parent.callBooked({
       day: "Thursday, March 5",
-      time: "7 pm Central Time",
+      time: "7 pm",
       minutes: 20,
       url: URL,
     }),
+  ],
+  [
+    "parent",
+    "Starting",
+    "family-link",
+    "He sends a payment link after a call",
+    "lib/private-orders/tell.ts",
+    privateMail.familyLink({
+      title: "The Rivera family",
+      who: "Maya",
+      hours: "20 hours",
+      total: "$2,392",
+      first: "Saturday, January 9, at 4 pm",
+      until: "January 6",
+      url: URL,
+    }),
+  ],
+  [
+    "parent",
+    "Starting",
+    "hours-paid",
+    "Private hours are paid",
+    "lib/private-orders/tell.ts",
+    privateMail.hoursPaid({ hours: "20 hours", invited: "Maya", call: URL, portal: URL }),
+  ],
+  [
+    "student",
+    "Starting",
+    "hours-waiting",
+    "Private hours were bought for a student with no account",
+    "lib/private-orders/tell.ts",
+    privateMail.hoursWaiting({ payer: "Ana", hours: "20 hours", url: URL }),
   ],
   [
     "parent",

@@ -129,6 +129,8 @@ export interface SubscriptionLine {
 
 export interface PurchaseLine {
   plan_id: string;
+  /** What was paid, when not the plan's own price. */
+  paid_cents?: number | null;
 }
 
 /** Monthly value of every active renewing subscription, in whole dollars. */
@@ -177,7 +179,8 @@ export function planBreakdown(
 
   const oneTime = ONE_TIME_PLAN_IDS.map((planId): TierBreakdown => {
     const plan = ONE_TIME_PLANS[planId];
-    const bought = purchases30d.filter((p) => p.plan_id === planId).length;
+    const sold = purchases30d.filter((p) => p.plan_id === planId);
+    const bought = sold.length;
     return {
       tier: planId,
       label: plan.label,
@@ -185,7 +188,7 @@ export function planBreakdown(
       model: "one_time",
       price: plan.price,
       studentCount: activeGrants.filter((g) => g.plan_id === planId).length,
-      revenue: bought * plan.price,
+      revenue: sold.reduce((n, p) => n + (p.paid_cents ?? plan.price * 100) / 100, 0),
       unitsLabel: `${bought} bought in the last 30 days × ${formatPrice(plan.price)}`,
     };
   });

@@ -3,7 +3,8 @@ import "server-only";
  * A parent buying Private hours buys them for a connected student (founder, 2026-12-02: "Students
  * can buy private hours ... at any time ... They can also top up"). The hours land on THE STUDENT's
  * account, never the parent's. One connected student: theirs. Two or more: the parent picks
- * (`forStudent`, the student's users.id). None: the parent connects one first, or books the call.
+ * (`forStudent`, the student's users.id). None connected: they name the student as they pay instead
+ * (src/lib/private-orders), so this is never asked.
  */
 import type { UntypedAdmin } from "@/lib/school/db";
 
@@ -40,12 +41,6 @@ export function pickStudent(
     error: "Pick which student the hours are for.",
     redirect: `/dashboard/parent?page=account&buy=${planId}`,
   };
-  if (!students.length)
-    return {
-      ok: false,
-      error: "Connect your student first. The hours go on their account.",
-      redirect: `/dashboard/parent?buy=${planId}`,
-    };
   if (asked) {
     const s = students.find((x) => x.id === asked);
     return s ? { ok: true, clerkId: s.clerkId, studentId: s.id } : choose;

@@ -140,14 +140,55 @@ export async function callByKey(key: string): Promise<Call | null> {
   return data ? callOf(data as Row) : null;
 }
 
+/** The zone a family booked their last call in, or "". */
+export async function zoneOfFamily(email: string): Promise<string> {
+  const { data, error } = await db()
+    .from("private_calls")
+    .select("zone")
+    .eq("email", email.toLowerCase())
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw failed("zone", error);
+  return (data as { zone: string } | null)?.zone ?? "";
+}
+
+/** The number the account gave with a payment. */
+export async function phoneOf(userId: string): Promise<string | null> {
+  const { data, error } = await db().from("users").select("phone").eq("id", userId).maybeSingle();
+  if (error) throw failed("phone", error);
+  return (data as { phone: string | null } | null)?.phone ?? null;
+}
+
+/** The call ahead that an account booked. */
+export async function callOfUser(userId: string): Promise<Call | null> {
+  const { data, error } = await db()
+    .from("private_calls")
+    .select(COLUMNS)
+    .eq("user_id", userId)
+    .is("canceled_at", null)
+    .gt("starts_at", new Date().toISOString())
+    .order("starts_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw failed("call", error);
+  return data ? callOf(data as Row) : null;
+}
+
 /** Moves it (`at`) or cancels it (null). "gone": canceled already, or it has begun. */
-export async function changeCall(key: string, at: number | null): Promise<Call | "taken" | "gone"> {
-  if (!CALL_KEY.test(key)) return "gone";
+export async function changeCall(
+  /** The secret in the family's link, or the signed-in account whose call it is. */
+  by: string | { userId: string },
+  at: number | null
+): Promise<Call | "taken" | "gone"> {
+  if (typeof by === "string" && !CALL_KEY.test(by)) return "gone";
+  const mine = typeof by === "string" ? null : await callOfUser(by.userId);
+  if (typeof by !== "string" && !mine) return "gone";
   const now = new Date().toISOString();
   const { data, error } = await db()
     .from("private_calls")
     .update(at === null ? { canceled_at: now, updated_at: now } : when(at))
-    .eq("key_hash", hash(key))
+    .eq(mine ? "id" : "key_hash", mine ? mine.id : hash(by as string))
     .is("canceled_at", null)
     .gt("starts_at", now)
     .select(COLUMNS)

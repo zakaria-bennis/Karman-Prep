@@ -26,9 +26,10 @@ export const CHAT_WAITS = "Your chat opens when your tutor is set. Need us befor
 
 /**
  * The portal's waiting state ("Matching you with a tutor" on Homework and Schedule): a Cohort student
- * the founder has not placed in a class yet (nothing places one by itself), or a student onboarding
- * could not match with a tutor (placement_failure_at, the admin is told). It clears once they have a
- * class or a tutor. Only a real Cohort plan waits: staff who switch to Cohort with the testing
+ * the founder has not placed in a class yet, or a Private one he has not matched with a tutor: he does it
+ * after their call, and nothing does it by itself (founder, 2026-12-30). An account that onboarding once could
+ * not match (placement_failure_at) waits too. It clears once they have a class or a tutor. Only a real plan
+ * waits: staff who switch plan with the testing
  * switch (site lock on) see the Homework screen itself. Pure, safe anywhere.
  */
 export function placementPending(input: {
@@ -39,5 +40,6 @@ export function placementPending(input: {
   hasTutor: boolean;
 }): boolean {
   if (input.hasTutor) return false;
-  return (input.planId === "cohort" && !input.fromTester) || Boolean(input.placementFailureAt);
+  const paidFor = input.planId === "cohort" || input.planId.startsWith("private-");
+  return (paidFor && !input.fromTester) || Boolean(input.placementFailureAt);
 }

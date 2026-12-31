@@ -39,6 +39,8 @@ type GrantRow = {
   created_at: string;
   expires_at: string | null;
   revoked_at: string | null;
+  /** Paid for a Private package of its own size or price; else the plan's own price. */
+  paid_cents: number | null;
 };
 type SeatRow = {
   id: string;
@@ -84,7 +86,7 @@ const REFUND_LAG = 4 * DAY;
  * the site has refunds with no account, and takes the nearest one.
  */
 export function refundedFor(
-  g: { plan_id: string; created_at: string; revoked_at: string | null },
+  g: { plan_id: string; created_at: string; revoked_at: string | null; paid_cents?: number | null },
   userId: string | null,
   refunds: readonly RefundRow[]
 ): number | null {
@@ -104,7 +106,9 @@ export function refundedFor(
     : near(nameless[0])
       ? nameless[0].amount_cents
       : null;
-  return cents === null ? null : Math.min(cents, ONE_TIME_PLANS[g.plan_id].price * 100);
+  return cents === null
+    ? null
+    : Math.min(cents, g.paid_cents ?? ONE_TIME_PLANS[g.plan_id].price * 100);
 }
 
 export async function loadRevenueInput(now: number): Promise<RevenueInput> {
@@ -139,7 +143,9 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
     readAll<GrantRow>((f, t) =>
       db
         .from("plan_grants")
-        .select("id, user_id, plan_id, source, source_ref, created_at, expires_at, revoked_at")
+        .select(
+          "id, user_id, plan_id, source, source_ref, created_at, expires_at, revoked_at, paid_cents"
+        )
         // one taken back still counts as a sale when it was refunded (refundedCents, below)
         .or("revoked_at.is.null,source.eq.purchase")
         .order("id")
@@ -259,6 +265,7 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
         expiresAt: g.revoked_at ?? g.expires_at,
         payment: optionOf(seat),
         programId: seat?.program_id ?? null,
+        ...(g.paid_cents != null ? { paidCents: g.paid_cents } : {}),
       };
       if (!g.revoked_at) return [sale];
       // taken back with no refund near: a Cohort paused for a failed installment, not a refunded sale

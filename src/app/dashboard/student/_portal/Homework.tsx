@@ -25,7 +25,7 @@ import { setEquipped } from "./equipped";
 import { Chevron, ExamBanner, Item, wearing } from "./HomeworkBits";
 import { HomeworkList } from "./HomeworkList";
 import { HomeworkReinforce } from "./HomeworkReinforce";
-import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
+import { Buddy, ClassButton } from "./HomeworkBuddy";
 import { ChallengeFlight, firstToday } from "./HomeworkChallenge";
 import { StreakLine } from "./flame/StreakFlame";
 import { useFreeDay } from "./flame/useFreeDay";
@@ -64,7 +64,7 @@ import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { Say } from "./settingsControls";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
 import { usePlay } from "./play/usePlay";
-import { ClassWaits, LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
+import { ClassWaits, LevelCheckLeft, MoreEndless, NextWorkshop, TodayWords } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
@@ -519,7 +519,7 @@ export default function Homework({
               wait={cheer ? 1.8 : 0.8}
             />
           </div>
-          <Ticker lines={matching && all && day.from === 0 ? [MATCHING_WORDS, ...lines] : lines} />
+          <TodayWords lines={lines} today={day.from === 0} />
           <ClassWaits />
           {/* the plan already leads with what the last exam cost them */}
           {!planned && <HomeworkReinforce />}

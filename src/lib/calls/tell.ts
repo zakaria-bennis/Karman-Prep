@@ -87,7 +87,8 @@ async function tellFounder(c: Call, news: CallNews): Promise<void> {
   if (error) console.error("[calls] the founder's email failed:", error.message ?? "unknown");
 }
 
-/** Best effort: the call is already kept. `key`: the secret of the family's own link. */
+/** Best effort: the call is already kept. `key`: the secret of the family's own link, or "mine" for the call of a
+ *  signed-in account. */
 export async function tellCall(c: Call, news: CallNews, key: string): Promise<void> {
   await Promise.allSettled([
     tellFounder(c, news),

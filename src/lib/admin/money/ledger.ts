@@ -65,6 +65,8 @@ export interface RawPurchase {
   programId?: string | null;
   /** Refunded in full and taken back: what it had cost, in cents. `expiresAt` is then the day it ended. */
   refundedCents?: number;
+  /** What was paid, when not the plan's own price (a Private order with its own hours or discount). */
+  paidCents?: number;
 }
 
 export interface RawRefund {
@@ -182,7 +184,9 @@ export function purchaseCharges(p: RawPurchase, now: number): Charge[] {
   }
   // Not recorded: counted at the full price on the day bought, and marked so.
   const kind: ChargeKind = p.planId === "cohort" && p.payment === null ? "booked" : "one_time";
-  return [{ ...base, at, amount: ONE_TIME_PLANS[p.planId].price, kind }];
+  return [
+    { ...base, at, amount: (p.paidCents ?? ONE_TIME_PLANS[p.planId].price * 100) / 100, kind },
+  ];
 }
 
 /** Every charge, oldest first. */

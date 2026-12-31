@@ -256,6 +256,7 @@ export function wyattView(asked: string | undefined): ParentView {
     parent: { firstName: null, email: null, isAdmin: false },
     children: [{ id: "wyatt", firstName: "Wyatt", name: "Wyatt", hours: "closed" }],
     child,
+    wait: null,
     seats: [],
     settings: {
       dailyTime: null,

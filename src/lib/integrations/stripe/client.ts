@@ -346,6 +346,58 @@ export async function createReservationCheckoutSession({
   });
 }
 
+/** Checkout for Private hours bought before the student has an account (src/lib/private-orders): a package at its
+ *  own price, or the founder's hours and discount at `cents`. Two a page, as a seat's: the list of ways and
+ *  `tap`. `once` makes two tabs opening the page at one moment share a checkout. */
+export async function createOrderCheckout(o: {
+  customerId: string;
+  orderId: string;
+  pack: "private-10" | "private-20";
+  /** A package bought on the site; null: the founder's own link. */
+  spec: StripePriceSpec | null;
+  hours: number;
+  cents: number;
+  buyerId: string | null;
+  receiptEmail: string;
+  returnUrl: string;
+  tap: boolean;
+  expiresAt?: number;
+  once: string;
+}) {
+  const metadata = {
+    ...AGREED,
+    orderId: o.orderId,
+    planId: o.pack,
+    hours: String(o.hours),
+    ...(o.buyerId ? { buyerId: o.buyerId } : {}),
+    ...(o.tap ? { way: "tap" } : {}),
+  };
+  const name = o.spec ? PLAN_NAMES[o.pack] : `Private tutoring, ${o.hours} hours`;
+  return stripe.checkout.sessions.create(
+    {
+      customer: o.customerId,
+      ui_mode: "elements",
+      return_url: o.returnUrl,
+      mode: "payment",
+      metadata,
+      ...(o.spec ? { allow_promotion_codes: true } : {}),
+      line_items: [
+        o.spec
+          ? { price: (await getCheckoutPrice(o.spec)).id, quantity: 1 }
+          : {
+              price_data: { currency: "usd", unit_amount: o.cents, product_data: { name } },
+              quantity: 1,
+            },
+      ],
+      payment_method_options: { card: { setup_future_usage: "on_session" } },
+      payment_intent_data: { receipt_email: o.receiptEmail, description: name, metadata },
+      ...expiry(o.expiresAt),
+      ...(await offered(o.tap, await payWays())),
+    },
+    { idempotencyKey: o.once }
+  );
+}
+
 /** What one of the page's two checkouts offers (see createReservationCheckoutSession), and that both
  *  take the mobile number: asked on our page above the list, or given by the wallet in one tap. */
 async function offered(tap: boolean, ways: PayWay[], trial = false) {

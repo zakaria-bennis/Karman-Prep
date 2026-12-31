@@ -96,13 +96,17 @@ export async function bookFreeCall(input: Booking): Promise<BookResult> {
   }
 }
 
-const KEY = z.string().regex(CALL_KEY);
+/** The secret in a family's link, or "mine": the call of the account that is signed in. */
+const KEY = z.union([z.literal("mine"), z.string().regex(CALL_KEY)]);
 
 async function change(key: string, at: number | null): Promise<ChangeResult> {
   if (!KEY.safeParse(key).success) return { ok: false, error: "gone" };
   if (!(await withinLimit("form", await actionIp()))) return { ok: false, error: "server" };
   try {
-    const done = await changeCall(key, at);
+    const account = key === "mine" ? await reservingAccount() : null;
+    const userId = account && (await userIdOf(account.clerkId));
+    if (key === "mine" && !userId) return { ok: false, error: "gone" };
+    const done = await changeCall(userId ? { userId } : key, at);
     if (typeof done === "string") return { ok: false, error: done };
     await tellCall(done, at === null ? "canceled" : "moved", key);
     return { ok: true };

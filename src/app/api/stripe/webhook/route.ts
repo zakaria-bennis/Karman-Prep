@@ -266,6 +266,13 @@ export const POST = withWebhookInstrumentation(
             }
             break;
           }
+          // Private hours bought before the student has an account (src/lib/private-orders)
+          if (session.metadata?.orderId) {
+            const { settleOrder } = await import("@/lib/private-orders/pay");
+            const outcome = await settleOrder(session, bank);
+            console.log(`[webhook] private order ${session.metadata.orderId}: ${outcome}`);
+            break;
+          }
           const meta = purchaseMetadataSchema.safeParse(session.metadata);
           if (!meta.success) {
             console.warn(

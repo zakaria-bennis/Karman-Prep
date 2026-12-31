@@ -1,5 +1,6 @@
 -- Undoes 20261231120000_private_calls.sql. Put the older code back first. Every call booked since is lost
--- (the request itself stays in marketing_leads), and so are the phones kept on accounts (Stripe has them).
+-- (the request itself stays in marketing_leads), so are every order's own record (Stripe has the payments; hours already
+-- on an account stay, at the plan's own number), and the phones kept on accounts (Stripe has them).
 -- erase_person as 20261230230000_tutor_parent_messages.sql left it: undo this file before that one
 create or replace function public.erase_person(p_user uuid, p_check boolean default false) returns void
 language plpgsql
@@ -172,5 +173,8 @@ $$;
 revoke all on function public.erase_person(uuid, boolean) from public, anon, authenticated;
 grant execute on function public.erase_person(uuid, boolean) to service_role;
 
+drop table if exists public.private_order_students;
+drop table if exists public.private_orders;
+alter table public.plan_grants drop column if exists hours, drop column if exists paid_cents;
 drop table if exists public.private_calls;
 alter table public.users drop column if exists phone;

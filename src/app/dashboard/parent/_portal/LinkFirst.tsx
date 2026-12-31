@@ -7,17 +7,17 @@
 // has been asked (paying connects nobody; the student says yes in their Settings), and billing for
 // the parent who paid. The linking rules and their abuse limits are in src/lib/parent
 // (student-invites.ts, invites.ts).
-import { useSearchParams } from "next/navigation";
-import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
-import { seatLinkWaiting } from "@/lib/parent/view";
+import { PRIVATE_ORDER } from "@/lib/marketing/private-order-copy";
+import { seatLinkWaiting, type ParentView } from "@/lib/parent/view";
 import { linkWithCodeAction, openSeatBillingAction } from "../actions";
 import { kit } from "@/components/portal-kit/kit";
 import { Piece } from "./bits";
 import { useParent } from "./context";
 import { SendLink } from "./SendLink";
+import { TutorWaits } from "./TutorWaits";
 import styles from "./styles";
 
 /** The code from a student's "Invite a parent" email. */
@@ -109,7 +109,7 @@ function SeatBilling({ id }: { id: string }) {
   );
 }
 
-type Seat = { name: string | null; path: string | null; asked: boolean; billingId: string | null };
+type Seat = ParentView["seats"][number];
 
 /** One paid seat whose student is not connected: its link to send, where it stands, and billing for
  *  the parent who paid. Also on Account, for a parent who already follows another student. */
@@ -129,10 +129,15 @@ export function SeatLink({ seat }: { seat: Seat }) {
         {seat.billingId && <SeatBilling id={seat.billingId} />}
       </Piece>
     );
+  const hours = PRIVATE_ORDER.seat;
   return (
-    <Piece title={name ? `${name}'s seat` : "Seat"}>
+    <Piece
+      title={seat.hours ? hours.title.replace("{name}", who) : name ? `${name}'s seat` : "Seat"}
+    >
       <p className={styles.lead}>
-        Paid. Send {who} their link. Once they have an account and connect you, this page fills in.
+        {seat.hours
+          ? hours.waiting.replace("{name}", who)
+          : `Paid. Send ${who} their link. Once they have an account and connect you, this page fills in.`}
       </p>
       <button
         type="button"
@@ -178,11 +183,9 @@ export function LinkFirst() {
   const { data } = useParent();
   // links this parent sent; a student who was asked on a paid seat is not a link (the seat says so)
   const waiting = data.invites.filter((i) => i.status === "waiting").length;
-  // sent here by checkout: a package is bought for a connected student (for-student.ts)
-  const asked = useSearchParams().get("buy");
-  const buying = PRIVATE_PACKAGES.some((p) => p.id === asked) ? asked : null;
   return (
     <div className={styles.first}>
+      <TutorWaits />
       {data.seats.map((s, i) => (
         <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />
       ))}
@@ -206,12 +209,6 @@ export function LinkFirst() {
             Send them a link. They make their account, connect it to yours and take the free test.
             Then their week shows here.
           </p>
-          {buying && (
-            <p className={styles.small}>
-              Private hours go on your student&rsquo;s account, so connect them first.{" "}
-              <a href={`/call?plan=${buying}`}>Or book a call</a>
-            </p>
-          )}
           {data.parent.isAdmin ? (
             <p className={styles.small}>An admin account can&rsquo;t be linked to a student.</p>
           ) : (

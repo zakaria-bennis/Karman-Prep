@@ -31,8 +31,11 @@ export function buyerWhat(planId: string): string {
 export function payAgainUrl(input: {
   checkoutSessionId: string;
   seat?: { id: string; parentToken: string | null } | null;
+  /** The page it was paid on, when it has its own. */
+  page?: string | null;
 }) {
   const { seat } = input;
+  if (input.page) return `${appUrl()}${input.page}`;
   if (!seat) return `${appUrl()}/checkout/pay?s=${input.checkoutSessionId}`;
   return `${appUrl()}${seatPayPath(seat.id, { parentToken: seat.parentToken })}`;
 }

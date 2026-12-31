@@ -131,9 +131,7 @@ export default function QuestionnaireClient({
   // ─── Submit ──────────────────────────────────────────────
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
-  const [done, setDone] = useState<{ tier: string; placement: Record<string, unknown> } | null>(
-    null
-  );
+  const [done, setDone] = useState<{ tier: string } | null>(null);
   const [validationErr, setValidationErr] = useState<string | null>(null);
 
   async function handleSubmit() {
@@ -167,14 +165,13 @@ export default function QuestionnaireClient({
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         tier?: string;
-        placement?: Record<string, unknown>;
         error?: string;
       };
       if (!res.ok || !body.ok) {
         setSubmitErr(body.error ?? `Submit failed (${res.status})`);
         return;
       }
-      setDone({ tier: body.tier ?? tier, placement: body.placement ?? {} });
+      setDone({ tier: body.tier ?? tier });
     } catch (err) {
       setSubmitErr((err as Error).message ?? "Network error");
     } finally {
@@ -204,7 +201,7 @@ export default function QuestionnaireClient({
       <div className="relative z-10 w-full max-w-xl rounded-3xl border border-ivory/10 bg-surface/[0.04] p-8 text-center shadow-2xl backdrop-blur-md">
         <CheckCircle2 className="mx-auto mb-4 h-14 w-14 text-success" />
         <h2 className="mb-2 text-2xl font-extrabold text-ivory">You&apos;re all set</h2>
-        <DoneSummary tier={done.tier} placement={done.placement} />
+        <DoneSummary tier={done.tier} />
         <button
           onClick={() => router.push("/dashboard/student")}
           className="mt-6 rounded-xl bg-gradient-to-r from-info via-gold to-gold px-6 py-3 font-bold text-ivory transition-all hover:from-info hover:via-gold hover:to-gold active:from-info active:via-gold active:to-gold"

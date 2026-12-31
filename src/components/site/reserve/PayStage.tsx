@@ -22,9 +22,11 @@ import type { StripeCheckoutElementsSdk } from "@stripe/stripe-js";
 import { track } from "@/lib/analytics/client";
 import { dialPhone, formatPhone, okPhone } from "@/lib/marketing/lead-rules";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
-import { formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import Paid, { type PaidProps } from "./Paid";
+import PayStudent, { studentGap, type StudentAsk, type StudentOf } from "./PayStudent";
+import PaySummary from "./PaySummary";
+import { billOf, money, type Bill, type CheckoutNow } from "./payBill";
 import { FONTS, appearance } from "./payLook";
 
 const W = RESERVE.payPage;
@@ -32,40 +34,12 @@ type Actions = Extract<
   Awaited<ReturnType<StripeCheckoutElementsSdk["loadActions"]>>,
   { type: "success" }
 >["actions"];
-type Session = ReturnType<Actions["getSession"]>;
+type Session = CheckoutNow;
 /** The order of the list: the card and the bank in sight, the rest under "More". */
 const ORDER = ["card", "us_bank_account", "klarna", "affirm", "cashapp", "amazon_pay"];
 /** How long the page waits on anything to do with the one-tap buttons (Stripe answering about them, or
  *  their own checkout opening) before it goes on without them: the card list works on its own. */
 const ONE_TAP_WAIT = 3500;
-/** The lines of the bill as Stripe holds them, in cents. */
-interface Bill {
-  subtotal: number;
-  discount: number;
-  total: number;
-  /** The promotion code that is on, and its "50" when it is a percentage. */
-  code: string | null;
-  off: number | null;
-  /** A renewing plan: what the next payment will be. */
-  next: number | null;
-}
-function billOf(s: Session): Bill {
-  const d = s.discountAmounts?.[0] ?? null;
-  return {
-    subtotal: s.total.subtotal.minorUnitsAmount,
-    discount: s.total.discount.minorUnitsAmount,
-    total: s.total.total.minorUnitsAmount,
-    code: d ? (d.promotionCode ?? d.displayName) : null,
-    off: d?.percentOff ?? null,
-    next: s.recurring?.dueNext.total.minorUnitsAmount ?? null,
-  };
-}
-/** "$69", or "$34.50" when there are cents. */
-function money(cents: number): string {
-  const n = cents / 100;
-  return Number.isInteger(n) ? formatPrice(n) : `$${n.toFixed(2)}`;
-}
-
 export interface PayStageProps {
   /** Which purchase this is, for the step counts only. */
   flow: "reserve" | "plan";
@@ -85,14 +59,22 @@ export interface PayStageProps {
   }>;
   /** Asked as a payment is pressed: false when this page may no longer take it (Private hours bought, or
    *  the seat paid, in another tab). The page then loads again, and says why. */
-  payable?: () => Promise<boolean>;
+  payable?: (typed: {
+    student: StudentOf | null;
+    phone: string;
+  }) => Promise<boolean | { field: "name" | "email"; said: string }>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
   tapSecret: string;
   publishableKey: string;
-  /** Back to where this was chosen. */
+  /** Back to where this was chosen; "" when it was not chosen on the site. */
   back: string;
+  /** Private hours a parent pays for: whose name and email are asked, between the contact information and the
+   *  payment method (founder, 2026-12-30). */
+  student?: StudentAsk;
+  /** Taken off by the founder: "10% off" and "-$399". `price` is then the price before it. */
+  off?: { label: string; cut: string } | null;
   title: string;
   /** "The 9-week cohort for the March 6 SAT", or the plan's name. */
   what: string;
@@ -105,7 +87,7 @@ export interface PayStageProps {
   /** After a deposit: "Then 3 payments, every two weeks" and "$300 each". Null when paid in full. */
   later: { label: string; each: string } | null;
   /** What it includes, as short lines. */
-  includes: readonly string[];
+  includes: readonly React.ReactNode[];
   /** The line under them: the guarantee, or that a plan can be cancelled. */
   promise: string;
   /** The account's email: where the receipt goes. */
@@ -150,10 +132,10 @@ export default function PayStage(p: PayStageProps) {
   // an American number comes back from Stripe as +1 and ten digits: shown the way it is typed here
   const [phone, setPhone] = useState(() => formatPhone(p.phone));
   const [phoneBad, setPhoneBad] = useState(false);
-  const [coding, setCoding] = useState(false);
-  const [code, setCode] = useState("");
-  const [codeBad, setCodeBad] = useState("");
-  const [applying, setApplying] = useState(false);
+  const [student, setStudent] = useState<StudentOf>(
+    () => p.student?.first ?? { self: false, name: "", email: "" }
+  );
+  const [studentBad, setStudentBad] = useState<ReturnType<typeof studentGap>>(null);
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState("");
   /** The payment did not load: Pay is off, and Try again opens it anew. `tries` counts the presses. */
@@ -175,7 +157,7 @@ export default function PayStage(p: PayStageProps) {
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
   const finish = async (session: Session) => {
     const settled: Awaited<ReturnType<PayStageProps["settle"]>> = await p
-      .settle(session.id, dialPhone(phoneNow.current))
+      .settle(session.id, dialPhone(typed.current.phone))
       .catch(() => ({ state: "paid", phone: "" }));
     track("form_step", { form: p.flow, step: "pay-page", kind: "next" });
     // the address now names the checkout that was paid (the one-tap buttons have their own), so
@@ -201,23 +183,38 @@ export default function PayStage(p: PayStageProps) {
     });
   };
 
-  /** Whether the mobile number is there; when it is not, says so and goes to the field. Read from a ref,
-   *  because the one-tap buttons are wired up once, when the page opens. */
-  const phoneNow = useRef(phone);
-  phoneNow.current = phone;
-  const phoneOk = (): boolean => {
-    if (okPhone(phoneNow.current)) return true;
-    setPhoneBad(true);
-    document.getElementById("co-phone")?.focus();
-    return false;
+  /** Whether everything a payment needs is there: the mobile number, and the student. When something is not, says
+   *  what beside each and goes to the first. Read from refs, because the one-tap buttons are wired up once. */
+  const typed = useRef({ phone, student });
+  typed.current = { phone, student };
+  const missing = p.student ? studentGap(student, p.student.w) : null;
+  const whole = okPhone(phone) && !missing;
+  const filled = (): boolean => {
+    const now = typed.current;
+    const noPhone = !okPhone(now.phone);
+    const gap = p.student ? studentGap(now.student, p.student.w) : null;
+    setPhoneBad(noPhone);
+    setStudentBad(gap);
+    const go = noPhone ? "co-phone" : gap ? `co-student-${gap.field}` : null;
+    if (go) document.getElementById(go)?.focus();
+    return !go;
   };
 
   /** Whether to go on and charge. A page that may no longer be paid loads again; an answer that never
    *  came charges nothing and says so. */
   const mayPay = async (): Promise<boolean> => {
     if (!p.payable) return true;
-    const open = await p.payable().catch(() => null);
-    if (open) return true;
+    const { phone: number, student: who } = typed.current;
+    const open = await p
+      .payable({ student: p.student ? who : null, phone: dialPhone(number) })
+      .catch(() => null);
+    if (open === true) return true;
+    if (open && typeof open === "object") {
+      setBusy(false);
+      setStudentBad(open);
+      document.getElementById(`co-student-${open.field}`)?.focus();
+      return false;
+    }
     if (open === false) window.location.reload();
     else {
       setBusy(false);
@@ -302,6 +299,10 @@ export default function PayStage(p: PayStageProps) {
           buttonType: { applePay: "plain", googlePay: "plain" },
           buttonTheme: { applePay: logo, googlePay: logo },
           paymentMethods: { applePay: "always", googlePay: "always", link: "auto" },
+          // every button in sight, two to a row where there is room: left to itself Stripe draws one row
+          // and hides the rest in a menu, so a phone could show Link and no Apple Pay
+          paymentMethodOrder: ["apple_pay", "google_pay", "link"],
+          layout: { maxColumns: 2, overflow: "never" },
         } as unknown as OneTap);
         // Stripe says which buttons it can show here, or nothing when there are none
         // (the event is newer than the installed type definitions)
@@ -316,7 +317,7 @@ export default function PayStage(p: PayStageProps) {
         listen.on("availablepaymentmethodschange", heard);
         one.on("confirm", async (event) => {
           // the cover over the buttons (below) asks first; nothing is charged without a number either way
-          if (!phoneOk()) return event.paymentFailed({ reason: "fail" });
+          if (!filled()) return event.paymentFailed({ reason: "fail" });
           setBusy(true);
           setBad("");
           track("form_step", { form: p.flow, step: "pay-page", kind: "choice", value: "one-tap" });
@@ -382,7 +383,7 @@ export default function PayStage(p: PayStageProps) {
   async function pay() {
     const go = actions.current;
     if (busy || !go) return;
-    if (!phoneOk()) return;
+    if (!filled()) return;
     setBusy(true);
     setBad("");
     if (!(await mayPay())) return;
@@ -397,22 +398,15 @@ export default function PayStage(p: PayStageProps) {
     await finish(result.session);
   }
 
-  async function applyCode() {
-    const go = actions.current;
-    const typed = code.trim();
-    if (!go || !typed || applying) return;
-    setApplying(true);
-    setCodeBad("");
-    const result = await go.applyPromotionCode(typed).catch(() => null);
+  async function applyCode(typed: string): Promise<boolean> {
+    const result = await actions.current?.applyPromotionCode(typed).catch(() => null);
     // the one-tap buttons charge their own checkout, so the code goes on it too
     if (result?.type === "success")
       await tapActions.current?.applyPromotionCode(typed).catch(() => null);
-    setApplying(false);
-    if (result?.type !== "success") return setCodeBad(W.code.bad);
+    if (result?.type !== "success") return false;
     track("form_step", { form: p.flow, step: "pay-page", kind: "choice", value: "code" });
     setBill(billOf(result.session));
-    setCoding(false);
-    setCode("");
+    return true;
   }
   async function removeCode() {
     const result = await actions.current?.removePromotionCode().catch(() => null);
@@ -436,7 +430,6 @@ export default function PayStage(p: PayStageProps) {
 
   const total = bill ? money(bill.total) : p.trial ? money(0) : p.amount;
   const firstPayment = bill?.next != null ? money(bill.next) : p.price;
-  const cut = bill && bill.discount > 0 ? bill : null;
   const named = (W.ways as Record<string, string>)[way];
   const label =
     way === "us_bank_account" && !p.trial
@@ -449,119 +442,7 @@ export default function PayStage(p: PayStageProps) {
 
   return (
     <div className="gq-card co" data-ready={ready || undefined}>
-      <aside className="co-sum">
-        <a className="co-back" href={p.back}>
-          {RESERVE.back}
-        </a>
-        <h1>{p.title}</h1>
-        <p className="co-price">
-          <span className="num">{p.trial ? money(0) : p.amount}</span>
-          {p.trial ? <span>{p.trial.today}</span> : p.per ? <span>{p.per}</span> : null}
-        </p>
-        {p.trial ? (
-          <ol className="co-steps">
-            {p.trial.steps.map((step) => (
-              <li key={step.when}>
-                <b>{step.when}</b>
-                <span>{step.what}</span>
-              </li>
-            ))}
-          </ol>
-        ) : null}
-        <div className="co-bill">
-          <p>
-            <span>{p.what}</span>
-            <span className="num">{p.price}</span>
-          </p>
-          {p.later ? (
-            <>
-              <p>
-                <span>{W.deposit}</span>
-                <span className="num">{p.amount}</span>
-              </p>
-              <p>
-                <span>{p.later.label}</span>
-                <span className="num">{p.later.each}</span>
-              </p>
-            </>
-          ) : p.trial ? null : (
-            <p>
-              <span>{W.subtotal}</span>
-              <span className="num">{bill ? money(bill.subtotal) : p.amount}</span>
-            </p>
-          )}
-          {cut ? (
-            <p className="co-cut">
-              <span>
-                <button
-                  type="button"
-                  className="co-tag"
-                  onClick={removeCode}
-                  aria-label={W.code.remove.replace("{code}", cut.code ?? "")}
-                >
-                  {cut.code}
-                  <i aria-hidden="true" />
-                </button>
-                {cut.off ? <em>{W.code.off.replace("{percent}", String(cut.off))}</em> : null}
-              </span>
-              <span className="num">-{money(cut.discount)}</span>
-            </p>
-          ) : p.promo && coding ? (
-            <form
-              className="co-code"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void applyCode();
-              }}
-            >
-              <input
-                autoFocus
-                value={code}
-                onChange={(e) => {
-                  setCode(e.target.value);
-                  setCodeBad("");
-                }}
-                aria-label={W.code.field}
-                placeholder={W.code.field}
-                aria-invalid={codeBad ? true : undefined}
-                autoCapitalize="characters"
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={40}
-              />
-              <button type="submit" data-busy={applying || undefined} disabled={!code.trim()}>
-                {W.code.apply}
-              </button>
-            </form>
-          ) : p.promo ? (
-            <button type="button" className="co-add" onClick={() => setCoding(true)}>
-              {W.code.add}
-            </button>
-          ) : null}
-          {codeBad && !cut ? (
-            <p className="rs-msg co-msg" role="alert">
-              {codeBad}
-            </p>
-          ) : null}
-          {p.later || cut || !p.per || p.trial ? (
-            <p className="co-total">
-              <span>{W.total}</span>
-              <span className="num">{total}</span>
-            </p>
-          ) : null}
-          {cut && p.per && bill?.next != null && bill.next !== bill.total ? (
-            <p className="co-then">
-              {W.code.then.replace("{amount}", money(bill.next)).replace("{per}", p.per)}
-            </p>
-          ) : null}
-        </div>
-        <ul className="co-incl">
-          {p.includes.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-        <p className="co-promise">{p.promise}</p>
-      </aside>
+      <PaySummary p={p} bill={bill} total={total} onCode={applyCode} onRemove={removeCode} />
 
       <section className="co-pay" aria-label={p.title}>
         {ready ? null : <i className="co-wait" role="status" aria-label={W.loading} />}
@@ -569,15 +450,15 @@ export default function PayStage(p: PayStageProps) {
         {p.info ? <p className="co-info">{p.info}</p> : null}
         <div className="co-fast" data-off={oneTap ? undefined : ""}>
           <div className="co-tap">
-            <div className="co-express" ref={express} inert={!okPhone(phone)} />
-            {/* the founder calls every family who pays, so one tap needs the number too (2026-12-30): until it
-                is there, a press on these buttons goes to its field */}
-            {okPhone(phone) ? null : (
+            <div className="co-express" ref={express} inert={!whole} />
+            {/* the founder calls every family who pays, and the hours are for somebody, so one tap needs both
+                too (2026-12-30): until they are there, a press on these buttons goes to what is missing */}
+            {whole ? null : (
               <button
                 type="button"
                 className="co-ask"
-                aria-label={RESERVE.errors.phone}
-                onClick={phoneOk}
+                aria-label={okPhone(phone) ? missing?.said : RESERVE.errors.phone}
+                onClick={filled}
               />
             )}
           </div>
@@ -620,6 +501,22 @@ export default function PayStage(p: PayStageProps) {
             </p>
           ) : null}
         </div>
+
+        {p.student ? (
+          <PayStudent
+            ask={p.student}
+            value={student}
+            bad={studentBad}
+            onChange={(next) => {
+              setStudent(next);
+              setStudentBad(null);
+            }}
+            onLeave={(field) => {
+              const gap = studentGap(typed.current.student, p.student!.w);
+              if (gap?.field === field && typed.current.student[field]) setStudentBad(gap);
+            }}
+          />
+        ) : null}
 
         <div className="co-part">
           <h2>{W.method}</h2>

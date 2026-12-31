@@ -7,7 +7,15 @@
 --     key_hash      the fingerprint of the secret in the family's own link, to move or cancel with no
 --                   account. The secret itself is never kept.
 --   users.phone     the mobile number a buyer gave with a payment. It was only on the Stripe customer.
---   erase_person    deletes the calls and empties the phone. As 20261230230000 otherwise, so
+--   private_orders  Private hours being bought, one row a purchase, before anybody has to have an account.
+--     made_for      'site': a package picked on the site. 'link': the page the founder makes after a call, with
+--                   his own hours and discount; it stops at `expires_at` or when he turns it off (`canceled_at`).
+--     amount_cents  what is due, worked out by the server when the order is made. paid_cents: what was paid.
+--     checkout_id, tap_id   the two open Stripe checkouts (the list of ways, the one-tap buttons).
+--     paid_checkout         the one that paid. Only one ever can: it is written once.
+--   private_order_students  who the hours are for. They wait there until the student has an account (user_id).
+--   plan_grants.hours, paid_cents   a package of another size than the plan's own, and what was paid for it.
+--   erase_person    deletes the calls, empties the phone, and takes the person out of the orders. As 20261230230000 otherwise, so
 --                   this runs after that one.
 -- Read and written by the server (service role) only.
 --
@@ -43,6 +51,63 @@ comment on table public.private_calls is 'Free calls booked with the founder. Se
 
 alter table public.users add column if not exists phone text;
 comment on column public.users.phone is 'The mobile number this person gave when they paid.';
+
+create table if not exists public.private_orders (
+  id uuid primary key default gen_random_uuid(),
+  made_for text not null check (made_for in ('site', 'link')),
+  pack text check (pack in ('private-10', 'private-20')),
+  family text not null default '',
+  payer_name text not null default '',
+  payer_email text not null,
+  payer_phone text,
+  payer_id uuid references public.users (id) on delete set null,
+  for_self boolean not null default false,
+  hours integer not null check (hours between 1 and 100),
+  list_cents integer not null check (list_cents > 0),
+  off_percent integer check (off_percent between 1 and 99),
+  off_cents integer check (off_cents > 0),
+  amount_cents integer not null check (amount_cents between 100 and list_cents),
+  first_session timestamptz,
+  expires_at timestamptz,
+  canceled_at timestamptz,
+  stripe_customer_id text,
+  checkout_id text,
+  tap_id text,
+  paid_checkout text unique,
+  paid_cents integer,
+  paid_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint private_orders_one_discount check (off_percent is null or off_cents is null),
+  constraint private_orders_link_ends check (made_for = 'site' or expires_at is not null)
+);
+create index if not exists private_orders_payer_idx on public.private_orders (payer_id);
+create index if not exists private_orders_email_idx on public.private_orders (lower(payer_email));
+
+create table if not exists public.private_order_students (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.private_orders (id) on delete cascade,
+  place integer not null default 0,
+  name text not null,
+  email text not null,
+  hours integer not null check (hours between 1 and 100),
+  user_id uuid references public.users (id) on delete set null,
+  joined_at timestamptz,
+  unique (order_id, place)
+);
+create unique index if not exists private_order_students_email_idx
+  on public.private_order_students (order_id, lower(email)) where email <> '';
+create index if not exists private_order_students_user_idx on public.private_order_students (user_id);
+
+alter table public.private_orders enable row level security;
+alter table public.private_order_students enable row level security;
+revoke all on public.private_orders, public.private_order_students from anon, authenticated;
+comment on table public.private_orders is 'Private hours being bought, with or without an account. Server only.';
+comment on table public.private_order_students is 'Who a Private order is for. Server only.';
+
+alter table public.plan_grants add column if not exists hours integer check (hours between 1 and 100);
+alter table public.plan_grants add column if not exists paid_cents integer check (paid_cents >= 0);
+comment on column public.plan_grants.hours is 'Hours in this package, when not the plan''s own number.';
+comment on column public.plan_grants.paid_cents is 'What was paid for it, when not the plan''s own price.';
 
 create or replace function public.erase_person(p_user uuid, p_check boolean default false) returns void
 language plpgsql
@@ -140,6 +205,10 @@ begin
   -- by email: what the CRM and the forms kept, and invites still waiting
   delete from public.marketing_leads where lower(email) = lower(who.email);
   delete from public.private_calls where lower(email) = lower(who.email);
+  update public.private_orders set payer_name = '', payer_email = '', payer_phone = null, family = '', payer_id = null
+    where payer_id = p_user or lower(payer_email) = lower(who.email);
+  update public.private_order_students set name = '', email = '', user_id = null
+    where user_id = p_user or lower(email) = lower(who.email);
   delete from public.crm_contacts where contact_key in (lower(btrim(who.email)), 'user:' || p_user);
   delete from public.school_invites where lower(email) = lower(who.email) or accepted_user_id = p_user;
   delete from public.failed_emails where position(lower(who.email) in lower(payload::text)) > 0;

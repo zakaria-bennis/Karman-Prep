@@ -1,6 +1,7 @@
 "use client";
 
 // Home answers one thing: how is this week going, and what is next (founder, 2026-12-30). In order:
+//   Matching with a tutor   for Private without one yet, with the call (TutorWaits.tsx)
 //   What needs the parent   one line with its button, only when there is something (attention.ts)
 //   Next                    the session or class, on the exam's banner; nothing on a plan without them
 //   The score               where it is now, the goal and the last month (ScoreNow.tsx)
@@ -18,6 +19,7 @@ import { StateMark } from "./figures";
 import { NextBanner } from "./NextBanner";
 import { ScoreNow } from "./ScoreNow";
 import styles from "./styles";
+import { TutorWaits } from "./TutorWaits";
 import { weekOf } from "./week";
 
 function Attention() {
@@ -103,6 +105,7 @@ export function Home() {
   const unread = (child.private || child.guaranteed) && child.failed.includes("sessions");
   return (
     <div className={styles.home}>
+      <TutorWaits />
       <Attention />
       {next ? <NextBanner key={next.id} session={next} /> : unread && <DidntLoad />}
       <div className={styles.halves}>

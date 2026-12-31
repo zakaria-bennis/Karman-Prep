@@ -6,7 +6,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import { isErased } from "@/lib/account/erased";
 import { accountName } from "@/lib/moderation/names";
 import { createAdminClient } from "@/lib/supabase/server";
-import { accountEmail } from "./account-email";
+import { accountEmail, verifiedPrimaryEmail } from "./account-email";
 
 /** The `users.id` for this Clerk account, creating a student record if there is none. Null if it could
  *  not be read or made, or was deleted (no Clerk session in this request, or the database refused). */
@@ -38,5 +38,12 @@ export async function ensureUserRow(clerkId: string): Promise<string | null> {
     console.error("[ensure-user] could not create the record", error);
     return null;
   }
-  return (await find())?.id ?? null;
+  const id = (await find())?.id ?? null;
+  // Private hours somebody bought for this address wait for the account (src/lib/private-orders)
+  const email = verifiedPrimaryEmail(clerk);
+  if (id && email) {
+    const { hoursForNewAccount } = await import("@/lib/private-orders/join");
+    await hoursForNewAccount(email, { id, clerk_id: clerkId });
+  }
+  return id;
 }

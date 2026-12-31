@@ -72,7 +72,13 @@ export interface StudentBookings {
   moves: number[];
 }
 
-type GrantRow = { plan_id: string; starts_at: string; expires_at: string | null };
+type GrantRow = {
+  plan_id: string;
+  starts_at: string;
+  expires_at: string | null;
+  /** A package of another size than the plan's own (a link the founder made, siblings sharing one). */
+  hours?: number | null;
+};
 type ChangeRow = {
   kind: "move" | "cancel";
   created_at: string;
@@ -135,7 +141,7 @@ export async function loadStudentBookings(
   const grants = rows<GrantRow>(
     await db
       .from("plan_grants")
-      .select("plan_id, starts_at, expires_at")
+      .select("plan_id, starts_at, expires_at, hours")
       .eq("user_id", who.clerkId)
       .in("plan_id", ["private-10", "private-20"])
       .is("revoked_at", null)
@@ -192,7 +198,7 @@ export async function loadStudentBookings(
   }));
 
   const packagesHours = grants.length
-    ? grants.reduce((n, g) => n + packHours(g.plan_id as Pack), 0)
+    ? grants.reduce((n, g) => n + (g.hours ?? packHours(g.plan_id as Pack)), 0)
     : grantsOnly
       ? 0
       : packHours(who.pack);

@@ -401,7 +401,9 @@ export async function boughtWith(pi: Stripe.PaymentIntent): Promise<Bought | nul
     return {
       ...base,
       paidFor: meta.planId === "cohort" ? (deposit ? "cohort-deposit" : "cohort") : "package",
-      what: planLabel(meta.planId, meta.term),
+      what: meta.orderId
+        ? `Private tutoring, ${meta.hours} hours`
+        : planLabel(meta.planId, meta.term),
       planId: meta.planId,
       checkoutSession: data[0]?.id ?? null,
     };
@@ -526,6 +528,14 @@ async function onHoursRefund(
 
 // ---------- a bank payment that failed ----------
 
+/** The payment page of a Private order (src/lib/private-orders), loaded only for one. */
+async function orderPage(orderId: string | undefined): Promise<string | null> {
+  if (!orderId) return null;
+  const { orderById, payPageOf } = await import("@/lib/private-orders/store");
+  const order = await orderById(orderId);
+  return order && payPageOf(order);
+}
+
 /** A checkout paid from a bank whose money never arrived (checkout.session.async_payment_failed). */
 export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
   // the one-tap buttons' checkout and the old guest flow never use a bank
@@ -538,7 +548,10 @@ export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
   const seatId = session.metadata?.reservationId;
   const buyer = seatId
     ? await payerOf({ userId: null, reservationId: seatId }, null)
-    : await buyerOf(session.metadata?.userId ?? null, session.customer_details?.phone ?? null);
+    : await buyerOf(
+        session.metadata?.userId ?? session.metadata?.buyerId ?? null,
+        session.customer_details?.phone ?? null
+      );
   const ended = action === "end-subscription" && !!subId;
   await alertOnce(
     `bank-failed:${session.id}`,
@@ -559,6 +572,7 @@ export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
       amount: money(session.amount_total ?? 0),
       url: payAgainUrl({
         checkoutSessionId: session.id,
+        page: await orderPage(session.metadata?.orderId),
         seat: seatId ? { id: seatId, parentToken: await parentTokenOf(seatId) } : null,
       }),
       paused: ended ? buyerWhat(planId) : null,

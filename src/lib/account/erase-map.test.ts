@@ -4,7 +4,7 @@ import { GOES_WITH, HANDLED, KEPT, STAFF } from "./erase-map";
 
 const DIR = "supabase/migrations/";
 const PERSON =
-  /(user_ids?|clerk_ids?|student_ids?|parent_ids?|sender_id|recipient_id|recipient_emails|attended_emails|email|phone|first_name|last_name|parent_name|author_name|email_signature|_collected)$/;
+  /(user_ids?|clerk_ids?|student_ids?|parent_ids?|sender_id|recipient_id|recipient_emails|attended_emails|email|phone|first_name|last_name|parent_name|payer_id|payer_name|author_name|email_signature|_collected)$/;
 
 /** Every column that names a person, as the migrations leave the database. */
 function personColumns(): Set<string> {

@@ -12,10 +12,14 @@ import { PLAN_LABEL } from "@/lib/admin/plans";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { slotWords } from "@/lib/admin/portal/slot";
 import { formatPhone } from "@/lib/marketing/lead-rules";
+import { firstName, hoursWords, namesOf } from "@/lib/marketing/private-order-copy";
+import { linkOver, linkPath, ordersOfPayer } from "@/lib/private-orders/store";
+import { appUrl } from "@/lib/reserve/notify";
 import { kit } from "@/components/portal-kit/kit";
 import { Avatar, Chip, Empty, Facts, Pane, Row, Rows, day, ui, when } from "../../_portal/ui";
 import op from "../../_portal/opens.module.css";
 import { FollowUps, Notes, OwnerPicker, StagePicker, Tags } from "./Editors";
+import { PaymentLink } from "./PaymentLink";
 import c from "./contact.module.css";
 
 export const metadata: Metadata = { title: "Contact | Karman admin" };
@@ -42,7 +46,11 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
   const p = data.contacts.find((x) => x.ids.includes(id));
   if (!p) notFound();
   if (p.id !== id) redirect(`/admin/crm/${p.id}`);
-  const extras = await loadContactExtras(p.key);
+  const [extras, orders] = await Promise.all([
+    loadContactExtras(p.key),
+    p.email ? ordersOfPayer({ email: p.email }).catch(() => []) : [],
+  ]);
+  const links = orders.filter((o) => o.made_for === "link").slice(0, 5);
   const authors = new Map(data.owners.map((o) => [o.id, o.name]));
   const phone = [...p.leads.map((l) => l.details?.phone), ...p.accounts.map((a) => a.phone)].find(
     (x) => typeof x === "string" && x
@@ -91,6 +99,29 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
           </header>
           <StagePicker contactKey={p.key} stage={p.stage} derived={p.derivedStage} />
         </Pane>
+
+        {p.email && p.type !== "school" && (
+          <Pane title="Payment link">
+            <PaymentLink
+              payer={{
+                name: p.name === p.email ? "" : p.name,
+                email: p.email,
+                phone: phone ?? null,
+              }}
+              links={links.map((o) => ({
+                id: o.id,
+                url: `${appUrl()}${linkPath(o)}`,
+                what: `${hoursWords(o.hours)} for ${namesOf(o.students.map((s) => firstName(s.name)))}, ${formatCents(o.amount_cents)}`,
+                state: o.paid_at
+                  ? `Paid ${day(o.paid_at)}`
+                  : linkOver(o, now.getTime())
+                    ? "Off"
+                    : `Works until ${day(o.expires_at)}`,
+                open: !o.paid_checkout && !linkOver(o, now.getTime()),
+              }))}
+            />
+          </Pane>
+        )}
 
         <Pane title="Notes">
           <Notes

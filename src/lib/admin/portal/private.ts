@@ -128,10 +128,16 @@ export async function waitingForTutor(): Promise<NoTutorYet[]> {
 export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
   const db = adb();
   const [grants, extra, assignments, bookings, tutors] = await Promise.all([
-    rows<{ user_id: string; plan_id: string; created_at: string; revoked_at: string | null }>(
+    rows<{
+      user_id: string;
+      plan_id: string;
+      created_at: string;
+      revoked_at: string | null;
+      hours: number | null;
+    }>(
       db
         .from("plan_grants")
-        .select("user_id, plan_id, created_at, revoked_at")
+        .select("user_id, plan_id, created_at, revoked_at, hours")
         .in("plan_id", ["private-10", "private-20"])
         .is("revoked_at", null)
     ),
@@ -174,7 +180,8 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
   const byClerk = new Map(students.map((u) => [u.clerk_id, u]));
   const byId = new Map(students.map((u) => [u.id, u]));
   const tutorBy = new Map(tutors.map((t) => [t.id, t]));
-  const hoursOf = (plan: string) => PRIVATE_PACKAGES.find((p) => p.id === plan)?.hours ?? 0;
+  const hoursOf = (g: { plan_id: string; hours: number | null }) =>
+    g.hours ?? PRIVATE_PACKAGES.find((p) => p.id === g.plan_id)?.hours ?? 0;
 
   const list: PrivateStudent[] = [];
   const seen = new Set<string>();
@@ -194,7 +201,7 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
       .filter((b) => b.status === "scheduled" && Date.parse(b.scheduled_start) >= now)
       .reduce((t, b) => t + (b.duration_minutes ?? 60) / 60, 0);
     const bought =
-      grants.filter((x) => x.user_id === g.user_id).reduce((t, x) => t + hoursOf(x.plan_id), 0) +
+      grants.filter((x) => x.user_id === g.user_id).reduce((t, x) => t + hoursOf(x), 0) +
       extra.filter((e) => e.user_id === u.id).reduce((t, e) => t + e.hours, 0);
     const tutorId = tutorIdOf(u.id, assignments, mine);
     const next =
@@ -262,7 +269,7 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
     calendar,
     sold: {
       packages: grants.length,
-      hours: grants.reduce((t, g) => t + hoursOf(g.plan_id), 0),
+      hours: grants.reduce((t, g) => t + hoursOf(g), 0),
       extra: extra.reduce((t, e) => t + e.hours, 0),
     },
   };
