@@ -71,3 +71,14 @@ export function dayIn(zone: string, ms: number): string {
     return new Date(ms).toISOString().slice(0, 10);
   }
 }
+
+/** A read the page can do without: a failed one counts as empty. The students, classes and sessions
+ *  are `needed`, so the page says it didn't load. */
+export async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+  try {
+    const { data, error } = await q;
+    return error || !data ? [] : (data as T[]);
+  } catch {
+    return [];
+  }
+}

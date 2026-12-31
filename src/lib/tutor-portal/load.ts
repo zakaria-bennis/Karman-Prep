@@ -15,7 +15,6 @@ import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { chatMarksOf } from "./chat-marks";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { tutorCalendar } from "@/lib/tutor-calendar/connection";
-import { closedAmong } from "@/lib/chat/refunded";
 import { awayOf } from "./away";
 import { tourState } from "./tour-state";
 import { ownSessions } from "./own-sessions";
@@ -24,7 +23,8 @@ import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
 import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
-import { again, allPages, chunks, dayIn, needed } from "./paged";
+import { again, allPages, chunks, dayIn, needed, rows } from "./paged";
+import { unreadChats } from "./unread-chats";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payRows, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
@@ -39,23 +39,11 @@ import type {
   TutorData,
   TutorSession,
   Track,
-  UnreadChat,
 } from "./types";
 
 const DAY = 86_400_000;
 type Db = SupabaseClient;
 const db = () => createAdminClient() as unknown as Db;
-
-/** A read the page can do without: a failed one counts as empty. The students, classes and sessions
- *  are `needed` (paged.ts), so the page says it didn't load. */
-async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
-  try {
-    const { data, error } = await q;
-    return error || !data ? [] : (data as T[]);
-  } catch {
-    return [];
-  }
-}
 
 export type Person = {
   id: string;
@@ -576,51 +564,6 @@ async function proAsksOf(roster: RosterStudent[], nowMs: number): Promise<ProAsk
     console.error("[tutor portal] the SAT dates waiting for a yes could not be read:", e);
     return [];
   }
-}
-
-/** What students have written that the tutor has not opened, one row a student. */
-async function unreadChats(userId: string, roster: RosterStudent[]): Promise<UnreadChat[]> {
-  if (roster.length === 0) return [];
-  const got = await rows<{
-    sender_id: string;
-    content: string | null;
-    question: unknown;
-    created_at: string;
-  }>(
-    db()
-      .from("direct_messages")
-      .select("sender_id, content, question, created_at")
-      .eq("recipient_id", userId)
-      .in(
-        "sender_id",
-        roster.map((s) => s.id)
-      )
-      .is("read_at", null)
-      .neq("moderation_status", "rejected")
-      .order("created_at", { ascending: false })
-      .limit(200)
-  );
-  // a chat a refund has closed is not one to open; one where that cannot be read shows no words
-  const checked = await closedAmong(userId, [...new Set(got.map((m) => m.sender_id))]).catch(
-    (e: unknown) => (console.error("[tutor portal] closed chats could not be read:", e), null)
-  );
-  const by = new Map<string, UnreadChat>();
-  for (const m of got) {
-    if (checked?.closed.has(m.sender_id)) continue;
-    const seen = by.get(m.sender_id);
-    if (seen) seen.count++;
-    else
-      by.set(m.sender_id, {
-        studentId: m.sender_id,
-        count: 1,
-        last:
-          !checked || checked.unread.has(m.sender_id)
-            ? "New message"
-            : m.content?.trim() || (m.question ? "Sent a question" : "Sent a picture"),
-        at: m.created_at,
-      });
-  }
-  return [...by.values()];
 }
 
 /** An affiliate tutor: the students on their code, when they meet, the code and its seats. */
