@@ -103,8 +103,8 @@ export default function Rewards({
 }) {
   const still = useStill();
   const [page, setPage] = useState<(typeof PAGES)[number]>("Cards");
-  /* every skill card on the whole screen: opened by its button (true) or on one card (its skill) */
-  const [cards, setCards] = useState<string | true | null>(null);
+  /* every skill card on the whole screen (""), or one of them brought close (its skill) */
+  const [cards, setCards] = useState<string | null>(null);
   useTabHome("rewards", () => setCards(null));
   /* a signed-in student's own coins, things and passes, saved as they change */
   const data = usePortalData();
@@ -216,12 +216,16 @@ export default function Rewards({
         recheck();
       });
   const [wardrobe, setWardrobe] = useState(false);
-  // a step of the browser's Back too: Back, or a swipe on a phone, leaves it for Rewards
+  // the wardrobe, the cards and a card brought close are steps of the browser's Back too: Back, or a swipe on a phone,
+  // leaves each for what was under it
   useBackSteps({
     owner: "rewards",
     on: true,
-    open: wardrobe ? ["wardrobe"] : [],
-    show: ([open]) => setWardrobe(!!open),
+    open: wardrobe ? ["wardrobe"] : cards === null ? [] : cards ? ["cards", cards] : ["cards"],
+    show: ([open, skill]) => {
+      setWardrobe(open === "wardrobe");
+      setCards(open === "cards" ? (skill ?? "") : null);
+    },
   });
   // the wardrobe is a screen of its own: the page's title names it and its back pill leaves it
   useEffect(() => {
@@ -309,10 +313,11 @@ export default function Rewards({
   const has = isUnlocked(chosen);
   const hidden = chosen.mystery && !has;
 
-  if (cards)
+  if (cards !== null)
     return (
       <SkillCards
-        asked={cards === true ? undefined : cards}
+        close={cards || null}
+        onClose={(skill) => setCards(skill ?? "")}
         onSkill={(section, skill, domain) => onSkill({ section, skill, domain })}
         onBack={() => setCards(null)}
       />
@@ -379,7 +384,7 @@ export default function Rewards({
 
       {show("Cards") && (
         <div className={lib.panel} {...on("Cards")}>
-          <RewardsCards onOpen={(skill) => setCards(skill ?? true)} />
+          <RewardsCards onOpen={(skill) => setCards(skill ?? "")} />
         </div>
       )}
 

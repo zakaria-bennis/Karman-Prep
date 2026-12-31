@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { memoryBank } from "@/test/memory-bank";
 import { memorySupabase } from "@/test/memory-supabase";
 import { memoryPoolRows } from "@/test/memory-pool-rows";
-import { SLOTS, TRIP_MS, stagesOf } from "@/test/stages";
+import { SLOTS, STAGES_NOW, TRIP_MS, stagesOf } from "@/test/stages";
 import type { RunView } from "@/lib/assembler/run-types";
 
 vi.mock("server-only", () => ({}));
@@ -174,7 +174,7 @@ describe("the trips a step waits for", { timeout: 120_000 }, () => {
     const run = viewOf(await free(() => play.actionStartSkillSet({ skillId: "m-circles" })));
     db.tables.users[0].role = "parent";
     const before = db.stats.writes.length;
-    const day = challengeDayKey(new Date());
+    const day = challengeDayKey(STAGES_NOW);
     const asked: (() => Promise<Done>)[] = [
       () => play.actionStartSkillSet({ skillId: "m-linear-functions" }),
       () => play.actionStartEndless({ scope: { kind: "skill", skillId: "m-linear-functions" } }),
@@ -208,8 +208,8 @@ describe("the trips a step waits for", { timeout: 120_000 }, () => {
       student_id: STUDENT,
       kind: "practice-set",
       scope: `old-${i}`,
-      started_at: new Date().toISOString(),
-      completed_at: new Date().toISOString(),
+      started_at: STAGES_NOW.toISOString(),
+      completed_at: STAGES_NOW.toISOString(),
     }));
     const before = db.stats.writes.length;
     for (const ask of [
@@ -236,7 +236,7 @@ describe("the trips a step waits for", { timeout: 120_000 }, () => {
       value(
         play.actionAnswerChallenge({
           subject: today.questions[i].subject,
-          day: challengeDayKey(new Date()),
+          day: challengeDayKey(STAGES_NOW),
           questionId: today.questions[i].question.id,
           answer: "A",
         })
