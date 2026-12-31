@@ -5,6 +5,9 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 export function ScrollHere({ children }: { children: ReactNode }) {
   const at = useRef<HTMLSpanElement>(null);
-  useEffect(() => at.current?.scrollIntoView({ block: "center" }), []);
+  useEffect(() => {
+    // in braces: a new Chrome gives back a promise, which React would take for the clean-up and fail the page
+    void at.current?.scrollIntoView({ block: "center" });
+  }, []);
   return <span ref={at}>{children}</span>;
 }
