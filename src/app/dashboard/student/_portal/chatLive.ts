@@ -11,7 +11,9 @@ import { DANGER_STOPPED } from "@/lib/moderation/danger";
 import { steadyLinks } from "@/lib/chat/media";
 import { preparePhoto } from "@/lib/chat/photo";
 import { CHAT_CLOSED, type SharedQuestion } from "@/lib/chat/shared";
+import { UNCHECKED } from "@/lib/moderation/unchecked";
 import { follow, withLocal } from "./chatCopies";
+import { outgoing, shownRows, type Outgoing } from "./chatOutgoing";
 import { meet, newId, store, type Msg, type Reaction, type Remote, type Thread } from "./chatStore";
 
 type Reactions = { mine: string | null; counts: Record<string, number> };
@@ -185,20 +187,23 @@ export async function connectLive(
   const tutorId = () => me.tutor?.clerkId ?? null;
   const presence = () => (me.afterHours ? "after" : me.tutor?.here ? "online" : "offline");
 
-  const directMessages = async (peerId: string): Promise<Msg[] | "closed" | null> => {
+  const directMessages = async (id: string, peerId: string): Promise<Msg[] | "closed" | null> => {
     const { ok, body } = await json<{ messages?: DirectMessage[]; closed?: boolean }>(
       `/api/chat/dm?withUserId=${encodeURIComponent(peerId)}&limit=60`
     );
     if (!ok) return body.closed ? "closed" : null;
-    return oldestFirst(body.messages ?? [])
-      .filter((m) => m.sender_id === selfUuid || m.moderation_status !== "rejected")
-      .map((m) =>
+    return shownRows(
+      oldestFirst(body.messages ?? []).filter(
+        (m) => m.sender_id === selfUuid || m.moderation_status !== "rejected"
+      ),
+      (m) =>
         shown(
           m,
           m.from_assistant ? "assistant" : m.sender_id === selfUuid ? "me" : peerId,
           !!m.read_at
-        )
-      );
+        ),
+      store.get().threads.find((t) => t.id === id)?.msgs
+    );
   };
 
   /** A refund closed this chat: its messages leave the page, but not the words that say where to get help. */
@@ -220,7 +225,7 @@ export async function connectLive(
     if (!thread.peerId) return;
     const read = ++reads;
     // a failed read leaves it not loaded: the next poll tries again (below)
-    const msgs = await directMessages(thread.peerId).catch(() => null);
+    const msgs = await directMessages(thread.id, thread.peerId).catch(() => null);
     if (!msgs || !inOrder(thread.id, read)) return;
     if (msgs === "closed") return shut(thread.id);
     if (msgs.some((m) => m.from === "assistant" && m.at >= assistantSince)) assistantSince = 0;
@@ -299,12 +304,14 @@ export async function connectLive(
           if (key === openId) readNow = true;
         }
       }
-      const news = rows
-        .filter((m) => m.message_type === "announcement")
-        .map((m) => shown(m, who(m)));
-      const talk = rows
-        .filter((m) => m.message_type !== "announcement")
-        .map((m) => shown(m, who(m)));
+      const part = (id: string, news: boolean) =>
+        shownRows(
+          rows.filter((m) => (m.message_type === "announcement") === news),
+          (m) => shown(m, who(m)),
+          kept(id)?.msgs
+        );
+      const news = missed ? [] : part(newsId, true);
+      const talk = missed ? [] : part(classId, false);
       if (openId === newsId) unread[newsId] = 0;
       if (openId === classId) unread[classId] = 0;
       threads.push(
@@ -491,9 +498,8 @@ export async function connectLive(
       );
     },
     send: (thread, body) => {
-      const id = newId();
       const mine: Msg = {
-        id,
+        id: newId(),
         from: "me",
         at: Date.now(),
         text: body.text ?? "",
@@ -508,85 +514,118 @@ export async function connectLive(
       // a chat not read yet cannot tell an old message from a new one
       const copies = follow(mine, now?.loaded ? now.msgs : null);
       own.change(thread.id, (t) => ({ ...t, msgs: [...t.msgs, mine] }));
-      const mark = (patch: Partial<Msg>) =>
-        own.change(thread.id, (t) => ({
-          ...t,
-          msgs: t.msgs.map((m) => (m.id === id ? { ...m, ...patch } : m)),
-        }));
-      /** One hidden behind a copy that was not its own is shown again. */
-      const show = (back: Msg | null) =>
-        back && own.change(thread.id, (t) => ({ ...t, msgs: withLocal(t.msgs, [back]) }));
-      /** Not sent, and said so: also when another's copy had been taken for this one. */
-      const failed = (note: string, stopped = false) => {
-        mark({ state: "blocked", note });
-        show(copies.refused({ ...mine, state: "blocked", note }, stopped));
-      };
-      /** No answer came back: it may have been kept all the same. */
-      const lost = (note: string) => {
-        copies.lost({ ...mine, state: "blocked", note });
-        mark({ state: "blocked", note });
-      };
+      const out: Outgoing = { mine, body, copies, key: crypto.randomUUID() };
+      outgoing.set(mine.id, out);
+      void deliver(thread, out);
+    },
+    again: (thread, msgId) => {
+      const out = outgoing.get(msgId);
+      const has = () =>
+        store
+          .get()
+          .threads.find((t) => t.id === thread.id)
+          ?.msgs.find((m) => m.id === msgId);
+      // one that is on its way already is not sent a second time
+      if (!out || has()?.state !== "blocked" || !has()?.again) return;
+      out.copies.again(out.mine, thread.loaded ? thread.msgs : null);
+      own.change(thread.id, (t) => ({
+        ...t,
+        msgs: t.msgs.map((m) => (m.id === msgId ? out.mine : m)),
+      }));
       void (async () => {
-        try {
-          let mediaUrls: string[] = [];
-          if (body.photo) {
-            const form = new FormData();
-            form.append("file", await preparePhoto(body.photo));
-            const up = await json<{ path?: string; error?: string }>("/api/chat/upload", {
-              method: "POST",
-              body: form,
-            });
-            if (!up.ok || !up.body.path)
-              return failed(up.body.error ?? "The photo could not be uploaded.");
-            mediaUrls = [up.body.path];
-          }
-          const extras = {
-            content: body.text ?? "",
-            mediaUrls,
-            ...(body.question ? { question: body.question } : {}),
-            ...(body.replyTo && UUID.test(body.replyTo) ? { parentMessageId: body.replyTo } : {}),
-          };
-          copies.asked();
-          const sent = await post<SendAnswer>(
-            thread.channelId ? "/api/chat/send" : "/api/chat/dm",
-            thread.channelId
-              ? {
-                  channelId: thread.channelId,
-                  messageType: thread.kind === "news" ? "announcement" : "cohort_message",
-                  ...extras,
-                }
-              : { recipientId: thread.peerId, ...extras }
-          );
-          if (sent.ok && !sent.body.rejected) {
-            mark({ state: "sent" });
-            show(copies.arrived((sent.body.message as { id?: string } | undefined)?.id));
-            if (thread.kind === "tutor" && me.afterHours) assistantSince = Date.now();
-            stamps.delete(thread.id);
-            return quietly(load());
-          }
-          if (sent.body.closed && sent.body.error === CHAT_CLOSED) return shut(thread.id);
-          const said =
-            typeof sent.body.message === "string"
-              ? sent.body.message
-              : (sent.body.error ?? "Not sent.");
-          // with no words of Karman's own it broke on the way, and may have been kept before that
-          if (sent.body.rejected || sent.body.error) failed(said, sent.body.rejected);
-          else lost(said);
-          // kept with what the server last said of this student, or the next read would forget it
-          if (sent.body.paused) me = { ...me, paused: true, tutorReviews: sent.body.tutorReviews };
-          if (sent.body.warning || sent.body.paused)
-            own.set({
-              warning: !!sent.body.warning,
-              tutorReviews: sent.body.tutorReviews !== false,
-              paused: !!sent.body.paused || store.get().paused,
-            });
-        } catch (error) {
-          // a photo that can't be used says why itself; a lost connection has only the browser's words
-          const why = error instanceof Error && !(error instanceof TypeError) ? error.message : "";
-          lost(why || "That didn't send. Try again in a minute.");
-        }
+        // it may be there already (its answer was lost, or it was sent again from another tab): the chat is read
+        // first, and a message found there has taken this one's place
+        await (thread.peerId ? refresh(thread) : load()).catch(() => {});
+        if (has()) await deliver(thread, out);
       })();
     },
+  };
+
+  /** Sends a message to the chat: the first time, or again as it was. */
+  const deliver = async (thread: Thread, out: Outgoing) => {
+    const { mine, body, copies } = out;
+    // said also once the page has been left: it would stay "Sending" when they come back
+    const mark = (patch: Partial<Msg>) =>
+      store.change(thread.id, (t) => ({
+        ...t,
+        msgs: t.msgs.map((m) => (m.id === mine.id ? { ...m, ...patch } : m)),
+      }));
+    /** One hidden behind a copy that was not its own is shown again. */
+    const show = (back: Msg | null) =>
+      back && own.change(thread.id, (t) => ({ ...t, msgs: withLocal(t.msgs, [back]) }));
+    /** Not sent, and said so: also when another's copy had been taken for this one. Words the check stopped
+     *  are not offered again; a message it could not be reached for is. */
+    const failed = (note: string, stopped = false) => {
+      const as = { state: "blocked" as const, note, ...(stopped ? {} : { again: true as const }) };
+      mark(as);
+      show(copies.refused({ ...mine, ...as }, stopped));
+    };
+    /** No answer came back: it may have been kept all the same. */
+    const lost = (note: string) => {
+      const as = { state: "blocked" as const, note, again: true as const };
+      copies.lost({ ...mine, ...as });
+      mark(as);
+    };
+    try {
+      if (body.photo && !out.path) {
+        const form = new FormData();
+        form.append("file", await preparePhoto(body.photo));
+        const up = await json<{ path?: string; error?: string }>("/api/chat/upload", {
+          method: "POST",
+          body: form,
+        });
+        if (!up.ok || !up.body.path)
+          return failed(up.body.error ?? "The photo could not be uploaded.");
+        out.path = up.body.path;
+      }
+      const extras = {
+        content: body.text ?? "",
+        mediaUrls: out.path ? [out.path] : [],
+        sendKey: out.key,
+        ...(body.question ? { question: body.question } : {}),
+        ...(body.replyTo && UUID.test(body.replyTo) ? { parentMessageId: body.replyTo } : {}),
+      };
+      copies.asked();
+      const sent = await post<SendAnswer>(
+        thread.channelId ? "/api/chat/send" : "/api/chat/dm",
+        thread.channelId
+          ? {
+              channelId: thread.channelId,
+              messageType: thread.kind === "news" ? "announcement" : "cohort_message",
+              ...extras,
+            }
+          : { recipientId: thread.peerId, ...extras }
+      );
+      if (sent.ok && !sent.body.rejected) {
+        outgoing.delete(mine.id);
+        mark({ state: "sent" });
+        show(copies.arrived((sent.body.message as { id?: string } | undefined)?.id));
+        if (thread.kind === "tutor" && me.afterHours) assistantSince = Date.now();
+        stamps.delete(thread.id);
+        return quietly(load());
+      }
+      if (sent.body.closed && sent.body.error === CHAT_CLOSED) return shut(thread.id);
+      const said =
+        typeof sent.body.message === "string"
+          ? sent.body.message
+          : (sent.body.error ?? "Not sent.");
+      // with no words of Karman's own it broke on the way, and may have been kept before that
+      if (sent.body.rejected || sent.body.error)
+        failed(said, sent.body.rejected && said !== UNCHECKED);
+      else lost(said);
+      // kept with what the server last said of this student, or the next read would forget it
+      if (sent.body.paused) me = { ...me, paused: true, tutorReviews: sent.body.tutorReviews };
+      if (sent.body.warning || sent.body.paused)
+        own.set({
+          warning: !!sent.body.warning,
+          tutorReviews: sent.body.tutorReviews !== false,
+          paused: !!sent.body.paused || store.get().paused,
+        });
+    } catch (error) {
+      // a photo that can't be used says why itself; a lost connection has only the browser's words
+      const why = error instanceof Error && !(error instanceof TypeError) ? error.message : "";
+      lost(why || "That didn't send. Try again in a minute.");
+    }
   };
 
   store.remote(remote);
