@@ -152,9 +152,16 @@ function SignIn({ email, locked }: { email: string; locked: boolean }) {
   );
 }
 
-/** Asks once, then opens an email to support: nothing is deleted from here (founder, 2026-12-30). */
+/** Asks once, then opens an email to support: nothing is deleted from here (founder, 2026-12-30). With no
+ *  email app on the device nothing opens, so the address stands there to copy too. */
 export function AskToDelete({ email }: { email: string }) {
   const [sure, setSure] = useState(false);
+  const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
+  const copy = () =>
+    navigator.clipboard.writeText(CONTACT.support).then(
+      () => setSaid({ tone: "done", text: "Address copied." }),
+      () => setSaid({ tone: "problem", text: `Copy didn't work. Write to ${CONTACT.support}.` })
+    );
   if (!sure)
     return (
       <button type="button" className={settings.fold} onClick={() => setSure(true)}>
@@ -170,13 +177,34 @@ export function AskToDelete({ email }: { email: string }) {
   return (
     <div className={settings.sure}>
       <p>
-        Opens your email app. We confirm by email before deleting your account. This can&rsquo;t be
+        Ask to delete opens your email app. You can also write to the address below from your
+        account&rsquo;s email. We confirm by email before deleting your account. This can&rsquo;t be
         undone.
       </p>
-      <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
+      <div className={settings.wide}>
+        <Row name={CONTACT.support}>
+          <button
+            type="button"
+            className={kit.quiet}
+            aria-label="Copy the address"
+            onClick={() => void copy()}
+          >
+            Copy
+          </button>
+        </Row>
+        {said && <Say tone={said.tone}>{said.text}</Say>}
+      </div>
+      <button
+        type="button"
+        className={kit.quiet}
+        onClick={() => {
+          setSaid(null);
+          setSure(false);
+        }}
+      >
         Keep my account
       </button>
-      <a className={kit.danger} href={ask} onClick={() => setSure(false)}>
+      <a className={kit.danger} href={ask}>
         Ask to delete
       </a>
     </div>

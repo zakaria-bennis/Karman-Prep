@@ -27,7 +27,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayout } from "@/lib/payouts/compute-amount";
-import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
+import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { livedZone } from "@/lib/mail/session-at";
 import { taughtIn } from "@/lib/student-memory/store";
 import { holdPay } from "@/lib/attendance/decide";
@@ -37,12 +37,21 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { tutorById, type TutorCaller } from "./access";
 import { askModel } from "./ai";
 import { choosePicks, keptPicks, homeworkCandidates, type Pick } from "./homework-rec";
-import { linkReady, sendFromLinkedMail, zoomOpenTo } from "./links";
+import { linkReady, zoomOpenTo } from "./links";
 import { whyNone, zoomGap, type NoTranscript } from "./no-transcript";
 import type { ZoomFacts } from "./zoom-setup";
 import { draftStatus, skillsNamed, type Status, type StatusInput } from "./status";
 import { writeStatus } from "./status-ai";
 import { statusFacts } from "./status-facts";
+import {
+  inboxesOf,
+  keepMissed,
+  mailMissed,
+  mailStatus,
+  missedEmails,
+  type Inbox,
+  type MailWay,
+} from "./status-mail";
 import { dueFor } from "./tasks";
 import { loadStudentView } from "./student";
 import { transcriptGlance, withoutTimes } from "./transcript";
@@ -86,6 +95,8 @@ export interface StatusDraft extends Status {
   /** The summary was written by the model, from the facts and any transcript. */
   polished: boolean;
   alreadySent: boolean;
+  /** Once sent: the parents' addresses its email did not reach. Null: that could not be checked. */
+  missed: string[] | null;
   /** The tutor has edited this draft; their words are kept. */
   edited: boolean;
 }
@@ -288,7 +299,7 @@ export async function buildStatusDraft(
     bookingId,
     first,
     studentClerkId: s.clerk_id,
-    to: parents.map((p) => p.email).filter((e): e is string => !!e),
+    to: inboxesOf(parents).map((x) => x.email),
     can: {
       chat: parents.length > 0,
       email: EMAIL_ON && parents.some((p) => p.email),
@@ -308,6 +319,7 @@ export async function buildStatusDraft(
     fromTranscript: reuse ? reuse.fromTranscript : !!transcript,
     polished: reuse ? reuse.polished : !!written,
     alreadySent: sent,
+    missed: sent ? await missedEmails(d, bookingId, inboxesOf(parents)) : [],
     edited: reuse?.by === "tutor",
   };
 }
@@ -412,13 +424,21 @@ async function modelChoice(
   }
 }
 
+/** The status again, to the one parent its email did not reach. */
+export const sendMissed = async (
+  caller: TutorCaller,
+  bookingId: string,
+  studentId: string,
+  email: string
+) => mailMissed(db(), caller, bookingId, inboxesOf(await parentsOf(studentId)), email);
+
 export async function sendStatus(
   caller: TutorCaller,
   bookingId: string,
   booking: Booking,
   status: Status,
   via: readonly Channel[]
-): Promise<{ ok: true; sent: Channel[] } | { ok: false; error: string }> {
+): Promise<{ ok: true; sent: Channel[]; missed?: string[] } | { ok: false; error: string }> {
   const d = db();
   const { data: state } = await d
     .from("bookings")
@@ -488,41 +508,45 @@ export async function sendStatus(
 
   // email first: if the parents' email was asked for and can't go out, nothing goes out, the send
   // is handed back, and the tutor can press Send again. A failed email never counts as sent.
-  const to = parents.map((p) => p.email).filter((e): e is string => !!e);
-  const wantsEmail =
-    to.length > 0 && (via.includes("linked") || (via.includes("email") && EMAIL_ON));
+  const inboxes = inboxesOf(parents);
+  const to = inboxes.map((x) => x.email);
+  const ways: MailWay[] = [
+    ...(via.includes("linked") ? (["linked"] as const) : []),
+    ...(via.includes("email") && EMAIL_ON ? (["email"] as const) : []),
+  ];
+  const wantsEmail = to.length > 0 && ways.length > 0;
   let emailStatus = "skipped";
   let messageId: string | null = null;
   let emailError: string | null = null;
   const mailed: Channel[] = [];
-  if (via.includes("linked") && to.length > 0) {
-    const { data: s } = await d
-      .from("tutor_settings")
-      .select("mail_provider")
-      .eq("tutor_user_id", caller.userId)
-      .maybeSingle();
-    const provider = (s as { mail_provider: "google" | "microsoft" | null } | null)?.mail_provider;
-    if (provider && (await sendFromLinkedMail(caller.userId, provider, { to, ...status }))) {
-      mailed.push("linked");
+  // each parent gets their own email; `left` are the ones it has not gone to yet
+  let left = inboxes;
+  for (const way of ways) {
+    const missed: Inbox[] = [];
+    for (const inbox of left) {
+      const went = await mailStatus(d, caller, bookingId, inbox, status, way);
+      if (went.ok) messageId ??= went.id;
+      else {
+        emailError = went.error;
+        missed.push(inbox);
+      }
+    }
+    if (missed.length < left.length) {
+      mailed.push(way);
       emailStatus = "sent";
-    } else emailError = "linked send failed";
+    }
+    left = missed;
   }
-  if (via.includes("email") && mailed.length === 0 && to.length > 0 && EMAIL_ON) {
-    const res = await resend.emails
-      .send({
-        from: `${caller.name} via Karman <${FROM}>`,
-        to,
-        subject: status.subject,
-        text: status.text,
-        ...(caller.email ? { replyTo: caller.email } : {}),
-      })
-      .catch((e: unknown) => ({ data: null, error: { message: String(e) } }));
-    if (res.data?.id) {
-      mailed.push("email");
-      emailStatus = "sent";
-      messageId = res.data.id;
-    } else emailError = res.error?.message?.slice(0, 300) ?? "send failed";
-  }
+  // it went to one parent, so it stays sent: the others are kept, each to be sent again by itself
+  const missed = mailed.length > 0 ? left.map((x) => x.email) : [];
+  if (missed.length > 0)
+    await keepMissed(
+      d,
+      { bookingId, tutorId: caller.userId, studentId: booking.studentId },
+      left,
+      ways[ways.length - 1],
+      emailError
+    );
   if (wantsEmail && mailed.length === 0) {
     await d.from("status_email_log").insert({
       booking_id: bookingId,
@@ -631,7 +655,7 @@ export async function sendStatus(
     booking_id: bookingId,
     tutor_user_id: caller.userId,
     student_user_id: booking.studentId,
-    recipient_emails: to,
+    recipient_emails: to.filter((a) => !missed.includes(a)),
     channels_used: sent,
     status: emailStatus,
     resend_message_id: messageId,
@@ -643,5 +667,5 @@ export async function sendStatus(
       ok: false,
       error: "The status went out, but the session wasn't marked for pay. Tell Karman.",
     };
-  return { ok: true, sent };
+  return { ok: true, sent, ...(missed.length > 0 ? { missed } : {}) };
 }

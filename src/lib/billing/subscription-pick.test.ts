@@ -87,6 +87,7 @@ describe("readers, for a person with a canceled row and an active one", () => {
         plan_id: "tutor-affiliate",
         stripe_customer_id: "cus_live",
         current_period_end: "2027-01-01T00:00:00Z",
+        cancel_at_period_end: true,
       }),
       row("canceled", 20, {
         user_id: "tutor",
@@ -98,6 +99,7 @@ describe("readers, for a person with a canceled row and an active one", () => {
     expect(await planBilling.subscriptionFor("u-tutor")).toMatchObject({
       status: "active",
       currentPeriodEnd: "2027-01-01T00:00:00Z",
+      cancelAtPeriodEnd: true,
     });
     expect(await tutorStripeCustomerId("tutor")).toBe("cus_live");
   });

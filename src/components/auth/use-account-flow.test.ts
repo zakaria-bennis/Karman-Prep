@@ -5,6 +5,8 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ok = { error: null };
+/** A refusal the way Clerk's server gives it: one general code, and the real one in a list. */
+const refused = (code: string) => ({ error: { code: "api_response_error", errors: [{ code }] } });
 const clerk = { loaded: true, isSignedIn: false };
 const signUp = {
   status: "missing_requirements",
@@ -119,7 +121,7 @@ describe("a new email", () => {
 
 describe("an email that already has an account", () => {
   it("signs in on the same step, with an emailed code", async () => {
-    signUp.create.mockResolvedValue({ error: { code: "form_identifier_exists" } });
+    signUp.create.mockResolvedValue(refused("form_identifier_exists"));
     const { result } = flow();
     await act(() => result.current.submitEmail("maya@example.com"));
     expect(signIn.emailCode.sendCode).toHaveBeenCalledWith({ emailAddress: "maya@example.com" });
@@ -136,7 +138,7 @@ describe("an email that already has an account", () => {
   });
 
   it("hands a sign-in with a step this form lacks to the sign-in page, to come back after", async () => {
-    signUp.create.mockResolvedValue({ error: { code: "form_identifier_exists" } });
+    signUp.create.mockResolvedValue(refused("form_identifier_exists"));
     signIn.emailCode.verifyCode.mockImplementation(async () => {
       signIn.status = "needs_second_factor";
       return ok;
@@ -163,7 +165,7 @@ describe("the emailed code", () => {
       ["verification_expired", "expired"],
       ["verification_failed", "tries"],
     ] as const) {
-      signUp.verifications.verifyEmailCode.mockResolvedValue({ error: { code } });
+      signUp.verifications.verifyEmailCode.mockResolvedValue(refused(code));
       await act(() => result.current.submitCode("111111"));
       expect(result.current.problem).toBe(problem);
       expect(result.current.stage).toBe("code");
@@ -217,7 +219,21 @@ describe("when something goes wrong", () => {
     expect(result.current.busy).toBeNull();
   });
 
+  it("with no connection it says so, and never asks for a code that was not sent", async () => {
+    // Clerk itself answers "no error" when the browser is offline
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    signUp.missingFields = [];
+    const { result } = flow();
+    await act(() => result.current.submitEmail("maya@example.com"));
+    expect(signUp.create).not.toHaveBeenCalled();
+    expect(result.current.problem).toBe("offline");
+    expect(result.current.stage).toBe("start");
+    online.mockRestore();
+  });
+
   it("names Clerk's errors as our own problems", () => {
+    expect(accountProblem(refused("form_password_pwned").error)).toBe("leaked");
+    expect(accountProblem(refused("too_many_requests").error)).toBe("slow");
     expect(accountProblem({ code: "form_password_pwned" })).toBe("leaked");
     expect(accountProblem({ code: "form_password_length_too_short" })).toBe("password");
     expect(accountProblem({ code: "too_many_requests" })).toBe("slow");

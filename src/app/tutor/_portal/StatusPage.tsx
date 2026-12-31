@@ -20,7 +20,7 @@ import { actionAssign } from "./actions";
 import { Empty } from "./Bits";
 import { markDone } from "./doneToday";
 import { askDraft } from "./askStatus";
-import { actionKeepStatus, actionSendStatus } from "./status-actions";
+import { actionKeepStatus, actionSendMissed, actionSendStatus } from "./status-actions";
 import { NoTranscript } from "./NoTranscript";
 import { StatusNotes, type Rewritten } from "./StatusNotes";
 import { dayIn, useTutor } from "./tutorData";
@@ -73,6 +73,10 @@ export default function StatusPage({
   /** Homework set from here: never set twice when Send is pressed again after an error. */
   const [set, setSet] = useState(false);
   const [sent, setSent] = useState<Channel[] | null>(null);
+  /** The parents' addresses the email did not reach. */
+  const [missed, setMissed] = useState<string[]>([]);
+  /** Which emails went could not be read. */
+  const [unsure, setUnsure] = useState(false);
   /** Sent from here just now: the word of it stands over a long status, so it is brought into sight. */
   const [told, setTold] = useState(false);
   const word = useRef<HTMLElement>(null);
@@ -123,6 +127,8 @@ export default function StatusPage({
           setText(d.text);
           setPicks(d.picks.map((p) => p.skill));
           if (d.alreadySent) setSent(["portal"]);
+          setMissed(d.missed ?? []);
+          setUnsure(d.missed === null);
           if (fresh) return d.edited ? "kept" : d.notes && !d.polished ? "failed" : "written";
           setVia(
             new Set<Channel>([
@@ -218,10 +224,21 @@ export default function StatusPage({
     setBusy(false);
     if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
     gone.current = true;
-    setSent(r.value);
+    setSent(r.value.sent);
+    setMissed(r.value.missed);
     setTold(true);
     markDone({ id: `status ${bookingId}`, kind: "status" });
     onSent?.();
+  };
+
+  const sendAgain = async (email: string) => {
+    setBusy(true);
+    setSaid(null);
+    const r = await actionSendMissed({ bookingId, email }).catch(() => null);
+    setBusy(false);
+    if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
+    setMissed((was) => was.filter((e) => e !== email));
+    setSaid({ tone: "done", text: `Sent to ${email}.` });
   };
 
   const copy = async () => {
@@ -248,18 +265,48 @@ export default function StatusPage({
     <div className={st.stack}>
       {sent && (
         <section ref={word} className={`${glass} ${s.panel} ${st.gone}`} role="status">
-          {tick}
-          <h2>{draft.first}&apos;s parents have it</h2>
+          {missed.length === 0 && !unsure && tick}
+          <h2>
+            {unsure
+              ? "This status went out"
+              : missed.length === 0
+                ? `${draft.first}'s parents have it`
+                : missed.length === 1
+                  ? "One email didn't go"
+                  : `${missed.length} emails didn't go`}
+          </h2>
           <p>
             {[
               "In their portal",
               sent.includes("chat") ? "in Messages" : null,
-              sent.includes("email") || sent.includes("linked") ? "by email" : null,
+              sent.includes("email") || sent.includes("linked")
+                ? missed.length > 0
+                  ? "by email to the others"
+                  : "by email"
+                : null,
             ]
               .filter(Boolean)
               .join(", ")}
             .{set && ` Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`}
           </p>
+          {unsure && (
+            <p>
+              We couldn&apos;t check whether every parent&apos;s email went. Refresh to look again.
+            </p>
+          )}
+          {missed.map((email) => (
+            <div key={email} className={s.go}>
+              <button
+                type="button"
+                className={kit.quiet}
+                disabled={readOnly || busy}
+                onClick={() => void sendAgain(email)}
+              >
+                Email {email} again
+              </button>
+            </div>
+          ))}
+          {said && <Say tone={said.tone}>{said.text}</Say>}
           <div className={s.go}>{onward}</div>
         </section>
       )}

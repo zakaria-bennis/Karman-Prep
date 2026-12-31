@@ -46,7 +46,7 @@ export const planBilling: AffiliateBilling = {
     if (!clerkId) return null;
     const { data, error } = await db()
       .from("subscriptions")
-      .select("status, current_period_end, created_at, trial_end")
+      .select("status, current_period_end, created_at, trial_end, cancel_at_period_end, cancel_at")
       .eq("user_id", clerkId)
       .eq("plan_id", "tutor-affiliate")
       .order("created_at", { ascending: false })
@@ -61,6 +61,8 @@ export const planBilling: AffiliateBilling = {
       current_period_end: string | null;
       created_at: string | null;
       trial_end: string | null;
+      cancel_at_period_end: boolean | null;
+      cancel_at: string | null;
     }[];
     const row = pickSubscription(rows);
     return row
@@ -69,6 +71,8 @@ export const planBilling: AffiliateBilling = {
           currentPeriodEnd: row.current_period_end,
           createdAt: row.created_at,
           trialEnd: row.trial_end,
+          cancelAtPeriodEnd: row.cancel_at_period_end,
+          cancelAt: row.cancel_at,
         }
       : null;
   },

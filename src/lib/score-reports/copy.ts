@@ -17,6 +17,11 @@ export const SCORE_REPORT = {
     unread: "We couldn't read the scores. Type them in so we have them.",
     fix: "Not right? Change it",
     locked: `We've checked this score, so it can't be changed here. If it's wrong, write to ${CONTACT.support}.`,
+    /** By a seat's link, once the student has an account: the final report is theirs. */
+    signIn: {
+      send: "Sign in as the student and upload it in Settings.",
+      change: "Sign in as the student and change it in Settings.",
+    },
     fields: {
       total: "Total",
       rw: "Reading and Writing",

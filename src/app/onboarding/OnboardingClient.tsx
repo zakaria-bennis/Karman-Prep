@@ -18,7 +18,15 @@
 // Words: _steps/shared.ts. Styles: intake.css.
 // ============================================================
 
-import { startTransition, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  startTransition,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import {
   recommendPlan,
   type Recommendation,
@@ -27,6 +35,7 @@ import {
   type PriorPrepResult,
 } from "@/lib/onboarding/recommend-plan";
 import { okScore } from "@/lib/marketing/lead-rules";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { track } from "@/lib/analytics/client";
 import {
   FINDER,
@@ -93,6 +102,7 @@ export default function OnboardingClient({
   signedIn,
   saved = false,
   call,
+  others,
 }: {
   /** The account was made a moment ago on this flow's own account step, and the page was loaded again
    *  signed in: it says so while it goes on to where the tap was headed. */
@@ -107,6 +117,8 @@ export default function OnboardingClient({
   /** Who this is, when we already know (a parent account, or a link that says so): the "student or
    *  parent" question is then never asked. */
   who?: Role | null;
+  /** The line for a tutor and a school, under the welcome's two cards (OtherWays.tsx). */
+  others?: ReactNode;
 }) {
   useEffect(() => {
     if (signedIn) track("signup");
@@ -528,6 +540,7 @@ export default function OnboardingClient({
             ref={card}
             className="rs-start"
             style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
+            {...NEEDS_CODE}
             noValidate
             onSubmit={(e) => {
               e.preventDefault();
@@ -709,6 +722,7 @@ export default function OnboardingClient({
               </div>
             )}
             {/* the opening has no card, so its button stands alone under the fox */}
+            {askWho ? others : null}
             {moment && !isLast && !askWho ? <div className="ob-go">{go}</div> : null}
           </form>
         </>

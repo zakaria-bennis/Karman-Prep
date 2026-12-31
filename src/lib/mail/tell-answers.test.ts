@@ -42,7 +42,12 @@ beforeEach(() => {
     score_reports: [
       { id: "r1", student_clerk_id: "c_maya", kind: "before" },
       { id: "r2", student_clerk_id: "c_maya", kind: "after" },
-      { id: "r3", student_clerk_id: null, kind: "before" },
+      { id: "r3", student_clerk_id: null, reservation_id: "s1", kind: "before" },
+      { id: "r4", student_clerk_id: null, reservation_id: "s2", kind: "after" },
+    ],
+    seat_reservations: [
+      { id: "s1", clerk_user_id: null },
+      { id: "s2", clerk_user_id: "c_maya" },
     ],
     mail_log: [],
   };
@@ -70,4 +75,8 @@ it("asks for a refused score report again, where it is sent", async () => {
   // sent with a seat, before there is an account
   await tellReportRefused("r3");
   expect(t.send).toHaveBeenCalledTimes(2);
+  // sent with the seat her account holds
+  await tellReportRefused("r4");
+  expect(t.send).toHaveBeenCalledTimes(3);
+  expect(t.send.mock.calls[2][0]).toBe("maya@example.com");
 });

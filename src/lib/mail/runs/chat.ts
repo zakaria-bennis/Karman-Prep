@@ -11,6 +11,7 @@ import {
   between,
   links,
   nameOf,
+  parentsOf,
   people,
   rows,
   today,
@@ -95,9 +96,16 @@ export const parentChat: Reader = async (run) => {
     ),
     left<Line>("family_messages", "staff", "parent_user_id, student_user_id, created_at"),
   ]);
+  // about a student the parent is still connected to: one who was disconnected hears no more of it
+  const connected = await parentsOf(
+    run.db,
+    [...fromTutor, ...fromSupport].map((m) => m.student_user_id)
+  );
+  const theirs = (m: Line) =>
+    !!connected.get(m.student_user_id)?.some((p) => p.id === m.parent_user_id);
   const all = [
-    ...fromTutor.map((m) => ({ ...m, by: m.author_user_id })),
-    ...fromSupport.map((m) => ({ ...m, by: null })),
+    ...fromTutor.filter(theirs).map((m) => ({ ...m, by: m.author_user_id })),
+    ...fromSupport.filter(theirs).map((m) => ({ ...m, by: null })),
   ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const who = await people(
     run.db,

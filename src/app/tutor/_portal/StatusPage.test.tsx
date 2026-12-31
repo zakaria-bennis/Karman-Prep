@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 const calls = vi.hoisted(() => ({
   assign: vi.fn(),
   send: vi.fn(),
+  again: vi.fn(),
   draft: vi.fn(),
   fetch: vi.fn(),
   keep: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock("./askStatus", () => ({ askDraft: calls.draft, askTranscript: calls.fetc
 vi.mock("./status-actions", () => ({
   actionKeepStatus: calls.keep,
   actionSendStatus: calls.send,
+  actionSendMissed: calls.again,
 }));
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
@@ -64,7 +66,7 @@ beforeEach(() => {
     async () => (calls.order.push("homework"), { ok: true, value: 1 })
   );
   calls.send.mockImplementation(
-    async () => (calls.order.push("status"), { ok: true, value: ["portal"] })
+    async () => (calls.order.push("status"), { ok: true, value: { sent: ["portal"], missed: [] } })
   );
 });
 afterEach(cleanup);
@@ -94,6 +96,47 @@ describe("sending a status", () => {
     } finally {
       Element.prototype.scrollIntoView = real;
     }
+  });
+
+  it("says which parent's email did not go, and sends that one again", async () => {
+    calls.send.mockResolvedValue({
+      ok: true,
+      value: { sent: ["portal", "email"], missed: ["sam@example.com"] },
+    });
+    calls.again.mockResolvedValueOnce({ ok: false, error: "That email didn't go." });
+    calls.again.mockResolvedValueOnce({ ok: true });
+    const { button } = await open();
+    fireEvent.click(button);
+    expect(await screen.findByText("One email didn't go")).toBeInTheDocument();
+    expect(screen.queryByText("Ana's parents have it")).not.toBeInTheDocument();
+    const again = () => screen.getByRole("button", { name: "Email sam@example.com again" });
+    fireEvent.click(again());
+    expect(await screen.findByRole("alert")).toHaveTextContent("That email didn't go.");
+    fireEvent.click(again());
+    expect(await screen.findByText("Ana's parents have it")).toBeInTheDocument();
+    expect(calls.again).toHaveBeenLastCalledWith({ bookingId: "b1", email: "sam@example.com" });
+    expect(screen.queryByRole("button", { name: /again$/ })).not.toBeInTheDocument();
+  });
+
+  it("offers one that did not go when the status is opened again", async () => {
+    calls.draft.mockResolvedValue({
+      ok: true,
+      value: { ...DRAFT, alreadySent: true, missed: ["sam@example.com"] },
+    });
+    render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(
+      await screen.findByRole("button", { name: "Email sam@example.com again" })
+    ).toBeInTheDocument();
+  });
+
+  it("says when it cannot tell whether every email went", async () => {
+    calls.draft.mockResolvedValue({
+      ok: true,
+      value: { ...DRAFT, alreadySent: true, missed: null },
+    });
+    render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(await screen.findByText(/couldn't check whether every parent/)).toBeInTheDocument();
+    expect(screen.queryByText("Ana's parents have it")).not.toBeInTheDocument();
   });
 
   it("sends nothing when the homework was not set, and says so", async () => {

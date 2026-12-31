@@ -1,7 +1,7 @@
 // @vitest-environment node
 // A tutor's link asks before it joins: opening it changes nothing, and only Join puts the student in.
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryAffiliateDeps } from "@/test/tutor-affiliate-memory-store";
 
 const m = vi.hoisted(() => ({
@@ -15,12 +15,23 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: m.user }) }));
+vi.mock("@/lib/security/code-tries", () => ({
+  tryCode: vi.fn(async (_: string, enter: () => Promise<unknown>) => enter()),
+}));
 vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: vi.fn() }));
 vi.mock("@/lib/tutor-affiliate/server", () => ({
   get affiliateDeps() {
     return m.deps;
   },
   requireClerkId: async () => m.user,
+}));
+vi.mock("@/lib/supabase/queries/admin", () => ({
+  resolveEffectiveClerkId: async (clerkId: string) => ({ clerkId }),
+  resolveEffectiveRole: async (clerkId: string) =>
+    (await m.deps.store.userByClerkId(clerkId))?.role ?? null,
+}));
+vi.mock("@/components/parent/SwitchAccount", () => ({
+  SwitchAccount: ({ backTo }: { backTo: string }) => <button>{`switch ${backTo}`}</button>,
 }));
 vi.mock("@/components/portal-kit/JoinFrame", () => ({
   JoinFrame: ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -32,6 +43,7 @@ vi.mock("@/components/portal-kit/JoinFrame", () => ({
 }));
 
 import { joinTutorAction } from "./actions";
+import ClassLink from "../class/page";
 import Page from "./page";
 
 const CODE = "ABCD-EFGH";
@@ -90,4 +102,45 @@ it("sends a code that opens nothing to Settings, and a visitor to sign up first"
   await expect(open("ZZZZ-ZZZZ")).rejects.toThrow("code=ZZZZ-ZZZZ");
   m.user = null;
   await expect(open()).rejects.toThrow("redirect:/auth/sign-up?redirect_url=%2Fjoin%2FABCD-EFGH");
+});
+
+describe("opened from an account that is no student's (G97, G98)", () => {
+  it("tells a parent it is for their student, and offers the student's own account", async () => {
+    m.deps.store.addUser({ clerkId: "parent_1", role: "parent" });
+    m.user = "parent_1";
+    const html = await open();
+    expect(html).toContain("This link is for your student");
+    expect(html).toContain('href="/portal"');
+    expect(html).toContain(`switch /join/${CODE}`);
+    const school = renderToStaticMarkup(
+      await ClassLink({ searchParams: Promise.resolve({ code: "math7" }) })
+    );
+    expect(school).toContain("This link is for your student");
+    expect(school).toContain("switch /join/class?code=MATH7");
+  });
+
+  it("tells a tutor whose link it is: their own, or another tutor's", async () => {
+    tutor("Omar", "WXYZ-2345");
+    m.user = "tutor_Maya";
+    const own = await open();
+    expect(own).toContain("This is your own link");
+    expect(own).not.toContain("switch ");
+    expect(await open("WXYZ-2345")).toContain("This link is for a student");
+  });
+
+  it("a class link still takes a student to Settings, and a visitor to sign up", async () => {
+    const go = () => ClassLink({ searchParams: Promise.resolve({ code: "math7" }) });
+    await expect(go()).rejects.toThrow("class=MATH7");
+    m.user = null;
+    await expect(go()).rejects.toThrow("redirect:/auth/sign-up");
+  });
+});
+
+it("counts the codes tried by a link with the ones typed in Settings", async () => {
+  const { tryCode } = await import("@/lib/security/code-tries");
+  vi.mocked(tryCode).mockResolvedValue({ refused: "later" });
+  await expect(open()).rejects.toThrow("redirect:");
+  await expect(press(CODE)).rejects.toThrow("redirect:");
+  expect(tryCode).toHaveBeenCalledWith("student_1", expect.any(Function));
+  expect(live()).toHaveLength(0);
 });

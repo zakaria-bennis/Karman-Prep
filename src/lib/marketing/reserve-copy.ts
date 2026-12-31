@@ -94,6 +94,7 @@ export const RESERVE = {
     button: "Send this to my parent",
     sent: "Sent to {email}. They can pay from the link.",
     failed: "That didn't send. Try again in a minute.",
+    many: "You've sent it a few times today. Try again tomorrow.",
   },
   /** Private hours come first (founder, 2026-12-29): shown in place of the form or the payment to a student
    *  who still has some, and to a parent reserving for one. {hours} is "4 private hours" (many, one, half,
@@ -305,6 +306,7 @@ export const RESERVE = {
       score: "Enter a score from 400 to 1600 that ends in 0.",
       times: "Pick at least one time.",
       server: "That didn't save. Check your connection and try again.",
+      student: "These are saved already. To change them, sign in as the student.",
     },
     /** The last step, under the score report or the placement exam (score-reports/copy.ts): the
      *  accounts and what happens after. {name} is the student's first name. */
@@ -351,6 +353,36 @@ export const RESERVE = {
       help: "Questions? Email hello@karmanprep.com.",
     },
   },
+  /** A seat's own link that didn't open (/join/seat): why, and what to do. Also said for a parent's link. */
+  link: {
+    portal: "Go to your portal",
+    again: "Try again",
+    parent: [
+      "This link is for your student",
+      "You're signed in to a parent account. Your student opens the link on their own phone or computer, and the seat goes on their own account.",
+    ],
+    taken: [
+      "This link was already used",
+      `It opens on one account only. If that account is yours, sign in to it. If it isn't, write to ${CONTACT.support}.`,
+    ],
+    full: [
+      "This link was already used",
+      `It opens for two parents, and two have used it. If one of those accounts is yours, sign in to it. If neither is, write to ${CONTACT.support}.`,
+    ],
+    "not-a-parent": [
+      "This link is for a parent",
+      "You're signed in to an account that isn't a parent's. A parent opens the link on their own phone or computer and makes their own account.",
+    ],
+    unpaid: [
+      "This seat isn't open",
+      `We don't have a payment for it. A payment from a bank takes a few business days to arrive. If yours did go through, write to ${CONTACT.support}.`,
+    ],
+    missing: [
+      "This link doesn't work",
+      `Open it again from the email we sent you, or write to ${CONTACT.support}.`,
+    ],
+    error: ["That didn't work on our side", "Try again in a minute."],
+  } satisfies Record<string, string | [string, string]>,
   welcome: {
     lostTitle: "We can't find that reservation.",
     lostText: "Open the link from your confirmation email, or email hello@karmanprep.com.",

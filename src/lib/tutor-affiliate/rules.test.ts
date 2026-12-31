@@ -8,6 +8,7 @@ import {
   normalizeAffiliateCode,
   seatSummary,
   tutorGraceEndsAt,
+  tutorPlanEndsAt,
 } from "./rules";
 
 const NOW = new Date("2026-11-08T12:00:00.000Z");
@@ -172,5 +173,16 @@ describe("a first payment that was refused", () => {
       currentPeriodEnd: "2027-02-12T10:00:00.000Z",
     };
     expect(affiliateAccess(full, new Date("2027-01-13T10:00:00.000Z"))).toBe("active");
+  });
+});
+
+describe("a canceled plan's last day", () => {
+  const end = "2027-01-15T12:00:00.000Z";
+  it("is the end of the period, or the day Stripe was given; a plan that renews has none", () => {
+    expect(tutorPlanEndsAt({ currentPeriodEnd: end })).toBeNull();
+    expect(tutorPlanEndsAt({ currentPeriodEnd: end, cancelAtPeriodEnd: false })).toBeNull();
+    expect(tutorPlanEndsAt({ currentPeriodEnd: end, cancelAtPeriodEnd: true })).toBe(end);
+    const day = "2027-01-10T12:00:00.000Z";
+    expect(tutorPlanEndsAt({ currentPeriodEnd: end, cancelAt: day })).toBe(day);
   });
 });

@@ -9,11 +9,13 @@
 // simply shows.
 // On this computer Clerk's form cannot draw (the live keys only work on karmanprep.com), so on the dev server
 // a stand-in with the same parts and the same class names takes its place. It signs nobody in.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useLoopBreaker } from "./use-loop-breaker";
 import type { CountryCode } from "libphonenumber-js";
+import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import { orb } from "@/components/site/live/kit";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { SignIn, SignUp } from "@clerk/nextjs";
 import PasswordHelp from "./PasswordHelp";
 import { PROVIDER_LOGO } from "./provider-logos";
@@ -112,7 +114,7 @@ function StandIn({ mode }: { mode: "sign-in" | "sign-up" }) {
         <div className={`cl-card ${step}`}>
           <div className="cl-main">
             <Accounts />
-            <form className="cl-form" onSubmit={(e) => e.preventDefault()}>
+            <form {...NEEDS_CODE} className="cl-form" onSubmit={(e) => e.preventDefault()}>
               <div className="cl-formField">
                 <label className="cl-formFieldLabel" htmlFor="standin-email">
                   Email address
@@ -221,11 +223,14 @@ export default function CabinStage({
   mode,
   greetings,
   next,
+  others,
 }: {
   mode: "sign-in" | "sign-up";
   greetings: readonly string[];
   /** Where the visitor was going when they were sent here. */
   next?: string;
+  /** The line for a tutor and a school (OtherWays.tsx): on the first step, for a visitor who came on their own. */
+  others?: ReactNode;
 }) {
   useLoopBreaker(next);
   /** The visitor chose email, so Clerk's email field is unfolded. */
@@ -238,6 +243,9 @@ export default function CabinStage({
   const up = mode === "sign-up";
   /** An account pressed before Clerk's own buttons were there. */
   const [early, setEarly] = useState<Account | null>(null);
+
+  /** The server's drawing, and React's first one over it in the browser: the two must be the same. */
+  const serverPass = useServerPass();
 
   const path = usePathname() ?? "";
   // The ways in are there from the first paint, in their places: Clerk's script takes a second or so, and the
@@ -406,7 +414,13 @@ export default function CabinStage({
       <div className="cb-in">
         <Typed pool={greetings} />
         <div className="cb-form" ref={form}>
-          {standIn ? (
+          {/* Clerk's form draws a box more once Clerk is ready, and on a second visit Clerk (kept by the
+              browser) can be ready before React has taken this page over. The page then differed from the
+              server's and React drew all of it again (error 418, found 2026-12-30). So its form waits for
+              React; the ways in stand in its place meanwhile, as they do while Clerk loads. */}
+          {serverPass ? (
+            soon
+          ) : standIn ? (
             <StandIn mode={mode} />
           ) : up ? (
             <SignUp
@@ -458,6 +472,7 @@ export default function CabinStage({
             {up ? "Sign in" : "Get started"}
           </a>
         </p>
+        {soon && !next && !email ? others : null}
       </div>
     </section>
   );
