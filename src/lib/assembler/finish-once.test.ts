@@ -6,6 +6,7 @@
 // skill's first try (first-tries.ts): the award row and its line.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryBank } from "@/test/memory-bank";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { memorySupabase } from "@/test/memory-supabase";
 import { memoryPoolRows } from "@/test/memory-pool-rows";
 import type { RunView } from "@/lib/assembler/run-types";
@@ -243,12 +244,51 @@ describe(
     });
 
     it("a domain quiz", async () => {
-      const { actionStartDomainQuiz } = await import("@/app/learn/quiz-run-actions");
+      const { actionStartDomainQuiz } = await import("@/app/learn/play-actions");
       const view = await answerAll(
         viewOf(await actionStartDomainQuiz({ domainId: "algebra" })),
         (i) => i % 3 === 0
       );
       expect(written(view)).toMatchSnapshot();
+    });
+
+    // its skills moved on an older ladder and it paid tokens, never coins (gaps G28 and G29, 2026-12-30)
+    it("a domain quiz moves the Library skills as a Daily 10 does, and pays coins", async () => {
+      const { actionStartDomainQuiz } = await import("@/app/learn/play-actions");
+      const start = async () => viewOf(await actionStartDomainQuiz({ domainId: "algebra" }));
+      db.tables.student_skill72_levels = SKILLS72.filter((k) => k.domain === "Algebra").map(
+        (k) => ({
+          student_id: STUDENT,
+          skill_id: k.id,
+          level: 1,
+          sets: 1,
+          at_risk: false,
+        })
+      );
+      const { result } = await answerAll(await start(), () => false);
+      const { play, tokens } = result!;
+      expect(play!.moves!.length).toBeGreaterThan(2);
+      for (const m of play!.moves!) {
+        expect(m).toMatchObject({ from: 1, to: 2 });
+        const kept = db.tables.student_skill72_levels.find((r) => r.skill_id === m.skillId);
+        // the sets counted are its skill sets, which this is not
+        expect(kept).toMatchObject({ level: 2, sets: 1 });
+      }
+      expect(tokens).toBe(0);
+      const paid = db.tables.student_coin_awards.reduce((n, a) => n + Number(a.coins), 0);
+      expect(paid).toBe(play!.coins.total);
+      expect(paid).toBeGreaterThan(0);
+    });
+
+    it("a domain quiz begun before it was a portal activity goes on, and finishes as one", async () => {
+      const { actionStartDomainQuiz } = await import("@/app/learn/play-actions");
+      const start = async () => viewOf(await actionStartDomainQuiz({ domainId: "algebra" }));
+      const opened = await start();
+      const row = db.tables.quiz_runs.find((r) => r.id === opened.id)!;
+      delete (row.form as { play?: unknown }).play;
+      const again = await start();
+      expect(again.id).toBe(opened.id);
+      expect((await answerAll(again, () => false)).result?.play?.mode).toBe("set");
     });
 
     it("the diagnostic", async () => {
@@ -344,7 +384,7 @@ const KINDS: Kind[] = [
     open: async () =>
       viewOf(
         await (
-          await import("@/app/learn/quiz-run-actions")
+          await import("@/app/learn/play-actions")
         ).actionStartDomainQuiz({ domainId: "algebra" })
       ),
   },

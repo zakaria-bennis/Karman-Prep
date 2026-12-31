@@ -78,6 +78,33 @@ describe("endFromRun", () => {
     expect(end.unpaid).toBeUndefined();
   });
 
+  it("says a Domain quiz with each answer's skill and every skill that moved", () => {
+    const v = endFromRun(
+      run({
+        kind: "domain-quiz",
+        title: "Algebra quiz",
+        scope: "algebra",
+        result: {
+          play: {
+            mode: "set",
+            answers: answers("110").map((a, i) => ({ ...a, skill: i ? "Slope" : "Circles" })),
+            moves: [{ skillId: "a", skill: "Slope", from: 1, to: 2 }],
+            risks: [{ skillId: "b", skill: "Circles", level: 3, now: "at" }],
+            coins: { total: 30, lines: [], multiplier: 1, walletBefore: 5 },
+          },
+        } as unknown as RunView["result"],
+      }),
+      { wallet: 0 }
+    );
+    expect(v).toMatchObject({ activity: "set", title: "Algebra quiz", coins: 30, wallet: 5 });
+    expect(v.level).toBeUndefined();
+    expect(v.answers.map((a) => a.skill)).toEqual(["Circles", "Slope", "Slope"]);
+    expect(v.moves).toEqual([
+      { skill: "Slope", from: 1, to: 2 },
+      { skill: "Circles", from: 3, to: 3, risk: "at" },
+    ]);
+  });
+
   it("marks coins kept unpaid (the multiplier unread): none shown, the wallet as it was", () => {
     const end = endFromRun(
       run({

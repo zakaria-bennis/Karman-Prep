@@ -30,12 +30,6 @@ export const practiceSet = (skillId: string): QuizRoute => ({
   ready: true,
 });
 
-/** A Domain quiz: about 12 questions that can raise several skills at once. */
-export const domainQuiz = (domainId: string): QuizRoute => ({
-  path: `/learn/domain/${encodeURIComponent(domainId)}`,
-  ready: true,
-});
-
 /** Time trials: one section against the clock, from the real SAT time down to 0.8 of it.
  *  `?section=reading` or `?section=math` goes straight to that section's next round. */
 export const TIME_TRIAL: QuizRoute = { path: "/learn/time-trial", ready: true };

@@ -8,7 +8,7 @@
 import type { Level72 } from "@/lib/play/types";
 
 export type Activity =
-  | "set" // a skill set: 8 questions on one of the skills
+  | "set" // a skill set: 8 questions on one of the skills; or a Domain quiz, across its skills
   | "daily" // the Daily 10
   | "endless" // endless mode: three hearts, as long as it lasts
   | "trial" // a time trial (skill, domain or section)
@@ -62,7 +62,7 @@ export type EndView = {
 
   /** Skill set: the skill's level before and after (its card changes metal when they differ). */
   level?: LevelMove;
-  /** Daily 10: each skill that moved, up or down, or whose level is at risk or safe again. */
+  /** Daily 10 and Domain quiz: each skill that moved, up or down, or whose level is at risk or safe again. */
   moves?: LevelMove[];
   /** The streak with today in it: always on the Daily 10, else on the task that keeps today. */
   streak?: { days: number };

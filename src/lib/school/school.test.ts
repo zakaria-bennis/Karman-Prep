@@ -64,7 +64,8 @@ describe("school homework", () => {
     expect(homeworkHref("skill_practice", "m-percentages")).toBe(page);
     expect(homeworkHref("skill_practice", "ma-skill-percentages--change")).toBe(page);
     expect(homeworkHref("skill_practice", "ma-skill-percentages")).toBe(page);
-    expect(homeworkHref("domain_quiz", "algebra")).toBe("/learn/domain/algebra");
+    // a Domain quiz opens over the portal
+    expect(homeworkHref("domain_quiz", "algebra")).toBeNull();
     expect(homeworkHref("full_length_test", null)).toBe("/learn/tests");
   });
 

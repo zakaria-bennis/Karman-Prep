@@ -59,7 +59,12 @@ export function Item({
   const task = work.task;
   // a day still to come on the study plan is a forecast: nothing to press yet
   const planned = task && !onStart;
-  const here = work.review || work.mistakes || work.classWork || (work as Partial<RealWork>).href;
+  const here =
+    work.review ||
+    work.mistakes ||
+    work.classWork ||
+    work.opens ||
+    (work as Partial<RealWork>).href;
   const waits = real && !here && (!task || planned);
   const open = (work.state === "todo" || work.state === "missing") && !waits;
   const done = work.state === "done";

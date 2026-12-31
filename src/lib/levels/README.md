@@ -57,7 +57,7 @@ const levels = await loadSkillLevels(clerkId);
 // One row per catalog skill, decay applied as of now.
 ```
 
-Pure rules (safe anywhere): `applyAnswer`, `applyQuizSkill`, `applyMeasured`, `effective`,
+Pure rules (safe anywhere): `applyAnswer`, `applyMeasured`, `effective`,
 `runToNext`, `nextDecayAt`, `DECAY_WEEKS` / `DECAY_DAYS` in `./rules.ts`. For readers that only
 have raw answers: `levelFromHistory(answers, now)` (and `foldAnswers`).
 
@@ -67,7 +67,7 @@ parent and school glance (`src/lib/progress-glance/levels.ts`) and the tutor ros
 the same answers. The parent, school and tutor views also take a level saved in
 `student_skill_levels` when it is higher (`loadSavedLevels` in
 `src/lib/progress-glance/server.ts`, decayed with `decayedLevel`), so they match what the
-student sees after Daily 10s, practice sets and Domain quizzes. Do not restate the thresholds
+student sees after Daily 10s and practice sets. Do not restate the thresholds
 or the decay anywhere else.
 
 Storage: `public.student_skill_levels` (student_id = Clerk id, skill_id = catalog skill id,
@@ -80,7 +80,6 @@ level 0 to 4, run, answered, last_practiced_at). Migration
 | --------------------------- | ------------------------------- |
 | Daily 10                    | `/learn/daily-ten`              |
 | Practice set (10, adaptive) | `/learn/set/<catalog skill id>` |
-| Domain quiz (about 12)      | `/learn/domain/<domain id>`     |
 | Full-length practice test   | `/learn/test/<1 to 4>`          |
 | Diagnostic (from the bank)  | `/learn/diagnostic`             |
 | Tests and quizzes hub       | `/learn/tests`                  |

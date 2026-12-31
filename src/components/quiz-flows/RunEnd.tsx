@@ -1,14 +1,12 @@
 "use client";
 // Result screens in the painting style, one per kind of run. Tokens show only here.
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useState } from "react";
 import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
-import { Card, Cta, Num, Ring, SectionHeader, levelName } from "@/components/portal";
+import { Card, Num, Ring, SectionHeader, levelName } from "@/components/portal";
 import { shownLevel } from "./shown-level";
 import type { RunView, SkillMove } from "@/lib/assembler/run-types";
-import { AnswerShapes, LevelChanges, type LevelChange } from "./LevelBanner";
-import { FlowFrame } from "./FlowFrame";
+import type { LevelChange } from "./LevelBanner";
 import { LevelCheckReport } from "./LevelCheckReport";
 import { SetEnd } from "./SetScreens";
 import { TestReport } from "./TestReport";
@@ -125,37 +123,5 @@ export function RunEnd({
   if (run.kind === "full-test") return <TestReport user={user} run={run} exitHref={exitHref} />;
   if (run.kind === "time-trial")
     return <TrialEnd user={user} run={run} exitHref={exitHref} nextHref={againHref ?? exitHref} />;
-  if (run.kind === "practice-set")
-    return <SetEnd run={run} exitHref={exitHref} lessonHref={lessonHref} againHref={againHref} />;
-  const next = weakestSkill(result.skills);
-  return (
-    <FlowFrame user={user} title={run.title}>
-      <Card>
-        <section className={s.hero} aria-labelledby="run-done">
-          <h2 className="kp-title" id="run-done">
-            Quiz complete
-          </h2>
-          <ScoreRing right={result.right} total={result.total} label="Right answers" />
-          <AnswerShapes answers={answersOf(run)} />
-          {result.tokens > 0 && (
-            <p className={s.tokens}>
-              <Num count>+{result.tokens}</Num> tokens
-            </p>
-          )}
-          <LevelChanges changes={changes} />
-          <div className={s.actions}>
-            {next ? (
-              <Cta href={`/learn/set/${encodeURIComponent(next.skillId)}`}>
-                Practice {next.label}
-              </Cta>
-            ) : null}
-            <Link className="kp-link" href={exitHref}>
-              Done
-            </Link>
-          </div>
-        </section>
-      </Card>
-      <SkillsMoved skills={result.skills} title="Skills in this quiz" />
-    </FlowFrame>
-  );
+  return <SetEnd run={run} exitHref={exitHref} lessonHref={lessonHref} againHref={againHref} />;
 }

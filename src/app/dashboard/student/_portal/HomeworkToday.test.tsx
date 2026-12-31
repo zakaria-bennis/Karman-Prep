@@ -16,7 +16,7 @@ let data: unknown = null;
 let skills: unknown = { Math: [], "Reading and Writing": [] };
 const warm = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: refresh }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => data,
   useSkills: () => skills,

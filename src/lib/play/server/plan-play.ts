@@ -134,7 +134,8 @@ export async function planPlay(
       if (complete && risky(skill.id) && move.clears && move.to === from)
         out.risks = [{ skillId: skill.id, skill: skill.name, level: from, now: "saved" }];
     }
-    if (play.mode === "daily") {
+    // across several skills: the Daily 10, or a Domain quiz (a set with no one skill of its own), by one rule
+    if (play.mode === "daily" || (play.mode === "set" && !play.skillId)) {
       const moves = ok
         ? dailyMoves(
             (id) => levels.get(id) ?? 0,
@@ -166,6 +167,8 @@ export async function planPlay(
             before: null,
             after: { level: DAILY_TOP_LEVEL, sets: 0, atRisk: false },
           });
+    }
+    if (play.mode === "daily") {
       // the days unread when the run finished (finishRun): no streak shown, coins kept unpaid
       if (result.streak === undefined) streakUnread = run.scope ?? challengeDayKey(new Date());
       else out.streak = { days: result.streak };
@@ -238,7 +241,7 @@ type Filed = ReadonlyMap<string, ReturnType<typeof skill72>>;
 /** A question's Library skill: the one the run wrote down, a set's own, or the one it is filed under. */
 const skillIn = (play: PlayForm, filed: Filed, r: RunResponse) =>
   skill72(play.skills?.[r.questionId]?.s ?? "") ??
-  (play.mode === "set" ? skill72(play.skillId ?? "") : filed.get(r.questionId)) ??
+  (play.mode === "set" && play.skillId ? skill72(play.skillId) : filed.get(r.questionId)) ??
   null;
 
 /** What a finish reads: the questions' Library skills, the levels before this run, the questions answered

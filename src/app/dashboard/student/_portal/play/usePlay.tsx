@@ -5,7 +5,6 @@
 // Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
@@ -23,6 +22,7 @@ import type { Begun } from "@/lib/portal/begun";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
 import { PlayWait, PlayWaitBack } from "../LazyWait";
 import { forgetWarm } from "./warm";
+import { useFreshPage } from "../useFreshPage";
 
 const load = () => import("./PlayLayer");
 type Layer = typeof import("./PlayLayer").PlayLayer;
@@ -47,6 +47,8 @@ export function preloadPlay() {
 export type PlayRequest =
   /** `aim`: the study plan starts it easier or harder than the skill's level would. */
   | { kind: "set"; skillId: string; skill: string; aim?: "easier" | "harder" }
+  /** A Domain quiz a teacher or tutor set: about 12 questions across the Domain's skills. */
+  | { kind: "domain"; domainId: string; name: string }
   | { kind: "daily" }
   | { kind: "endless"; scope: PlayScope }
   /** Mistakes to review, those of one finished full-length exam (`exam`, the stored exam), (`setId`) a
@@ -70,7 +72,13 @@ export type PlayRequest =
   | { kind: "demo"; title: string; questions: LocalQuestion[]; placard?: DemoPlacard };
 
 /** What the server keeps when it is left part way (a time trial too, but it says so itself). */
-const KEPT: ReadonlySet<PlayRequest["kind"]> = new Set(["set", "daily", "endless", "review"]);
+const KEPT: ReadonlySet<PlayRequest["kind"]> = new Set([
+  "set",
+  "domain",
+  "daily",
+  "endless",
+  "review",
+]);
 
 /** The design page's placard, with made-up numbers. */
 export type DemoPlacard = { kind: "trial" | "endless" | "daily"; name: string };
@@ -167,14 +175,14 @@ export function usePlay(
   };
   // a tough set's next step is its skill's lesson, opened over the page the set was started from
   const lesson = useLessonPlayer();
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const skillId = now && "skillId" in now.request ? now.request.skillId : undefined;
   const toLesson =
     skillId && skill72(skillId)
       ? () => {
           shut(true);
           // the page under the lesson shows what the set changed
-          router.refresh();
+          freshPage();
           void lesson.open(skillId);
         }
       : undefined;

@@ -5,7 +5,6 @@ import {
   NOT_STARTED,
   applyAnswer,
   applyMeasured,
-  applyQuizSkill,
   decayedLevel,
   effective,
   levelFromHistory,
@@ -100,21 +99,6 @@ describe("skill levels", () => {
     const { state, change } = applyAnswer(understanding, { ...right, at: later(30) });
     expect(state).toMatchObject({ level: 2, run: 1, answered: 10 });
     expect(change).toEqual({ from: 3, to: 2 });
-  });
-
-  it("moves a quiz skill one level when every question on it was right", () => {
-    const learning: LevelState = { level: 2, run: 1, answered: 5, lastPracticedAt: null };
-    const clean = [
-      { correct: true, usedHint: false },
-      { correct: true, usedHint: false },
-    ];
-    expect(applyQuizSkill(learning, clean, t0).state).toMatchObject({ level: 3, run: 0 });
-    expect(applyQuizSkill(learning, [clean[0]], t0).state.level).toBe(2);
-    expect(
-      applyQuizSkill(learning, [...clean, { correct: false, usedHint: false }], t0).state
-    ).toMatchObject({ level: 2, run: 0 });
-    expect(applyQuizSkill(NOT_STARTED, clean, t0).state.level).toBe(2);
-    expect(applyQuizSkill({ ...learning, level: 4 }, clean, t0).state.level).toBe(4);
   });
 
   it("marks measured skills as tried without moving levels", () => {

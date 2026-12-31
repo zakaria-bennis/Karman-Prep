@@ -13,7 +13,7 @@ import type { PlayRequest } from "./play/usePlay";
 export const DAILY = "daily";
 
 /** What Start plays for a piece of work: the plan's trial, set or review, or a review set or mistake set
- *  the tutor sent.
+ *  the tutor sent, a Domain quiz or a section's time trial they set.
  *  Null for what is not played over the page (a lesson, cards, an exam) and, but for a trial's placard, on
  *  the design page. */
 export function startOf(piece: Work, real: boolean): PlayRequest | null {
@@ -29,6 +29,10 @@ export function startOf(piece: Work, real: boolean): PlayRequest | null {
     return { kind: "set", skillId: skill.id, skill: skill.name, aim: task.aim };
   if (piece.classWork)
     return { kind: "review", classWork: piece.classWork.id, skillId: piece.classWork.skillId };
+  if (piece.opens?.kind === "domain")
+    return { kind: "domain", domainId: piece.opens.domainId, name: piece.opens.name };
+  if (piece.opens)
+    return { kind: "trial", scope: { kind: "section", section: piece.opens.section } };
   if (piece.mistakes) return { kind: "review", homeworkId: piece.mistakes.id };
   return piece.review ? { kind: "review", setId: piece.review } : null;
 }
@@ -54,6 +58,7 @@ export function moreAfter(request: PlayRequest): PlayRequest | null {
 export function keyOf(request: PlayRequest | null): string | null {
   if (request?.kind === "daily") return "daily";
   if (request?.kind === "set") return `set:${request.skillId}`;
+  if (request?.kind === "domain") return `domain:${request.domainId}`;
   if (request?.kind === "review" && request.classWork) return classScope(request.classWork);
   if (request?.kind === "review" && request.homeworkId) return homeworkScope(request.homeworkId);
   if (request?.kind === "review" && !request.setId && !request.exam)
