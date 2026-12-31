@@ -7,8 +7,8 @@
 import { countSince, DAY_MS, MAX_PARENTS_PER_STUDENT } from "./invite-core";
 
 export const STUDENT_INVITE_LIMITS = {
-  /** Links one parent may make in any 24 hours. */
-  perDay: 10,
+  /** Links one parent may make in any 24 hours (founder, 2026-12-31; it was 10). */
+  perDay: 3,
   /** Links one parent may have waiting at once; a new one cancels the oldest beyond this. */
   open: 3,
   /** Parents one student may be connected to. */
@@ -31,7 +31,16 @@ export interface InviteRow {
   acceptedByUserId: string | null;
   declinedAt: string | null;
   revokedAt: string | null;
+  /** The student's first name in the parent's own word; null on old ones, and once it is accepted or canceled. */
+  label: string | null;
 }
+
+/** What a parent types for who the link is for: a label on their own list, never shown to whoever opens it. */
+export const LABEL_MAX = 40;
+
+/** Whether two names mean the same student on a parent's list. */
+export const sameLabel = (a: string | null | undefined, b: string | null | undefined) =>
+  !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
 export type InviteStatus = "waiting" | "connected" | "declined" | "cancelled" | "expired";
 

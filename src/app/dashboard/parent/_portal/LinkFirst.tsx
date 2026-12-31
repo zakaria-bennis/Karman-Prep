@@ -11,7 +11,6 @@ import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
-import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
 import { seatLinkWaiting } from "@/lib/parent/view";
 import { linkWithCodeAction, openSeatBillingAction } from "../actions";
 import { kit } from "@/components/portal-kit/kit";
@@ -191,7 +190,7 @@ export function LinkFirst() {
       {data.waiting
         .filter((w) => !data.seats.some((s) => s.asked && s.name === w.studentFirstName))
         .map((w) => (
-          <Piece key={`${w.studentFirstName}-${w.expiresAt}`} title="Request sent">
+          <Piece key={w.id} title="Request sent">
             <p className={styles.lead}>
               Waiting for {w.studentFirstName}. They tap Connect in their portal, and their week
               shows here.
@@ -224,8 +223,8 @@ export function LinkFirst() {
               <SendLink className={`${kit.go} ${styles.fill}`} />
               {waiting > 0 && (
                 <p className={styles.small}>
-                  {waiting === 1 ? "One link is" : `${waiting} links are`} waiting. Each works once,
-                  for {STUDENT_INVITE_LIMITS.ttlDays} days.
+                  {waiting === 1 ? "One request is" : `${waiting} requests are`} waiting. Each lasts
+                  a week.
                 </p>
               )}
               <CodeForm />

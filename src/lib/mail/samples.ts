@@ -10,6 +10,7 @@ import * as parent from "./parent";
 import * as student from "./student";
 import { CLASS_ROWS } from "./samples-class";
 import { NEWS_ROWS } from "./samples-news";
+import { PEOPLE_ROWS } from "./samples-people";
 import { PLAN_ROWS } from "./samples-plan";
 import { SEAT_ROWS } from "./samples-seat";
 import { SCHOOL_ROWS } from "./samples-school";
@@ -638,6 +639,7 @@ const rows: Row[] = [
   ...CLASS_ROWS,
   ...PLAN_ROWS,
   ...NEWS_ROWS,
+  ...PEOPLE_ROWS,
   ...SEAT_ROWS,
   ...TUTOR_ROWS,
   ...SCHOOL_ROWS,

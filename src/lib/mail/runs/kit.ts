@@ -141,6 +141,7 @@ export const links = {
   levelCheck: () => url("/learn/diagnostic"),
   parent: (studentId: string, page?: string) =>
     url(`/dashboard/parent?child=${studentId}${page ? `&page=${page}` : ""}`),
+  parentAccount: () => url("/dashboard/parent?page=account"),
   tutor: (q = "") => url(`/tutor${q}`),
   join: () => url("/join"),
 };

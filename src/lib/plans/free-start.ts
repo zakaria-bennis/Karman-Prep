@@ -1,6 +1,6 @@
 // Server only. The day a student's Free questions count from: when their school's time ended, for one who
-// sat in its class then (founder, 2026-12-30). Everyone else's count from their first. Given once, by the
-// database (free_questions_from, 20261230170000_school_fresh_free.sql).
+// sat in its class then (founder, 2026-12-30), or when a school or a tutor took them off (2026-12-31). Everyone
+// else's count from their first. Given once, by the database (free_questions_from, 20261231220000_removed_fresh_free.sql).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ENDING_SEEN, endingToSay, type SchoolEnding } from "@/lib/school/ending";
 import { createAdminClient } from "@/lib/supabase/server";

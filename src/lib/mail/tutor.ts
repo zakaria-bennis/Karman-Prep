@@ -86,7 +86,7 @@ export const tutorPlanEnded = (p: { students: number; url: string }): Mail => ({
     `Your ${p.students === 1 ? "student keeps their account and work" : `${p.students} students keep their accounts and work`}, on the free plan. Start again whenever you like.`,
     { button: "Start again", href: p.url },
   ],
-  foot: "Something we should have done better? Reply and tell us. A person reads it.",
+  foot: "Something we should have done better? Reply and tell us.",
 });
 
 // ---------- Karman's own tutors ----------

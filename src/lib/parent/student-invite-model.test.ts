@@ -24,6 +24,7 @@ function row(over: Partial<InviteRow> = {}): InviteRow {
     acceptedByUserId: null,
     declinedAt: null,
     revokedAt: null,
+    label: null,
     ...over,
   };
 }

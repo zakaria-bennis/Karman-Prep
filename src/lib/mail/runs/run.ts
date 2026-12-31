@@ -10,6 +10,7 @@ import type { MailId } from "../switches";
 import { DAY, ago, later, type Reader } from "./kit";
 import * as chat from "./chat";
 import * as parent from "./parent";
+import * as who from "./people";
 import * as school from "./school";
 import * as student from "./student";
 import * as tutor from "./tutor";
@@ -34,6 +35,11 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "student/announcement": chat.announced,
   "student/school-homework": school.schoolHomework,
   "student/school-ending": school.schoolEnding,
+  "student/new-tutor": who.studentTutor,
+  "student/seat-ended": who.seatEnds,
+  "parent/chat-waiting": chat.parentChat,
+  "parent/new-tutor": who.parentTutor,
+  "parent/request-declined": who.declined,
   "parent/connected": parent.connected,
   "parent/guarantee-on": parent.guaranteeOn,
   "parent/week": parent.week,
@@ -44,6 +50,8 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "tutor/welcome-tutor": tutor.welcomeTutor,
   "tutor/student-joined": tutor.studentJoined,
   "tutor/new-student": tutor.newStudent,
+  "tutor/student-left": who.tutorLost,
+  "tutor/chat-paused": who.paused,
   "tutor/tutor-booked": tutor.booked,
   "tutor/tutor-moved": tutor.moved,
   "tutor/tutor-canceled": tutor.canceled,

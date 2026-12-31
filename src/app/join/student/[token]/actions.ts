@@ -1,7 +1,8 @@
 "use server";
 /*
  * The student answers a parent's invite: connect, or don't. Both act only for the signed-in account
- * (never an id from the form) and both end at the free test, a fixed address. The rules and the
+ * (never an id from the form) and both end at a fixed address: the
+ * free test, or their portal when they are not new (after-invite.ts). The rules and the
  * threat model are in src/lib/parent/student-invites.ts.
  */
 import { cookies } from "next/headers";
@@ -10,6 +11,7 @@ import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { acceptStudentInvite, declineStudentInvite } from "@/lib/parent/student-invites";
+import { afterInvite } from "@/lib/parent/after-invite";
 import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
 import { INVITE_COOKIE, signUpForInvite } from "@/lib/parent/invite-resume";
 import { STUDENT_INVITE_NEXT, studentInvitePath } from "@/lib/parent/student-invite-model";
@@ -32,26 +34,26 @@ async function answering(token: string) {
     .eq("clerk_id", clerkId)
     .maybeSingle();
   if (!data) redirect(`${studentInvitePath(token)}?error=account`);
-  return { id: data.id as string, role: (data.role as string | null) ?? null };
+  return { clerkId, id: data.id as string, role: (data.role as string | null) ?? null };
 }
 
 export async function acceptStudentInviteAction(formData: FormData) {
   const parsed = tokenSchema.safeParse(formData.get("token"));
   if (!parsed.success) redirect(STUDENT_INVITE_NEXT);
   const token = parsed.data;
-  const me = await answering(token);
+  const { clerkId, ...me } = await answering(token);
   const { outcome } = await acceptStudentInvite(token, me);
   (await cookies()).delete(INVITE_COOKIE);
   if (outcome !== "linked") redirect(`${studentInvitePath(token)}?error=${outcome}`);
-  redirect(STUDENT_INVITE_NEXT);
+  redirect(await afterInvite(clerkId));
 }
 
 export async function declineStudentInviteAction(formData: FormData) {
   const parsed = tokenSchema.safeParse(formData.get("token"));
   if (!parsed.success) redirect(STUDENT_INVITE_NEXT);
   const token = parsed.data;
-  const me = await answering(token);
+  const { clerkId, ...me } = await answering(token);
   await declineStudentInvite(token, me);
   (await cookies()).delete(INVITE_COOKIE);
-  redirect(STUDENT_INVITE_NEXT);
+  redirect(await afterInvite(clerkId));
 }
