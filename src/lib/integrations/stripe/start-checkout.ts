@@ -284,7 +284,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     after(() => trackServer("checkout_started", userId, { plan: pack }));
     return { ok: true as const, url: sitePayPath(order) };
   };
-  if (role === "parent" && isPackage(spec.planId) && !linked.length) return nameStudent(spec.planId);
+  if (role === "parent" && isPackage(spec.planId) && !linked.length)
+    return nameStudent(spec.planId);
   if (role === "parent" && isPackage(spec.planId)) {
     const cohort = new Set<string>();
     for (const s of linked) if (await holdsCohort(s.clerkId)) cohort.add(s.id);

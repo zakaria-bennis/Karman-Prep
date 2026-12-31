@@ -34,13 +34,9 @@ const rules = vi.hoisted(() => ({
 /** The checkout already open in another tab, if any (checkout/one-checkout.ts). */
 const one = vi.hoisted(() => ({ openRenewal: vi.fn() }));
 
-/** Whether a student's account is being used, and the order a package opens for a student named as it is paid. */
-const orders = vi.hoisted(() => ({ used: true, site: vi.fn() }));
-vi.mock("@/lib/parent/account", () => ({ studentInUse: async () => orders.used }));
-vi.mock("@/lib/private-orders/store", () => ({
-  siteOrder: orders.site,
-  sitePayPath: (o: { id: string }) => `/checkout/private?o=${o.id}`,
-}));
+// the two that open an order for a student named as it is paid: start-checkout.orders.test.ts
+vi.mock("@/lib/parent/account", () => ({ studentInUse: async () => true }));
+vi.mock("@/lib/private-orders/store", () => ({}));
 /** Whose Stripe customer an earlier plan was billed to. */
 const payer = vi.hoisted(() => ({ is: true }));
 vi.mock("@/lib/billing-portal/stripe", () => ({ isPayer: async () => payer.is }));
@@ -120,8 +116,6 @@ beforeEach(() => {
   rules.saleEnds = new Map();
   Object.assign(db, { seat: null, seatError: null });
   hours.toUse.mockResolvedValue(null);
-  orders.used = true;
-  orders.site.mockResolvedValue({ id: "order-1" });
   vi.useRealTimers();
 });
 
@@ -434,31 +428,6 @@ describe("a student's plan", () => {
       ).toMatchObject({ ok: false, redirect: "/dashboard/parent?page=account&buy=private-10" });
       expect(client.createPlanPaySession).not.toHaveBeenCalled();
     });
-
-    it("with no student connected, names one on the payment page; nothing lands on the parent", async () => {
-      expect(await startCheckout("user_parent", { plan: "private-20" })).toEqual({
-        ok: true,
-        url: "/checkout/private?o=order-1",
-      });
-      expect(orders.site).toHaveBeenCalledWith(
-        { id: "parent-uuid", email: "mari@example.com", name: "", phone: null },
-        "private-20"
-      );
-      expect(client.createPlanPaySession).not.toHaveBeenCalled();
-      expect(client.createCheckoutSession).not.toHaveBeenCalled();
-    });
-  });
-
-  it("an account nobody has used yet is asked whose the hours are, after the same refusals", async () => {
-    db.me = { id: "u1", role: "student" };
-    orders.used = false;
-    expect(await startCheckout("user_1", { plan: "private-10" })).toEqual({
-      ok: true,
-      url: "/checkout/private?o=order-1",
-    });
-    rules.cohort = new Set(["user_1"]);
-    expect(await startCheckout("user_1", { plan: "private-10" })).toMatchObject({ ok: false });
-    expect(orders.site).toHaveBeenCalledTimes(1);
   });
 
   it("a student's own package is theirs, with no buyer named", async () => {
