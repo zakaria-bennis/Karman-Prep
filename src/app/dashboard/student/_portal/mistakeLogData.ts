@@ -440,6 +440,14 @@ export function toFix(asked: readonly Asked[]): { left: string[]; fixed: number 
   return { left, fixed: misses.length - left.length };
 }
 
+/** A mark is the question's, not the answer's: one asked twice carries it in both places. */
+export const markKey = (q: Asked) => q.questionId ?? q.id;
+/** Each question once, as it was last asked (the list is newest first). */
+export function onceEach(asked: readonly Asked[]): Asked[] {
+  const seen = new Set<string>();
+  return asked.filter((q) => !seen.has(markKey(q)) && !!seen.add(markKey(q)));
+}
+
 /** The questions missed more than once among `asked`. */
 export function missedTwice(asked: readonly Asked[]): Set<string> {
   const once = new Set<string>();

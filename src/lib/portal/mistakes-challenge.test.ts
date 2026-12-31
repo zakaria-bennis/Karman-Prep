@@ -43,7 +43,8 @@ let tables: Record<string, Record<string, unknown>[]>;
 /** Days from December 1; today is December 3. */
 const read = async () =>
   (await readSittings(memorySupabase(tables).client as unknown as SupabaseClient, "student"))(
-    (at) => Number(at.slice(8, 10)) - 1
+    (at) => Number(at.slice(8, 10)) - 1,
+    "America/Chicago"
   );
 const left = async () => toFix(fromReal(await read()).flatMap((s) => s.asked));
 

@@ -112,6 +112,7 @@ export const slowest = (pace: number, only?: Section) =>
 export const examRows = (student: Student) =>
   student.exams.map((exam, i) => ({
     number: i + 1,
+    form: exam.form,
     day: exam.day,
     pace: Math.round(96 - (i / Math.max(1, student.exams.length - 1)) * 12),
     total: exam.score,
@@ -148,7 +149,8 @@ export function byWeekday(
 ) {
   const out = WEEKDAYS.map((name) => ({ name, minutes: 0, practiced: 0 }));
   logs
-    .filter((l) => l.day >= from && l.day <= student.days)
+    // the days after `from`, as the total above counts them; from the first day, that day too
+    .filter((l) => (from > 0 ? l.day > from : l.day >= from) && l.day <= student.days)
     .forEach((l) => {
       const slot = out[weekdayOf(l.day)];
       slot.minutes += l.minutes;

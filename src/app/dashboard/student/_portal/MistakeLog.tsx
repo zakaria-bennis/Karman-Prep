@@ -29,8 +29,10 @@ import {
   SPANS,
   fits,
   fromReal,
+  markKey,
   missedTwice,
   missesOf,
+  onceEach,
   putRight,
   sifted,
   sittingsOf,
@@ -195,14 +197,14 @@ function MistakeLog({
       ),
     [sessions, sift]
   );
-  const markOf = (q: Asked): Marked => marks[q.id] ?? q;
+  const markOf = (q: Asked): Marked => marks[markKey(q)] ?? q;
   /** What the list holds, however old. */
   const questions = useMemo(() => {
     const all =
       what === "Sessions"
         ? []
         : what === "Bookmarks"
-          ? everything.filter((q) => (marks[q.id] ?? q).bookmarked)
+          ? onceEach(everything.filter((q) => (marks[markKey(q)] ?? q).bookmarked))
           : misses.filter((q) =>
               what === "Fixed"
                 ? q.fixed
@@ -414,6 +416,7 @@ function MistakeLog({
                       sifted={sifted(sift)}
                       next={longer(span, holds)}
                       last={sessions[0]}
+                      older={before !== null}
                       onSpan={(next) => change({ ...filter, span: next })}
                       onEverything={() => change({ ...filter, sift: NO_SIFT })}
                       onLast={() => {
@@ -478,12 +481,13 @@ function MistakeLog({
                     // a bookmark taken off takes its kept calculator with it
                     if (!next.bookmarked && question.questionId)
                       forgetSavedCalculator(question.questionId);
-                    const was = marks[question.id] ?? question;
-                    setMarks((m) => ({ ...m, [question.id]: next }));
+                    const key = markKey(question);
+                    const was = marks[key] ?? question;
+                    setMarks((m) => ({ ...m, [key]: next }));
                     // not saved: the mark goes back to what it was, and the page says so
                     void saveMark(question, was, next).then((kept) => {
                       if (kept) return;
-                      setMarks((m) => ({ ...m, [question.id]: was }));
+                      setMarks((m) => ({ ...m, [key]: was }));
                       say(NOT_SAVED);
                     });
                   }}

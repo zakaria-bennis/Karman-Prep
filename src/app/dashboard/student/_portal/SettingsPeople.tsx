@@ -442,7 +442,10 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
               type="button"
               className={kit.quiet}
               onClick={() =>
-                void dismissNoticeAction({ linkId: tutor.linkId }).then(() => onChange())
+                void dismissNoticeAction({ linkId: tutor.linkId }).then(
+                  () => onChange(),
+                  () => setSaid({ tone: "problem", text: AGAIN })
+                )
               }
             >
               Got it
@@ -506,8 +509,8 @@ export function People({ plan }: { plan?: Plan }) {
     actionPeople({})
       .then((r) => {
         if (!live) return;
+        setProblem(r.ok ? null : r.error);
         if (r.ok) setState({ tutor: r.tutor, otherPlan: r.otherPlan, classes: r.classes });
-        else setProblem(r.error);
       })
       .catch(() => live && setProblem("This didn't load. Try again in a moment."));
     return () => {

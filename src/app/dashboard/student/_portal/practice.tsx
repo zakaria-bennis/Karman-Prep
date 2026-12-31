@@ -425,15 +425,18 @@ export function Today() {
   /* a signed-in student's own day: what is already done, and Start plays it over the page */
   const real = usePortalData();
   const streak = useStreak();
-  const [done, setDone] = useState<Record<string, boolean>>(() =>
-    real
-      ? { daily: real.today.dailyDone, challenge: real.today.challengeDone }
-      : ({} as Record<string, boolean>)
-  );
+  // done here, on the day it was done: the account's copy follows, and a new day starts clean
+  const dayOf = (key: string) =>
+    (key === "daily" ? real?.today.own?.day : real?.today.shared) ?? "";
+  const [here, setHere] = useState<Record<string, string>>({});
+  const done: Record<string, boolean> = {
+    daily: !!real?.today.dailyDone || here.daily === dayOf("daily"),
+    challenge: !!real?.today.challengeDone || here.challenge === dayOf("challenge"),
+  };
   const playingKey = useRef<string | null>(null);
   const { layer, play } = usePlay(undefined, (finished) => {
     const key = playingKey.current;
-    if (finished && key) setDone((d) => ({ ...d, [key]: true }));
+    if (finished && key) setHere((d) => ({ ...d, [key]: dayOf(key) }));
   });
   const playTask = (key: string) => {
     playingKey.current = key;
@@ -474,7 +477,7 @@ export function Today() {
                   // the stand-in page only marks it done, and Upgrade is a sheet over the page:
                   // both stay here (false), so the button is ready again at once
                   if (!real) {
-                    setDone((d) => ({ ...d, [task.key]: true }));
+                    setHere((d) => ({ ...d, [task.key]: dayOf(task.key) }));
                     return false;
                   }
                   // half done, it is finished whatever the plan has left

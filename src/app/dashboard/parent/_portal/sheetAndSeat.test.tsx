@@ -217,3 +217,53 @@ describe("a paid seat's link", () => {
     expect(await screen.findByDisplayValue(/\/join\/student\/abc$/)).toBeInTheDocument();
   });
 });
+
+describe("a parent's booking whose answer was lost", () => {
+  it("reads the sessions again, also when the sheet was closed meanwhile", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { schedule } = await import("@/app/dashboard/student/_portal/scheduleStore");
+    let lose: () => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        url === "/api/bookings/create"
+          ? new Promise((_, fail) => (lose = () => fail(new TypeError("Failed to fetch"))))
+          : Promise.resolve({ ok: true, json: async () => ({ slots: [] }) })
+      )
+    );
+    const refresh = vi.fn();
+    const say = vi.fn();
+    render(
+      <Ctx.Provider value={{ ...value, refresh, say }}>
+        <BookSheet ask={null} onClose={() => {}} />
+      </Ctx.Provider>
+    );
+    await act(async () =>
+      schedule.load(
+        {
+          account: {
+            pack: "private-10",
+            bought: 10,
+            bonusMinutes: 0,
+            latePass: true,
+            moves: [],
+            sessions: [],
+          },
+          tutor: { name: "Daniel Whitaker", clerkId: "t", eventTypeId: 7 },
+          satDay: null,
+        },
+        "child-a"
+      )
+    );
+    await act(async () => {
+      const going = schedule.book({ start: Date.parse("2027-02-10T18:00:00Z") });
+      lose();
+      await going;
+    });
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    expect(say).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/couldn't confirm.* the tutor/),
+      false
+    );
+  });
+});

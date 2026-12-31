@@ -245,6 +245,7 @@ export function startPortalReads(
       : undefined
   );
   let byAccount: AccountReads | undefined;
+  const ownZone = rows.account.catch(() => null).then((a) => safeTimeZone(a?.time_zone));
   let past: Promise<DrawSittings> | undefined;
   // Progress and the Schedule, when a read failed: the page says it didn't load, never "0 of 2 taken"
   const unread = new Set<Unread>();
@@ -327,7 +328,7 @@ export function startPortalReads(
     // on longer than PAY_WAIT_MS: slower, they finish behind the page and show on the next
     rewards: quiet(
       (async () => {
-        const read = loadRewards(db, clerkId, nowMs, rewardSources);
+        const read = loadRewards(db, clerkId, nowMs, rewardSources, ownZone);
         read.catch(() => undefined);
         // nothing owed, as on nearly every load: the balance is already being read
         if (
@@ -339,13 +340,11 @@ export function startPortalReads(
         )
           return read;
         await within(payUnpaidRunCoins(clerkId), PAY_WAIT_MS, 0);
-        return loadRewards(db, clerkId, nowMs, rewardSources);
+        return loadRewards(db, clerkId, nowMs, rewardSources, ownZone);
       })()
     ),
-    // admins only (users.role): original and generated counts per skill for the Library; slower
-    // than ADMIN_COUNTS_WAIT_MS, the Library shows its usual counts and the read fills the cache
-    // whose counts are null then: the viewer is still an admin (no Generated mark hidden, no student
-    // saves tried), and the Library shows its single count
+    // admins only (users.role): original and generated counts per skill for the Library; null when slower than
+    // ADMIN_COUNTS_WAIT_MS: the viewer is still an admin, and the Library shows its usual single count
     generatedAdmin: adminView(),
   };
 }
@@ -633,9 +632,10 @@ export async function loadPortalData(
     ),
   };
   const dayOf = (at: string) => student.days - between(dayKey(at, zone), ownDay.day);
-  const sittings = drawSittings?.(dayOf);
+  const sittings = drawSittings?.(dayOf, zone);
   // a read that fails is told to the Mistake Log as "didn't load", as `unread` tells it below
-  const later = want === "later" ? sittingsLater(db, rows, early.sittings(), dayOf) : undefined;
+  const later =
+    want === "later" ? sittingsLater(db, rows, early.sittings(), dayOf, zone) : undefined;
   const working = NAMES.filter((n) => skills[n].tried && skills[n].level <= 2);
   const workshops = (calendar?.workshops ?? []).map((w) =>
     workshopOf(w, working, calendar?.zoneKnown ? calendar.timeZone : null)

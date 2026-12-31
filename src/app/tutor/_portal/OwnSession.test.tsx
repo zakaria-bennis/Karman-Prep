@@ -60,7 +60,6 @@ const data = (sessions: TutorSession[]) =>
     now: new Date().toISOString(),
     students: roster,
     classes: [],
-    seats: { active: true },
     sessions,
     seats: null,
   }) as unknown as TutorData;
