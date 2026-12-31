@@ -48,6 +48,11 @@ export function offersPro(planId: PlanId): boolean {
   return planId === "free" || planId === "practice" || planId === "school";
 }
 
+/** Whether the portal may sell to this student. One in a school's class is never sold anything, also once the
+ *  school's time is over and they are on Free (founder, 2026-12-30). */
+export const sellsPro = (real: { planId: PlanId; inSchool?: boolean }): boolean =>
+  !real.inSchool && offersPro(real.planId);
+
 /** Whether this feature is locked for the student, and so opens the Upgrade sheet. */
 export function isLocked(what: Locked, planId: PlanId, access: Access): boolean {
   switch (what) {
@@ -115,6 +120,31 @@ export function upgradeWords(what: Locked, planId: PlanId): { title: string; say
     case "plan":
       return { title: "Upgrade", say: "" };
   }
+}
+
+/** What a locked thing says to a student in a school's class: what it is, and nothing to buy. */
+export function schoolWords(what: Locked, planId: PlanId): { title: string; say: string } {
+  const over = planId === "free";
+  const title: Record<Locked, string> = {
+    questions: `That's your ${FREE_PLAN.questionLimit} free questions`,
+    exam: over
+      ? "This exam isn't on the Free plan"
+      : `Your school's plan has ${QUESTION_BANK.proTests} full-length exams`,
+    hardest: "The hardest questions aren't on the Free plan",
+    score: "Your predicted score isn't on the Free plan",
+    workshops: "Workshops aren't part of your school's plan",
+    parent: "A parent portal isn't part of your school's plan",
+    video: over
+      ? "Video lessons aren't on the Free plan"
+      : "Video lessons aren't part of your school's plan",
+    plan: "Your school's plan",
+  };
+  return {
+    title: title[what],
+    say: over
+      ? "Your school's time with Karman is over, so you're on Free. Your teacher can tell you more."
+      : "Your teacher can tell you more.",
+  };
 }
 
 /** What the exam list and the server say when an exam is beyond the student's plan. */
