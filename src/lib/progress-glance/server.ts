@@ -138,6 +138,8 @@ const readCatalogPractice = (studentClerkIds: readonly string[], supabase: Admin
           count
         )
         .in("student_id", some)
+        // by student first: by id alone, the database reads the whole table in order until a page is full
+        .order("student_id", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to)
     ),
@@ -200,6 +202,7 @@ const readQuizRuns = (studentClerkIds: readonly string[], supabase: Admin) =>
         .in("student_id", some)
         // a question the clock ran out on is kept as a blank row: not an answer
         .neq("student_answer", "")
+        .order("student_id", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to)
     ),
