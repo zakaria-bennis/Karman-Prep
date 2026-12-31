@@ -6,6 +6,7 @@
  * The pure parts live here too: the predicted score as Home and Progress show it.
  */
 import type { TutorWait } from "@/lib/private-orders/wait";
+import type { ParentChoice } from "@/lib/mail/parent-choices";
 import type { Times } from "@/lib/attendance/rules";
 import type { PlanId } from "@/lib/plans/catalog";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
@@ -178,6 +179,8 @@ export interface ParentView {
     dailyTime: DailyEmailChoice;
     zone: string;
     alerts: { lateHomework: boolean; missedSession: boolean };
+    /** The emails with their own switch that this parent turned off. */
+    mailsOff: ParentChoice[];
   };
   invites: { id: string; status: InviteStatus; expiresAt: string; studentName: string | null }[];
   waiting: { studentFirstName: string; expiresAt: string }[];

@@ -87,7 +87,7 @@ export function pickAlerts(
   now: Date
 ): Alert[] {
   const name = link.student.firstName;
-  const url = `${appUrl()}/dashboard/parent/${link.student.id}`;
+  const url = `${appUrl()}/dashboard/parent?child=${link.student.id}`;
   // late once the due day is over where the student is, never at midnight in London
   const today = dayKeyIn(now, safeTimeZone(link.student.timeZone));
   const oldestDue = addDayKey(today, -3);
@@ -118,7 +118,7 @@ export function pickAlerts(
           student: name,
           what: s.kind === "1:1" ? "a 1:1 session" : "class",
           day: dayOf(s.startsAt),
-          url,
+          url: `${url}&page=chat`,
         }),
       });
     }

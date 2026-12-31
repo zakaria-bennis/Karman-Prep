@@ -81,7 +81,7 @@ import { callTimes } from "@/lib/calls/times";
 import { loadStudentBookings } from "@/lib/bookings/state";
 import { centralDay } from "@/lib/dates/test-day";
 import { joinHours } from "./join";
-import { parentWait, studentWait } from "./wait";
+import { nextStep, parentWait, studentWait } from "./wait";
 import { orderPayment, readyToPay, settleOrder } from "./pay";
 import {
   linkPath,
@@ -347,6 +347,10 @@ describe.skipIf(!m.local)("against a real database", () => {
     const maya = { self: false, name: "Maya Carter", email: "maya@example.com" };
     await readyToPay(o.id, maya, "(512) 555-0142");
     await settleOrder(pay((await orderById(o.id))!.checkout_id!));
+    const mia = { id: "00000000-0000-4000-8000-000000000001", email: "mia@example.com" };
+    expect(await nextStep({ student: mia, buyer: dana, own: false })).toMatchObject({
+      path: "/call?paid=1",
+    });
     // paid, no call yet: the parent is asked, and Maya's hours still wait for her
     const before = await parentWait(dana, null);
     expect(before.wait).toEqual({ pick: true, line: null, mine: false });
@@ -375,6 +379,11 @@ describe.skipIf(!m.local)("against a real database", () => {
     expect(theirs.line).toMatch(
       /^We'll shoot you a quick call on \w+day,\s\w+\s\d+, at \d+(:\d\d)?\s[AP]M\.$/
     );
+    expect(await nextStep({ student: kid, buyer: dana, own: false })).toEqual({
+      next: theirs.line,
+      button: "Move or cancel",
+      path: "/call?c=mine",
+    });
     const hers = await studentWait(kid);
     expect(hers).toMatchObject({ pick: false, mine: false });
     expect(hers.line).toBe(theirs.line!.replace("shoot you", "shoot your parent"));

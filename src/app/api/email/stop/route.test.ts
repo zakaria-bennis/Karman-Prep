@@ -5,7 +5,7 @@ const parent = vi.hoisted(() => vi.fn(async () => {}));
 const student = vi.hoisted(() => vi.fn(async () => {}));
 const sessions = vi.hoisted(() => vi.fn(async () => {}));
 const updates = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("@/lib/mail/post", () => ({ stopUpdates: updates }));
+vi.mock("@/lib/mail/stops", () => ({ stopUpdates: updates }));
 vi.mock("@/lib/session-reminders/settings", () => ({ stopSessionReminders: sessions }));
 vi.mock("@/lib/parent/daily-email-settings", () => ({ saveDailyEmailChoice: parent }));
 vi.mock("@/lib/student-email/settings", () => ({ stopStudentEmail: student }));

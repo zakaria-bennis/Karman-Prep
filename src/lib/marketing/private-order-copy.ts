@@ -57,6 +57,8 @@ export const PRIVATE_ORDER = {
     first: "Your first session is on {day}, at {time}.",
     firstOf: "{name}'s first session is on {day}, at {time}.",
   },
+  /** In the email about hours bought for an account, while it has no tutor. */
+  next: { pick: "Next, pick a time for your call.", button: "Pick a time" },
   /** The page a student's invitation opens. */
   join: {
     title: "{payer} got you a tutor",

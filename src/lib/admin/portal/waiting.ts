@@ -6,6 +6,7 @@ import "server-only";
  */
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { pausedForAdmin } from "@/lib/chat/pause";
+import { jobsInTrouble } from "@/lib/observability/jobs";
 import { payWaiting } from "@/lib/tutor-pay/waiting";
 import { settledAt } from "./activity";
 import { adb, count, rows } from "./db";
@@ -38,7 +39,7 @@ export interface Waiting {
   tutorPay: number | null;
   /** Cohort students waiting for a class (classes.ts seatsToPlace). */
   toPlace: number | null;
-  /** Emails that gave up and webhooks that failed. */
+  /** Emails that gave up, webhooks that failed and jobs that fail or stopped. */
   broken: number | null;
   /** Guarantee claims sent in and not decided. */
   proClaims: number | null;
@@ -125,6 +126,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     toPlace,
     failedEmails,
     failedHooks,
+    jobs,
     proClaims,
     remixes,
     workshops,
@@ -193,6 +195,11 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
       "broken:hook-",
       settled
     ),
+    unsettled(
+      jobsInTrouble().then((data) => ({ data, error: null })),
+      "broken:job-",
+      settled
+    ),
     count(
       db
         .from("pro_guarantee_claims")
@@ -236,8 +243,8 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
       () => null
     ),
   ]);
-  const add = (a: number | null, b: number | null) =>
-    a === null && b === null ? null : (a ?? 0) + (b ?? 0);
+  const add = (...all: (number | null)[]) =>
+    all.every((n) => n === null) ? null : all.reduce<number>((sum, n) => sum + (n ?? 0), 0);
   return {
     messages,
     claims,
@@ -250,7 +257,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     noTutor,
     tutorPay,
     toPlace,
-    broken: add(failedEmails, failedHooks),
+    broken: add(failedEmails, failedHooks, jobs),
     proClaims,
     remixes,
     workshops,

@@ -59,6 +59,7 @@ const EMBEDS: Record<string, Join> = {
       { table, many: true, local: "id", remote },
     ])
   ),
+  "chat_messages.chat_channels": oneOf("chat_channels", "channel_id"),
   "users.student_settings": {
     table: "student_settings",
     many: false,
@@ -227,6 +228,7 @@ function embedIn(item: string) {
 /** Columns that are unique together, as in the migrations: a second insert is refused. */
 const UNIQUE: Record<string, string[]> = {
   webhook_events: ["source", "external_event_id"],
+  mail_log: ["key"],
   quiz_runs: ["student_id", "run_key"],
   session_transcripts: ["zoom_meeting_uuid"],
 };

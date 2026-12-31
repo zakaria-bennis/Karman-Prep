@@ -5,6 +5,7 @@ const t = vi.hoisted(() => ({
   ops: [] as FakeOp[],
   answer: (() => ({})) as (op: FakeOp) => FakeAnswer,
   send: vi.fn(async (..._: unknown[]) => true),
+  queue: vi.fn(async (..._: unknown[]) => {}),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", async () => {
@@ -14,7 +15,9 @@ vi.mock("@/lib/school/db", async () => {
   return { untypedAdmin: () => f.client };
 });
 vi.mock("./send", () => ({ sendMail: t.send }));
+vi.mock("@/lib/integrations/resend/email-queue", () => ({ enqueueFailedEmail: t.queue }));
 
+import { sendAgain } from "./again";
 import type { Mail } from "./mail";
 import { mailsOn, post, postNow } from "./post";
 import { READERS, isMailTick, runMails } from "./runs/run";
@@ -39,6 +42,7 @@ beforeEach(() => {
   t.ops.length = 0;
   t.answer = () => ({});
   t.send.mockReset().mockResolvedValue(true);
+  t.queue.mockReset().mockResolvedValue(undefined);
   vi.stubEnv("CRON_SECRET", "s");
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "info").mockImplementation(() => {});
@@ -71,10 +75,40 @@ describe("one email", () => {
     expect(await post({ ...one, id: "student/card-failed" })).toBe(true);
     expect(t.send.mock.calls[0][2]).toEqual({ stop: undefined });
   });
-  it("is marked failed when the provider refuses it", async () => {
+  it("is marked failed when the provider refuses it, and waits to be tried again", async () => {
     t.send.mockRejectedValue(new Error("no"));
-    await expect(post(one)).rejects.toThrow("no");
+    expect(await post(one)).toBe(false);
     expect(t.ops.at(-1)).toMatchObject({ action: "update", payload: { status: "failed" } });
+    expect(t.queue).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        kind: "mail",
+        dedupeKey: "mail:student/week:sunday:1:u1",
+        payload: expect.objectContaining({ to: one.to, mail }),
+      })
+    );
+    // with nowhere to wait it is an error, as before
+    t.queue.mockRejectedValueOnce(new Error("no queue"));
+    await expect(post(one)).rejects.toThrow("no");
+  });
+  it("tried again goes once under its key, and never when it is too late to be true", async () => {
+    const wait = { id: "student/sat-eve", key: "k", to: one.to, mail };
+    await sendAgain(wait, new Date().toISOString());
+    expect(t.send).toHaveBeenCalledWith(one.to, mail, { stop: undefined, once: "k" });
+    expect(t.ops.at(-1)).toMatchObject({ table: "mail_log", payload: { status: "sent" } });
+    t.send.mockClear();
+    const old = new Date(Date.now() - 4 * 3_600_000).toISOString();
+    await expect(sendAgain(wait, old)).rejects.toThrow("too late");
+    expect(t.send).not.toHaveBeenCalled();
+    await sendAgain({ ...wait, id: "student/card-failed" }, old);
+    expect(t.send).toHaveBeenCalled();
+  });
+  it("is held for a reader who turned off that one, and sent to one who turned off another", async () => {
+    const stopped = (mails: string[]) => (op: FakeOp) =>
+      op.table === "mail_stops" ? { data: { mails } } : {};
+    t.answer = stopped(["student/week"]);
+    expect(await post(one)).toBe(false);
+    t.answer = stopped(["student/exam-done"]);
+    expect(await post(one)).toBe(true);
   });
   it("sent at once, waits for its switch and never throws", async () => {
     await postNow(one);
@@ -146,6 +180,7 @@ describe("the list of switches", () => {
     "tutor/student-refunded",
     "tutor/school-card-failed",
     "parent/card-failed",
+    "parent/plan-ended",
     "parent/refunded",
     "tutor/tutor-card-failed",
     "tutor/tutor-plan-ended",

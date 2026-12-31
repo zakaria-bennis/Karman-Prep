@@ -14,8 +14,6 @@ const doors = new DoorScan(path.resolve(__dirname, "../../../..")).doors();
 const OPEN: Record<string, string> = {
   "src/app/(site)/contact/actions.ts#sendContact": "public form, limited by address",
   "src/app/(site)/call-actions.ts#takenCallTimes": "times only, no names, limited by address",
-  "src/app/(site)/call-actions.ts#moveFreeCall": "the secret in the family's own link",
-  "src/app/(site)/call-actions.ts#cancelFreeCall": "the secret in the family's own link",
   "src/app/(site)/schools/school-call-actions.ts#submitSchoolCall":
     "public form, limited by address",
   "src/app/(site)/teach/actions.ts#startApplication": "public form, limited by address",

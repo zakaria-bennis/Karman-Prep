@@ -8,6 +8,7 @@ import { adb, rows } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { gradedReadyCount, gradedShown } from "@/lib/generator/switch";
 import { testerSwitchOn } from "@/lib/plans/tester";
+import { loadJobs, type JobState } from "@/lib/observability/jobs";
 import { loadWaiting } from "@/lib/admin/portal/waiting";
 import { launchSetup } from "@/lib/admin/launch-setup";
 import { Chip, Empty, Figure, Figures, Fold, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
@@ -15,6 +16,14 @@ import { AdminYou, GradedRelease, ViewAs } from "./SettingsControls";
 
 export const metadata: Metadata = { title: "Settings | Karman admin" };
 export const dynamic = "force-dynamic";
+
+/** A job's chip in Background jobs. */
+const JOB_CHIP: Record<JobState, ["good" | "bad" | undefined, string]> = {
+  good: ["good", "On track"],
+  failed: ["bad", "Failing"],
+  late: ["bad", "Stopped"],
+  waiting: [undefined, "Not run yet"],
+};
 
 const TOOLS: Array<[string, string, string]> = [
   ["/studio", "Page Studio", "Every page, with notes and word changes"],
@@ -42,8 +51,8 @@ export default async function SettingsPage() {
     CRON_SECRET: process.env.CRON_SECRET,
     SITE_PASSWORD: process.env.SITE_PASSWORD,
   });
-  const [graded, ready, waiting, testers, failedEmails, failedHooks, switchRow] = await Promise.all(
-    [
+  const [graded, ready, waiting, testers, failedEmails, failedHooks, switchRow, jobs] =
+    await Promise.all([
       gradedShown(),
       gradedReadyCount().catch(() => null),
       loadWaiting(now),
@@ -83,8 +92,12 @@ export default async function SettingsPage() {
         .select("updated_at")
         .eq("key", "show_graded_generated")
         .maybeSingle(),
-    ]
-  );
+      loadJobs(now).catch((e) => {
+        console.error("[admin/settings]", e);
+        return null;
+      }),
+    ]);
+  const troubled = (jobs ?? []).filter((j) => j.state === "failed" || j.state === "late").length;
   const names = new Map<string, string>();
   if (testers.length)
     for (const u of await rows<{
@@ -238,6 +251,32 @@ export default async function SettingsPage() {
               />
             ))}
           </Rows>
+        )}
+      </Pane>
+
+      <Pane
+        title="Background jobs"
+        id="jobs"
+        action={troubled ? <Chip tone="bad">Needs you</Chip> : undefined}
+      >
+        {jobs ? (
+          <Rows label="Background jobs">
+            {jobs.map(({ id, name, often, run, state }) => (
+              <Row
+                key={id}
+                title={name}
+                detail={state === "failed" ? `${often}. ${run?.error ?? ""}` : often}
+                end={
+                  <>
+                    <Chip tone={JOB_CHIP[state][0]}>{JOB_CHIP[state][1]}</Chip>
+                    {run ? when(run.ran_at, now) : null}
+                  </>
+                }
+              />
+            ))}
+          </Rows>
+        ) : (
+          <Empty title="This did not load. Reload the page." />
         )}
       </Pane>
 

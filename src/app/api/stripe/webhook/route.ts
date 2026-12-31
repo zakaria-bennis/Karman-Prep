@@ -24,6 +24,7 @@ import {
   subscriptionRow,
 } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
+import { tellBought } from "@/lib/billing/bought";
 import { welcomeStudent } from "@/lib/billing/welcome";
 import { alertSecondPro } from "@/lib/billing/two-pro";
 import { oneTrialPerCard } from "@/lib/billing/one-trial";
@@ -320,6 +321,7 @@ export const POST = withWebhookInstrumentation(
           }
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
           await alertCheckoutSale(session, bank, landedAt);
+          await tellBought(session, meta.data.planId, meta.data.userId);
           // Private and the Cohort include all of Pro: the renewing plan ends now that they are paid
           // (after a Cohort deposit, on the day its seat opens: pro-until-cohort.ts). A failure to
           // end it tells the founder and never blocks the steps above (endPlanOrAlert)

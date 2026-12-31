@@ -153,3 +153,24 @@ export async function parentWait(
   };
   return (await quiet(read())) ?? { wait: child?.waits ? PLAIN : null, unjoined: [] };
 }
+
+const N = PRIVATE_ORDER.next;
+/** What comes next in the email about Private hours just paid, while there is no tutor: the call, or picking it.
+ *  `buyer`: the parent's account that paid; without one, the student's own purchase or a payer with no account
+ *  (`own` false), who can still book a call as anybody can. */
+export async function nextStep(p: {
+  student: { id: string; email: string | null };
+  buyer: { id: string; email: string | null } | null;
+  own: boolean;
+}): Promise<{ next: string; button: string; path: string } | null> {
+  const wait = p.buyer
+    ? (await parentWait(p.buyer, { id: p.student.id, waits: true })).wait
+    : p.own
+      ? await studentWait(p.student)
+      : { pick: true, line: null, mine: false };
+  if (wait?.line && wait.mine)
+    return { next: wait.line, button: PRIVATE_ORDER.wait.change, path: "/call?c=mine" };
+  if (wait?.pick)
+    return { next: N.pick, button: N.button, path: p.buyer || p.own ? "/call?paid=1" : "/call" };
+  return null;
+}

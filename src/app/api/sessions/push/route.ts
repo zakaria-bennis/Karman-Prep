@@ -213,6 +213,7 @@ export async function POST(req: NextRequest) {
 
         await sendBookingConfirmation({
           uid: booking.id, // no cal_booking_uid for pushed sessions; use our id
+          studentId: student.id,
           studentEmail: student.email,
           studentFirstName: student.first_name || "there",
           studentFullName: fullName(student),

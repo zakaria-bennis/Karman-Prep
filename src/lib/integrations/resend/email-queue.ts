@@ -26,7 +26,9 @@ import type { Json } from "@/types/supabase";
 export type FailedEmailKind =
   | "booking_confirmation"
   | "booking_cancellation"
-  | "booking_reschedule";
+  | "booking_reschedule"
+  /** One with a switch (src/lib/mail/again.ts). */
+  | "mail";
 
 /** Exponential-ish schedule for next_attempt_at relative to the
  *  most recent failure. Index = number of prior failures. */

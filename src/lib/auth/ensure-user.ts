@@ -42,8 +42,10 @@ export async function ensureUserRow(clerkId: string): Promise<string | null> {
   // Private hours somebody bought for this address wait for the account (src/lib/private-orders)
   const email = verifiedPrimaryEmail(clerk);
   if (id && email) {
-    const { hoursForNewAccount } = await import("@/lib/private-orders/join");
-    await hoursForNewAccount(email, { id, clerk_id: clerkId });
+    // called on the module: nothing a door was handed is checked in there, so the door scan
+    // (security/doors) must not count its work as the door's own check
+    const waiting = await import("@/lib/private-orders/join");
+    await waiting.hoursForNewAccount(email, { id, clerk_id: clerkId });
   }
   return id;
 }

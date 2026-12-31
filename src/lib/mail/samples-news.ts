@@ -1,0 +1,75 @@
+/* The emails about chat, about what a family bought, and the payer's copies about Pro, for samples.ts. All made up. */
+import { announcement, chatWaiting } from "./chat";
+import { bought, claimAnswered, proEnded, proStarted } from "./family-news";
+import type { Row } from "./samples";
+import { URL } from "./samples-tutor";
+
+const pro = { student: "Maya", plan: "Pro", url: URL };
+
+export const NEWS_ROWS: Row[] = [
+  [
+    "student",
+    "Chat",
+    "chat-waiting",
+    "A message sat unread for 3 hours, once a day at most",
+    "mail/runs/chat.ts",
+    chatWaiting({ from: ["Elena"], count: 2, url: URL }),
+  ],
+  [
+    "student",
+    "Chat",
+    "announcement",
+    "Their tutor posts an announcement",
+    "mail/runs/chat.ts",
+    announcement({
+      tutor: "Elena",
+      words:
+        "Bring your last practice test on Wednesday. We'll go over the three hardest questions.",
+      url: URL,
+    }),
+  ],
+  [
+    "tutor",
+    "Karman tutors",
+    "chat-waiting",
+    "A message sat unread for 3 hours, once a day at most",
+    "mail/runs/chat.ts",
+    chatWaiting({ from: ["Maya", "Ben"], count: 3, url: URL }),
+  ],
+  [
+    "parent",
+    "Money",
+    "bought",
+    "They pay for Private hours or a Cohort on an account",
+    "billing/bought.ts",
+    bought({
+      student: "Maya",
+      what: "Private 10",
+      paid: "$1,495",
+      next: "Next, pick a time for your call.",
+      button: "Pick a time",
+      url: URL,
+    }),
+  ],
+  [
+    "parent",
+    "Money",
+    "pro-started",
+    "Pro starts and a parent pays for it",
+    "billing/pro-payer.ts",
+    proStarted(pro),
+  ],
+  ["parent", "Money", "plan-ended", "The Pro they pay for ends", "mail/billing.ts", proEnded(pro)],
+  [
+    "parent",
+    "Money",
+    "claim-answered",
+    "The guarantee claim on the Pro they pay for is answered",
+    "billing/pro-payer.ts",
+    claimAnswered({
+      student: "Maya",
+      answer: { reason: "The score report is from a test taken before Pro started." },
+      url: URL,
+    }),
+  ],
+];

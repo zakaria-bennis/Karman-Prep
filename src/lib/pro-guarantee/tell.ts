@@ -4,6 +4,7 @@ import "server-only";
  * brings, or the reason it was refused. Never throws: an email that cannot be sent never undoes a
  * decision, and the admin is told to write by hand.
  */
+import { tellPayerClaim } from "@/lib/billing/pro-payer";
 import { sendMail } from "@/lib/mail/send";
 import { claimApproved, claimRefused } from "@/lib/mail/student";
 import { settingsHref } from "@/lib/portal/settings-rules";
@@ -12,12 +13,13 @@ import { createAdminClient } from "@/lib/supabase/server";
 
 export type ClaimAnswer = { gives: string } | { reason: string };
 
-/** Whether the email went out. */
+/** Whether the student's email went out. A parent who pays gets a copy of their own. */
 export async function tellClaimAnswer(
   claimId: string,
   clerkId: string,
   answer: ClaimAnswer
 ): Promise<boolean> {
+  await tellPayerClaim(clerkId, claimId, answer);
   try {
     const { data: user } = await createAdminClient()
       .from("users")

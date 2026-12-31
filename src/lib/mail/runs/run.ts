@@ -8,6 +8,7 @@ import { mailsOn, post } from "../post";
 import { untypedAdmin } from "@/lib/school/db";
 import type { MailId } from "../switches";
 import { DAY, ago, later, type Reader } from "./kit";
+import * as chat from "./chat";
 import * as parent from "./parent";
 import * as student from "./student";
 import * as tutor from "./tutor";
@@ -28,6 +29,8 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "student/sat-done": student.satDone,
   "student/scores-out": student.scoresOut,
   "student/parent-asked": student.parentAsked,
+  "student/chat-waiting": chat.studentChat,
+  "student/announcement": chat.announced,
   "parent/connected": parent.connected,
   "parent/guarantee-on": parent.guaranteeOn,
   "parent/week": parent.week,
@@ -44,6 +47,7 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "tutor/week-ahead": tutor.weekAhead,
   "tutor/status-due": tutor.statusDue,
   "tutor/student-slipping": tutor.studentSlipping,
+  "tutor/chat-waiting": chat.tutorChat,
 };
 
 /** One run holds the cron no longer than this; the next one goes on from there. */
