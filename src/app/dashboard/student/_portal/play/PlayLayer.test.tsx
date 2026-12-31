@@ -29,7 +29,8 @@ const resume = vi.hoisted(() => vi.fn());
 vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/question-ask-actions", () => ({ actionAnswerLooksWrong: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: resume }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 vi.mock("gsap", () => ({
   default: {
     timeline: () => ({ fromTo: vi.fn(), kill: vi.fn() }),
@@ -235,6 +236,7 @@ it("leads on from an ending: closes this one, then opens the next, as the page o
 });
 
 it("opens the offer by itself at the plan's limit, as the Daily 10 does", async () => {
+  refresh.mockClear();
   const onClose = vi.fn();
   portal.now = account({ planId: "free" });
   const limit = { error: "You have used the Free plan's 50 questions.", limit: true };
@@ -253,6 +255,8 @@ it("opens the offer by itself at the plan's limit, as the Daily 10 does", async 
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   expect(onClose).toHaveBeenCalled();
   expect(screen.getByText("questions")).toBeTruthy();
+  // reading the page again could load it anew, and take the offer with it
+  expect(refresh).not.toHaveBeenCalled();
   act(() => closeUpgrade());
 });
 

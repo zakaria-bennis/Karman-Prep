@@ -387,12 +387,15 @@ export function PlayLayer({
   const progress = (answered: number, total: number) => {
     if (request === asked) at.current = { answered, total };
   };
-  const close = useCallback(() => {
+  const shut = useCallback(() => {
     forget();
     onClose(finished || reached.current, at.current, reached.current && !counted.current);
-    // nothing was played when it closes at its placard, so there is nothing to read again
+  }, [onClose, finished]);
+  // at its placard nothing was played, so there is nothing to read again
+  const close = useCallback(() => {
+    shut();
     if (!under) router.refresh();
-  }, [onClose, router, finished, under]);
+  }, [shut, router, under]);
   // the browser's Back does what Exit does: a time trial asks first, for its clock runs on
   useBackCloses(() => {
     if (looking !== null) {
@@ -408,9 +411,9 @@ export function PlayLayer({
 
   const error = (text: string, limit?: boolean) => setPhase({ at: "error", text, limit });
   const askAgain = () => setAttempt((n) => n + 1);
-  /** The plan's limit was met: the free trial opens over the page this was started from. */
+  /** The plan's limit: the offer opens over the page behind, not read again (that can load it anew). */
   const upgrade = (text: string) => {
-    close();
+    shut();
     askUpgrade(text === HARDEST_MESSAGE ? "hardest" : isFewQuestions(text) ? "plan" : "questions");
   };
   useLimitOffer(phase, portal, upgrade);

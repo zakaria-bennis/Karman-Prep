@@ -15,7 +15,7 @@ export const CHECKOUT_NOTICES = {
   "sat-date-parent":
     "Packages are sold for an SAT that's still ahead, and your student's SAT date has passed. Ask them to set the next SAT date in My SAT first.",
   /** Pro on a parent's own account would reach no student: Account has the way to pay for the student's. */
-  "pro-parent": `${PRO_PLAN.name} goes on your student's own account. Press "Get ${PRO_PLAN.name}" to pay for theirs.`,
+  "pro-parent": `${PRO_PLAN.name} goes on your student's own account. If they're on Free, press "Get ${PRO_PLAN.name}" to pay for it.`,
   /** A tutor's or a teacher's account: its portal shows no student's plan. */
   "staff-plan":
     "This is a tutor or teacher account, so a student's plan can't be bought from it. Sign out, then sign in as the student or a parent.",
