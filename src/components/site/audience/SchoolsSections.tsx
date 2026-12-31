@@ -1,7 +1,7 @@
 // The Schools page, for principals and district leaders, in the For tutors page's shape: 1, what it does for
 // them, beside a teacher's real Today and a caption for each part of it; 2, one class of the school portal, which answers four questions
 // (ClassView over class-sample.ts, by the portal's own rules); 3, what students, teachers and leaders
-// each get; 4, the districts already on Karman (PartnerMap.tsx); 5, how it starts, beside the book-a-call card
+// each get; 4, the districts already on Karman (PartnerMap); 5, how it starts, beside the book-a-call card
 // (SchoolCallForm). It names no price: that is agreed on the call, and every main button leads there.
 // The pictures are the portal itself over a made-up school (scripts/dev/school-page-shots.mjs).
 // Words: site-copy.ts sections 101 to 105 and 141.
@@ -14,7 +14,7 @@ import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { Moves } from "./bits";
 import { CLASS_VIEWS } from "./class-sample";
 import ClassView from "./ClassView";
-import PartnerMap from "./PartnerMapLater";
+import PartnerMap from "./PartnerMap";
 import SchoolCallForm from "./SchoolCallForm";
 
 /** Where every main button goes: the book-a-call card at the foot of the page. */
