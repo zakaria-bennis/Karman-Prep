@@ -159,7 +159,7 @@ export default function TrialOffer({
             aria-modal="true"
             aria-labelledby="trial-title"
             tabIndex={-1}
-            className={styles.sheet}
+            className={note ? `${styles.sheet} ${styles.note}` : styles.sheet}
             initial={still ? false : phone ? { y: "100%" } : { y: 28, opacity: 0, scale: 0.97 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={still ? undefined : phone ? { y: "100%" } : { y: 16, opacity: 0, scale: 0.98 }}
@@ -198,7 +198,7 @@ export default function TrialOffer({
                 )}
               </>
             )}
-            <button type="button" className={styles.later} onClick={onClose}>
+            <button type="button" className={note ? styles.parent : styles.later} onClick={onClose}>
               {note ? "Got it" : W.later}
             </button>
           </motion.section>

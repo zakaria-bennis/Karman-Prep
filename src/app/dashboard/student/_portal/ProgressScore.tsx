@@ -51,7 +51,7 @@ import { usePortalData, useStudent, useToday } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { useDailyTen } from "./useDailyTen";
 import { maybeExamName } from "@/lib/exams/placement";
-import { useLockedWord } from "./lockedWord";
+import { schoolWords } from "@/lib/portal/locks";
 
 /** How near the test is, for the badge's color: within a week, within a month, or farther off. */
 const nearness = (days: number) => (days <= 7 ? "week" : days <= 31 ? "month" : "far");
@@ -111,7 +111,6 @@ function Waiting({
   const taken = student.exams.length;
   const real = usePortalData();
   const daily = useDailyTen();
-  const word = useLockedWord();
   // the list of full-length exams knows which one is next and what the plan still opens
   const exams = () => real && window.location.assign("/learn/tests");
   if (free)
@@ -120,17 +119,21 @@ function Waiting({
         <Tile name="exam" />
         <h2>
           {real?.inSchool
-            ? "Your predicted score isn't on the Free plan"
+            ? schoolWords("score", real.planId).title
             : "Your predicted score comes with Pro"}
         </h2>
-        <GoButton
-          onDone={() => {
-            askUpgrade("score");
-            return false;
-          }}
-        >
-          {word}
-        </GoButton>
+        {real?.inSchool ? (
+          <p>{schoolWords("score", real.planId).say}</p>
+        ) : (
+          <GoButton
+            onDone={() => {
+              askUpgrade("score");
+              return false;
+            }}
+          >
+            Upgrade
+          </GoButton>
+        )}
       </div>
     );
   const ready = taken > 0 || answered >= BEFORE_EXAM;

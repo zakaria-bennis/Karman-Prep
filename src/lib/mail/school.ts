@@ -26,7 +26,7 @@ export const schoolEnding = (p: { first: string | null; day: string; url: string
   subject: `Your school's Pro ends ${p.day}`,
   peek: "What you have done stays yours.",
   picture: "lake-day",
-  title: `Until ${p.day}`,
+  title: `Your school's time ends ${p.day}`,
   body: [
     `${p.first ? `${p.first}, your` : "Your"} school's time with Karman ends ${p.day}. Until then, nothing changes.`,
     `After that you're on the Free plan, with ${FREE_PLAN.questionLimit} new questions. Your scores, mistakes and progress stay.`,
@@ -45,7 +45,7 @@ export const schoolTimeEnds = (p: {
   subject: `Your school's time with Karman ends ${p.day}`,
   peek: p.admin ? "Reply to keep it going." : "What changes for your students that day.",
   picture: "lake-day",
-  title: `Until ${p.day}`,
+  title: `Your school's time ends ${p.day}`,
   body: [
     `${p.school}'s time with Karman ends ${p.day}. Until then, nothing changes.`,
     `After that, your students start the Free plan, with ${FREE_PLAN.questionLimit} new questions each. Your classes stay.`,

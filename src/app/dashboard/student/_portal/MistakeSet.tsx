@@ -12,7 +12,6 @@ import styles from "./mistakeSet.module.css";
 import { useSkills } from "./portalData";
 import { SECTIONS } from "./skills72";
 import { StartArrow } from "./StartArrow";
-import { useLockedWord } from "./lockedWord";
 
 const CARDS = 5;
 
@@ -53,7 +52,6 @@ export function MistakeSet({
   /** The free questions are used, so the Daily 10 asks for Pro, as Today says. */
   dailyLocked?: boolean;
 }) {
-  const word = useLockedWord();
   const all = useSkills();
   const levels = useMemo(
     () => new Map(SECTIONS.flatMap((s) => all[s].flatMap((d) => d.skills)).map((s) => [s.name, s])),
@@ -79,7 +77,7 @@ export function MistakeSet({
               onClick={(e) => onDaily(e.currentTarget)}
             >
               {dailyLocked ? (
-                word
+                "Upgrade"
               ) : (
                 <>
                   Start Daily 10
