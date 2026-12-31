@@ -29,7 +29,7 @@ Good to know before showing them:
 
 Held until the founder has chosen in words: a different Schedule for Pro and Cohort, and inviting the second parent. The drawings below stay as they are.
 
-## Built: Home and Progress (pull request 952, a draft)
+## Built: Home and Progress (pull request 952, live)
 
 The founder approved the drawing on December 30. The drawings are gone; these are the real pages, dark, in `built/`, each one `-phone` and `-laptop`:
 
@@ -57,10 +57,6 @@ The founder approved the drawing on December 30. The drawings are gone; these ar
 - **Remind** moved from Home to the Day page (Progress, Calendar, "Open this day"). The program page promises it.
 - **The banner shows one thing at a time,** so a parent with no hours left and a session sees both the banner and the session.
 - **Every number is read from the student's own record.** The made-up families have small weeks, so the bars are smaller than in the drawing.
-
-### For after it is live
-
-The program page's pictures of the parent portal still show the old Home (`portal-today`, and the parent screen in its opening). They need retaking.
 
 ## Built: a parent writes to the tutor (pull request 954, a draft)
 
@@ -172,6 +168,14 @@ The first of each is what is built now.
 8. One moment. You can write again soon.
 9. Not sent yet. Try again in ten minutes.
 10. You can send more in a few minutes.
+
+## The program page shows the new Home (branch claude/program-parent-pictures, a draft)
+
+Dark pictures of the page: `program-opening` (the Parent portal tab in the opening) and `program-portal` (the section about the portal), each `-phone` and `-laptop`. The student is Wyatt, the made-up one that page already uses.
+
+- **In the opening:** the real new Home.
+- **The day's work:** it left Home for the Day page, so it is taken there. It is shorter, so its glass ends where it does. A phone shows only the score there, as before.
+- **Not changed, and old too:** the big score beside it. The real Progress page now says "Score since Feb 27, +190". The picture still says "Predicted score 1400".
 
 ## For the founder: every animal a parent still meets
 
