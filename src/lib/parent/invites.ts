@@ -363,14 +363,16 @@ export async function claimsRefused(
     .gt("declined_at", new Date(now.getTime() - REFUSED_DAYS * DAY_MS).toISOString());
   if (error) throw error;
   type S = { first_name: string | null };
-  return ((data ?? []) as (RawRow & { student: S | S[] | null })[]).map((r) => {
-    const s = Array.isArray(r.student) ? r.student[0] : r.student;
-    return {
-      id: r.id,
-      studentUserId: r.student_user_id,
-      studentFirstName: s?.first_name || "Your student",
-    };
-  });
+  return ((data ?? []) as (RawRow & { student: S | S[] | null })[])
+    .filter((r) => r.declined_at)
+    .map((r) => {
+      const s = Array.isArray(r.student) ? r.student[0] : r.student;
+      return {
+        id: r.id,
+        studentUserId: r.student_user_id,
+        studentFirstName: s?.first_name || "Your student",
+      };
+    });
 }
 
 /** The adult takes back a request the student has not answered. False when there was none to take back. */

@@ -321,7 +321,8 @@ function Student({ id, name }: { id: string; name: string }) {
 }
 
 /** When a link was sent, on the reader's own clock: what tells two of them apart. */
-const sentAt = (iso: string) => `${dateOf(iso)}, ${timeOf(iso)}`;
+const sentAt = (iso: string) =>
+  `${new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${timeOf(iso)}`;
 
 function Students() {
   const { data, say, refresh } = useParent();
