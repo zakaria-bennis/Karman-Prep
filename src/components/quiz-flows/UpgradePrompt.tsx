@@ -4,7 +4,8 @@
 // questions left are level 7), and what the exam list shows for an exam beyond the plan. The same offer
 // as the portal's Upgrade sheet: Pro, on the term the student picks (figures from offer.ts through
 // src/lib/portal/locks.ts), laid out to sit on the quiz's own glass. Its button goes straight to
-// checkout. A student in a school's class reads why it is locked, with nothing to buy.
+// checkout. A student whose school or tutor gives them Karman reads why it is locked, with nothing
+// to buy.
 import Link from "next/link";
 import { useState } from "react";
 import { HARDEST_MESSAGE, isFewQuestions, usedLimit } from "@/lib/assembler/plan-limit";
@@ -14,13 +15,13 @@ import {
   DEFAULT_TERM,
   TERM_CHOICES,
   checkoutHref,
+  givenWords,
   proCard,
-  schoolWords,
   upgradeWords,
   type Locked,
   type Term,
 } from "@/lib/portal/locks";
-import { useInSchool } from "./in-school";
+import { useGiver } from "./given-by";
 import s from "./paywall.module.css";
 
 /** The lock a server message stands for; a message it does not know is Free's question limit. */
@@ -50,15 +51,17 @@ export function UpgradePrompt({
 }) {
   const [term, setTerm] = useState<Term>(DEFAULT_TERM);
   const lock = why ? { why, extra: "", limit: undefined } : lockOf(text);
-  const school = useInSchool();
-  const words = (school ? schoolWords : upgradeWords)(lock.why, planId, lock.limit);
+  const giver = useGiver();
+  const words = giver
+    ? givenWords(giver, lock.why, planId, lock.limit)
+    : upgradeWords(lock.why, planId, lock.limit);
   const card = proCard(term);
   return (
     <section role="alert" className={s.wall}>
       <h2>{words.title}</h2>
       <p className={s.say}>{[lock.extra, words.say].filter(Boolean).join(" ")}</p>
       {cohortOpens && <p className={s.say}>{seatWaitsLine(cohortOpens)}</p>}
-      {!school && (
+      {!giver && (
         <>
           <div className={s.term} role="radiogroup" aria-label="How to pay">
             {TERM_CHOICES.map((t) => (

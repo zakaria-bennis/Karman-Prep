@@ -1,9 +1,8 @@
 /*
  * The portal's plan gates, as the student sees them (founder, 2026-11-14): a locked thing says
  * Upgrade when it is tapped. Pro is the one plan a student can buy from the portal (founder,
- * 2026-12-20): Free moves up to Pro, and a student whose school or tutor gave them Pro can move to
- * their own, which adds the workshops, the parent portal and the guarantee. The server still enforces every limit (src/lib/plans,
- * src/lib/assembler/plan-gate.ts); this file only decides what the portal shows as locked and what
+ * 2026-12-20): Free moves up to Pro. A student whose school or tutor gives them Karman is sold nothing
+ * (giverOf). The server still enforces every limit (src/lib/plans, src/lib/assembler/plan-gate.ts); this file only decides what the portal shows as locked and what
  * the Upgrade sheet says. Pure, safe on the client. Every figure comes from
  * src/lib/marketing/offer.ts.
  */
@@ -32,7 +31,7 @@ export type Locked =
   | "score"
   /** Workshops are for Pro, Cohort and Private. */
   | "workshops"
-  /** A parent portal is for Pro, Cohort and Private (founder, 2026-12-05). */
+  /** A parent portal is for Pro, an outside tutor's included, Cohort and Private (parent/plan-rule.ts). */
   | "parent"
   /** The video lessons (canAccess "explanations:video"). */
   | "video"
@@ -49,10 +48,22 @@ export function offersPro(planId: PlanId): boolean {
   return planId === "free" || planId === "practice" || planId === "school";
 }
 
-/** Whether the portal may sell to this student. One in a school's class is never sold anything, also once the
- *  school's time is over and they are on Free (founder, 2026-12-30). */
-export const sellsPro = (real: { planId: PlanId; inSchool?: boolean }): boolean =>
-  !real.inSchool && offersPro(real.planId);
+/** Who gives a student Karman, so nothing is sold to them: a school, or the outside tutor whose code they are on. */
+export type Giver = "school" | "tutor";
+
+/** Who gives this student Karman. One in a school's class is never sold anything, also once the school's time is over
+ *  and they are on Free (founder, 2026-12-30); one on an outside tutor's code, while it gives them Pro (founder,
+ *  2026-12-31). The rule itself is school/offers.ts. */
+export const giverOf = (
+  real: { inSchool?: boolean; proFromTutor?: boolean } | null | undefined
+): Giver | null => (real?.inSchool ? "school" : real?.proFromTutor ? "tutor" : null);
+
+/** Whether the portal may sell to this student. */
+export const sellsPro = (real: {
+  planId: PlanId;
+  inSchool?: boolean;
+  proFromTutor?: boolean;
+}): boolean => !giverOf(real) && offersPro(real.planId);
 
 /** Whether this feature is locked for the student, and so opens the Upgrade sheet. */
 export function isLocked(what: Locked, planId: PlanId, access: Access): boolean {
@@ -128,12 +139,14 @@ export function upgradeWords(
   }
 }
 
-/** What a locked thing says to a student in a school's class: what it is, and nothing to buy. */
-export function schoolWords(
+/** What a locked thing says to a student whose school or tutor gives them Karman: what it is, and nothing to buy. */
+export function givenWords(
+  giver: Giver,
   what: Locked | "days",
   planId: PlanId,
   limit: number = SCHOOL_PLAN.newQuestions
 ): { title: string; say: string } {
+  if (giver === "tutor") return tutorWords(what);
   const over = planId === "free";
   const title: Record<Locked | "days", string> = {
     // a task of the study plan after Free's first days (HomeworkBits.tsx)
@@ -156,6 +169,23 @@ export function schoolWords(
     say: over
       ? "Your school's Karman license has ended, and your account is on the Free plan. For questions about your access, contact your school's IT department."
       : "For questions about your access, contact your school's IT department.",
+  };
+}
+
+/** The same on an outside tutor's code, which gives Pro: only what that leaves out is ever locked. */
+function tutorWords(what: Locked | "days"): { title: string; say: string } {
+  const { proTests } = QUESTION_BANK;
+  if (what === "exam")
+    return {
+      title: `Your plan includes ${proTests} full-length exams`,
+      say: "Finish or review one of those first.",
+    };
+  return {
+    title:
+      what === "workshops"
+        ? "Workshops are not included in the plan your tutor provides"
+        : "This is not included in the plan your tutor provides",
+    say: `Your plan includes every practice question, ${proTests} full-length exams and a parent portal.`,
   };
 }
 

@@ -75,7 +75,7 @@ const pro: PlanEntitlements = {
 const proAllExams: PlanEntitlements = { ...pro, fullLengthTestLimit: null };
 
 /** Pro from a school or a tutor's code opens the same questions and exams. What it leaves out (workshops,
- *  the parent portal, the guarantee) is gated where each of those lives, by plan id (GIVEN_PRO). */
+ *  the guarantee and, from a school, the parent portal) is gated where each of those lives, by plan id (GIVEN_PRO). */
 const practice: PlanEntitlements = pro;
 
 /** The plan a school or a tutor-affiliate code gives each student. */

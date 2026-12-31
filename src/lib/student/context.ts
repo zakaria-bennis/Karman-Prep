@@ -13,7 +13,8 @@ import { accountRow, signedInStudent } from "./account";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
 import { lastSchoolDay } from "@/lib/school/ending";
-import { hidesOffers } from "@/lib/school/offers";
+import { whoGives } from "@/lib/school/offers";
+import { proFromTutor } from "@/lib/plans/plan-data";
 import { meetingsOf, termsOf, type ClassMeeting } from "@/lib/school/homework";
 import { classTookOver } from "./class-work";
 import { countOpenHomework, taughtRows } from "./homework";
@@ -52,6 +53,8 @@ export interface StudentContext {
   hadPlan?: true;
   /** Their own Pro is off until its failed payment is paid (getPlan). */
   proOverdue?: true;
+  /** Their Pro comes from an outside tutor's code (getPlan), not a school's or their own. */
+  proFromTutor?: true;
   /** On Free since a plan they paid for ended (getPlan). */
   ended?: EndedPlan;
   /** Open tutor homework, for the tab badge. */
@@ -163,7 +166,7 @@ export async function studentContextFor(
     countOpenHomework({ userId, clerkId }, taughtRead),
   ]);
   const inCohort = taught.cohorts.length > 0;
-  const inSchool = hidesOffers(taught.seats, "student");
+  const inSchool = whoGives({ seats: taught.seats, plan: resolved }, "student") === "school";
   const plan = planOf(resolved);
   const placedInClass =
     inCohort &&
@@ -244,6 +247,7 @@ export async function studentContextFor(
     ...(classStarts ? { classStarts } : {}),
     ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
     ...(resolved?.proOverdue ? { proOverdue: resolved.proOverdue } : {}),
+    ...(proFromTutor(resolved) ? { proFromTutor: true as const } : {}),
     ...(resolved?.ended ? { ended: resolved.ended } : {}),
     homeworkOpen,
     hasTutor: inCohort || taught.tutors.length > 0 || inSchool || onCode || homeworkOpen > 0,

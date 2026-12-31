@@ -11,8 +11,9 @@ import {
   TERM_CHOICES,
   checkoutHref,
   examLimitWords,
+  giverOf,
+  givenWords,
   isLocked,
-  schoolWords,
   sellsPro,
   offersPro,
   proCard,
@@ -130,19 +131,36 @@ describe("the sheet's words and Pro's terms", () => {
         "video",
         "days",
       ] as const) {
-        const { title, say } = schoolWords(what, plan);
+        const { title, say } = givenWords("school", what, plan);
         expect(`${title} ${say}`).not.toMatch(/upgrade|comes with|your own|\bPro\b|\$/i);
       }
   });
 
-  it("locks the parent portal on Free and on Pro from a school or a tutor, and says who has it", () => {
+  it("sells nothing to a student whose Pro comes from an outside tutor, and says plainly what is not included", () => {
+    expect(sellsPro({ planId: "practice" })).toBe(true);
+    expect(sellsPro({ planId: "practice", proFromTutor: true })).toBe(false);
+    expect(giverOf({ proFromTutor: true })).toBe("tutor");
+    // a school's class comes first, for one who has both
+    expect(giverOf({ inSchool: true, proFromTutor: true })).toBe("school");
+    expect(giverOf({})).toBeNull();
+    expect(givenWords("tutor", "workshops", "practice")).toEqual({
+      title: "Workshops are not included in the plan your tutor provides",
+      say: `Your plan includes every practice question, ${QUESTION_BANK.proTests} full-length exams and a parent portal.`,
+    });
+    for (const what of ["questions", "exam", "hardest", "score", "workshops", "video"] as const) {
+      const { title, say } = givenWords("tutor", what, "practice");
+      expect(`${title} ${say}`).not.toMatch(/upgrade|comes? with|your own|\bPro\b|school|\$/i);
+    }
+  });
+
+  it("locks the parent portal on Free and on given Pro by its plan alone, and says who has it", () => {
     expect(isLocked("parent", "free", freeFresh)).toBe(true);
     expect(isLocked("parent", "practice", freeFresh)).toBe(true);
     expect(isLocked("parent", "school", freeFresh)).toBe(true);
     expect(isLocked("parent", "pro", freeFresh)).toBe(false);
     expect(isLocked("parent", "cohort", freeFresh)).toBe(false);
     expect(upgradeWords("parent", "free").title).toBe("A parent portal comes with Pro");
-    // they have Pro already, from their school or tutor
+    // they have Pro already
     expect(upgradeWords("parent", "practice").title).toBe(
       "A parent portal comes with your own Pro plan"
     );

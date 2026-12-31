@@ -127,6 +127,8 @@ describe("daily report plan gate", () => {
   it("stays closed for Free, Practice, School and tutor-affiliate seats", () => {
     expect(hasDailyReport(["free"])).toBe(false);
     expect(hasDailyReport(["practice", "school", "tutor-affiliate"])).toBe(false);
+    // Pro from an outside tutor's code
+    expect(hasDailyReport(["practice"], null, true)).toBe(true);
   });
 
   it("counts an older active subscription tier, but not a cancelled one", () => {

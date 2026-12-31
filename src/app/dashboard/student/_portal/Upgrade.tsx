@@ -4,9 +4,9 @@
 // offer (trial/TrialOffer.tsx). A locked thing opens it with its reason as the heading
 // (`askUpgrade(why)`, upgradeStore.ts); the trial bar and the tour open it plain (`openTrialOffer`).
 // A student whose Pro waits for a failed payment goes to where it is paid instead.
-// Only a student who can be offered Pro sees it (offersPro: Free, or Pro from a tutor). One in a school's class
-// reads why the thing is locked, with nothing to buy (schoolWords).
-import { offersPro, schoolWords, upgradeWords } from "@/lib/portal/locks";
+// Only a student who can be offered Pro sees it (sellsPro). One whose school or tutor gives them Karman reads why the
+// thing is locked, with nothing to buy (givenWords).
+import { givenWords, giverOf, offersPro, upgradeWords } from "@/lib/portal/locks";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { settingsHref } from "@/lib/portal/settings-rules";
@@ -22,10 +22,10 @@ export default function Upgrade() {
   // the design page has no plan: it shows what Free would be offered
   const planId = real?.planId ?? "free";
   // "plan" is the bare ask (no reason to give): the offer's own heading says it
-  const school = real?.inSchool === true;
+  const giver = giverOf(real);
   const limit = real?.access?.questionLimit ?? undefined;
-  const words = school
-    ? schoolWords(why ?? (plain === "lock" ? "days" : "plan"), planId, limit)
+  const words = giver
+    ? givenWords(giver, why ?? (plain === "lock" ? "days" : "plan"), planId, limit)
     : why && why !== "plan"
       ? upgradeWords(why, planId, limit)
       : null;
@@ -48,7 +48,7 @@ export default function Upgrade() {
       <TrialOffer
         open={open}
         why={words}
-        note={school}
+        note={giver !== null}
         hadPlan={real?.hadPlan}
         cohortOpens={real?.cohortOpens}
         onClose={() => {

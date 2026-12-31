@@ -51,7 +51,7 @@ import { usePortalData, useStudent, useToday } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { useDailyTen } from "./useDailyTen";
 import { maybeExamName } from "@/lib/exams/placement";
-import { schoolWords } from "@/lib/portal/locks";
+import { givenWords, giverOf } from "@/lib/portal/locks";
 
 /** How near the test is, for the badge's color: within a week, within a month, or farther off. */
 const nearness = (days: number) => (days <= 7 ? "week" : days <= 31 ? "month" : "far");
@@ -110,6 +110,7 @@ function Waiting({
 }) {
   const taken = student.exams.length;
   const real = usePortalData();
+  const giver = giverOf(real);
   const daily = useDailyTen();
   // the list of full-length exams knows which one is next and what the plan still opens
   const exams = () => real && window.location.assign("/learn/tests");
@@ -118,12 +119,12 @@ function Waiting({
       <div className={styles.waiting}>
         <Tile name="exam" />
         <h2>
-          {real?.inSchool
-            ? schoolWords("score", real.planId).title
+          {real && giver
+            ? givenWords(giver, "score", real.planId).title
             : "Your predicted score comes with Pro"}
         </h2>
-        {real?.inSchool ? (
-          <p>{schoolWords("score", real.planId).say}</p>
+        {real && giver ? (
+          <p>{givenWords(giver, "score", real.planId).say}</p>
         ) : (
           <GoButton
             onDone={() => {

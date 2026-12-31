@@ -25,6 +25,7 @@ vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => nul
 
 import { examLevel, formOfShown } from "@/lib/exams/placement";
 import { ExamList } from "./ExamList";
+import { GivenBy } from "@/components/quiz-flows/given-by";
 
 const confetti = vi.hoisted(() => vi.fn());
 vi.mock("@/components/shared/confetti", () => ({ confetti }));
@@ -233,6 +234,22 @@ describe("the Exams page", () => {
     fireEvent.click(screen.getByRole("button", { name: "See Pro" }));
     expect(screen.getByRole("alert")).toBeTruthy();
   });
+
+  it.each(["school", "tutor"] as const)(
+    "sells nothing to a student whose %s gives them Karman, and says what their plan includes",
+    (who) => {
+      const list = data({ done: 5, limit: 5 });
+      actions.actionExamList.mockResolvedValue({ ok: true, value: list });
+      render(
+        <GivenBy who={who}>
+          <ExamList canTest={false} initial={list} asOf={WED.getTime()} />
+        </GivenBy>
+      );
+      expect(screen.queryByRole("button", { name: "See Pro" })).toBeNull();
+      expect(screen.getByText("Locked")).toBeTruthy();
+      expect(screen.getByText(/includes 20 full-length exams$/)).toBeTruthy();
+    }
+  );
 
   it("says the rule for starting an exam once", () => {
     const first = show(data({ done: 3, limit: 5 }));

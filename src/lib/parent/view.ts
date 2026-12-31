@@ -135,8 +135,8 @@ export interface ChildView {
   promise: PromiseStatus | null;
   /** `renewing`: a Pro plan is running, or its failed payment is being tried again. */
   billing: { status: string | null; renewing: boolean; canManage: boolean; payments: Payment[] };
-  /** A child on Free, or on Pro from a tutor: the page where this parent can start Pro for them (/join/pay). Null
-   *  while their school's time runs (school/offers.ts). */
+  /** A child on Free: the page where this parent can start Pro for them (/join/pay). Null while their school or an
+   *  outside tutor gives them Karman (school/offers.ts). */
   pay: string | null;
   parents: { id: string; name: string; me: boolean }[];
   /** A daily report exists for this plan (Pro, Cohort, Private). */

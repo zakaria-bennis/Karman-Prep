@@ -5,12 +5,14 @@ import "server-only";
  * a screen shows. A plan that cannot be read says no. A parent already connected is never removed by
  * this, and a parent's own link (/join/student) never asks it.
  */
+import { proFromTutor } from "@/lib/plans/plan-data";
 import { getPlan } from "@/lib/plans/resolve";
 import { planHasParentPortal } from "./plan-rule";
 
 export async function mayConnectParent(clerkId: string): Promise<boolean> {
   try {
-    return planHasParentPortal((await getPlan(clerkId)).planId);
+    const plan = await getPlan(clerkId);
+    return planHasParentPortal(plan.planId, proFromTutor(plan));
   } catch (e) {
     console.error("[parent] plan read for a parent failed:", e instanceof Error ? e.message : e);
     return false;

@@ -60,6 +60,8 @@ import { dayKey } from "@/lib/student/streak";
 import { loadOfficialStart, NO_START, UNKNOWN_START } from "@/lib/guarantee/official-start";
 
 type Db = UntypedAdmin;
+/** The children nothing is for sale for, by id. */
+type Hidden = Pick<ReadonlySet<string>, "has">;
 type One<T> = T | T[] | null;
 const pick = <T>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -93,9 +95,14 @@ export async function loadParentView(
   const me = ctx.viewer.userId;
   const failed = new Set<ParentView["failed"][number]>();
   const lost = (part: ParentView["failed"][number]) => () => failed.add(part);
-  // the children whose school's time runs: nothing is for sale for them, nor when that can't be read
+  // the children whose school or outside tutor gives them Karman: nothing is for sale for them, nor when that can't
+  // be read
   const kids = [...new Set([...ctx.children.map((c) => c.id), ...(child ? [child.id] : [])])];
-  const hiding = quiet(hiddenFromParents(kids, now), new Set(kids), "school seats");
+  const hiding = quiet<Hidden>(
+    hiddenFromParents(kids, now),
+    new Set(kids),
+    "who gives them Karman"
+  );
   const [opened, seats, dailyTime, zone, alerts, stopped, invites, waiting, refused, day] =
     await Promise.all([
       child ? loadChild(ctx, child, now, hiding) : null,
@@ -210,7 +217,7 @@ async function loadChild(
   ctx: ParentContext,
   child: Child,
   now: Date,
-  hiding: Promise<ReadonlySet<string>>
+  hiding: Promise<Hidden>
 ): Promise<{ view: ChildView; dayOn: (day: string) => DayView } | null> {
   const db = untypedAdmin();
   const studentCtx = await studentContextFor(child.clerkId);
@@ -394,7 +401,7 @@ async function loadChild(
     startWhy: start === "review" ? official.reviewWhy : null,
     promise,
     billing,
-    // never while their school's time runs, to a family whose plan is only waiting on a payment, or when that could not be read
+    // never while their school or tutor gives them Karman, to a family whose plan is only waiting on a payment, or when that could not be read
     pay:
       offersPro(planId) &&
       !ctx.isAdmin &&
@@ -406,7 +413,7 @@ async function loadChild(
         ? payPath(token)
         : null,
     parents: parents.map((p) => ({ ...p, me: p.id === ctx.viewer.userId })),
-    daily: hasDailyReport([planId], null),
+    daily: hasDailyReport([planId], null, data.proFromTutor),
     failed: [...failed],
   };
   return { view, dayOn: (on) => dayView(data, today, on) };

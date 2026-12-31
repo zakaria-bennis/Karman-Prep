@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { FirstLayout } from "@/components/learn/quiz-shell/use-quiz-layout";
 import { firstLayoutOf } from "@/lib/quiz/first-layout";
 import LearnLayout from "@/components/learn/LearnLayout";
-import { InSchool } from "@/components/quiz-flows/in-school";
+import { GivenBy } from "@/components/quiz-flows/given-by";
 import { QuizChoices } from "@/components/learn/QuizChoices";
 import { readPrefs } from "@/lib/portal/prefs";
 import { studentSettings } from "@/lib/portal/student-settings";
@@ -20,9 +20,9 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const { userId } = await safeAuth();
   if (!userId) redirect("/auth/sign-in");
   const who = await signedInStudent();
-  const [settings, school] = await Promise.all([
+  const [settings, giver] = await Promise.all([
     who && studentSettings(who.clerkId),
-    !!who && hiddenFromStudent(who.clerkId),
+    who && hiddenFromStudent(who.clerkId),
   ]);
   const { showClock, angle } = readPrefs(settings?.prefs);
 
@@ -34,9 +34,9 @@ export default async function Layout({ children }: { children: React.ReactNode }
       />
       {/* a quiz or an exam opened by its address is drawn here first, for the device that asks for it */}
       <FirstLayout layout={firstLayoutOf(await headers())}>
-        <InSchool on={school}>
+        <GivenBy who={giver}>
           <LearnLayout>{children}</LearnLayout>
-        </InSchool>
+        </GivenBy>
       </FirstLayout>
     </>
   );

@@ -13,7 +13,7 @@
 //   Updates    the daily email's time and zone, and the instant alerts
 //   You        name, ways to sign in, light or dark, support, delete, sign out (portal-kit/You.tsx)
 // A child on Free has one button the others do not: Get Pro, to the page a student's own link opens. While a
-// child's school's time runs, nothing is for sale for them (school/offers.ts).
+// child's school or outside tutor gives them Karman, nothing is for sale for them (school/offers.ts).
 import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
