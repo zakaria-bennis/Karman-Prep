@@ -10,7 +10,7 @@ import { asksOf } from "@/lib/bookings/move-asks";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
-import { tutorGraceEndsAt } from "@/lib/tutor-affiliate/rules";
+import { tutorGraceEndsAt, tutorPlanEndsAt } from "@/lib/tutor-affiliate/rules";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { chatMarksOf } from "./chat-marks";
 import { dateAsks } from "@/lib/student/keep-pro-open";
@@ -686,6 +686,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
             overview.subscription?.status === "past_due"
               ? tutorGraceEndsAt(overview.subscription)
               : (overview.subscription?.currentPeriodEnd ?? null),
+          ends: overview.subscription && tutorPlanEndsAt(overview.subscription),
         }
       : { code: null, used: 0, limit: 0, active: false, status: null, renews: null, unread: true },
     // a plan that has ended has its calendar taken out
