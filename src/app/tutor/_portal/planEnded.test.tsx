@@ -59,7 +59,11 @@ import Today from "./Today";
 const OFF = { ...on, active: false, status: "canceled" };
 
 beforeEach(() => {
-  window.matchMedia = vi.fn(() => ({ matches: false })) as never;
+  window.matchMedia = vi.fn(() => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as never;
   tutor.students = [maya];
   tutor.seats = on;
 });
