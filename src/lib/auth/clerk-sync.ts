@@ -8,6 +8,8 @@ import { isErased } from "@/lib/account/erased";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
+import { untypedAdmin } from "@/lib/school/db";
+import { onlySchoolAdmin } from "@/lib/school/only-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { accountName } from "@/lib/moderation/names";
 import { appUrl } from "@/lib/reserve/notify";
@@ -69,6 +71,7 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
     .eq("parent_user_id", user.id)
     .select("student_user_id");
   if (linkError) throw new Error(`clerk delete: ${linkError.message}`);
+  const noAdmin = await onlySchoolAdmin(untypedAdmin(), user.id);
   const renews = new Set<string>(SUBSCRIPTION_PLAN_IDS);
   const ended: string[] = [];
   const left: string[] = [];
@@ -92,6 +95,11 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
         ? `Set to end and never renew: ${ended.join(", ")}.`
         : "They had no plan that renews.",
       ...(left.length ? [`Still open, for you to decide: ${left.join(", ")}.`] : []),
+      ...(noAdmin
+        ? [
+            "They were their school's only admin, so nobody can run that school now. It needs a new admin.",
+          ]
+        : []),
       ...(unlinked?.length ? ["They are no longer connected to a student as a parent."] : []),
       `Their record and work are still here. To delete them: Admin, People, ${appUrl()}/admin/people/${user.id}`,
     ],
