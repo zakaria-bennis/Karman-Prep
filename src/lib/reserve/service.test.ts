@@ -18,12 +18,14 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 }));
 /** Accounts deleted in Clerk. */
 const closed = vi.hoisted(() => new Set<string>());
+const clerk = vi.hoisted(() => ({ down: false }));
 vi.mock("@clerk/nextjs/server", () => ({
   clerkClient: async () => ({
     users: {
-      getUserList: async ({ userId }: { userId: string[] }) => ({
-        data: userId.filter((id) => !closed.has(id)).map((id) => ({ id })),
-      }),
+      getUserList: async ({ userId }: { userId: string[] }) => {
+        if (clerk.down) throw new Error("Clerk is away");
+        return { data: userId.filter((id) => !closed.has(id)).map((id) => ({ id })) };
+      },
     },
   }),
 }));
@@ -129,6 +131,16 @@ const pay = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   closed.clear();
+  clerk.down = false;
+});
+
+it("the student gets the seat, and its parents are asked for, when Clerk does not answer", async () => {
+  start("parent", "c-dad");
+  await pay();
+  clerk.down = true;
+  expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
+  expect(seat().clerk_user_id).toBe("c-kid");
+  expect(hold.tables.parent_invites.map((i) => i.claimed_by_user_id)).toEqual(["dad"]);
 });
 
 it("a parent who closed their account is not asked for, and leaves room on the seat", async () => {

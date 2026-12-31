@@ -306,6 +306,7 @@ export const RESERVE = {
       score: "Enter a score from 400 to 1600 that ends in 0.",
       times: "Pick at least one time.",
       server: "That didn't save. Check your connection and try again.",
+      student: "These are saved already. To change them, sign in as the student.",
     },
     /** The last step, under the score report or the placement exam (score-reports/copy.ts): the
      *  accounts and what happens after. {name} is the student's first name. */

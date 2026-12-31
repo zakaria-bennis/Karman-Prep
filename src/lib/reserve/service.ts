@@ -571,7 +571,9 @@ async function askForParents(r: Reservation, clerkUserId: string) {
   try {
     const studentId = await ensureUserRow(clerkUserId);
     if (!studentId) return;
-    for (const parent of await stillOpen(r.parent_clerk_ids)) {
+    // Clerk not answering: every parent on the seat, as it stands
+    const parents = await stillOpen(r.parent_clerk_ids).catch(() => r.parent_clerk_ids);
+    for (const parent of parents) {
       const parentId = await userIdOf(parent);
       if (parentId) await askStudent(studentId, parentId);
     }
