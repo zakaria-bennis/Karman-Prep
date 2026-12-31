@@ -29,7 +29,7 @@ import { studentSettings } from "./student-settings";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
 import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
-import { DEFAULT_TIME_ZONE, safeTimeZone } from "@/lib/daily-ten/day";
+import { safeTimeZone } from "@/lib/daily-ten/day";
 import { begunOf, type OpenRunRow } from "./begun";
 import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
@@ -244,9 +244,7 @@ export function startPortalReads(
       : undefined
   );
   let byAccount: AccountReads | undefined;
-  const ownZone = rows.account
-    .then((a) => safeTimeZone(a?.time_zone))
-    .catch(() => DEFAULT_TIME_ZONE);
+  const ownZone = rows.account.catch(() => null).then((a) => safeTimeZone(a?.time_zone));
   let past: Promise<DrawSittings> | undefined;
   // Progress and the Schedule, when a read failed: the page says it didn't load, never "0 of 2 taken"
   const unread = new Set<Unread>();
