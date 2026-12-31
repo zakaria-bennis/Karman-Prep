@@ -655,6 +655,10 @@
   line-height: 1.4;
 }
 
+.sure .wide {
+  grid-column: 1 / -1;
+}
+
 .settings .sure button {
   padding: 0 8px;
 }
@@ -781,6 +785,11 @@
   flex-wrap: wrap;
   gap: 10px;
   padding: 0 0 12px;
+}
+
+/* under a field and its button: clear of the line between them */
+.inline + .pair {
+  padding-top: 12px;
 }
 
 .pair > * {

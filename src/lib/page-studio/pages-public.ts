@@ -177,6 +177,15 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     hint: "Opens an account only for someone whose application was accepted",
   },
   {
+    id: "start.join-seat",
+    area: "start",
+    title: "A seat link that can't be used",
+    path: "/join/seat",
+    file: "src/app/join/seat/page.tsx",
+    as: "parent",
+    hint: "Opens from a seat link that is used, old or for the student",
+  },
+  {
     id: "start.billing",
     area: "start",
     title: "Plans and billing",

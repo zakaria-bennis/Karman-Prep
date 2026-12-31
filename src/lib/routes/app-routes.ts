@@ -190,6 +190,7 @@ export const APP_ROUTES: readonly string[] = [
   "/join/class",
   "/join/parent/[token]",
   "/join/pay/[token]",
+  "/join/seat",
   "/join/student/[token]",
   "/join/student/[token]/start",
   "/join/teach",
