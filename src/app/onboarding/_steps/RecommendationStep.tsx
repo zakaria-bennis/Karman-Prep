@@ -73,7 +73,7 @@ export function RecommendationStep({
         ))}
       </ul>
       {sending ? (
-        <label className="ob-sent">
+        <label className="ob-sent ob-who">
           {W.who}
           <input
             className="ob-link"

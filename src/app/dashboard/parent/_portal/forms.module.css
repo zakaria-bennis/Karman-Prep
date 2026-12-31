@@ -85,6 +85,7 @@
 .code {
   display: grid;
   gap: 10px;
+  width: 100%;
 }
 
 /* ---- no student yet ---- */
