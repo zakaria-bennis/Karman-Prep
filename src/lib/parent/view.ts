@@ -175,13 +175,37 @@ export interface ParentView {
     /** The emails with their own switch that this parent turned off. */
     mailsOff: ParentChoice[];
   };
-  invites: { id: string; status: InviteStatus; expiresAt: string; studentName: string | null }[];
-  waiting: { studentFirstName: string; expiresAt: string }[];
+  invites: {
+    id: string;
+    status: InviteStatus;
+    createdAt: string;
+    /** Who the parent said it is for. */
+    label: string | null;
+  }[];
+  waiting: { id: string; studentFirstName: string; sentAt: string }[];
+  /** Students who said no lately, by the name the parent knows; null on an old link, which had none. */
+  refused: { id: string; name: string | null }[];
   /** The open child's daily report, when the Day page is asked for and the plan has one. "failed" when it
    *  could not be read. */
   day: { report: DailyReport; today: string; work: DayView } | "failed" | null;
   /** The parent's own choices, seats or sent links could not be read. */
   failed: ("settings" | "seats" | "links")[];
+}
+
+/** What each child is called where they stand side by side: the first name, the whole name when two share the first, and
+ *  a number after it when they share that too. */
+export function childLabels(
+  all: readonly Pick<ChildLite, "id" | "firstName" | "name">[]
+): Map<string, string> {
+  const whole = new Set(all.map((c) => c.firstName)).size < all.length;
+  return new Map(
+    all.map((c, i) => {
+      if (!whole) return [c.id, c.firstName];
+      const same = all.filter((x) => x.name === c.name).length > 1;
+      const n = all.slice(0, i + 1).filter((x) => x.name === c.name).length;
+      return [c.id, same ? `${c.name} ${n}` : c.name];
+    })
+  );
 }
 
 /** A paid seat whose student has no account yet: its own link brings the seat with it. While one

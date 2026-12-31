@@ -58,7 +58,7 @@ export const proEnded = (p: { student: string; plan: string; url: string }): Mai
     `Nothing more is charged. ${p.student} is on the free plan now, and everything they did is saved.`,
     { button: "Open the plan", href: p.url },
   ],
-  foot: "Something we should have done better? Reply and tell us. A person reads it.",
+  foot: "Something we should have done better? Reply and tell us.",
 });
 
 export const claimAnswered = (p: {

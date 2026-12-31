@@ -61,6 +61,8 @@ function client() {
 }
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => client() }));
+// who is told has tests of its own (deleted-told.test.ts)
+vi.mock("./deleted-told", () => ({ whoToTell: async () => null, tellDeleted: async () => {} }));
 vi.mock("@/lib/recordings/erase", () => ({ removeRecordings: async () => {} }));
 vi.mock("@clerk/nextjs/server", () => ({
   clerkClient: async () => ({ users: { deleteUser: async () => {} } }),

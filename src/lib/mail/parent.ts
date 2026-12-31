@@ -351,7 +351,7 @@ export const guaranteeBehind = (p: {
       : "Your portal keeps count, and it updates as soon as the work is done.",
     { button: "See where it stands", href: p.url },
   ],
-  foot: "Questions? Reply to this email.",
+  foot: ASK,
 });
 
 export const satWeek = (p: { student: string; day: string; url: string }): Mail => ({

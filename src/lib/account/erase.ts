@@ -7,6 +7,7 @@ import { pictureFolders } from "@/lib/chat/own-picture";
 import { BUCKET as REPORTS } from "@/lib/score-reports/store";
 import { removeRecordings } from "@/lib/recordings/erase";
 import { getPrivateFileStore, type StorageDriver } from "@/lib/scholarship/storage";
+import { tellDeleted, whoToTell } from "./deleted-told";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
 /** Why it was not done, in words for the person who pressed. */
@@ -122,6 +123,8 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   await erase(db, userId, true);
   if (await claimWaiting(db, who.clerk_id)) throw new CannotErase(WHY.claim);
   if (await stillCharging(db, who.clerk_id)) throw new CannotErase(WHY.plan);
+  // read while the rows are there; told once they are gone
+  const told = await whoToTell(userId);
   // the decision on a claim stays; what was written about them goes. Before the files, which cannot come back
   const words = await db
     .from("guarantee_claims")
@@ -130,6 +133,7 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   if (words.error) throw new Error(`erase claims: ${words.error.message}`);
   await removeFiles(db, userId, who.clerk_id);
   await erase(db, userId, false);
+  await tellDeleted(told, false);
   try {
     await (await clerkClient()).users.deleteUser(who.clerk_id);
   } catch (e) {

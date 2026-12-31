@@ -48,8 +48,8 @@ beforeEach(() => {
   queries = fake.queries;
 });
 
-async function invite(parent = "mom") {
-  const made = await createStudentInvite(parent, db, now);
+async function invite(parent = "mom", label = "Maya") {
+  const made = await createStudentInvite(parent, label, db, now);
   if (!made.ok) throw new Error(made.reason);
   return made.token;
 }
@@ -70,7 +70,7 @@ describe("making a link", () => {
 
   it("is refused for student, tutor, admin and unknown accounts", async () => {
     for (const id of ["kid", "tutor", "admin", "nobody"])
-      expect(await createStudentInvite(id, db, now)).toEqual({ ok: false, reason: "role" });
+      expect(await createStudentInvite(id, "Maya", db, now)).toEqual({ ok: false, reason: "role" });
     expect(tables.student_invites).toHaveLength(0);
   });
 
@@ -80,19 +80,58 @@ describe("making a link", () => {
       await invite();
     }
     now = new Date(now.getTime() + 60_000);
-    expect(await createStudentInvite("mom", db, now)).toEqual({ ok: false, reason: "limit" });
+    expect(await createStudentInvite("mom", "Maya", db, now)).toEqual({
+      ok: false,
+      reason: "limit",
+    });
     now = new Date(now.getTime() + 25 * 3600_000);
-    expect((await createStudentInvite("mom", db, now)).ok).toBe(true);
+    expect((await createStudentInvite("mom", "Maya", db, now)).ok).toBe(true);
   });
 
   it("keeps 3 links waiting at most: the oldest stops working", async () => {
     const first = await invite();
     for (let i = 0; i < 3; i += 1) {
-      now = new Date(now.getTime() + 60_000);
+      now = new Date(now.getTime() + 25 * 3600_000);
       await invite();
     }
     expect((await acceptStudentInvite(first, STUDENT, db, now)).outcome).toBe("closed");
     expect(linked("mom", "kid")).toBe(false);
+  });
+});
+
+describe("who a request is for, in the parent's own word (founder, 2026-12-31)", () => {
+  const open = () =>
+    tables.student_invites
+      .filter((r) => !r.accepted_at && !r.revoked_at)
+      .map((r) => r.student_label);
+
+  it("closes the parent's other requests for the student who accepts, never a brother's", async () => {
+    await invite("mom", "Leo");
+    await invite("mom", " maya ");
+    await invite("dad", "Maya");
+    const token = await invite("mom", "Maya");
+    expect((await acceptStudentInvite(token, STUDENT, db, now)).outcome).toBe("linked");
+    // the other parent's request is theirs
+    expect(open()).toEqual(["Leo", "Maya"]);
+    // nothing about the student stays on the one that was accepted
+    expect(tables.student_invites.find((r) => r.accepted_at)?.student_label).toBeNull();
+  });
+
+  it("goes by the student's own name too, and closes a request waiting in their Settings", async () => {
+    await invite("mom", "Maya");
+    tables.parent_invites = [
+      { id: "p1", student_user_id: "kid", claimed_by_user_id: "mom" },
+      { id: "p2", student_user_id: "kid-2", claimed_by_user_id: "mom" },
+    ];
+    const token = await invite("mom", "My oldest");
+    await acceptStudentInvite(token, STUDENT, db, now);
+    expect(open()).toEqual([]);
+    expect(tables.parent_invites.map((r) => !!r.revoked_at)).toEqual([true, false]);
+  });
+
+  it("is never shown to whoever opens the link", async () => {
+    const token = await invite("mom", "Mayflower");
+    expect(JSON.stringify(await viewStudentInvite(token, db, now))).not.toContain("Mayflower");
   });
 });
 
@@ -245,7 +284,7 @@ describe("what each side sees", () => {
   it("the parent sees each link's state, and a student's name only once connected", async () => {
     const used = await invite();
     now = new Date(now.getTime() + 60_000);
-    await invite();
+    await invite("mom", "Leo");
     await acceptStudentInvite(used, STUDENT, db, now);
     const list = await listStudentInvites("mom", db, now);
     expect(list.map((i) => [i.status, i.studentName]).sort()).toEqual([

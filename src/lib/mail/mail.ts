@@ -41,7 +41,7 @@ export interface Mail {
   foot?: string;
 }
 
-export const ASK = "Questions? Reply to this email. A person answers.";
+export const ASK = "Questions? Reply to this email.";
 
 const pieces = (m: Mail) => m.body.filter((p): p is Piece => !!p);
 
