@@ -485,6 +485,11 @@ export async function reviewReport(
   // fake voids the start this report set
   if (r.ok && verdict === "real")
     await lockStartFromReport(id, { adminTotal: shownTotal }).catch(() => "none");
-  if (r.ok && verdict === "fake") await voidStartOfReport(id, adminClerkId).catch(() => {});
+  if (r.ok && verdict === "fake") {
+    await voidStartOfReport(id, adminClerkId).catch(() => {});
+    // loaded here, not with the portal, which reads this file on every load
+    const { tellReportRefused } = await import("@/lib/mail/tell-answers");
+    await tellReportRefused(id);
+  }
   return { ok: r.ok, start: r.start, why: r.why, score: r.score, isStart: r.is_start };
 }

@@ -16,10 +16,13 @@
 // Alerting rules live in the Sentry UI (e.g. "page when more
 // than 3 cron.name:retry-failed-emails errors in 1h"). The code
 // only needs to surface the data consistently.
+//
+// Each run is also noted in job_runs (./jobs.ts), which Admin shows.
 // ============================================================
 
 import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
+import { noteRun } from "./jobs";
 
 export type CronHandler = (request: Request) => Promise<Response>;
 
@@ -54,6 +57,9 @@ export function withCronInstrumentation(name: string, handler: CronHandler): Cro
       if (res.status >= 500) {
         Sentry.captureMessage(`cron ${name} returned ${res.status}`, "error");
       }
+      // a caller with no right to run it is not a run
+      if (res.status !== 401)
+        await noteRun(name, durationMs, res.status >= 500 ? `It answered ${res.status}.` : null);
 
       return res;
     } catch (err) {
@@ -62,6 +68,7 @@ export function withCronInstrumentation(name: string, handler: CronHandler): Cro
         tags: { "cron.name": name },
         extra: { durationMs },
       });
+      await noteRun(name, durationMs, err instanceof Error ? err.message : String(err));
       // Keep returning 200 to the cron dispatcher so it doesn't
       // retry-loop on a broken handler. The Sentry capture above
       // is what pages us.

@@ -278,6 +278,9 @@ export function changeOf(account: Account, session: Session, now: number): Chang
   return { late, move: moves, cancel: true, why: moves ? undefined : "moves" };
 }
 
+/** "your tutor" at the start of a sentence. */
+export const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 // ---- the day of a session ----
 
 export type Door = "early" | "open" | "in" | "closed" | "over";

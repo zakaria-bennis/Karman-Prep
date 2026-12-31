@@ -176,6 +176,22 @@ describe("the step count", () => {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const go = () => fireEvent.click(screen.getByRole("button", { name: RESERVE.next }));
 
+  it("opens on the cohort picked on Pricing, over the date the student gave", () => {
+    const [first, second] = openPrograms(NOW);
+    const seat = { ...open, program: first.id };
+    render(
+      <ReserveForm
+        programs={openPrograms(NOW)}
+        me={fresh}
+        open={seat}
+        picked={second.id}
+        note="On its way."
+      />
+    );
+    expect(document.body.textContent).toContain(`The ${second.sat} SAT`);
+    expect(document.body.textContent).toContain("On its way.");
+  });
+
   it("keeps one total from the first number to the payment, and after coming back from it", async () => {
     vi.mocked(saveEmail).mockResolvedValue({ ok: true, id: open.id });
     vi.mocked(saveNames).mockResolvedValue({ ok: true });

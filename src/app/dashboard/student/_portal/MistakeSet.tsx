@@ -36,6 +36,7 @@ export function MistakeSet({
   skills,
   onStart,
   onDaily,
+  dailyLocked = false,
 }: {
   /** How many mistakes are still to fix. */
   left: number;
@@ -48,6 +49,8 @@ export function MistakeSet({
   onStart: (from: Element) => void;
   /** With nothing to fix: the Daily 10, until today's is done. */
   onDaily?: (from: Element) => void;
+  /** The free questions are used, so the Daily 10 asks for Pro, as Today says. */
+  dailyLocked?: boolean;
 }) {
   const all = useSkills();
   const levels = useMemo(
@@ -73,8 +76,14 @@ export function MistakeSet({
               className={`${kit.go} ${kit.start}`}
               onClick={(e) => onDaily(e.currentTarget)}
             >
-              Start Daily 10
-              <StartArrow />
+              {dailyLocked ? (
+                "Upgrade"
+              ) : (
+                <>
+                  Start Daily 10
+                  <StartArrow />
+                </>
+              )}
             </button>
           )}
         </div>

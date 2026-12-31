@@ -90,11 +90,11 @@ function Row({
               (session.focus.length > 0
                 ? session.focus.join(", ")
                 : (session.note ??
-                  (gone
-                    ? session.recording?.state === "ready"
+                  (!gone
+                    ? "Open session"
+                    : session.recording?.state === "ready"
                       ? "Recording"
-                      : "Done"
-                    : "Open session")))}
+                      : "Done")))}
           </small>
         </span>
         <i>{session.minutes === 60 ? "1h" : session.minutes === 90 ? "1.5h" : "2h"}</i>
@@ -220,7 +220,14 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
         data-arrive
       >
         {next ? (
-          <Next account={account} session={next} now={now} sky={sky} onMove={move} />
+          <Next
+            account={account}
+            session={next}
+            now={now}
+            sky={sky}
+            onMove={move}
+            onChat={() => onGo("chat")}
+          />
         ) : (
           <Idle now={now} sky={sky} />
         )}

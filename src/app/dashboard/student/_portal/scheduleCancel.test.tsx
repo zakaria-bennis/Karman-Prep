@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const h = vi.hoisted(() => ({ none: true, cancel: vi.fn() }));
 vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn() }));
+vi.mock("@/app/dashboard/calendar-feed-actions", () => ({}));
 vi.mock("gsap", () => ({ default: { to: vi.fn(), fromTo: vi.fn(), set: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("./SchedulePhoto", () => ({ default: () => null }));

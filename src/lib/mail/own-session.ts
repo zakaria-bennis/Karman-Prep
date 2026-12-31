@@ -32,7 +32,7 @@ export const ownMoved = (p: {
       },
       p.later > 0 &&
         `The ${p.later === 1 ? "session" : `${p.later} sessions`} after it moved to the same day and time of the week.`,
-      mine && { button: "Open my schedule", href: p.url },
+      mine && { button: "Open Karman", href: p.url },
       !mine && p.joinUrl && `The link to join: ${p.joinUrl}`,
     ],
     foot: `Reply to this email to write to ${p.tutor}.`,

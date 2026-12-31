@@ -188,14 +188,14 @@ export const examDone = (p: {
   score: number;
   reading: number;
   math: number;
-  /** Since their first exam or level check; 0 says nothing. */
+  /** Since their first full-length exam; 0 says nothing. */
   since: number;
   url: string;
 }): Mail => ({
   subject: `${p.student} scored ${p.score} on a full-length exam`,
   peek:
     p.since > 0
-      ? `Up ${p.since} since starting.`
+      ? `Up ${p.since} since the first one.`
       : `Reading and Writing ${p.reading}, Math ${p.math}.`,
   picture: "clouds-day",
   title: `${p.student} finished ${p.exam}`,
@@ -204,7 +204,7 @@ export const examDone = (p: {
       figure: {
         label: capital(p.exam),
         value: String(p.score),
-        note: p.since > 0 ? `Up ${p.since} since starting` : "",
+        note: p.since > 0 ? `Up ${p.since} since the first one` : "",
       },
     },
     {
@@ -233,7 +233,7 @@ export const lateHomework = (p: {
     `One late task is easy to fix. Ask ${p.student} which part is stuck, not why it's late.`,
     { button: "See their homework", href: p.url },
   ],
-  foot: "You can turn these alerts off in Settings.",
+  foot: "You can turn these alerts off in Account.",
 });
 
 export const missedSession = (p: {
@@ -243,14 +243,14 @@ export const missedSession = (p: {
   url: string;
 }): Mail => ({
   subject: `${p.student} missed ${p.what}`,
-  peek: "You can ask for a new time in Messages.",
+  peek: "You can ask for a new time in Chat.",
   picture: "river-night",
   title: `${p.student} wasn't at ${p.what}`,
   body: [
-    `It was on ${p.day}. If you knew about it, there's nothing to do. If not, you can ask for a new time in Messages.`,
+    `It was on ${p.day}. If you knew about it, there's nothing to do. If not, you can ask for a new time in Chat.`,
     { button: "Ask for a new time", href: p.url },
   ],
-  foot: "You can turn these alerts off in Settings.",
+  foot: "You can turn these alerts off in Account.",
 });
 
 /** A session booked, moved or canceled for their student: the parent's copy of the student's email. */
@@ -261,6 +261,8 @@ export const sessionNews = (p: {
   session: Session;
   was?: string;
   hours?: "kept" | "used" | null;
+  /** Of a cancel; null when we do not know. */
+  by?: "tutor" | "student" | "parent" | null;
   url: string;
 }): Mail => {
   const said = { booked: "is booked", moved: "has a new time", canceled: "is canceled" }[p.kind];
@@ -271,6 +273,9 @@ export const sessionNews = (p: {
     title: `${p.student}'s session ${said}`,
     body: [
       { session: { ...p.session, who: `${p.student} with ${p.tutor}`, was: p.was } },
+      p.by === "tutor" && `${p.tutor} canceled it.`,
+      p.by === "student" && `${p.student} canceled it.`,
+      p.by === "parent" && "It was canceled from a parent's account.",
       p.hours === "used" && {
         panel: "It was less than 24 hours away, so it counts as an hour used.",
         kind: "do",

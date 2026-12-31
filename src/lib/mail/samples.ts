@@ -9,7 +9,9 @@ import { ownMoved } from "./own-session";
 import * as parent from "./parent";
 import * as student from "./student";
 import { CLASS_ROWS } from "./samples-class";
+import { NEWS_ROWS } from "./samples-news";
 import { PLAN_ROWS } from "./samples-plan";
+import { SEAT_ROWS } from "./samples-seat";
 import { TUTOR_ROWS, URL, at } from "./samples-tutor";
 
 export interface Sample {
@@ -171,7 +173,7 @@ const rows: Row[] = [
     student.moved({
       tutor: "Theo",
       session: at,
-      was: "Monday, January 4, 4:00 PM CST",
+      was: "Monday, January 4, 4:00 PM",
       joinUrl: URL,
     }),
   ],
@@ -181,7 +183,7 @@ const rows: Row[] = [
     "canceled",
     "A session is canceled",
     "webhooks/cal/route.ts",
-    student.canceled({ tutor: "Theo", session: at, hours: "kept", url: URL }),
+    student.canceled({ tutor: "Theo", session: at, by: "tutor", hours: "kept", url: URL }),
   ],
   [
     "student",
@@ -496,7 +498,7 @@ const rows: Row[] = [
       student: "Maya",
       tutor: "Theo",
       session: at,
-      was: "Monday, January 4, 4:00 PM CST",
+      was: "Monday, January 4, 4:00 PM",
       url: URL,
     }),
   ],
@@ -609,7 +611,7 @@ const rows: Row[] = [
       student: "Maya",
       tutor: "Priya",
       session: at,
-      was: "Monday, January 4, 4:00 PM CST",
+      was: "Monday, January 4, 4:00 PM",
       later: 0,
       joinUrl: URL,
       url: URL,
@@ -626,7 +628,7 @@ const rows: Row[] = [
       student: "Maya",
       tutor: "Priya",
       session: at,
-      was: "Monday, January 4, 4:00 PM CST",
+      was: "Monday, January 4, 4:00 PM",
       later: 3,
       joinUrl: URL,
       url: URL,
@@ -634,6 +636,8 @@ const rows: Row[] = [
   ],
   ...CLASS_ROWS,
   ...PLAN_ROWS,
+  ...NEWS_ROWS,
+  ...SEAT_ROWS,
   ...TUTOR_ROWS,
 ];
 

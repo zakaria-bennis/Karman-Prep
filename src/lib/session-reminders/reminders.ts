@@ -4,7 +4,8 @@
  * database and the email provider come in as `deps` (cron.ts has the real ones). Off unless
  * SESSION_REMINDERS is exactly "on".
  */
-import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
+import { dayKeyIn } from "@/lib/daily-ten/day";
+import { clockAt, zoneFor } from "@/lib/mail/session-at";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { localMinutes } from "@/lib/parent/daily-email-schedule";
 import type { Mail } from "@/lib/mail/mail";
@@ -55,10 +56,9 @@ export function remindersDue(readers: readonly Reader[], now: Date): Reminder[] 
 }
 
 const say = (at: string, zone: string | null, options: Intl.DateTimeFormatOptions) =>
-  new Date(at).toLocaleString("en-US", { ...options, timeZone: safeTimeZone(zone) });
-/** "4:00 PM CST" */
-const time = (at: string, zone: string | null) =>
-  say(at, zone, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  new Date(at).toLocaleString("en-US", { ...options, timeZone: zoneFor(zone).timeZone });
+/** "4:00 PM" */
+const time = (at: string, zone: string | null) => clockAt(new Date(at), zone);
 
 export function reminderSubject(r: Reminder): string {
   const [first, ...more] = r.coming;

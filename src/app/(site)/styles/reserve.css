@@ -581,3 +581,23 @@
 .ks.lit .rs h1:is(:focus, :focus-visible) {
   outline: none;
 }
+
+/* Under the payment, to a student: their parent can pay instead (reserve/SendToParent.tsx) */
+.ks .rs-to-parent {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 18px auto 0;
+  text-align: center;
+}
+/* quieter than Pay, which leads */
+.ks.lit .rs-to-parent .btn {
+  border: 1.5px solid currentColor;
+  background: color-mix(in srgb, #1d1433 72%, transparent);
+  color: inherit;
+  box-shadow: none;
+}
+.ks.lit .rs-to-parent .btn::before,
+.ks.lit .rs-to-parent .btn::after {
+  display: none;
+}

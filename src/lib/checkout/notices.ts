@@ -2,7 +2,7 @@
  * Why a package could not be bought, carried to the page the buyer lands on as `?said=<code>` (a
  * fixed code, never free text). Safe anywhere.
  */
-import { CONTACT } from "@/lib/marketing/offer";
+import { CONTACT, PRO_PLAN } from "@/lib/marketing/offer";
 
 export const CHECKOUT_NOTICES = {
   /** Founder, 2026-12-02: "Cohort students cannot buy one-on-one hours." */
@@ -14,6 +14,11 @@ export const CHECKOUT_NOTICES = {
   /** The same, said to a parent: the student sets the SAT date in their own My SAT. */
   "sat-date-parent":
     "Packages are sold for an SAT that's still ahead, and your student's SAT date has passed. Ask them to set the next SAT date in My SAT first.",
+  /** Pro on a parent's own account would reach no student: Account has the way to pay for the student's. */
+  "pro-parent": `${PRO_PLAN.name} goes on your student's own account. If they're on Free, press "Get ${PRO_PLAN.name}" to pay for it.`,
+  /** A tutor's or a teacher's account: its portal shows no student's plan. */
+  "staff-plan":
+    "This is a tutor or teacher account, so a student's plan can't be bought from it. Sign out, then sign in as the student or a parent.",
   /** An admin looking at a family's portal: a package would land on the admin's own account. */
   "admin-view": "Packages are bought from the family's own account.",
   /** Paid, but refused afterwards (only a race can do it): no hours added, the money goes back. */
