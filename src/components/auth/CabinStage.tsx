@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLoopBreaker } from "./use-loop-breaker";
 import type { CountryCode } from "libphonenumber-js";
+import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import { orb } from "@/components/site/live/kit";
 import { SignIn, SignUp } from "@clerk/nextjs";
 import PasswordHelp from "./PasswordHelp";
@@ -239,6 +240,9 @@ export default function CabinStage({
   /** An account pressed before Clerk's own buttons were there. */
   const [early, setEarly] = useState<Account | null>(null);
 
+  /** The server's drawing, and React's first one over it in the browser: the two must be the same. */
+  const serverPass = useServerPass();
+
   const path = usePathname() ?? "";
   // The ways in are there from the first paint, in their places: Clerk's script takes a second or so, and the
   // greeting used to jump up when its buttons came (2026-12-28). Only on the first step.
@@ -406,7 +410,13 @@ export default function CabinStage({
       <div className="cb-in">
         <Typed pool={greetings} />
         <div className="cb-form" ref={form}>
-          {standIn ? (
+          {/* Clerk's form draws a box more once Clerk is ready, and on a second visit Clerk (kept by the
+              browser) can be ready before React has taken this page over. The page then differed from the
+              server's and React drew all of it again (error 418, found 2026-12-30). So its form waits for
+              React; the ways in stand in its place meanwhile, as they do while Clerk loads. */}
+          {serverPass ? (
+            soon
+          ) : standIn ? (
             <StandIn mode={mode} />
           ) : up ? (
             <SignUp
