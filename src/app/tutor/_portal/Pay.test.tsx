@@ -58,6 +58,24 @@ describe("Pay out", () => {
     );
   });
 
+  it("says where the money is when Stripe couldn't send it on to the bank", async () => {
+    calls.payOut.mockResolvedValue({ ok: false, code: "payout_failed" });
+    render(<Pay onGo={go} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The money is in your Stripe balance"
+    );
+  });
+
+  it("never says the bank refused it when Stripe gave no clear answer", async () => {
+    calls.payOut.mockResolvedValue({ ok: false, code: "payout_unclear" });
+    render(<Pay onGo={go} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Stripe didn't say whether the money left for your bank. Karman has been told and is checking."
+    );
+  });
+
   it("falls back to plain words when the call itself fails", async () => {
     calls.payOut.mockRejectedValue(new Error("network"));
     render(<Pay onGo={go} />);

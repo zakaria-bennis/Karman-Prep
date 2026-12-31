@@ -33,7 +33,7 @@ vi.mock("./tutorData", async (real) => ({
     kind: "staff",
     readOnly: false,
     now: new Date(2026, 11, 19, 12, 0).toISOString(),
-    students: [],
+    students: [{ id: "u-leo", cohortId: COHORT, nextAt: null }],
     sessions: [{ id: "s", kind: "class", cohortId: COHORT, start: CLASS_AT }],
   }),
 }));
@@ -500,4 +500,12 @@ describe("a mistake set as homework", () => {
     expect(await screen.findByText("34 to fix")).toBeTruthy();
     expect(calls.counts).toHaveBeenCalledTimes(2);
   });
+});
+
+it("offers the next class of a student in a class, opened from Homework", async () => {
+  calls.view.mockResolvedValue({ ok: true, value: { ...view(), group: null } });
+  render(<Assign title="Homework" source={{ clerkIds: both }} start="u-leo" />);
+  expect(await screen.findByText(whenLong(CLASS_AT))).toBeInTheDocument();
+  expect(screen.queryByText("Not scheduled")).toBeNull();
+  expect(screen.getByRole("radio", { name: "Next class" })).toBeInTheDocument();
 });

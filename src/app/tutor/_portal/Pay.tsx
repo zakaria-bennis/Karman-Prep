@@ -31,6 +31,10 @@ const WHY: Record<string, string> = {
   payouts_not_enabled: "Stripe is still checking your account.",
   no_eligible_sessions: "Nothing to pay out yet.",
   zero_amount: "Nothing to pay out yet.",
+  payout_failed:
+    "The money is in your Stripe balance, but Stripe couldn't send it to your bank. Karman has been told.",
+  payout_unclear:
+    "Stripe didn't say whether the money left for your bank. Karman has been told and is checking.",
   viewing: "You're viewing as this tutor, so nothing can be changed.",
 };
 
@@ -83,11 +87,14 @@ export default function Pay({ onGo }: { onGo: Go }) {
     setSaid(null);
     const r = await actionPayOut("standard").catch(() => ({ ok: false as const, code: "" }));
     setBusy(false);
-    if (!r.ok)
+    if (!r.ok) {
+      // the money has left Karman, so it is no longer ready to pay out
+      if (r.code === "payout_failed" || r.code === "payout_unclear") router.refresh();
       return setSaid({
         tone: "problem",
         text: WHY[r.code] ?? "The payout didn't go through. Try again later.",
       });
+    }
     setSaid({
       tone: "done",
       text: `${money(r.value.net_amount)} is on its way. It arrives ${r.value.arrival_estimate}.`,

@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { SCHOOL_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import type { EndedPlan } from "@/lib/portal/plan-word";
-import { affiliateAccess } from "@/lib/tutor-affiliate/rules";
+import { affiliateAccess, affiliateRanAt } from "@/lib/tutor-affiliate/rules";
 import type { PlanUsage } from "./access";
 import {
   GRANT_PLAN_IDS,
@@ -362,12 +362,44 @@ export async function getPlan(
     depositSeats,
     now,
   });
-  // asked only for a student on Free who has had a school's seat, so nobody else waits for it
+  // asked only for a student on Free who lost Pro from a school or a tutor, so nobody else waits for it
   const freeFrom =
-    plan.entitlements.questionLimit !== null && grants.some((g) => g.source === "school")
-      ? await source.freeFrom?.(id)
+    plan.entitlements.questionLimit !== null &&
+    source.freeFrom &&
+    (await hadGivenPro(grants, source))
+      ? await source.freeFrom(id)
       : null;
   return freeFrom ? { ...plan, freeFrom } : plan;
+}
+
+/** A school's seat, or a place on a tutor's list that ended while the tutor's plan still ran. A student already on
+ *  Free when their tutor's plan stopped loses nothing by being taken off. */
+async function hadGivenPro(grants: readonly PlanGrant[], source: PlanDataSource): Promise<boolean> {
+  if (grants.some((g) => g.source === "school")) return true;
+  const ended = grants.filter(
+    (g) => g.source === "tutor-affiliate" && g.sponsorUserId && g.revokedAt
+  );
+  if (!ended.length) return false;
+  const held = await source.subscriptions([...new Set(ended.map((g) => g.sponsorUserId!))]);
+  const paid = await Promise.all(
+    held
+      .filter((s) => s.planId === "tutor-affiliate")
+      .map(async (s) => ({ ...s, stoppedAt: await stoppedAtOr(s, source) }))
+  );
+  return ended.some((g) =>
+    paid.some((s) => s.userId === g.sponsorUserId && affiliateRanAt(s, g.revokedAt!))
+  );
+}
+
+/** When a tutor plan that is off now stopped. A failed read is as if nothing said: no fresh start for it, and the
+ *  student's page still opens. */
+async function stoppedAtOr(s: SubscriptionRecord, source: PlanDataSource): Promise<string | null> {
+  try {
+    return (await source.tutorPlanStoppedAt?.(s)) ?? null;
+  } catch (e) {
+    console.error("[plans] when a tutor's plan stopped could not be read:", e);
+    return null;
+  }
 }
 
 const isPrivatePlan = (planId: string) => planId === "private-10" || planId === "private-20";

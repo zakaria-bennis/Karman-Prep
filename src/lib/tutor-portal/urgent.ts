@@ -35,10 +35,14 @@ export function linesOf(tasks: readonly Task[]): Line[] {
   return lines;
 }
 
-/** "Yuna, Ruby, Owen and 8 more": each name once. */
-export function someOf(names: readonly string[], most = 3): string {
-  const all = [...new Set(names)];
-  const more = all.length - most;
-  if (more > 0) return `${all.slice(0, most).join(", ")} and ${more} more`;
-  return all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : (all[0] ?? "");
+/** "Yuna, Ruby, Owen and 8 more": each name once, and everyone else counted, two who share a first name
+ *  too, so the line adds up to the number above it. Someone there for two things is one person. */
+export function someOf(people: readonly { id: string; name: string }[], most = 3): string {
+  const all = [...new Map(people.map((p) => [p.id, p.name])).values()];
+  const names = [...new Set(all)].slice(0, most);
+  const more = all.length - names.length;
+  if (more > 0) return `${names.join(", ")} and ${more} more`;
+  return names.length > 1
+    ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+    : (names[0] ?? "");
 }

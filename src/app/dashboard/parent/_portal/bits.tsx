@@ -8,9 +8,10 @@ import { Empty as KitEmpty, Panel, kit } from "@/components/portal-kit/kit";
 import PhotoScene from "@/app/dashboard/student/_portal/SchedulePhoto";
 import { pictureFor } from "@/app/dashboard/student/_portal/scenes/photos";
 import { skyOf } from "@/app/dashboard/student/_portal/scheduleData";
-import type { SessionView } from "@/lib/parent/view";
+import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
+import type { ChildView, SessionView } from "@/lib/parent/view";
 import { joinOpen } from "@/lib/parent/join-window";
-import { useParent } from "./context";
+import { useChild, useParent } from "./context";
 import styles from "./styles";
 import { daysBetween } from "@/lib/dates/calendar-days";
 
@@ -74,6 +75,13 @@ export function More({ children, href }: { children: ReactNode; href: string }) 
   );
 }
 
+/** The open child, without the sessions that ended while the page stayed open. */
+export function useChildNow(): ChildView {
+  const child = useChild();
+  const now = useClock(15_000);
+  return { ...child, upcoming: child.upcoming.filter((s) => Date.parse(s.endsAt) > now) };
+}
+
 /** The next session or class, on the painted photograph of a place in that hour's light. */
 export function NextSession({
   session,
@@ -82,19 +90,21 @@ export function NextSession({
 }: {
   session: SessionView;
   big?: boolean;
+  /** What can be done about it until Join opens: while it runs there is nothing to move. */
   actions?: ReactNode;
 }) {
+  const now = useClock(5000);
   const { dark, still } = useParent();
   const start = Date.parse(session.startsAt);
   const sky = skyOf(start);
   const picture = pictureFor(start, sky);
-  const live = session.joinUrl && joinOpen(session.startsAt, session.endsAt);
+  const live = joinOpen(session.startsAt, session.endsAt, new Date(now));
   const what = session.kind === "1:1" ? "1:1 session" : "Class";
   return (
     <section
       className={styles.next}
       data-big={big || undefined}
-      aria-label={`Next: ${what}, ${dayWord(session.startsAt)} at ${timeOf(session.startsAt)}`}
+      aria-label={`Next: ${what}, ${dayWord(session.startsAt, now)} at ${timeOf(session.startsAt)}`}
     >
       {still ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -108,7 +118,7 @@ export function NextSession({
           {session.with ? ` with ${session.with}` : ""}
         </p>
         <p className={styles.when}>
-          {dayWord(session.startsAt)}
+          {dayWord(session.startsAt, now)}
           <span>{timeOf(session.startsAt)}</span>
         </p>
         <div className={styles.overActions}>
@@ -117,7 +127,7 @@ export function NextSession({
               Join now
             </a>
           ) : null}
-          {actions}
+          {live ? null : actions}
         </div>
       </div>
     </section>

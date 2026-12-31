@@ -16,11 +16,13 @@ import { chatMarksOf } from "./chat-marks";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { tutorCalendar } from "@/lib/tutor-calendar/connection";
 import { closedAmong } from "@/lib/chat/refunded";
+import { attendanceOf } from "./attendance-of";
 import { awayOf } from "./away";
 import { tourState } from "./tour-state";
 import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
+import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
 import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
@@ -29,7 +31,7 @@ import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payRows, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
-import { slipOf } from "./rules";
+import { slipOf, trackFor } from "./rules";
 import { setupOf } from "./setup-of";
 import type {
   FlaggedQuestion,
@@ -91,23 +93,23 @@ export async function glance(
   const since60 = new Date(nowMs - 60 * DAY).toISOString();
   const since7 = new Date(nowMs - 7 * DAY).toISOString();
   // each list is read a page at a time: one read stops at 1,000 rows (./paged.ts)
-  const [runs, sittings, homework, flags, older] = await Promise.all([
+  const [runs, sets, sittings, homework, flags, older] = await Promise.all([
     allPages<{
       id: string;
       student_id: string;
-      kind: string;
-      scope: string | null;
       started_at: string;
       completed_at: string | null;
     }>((from, to) =>
       d
         .from("quiz_runs")
-        .select("id, student_id, kind, scope, started_at, completed_at")
+        .select("id, student_id, started_at, completed_at")
         .in("student_id", clerkIds)
         .gte("started_at", since60)
         .order("id")
         .range(from, to)
     ),
+    // however long ago: homework done months back is still done
+    finishedSets(d, clerkIds),
     allPages<FinishedSitting>((from, to) =>
       d
         .from("exam_sittings")
@@ -187,7 +189,7 @@ export async function glance(
   const clerkOf = new Map(people.map((p) => [p.id, p.clerk_id]));
   const hw = new Map<string, { dueOn: string | null; done: boolean }[]>();
   for (const h of homework) {
-    const mine = runs.filter((r) => r.student_id === clerkOf.get(h.student_user_id));
+    const mine = sets.filter((r) => r.student_id === clerkOf.get(h.student_user_id));
     const done = h.status === "completed" || !!finishedAt(h, mine);
     hw.set(h.student_user_id, [...(hw.get(h.student_user_id) ?? []), { dueOn: h.due_on, done }]);
   }
@@ -228,7 +230,8 @@ export async function glance(
               : "none",
         ...slipOf(
           {
-            track,
+            // classes missed count for a Private student of the class too
+            track: cohortId ? "cohort" : track,
             lastActive,
             joinedAt: p.created_at,
             late,
@@ -258,33 +261,12 @@ export const people = (ids: string[], by: "id" | "clerk_id") =>
           .in(by, ids)
       );
 
-/** Who was marked at these classes: every mark, however many students and weeks there are. Throws when a
- *  part cannot be read: with marks missing, taking attendance again would write absences over as here. */
-export const attendanceOf = async (sessionIds: readonly string[]) =>
-  (
-    await Promise.all(
-      chunks(sessionIds).map((ids) =>
-        allPages<{ session_id: string; student_user_id: string; present: boolean }>(
-          (from, to) =>
-            db()
-              .from("class_attendance")
-              .select("session_id, student_user_id, present")
-              .in("session_id", ids)
-              .order("session_id")
-              .order("student_user_id")
-              .range(from, to),
-          { strict: true }
-        )
-      )
-    )
-  ).flat();
-
 /** A Karman tutor: their classes, Private students, sessions, flags and pay. */
 async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const d = db();
   const scope = await fetchTutorScope(caller.clerkId);
   const cohortIds = scope.cohorts.map((c) => c.id);
-  const from = new Date(nowMs - 95 * DAY).toISOString();
+  const from = new Date(nowMs - 98 * DAY).toISOString();
   const to = new Date(nowMs + 35 * DAY).toISOString();
   const [students, members, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
@@ -445,7 +427,14 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     students,
     (p) => {
       const cohortId = cohortOf.get(p.id) ?? null;
-      return { track: cohortId ? "cohort" : "private", cohortId };
+      return {
+        track: trackFor(
+          "staff",
+          booked.some((b) => b.student_id === p.id && b.status !== "cancelled"),
+          cohortId
+        ),
+        cohortId,
+      };
     },
     nowMs,
     absences,

@@ -19,6 +19,7 @@ vi.mock("./actions", () => ({
   actionAssignClass: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("../affiliate-actions", () => ({}));
 vi.mock("./homework-actions", () => ({ actionGiveOffers: vi.fn() }));
 vi.mock("./teach-actions", () => ({ actionSaveNote: vi.fn() }));
 vi.mock("./plan-actions", () => ({ actionSavePlan: vi.fn() }));
@@ -31,6 +32,7 @@ vi.mock("./tutorData", async (real) => ({
   useTutor: () => h.tutor,
 }));
 
+import Code from "./Code";
 import Homework from "./Homework";
 import StudentPage from "./StudentPage";
 
@@ -63,5 +65,23 @@ describe("an outside tutor with no running plan", () => {
     h.tutor.seats = null;
     render(<StudentPage clerkId="k1" onGo={() => {}} />);
     expect(await screen.findByText(NOT_YOURS)).toBeInTheDocument();
+  });
+});
+
+describe("the way back on Code", () => {
+  it.each(["canceled", "incomplete_expired"])("a plan that is %s starts again", (status) => {
+    h.tutor.seats = { ...seats, status };
+    render(<Code onGo={() => {}} />);
+    expect(screen.getByRole("link", { name: "Start the tutor plan" })).toHaveAttribute(
+      "href",
+      "/checkout/start?plan=tutor-affiliate"
+    );
+    expect(screen.queryByRole("button", { name: "Billing" })).toBeNull();
+  });
+  it.each(["active", "past_due", "unpaid", "paused"])("one that is %s has Billing", (status) => {
+    h.tutor.seats = { ...seats, status };
+    render(<Code onGo={() => {}} />);
+    expect(screen.getByRole("button", { name: "Billing" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Start the tutor plan" })).toBeNull();
   });
 });

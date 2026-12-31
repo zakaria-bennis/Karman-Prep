@@ -95,7 +95,14 @@ it("says who can't make it, on the button and on the pop-up, and to what", () =>
   const five = new Date();
   five.setDate(five.getDate() + 1);
   five.setHours(17, 0, 0, 0);
-  const upcoming = [{ ...classOf(1), id: "a", startsAt: five.toISOString() }];
+  const upcoming = [
+    {
+      ...classOf(1),
+      id: "a",
+      startsAt: five.toISOString(),
+      endsAt: new Date(five.getTime() + 3_600_000).toISOString(),
+    },
+  ];
   page("cohort", { firstName: "Maya", upcoming }, <Schedule />);
   expect(screen.getByRole("button", { name: "Maya can’t make it" })).toBeInTheDocument();
   cleanup();

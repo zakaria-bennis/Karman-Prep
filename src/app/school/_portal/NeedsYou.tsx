@@ -97,7 +97,8 @@ export function HomeworkOut({ pieces }: { pieces: readonly PieceView[] }) {
       action={
         pieces.length > MOST_WORK ? (
           <Way href="/school/homework" className={QUIET}>
-            All {pieces.length}
+            {/* no number: this is what is out or just late, and the page lists the finished work too */}
+            All
           </Way>
         ) : undefined
       }
