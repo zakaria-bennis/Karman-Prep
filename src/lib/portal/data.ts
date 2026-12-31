@@ -80,12 +80,14 @@ export interface PortalData {
   placementPending: boolean;
   /** Whether today's Daily 10 and challenge are done, and whether any finished task has kept the streak
    *  today (null when that could not be read: no streak is shown then). `own`: the student's own
-   *  today, by which the Daily 10 and the streak turn over (src/lib/student/own-day.ts). */
+   *  today, by which the page turns over (src/lib/student/own-day.ts). `shared`: the Challenge's day, the
+   *  same for everyone (Central). */
   today: {
     dailyDone: boolean;
     challengeDone: boolean;
     kept: boolean | null;
     own?: { day: string; zone: string };
+    shared?: string;
   };
   /** Workshops coming up, for the Library. */
   workshops: RealWorkshop[];

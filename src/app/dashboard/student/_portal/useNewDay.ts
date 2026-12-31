@@ -9,8 +9,8 @@ import { dayKeyIn } from "@/lib/daily-ten/day";
 import { quizIsUp } from "./play/quizUp";
 import { useFreshPage } from "./useFreshPage";
 
-/** `day`: today in Central, as the server read it; undefined on the design page. `own`: the student's own, by which the
- *  Daily 10 and the streak turn over. */
+/** `day`: the Challenge's day (Central), as the server read it; undefined on the design page. `own`: the student's own,
+ *  by which everything else turns over. */
 export function useNewDay(day: string | undefined, own?: { day: string; zone: string }) {
   const freshPage = useFreshPage();
   const { day: ownDay, zone } = own ?? {};

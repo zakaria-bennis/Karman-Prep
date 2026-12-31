@@ -4,12 +4,12 @@
  * own (src/app/dashboard/student/_portal/progressData.ts), so the screens draw a real student exactly as they draw
  * the made-up ones. Pure: the loader (load.ts) reads the rows and passes them in.
  *
- * Days are counted in Central time, as everywhere else in the portal (src/lib/student/streak.ts).
+ * Days are the student's own, as on Today and in the streak (src/lib/student/own-day.ts).
  */
 import type { DayLog, Exam, Student } from "@/app/dashboard/student/_portal/progressData";
 import { activeSeconds } from "@/lib/student/progress";
-import { streaks } from "@/lib/student/streak";
-import { centralDay, endOfCentralDay } from "@/lib/dates/test-day";
+import { dayKey, streaks } from "@/lib/student/streak";
+import { endOfDayIn, KARMAN_ZONE } from "@/lib/dates/test-day";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { examDays, predictionOf, type ScoredExam } from "./predicted";
 
@@ -33,8 +33,8 @@ export interface ProgressInput {
   exams: readonly ScoredExam[];
   /** The days that count for the streak (src/lib/student/kept-days.ts). */
   kept: readonly string[];
-  /** The student's own today, which the streak counts to (src/lib/student/own-day.ts); Central without it. */
-  ownToday?: string;
+  /** The student's own time zone, whose midnight ends a day here (src/lib/student/own-day.ts); Central without it. */
+  zone?: string;
   /** Days (YYYY-MM-DD) with a finished Daily 10. */
   dailyDays: readonly string[];
   /** Days with a challenge question answered. */
@@ -52,26 +52,28 @@ export interface ProgressInput {
 }
 
 const MS_DAY = 86_400_000;
-/** The first moment of a Central day (23 or 25 hours long when the clocks change). */
-const startOfCentralDay = (day: string) => endOfCentralDay(addDayKey(day, -1)).getTime();
+/** The first moment of a day there (23 or 25 hours long when the clocks change). */
+const startOfDay = (day: string, zone: string) => endOfDayIn(addDayKey(day, -1), zone).getTime();
 /** Whole days from one YYYY-MM-DD to another. */
 export const between = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_DAY);
 const time = (at: string | number) => (typeof at === "number" ? at : Date.parse(at));
 
 export function buildStudent(input: ProgressInput): Student {
-  const today = centralDay(input.nowMs);
+  const zone = input.zone ?? KARMAN_ZONE;
+  const on = (at: string | number) => dayKey(time(at), zone);
+  const today = on(input.nowMs);
   const answers = [...input.answers].sort((a, b) => time(a.at) - time(b.at));
   const exams = [...input.exams].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const starts = [
-    ...answers.map((a) => centralDay(time(a.at))),
-    ...(input.counted ?? []).map((a) => centralDay(time(a.at))),
-    ...exams.map((e) => centralDay(time(e.at))),
+    ...answers.map((a) => on(a.at)),
+    ...(input.counted ?? []).map((a) => on(a.at)),
+    ...exams.map((e) => on(e.at)),
     ...input.dailyDays,
   ].filter((k) => k <= today);
   const first = starts.length ? starts.reduce((a, b) => (a < b ? a : b)) : today;
   const days = Math.max(0, between(first, today));
-  const indexOf = (at: string | number) => between(first, centralDay(time(at)));
+  const indexOf = (at: string | number) => between(first, on(at));
 
   const log: DayLog[] = Array.from({ length: days + 1 }, (_, day) => ({
     day,
@@ -88,10 +90,10 @@ export function buildStudent(input: ProgressInput): Student {
   const seconds = new Array<number>(days + 1).fill(0);
   // the same seconds, only from answers given before this time of day: a past day cut where today is
   const early = new Array<number>(days + 1).fill(0);
-  const clockNow = input.nowMs - startOfCentralDay(today);
+  const clockNow = input.nowMs - startOfDay(today, zone);
   const dayStarts = new Map<number, number>();
   const byClock = (day: number, at: string | number) => {
-    if (!dayStarts.has(day)) dayStarts.set(day, startOfCentralDay(addDayKey(today, day - days)));
+    if (!dayStarts.has(day)) dayStarts.set(day, startOfDay(addDayKey(today, day - days), zone));
     return time(at) - (dayStarts.get(day) as number) <= clockNow;
   };
   const add = (a: ProgressAnswer, s: number) => {
@@ -119,7 +121,7 @@ export function buildStudent(input: ProgressInput): Student {
   for (const at of input.bursts) if (log[indexOf(at)]) log[indexOf(at)].fives++;
 
   const examList: Exam[] = [];
-  for (const e of examDays(exams, input.nowMs)) {
+  for (const e of examDays(exams, input.nowMs, zone)) {
     const day = indexOf(e.at);
     const exam: Exam = { day, score: e.total };
     if (e.rw !== undefined && e.math !== undefined) Object.assign(exam, { rw: e.rw, math: e.math });
@@ -141,8 +143,8 @@ export function buildStudent(input: ProgressInput): Student {
   let upTo = 0;
   let count = 0;
   for (const l of log) {
-    // the last moment of that Central day (not 23:59 UTC, which is still the afternoon in Central)
-    const end = endOfCentralDay(addDayKey(today, l.day - days)).getTime() - 1;
+    // the last moment of that day where the student is (not 23:59 UTC, which is still the afternoon there)
+    const end = endOfDayIn(addDayKey(today, l.day - days), zone).getTime() - 1;
     const before = upTo;
     while (upTo < answers.length && indexOf(answers[upTo].at) <= l.day) upTo++;
     if (upTo > before) count = input.proficientAt(answers.slice(0, upTo), end);
@@ -158,7 +160,7 @@ export function buildStudent(input: ProgressInput): Student {
     // the day this record counts to, read for this request: the portal dates every day of the log
     // from it (progressData.ts todayOf), so the server's page and the browser agree
     today,
-    streak: streaks(input.kept, input.ownToday ?? today),
+    streak: streaks(input.kept, today),
     exams: examList,
     // a prediction needs two exams (predicted.ts); until then there is none to show
     now: predictionOf(exams, input.nowMs).now ?? 0,
