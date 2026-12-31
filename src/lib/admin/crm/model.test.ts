@@ -128,11 +128,11 @@ describe("deriveStage", () => {
     );
   });
 
-  it("follows the school's billing for school contacts", () => {
-    expect(deriveStage({ subs: [], grants: [], now: NOW, schoolStatuses: ["free_year"] })).toBe(
+  it("follows where the school stands for school contacts", () => {
+    expect(deriveStage({ subs: [], grants: [], now: NOW, schoolStatuses: ["paid"] })).toBe(
       "enrolled"
     );
-    expect(deriveStage({ subs: [], grants: [], now: NOW, schoolStatuses: ["canceled"] })).toBe(
+    expect(deriveStage({ subs: [], grants: [], now: NOW, schoolStatuses: ["over"] })).toBe(
       "churned"
     );
   });
@@ -164,11 +164,8 @@ describe("deriveStage with cohorts and school seats", () => {
           {
             id: "sch",
             name: "Test School",
-            billingStatus: "free_year",
-            freeUntil: null,
+            standing: "free",
             createdAt: null,
-            stripeCustomerId: null,
-            stripeSubscriptionId: null,
           },
         ],
         seats: [

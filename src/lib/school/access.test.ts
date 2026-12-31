@@ -76,6 +76,10 @@ const { acceptInvite, loadSchoolContext } = await import("./access");
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const INVITE = { id: "inv-1", school_id: "school-1", role: "teacher" };
+const member = (id: string, closed_at: string | null) => ({
+  role: "teacher",
+  school: { id, name: "Lakeview", free_until: "2027-08-31", paid_at: null, closed_at },
+});
 const writes = () => calls.filter((c) => c.op !== "select");
 
 beforeEach(() => {
@@ -236,22 +240,21 @@ describe("opening /school", () => {
       data: { id: "u1", clerk_id: "clerk_teacher", first_name: "T", email: "t@school.org" },
       error: null,
     };
-    answers["school_members.select"] = {
-      data: {
-        role: "teacher",
-        school: {
-          id: "school-1",
-          name: "Lakeview",
-          free_until: "2027-08-31",
-          billing_status: "free_year",
-          stripe_customer_id: null,
-          stripe_subscription_id: null,
-        },
-      },
-      error: null,
-    };
+    answers["school_members.select"] = { data: [member("school-1", null)], error: null };
     expect((await loadSchoolContext())?.readOnly).toBe(true);
     auth.isImpersonating = false;
     expect((await loadSchoolContext())?.readOnly).toBe(false);
+  });
+
+  it("opens the school that is open, never one the founder closed", async () => {
+    answers["users.select"] = {
+      data: { id: "u1", clerk_id: "clerk_teacher", first_name: "T", email: "t@school.org" },
+      error: null,
+    };
+    const closed = member("school-1", "2026-11-01T00:00:00Z");
+    answers["school_members.select"] = { data: [closed, member("school-2", null)], error: null };
+    expect((await loadSchoolContext())?.school.id).toBe("school-2");
+    answers["school_members.select"] = { data: [closed], error: null };
+    expect(await loadSchoolContext()).toBeNull();
   });
 });

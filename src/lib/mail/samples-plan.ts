@@ -75,17 +75,4 @@ export const PLAN_ROWS: Row[] = [
     "mail/plan-told.ts",
     news.studentRefunded({ ...about, student: "Maya", chat: true }),
   ],
-  [
-    "tutor",
-    "Schools",
-    "school-card-failed",
-    "A school's yearly payment fails",
-    "mail/plan-told.ts",
-    news.schoolCardFailed({
-      school: "Lakeside High",
-      amount: "$960",
-      retry: "January 8",
-      url: URL,
-    }),
-  ],
 ];

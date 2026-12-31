@@ -25,10 +25,10 @@ export interface SchoolViewer {
 export interface SchoolRecord {
   id: string;
   name: string;
-  freeUntil: string;
-  billingStatus: "free_year" | "renewal_set" | "active" | "past_due" | "canceled";
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
+  /** The school's last day, YYYY-MM-DD, free or paid. */
+  until: string;
+  /** Whether that time is paid for, or still the free time a school starts with. */
+  paid: boolean;
 }
 
 export interface SchoolContext {
@@ -74,35 +74,36 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
       .maybeSingle()
   );
   if (!user) return null;
-  const { data: membership, error: membershipError } = await supabase
+  const { data: memberships, error: membershipError } = await supabase
     .from("school_members")
     .select(
-      "role, school:schools!school_members_school_id_fkey (id, name, free_until, billing_status, stripe_customer_id, stripe_subscription_id)"
+      "role, school:schools!school_members_school_id_fkey (id, name, free_until, paid_at, closed_at)"
     )
     .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    .order("created_at", { ascending: true });
   if (membershipError) throw new AccountReadError(membershipError);
-  if (!membership) {
-    // an open invite to this person's verified email becomes a membership the first time they open
-    // the portal; never while an admin is only viewing as them
-    if (isImpersonating) return null;
-    if (await acceptInvite(user.id as string, await verifiedEmailOf(clerkId)))
-      return loadSchoolContext();
-    return null;
-  }
-  type SchoolRow = {
+  type School = {
     id: string;
     name: string;
     free_until: string;
-    billing_status: SchoolRecord["billingStatus"];
-    stripe_customer_id: string | null;
-    stripe_subscription_id: string | null;
+    paid_at: string | null;
+    closed_at: string | null;
   };
-  const raw = (membership as { school: SchoolRow | SchoolRow[] | null }).school;
-  const s = Array.isArray(raw) ? raw[0] : raw;
-  if (!s) return null;
+  const mine = (
+    (memberships ?? []) as { role: "admin" | "teacher"; school: School | School[] | null }[]
+  ).flatMap((m) => {
+    const school = Array.isArray(m.school) ? m.school[0] : m.school;
+    return school ? [{ role: m.role, school }] : [];
+  });
+  const open = mine.find((m) => !m.school.closed_at);
+  if (!open) {
+    // an open invite to this person's verified email becomes a membership the first time they open
+    // the portal; never while an admin is only viewing as them
+    if (!isImpersonating && (await acceptInvite(user.id as string, await verifiedEmailOf(clerkId))))
+      return loadSchoolContext();
+    return null;
+  }
+  const s = open.school;
   return {
     viewer: {
       userId: user.id as string,
@@ -110,15 +111,8 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
       firstName: (user.first_name as string | null) ?? null,
       email: (user.email as string | null) ?? null,
     },
-    school: {
-      id: s.id,
-      name: s.name,
-      freeUntil: s.free_until,
-      billingStatus: s.billing_status,
-      stripeCustomerId: s.stripe_customer_id,
-      stripeSubscriptionId: s.stripe_subscription_id,
-    },
-    role: (membership as { role: "admin" | "teacher" }).role,
+    school: { id: s.id, name: s.name, until: s.free_until, paid: !!s.paid_at },
+    role: open.role,
     readOnly: isImpersonating,
   };
 }

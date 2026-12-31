@@ -69,6 +69,7 @@ export function NewSchool({
               value={adminEmail}
               onChange={(e) => setAdminEmail(e.target.value)}
             />
+            <small className={ui.note}>With no account yet, they get an invite by email.</small>
           </label>
           {/* said here: the toast is behind this window */}
           {problem && <p role="alert">{problem}</p>}

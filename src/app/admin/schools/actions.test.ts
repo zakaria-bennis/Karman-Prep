@@ -6,6 +6,15 @@ const db = vi.hoisted(() => ({
   ops: [] as FakeOp[],
   admin: true,
 }));
+const invites = vi.hoisted(() => ({
+  save: vi.fn(
+    async (_: object): Promise<object | null> => ({ role: "admin" as const, again: false })
+  ),
+  send: vi.fn(async (_to: string, _m: object) => true),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/school/invites", () => ({ saveInvite: invites.save }));
+vi.mock("@/lib/school/email", () => ({ sendInviteEmail: invites.send }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/admin-guard", () => {
   class AdminRequiredError extends Error {}
@@ -21,15 +30,13 @@ vi.mock("@/lib/admin/plans", async () => {
   const { fakeSupabase: make } = await import("@/test/fake-supabase");
   return {
     adminDb: () => {
-      const f = make((op) => db.answer(op));
-      db.ops = f.ops;
-      return f.client;
+      return make((op) => (db.ops.push(op), db.answer(op))).client;
     },
   };
 });
 
 import { createSchool } from "./actions";
-import { createSchoolInput, oneYearOut } from "./schemas";
+import { createSchoolInput, nextLastDay, oneYearOut } from "./schemas";
 
 const REQ = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const input = {
@@ -56,6 +63,7 @@ function world(over: Partial<Record<string, FakeAnswer>> = {}) {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
   db.admin = true;
   db.ops = [];
   world();
@@ -85,6 +93,12 @@ describe("createSchoolInput", () => {
   });
 });
 
+it("offers a year after the day a school has, or after today once that is over", () => {
+  const now = new Date("2026-11-12T20:00:00Z");
+  expect(nextLastDay("2027-06-30", now)).toBe("2028-06-30");
+  expect(nextLastDay("2026-06-30", now)).toBe("2027-11-12");
+});
+
 describe("createSchool", () => {
   it("creates the school with its admin, found by email whatever its case", async () => {
     const r = await createSchool(input);
@@ -98,7 +112,7 @@ describe("createSchool", () => {
       name: "Lakeview High School",
       free_until: "2030-08-31",
     });
-    expect(on("school_members", "insert")[0]?.payload).toEqual({
+    expect(on("school_members", "upsert")[0]?.payload).toEqual({
       school_id: "school-1",
       user_id: "user-dana",
       role: "admin",
@@ -106,10 +120,35 @@ describe("createSchool", () => {
     expect(on("marketing_leads", "update")).toHaveLength(0);
   });
 
-  it("says clearly that the school admin has to sign up first, and creates nothing", async () => {
+  it("invites an admin who has no account yet, by email", async () => {
     world({ "users.select": { data: [] } });
     const r = await createSchool(input);
-    expect(r).toEqual({ ok: false, error: expect.stringContaining("need to sign up first") });
+    expect(r).toMatchObject({ ok: true, message: expect.stringContaining("dana@lakeview.org") });
+    expect(on("school_members", "upsert")).toHaveLength(0);
+    expect(invites.save).toHaveBeenCalledWith({
+      schoolId: "school-1",
+      email: "dana@lakeview.org",
+      role: "admin",
+      byUserId: "admin-1",
+    });
+    expect(invites.send).toHaveBeenCalledWith("dana@lakeview.org", {
+      from: "Karman support",
+      school: "Lakeview High School",
+      role: "admin",
+    });
+    // nothing is left behind when the invite cannot be kept
+    invites.save.mockResolvedValueOnce(null);
+    expect((await createSchool(input)).ok).toBe(false);
+    expect(on("schools", "delete")).toHaveLength(1);
+  });
+
+  it("makes no second school of a name while its admin's invite is open", async () => {
+    world({
+      "users.select": { data: [] },
+      "schools.select": { data: [{ id: "school-0" }] },
+      "school_invites.select": { data: [{ school_id: "school-0" }] },
+    });
+    expect((await createSchool(input)).ok).toBe(false);
     expect(on("schools", "insert")).toHaveLength(0);
   });
 
@@ -164,7 +203,7 @@ describe("createSchool", () => {
   });
 
   it("removes the school again when its admin can't be added", async () => {
-    world({ "school_members.insert": { error: { message: "fk violation" } } });
+    world({ "school_members.upsert": { error: { message: "fk violation" } } });
     const r = await createSchool(input);
     expect(r).toEqual({ ok: false, error: "Couldn't create the school. Try again." });
     expect(on("schools", "delete")[0]?.filters).toContainEqual(["eq", "id", "school-1"]);

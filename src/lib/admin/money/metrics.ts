@@ -68,8 +68,8 @@ export interface RawBooking {
 
 export interface RawSchool {
   name: string;
-  freeUntil: string;
-  billingStatus: string;
+  /** Its last day, free or paid. */
+  until: string;
   seats: number;
 }
 
@@ -200,7 +200,7 @@ export function planLadder(
             .join(", ");
 
   const seats = sum(input.schools.map((s) => s.seats));
-  const freeUntil = input.schools.map((s) => s.freeUntil).sort()[0];
+  const firstEnd = input.schools.map((s) => s.until).sort()[0];
   const pkg = (id: "private-10" | "private-20") => PRIVATE_PACKAGES.find((p) => p.id === id)!;
 
   return [
@@ -237,7 +237,7 @@ export function planLadder(
     {
       id: "schools",
       label: SCHOOL_PLAN.name,
-      price: `${formatPrice(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year, first year free`,
+      price: "By invoice, first year free",
       customers: seats,
       unit: "seats",
       revenue: 0,
@@ -245,7 +245,7 @@ export function planLadder(
       note:
         input.schools.length === 0
           ? "No schools yet"
-          : `${plural(input.schools.length, "school")}, free until ${shortDate(freeUntil)}`,
+          : `${plural(input.schools.length, "school")}, the first one ends ${shortDate(firstEnd)}`,
     },
   ];
 }

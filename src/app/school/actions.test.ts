@@ -19,7 +19,7 @@ const ME = "44444444-4444-4444-8444-444444444444";
 const state = { role: "teacher" as "teacher" | "admin", readOnly: false };
 const ctx = () => ({
   viewer: { userId: ME, clerkId: "dev_seed_me", firstName: "Thomas", email: "t@karman.local" },
-  school: { id: "school-1", name: "Lakeview", freeUntil: "2027-08-31", billingStatus: "free_year" },
+  school: { id: "school-1", name: "Lakeview", until: "2027-08-31", paid: false },
   role: state.role,
   readOnly: state.readOnly,
 });
@@ -119,13 +119,8 @@ vi.mock("@/lib/school/email", () => ({
   sendInviteEmail: vi.fn(async () => false),
 }));
 vi.mock("@/lib/school/plan-bridge", () => ({ revokeSchoolPracticeIfUnseated: vi.fn() }));
-vi.mock("@/lib/school/seat-sync", () => ({ syncSeatsQuietly: vi.fn() }));
-vi.mock("@/lib/school/billing", () => ({
-  renewalCheckoutUrl: vi.fn(async () => "https://checkout.stripe.test"),
-  schoolPortalUrl: vi.fn(async () => "https://billing.stripe.test"),
-  recordRenewal: vi.fn(async () => true),
-}));
-vi.mock("@/lib/school/teachers", () => ({
+vi.mock("@/lib/school/teachers", async (actual) => ({
+  ...(await actual<typeof import("@/lib/school/teachers")>()),
   isMember: vi.fn(async (_s: string, id: string) => id === OTHER_USER),
 }));
 
@@ -367,9 +362,6 @@ describe("admin actions refuse teachers", () => {
     expect(await admin.removeMember({ userId: OTHER_USER })).toEqual(ONLY);
     expect(await admin.changeRole({ userId: OTHER_USER, role: "admin" })).toEqual(ONLY);
     expect(await admin.handClass({ classId: MINE, teacherUserId: ME })).toEqual(ONLY);
-    expect(await admin.startRenewal()).toEqual(ONLY);
-    expect(await admin.openBilling()).toEqual(ONLY);
-    expect(await admin.confirmRenewal("cs_test_abc")).toBe(false);
     expect(writes).toEqual([]);
   });
 });
@@ -395,16 +387,6 @@ describe("admin actions stay inside the school", () => {
   it("checks the email before inviting", async () => {
     expect((await admin.inviteMember({ email: "not an email", role: "teacher" })).ok).toBe(false);
     expect(writes).toEqual([]);
-  });
-  it("sends an admin to Stripe", async () => {
-    await expect(admin.startRenewal()).rejects.toThrow("NEXT_REDIRECT");
-    // unless the school has a renewal running already
-    const { renewalCheckoutUrl } = await import("@/lib/school/billing");
-    vi.mocked(renewalCheckoutUrl).mockResolvedValueOnce(null);
-    expect(await admin.startRenewal()).toEqual({
-      ok: false,
-      message: "Your renewal is already set up. Reload this page to see it.",
-    });
   });
 });
 
@@ -442,9 +424,6 @@ describe("nothing changes while a Karman admin is viewing as a member", () => {
       expect(await admin.removeMember({ userId: OTHER_USER })).toEqual(REFUSED);
       expect(await admin.changeRole({ userId: OTHER_USER, role: "admin" })).toEqual(REFUSED);
       expect(await admin.handClass({ classId: MINE, teacherUserId: OTHER_USER })).toEqual(REFUSED);
-      expect(await admin.startRenewal()).toEqual(REFUSED);
-      expect(await admin.openBilling()).toEqual(REFUSED);
-      expect(await admin.confirmRenewal("cs_test_abc")).toBe(false);
     }
     expect(writes).toEqual([]);
   });
@@ -471,7 +450,7 @@ describe("invites", () => {
     const invited = await admin.inviteMember({ email: "new@school.org", role: "teacher" });
     expect(invited).toEqual({ ok: false, message });
     expect(place.take).toHaveBeenCalledWith("school-invites:school-1", 100);
-    expect(writes).toEqual([{ table: "school_invites", op: "update" }]);
+    expect(writes).toEqual([]);
     failingWrites.add("school_invites");
     expect((await admin.inviteMember({ email: "new@school.org", role: "teacher" })).ok).toBe(false);
     failingWrites.delete("school_invites");
@@ -537,12 +516,9 @@ describe("closing a class, held by the database", () => {
     expect(writes).toEqual([]);
   });
 
-  it("closes one with students too, and counts the school's seats again", async () => {
-    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
-    vi.mocked(syncSeatsQuietly).mockClear();
+  it("closes one with students too", async () => {
     close.left = 47;
     expect((await actions.archiveClass({ classId: MINE })).ok).toBe(true);
-    expect(syncSeatsQuietly).toHaveBeenCalledWith("school-1");
   });
 
   it("refuses when the database cannot answer, or the class is already gone", async () => {
@@ -639,7 +615,7 @@ describe("one nudge a day, held by the database", () => {
 });
 
 describe("removing a student", () => {
-  it("reports the removal, and still syncs the seat count, when ending the plan fails", async () => {
+  it("reports the removal when ending the plan fails", async () => {
     rows.school_seats = {
       id: OTHER_USER,
       class_id: MINE,
@@ -647,34 +623,16 @@ describe("removing a student", () => {
       student: { clerk_id: "clerk_kai", first_name: "Kai" },
     };
     const { revokeSchoolPracticeIfUnseated } = await import("@/lib/school/plan-bridge");
-    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
     vi.mocked(revokeSchoolPracticeIfUnseated).mockRejectedValueOnce(new Error("grants down"));
-    vi.mocked(syncSeatsQuietly).mockClear();
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: true,
       message: "Kai left Period 3.",
     });
     expect(writes).toEqual([{ table: "school_seats", op: "update" }]);
-    expect(syncSeatsQuietly).toHaveBeenCalledWith("school-1");
   });
 
-  it("reports the removal when the seat count cannot reach Stripe, and logs it", async () => {
-    rows.school_seats = {
-      id: OTHER_USER,
-      class_id: MINE,
-      student_user_id: OTHER_USER,
-      student: { clerk_id: "clerk_kai", first_name: "Kai" },
-    };
-    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
-    vi.mocked(syncSeatsQuietly).mockResolvedValueOnce("failed");
-    expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
-      ok: true,
-      message: "Kai left Period 3.",
-    });
-  });
-
-  it("neither ends a plan nor touches the count when the seat could not be removed", async () => {
+  it("ends no plan when the seat could not be removed", async () => {
     rows.school_seats = {
       id: OTHER_USER,
       class_id: MINE,
@@ -683,14 +641,11 @@ describe("removing a student", () => {
     };
     failingWrites.add("school_seats");
     const { revokeSchoolPracticeIfUnseated } = await import("@/lib/school/plan-bridge");
-    const { syncSeatsQuietly } = await import("@/lib/school/seat-sync");
     vi.mocked(revokeSchoolPracticeIfUnseated).mockClear();
-    vi.mocked(syncSeatsQuietly).mockClear();
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: false,
       message: "We couldn't remove them. Try again.",
     });
     expect(revokeSchoolPracticeIfUnseated).not.toHaveBeenCalled();
-    expect(syncSeatsQuietly).not.toHaveBeenCalled();
   });
 });

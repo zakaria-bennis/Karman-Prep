@@ -177,7 +177,6 @@ describe("the list of switches", () => {
     "parent/plan-back",
     "student/plan-closed",
     "tutor/student-refunded",
-    "tutor/school-card-failed",
     "parent/card-failed",
     "parent/plan-ended",
     "parent/refunded",

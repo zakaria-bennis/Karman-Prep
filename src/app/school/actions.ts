@@ -20,7 +20,6 @@ import { questionsForClass } from "@/lib/school/class-questions";
 import { SCHOOL_HOMEWORK_KINDS, homeworkTitle } from "@/lib/school/homework";
 import { meetingSchema } from "@/lib/school/meeting";
 import { revokeSchoolPracticeIfUnseated } from "@/lib/school/plan-bridge";
-import { syncSeatsQuietly } from "@/lib/school/seat-sync";
 import { formatLongDate, makeJoinCode } from "@/lib/school/terms";
 
 export type Result = { ok: true; message: string; id?: string } | { ok: false; message: string };
@@ -133,7 +132,6 @@ export async function archiveClass(input: { classId: string }): Promise<Result> 
     return fail("We couldn't close the class. Try again.");
   }
   if (typeof left !== "number") return fail("That class was not found.");
-  if (left) await syncSeatsQuietly(ctx.school.id);
   refresh();
   return { ok: true, message: `${cls.name} is closed.` };
 }
@@ -343,11 +341,9 @@ export async function removeStudent(input: { seatId: string }): Promise<Result> 
     clerk_id: string;
     first_name: string | null;
   } | null;
-  // The seat is removed, so the student has left: that is what the teacher is told. The two steps
-  // after it are reported truthfully in the logs, never as a failed removal: ending the school's
-  // Pro (if it fails, the plan still ends at the school's paid-until date: plan-bridge.ts),
-  // and the yearly seat count in Stripe (if it fails, the removed seat is not billed: nothing
-  // prorates, and the renewal notice syncs the count again before any charge: seat-sync.ts).
+  // The seat is removed, so the student has left: that is what the teacher is told. Ending the school's Pro
+  // after it is reported in the logs, never as a failed removal (the plan still ends on the school's last
+  // day: plan-bridge.ts).
   if (student) {
     try {
       await revokeSchoolPracticeIfUnseated({
@@ -359,7 +355,6 @@ export async function removeStudent(input: { seatId: string }): Promise<Result> 
       console.error("[school] removed seat's plan not ended", { seatId: seat.id, error: e });
     }
   }
-  await syncSeatsQuietly(ctx.school.id);
   refresh();
   return { ok: true, message: `${student?.first_name ?? "The student"} left ${cls.name}.` };
 }
