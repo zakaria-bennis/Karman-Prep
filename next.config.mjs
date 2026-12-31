@@ -242,6 +242,19 @@ const nextConfig = {
         destination: "/dashboard/student?page=homework",
         permanent: false,
       },
+      // Three old pages nothing links to any more: the portal has each of them (gap G174, 2026-12-31). Their code
+      // waits for the founder's yes to be deleted.
+      { source: "/learn/daily", destination: "/dashboard/student", permanent: false },
+      {
+        source: "/learn/history",
+        destination: "/dashboard/student?page=mistakes",
+        permanent: false,
+      },
+      {
+        source: "/learn/time-trial",
+        destination: "/dashboard/student?page=library#practice",
+        permanent: false,
+      },
       { source: "/free-diagnostic", destination: "/auth/sign-up", permanent: false },
       { source: "/diagnostic", destination: "/learn/diagnostic", permanent: true },
       { source: "/blog", destination: "/", permanent: true },

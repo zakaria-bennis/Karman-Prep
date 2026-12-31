@@ -290,6 +290,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     path: "/learn/daily",
     file: "src/app/learn/daily/page.tsx",
     as: "student",
+    redirects: "Today",
   },
   {
     id: "quiz.diagnostic",
@@ -306,6 +307,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     path: "/learn/time-trial",
     file: "src/app/learn/time-trial/page.tsx",
     as: "student",
+    redirects: "Library",
   },
   {
     id: "quiz.tests",
@@ -342,6 +344,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     path: "/learn/history",
     file: "src/app/learn/history/page.tsx",
     as: "student",
+    redirects: "Mistake Log",
   },
   {
     id: "quiz.old-test",
