@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: () => {
       const q: Record<string, unknown> = {};
-      for (const f of ["select", "is", "gt", "gte", "eq", "or", "limit"]) q[f] = () => q;
+      for (const f of ["select", "is", "gt", "gte", "eq", "in", "order", "limit"]) q[f] = () => q;
       for (const f of ["insert", "update"])
         q[f] = (what: unknown) => (m.asked.push({ did: f, what }), q);
       const answer = () => Promise.resolve({ data: null, error: null, ...m.answers.shift() });
@@ -32,7 +32,7 @@ const who = {
   phone: "(512) 555-0142",
   zone: "America/New_York",
   plan: null,
-  userId: null,
+  by: null,
 };
 const row = {
   id: "c1",
@@ -55,9 +55,10 @@ beforeEach(() => {
 
 describe("a free call", () => {
   it("is kept with its end, and only a fingerprint of the link's secret", async () => {
-    m.answers = [{ data: [] }, { data: row }];
+    // the calls ahead, the requests on the old form, then the write
+    m.answers = [{ data: [] }, { data: [] }, { data: row }];
     const done = await bookCall(who, AT);
-    if (done === "taken") throw new Error("taken");
+    if (typeof done === "string") throw new Error(done);
     const { did, what } = m.asked[0] as { did: string; what: Record<string, string> };
     expect(did).toBe("insert");
     expect(what).toMatchObject({
@@ -74,25 +75,38 @@ describe("a free call", () => {
     });
   });
 
-  it("moves the one the same family already has, and never one that only shares the email", async () => {
-    const held = { id: "c1", email: who.email, phone: "+15125550142", user_id: null };
-    m.answers = [{ data: [held] }, { data: row }];
-    expect(await bookCall(who, AT)).toMatchObject({ moved: true });
-    m.answers = [{ data: [{ ...held, phone: "+15125550199" }] }, { data: row }];
+  it("moves one only for the person signed in; anybody else is told it is there", async () => {
+    const held = { ...row, user_id: null };
+    m.answers = [{ data: [held] }];
+    expect(await bookCall(who, AT)).toBe("held");
+    expect(m.asked).toEqual([]);
+    const by = { userId: "u1", emails: [who.email] };
+    m.answers = [{ data: [] }, { data: [held] }, { data: [] }, { data: row }];
+    expect(await bookCall({ ...who, by }, AT)).toMatchObject({ moved: true });
+    // another phone under the email is a call of its own, and a third is not booked
+    const other = { ...held, id: "c2", phone: "+15125550199" };
+    m.answers = [{ data: [other] }, { data: [] }, { data: row }];
     expect(await bookCall(who, AT)).toMatchObject({ moved: false });
+    m.answers = [{ data: [other, { ...other, id: "c3" }] }];
+    expect(await bookCall(who, AT)).toBe("held");
     expect(m.asked.map((a) => a.did)).toEqual(["update", "insert"]);
   });
 
   it("is taken when the database says so, and any other refusal is not", async () => {
-    m.answers = [{ data: [] }, { error: { code: "23P01", message: "overlap" } }];
-    expect(await bookCall(who, AT)).toBe("taken");
-    m.answers = [{ data: [] }, { error: { code: "42P01", message: "no table" } }];
+    // two families at one moment can also stop each other, and the database lets one of them go
+    for (const code of ["23P01", "40P01"]) {
+      m.answers = [{ data: [] }, { data: [] }, { error: { code, message: "refused" } }];
+      expect(await bookCall(who, AT), code).toBe("taken");
+    }
+    m.answers = [{ data: [] }, { data: [] }, { error: { code: "42P01", message: "no table" } }];
     await expect(bookCall(who, AT)).rejects.toThrow("no table");
     expect(m.lead).not.toHaveBeenCalled();
   });
 
   it("moves, cancels, or is gone", async () => {
-    m.answers = [{ data: row }, { data: row }, { data: null }, { error: { code: "23P01" } }];
+    const found = { data: row };
+    m.answers = [found, { data: [] }, found, found, found, { data: [] }, { data: null }];
+    m.answers.push(found, { data: [] }, { error: { code: "23P01" } });
     expect(await changeCall(KEY, AT)).toMatchObject({ id: "c1", at: AT });
     expect(await changeCall(KEY, null)).toMatchObject({ id: "c1" });
     expect((m.lead.mock.calls[1][1] as { details: object }).details).toEqual({

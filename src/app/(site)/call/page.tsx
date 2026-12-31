@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
@@ -7,9 +8,10 @@ import CallForm, { type CallMe } from "@/components/site/private/CallForm";
 import CallAfterPay from "@/components/site/private/CallAfterPay";
 import CallKept from "@/components/site/private/CallKept";
 import { callWords } from "@/components/site/private/call-words";
+import { safeAuth } from "@/lib/auth/dev-auth";
+import { callerOf } from "@/lib/calls/caller";
 import { callByKey, callOfUser, phoneOf } from "@/lib/calls/store";
 import { PRIVATE_ORDER } from "@/lib/marketing/private-order-copy";
-import { userIdOf } from "@/lib/tutor-portal/access";
 import { CALL_MINUTES, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
@@ -38,22 +40,31 @@ export default async function CallPage({
 }) {
   const { plan, c, paid } = await searchParams;
   // the link in a family's own email, or under a call just booked: that call, to move or cancel
-  const given = c && c !== "mine" ? await callByKey(String(c)).catch(() => null) : null;
+  /** Something could not be read: said as that, never as a call that is gone. */
+  let trouble = false;
+  const missed = (e: unknown) => {
+    console.error("[calls] the call did not load", e);
+    trouble = true;
+    return null;
+  };
+  const given = c && c !== "mine" ? await callByKey(String(c)).catch(missed) : null;
+  // "Move or cancel" from a portal's email, opened signed out: sign in, and back here
+  if (c === "mine" && !(await safeAuth()).userId)
+    redirect(`/auth/sign-in?redirect_url=${encodeURIComponent("/call?c=mine")}`);
   const chosen = PRIVATE_PACKAGES.find((p) => p.id === plan)?.name ?? "";
   // today in Central, the site's one clock (src/lib/dates/test-day.ts): the UTC day is already
   // tomorrow from 6 pm Central
   const today = centralDay();
   // a signed-in visitor (the plan-finder sends them here with an account) is not asked their name and
   // email again (founder, 2026-11-25); a visitor without an account gets the empty form
-  const account = await reserveProfile().catch(() => null);
+  const own = !!paid || c === "mine";
+  const account = await reserveProfile().catch(own ? missed : () => null);
   // "Move or cancel" in a portal is the call of the account signed in; so is a call picked after paying
-  const userId =
-    account && !account.viewing && (paid || c === "mine")
-      ? await userIdOf(account.clerkId).catch(() => null)
-      : null;
-  const mine = userId ? await callOfUser(userId).catch(() => null) : null;
+  const by =
+    account && !account.viewing && own ? await callerOf(account.clerkId).catch(missed) : null;
+  const mine = by ? await callOfUser(by).catch(missed) : null;
   const kept = given ?? mine;
-  const phone = userId && paid && !mine ? await phoneOf(userId).catch(() => null) : null;
+  const phone = by && paid && !mine && !trouble ? await phoneOf(by.userId).catch(() => null) : null;
   const bought = PRIVATE_PACKAGES.find((p) => p.id === paid)?.name ?? "";
   const me: CallMe | null = account
     ? {
@@ -78,12 +89,13 @@ export default async function CallPage({
               plan={bought}
               next="/portal"
             />
-          ) : c || mine ? (
+          ) : c || mine || trouble ? (
             <CallKept
               today={today}
               w={callWords()}
               at={kept?.at ?? null}
               zone={kept?.zone}
+              trouble={trouble && !kept}
               callKey={given ? String(c) : "mine"}
             />
           ) : (

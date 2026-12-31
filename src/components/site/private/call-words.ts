@@ -36,6 +36,8 @@ export function callWords(): CallWords {
       keep: close["kept keep"],
       canceled: close["kept canceled"],
       gone: close["kept gone"],
+      trouble: close["kept trouble"],
+      again: close["kept again"],
     },
     errors: {
       first: SITE["form error your name"],
@@ -44,6 +46,8 @@ export function callWords(): CallWords {
       email: SITE["form error email"],
       slot: SITE["form error slot"],
       taken: close["form taken"],
+      held: close["form held"],
+      many: close["form many"],
       server: SITE["form error server"],
       network: SITE["form error network"],
     },

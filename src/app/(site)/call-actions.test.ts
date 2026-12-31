@@ -7,6 +7,8 @@ const m = vi.hoisted(() => ({
   tell: vi.fn(),
   lost: vi.fn(),
   account: vi.fn(),
+  room: vi.fn(),
+  caller: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/calls/store", () => ({
@@ -18,7 +20,8 @@ vi.mock("@/lib/calls/store", () => ({
 vi.mock("@/lib/calls/tell", () => ({ tellCall: m.tell, tellLost: m.lost }));
 vi.mock("@/lib/integrations/resend/emails", () => ({ addToWaitlist: vi.fn() }));
 vi.mock("@/lib/reserve/buyer", () => ({ reservingAccount: m.account }));
-vi.mock("@/lib/tutor-portal/access", () => ({ userIdOf: async (id: string) => `row-${id}` }));
+vi.mock("@/lib/calls/caller", () => ({ callerOf: m.caller }));
+vi.mock("@/lib/security/day-limit", () => ({ connectionRoomToday: m.room }));
 
 import { bookFreeCall, cancelFreeCall, moveFreeCall, takenCallTimes } from "./call-actions";
 
@@ -36,6 +39,11 @@ beforeEach(() => {
   m.book.mockResolvedValue({ call: kept, key: KEY, moved: false });
   m.change.mockResolvedValue(kept);
   m.account.mockResolvedValue(null);
+  m.room.mockResolvedValue(true);
+  m.caller.mockImplementation(async (id: string) => ({
+    userId: `row-${id}`,
+    emails: ["x@example.com"],
+  }));
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -63,7 +71,7 @@ describe("booking", () => {
         phone: "512 555 0142",
         plan: null,
         zone: "America/New_York",
-        userId: null,
+        by: null,
       },
       AT
     );
@@ -73,13 +81,26 @@ describe("booking", () => {
   it("ties it to the account when somebody is signed in", async () => {
     m.account.mockResolvedValue({ clerkId: "c_one", email: "x@example.com" });
     await bookFreeCall(call());
-    expect(m.book.mock.calls[0][0].userId).toBe("row-c_one");
+    expect(m.book.mock.calls[0][0].by).toEqual({ userId: "row-c_one", emails: ["x@example.com"] });
   });
 
   it("says a taken time is taken, and tells nobody", async () => {
     m.book.mockResolvedValue("taken");
     expect(await bookFreeCall(call())).toEqual({ ok: false, error: "taken" });
     expect(m.tell).not.toHaveBeenCalled();
+  });
+
+  it("says a family has a call already, and tells nobody", async () => {
+    m.book.mockResolvedValue("held");
+    expect(await bookFreeCall(call())).toEqual({ ok: false, error: "held" });
+    expect(m.tell).not.toHaveBeenCalled();
+  });
+
+  it("stops at a day's worth from one connection", async () => {
+    m.room.mockResolvedValue(false);
+    expect(await bookFreeCall(call())).toEqual({ ok: false, error: "many" });
+    expect(m.room).toHaveBeenCalledWith("call", expect.any(String), 10);
+    expect(m.book).not.toHaveBeenCalled();
   });
 
   it("refuses what the screen refuses, field by field, and keeps nothing", async () => {
@@ -112,6 +133,23 @@ describe("booking", () => {
     m.book.mockRejectedValue(new Error("down"));
     expect(await bookFreeCall(call())).toEqual({ ok: false, error: "server" });
     expect(m.lost).toHaveBeenCalledWith(expect.objectContaining({ name: "Dana" }), AT);
+  });
+});
+
+describe("the call of whoever is signed in", () => {
+  it("is found by their account and the emails they have proved", async () => {
+    m.account.mockResolvedValue({ clerkId: "c_one", email: "x@example.com" });
+    expect(await cancelFreeCall("mine")).toEqual({ ok: true });
+    expect(m.change).toHaveBeenCalledWith({ userId: "row-c_one", emails: ["x@example.com"] }, null);
+  });
+
+  it("is never said to be gone when nobody is signed in, or when it could not be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await cancelFreeCall("mine")).toEqual({ ok: false, error: "signed-out" });
+    m.account.mockResolvedValue({ clerkId: "c_one", email: "x@example.com" });
+    m.caller.mockRejectedValue(new Error("down"));
+    expect(await cancelFreeCall("mine")).toEqual({ ok: false, error: "server" });
+    expect(m.change).not.toHaveBeenCalled();
   });
 });
 

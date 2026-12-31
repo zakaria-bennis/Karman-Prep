@@ -57,7 +57,7 @@ export default function CallAfterPay({
       void slot.refresh();
       return setBad(w.errors.taken);
     }
-    setBad(done ? w.errors.server : w.errors.network);
+    setBad(done ? w.errors["error" in done ? done.error : "server"] : w.errors.network);
   }
 
   return (

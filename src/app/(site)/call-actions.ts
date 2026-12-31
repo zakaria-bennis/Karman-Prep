@@ -5,6 +5,7 @@
 // call is kept in private_calls, where the database refuses two families at one time (src/lib/calls/store.ts).
 // Nothing is charged and no account is made.
 import { z } from "zod";
+import { callerOf } from "@/lib/calls/caller";
 import { bookCall, CALL_KEY, changeCall, takenTimes } from "@/lib/calls/store";
 import { tellCall, tellLost } from "@/lib/calls/tell";
 import { isCallTime } from "@/lib/calls/times";
@@ -13,17 +14,17 @@ import { okEmail, okName, okPhone, savedName } from "@/lib/marketing/lead-rules"
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
 import { reservingAccount } from "@/lib/reserve/buyer";
+import { connectionRoomToday } from "@/lib/security/day-limit";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
-import { userIdOf } from "@/lib/tutor-portal/access";
 
 export type BookResult =
   /** `key`: the secret in the family's own link to move or cancel it. */
   | { ok: true; key: string | null }
   | { ok: false; fields: Partial<Record<string, string>> }
-  | { ok: false; error: "server" | "taken" };
+  | { ok: false; error: "server" | "taken" | "held" | "many" };
 export type ChangeResult =
   | { ok: true }
-  | { ok: false; error: "server" | "taken" | "gone" | "slot" };
+  | { ok: false; error: "server" | "taken" | "gone" | "slot" | "signed-out" };
 
 const BOOKING = z.object({
   email: z
@@ -45,6 +46,9 @@ const BOOKING = z.object({
   company: z.literal("").optional(),
 });
 export type Booking = z.input<typeof BOOKING>;
+
+/** Calls booked in a day from one connection: a family needs one, and a school shares one connection. */
+const A_DAY = 10;
 
 /** No database on a developer's computer or a preview: the form can still be walked through. */
 const pretend = () =>
@@ -74,16 +78,18 @@ export async function bookFreeCall(input: Booking): Promise<BookResult> {
     return { ok: false, fields };
   }
   // each request is saved and emailed to the founder: one visitor cannot send a stream of them
-  if (!(await withinLimit("form", await actionIp()))) return { ok: false, error: "server" };
+  const address = await actionIp();
+  if (!(await withinLimit("form", address))) return { ok: false, error: "many" };
   if (pretend()) return { ok: true, key: null };
+  if (!(await connectionRoomToday("call", address, A_DAY))) return { ok: false, error: "many" };
   const { at, email, name, phone, plan, zone } = parsed.data;
   const who = { email, name, phone, plan: plan || null, zone: zone ?? "" };
   try {
     // an admin viewing the site as somebody books nothing in their name
     const account = await reservingAccount().catch(() => null);
-    const userId = account ? await userIdOf(account.clerkId).catch(() => null) : null;
-    const done = await bookCall({ ...who, userId }, at);
-    if (done === "taken") return { ok: false, error: "taken" };
+    const by = account ? await callerOf(account.clerkId).catch(() => null) : null;
+    const done = await bookCall({ ...who, by }, at);
+    if (typeof done === "string") return { ok: false, error: done };
     await Promise.allSettled([
       addToWaitlist(email),
       tellCall(done.call, done.moved ? "moved" : "booked", done.key),
@@ -104,9 +110,10 @@ async function change(key: string, at: number | null): Promise<ChangeResult> {
   if (!(await withinLimit("form", await actionIp()))) return { ok: false, error: "server" };
   try {
     const account = key === "mine" ? await reservingAccount() : null;
-    const userId = account && (await userIdOf(account.clerkId));
-    if (key === "mine" && !userId) return { ok: false, error: "gone" };
-    const done = await changeCall(userId ? { userId } : key, at);
+    if (key === "mine" && !account) return { ok: false, error: "signed-out" };
+    const by = account ? await callerOf(account.clerkId) : key;
+    if (!by) return { ok: false, error: "gone" };
+    const done = await changeCall(by, at);
     if (typeof done === "string") return { ok: false, error: done };
     await tellCall(done, at === null ? "canceled" : "moved", key);
     return { ok: true };

@@ -298,12 +298,16 @@ form done: We'll call you at {time} on {day}.
 form home: Back to the home page
 form change: Move or cancel
 form taken: Someone just took that time. Pick another.
+form held: You already have a call booked. Use the link in your email to move or cancel it, or write to us.
+form many: That's a lot of calls at once. Try again later, or write to us.
 kept move: Move it
 kept cancel: Cancel the call
 kept sure: Yes, cancel it
 kept keep: Keep it
 kept canceled: Your call is canceled.
 kept gone: This call has already passed or was canceled.
+kept trouble: We couldn't load your call
+kept again: Try again
 
 ## 51 Guarantee: opening
 headline: ${UP_TO.private}, or your money back

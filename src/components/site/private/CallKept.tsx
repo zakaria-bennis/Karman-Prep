@@ -10,13 +10,14 @@ import type { CallWords } from "./CallForm";
 import SlotPicker from "./SlotPicker";
 import { useCallDays } from "./useCallDays";
 
-type State = "on" | "moving" | "sure" | "canceled" | "gone";
+type State = "on" | "moving" | "sure" | "canceled" | "gone" | "trouble";
 
 export default function CallKept({
   today,
   w,
   at,
   zone = "",
+  trouble = false,
   callKey,
 }: {
   today: string;
@@ -25,10 +26,12 @@ export default function CallKept({
   at: number | null;
   /** The zone it was booked in, as the emails say it. */
   zone?: string;
+  /** It could not be read just now: it may well be there. */
+  trouble?: boolean;
   callKey: string;
 }) {
   const [when, setWhen] = useState(at);
-  const [state, setState] = useState<State>(at === null ? "gone" : "on");
+  const [state, setState] = useState<State>(trouble ? "trouble" : at === null ? "gone" : "on");
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState("");
   const slot = useCallDays(today, when, zone);
@@ -53,6 +56,8 @@ export default function CallKept({
       return setState(to === null ? "canceled" : "on");
     }
     if (done.error === "gone") return setState("gone");
+    // signed out since the page opened: it loads again, by way of sign-in
+    if (done.error === "signed-out") return window.location.reload();
     if (done.error === "taken") void slot.refresh();
     setBad(w.errors[done.error]);
   }
@@ -64,9 +69,11 @@ export default function CallKept({
   const line =
     state === "canceled"
       ? w.kept.canceled
-      : state === "gone" || when === null
-        ? w.kept.gone
-        : sayCall(w.done, when, slot.zone);
+      : state === "trouble"
+        ? w.kept.trouble
+        : state === "gone" || when === null
+          ? w.kept.gone
+          : sayCall(w.done, when, slot.zone);
   const over = state === "canceled" || state === "gone";
 
   return (
@@ -101,7 +108,11 @@ export default function CallKept({
         </p>
       ) : null}
       <div className="cf-ways">
-        {over ? (
+        {state === "trouble" ? (
+          <button className="btn" type="button" onClick={() => window.location.reload()}>
+            <span className="lb">{w.kept.again}</span>
+          </button>
+        ) : over ? (
           <a className="btn" href="/call">
             <span className="lb">{w.button}</span>
             <span className="go">

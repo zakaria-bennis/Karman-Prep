@@ -223,6 +223,8 @@ describe("the call form", () => {
       keep: "Keep",
       canceled: "Off",
       gone: "Gone",
+      trouble: "Not loaded",
+      again: "Again",
     },
     errors: {
       first: "Your first name",
@@ -231,6 +233,8 @@ describe("the call form", () => {
       email: "An email",
       slot: "Pick a time",
       taken: "Taken",
+      held: "Booked already",
+      many: "Too many",
       server: "Something went wrong",
       network: "You are offline",
     },

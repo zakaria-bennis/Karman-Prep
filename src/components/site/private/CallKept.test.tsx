@@ -17,8 +17,11 @@ import { callWords } from "./call-words";
 
 const AT = Date.parse("2026-12-12T12:00:00-06:00");
 const w = callWords();
-const show = (at: number | null) =>
-  act(async () => void render(<CallKept today="2026-12-11" w={w} at={at} callKey="KEY" />));
+const show = (at: number | null, trouble = false) =>
+  act(
+    async () =>
+      void render(<CallKept today="2026-12-11" w={w} at={at} trouble={trouble} callKey="KEY" />)
+  );
 const press = (name: string) =>
   act(async () => void fireEvent.click(screen.getByRole("button", { name })));
 const title = () => screen.getByRole("heading").textContent!.replace(/\u00a0/g, " ");
@@ -68,4 +71,11 @@ it("cancels after a second press", async () => {
 it("says so when the link's call is over", async () => {
   await show(null);
   expect(title()).toBe(w.kept.gone);
+});
+
+it("a call that could not be read is not said to be over: they try again", async () => {
+  await show(null, true);
+  expect(title()).toBe(w.kept.trouble);
+  expect(screen.getByRole("button", { name: w.kept.again })).toBeTruthy();
+  expect(screen.queryByRole("link")).toBeNull();
 });

@@ -33,8 +33,11 @@ export interface CallWords extends SlotWords {
   home: string;
   /** Under it, the way to the call itself. */
   change: string;
-  kept: Record<"move" | "cancel" | "sure" | "keep" | "canceled" | "gone", string>;
-  errors: Record<Field | "slot" | "taken" | "server" | "network", string>;
+  kept: Record<
+    "move" | "cancel" | "sure" | "keep" | "canceled" | "gone" | "trouble" | "again",
+    string
+  >;
+  errors: Record<Field | "slot" | "taken" | "held" | "many" | "server" | "network", string>;
 }
 
 const OK: Record<Field, (v: string) => boolean> = {
@@ -220,7 +223,7 @@ export default function CallForm({
         void slot.refresh();
         return setErrors({ slot: w.errors.taken });
       }
-      return setBanner(w.errors.server);
+      return setBanner(w.errors[result.error]);
     }
     track("form_step", { form: "call", step: "book", kind: "next" });
     forget();
