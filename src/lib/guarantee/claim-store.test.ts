@@ -416,25 +416,21 @@ describe("a student who bought the next Cohort too", () => {
   it("shows the running one while the first waits for its report, and still takes that report", async () => {
     t.score_reports = [];
     open();
+    const before = new Date("2027-04-01T18:00:00Z");
     // before the next has begun, the first is the page
-    expect(await loadGuarantee(STUDENT, new Date("2027-04-01T18:00:00Z"))).toMatchObject({
-      satDay: "2027-03-06",
-      earlierSat: null,
-    });
+    const first = { satDay: "2027-03-06", earlierSat: null };
+    const next = { satDay: "2027-06-05", earlierSat: "2027-03-06" };
+    expect(await loadGuarantee(STUDENT, before)).toMatchObject(first);
     // nor once nothing can come of the first
     const taken = t.exam_sittings;
     t.exam_sittings = [];
     open();
-    expect(await loadGuarantee(STUDENT, new Date("2027-04-01T18:00:00Z"))).toMatchObject({
-      satDay: "2027-06-05",
-      earlierSat: "2027-03-06",
-    });
+    expect(await loadGuarantee(STUDENT, before)).toMatchObject(next);
     t.exam_sittings = taken;
     open();
     expect(await loadGuarantee(STUDENT, LATER)).toMatchObject({
-      satDay: "2027-06-05",
+      ...next,
       afterSat: false,
-      earlierSat: "2027-03-06",
       takes: { final: true },
     });
   });
