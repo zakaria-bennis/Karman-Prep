@@ -3,13 +3,14 @@ import "server-only";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { SOON_DAYS, endingToSay, lastSchoolDay } from "@/lib/school/ending";
 import { SEAT_COLUMNS, inOpenSchool, isFor, termsOf, type SeatRow } from "@/lib/school/homework";
+import { hadFreshStart } from "@/lib/plans/free-start";
 import { appUrl } from "@/lib/reserve/notify";
 import * as say from "../school";
 import {
-  HOUR,
   ago,
   between,
   dayOf,
+  later,
   links,
   pages,
   people,
@@ -44,8 +45,40 @@ interface Work {
   class: { name: string; archived_at: string | null; school: { closed_at: string | null } | null };
 }
 
-/** Ten minutes after the last piece was set in a class, so a teacher who sets five sends one email. What a class
- *  does together in the lesson is not homework. */
+const HOMEWORK = "student/school-homework";
+interface Seat {
+  class_id: string;
+  student_user_id: string;
+  joined_at: string;
+}
+const seatKey = (s: Pick<Seat, "class_id" | "student_user_id">) =>
+  `${s.class_id}:${s.student_user_id}`;
+
+/** How far each student has been told of each class: the moment its newest piece was set, from the key their last
+ *  email was kept under. It stands when that piece is taken off again. */
+async function toldUpTo(db: Run["db"], students: readonly string[], since: string) {
+  const upTo = new Map<string, string>();
+  for (const part of slices(students, 100))
+    for (const { key, user_id } of await pages<{ key: string; user_id: string }>((from, to) =>
+      db
+        .from("mail_log")
+        .select("key, user_id")
+        .eq("mail", HOMEWORK)
+        .in("user_id", part)
+        .gte("created_at", since)
+        .order("key")
+        .range(from, to)
+    )) {
+      const [, class_id, setAt] = /:class:([^:]+):(.+):[^:]+$/.exec(key) ?? [];
+      if (!class_id) continue;
+      const id = seatKey({ class_id, student_user_id: user_id });
+      upTo.set(id, later(setAt, upTo.get(id) ?? ""));
+    }
+  return upTo;
+}
+
+/** Ten minutes after the last piece was set in a class, so a teacher who sets five sends one email. A piece is told
+ *  once: the next email holds only what was set after it. What a class does together in the lesson is not homework. */
 export const schoolHomework: Reader = async ({ db, now, since }) => {
   const set = (
     await rows<Work>(
@@ -63,10 +96,10 @@ export const schoolHomework: Reader = async ({ db, now, since }) => {
   ).filter((w) => !w.class.archived_at && !w.class.school?.closed_at);
   const byClass = new Map<string, Work[]>();
   for (const w of set) byClass.set(w.class_id, [...(byClass.get(w.class_id) ?? []), w]);
-  const seats: { class_id: string; student_user_id: string; joined_at: string }[] = [];
+  const seats: Seat[] = [];
   for (const part of slices([...byClass.keys()], 100))
     seats.push(
-      ...(await pages<(typeof seats)[number]>((from, to) =>
+      ...(await pages<Seat>((from, to) =>
         db
           .from("school_seats")
           .select("class_id, student_user_id, joined_at")
@@ -76,19 +109,29 @@ export const schoolHomework: Reader = async ({ db, now, since }) => {
           .range(from, to)
       ))
     );
+  const told = await toldUpTo(db, [...new Set(seats.map((s) => s.student_user_id))], since);
+  // whoever has been told is left out here, so a run's seconds go to the rest and a big school is reached to its end
+  const due = seats.flatMap((seat) => {
+    // set before they joined: it is on their Homework page, and no news
+    const news = byClass
+      .get(seat.class_id)!
+      .filter(
+        (w) =>
+          isFor(w, seat.student_user_id) &&
+          w.created_at >= seat.joined_at &&
+          w.created_at > (told.get(seatKey(seat)) ?? "")
+      );
+    const newest = news.at(-1);
+    return newest && newest.created_at <= ago(now, 10 * MINUTES) ? [{ seat, news, newest }] : [];
+  });
   const who = await people(db, [
-    ...seats.map((s) => s.student_user_id),
+    ...due.map((d) => d.seat.student_user_id),
     ...set.map((w) => w.assigned_by_user_id),
   ]);
-  return seats.flatMap((seat): Due[] => {
-    const theirs = byClass.get(seat.class_id)!.filter((w) => isFor(w, seat.student_user_id));
-    const newest = theirs.at(-1);
+  return due.flatMap(({ seat, news, newest }): Due[] => {
     const p = who.get(seat.student_user_id);
-    // set before they joined: it is on their Homework page, and no news
-    if (!newest || !p || seat.joined_at > newest.created_at) return [];
-    if (newest.created_at > ago(now, 10 * MINUTES)) return [];
-    const list = theirs.filter((w) => w.created_at >= ago(new Date(newest.created_at), HOUR));
-    const due = list.map((w) => w.due_on).sort()[0];
+    if (!p?.email) return [];
+    const first = news.map((w) => w.due_on).sort()[0];
     return [
       {
         about: `class:${seat.class_id}:${newest.created_at}`,
@@ -97,10 +140,10 @@ export const schoolHomework: Reader = async ({ db, now, since }) => {
         mail: say.schoolHomework({
           teacher: full(who.get(newest.assigned_by_user_id), "Your teacher"),
           className: newest.class.name,
-          due: dayOf(due),
-          tasks: list.map((w) => ({
+          due: dayOf(first),
+          tasks: news.map((w) => ({
             name: w.title,
-            much: w.due_on === due ? "" : `Due ${dayOf(w.due_on)}`,
+            much: w.due_on === first ? "" : `Due ${dayOf(w.due_on)}`,
             state: "todo" as const,
           })),
           url: links.student("homework"),
@@ -183,7 +226,7 @@ export const schoolEnding: Reader = async (run) => {
   const students = [...new Set(seated.map((s) => s.student_user_id))];
   const [who, last] = await Promise.all([people(db, students), lastDays(db, students)]);
   const own = await ownPlans(
-    db,
+    run,
     [...who.values()].map((p) => p.clerk_id)
   );
   const due = [...who.values()].flatMap((p) => {
@@ -194,20 +237,25 @@ export const schoolEnding: Reader = async (run) => {
   const about = new Map(due.map(({ p, tell }) => [p.id, `school:${tell.key}`]));
   const day = new Map(due.map(({ p, tell }) => [p.id, tell.day]));
   // a month long this is the same people every ten minutes: those told already are left out in one read
-  const fresh = await unsaid(
+  const untold = await unsaid(
     run,
     "student/school-ending",
     due.map((d) => d.p),
     (p) => about.get(p.id)!,
     60
   );
-  return fresh.map((p) => ({
+  const had = await hadFreshStart(
+    untold.map((p) => p.clerk_id),
+    db as never
+  );
+  return untold.map((p) => ({
     about: about.get(p.id)!,
     userId: p.id,
     to: p.email,
     mail: say.schoolEnding({
       first: p.first_name?.trim() || null,
       day: shortDay(day.get(p.id)!),
+      fresh: !had.has(p.clerk_id),
       url: links.student(),
     }),
   }));
@@ -230,8 +278,9 @@ async function lastDays(db: Run["db"], students: readonly string[]) {
   );
 }
 
-/** Of these accounts, the ones with a plan that is not their school's. */
-async function ownPlans(db: Run["db"], clerkIds: readonly string[]): Promise<Set<string>> {
+/** Of these accounts, the ones with a plan now that is not their school's. */
+async function ownPlans(run: Run, clerkIds: readonly string[]): Promise<Set<string>> {
+  const { db, now } = run;
   const own = new Set<string>();
   for (const part of slices(clerkIds, 100)) {
     const [subs, grants] = await Promise.all([
@@ -242,16 +291,17 @@ async function ownPlans(db: Run["db"], clerkIds: readonly string[]): Promise<Set
           .in("user_id", part)
           .in("status", ["active", "trialing", "past_due"])
       ),
-      rows<{ user_id: string }>(
+      rows<{ user_id: string; expires_at: string | null }>(
         db
           .from("plan_grants")
-          .select("user_id")
+          .select("user_id, expires_at")
           .in("user_id", part)
           .is("revoked_at", null)
           .neq("source", "school")
       ),
     ]);
-    for (const r of [...subs, ...grants]) own.add(r.user_id);
+    const live = grants.filter((g) => !g.expires_at || Date.parse(g.expires_at) > now.getTime());
+    for (const r of [...subs, ...live]) own.add(r.user_id);
   }
   return own;
 }

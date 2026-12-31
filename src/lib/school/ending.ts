@@ -30,6 +30,8 @@ export interface SchoolEnding {
   day: string;
   /** What putting it away keeps: this day's first word, or its last. */
   key: string;
+  /** Free's questions start over for them that day (endingFor, plans/free-start.ts). */
+  fresh?: boolean;
 }
 
 /** What to say today, or null: too early, over, or put away. */

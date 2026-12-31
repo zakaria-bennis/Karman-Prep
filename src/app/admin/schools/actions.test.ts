@@ -37,7 +37,7 @@ vi.mock("@/lib/admin/plans", async () => {
 });
 
 import { createSchool } from "./actions";
-import { createSchoolInput, nextLastDay, oneYearOut } from "./schemas";
+import { createSchoolInput, nextLastDay, oneYearOut, sameLastDay } from "./schemas";
 
 const REQ = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const input = {
@@ -92,6 +92,13 @@ describe("createSchoolInput", () => {
     expect(oneYearOut(new Date("2026-11-12T20:00:00Z"))).toBe("2027-11-12");
     expect(oneYearOut(new Date("2028-02-29T12:00:00Z"))).toBe("2029-03-01");
   });
+});
+
+it("starts a move, or opening again, at the day the school has, and at none once that is over", () => {
+  const now = new Date("2026-11-12T20:00:00Z");
+  expect(sameLastDay("2027-06-30", now)).toBe("2027-06-30");
+  expect(sameLastDay("2026-11-12", now)).toBe("2026-11-12");
+  expect(sameLastDay("2026-06-30", now)).toBe("");
 });
 
 it("offers a year after the day a school has, or after today once that is over", () => {

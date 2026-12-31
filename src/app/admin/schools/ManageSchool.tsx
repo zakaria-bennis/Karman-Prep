@@ -16,10 +16,60 @@ import {
   settleRequest,
 } from "./school-actions";
 
-export function ManageSchool({ school, nextDay }: { school: SchoolOnFile; nextDay: string }) {
+/** A last day, and the button that sets it. */
+function DayForm(p: {
+  label: string;
+  start: string;
+  button: string;
+  main?: boolean;
+  pending: boolean;
+  save: (until: string) => void;
+}) {
+  const [until, setUntil] = useState(p.start);
+  return (
+    <form
+      className={st.part}
+      onSubmit={(e) => {
+        e.preventDefault();
+        p.save(until);
+      }}
+    >
+      <label className={ui.field}>
+        <span>{p.label}</span>
+        <span className={st.line}>
+          <input
+            className={ui.input}
+            type="date"
+            required
+            value={until}
+            onChange={(e) => setUntil(e.target.value)}
+          />
+          <button
+            className={ui.btn}
+            data-kind={p.main ? "main" : undefined}
+            disabled={p.pending || !until}
+          >
+            {p.button}
+          </button>
+        </span>
+      </label>
+    </form>
+  );
+}
+
+export function ManageSchool({
+  school,
+  paidDay,
+  sameDay,
+}: {
+  school: SchoolOnFile;
+  /** What "Mark paid" starts with. */
+  paidDay: string;
+  /** What only moving the day, or opening it again, starts with. */
+  sameDay: string;
+}) {
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(false);
-  const [until, setUntil] = useState(nextDay);
   const [name, setName] = useState(school.name);
   const [email, setEmail] = useState("");
   const heading = useId();
@@ -48,37 +98,24 @@ export function ManageSchool({ school, nextDay }: { school: SchoolOnFile; nextDa
             }[standing]}
         </p>
 
-        <form
-          className={st.part}
-          onSubmit={(e) => {
-            e.preventDefault();
-            act(() => setSchoolTime({ schoolId, until, paid: true }));
-          }}
-        >
-          <label className={ui.field}>
-            <span>New last day</span>
-            <input
-              className={ui.input}
-              type="date"
-              required
-              value={until}
-              onChange={(e) => setUntil(e.target.value)}
-            />
-          </label>
-          <div className={st.buttons}>
-            <button className={ui.btn} data-kind="main" disabled={pending}>
-              Mark paid
-            </button>
-            <button
-              type="button"
-              className={ui.btn}
-              disabled={pending || !until}
-              onClick={() => act(() => setSchoolTime({ schoolId, until, paid: false }))}
-            >
-              {closed ? "Open again" : "Only move the day"}
-            </button>
-          </div>
-        </form>
+        {/* each starts over when the school's day has changed */}
+        <DayForm
+          key={`paid ${paidDay}`}
+          label="Paid until"
+          start={paidDay}
+          button="Mark paid"
+          main
+          pending={pending}
+          save={(until) => act(() => setSchoolTime({ schoolId, until, paid: true }))}
+        />
+        <DayForm
+          key={`same ${sameDay}`}
+          label={closed ? "Open until" : "Last day, with nothing paid"}
+          start={sameDay}
+          button={closed ? "Open again" : "Only move the day"}
+          pending={pending}
+          save={(until) => act(() => setSchoolTime({ schoolId, until, paid: false }))}
+        />
 
         <form
           className={st.part}

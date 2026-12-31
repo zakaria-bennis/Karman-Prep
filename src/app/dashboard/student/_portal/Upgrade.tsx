@@ -24,7 +24,7 @@ export default function Upgrade() {
   // "plan" is the bare ask (no reason to give): the offer's own heading says it
   const school = real?.inSchool === true;
   const words = school
-    ? schoolWords(why ?? "plan", planId)
+    ? schoolWords(why ?? (plain === "lock" ? "days" : "plan"), planId)
     : why && why !== "plan"
       ? upgradeWords(why, planId)
       : null;

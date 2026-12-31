@@ -128,6 +128,7 @@ describe("the sheet's words and Pro's terms", () => {
         "workshops",
         "parent",
         "video",
+        "days",
       ] as const) {
         const { title, say } = schoolWords(what, plan);
         expect(`${title} ${say}`).not.toMatch(/upgrade|comes with|your own|\bPro\b|\$/i);

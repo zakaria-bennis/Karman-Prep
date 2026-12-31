@@ -60,10 +60,15 @@ export const requestInput = z
   .object({ id: z.guid({ message: "That request isn't one we know." }), goingAhead: z.boolean() })
   .strict();
 
-/** The last day he is offered when a school pays: a year after the one it has, or after today once that is over. */
+/** The last day "Mark paid" starts with: a year after the one it has, or after today once that is over. */
 export function nextLastDay(until: string, now: Date): string {
   const today = isoDay(now);
   return oneYearOut(new Date(`${until > today ? until.slice(0, 10) : today}T12:00:00Z`));
 }
+
+/** The last day that is only moved, or opened again with, starts at the one the school has. Once that is over there
+ *  is none to start from, and he picks one. */
+export const sameLastDay = (until: string, now: Date): string =>
+  until.slice(0, 10) >= isoDay(now) ? until.slice(0, 10) : "";
 
 export type CreateSchoolInput = z.input<typeof createSchoolInput>;

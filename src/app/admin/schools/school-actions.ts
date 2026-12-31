@@ -120,7 +120,8 @@ export async function addSchoolAdmin(input: z.input<typeof addAdminInput>): Prom
   });
 }
 
-/** Takes an admin off a school, or cancels the invite of one who never signed in. A school keeps one of them. */
+/** Takes an admin off a school, or cancels the invite of one who never signed in. A school keeps one of
+ *  them, and one who has signed in while it has one. */
 export async function removeSchoolAdmin(input: z.input<typeof personInput>): Promise<Result> {
   return onSchool(personInput, input, async ({ id }, school, admin) => {
     const db = adminDb();
@@ -143,6 +144,11 @@ export async function removeSchoolAdmin(input: z.input<typeof personInput>): Pro
       return { ok: false, error: "That person was not found." };
     if (runs.length + asked.length === 1)
       return { ok: false, error: "Add another admin first. A school needs one." };
+    if (runs.length === 1 && runs.includes(id))
+      return {
+        ok: false,
+        error: "Nobody else has answered their invite yet. Wait until another admin has signed in.",
+      };
     if (runs.includes(id)) {
       if (!(await takeOffSchool(school.id, id))) return { ok: false, error: AGAIN };
       await tellRemoved(id, { from: "Karman support", school });

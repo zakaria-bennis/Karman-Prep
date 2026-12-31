@@ -22,14 +22,20 @@ export const schoolHomework = (p: {
 });
 
 /** To a student, a month before their school's last day and again in its last week. */
-export const schoolEnding = (p: { first: string | null; day: string; url: string }): Mail => ({
+export const schoolEnding = (p: {
+  first: string | null;
+  day: string;
+  /** Free's questions start over for them that day: once a student, for good (free_questions_from). */
+  fresh: boolean;
+  url: string;
+}): Mail => ({
   subject: `Your school's Pro ends ${p.day}`,
   peek: "What you have done stays yours.",
   picture: "lake-day",
   title: `Your school's time ends ${p.day}`,
   body: [
     `${p.first ? `${p.first}, your` : "Your"} school's time with Karman ends ${p.day}. Until then, nothing changes.`,
-    `After that you're on the Free plan, with ${FREE_PLAN.questionLimit} new questions. Your scores, mistakes and progress stay.`,
+    `After that you're on the Free plan${p.fresh ? `, with ${FREE_PLAN.questionLimit} new questions` : ""}. Your scores, mistakes and progress stay.`,
     { button: "Open Karman", href: p.url },
   ],
   foot: "Questions? Your teacher can help.",
@@ -48,7 +54,7 @@ export const schoolTimeEnds = (p: {
   title: `Your school's time ends ${p.day}`,
   body: [
     `${p.school}'s time with Karman ends ${p.day}. Until then, nothing changes.`,
-    `After that, your students start the Free plan, with ${FREE_PLAN.questionLimit} new questions each. Your classes stay.`,
+    "After that, your students move to the Free plan. Your classes stay.",
     p.admin
       ? "To keep going, reply to this email and we'll send an invoice."
       : "Your school's admin can keep it going.",

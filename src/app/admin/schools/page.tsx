@@ -22,7 +22,7 @@ import { formatPhone } from "@/lib/marketing/lead-rules";
 import { formatLongDate, type Standing } from "@/lib/school/terms";
 import { ManageSchool, SettleRequest } from "./ManageSchool";
 import { NewSchool } from "./NewSchool";
-import { nextLastDay, oneYearOut } from "./schemas";
+import { nextLastDay, oneYearOut, sameLastDay } from "./schemas";
 
 export const metadata: Metadata = { title: "Schools | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -150,7 +150,11 @@ export default async function SchoolsPage({
                     <>
                       {focus === s.id && <Chip tone="good">New</Chip>}
                       <Chip tone={tone}>{word}</Chip>
-                      <ManageSchool school={s} nextDay={nextLastDay(s.until, new Date(now))} />
+                      <ManageSchool
+                        school={s}
+                        paidDay={nextLastDay(s.until, new Date(now))}
+                        sameDay={sameLastDay(s.until, new Date(now))}
+                      />
                     </>
                   }
                 />

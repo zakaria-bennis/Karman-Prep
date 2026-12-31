@@ -29,7 +29,7 @@ export const SCHOOL_ROWS: Row[] = [
     "school-ending",
     "A month and a week before their school's time ends",
     "mail/runs/school.ts",
-    school.schoolEnding({ first: "Maya", day: "June 30", url: URL }),
+    school.schoolEnding({ first: "Maya", day: "June 30", fresh: true, url: URL }),
   ],
   [
     "tutor",

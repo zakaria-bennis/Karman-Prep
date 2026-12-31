@@ -1,6 +1,5 @@
 // A line at the top of Today and School when the school's time is nearly over, or is: students drop to
 // Free that day, and only Billing said so.
-import { FREE_PLAN } from "@/lib/marketing/offer";
 import type { SchoolContext } from "@/lib/school/access";
 import { SOON_DAYS } from "@/lib/school/ending";
 import { formatLongDate, timeLeft } from "@/lib/school/terms";
@@ -17,9 +16,7 @@ export function SchoolTime({ ctx, now }: { ctx: SchoolContext; now: Date }) {
   return (
     <p className={s.time} role="status">
       {`Your school's time with Karman ${over ? "ended" : "ends"} ${day}.`}{" "}
-      {over
-        ? "Students are on the Free plan now."
-        : `After that, students start the Free plan, with ${FREE_PLAN.questionLimit} new questions.`}{" "}
+      {over ? "Students are on the Free plan now." : "After that, students move to the Free plan."}{" "}
       {ctx.role === "admin" ? (
         <Way href="/school/billing">See Billing</Way>
       ) : (

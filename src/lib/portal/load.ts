@@ -37,7 +37,7 @@ import { loadEntry } from "@/lib/score-reports/entry";
 import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { besideClass, hasStudyPlan, ownDone, planAnswers, withSetWork } from "./own-plan";
-import { endingToSay, ENDING_SEEN } from "@/lib/school/ending";
+import { endingFor } from "@/lib/plans/free-start";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { examOpensAt } from "./exam-hold";
@@ -670,7 +670,7 @@ export async function loadPortalData(
     workshops,
     meetings: ctx.meetings,
     inSchool: ctx.inSchool,
-    schoolEnding: endingToSay(ctx.schoolEnds ?? null, today, settings?.prefs?.[ENDING_SEEN]),
+    schoolEnding: await endingFor(ctx, today, settings?.prefs),
     skills,
     student: sittings ? { ...student, sittings } : student,
     ...(later ? { sittingsLater: later } : {}),

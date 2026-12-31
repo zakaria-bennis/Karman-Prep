@@ -93,7 +93,8 @@ const close = {
   error: null as { message: string } | null,
   calls: [] as { p_school_id: string; p_class_id: string; p_actor_id: string }[],
 };
-/** Calls of the two steps that answer plainly. */
+/** Calls of the three steps that answer plainly; `stuck` fails them. */
+let stuck = false;
 const steps: { name: string; args: Record<string, unknown> }[] = [];
 async function rpc(name: string, args: Record<string, unknown>) {
   // the database answers after a moment, so two requests at once interleave as they would
@@ -102,9 +103,10 @@ async function rpc(name: string, args: Record<string, unknown>) {
     close.calls.push(args as (typeof close.calls)[number]);
     return close.error ? { data: null, error: close.error } : { data: close.left, error: null };
   }
-  if (name === "reopen_school_class" || name === "move_school_student") {
+  if (["reopen_school_class", "move_school_student", "leave_school_class"].includes(name)) {
     steps.push({ name, args });
-    return { data: name === "move_school_student" ? true : 3, error: null };
+    if (stuck) return { data: null, error: { message: "grants down" } };
+    return { data: name === "reopen_school_class" ? 3 : true, error: null };
   }
   if (name !== "claim_school_nudges") throw new Error(`unexpected rpc ${name}`);
   const asked = args.p_student_ids as string[];
@@ -128,7 +130,6 @@ vi.mock("@/lib/school/email", () => ({
   sendNudgeEmail: vi.fn(async () => false),
   sendInviteEmail: vi.fn(async () => false),
 }));
-vi.mock("@/lib/school/plan-bridge", () => ({ revokeSchoolPracticeIfUnseated: vi.fn() }));
 vi.mock("@/lib/school/teachers", async (actual) => ({
   ...(await actual<typeof import("@/lib/school/teachers")>()),
   isMember: vi.fn(async (_s: string, id: string) => id === OTHER_USER),
@@ -160,6 +161,7 @@ beforeEach(() => {
   close.error = null;
   close.calls.length = 0;
   steps.length = 0;
+  stuck = false;
   failing.clear();
   failingWrites.clear();
 });
@@ -625,37 +627,29 @@ describe("moving a student", () => {
 });
 
 describe("removing a student", () => {
-  it("reports the removal when ending the plan fails", async () => {
+  it("takes the seat and its Pro in one step, and says so only when both are done", async () => {
     rows.school_seats = {
       id: OTHER_USER,
       class_id: MINE,
       student_user_id: OTHER_USER,
-      student: { clerk_id: "clerk_kai", first_name: "Kai" },
+      student: { first_name: "Kai" },
     };
-    const { revokeSchoolPracticeIfUnseated } = await import("@/lib/school/plan-bridge");
-    vi.mocked(revokeSchoolPracticeIfUnseated).mockRejectedValueOnce(new Error("grants down"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: true,
       message: "Kai left Period 3.",
     });
-    expect(writes).toEqual([{ table: "school_seats", op: "update" }]);
-  });
-
-  it("ends no plan when the seat could not be removed", async () => {
-    rows.school_seats = {
-      id: OTHER_USER,
-      class_id: MINE,
-      student_user_id: OTHER_USER,
-      student: { clerk_id: "clerk_kai", first_name: "Kai" },
-    };
-    failingWrites.add("school_seats");
-    const { revokeSchoolPracticeIfUnseated } = await import("@/lib/school/plan-bridge");
-    vi.mocked(revokeSchoolPracticeIfUnseated).mockClear();
+    expect(steps).toEqual([
+      {
+        name: "leave_school_class",
+        args: { p_school_id: "school-1", p_seat_id: OTHER_USER, p_actor_id: ME },
+      },
+    ]);
+    stuck = true;
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: false,
       message: "We couldn't remove them. Try again.",
     });
-    expect(revokeSchoolPracticeIfUnseated).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
   });
 });

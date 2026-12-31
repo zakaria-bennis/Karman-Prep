@@ -102,8 +102,20 @@ describe("a school's admins", () => {
     expect((await remove(ASKED)).ok).toBe(false);
     expect(t.off).not.toHaveBeenCalled();
   });
-  it("takes one off, or cancels the invite of one who never came", async () => {
+  it("the last who has signed in stays while the other is only invited", async () => {
     world({ school_members: [{ user_id: DANA }], school_invites: [{ id: ASKED }] });
+    expect(await remove(DANA)).toEqual({
+      ok: false,
+      error: "Nobody else has answered their invite yet. Wait until another admin has signed in.",
+    });
+    expect(t.off).not.toHaveBeenCalled();
+    expect((await remove(ASKED)).ok).toBe(true);
+  });
+  it("takes one off, or cancels the invite of one who never came", async () => {
+    world({
+      school_members: [{ user_id: DANA }, { user_id: SCHOOL }],
+      school_invites: [{ id: ASKED }],
+    });
     expect((await remove(DANA)).ok).toBe(true);
     expect(t.off).toHaveBeenCalledWith(SCHOOL, DANA);
     expect((await remove(ASKED)).ok).toBe(true);

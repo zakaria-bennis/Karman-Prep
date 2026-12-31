@@ -12,8 +12,8 @@ export type SchoolRole = "admin" | "teacher";
 const INVITE_DAYS = 14;
 export const inviteEnds = () => new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString();
 
-/** Keeps one, or starts the days over of the one that is open for this email, which keeps the role it was made
- *  with. Null when it could not be saved. */
+/** Keeps one, or starts the days over of the one that is open for this email. That one keeps the role it was made
+ *  with, but a teacher's becomes an admin's when an admin is asked for. Null when it could not be saved. */
 export async function saveInvite(p: {
   schoolId: string;
   /** Lower case. */
@@ -43,7 +43,10 @@ export async function saveInvite(p: {
     console.error("[school] invite failed", error.message);
     return null;
   }
-  const { data, error: unsaved } = await open({ expires_at: inviteEnds() }).select("role");
+  const { data, error: unsaved } = await open({
+    expires_at: inviteEnds(),
+    ...(p.role === "admin" ? { role: p.role } : {}),
+  }).select("role");
   const invite = data?.[0] as { role: SchoolRole } | undefined;
   if (unsaved || !invite) {
     console.error("[school] invite not sent again", unsaved?.message);

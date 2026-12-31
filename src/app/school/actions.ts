@@ -20,7 +20,6 @@ import { sendNudgeEmail } from "@/lib/school/email";
 import { questionsForClass } from "@/lib/school/class-questions";
 import { SCHOOL_HOMEWORK_KINDS, homeworkTitle } from "@/lib/school/homework";
 import { meetingSchema } from "@/lib/school/meeting";
-import { revokeSchoolPracticeIfUnseated } from "@/lib/school/plan-bridge";
 import { tellHanded } from "@/lib/school/member-news";
 import { isMember } from "@/lib/school/teachers";
 import { formatLongDate, makeJoinCode } from "@/lib/school/terms";
@@ -376,7 +375,7 @@ async function seatFor(ctx: Awaited<ReturnType<typeof requireSchoolContext>>, se
   const { data: seat } = await untypedAdmin()
     .from("school_seats")
     .select(
-      "id, class_id, student_user_id, student:users!school_seats_student_user_id_fkey (clerk_id, first_name)"
+      "id, class_id, student_user_id, student:users!school_seats_student_user_id_fkey (first_name)"
     )
     .eq("id", seatId)
     .eq("school_id", ctx.school.id)
@@ -419,30 +418,18 @@ export async function removeStudent(input: { seatId: string }): Promise<Result> 
   const found = id.success ? await seatFor(ctx, id.data) : null;
   if (!found) return fail("That student was not found.");
   const { seat, cls } = found;
-  const { error } = await untypedAdmin()
-    .from("school_seats")
-    .update({ removed_at: new Date().toISOString(), removed_by_user_id: ctx.viewer.userId })
-    .eq("id", seat.id);
-  if (error) return fail("We couldn't remove them. Try again.");
-  const raw = seat.student as unknown;
-  const student = (Array.isArray(raw) ? raw[0] : raw) as {
-    clerk_id: string;
-    first_name: string | null;
-  } | null;
-  // The seat is removed, so the student has left: that is what the teacher is told. Ending the school's Pro
-  // after it is reported in the logs, never as a failed removal (the plan still ends on the school's last
-  // day: plan-bridge.ts).
-  if (student) {
-    try {
-      await revokeSchoolPracticeIfUnseated({
-        studentClerkId: student.clerk_id,
-        studentUserId: seat.student_user_id as string,
-        schoolId: ctx.school.id,
-      });
-    } catch (e) {
-      console.error("[school] removed seat's plan not ended", { seatId: seat.id, error: e });
-    }
+  // the seat and, with their last one, the school's Pro go in one step: both or neither (leave_school_class)
+  const { data: left, error } = await untypedAdmin().rpc("leave_school_class", {
+    p_school_id: ctx.school.id,
+    p_seat_id: seat.id,
+    p_actor_id: ctx.viewer.userId,
+  });
+  if (error || !left) {
+    if (error) console.error("[school] student not removed", error.message);
+    return fail("We couldn't remove them. Try again.");
   }
+  const raw = seat.student as unknown;
+  const student = (Array.isArray(raw) ? raw[0] : raw) as { first_name: string | null } | null;
   refresh();
   return { ok: true, message: `${student?.first_name ?? "The student"} left ${cls.name}.` };
 }

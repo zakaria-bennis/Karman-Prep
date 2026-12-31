@@ -123,9 +123,11 @@ export function upgradeWords(what: Locked, planId: PlanId): { title: string; say
 }
 
 /** What a locked thing says to a student in a school's class: what it is, and nothing to buy. */
-export function schoolWords(what: Locked, planId: PlanId): { title: string; say: string } {
+export function schoolWords(what: Locked | "days", planId: PlanId): { title: string; say: string } {
   const over = planId === "free";
-  const title: Record<Locked, string> = {
+  const title: Record<Locked | "days", string> = {
+    // a task of the study plan after Free's first days (HomeworkBits.tsx)
+    days: "The rest of your study plan isn't on the Free plan",
     questions: `That's your ${FREE_PLAN.questionLimit} free questions`,
     exam: over
       ? "This exam isn't on the Free plan"
