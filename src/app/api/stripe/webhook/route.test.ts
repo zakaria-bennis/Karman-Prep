@@ -46,7 +46,9 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 }));
 vi.mock("@/lib/billing/welcome", () => ({ welcomeStudent: m.welcome }));
 const ended = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/mail/billing", () => ({ planEnded: ended }));
+vi.mock("@/lib/mail/plan-told", () => ({}));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: m.hours }));
 vi.mock("@/lib/reserve/service", () => ({

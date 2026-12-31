@@ -85,6 +85,10 @@ const mails = vi.hoisted(() => ({
   refunded: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/mail/billing", () => mails);
+const told = vi.hoisted(() => ({ refund: vi.fn(async (_: Record<string, unknown>) => {}) }));
+vi.mock("@/lib/mail/plan-told", () => ({ refundTold: told.refund }));
+const renewed = vi.hoisted(() => vi.fn(async (..._: unknown[]) => {}));
+vi.mock("./renewals", () => ({ onRenewalInvoice: renewed }));
 const parent = vi.hoisted(() => ({ payer: vi.fn(async () => null as { email: string } | null) }));
 vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: parent.payer }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: fakeDb }));
@@ -264,13 +268,14 @@ describe("a cohort installment", () => {
     );
   });
 
-  it("ignores an invoice that is not an installment", async () => {
+  it("hands an invoice that is not an installment to the renewing plans", async () => {
     stripe.subscriptions.retrieve.mockResolvedValue({
       id: "sub_pro",
       metadata: { planId: "pro" },
       schedule: null,
     });
     await onInstallmentInvoice(invoice(), false);
+    expect(renewed).toHaveBeenCalledWith(invoice(), expect.any(String), false);
     expect(db.writes).toHaveLength(0);
     expect(alerts.sent).toHaveLength(0);
   });
@@ -297,6 +302,9 @@ describe("a refund", () => {
       expect.arrayContaining(["source_ref=cs_deposit", "revoked_at is null"])
     );
     expect(alerts.sent[0].lines[1]).toBe("That is the whole payment, so the plan was taken back.");
+    expect(told.refund).toHaveBeenCalledWith(
+      expect.objectContaining({ clerkId: "user_1", cohort: false })
+    );
   });
 
   it("a package taken back: the alert lists the sessions still booked, and cancels none", async () => {

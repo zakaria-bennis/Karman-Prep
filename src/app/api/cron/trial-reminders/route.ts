@@ -8,7 +8,8 @@
 // (src/lib/tutor-portal/zoom-hour.ts), and then whether each such Zoom is still set up as it must be, every six
 // hours. And any email about a called-off workshop that was refused the
 // first time (src/lib/workshops/called-off.ts), and any alert to the founder that was not sent
-// (src/lib/billing/alerts.ts).
+// (src/lib/billing/alerts.ts). And the notice a week before a longer Pro plan renews or ends
+// (src/lib/billing/renewal-notice.ts).
 //
 // Auth: Bearer CRON_SECRET (same pattern as the other crons).
 // Schedule: "0 * * * *" in wrangler.toml, dispatched by scripts/build/patch-cf-worker.mjs.
@@ -16,6 +17,7 @@
 
 import { NextResponse } from "next/server";
 import { sendWaitingAlerts } from "@/lib/billing/alerts";
+import { sendRenewalNotices } from "@/lib/billing/renewal-notice";
 import { sendTrialReminders } from "@/lib/billing/trial-reminder";
 import { runRemindersNow } from "@/lib/session-reminders/cron";
 import { withCronInstrumentation } from "@/lib/observability/cron";
@@ -35,8 +37,9 @@ export const POST = withCronInstrumentation("trial-reminders", async (req: Reque
     zoomHour(),
     tellAllCalledOff(),
     sendWaitingAlerts(),
+    sendRenewalNotices(),
   ]);
   const sent = await sendTrialReminders().finally(() => others);
-  const [sessions, zoom, calledOff, alerts] = await others;
-  return NextResponse.json({ sent, sessions, calledOff, alerts, ...zoom });
+  const [sessions, zoom, calledOff, alerts, renewals] = await others;
+  return NextResponse.json({ sent, sessions, calledOff, alerts, renewals, ...zoom });
 });

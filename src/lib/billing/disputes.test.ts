@@ -15,6 +15,7 @@ const t = vi.hoisted(() => ({
   installment: null as Record<string, unknown> | null,
   canceled: vi.fn(),
   schedules: vi.fn(async () => ({ data: [] })),
+  told: vi.fn(async (_: Record<string, unknown>) => {}),
   alert: vi.fn(async (_k: string, _kind: string, _t: { subject: string; lines: string[] }) => {}),
 }));
 vi.mock("server-only", () => ({}));
@@ -65,6 +66,8 @@ vi.mock("./alerts", () => ({
   }),
 }));
 vi.mock("@/lib/mail/billing", () => ({}));
+vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: async () => null }));
+vi.mock("@/lib/mail/plan-told", () => ({ disputeTold: t.told }));
 
 import { onDispute } from "./disputes";
 import { setCohortPaused } from "./stripe-events";
@@ -141,6 +144,8 @@ describe("a package", () => {
     expect(t.alert.mock.lastCall![0]).toBe("dispute:dp_1:held");
     expect(said().subject).toBe("Payment DISPUTED: $2,495, Dana Lee, answer by January 8");
     expect(said().lines.join("\n")).toMatch(/for Private 20[^]*is paused until[^]*still booked/);
+    // the payer and the student hear it too (mail/plan-told.ts)
+    expect(t.told.mock.calls.at(-1)![0]).toMatchObject({ back: false, clerkId: "c_kid" });
   });
 
   it("comes back when the bank sides with Karman, however often Stripe says so", async () => {
@@ -168,6 +173,7 @@ describe("a package", () => {
     expect(grant().revoked_at).toBeNull();
     expect(said().lines.join("\n")).toContain("Nothing was paused");
     expect(said().lines.join("\n")).not.toContain("back on");
+    expect(t.told).not.toHaveBeenCalled();
   });
 
   it("never gives back what something else took", async () => {

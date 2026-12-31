@@ -1,3 +1,4 @@
+import { dropTermChange } from "@/lib/portal/next-term";
 import "server-only";
 // What Clerk tells us about an account after sign-up (/api/webhooks/clerk): a new email or name, and a deleted
 // account. Throws when our database or Stripe could not be written, so Clerk sends the event again.
@@ -68,8 +69,11 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
       left.push(p.plan_id);
       continue;
     }
-    if (!p.cancel_at_period_end)
+    if (!p.cancel_at_period_end) {
+      // Stripe ends no plan with a change of length waiting on it
+      await dropTermChange(await stripe.subscriptions.retrieve(p.stripe_subscription_id));
       await stripe.subscriptions.update(p.stripe_subscription_id, { cancel_at_period_end: true });
+    }
     ended.push(p.plan_id);
   }
   await alertUntilSent(`clerk-deleted:${clerkId}`, "account-deleted", {

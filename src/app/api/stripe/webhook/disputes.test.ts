@@ -26,6 +26,7 @@ vi.mock("@/lib/checkout/package-rules", () => ({}));
 vi.mock("@/lib/checkout/plan-pay", () => ({}));
 vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({}));
 vi.mock("@/lib/mail/billing", () => ({}));
+vi.mock("@/lib/mail/plan-told", () => ({}));
 vi.mock("@/lib/plans", () => ({}));
 vi.mock("@/lib/reserve/service", () => ({}));
 vi.mock("@/lib/schedule/hours", () => ({}));
