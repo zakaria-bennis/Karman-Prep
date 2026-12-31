@@ -242,7 +242,11 @@ describe("the parent's guarantee after the plan has ended", () => {
     ...over,
   });
   /** The SAT was November 7, so the Cohort is over and its claim is open to January 6. */
-  const after = async (now: string, claims: Record<string, unknown>[] = []) => {
+  const after = async (
+    now: string,
+    claims: Record<string, unknown>[] = [],
+    subscriptions: Record<string, unknown>[] = []
+  ) => {
     vi.setSystemTime(new Date(now));
     reset({
       guarantee_starts: [saved(1180, "report")],
@@ -260,6 +264,20 @@ describe("the parent's guarantee after the plan has ended", () => {
         : [],
     });
     tables.users[0].sat_test_date = SAT;
+    if (subscriptions.length) {
+      // on Pro toward a later SAT: the Cohort's own day is its class's
+      tables.subscriptions = subscriptions;
+      tables.users[0].sat_test_date = "2027-06-05";
+      tables.cohorts = [{ id: "k1", tier: "small_group", sat_date: SAT }];
+      tables.cohort_members = [
+        {
+          cohort_id: "k1",
+          user_id: tables.users[0].id,
+          joined_at: "2026-09-01T00:00:00Z",
+          left_at: null,
+        },
+      ];
+    }
     return (await loadParentView(ctx, ctx.children[0]!, {}, new Date(now))).child!;
   };
   beforeEach(() => {
@@ -288,6 +306,26 @@ describe("the parent's guarantee after the plan has ended", () => {
     expect(pageOf("guarantee", paid)).toBe("guarantee");
     expect(paid.claim?.status).toBe("approved");
     expect(paid.claim?.say).toBe("Everything you paid goes back to the way you paid.");
+  });
+
+  it("gives way to Pro's own guarantee for a student who went on to Pro, once the claim days are over", async () => {
+    const pro = {
+      id: "sub_row_invented",
+      user_id: KID,
+      plan_id: "pro",
+      status: "active",
+      current_period_end: "2027-06-01T00:00:00Z",
+      created_at: "2026-11-10T00:00:00Z",
+      trial_end: null,
+      canceled_at: null,
+      stripe_subscription_id: "sub_invented",
+    };
+    const refused = [claim({ status: "refused", reason: "The name does not match." })];
+    const inDays = await after("2026-12-20T15:00:00Z", refused, [pro]);
+    expect(inDays).toMatchObject({ planId: "pro", promisePlan: "cohort" });
+    const later = await after("2027-03-01T15:00:00Z", refused, [pro]);
+    expect(later.pro).not.toBeNull();
+    expect(later).toMatchObject({ promise: null, claim: null });
   });
 
   it("stays through the claim's 60 days with nothing sent, and goes after them", async () => {

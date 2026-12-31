@@ -250,8 +250,12 @@ async function loadChild(
   if (data.proGuarantee?.workUnread) failed.add("guarantee");
   const planId = data.planId as PlanId;
   const guaranteed = isPromisePlan(planId);
-  // after the plan too, while a claim can still be made or one was: the page and its email's button stay
-  const covered = guaranteed || !!data.claimPlan || !!data.guaranteeStays;
+  // after the plan too, while a claim can still be made or one was: the page and its email's button stay (as the
+  // student's own folder does, settingsFolders.ts: once the claim days are over, Pro's guarantee is the one shown)
+  const covered =
+    guaranteed ||
+    !!data.claimPlan ||
+    (!!data.guaranteeStays && data.proGuarantee?.covered !== true);
   const official = covered
     ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
     : NO_START;
