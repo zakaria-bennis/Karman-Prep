@@ -19,6 +19,7 @@ const WHY: Record<string, string> = {
   plan: "They have a plan that still charges. End it in Stripe first, so nobody keeps paying.",
   session: "They have a session coming up. Cancel it first, so their tutor knows.",
   claim: "They have a guarantee claim waiting. Decide it first.",
+  school: "They are their school's only admin. Make someone else an admin first.",
 };
 
 async function erase(db: UntypedAdmin, userId: string, check: boolean) {
@@ -27,6 +28,34 @@ async function erase(db: UntypedAdmin, userId: string, check: boolean) {
   const why = WHY[error.message.match(/erase_person: (\w+)/)?.[1] ?? ""];
   if (why) throw new CannotErase(why);
   throw new Error(`erase: ${error.message}`);
+}
+
+/** Whether a school would be left with nobody to run it. */
+async function onlySchoolAdmin(db: UntypedAdmin, userId: string): Promise<boolean> {
+  const mine = await db.from("school_members").select("school_id, role").eq("user_id", userId);
+  if (mine.error) throw new Error(`erase school: ${mine.error.message}`);
+  for (const { school_id, role } of (mine.data ?? []) as { school_id: string; role: string }[]) {
+    if (role !== "admin") continue;
+    const others = await db
+      .from("school_members")
+      .select("role")
+      .eq("school_id", school_id)
+      .neq("user_id", userId);
+    if (others.error) throw new Error(`erase school: ${others.error.message}`);
+    const left = (others.data ?? []) as { role: string }[];
+    if (left.some((m) => m.role === "admin")) continue;
+    if (left.length > 0) return true;
+    // alone there: only its students still count on them
+    const seats = await db
+      .from("school_seats")
+      .select("id")
+      .eq("school_id", school_id)
+      .is("removed_at", null)
+      .limit(1);
+    if (seats.error) throw new Error(`erase school: ${seats.error.message}`);
+    if (seats.data?.length) return true;
+  }
+  return false;
 }
 
 /** Asks Stripe, not our copy of it: the Cohort's deposit plan charges from a schedule that only Stripe has. */
@@ -108,6 +137,7 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   if (error) throw new Error(`erase: ${error.message}`);
   if (!who) throw new CannotErase(WHY.not_found);
   await erase(db, userId, true);
+  if (await onlySchoolAdmin(db, userId)) throw new CannotErase(WHY.school);
   if (await stillCharging(db, who.clerk_id)) throw new CannotErase(WHY.plan);
   // read while the rows are there; told once they are gone
   const told = await whoToTell(userId);
