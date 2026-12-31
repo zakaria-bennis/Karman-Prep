@@ -90,8 +90,8 @@ export default function Portal({
   const formOf = (form: NavForm) => {
     const items = form === "rail" ? railOf(child).filter((p) => p !== "account") : barOf(child);
     // a page the menu has no place for (a day, a taught family's Guarantee on a phone) is opened from
-    // Home, so Home stays lit; the rail's Account is the profile at its foot
-    const under = items.includes(page) || page === "account" ? page : "home";
+    // Progress, so Progress stays lit; the rail's Account is the profile at its foot
+    const under = items.includes(page) || page === "account" ? page : "progress";
     return { items, at: items.indexOf(under) };
   };
   // the form the scripts drive: the rail, also while the screen is not known
@@ -372,7 +372,7 @@ export default function Portal({
                 {child.firstName}
               </h1>
             ) : child && page === "day" ? (
-              <PageBar from="Home" onBack={() => go("home")} name={LABEL.day} />
+              <PageBar from={LABEL.progress} onBack={() => go("progress")} name={LABEL.day} />
             ) : (
               <h1 className={shell.title} key={page}>
                 {child || page === "account" ? LABEL[page] : "Welcome"}

@@ -65,27 +65,12 @@ const CHEVRON = (
 );
 
 /** The way to more, beside a panel's heading: plain words and a chevron. */
-export function More({
-  children,
-  onClick,
-  href,
-}: {
-  children: ReactNode;
-  onClick?: () => void;
-  href?: string;
-}) {
-  if (href)
-    return (
-      <a className={styles.more} href={href} target="_blank" rel="noreferrer">
-        {children}
-        {CHEVRON}
-      </a>
-    );
+export function More({ children, href }: { children: ReactNode; href: string }) {
   return (
-    <button type="button" className={styles.more} onClick={onClick}>
+    <a className={styles.more} href={href} target="_blank" rel="noreferrer">
       {children}
       {CHEVRON}
-    </button>
+    </a>
   );
 }
 

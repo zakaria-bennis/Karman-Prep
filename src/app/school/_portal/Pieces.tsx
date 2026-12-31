@@ -16,6 +16,8 @@ export interface PieceView {
   done: number;
   of: number;
   late: boolean;
+  /** Its own page, when that is not the homework's (a practice done in class). */
+  href?: string;
 }
 
 export function Pieces({ pieces }: { pieces: readonly PieceView[] }) {
@@ -24,7 +26,7 @@ export function Pieces({ pieces }: { pieces: readonly PieceView[] }) {
       {pieces.map((x) => (
         <li key={x.id}>
           <Way
-            href={`/school/homework/${x.id}`}
+            href={x.href ?? `/school/homework/${x.id}`}
             className={w.piece}
             data={{ kind: x.kind }}
             label={`${x.title}. ${x.line}. ${outOf(x.done, x.of)} done`}

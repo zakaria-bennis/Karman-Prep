@@ -19,6 +19,7 @@ import type { RunView } from "@/lib/assembler/run-types";
 import { trackServer } from "@/lib/analytics/server";
 import { saveSignals } from "@/lib/assembler/signals-store";
 import { PaceError } from "@/lib/assembler/pace-guard";
+import { PRACTICE_ENDED, PRACTICE_OVER } from "@/lib/play/nothing-to-review";
 import { starting, studentId } from "@/lib/play/server/student-id";
 
 export type RunActionResult<T> =
@@ -39,6 +40,8 @@ function failure(error: unknown): Extract<RunActionResult<never>, { ok: false }>
       error: "We could not finish that. Your saved answers are safe. Try again.",
       gone: true,
     };
+  // a practice in class that ended: a tab reopening it lets it go too
+  if (message === PRACTICE_OVER) return { ok: false, error: PRACTICE_ENDED, gone: true };
   if (error instanceof PaceError)
     return { ok: false, error: "That was very fast. Take a minute, then carry on." };
   if (message === "Student access required")

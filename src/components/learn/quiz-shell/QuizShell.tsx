@@ -550,7 +550,7 @@ export function QuizShell(props: QuizShellProps) {
                               page, above the passage (founder, 2026-12-20) */}
                           {layout !== "wide" && (
                             <QuestionHeader
-                              number={index + 1}
+                              number={props.number ?? index + 1}
                               generated={props.generated?.[q.id] === true ? q.id : undefined}
                               mode={mode}
                               bookmarked={!!s.saved[q.id]}
@@ -570,7 +570,7 @@ export function QuizShell(props: QuizShellProps) {
                       <>
                         <QuestionContent
                           q={q}
-                          number={index + 1}
+                          number={props.number ?? index + 1}
                           mode={mode}
                           ws={shownWorkspace(ws, shuffled)}
                           review={review}
@@ -642,10 +642,10 @@ export function QuizShell(props: QuizShellProps) {
                     onOpenNavigator={() => !props.forwardOnly && setDialog("nav")}
                     centre={checking ? <span aria-hidden="true" /> : progress}
                     primary={
-                      hints ? (
+                      hints || props.beside ? (
                         // side by side: the bar spreads what stands on its own (founder, 2026-12-25)
                         <div className={styles.barEnd}>
-                          <HintButton key={q.id} hints={hints} />
+                          {props.beside ?? <HintButton key={q.id} hints={hints!} />}
                           {primary}
                         </div>
                       ) : (
