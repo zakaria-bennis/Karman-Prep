@@ -32,6 +32,8 @@ const OPEN: Record<string, string> = {
   "src/app/api/email/subscribe/route.ts#POST": "public form, limited by address",
   "src/app/api/numbers/route.ts#GET": "the secret key in the Authorization header; counts only",
   "src/app/api/lessons/film/[pass]/route.ts#GET": "the signed pass in the address",
+  "src/app/api/recordings/[pass]/route.ts#GET":
+    "the signed pass in the address, given for 15 minutes",
   "src/app/api/photo/route.ts#GET": "the code beside the student's work",
   "src/app/api/photo/route.ts#POST": "the code beside the student's work",
   "src/app/api/up/route.ts#GET": "says whether the site answers",
@@ -67,6 +69,7 @@ const BY_HAND: Record<string, string> = {
   "src/app/api/email/stop/route.ts#GET": "the signature covers what is read",
   "src/app/api/email/stop/route.ts#POST": "the signature covers what is read",
   "src/app/api/lessons/film/[pass]/route.ts#GET": "the signature covers what is read",
+  "src/app/api/recordings/[pass]/route.ts#GET": "the signature covers what is read",
   "src/app/api/photo/route.ts#GET": "the code must have a code's shape",
   "src/app/api/tutor/link/[service]/callback/route.ts#GET": "the state must match the cookie",
   "src/app/api/tutor/link/[service]/start/route.ts#GET": "one of a list of services",
