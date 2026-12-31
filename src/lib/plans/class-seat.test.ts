@@ -149,6 +149,25 @@ it("a class the student was absent from is missed for them, whatever the class's
   expect(status).toMatchObject({ absent: "no_show", there: "completed", unmarked: "completed" });
 });
 
+it("a class missed and made up at a workshop says so, and still reads as missed", async () => {
+  open([]);
+  const [own] = state.tables.sessions;
+  state.tables.sessions = [
+    { ...own, id: "gone", status: "completed", scheduled_start: iso(-90), scheduled_end: iso(-89) },
+  ];
+  state.tables.class_attendance = [
+    { session_id: "gone", student_user_id: MADE_UP.userId, present: false },
+  ];
+  state.tables.live_events = [
+    { id: "w", kind: "workshop", starts_at: iso(-20), ends_at: iso(-19), cancelled_at: null },
+  ];
+  state.tables.live_event_rsvps = [{ event_id: "w", user_id: MADE_UP.userId, joined_at: iso(-20) }];
+  state.db = memorySupabase(state.tables);
+  const child = { id: MADE_UP.userId, clerkId: ME, firstName: "Ada", name: "Ada" };
+  const { past } = await sessionsFor(untypedAdmin(), child, new Date(now));
+  expect(past).toMatchObject([{ id: "gone", status: "no_show", madeUp: true }]);
+});
+
 it("a purchase that is off is paused, until its seat is cancelled: then it was refunded", async () => {
   open([bought(null)]);
   expect(await cohortPaused(ME)).toBe(false);
@@ -341,7 +360,7 @@ describe("what a class student and their parent are shown", () => {
   it("a workshop's link comes with a saved spot", async () => {
     open([]);
     expect((await calendar()).workshops.map((w) => [w.saved, w.joinUrl])).toEqual([
-      [true, "https://zoom.example/w1"],
+      [true, "/api/workshops/w1/join"],
       [false, null],
     ]);
     open([], (table) => table === "live_event_rsvps");

@@ -60,6 +60,8 @@ export interface ProClaim {
   reason: string | null;
   /** What it gives. "refund" only for a student who started under the earlier rules. */
   remedy?: Remedy;
+  /** The final report it was sent with. */
+  reportId?: string;
 }
 
 export type ItemKey = "pro" | "daily" | "exams";
@@ -232,6 +234,8 @@ export type ClaimRefusal =
   | "sat-late"
   | "sent-late"
   | "kept"
+  /** A claim with this very report was refused. */
+  | "answered"
   | "claimed";
 
 /** Whether this final report is owed the free Pro. `owed: true` means every rule is met and the

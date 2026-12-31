@@ -130,13 +130,16 @@ export async function sendReviewSet(
   return !!data;
 }
 
-/** The sets the student was sent in the last five weeks, newest first, with whether each is done. */
+/** The sets the student was sent in the last five weeks, newest first, with whether each is done. Throws when they
+ *  cannot be read: work that was not read is never taken for work not done. */
 export async function studentSets(
   clerkId: string,
-  today: string
+  today: string,
+  /** How many weeks back. */
+  weeks = 5
 ): Promise<(ReviewSet & { done: boolean })[]> {
   const since = weekEnd(today);
-  const from = new Date(Date.parse(`${since}T00:00:00Z`) - 35 * 86_400_000)
+  const from = new Date(Date.parse(`${since}T00:00:00Z`) - weeks * 7 * 86_400_000)
     .toISOString()
     .slice(0, 10);
   const { data, error } = await db()
@@ -146,14 +149,11 @@ export async function studentSets(
     .eq("status", "sent")
     .gte("week_of", from)
     .order("week_of", { ascending: false })
-    .limit(6)
-    .then(
-      (r) => r,
-      () => ({ data: null, error: true })
-    );
-  if (error || !data?.length) return [];
+    .limit(weeks + 1);
+  if (error) throw new Error(`review sets: ${error.message}`);
+  if (!data?.length) return [];
   const sets = (data as Row[]).map(setOf);
-  const { data: runs } = await db()
+  const { data: runs, error: unread } = await db()
     .from("quiz_runs")
     .select("scope")
     .eq("student_id", clerkId)
@@ -161,11 +161,8 @@ export async function studentSets(
       "scope",
       sets.map((s) => scopeOf(s.id))
     )
-    .not("completed_at", "is", null)
-    .then(
-      (r) => r,
-      () => ({ data: null })
-    );
+    .not("completed_at", "is", null);
+  if (unread) throw new Error(`review sets done: ${unread.message}`);
   const done = new Set(((runs ?? []) as { scope: string }[]).map((r) => r.scope));
   return sets.map((s) => ({ ...s, done: done.has(scopeOf(s.id)) }));
 }

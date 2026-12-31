@@ -16,13 +16,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { centralDay } from "@/lib/dates/test-day";
 import { GUARANTEE, PRO_GUARANTEE, proRulesFor } from "@/lib/marketing/offer";
 import { twice } from "@/lib/db/twice";
-import { getPlan, grantPlan } from "@/lib/plans";
+import { getPlan } from "@/lib/plans";
 import { requestPlanSource } from "@/lib/plans/request-source";
 import { dailyTenDays } from "@/lib/student/daily-ten";
 import { createAdminClient } from "@/lib/supabase/server";
+import { grantFreePro, paidThrough } from "./free-months";
 import {
   NO_STANDING,
-  addDays,
   claimOf,
   standingOf,
   windowOf,
@@ -51,17 +51,6 @@ async function paidPro(clerkId: string, now: Date): Promise<boolean | null> {
     console.error("[pro-guarantee] plan not read:", e instanceof Error ? e.message : e);
     return null;
   }
-}
-
-/** When the Pro they pay for now runs out, or `now` when they pay for none. Throws when it cannot be read. */
-async function paidThrough(clerkId: string, now: Date): Promise<Date> {
-  const plan = await twice(() => getPlan(clerkId, requestPlanSource(), now));
-  const ends = plan.sources.flatMap((s) =>
-    s.kind === "subscription" && s.planId === PRO_GUARANTEE.planId && s.endsAt
-      ? [Date.parse(s.endsAt)]
-      : []
-  );
-  return new Date(Math.max(now.getTime(), ...ends));
 }
 
 /** True when it was read that they do. */
@@ -116,8 +105,10 @@ interface ClaimRow {
   decided_at: string | null;
   reason: string | null;
   remedy: Remedy;
+  final_report_id: string;
 }
-const CLAIM_COLUMNS = "id, status, final_score, created_at, decided_at, reason, remedy";
+const CLAIM_COLUMNS =
+  "id, status, final_score, created_at, decided_at, reason, remedy, final_report_id";
 /** What a claim gives when it is sent, as the table stores it: free Pro. "refund" is kept for a student who
  *  started under the earlier rules (offer.ts PRO_GUARANTEE_EARLIER): the family says which, and the
  *  admin records it with the decision. */
@@ -130,6 +121,7 @@ const claimFrom = (r: ClaimRow): ProClaim => ({
   decidedAt: r.decided_at,
   reason: r.reason,
   remedy: r.remedy,
+  reportId: r.final_report_id,
 });
 
 /** The student's claim that stands (waiting or paid), else their latest refused one. Throws as well. */
@@ -333,6 +325,18 @@ const shown = (r: ReportRow) => ({
   testDate: r.corrected_at ? r.student_test_date : r.read_test_date,
 });
 
+/** Whether this final report is owed the free Pro. A refused claim does not stand in the way, except for the
+ *  report it was refused on: that one is answered. */
+function judge(standing: Standing, refused: ProClaim | null, r: ReportRow) {
+  if (refused?.reportId === r.id)
+    return { owed: false as const, why: "answered" as const, gained: null };
+  return claimOf(standing, {
+    ...{ total: shown(r).total, testDate: shown(r).testDate },
+    sentDay: centralDay(new Date(r.created_at)),
+    fake: r.review_verdict === "fake",
+  });
+}
+
 /** The days of these finished exams. */
 export const daysOfExams = (exams: readonly { completed_at: string }[]) =>
   exams.map((s) => centralDay(new Date(s.completed_at)));
@@ -423,11 +427,7 @@ export async function loadProGuarantee(
     );
     const final = reports.find((r) => r.kind === "after") ?? null;
     const verdict = final
-      ? claimOf(standing, {
-          ...{ total: shown(final).total, testDate: shown(final).testDate },
-          sentDay: centralDay(new Date(final.created_at)),
-          fake: final.review_verdict === "fake",
-        })
+      ? judge(standing, claim?.status === "refused" ? claim : null, final)
       : null;
     return {
       covered: true,
@@ -467,13 +467,9 @@ export async function sendClaim(
   const report = data as ReportRow | null;
   if (!report) return { ok: false, why: "report" };
   // a refused claim does not stand in the way of the rules; a waiting or paid one does
-  const standing =
-    view.standing.claim?.status === "refused" ? { ...view.standing, claim: null } : view.standing;
-  const verdict = claimOf(standing, {
-    ...{ total: shown(report).total, testDate: shown(report).testDate },
-    sentDay: centralDay(new Date(report.created_at)),
-    fake: report.review_verdict === "fake",
-  });
+  const refused = view.standing.claim?.status === "refused" ? view.standing.claim : null;
+  const standing = refused ? { ...view.standing, claim: null } : view.standing;
+  const verdict = judge(standing, refused, report);
   if (!verdict.owed) return { ok: false, why: verdict.why };
   const { error } = await db()
     .from("pro_guarantee_claims")
@@ -512,7 +508,7 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
   const { data, error } = await db()
     .from("pro_guarantee_claims")
     .select(
-      `${CLAIM_COLUMNS}, student_clerk_id, final_report_id, standing, pro_guarantees ( start_score, start_day, start_report_id ), score_reports ( read_total )`
+      `${CLAIM_COLUMNS}, student_clerk_id, standing, pro_guarantees ( start_score, start_day, start_report_id ), score_reports ( read_total )`
     )
     .order("created_at", { ascending: false })
     .limit(200);
@@ -522,7 +518,6 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
   }
   type Full = ClaimRow & {
     student_clerk_id: string;
-    final_report_id: string;
     standing: Partial<Standing> | null;
     pro_guarantees: { start_score: number; start_day: string; start_report_id: string } | null;
     score_reports: { read_total: number | null } | null;
@@ -651,14 +646,7 @@ export async function decideClaim(
   if (error || !saved?.length) return { ok: false, error: "That didn't save. Try again." };
   if (gives) {
     try {
-      await grantPlan({
-        userId: claim.student_clerk_id,
-        planId: "pro",
-        source: "admin",
-        sourceRef: `pro-guarantee:${claim.id}`,
-        startsAt: from.toISOString(),
-        expiresAt: `${addDays(centralDay(from), gives * 31)}T12:00:00.000Z`,
-      });
+      await grantFreePro(claim.student_clerk_id, `pro-guarantee:${claim.id}`, gives, from);
     } catch (e) {
       console.error("[pro-guarantee] free Pro not granted:", e instanceof Error ? e.message : e);
       return {

@@ -16,6 +16,12 @@ const db = {
     return { error: rpcError[a.p_check ? "check" : "rows"] ?? null };
   },
   from: (table: string) => ({
+    update: (row: object) => ({
+      eq: async () => {
+        said.push(`${table}: ${JSON.stringify(row)}`);
+        return { error: null };
+      },
+    }),
     select: () => ({
       eq: () =>
         Object.assign(
@@ -81,6 +87,7 @@ beforeEach(() => {
   reports = [{ storage_path: "a.pdf" }, { storage_path: "deleted" }];
   photos = { user_1: [[{ name: "1.png" }]], [pictureFolder("user_1")]: [[{ name: "2.png" }]] };
   rowsOf.users = [{ clerk_id: "user_1" }];
+  rowsOf.guarantee_claims = [{ status: "approved" }];
   rowsOf.scholarship_claims = [{ report_storage_driver: "r2", report_storage_key: "k" }];
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
 });
@@ -90,6 +97,8 @@ describe("erasePerson", () => {
     expect(await erasePerson("u")).toEqual({ signInGone: true });
     expect(said).toEqual([
       "check",
+      // before the files: should it be refused, nothing is lost yet
+      `guarantee_claims: {"reason":"deleted","standing":{}}`,
       "recordings: u",
       "score-reports: a.pdf",
       "claim: k",
@@ -105,6 +114,12 @@ describe("erasePerson", () => {
   it("deletes nothing while a plan still charges, and says why", async () => {
     rpcError = { check: { message: "erase_person: plan" } };
     await expect(erasePerson("u")).rejects.toThrow(/still charges/);
+    expect(said).toEqual(["check"]);
+  });
+
+  it("deletes nothing while a guarantee claim waits", async () => {
+    rowsOf.guarantee_claims = [{ status: "submitted" }];
+    await expect(erasePerson("u")).rejects.toThrow(/claim waiting/);
     expect(said).toEqual(["check"]);
   });
 

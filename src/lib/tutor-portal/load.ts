@@ -15,6 +15,7 @@ import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { chatMarksOf } from "./chat-marks";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { tutorCalendar } from "@/lib/tutor-calendar/connection";
+import { classesMissed } from "@/lib/guarantee/make-up";
 import { closedAmong } from "@/lib/chat/refunded";
 import { awayOf } from "./away";
 import { tourState } from "./tour-state";
@@ -380,9 +381,12 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     return null;
   });
   const taken = new Set((marks ?? []).map((m) => m.session_id));
-  const absences = new Map<string, number>();
-  for (const m of marks ?? [])
-    if (!m.present) absences.set(m.student_user_id, (absences.get(m.student_user_id) ?? 0) + 1);
+  // a class made up at a workshop no longer counts
+  const absences = await classesMissed(
+    d,
+    marks ?? [],
+    new Map(classSessions.map((s) => [s.id, s.scheduled_start]))
+  );
 
   const byId = new Map(students.map((s) => [s.id, s]));
   const nextAt = new Map<string, string>();

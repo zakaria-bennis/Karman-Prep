@@ -1,7 +1,9 @@
 "use client";
 
-// Settings, Guarantee: the rings a covered Pro student sees (founder's pick, 2026-12-19). The start
-// and target score with a line between them, then one round gauge per requirement.
+// Settings, Guarantee: the rings a covered student sees (founder's pick, 2026-12-19), Pro's here and the
+// Cohort's and Private's from SettingsProgramGuarantee.tsx. The start and target score with a line between
+// them, then one round gauge per requirement.
+import type { ReactNode } from "react";
 import type { Item, Standing } from "@/lib/pro-guarantee/rules";
 import { sayDay } from "@/lib/pro-guarantee/words";
 import { Group } from "./settingsControls";
@@ -13,39 +15,52 @@ const NAME: Record<Item["key"], string> = {
   exams: "Full-length exams",
 };
 const short = (d: string | null) => (d ? sayDay(d).replace(/, \d{4}$/, "") : "");
-const pct = (i: Item) => Math.min(100, Math.round((i.count / i.of) * 100));
 
-/** The score promise as a track: where they started, where the target is, and a light that
+/** The score goal as a track: where they started, where the target is, and a light that
  *  travels toward the target. */
-function Goal({ s }: { s: Standing }) {
+export function Goal({ start, target }: { start: ReactNode; target: ReactNode }) {
   return (
     <div className={styles.goal}>
       <small>Start</small>
       <small>Target</small>
-      <b>{s.start}</b>
+      <b>{start}</b>
       <i aria-hidden="true" />
-      <b>{s.target}</b>
+      <b>{target}</b>
     </div>
   );
 }
 
-/* Three round gauges side by side under the score track, then the test that closes it. */
-export function GuaranteeRings({ s, note }: { s: Standing; note?: string }) {
-  const R = 34;
-  const C = 2 * Math.PI * R;
+export interface Ring {
+  key: string;
+  name: string;
+  /** How far round it is. */
+  count: number;
+  of: number;
+  /** Met: said to a screen reader. The color stays the same. */
+  done: boolean;
+  /** What stands in it, when it is not the count over "of 12". */
+  says?: [string, string];
+}
+
+const R = 34;
+const C = 2 * Math.PI * R;
+
+/** Round gauges side by side, one a requirement. */
+export function Rings({ rings }: { rings: readonly Ring[] }) {
   return (
-    <Group>
-      <Goal s={s} />
-      <ul className={styles.rings}>
-        {s.items.map((i) => (
-          <li key={i.key} data-done={i.done || undefined}>
+    <ul className={styles.rings}>
+      {rings.map((i) => {
+        const [big, small] = i.says ?? [String(i.count), `of ${i.of}`];
+        return (
+          <li key={i.key}>
             <span
               className={styles.ring}
               role="progressbar"
-              aria-label={NAME[i.key]}
+              aria-label={i.name}
               aria-valuemin={0}
               aria-valuemax={i.of}
-              aria-valuenow={i.count}
+              aria-valuenow={Math.min(i.of, i.count)}
+              aria-valuetext={`${big} ${small}${i.done ? ", met" : ""}`}
             >
               <svg viewBox="0 0 80 80" aria-hidden="true">
                 <circle cx="40" cy="40" r={R} />
@@ -54,17 +69,27 @@ export function GuaranteeRings({ s, note }: { s: Standing; note?: string }) {
                   cy="40"
                   r={R}
                   strokeDasharray={C}
-                  strokeDashoffset={C * (1 - pct(i) / 100)}
+                  strokeDashoffset={C * (1 - Math.min(1, i.of ? i.count / i.of : 0))}
                   transform="rotate(-90 40 40)"
                 />
               </svg>
-              <b>{i.count}</b>
-              <small>of {i.of}</small>
+              <b>{big}</b>
+              <small>{small}</small>
             </span>
-            <span className={styles.ringName}>{NAME[i.key]}</span>
+            <span className={styles.ringName}>{i.name}</span>
           </li>
-        ))}
-      </ul>
+        );
+      })}
+    </ul>
+  );
+}
+
+/* Three round gauges side by side under the score track, then the test that closes it. */
+export function GuaranteeRings({ s, note }: { s: Standing; note?: string }) {
+  return (
+    <Group>
+      <Goal start={s.start} target={s.target} />
+      <Rings rings={s.items.map((i) => ({ ...i, name: NAME[i.key] }))} />
       {note ? (
         <p className={styles.foot}>{note}</p>
       ) : (

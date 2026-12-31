@@ -120,6 +120,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                         {[
                           m.predicted ? `Predicted ${m.predicted}` : "No predicted score yet",
                           m.attended === null ? null : `${m.attended} attended, ${m.missed} missed`,
+                          m.madeUp ? `${m.madeUp} made up at a workshop` : null,
                           m.start === "unknown"
                             ? "start could not be read"
                             : g?.target

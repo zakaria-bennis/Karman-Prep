@@ -45,6 +45,8 @@ export const KEPT: Record<string, string> = {
   "work_photo_codes.student_id": "an id; the row is gone within a day, whoever it is",
   "subscriptions.user_id": "a payment record",
   "refunds.user_id": "a payment record",
+  "guarantee_claims.student_clerk_id":
+    "the decision stays, its reason and counts emptied (erase.ts)",
   "plan_grants.user_id": "a payment record",
   "plan_grants.sponsor_user_id": "a payment record",
   "private_hour_purchases.user_id": "a payment record",
