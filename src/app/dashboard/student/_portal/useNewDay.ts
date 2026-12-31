@@ -5,16 +5,21 @@
 // closing it reads everything anyway.
 import { useEffect } from "react";
 import { centralDay } from "@/lib/dates/test-day";
+import { dayKeyIn } from "@/lib/daily-ten/day";
 import { quizIsUp } from "./play/quizUp";
 import { useFreshPage } from "./useFreshPage";
 
-/** `day`: the student's today, as the server read it; undefined on the design page. */
-export function useNewDay(day: string | undefined) {
+/** `day`: today in Central, as the server read it; undefined on the design page. `own`: the student's own, by which the
+ *  Daily 10 and the streak turn over. */
+export function useNewDay(day: string | undefined, own?: { day: string; zone: string }) {
   const freshPage = useFreshPage();
+  const { day: ownDay, zone } = own ?? {};
   useEffect(() => {
     if (!day) return;
+    const turned = () =>
+      centralDay() > day || (!!ownDay && !!zone && dayKeyIn(new Date(), zone) > ownDay);
     const look = () => {
-      if (document.visibilityState === "visible" && centralDay() > day && !quizIsUp()) freshPage();
+      if (document.visibilityState === "visible" && turned() && !quizIsUp()) freshPage();
     };
     document.addEventListener("visibilitychange", look);
     // a computer that slept with the page in front tells only this
@@ -23,5 +28,5 @@ export function useNewDay(day: string | undefined) {
       document.removeEventListener("visibilitychange", look);
       window.removeEventListener("focus", look);
     };
-  }, [day, freshPage]);
+  }, [day, ownDay, zone, freshPage]);
 }

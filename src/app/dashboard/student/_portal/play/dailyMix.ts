@@ -3,7 +3,7 @@
 // Start (speed pass, 2026-12-03). It is not an action: those run one at a time, and a press would wait
 // behind this one.
 import type { actionDailyMix } from "@/app/learn/play-actions";
-import { dailyTenDay } from "@/lib/daily-ten/day";
+import { DEFAULT_TIME_ZONE, dayKeyIn } from "@/lib/daily-ten/day";
 import { postStart } from "./postStart";
 
 type MixResult = Awaited<ReturnType<typeof actionDailyMix>>;
@@ -14,11 +14,19 @@ const FRESH_MS = 10 * 60_000;
 
 let held: { key: string; at: number; read: Promise<MixResult> } | null = null;
 
+/** The day turns at the student's own midnight, which the server knows (src/lib/student/own-day.ts): this device's, or
+ *  Central for an account whose time zone is not known. A read is let go at either. */
+const dayHere = () => {
+  const now = new Date();
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return `${dayKeyIn(now, here)}|${dayKeyIn(now, DEFAULT_TIME_ZONE)}`;
+};
+
 /** Whose read it is, as well as which day: a sign-out goes home without reloading the
  *  page (useSignOut.ts), so a sibling signing in next in the same tab must never be handed the
  *  first student's ten. `who` is the signed-in Clerk id (none on the local sign-in bypass, where
  *  every switch of account is a full page load). */
-const keyOf = (who: string | null | undefined) => `${who ?? "-"}|${dailyTenDay(new Date())}`;
+const keyOf = (who: string | null | undefined) => `${who ?? "-"}|${dayHere()}`;
 
 /** Today's mix, ahead of its Start: the read under way or kept, or a new one. */
 export function dailyMix(who: string | null | undefined): Promise<MixResult> {
