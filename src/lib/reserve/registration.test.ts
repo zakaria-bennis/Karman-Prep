@@ -7,12 +7,13 @@ const h = vi.hoisted(() => ({
   remember: vi.fn(async () => {}),
   /** What happens on the seat between its read and its write. */
   meanwhile: vi.fn(),
+  customer: vi.fn(async (..._: unknown[]) => ({})),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@sentry/nextjs", () => ({ captureMessage: vi.fn(), captureException: vi.fn() }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   createReservationCheckoutSession: vi.fn(),
-  stripe: {},
+  stripe: { customers: { update: h.customer } },
 }));
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant: vi.fn() }));
 vi.mock("@/lib/checkout/private-hours", () => ({ hoursToUse: async () => null }));
@@ -49,6 +50,7 @@ const answers = {
 beforeEach(() => {
   h.remember.mockClear();
   h.meanwhile.mockReset();
+  h.customer.mockClear();
   h.tables = {
     users: [{ id: "kid", clerk_id: "c-kid", role: "student" }],
     seat_reservations: [
@@ -135,4 +137,29 @@ it("says so when the seat could not be read or written, and writes nothing", asy
     ok: false,
     error: "server",
   });
+});
+
+it("takes no answers for a student who was deleted", async () => {
+  h.tables.users[0].email = "deleted-kid@deleted.invalid";
+  for (const by of [null, "c-kid"])
+    expect(await saveRegistration(answers, by)).toEqual({ ok: false, error: "invalid" });
+  expect(seat().registered_at).toBeNull();
+});
+
+it("moves the Stripe customer to the new parent address, or lets one go that is not there", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  Object.assign(seat(), { status: "started", clerk_user_id: null, stripe_customer_id: "cus_1" });
+  const buyer = { clerkId: "c-kid", email: "kid@example.com" };
+  const ask = (email: string) => startReservation({ filledBy: "student", email }, buyer);
+  await ask("dana@example.com");
+  expect(h.customer).not.toHaveBeenCalled();
+  h.customer.mockRejectedValueOnce(new Error("away"));
+  expect(await ask("sam@example.com")).toEqual({ ok: false, error: "server" });
+  expect(seat()).toMatchObject({ parent_email: "dana@example.com", claim_token: CLAIM });
+  expect((await ask("sam@example.com")).ok).toBe(true);
+  expect(h.customer).toHaveBeenLastCalledWith("cus_1", { email: "sam@example.com" });
+  expect(seat()).toMatchObject({ parent_email: "sam@example.com", stripe_customer_id: "cus_1" });
+  h.customer.mockRejectedValueOnce({ code: "resource_missing" });
+  expect((await ask("lee@example.com")).ok).toBe(true);
+  expect(seat()).toMatchObject({ parent_email: "lee@example.com", stripe_customer_id: null });
 });

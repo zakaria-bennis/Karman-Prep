@@ -121,7 +121,7 @@ describe("the Clerk webhook", () => {
     ];
     expect((await post()).status).toBe(200);
     expect(t.stripe.mock.calls).toEqual([["sub_1", { cancel_at_period_end: true }]]);
-    expect(t.closeInvites).toHaveBeenCalledWith({ userId: "u1", clerkId: "user_1" });
+    expect(t.closeInvites).toHaveBeenCalledWith("u1");
     const lines = (t.alert.mock.calls[0][2] as { lines: string[] }).lines.join(" ");
     expect(lines).toContain("never renew: pro");
     expect(lines).toContain("for you to decide: cohort");

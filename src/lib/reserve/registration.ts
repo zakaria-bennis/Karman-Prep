@@ -1,5 +1,7 @@
 // The questions asked right after payment (/reserve/welcome). The seat's link is the key to them: whoever pays answers
 // first. Once a student's account holds the seat, the answers given stay as they are for anyone but that student.
+import { holderErased } from "@/lib/account/erased";
+import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { describe, tellFounder } from "./notify";
 import { rememberOnAccount } from "./remember";
@@ -26,6 +28,12 @@ export async function saveRegistration(
   const before = read.data as Reservation | null;
   if (!before) return { ok: false, error: "invalid" };
   const student = before.clerk_user_id;
+  try {
+    if (await holderErased(untypedAdmin(), student)) return { ok: false, error: "invalid" };
+  } catch (e) {
+    console.error("[reserve] could not read the seat's student", e);
+    return { ok: false, error: "server" };
+  }
   const theirs = !!student && by === student;
   if (student && !theirs && before.registered_at) return { ok: false, error: "student" };
   const now = new Date().toISOString();

@@ -187,7 +187,8 @@ export default function RegistrationFlight({
         note,
       }).catch(() => null);
       // a save that never reached the server fails like a refused one, not with the error screen
-      if (!res?.ok) return setBad(res?.error === "student" ? W.errors.student : W.errors.server);
+      // "student": they were saved already, and the answer to that press was lost
+      if (!res?.ok && res?.error !== "student") return setBad(W.errors.server);
       track("form_step", { form: "reserve", step: "start-note", kind: "next" });
       go(step + 1);
     });

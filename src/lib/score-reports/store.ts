@@ -14,6 +14,7 @@ import type { ReviewOutcome } from "./review-words";
  *   account holds the seat, the report after the test comes from that student, signed in (beforeOnly).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { holderErased } from "@/lib/account/erased";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { getClaimPlan, getPlan } from "@/lib/plans";
 import { programSatDate } from "@/lib/plans/cohort-sat";
@@ -79,6 +80,9 @@ export async function ownerFor(seat?: string | null, now: Date = new Date()): Pr
   if (seat) {
     const r = await findReservation(seat);
     if (!r || (r.status !== "paid" && r.status !== "placed")) return { ok: false, error: "seat" };
+    // its student was deleted, or that cannot be told
+    if (await holderErased(db(), r.clerk_user_id).catch(() => true))
+      return { ok: false, error: "seat" };
     return {
       ok: true,
       owner: {

@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   programId: "" as string | null,
   me: null as string | null,
   student: null as string | null,
+  user: { data: { email: "kid@example.com" }, error: null } as Record<string, unknown>,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -18,7 +19,11 @@ vi.mock("@/lib/scholarship/pdf-read", () => ({ readPdfFacts: vi.fn() }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: m.me }) }));
 vi.mock("@/lib/supabase/queries/admin", () => ({ resolveEffectiveClerkId: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan: vi.fn(), getClaimPlan: vi.fn() }));
-vi.mock("@/lib/supabase/server", () => ({ createAdminClient: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => ({
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => m.user }) }) }),
+  }),
+}));
 vi.mock("@/lib/reserve/service", () => ({
   findReservation: async () => ({
     id: SEAT,
@@ -74,6 +79,18 @@ describe("ownerFor with a seat link", () => {
       });
       const who = await ownerFor(SEAT, at);
       expect(who.ok && !!who.owner.beforeOnly).toBe(!!student && !named);
+    }
+  });
+
+  it("opens nothing once the student was deleted, or while that cannot be told", async () => {
+    Object.assign(m, { me: null, student: "user_kid" });
+    const at = new Date(`${SAT}T00:00:00Z`);
+    for (const user of [
+      { data: { email: "deleted-1@deleted.invalid" }, error: null },
+      { data: null, error: { message: "down" } },
+    ]) {
+      m.user = user;
+      expect(await ownerFor(SEAT, at)).toEqual({ ok: false, error: "seat" });
     }
   });
 });

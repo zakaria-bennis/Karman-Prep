@@ -57,6 +57,28 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
   if (userError ?? error) throw new Error(`clerk delete: ${(userError ?? error)!.message}`);
   // deleted from Admin, which does all of this itself
   if (!user || isErased(user.email)) return;
+  // the money first: nothing that fails below leaves a plan renewing. One Stripe did not take is thrown at the end, once
+  // the rest is done, and Clerk sends this again
+  const renews = new Set<string>(SUBSCRIPTION_PLAN_IDS);
+  const ended: string[] = [];
+  const left: string[] = [];
+  let unended: unknown = null;
+  try {
+    for (const p of plans ?? []) {
+      if (!renews.has(p.plan_id) || !p.stripe_subscription_id.startsWith("sub_")) {
+        left.push(p.plan_id);
+        continue;
+      }
+      if (!p.cancel_at_period_end) {
+        // Stripe ends no plan with a change of length waiting on it
+        await dropTermChange(await stripe.subscriptions.retrieve(p.stripe_subscription_id));
+        await stripe.subscriptions.update(p.stripe_subscription_id, { cancel_at_period_end: true });
+      }
+      ended.push(p.plan_id);
+    }
+  } catch (e) {
+    unended = e;
+  }
   // a tutor's own calendar: the next two-minute job takes it out and gives the permission back
   if (user.role === "affiliate_tutor") await disconnectCalendar(user.id);
   // its private calendar address stops answering: it needs no sign-in, so it would outlive the account
@@ -72,23 +94,9 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
     .eq("parent_user_id", user.id)
     .select("student_user_id");
   if (linkError) throw new Error(`clerk delete: ${linkError.message}`);
-  await closeParentInvites({ userId: user.id, clerkId });
+  await closeParentInvites(user.id);
   const noAdmin = await onlySchoolAdmin(untypedAdmin(), user.id);
-  const renews = new Set<string>(SUBSCRIPTION_PLAN_IDS);
-  const ended: string[] = [];
-  const left: string[] = [];
-  for (const p of plans ?? []) {
-    if (!renews.has(p.plan_id) || !p.stripe_subscription_id.startsWith("sub_")) {
-      left.push(p.plan_id);
-      continue;
-    }
-    if (!p.cancel_at_period_end) {
-      // Stripe ends no plan with a change of length waiting on it
-      await dropTermChange(await stripe.subscriptions.retrieve(p.stripe_subscription_id));
-      await stripe.subscriptions.update(p.stripe_subscription_id, { cancel_at_period_end: true });
-    }
-    ended.push(p.plan_id);
-  }
+  if (unended) throw unended;
   await alertUntilSent(`clerk-deleted:${clerkId}`, "account-deleted", {
     subject: `An account was deleted (${user.role ?? "student"})`,
     lines: [

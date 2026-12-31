@@ -44,6 +44,7 @@ import {
 import { tellNotRunning } from "./not-running";
 import { UNDECIDED, allPrograms, notRunning, seatPaidFor, seatSale } from "./programs";
 import { isSeatParent, newLinks, seatPayPath } from "./pay-path";
+import { stillOpen } from "@/lib/parent/closed";
 import { rememberOnAccount } from "./remember";
 import type { Buyer, Reservation } from "./types";
 import { detailsSchema, emailSchema, seatSchema } from "./schemas";
@@ -94,7 +95,11 @@ export async function startReservation(
   // bank is still sending the money) is left alone, and this is a new one (checkout-made.ts)
   const open = await newestStarted(buyer.clerkId);
   if (open && (await checkoutMade(open)) === "free") {
-    const change = { filled_by: c.filledBy, parent_email: c.email, ...newLinks(open, c.email) };
+    const links = newLinks(open, c.email);
+    const customer =
+      "parent_token" in links ? await customerMoves(open.stripe_customer_id, c.email) : {};
+    if (!customer) return { ok: false, error: "server" };
+    const change = { filled_by: c.filledBy, parent_email: c.email, ...links, ...customer };
     // still unpaid as this is written: a payment that lands first keeps its links, and this is a new one
     const { data: kept, error: unsaved } = await db
       .from(TABLE)
@@ -139,6 +144,20 @@ export async function startReservation(
     r.parent_email
   );
   return { ok: true, value: { id: r.id } };
+}
+
+/** Another parent address: Stripe's receipts follow it. A customer Stripe no longer has is let go, and the payment
+ *  makes a new one. Null: Stripe did not answer, so nothing is changed yet. */
+async function customerMoves(customerId: string | null, email: string) {
+  if (!customerId) return {};
+  try {
+    await stripe.customers.update(customerId, { email });
+    return {};
+  } catch (e) {
+    if (notAtStripe(e)) return { stripe_customer_id: null };
+    console.error("[reserve] Stripe did not take the new address", e);
+    return null;
+  }
 }
 
 /** The account's unfinished reservation, so coming back (or Back from the payment page) carries on
@@ -552,7 +571,7 @@ async function askForParents(r: Reservation, clerkUserId: string) {
   try {
     const studentId = await ensureUserRow(clerkUserId);
     if (!studentId) return;
-    for (const parent of r.parent_clerk_ids) {
+    for (const parent of await stillOpen(r.parent_clerk_ids)) {
       const parentId = await userIdOf(parent);
       if (parentId) await askStudent(studentId, parentId);
     }
@@ -576,7 +595,11 @@ export async function joinAsParent(
   if (r.status !== "paid" && r.status !== "placed") return "unpaid";
   if (r.clerk_user_id === clerkUserId) return "not-a-parent";
   const known = r.parent_clerk_ids.includes(clerkUserId);
-  if (!known && r.parent_clerk_ids.length >= 2) return "full";
+  if (!known && r.parent_clerk_ids.length >= 2) {
+    // one who closed their account leaves room; Clerk not answering frees none
+    const there = await stillOpen(r.parent_clerk_ids).catch(() => r.parent_clerk_ids);
+    if (there.length >= 2) return "full";
+  }
   const { becomeParent } = await import("@/lib/parent/account");
   const parent = await becomeParent(clerkUserId);
   if (!parent.ok) return "not-a-parent";

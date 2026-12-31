@@ -38,6 +38,19 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("on a real Postgres", () => {
     ).toBe(`t|t|deleted-${id(1)}@deleted.invalid`);
   });
 
+  it("a parent's seat is found by their account when the email on it is another one", () => {
+    q(`insert into public.users (id, clerk_id, email, role) values
+         ('${id(8)}', 'c_parent', 'dana@example.com', 'parent');
+       insert into public.seat_reservations
+         (filled_by, parent_email, parent_name, parent_phone, status, parent_clerk_ids) values
+         ('student', 'typed@example.com', 'Dana Reyes', '+15125550142', 'paid', '{c_parent}');
+       select public.erase_person('${id(8)}');`);
+    expect(
+      q(`select parent_email, parent_name is null, parent_phone is null, parent_clerk_ids
+         from public.seat_reservations;`)
+    ).toBe("deleted|t|t|{}");
+  });
+
   it("a sample is linked by an outside tutor's code, from either side, and by a chat", () => {
     expect([linked(2), linked(4), linked(5)]).toEqual(["f", "f", "f"]);
     q(`insert into public.tutor_affiliates (id, tutor_user_id) values ('${id(6)}', '${id(3)}');

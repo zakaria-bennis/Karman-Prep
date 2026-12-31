@@ -1,20 +1,20 @@
 import "server-only";
-// A parent deleted their sign-in: the invites still open and their place on a seat end with it, so nothing connects
-// them again later. Safe to run again.
+// A parent deleted their sign-in: the invites still open end with it, so nothing connects them again later. A seat keeps
+// their id, since deleting their data finds the seat by it (erase_person); they just no longer count on it.
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
 export async function closeParentInvites(
-  parent: { userId: string; clerkId: string },
+  userId: string,
   db: UntypedAdmin = untypedAdmin(),
   now = new Date()
 ): Promise<void> {
   const revoked_at = now.toISOString();
-  const [asked, sent, seats] = await Promise.all([
+  const [asked, sent] = await Promise.all([
     // a student's invite they had opened, waiting for the student's yes
     db
       .from("parent_invites")
       .update({ revoked_at })
-      .eq("claimed_by_user_id", parent.userId)
+      .eq("claimed_by_user_id", userId)
       .is("accepted_at", null)
       .is("declined_at", null)
       .is("revoked_at", null),
@@ -22,22 +22,22 @@ export async function closeParentInvites(
     db
       .from("student_invites")
       .update({ revoked_at, student_label: null })
-      .eq("parent_user_id", parent.userId)
+      .eq("parent_user_id", userId)
       .is("accepted_at", null)
       .is("declined_at", null)
       .is("revoked_at", null),
-    db
-      .from("seat_reservations")
-      .select("id, parent_clerk_ids")
-      .contains("parent_clerk_ids", [parent.clerkId]),
   ]);
-  const error = asked.error ?? sent.error ?? seats.error;
+  const error = asked.error ?? sent.error;
   if (error) throw new Error(`parent closed: ${error.message}`);
-  for (const s of (seats.data ?? []) as { id: string; parent_clerk_ids: string[] }[]) {
-    const left = await db
-      .from("seat_reservations")
-      .update({ parent_clerk_ids: s.parent_clerk_ids.filter((id) => id !== parent.clerkId) })
-      .eq("id", s.id);
-    if (left.error) throw new Error(`parent closed: ${left.error.message}`);
-  }
+}
+
+/** Those of a seat's parents who still have a sign-in, asked of Clerk. */
+export async function stillOpen(clerkIds: readonly string[]): Promise<string[]> {
+  if (clerkIds.length === 0) return [];
+  const { clerkClient } = await import("@clerk/nextjs/server");
+  const { data } = await (
+    await clerkClient()
+  ).users.getUserList({ userId: [...clerkIds], limit: clerkIds.length });
+  const open = new Set(data.map((u) => u.id));
+  return clerkIds.filter((id) => open.has(id));
 }

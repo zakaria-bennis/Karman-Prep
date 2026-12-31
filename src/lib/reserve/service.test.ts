@@ -16,6 +16,17 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   createReservationCheckoutSession: vi.fn(),
   stripe: {},
 }));
+/** Accounts deleted in Clerk. */
+const closed = vi.hoisted(() => new Set<string>());
+vi.mock("@clerk/nextjs/server", () => ({
+  clerkClient: async () => ({
+    users: {
+      getUserList: async ({ userId }: { userId: string[] }) => ({
+        data: userId.filter((id) => !closed.has(id)).map((id) => ({ id })),
+      }),
+    },
+  }),
+}));
 const back = vi.hoisted(() => ({
   seatWentBack: vi.fn(async (_: string | null, _added?: () => Promise<boolean>) => false),
 }));
@@ -115,7 +126,24 @@ const db = () => hold.db as Parameters<typeof claimsToAnswer>[1];
 const pay = () =>
   settleReservation({ id: "cs_test_1", metadata: { reservationId: SEAT }, customer: "cus_1" });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  closed.clear();
+});
+
+it("a parent who closed their account is not asked for, and leaves room on the seat", async () => {
+  start("parent", "c-dad");
+  await pay();
+  expect(await joinAsParent(PARENT_LINK, "c-mom")).toBe("joined");
+  expect(await joinAsParent(PARENT_LINK, "c-stranger")).toBe("full");
+  closed.add("c-dad");
+  expect(await joinAsParent(PARENT_LINK, "c-stranger")).toBe("joined");
+  // still named, so deleting their data finds the seat
+  expect(seat().parent_clerk_ids).toEqual(["c-dad", "c-mom", "c-stranger"]);
+  await claimReservation(CLAIM, "c-kid");
+  const asked = hold.tables.parent_invites.map((i) => i.claimed_by_user_id);
+  expect(asked.sort()).toEqual(["mom", "stranger"]);
+});
 
 describe("a parent pays for the seat", () => {
   beforeEach(() => start("parent", "c-dad"));
