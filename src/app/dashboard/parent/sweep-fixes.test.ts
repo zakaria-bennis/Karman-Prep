@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  ctx: { isAdmin: false, children: [] as { id: string }[] },
+  ctx: { isAdmin: false, children: [] as { id: string }[], viewer: { userId: "p1" } },
   requireChild: vi.fn(),
   loadParentView: vi.fn(async (_ctx: unknown, child: unknown) => ({ child })),
   redirect: vi.fn((to: string) => {
@@ -30,6 +30,7 @@ vi.mock("@/lib/parent/server", () => ({
   requireChild: h.requireChild,
 }));
 vi.mock("@/lib/parent/view-server", () => ({ loadParentView: h.loadParentView }));
+vi.mock("@/components/portal/useKeepZone", () => ({ KeepZone: () => null }));
 vi.mock("./_portal/Portal", () => ({ default: () => null }));
 // the invite page's frame loads fonts through next/font, which only the Next build provides
 vi.mock("@/components/portal-kit/JoinFrame", () => ({ JoinFrame: () => null }));
@@ -56,7 +57,7 @@ const form = (token: string) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  h.ctx = { isAdmin: false, children: [] };
+  h.ctx = { isAdmin: false, children: [], viewer: { userId: "p1" } };
   h.effective = { clerkId: "user_a", isImpersonating: false };
   h.me = null;
   h.viewInvite.mockResolvedValue({ outcome: "missing", studentFirstName: null });
@@ -90,15 +91,18 @@ describe("the parent portal's open child", () => {
     h.ctx.children = [A];
     const { default: Page } = await import("./page");
     const gone = async (child?: string) =>
-      ((await Page({ searchParams: Promise.resolve({ child }) })) as { props: { gone: boolean } })
-        .props.gone;
+      (
+        (await Page({ searchParams: Promise.resolve({ child }) })) as {
+          props: { children: { props: { gone?: boolean } }[] };
+        }
+      ).props.children[1].props.gone;
     expect(await gone(B.id)).toBe(true);
     expect(await gone(A.id)).toBe(false);
     expect(await gone()).toBe(false);
   });
 
   it("still checks an admin's support view through requireChild", async () => {
-    h.ctx = { isAdmin: true, children: [] };
+    h.ctx = { isAdmin: true, children: [], viewer: { userId: "p1" } };
     h.requireChild.mockResolvedValue(B);
     expect(await open(B.id)).toBe(B);
     expect(h.requireChild).toHaveBeenCalledWith(h.ctx, B.id);

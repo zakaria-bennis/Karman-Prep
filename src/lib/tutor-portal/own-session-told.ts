@@ -56,21 +56,31 @@ export async function tellMoved(m: {
     const words = {
       student: people.student.first_name || fullName(people.student),
       tutor: fullName(people.tutor),
-      session: sessionAt(start, new Date(start.getTime() + m.minutes * 60_000), m.tutor.zone),
-      was: momentAt(new Date(m.from), m.tutor.zone),
       later: m.moved - 1,
       joinUrl: m.joinUrl,
       // these students have no Schedule: Today names the session
       url: `${appUrl()}/dashboard/student`,
     };
-    const send = (to: string, who: "student" | "parent") =>
-      sendMail(to, ownMoved({ ...words, to: who }), {
+    const end = new Date(start.getTime() + m.minutes * 60_000);
+    const zones = new Map(
+      Object.entries(people.parentZones).map(([email, zone]) => [email.trim().toLowerCase(), zone])
+    );
+    const send = (to: string, who: "student" | "parent") => {
+      const own = who === "student" ? people.student.time_zone : (zones.get(to) ?? null);
+      // not known: their student's, else the tutor's, and then the zone is named
+      const near = who === "student" ? m.tutor.zone : (people.student.time_zone ?? m.tutor.zone);
+      const when = {
+        session: sessionAt(start, end, own, near),
+        was: momentAt(new Date(m.from), own, near),
+      };
+      return sendMail(to, ownMoved({ ...words, ...when, to: who }), {
         replyTo: m.tutor.email ?? undefined,
         once: `own-moved:${m.sessionId}:${m.from}:${m.to}:${to}`,
       }).catch((e: unknown) => {
         console.error("[tutor] a family was not told of a move:", (e as Error)?.message ?? e);
         return false;
       });
+    };
     const [mine, ...theirs] = await Promise.all([
       student ? send(student, "student") : false,
       ...parents.map((p) => send(p, "parent")),

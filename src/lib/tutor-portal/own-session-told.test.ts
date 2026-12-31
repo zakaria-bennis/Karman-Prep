@@ -6,6 +6,7 @@ const h = vi.hoisted(() => ({
   client: null as unknown,
   send: vi.fn(),
   linked: [] as string[],
+  zone: null as string | null,
   ok: true,
 }));
 vi.mock("server-only", () => ({}));
@@ -16,9 +17,10 @@ vi.mock("@/lib/reserve/notify", () => ({ appUrl: () => "https://karmanprep.com" 
 vi.mock("@/lib/bookings/emails", () => ({
   fullName: (u: { first_name: string }) => u.first_name,
   loadBookingPeople: async () => ({
-    student: { first_name: "Leo", email: "leo@example.invalid" },
+    student: { first_name: "Leo", email: "leo@example.invalid", time_zone: "America/New_York" },
     tutor: { first_name: "Priya" },
     parentEmails: h.linked,
+    parentZones: { "Dana@example.invalid": h.zone },
   }),
 }));
 
@@ -45,6 +47,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.send.mockResolvedValue(true);
   h.linked = [];
+  h.zone = null;
   h.ok = true;
   saved("dana@example.invalid");
 });
@@ -61,6 +64,19 @@ describe("telling the family about a move", () => {
     expect(h.send.mock.calls[1][1].subject).toBe(
       "Leo's session has a new time: Tuesday, January 5"
     );
+  });
+
+  it("says each one's own time, and names the zone only when theirs is not known", async () => {
+    h.linked = ["Dana@example.invalid"];
+    const times = () =>
+      h.send.mock.calls.map((c) => (c[1] as { peek: string }).peek.replace(/\. It was .*/, ""));
+    await tell();
+    // Dana's own zone is not saved: Leo's, and it says which
+    expect(times()).toEqual(["6:00 to 7:00 PM", "6:00 to 7:00 PM EST"]);
+    h.send.mockClear();
+    h.zone = "America/Los_Angeles";
+    await tell();
+    expect(times()).toEqual(["6:00 to 7:00 PM", "3:00 to 4:00 PM"]);
   });
 
   it("says so when no parents' address is saved", async () => {

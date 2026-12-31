@@ -69,12 +69,12 @@ const summaryOf = (text: string) => text.split("Session Summary\n\n")[1].split("
 
 describe("the header", () => {
   it("reads in the family's time zone, with an en dash and the length", () => {
-    expect(timeRange(start, end, LA)).toBe("7–8 PM PST");
+    expect(timeRange(start, end, LA)).toBe("7–8 PM");
     expect(timeRange("2026-11-29T16:00:00Z", "2026-11-29T17:00:00Z", "America/New_York")).toBe(
-      "11 AM–12 PM EST"
+      "11 AM–12 PM"
     );
     expect(timeRange("2026-07-29T22:30:00Z", "2026-07-29T23:30:00Z", "America/Chicago")).toBe(
-      "5:30–6:30 PM CDT"
+      "5:30–6:30 PM"
     );
     expect(lengthWords(start, end)).toBe("1 hour");
     expect(lengthWords(start, "2026-11-29T04:30:00Z")).toBe("90 minutes");
@@ -92,7 +92,7 @@ describe("draftStatus", () => {
   it("follows the founder's layout", () => {
     const lines = text.split("\n");
     expect(lines[0]).toBe("Session Duration");
-    expect(lines[2]).toBe("7–8 PM PST (1 hour)");
+    expect(lines[2]).toBe("7–8 PM (1 hour)");
     expect(lines[4]).toBe("Session Summary");
     expect(lines).toContain("Next Steps");
     expect(lines.slice(-2)).toEqual(["Best regards,", "Dana Reyes"]);
@@ -135,9 +135,7 @@ describe("draftStatus", () => {
       "For homework, Maya was assigned practice sets on Percentages and Transitions (Contrast) in the Karman portal, due Saturday, December 5."
     );
     expect(text).toContain("The earlier homework on Probability is still open.");
-    expect(text).toContain(
-      "The next session is scheduled for Saturday, December 5, from 7–8 PM PST."
-    );
+    expect(text).toContain("The next session is scheduled for Saturday, December 5, from 7–8 PM.");
   });
 
   it("says an exam that was already told once, without calling it new", () => {

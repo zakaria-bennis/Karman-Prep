@@ -17,12 +17,15 @@ interface UserRow {
   email: string;
   first_name: string | null;
   last_name: string | null;
+  time_zone: string | null;
 }
 
 export interface BookingPeople {
   student: UserRow;
   tutor: UserRow;
   parentEmails: string[];
+  /** Each parent's own time zone, by their address. */
+  parentZones: Record<string, string | null>;
 }
 
 export function fullName(u: UserRow): string {
@@ -39,12 +42,12 @@ export async function loadBookingPeople(
   const [studentRead, tutorRead, linksRead] = await Promise.all([
     supa
       .from("users")
-      .select("id, email, first_name, last_name")
+      .select("id, email, first_name, last_name, time_zone")
       .eq("id", booking.student_id)
       .maybeSingle(),
     supa
       .from("users")
-      .select("id, email, first_name, last_name")
+      .select("id, email, first_name, last_name, time_zone")
       .eq("id", booking.tutor_id)
       .maybeSingle(),
     supa
@@ -59,33 +62,43 @@ export async function loadBookingPeople(
   if (!student || !tutor) return null;
 
   const parentEmails: string[] = [];
+  const parentZones: Record<string, string | null> = {};
   if (parentLinks && parentLinks.length > 0) {
     const parentIds = parentLinks.map((l) => l.parent_user_id);
-    const { data: parents } = await supa.from("users").select("email").in("id", parentIds);
-    for (const p of parents ?? []) if (p.email) parentEmails.push(p.email);
+    const { data: parents } = await supa
+      .from("users")
+      .select("email, time_zone")
+      .in("id", parentIds);
+    for (const p of parents ?? [])
+      if (p.email) {
+        parentEmails.push(p.email);
+        parentZones[p.email] = p.time_zone;
+      }
   }
-  return { student: student as UserRow, tutor: tutor as UserRow, parentEmails };
+  return { student: student as UserRow, tutor: tutor as UserRow, parentEmails, parentZones };
 }
 
-const argsFor = (booking: BookingRow, people: BookingPeople, timeZone: string) => ({
+/** `timeZone` is where it was booked from, for a student whose own zone is not saved. */
+const argsFor = (booking: BookingRow, people: BookingPeople, timeZone: string | null) => ({
   uid: booking.cal_booking_uid ?? booking.id,
   studentId: people.student.id,
   studentEmail: people.student.email,
   studentFirstName: people.student.first_name || "there",
   studentFullName: fullName(people.student),
   parentEmails: people.parentEmails,
+  parentZones: people.parentZones,
   tutorName: fullName(people.tutor),
   start: new Date(booking.scheduled_start),
   end: new Date(booking.scheduled_end),
   meetingUrl: booking.zoom_join_url,
-  timeZone,
+  timeZone: people.student.time_zone ?? timeZone,
 });
 
 /** "Your session is booked", once per session. A refused email is queued and sent again later. */
 export async function emailBooked(
   booking: BookingRow,
   people: BookingPeople,
-  timeZone: string
+  timeZone: string | null
 ): Promise<void> {
   // taken in one step, so the route and Cal's message never both send it
   const { data: mine, error } = await createAdminClient()
@@ -115,7 +128,7 @@ export async function emailBooked(
 export async function emailMoved(
   booking: BookingRow,
   people: BookingPeople,
-  timeZone: string,
+  timeZone: string | null,
   oldStart: Date
 ): Promise<void> {
   const start = new Date(booking.scheduled_start).toISOString();
