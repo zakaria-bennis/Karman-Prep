@@ -30,6 +30,7 @@ import {
 } from "react";
 import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { tidyName } from "@/lib/marketing/typed-name";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
@@ -637,6 +638,7 @@ export default function ReserveForm({
       <form
         className="rs-step"
         key={name}
+        {...NEEDS_CODE}
         data-dir={dir}
         noValidate
         onSubmit={(e) => {

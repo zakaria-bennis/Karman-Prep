@@ -15,6 +15,7 @@ import { useLoopBreaker } from "./use-loop-breaker";
 import type { CountryCode } from "libphonenumber-js";
 import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import { orb } from "@/components/site/live/kit";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { SignIn, SignUp } from "@clerk/nextjs";
 import PasswordHelp from "./PasswordHelp";
 import { PROVIDER_LOGO } from "./provider-logos";
@@ -113,7 +114,7 @@ function StandIn({ mode }: { mode: "sign-in" | "sign-up" }) {
         <div className={`cl-card ${step}`}>
           <div className="cl-main">
             <Accounts />
-            <form className="cl-form" onSubmit={(e) => e.preventDefault()}>
+            <form {...NEEDS_CODE} className="cl-form" onSubmit={(e) => e.preventDefault()}>
               <div className="cl-formField">
                 <label className="cl-formFieldLabel" htmlFor="standin-email">
                   Email address
