@@ -20,3 +20,23 @@ export async function sendSubmit(
   });
   return (await res.json()) as ExamActionResult<SittingView>;
 }
+
+/** What a browser lets a page still send once it is closed (64 KB), with room for the rest of the request. */
+const KEEPALIVE_MOST = 60_000;
+
+/** The answers of a module whose page is going away. Nothing waits for it. The path of picks is left out
+ *  where it would not fit: the answers matter more, and the server keeps the path it has. */
+export function saveLeaving(body: { sittingId: string; module: string; answers: object[] }): void {
+  const whole = JSON.stringify({ ...body, save: true });
+  const answers = body.answers.map((a) => ({ ...a, path: undefined }));
+  fetch("/api/play/exam", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body:
+      new Blob([whole]).size < KEEPALIVE_MOST
+        ? whole
+        : JSON.stringify({ ...body, answers, save: true }),
+    keepalive: true,
+  }).catch(() => undefined);
+}

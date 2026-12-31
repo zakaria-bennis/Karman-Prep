@@ -49,6 +49,7 @@ export function ExamModule({
   serverNow,
   notice,
   onSave,
+  onLeaving,
   onSubmit,
   onAsk,
   onClockMoved,
@@ -59,6 +60,8 @@ export function ExamModule({
   /** A calm word beside the question: why the student was led here. */
   notice?: string | null;
   onSave(answers: (Entry & { questionId: string })[]): Promise<void>;
+  /** The page is going away (closed, put aside, Back): one last save that outlives it. */
+  onLeaving(answers: (Entry & { questionId: string })[]): void;
   /** `timeUp`: the clock ran out. "open": by the server's clock there is time left, so the module
    *  goes on. `signal` ends one that has taken too long. */
   onSubmit(
@@ -241,6 +244,34 @@ export function ExamModule({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onSave, submitting]);
 
+  // The page may never come back once it is hidden (a phone closes it in the background), closed or left by
+  // Back: what the timer has not saved yet goes now. The tab stays the one to say it was saved, so a send
+  // that fails is sent again by the timer when the page is still there.
+  useEffect(() => {
+    const send = () => dirty.current && onLeaving(list());
+    const hidden = () => document.hidden && send();
+    window.addEventListener("pagehide", send);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("pagehide", send);
+      document.removeEventListener("visibilitychange", hidden);
+    };
+    // list reads refs only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onLeaving]);
+  const lastSend = useRef(onLeaving);
+  useEffect(() => {
+    lastSend.current = onLeaving;
+  }, [onLeaving]);
+  useEffect(
+    () => () => {
+      // a module being submitted takes its answers along
+      if (dirty.current && !sending.current) lastSend.current(list());
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
   /** The last save, and one retry. */
   async function lastSave(): Promise<boolean> {
     if (inFlight.current) await inFlight.current;
@@ -376,6 +407,7 @@ export function ExamModule({
           }
         }}
         onFinish={(reason) => void finish(reason)}
+        submitting={submitting}
         exiting={exiting}
         onExit={() => void exit()}
       />

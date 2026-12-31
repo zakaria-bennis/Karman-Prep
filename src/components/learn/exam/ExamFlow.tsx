@@ -25,7 +25,7 @@ import { ExamModule } from "./ExamModule";
 import { ExamStart } from "./ExamStart";
 import { browserZone } from "./format";
 import { saveOutcome } from "./save-outcome";
-import { SubmitRefused, sendSubmit } from "./send-submit";
+import { SubmitRefused, saveLeaving, sendSubmit } from "./send-submit";
 import s from "./exam.module.css";
 
 const BACK = { href: "/learn/tests", label: "Exams" };
@@ -205,6 +205,9 @@ export function ExamFlow({
               console.error("[exam] autosave refused by the checks; not sent again:", res);
             }
           }}
+          onLeaving={(answers) =>
+            saveLeaving({ sittingId: view.sittingId, module: view.module.key, answers })
+          }
           onClockMoved={reread}
           onAsk={() => isIn(view.module.key)}
           onSubmit={async (answers, timeUp, signal) => {

@@ -2,8 +2,8 @@
 // answer comes back as it is. Invented ids only.
 import { beforeEach, expect, it, vi } from "vitest";
 
-const submit = vi.hoisted(() => vi.fn());
-vi.mock("@/app/learn/exam-actions", () => ({ actionExamSubmit: submit }));
+const { submit, save } = vi.hoisted(() => ({ submit: vi.fn(), save: vi.fn() }));
+vi.mock("@/app/learn/exam-actions", () => ({ actionExamSubmit: submit, actionExamSave: save }));
 
 import { POST } from "./route";
 
@@ -33,4 +33,16 @@ it("refuses another site's page and a body that is no submit", async () => {
   expect((await post({ sittingId: "sitting" })).status).toBe(400);
   expect((await post(null)).status).toBe(400);
   expect(submit).not.toHaveBeenCalled();
+});
+
+it("a page going away saves its answers and submits nothing", async () => {
+  save.mockResolvedValue({ ok: true, value: { saved: 1 } });
+  const res = await post({ sittingId: "sitting", module: "rw1", answers: [], save: true });
+  expect(save).toHaveBeenCalledExactlyOnceWith({
+    sittingId: "sitting",
+    module: "rw1",
+    answers: [],
+  });
+  expect(submit).not.toHaveBeenCalled();
+  expect(await res.json()).toEqual({ ok: true, value: { saved: 1 } });
 });
