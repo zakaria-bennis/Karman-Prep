@@ -164,7 +164,7 @@ export const renewalDeclined = (invoice: Stripe.Invoice, subId: string) =>
     ) => (on.has(id) ? post({ id, about, userId: mine ? who.id : null, to, mail }) : null);
     if (sub.plan_id === TUTOR_PLAN) {
       const students = await studentsOf(who.id);
-      const url = page ?? `${appUrl()}/tutor?page=account`;
+      const url = page ?? `${appUrl()}/tutor?page=code`;
       // the invoice is made the day the payment falls due
       const stops = invoice.created + TUTOR_GRACE_DAYS * 86_400;
       const first = neverBegan(

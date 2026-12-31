@@ -371,7 +371,7 @@ export const statusDue: Reader = async (run) => {
       student: nameOf(who.get(b.student_id), "Your student"),
       day: dayOf(b.scheduled_start, p.time_zone),
       drafted: !!b.status_draft,
-      url: links.tutor(`?session=${b.id}`),
+      url: links.tutor(`?page=chat&view=statuses&status=${b.id}`),
     });
     return [to(p, `booking:${b.id}`, mail)];
   });
@@ -427,7 +427,7 @@ export const studentSlipping: Reader = async ({ db, now }) => {
           : s.lastActive
             ? `No practice since ${dayOf(s.lastActive, p.time_zone)}.`
             : "No practice yet.";
-      const url = links.tutor(`?student=${encodeURIComponent(s.clerkId)}`);
+      const url = links.tutor(`?page=chat&with=${encodeURIComponent(s.clerkId)}`);
       due.push(
         to(
           p,

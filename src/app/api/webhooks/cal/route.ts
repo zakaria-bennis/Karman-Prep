@@ -18,6 +18,7 @@ import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { alertOnce } from "@/lib/billing/alerts";
 import { decidedCancel } from "@/lib/bookings/cancel";
+import { whoCanceled } from "@/lib/bookings/canceled-by";
 import { lockHeld } from "@/lib/bookings/state";
 import { emailBooked, emailMoved, fullName, loadBookingPeople } from "@/lib/bookings/emails";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -226,6 +227,12 @@ async function handle(req: Request): Promise<Response> {
             withinWindow,
             creditForfeited: forfeit,
             planTier: booking.plan_tier,
+            studentId: student.id,
+            canceledBy: await whoCanceled(
+              createAdminClient() as unknown as SupabaseClient,
+              booking,
+              { by, student: student.email, tutor: tutor.email, parents: parentEmails }
+            ),
           };
           try {
             await sendBookingCancellation(cancellationArgs);
