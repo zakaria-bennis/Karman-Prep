@@ -22,6 +22,8 @@ const told = vi.hoisted(() => vi.fn());
 const or = vi.hoisted(() => vi.fn());
 vi.mock("next/server", () => ({ after: (work: () => unknown) => void work() }));
 vi.mock("@/lib/workshops/called-off", () => ({ tellCalledOff: told }));
+const welcomed = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/mail/welcome-team", () => ({ welcomeTeam: welcomed }));
 vi.mock("@/lib/auth/admin-guard", () => {
   class AdminRequiredError extends Error {}
   return {
@@ -598,7 +600,10 @@ describe("what the actions do for an admin", () => {
     expect(await closed("student")).toBe(true);
     was = "student";
     expect(await closed("parent")).toBe(false);
+    expect(welcomed).not.toHaveBeenCalled();
     expect(await closed("tutor")).toBe(false);
+    // one made a tutor here gets their welcome, and nobody else does
+    expect(welcomed.mock.calls).toEqual([[U1]]);
   });
   it("linkFamily joins one parent and one student only", async () => {
     db.answer = (op) => (op.table === "users" ? { data: { id: U2, role: "student" } } : {});
