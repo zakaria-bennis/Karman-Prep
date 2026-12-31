@@ -429,7 +429,7 @@ export function Past({
         <p className={past.gone}>This session wasn&apos;t held. You keep its time.</p>
       ) : session.state === "unclear" ? (
         <p className={past.gone}>
-          Karman is checking whether this session was held. Its time isn&apos;t used.
+          We&apos;re checking whether this session was held. Its time isn&apos;t used.
         </p>
       ) : kept ? (
         <div className={past.player} data-playing={playing || undefined}>

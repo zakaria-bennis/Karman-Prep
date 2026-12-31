@@ -49,7 +49,7 @@ function dayWord(start: number, now: number): string {
 const WORD: Partial<Record<Session["state"], string>> = {
   missed: "Missed",
   not_held: "Not held, you keep the time",
-  unclear: "Karman is checking this one",
+  unclear: "We're checking this one",
 };
 
 function Row({

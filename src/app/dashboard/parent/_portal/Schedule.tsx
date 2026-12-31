@@ -108,7 +108,7 @@ function Came({ of, child }: { of: SessionView; child: string }) {
         ? `${tutor} didn't join`
         : null,
     of.status === "not_held" ? "It wasn't held, so you keep the hour" : null,
-    of.status === "unclear" ? "Karman is checking it. The hour isn't used" : null,
+    of.status === "unclear" ? "We're checking it. The hour isn't used" : null,
   ].filter(Boolean);
   return said.map((line) => <small key={line}>{line}</small>);
 }
