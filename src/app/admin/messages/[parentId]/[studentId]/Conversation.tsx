@@ -7,7 +7,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { Empty, glass, kit } from "@/components/portal-kit/kit";
+import type { SupportContext } from "@/lib/tutor-parent/server";
 import { KIND_LABEL, type FamilyMessage } from "@/lib/parent/messages-model";
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import { useStill } from "@/lib/painting/useStill";
 import { Avatar } from "../../../_portal/ui";
 import { op, usePress } from "../../../_portal/opens";
@@ -34,6 +36,8 @@ export default function Conversation({
   who,
   parent,
   student,
+  plan,
+  asked,
   messages,
   assistant,
   read,
@@ -42,6 +46,10 @@ export default function Conversation({
   who: { parentId: string; studentId: string };
   parent: string;
   student: string;
+  /** The student's plan by name; null when it could not be read. */
+  plan: string | null;
+  /** What this parent wrote to the tutor about a payment, waiting for him. */
+  asked: SupportContext | null;
   messages: FamilyMessage[];
   assistant: boolean;
   read: { asking: string | null; summary: string } | null;
@@ -64,14 +72,39 @@ export default function Conversation({
   };
   return (
     <div className={c.page}>
+      {asked && (
+        <section className={`${glass} ${c.chat} ${c.asked}`} aria-labelledby="asked">
+          <h2 id="asked">
+            {parent} to {asked.tutor ?? "the tutor"}
+          </h2>
+          <ol className={c.thread}>
+            {asked.lines.map((l, i) => (
+              <li key={l.id} data-about={l.about || undefined}>
+                {(i === 0 || dayOf(asked.lines[i - 1].at) !== dayOf(l.at)) && (
+                  <time dateTime={l.at}>{dayOf(l.at)}</time>
+                )}
+                <p className={c.bubble}>
+                  {l.kind === "miss_class" && <b>{KIND_LABEL.miss_class}</b>}
+                  {l.body}
+                </p>
+                <small>
+                  {l.from === "parent" ? parent : (l.who ?? "Tutor")}, {clock(l.at)}
+                </small>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       <section className={`${glass} ${c.chat}`} aria-label={`Conversation with ${parent}`}>
         <header className={c.head}>
           <Avatar name={parent} role="parent" />
           <h2>
             {parent}
-            <small>About {student}</small>
+            <small>
+              {SUPPORT}, about {student}
+            </small>
           </h2>
-          {open > 0 && (
+          {(open > 0 || asked) && (
             <button
               type="button"
               className={kit.quiet}
@@ -200,7 +233,9 @@ export default function Conversation({
                   <Avatar name={name} role={role} />
                   <span>
                     <b>{name}</b>
-                    <small>{role === "parent" ? "Parent" : "Student"}</small>
+                    <small>
+                      {role === "parent" ? "Parent" : ["Student", plan].filter(Boolean).join(", ")}
+                    </small>
                   </span>
                 </Link>
               </li>

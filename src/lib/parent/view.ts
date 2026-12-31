@@ -18,6 +18,7 @@ import type { InviteStatus } from "./student-invite-model";
 import type { DailyReport } from "./daily-report-build";
 import type { DayView } from "./today";
 import type { Raised } from "@/lib/skills/moves";
+import type { TutorParentLine } from "@/lib/tutor-parent/model";
 
 /** Said when an admin viewing as a parent tries to change something: viewing changes nothing. */
 export const VIEWING_AS = "You're viewing as this parent, so nothing can be changed here.";
@@ -109,6 +110,12 @@ export interface ChildView {
   notes: { id: string; from: string | null; body: string; at: string }[];
   tutor: string | null;
   chat: ChatLine[];
+  /** The first name of the tutor this parent writes to now; null with none (not matched yet, or the Cohort was
+   *  refunded): then they write to Karman support. */
+  writesTo: string | null;
+  /** This parent's own conversation with the tutor. */
+  letters: TutorParentLine[];
+  /** This parent's own conversation with Karman support. */
   thread: FamilyMessage[];
   guarantee: GuaranteeStatus | null;
   /** A student paying for Pro: where the Pro guarantee stands (pro-guarantee/rules.ts), the same
@@ -134,6 +141,7 @@ export interface ChildView {
 
 /** A part of the child's view that is read on its own and may fail on its own. */
 export type ChildPart =
+  | "letters"
   | "progress"
   | "day"
   | "raised"

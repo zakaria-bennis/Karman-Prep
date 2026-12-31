@@ -105,9 +105,9 @@ it("sends an announcement to the class on its own, not to who read it or lost th
       created_at: "2026-12-30T19:50:00Z",
       message_type: "announcement",
       moderation_status: "approved",
-      channel: { cohort_id: "co" },
     },
   ];
+  t.tables.chat_channels = [{ id: "ch", cohort_id: "co" }];
   t.tables.cohort_members = [
     { cohort_id: "co", user_id: "maya", left_at: null },
     { cohort_id: "co", user_id: "ben", left_at: null },

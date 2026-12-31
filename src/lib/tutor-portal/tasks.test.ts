@@ -131,6 +131,24 @@ describe("today's tasks", () => {
     ]);
   });
 
+  it("a parent waits a day before they are a task, the longest first, and never lapses", () => {
+    const family = (parentId: string, hours: number | null) => ({
+      parentId,
+      parent: parentId,
+      studentId: "theo",
+      student: "Theo",
+      last: "Hi",
+      lastMine: false,
+      at: at(-1),
+      unread: 0,
+      waitingSince: hours === null ? null : new Date(NOW - hours * 3_600_000).toISOString(),
+    });
+    const families = [family("new", 23), family("day", 25), family("old", 900), family("no", null)];
+    const tasks = tasksOf({ ...empty, families }, NOW);
+    expect(tasks.map((t) => t.kind === "parent" && t.family.parentId)).toEqual(["old", "day"]);
+    expect(tasksOf({ ...empty, families: null }, NOW)).toEqual([]);
+  });
+
   it("leaves out a message or a flag from someone no longer on the roster", () => {
     const data = {
       ...empty,

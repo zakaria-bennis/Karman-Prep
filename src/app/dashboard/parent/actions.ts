@@ -26,7 +26,12 @@ import {
   postFamilyMessage,
   saveAlertPrefs,
 } from "@/lib/parent/messages";
-import { assistantMayRead, NEEDS_SESSION, sendMessageInput } from "@/lib/parent/messages-model";
+import {
+  assistantMayRead,
+  NEEDS_SESSION,
+  sendMessageInput,
+  type ChatWith,
+} from "@/lib/parent/messages-model";
 import { paidBy } from "@/lib/parent/seats";
 import { requireParentContext, sessionsFor, type ParentContext } from "@/lib/parent/server";
 import { VIEWING_AS } from "@/lib/parent/view";
@@ -34,6 +39,8 @@ import { untypedAdmin } from "@/lib/school/db";
 import { claudeAssistant } from "@/lib/message-assistant/claude";
 import { isAssistantOn, readFamily } from "@/lib/message-assistant/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { SUPPORT, TOO_FAST, tooFast } from "@/lib/tutor-parent/model";
+import { parentRead, parentWrites, sentLately } from "@/lib/tutor-parent/server";
 
 export type Result = { ok: true; text: string; url?: string } | { ok: false; text: string };
 
@@ -52,7 +59,7 @@ function ownChild(ctx: ParentContext, id: unknown) {
 }
 
 const NOT_PAYER =
-  "Billing opens only for the person who paid. Ask them, or write to us in Messages.";
+  "Billing opens only for the person who paid. Ask them, or write to Karman support in Chat.";
 
 /** Opens Stripe's customer portal (card, invoices, cancelling) for the parent who paid, and for no
  *  other linked parent. Stripe's own cancel stays on here (review of PR 406, 2026-12-17): it is
@@ -225,14 +232,14 @@ export async function chooseMailAction(input: { id: ParentChoice; on: boolean })
   return { ok: true, text: "Saved" };
 }
 
-/** The team's answers about this student were shown to the parent: they stop counting as unread. An admin
+/** The answers in one of the two chats about this student were shown to the parent: they stop counting as unread. An admin
  *  viewing as the parent reads without marking. */
-export async function markReadAction(id: string): Promise<{ ok: boolean }> {
+export async function markReadAction(id: string, to: ChatWith): Promise<{ ok: boolean }> {
   const ctx = await requireParentContext();
   const child = viewingAs(ctx) ? null : ownChild(ctx, id);
   if (!child) return { ok: false };
   try {
-    await markStaffRead(ctx.viewer.userId, child.id);
+    await (to === "tutor" ? parentRead : markStaffRead)(ctx.viewer.userId, child.id);
   } catch (error) {
     console.error("[parent] messages could not be marked read", error);
     return { ok: false };
@@ -240,9 +247,12 @@ export async function markReadAction(id: string): Promise<{ ok: boolean }> {
   return { ok: true };
 }
 
-/** A parent writes to the tutor and the team, or says a class will be missed. */
+/** A parent writes to the tutor or to Karman support, or says a class will be missed. A message about a
+ *  payment written to the tutor is shown to support too (src/lib/tutor-parent/server.ts); the parent is told
+ *  nothing of it here, since the tutor answers. */
 export async function sendMessageAction(input: {
   studentId: string;
+  to: ChatWith;
   kind: string;
   sessionId?: string;
   body: string;
@@ -277,7 +287,32 @@ export async function sendMessageAction(input: {
   } else if (NEEDS_SESSION.has(parsed.data.kind)) {
     return { ok: false, text: "Pick the session first." };
   }
+  const sent = { ok: true as const, text: "Sent. The answer comes in Chat." };
   try {
+    if (parsed.data.to === "tutor") {
+      const r = await parentWrites({
+        parentUserId: ctx.viewer.userId,
+        studentUserId: child.id,
+        kind: parsed.data.kind,
+        sessionRef: parsed.data.sessionId ?? null,
+        sessionStartsAt,
+        body: parsed.data.body,
+      });
+      if (r === "sent") return sent;
+      return {
+        ok: false,
+        text:
+          r === "too_fast"
+            ? TOO_FAST
+            : `Write to ${SUPPORT} instead: no tutor can answer here now.`,
+      };
+    }
+    const now = Date.now();
+    const lately = await Promise.all([
+      sentLately("family_messages", ctx.viewer.userId, now),
+      sentLately("tutor_parent_messages", ctx.viewer.userId, now),
+    ]);
+    if (tooFast("parent", lately.flat(), now)) return { ok: false, text: TOO_FAST };
     await postFamilyMessage({
       parentUserId: ctx.viewer.userId,
       studentUserId: child.id,
@@ -306,8 +341,5 @@ export async function sendMessageAction(input: {
       }
     });
   }
-  return {
-    ok: true,
-    text: "Sent. The answer comes in Chat.",
-  };
+  return sent;
 }

@@ -260,6 +260,8 @@ function childOf(key: SampleCase): ChildView {
     notes: [],
     tutor: null,
     chat: [],
+    writesTo: null,
+    letters: [],
     thread: [],
     guarantee: null,
     pro: null,

@@ -230,6 +230,8 @@ export function wyattView(asked: string | undefined): ParentView {
     ],
     tutor: "Elena",
     chat: [],
+    writesTo: null,
+    letters: [],
     thread: [],
     guarantee: guaranteeFor("cohort", START, score),
     pro: null,

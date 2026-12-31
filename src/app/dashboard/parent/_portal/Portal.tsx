@@ -235,8 +235,10 @@ export default function Portal({
     () => ({ data, child, rail, still, dark, setDark, go, ask: setAsking, say, refresh }),
     [data, child, rail, still, dark, setDark, go, say, refresh]
   );
-  // the team's answers this parent has not seen
-  const unread = child?.thread.filter((m) => m.from === "staff" && !m.readAt).length ?? 0;
+  // the tutor's and Karman support's words this parent has not seen
+  const unread = [...(child?.thread ?? []), ...(child?.letters ?? [])].filter(
+    (m) => m.from !== "parent" && !m.readAt
+  ).length;
   const several = !!child && data.children.length > 1;
   const who = data.parent.firstName || data.parent.email || "You";
 
