@@ -25,7 +25,7 @@ export function SendLink({ label = W.send, className }: { label?: string; classN
   if (!open)
     return (
       <>
-        <button type="button" className={className} data-now onClick={() => setOpen(true)}>
+        <button type="button" className={className} onClick={() => setOpen(true)}>
           {label}
         </button>
         {(state.kind === "sent" || state.kind === "copied") && (
