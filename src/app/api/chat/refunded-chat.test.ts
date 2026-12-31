@@ -201,7 +201,7 @@ describe("a refunded Cohort", () => {
     t.tables.tutor_assignments = [
       { student_user_id: "maya", tutor_user_id: "own", ended_at: null, started_at: OFF },
     ];
-    t.tables.direct_messages = [message(1, "maya", "own"), message(2, "own", "maya")];
+    t.tables.direct_messages = [message(1, "maya", "own", null), message(2, "own", "maya", null)];
     // a tutor of their own, with no package: nothing to take back
     expect((await read()).lines).toHaveLength(2);
     const pack = { user_id: "c_maya", plan_id: "private-20", source: "purchase" };
