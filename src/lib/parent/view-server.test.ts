@@ -141,7 +141,10 @@ describe("a Cohort purchase in the parent view", () => {
         }
       ) as never
     );
-    vi.mocked(studentContextFor).mockResolvedValue({ userId: "kid" } as never);
+    vi.mocked(studentContextFor).mockResolvedValue({
+      userId: "kid",
+      plan: { id: plan.planId },
+    } as never);
     vi.mocked(loadPortalData).mockResolvedValue({
       planId: plan.planId,
       testDate: sat,
