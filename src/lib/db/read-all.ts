@@ -65,3 +65,19 @@ export async function readAllCounted<T>(
     );
   return [first.rows, ...pages].flat();
 }
+
+/** readAllCounted for the rows of a long list of people (or anything named by id), `each` of them at a time and
+ *  every part side by side. An address over 8 KB is refused by the database (414), which about 400 students
+ *  made: a school that size could not open its pages. The rows of a part come in the page's own order. */
+export async function readAllOf<T>(
+  ids: readonly string[],
+  page: (some: string[], from: number, to: number, count?: typeof COUNTED) => Counted<T>,
+  { each = 40 }: { each?: number } = {}
+): Promise<T[]> {
+  const parts: string[][] = [];
+  for (let i = 0; i < ids.length; i += each) parts.push(ids.slice(i, i + each));
+  const read = parts.map((some) =>
+    readAllCounted<T>((from, to, count) => page(some, from, to, count))
+  );
+  return (await Promise.all(read)).flat();
+}

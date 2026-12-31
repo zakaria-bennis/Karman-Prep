@@ -7,6 +7,8 @@ vi.mock("server-only", () => ({}));
 type Row = Record<string, unknown>;
 const tables: Record<string, Row[]> = {};
 const failing = new Set<string>();
+/** The most ids any one read named. */
+let mostNamed = 0;
 /** The columns each table was ordered by. */
 const orders: Record<string, Set<string>> = {};
 /** Like Supabase: a read without a range stops at 1,000 rows, with no error. */
@@ -20,6 +22,7 @@ function query(table: string) {
     return q;
   };
   q.in = (c: string, vs: unknown[]) => {
+    mostNamed = Math.max(mostNamed, vs.length);
     rows = rows.filter((r) => vs.includes(r[c]));
     return q;
   };
@@ -44,7 +47,11 @@ function query(table: string) {
     Promise.resolve(
       failing.has(table)
         ? { data: null, error: new Error(`${table} down`) }
-        : { data: range ? rows.slice(range[0], range[1] + 1) : rows.slice(0, 1000), error: null }
+        : {
+            data: range ? rows.slice(range[0], range[1] + 1) : rows.slice(0, 1000),
+            error: null,
+            count: rows.length,
+          }
     ).then(ok);
   return q;
 }
@@ -228,5 +235,23 @@ describe("finished homework", () => {
     await expect(loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"))).rejects.toThrow(
       "a page failed"
     );
+  });
+});
+
+describe("a big school", () => {
+  it("never names more students in one read than the database takes", async () => {
+    // 600 students in one read made an address it refuses (414), and the school's pages did not open
+    tables.school_seats = Array.from({ length: 600 }, (_, i) => ({
+      ...seat(i, `u${i}`),
+      joined_at: "2026-11-01T00:00:00Z",
+      student: { id: `u${i}`, clerk_id: `clerk-${i}`, first_name: "Kai", last_name: null },
+    }));
+    tables.school_assignments = [];
+    mostNamed = 0;
+    const cls = { id: "c1", name: "Class" } as Parameters<typeof loadClasses>[1][number];
+    const { classes } = await loadClasses("s1", [cls], new Date("2026-12-01T00:00:00Z"));
+    expect(classes[0].students).toHaveLength(600);
+    expect(mostNamed).toBeGreaterThan(0);
+    expect(mostNamed).toBeLessThanOrEqual(40);
   });
 });

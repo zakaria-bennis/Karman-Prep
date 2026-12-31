@@ -33,11 +33,11 @@ function fake(tables: Record<string, Row[]>, failing: string[] = []) {
           range = [from, to];
           return q;
         },
-        then<T>(resolve: (v: { data: Row[] | null; error: Error | null }) => T) {
+        then<T>(resolve: (v: { data: Row[] | null; error: Error | null; count?: number }) => T) {
           if (failing.includes(table))
             return Promise.resolve(resolve({ data: null, error: new Error("down") }));
           const page = range ? rows.slice(range[0], range[1] + 1) : rows.slice(0, PAGE);
-          return Promise.resolve(resolve({ data: page, error: null }));
+          return Promise.resolve(resolve({ data: page, error: null, count: rows.length }));
         },
       };
       return q;
@@ -53,6 +53,7 @@ describe("practice activity for parents and schools", () => {
       ],
       catalog_practice_responses: [
         {
+          student_id: "me",
           session_id: "s1",
           question_id: "q1",
           is_correct: true,
@@ -63,6 +64,7 @@ describe("practice activity for parents and schools", () => {
       quiz_runs: [{ id: "r1", student_id: "me", completed_at: "2026-11-08T10:00:00Z" }],
       quiz_run_responses: [
         {
+          student_id: "me",
           run_id: "r1",
           question_id: "q2",
           skill_id: "ma-02",
@@ -71,6 +73,7 @@ describe("practice activity for parents and schools", () => {
           response_time_seconds: 90,
         },
         {
+          student_id: "me",
           run_id: "r1",
           question_id: "q3",
           skill_id: "ma-02",
@@ -96,6 +99,7 @@ describe("reads past Supabase's 1,000-row stop", () => {
   const answers = (n: number) =>
     Array.from({ length: n }, (_, i) => ({
       id: `a${i}`,
+      student_id: "me",
       run_id: "r1",
       question_id: `q${i}`,
       skill_id: "ma-02",
