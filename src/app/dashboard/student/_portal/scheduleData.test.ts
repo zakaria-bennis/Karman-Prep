@@ -11,7 +11,6 @@ import {
   HOUR,
   MIN,
   PACING,
-  RECOMMENDED,
   RULES,
   changeOf,
   choices,
@@ -20,7 +19,6 @@ import {
   meetingOf,
   movesLeft,
   priceOf,
-  recommend,
   setCalendarTimes,
   standIn,
   subjectOf,
@@ -188,47 +186,7 @@ describe("changing a session", () => {
   });
 });
 
-describe("what to work on", () => {
-  const pick = (skill: string, subject: "rw" | "math", level: number) => ({
-    skill,
-    subject,
-    level,
-  });
-
-  it("is five things: three skills, the weakest first, then pacing and an exam's review", () => {
-    expect(RECOMMENDED).toHaveLength(5);
-    const skills = RECOMMENDED.slice(0, 3);
-    for (let i = 1; i < skills.length; i++)
-      expect(skills[i].level!).toBeGreaterThanOrEqual(skills[i - 1].level!);
-    expect(RECOMMENDED.slice(3).map((p) => p.skill)).toEqual([PACING, EXAM_REVIEW]);
-  });
-
-  it("gives pacing the student's pace now, never a level", () => {
-    const pacing = RECOMMENDED.find((p) => p.skill === PACING)!;
-    expect(pacing.level).toBeUndefined();
-    expect(pacing.value).toMatch(/^\d:\d\d a question$/);
-  });
-
-  it("does not offer test-taking strategy", () => {
-    expect(RECOMMENDED.map((p) => p.skill.toLowerCase()).join(" ")).not.toContain("strategy");
-  });
-
-  it("takes the weakest skills before anything stronger, whatever the subject", () => {
-    const list = recommend(
-      [pick("a", "math", 3), pick("b", "rw", 0), pick("c", "rw", 0), pick("d", "math", 1)],
-      3
-    );
-    expect(list.map((p) => p.skill)).toEqual(["b", "c", "d"]);
-  });
-
-  it("lets the subjects take turns among skills on the same level", () => {
-    const list = recommend(
-      [pick("r1", "rw", 0), pick("r2", "rw", 0), pick("m1", "math", 0), pick("m2", "math", 0)],
-      4
-    );
-    expect(list.map((p) => p.subject)).toEqual(["rw", "math", "rw", "math"]);
-  });
-
+describe("what a session was booked for", () => {
   it("knows what each belongs to", () => {
     expect(subjectOf("Linear equations in one variable")).toBe("math");
     expect(subjectOf("Central ideas")).toBe("rw");

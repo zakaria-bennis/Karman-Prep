@@ -202,7 +202,6 @@ export async function POST(req: NextRequest) {
         zoom_start_url: null,
         scheduled_start: calResp.start,
         scheduled_end: calResp.end,
-        work_on: body.focus ?? [],
         note: body.note || null,
       });
     } catch (err) {
