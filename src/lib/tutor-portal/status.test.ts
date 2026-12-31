@@ -199,6 +199,9 @@ describe("mailtoLink", () => {
   it("fills the subject and body", () => {
     const link = mailtoLink(["a@b.co"], { subject: "Maya Status (11/28)", text: "Hi\nthere" });
     expect(link).toBe("mailto:a%40b.co?subject=Maya%20Status%20(11%2F28)&body=Hi%0Athere");
+    expect(mailtoLink(["a@b.co", "c@d.co"], { subject: "S", text: "T" })).toBe(
+      "mailto:?bcc=a%40b.co,c%40d.co&subject=S&body=T"
+    );
   });
 });
 

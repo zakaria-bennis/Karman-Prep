@@ -30,6 +30,7 @@ import {
 } from "react";
 import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { tidyName } from "@/lib/marketing/typed-name";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
@@ -235,9 +236,15 @@ export default function ReserveForm({
   const wasBusy = useRef(false);
   useEffect(() => {
     if (wasBusy.current && !busy && document.activeElement === document.body)
-      card.current?.querySelector<HTMLElement>("h1")?.focus();
+      card.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
     wasBusy.current = busy;
   }, [busy]);
+  // the reason sits under the choices, which on a phone is past the bottom of the screen: brought up,
+  // or the press looks as if it did nothing
+  const why = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (bad.form) why.current?.scrollIntoView?.({ block: "nearest" });
+  }, [bad.form]);
   // leaving with the form unfinished: which step it was
   useEffect(() => {
     const leave = () => {
@@ -631,6 +638,7 @@ export default function ReserveForm({
       <form
         className="rs-step"
         key={name}
+        {...NEEDS_CODE}
         data-dir={dir}
         noValidate
         onSubmit={(e) => {
@@ -669,7 +677,7 @@ export default function ReserveForm({
         )}
       </form>
       {bad.form ? (
-        <p className="rs-msg rs-form-msg" role="alert">
+        <p className="rs-msg rs-form-msg" role="alert" ref={why}>
           {bad.form}
         </p>
       ) : null}
