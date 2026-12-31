@@ -338,11 +338,9 @@ export const guaranteeBehind = (p: {
   subject: p.lost
     ? `The guarantee no longer covers ${p.student}`
     : `${p.student} is behind on the guarantee`,
-  peek: p.lost
-    ? "What was missed, and who to write to."
-    : "It can still be put right. Here is how.",
+  peek: p.lost ? "What was missed, and who to write to." : "What needs care, and how to catch up.",
   picture: p.lost ? "lake-night" : "lake-day",
-  title: p.lost ? "A requirement was missed" : "This can still be put right",
+  title: p.lost ? "A requirement was missed" : `${p.student} can still catch up`,
   body: [
     p.lost
       ? `The guarantee needs a few things from ${p.student}, and one of them was missed:`

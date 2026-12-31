@@ -152,15 +152,11 @@ ul.rings {
   stroke: var(--tray);
 }
 
-/* the filled arc carries a soft glow of its own color (founder, 2026-12-19) */
+/* the filled arc carries a soft glow of its own color (founder, 2026-12-19), and keeps that color when it is
+   complete (founder, 2026-12-31) */
 .ring circle:last-child {
   stroke: var(--go);
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--go) 60%, transparent));
-}
-
-.rings li[data-done] circle:last-child {
-  stroke: #23a26d;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, #23a26d 60%, transparent));
 }
 
 .ring b {

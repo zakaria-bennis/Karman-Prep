@@ -36,6 +36,7 @@ export interface Ring {
   /** How far round it is. */
   count: number;
   of: number;
+  /** Met: said to a screen reader. The color stays the same. */
   done: boolean;
   /** What stands in it, when it is not the count over "of 12". */
   says?: [string, string];
@@ -51,7 +52,7 @@ export function Rings({ rings }: { rings: readonly Ring[] }) {
       {rings.map((i) => {
         const [big, small] = i.says ?? [String(i.count), `of ${i.of}`];
         return (
-          <li key={i.key} data-done={i.done || undefined}>
+          <li key={i.key}>
             <span
               className={styles.ring}
               role="progressbar"
@@ -59,7 +60,7 @@ export function Rings({ rings }: { rings: readonly Ring[] }) {
               aria-valuemin={0}
               aria-valuemax={i.of}
               aria-valuenow={Math.min(i.of, i.count)}
-              aria-valuetext={`${big} ${small}`}
+              aria-valuetext={`${big} ${small}${i.done ? ", met" : ""}`}
             >
               <svg viewBox="0 0 80 80" aria-hidden="true">
                 <circle cx="40" cy="40" r={R} />

@@ -97,6 +97,7 @@ describe("a student behind on the guarantee", () => {
     expect(due).toMatchObject({ userId: "p1", about: "u1:classes+practice-2027-02-07" });
     const { text, subject } = drawMail(due.mail);
     expect(subject).toBe("Alexandria is behind on the guarantee");
+    expect(text).toContain("Alexandria can still catch up");
     expect(text).toContain("Practice at 81%, 90% needed");
     expect(text).toContain("Alexandria needs to be at every class that is left.");
     // no order to them, so no numbers
