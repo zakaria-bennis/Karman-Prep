@@ -1,27 +1,14 @@
 "use server";
 
 /*
- * Score reports, from the student's side: the reports already uploaded, and correcting the scores that
- * were read. The upload itself is the route /api/score-report (a file is too big for an action).
+ * Score reports, from the student's side: correcting the scores that were read. The upload itself is the route /api/score-report (a file is too big for an action).
  * Admin: the verdict an admin gives after looking.
  */
 import { z } from "zod";
 import { adminOrNull } from "@/lib/auth/admin-guard";
 import { SCORE_REPORT } from "./copy";
 import { correctionSchema, type ReportForStudent } from "./rules";
-import { correctReport, ownerFor, reportsFor, reviewReport, type ReviewOutcome } from "./store";
-
-const listSchema = z.object({ seat: z.string().uuid().optional() }).strict();
-
-export async function actionMyReports(
-  input: unknown
-): Promise<{ ok: true; reports: ReportForStudent[] } | { ok: false }> {
-  const parsed = listSchema.safeParse(input);
-  if (!parsed.success) return { ok: false };
-  const who = await ownerFor(parsed.data.seat);
-  if (!who.ok) return { ok: false };
-  return { ok: true, reports: await reportsFor(who.owner) };
-}
+import { correctReport, ownerFor, reviewReport, type ReviewOutcome } from "./store";
 
 export async function actionCorrectReport(
   input: unknown

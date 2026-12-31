@@ -30,7 +30,20 @@ vi.mock("@/lib/reserve/hours-first", () => ({ stillPayable: m.payable }));
 vi.mock("@/lib/reserve/service", () => service);
 vi.mock("@/lib/security/rate-limit", () => limit);
 
-import { payForSeat, saveEmail, saveNames, saveStart, seatPaid, seatStillOpen } from "./actions";
+const day = vi.hoisted(() => ({ roomToday: vi.fn(async () => true) }));
+vi.mock("@/lib/security/day-limit", () => day);
+const sendSeatToParent = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/lib/reserve/to-parent", () => ({ sendSeatToParent }));
+
+import {
+  payForSeat,
+  saveEmail,
+  saveNames,
+  saveStart,
+  seatPaid,
+  seatStillOpen,
+  sendToParent,
+} from "./actions";
 
 const me = { clerkId: "user_me", email: "me@example.com" };
 beforeEach(() => {
@@ -107,4 +120,26 @@ it("says of a payment only how it stands", async () => {
   expect(await seatPaid("r1", "cs_1")).toEqual({ state: "open" });
   service.paymentFor.mockResolvedValueOnce({ state: "paid" });
   expect(await seatPaid("r1", "cs_1")).toEqual({ state: "paid" });
+});
+
+it("sends a seat to a parent a few times a day", async () => {
+  m.profile = { ...me, viewing: false };
+  limit.withinLimit.mockResolvedValue(true);
+  const reservationId = "11111111-1111-4111-8111-111111111111";
+  expect(await sendToParent({ reservationId })).toBe(true);
+  expect(day.roomToday).toHaveBeenCalledWith("seat-parent:user_me", 5);
+  day.roomToday.mockResolvedValueOnce(false);
+  expect(await sendToParent({ reservationId })).toBe(false);
+  expect(sendSeatToParent).toHaveBeenCalledTimes(1);
+});
+
+it("saves the first answers with whoever is signed in", async () => {
+  limit.withinLimit.mockResolvedValue(true);
+  await saveStart({ a: 1 });
+  m.signedIn = "user_me";
+  await saveStart({ a: 2 });
+  expect(service.saveRegistration.mock.calls).toEqual([
+    [{ a: 1 }, null],
+    [{ a: 2 }, "user_me"],
+  ]);
 });

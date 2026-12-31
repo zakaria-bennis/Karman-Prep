@@ -5,12 +5,16 @@ import { describe, expect, it, vi } from "vitest";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 
 const SEAT = "00000000-0000-4000-8000-00000000005e";
-const m = vi.hoisted(() => ({ programId: "" as string | null }));
+const m = vi.hoisted(() => ({
+  programId: "" as string | null,
+  me: null as string | null,
+  student: null as string | null,
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("./check", () => ({ readReport: vi.fn(), SCORE_REPORT_MODEL: "none" }));
 vi.mock("@/lib/scholarship/pdf-read", () => ({ readPdfFacts: vi.fn() }));
-vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: null }) }));
+vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: m.me }) }));
 vi.mock("@/lib/supabase/queries/admin", () => ({ resolveEffectiveClerkId: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan: vi.fn(), getClaimPlan: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: vi.fn() }));
@@ -18,7 +22,7 @@ vi.mock("@/lib/reserve/service", () => ({
   findReservation: async () => ({
     id: SEAT,
     status: "paid",
-    clerk_user_id: null,
+    clerk_user_id: m.student,
     student_first_name: "Invented",
     start_score: null,
     program_id: m.programId,
@@ -52,5 +56,21 @@ describe("ownerFor with a seat link", () => {
   it("a seat whose program is not settled stays as before", async () => {
     m.programId = "undecided";
     expect(await afterOnlyAt(`${nextDay}T12:00:00Z`)).toBe(false);
+  });
+
+  it("is in the student's name for the student, and the seat's alone for anyone else", async () => {
+    const at = new Date(`${SAT}T00:00:00Z`);
+    for (const [me, student, named] of [
+      [null, null, null],
+      [null, "user_kid", null],
+      ["user_other", "user_kid", null],
+      ["user_kid", "user_kid", "user_kid"],
+    ]) {
+      Object.assign(m, { me, student });
+      expect(await ownerFor(SEAT, at)).toMatchObject({
+        ok: true,
+        owner: { studentClerkId: named, reservationId: SEAT, seatIds: [SEAT] },
+      });
+    }
   });
 });

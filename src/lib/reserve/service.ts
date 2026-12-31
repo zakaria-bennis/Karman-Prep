@@ -43,7 +43,7 @@ import {
 } from "./notify";
 import { tellNotRunning } from "./not-running";
 import { UNDECIDED, allPrograms, notRunning, seatPaidFor, seatSale } from "./programs";
-import { isSeatParent, seatPayPath } from "./pay-path";
+import { isSeatParent, newLinks, seatPayPath } from "./pay-path";
 import { rememberOnAccount } from "./remember";
 import type { Buyer, Reservation } from "./types";
 import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./schemas";
@@ -94,7 +94,8 @@ export async function startReservation(
   // bank is still sending the money) is left alone, and this is a new one (checkout-made.ts)
   const open = await newestStarted(buyer.clerkId);
   if (open && (await checkoutMade(open)) === "free") {
-    await db.from(TABLE).update({ filled_by: c.filledBy, parent_email: c.email }).eq("id", open.id);
+    const change = { filled_by: c.filledBy, parent_email: c.email, ...newLinks(open, c.email) };
+    await db.from(TABLE).update(change).eq("id", open.id);
     return { ok: true, value: { id: open.id } };
   }
   const { data, error } = await db
@@ -509,7 +510,10 @@ export async function reservationExpired(
 }
 
 /** The questions asked right after payment, saved to the paid seat, and sent on to the founder. */
-export async function saveRegistration(input: unknown): Promise<ReserveResult<null>> {
+export async function saveRegistration(
+  input: unknown,
+  by: string | null
+): Promise<ReserveResult<null>> {
   const parsed = registrationSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const a = parsed.data;
@@ -538,8 +542,9 @@ export async function saveRegistration(input: unknown): Promise<ReserveResult<nu
   }
   if (!data) return { ok: false, error: "invalid" };
   const r = data as Reservation;
-  // the student's account already holds the seat: it learns the answers too
-  if (r.clerk_user_id) await rememberOnAccount(r, r.clerk_user_id);
+  // the student's account learns the first answers too, and later ones only from the student (`by`)
+  if (r.clerk_user_id && (!before?.registered_at || by === r.clerk_user_id))
+    await rememberOnAccount(r, r.clerk_user_id);
   await tellFounder(
     `Registered: ${r.student_first_name ?? r.parent_email}`,
     [

@@ -10,7 +10,7 @@ import type { ReviewOutcome } from "./review-words";
  *   official score report and is claimed with one (pro-guarantee/store.ts), or after Pro with a Pro
  *   start saved (the final report only);
  * - the seat's own link (/reserve/welcome?r=…), so a parent can upload before the student has an
- *   account. The link is the same key the seat page already trusts.
+ *   account. It reaches the reports sent for that seat; the student's own only for the student.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -78,7 +78,8 @@ export async function ownerFor(seat?: string | null, now: Date = new Date()): Pr
     return {
       ok: true,
       owner: {
-        studentClerkId: r.clerk_user_id,
+        // in the student's own name only for the student: the link stays with whoever was sent it
+        studentClerkId: r.clerk_user_id && r.clerk_user_id === userId ? r.clerk_user_id : null,
         reservationId: r.id,
         seatIds: [r.id],
         firstName: r.student_first_name,

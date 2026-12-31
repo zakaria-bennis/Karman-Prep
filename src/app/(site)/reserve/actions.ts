@@ -14,6 +14,7 @@ import {
   startReservation,
   type ReserveResult,
 } from "@/lib/reserve/service";
+import { roomToday } from "@/lib/security/day-limit";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 
@@ -57,6 +58,7 @@ export async function sendToParent(input: unknown): Promise<boolean> {
   const buyer = asked.success ? await reservingAccount() : null;
   // each press is an email: one account cannot send a stream of them
   if (!asked.success || !buyer || !(await withinLimit("form", buyer.clerkId))) return false;
+  if (!(await roomToday(`seat-parent:${buyer.clerkId}`, 5))) return false;
   const { sendSeatToParent } = await import("@/lib/reserve/to-parent");
   return sendSeatToParent(asked.data.reservationId, buyer.clerkId);
 }
@@ -88,6 +90,6 @@ export async function seatPaid(reservationId: string, session: string) {
 export async function saveStart(input: unknown) {
   // the seat's link is the key here, and every save emails the founder
   if (!(await withinLimit("form", await actionIp()))) return REFUSED;
-  const result = await saveRegistration(input);
+  const result = await saveRegistration(input, (await safeAuth()).userId);
   return result.ok ? { ok: true as const } : { ok: false as const, error: result.error };
 }
