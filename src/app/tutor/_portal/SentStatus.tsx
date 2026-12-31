@@ -73,7 +73,7 @@ export function SentStatus({
           </div>
         </>
       ) : (
-        <p className={s.quiet}>It went out before the words were kept with the session.</p>
+        <p className={s.quiet}>The words that went out weren&apos;t kept.</p>
       )}
       {unsent && (
         <label className={st.to}>

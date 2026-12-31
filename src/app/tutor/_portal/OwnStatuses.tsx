@@ -62,7 +62,8 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
         <Missed
           of={of}
           student={{ clerkId: student?.clerkId ?? "", first: student?.first ?? of.who }}
-          onSaved={() => undefined}
+          // one they came to after all has a status, which the page was read without
+          onSaved={again}
           onKeep={() => setMissing(false)}
           onDone={close}
         />
@@ -76,6 +77,7 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
         </section>
       ) : got.state === "ready" ? (
         <CodeStatus
+          key={got.view.code?.held.some((h) => h.id === of.id) ? "there" : "not"}
           v={got.view}
           session={of.id}
           onKept={() => {

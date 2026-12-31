@@ -384,4 +384,24 @@ it("takes back the note when one about no session was never sent", async () => {
   expect(actionReopenCodeStatus).toHaveBeenCalledWith(
     expect.objectContaining({ sessionId: undefined, text: "Ken did well." })
   );
+  // they live only while this page is open
+  expect(screen.queryByText("Your edits are kept")).toBeNull();
+});
+
+it("shows it as sent when the provider had it already", async () => {
+  vi.mocked(actionSendCodeStatus).mockResolvedValueOnce({
+    ok: false,
+    error: "This status has already been sent.",
+  });
+  const sent = { at: ago(), text: null, how: "karman" as const };
+  vi.mocked(actionKeepCodeDraft)
+    .mockResolvedValueOnce({ ok: true, value: null })
+    .mockResolvedValueOnce({ ok: true, value: { sent } });
+  render(
+    <CodeStatus v={sending({ text: "Mine.", homework: [], by: "x", n: 1 })} onKept={() => {}} />
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect(await screen.findByText("The words that went out weren't kept.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Your words here, not sent")).toHaveValue("Mine.");
+  expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
 });

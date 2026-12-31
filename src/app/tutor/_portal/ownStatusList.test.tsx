@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
 // The outside tutor's list of statuses says how each one went, and a missed session opens as one with no status.
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+const again = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./CodeStatus", () => ({ CodeStatus: () => <p>The form</p> }));
-vi.mock("./Missed", () => ({ Missed: () => null }));
+vi.mock("./Missed", () => ({
+  Missed: ({ onSaved }: { onSaved: () => void }) => <button onClick={onSaved}>Came</button>,
+}));
 vi.mock("./OwnSession", () => ({ AddSession: () => null }));
 vi.mock("./useStudentView", () => ({
-  useStudentView: () => [{ state: "ready", view: {} }, vi.fn()],
+  useStudentView: () => [{ state: "ready", view: {} }, again],
 }));
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
@@ -37,6 +40,11 @@ const sessions = [
   one("c", "Cy Roe", { byHand: null }),
   one("d", "Dee Poe", { noteSent: false, status: "no_show" }),
 ];
+window.matchMedia = vi.fn(() => ({
+  matches: false,
+  addEventListener: vi.fn(),
+  removeEventListener: vi.fn(),
+})) as unknown as typeof window.matchMedia;
 afterEach(cleanup);
 
 it("says Sent only of one that Karman emailed", () => {
@@ -51,4 +59,11 @@ it("offers no form for a session they missed", () => {
   render(<OwnStatuses open="d" onGo={vi.fn()} />);
   expect(screen.getByText("Ken didn't come")).toBeInTheDocument();
   expect(screen.queryByText("The form")).toBeNull();
+});
+
+it("reads the page again once they did come after all", () => {
+  render(<OwnStatuses open="d" onGo={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "They did come" }));
+  fireEvent.click(screen.getByRole("button", { name: "Came", hidden: true }));
+  expect(again).toHaveBeenCalledOnce();
 });

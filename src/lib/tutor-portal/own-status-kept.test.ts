@@ -143,6 +143,22 @@ it("counts one that went, with no word of how, as emailed, and says when nothing
   expect(await reopenOwnStatus(who, "s1", { by: "a", n: 1 })).toBe(false);
 });
 
+it("doesn't say a later save was kept when its session was canceled on another page", async () => {
+  await keepOwnDraft(who, "s1", words("One."), { by: "a", n: 1 }, null);
+  row.canceled_at = "2027-01-04T18:00:00Z";
+  expect(await keepOwnDraft(who, "s1", words("Two."), { by: "a", n: 2 }, null)).toBe("failed");
+});
+
+it("marks one that went with words not known, keeps the tutor's own, and takes the words once they are", async () => {
+  await keepOwnDraft(who, "s1", words("Mine."), { by: "a", n: 1 }, null);
+  expect(await markOwnStatusSent("priya", "s1", null, "karman")).toBe(true);
+  expect(await ownStatusEmailed("priya", "s1")).toBe(true);
+  expect(text()).toBe("Mine.");
+  expect(await markOwnStatusSent("priya", "s1", "Went.", "karman")).toBe(true);
+  expect(await markOwnStatusSent("priya", "s1", null, "karman")).toBe(false);
+  expect(row.status_sent_text).toBe("Went.");
+});
+
 it("counts a copied one as not emailed, and then as sent from here", async () => {
   expect(await markOwnStatusSent("priya", "s1", "One.", "copy")).toBe(true);
   expect(await ownStatusEmailed("priya", "s1")).toBe(false);

@@ -59,10 +59,14 @@ it("leaves one canceled or moved since to be written anew about what is left", a
 it("doesn't say a time is canceled once it is set again", async () => {
   const gone = session("s1", { canceled_at: GONE });
   expect(await again(canceled, [gone])).toEqual({ sent: 1, held: true });
+  // its key is free: what was set again may be taken back
   expect(await again(canceled, [gone, session("s2", { created_at: GONE })])).toEqual({
     sent: 0,
-    held: true,
+    held: false,
   });
+  // set again and canceled again: the later cancel is the news
+  const later = session("s2", { created_at: GONE, canceled_at: "2027-01-04T17:50:00+00:00" });
+  expect(await again(canceled, [gone, later])).toEqual({ sent: 0, held: false });
 });
 
 it("lets one go when nothing is left of it to say", async () => {
@@ -74,7 +78,7 @@ it("lets one go when nothing is left of it to say", async () => {
   });
 });
 
-it("is over only when every canceled time is set again, and written anew when some are", async () => {
+it("is written anew when some or all canceled times are set again, and let go after half a day", async () => {
   const NEXT = "2027-01-13T18:00:00+00:00";
   const gone = [
     session("s1", { canceled_at: GONE }),
@@ -83,10 +87,12 @@ it("is over only when every canceled time is set again, and written anew when so
   const first = session("s3", { created_at: GONE });
   expect(await again(canceled, [...gone, first])).toEqual({ sent: 0, held: false });
   const second = session("s4", { created_at: GONE, starts_at: NEXT });
-  expect(await again(canceled, [...gone, first, second])).toEqual({ sent: 0, held: true });
+  expect(await again(canceled, [...gone, first, second])).toEqual({ sent: 0, held: false });
   // another tutor's session at that time is no answer to it
   const other = session("s5", { tutor_user_id: "omar", created_at: GONE });
   expect(await again(canceled, [gone[0], other])).toEqual({ sent: 1, held: true });
+  vi.setSystemTime(new Date("2027-01-05T08:00:00Z"));
+  expect(await again(canceled, [...gone, first, second])).toEqual({ sent: 0, held: true });
 });
 
 it("gives up on one that keeps changing, so the admin sees it", async () => {

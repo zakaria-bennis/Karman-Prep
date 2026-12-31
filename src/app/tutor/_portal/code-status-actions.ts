@@ -205,9 +205,11 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     .catch((e: unknown) => ({ data: null, error: { name: "", message: String(e) } }));
   if (!sent.data?.id) {
     await taken.giveBack();
-    // other words went out under its name
-    if (sent.error?.name === "invalid_idempotent_request")
+    // other words went out under its name, and it wasn't marked: it is now, so it can't go again tomorrow
+    if (id && sent.error?.name === "invalid_idempotent_request") {
+      await markOwnStatusSent(caller.userId, id, null, "karman").catch(() => false);
       return { ok: false, error: SENT_ALREADY };
+    }
     if (sent.error?.name === "concurrent_idempotent_requests")
       return { ok: false, error: "Another page is sending this status now." };
     return { ok: false, error: "It didn't send. Try again, or open it in your own email." };

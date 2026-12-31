@@ -371,7 +371,11 @@ export function CodeStatus({
       if (r?.ok) {
         gone("karman", `Sent to ${email.trim()}.${andHomework}`);
         onKept();
-      } else problem(r?.error ?? "It didn't send. Check the connection.");
+      } else {
+        problem(r?.error ?? "It didn't send. Check the connection.");
+        // another page sent it: asked again, the server says what went, and this page shows it
+        if (r?.error === SENT_ALREADY) await save();
+      }
     }
     setBusy(false);
   };
@@ -433,7 +437,8 @@ export function CodeStatus({
     // typed on this page before another took it out: the tutor says which stay
     if (typed) setNewer({ text: words, homework, ...mark });
     setPicked(homework);
-    setKept(EDITS_KEPT);
+    // about no session, they live only while this page is open
+    setKept(held ? EDITS_KEPT : null);
     setSaid(null);
     setWent(null);
     onKept();

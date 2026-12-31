@@ -256,7 +256,8 @@ describe("sending a status", () => {
       ok: false,
       error: "Another page is sending this status now.",
     });
-    expect(m.marked).toHaveBeenCalledOnce();
+    // the one that went under other words is marked too, without them
+    expect(m.marked.mock.calls.map((c) => c[2])).toEqual(["Leo worked on circles.", null]);
   });
 
   it("tries again to mark one that went, and says it went either way", async () => {

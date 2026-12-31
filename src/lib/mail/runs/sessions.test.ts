@@ -266,6 +266,17 @@ describe("canceled and set again", () => {
     expect(drawMail(due.mail).text).not.toContain("January 8");
   });
 
+  it("just now, holds the whole cancel, so one taken back is still told", async () => {
+    const week = gone({ starts_at: min(11 * DAY) });
+    const back = session({ starts_at: FRI, created_at: min(-5) });
+    expect(await canceled([gone(), week, back])).toEqual([]);
+    const [due] = await canceled([gone(), week, { ...back, canceled_at: min(-1) }]);
+    expect(drawMail(due.mail).text).toContain("January 8");
+    // and once it has settled, the rest is told
+    const [rest] = await canceled([gone(), week, { ...back, created_at: min(-15) }]);
+    expect(drawMail(rest.mail).text).not.toContain("January 8");
+  });
+
   it("and canceled again, is one cancel", async () => {
     const twice = session({ starts_at: FRI, created_at: min(-300), canceled_at: min(-10) });
     expect(await canceled([gone({ canceled_at: min(-310) }), twice])).toHaveLength(1);

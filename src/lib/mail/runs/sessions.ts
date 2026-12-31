@@ -27,7 +27,7 @@ import {
   type Reader,
   type Run,
 } from "./kit";
-import { setAgain, startKey } from "./set-again";
+import { atThoseTimes, startKey } from "./set-again";
 
 const MIN = 60_000;
 /** A press can be taken back: what is undone this soon is never written about. */
@@ -293,7 +293,11 @@ const ownCanceled =
       )
       .filter((press) => press.length > 0);
     // set again at the same time, or set again and canceled again: only what is so now is news
-    const again = await setAgain(run.db, all.flat());
+    const live = (await atThoseTimes(run.db, all.flat())).filter((s) => !s.canceled_at);
+    const again = new Set(live.map(startKey));
+    // one just set again may still be taken back, and a press is told once: all of it waits until that is settled
+    const settled = run.now.getTime() - SETTLE_MS;
+    const fresh = new Set(live.filter((s) => Date.parse(s.created_at) > settled).map(startKey));
     const last = new Map<string, Own>();
     for (const s of all.flat())
       if (
@@ -302,6 +306,7 @@ const ownCanceled =
       )
         last.set(startKey(s), s);
     const news = capped(all, "canceled_at", run.since)
+      .filter((press) => !press.some((s) => fresh.has(startKey(s))))
       .map((press) => press.filter((s) => !again.has(startKey(s)) && last.get(startKey(s)) === s))
       .filter((press) => press.length > 0);
     return each(

@@ -118,7 +118,8 @@ export async function keepOwnDraft(
     };
   if (!now.status_draft) return "failed";
   // a later save of this same page is there already
-  return now.status_draft.by === mark.by ? "kept" : { newer: now.status_draft };
+  if (now.status_draft.by !== mark.by) return { newer: now.status_draft };
+  return now.status_draft.n >= mark.n ? "kept" : "failed";
 }
 
 /** Whether Karman has emailed this one already: it never goes twice. One that went, with no word of how, counts as
@@ -129,18 +130,23 @@ export async function ownStatusEmailed(tutorUserId: string, id: string): Promise
 }
 
 /** It went out: the first time is its time, and the words are the ones the parents have. One copied or opened in the
- *  tutor's own email and then sent from here was sent from here; one emailed stays as it went. False when nothing was
- *  marked. */
+ *  tutor's own email and then sent from here was sent from here; one emailed stays as it went. With no words, it
+ *  went and they are not known: the tutor's own stay. False when nothing was marked. */
 export async function markOwnStatusSent(
   tutorUserId: string,
   id: string,
-  text: string,
+  text: string | null,
   how: SentHow
 ): Promise<boolean> {
   const mark = (at: object) =>
     db()
       .from("tutor_own_sessions")
-      .update({ ...at, status_sent_text: text, status_sent_how: how, status_draft: null })
+      .update({
+        ...at,
+        status_sent_text: text,
+        status_sent_how: how,
+        ...(text === null ? {} : { status_draft: null }),
+      })
       .eq("id", id)
       .eq("tutor_user_id", tutorUserId);
   const first = await mark({ status_sent_at: new Date().toISOString() })
@@ -148,7 +154,11 @@ export async function markOwnStatusSent(
     .select("id");
   if (first.error) return false;
   if (first.data?.length) return true;
-  const again = await mark({}).in("status_sent_how", ["mail", "copy"]).select("id");
+  const again = await (
+    how === "karman"
+      ? mark({}).or("status_sent_how.is.null,status_sent_how.neq.karman,status_sent_text.is.null")
+      : mark({}).in("status_sent_how", ["mail", "copy"])
+  ).select("id");
   return !again.error && !!again.data?.length;
 }
 
