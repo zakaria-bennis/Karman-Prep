@@ -11,7 +11,11 @@ import s from "./pay.module.css";
 
 /** Shown before "Show all". */
 const FIRST = 4;
-const STATE = { sending: "On its way", failed: "Didn't go through" } as const;
+const STATE = {
+  sending: "On its way",
+  stopped: "Not in your bank",
+  failed: "Didn't go through",
+} as const;
 
 export function Payouts({ of }: { of: Payout[] | null }) {
   const [all, setAll] = useState(false);
@@ -51,6 +55,12 @@ export function Payouts({ of }: { of: Payout[] | null }) {
             <button type="button" className={kit.quiet} onClick={() => setAll(true)}>
               Show all {of.length}
             </button>
+          )}
+          {of.some((p) => p.state === "stopped") && (
+            <Say tone="problem">
+              A payout hasn&apos;t reached your bank. Check your bank in Account, then write to
+              Karman support.
+            </Say>
           )}
           <dl>
             {payoutYears(of).map((y) => (

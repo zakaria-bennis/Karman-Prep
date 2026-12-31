@@ -13,6 +13,8 @@ interface Row {
   booking_ids: string[] | null;
   requested_at: string;
   paid_at: string | null;
+  /** The money reached the tutor's own Stripe balance. */
+  stripe_transfer_id: string | null;
 }
 
 interface Claimed {
@@ -22,20 +24,26 @@ interface Claimed {
 }
 
 /** Where a failed request stands, by its sessions, as Pay shows them too: it did not go through only once every one of
- *  them can be asked for again. */
+ *  them can be asked for again. One whose money is in Stripe and not in the bank has stopped there, until it is put
+ *  right by hand. */
 function stateOf(r: Row, sessions: ReadonlyMap<string, Claimed>): Payout["state"] {
   if (r.status !== "failed") return r.status === "paid" ? "paid" : "sending";
   const mine = (r.session_ids ?? []).map((id) => sessions.get(id));
   if (!mine.length || mine.some((s) => !s)) return "sending";
+  if (mine.every((s) => s!.payout_status === "paid" && s!.payout_request_id === r.id))
+    return "paid";
   const free = (s: Claimed) => s.payout_status === "pending" || s.payout_request_id !== r.id;
-  return mine.every((s) => free(s!)) ? "failed" : "sending";
+  if (mine.every((s) => free(s!))) return "failed";
+  return r.stripe_transfer_id ? "stopped" : "sending";
 }
 
 /** Null when they can't be read. One taken back before any money moved is left out. */
 export async function payoutsOf(db: SupabaseClient, tutorUserId: string): Promise<Payout[] | null> {
   const { data, error } = await db
     .from("payout_requests")
-    .select("id, status, total_amount, net_amount, session_ids, booking_ids, requested_at, paid_at")
+    .select(
+      "id, status, total_amount, net_amount, session_ids, booking_ids, requested_at, paid_at, stripe_transfer_id"
+    )
     .eq("tutor_user_id", tutorUserId)
     .neq("status", "cancelled")
     .order("requested_at", { ascending: false })

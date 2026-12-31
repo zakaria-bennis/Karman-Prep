@@ -7,6 +7,7 @@ import "server-only";
 import { enqueueFailedEmail } from "@/lib/integrations/resend/email-queue";
 import { untypedAdmin } from "@/lib/school/db";
 import type { Mail } from "./mail";
+import { ownNewsOver } from "./own-over";
 import { sendMail } from "./send";
 
 interface Waiting {
@@ -68,12 +69,17 @@ async function tryLater(w: Waiting, error: unknown): Promise<boolean> {
   }
 }
 
-/** One more try, from the queue. Throws when it did not go. */
+/** One more try, from the queue. Throws when it did not go. One that is no longer so is let go. */
 export async function sendAgain(payload: Record<string, unknown>, since: string): Promise<void> {
   const w = payload as unknown as Waiting;
   if (SOON.has(w.id) && Date.now() - Date.parse(since) > SOON_MS)
     throw new Error("It was too late to send it.");
+  const db = untypedAdmin();
+  const old = await ownNewsOver(db, w.key);
+  // its key is free again, so the next run writes what is true now
+  if (old === "rewrite") await db.from("mail_log").delete().eq("key", w.key);
+  if (old) return;
   if (!(await sendMail(w.to, w.mail, { stop: w.stop, replyTo: w.replyTo, once: w.key })))
     throw new Error("Email is switched off.");
-  await untypedAdmin().from("mail_log").update({ status: "sent" }).eq("key", w.key);
+  await db.from("mail_log").update({ status: "sent" }).eq("key", w.key);
 }

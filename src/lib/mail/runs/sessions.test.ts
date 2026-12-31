@@ -110,16 +110,41 @@ describe("sessions an outside tutor adds", () => {
     expect(await say({ created_at: set })).toBe(1);
   });
 
+  it("doesn't wait with one that is about to start, and still says it once it has", async () => {
+    const say = async (created: number, starts: number) =>
+      (
+        await sessions.studentOwnAdded(
+          run([session({ created_at: min(created), starts_at: min(starts) })])
+        )
+      ).length;
+    expect(await say(-2, 20)).toBe(1);
+    expect(await say(-8, -3)).toBe(1);
+    expect(await say(-2, 45)).toBe(0);
+    expect(await say(-75, -65)).toBe(0);
+  });
+
+  it("leaves out one whose move they were told of: that email gave its new time", async () => {
+    const log = [{ key: "own-moved:s1" }] as never[];
+    const [one] = await sessions.studentOwnAdded(run(weekly, "priya", { log }));
+    expect(one.mail.subject).toContain("Wednesday, January 13");
+    expect(
+      await sessions.studentOwnAdded(
+        run([session({ id: "s1", created_at: set })], "priya", { log })
+      )
+    ).toEqual([]);
+  });
+
   it("says nothing of a student who is on another tutor's code now", async () => {
     expect(await sessions.studentOwnAdded(run(weekly, "omar"))).toEqual([]);
   });
 
-  it("writes to one student at most five times a day", async () => {
-    const many = Array.from({ length: 9 }, (_, i) => session({ created_at: min(-20 - i) }));
+  it("writes about every one in a full week set one by one, and stops at twenty in a day", async () => {
+    const many = Array.from({ length: 24 }, (_, i) => session({ created_at: min(-20 - i) }));
+    expect(await sessions.studentOwnAdded(run(many.slice(0, 12)))).toHaveLength(12);
     const due = await sessions.studentOwnAdded(run(many));
-    expect(due).toHaveLength(5);
+    expect(due).toHaveLength(20);
     // the rest are dropped, not kept for when the first ones are a day old
-    const next = new Date(NOW.getTime() + (DAY - 24) * 60_000);
+    const next = new Date(NOW.getTime() + (DAY - 39) * 60_000);
     const later = await sessions.studentOwnAdded(run(many, "priya", {}, next));
     const sent = new Set(due.map((d) => d.about));
     expect(later.length).toBeGreaterThan(0);
@@ -162,6 +187,12 @@ describe("one canceled right after it was added", () => {
     expect(await say({ reminded: [{ item: "own:s2" }] })).toBe(2);
     n = 0;
     expect(await say({ log: [{ key: "own-moved:other" }] })).toBe(0);
+    n = 0;
+    // it was about to start, so "it is set" went out at once
+    const key = `parent/own-added:leo:${min(-12)}:dana`;
+    expect(await say({ log: [{ key, status: "sent" }] })).toBe(4);
+    n = 0;
+    expect(await say({ log: [{ key, status: "failed" }] })).toBe(0);
   });
 });
 

@@ -151,6 +151,17 @@ describe("a run", () => {
     };
     expect(await runMails(NOW, readers)).toEqual({ sent: 1, failed: 1 });
   });
+  it("sends a cancel before what was set in its place, however the switches are listed", async () => {
+    t.answer = on({
+      "parent/own-added": "2026-12-01T00:00:00Z",
+      "parent/own-canceled": "2026-12-01T00:00:00Z",
+    });
+    const said: string[] = [];
+    const reads = (id: string) => async () => (said.push(id), []);
+    const readers = Object.fromEntries(Object.keys(READERS).map((id) => [id, reads(id)]));
+    await runMails(NOW, readers);
+    expect(said).toEqual(["parent/own-canceled", "parent/own-added"]);
+  });
   it("works every ten minutes, and sends nothing when the switches cannot be read", async () => {
     expect(isMailTick(new Date("2026-12-23T12:04:00Z"))).toBe(false);
     expect(await runMails(new Date("2026-12-23T12:04:00Z"))).toEqual({ sent: 0, failed: 0 });

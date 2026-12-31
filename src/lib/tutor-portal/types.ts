@@ -77,8 +77,13 @@ export interface TutorSession {
   recording?: RecordingView;
 }
 
+/** Which open page saved a draft, and its how-manieth save: a page never writes over words it has not seen. */
+export interface DraftMark {
+  by: string;
+  n: number;
+}
 /** A tutor's changes to a status not sent yet, each null when not touched. */
-export interface OwnDraft {
+export interface OwnDraft extends DraftMark {
   text: string | null;
   homework: string[] | null;
 }

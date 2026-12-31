@@ -66,7 +66,7 @@ export default function Pay({ onGo }: { onGo: Go }) {
   const ready = payAt(rows, "ready");
   const shown = useRun(ready);
   if (!pay) return null;
-  const waits = (["waiting", "held", "sending"] as const)
+  const waits = (["waiting", "held", "sending", "stopped"] as const)
     .map((step) => ({ step, amount: payAt(rows, step) }))
     .filter((w) => w.amount > 0);
   // newest first, so the first one owed is the latest session's

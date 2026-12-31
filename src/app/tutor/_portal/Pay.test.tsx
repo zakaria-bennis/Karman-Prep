@@ -68,6 +68,14 @@ describe("the payouts already sent", () => {
     expect(card.querySelectorAll("li")).toHaveLength(5);
   });
 
+  it("says when one never reached the bank, and what to do", () => {
+    calls.payouts = [paid("p1", "2027-01-20T18:00:00Z", 90, "stopped")];
+    render(<Pay onGo={go} />);
+    const card = screen.getByRole("region", { name: "Payouts" });
+    expect(card.textContent).toContain("3 sessions, not in your bank");
+    expect(card.textContent).toContain("then write to Karman support");
+  });
+
   it("shows no list before the first one, and says when it can't be read", () => {
     const { unmount } = render(<Pay onGo={go} />);
     expect(screen.queryByRole("region", { name: "Payouts" })).toBeNull();

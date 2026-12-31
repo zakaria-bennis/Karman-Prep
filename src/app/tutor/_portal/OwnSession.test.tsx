@@ -61,6 +61,7 @@ const data = (sessions: TutorSession[]) =>
     students: roster,
     classes: [],
     sessions,
+    seats: null,
   }) as unknown as TutorData;
 
 const hush = { student: false, parents: "off" };
@@ -82,7 +83,7 @@ describe("adding sessions one after another", () => {
     const close = vi.fn();
     render(
       <TutorProvider data={data([session("s1", "Mia", 2)])}>
-        <AddSession open students={roster} onClose={close} />
+        <AddSession open students={roster} onGo={vi.fn()} onClose={close} />
       </TutorProvider>
     );
     fireEvent.click(screen.getByRole("button", { name: "Add session" }));
@@ -102,7 +103,7 @@ describe("adding sessions one after another", () => {
     const [close, added] = [vi.fn(), vi.fn()];
     render(
       <TutorProvider data={data([])}>
-        <AddSession open students={[roster[0]]} onClose={close} onAdded={added} />
+        <AddSession open students={[roster[0]]} onGo={vi.fn()} onClose={close} onAdded={added} />
       </TutorProvider>
     );
     expect(await screen.findByText(/We don't email Leo or the parents about it/)).toBeTruthy();

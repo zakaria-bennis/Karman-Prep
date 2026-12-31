@@ -16,9 +16,11 @@ import {
   keepOwnDraft,
   markOwnStatusSent,
   ownStatusEmailed,
+  reopenOwnStatus,
 } from "@/lib/tutor-portal/own-status-kept";
 import { MOST_HOMEWORK } from "@/lib/tutor-portal/code-status";
 import { SKILLS72 } from "@/lib/skills/ids72";
+import type { OwnDraft } from "@/lib/tutor-portal/types";
 import type { Done } from "./actions";
 
 /** Statuses a tutor may send in a day. */
@@ -34,9 +36,12 @@ const sessionId = z.string().uuid().optional();
 const how = z.enum(["mail", "copy"]);
 const keepInput = z.object({ studentClerkId, text, sessionId, how });
 const SKILLS = new Set(SKILLS72.map((k) => k.name));
-const draftInput = z.object({
-  studentClerkId,
-  sessionId: z.string().uuid(),
+/** The open page that saves a draft, and its how-manieth save. */
+const mark = z.object({ by: z.string().uuid(), n: z.number().int().min(0) });
+const reopenInput = z.object({ studentClerkId, sessionId: z.string().uuid(), mark });
+const draftInput = reopenInput.extend({
+  /** The save the page opened with, or was shown since. */
+  seen: mark.nullable(),
   text: z.string().max(3800).nullable(),
   homework: z
     .array(z.string().refine((x) => SKILLS.has(x)))
@@ -50,6 +55,8 @@ const sendInput = z.object({
   subject: z.string().trim().min(1).max(120),
   email: z.string().trim().toLowerCase().email().max(254),
 });
+const SENT_ALREADY = "This status has already been sent.";
+const NOT_NOW = "It couldn't be sent just now. Open it in your own email instead.";
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 /** Kept once, however many ways it went out. */
@@ -88,8 +95,11 @@ export async function actionKeepCodeStatus(raw: z.infer<typeof keepInput>): Prom
   return { ok: true, value: undefined };
 }
 
-/** The tutor's changes to a status they have not sent, kept as they type. */
-export async function actionKeepCodeDraft(raw: z.infer<typeof draftInput>): Promise<Done> {
+/** The tutor's changes to a status they have not sent, kept as they type. The value is null once they are kept; else
+ *  the words another page saved since, which stay. */
+export async function actionKeepCodeDraft(
+  raw: z.infer<typeof draftInput>
+): Promise<Done<OwnDraft | null>> {
   const unkept = "Your changes weren't kept. Try again.";
   const parsed = draftInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: unkept };
@@ -99,9 +109,29 @@ export async function actionKeepCodeDraft(raw: z.infer<typeof draftInput>): Prom
   const kept = await keepOwnDraft(
     { tutorUserId: who.caller.userId, studentUserId: who.studentUserId },
     id,
-    words === null && homework === null ? null : { text: words, homework }
+    { text: words, homework },
+    parsed.data.mark,
+    parsed.data.seen
   );
-  return kept ? { ok: true, value: undefined } : { ok: false, error: unkept };
+  if (kept === "sent") return { ok: false, error: SENT_ALREADY };
+  if (kept === "failed") return { ok: false, error: unkept };
+  return { ok: true, value: kept === "kept" ? null : kept.newer };
+}
+
+/** They copied it, or opened it in their own email, and never sent it: it is one to send again. */
+export async function actionReopenCodeStatus(raw: z.infer<typeof reopenInput>): Promise<Done> {
+  const parsed = reopenInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
+  const who = await codeStudent(parsed.data.studentClerkId);
+  if (typeof who === "string") return { ok: false, error: who };
+  const open = await reopenOwnStatus(
+    { tutorUserId: who.caller.userId, studentUserId: who.studentUserId },
+    parsed.data.sessionId,
+    parsed.data.mark
+  ).catch(() => false);
+  return open
+    ? { ok: true, value: undefined }
+    : { ok: false, error: "That didn't save. Try again." };
 }
 
 export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Promise<Done> {
@@ -117,11 +147,12 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
   if (typeof who === "string") return { ok: false, error: who };
   const { caller, studentUserId } = who;
   // from another tab, or a page left open
-  if (parsed.data.sessionId && (await ownStatusEmailed(caller.userId, parsed.data.sessionId)))
-    return { ok: false, error: "This status has already been sent." };
+  if (parsed.data.sessionId) {
+    const emailed = await ownStatusEmailed(caller.userId, parsed.data.sessionId).catch(() => null);
+    if (emailed !== false) return { ok: false, error: emailed ? SENT_ALREADY : NOT_NOW };
+  }
   const taken = await takeAsk(`status-sent:${caller.clerkId}`, SENT_A_DAY);
-  if (!taken.ok)
-    return { ok: false, error: "It couldn't be sent just now. Open it in your own email instead." };
+  if (!taken.ok) return { ok: false, error: NOT_NOW };
   const { data: saved, error: unread } = await db()
     .from("tutor_affiliate_redemptions")
     .select("parent_email")
@@ -139,7 +170,7 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     return {
       ok: false,
       error: unread
-        ? "It couldn't be sent just now. Open it in your own email instead."
+        ? NOT_NOW
         : "You've changed a lot of addresses today. Open it in your own email instead.",
     };
   }

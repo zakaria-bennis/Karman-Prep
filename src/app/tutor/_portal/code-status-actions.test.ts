@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({
   marked: vi.fn(),
   draft: vi.fn(),
   emailed: vi.fn(),
+  reopen: vi.fn(),
 }));
 vi.mock("@/lib/integrations/resend/client", () => ({
   EMAIL_ON: true,
@@ -28,6 +29,7 @@ vi.mock("@/lib/tutor-portal/own-status-kept", () => ({
   markOwnStatusSent: m.marked,
   keepOwnDraft: m.draft,
   ownStatusEmailed: m.emailed,
+  reopenOwnStatus: m.reopen,
 }));
 vi.mock("@/lib/tutor-portal/access", () => ({
   tutorWriter: m.writer,
@@ -59,10 +61,12 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import {
   actionKeepCodeDraft,
   actionKeepCodeStatus,
+  actionReopenCodeStatus,
   actionSendCodeStatus,
 } from "./code-status-actions";
 
 const SESSION = "11111111-1111-4111-8111-111111111111";
+const MARK = { by: "22222222-2222-4222-8222-222222222222", n: 3 };
 
 const send = (text = "Leo worked on circles.") =>
   actionKeepCodeStatus({ studentClerkId: "c-leo", text, how: "copy" });
@@ -81,7 +85,8 @@ beforeEach(() => {
   m.mail.mockResolvedValue({ data: { id: "msg-1" }, error: null });
   m.rights.mockResolvedValue({ allowed: true, capabilities: new Set(["assign"]) });
   m.insert.mockResolvedValue({ error: null });
-  m.draft.mockResolvedValue(true);
+  m.draft.mockResolvedValue("kept");
+  m.reopen.mockResolvedValue(true);
   m.emailed.mockResolvedValue(false);
 });
 
@@ -92,17 +97,26 @@ describe("keeping the changes to a status not sent yet", () => {
       sessionId: SESSION,
       text: "Leo did well.",
       homework: null,
+      mark: MARK,
+      seen: null,
       ...more,
     });
 
   it("keeps them on their session, and nothing once all are taken back", async () => {
     expect((await change()).ok).toBe(true);
     const who = { tutorUserId: "u-priya", studentUserId: "u-leo" };
-    expect(m.draft).toHaveBeenCalledWith(who, SESSION, { text: "Leo did well.", homework: null });
-    await change({ text: null });
-    expect(m.draft).toHaveBeenLastCalledWith(who, SESSION, null);
-    m.draft.mockResolvedValue(false);
+    const words = { text: "Leo did well.", homework: null };
+    expect(m.draft).toHaveBeenCalledWith(who, SESSION, words, MARK, null);
+    m.draft.mockResolvedValue("failed");
     expect((await change()).ok).toBe(false);
+  });
+
+  it("answers the words another page saved since, and says when it has gone", async () => {
+    const newer = { text: "Later words.", homework: null, by: "other", n: 1 };
+    m.draft.mockResolvedValueOnce({ newer });
+    expect(await change()).toEqual({ ok: true, value: newer });
+    m.draft.mockResolvedValueOnce("sent");
+    expect(await change()).toEqual({ ok: false, error: "This status has already been sent." });
   });
 
   it("refuses homework that is no skill, a student off the code and an admin only looking", async () => {
@@ -175,6 +189,25 @@ describe("keeping a status", () => {
   });
 });
 
+describe("opening one again that was copied and never sent", () => {
+  const open = () =>
+    actionReopenCodeStatus({ studentClerkId: "c-leo", sessionId: SESSION, mark: MARK });
+  it("does so for the tutor's own student only, and says when it didn't", async () => {
+    expect((await open()).ok).toBe(true);
+    expect(m.reopen).toHaveBeenCalledWith(
+      { tutorUserId: "u-priya", studentUserId: "u-leo" },
+      SESSION,
+      MARK
+    );
+    m.reopen.mockResolvedValueOnce(false);
+    expect((await open()).ok).toBe(false);
+    m.reopen.mockClear();
+    m.rights.mockResolvedValue({ allowed: false, capabilities: new Set() });
+    expect((await open()).ok).toBe(false);
+    expect(m.reopen).not.toHaveBeenCalled();
+  });
+});
+
 describe("sending a status", () => {
   it("never sends one twice", async () => {
     m.emailed.mockResolvedValue(true);
@@ -191,6 +224,12 @@ describe("sending a status", () => {
       sessionId: SESSION,
       ...more,
     });
+
+  it("sends nothing while it can't tell whether it was sent", async () => {
+    m.emailed.mockRejectedValue(new Error("down"));
+    expect((await mail()).ok).toBe(false);
+    expect(m.mail).not.toHaveBeenCalled();
+  });
 
   it("goes from Karman with the tutor's name, answers to the tutor, and is remembered", async () => {
     expect((await mail()).ok).toBe(true);

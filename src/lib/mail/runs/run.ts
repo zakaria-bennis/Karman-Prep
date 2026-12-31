@@ -28,8 +28,8 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "student/missed-session": student.missedSession,
   "student/missed-class": sessions.missedClass,
   "student/tutor-absent": sessions.studentTutorAbsent,
-  "student/own-added": sessions.studentOwnAdded,
   "student/own-canceled": sessions.studentOwnCanceled,
+  "student/own-added": sessions.studentOwnAdded,
   "student/own-missed": sessions.studentOwnMissed,
   "student/sat-week": student.satWeek,
   "student/sat-eve": student.satEve,
@@ -49,8 +49,8 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "parent/exam-done": parent.examDone,
   "parent/hours-low": parent.hoursLow,
   "parent/tutor-absent": sessions.parentTutorAbsent,
-  "parent/own-added": sessions.parentOwnAdded,
   "parent/own-canceled": sessions.parentOwnCanceled,
+  "parent/own-added": sessions.parentOwnAdded,
   "parent/own-missed": sessions.parentOwnMissed,
   "parent/sat-week": parent.satWeek,
   "parent/scores-out": parent.scoresOut,
@@ -83,9 +83,10 @@ export async function runMails(
   const until = Date.now() + LIMIT_MS;
   try {
     const on = await mailsOn();
-    for (const [id, changedAt] of on) {
-      const read = readers[id];
-      if (!read) continue;
+    // in the readers' own order, so a cancel goes out before what was set in its place
+    for (const [id, read] of Object.entries(readers) as [MailId, Reader][]) {
+      const changedAt = on.get(id);
+      if (!changedAt) continue;
       if (Date.now() > until || count.sent >= MOST) break;
       try {
         const since = later(changedAt.toISOString(), ago(now, DAY));
