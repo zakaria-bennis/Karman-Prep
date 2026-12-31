@@ -38,6 +38,11 @@ const readsStyle = (selector: string) =>
 const readsPartOfName = (selector: string) =>
   insideHas(selector).some((inside) => /\[\s*(?:class|id)\s*[\]~|^$*=]/i.test(inside));
 
+/** The class a block of the website gets as it comes into view: with one such rule, each block that fades in makes
+ *  Chrome restyle the whole page, in the middle of a scroll (founder's Mac, 2026-12-31). Mark the element instead. */
+const readsOn = (selector: string) =>
+  insideHas(selector).some((inside) => /\.on(?![\w-])/.test(inside));
+
 function rulesWhere(test: (selector: string) => boolean): string[] {
   return stylesheets(SRC).flatMap((path) => {
     const found: string[] = [];
@@ -73,6 +78,12 @@ describe(":has() and the style attribute", () => {
   it("is in no stylesheet", () => {
     expect(stylesheets(SRC).length).toBeGreaterThan(50);
     expect(rulesWhere(readsStyle)).toEqual([]);
+  });
+
+  it("no stylesheet asks :has() about the class a block gets as it comes into view", () => {
+    expect(readsOn(".list li:has(button.on) + li")).toBe(true);
+    expect(readsOn(".list li:has(.one, .on-top) .on")).toBe(false);
+    expect(rulesWhere(readsOn)).toEqual([]);
   });
 
   it("names the rules that ask :has() about part of a class name or an id, and refuses none", () => {

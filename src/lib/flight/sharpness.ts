@@ -52,8 +52,8 @@ class Level {
 
   private grew = false;
   /** Draws one picture nobody sees and times it. True when this is the right number of pixels; if not, the next try has
-   *  fewer or more. */
-  fit(picture: () => void): boolean {
+   *  fewer, or more if it may `grow`. */
+  fit(picture: () => void, grow: boolean): boolean {
     const t0 = performance.now();
     picture();
     const ms = performance.now() - t0;
@@ -63,7 +63,7 @@ class Level {
       this.budget = grew ? this.budget / 1.25 : Math.max(min, this.budget * 0.7);
       return grew;
     }
-    if (ms >= fastMs || this.budget >= max) return true;
+    if (!grow || ms >= fastMs || this.budget >= max) return true;
     this.grew = true;
     this.budget = Math.min(max, this.budget * 1.25);
     return false;
@@ -158,8 +158,8 @@ export class Sharpness {
   }
 
   /** Finds the size for the part that costs more, one try at a time: true once it is found. `picture` waits for the
-   *  graphics card itself. */
-  fit(picture: () => void): boolean {
-    return !this.onOver || this.soft || this.onOver.fit(picture);
+   *  graphics card itself. `grow`: there is time to look for more pixels, not only for enough of them. */
+  fit(picture: () => void, grow = true): boolean {
+    return !this.onOver || this.soft || this.onOver.fit(picture, grow);
   }
 }

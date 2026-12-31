@@ -2018,8 +2018,9 @@ html.claim-go .ks .claim .fine {
 .ks .rcp-list button.on .gain {
   transform: scale(1.1);
 }
-.ks .rcp-list li:has(button.on),
-.ks .rcp-list li:has(button.on) + li {
+/* marked on the row, never :has(button.on): with that here, each block that fades in (.on) restyled the whole page */
+.ks .rcp-list li[data-at],
+.ks .rcp-list li[data-at] + li {
   border-top-color: transparent;
 }
 .ks .rcp-phone {

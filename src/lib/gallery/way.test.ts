@@ -8,7 +8,10 @@ import { WAY_BOOT, WAY_PLACE, pageAbove, startWay } from "./way";
 const fall = vi.fn(async (..._: unknown[]) => "data:hall");
 const dispose = vi.fn();
 let drawn = true;
-vi.mock("./ride", () => ({ Ride: { ready: async () => (drawn ? { fall, dispose } : null) } }));
+const made = vi.fn();
+vi.mock("./ride", () => ({
+  Ride: { ready: async () => (made(), drawn ? { fall, dispose } : null) },
+}));
 
 /* the page's own movement is the browser's: here it only has to begin before the hall is asked for */
 const lifted = vi.fn();
@@ -51,6 +54,7 @@ describe("the way into the museum and back", () => {
     fall.mockClear();
     dispose.mockClear();
     lifted.mockClear();
+    made.mockClear();
     vi.stubGlobal("matchMedia", () => ({ matches: still }));
     vi.stubGlobal("scrollTo", vi.fn());
     vi.stubGlobal("scrollBy", vi.fn());
@@ -168,6 +172,77 @@ describe("the way into the museum and back", () => {
     /* kept by the browser for the way back: as it was before the press */
     dispatchEvent(new Event("pagehide"));
     expect(ks.dataset.way).toBeUndefined();
+  });
+
+  describe("makes the hall ready", () => {
+    let sees = (_: boolean) => {};
+    const open = (html: string) => {
+      const ks = page("/");
+      ks.innerHTML = html;
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          constructor(tell: (e: unknown[]) => void) {
+            sees = (isIntersecting) => tell([{ target: ks.querySelector("a"), isIntersecting }]);
+          }
+          observe() {}
+          disconnect() {}
+        }
+      );
+      startWay(ks, ac.signal);
+      return ks;
+    };
+    const link = '<a href="/research">The research</a>';
+    /** The page scrolls for this long. */
+    const scrolls = async (ms: number) => {
+      for (let t = 0; t < ms; t += 50) {
+        dispatchEvent(new Event("scroll"));
+        await vi.advanceTimersByTimeAsync(50);
+      }
+    };
+
+    it("for a link in view, once the page stands still", async () => {
+      open(`<main>${link}</main>`);
+      sees(true);
+      await scrolls(2000);
+      expect(made).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(700);
+      expect(made).toHaveBeenCalledOnce();
+    });
+
+    it("in the footer only when the word on the lake stands, or does not come", async () => {
+      const ks = open(`<footer class="ft">${link}</footer>`);
+      ks.dataset.lake = "up";
+      sees(true);
+      await scrolls(300);
+      await vi.advanceTimersByTimeAsync(2500);
+      expect(made).not.toHaveBeenCalled();
+      ks.dataset.word = "up";
+      await vi.advanceTimersByTimeAsync(400);
+      expect(made).toHaveBeenCalledOnce();
+    });
+
+    it("in the footer after a while, when the word never stands", async () => {
+      const ks = open(`<footer class="ft">${link}</footer>`);
+      ks.dataset.lake = "wait";
+      sees(true);
+      await scrolls(100);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(made).toHaveBeenCalledOnce();
+    });
+
+    it("at once for a mouse over it or a finger on it", async () => {
+      for (const type of ["pointerover", "touchstart"]) {
+        made.mockClear();
+        ac.abort();
+        ac = new AbortController();
+        const ks = open(`<footer class="ft">${link}</footer>`);
+        ks.dataset.lake = "up";
+        ks.querySelector("a")!.dispatchEvent(new Event(type, { bubbles: true }));
+        await vi.advanceTimersByTimeAsync(10);
+        expect(made).toHaveBeenCalledOnce();
+      }
+    });
   });
 
   it("changes the page the ordinary way where the hall cannot be drawn", async () => {

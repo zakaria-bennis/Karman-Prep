@@ -476,10 +476,11 @@ export class Flight {
       /* the first whole one has every shape to hand over: only the next ones tell how quick it is */
       const found =
         n > 1 &&
+        /* a visitor who is there already gets the word as soon as it is quick enough */
         this.sharp.fit(() => {
           whole();
           scene.finish();
-        });
+        }, this.end().left > LAKE_AHEAD);
       if (n === 1) whole();
       this.sharp.over = false;
       again();

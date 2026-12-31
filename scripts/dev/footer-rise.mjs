@@ -9,7 +9,8 @@
 //   node scripts/dev/footer-rise.mjs times [--base …] [--url /] [--browser chrome|webkit] [--phone]
 //     On a computer with a graphics card: opens a window, scrolls down to the footer in real time and says how long
 //     each picture took while the word came up, how often the canvas changed its size meanwhile, and how often the page
-//     waited for the graphics card. Leave the window in front until it closes. --base https://karmanprep.com times the
+//     waited for the graphics card. Then the visitor stays, and it says how long the longest pause was in the six seconds
+//     after that (the research museum is made ready then). Leave the window in front until it closes. --base https://karmanprep.com times the
 //     site as it is now. --quick makes sure the script itself works, on a computer without a graphics card.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
@@ -237,12 +238,14 @@ async function times() {
       await new Promise((go) => setTimeout(go, 400));
       const t0 = performance.now();
       const gaps = [];
+      const later = [];
+      const rise = (secs + 4.5) * 1000;
       const logo = document.querySelector(".ft-lake .k-logo");
       let flat = 0;
       let last = t0;
       await new Promise((done) => {
         const step = (now) => {
-          gaps.push(now - last);
+          (now - t0 < rise ? gaps : later).push(now - last);
           last = now;
           const t = Math.min(1, (now - t0) / 1000 / secs);
           if (t < 1) scrollTo(0, from + (max - from) * (secs < 1 ? 1 - (1 - t) ** 3 : t));
@@ -251,7 +254,7 @@ async function times() {
             logo.getBoundingClientRect().top < innerHeight
           )
             flat++;
-          if (now - t0 < (secs + 4.5) * 1000) requestAnimationFrame(step);
+          if (now - t0 < rise + 6000) requestAnimationFrame(step);
           else done();
         };
         requestAnimationFrame(step);
@@ -268,9 +271,11 @@ async function times() {
         "longest ms": at(0.9999),
         "over 25 ms": gaps.filter((g) => g > 25).length,
         "over 50 ms": gaps.filter((g) => g > 50).length,
-        "canvas or picture given a new size": sizes.filter((t) => t > t0).length,
-        "waited for the graphics card": waits.filter((t) => t > t0).length,
+        "canvas or picture given a new size": sizes.filter((t) => t > t0 && t < t0 + rise).length,
+        "waited for the graphics card": waits.filter((t) => t > t0 && t < t0 + rise).length,
         "pictures with the flat logo in view": flat,
+        "longest ms, once it stands": Math.round(Math.max(0, ...later) * 10) / 10,
+        "over 50 ms, once it stands": later.filter((g) => g > 50).length,
       };
     }, seconds);
     console.log(`\n${kind}${phone ? ", phone size" : ""}: ${name}`);

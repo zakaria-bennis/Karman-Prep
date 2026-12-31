@@ -20,8 +20,15 @@ const scene = vi.hoisted(() => ({
     this.moments.push({ at: performance.now(), down, still, left, behind });
   },
   canvas: null as HTMLCanvasElement | null,
-  size(w: number, h: number, [width, height] = [w, h]) {
-    if (this.canvas) Object.assign(this.canvas, { width, height });
+  /** The most the valley's own picture has had room for. */
+  room: 0,
+  /** As in scene.ts: only a canvas of another size, or a picture with no room, is made anew. */
+  size(w: number, h: number, [width, height] = [w, h], [lakeW, lakeH] = [w, h]) {
+    const { canvas } = this;
+    const most = Math.max(w, lakeW) * Math.max(h, lakeH);
+    if (canvas?.width === width && canvas.height === height && most <= this.room) return;
+    this.room = Math.max(this.room, most);
+    if (canvas) Object.assign(canvas, { width, height });
     this.held.push({ at: performance.now(), what: "size" });
   },
   finish() {
@@ -75,7 +82,14 @@ beforeEach(async () => {
   vi.stubGlobal("innerWidth", 1440);
   vi.stubGlobal("scrollY", 0);
   vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(PAGE);
-  Object.assign(scene, { lakeReady: false, rising: false, held: [], moments: [], slow: 0 });
+  Object.assign(scene, {
+    lakeReady: false,
+    rising: false,
+    held: [],
+    moments: [],
+    slow: 0,
+    room: 0,
+  });
   scene.asked = 0;
   scene.spend = (ms) => vi.advanceTimersByTime(ms);
   lake = vi.fn();
@@ -123,6 +137,33 @@ it("holds nothing up while the word comes up", async () => {
   expect(scene.held.filter((h) => h.at > from)).toEqual([]);
   expect(scene.moments.filter((m) => m.at > from).length).toBeGreaterThan(170);
   expect(scene.moments.at(-1)?.down).toBe(1);
+});
+
+it("gives nothing a new size on a quick way down, once the lake is ready", async () => {
+  await run(4000);
+  const from = performance.now();
+  await run(600, (t) => (END * t) / 600);
+  await run(1000, () => END);
+  expect(scene.held.filter((h) => h.at > from && h.what === "size")).toEqual([]);
+});
+
+it("makes the lake ready a piece at a time, before anyone sees it, and never in a scroll", async () => {
+  while (!scene.held.some((h) => h.what === "piece")) await run(16);
+  expect(lake).not.toHaveBeenCalled();
+  const from = performance.now();
+  const before = scene.held.length;
+  /* the visitor scrolls on in the middle of it */
+  await run(800, (t) => 100 + t / 4);
+  const lakes = scene.held.slice(before).filter((h) => h.what === "piece" || h.what === "rehearse");
+  expect(lakes.filter((h) => h.at > from + 40)).toEqual([]);
+  await run(4000);
+  const said = scene.held.map((h) => h.what);
+  expect(said.filter((w) => w === "piece")).toHaveLength(5);
+  expect(said.lastIndexOf("piece")).toBeLessThan(said.indexOf("rehearse"));
+  /* one thing in one picture */
+  const times = scene.held.filter((h) => h.what === "piece").map((h) => h.at);
+  for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(16);
+  expect(lake).toHaveBeenCalledWith(true);
 });
 
 it("finds how sharp the lake may be before it is seen", async () => {
