@@ -12,7 +12,6 @@
 // Done closes it and asks the portal to read the student again, so levels and coins are current.
 // With less motion asked for, nothing animates.
 import gsap from "gsap";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { portalFontVars } from "@/components/portal/fonts";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
@@ -69,6 +68,7 @@ import { SET_SIZE } from "@/lib/play/mastery";
 import type { PlayRequest } from "./usePlay";
 import { useLimitOffer } from "./useLimitOffer";
 import styles from "./play.module.css";
+import { useFreshPage } from "../useFreshPage";
 
 export function PlayLayer({
   request: asked,
@@ -93,7 +93,7 @@ export function PlayLayer({
    *  how far into it they were. `blank`: a time trial with too little answered to count as done. */
   onClose(finished: boolean, at?: Begun, blank?: boolean): void;
 }) {
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const portal = usePortalData();
   // whose Daily 10 read Start may take (play/dailyMix.ts); read when the activity opens
   const who = useRef<string | null | undefined>(null);
@@ -393,8 +393,8 @@ export function PlayLayer({
   // at its placard nothing was played, so there is nothing to read again
   const close = useCallback(() => {
     shut();
-    if (!under) router.refresh();
-  }, [shut, router, under]);
+    if (!under) freshPage();
+  }, [shut, freshPage, under]);
   // the browser's Back does what Exit does: a time trial asks first, for its clock runs on
   useBackCloses(() => {
     if (looking !== null) {

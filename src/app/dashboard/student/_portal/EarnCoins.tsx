@@ -4,7 +4,6 @@
 // The Daily 10 while it is still to do; then whatever else today still has, which Today opens; then Endless
 // mode. The coins are counted again as soon as it is finished. The button's words are the founder's own
 // (2026-12-25), never to be changed; a screen reader also hears what it starts.
-import { useRouter } from "next/navigation";
 import kit from "@/components/portal-kit/kit.module.css";
 import { isLocked } from "@/lib/portal/locks";
 import { useLessKnown } from "./lessKnown";
@@ -14,15 +13,16 @@ import { usePortalData } from "./portalData";
 import { demoOf } from "./play/requestOf";
 import { usePlay } from "./play/usePlay";
 import { StartArrow } from "./StartArrow";
+import { useFreshPage } from "./useFreshPage";
 
 const WORDS = "You're broke, go study";
 
 export function EarnCoins() {
   const data = usePortalData();
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const section = useLessKnown();
   const { layer, play } = usePlay(undefined, (finished) => {
-    if (finished) router.refresh();
+    if (finished) freshPage();
   });
   // Free's questions are used up: only what asks for none of them pays
   const out = !!data && isLocked("questions", data.planId, data.access);

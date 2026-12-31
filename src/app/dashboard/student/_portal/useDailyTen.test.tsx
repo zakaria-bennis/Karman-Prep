@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 const { play, askUpgrade } = vi.hoisted(() => ({ play: vi.fn(), askUpgrade: vi.fn() }));
 let data: unknown = null;
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("./portalData", () => ({ usePortalData: () => data, useStreak: () => 0 }));
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play }) }));
 vi.mock("./play/warm", () => ({ useWarm: () => null }));

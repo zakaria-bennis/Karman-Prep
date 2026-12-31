@@ -30,7 +30,7 @@ vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/question-ask-actions", () => ({ actionAnswerLooksWrong: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: resume }));
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: refresh, push: vi.fn() }) }));
 vi.mock("gsap", () => ({
   default: {
     timeline: () => ({ fromTo: vi.fn(), kill: vi.fn() }),

@@ -3,19 +3,19 @@
 // for the old /learn/daily-ten page (found 2026-11-22).
 "use client";
 
-import { useRouter } from "next/navigation";
 import { dailyLocked } from "./nextTask";
 import { usePortalData } from "./portalData";
 import { usePlay } from "./play/usePlay";
 import { useWarm } from "./play/warm";
 import { askUpgrade } from "./upgradeStore";
+import { useFreshPage } from "./useFreshPage";
 
 export function useDailyTen() {
   const data = usePortalData();
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const { layer, play } = usePlay(undefined, (finished) => {
     // a finished Daily 10 changes Progress, so its numbers are read again in place
-    if (finished) router.refresh();
+    if (finished) freshPage();
   });
   const open = !!data && !dailyLocked(data);
   useWarm(open ? [{ kind: "daily" }] : null);

@@ -10,7 +10,7 @@ import type { Student } from "./progressData";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: () => {} }),
+  useRouter: () => ({ replace: () => {} }),
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => "/dashboard/student",
 }));

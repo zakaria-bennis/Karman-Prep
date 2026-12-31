@@ -5,7 +5,6 @@
 // with no saver or nothing to save, nor on the design page. A new student's tour goes first.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
-import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { actionSpendSaver } from "@/app/learn/play-actions";
@@ -16,6 +15,7 @@ import lib from "./library.module.css";
 import { usePortalData, useStreak } from "./portalData";
 import { useScreenClear } from "./tour/tourStore";
 import s from "./streakSaver.module.css";
+import { useFreshPage } from "./useFreshPage";
 
 const askedKey = (day: string) => `kp-saver-asked:${day}`;
 const wasAsked = (day: string) => {
@@ -37,7 +37,7 @@ export function StreakSaverAsk({ tours = false }: { tours?: boolean }) {
   const clear = useScreenClear(tours);
   const real = usePortalData() !== null;
   const run = useStreak();
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const [offer, setOffer] = useState<{ day: string; held: number } | null>(null);
   const [state, setState] = useState<"ask" | "busy" | "kept" | "error">("ask");
   const [error, setError] = useState("");
@@ -79,7 +79,7 @@ export function StreakSaverAsk({ tours = false }: { tours?: boolean }) {
         }
         markAsked(offer.day);
         setState("kept");
-        router.refresh();
+        freshPage();
         window.setTimeout(() => setOffer(null), prefersStill() ? 1200 : 1800);
       })
       .catch(() => {
