@@ -222,6 +222,7 @@ async function scholarship(): Promise<Need[]> {
         ["Check", c.check_verdict ? VERDICT[c.check_verdict] : "Not run"],
       ]),
       report: `/admin/scholarship/${c.id}/report`,
+      sha: c.report_sha256,
       page: `/admin/scholarship/${c.id}`,
       needsNote: c.check_verdict !== "pass",
     }));

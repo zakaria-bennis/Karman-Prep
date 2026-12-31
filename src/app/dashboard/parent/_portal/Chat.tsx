@@ -156,7 +156,16 @@ function Talk({ to, name, onSupport }: { to: ChatWith; name: string; onSupport: 
   const { refresh } = useParent();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [going, setGoing] = useState<{ body: string; after: number } | null>(null);
+  /** What is on its way: the last message when it was sent, and, once it is in, the child as read then. */
+  const [going, setGoing] = useState<{
+    body: string;
+    after: string | undefined;
+    seen?: ChildView;
+  } | null>(null);
+  const latest = useRef(child);
+  useEffect(() => {
+    latest.current = child;
+  }, [child]);
   const [busy, start] = useTransition();
   const failed = child.failed.includes(to === "tutor" ? "letters" : "messages");
   const { id } = child;
@@ -173,15 +182,17 @@ function Talk({ to, name, onSupport }: { to: ChatWith; name: string; onSupport: 
         () => undefined
       );
   }, [unread, id, to, refresh]);
-  // the server's copy of what was sent has come back: it takes the place of ours
-  if (going && thread.length > going.after) setGoing(null);
+  // the server's copy of what was sent has come back: it takes the place of ours. The same words pressed
+  // twice are kept once, so the page read again after the send ends it too
+  const last = thread.at(-1)?.id;
+  if (going && (last !== going.after || (going.seen && going.seen !== child))) setGoing(null);
 
   const send = () => {
     const body = draft.trim();
     if (!body || busy) return;
     setError(null);
     setDraft("");
-    setGoing({ body, after: thread.length });
+    setGoing({ body, after: last });
     start(async () => {
       const r = await sendMessageAction({ studentId: id, to, kind: "message", body }).catch(() => ({
         ok: false as const,
@@ -189,9 +200,11 @@ function Talk({ to, name, onSupport }: { to: ChatWith; name: string; onSupport: 
       }));
       if (!r.ok) {
         setGoing(null);
-        setDraft(body);
+        // before anything typed meanwhile
+        setDraft((typed) => (typed.trim() ? `${body}\n${typed}` : body));
         return setError(r.text);
       }
+      setGoing((g) => g && { ...g, seen: latest.current });
       refresh();
     });
   };

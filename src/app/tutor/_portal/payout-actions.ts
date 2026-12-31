@@ -241,6 +241,15 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
       .from("sessions")
       .update({ payout_status: "approved" }) // money's at Stripe but not yet in tutor's hand
       .in("id", sessionIds);
+    await alertOnce(`payout-failed:${requestId}`, "payout-failed", {
+      subject: `A tutor payout of $${net.toFixed(2)} didn't reach the bank`,
+      lines: [
+        `Karman sent ${[caller.first_name, caller.last_name].filter(Boolean).join(" ") || caller.email} $${gross.toFixed(2)}, and it is in their Stripe balance. Stripe did not send it on to their bank.`,
+        "The tutor can't ask for it again, so nothing is paid twice.",
+        `In Stripe, Connect: open ${caller.stripe_connect_account_id}, check the bank account, and pay out $${net.toFixed(2)} from the balance. Then mark request ${requestId} and its sessions paid.`,
+        `Stripe's answer: ${errMessage(err)}.`,
+      ],
+    });
     throw new Error(`payout_failed: ${errMessage(err)}`);
   }
 

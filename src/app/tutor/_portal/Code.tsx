@@ -27,6 +27,9 @@ import t from "./tutor.module.css";
 /** The tutor plan's checkout, as on /for-tutors. */
 const START = `${ROUTES.checkout}?plan=${TUTOR_AFFILIATE_PLAN.id}`;
 
+/** The plan is over for good: Stripe's billing page can't start it again, its checkout can. */
+const OVER = new Set(["canceled", "incomplete_expired"]);
+
 const joinLink = (code: string) => `${window.location.origin}/join/${encodeURIComponent(code)}`;
 
 function planLine(status: string | null, active: boolean, renews: string | null): string {
@@ -139,8 +142,8 @@ export default function Code({ onGo }: { onGo: Go }) {
           {/* nothing to press while the plan is unknown: a paying tutor must never be offered it */}
           {!readOnly &&
             !seats.unread &&
-            (!seats.status ? (
-              // no plan yet: the plan's own checkout, the same link as /for-tutors
+            (!seats.status || OVER.has(seats.status) ? (
+              // no plan yet, or one that ended: the plan's own checkout, the same link as /for-tutors
               <a className={kit.go} href={START}>
                 Start the tutor plan
               </a>

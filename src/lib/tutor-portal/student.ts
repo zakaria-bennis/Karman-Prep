@@ -87,6 +87,15 @@ export async function loadStudentView(
     "Student";
   const first = person.first_name?.trim() || name.split(" ")[0];
 
+  // their class, only when this tutor leads it (access.ts, leadsClass)
+  let inClass = d
+    .from("cohort_members")
+    .select("cohort_id, cohorts!cohort_members_cohort_id_fkey!inner(tutor_user_id, archived_at)")
+    .eq("user_id", userId)
+    .is("left_at", null);
+  if (caller.role !== "admin")
+    inClass = inClass.eq("cohorts.tutor_user_id", caller.userId).is("cohorts.archived_at", null);
+
   const [
     membership,
     bookings,
@@ -101,11 +110,7 @@ export async function loadStudentView(
     satHeld,
     flagged,
   ] = await Promise.all([
-    d
-      .from("cohort_members")
-      .select("cohort_id")
-      .eq("user_id", userId)
-      .is("left_at", null)
+    inClass
       .limit(1)
       .maybeSingle()
       .then((r) => (r.data as { cohort_id: string } | null)?.cohort_id ?? null),

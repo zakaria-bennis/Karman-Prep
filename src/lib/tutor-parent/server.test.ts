@@ -153,6 +153,23 @@ describe("a parent and the tutor", () => {
     expect(await tutorSettles("ravi", nora)).toBe(false);
   });
 
+  it("the same words about two classes are two messages; one class pressed twice is one", async () => {
+    const miss = (sessionRef: string) =>
+      parentWrites(
+        {
+          parentUserId: "helen",
+          studentUserId: "omar",
+          kind: "miss_class",
+          sessionRef,
+          sessionStartsAt: null,
+          body: "Sick",
+        },
+        (at += 1000)
+      );
+    for (const ref of ["mon", "wed", "wed"]) expect(await miss(ref)).toBe("sent");
+    expect(h.tables.tutor_parent_messages.map((m) => m.session_ref)).toEqual(["mon", "wed"]);
+  });
+
   it("two parents of one student each have their own", async () => {
     await says("helen", "nora", "From Helen");
     await says("peter", "nora", "From Peter");

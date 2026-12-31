@@ -20,7 +20,7 @@ export interface Known {
   renews: ReadonlyMap<string, boolean>;
   /** Whether each of these students (by sign-in id) still pays for a Pro that renews. */
   studentRenews: ReadonlyMap<string, boolean>;
-  /** Payout requests that still hold a tutor's sessions. */
+  /** Payout requests whose sessions are not settled yet. */
   payoutsHeld: ReadonlySet<string>;
   /** The setting the "setup" alert asks for is there now. */
   cronSecret: boolean;
@@ -33,7 +33,7 @@ export const subscriptionsIn = (a: PaymentAlert): string[] => [
 export const studentIn = (a: PaymentAlert): string | null =>
   /\bStudent ((?:user|dev)_\w+)/.exec(a.lines.join("\n"))?.[1] ?? null;
 export const payoutIn = (a: PaymentAlert): string | null =>
-  a.type === "payout-unclear" ? a.key.slice("payout-unclear:".length) : null;
+  a.type === "payout-unclear" || a.type === "payout-failed" ? (a.key.split(":")[1] ?? null) : null;
 
 /** Alerts whose job is to end a student's Pro: done once none renews. */
 const ENDS_PRO = new Set(["end-plan-failed", "plan-end-retry", "package-no-access"]);
@@ -64,7 +64,8 @@ function doneSince(a: PaymentAlert, known: Known): boolean {
     const student = studentIn(a);
     return !!student && known.studentRenews.get(student) === false;
   }
-  if (a.type === "payout-unclear") return !known.payoutsHeld.has(payoutIn(a) ?? "");
+  const payout = payoutIn(a);
+  if (payout !== null) return !known.payoutsHeld.has(payout);
   return a.type === "setup" && known.cronSecret;
 }
 

@@ -7,7 +7,12 @@
 
 import { subSkillTitle } from "@/lib/subskills/taxonomy";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
-import { removeAffiliateStudent, resolveAffiliateManagement } from "./service";
+import {
+  leaveAffiliateTutor,
+  redeemAffiliateCode,
+  removeAffiliateStudent,
+  resolveAffiliateManagement,
+} from "./service";
 import { AffiliateRefusal, type AffiliateDeps } from "./types";
 
 export const HOMEWORK_KINDS = ["skill_practice", "domain_quiz", "full_length_test"] as const;
@@ -159,6 +164,55 @@ export async function removeStudentAndCancelHomework(
     );
   }
 }
+
+/** Runs a student's own change of group. Open homework from a tutor they are no longer with goes, since that
+ *  tutor can't take it back any more. */
+async function withOldHomeworkCleared<T>(
+  deps: HomeworkDeps,
+  studentClerkId: string,
+  now: Date,
+  change: () => Promise<T>
+): Promise<T> {
+  const { store } = deps;
+  const student = await store.userByClerkId(studentClerkId);
+  const before = student ? await store.liveLinkForStudent(student.id) : null;
+  const result = await change();
+  if (!before) return result;
+  try {
+    const after = await store.liveLinkForStudent(before.studentUserId);
+    const old = after?.id === before.id ? null : await store.affiliateById(before.affiliateId);
+    if (old)
+      await deps.homework.cancelOpenFromAssigner(
+        before.studentUserId,
+        old.tutorUserId,
+        now.toISOString()
+      );
+  } catch (error) {
+    // they have left all the same, and are told so
+    console.error("[tutor plan] a former tutor's homework was not cleared:", error);
+  }
+  return result;
+}
+
+/** A student leaves their tutor's group: that tutor's open homework goes with it. */
+export const leaveAndCancelHomework = (
+  deps: HomeworkDeps,
+  input: Parameters<typeof leaveAffiliateTutor>[1],
+  now: Date = new Date()
+) =>
+  withOldHomeworkCleared(deps, input.studentClerkId, now, () =>
+    leaveAffiliateTutor(deps, input, now)
+  );
+
+/** A student uses a tutor's code. Switching from another tutor clears that tutor's open homework. */
+export const redeemAndCancelHomework = (
+  deps: HomeworkDeps,
+  input: Parameters<typeof redeemAffiliateCode>[1],
+  now: Date = new Date()
+) =>
+  withOldHomeworkCleared(deps, input.studentClerkId, now, () =>
+    redeemAffiliateCode(deps, input, now)
+  );
 
 /** Open first (soonest due), then finished and cancelled work, newest first. */
 export function sortHomework(items: readonly HomeworkItem[]): HomeworkItem[] {

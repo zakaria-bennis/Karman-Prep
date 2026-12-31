@@ -102,6 +102,12 @@ describe("payment warnings on Today", () => {
     );
   });
 
+  it("a payout that didn't reach the bank stays until its sessions are settled", () => {
+    const payout = alert("payout-failed:req-2", "payout-failed", "20");
+    expect(left([payout], { payoutsHeld: new Set(["req-2"]) })).toHaveLength(1);
+    expect(left([payout])).toEqual([]);
+  });
+
   it("shows no card number, key or token from another service's words", () => {
     const line = withoutSecrets(
       "Card 4242 4242 4242 4242, sk_test_abc123, pi_1_secret_xyz, Bearer abc.def, $2,495 on 2027-03-14 (idempotency key payout-1)."

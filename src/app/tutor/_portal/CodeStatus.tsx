@@ -184,7 +184,11 @@ export function CodeStatus({
       dueOn: due,
     }).catch(() => null);
     if (!a?.ok) problem(`${a?.error ?? "The homework wasn't set."} Nothing was sent.`);
-    else setSet(true);
+    else {
+      setSet(true);
+      // the email keeps naming what was set: read again, the student's page would offer other skills
+      setPicked(homework);
+    }
     return !!a?.ok;
   };
   const andHomework = homework.length > 0 ? " The homework is set." : "";

@@ -69,6 +69,14 @@ export default function Portal({
   const mounted = useMounted();
   const child = data.child;
   const [chosen, setPage] = useState<Page>(() => pageOf(asked, child));
+  // Back or forward to another child: the page the address names waits for that child
+  const [back, setBack] = useState<{ page: string | null } | null>(null);
+  const [shownId, setShownId] = useState(child?.id);
+  if (child?.id !== shownId) {
+    setShownId(child?.id);
+    if (back) setPage(pageOf(back.page, child));
+    setBack(null);
+  }
   // a child switched, or a page a new child does not have (a Pro child has no Schedule): Home, at once
   const page: Page = pagesOf(child).includes(chosen) ? chosen : "home";
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
@@ -104,9 +112,13 @@ export default function Portal({
   // the page is kept in the address, so a reload or a shared link opens the same place, and each page
   // moved to is a step in the browser's history: Back returns to the page before (founder, 2026-12-20)
   const firstPage = useRef(true);
+  const pageFor = useRef(child?.id);
   useEffect(() => {
     const url = new URL(window.location.href);
     const was = url.searchParams.get("page") ?? "home";
+    // a new child without the page that was open: the step was changing child, so Home takes its place
+    const switched = pageFor.current !== child?.id;
+    pageFor.current = child?.id;
     // a day is read by the server, so openDay takes the step itself: one made here as well would replace
     // it, and the day would never come
     if (page === "day" && was !== "day") return;
@@ -114,22 +126,27 @@ export default function Portal({
     else url.searchParams.set("page", page);
     if (page !== "day") url.searchParams.delete("day");
     // the first page, or one Back or forward brought, is already where the address says
-    if (firstPage.current || was === page)
+    if (firstPage.current || was === page || switched)
       window.history.replaceState(window.history.state, "", url);
     else window.history.pushState(null, "", url);
     firstPage.current = false;
-  }, [page]);
+  }, [page, child?.id]);
   // Back or forward: the page the address names, if this child has it
+  const firstChild = data.children[0]?.id;
   useEffect(() => {
-    const back = () => {
-      const next = pageOf(new URL(window.location.href).searchParams.get("page"), child);
+    const step = () => {
+      const { searchParams } = new URL(window.location.href);
+      const asks = searchParams.get("page");
       dir.current = -1;
-      setPage(next);
       setMenu(false);
+      // with no child in the address the first one opens (page.tsx)
+      const other = (searchParams.get("child") ?? firstChild) !== child?.id;
+      setBack(other ? { page: asks } : null);
+      if (!other) setPage(pageOf(asks, child));
     };
-    window.addEventListener("popstate", back);
-    return () => window.removeEventListener("popstate", back);
-  }, [child]);
+    window.addEventListener("popstate", step);
+    return () => window.removeEventListener("popstate", step);
+  }, [child, firstChild]);
 
   const openDay = useCallback(
     (day?: string) => {
@@ -155,6 +172,7 @@ export default function Portal({
       if (next === "day") return openDay();
       const all = railOf(child);
       dir.current = all.indexOf(next) >= all.indexOf(page) ? 1 : -1;
+      setBack(null);
       setPage(next);
       setMenu(false);
       window.scrollTo({ top: 0 });

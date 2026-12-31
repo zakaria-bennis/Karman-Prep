@@ -3,6 +3,7 @@
  * (src/lib/student/homework.ts, src/lib/portal/homework.ts) and the teacher's Assign sheet, which shows
  * the piece before it is sent. Pure, and safe in the browser.
  */
+import { formatLongDate } from "@/lib/school/terms";
 import { addDays } from "@/lib/student/homework-model";
 
 export type PieceKind = "skill_practice" | "domain_quiz" | "full_length_test";
@@ -31,6 +32,10 @@ export function dayWords(day: string, today: string): string {
 /** "due Friday", or "was due Dec 12" once it is past. */
 export const dueWords = (day: string, today: string): string =>
   `${day < today ? "was due" : "due"} ${dayWords(day, today)}`;
+
+/** What a nudge says of homework: "Circles is due March 4.", or was, once it is past. */
+export const nudgeLine = (title: string, day: string, today: string): string =>
+  `${title} ${day < today ? "was" : "is"} due ${formatLongDate(day).replace(/, \d{4}$/, "")}.`;
 
 /** The small line under a piece's name: "8 questions, due Friday". */
 export const pieceLine = (questions: number, dueOn: string, today: string): string =>

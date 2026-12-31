@@ -12,6 +12,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { affiliateAccess } from "@/lib/tutor-affiliate/rules";
 import { plainName } from "@/lib/marketing/lead-rules";
 import { createAdminClient } from "@/lib/supabase/server";
+import { PAGE } from "@/lib/db/read-all";
+import { chunks } from "@/lib/tutor-portal/paged";
 
 export const PLAN_IDS = [
   "free",
@@ -104,6 +106,9 @@ export interface SubscriptionInfo {
   currentPeriodEnd: string | null;
   createdAt: string | null;
   trialEnd?: string | null;
+  /** Canceled, and open until the period ends, or until `cancelAt` when Stripe set a day. */
+  cancelAtPeriodEnd?: boolean;
+  cancelAt?: string | null;
 }
 
 export interface GrantInfo {
@@ -156,6 +161,8 @@ export function mapSubscription(row: Row): SubscriptionInfo {
     currentPeriodEnd: str(row.current_period_end),
     createdAt: str(row.created_at),
     trialEnd: str(row.trial_end),
+    cancelAtPeriodEnd: row.cancel_at_period_end === true,
+    cancelAt: str(row.cancel_at),
   };
 }
 
@@ -357,7 +364,18 @@ export interface Rows {
   error: string | null;
 }
 
-/** select from one table, optionally `column in values`. Never throws. */
+/** The primary key of each table read here that has no `id`: a list read in pages needs a fixed order. */
+const KEYS: Readonly<Record<string, readonly string[]>> = {
+  parent_student_links: ["parent_user_id", "student_user_id"],
+  school_members: ["school_id", "user_id"],
+  cohort_waitlist: ["user_id", "target_sat_date"],
+  cohort_members: ["cohort_id", "user_id"],
+  crm_contacts: ["contact_key"],
+  crm_tags: ["contact_key", "tag"],
+};
+
+/** Every row of one table (past the database's 1,000 a read), optionally `column in values`. Never throws;
+ *  one page that fails fails the whole read, so a list is never cut short in silence. */
 export async function selectRows(
   table: string,
   columns = "*",
@@ -365,11 +383,20 @@ export async function selectRows(
 ): Promise<Rows> {
   if (filter && filter.values.length === 0) return { rows: [], missing: false, error: null };
   try {
-    let query = adminDb().from(table).select(columns).limit(5000);
-    if (filter) query = query.in(filter.column, filter.values);
-    const { data, error } = await query;
-    if (error) return { rows: [], missing: isMissingTable(error), error: error.message };
-    return { rows: (data ?? []) as unknown as Row[], missing: false, error: null };
+    const rows: Row[] = [];
+    // a long list of ids makes an address the database refuses
+    for (const values of filter ? chunks([...new Set(filter.values)]) : [null])
+      for (let from = 0; ; from += PAGE) {
+        let query = adminDb().from(table).select(columns);
+        if (filter && values) query = query.in(filter.column, values);
+        for (const key of KEYS[table] ?? ["id"]) query = query.order(key);
+        const { data, error } = await query.range(from, from + PAGE - 1);
+        if (error) return { rows: [], missing: isMissingTable(error), error: error.message };
+        const got = (data ?? []) as unknown as Row[];
+        for (const row of got) rows.push(row);
+        if (got.length < PAGE) break;
+      }
+    return { rows, missing: false, error: null };
   } catch (err) {
     return { rows: [], missing: false, error: err instanceof Error ? err.message : String(err) };
   }

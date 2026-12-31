@@ -218,6 +218,16 @@ describe("actionRequestPayout", () => {
     );
   });
 
+  it("a bank payout refused after the transfer tells the founder, and is never requested again", async () => {
+    stripe.createPayoutFromConnectedAccount.mockRejectedValueOnce(new Error("No bank account"));
+    await expect(actionRequestPayout("standard")).rejects.toThrow("payout_failed");
+    expect(reopened()).toBe(false);
+    expect(told.alert).toHaveBeenCalledOnce();
+    const [key, , text] = told.alert.mock.calls[0] as [string, string, { lines: string[] }];
+    expect(key).toBe("payout-failed:req-1");
+    expect(text.lines.join(" ")).toMatch(/\$100\.00.*acct_1.*No bank account/);
+  });
+
   it("a refused transfer tells nobody: the sessions are simply free to request again", async () => {
     stripe.transferToConnectedAccount.mockRejectedValueOnce(
       stripeError("StripeInvalidRequestError", "No such destination")

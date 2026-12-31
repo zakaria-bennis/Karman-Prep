@@ -3,6 +3,8 @@
 // a short page comes back, and throws when any page fails, so a failed read is never mistaken for an
 // empty one (review finding B4, 2026-11-30). The query must have a stable order (its primary key).
 
+import { chunks } from "@/lib/tutor-portal/paged";
+
 export const PAGE = 1000;
 
 type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
@@ -64,4 +66,18 @@ export async function readAllCounted<T>(
       ))
     );
   return [first.rows, ...pages].flat();
+}
+
+/** A read for a long list of ids: 100 of them at a time, since the database refuses an address over 8 KB
+ *  (about 230 students in one). The parts are read side by side, `together` at a time, and come back as one
+ *  list in the order of the ids; one that fails fails them all. */
+export async function readByIds<T>(
+  ids: readonly string[],
+  read: (part: string[]) => Promise<T[]>,
+  together = 6
+): Promise<T[]> {
+  const out: T[] = [];
+  for (const some of chunks(chunks(ids), together))
+    for (const rows of await Promise.all(some.map(read))) for (const row of rows) out.push(row);
+  return out;
 }

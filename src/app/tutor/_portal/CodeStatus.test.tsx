@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The email to the parents says what was taught only when Zoom's transcript wrote it. With none it leaves that out,
 // whatever was planned or ticked, and says why, with the way to put it right.
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 
@@ -20,7 +20,9 @@ vi.mock("./tutorData", async (real) => ({
 
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { skillTitle } from "@/lib/tutor-portal/status";
+import { actionAssign } from "./actions";
 import { askOwnStatus } from "./askStatus";
+import { actionKeepCodeStatus } from "./code-status-actions";
 import { CodeStatus } from "./CodeStatus";
 
 const [A, B] = SKILLS72.map((k) => k.name);
@@ -75,4 +77,25 @@ it("ticks the homework the written status names", () => {
   render(<CodeStatus v={student(null, held)} onKept={() => {}} />);
   expect(words()).toContain(skillTitle(B));
   expect(screen.queryByText(/transcript/)).not.toBeInTheDocument();
+});
+
+it("keeps naming the homework it set once the student's page is read again", async () => {
+  vi.mocked(actionAssign).mockResolvedValue({ ok: true } as never);
+  vi.mocked(actionKeepCodeStatus).mockResolvedValue({ ok: true } as never);
+  Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } });
+  const names = SKILLS72.slice(0, 6).map((k) => k.name);
+  const v = student(null);
+  const missed = names.flatMap((skill) => Array(3).fill({ skill, right: false, seconds: 60 }));
+  v.student = { ...v.student, days: 10, sittings: [{ day: 10, asked: missed }] } as never;
+  const onKept = vi.fn();
+  const { rerender } = render(<CodeStatus v={v} onKept={onKept} />);
+  const before = words();
+  expect(before).toContain(skillTitle(names[0]));
+  fireEvent.click(screen.getByRole("button", { name: "Copy it" }));
+  await vi.waitFor(() => expect(onKept).toHaveBeenCalled());
+  const homework = names.slice(0, 3).map((title) => ({ title, state: "open", mine: true }));
+  rerender(<CodeStatus v={{ ...v, homework } as never} onKept={onKept} />);
+  const pressed = screen.getAllByRole("button", { pressed: true }).map((b) => b.textContent);
+  expect(pressed).toEqual(names.slice(0, 3));
+  for (const name of names.slice(3)) expect(words()).not.toContain(skillTitle(name));
 });

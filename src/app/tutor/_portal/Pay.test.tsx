@@ -58,6 +58,15 @@ describe("Pay out", () => {
     );
   });
 
+  it("says where the money is when Stripe couldn't send it on to the bank", async () => {
+    calls.payOut.mockResolvedValue({ ok: false, code: "payout_failed" });
+    render(<Pay onGo={go} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The money is in your Stripe balance"
+    );
+  });
+
   it("falls back to plain words when the call itself fails", async () => {
     calls.payOut.mockRejectedValue(new Error("network"));
     render(<Pay onGo={go} />);
