@@ -26,6 +26,10 @@ export const dynamic = "force-dynamic";
  *  first (founder, 2026-11-25: nobody pays before they have one): a visitor who is not signed in makes
  *  an account and comes straight back here. */
 export default async function ReservePage() {
+  // with no cohort open there is nothing to reserve (the server refuses too): no months, no "Not sure
+  // yet", only the way to talk to Karman. Said before anyone is asked to make an account for it
+  const programs = openPrograms(new Date());
+  if (!programs.length) return <Notice {...RESERVE.closed} />;
   const me = await reserveProfile();
   if (!me) {
     // No account: Get started, then back here.
@@ -43,10 +47,6 @@ export default async function ReservePage() {
   };
   const first = me.who === "parent" ? null : await ownHoursFirst(me.clerkId).catch(unread);
   if (first) return <Notice {...first} />;
-  // with no cohort open there is nothing to reserve (the server refuses too): no months, no "Not sure
-  // yet", only the way to talk to Karman
-  const programs = openPrograms(new Date());
-  if (!programs.length) return <Notice {...RESERVE.closed} />;
   const seat = await openReservation(me.clerkId);
   // a parent coming back to a seat for a student with hours to use hears it before the way to pay
   const wait = seat?.student_first_name ? await seatHoursFirst(seat).catch(unread) : null;

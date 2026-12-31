@@ -91,17 +91,9 @@
     font-size: min(3.6vw, 14.5px);
     letter-spacing: -0.015em;
   }
-  /* "Select your SAT date" stands beside its dates */
+  /* three dates as long as "September 18" need the card's whole width: the words stand over them */
   .ks .pg-hero.pz .pz-when {
-    grid-template-columns: 84px minmax(0, 1fr);
-    align-items: center;
-    gap: 4px 10px;
-  }
-  .ks .pg-hero.pz .pz-when > span {
-    line-height: 1.25;
-  }
-  .ks .pg-hero.pz .pz-when > p {
-    grid-column: 1 / -1;
+    gap: 4px;
   }
   .ks.lit .pg-hero.pz .pz-go {
     min-height: 52px;

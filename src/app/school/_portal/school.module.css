@@ -171,23 +171,6 @@
   }
 }
 
-/* where the name and the buttons share one line (classGroups.module.css); on a smaller phone Assign has a line
-   of its own, and its word */
-@media (min-width: 375px) and (max-width: 719px) {
-  .frame .plus {
-    width: 44px;
-    padding: 0;
-  }
-
-  .plus span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-
 /* a page with one thing to say: a small panel in the middle of the sky, not a sheet of empty glass */
 .frame .hollow {
   align-content: center;

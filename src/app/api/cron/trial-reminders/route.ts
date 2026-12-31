@@ -7,7 +7,8 @@
 // SESSION_REMINDERS=on. Then the transcripts of sessions that ended, from each tutor's connected Zoom
 // (src/lib/tutor-portal/zoom-hour.ts), and then whether each such Zoom is still set up as it must be, every six
 // hours. And any email about a called-off workshop that was refused the
-// first time (src/lib/workshops/called-off.ts), and any alert to the founder that was not sent
+// first time (src/lib/workshops/called-off.ts), or about a class day that was moved or called off
+// (src/lib/classes/tell.ts), and any alert to the founder that was not sent
 // (src/lib/billing/alerts.ts).
 //
 // Auth: Bearer CRON_SECRET (same pattern as the other crons).
@@ -21,6 +22,7 @@ import { runRemindersNow } from "@/lib/session-reminders/cron";
 import { withCronInstrumentation } from "@/lib/observability/cron";
 import { fromOurCron } from "@/lib/security/cron-secret";
 import { zoomHour } from "@/lib/tutor-portal/zoom-hour";
+import { tellAllClassNews } from "@/lib/classes/tell";
 import { tellAllCalledOff } from "@/lib/workshops/called-off";
 
 export const runtime = "nodejs";
@@ -34,9 +36,10 @@ export const POST = withCronInstrumentation("trial-reminders", async (req: Reque
     runRemindersNow(),
     zoomHour(),
     tellAllCalledOff(),
+    tellAllClassNews(),
     sendWaitingAlerts(),
   ]);
   const sent = await sendTrialReminders().finally(() => others);
-  const [sessions, zoom, calledOff, alerts] = await others;
-  return NextResponse.json({ sent, sessions, calledOff, alerts, ...zoom });
+  const [sessions, zoom, calledOff, classes, alerts] = await others;
+  return NextResponse.json({ sent, sessions, calledOff, classes, alerts, ...zoom });
 });

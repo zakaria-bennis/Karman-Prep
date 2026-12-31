@@ -20,6 +20,7 @@ export type NeedKind =
   | "score"
   | "start"
   | "seat"
+  | "class"
   | "date"
   | "workshop"
   | "answer"
@@ -50,6 +51,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
   score: "Score report",
   start: "Guarantee",
   seat: "Seat",
+  class: "New class",
   date: "SAT date",
   workshop: "Workshop",
   answer: "AI answer",
@@ -81,6 +83,7 @@ export const KIND_MANY: Record<NeedKind, string> = {
   score: "score reports",
   start: "starts to set",
   seat: "seats to place",
+  class: "classes with no tutor",
   date: "SAT dates",
   workshop: "workshops",
   answer: "AI answers to check",
@@ -130,10 +133,21 @@ export type Need = Base &
         person: string | null;
       }
     | {
+        kind: "message";
+        parentId: string;
+        studentId: string;
+        said: string;
+        /** The tutor it was written to: a parent's message about a payment. The answer goes to the parent's
+         *  chat with Karman support. */
+        wroteTo?: string;
+        page: string;
+      }
+    | {
         /** Paid for Private and has no tutor yet, settled on the student's own page; a tutor's
-         *  sessions whose pay waits for his yes, settled in Money; or a student paused from chat
-         *  with no tutor to review it, settled in Moderation. */
-        kind: "private" | "pay" | "paused";
+         *  sessions whose pay waits for his yes, settled in Money; a student paused from chat
+         *  with no tutor to review it, settled in Moderation; or a class on sale that nobody
+         *  teaches yet, settled in Classes. */
+        kind: "private" | "pay" | "paused" | "class";
         facts: Fact[];
         email: string | null;
         page: string;
@@ -162,7 +176,6 @@ export type Need = Base &
         stripe: string | null;
         person: string;
       }
-    | { kind: "message"; parentId: string; studentId: string; said: string; page: string }
     | {
         /** A tutor asked to move a session (bookings/move-asks.ts). */
         kind: "move";

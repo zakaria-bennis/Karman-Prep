@@ -9,6 +9,7 @@
 //   2. Requirements: each with its count and one pill.
 //   3. Outcomes: what the family gets at each SAT result (offer.ts, GUARANTEE.outcomes), folded shut
 //      until asked for.
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PromiseState, PromiseStatus, ReqState, Requirement } from "@/lib/parent/promise";
@@ -91,7 +92,7 @@ function proState(s: Standing): { word: string; tone: Tone } {
   }
 }
 
-/** The guarantee in a word, for Home: the state this page opens with. Null without one. */
+/** The guarantee in a word, for the line on a phone's Progress: the state this page opens with. Null without one. */
 export function guaranteeState(
   child: Pick<ChildView, "guarantee" | "promise" | "pro" | "failed">
 ): { word: string; tone: Tone } | null {
@@ -241,7 +242,7 @@ export function Guarantee() {
                 <p className={styles.foot}>{START_STEP}</p>
               </div>
               <button type="button" className={kit.go} onClick={() => ask({ kind: "message" })}>
-                {child.tutor ? `Write to ${child.tutor}` : "Write to us"}
+                Write to {child.writesTo ?? SUPPORT}
               </button>
             </>
           )}

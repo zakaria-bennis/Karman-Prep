@@ -6,6 +6,7 @@
 //   Book      the calendar and its times, with a line to the tutor
 //   Move      the same, for one session; or why it can't be moved
 //   Cancel    what goes back, and yes or no
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import { useEffect, useState } from "react";
 import Book from "@/app/dashboard/student/_portal/ScheduleBook";
 import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
@@ -133,7 +134,7 @@ function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void })
     unsay();
   }, [said, say]);
 
-  const tutor = child.tutor?.split(" ")[0] ?? "Karman";
+  const tutor = child.tutor?.split(" ")[0] ?? SUPPORT;
   // their sessions could not be read just now
   if (!booking) return <Stopped title="Sessions" why={`Message ${tutor} to book or change one.`} />;
   if (!account) return null;

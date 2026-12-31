@@ -1,25 +1,29 @@
 "use client";
 
-// Chat, for a parent. Up to three views behind one switch:
-//   Notes     what the tutor wrote for the family after each session, newest first
-//   Tutor     the student's own chat with their tutor, to read (founder, 2026-11-16: parents read the tutor
-//             chat only, never the class or classmates). Photos and shared questions are named, never
-//             opened: either may carry an answer.
-//   Messages  the family's own conversation with the tutor and the team, written here and answered here
-// A Pro family has no tutor, so it has Messages alone and no switch.
+// Chat, for a parent (founder, 2026-12-30). Two names on top, each a private chat of this parent's own:
+//   the tutor       by first name. With no tutor yet, only the other one is there.
+//   Karman support  the team
+// and beside them two things to read:
+//   Notes           what the tutor wrote for the family after each session, newest first
+//   student's chat  the student's own chat with their tutor (founder, 2026-11-16: parents read the tutor chat
+//                   only, never the class or classmates). Photos and shared questions are named, never opened:
+//                   either may carry an answer.
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { KIND_LABEL } from "@/lib/parent/messages-model";
+import { kit } from "@/components/portal-kit/kit";
+import { KIND_LABEL, type ChatWith } from "@/lib/parent/messages-model";
+import type { ChildView } from "@/lib/parent/view";
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import { markReadAction, sendMessageAction } from "../actions";
 import { Empty, Piece, dayWord, timeOf } from "./bits";
 import { useChild, useParent } from "./context";
 import { isTaught } from "./nav";
 import styles from "./styles";
 
-type View = "notes" | "tutor" | "messages";
+type View = ChatWith | "notes" | "student";
 
 interface Line {
   id: string;
@@ -97,7 +101,7 @@ function Notes() {
   );
 }
 
-function TutorChat({ name }: { name: string }) {
+function StudentChat({ name }: { name: string }) {
   const child = useChild();
   const failed = child.failed.includes("chat");
   return (
@@ -133,27 +137,42 @@ const SEND = (
   </svg>
 );
 
-/** The family's own conversation. What is written shows at once and stays in the box if it did not send. */
-function Messages() {
+/** The two chats as one kind of line, oldest first. */
+const saidIn = (child: ChildView, to: ChatWith) =>
+  to === "tutor"
+    ? child.letters.map((m) => ({ ...m, mine: m.from === "parent", who: m.who ?? "Tutor" }))
+    : child.thread.map((m) => ({
+        ...m,
+        mine: m.from === "parent",
+        who: SUPPORT,
+        at: m.createdAt,
+      }));
+const isWaiting = (child: ChildView, to: ChatWith) =>
+  saidIn(child, to).some((m) => !m.mine && !m.readAt);
+
+/** One of the parent's own chats. What is written shows at once and stays in the box if it did not send. */
+function Talk({ to, name, onSupport }: { to: ChatWith; name: string; onSupport: () => void }) {
   const child = useChild();
   const { refresh } = useParent();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [going, setGoing] = useState<{ body: string; after: number } | null>(null);
   const [busy, start] = useTransition();
-  const failed = child.failed.includes("messages");
-  const { id, thread } = child;
-  const unread = thread.some((m) => m.from === "staff" && !m.readAt);
-  const to = child.tutor ? `${child.tutor} and the team` : "the Karman team";
+  const failed = child.failed.includes(to === "tutor" ? "letters" : "messages");
+  const { id } = child;
+  const thread = saidIn(child, to);
+  const unread = isWaiting(child, to);
+  /** A tutor who no longer teaches the student is read, not written to. */
+  const closed = to === "tutor" && !child.writesTo;
 
   // an answer is read once this page shows it: the mark on Chat and the line on Home go with it
   useEffect(() => {
     if (unread)
-      markReadAction(id).then(
+      markReadAction(id, to).then(
         (r) => r.ok && refresh(),
         () => undefined
       );
-  }, [unread, id, refresh]);
+  }, [unread, id, to, refresh]);
   // the server's copy of what was sent has come back: it takes the place of ours
   if (going && thread.length > going.after) setGoing(null);
 
@@ -164,7 +183,7 @@ function Messages() {
     setDraft("");
     setGoing({ body, after: thread.length });
     start(async () => {
-      const r = await sendMessageAction({ studentId: id, kind: "message", body }).catch(() => ({
+      const r = await sendMessageAction({ studentId: id, to, kind: "message", body }).catch(() => ({
         ok: false as const,
         text: "That didn't send. Try again in a minute.",
       }));
@@ -178,12 +197,12 @@ function Messages() {
   };
   const lines: Line[] = thread.map((m) => ({
     id: m.id,
-    mine: m.from === "parent",
-    who: m.authorName ?? "Karman",
-    at: m.createdAt,
+    mine: m.mine,
+    who: m.who,
+    at: m.at,
     words: (
       <>
-        {m.kind !== "message" && (
+        {m.kind !== "message" && m.kind !== "status" && (
           <b className={styles.kindTag}>
             {KIND_LABEL[m.kind]}
             {m.sessionStartsAt && `, ${dayWord(m.sessionStartsAt)} ${timeOf(m.sessionStartsAt)}`}
@@ -205,56 +224,72 @@ function Messages() {
 
   if (failed)
     return (
-      <Piece label="Messages">
+      <Piece label={name}>
         <DidntLoad inline />
       </Piece>
     );
   return (
-    <Piece label="Messages" className={styles.thread}>
+    <Piece label={name} className={styles.thread}>
       {lines.length ? (
         <Lines
           lines={lines}
           foot={
             // said under what was just asked, where a toast would lie over the box
+            to === "support" &&
             lines.at(-1)?.mine && <li className={styles.threadFoot}>We answer within a day</li>
           }
         />
       ) : (
-        <Empty>We answer within a day</Empty>
+        <Empty>
+          {to === "support"
+            ? "We answer within a day"
+            : `Ask ${name} anything about ${child.firstName}`}
+        </Empty>
       )}
-      <form
-        className={styles.write}
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-      >
-        <label>
-          <span className={styles.hidden}>Write to {to}</span>
-          <textarea
-            value={draft}
-            rows={1}
-            maxLength={4000}
-            placeholder={`Write to ${to}`}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-              // on a phone Enter is a new line, as in any chat there
-              if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-              e.preventDefault();
-              send();
-            }}
-          />
-        </label>
-        <button
-          type="submit"
-          className={styles.sendBtn}
-          aria-label="Send"
-          disabled={!draft.trim() || busy}
+      {closed ? (
+        <div className={styles.shut}>
+          <p>
+            {name} no longer teaches {child.firstName}
+          </p>
+          <button type="button" className={kit.go} onClick={onSupport}>
+            Write to {SUPPORT}
+          </button>
+        </div>
+      ) : (
+        <form
+          className={styles.write}
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
         >
-          {SEND}
-        </button>
-      </form>
+          <label>
+            <span className={styles.hidden}>Write to {name}</span>
+            <textarea
+              value={draft}
+              rows={1}
+              maxLength={4000}
+              placeholder={`Write to ${name}`}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                // on a phone Enter is a new line, as in any chat there
+                if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+                e.preventDefault();
+                send();
+              }}
+            />
+          </label>
+          <button
+            type="submit"
+            className={styles.sendBtn}
+            aria-label="Send"
+            disabled={!draft.trim() || busy}
+          >
+            {SEND}
+          </button>
+        </form>
+      )}
       {error && (
         <p className={styles.sheetError} role="alert">
           {error}
@@ -266,23 +301,41 @@ function Messages() {
 
 export function Chat() {
   const child = useChild();
-  const { still } = useParent();
-  const waiting = child.thread.some((m) => m.from === "staff" && !m.readAt);
-  const views: View[] = isTaught(child) ? ["notes", "tutor", "messages"] : ["messages"];
+  const { still, refresh, data } = useParent();
+  // their tutor now, or the last one who wrote with them
+  const tutor =
+    child.writesTo ??
+    (child.letters.length || child.failed.includes("letters")
+      ? (child.letters.findLast((m) => m.who)?.who ?? child.tutor)
+      : null);
+  const talks: ChatWith[] = tutor ? ["tutor", "support"] : ["support"];
+  const reads: View[] = isTaught(child) ? ["notes", "student"] : [];
   // an answer waiting opens first
-  const [view, setView] = useState<View>(waiting ? "messages" : views[0]);
-  const shown = views.includes(view) ? view : views[0];
+  const [view, setView] = useState<View>(talks.find((t) => isWaiting(child, t)) ?? talks[0]);
+  const shown = [...talks, ...reads].includes(view) ? view : talks[0];
   const names: Record<View, string> = {
+    tutor: tutor ?? "Tutor",
+    support: SUPPORT,
     notes: "Notes",
-    tutor: child.tutor ? `${child.firstName} and ${child.tutor}` : "Tutor chat",
-    messages: "Messages",
+    student: child.tutor ? `${child.firstName} and ${child.tutor}` : "Tutor chat",
   };
 
+  // back on this tab after a while away: what came in meanwhile
+  useEffect(() => {
+    const back = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [refresh]);
+
   return (
-    <div className={styles.chat} data-switch={views.length > 1 || undefined}>
-      {views.length > 1 && (
-        <div className={`${lib.filter} ${styles.views}`} role="group" aria-label="Chat">
-          {views.map((v) => (
+    <div
+      className={styles.chat}
+      data-kids={data.children.length > 1 || undefined}
+      data-reads={reads.length > 0 || undefined}
+    >
+      <div className={styles.chatTop}>
+        <div className={`${lib.filter} ${styles.views}`} role="group" aria-label="Write to">
+          {talks.map((v) => (
             <button key={v} type="button" aria-pressed={shown === v} onClick={() => setView(v)}>
               {shown === v && (
                 <motion.span
@@ -295,17 +348,39 @@ export function Chat() {
               )}
               <span>
                 {names[v]}
-                {v === "messages" && waiting && shown !== v && (
+                {shown !== v && isWaiting(child, v) && (
                   <i className={styles.unread} role="img" aria-label="unread" />
                 )}
               </span>
             </button>
           ))}
         </div>
-      )}
+        {reads.length > 0 && (
+          <div className={styles.reads} role="group" aria-label="Read">
+            {reads.map((v) => (
+              <button
+                key={v}
+                type="button"
+                className={kit.quiet}
+                aria-pressed={shown === v}
+                onClick={() => setView(v)}
+              >
+                {names[v]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {shown === "notes" && <Notes />}
-      {shown === "tutor" && <TutorChat name={names.tutor} />}
-      {shown === "messages" && <Messages key={child.id} />}
+      {shown === "student" && <StudentChat name={names.student} />}
+      {(shown === "tutor" || shown === "support") && (
+        <Talk
+          key={`${child.id} ${shown}`}
+          to={shown}
+          name={names[shown]}
+          onSupport={() => setView("support")}
+        />
+      )}
     </div>
   );
 }

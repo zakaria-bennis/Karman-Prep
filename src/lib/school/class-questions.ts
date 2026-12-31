@@ -69,7 +69,8 @@ export function chooseQuestions(
 export async function questionsForClass(
   kind: "skill_practice" | "domain_quiz",
   targetId: string,
-  had: ReadonlySet<string>
+  had: ReadonlySet<string>,
+  count: number = PIECE_QUESTIONS[kind]
 ): Promise<string[] | null> {
   const target = kind === "skill_practice" ? target72(targetId) : null;
   const skills = target
@@ -82,6 +83,6 @@ export async function questionsForClass(
     practiceSet,
     kind === "skill_practice" ? 80 : 24
   );
-  const ids = chooseQuestions(items, PIECE_QUESTIONS[kind], had);
+  const ids = chooseQuestions(items, count, had);
   return ids.length >= FEWEST ? ids : null;
 }

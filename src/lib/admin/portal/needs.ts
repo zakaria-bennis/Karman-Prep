@@ -11,6 +11,7 @@ import { SCHOOL_CALL_SOURCE, nextSchoolDay } from "@/lib/marketing/school-call";
 import { adminReports } from "@/lib/score-reports/store";
 import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { listFamilies } from "@/lib/parent/messages";
+import { supportNotes } from "@/lib/tutor-parent/server";
 import { adminClaims } from "@/lib/pro-guarantee/store";
 import { PRO_FREE } from "@/lib/pro-guarantee/words";
 import { proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
@@ -27,7 +28,7 @@ import { inboxOf, type InboxTriage } from "./inbox";
 import { TZ, day, facts, must, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
 import { followUps, schoolTimes } from "./needs-dates";
-import { noTutor, paused, tutorPay } from "./needs-owed";
+import { newClasses, noTutor, paused, tutorPay } from "./needs-owed";
 import { payments } from "./needs-payments";
 import { paymentsToMove } from "./needs-renewals";
 import { applications, broken, chats, newPeople, tutors } from "./needs-work";
@@ -109,8 +110,9 @@ async function calls(now: number): Promise<Need[]> {
 }
 
 async function messages(): Promise<Need[]> {
-  const [families, triage] = await Promise.all([
+  const [families, notes, triage] = await Promise.all([
     listFamilies(),
+    supportNotes(),
     must<InboxTriage>(
       adb()
         .from("family_message_triage")
@@ -119,7 +121,7 @@ async function messages(): Promise<Need[]> {
     ),
   ]);
   const last = new Map(families.map((f) => [`${f.parentUserId}:${f.studentUserId}`, f]));
-  return inboxOf(families, triage)
+  return inboxOf(families, triage, notes)
     .filter((r) => r.state === "needs_you")
     .map((r) => {
       const key = `${r.parentUserId}:${r.studentUserId}`;
@@ -128,10 +130,11 @@ async function messages(): Promise<Need[]> {
         id: `message:${key}`,
         title: r.parentName,
         detail: r.detail ?? `About ${r.studentName}`,
-        at: last.get(key)?.lastAt ?? r.at,
+        at: r.note?.at ?? last.get(key)?.lastAt ?? r.at,
         parentId: r.parentUserId,
         studentId: r.studentUserId,
-        said: last.get(key)?.lastBody ?? r.detail ?? "",
+        said: r.note?.body ?? last.get(key)?.lastBody ?? r.detail ?? "",
+        wroteTo: r.note ? (r.note.tutor ?? "the tutor") : undefined,
         page: `/admin/messages/${r.parentUserId}/${r.studentUserId}`,
       };
     });
@@ -426,6 +429,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Sessions", sessionsToDecide()],
     ["Calls", calls(now)],
     ["Follow-ups", followUps(now)],
+    ["New classes", newClasses(now)],
     ["Tutor pay", tutorPay(now)],
     ["Scholarship claims", scholarship()],
     ["Guarantee claims", pro()],

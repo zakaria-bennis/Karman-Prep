@@ -1,6 +1,7 @@
 // Everything the tutor portal shows on its first screen, read on the server for the signed-in tutor:
 // their students with a glance at each, their sessions and classes around today, open flags, pay
 // (Karman tutors) or seats (affiliate tutors). One student's full page is read by student.ts.
+import { familiesOf } from "@/lib/tutor-parent/server";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withAttendance } from "@/lib/attendance/read";
@@ -456,9 +457,12 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     status: c.status,
     memberIds: members.filter((m) => m.cohort_id === c.id).map((m) => m.user_id),
   }));
-  const [flags, unread, proAsks, chatMarks, setup, tour] = await Promise.all([
+  const [flags, unread, families, proAsks, chatMarks, setup, tour] = await Promise.all([
     openFlags(roster),
     unreadChats(caller.userId, roster),
+    familiesOf(caller.userId, roster).catch(
+      (e: unknown) => (console.error("[tutor portal] parents could not be read:", e), null)
+    ),
     proAsksOf(roster, nowMs),
     chatMarksOf(roster),
     setupOf(caller.userId),
@@ -475,6 +479,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     classes,
     flags,
     unread,
+    families,
     proAsks,
     chatMarks,
     setup,

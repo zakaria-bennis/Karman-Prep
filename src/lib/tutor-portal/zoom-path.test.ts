@@ -142,7 +142,7 @@ beforeEach(async () => {
 afterEach(() => {
   // whatever happened, nothing reached a parent by itself
   expect(m.mail).not.toHaveBeenCalled();
-  for (const t of ["parent_session_notes", "family_messages", "status_email_log"])
+  for (const t of ["parent_session_notes", "tutor_parent_messages", "status_email_log"])
     expect(m.db.tables[t] ?? []).toHaveLength(0);
   vi.useRealTimers();
   vi.unstubAllGlobals();

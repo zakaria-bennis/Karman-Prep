@@ -24,6 +24,8 @@ import type { Trail } from "./MistakeLog";
 import { timeOfDay } from "./progressStats";
 import { daysBetween } from "@/lib/dates/calendar-days";
 import { warningWords } from "@/lib/chat/standing-words";
+import { CONTACT } from "@/lib/marketing/offer";
+import { CHAT_WAITS } from "@/lib/portal/placement-pending";
 
 const when = (at: number) => {
   const d = new Date(at);
@@ -134,6 +136,8 @@ export default function Chat({
   openWith = null,
   peer = "Classmate",
   noteOn,
+  above = null,
+  beside = null,
 }: {
   rail: boolean;
   /** A Private student: one chat, with their tutor. */
@@ -146,10 +150,17 @@ export default function Chat({
   peer?: "Classmate" | "Student";
   /** What to say over the private chat with this person (clerk id). */
   noteOn?: (clerkId: string) => ReactNode;
+  /** Over the list: the tutor portal's parents. */
+  above?: ReactNode;
+  /** A chat that is not one of these, open in their place: a parent's. `close` shows these again. */
+  beside?: { name: string; pane: ReactNode; close: () => void } | null;
 }) {
   const { threads, presence, paused, warning, tutorReviews, inQuiz, live, peers } = useChat();
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
-  const signedIn = usePortalData() !== null;
+  const portal = usePortalData();
+  const signedIn = portal !== null;
+  /** They paid for a tutor: the empty page says when the chat with theirs opens. */
+  const tutored = portal?.plan === "cohort" || portal?.plan === "private";
   const [tried, setTried] = useState(false);
   // the first read failed: said with a way to read again (attempt), never "No chats yet"
   const [failed, setFailed] = useState(false);
@@ -204,8 +215,8 @@ export default function Chat({
   useEffect(() => {
     if (beginId) setOpenId(beginId);
   }, [beginId]);
-  const shown = alone ? threads[0] : (there ?? begin);
-  const onPhone = !rail && !alone && shown;
+  const shown = beside ? undefined : alone ? threads[0] : (there ?? begin);
+  const onPhone = !rail && !alone && (beside ?? shown);
   useBackSteps({
     owner: "chat",
     on: !rail && !alone,
@@ -213,10 +224,14 @@ export default function Chat({
     show: ([id]) => setOpenId(id ?? null),
   });
 
+  const leave = beside?.close;
+  const trail = onPhone ? onPhone.name : null;
   useEffect(() => {
-    onTrail(onPhone ? { name: shown.name, back: "Chat", go: () => setOpenId(null) } : null);
+    onTrail(
+      trail === null ? null : { name: trail, back: "Chat", go: leave ?? (() => setOpenId(null)) }
+    );
     return () => onTrail(null);
-  }, [onPhone, shown?.name, onTrail]);
+  }, [trail, leave, onTrail]);
 
   // "New chat" is left by pressing anywhere outside it, or Escape: there is no button to close it
   const fresh = useRef<HTMLDivElement>(null);
@@ -235,19 +250,26 @@ export default function Chat({
 
   const strangers = peers.filter((id) => !threads.some((t) => t.with === id));
 
-  if (signedIn && failed)
+  if (signedIn && failed && !beside)
     return (
       <div className={`${lib.library} ${styles.chat}`}>
         <DidntLoad onRetry={() => setAttempt((n) => n + 1)} />
       </div>
     );
   // the first read is still on its way: the page's own placeholder, never an empty sliver of glass
-  if (signedIn && !tried && threads.length === 0) return <TabSkeleton tab="chat" />;
+  if (signedIn && !tried && threads.length === 0 && !beside) return <TabSkeleton tab="chat" />;
   // a signed-in student with no class chat and no tutor yet: say so plainly
-  if (signedIn && tried && threads.length === 0)
+  if (signedIn && tried && threads.length === 0 && !above)
     return (
       <div className={`${lib.library} ${styles.chat}`}>
-        <p className={`${lib.glass} ${styles.shut}`}>No chats yet</p>
+        <p className={`${lib.glass} ${styles.shut}`}>
+          No chats yet
+          {tutored && (
+            <small>
+              {CHAT_WAITS} <a href={`mailto:${CONTACT.support}`}>{CONTACT.support}</a>
+            </small>
+          )}
+        </p>
       </div>
     );
 
@@ -276,6 +298,7 @@ export default function Chat({
     >
       {!alone && !onPhone && (
         <section className={`${lib.glass} ${styles.list}`} aria-label="Chats">
+          {above}
           <ul>
             {threads.map((t) => (
               <Row
@@ -286,6 +309,7 @@ export default function Chat({
                 onOpen={() => {
                   setOpenId(t.id);
                   setStarting(false);
+                  leave?.();
                 }}
               />
             ))}
@@ -345,6 +369,7 @@ export default function Chat({
           </div>
         </div>
       )}
+      {beside && <div className={`${lib.glass} ${styles.pane}`}>{beside.pane}</div>}
       {shown && (
         <div className={`${lib.glass} ${styles.pane}`}>
           <ChatThread

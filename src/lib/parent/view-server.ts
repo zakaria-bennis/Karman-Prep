@@ -25,6 +25,7 @@ import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import { guaranteeFor } from "./guarantee";
 import { isPromisePlan, promiseStatus, weeklyTestTimes } from "./promise";
 import { cohortPaused } from "@/lib/plans/class-seat";
+import { parentThread, tutorToWrite } from "@/lib/tutor-parent/server";
 import { loadFamilyThread, readAlertPrefs } from "./messages";
 import { readDailyEmailChoice } from "./daily-email-settings";
 import { loadDailyReport, parentTimeZone, type DailyReportPage } from "./daily-report";
@@ -179,32 +180,53 @@ async function loadChild(
   const failed = new Set<ChildPart>();
   const lost = (part: ChildPart) => () => failed.add(part);
   const today = dayKey(now.getTime());
-  const [data, sessions, notes, thread, chat, parents, tests, moves, ask, paused] =
-    await Promise.all([
-      loadPortalData(studentCtx),
-      quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
-      quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
-      ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
-        ? []
-        : quiet(
-            loadFamilyThread(ctx.viewer.userId, child.id, db, { strict: true }),
-            [],
-            "family thread",
-            lost("messages")
-          ),
-      quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat", lost("chat")),
-      quiet(
-        connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }),
-        [],
-        "parents",
-        lost("parents")
-      ),
-      quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
-      quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
-      quiet(dateAskWithHours(child.clerkId, now), null, "how long Pro stays open"),
-      // unread, the plan is not called Free: its card says it did not load
-      quiet(cohortPaused(child.clerkId), false, "a paused Cohort", lost("billing")),
-    ]);
+  const [
+    data,
+    sessions,
+    notes,
+    thread,
+    letters,
+    writesTo,
+    chat,
+    parents,
+    tests,
+    moves,
+    ask,
+    paused,
+  ] = await Promise.all([
+    loadPortalData(studentCtx),
+    quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
+    quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
+    ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
+      ? []
+      : quiet(
+          loadFamilyThread(ctx.viewer.userId, child.id, db, { strict: true }),
+          [],
+          "family thread",
+          lost("messages")
+        ),
+    ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
+      ? []
+      : quiet(
+          parentThread(ctx.viewer.userId, child.id, db),
+          [],
+          "messages with the tutor",
+          lost("letters")
+        ),
+    quiet(tutorToWrite(child.id, db), null, "the tutor to write to", lost("letters")),
+    quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat", lost("chat")),
+    quiet(
+      connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }),
+      [],
+      "parents",
+      lost("parents")
+    ),
+    quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
+    quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
+    quiet(dateAskWithHours(child.clerkId, now), null, "how long Pro stays open"),
+    // unread, the plan is not called Free: its card says it did not load
+    quiet(cohortPaused(child.clerkId), false, "a paused Cohort", lost("billing")),
+  ]);
   if (data.unread?.includes("progress")) failed.add("progress");
   if (data.unread?.includes("schedule")) failed.add("hours");
   if (data.proGuarantee?.workUnread) failed.add("guarantee");
@@ -322,6 +344,8 @@ async function loadChild(
     notes,
     tutor: chat.tutor ?? data.schedule?.tutor?.name ?? null,
     chat: chat.lines,
+    writesTo: writesTo?.first ?? null,
+    letters,
     thread,
     guarantee: guaranteeFor(planId, official.start?.score ?? null, scoreOf(s).now),
     pro: data.proGuarantee?.standing ?? null,

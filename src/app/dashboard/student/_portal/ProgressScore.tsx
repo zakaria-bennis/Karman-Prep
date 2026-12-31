@@ -55,19 +55,14 @@ import { maybeExamName } from "@/lib/exams/placement";
 /** How near the test is, for the badge's color: within a week, within a month, or farther off. */
 const nearness = (days: number) => (days <= 7 ? "week" : days <= 31 ? "month" : "far");
 
-/** Whose SAT the badge counts to: the student's own page says "your". */
-type Whose = "your" | "the";
-
 function Countdown({
   days,
   testDate,
   today,
-  whose,
 }: {
   days: number;
   testDate: string | null;
   today: Date;
-  whose: Whose;
 }) {
   // the days are counted once, on the server, from the Central day of this request
   // (src/lib/portal/progress.ts): the server and the browser show the same count, whatever the
@@ -83,10 +78,10 @@ function Countdown({
     <p className={styles.countdown} data-near={nearness(days)}>
       <span>
         {days === 0 ? (
-          `${whose === "your" ? "Your" : "The"} SAT is today`
+          "Your SAT is today"
         ) : (
           <>
-            <b>{days}</b> {days === 1 ? "day" : "days"} to {whose} SAT
+            <b>{days}</b> {days === 1 ? "day" : "days"} to your SAT
           </>
         )}
       </span>
@@ -216,13 +211,13 @@ export default function ProgressScore({
   );
 }
 
-/** The score itself, from what it is given: the student's own page and their parent's draw this one. */
+/** The score itself, from what it is given: the student's own page and their parent's draw this one. A parent's
+ *  Progress leads with how far it has come (`come`); where it is now and the days left are on their Home. */
 export function ScorePane({
   student,
   testDate,
   today,
-  whose = "your",
-  goal,
+  come = false,
   wanted,
   onSpan,
   waiting,
@@ -230,11 +225,11 @@ export function ScorePane({
 }: {
   student: Student;
   /** The SAT's date as written ("2027-03-13"). */
-  testDate: string | null;
-  today: Date;
-  whose?: Whose;
-  /** A total to aim at, as a dashed line on the total's own graph (the guarantee's target). */
-  goal?: number | null;
+  testDate?: string | null;
+  /** The day the countdown counts from; without it there is no countdown. */
+  today?: Date;
+  /** The large number is the distance: "+110" over "1200 to 1310". */
+  come?: boolean;
   wanted: SpanKey | null;
   onSpan: (span: SpanKey) => void;
   /** What stands in the score's place before there is one. */
@@ -269,8 +264,9 @@ export function ScorePane({
   const fell = latest ? latest[series] < first[series] : false;
   // which full-length exam, counted from 1, was taken on the day pointed at (0 for none)
   const examOn = past ? student.exams.findIndex((e) => e.day === shown.day) + 1 : 0;
-  const aim = series === "total" ? goal : null;
   const since = first ? `since ${short(dateOf(student, first.day))}` : "";
+  // how far, as a ticker's words; a score that has not moved is never a bare 0
+  const step = moved > 0 ? `+${moved}` : moved < 0 ? `−${-moved}` : "No change";
   const choose = (next: Series) => {
     setSeries(next);
     setAt(null);
@@ -283,23 +279,34 @@ export function ScorePane({
       data-trend={fell ? "down" : "up"}
       data-wide={numbers !== null || undefined}
     >
-      {student.testIn !== null && (
-        <Countdown days={student.testIn} testDate={testDate} today={today} whose={whose} />
+      {today && student.testIn !== null && (
+        <Countdown days={student.testIn} testDate={testDate ?? null} today={today} />
       )}
 
       {latest ? (
         <>
           <div className={styles.side}>
             <div className={styles.head}>
-              <h2>{NAMES[series]}</h2>
-              <p className={styles.total}>{shown[series]}</p>
+              <h2>
+                {!come
+                  ? NAMES[series]
+                  : series === "total"
+                    ? `Score ${since}`
+                    : `${NAMES[series]} ${since}`}
+              </h2>
+              <p className={styles.total} data-long={(come && !moved) || undefined}>
+                {come ? step : shown[series]}
+              </p>
               {/* the ticker: how far it has moved over the span, with a sign, green up and red down */}
               <p
                 className={styles.ticker}
                 data-way={moved > 0 ? "up" : moved < 0 ? "down" : "flat"}
               >
-                {moved > 0 ? `+${moved}` : moved < 0 ? `−${-moved}` : "No change"}{" "}
-                {past ? since : span.said}
+                {come
+                  ? moved
+                    ? `${first[series]} to ${shown[series]}`
+                    : `Still ${shown[series]}`
+                  : `${step} ${past ? since : span.said}`}
               </p>
               {/* the day pointed at, and the exam taken on it. The line's place is always kept, so sliding
                 across the graph never moves what is below */}
@@ -344,13 +351,12 @@ export function ScorePane({
             from={from}
             points={points.map((p) => ({ day: p.day, value: p[series] }))}
             ticks={niceMarks(
-              [...[...points, ...exams].map((p) => p[series]), ...(aim ? [aim] : [])],
+              [...points, ...exams].map((p) => p[series]),
               series === "total"
                 ? { least: 400, most: 1600, finest: 10 }
                 : { least: 200, most: 800, finest: 10 }
             )}
             marked={exams.map((e) => ({ day: e.day, value: e[series] }))}
-            goal={aim ? { value: aim, label: `Target ${aim}` } : undefined}
             label={NAMES[series]}
             // the sections are read aloud only when they are known, never a made-up split
             say={(i) =>

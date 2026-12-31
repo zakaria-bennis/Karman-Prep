@@ -46,7 +46,7 @@ import {
 } from "./progressStats";
 
 /** A number's small stock line over the span shown, with a fill that fades out under it. */
-export function Spark({
+function Spark({
   values,
   way,
   flip = false,
@@ -92,7 +92,7 @@ export function Spark({
 }
 
 /** At most `most` values from a run, evenly spaced, always ending on the last one. */
-export const thin = (values: number[], most = 30) => {
+const thin = (values: number[], most = 30) => {
   if (values.length <= most) return values;
   const step = (values.length - 1) / (most - 1);
   return Array.from({ length: most }, (_, i) => values[Math.round(i * step)]);

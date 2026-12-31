@@ -1,11 +1,11 @@
 "use client";
 
-// Progress, for a parent: the student's own Progress page, with a parent's two pieces in place of the
-// numbers a student studies by. In the middle the predicted score (ProgressScore.tsx, the one the founder
-// approved) with the guarantee's target as a dashed line; at its left the skills by level; at its right
-// the student's own calendar, whose days open the Day page. Under them, in words: what reached Platinum and
-// when, what is being worked on, and the exams. On a phone each is a page, as the student's are.
-// Counts, levels and names only: never a question or an answer.
+// Progress, for a parent, answers one thing: how far has my child come, and in which skills. Where the score is
+// now, the goal, the days left and this week are Home's. In the middle how far the predicted score has moved, on
+// the student's own graph (ProgressScore.tsx); at its left the skills by level; at its right the student's own
+// calendar, whose days open the Day page. Under them the practice line (StudyTime.tsx), then in words: what
+// reached Platinum and when, what is being worked on, and the exams. On a phone each is a page, as the student's
+// are. Counts, levels and names only: never a question or an answer.
 import { TOP } from "@/components/portal-kit/levels";
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
@@ -15,18 +15,16 @@ import { Calendar } from "@/app/dashboard/student/_portal/ProgressActivity";
 import type { SpanKey } from "@/app/dashboard/student/_portal/ProgressGraph";
 import { ScorePane } from "@/app/dashboard/student/_portal/ProgressScore";
 import progress from "@/app/dashboard/student/_portal/progress.module.css";
-import {
-  activity,
-  dateOf as dayDate,
-  short,
-  todayOf,
-} from "@/app/dashboard/student/_portal/progressData";
+import { activity, dateOf as dayDate, short } from "@/app/dashboard/student/_portal/progressData";
 import { signed } from "@/components/portal-kit/format";
-import { kit } from "@/components/portal-kit/kit";
+import { glass, kit } from "@/components/portal-kit/kit";
 import { dayKey } from "@/lib/student/streak";
 import { Empty, Piece, dayWord } from "./bits";
 import { useChild, useParent } from "./context";
-import { SkillRing } from "./figures";
+import { SkillRing, StateMark } from "./figures";
+import { guaranteeState } from "./Guarantee";
+import { barOf, railOf } from "./nav";
+import { StudyTime } from "./StudyTime";
 import styles from "./styles";
 
 const PAGES = ["Score", "Skills", "Calendar"] as const;
@@ -154,6 +152,25 @@ function Exams() {
   );
 }
 
+/** The way to the Guarantee on a phone, whose bar has no room for it on a taught plan (nav.ts). */
+function GuaranteeLine() {
+  const child = useChild();
+  const { go, rail } = useParent();
+  const state = guaranteeState(child);
+  if (rail || !railOf(child).includes("guarantee") || barOf(child).includes("guarantee"))
+    return null;
+  return (
+    <button type="button" className={`${glass} ${styles.promise}`} onClick={() => go("guarantee")}>
+      <StateMark tone={state?.tone ?? "calm"} size={22} />
+      <span>Guarantee</span>
+      <b>{state?.word}</b>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+      </svg>
+    </button>
+  );
+}
+
 export function Progress({ onDay }: { onDay: (day: string) => void }) {
   const child = useChild();
   const { rail, still } = useParent();
@@ -194,16 +211,7 @@ export function Progress({ onDay }: { onDay: (day: string) => void }) {
       )}
       <div className={`${lib.library} ${progress.progress}`}>
         {show("Score") && (
-          <ScorePane
-            student={student}
-            testDate={child.testDate}
-            today={todayOf(student)}
-            whose="the"
-            goal={child.guarantee?.target ?? null}
-            wanted={span}
-            onSpan={setSpan}
-            waiting={<Waiting />}
-          />
+          <ScorePane student={student} come wanted={span} onSpan={setSpan} waiting={<Waiting />} />
         )}
         {show("Skills") && <Skills />}
         {show("Calendar") && (
@@ -228,6 +236,9 @@ export function Progress({ onDay }: { onDay: (day: string) => void }) {
           />
         )}
       </div>
+      {show("Score") && <GuaranteeLine />}
+      {/* a student who has not begun has no time to draw */}
+      {show("Score") && student.log?.some((l) => l.minutes > 0) && <StudyTime child={child} />}
       <div className={styles.thirds}>
         {show("Skills") && <Working />}
         {show("Skills") && <Raised />}
