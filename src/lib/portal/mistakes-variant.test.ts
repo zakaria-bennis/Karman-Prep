@@ -13,12 +13,13 @@ import { buildCatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-co
 import { catalogQuestionPayloadHash } from "@/lib/question-bank/catalog-question-scope";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
+import { lastSetOn } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { loadSittings } from "./mistakes";
 
 const [HOME, OTHER] = [SKILLS72[0].id, SKILLS72[1].id];
 
 const reads: string[] = [];
-function fakeDb(snapshot: unknown) {
+function fakeDb(snapshot: unknown, scope?: string) {
   const tables: Record<string, unknown[]> = {
     catalog_practice_sessions: [],
     student_saved_questions: [],
@@ -26,6 +27,7 @@ function fakeDb(snapshot: unknown) {
       {
         id: "run-1",
         kind: "practice-set",
+        scope,
         form: { play: { mode: "set" } },
         snapshots: [snapshot],
         started_at: "2026-12-02T10:00:00Z",
@@ -81,20 +83,36 @@ function fakeDb(snapshot: unknown) {
   };
 }
 
+const asSnapshot = () => {
+  const question = {
+    ...catalogQuestion(VARIANT),
+    question_text: "Invented question: what is 2 plus 3?",
+  } as unknown as QuizQuestionWithChoices;
+  const evidence = approvedCatalogEvidence("stable-variant");
+  evidence.approved_tags.question_payload_sha256 = catalogQuestionPayloadHash(question);
+  return buildCatalogDeliverySnapshot(question, evidence);
+};
+
 describe("the Mistake Log", () => {
   it("files a missed variant under its real question's skill", async () => {
-    const question = {
-      ...catalogQuestion(VARIANT),
-      question_text: "Invented question: what is 2 plus 3?",
-    } as unknown as QuizQuestionWithChoices;
-    const evidence = approvedCatalogEvidence("stable-variant");
-    evidence.approved_tags.question_payload_sha256 = catalogQuestionPayloadHash(question);
-    const snapshot = buildCatalogDeliverySnapshot(question, evidence);
+    const snapshot = asSnapshot();
     const sittings = await loadSittings(fakeDb(snapshot) as never, "user_invented", () => 0);
     const asked = sittings.flatMap((s) => s.asked);
     // the log names a skill by its name
     expect(asked.map((a) => [a.questionId, a.skill])).toEqual([[VARIANT, SKILLS72[0].name]]);
     // nothing read the bank to find which answers are variants
     expect(reads).not.toContain("quiz_questions");
+  });
+
+  // A set on one of the 12 newest skills was named after, and found only under, the older skill its questions
+  // are still filed under, so its own page said "Last set: None yet" (gap G169, 2026-12-30)
+  it("names a set for the skill it was started for, and that skill's page finds it", async () => {
+    const newest = SKILLS72.find((s) => s.id === "Algebra")!;
+    const db = fakeDb(asSnapshot(), `set72:${newest.id}`);
+    const sittings = await loadSittings(db as never, "user_invented", () => 0);
+    expect(sittings[0]).toMatchObject({ name: newest.name, setOn: newest.name });
+    expect(lastSetOn(newest.name, sittings)?.asked).toHaveLength(1);
+    // the skill its question is filed under had no set of its own
+    expect(lastSetOn(SKILLS72[0].name, sittings)).toBeNull();
   });
 });

@@ -39,6 +39,7 @@ import { useLessons } from "./lesson/lessonStore";
 import { lookAgain, useClassPractice } from "./classPractice";
 import { PracticeClock } from "./PracticeClock";
 import { useJustRight } from "./justDone";
+import { lastSetOn } from "./mistakeLogData";
 import { usePortalData, useSittingsSoon, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
 import { ledgerOf, stillMissed } from "@/lib/portal/still-missed";
@@ -111,14 +112,14 @@ function useSkillFacts(name: string) {
   const failed = soon === "failed";
   const sittings = failed ? [] : (soon?.sittings ?? []);
   const mistakes = failed ? undefined : soon?.mistakes;
-  const mine = sittings.find((s) => s.mode === "skill" && s.asked.some((q) => q.skill === name));
+  const mine = lastSetOn(name, sittings);
   const work = real.homework?.work.find(
     (w) => w.state !== "done" && w.from >= 0 && w.name.includes(name)
   );
   return {
     waiting: soon === null,
     failed,
-    last: (mine?.asked ?? []).filter((q) => q.skill === name).map((q) => (q.right ? 1 : 0)),
+    last: (mine?.asked ?? []).map((q) => (q.right ? 1 : 0)),
     lastWhen: mine ? daysAgo(real.student.days - mine.day) : "",
     due: work ? dueWord(work.from, today) : null,
     ...reviewOf(

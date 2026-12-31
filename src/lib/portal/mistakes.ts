@@ -27,7 +27,7 @@ import type { Mode, RealSitting } from "@/app/dashboard/student/_portal/mistakeL
 import { MODES } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { activeSeconds } from "@/lib/student/progress";
 import { skillOfSubSkill } from "./skill-bridge";
-import { skill72 } from "@/lib/skills/ids72";
+import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { dayKey } from "@/lib/student/streak";
@@ -87,10 +87,19 @@ type Sitting = {
   snapshots: CatalogDeliverySnapshot[];
   answers: Answer[];
   catalogSkill: string | null;
+  /** The skill a set was started for, by name. */
+  setOn?: string;
   score?: number;
   /** What its choices were shuffled by. An exam and the older sets show a question's own order. */
   seed?: string;
 };
+
+const SET72 = "set72:";
+/** The skill a set was started for. Its questions' own tags cannot say it: the bank may file a question under an
+ *  older skill than the set it is asked in, and the skill's page then said "Last set: None yet" (gap G169,
+ *  2026-12-30). */
+const setOn = (scope: string | null) =>
+  scope?.startsWith(SET72) ? skill72(currentSkillId(scope.slice(SET72.length)))?.name : undefined;
 
 const minutesOf = (iso: string) => {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -263,6 +272,7 @@ export async function readSittings(
         snapshots: r.snapshots ?? [],
         answers: r.quiz_run_responses ?? [],
         catalogSkill: null,
+        setOn: setOn(r.scope),
         score: r.result?.predicted?.total,
         // the portal's own runs carry `play`, and its player shuffles them (play/RunPlay.tsx)
         // (never work the whole class shares: play/class-scope.ts)
@@ -450,7 +460,7 @@ function drawSittings(
       });
     }
     if (!asked.length) continue;
-    const name = s.mode === "skill" ? s.name || asked[0].skill : s.name || MODES[s.mode];
+    const name = s.mode === "skill" ? s.name || s.setOn || asked[0].skill : s.name || MODES[s.mode];
     out.push({
       id: s.id,
       day: dayOf(s.startedAt),
@@ -460,6 +470,7 @@ function drawSittings(
       began: s.startedAt,
       score: s.score,
       ...(s.seed ? { seed: s.seed } : {}),
+      ...(s.setOn ? { setOn: s.setOn } : {}),
       asked,
     });
   }
