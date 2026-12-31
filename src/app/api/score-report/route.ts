@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { looksLikePdf } from "@/lib/scholarship/pdf-read";
+import { SCORE_REPORT } from "@/lib/score-reports/copy";
 import { MAX_REPORT_BYTES, REPORT_KINDS } from "@/lib/score-reports/rules";
 import { ownerFor, saveReport } from "@/lib/score-reports/store";
 import { clientIp, withinLimit } from "@/lib/security/rate-limit";
@@ -55,6 +56,10 @@ export async function POST(req: NextRequest) {
   const { studentClerkId, reservationId } = who.owner;
   if (!(await withinLimit("form", `report:${reservationId ?? studentClerkId}`)))
     return refuse("Too many uploads. Wait a minute and try again.", 429);
+
+  // the student has an account: the report after the test comes from them
+  if (who.owner.beforeOnly && fields.data.kind === "after")
+    return refuse(SCORE_REPORT.upload.signIn.send, 403);
 
   // after the plan, only the report that claims the guarantee goes in, not a starting one
   if (who.owner.afterOnly && fields.data.kind === "before")
