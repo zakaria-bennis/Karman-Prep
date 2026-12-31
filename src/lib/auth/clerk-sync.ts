@@ -7,6 +7,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { isErased } from "@/lib/account/erased";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { stripe } from "@/lib/integrations/stripe/client";
+import { closeParentInvites } from "@/lib/parent/closed";
 import { SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
 import { untypedAdmin } from "@/lib/school/db";
 import { onlySchoolAdmin } from "@/lib/school/only-admin";
@@ -71,6 +72,7 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
     .eq("parent_user_id", user.id)
     .select("student_user_id");
   if (linkError) throw new Error(`clerk delete: ${linkError.message}`);
+  await closeParentInvites({ userId: user.id, clerkId });
   const noAdmin = await onlySchoolAdmin(untypedAdmin(), user.id);
   const renews = new Set<string>(SUBSCRIPTION_PLAN_IDS);
   const ended: string[] = [];
@@ -100,7 +102,10 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
             "They were their school's only admin, so nobody can run that school now. It needs a new admin.",
           ]
         : []),
-      ...(unlinked?.length ? ["They are no longer connected to a student as a parent."] : []),
+      // by the role too: when Clerk sends this again, the links are already gone
+      ...(unlinked?.length || user.role === "parent"
+        ? ["As a parent, they are no longer connected to any student."]
+        : []),
       `Their record and work are still here. To delete them: Admin, People, ${appUrl()}/admin/people/${user.id}`,
     ],
   });

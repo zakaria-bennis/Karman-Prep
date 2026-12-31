@@ -288,6 +288,8 @@ function passing(op: string, value: unknown): (v: unknown) => boolean {
       return (v) => v !== value;
     case "in":
       return (v) => (value as unknown[]).includes(v);
+    case "contains":
+      return some((v) => (value as unknown[]).every((x) => (v as unknown[]).includes(x)));
     case "gte":
       return some((v) => compare(v, value) >= 0);
     case "gt":
@@ -562,6 +564,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       lt: (c: string, v: unknown) => keep(c, cond(c, "lt", v)),
       is: (c: string, v: unknown) => keep(c, cond(c, "is", v)),
       like: (c: string, v: unknown) => keep(c, cond(c, "like", v)),
+      contains: (c: string, v: unknown[]) => keep(c, cond(c, "contains", v)),
       filter: (c: string, op: string, v: unknown) => keep(c, cond(c, op, v)),
       not(c: string, op: string, v: unknown) {
         const passes = cond(c, op, v);

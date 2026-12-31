@@ -40,6 +40,37 @@ it("only the closed account's calendar address and parent links go", async () =>
   expect(t.tables.parent_student_links).toEqual([{ parent_user_id: "u2", student_user_id: "kid" }]);
 });
 
+it("closes a parent's open invites and frees their place on a seat, and tells the founder each time it is asked", async () => {
+  const open = { accepted_at: null, declined_at: null, revoked_at: null };
+  t.tables = {
+    users: [{ id: "u1", clerk_id: "c1", role: "parent", email: "p@example.com" }],
+    subscriptions: [],
+    parent_student_links: [{ parent_user_id: "u1", student_user_id: "kid" }],
+    parent_invites: [
+      { id: "a", claimed_by_user_id: "u1", ...open },
+      { id: "b", claimed_by_user_id: "u2", ...open },
+      { id: "c", claimed_by_user_id: "u1", ...open, accepted_at: "2026-12-01T00:00:00Z" },
+    ],
+    student_invites: [
+      { id: "d", parent_user_id: "u1", student_label: "Maya", ...open },
+      { id: "e", parent_user_id: "u2", student_label: "Sam", ...open },
+    ],
+    seat_reservations: [
+      { id: "s1", parent_clerk_ids: ["c1", "c2"] },
+      { id: "s2", parent_clerk_ids: ["c2"] },
+    ],
+  };
+  await closeClerkUser("c1");
+  // Clerk sends it again: the links are gone by now, and the line stays
+  await closeClerkUser("c1");
+  const closed = (table: string) =>
+    t.tables[table].filter((r) => r.revoked_at !== null).map((r) => r.id);
+  expect([closed("parent_invites"), closed("student_invites")]).toEqual([["a"], ["d"]]);
+  expect(t.tables.student_invites.map((r) => r.student_label)).toEqual([null, "Sam"]);
+  expect(t.tables.seat_reservations.map((r) => r.parent_clerk_ids)).toEqual([["c2"], ["c2"]]);
+  for (const n of [0, 1]) expect(lines(n)).toContain("no longer connected to any student");
+});
+
 it("tells the founder when a school is left with nobody to run it", async () => {
   t.tables = {
     users: [{ id: "u1", clerk_id: "c1", role: "tutor", email: "t@example.com" }],
@@ -53,4 +84,5 @@ it("tells the founder when a school is left with nobody to run it", async () => 
   await closeClerkUser("c1");
   expect(lines(0)).toContain("only admin");
   expect(lines(1)).not.toContain("only admin");
+  expect(lines(0)).not.toContain("connected to any student");
 });
