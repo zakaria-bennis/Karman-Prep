@@ -26,6 +26,7 @@ import {
   type CallField,
 } from "@/lib/marketing/school-call";
 import { SITE } from "@/lib/marketing/site-copy";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { busy } from "../live/kit";
 import { Arrow, Icon } from "../parts";
@@ -210,7 +211,14 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
             <i data-on="" />
             <i data-on={step > 0 ? "" : undefined} />
           </span>
-          <form className="k-form" id={`${ID}f`} noValidate ref={ref} onSubmit={onSubmit}>
+          <form
+            {...NEEDS_CODE}
+            className="k-form"
+            id={`${ID}f`}
+            noValidate
+            ref={ref}
+            onSubmit={onSubmit}
+          >
             {[0, 1].map((n) => (
               <fieldset key={n} className="au-step" hidden={step !== n}>
                 <legend className="au-progress">

@@ -15,6 +15,7 @@ import {
   type ApplyField,
 } from "@/lib/apply/rules";
 import type { Own } from "@/lib/apply/store";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { SITE } from "@/lib/marketing/site-copy";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { busy } from "../live/kit";
@@ -256,6 +257,7 @@ export default function ApplyForm({
         ))}
       </span>
       <form
+        {...NEEDS_CODE}
         className="k-form"
         noValidate
         ref={ref}
