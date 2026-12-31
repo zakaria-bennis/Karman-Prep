@@ -71,7 +71,7 @@ export function tasksLeft({
   real?: boolean;
 }): Task[] {
   const starts = (w: Work) =>
-    !real || !!(w.task || w.review || w.mistakes || w.classWork || w.href);
+    !real || !!(w.task || w.review || w.mistakes || w.classWork || w.opens || w.href);
   const pieces = work
     .filter((w) => w.state === "todo" || w.state === "missing")
     .filter((w) => starts(w) && !held(w, out));

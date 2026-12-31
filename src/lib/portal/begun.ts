@@ -15,7 +15,8 @@ export type Begun = {
   finishes?: true;
 };
 
-/** By what it is: "daily", "set:<skill>", "review:<skill>", "review:log", "level-check", "class:<assignment>". */
+/** By what it is: "daily", "set:<skill>", "review:<skill>", "review:log", "level-check", "class:<assignment>",
+ *  "domain:<domain>". */
 export type BegunMap = Readonly<Record<string, Begun>>;
 
 /** An open row of quiz_runs, as startPortalReads asks for it. */
@@ -48,6 +49,7 @@ const sizeOf = (r: OpenRunRow) =>
 function keyOf(r: OpenRunRow, today: string): string | null {
   if (r.kind === "diagnostic") return "level-check";
   if (r.kind === "daily-ten") return r.scope === today ? "daily" : null;
+  if (r.kind === "domain-quiz") return r.scope && `domain:${r.scope}`;
   if (r.kind !== "practice-set" || !r.scope) return null;
   if (r.scope.startsWith("set72:")) return `set:${currentSkillId(r.scope.slice("set72:".length))}`;
   if (isClassScope(r.scope)) return r.scope;

@@ -9,7 +9,7 @@ import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate
 import { CHALLENGE_SUBJECTS, challengeSubjectsOpen } from "@/lib/plans";
 import { PaceError } from "@/lib/assembler/pace-guard";
 import { beginTrial } from "@/lib/assembler/time-trial-run";
-import { openDailyTenRun, withNext } from "@/lib/assembler/runs";
+import { openDailyTenRun, startDomainQuiz, withNext } from "@/lib/assembler/runs";
 import { startAnswerReads } from "@/lib/student/skill-levels-server";
 import { dayKey } from "@/lib/student/streak";
 import type { RunView } from "@/lib/assembler/run-types";
@@ -128,6 +128,20 @@ export async function actionStartSkillSet(input: { skillId: string; aim?: "easie
         view: await startSkillSet(id, parsed.skillId, withNext, parsed.aim, allowed),
         seed: seedOf(id),
       };
+    })
+  );
+}
+
+/** A Domain quiz set as homework: about 12 questions across the Domain's skills. */
+export async function actionStartDomainQuiz(input: { domainId: string }) {
+  return wrap(() =>
+    timedStart("domain", async (): Promise<Started> => {
+      const { id, allowed } = await starting();
+      const { domainId } = z
+        .object({ domainId: z.string().min(1).max(60) })
+        .strict()
+        .parse(input);
+      return { view: await startDomainQuiz(id, domainId, allowed), seed: seedOf(id) };
     })
   );
 }

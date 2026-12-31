@@ -3,7 +3,7 @@ import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const refresh = vi.hoisted(() => vi.fn());
-const router = vi.hoisted(() => ({ refresh }));
+const router = vi.hoisted(() => ({ replace: refresh }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import { leaveScreen, takeScreen } from "./play/quizUp";

@@ -163,9 +163,9 @@ function Streak({ days }: { days: number }) {
   );
 }
 
-/** The skills the pill plays: a Daily 10's that moved, or a set's own. */
+/** The skills the pill plays: a set's own, or those that moved in a Daily 10 or a Domain quiz. */
 function movesOf(view: EndView): Move[] {
-  if (view.activity === "set") return view.level ? [view.level] : [];
+  if (view.activity === "set") return view.level ? [view.level] : (view.moves ?? []);
   return view.activity === "daily" ? (view.moves ?? []) : [];
 }
 

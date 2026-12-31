@@ -24,7 +24,7 @@ export const KEEP_MS = 12 * 60 * 60 * 1000;
 
 /** How the activity reopens. */
 export type Reopen =
-  /** A run the server keeps (a skill set, the Daily 10, endless, a review, a time trial). */
+  /** A run the server keeps (a skill set, a Domain quiz, the Daily 10, endless, a review, a time trial). */
   | { kind: "run"; runId: string; seed: string }
   /** Today's challenge: asked for again; the server knows which of its two are answered. */
   | { kind: "challenge" }
@@ -69,6 +69,7 @@ const requestSchema = z.discriminatedUnion("kind", [
     skill: z.string(),
     aim: z.enum(["easier", "harder"]).optional(),
   }),
+  z.object({ kind: z.literal("domain"), domainId: id, name: z.string() }),
   z.object({ kind: z.literal("daily") }),
   z.object({ kind: z.literal("endless"), scope: scopeSchema }),
   z.object({

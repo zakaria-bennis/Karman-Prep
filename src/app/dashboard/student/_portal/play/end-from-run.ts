@@ -51,15 +51,17 @@ export function endFromRun(
   const mode =
     play?.mode ??
     (view.kind === "daily-ten" ? "daily" : view.kind === "time-trial" ? "trial" : "set");
+  /** The skills that moved, or whose level is at risk or safe again, across several of them. */
+  const moves: LevelMove[] = [
+    ...(play?.moves ?? []).map((m) => ({ skill: m.skill, from: m.from, to: m.to })),
+    ...risks,
+  ];
   if (mode === "daily")
     return {
       ...base,
       activity: "daily",
       title: "Daily 10",
-      moves: [
-        ...(play?.moves ?? []).map((m) => ({ skill: m.skill, from: m.from, to: m.to })),
-        ...risks,
-      ],
+      moves,
       streak: play?.streak ?? (view.result?.streak ? { days: view.result.streak } : undefined),
     };
   if (mode === "endless") {
@@ -109,6 +111,8 @@ export function endFromRun(
     };
   }
   const level = play?.level;
+  // a Domain quiz: several skills, each answer beside its own
+  if (play?.moves) return { ...base, activity: "set", moves };
   return {
     ...base,
     activity: "set",

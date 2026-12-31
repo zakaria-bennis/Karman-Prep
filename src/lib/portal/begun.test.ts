@@ -58,6 +58,12 @@ describe("begunOf", () => {
     });
   });
 
+  it("says how far a Domain quiz got", () => {
+    expect(begunOf([row({ kind: "domain-quiz", scope: "algebra", size: 12 })], TODAY)).toEqual({
+      "domain:algebra": { answered: 3, total: 12 },
+    });
+  });
+
   it("knows a set that a wider plan began: it can be finished when the plan's questions run out", () => {
     const set = (practiceSet: boolean) => begunOf([row({ mode: "set", practiceSet })], TODAY);
     expect(set(false)["set:m-percentages"]).toEqual({ answered: 3, total: 8, finishes: true });

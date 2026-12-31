@@ -86,7 +86,7 @@ export type PlayResult = {
   coins: PlayCoins;
   /** Skill set: the Library skill's level before and after. */
   level?: { skillId: string; skill: string; from: Level72; to: Level72 };
-  /** Daily 10: every Library skill that moved. */
+  /** Daily 10 and Domain quiz: every Library skill that moved. */
   moves?: { skillId: string; skill: string; from: Level72; to: Level72 }[];
   /** The skills whose level is at risk since this run, or safe again with it (src/lib/play/mastery.ts). */
   risks?: { skillId: string; skill: string; level: Level72; now: "at" | "saved" }[];

@@ -5,7 +5,7 @@
 //   trial    what it is on, its level of three, and the goal in three squares: how many questions, the time
 //            for that many at this level, and the accuracy that passes it
 //   endless  what it draws from, the three hearts, what a wrong answer costs, and the best run, if any
-//   daily    the streak, and the ten
+//   daily    the streak, and the ten; come back to half done, how many are in, and Keep going (gap G168)
 //   short    a skill set of fewer than eight, a Free plan's last questions: that it can't raise the level.
 //            Any other skill set opens straight onto its questions
 // What is behind it is only the quiz's shape (Behind): the quiz itself is drawn on Start, so its clocks and
@@ -16,7 +16,8 @@ import type { RunView } from "@/lib/assembler/run-types";
 import { trialName, trialNames } from "@/lib/play/trial-name";
 import type { PlayScope, TrialScope } from "@/lib/play/types";
 import { accuracyBar, formatClock, TRIAL_LEVELS, trialLevel } from "@/lib/student/time-trial";
-import { useStreak } from "../portalData";
+import type { Begun } from "@/lib/portal/begun";
+import { usePortalData, useStreak } from "../portalData";
 import { readPlay } from "./readPlay";
 import type { PlayRequest } from "./usePlay";
 import styles from "./placard.module.css";
@@ -59,6 +60,8 @@ const COPY = {
     start: "Start Daily 10",
     how: "Ten questions, picked from what you need most today.",
     streak: (n: number) => `${n} day streak`,
+    on: "Keep going",
+    done: (n: number, of: number) => `${n} of ${of} done. Pick up where you left off.`,
   },
   short: {
     title: "Skill set",
@@ -191,17 +194,32 @@ function Endless({ what }: { what: PlacardOf & { kind: "endless" } }) {
   );
 }
 
-function Daily() {
+/** How far into today's ten they are: from the run once it is here, before that from what the portal read. Null
+ *  when they have not begun. */
+function useHalfDone(what: PlacardOf, view: RunView | null): Begun | null {
+  const read = usePortalData()?.begun?.daily;
+  if (what.kind !== "daily") return null;
+  const far = view ?? read;
+  return far && far.answered > 0 ? far : null;
+}
+
+function Daily({ half }: { half: Begun | null }) {
   const streak = useStreak();
   return (
     <>
       {streak > 0 && <p className={styles.sub}>{COPY.daily.streak(streak)}</p>}
       <div className={styles.dots} aria-hidden="true">
         {Array.from({ length: 10 }, (_, i) => (
-          <i key={i} style={{ animationDelay: `${0.25 + i * 0.045}s` }} />
+          <i
+            key={i}
+            data-ahead={(half && i >= half.answered) || undefined}
+            style={{ animationDelay: `${0.25 + i * 0.045}s` }}
+          />
         ))}
       </div>
-      <p className={styles.how}>{COPY.daily.how}</p>
+      <p className={styles.how}>
+        {half ? COPY.daily.done(half.answered, half.total) : COPY.daily.how}
+      </p>
     </>
   );
 }
@@ -282,6 +300,7 @@ export function PlacardOver({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [shown, onClose]);
+  const half = useHalfDone(placard, view);
   if (gone && cleared) return null;
   const words = COPY[placard.kind];
   const waiting = pressed && shown;
@@ -314,7 +333,7 @@ export function PlacardOver({
             <h2 id={title}>{words.title}</h2>
             {placard.kind === "trial" && <Trial what={placard} view={view} />}
             {placard.kind === "endless" && <Endless what={placard} />}
-            {placard.kind === "daily" && <Daily />}
+            {placard.kind === "daily" && <Daily half={half} />}
             {placard.kind === "short" && (
               <>
                 <p className={styles.sub}>{placard.name}</p>
@@ -330,7 +349,7 @@ export function PlacardOver({
               onClick={() => !pressed && onStart()}
             >
               {waiting && <span className={styles.ring} aria-hidden="true" />}
-              {waiting ? COPY.busy : words.start}
+              {waiting ? COPY.busy : half ? COPY.daily.on : words.start}
             </button>
             {waiting && slow && (
               <div className={styles.slow} role="status">

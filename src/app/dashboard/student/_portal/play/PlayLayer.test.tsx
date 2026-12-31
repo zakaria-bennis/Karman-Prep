@@ -30,7 +30,7 @@ vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/question-ask-actions", () => ({ actionAnswerLooksWrong: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: resume }));
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: refresh, push: vi.fn() }) }));
 vi.mock("gsap", () => ({
   default: {
     timeline: () => ({ fromTo: vi.fn(), kill: vi.fn() }),
@@ -286,6 +286,18 @@ it("plays a Daily 10 read handed in by its start page at once, before Clerk has 
   await press("Start Daily 10");
   expect(screen.getByText("playing handed in")).toBeTruthy();
   expect(open).not.toHaveBeenCalled();
+});
+
+// Keep going opened a card that said Start and "Ten questions", as if nothing was done (gap G168, 2026-12-30)
+it("a half-done Daily 10's placard says how many are done, and its button keeps going", async () => {
+  portal.now = account({ begun: { daily: { answered: 4, total: 10 } } });
+  render(<PlayLayer request={daily} starting={opened("the rest")} onClose={() => {}} />);
+  const card = screen.getByRole("dialog", { name: "Daily 10" });
+  expect(card.textContent).toContain("4 of 10 done");
+  expect(card.textContent).not.toContain("Ten questions");
+  expect(card.querySelectorAll("i[data-ahead]")).toHaveLength(6);
+  await press("Keep going");
+  expect(screen.getByText("playing the rest")).toBeTruthy();
 });
 
 it("holds a Daily 10 with nothing handed in until Clerk has loaded", async () => {
