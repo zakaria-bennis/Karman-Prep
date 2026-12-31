@@ -10,6 +10,7 @@ import { motion } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { childLabels } from "@/lib/parent/view";
 import { useParent } from "./context";
 import styles from "./styles";
 
@@ -54,8 +55,7 @@ export function ChildSwitch({
   }, [open]);
 
   if (!child || all.length < 2) return null;
-  // two children with one first name are told apart by the whole name
-  const full = new Set(all.map((c) => c.firstName)).size < all.length;
+  const label = childLabels(all);
   return (
     <div
       ref={tray}
@@ -87,7 +87,7 @@ export function ChildSwitch({
             onPick(c.id);
           }}
         >
-          <span>{full ? c.name : c.firstName}</span>
+          <span>{label.get(c.id)}</span>
         </motion.button>
       ))}
     </div>

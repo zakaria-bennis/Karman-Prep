@@ -14,6 +14,8 @@ import {
   askToConnect,
   claimInvite,
   claimsToAnswer,
+  cancelClaim,
+  claimsRefused,
   claimsWaiting,
   claimWithCode,
   confirmInvite,
@@ -125,7 +127,7 @@ describe("an adult opens the link or types the code", () => {
     expect(tables.parent_student_links).toHaveLength(0);
     expect(inviteRow().claimed_by_user_id).toBe("mom");
     expect(await claimsWaiting("mom", db, now)).toEqual([
-      { studentFirstName: "Maya", expiresAt: String(inviteRow().expires_at) },
+      { id: inviteRow().id, studentFirstName: "Maya", sentAt: String(inviteRow().claimed_at) },
     ]);
   });
 
@@ -296,7 +298,7 @@ describe("a parent on a paid seat asks to connect (review S7)", () => {
     expect(await askToConnect("kid", "dad", db, now)).toBe("asked");
     expect(linked("dad", "kid")).toBe(false);
     expect(await claimsWaiting("dad", db, now)).toEqual([
-      { studentFirstName: "Maya", expiresAt: inviteRow().expires_at },
+      { id: inviteRow().id, studentFirstName: "Maya", sentAt: inviteRow().claimed_at },
     ]);
     expect(await claimsToAnswer("kid", db, now)).toEqual([
       { inviteId: inviteRow().id, name: "Sam Doe", email: "dad@example.com" },
@@ -317,6 +319,29 @@ describe("a parent on a paid seat asks to connect (review S7)", () => {
     expect(tables.parent_invites).toHaveLength(1);
     expect(linked("dad", "kid")).toBe(false);
     expect(await claimsWaiting("dad", db, now)).toEqual([]);
+  });
+
+  it("tells the adult of a no for two weeks, and nobody else (G160)", async () => {
+    await askToConnect("kid", "dad", db, now);
+    expect(await claimsRefused("dad", db, now)).toEqual([]);
+    await declineInvite(String(inviteRow().id), "kid", db, now);
+    expect(await claimsRefused("dad", db, now)).toEqual([
+      { id: inviteRow().id, studentUserId: "kid", studentFirstName: "Maya" },
+    ]);
+    expect(await claimsRefused("stranger", db, now)).toEqual([]);
+    const later = new Date(now.getTime() + 15 * 86_400_000);
+    expect(await claimsRefused("dad", db, later)).toEqual([]);
+  });
+
+  it("the adult can take back their own request, and only while it waits (G7)", async () => {
+    await askToConnect("kid", "dad", db, now);
+    const id = String(inviteRow().id);
+    expect(await cancelClaim("stranger", id, db, now)).toBe(false);
+    expect(await cancelClaim("dad", id, db, now)).toBe(true);
+    expect(await claimsToAnswer("kid", db, now)).toEqual([]);
+    expect(await confirmInvite(id, "kid", db)).not.toBe("linked");
+    expect(linked("dad", "kid")).toBe(false);
+    expect(await cancelClaim("dad", id, db, now)).toBe(false);
   });
 
   it("ignored, it runs out with no link; asking again starts a new wait", async () => {

@@ -33,17 +33,22 @@ import {
   timeZoneLabel,
 } from "@/lib/parent/daily-email-schedule";
 import { childWaitsLine } from "@/lib/plans/opening-words";
-import { MAX_PARENTS } from "@/lib/parent/view";
+import { MAX_PARENTS, childLabels } from "@/lib/parent/view";
 import {
   chooseMailAction,
   openBillingAction,
   saveAlertsAction,
   saveDailyEmailAction,
 } from "../actions";
-import { cancelStudentInviteAction, disconnectStudentAction } from "../invite-actions";
+import {
+  cancelClaimAction,
+  cancelStudentInviteAction,
+  disconnectStudentAction,
+} from "../invite-actions";
 import { CodeForm, SeatLink } from "./LinkFirst";
 import { SendLink } from "./SendLink";
-import { dateOf } from "./bits";
+import { AskStudent } from "./AskStudent";
+import { dateOf, timeOf } from "./bits";
 import { useParent } from "./context";
 import { OwnBilling } from "@/app/dashboard/student/_portal/billing/OwnBilling";
 import styles from "./styles";
@@ -158,7 +163,9 @@ function Plan() {
       )}
     </>
   );
-  const planRow = (
+  // the bill could not be read, and Free is what a plan with a failed payment looks like: say neither Free nor Get Pro
+  const unsure = child.failed.includes("billing") && child.planId === "free" && !child.paused;
+  const planRow = !unsure && (
     <Row name={owing ? PRO_PLAN.name : child.planName} note={child.firstName}>
       {child.pay ? (
         // on Free: the same page a student's own link opens (/join/pay), on this parent's card
@@ -313,26 +320,48 @@ function Student({ id, name }: { id: string; name: string }) {
   );
 }
 
+/** When a request was sent, on the reader's own clock: "Request sent December 31 at 12:20 AM". */
+const sentAt = (iso: string) =>
+  `Request sent ${new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric" })} at ${timeOf(iso)}`;
+
 function Students() {
   const { data, say, refresh } = useParent();
   const [busy, start] = useTransition();
   const waiting = data.invites.filter((i) => i.status === "waiting");
   if (data.parent.isAdmin) return null;
   const many = data.children.length > 0;
+  // two with the same whole name carry the number they have at the top of the page
+  const twins = childLabels(data.children.map((c) => ({ ...c, firstName: c.name })));
   return (
     <Group title="Students">
       {data.children.map((c) => (
-        <Student key={c.id} id={c.id} name={c.name} />
+        <Student key={c.id} id={c.id} name={twins.get(c.id) ?? c.name} />
       ))}
       {data.waiting.map((w) => (
-        <Row
-          key={`${w.studentFirstName}-${w.expiresAt}`}
-          name={w.studentFirstName}
-          note="Waiting for them to confirm"
-        />
+        <Row key={w.id} name={w.studentFirstName} note={sentAt(w.sentAt)}>
+          <button
+            type="button"
+            className={kit.quiet}
+            data-now
+            disabled={busy}
+            onClick={() =>
+              start(async () => {
+                const r = await cancelClaimAction(w.id).catch(failed);
+                say(r.text, r.ok);
+                refresh();
+              })
+            }
+          >
+            Cancel
+          </button>
+          <AskStudent remind name={w.studentFirstName} />
+        </Row>
+      ))}
+      {data.refused.map((r) => (
+        <Row key={r.id} name={`${r.name ?? "Your student"} declined your request`} />
       ))}
       {waiting.map((i) => (
-        <Row key={i.id} name="Link sent" note={`Works until ${dateOf(i.expiresAt)}`}>
+        <Row key={i.id} name={i.label ?? "Your student"} note={sentAt(i.createdAt)}>
           <button
             type="button"
             className={kit.quiet}
@@ -352,10 +381,7 @@ function Students() {
       ))}
       {data.failed.includes("links") && <Say tone="problem">{UNREAD_WORDS}</Say>}
       <div className={styles.stack}>
-        <SendLink
-          label={many ? "Add another student" : undefined}
-          className={many ? kit.quiet : kit.go}
-        />
+        <SendLink className={many ? kit.quiet : kit.go} />
         <CodeForm />
       </div>
     </Group>
@@ -375,7 +401,12 @@ function Parents() {
           {child.parents.map((p) => (
             <Row key={p.id} name={p.me ? `${p.name} (you)` : p.name} />
           ))}
-          {room && <Say>{child.firstName} can invite another in their Settings.</Say>}
+          {room && (
+            <Row name="Another parent" note={`${child.firstName} invites them in Settings`}>
+              {/* on Free the student has no parent portal to invite anyone to */}
+              {child.planId !== "free" && <AskStudent name={child.firstName} />}
+            </Row>
+          )}
         </>
       )}
     </Group>
@@ -492,13 +523,16 @@ function Updates() {
           onChange={(on) => void saveAlerts({ ...alerts, lateHomework: on })}
         />
       </Row>
-      <Row name="Session missed">
-        <Toggle
-          label="Alert when a session is missed"
-          on={alerts.missedSession}
-          onChange={(on) => void saveAlerts({ ...alerts, missedSession: on })}
-        />
-      </Row>
+      {/* only a plan with sessions can miss one, as Hours running low is only for Private below */}
+      {child?.guaranteed && (
+        <Row name="Session missed">
+          <Toggle
+            label="Alert when a session is missed"
+            on={alerts.missedSession}
+            onChange={(on) => void saveAlerts({ ...alerts, missedSession: on })}
+          />
+        </Row>
+      )}
       {PARENT_CHOICES.filter((c) => c.id !== "parent/hours-low" || child?.private).map((c) => (
         <Row key={c.id} name={c.name} note={c.note}>
           <Toggle

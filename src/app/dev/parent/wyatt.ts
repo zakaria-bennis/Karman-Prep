@@ -264,6 +264,7 @@ export function wyattView(asked: string | undefined): ParentView {
     },
     invites: [],
     waiting: [],
+    refused: [],
     day: null,
     failed: [],
   };
