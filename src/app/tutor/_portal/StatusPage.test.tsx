@@ -129,6 +129,16 @@ describe("sending a status", () => {
     ).toBeInTheDocument();
   });
 
+  it("says when it cannot tell whether every email went", async () => {
+    calls.draft.mockResolvedValue({
+      ok: true,
+      value: { ...DRAFT, alreadySent: true, missed: null },
+    });
+    render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(await screen.findByText(/couldn't check whether every parent/)).toBeInTheDocument();
+    expect(screen.queryByText("Ana's parents have it")).not.toBeInTheDocument();
+  });
+
   it("sends nothing when the homework was not set, and says so", async () => {
     calls.assign.mockResolvedValue({ ok: false, error: "The homework wasn't saved. Try again." });
     const { button } = await open();

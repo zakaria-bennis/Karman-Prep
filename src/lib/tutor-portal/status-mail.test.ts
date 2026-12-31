@@ -37,6 +37,7 @@ beforeEach(() => {
         id: "l1",
         booking_id: "b1",
         status: "missed",
+        sent_at: "2026-12-30T20:00:00Z",
         recipient_emails: ["sam@example.com"],
         channels_used: ["email"],
       },
@@ -51,6 +52,7 @@ beforeEach(() => {
         id: "l3",
         booking_id: "b2",
         status: "missed",
+        sent_at: "2026-12-30T20:00:00Z",
         recipient_emails: ["rachel@example.com"],
         channels_used: ["email"],
       },
@@ -88,4 +90,41 @@ it("waits again when it fails again", async () => {
     error_message: "rate limited",
   });
   expect((await again()).ok).toBe(true);
+});
+
+it("is offered again when a send was cut off, after a while", async () => {
+  const row = tables.status_email_log[0];
+  Object.assign(row, { status: "again", sent_at: new Date().toISOString() });
+  expect(await missedEmails(db(), "b1", parents)).toEqual([]);
+  row.sent_at = new Date(Date.now() - 10 * 60_000).toISOString();
+  expect(await missedEmails(db(), "b1", parents)).toEqual(["Sam@example.com"]);
+  const both = await Promise.all([again(), again()]);
+  expect(both.filter((r) => r.ok)).toHaveLength(1);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+it("follows the parent to a corrected address, and has the words when the portal copy did not save", async () => {
+  tables.status_email_log[0].channels_used = ["email", "p2"];
+  Object.assign(tables.bookings[0], {
+    status_draft: null,
+    status_pending: { subject: "Maya Status (12/30)", text: "What was written." },
+  });
+  const now = [parents[0], { id: "p2", email: "new@example.com" }];
+  expect(await missedEmails(db(), "b1", now)).toEqual(["new@example.com"]);
+  expect((await mailMissed(db(), caller, "b1", now, "new@example.com")).ok).toBe(true);
+  expect(send.mock.calls[0][0]).toMatchObject({
+    to: ["new@example.com"],
+    text: "What was written.",
+  });
+  expect(tables.status_email_log[0].recipient_emails).toEqual(["new@example.com"]);
+});
+
+it("does not take a failed read for none", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const failed = { data: null, error: { message: "down" } };
+  const q = { select: () => q, eq: () => q, in: async () => failed };
+  const down = { from: () => q } as never;
+  expect(await missedEmails(down, "b1", parents)).toBeNull();
+  expect((await mailMissed(down, caller, "b1", parents, "sam@example.com")).ok).toBe(false);
+  expect(send).not.toHaveBeenCalled();
 });

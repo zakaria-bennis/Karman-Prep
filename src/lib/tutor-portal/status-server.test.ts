@@ -278,7 +278,11 @@ describe("sendStatus", () => {
     ]);
     const [missed, went] = db.inserts.filter((i) => i.table === "status_email_log");
     expect(missed.row).toMatchObject([
-      { recipient_emails: ["sam@example.com"], status: "missed", channels_used: ["email"] },
+      {
+        recipient_emails: ["sam@example.com"],
+        status: "missed",
+        channels_used: ["email", "p2"],
+      },
     ]);
     expect(went.row).toMatchObject({
       recipient_emails: ["parent@example.com"],

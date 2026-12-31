@@ -75,6 +75,8 @@ export default function StatusPage({
   const [sent, setSent] = useState<Channel[] | null>(null);
   /** The parents' addresses the email did not reach. */
   const [missed, setMissed] = useState<string[]>([]);
+  /** Which emails went could not be read. */
+  const [unsure, setUnsure] = useState(false);
   /** Sent from here just now: the word of it stands over a long status, so it is brought into sight. */
   const [told, setTold] = useState(false);
   const word = useRef<HTMLElement>(null);
@@ -126,6 +128,7 @@ export default function StatusPage({
           setPicks(d.picks.map((p) => p.skill));
           if (d.alreadySent) setSent(["portal"]);
           setMissed(d.missed ?? []);
+          setUnsure(d.missed === null);
           if (fresh) return d.edited ? "kept" : d.notes && !d.polished ? "failed" : "written";
           setVia(
             new Set<Channel>([
@@ -262,13 +265,15 @@ export default function StatusPage({
     <div className={st.stack}>
       {sent && (
         <section ref={word} className={`${glass} ${s.panel} ${st.gone}`} role="status">
-          {missed.length === 0 && tick}
+          {missed.length === 0 && !unsure && tick}
           <h2>
-            {missed.length === 0
-              ? `${draft.first}'s parents have it`
-              : missed.length === 1
-                ? "One email didn't go"
-                : `${missed.length} emails didn't go`}
+            {unsure
+              ? "This status went out"
+              : missed.length === 0
+                ? `${draft.first}'s parents have it`
+                : missed.length === 1
+                  ? "One email didn't go"
+                  : `${missed.length} emails didn't go`}
           </h2>
           <p>
             {[
@@ -284,6 +289,11 @@ export default function StatusPage({
               .join(", ")}
             .{set && ` Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`}
           </p>
+          {unsure && (
+            <p>
+              We couldn&apos;t check whether every parent&apos;s email went. Refresh to look again.
+            </p>
+          )}
           {missed.map((email) => (
             <div key={email} className={s.go}>
               <button

@@ -95,8 +95,8 @@ export interface StatusDraft extends Status {
   /** The summary was written by the model, from the facts and any transcript. */
   polished: boolean;
   alreadySent: boolean;
-  /** Once sent: the parents' addresses its email did not reach. */
-  missed: string[];
+  /** Once sent: the parents' addresses its email did not reach. Null: that could not be checked. */
+  missed: string[] | null;
   /** The tutor has edited this draft; their words are kept. */
   edited: boolean;
 }

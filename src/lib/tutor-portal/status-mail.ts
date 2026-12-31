@@ -2,7 +2,7 @@ import "server-only";
 /*
  * A status's emails: one copy for each parent's address. One that did not go is kept in status_email_log ("missed"), so
  * the tutor sees which, and can send that one again. A missed one is claimed ("again") before it is sent: two presses,
- * or two tabs, never send it twice.
+ * or two tabs, never send it twice. One claimed and never answered for counts as missed again after a while.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
@@ -15,6 +15,9 @@ export interface Inbox {
   id: string;
   email: string;
 }
+
+/** How long a claim holds: a sender cut off half way leaves it behind. */
+const CLAIM_MS = 5 * 60_000;
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -91,7 +94,8 @@ export async function keepMissed(
       tutor_user_id: about.tutorId,
       student_user_id: about.studentId,
       recipient_emails: [m.email],
-      channels_used: [way],
+      // with whose it is, so a corrected address still finds them
+      channels_used: [way, m.id],
       status: "missed",
       error_message: why,
       sent_at: new Date().toISOString(),
@@ -100,27 +104,45 @@ export async function keepMissed(
   if (error) console.error("[status] an email that did not go was not kept:", error.message);
 }
 
-type Missed = { id: string; recipient_emails: string[] | null; channels_used: string[] | null };
+interface Missed {
+  id: string;
+  status: "missed" | "again";
+  sent_at: string;
+  recipient_emails: string[] | null;
+  channels_used: string[] | null;
+}
 
-/** A session's emails that have not gone, to parents who are still connected. */
+/** A session's emails that have not gone, to parents who are still connected. Throws when they cannot be read. */
 async function missedOf(db: SupabaseClient, bookingId: string, parents: readonly Inbox[]) {
-  const { data } = await db
+  const { data, error } = await db
     .from("status_email_log")
-    .select("id, recipient_emails, channels_used")
+    .select("id, status, sent_at, recipient_emails, channels_used")
     .eq("booking_id", bookingId)
-    .eq("status", "missed");
+    .in("status", ["missed", "again"]);
+  if (error) throw new Error(`the emails that did not go: ${error.message}`);
   return ((data ?? []) as Missed[]).flatMap((row) => {
-    const to = parents.find((p) => same(p.email, row.recipient_emails?.[0] ?? ""));
+    if (row.status === "again" && Date.parse(row.sent_at) > Date.now() - CLAIM_MS) return [];
+    const to =
+      parents.find((p) => p.id === row.channels_used?.[1]) ??
+      parents.find((p) => same(p.email, row.recipient_emails?.[0] ?? ""));
     const way: MailWay = row.channels_used?.[0] === "linked" ? "linked" : "email";
-    return to ? [{ row: row.id, to, way }] : [];
+    return to ? [{ row, to, way }] : [];
   });
 }
 
+/** Null: it could not be read, which is not the same as none. */
 export const missedEmails = async (
   db: SupabaseClient,
   bookingId: string,
   parents: readonly Inbox[]
-): Promise<string[]> => (await missedOf(db, bookingId, parents)).map((m) => m.to.email);
+): Promise<string[] | null> => {
+  try {
+    return (await missedOf(db, bookingId, parents)).map((m) => m.to.email);
+  } catch (e) {
+    console.error("[status]", e);
+    return null;
+  }
+};
 
 /** Sends the status, in the words that went out, to the one parent it did not reach. */
 export async function mailMissed(
@@ -131,7 +153,9 @@ export async function mailMissed(
   email: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const again = { ok: false as const, error: "That email didn't go. Try again in a minute." };
-  const one = (await missedOf(db, bookingId, parents)).find((m) => same(m.to.email, email));
+  const all = await missedOf(db, bookingId, parents).catch(() => null);
+  if (!all) return again;
+  const one = all.find((m) => same(m.to.email, email));
   if (!one) return { ok: false, error: "That email isn't waiting any more. Refresh the page." };
   const { data } = await db
     .from("bookings")
@@ -140,18 +164,20 @@ export async function mailMissed(
     .maybeSingle();
   const kept = data as {
     status_draft: { student_performance_progress?: string } | null;
-    status_pending: { subject?: string } | null;
+    status_pending: { subject?: string; text?: string } | null;
   } | null;
-  const text = kept?.status_draft?.student_performance_progress;
+  // the second when the portal copy did not save: the words are still where they were written
+  const text = kept?.status_draft?.student_performance_progress ?? kept?.status_pending?.text;
   if (!text) return again;
   const { data: mine } = await db
     .from("status_email_log")
-    .update({ status: "again" })
-    .eq("id", one.row)
-    .eq("status", "missed")
+    .update({ status: "again", sent_at: new Date().toISOString() })
+    .eq("id", one.row.id)
+    .eq("status", one.row.status)
+    .eq("sent_at", one.row.sent_at)
     .select("id");
   if (!mine?.length) return { ok: false, error: "That email is on its way already." };
-  const status = { subject: kept.status_pending?.subject || "Session status", text };
+  const status = { subject: kept?.status_pending?.subject || "Session status", text };
   const went = await mailStatus(db, caller, bookingId, one.to, status, one.way);
   const { error } = await db
     .from("status_email_log")
@@ -159,13 +185,14 @@ export async function mailMissed(
       went.ok
         ? {
             status: "sent",
+            recipient_emails: [one.to.email],
             resend_message_id: went.id,
             error_message: null,
             sent_at: new Date().toISOString(),
           }
         : { status: "missed", error_message: went.error }
     )
-    .eq("id", one.row);
+    .eq("id", one.row.id);
   if (error) console.error("[status] an email sent again was not noted:", error.message);
   return went.ok ? { ok: true } : again;
 }
