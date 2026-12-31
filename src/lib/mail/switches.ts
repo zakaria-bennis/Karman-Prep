@@ -30,6 +30,7 @@ export const SWITCHED = {
   "student/plan-closed": { stop: false },
   "parent/connected": { stop: false },
   "parent/guarantee-on": { stop: false },
+  "parent/guarantee-behind": { stop: false },
   "parent/week": { stop: true },
   "parent/exam-done": { stop: true },
   "parent/hours-low": { stop: true },
