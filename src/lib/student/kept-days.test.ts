@@ -229,3 +229,46 @@ describe("reading them", () => {
     quiet.mockRestore();
   });
 });
+
+describe("the student's own midnight (G34)", () => {
+  const Pacific = "America/Los_Angeles";
+  // half past ten at night in Los Angeles is half past midnight, the next day, in Central
+  const LATE = "2026-12-11T06:30:00Z";
+
+  it("counts a task for the day it was where the student is", () => {
+    const work = {
+      ...none,
+      runs: [run("2026-12-10", "m-circles", { completed_at: LATE })],
+      plan: [{ day: "2026-12-11", tasks: [{ type: "cards", done: true, doneAt: LATE }] }],
+    };
+    expect(keptDaysOf({ ...work, zone: Pacific })).toEqual(["2026-12-10"]);
+    expect(keptDaysOf(work)).toEqual(["2026-12-11"]);
+  });
+
+  it("counts the Challenge for the student's day, though it is the next one's in Central", () => {
+    const challenges = [
+      { day: "2026-12-11", answered_at: "2026-12-11T06:20:00Z" },
+      { day: "2026-12-11", answered_at: LATE },
+    ];
+    expect(keptDaysOf({ ...none, challenges, zone: Pacific })).toEqual(["2026-12-10"]);
+    // handed in after its own day had ended: still that challenge's day
+    const late = challenges.map((c) => ({ ...c, answered_at: "2026-12-12T06:10:00Z" }));
+    expect(keptDaysOf({ ...none, challenges: late, zone: Pacific })).toEqual(["2026-12-11"]);
+  });
+
+  it("reads the zone kept with the account", async () => {
+    t.failing = {};
+    t.tables = {
+      users: [{ id: "u", clerk_id: "synthetic_own_day", time_zone: Pacific }],
+      quiz_runs: [
+        {
+          id: "r",
+          student_id: "synthetic_own_day",
+          ...run("2026-12-10", "m-circles", { completed_at: LATE }),
+          result: { total: 8 },
+        },
+      ],
+    };
+    expect(await keptDaysRead("synthetic_own_day")).toEqual(["2026-12-10"]);
+  });
+});

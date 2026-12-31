@@ -6,6 +6,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { keptDaysRead } from "@/lib/student/kept-days";
+import { dayZoneOf } from "@/lib/student/own-day";
 import { dayKey } from "@/lib/student/streak";
 import { dayToSave } from "../saver";
 
@@ -29,11 +30,12 @@ async function held(clerkId: string): Promise<number> {
 export async function saverOffer(clerkId: string, now = new Date()): Promise<SaverOffer | null> {
   const count = await held(clerkId);
   if (count < 1) return null;
-  // the same day the portal's streak counts in (Central), so the evening of a kept day is never
-  // called missed
-  const today = dayKey(now);
-  const kept = await keptDaysRead(clerkId);
-  const day = kept && dayToSave(kept, today);
+  const [zone, kept] = await Promise.all([
+    dayZoneOf(clerkId).catch(() => null),
+    keptDaysRead(clerkId),
+  ]);
+  // the student's own day, the one the streak counts in, so the evening of a kept day is never called missed
+  const day = kept && zone && dayToSave(kept, dayKey(now, zone));
   return day ? { day, held: count } : null;
 }
 

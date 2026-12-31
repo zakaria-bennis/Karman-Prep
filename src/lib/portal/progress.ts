@@ -33,6 +33,8 @@ export interface ProgressInput {
   exams: readonly ScoredExam[];
   /** The days that count for the streak (src/lib/student/kept-days.ts). */
   kept: readonly string[];
+  /** The student's own today, which the streak counts to (src/lib/student/own-day.ts); Central without it. */
+  ownToday?: string;
   /** Days (YYYY-MM-DD) with a finished Daily 10. */
   dailyDays: readonly string[];
   /** Days with a challenge question answered. */
@@ -156,7 +158,7 @@ export function buildStudent(input: ProgressInput): Student {
     // the day this record counts to, read for this request: the portal dates every day of the log
     // from it (progressData.ts todayOf), so the server's page and the browser agree
     today,
-    streak: streaks(input.kept, today),
+    streak: streaks(input.kept, input.ownToday ?? today),
     exams: examList,
     // a prediction needs two exams (predicted.ts); until then there is none to show
     now: predictionOf(exams, input.nowMs).now ?? 0,

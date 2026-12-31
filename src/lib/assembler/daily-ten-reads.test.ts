@@ -31,6 +31,8 @@ vi.mock("./run-store", () => ({
   insertRunOnce: async (input: unknown) => ({ run: await m2.insertRun(input), made: true }),
 }));
 vi.mock("./run-view", () => ({ buildView: (run: { id: string }) => ({ runId: run.id }) }));
+const own = vi.hoisted(() => ({ zone: "America/Chicago" }));
+vi.mock("@/lib/student/own-day", () => ({ dayZoneOf: async () => own.zone }));
 vi.mock("./plan-gate", () => ({
   assertQuestionsLeft: vi.fn(async () => ({ maxDifficulty: 7, questionsLeft: null })),
 }));
@@ -192,7 +194,7 @@ describe("the Daily 10's start", () => {
     quiet.mockRestore();
   });
 
-  it("is one a day by Central time, whatever zone the phone is in (reliability A7)", async () => {
+  it("is one a day by the zone kept with the account, whatever zone the phone is in (reliability A7)", async () => {
     m.saved = null;
     m2.insertRun.mockClear();
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -206,9 +208,18 @@ describe("the Daily 10's start", () => {
       vi.setSystemTime(new Date(at));
       await openDailyTenRun("student", reads);
     }
+    // 10:01 pm the evening before in Los Angeles, then past midnight there
+    own.zone = "America/Los_Angeles";
+    for (const at of ["2026-12-12T06:01:00Z", "2026-12-12T08:01:00Z"]) {
+      vi.setSystemTime(new Date(at));
+      await openDailyTenRun("student", reads);
+    }
+    own.zone = "America/Chicago";
     vi.useRealTimers();
     expect(m2.insertRun.mock.calls.map(([r]) => (r as { runKey: string }).runKey)).toEqual([
       "daily-ten:2026-12-11",
+      "daily-ten:2026-12-11",
+      "daily-ten:2026-12-12",
       "daily-ten:2026-12-11",
       "daily-ten:2026-12-12",
     ]);

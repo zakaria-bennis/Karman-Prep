@@ -33,22 +33,23 @@ const ringOf = (skills: Skill[]): RingCard[] =>
   });
 
 type CardsProps = {
-  /** The card it was opened on, if one was pressed. */
-  asked?: string;
+  /** The card brought close, by its skill; null while every card is on the screen. */
+  close: string | null;
+  /** Brings a card close, or puts it back. Rewards keeps it: it is a step of the browser's Back. */
+  onClose: (skill: string | null) => void;
   onSkill: (section: Section, skill: Skill, domain: string) => void;
   onBack: () => void;
 };
 
-export default function SkillCards({ asked, ...rest }: CardsProps) {
+export default function SkillCards({ close, ...rest }: CardsProps) {
   const all = useSkills();
   const { next, start, layer } = useNextSets();
-  const [section, setSection] = useState<Section>(
-    () =>
-      SECTIONS.find((s) => all[s].some((d) => d.skills.some((k) => k.name === asked))) ??
-      SECTIONS[0]
-  );
+  const of = SECTIONS.find((s) => all[s].some((d) => d.skills.some((k) => k.name === close)));
+  const [picked, setSection] = useState<Section>(of ?? SECTIONS[0]);
+  // the browser's Forward may bring back a card of the other subject
+  const section = of ?? picked;
   // the card it was opened on opens once: the other subject and back again shows every card
-  const [wanted, setWanted] = useState(asked);
+  const [wanted, setWanted] = useState(close ?? undefined);
   return (
     <>
       <Subject
@@ -56,7 +57,8 @@ export default function SkillCards({ asked, ...rest }: CardsProps) {
         section={section}
         domains={all[section]}
         next={next[section]}
-        asked={wanted}
+        asked={close ?? wanted}
+        close={close}
         onStart={start}
         onSection={(to) => {
           setWanted(undefined);
@@ -74,6 +76,8 @@ function Subject({
   domains,
   next,
   asked,
+  close,
+  onClose,
   onStart,
   onSkill,
   onSection,
@@ -83,6 +87,8 @@ function Subject({
   domains: Domain[];
   /** The set to do next in this subject. */
   next: NextSet;
+  /** The card it opens on, if one was pressed. */
+  asked?: string;
   onStart: (skill: Pick<Skill, "name">, from: Element) => void;
   onSection: (section: Section) => void;
 }) {
@@ -105,7 +111,6 @@ function Subject({
     [next.name]
   );
   const [front, setFront] = useState(() => first(domain, has(asked) >= 0 ? asked : undefined));
-  const [close, setClose] = useState<string | null>(() => (has(asked) >= 0 ? asked! : null));
   const [sharing, setSharing] = useState<string | true | null>(null);
   const [view, setView] = useView();
   /** This browser cannot draw the ring: the 2D cards are the only ones. */
@@ -166,9 +171,9 @@ function Subject({
   // what the ring reads as it moves
   const closeId = closeSkill ? cardId(closeSkill.name) : null;
   const closeLevel = closeSkill?.level ?? 0;
-  const now = useRef({ domain, front, closeId, closeLevel });
+  const now = useRef({ domain, front, closeId, closeLevel, onClose });
   useEffect(() => {
-    now.current = { domain, front, closeId, closeLevel };
+    now.current = { domain, front, closeId, closeLevel, onClose };
   });
 
   // the ring, while cards are seen in 3D
@@ -182,7 +187,7 @@ function Subject({
       near: () => near.current,
       still,
       onFront: setFront,
-      onPick: (i) => setClose(now.current.domain.skills[i]?.name ?? null),
+      onPick: (i) => now.current.onClose(now.current.domain.skills[i]?.name ?? null),
       onLost: () => setLost((n) => n + 1),
     }).then(
       (made) => {
@@ -221,7 +226,7 @@ function Subject({
 
   const skill = domain.skills[front] ?? domain.skills[0];
   const due = skill.name === next.name;
-  const away = () => (close ? setClose(null) : onBack());
+  const away = () => (close ? onClose(null) : onBack());
 
   return (
     <div
@@ -326,7 +331,7 @@ function Subject({
               <ul>
                 {d.skills.map((s) => (
                   <li key={s.name}>
-                    <button type="button" onClick={() => setClose(s.name)}>
+                    <button type="button" onClick={() => onClose(s.name)}>
                       <CardPic skill={s.name} level={s.level} atRisk={s.atRisk} />
                       <b>{s.name}</b>
                       <small>{s.name === next.name ? "Start here" : standingOf(s)}</small>
@@ -357,7 +362,7 @@ function Subject({
             <div aria-live="polite">
               {due && <small className={styles.due}>{why(next)}</small>}
               <h3>
-                <button type="button" onClick={() => setClose(skill.name)}>
+                <button type="button" onClick={() => onClose(skill.name)}>
                   {skill.name}
                 </button>
               </h3>

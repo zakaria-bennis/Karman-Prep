@@ -1,7 +1,6 @@
 /*
- * The Daily 10's day: the Central calendar day, the same as the challenge, the Streak saver and the
- * streak (src/lib/student/streak.ts). Until 2026-12-22 it was the device's own day, so a phone that
- * changed time zone opened a second Daily 10 the same day (reliability A7).
+ * Calendar days in a time zone. The Daily 10 and the streak go by the student's own (src/lib/student/own-day.ts), the
+ * challenge by Central.
  */
 export const DEFAULT_TIME_ZONE = "America/Chicago";
 
@@ -25,9 +24,4 @@ export function dayKeyIn(at: Date, zone: string): string {
   }).formatToParts(at);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
-}
-
-/** The Daily 10's day now: one a day until midnight Central, wherever the device is. */
-export function dailyTenDay(at: Date): string {
-  return dayKeyIn(at, DEFAULT_TIME_ZONE);
 }
