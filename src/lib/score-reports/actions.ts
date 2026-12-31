@@ -22,6 +22,7 @@ export async function actionCorrectReport(
   if (saved.ok) return saved;
   // after the plan, in the claim window: the starting report stays as it is (the route's own sentence)
   if (saved.locked) return { ok: false, error: SCORE_REPORT.upload.locked };
+  if (saved.student) return { ok: false, error: SCORE_REPORT.upload.signIn.change };
   if (saved.refused)
     return { ok: false, error: "Score reports are for Cohort, Private and Pro students." };
   return { ok: false, error: "That didn't save. Try again in a moment." };

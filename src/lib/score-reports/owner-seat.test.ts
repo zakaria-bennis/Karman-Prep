@@ -1,6 +1,7 @@
 // The seat link after the SAT (review of PR 544, 2026-12-09): a family holding /reserve/welcome?r= may
 // send or correct the report after the test, but once the seat's program SAT day is over (noon UTC the
-// day after, as access) the starting report is closed to the link too (afterOnly).
+// day after, as access) the starting report is closed to the link too (afterOnly). Once a student's account holds the
+// seat, the report after the test is that student's alone to send, signed in (beforeOnly).
 import { describe, expect, it, vi } from "vitest";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 
@@ -71,6 +72,8 @@ describe("ownerFor with a seat link", () => {
         ok: true,
         owner: { studentClerkId: named, reservationId: SEAT, seatIds: [SEAT] },
       });
+      const who = await ownerFor(SEAT, at);
+      expect(who.ok && !!who.owner.beforeOnly).toBe(!!student && !named);
     }
   });
 });
