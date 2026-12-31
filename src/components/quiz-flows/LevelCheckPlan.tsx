@@ -168,6 +168,7 @@ export function LevelCheckPlan({
   known,
   satDate,
   hours,
+  days: chosen = null,
   classes = null,
   goal,
   onPlan,
@@ -178,6 +179,8 @@ export function LevelCheckPlan({
   known: readonly KnownSkill[];
   satDate: string | null;
   hours: number | null;
+  /** The days they study, as kept with the account. */
+  days?: number[] | null;
   /** Their math and English classes, from sign-up. */
   classes?: Classes | null;
   goal: number | null;
@@ -191,7 +194,7 @@ export function LevelCheckPlan({
   more?: string;
 }) {
   const W = PLAN_WORDS;
-  const [studyDays, setStudyDays] = useState<number[]>(() => defaultStudyDays(hours));
+  const [studyDays, setStudyDays] = useState<number[]>(() => chosen ?? defaultStudyDays(hours));
   const rail = useRef<HTMLUListElement>(null);
   const [view, setView] = useState({ week: 1, start: true, end: false, tall: 0 });
   const [saved, setSaved] = useState(false);
@@ -212,15 +215,16 @@ export function LevelCheckPlan({
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  // the days they chose before, in this browser
+  // the days they chose before, in this browser, when the account keeps none
   useEffect(() => {
+    if (chosen) return;
     try {
       const kept = JSON.parse(localStorage.getItem(DAYS_KEY) ?? "null") as number[] | null;
       if (Array.isArray(kept) && kept.length) setStudyDays(kept);
     } catch {
       /* storage blocked: the default days */
     }
-  }, []);
+  }, [chosen]);
   const plan = useMemo(
     () => buildPlan({ known, today: new Date(), satDate, hours, studyDays, classes }),
     [known, satDate, hours, studyDays, classes]

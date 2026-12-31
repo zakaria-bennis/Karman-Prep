@@ -4,7 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("./portalData", () => ({ usePortalData: () => ({}), useStreak: () => 4 }));
 vi.mock("./play/readPlay", () => ({
   readPlay: async () => ({ ok: true, value: { day: "2026-12-24", held: 2 } }),

@@ -4,7 +4,8 @@
 // it opens: any day, three at most in any 7 days, and for Cohort and Private not on a class or session
 // day (founder, 2026-12-19; src/lib/exams/start-rule.ts). The card says how many of the week's three
 // are left and, when one is held back, when it opens; with the three used up its button brings back what the
-// last exam cost (item 59; founder, 2026-12-25). Under it, one card for each exam taken: the score with Reading and Math under it. The exams beyond the plan
+// last exam cost (item 59; founder, 2026-12-25). With every exam taken the card says so and throws confetti
+// (founder, 2026-12-30; ExamsDone.tsx). Under it, one card for each exam taken: the score with Reading and Math under it. The exams beyond the plan
 // (Pro has 20; src/lib/exams/plan-exams.ts) are one row that opens the upgrade prompt.
 // The logo's yellow is the only accent beside the level's soft color. For an admin there is a test switch.
 import Link from "next/link";
@@ -28,8 +29,10 @@ import type { ExamsPage } from "@/lib/exams/left-to-fix";
 import type { ExamListItem } from "@/lib/exams/service";
 import { dayKey, dayTime, dayWord, hasSessions } from "@/lib/exams/start-rule";
 import { offersPro } from "@/lib/portal/locks";
+import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
 import { ExamFix } from "./ExamFix";
 import { ExamIntro } from "./ExamIntro";
+import { ExamsDone } from "./ExamsDone";
 import { ClockIcon, CupIcon, ListIcon, LockIcon } from "./exam-icons";
 import { browserZone, dayDate, until, untilParts } from "./format";
 import s from "./exam-list.module.css";
@@ -40,6 +43,12 @@ const LENGTH = `${Math.floor(MINUTES / 60)} h ${MINUTES % 60} min`;
 
 /** "Exam 4" or "Placement": the short name the big type and the cards use. */
 const shortName = (form: number) => (isPlacement(form) ? "Placement" : examName(form, true));
+
+/** "Exam 6", or "Exams 6 to 20" for several in a row. */
+const span = (exams: readonly ExamListItem[]) =>
+  exams.length === 1
+    ? examName(exams[0].form, true)
+    : `Exams ${shownNumber(exams[0].form)} to ${shownNumber(exams[exams.length - 1].form)}`;
 
 /** A section score as a share of its bar: 200 is empty, 800 is full. */
 const share = (score: number) => `${Math.min(100, Math.max(0, ((score - 200) / 600) * 100))}%`;
@@ -118,16 +127,28 @@ export function ExamList({
   fixed?: boolean;
 }) {
   const [data, setData] = useState<ExamsPage | null>(initial);
-  const [error, setError] = useState<string | null>(null);
+  /** The list could not be read; `retry` when asking again may help. */
+  const [error, setError] = useState<{ text: string; retry: boolean } | null>(null);
+  const [reading, setReading] = useState(false);
   const [now, setNow] = useState(asOf);
   /** "See plans" or "See Pro" was pressed: show the upgrade prompt. */
   const [asked, setAsked] = useState(false);
   const offer = useRef<HTMLElement>(null);
 
   const load = useCallback(async () => {
-    const res = await actionExamList({ timeZone: browserZone() });
-    if (res.ok) setData(res.value);
-    else setError(res.error);
+    setReading(true);
+    let res: Awaited<ReturnType<typeof actionExamList>> | null = null;
+    try {
+      res = await actionExamList({ timeZone: browserZone() });
+    } catch {
+      // offline, the ask itself fails and has no answer
+    }
+    setReading(false);
+    if (res?.ok) {
+      setData(res.value);
+      setError(null);
+    } else if (res?.kind === "state") setError({ text: res.error, retry: false });
+    else setError({ text: UNREAD_WORDS, retry: true });
   }, []);
 
   // the last exam's mistakes open over the page; however that was left, what is still to fix is read again
@@ -147,14 +168,26 @@ export function ExamList({
     return () => clearInterval(tick);
   }, [load, fixed]);
 
-  if (error || !data)
+  // a list already on the page stays there when reading it again fails
+  if (!data)
     return (
       <div className={s.page} aria-busy={error ? undefined : "true"}>
         <h1 className={s.title}>Exams</h1>
         {error && (
-          <p className={`${s.glass} ${s.error}`} role="alert">
-            {error}
-          </p>
+          <section className={`${s.glass} ${s.error}`} role="alert">
+            <p>{error.text}</p>
+            {error.retry && (
+              <button
+                type="button"
+                className={kit.go}
+                disabled={reading}
+                aria-busy={reading || undefined}
+                onClick={() => void load()}
+              >
+                Try again
+              </button>
+            )}
+          </section>
         )}
       </div>
     );
@@ -187,6 +220,12 @@ export function ExamList({
     .filter((e) => (e.status === "done" || e.status === "in-progress") && e.form !== data.running)
     .reverse();
   const locked = data.exams.filter((e) => e.status === "upgrade");
+  // what the plan opens once the placement exam is taken
+  const after =
+    form !== null && isPlacement(form) ? data.exams.filter((e) => e.status === "later") : [];
+  const numbered = data.exams.filter((e) => !isPlacement(e.form));
+  const allDone =
+    form === null && numbered.length > 0 && numbered.every((e) => e.status === "done");
   const level = form === null ? null : (item(form)?.level ?? null);
 
   const ask = () => {
@@ -297,6 +336,25 @@ export function ExamList({
         </section>
       )}
 
+      {allDone && (
+        <ExamsDone
+          count={numbered.length}
+          onReview={fix && ((from) => play({ kind: "review", exam: fix.form }, from))}
+        />
+      )}
+
+      {after.length > 0 && (
+        <section className={`${s.glass} ${s.locked}`} aria-label="Exams after the placement exam">
+          <span className={s.round}>
+            <LockIcon size={20} />
+          </span>
+          <p className={s.opens}>
+            <span className={s.lockedName}>{span(after)}</span>
+            <span>{after.length === 1 ? "Opens" : "Open"} after the placement exam</span>
+          </p>
+        </section>
+      )}
+
       {taken.length > 0 && (
         <ol className={s.taken} aria-label="Exams taken">
           {taken.map((exam) => (
@@ -310,11 +368,7 @@ export function ExamList({
           <span className={s.round}>
             <LockIcon size={20} />
           </span>
-          <span className={s.lockedName}>
-            {locked.length === 1
-              ? examName(locked[0].form, true)
-              : `Exams ${shownNumber(locked[0].form)} to ${shownNumber(locked[locked.length - 1].form)}`}
-          </span>
+          <span className={s.lockedName}>{span(locked)}</span>
           {pro && <span className={s.tag}>Pro</span>}
           {pro && !limitReached && (
             <button type="button" className={`${kit.quiet} ${s.see}`} onClick={ask}>

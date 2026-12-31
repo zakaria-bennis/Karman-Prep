@@ -45,7 +45,6 @@ import {
 import { countFor, HOMEWORK_MISTAKES, MISTAKE_HOMEWORK } from "@/lib/play/mistake-homework";
 import { countMistakes } from "@/lib/play/server/mistake-homework";
 import { TRIAL_MODULE, type TrialSection } from "./time-trial";
-import { TIME_TRIAL, domainQuiz } from "./quiz-routes";
 import { assignmentState, type Assignment } from "./unlocks";
 
 export * from "./homework-model";
@@ -95,12 +94,18 @@ const sure = (query: () => Read): Promise<Row[]> =>
 
 const skillLabel = (id: string | null) => CATALOG_SKILLS.find((s) => s.id === id)?.label ?? null;
 
-function domainHref(domainId: string | null): string {
+/** A domain's homework is its Domain quiz, which opens over the page; a domain that is no longer there leads to
+ *  the Library. */
+function domainOpens(domainId: string | null): Pick<StudentHomeworkItem, "href" | "opens"> {
   const domain = SKILL_DOMAINS.find((d) => d.id === domainId);
-  if (!domain) return "/dashboard/student?page=library";
-  // a domain's homework is its Domain quiz
-  return domainQuiz(domain.id).path;
+  if (!domain) return { href: "/dashboard/student?page=library" };
+  const section = SECTION_OF[domain.subject];
+  return {
+    href: null,
+    opens: { kind: "domain", domainId: domain.id, name: `${domain.label} quiz`, section },
+  };
 }
+const SECTION_OF = { math: "Math", reading: "Reading and Writing" } as const;
 
 interface SessionInfo {
   id: string;
@@ -405,7 +410,8 @@ export async function loadStudentHomework(
         : null;
     const done = r.status === "completed" || finished !== null;
     // A full-length test opens the exam list, which starts the next exam (src/app/learn/tests).
-    let href = "/learn/tests";
+    let href: string | null = "/learn/tests";
+    let opens: StudentHomeworkItem["opens"];
     let size: StudentHomeworkItem["size"] = {
       questions: FULL_LENGTH.questions,
       timedMinutes: FULL_LENGTH.minutes,
@@ -431,7 +437,7 @@ export async function loadStudentHomework(
         result = match ? sessionResult(match) : null;
       }
     } else if (kind === "domain_quiz") {
-      href = domainHref(target);
+      ({ href, opens } = domainOpens(target));
       size = { questions: DOMAIN_QUIZ_QUESTIONS };
     } else if (kind === MISTAKE_HOMEWORK) {
       href = "/dashboard/student";
@@ -452,6 +458,7 @@ export async function loadStudentHomework(
       completedAt: str(r.completed_at) ?? finished,
       result,
       ...(kind === MISTAKE_HOMEWORK ? { mistakes: r.id as string } : {}),
+      ...(opens && !done ? { opens } : {}),
     });
   }
 
@@ -468,9 +475,9 @@ export async function loadStudentHomework(
       dueOn: s.dueOn,
       dueAt: null,
       state: done ? "done" : "open",
-      href: s.href,
       ...(s.shared
         ? {
+            href: s.href,
             classWork: {
               id: s.id,
               ...(s.kind === "skill_practice" && s.targetId
@@ -478,7 +485,9 @@ export async function loadStudentHomework(
                 : {}),
             },
           }
-        : {}),
+        : s.kind === "domain_quiz" && !done
+          ? domainOpens(s.targetId)
+          : { href: s.href }),
       note: null,
       from: s.className,
       completedAt: s.completedAt,
@@ -550,13 +559,10 @@ export async function loadStudentHomework(
       dueOn: a.scheduledFor || null,
       dueAt: null,
       state,
-      // An open time trial starts its section's next round; a full-length test from the Library.
-      href:
-        state !== "open"
-          ? null
-          : a.kind === "time_trial" && a.section
-            ? `${TIME_TRIAL.path}?section=${a.section}`
-            : "/dashboard/student?page=library#practice",
+      // An open time trial starts its section's next round over the page; a full-length test from the Library.
+      ...(state === "open" && a.kind === "time_trial" && a.section
+        ? { href: null, opens: { kind: "trial" as const, section: SECTION_OF[a.section] } }
+        : { href: state === "open" ? "/dashboard/student?page=library#practice" : null }),
       note: null,
       from: a.tutor || null,
       completedAt: a.completedAt,

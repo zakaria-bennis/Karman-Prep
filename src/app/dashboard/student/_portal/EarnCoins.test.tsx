@@ -10,7 +10,7 @@ const { play, refresh, startAtHome } = vi.hoisted(() => ({
 }));
 let data: unknown = null;
 let closed: (finished: boolean) => void = () => {};
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: refresh }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => data,
   useSkills: () => ({

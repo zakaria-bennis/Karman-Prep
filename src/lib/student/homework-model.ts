@@ -8,6 +8,8 @@
  * answers of their own.
  */
 
+import type { Section72 } from "@/lib/skills/ids72";
+
 export const TIME_ZONE = "America/Chicago";
 /** Longest single answer that counts as active time. */
 export const PAUSE_CAP_SECONDS = 120;
@@ -51,6 +53,11 @@ export interface HomeworkResult {
   reviewHref: string | null;
 }
 
+/** Work that opens over the page, by what Start plays: a Domain quiz, or a section's time trial. */
+export type HomeworkOpens =
+  | { kind: "domain"; domainId: string; name: string; section: Section72 }
+  | { kind: "trial"; section: Section72 };
+
 export interface StudentHomeworkItem {
   key: string;
   source: HomeworkSource;
@@ -74,6 +81,8 @@ export interface StudentHomeworkItem {
   mistakes?: string;
   /** Work a teacher gave the whole class, by the assignment's id: it opens over the page too. */
   classWork?: { id: string; skillId?: string };
+  /** A Domain quiz or a time trial still to do: it opens over the page, never by a link. */
+  opens?: HomeworkOpens;
 }
 
 // ---------------------------------------------------------------- days and groups
@@ -194,7 +203,7 @@ export function groupHomework(
 export function mostUrgent(items: readonly StudentHomeworkItem[], nowMs = Date.now()) {
   const { groups } = groupHomework(items, nowMs);
   for (const g of groups) {
-    const first = g.items.find((i) => i.state === "open" && i.href);
+    const first = g.items.find((i) => i.state === "open" && (i.href || i.opens));
     if (first) return first;
   }
   return null;

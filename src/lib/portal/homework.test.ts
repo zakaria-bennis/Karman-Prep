@@ -155,3 +155,26 @@ describe("a mistake set the tutor gave as homework", () => {
     expect([named("Math"), named("Reading and Writing")]).toEqual(["math", "rw"]);
   });
 });
+
+// They led to old pages of their own (gaps G27, G30 and G31, 2026-12-30)
+it("a Domain quiz and a section's time trial open over the page, in their section's color", () => {
+  const quiz = {
+    kind: "domain",
+    domainId: "algebra",
+    name: "Algebra quiz",
+    section: "Math",
+  } as const;
+  const trial = { kind: "trial", section: "Reading and Writing" } as const;
+  const open = (over: Partial<StudentHomeworkItem>) =>
+    workOf(item({ href: null, dueOn: "2026-12-31", ...over }), "2026-12-31");
+  expect(open({ source: "school", title: "Chapter 4", opens: quiz })).toMatchObject({
+    kind: "math",
+    href: null,
+    opens: quiz,
+  });
+  expect(open({ source: "trial", title: "Module 1 drill", opens: trial })).toMatchObject({
+    kind: "rw",
+    sort: "trial",
+    opens: trial,
+  });
+});

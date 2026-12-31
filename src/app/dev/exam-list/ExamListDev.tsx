@@ -12,7 +12,8 @@ export default function ExamListDev({
   night,
   first,
 }: {
-  data: ExamsPage;
+  /** Null: the list did not load. It is then asked for, as on the real page. */
+  data: ExamsPage | null;
   asOf: number;
   night: boolean;
   /** Forget that the first-visit card was seen, so it shows again. */
@@ -25,7 +26,7 @@ export default function ExamListDev({
   });
   return (
     <FlowStage back={{ href: "/dashboard/student?page=library", label: "Library" }}>
-      <ExamList canTest={false} initial={data} asOf={asOf} fixed />
+      <ExamList canTest={false} initial={data} asOf={asOf} fixed={data !== null} />
     </FlowStage>
   );
 }

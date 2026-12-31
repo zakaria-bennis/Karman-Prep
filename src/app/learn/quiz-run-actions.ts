@@ -8,7 +8,6 @@ import {
   resumeRun,
   sectionSchema,
   startDiagnostic,
-  startDomainQuiz,
   startPracticeSet,
   submitSection,
 } from "@/lib/assembler/runs";
@@ -80,14 +79,6 @@ export async function actionStartPracticeSet(input: { skillId: string }) {
     const { id, allowed } = await starting();
     const { skillId } = z.object({ skillId: z.string().min(1).max(160) }).parse(input);
     return startPracticeSet(id, skillId, allowed);
-  });
-}
-
-export async function actionStartDomainQuiz(input: { domainId: string }) {
-  return wrap(async () => {
-    const { id, allowed } = await starting();
-    const { domainId } = z.object({ domainId: z.string().min(1).max(60) }).parse(input);
-    return startDomainQuiz(id, domainId, allowed);
   });
 }
 

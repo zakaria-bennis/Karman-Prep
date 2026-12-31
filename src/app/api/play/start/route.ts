@@ -11,6 +11,7 @@ import { z } from "zod";
 import {
   actionChallengeToday,
   actionDailyMix,
+  actionStartDomainQuiz,
   actionStartEndless,
   actionStartReview,
   actionStartSkillSet,
@@ -28,6 +29,7 @@ const startSchema = z.discriminatedUnion("kind", [
       aim: z.enum(["easier", "harder"]).optional(),
     })
     .strict(),
+  z.object({ kind: z.literal("domain"), domainId: z.string().min(1).max(60) }).strict(),
   z.object({ kind: z.literal("endless"), scope: scopeSchema }).strict(),
   z.object({ kind: z.literal("trial"), scope: trialScopeSchema }).strict(),
   z
@@ -48,6 +50,8 @@ function start(asked: StartAhead) {
   switch (asked.kind) {
     case "set":
       return actionStartSkillSet({ skillId: asked.skillId, aim: asked.aim });
+    case "domain":
+      return actionStartDomainQuiz({ domainId: asked.domainId });
     case "endless":
       return actionStartEndless({ scope: asked.scope });
     case "trial":
