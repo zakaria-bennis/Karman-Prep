@@ -128,7 +128,7 @@ export const LATER = {
   parts: ["Application", "Teaching call", "Exam"],
   wait: {
     title: "We're reading your application",
-    line: `A person at Karman watches your video. You'll hear from us by ${SAMPLE_DAYS.hear}.`,
+    line: `You'll hear from us by ${SAMPLE_DAYS.hear}.`,
   },
   call: {
     title: "You're through to the teaching call",
