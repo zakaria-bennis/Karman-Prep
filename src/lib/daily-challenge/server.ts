@@ -262,7 +262,7 @@ export async function reviewDailyAnswer(
     throw new Error("Choose one of the displayed answers.");
   }
   const isCorrect = evaluateQuizAnswer(answer, question);
-  // points are the caller's: only a student's first answer of the day earns (daily-challenge-actions)
+  // coins are the caller's: only a student's first answer of the day earns (actionAnswerChallenge)
   return {
     review: { ...toStudentQuizReview(question, isCorrect, answer), points: 0 },
     close: isCloseAnswer(answer, question),

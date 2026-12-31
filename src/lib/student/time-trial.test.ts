@@ -9,7 +9,6 @@ import {
   TRIAL_MODULE,
   accuracyBar,
   accuracyHolds,
-  barLine,
   baselineAccuracy,
   formatClock,
   halfAnswered,
@@ -104,15 +103,6 @@ describe("accuracyHolds", () => {
   it("needs 75% with the 80% default", () => {
     expect(accuracyHolds(0.75, DEFAULT_BASELINE)).toBe(true);
     expect(accuracyHolds(0.74, DEFAULT_BASELINE)).toBe(false);
-  });
-});
-
-describe("barLine", () => {
-  it("names the bar in plain words", () => {
-    expect(barLine(fromHistory(0.73))).toBe(
-      "Keep at least 68% right. Your untimed accuracy is 73%."
-    );
-    expect(barLine(DEFAULT_BASELINE)).toMatch(/^Keep at least 75% right\. That's our starting bar/);
   });
 });
 

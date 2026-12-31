@@ -1,5 +1,5 @@
-// Keep the complete reviewed evidence outside the client bundle. The game
-// receives only the answer, selected sense, and links needed after a round.
+// Checks the reviewed answer words and writes the short copy build-guess-lists.mjs adds to the accepted
+// guesses. The complete reviewed evidence stays in docs/vocabulary-source.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import prettier from "prettier";

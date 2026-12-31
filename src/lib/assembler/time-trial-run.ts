@@ -48,19 +48,10 @@ import type { RunRecord, RunResponse, RunView } from "./run-types";
 import { answersKept, openView } from "./run-picks";
 import { buildView, sectionQuestionIds } from "./run-view";
 
-export const trialSectionSchema = z.enum(["reading", "math"]);
+const trialSectionSchema = z.enum(["reading", "math"]);
 
 /** Below this many questions a round would not mean much; the bank is too thin. */
 const MIN_TRIAL_QUESTIONS = 5;
-
-export type TrialStatus = {
-  section: TrialSection;
-  /** The next round's pace and the baseline it will be judged by (the open round's, if any). */
-  start: TrialStart;
-  /** A round in this section was started and not submitted: starting resumes it. */
-  open: boolean;
-  last: TrialRoundResult | null;
-};
 
 const roundOf = (run: RunRecord | null): TrialRoundResult | null => run?.result?.trial ?? null;
 
@@ -138,27 +129,6 @@ async function filedSkills(
       .map((part) => skills72Of(part))
   ).catch(() => []);
   return new Map(parts.flatMap((part) => [...part]));
-}
-
-/** Each section's next round, for the start screen. */
-export async function loadTrialStatus(clerkId: string): Promise<TrialStatus[]> {
-  const answersRead = loadBaselineAnswers(clerkId);
-  return Promise.all(
-    (["reading", "math"] as const).map(async (section) => {
-      const [open, finished, answers] = await Promise.all([
-        findOpenRun(clerkId, "time-trial", section),
-        latestFinishedRun(clerkId, "time-trial", section),
-        answersRead,
-      ]);
-      const last = roundOf(finished);
-      // a round whose time is up is set aside on Start: the next one is shown
-      const live = open && !trialTimeIsUp(open) ? open : null;
-      const start: TrialStart = live?.form.trial
-        ? { ...live.form.trial, baseline: live.form.trial.baseline ?? DEFAULT_BASELINE }
-        : { ...nextStanding(last), baseline: baselineAccuracy(section, answers) };
-      return { section, start, open: !!live, last };
-    })
-  );
 }
 
 /** Whether an open round's time is up (its limit and the grace), by the server's clock. A time

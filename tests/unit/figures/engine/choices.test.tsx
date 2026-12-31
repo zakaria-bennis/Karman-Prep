@@ -4,13 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import FigureChoices from "@/components/learn/figures/FigureChoices";
 import CatalogQuestion from "@/components/learn/catalog-practice/CatalogQuestion";
 import QuizReviewQuestion from "@/components/learn/QuizReviewQuestion";
-import DailyChallenge from "@/components/learn/DailyChallenge";
+import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { ActiveQuizScreen } from "@/components/learn/quiz/ActiveQuizScreen";
 import type { MappedNode } from "@/components/learn/mapped-node";
 import { CHOICE_BOX, choiceLook, choiceScenes, sharedFrame } from "@/lib/figures/engine/choices";
 import { hasFigureChoices, withSpecTables } from "@/lib/figures/engine/choice-routing";
 import { buildScene } from "@/lib/figures/engine/index";
 import { FIGURE_SPEC_VERSION, parseFigureSpecs, type FigureSpec } from "@/lib/figures/engine/spec";
+import { modeFor } from "@/lib/quiz/mode";
 import { drawnFigure } from "@/lib/figures/question-figure";
 import { catalogQuestionPayloadHash } from "@/lib/question-bank/catalog-question-scope";
 import { toQuizReviewContent } from "@/lib/quiz-review-content";
@@ -24,7 +25,6 @@ const oneScenes = (choices: unknown[]) => choiceScenes(choices).map((s) => s?.[0
 // The figure engine loads lazily; loaded first, every figure renders synchronously.
 await loadFigureEngine();
 
-vi.mock("@/app/learn/daily-challenge-actions", () => ({ actionReviewDailyAnswer: vi.fn() }));
 vi.mock("@/app/learn/saved-question-actions", () => ({
   actionQuizStudentState: vi.fn(async () => ({ hasTutor: false, saved: {} })),
   actionSetBookmark: vi.fn(),
@@ -363,21 +363,23 @@ describe("student surfaces draw figure choices", () => {
     expect(onSelectAnswer).toHaveBeenCalledWith("D");
   });
 
-  it("DailyChallenge draws figure choices in the quiz shell and selects one for checking", () => {
+  it("the quiz shell draws figure choices and selects one for checking", () => {
+    const none = () => undefined;
     render(
-      <DailyChallenge
-        math={{
-          state: "ready",
-          value: {
-            day: "2026-10-31",
-            subject: "math",
-            question: toStudentQuizQuestion(question()),
-          },
-        }}
-        reading={{ state: "empty" }}
+      <QuizShell
+        mode={modeFor("daily", { hasTutor: false })}
+        questions={[toStudentQuizQuestion(question())]}
+        attemptKey="daily-2026-10-31"
+        index={0}
+        section="Challenge question"
+        reviews={{}}
+        hasCalculator
+        onNavigate={none}
+        onSubmit={none}
+        onFinish={none}
+        onExit={none}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: "Answer the Math challenge" }));
     const a = screen.getByRole("radio", { name: /^Choice A: A coordinate plane/ });
     expect(screen.getByRole("button", { name: "Submit" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(a);
