@@ -33,17 +33,22 @@ import {
   timeZoneLabel,
 } from "@/lib/parent/daily-email-schedule";
 import { childWaitsLine } from "@/lib/plans/opening-words";
-import { MAX_PARENTS } from "@/lib/parent/view";
+import { MAX_PARENTS, childLabels } from "@/lib/parent/view";
 import {
   chooseMailAction,
   openBillingAction,
   saveAlertsAction,
   saveDailyEmailAction,
 } from "../actions";
-import { cancelStudentInviteAction, disconnectStudentAction } from "../invite-actions";
+import {
+  cancelClaimAction,
+  cancelStudentInviteAction,
+  disconnectStudentAction,
+} from "../invite-actions";
 import { CodeForm, SeatLink } from "./LinkFirst";
 import { SendLink } from "./SendLink";
-import { dateOf } from "./bits";
+import { AskStudent, ASK_CONFIRM, ASK_INVITE } from "./AskStudent";
+import { dateOf, timeOf } from "./bits";
 import { useParent } from "./context";
 import { OwnBilling } from "@/app/dashboard/student/_portal/billing/OwnBilling";
 import styles from "./styles";
@@ -315,26 +320,55 @@ function Student({ id, name }: { id: string; name: string }) {
   );
 }
 
+/** When a link was sent, on the reader's own clock: what tells two of them apart. */
+const sentAt = (iso: string) => `${dateOf(iso)}, ${timeOf(iso)}`;
+
 function Students() {
   const { data, say, refresh } = useParent();
   const [busy, start] = useTransition();
   const waiting = data.invites.filter((i) => i.status === "waiting");
   if (data.parent.isAdmin) return null;
   const many = data.children.length > 0;
+  // two with the same whole name carry the number they have at the top of the page
+  const twins = childLabels(data.children.map((c) => ({ ...c, firstName: c.name })));
   return (
     <Group title="Students">
       {data.children.map((c) => (
-        <Student key={c.id} id={c.id} name={c.name} />
+        <Student key={c.id} id={c.id} name={twins.get(c.id) ?? c.name} />
       ))}
       {data.waiting.map((w) => (
+        <Row key={w.id} name={w.studentFirstName} note="Waiting for them to confirm">
+          <button
+            type="button"
+            className={kit.quiet}
+            data-now
+            disabled={busy}
+            onClick={() =>
+              start(async () => {
+                const r = await cancelClaimAction(w.id).catch(failed);
+                say(r.text, r.ok);
+                refresh();
+              })
+            }
+          >
+            Take back
+          </button>
+          <AskStudent label="Remind" message={ASK_CONFIRM} />
+        </Row>
+      ))}
+      {data.refused.map((r) => (
         <Row
-          key={`${w.studentFirstName}-${w.expiresAt}`}
-          name={w.studentFirstName}
-          note="Waiting for them to confirm"
+          key={r.id}
+          name={r.name ?? "Your link"}
+          note={r.name ? "Said no to connecting" : "The student who opened it said no"}
         />
       ))}
       {waiting.map((i) => (
-        <Row key={i.id} name="Link sent" note={`Works until ${dateOf(i.expiresAt)}`}>
+        <Row
+          key={i.id}
+          name={`Link sent ${sentAt(i.createdAt)}`}
+          note={`Works until ${dateOf(i.expiresAt)}`}
+        >
           <button
             type="button"
             className={kit.quiet}
@@ -377,7 +411,14 @@ function Parents() {
           {child.parents.map((p) => (
             <Row key={p.id} name={p.me ? `${p.name} (you)` : p.name} />
           ))}
-          {room && <Say>{child.firstName} can invite another in their Settings.</Say>}
+          {room && (
+            <Row name="Another parent" note={`${child.firstName} invites them in Settings`}>
+              {/* on Free the student has no parent portal to invite anyone to */}
+              {child.planId !== "free" && (
+                <AskStudent label={`Ask ${child.firstName}`} message={ASK_INVITE} />
+              )}
+            </Row>
+          )}
         </>
       )}
     </Group>

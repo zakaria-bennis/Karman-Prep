@@ -326,6 +326,7 @@ export function sampleView(asked: string | undefined, child: string | undefined)
     },
     invites: [],
     waiting: [],
+    refused: [],
     day: key === "exam" ? examDay() : null,
     failed: [],
   };

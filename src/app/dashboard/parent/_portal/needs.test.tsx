@@ -144,6 +144,7 @@ describe("links to a student", () => {
   const link = (n: number) => ({
     id: String(n),
     status: "waiting" as const,
+    createdAt: "2026-12-01T00:00:00Z",
     expiresAt: "2027-01-09T00:00:00Z",
     studentName: null,
   });
@@ -164,7 +165,7 @@ describe("links to a student", () => {
       child: null,
       children: [],
       seats: [],
-      waiting: [{ studentFirstName: "Luc", expiresAt: "2027-01-09T00:00:00Z" }],
+      waiting: [{ id: "c1", studentFirstName: "Luc", expiresAt: "2027-01-09T00:00:00Z" }],
     });
     expect(screen.getByText(/Waiting for Luc/)).toBeInTheDocument();
   });

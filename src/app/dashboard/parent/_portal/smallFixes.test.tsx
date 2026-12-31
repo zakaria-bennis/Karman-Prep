@@ -2,12 +2,13 @@
 // Small gaps of the parent portal: a class missed needs no note (G3), more than twelve sessions (G4), nothing promised
 // after the last class (G5), a missed session only where there are sessions (G11), and a bill that did not load is
 // never called Free (G14).
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { sampleView } from "@/app/dev/parent/samples";
 import { NO_NOTE, sendMessageInput } from "@/lib/parent/messages-model";
-import type { ChildView } from "@/lib/parent/view";
+import { childLabels, type ChildView, type ParentView } from "@/lib/parent/view";
 
+const took = vi.hoisted(() => vi.fn(async (_id: string) => ({ ok: true, text: "Taken back" })));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -32,6 +33,7 @@ vi.mock("@/app/dashboard/parent/invite-actions", () => ({
   makeStudentInviteAction: vi.fn(),
   cancelStudentInviteAction: vi.fn(),
   disconnectStudentAction: vi.fn(),
+  cancelClaimAction: took,
 }));
 vi.mock("@/app/dashboard/student/_portal/billing/OwnBilling", () => ({ OwnBilling: () => null }));
 vi.mock("next/font/local", () => ({
@@ -47,9 +49,10 @@ afterEach(cleanup);
 const page = (
   plan: Parameters<typeof sampleView>[0],
   over: Partial<ChildView>,
-  what: React.ReactNode
+  what: React.ReactNode,
+  view: Partial<ParentView> = {}
 ) => {
-  const data = sampleView(plan, undefined);
+  const data = { ...sampleView(plan, undefined), ...view };
   const child = { ...data.child!, ...over };
   const value: ParentPortal = {
     data: { ...data, child },
@@ -125,4 +128,55 @@ it("never calls a plan Free when the bill did not load", () => {
   page("usual", { ...free, failed: ["billing"] }, <Account />);
   expect(screen.queryByText("Free")).toBeNull();
   expect(screen.queryByRole("link", { name: /^Get / })).toBeNull();
+});
+
+it("takes back a request, says who said no, and tells two links apart (G7 G160 G8)", async () => {
+  const link = (id: string, createdAt: string) => ({
+    id,
+    status: "waiting" as const,
+    createdAt,
+    expiresAt: "2027-01-06T00:00:00Z",
+    studentName: null,
+  });
+  page("usual", {}, <Account />, {
+    waiting: [{ id: "claim-1", studentFirstName: "Theo", expiresAt: "2027-01-06T00:00:00Z" }],
+    refused: [
+      { id: "r1", name: "Ines" },
+      { id: "r2", name: null },
+    ],
+    invites: [link("a", "2026-12-30T16:12:00Z"), link("b", "2026-12-30T20:40:00Z")],
+  });
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Take back" })));
+  expect(took).toHaveBeenCalledWith("claim-1");
+  expect(screen.getByRole("button", { name: "Remind" })).toBeInTheDocument();
+  expect(screen.getByText("Said no to connecting")).toBeInTheDocument();
+  expect(screen.getByText("The student who opened it said no")).toBeInTheDocument();
+  const sent = screen.getAllByText(/^Link sent /).map((e) => e.textContent);
+  expect(new Set(sent).size).toBe(2);
+});
+
+it("sends the student the page to invite another parent on (G10)", async () => {
+  const writeText = vi.fn(async (_: string) => {});
+  vi.stubGlobal("navigator", { ...navigator, share: undefined, clipboard: { writeText } });
+  page("cohort", {}, <Account />);
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Ask / })));
+  expect(writeText.mock.calls[0][0]).toMatch(/invite another parent.*page=account&folder=people$/);
+  vi.unstubAllGlobals();
+  cleanup();
+  page("usual", { planId: "free" }, <Account />);
+  expect(screen.queryByRole("button", { name: /^Ask / })).toBeNull();
+});
+
+it("numbers two children with the same whole name (G154)", () => {
+  const kid = (id: string, firstName: string, name: string) => ({ id, firstName, name });
+  const said = (...all: ReturnType<typeof kid>[]) => [...childLabels(all).values()];
+  expect(said(kid("1", "Maya", "Maya Lee"), kid("2", "Ben", "Ben Lee"))).toEqual(["Maya", "Ben"]);
+  expect(said(kid("1", "Maya", "Maya Lee"), kid("2", "Maya", "Maya Ruiz"))).toEqual([
+    "Maya Lee",
+    "Maya Ruiz",
+  ]);
+  expect(said(kid("1", "Maya", "Maya Lee"), kid("2", "Maya", "Maya Lee"))).toEqual([
+    "Maya Lee 1",
+    "Maya Lee 2",
+  ]);
 });

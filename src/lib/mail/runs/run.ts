@@ -34,6 +34,7 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "student/announcement": chat.announced,
   "student/new-tutor": who.studentTutor,
   "student/seat-ended": who.seatEnds,
+  "parent/chat-waiting": chat.parentChat,
   "parent/new-tutor": who.parentTutor,
   "parent/connected": parent.connected,
   "parent/guarantee-on": parent.guaranteeOn,

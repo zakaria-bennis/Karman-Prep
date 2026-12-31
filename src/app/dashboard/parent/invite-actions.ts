@@ -6,6 +6,7 @@
  */
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { cancelClaim } from "@/lib/parent/invites";
 import { studentInvitePath } from "@/lib/parent/student-invite-model";
 import { requireParentContext } from "@/lib/parent/server";
 import { VIEWING_AS } from "@/lib/parent/view";
@@ -59,6 +60,18 @@ export async function cancelStudentInviteAction(id: string): Promise<InviteResul
   return done
     ? { ok: true, text: "Link cancelled. It no longer works." }
     : { ok: false, text: "That link was already closed." };
+}
+
+/** Takes back a request that waits for the student's yes. */
+export async function cancelClaimAction(id: string): Promise<InviteResult> {
+  const ctx = await requireParentContext();
+  if (ctx.viewingAs) return { ok: false, text: VIEWING_AS };
+  const parsed = idSchema.safeParse({ id });
+  if (!parsed.success) return { ok: false, text: "That request couldn't be found." };
+  const done = await cancelClaim(ctx.viewer.userId, parsed.data.id);
+  return done
+    ? { ok: true, text: "Taken back. They won't be asked." }
+    : { ok: false, text: "They've already answered." };
 }
 
 export async function disconnectStudentAction(id: string): Promise<InviteResult> {

@@ -45,6 +45,7 @@ export const SWITCHED = {
   "parent/plan-back": { stop: false },
   "parent/plan-ended": { stop: false },
   "parent/refunded": { stop: false },
+  "parent/chat-waiting": { stop: true },
   "parent/new-tutor": { stop: false },
   "parent/account-deleted": { stop: false },
   "tutor/welcome-tutor": { stop: false },

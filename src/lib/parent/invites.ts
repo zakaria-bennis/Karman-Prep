@@ -330,7 +330,7 @@ export async function claimsWaiting(
   adultUserId: string,
   db: Db = untypedAdmin(),
   now = new Date()
-): Promise<{ studentFirstName: string; expiresAt: string }[]> {
+): Promise<{ id: string; studentFirstName: string; expiresAt: string }[]> {
   const { data, error } = await db
     .from("parent_invites")
     .select(`${COLUMNS}, student:users!parent_invites_student_user_id_fkey (first_name)`)
@@ -343,8 +343,54 @@ export async function claimsWaiting(
   type S = { first_name: string | null };
   return ((data ?? []) as (RawRow & { student: S | S[] | null })[]).map((r) => {
     const s = Array.isArray(r.student) ? r.student[0] : r.student;
-    return { studentFirstName: s?.first_name || "Your student", expiresAt: r.expires_at };
+    return { id: r.id, studentFirstName: s?.first_name || "Your student", expiresAt: r.expires_at };
   });
+}
+
+/** How long a no is shown to the adult who asked. */
+const REFUSED_DAYS = 14;
+
+/** Students who said no to this adult lately, for the parent portal: without it the request just disappears. */
+export async function claimsRefused(
+  adultUserId: string,
+  db: Db = untypedAdmin(),
+  now = new Date()
+): Promise<{ id: string; studentUserId: string; studentFirstName: string }[]> {
+  const { data, error } = await db
+    .from("parent_invites")
+    .select(`${COLUMNS}, student:users!parent_invites_student_user_id_fkey (first_name)`)
+    .eq("claimed_by_user_id", adultUserId)
+    .gt("declined_at", new Date(now.getTime() - REFUSED_DAYS * DAY_MS).toISOString());
+  if (error) throw error;
+  type S = { first_name: string | null };
+  return ((data ?? []) as (RawRow & { student: S | S[] | null })[]).map((r) => {
+    const s = Array.isArray(r.student) ? r.student[0] : r.student;
+    return {
+      id: r.id,
+      studentUserId: r.student_user_id,
+      studentFirstName: s?.first_name || "Your student",
+    };
+  });
+}
+
+/** The adult takes back a request the student has not answered. False when there was none to take back. */
+export async function cancelClaim(
+  adultUserId: string,
+  inviteId: string,
+  db: Db = untypedAdmin(),
+  now = new Date()
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("parent_invites")
+    .update({ revoked_at: now.toISOString() })
+    .eq("id", inviteId)
+    .eq("claimed_by_user_id", adultUserId)
+    .is("accepted_at", null)
+    .is("declined_at", null)
+    .is("revoked_at", null)
+    .select("id");
+  if (error) throw error;
+  return Boolean(data?.length);
 }
 
 // ---------------------------------------------------------------- typed codes are limited

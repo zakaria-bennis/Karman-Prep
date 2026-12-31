@@ -33,7 +33,7 @@ import { loadFamilyThread, readAlertPrefs } from "./messages";
 import { readDailyEmailChoice } from "./daily-email-settings";
 import { loadDailyReport, parentTimeZone, type DailyReportPage } from "./daily-report";
 import { hasDailyReport } from "./daily-report-build";
-import { claimsWaiting } from "./invites";
+import { claimsRefused, claimsWaiting } from "./invites";
 import { connectedParents, listStudentInvites } from "./student-invites";
 import { parentSeats } from "./seats";
 import { sessionsFor, type Child, type ParentContext } from "./server";
@@ -78,6 +78,9 @@ async function quiet<T>(
   }
 }
 
+/** A link that was said no to is listed this long after it was made (it works for seven days). */
+const REFUSED_LINK_MS = 14 * 86_400_000;
+
 export async function loadParentView(
   ctx: ParentContext,
   child: Child | null,
@@ -88,7 +91,7 @@ export async function loadParentView(
   const me = ctx.viewer.userId;
   const failed = new Set<ParentView["failed"][number]>();
   const lost = (part: ParentView["failed"][number]) => () => failed.add(part);
-  const [opened, seats, dailyTime, zone, alerts, stopped, invites, waiting, day] =
+  const [opened, seats, dailyTime, zone, alerts, stopped, invites, waiting, refused, day] =
     await Promise.all([
       child ? loadChild(ctx, child, now) : null,
       quiet(
@@ -111,6 +114,7 @@ export async function loadParentView(
       quiet(stoppedBy(me), [], "email choices", lost("settings")),
       ctx.isAdmin ? [] : quiet(listStudentInvites(me), [], "invites", lost("links")),
       ctx.isAdmin ? [] : quiet(claimsWaiting(me), [], "waiting claims", lost("links")),
+      ctx.isAdmin ? [] : quiet(claimsRefused(me), [], "refused claims"),
       child && want.page === "day"
         ? quiet<DailyReportPage | "failed">(
             loadDailyReport(me, child, want.day ?? null, now),
@@ -156,10 +160,23 @@ export async function loadParentView(
     invites: invites.map((i) => ({
       id: i.id,
       status: i.status,
+      createdAt: i.createdAt,
       expiresAt: i.expiresAt,
       studentName: i.studentName,
     })),
-    waiting: waiting.map((w) => ({ studentFirstName: w.studentFirstName, expiresAt: w.expiresAt })),
+    waiting,
+    refused: [
+      // one who said no and connected later said yes last
+      ...refused
+        .filter((r) => !ctx.children.some((c) => c.id === r.studentUserId))
+        .map((r) => ({ id: r.id, name: r.studentFirstName })),
+      ...invites
+        .filter(
+          (i) =>
+            i.status === "declined" && now.getTime() - Date.parse(i.createdAt) < REFUSED_LINK_MS
+        )
+        .map((i) => ({ id: i.id, name: null })),
+    ],
     day:
       !opened || !opened.view.daily || !day
         ? null
