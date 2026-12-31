@@ -14,6 +14,8 @@ import { untypedAdmin } from "@/lib/school/db";
 import { money, type Buyer } from "@/lib/billing/alert-text";
 import { ROUTES } from "@/components/site/routes";
 import { neverBegan, TUTOR_GRACE_DAYS } from "@/lib/tutor-affiliate/rules";
+import { payerOf } from "@/lib/billing/pro-payer";
+import { proEnded } from "./family-news";
 import { day, ifOn, name, one, userBy } from "./money-kit";
 import * as parent from "./parent";
 import { installmentSoon } from "./plan-news";
@@ -215,7 +217,7 @@ export const renewalDeclined = (invoice: Stripe.Invoice, subId: string) =>
 
 /** A renewing plan ended. Not when something better took its place (Pro ends when the Cohort or Private starts). */
 export const planEnded = (saved: { user_id: string; plan_id: string }, subId: string) =>
-  ifOn(["student/plan-ended", "tutor/tutor-plan-ended"], async (on) => {
+  ifOn(["student/plan-ended", "parent/plan-ended", "tutor/tutor-plan-ended"], async (on) => {
     const who = await userBy(saved.user_id);
     if (!who) return;
     const about = `sub:${subId}`;
@@ -228,9 +230,23 @@ export const planEnded = (saved: { user_id: string; plan_id: string }, subId: st
       await post({ id: "tutor/tutor-plan-ended", about, userId: who.id, to: who.email, mail });
       return;
     }
-    if (saved.plan_id !== PRO_PLAN.id || !on.has("student/plan-ended")) return;
+    if (saved.plan_id !== PRO_PLAN.id) return;
     const { getPlan } = await import("@/lib/plans");
     if ((await getPlan(saved.user_id)).planId !== "free") return;
+    const paid = on.has("parent/plan-ended") ? await payerOf(saved.user_id, subId) : null;
+    if (paid)
+      await post({
+        id: "parent/plan-ended",
+        about,
+        userId: null,
+        to: paid.payer.email,
+        mail: proEnded({
+          student: name(who.first_name),
+          plan: PRO_PLAN.name,
+          url: paid.payer.manageUrl,
+        }),
+      });
+    if (!on.has("student/plan-ended")) return;
     const mail = student.planEnded({
       first: who.first_name,
       plan: PRO_PLAN.name,

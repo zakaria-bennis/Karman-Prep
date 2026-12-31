@@ -11,6 +11,7 @@ import { holdsCohort } from "@/lib/checkout/package-rules";
 import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { alertOnce, alertUntilSent, buyerOf, emailBuyerUntilSent } from "@/lib/billing/alerts";
 import { money, saleText } from "@/lib/billing/alert-text";
+import { tellHoursBought } from "@/lib/billing/bought";
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import type Stripe from "stripe";
 import { getOrCreateCustomer, stripe } from "@/lib/integrations/stripe/client";
@@ -182,6 +183,13 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
       tutor: false,
     })
   );
+  await tellHoursBought({
+    ref: intent.id,
+    clerkId,
+    payerEmail: intent.receipt_email ?? null,
+    hours: paid.hours,
+    cents: paid.amountCents,
+  });
   return `${paid.hours} hours`;
 }
 

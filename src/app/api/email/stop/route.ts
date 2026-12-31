@@ -3,7 +3,7 @@
 // The signature in the link is the credential (src/lib/email-stop/link.ts).
 import { readStopLink, type EmailKind } from "@/lib/email-stop/link";
 import { saveDailyEmailChoice } from "@/lib/parent/daily-email-settings";
-import { stopUpdates } from "@/lib/mail/post";
+import { stopUpdates } from "@/lib/mail/stops";
 import { stopSessionReminders } from "@/lib/session-reminders/settings";
 import { stopStudentEmail } from "@/lib/student-email/settings";
 

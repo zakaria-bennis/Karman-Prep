@@ -259,6 +259,7 @@ export function wyattView(asked: string | undefined): ParentView {
       dailyTime: null,
       zone: "America/Chicago",
       alerts: { lateHomework: false, missedSession: false },
+      mailsOff: [],
     },
     invites: [],
     waiting: [],

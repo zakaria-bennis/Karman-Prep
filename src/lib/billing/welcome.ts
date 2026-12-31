@@ -8,6 +8,7 @@ import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { claimOnce, releaseClaim } from "./alerts";
+import { tellPayerStarted } from "./pro-payer";
 
 export async function welcomeStudent(clerkId: string, subscriptionId: string): Promise<void> {
   try {
@@ -23,6 +24,8 @@ export async function welcomeStudent(clerkId: string, subscriptionId: string): P
         .limit(1)
         .maybeSingle(),
     ]);
+    // a parent who pays gets their own word of it
+    await tellPayerStarted(clerkId, subscriptionId);
     if (!user?.email) return;
     const key = `welcome:${subscriptionId}`;
     if (!(await claimOnce(key, "welcome", undefined, "welcome"))) return;

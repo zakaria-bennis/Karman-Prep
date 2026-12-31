@@ -6,6 +6,8 @@ import "server-only";
  * the Mistake Log, every answer and every question are left out before anything reaches the page.
  * Callers have checked the parent's link to the child (requireChild).
  */
+import { PARENT_CHOICE_IDS } from "@/lib/mail/parent-choices";
+import { isStopped, stoppedBy } from "@/lib/mail/stops";
 import { holdsCohortCached } from "@/lib/checkout/cohort-now";
 import { packageSaleEndsFor } from "@/lib/checkout/package-rules";
 import { hoursOffer } from "@/lib/checkout/sale-window";
@@ -85,35 +87,37 @@ export async function loadParentView(
   const me = ctx.viewer.userId;
   const failed = new Set<ParentView["failed"][number]>();
   const lost = (part: ParentView["failed"][number]) => () => failed.add(part);
-  const [opened, seats, dailyTime, zone, alerts, invites, waiting, day] = await Promise.all([
-    child ? loadChild(ctx, child, now) : null,
-    quiet(
-      parentSeats(
-        ctx.viewer,
-        ctx.children.map((c) => c.clerkId)
+  const [opened, seats, dailyTime, zone, alerts, stopped, invites, waiting, day] =
+    await Promise.all([
+      child ? loadChild(ctx, child, now) : null,
+      quiet(
+        parentSeats(
+          ctx.viewer,
+          ctx.children.map((c) => c.clerkId)
+        ),
+        [],
+        "seats",
+        lost("seats")
       ),
-      [],
-      "seats",
-      lost("seats")
-    ),
-    quiet(readDailyEmailChoice(me), null, "daily email time", lost("settings")),
-    quiet(parentTimeZone(db, me), null, "time zone"),
-    quiet(
-      readAlertPrefs(me),
-      { lateHomework: true, missedSession: true },
-      "alerts",
-      lost("settings")
-    ),
-    ctx.isAdmin ? [] : quiet(listStudentInvites(me), [], "invites", lost("links")),
-    ctx.isAdmin ? [] : quiet(claimsWaiting(me), [], "waiting claims", lost("links")),
-    child && want.page === "day"
-      ? quiet<DailyReportPage | "failed">(
-          loadDailyReport(me, child, want.day ?? null, now),
-          "failed",
-          "daily report"
-        )
-      : null,
-  ]);
+      quiet(readDailyEmailChoice(me), null, "daily email time", lost("settings")),
+      quiet(parentTimeZone(db, me), null, "time zone"),
+      quiet(
+        readAlertPrefs(me),
+        { lateHomework: true, missedSession: true },
+        "alerts",
+        lost("settings")
+      ),
+      quiet(stoppedBy(me), [], "email choices", lost("settings")),
+      ctx.isAdmin ? [] : quiet(listStudentInvites(me), [], "invites", lost("links")),
+      ctx.isAdmin ? [] : quiet(claimsWaiting(me), [], "waiting claims", lost("links")),
+      child && want.page === "day"
+        ? quiet<DailyReportPage | "failed">(
+            loadDailyReport(me, child, want.day ?? null, now),
+            "failed",
+            "daily report"
+          )
+        : null,
+    ]);
   const childView = opened?.view ?? null;
   // which children may be offered Private hours: not on the Cohort now (cohort-now.ts, kept a minute
   // per child), and their SAT date still ahead (sale-window.ts). The same checks checkout refuses
@@ -142,7 +146,12 @@ export async function loadParentView(
       asked: s.asked,
       billingId: s.billingId,
     })),
-    settings: { dailyTime, zone: safeTimeZone(zone), alerts },
+    settings: {
+      dailyTime,
+      zone: safeTimeZone(zone),
+      alerts,
+      mailsOff: PARENT_CHOICE_IDS.filter((id) => isStopped(stopped, id)),
+    },
     invites: invites.map((i) => ({
       id: i.id,
       status: i.status,

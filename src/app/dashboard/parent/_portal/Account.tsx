@@ -13,6 +13,7 @@
 //   Updates    the daily email's time and zone, and the instant alerts
 //   You        name, ways to sign in, light or dark, support, delete, sign out (portal-kit/You.tsx)
 // A child on Free has one button the others do not: Get Pro, to the page a student's own link opens.
+import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -33,7 +34,12 @@ import {
 } from "@/lib/parent/daily-email-schedule";
 import { childWaitsLine } from "@/lib/plans/opening-words";
 import { MAX_PARENTS } from "@/lib/parent/view";
-import { openBillingAction, saveAlertsAction, saveDailyEmailAction } from "../actions";
+import {
+  chooseMailAction,
+  openBillingAction,
+  saveAlertsAction,
+  saveDailyEmailAction,
+} from "../actions";
 import { cancelStudentInviteAction, disconnectStudentAction } from "../invite-actions";
 import { CodeForm, SeatLink } from "./LinkFirst";
 import { SendLink } from "./SendLink";
@@ -383,6 +389,7 @@ function Updates() {
   const [had, setHad] = useState<string>(data.settings.dailyTime ?? DEFAULT_DAILY_EMAIL_TIME);
   const [zone, setZone] = useState(data.settings.zone);
   const [alerts, setAlerts] = useState(data.settings.alerts);
+  const [off, setOff] = useState<readonly ParentChoice[]>(data.settings.mailsOff);
   const zones: string[] = (DAILY_EMAIL_ZONES as readonly string[]).includes(zone)
     ? [...DAILY_EMAIL_ZONES]
     : [zone, ...DAILY_EMAIL_ZONES];
@@ -402,6 +409,14 @@ function Updates() {
     const r = await saveAlertsAction(next).catch(failed);
     say(r.text, r.ok);
     if (!r.ok) setAlerts(before);
+  };
+  const choose = async (id: ParentChoice, on: boolean) => {
+    const without = (all: readonly ParentChoice[]) => all.filter((x) => x !== id);
+    const put = (to: boolean) => setOff((all) => (to ? without(all) : [...without(all), id]));
+    put(on);
+    const r = await chooseMailAction({ id, on }).catch(failed);
+    say(r.text, r.ok);
+    if (!r.ok) put(!on);
   };
   // the choices shown would be a guess, and saving one would keep it
   if (data.failed.includes("settings"))
@@ -480,6 +495,15 @@ function Updates() {
           onChange={(on) => void saveAlerts({ ...alerts, missedSession: on })}
         />
       </Row>
+      {PARENT_CHOICES.filter((c) => c.id !== "parent/hours-low" || child?.private).map((c) => (
+        <Row key={c.id} name={c.name} note={c.note}>
+          <Toggle
+            label={`Email: ${c.name}`}
+            on={!off.includes(c.id)}
+            onChange={(on) => void choose(c.id, on)}
+          />
+        </Row>
+      ))}
     </Group>
   );
 }
