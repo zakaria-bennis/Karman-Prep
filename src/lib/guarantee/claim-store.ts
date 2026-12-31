@@ -225,7 +225,7 @@ async function readAll(student: Student, now: Date) {
           new Date(of.purchase.boughtAt)
         )
       : [];
-    const { counts, classAt, eye } = await guaranteeCounts(
+    const { counts, classAt, before, eye } = await guaranteeCounts(
       db,
       student,
       of.plan,
@@ -256,11 +256,18 @@ async function readAll(student: Student, now: Date) {
             plain: !history.length,
           })
         : { late: false, eye: [] };
+    // every class counts from the first (founder, 2026-12-31): one they had no seat for yet is not excused by code
+    const seatEye =
+      before && !late && !history.length
+        ? [
+            `${before === 1 ? "1 class was" : `${before} classes were`} held before their seat was given`,
+          ]
+        : [];
     const all: GuaranteeRead = {
       counts,
       start,
       purchase: of.purchase,
-      eye: [...history, ...paidEye],
+      eye: [...history, ...paidEye, ...seatEye],
       // one that was sent and taken in is answered, not taken back
       late: late && !stands,
       earlierSat: stands ? null : ((waits && satOf(waits)) ?? null),

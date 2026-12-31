@@ -52,8 +52,6 @@ export interface PromiseInput {
   until?: string | null;
   /** The Cohort's own SAT: its weeks and its tests end there. */
   satDay?: string | null;
-  /** Classes held before the student was given their seat, which are not theirs (guarantee/seats.ts). */
-  before?: number;
   /** Finished full-length exams. */
   exams: readonly { at: string }[];
   /** Homework due by now: whether each is done, and the day it was due. */

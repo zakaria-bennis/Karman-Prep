@@ -193,6 +193,8 @@ export async function guaranteeCounts(
   counts: GuaranteeCounts;
   /** When their class first met, whether or not they had their seat by then. */
   classAt: string | null;
+  /** Classes of the program held before they were given their seat: never excused, the founder weighs them. */
+  before: number;
   eye: string[];
 }> {
   const [taught, exams, work] = await Promise.all([
@@ -228,12 +230,12 @@ export async function guaranteeCounts(
     plan,
     now,
     held,
-    firstAt: on[0]?.scheduled_start ?? null,
+    // the program's weeks begin with its first class, also for a seat given later
+    firstAt: (taught.before ? taught.firstAt : on[0]?.scheduled_start) ?? null,
     until: hours !== null && on.length >= hours ? (on.at(-1)?.scheduled_start ?? null) : null,
     exams,
     due: work.filter((d) => d.day >= from && d.day > after),
     ...(taught.satDay ? { satDay: taught.satDay } : {}),
-    ...(taught.before ? { before: taught.before } : {}),
   };
-  return { counts, classAt: taught.firstAt, eye: taught.eye };
+  return { counts, classAt: taught.firstAt, before: taught.before, eye: taught.eye };
 }

@@ -150,7 +150,7 @@ export default function GuaranteeSections() {
                 pro: steps(claim["pro steps"], SCENES.pro),
               },
               notes: {
-                group: `${claim.note} ${claim["cohort note"]}`,
+                group: claim.note,
                 p20: claim.note,
                 pro: claim["pro note"],
               },

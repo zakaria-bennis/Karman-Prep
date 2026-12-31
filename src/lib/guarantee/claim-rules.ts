@@ -225,8 +225,7 @@ function gaugesOf(counts: GuaranteeRead["counts"], reqs: readonly Requirement[])
   const of = (key: Gauge["key"]) => reqs.find((q) => q.key === key)!;
   const weeks = weeklyTests(counts, cohort ? { most: MARCH_PROGRAM.weeks } : {});
   const sessions = cohort
-    ? // paid in time and seated later: held to the classes that were left
-      Math.max(1, GUARANTEE.minClassesAttended - (counts.before ?? 0))
+    ? GUARANTEE.minClassesAttended
     : PRIVATE_PACKAGES.find((p) => p.id === counts.plan)!.hours;
   const tests = cohort
     ? Math.min(MARCH_PROGRAM.fullLengthTests, weeks.open)

@@ -180,6 +180,13 @@ describe("the guarantee page", () => {
     expect(html.match(/class="gw-people"/g)).toHaveLength(5);
   });
 
+  it("says that every class counts from the first, wherever the sixteen are named in a sentence", () => {
+    const first = "Every class counts, starting with the first.";
+    expect(section(24).grace).toContain(first);
+    expect(section(56)["cohort steps"]).toContain(first);
+    expect(G.requirements[0]).toContain(first);
+  });
+
   it("lets only the Cohort make up a class and take a test late", () => {
     const late = /up to a week late/;
     expect(G.lateTestsAllowed).toBe(1);

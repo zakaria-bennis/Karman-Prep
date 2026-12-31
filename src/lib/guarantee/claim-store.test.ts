@@ -254,7 +254,7 @@ describe("the classes a student is held to", () => {
   // paid the day before the first class
   const IN_TIME = { plan: "cohort", satDay: "2027-03-06", boughtAt: at(-1) };
 
-  it("are the ones after their seat for someone who paid in time, with the tests of the weeks that were left", async () => {
+  it("held before the seat of someone who paid in time are never excused: the founder weighs them", async () => {
     // paid in time and seated in the third week, after four classes. Their tutor saved those four afterwards, which marks
     // everyone in the class now: here at one, away from three
     m.purchase = IN_TIME;
@@ -271,8 +271,8 @@ describe("the classes a student is held to", () => {
     expect(v?.state).not.toBe("lost");
     expect(v).toMatchObject({ result: "full", byHand: true, late: false });
     // the workshop makes up the one class missed since
-    expect((await gauges()).classes).toMatchObject({ count: 12, of: 12, done: true });
-    expect((await gauges()).tests).toMatchObject({ count: 7, of: 7, done: true });
+    expect((await gauges()).classes).toMatchObject({ count: 14, of: 16, done: false });
+    expect((await gauges()).tests).toMatchObject({ count: 7, of: 9, done: false });
   });
 
   it("take in one marked before their seat's day, and the founder weighs a seat given back", async () => {
@@ -282,7 +282,7 @@ describe("the classes a student is held to", () => {
       { session_id: "s3", student_user_id: "u1", present: true, marked_at: at(10) } as never,
     ];
     open();
-    expect((await gauges()).classes).toMatchObject({ of: 13, done: true });
+    expect((await gauges()).classes).toMatchObject({ count: 15, of: 16 });
     expect((await loadGuarantee(STUDENT, AFTER))?.byHand).toBe(true);
     // paid in December, and the seat dates from the third week
     t.class_attendance = [];
