@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAll } from "@/lib/db/read-all";
 import { CHALLENGE_SUBJECTS } from "@/lib/plans/access";
 import { createAdminClient } from "@/lib/supabase/server";
+import { dayZoneOf } from "./own-day";
 import { answeredIn, dayKey, keepsStreak, type Finished } from "./streak";
 
 type Run = {
@@ -21,16 +22,22 @@ type Run = {
   answered?: number | null;
   trial?: { answered?: number; counted?: boolean } | null;
 };
-type PlanDay = { day: string; tasks: { type?: string; done?: boolean; doneOn?: string }[] | null };
+type PlanDay = {
+  day: string;
+  tasks: { type?: string; done?: boolean; doneOn?: string; doneAt?: string }[] | null;
+};
+type Answered = { day: string; answered_at?: string | null };
 
 export type Kept = {
   runs: readonly Run[];
-  /** One a question answered, by the challenge's own day. */
-  challenges: readonly { day: string }[];
+  /** One a question answered, by the challenge's own day (Central), and when. */
+  challenges: readonly Answered[];
   /** When an exam (`examTakenAt`), a lesson or an older practice set was finished. */
   times: readonly (string | null)[];
   plan: readonly PlanDay[];
   saved: readonly { day: string }[];
+  /** The student's time zone (own-day.ts): a task counts for the day it was there. Central without one. */
+  zone?: string;
 };
 
 function sortOf({ kind, scope }: Run): Finished {
@@ -48,22 +55,33 @@ export const EXAM_ENDED = "ended_at:plan->modules->3->>endedAt";
  *  which can be days later: it counts for the day it ended (since 2026-12-28 `completed_at` says so too). */
 export const examTakenAt = (x: ExamEnd) => x.ended_at ?? x.completed_at;
 
+/** The student's own day a challenge question was answered on. One handed in after its challenge had ended still
+ *  counts for that challenge's day. */
+const challengeOn = ({ day, answered_at }: Answered, zone?: string) =>
+  answered_at && dayKey(answered_at) === day ? dayKey(answered_at, zone) : day;
+
 /** The days, oldest first. Pure. */
-export function keptDaysOf({ runs, challenges, times, plan, saved }: Kept): string[] {
+export function keptDaysOf({ runs, challenges, times, plan, saved, zone }: Kept): string[] {
   const days = new Set<string>();
   for (const r of runs)
     // a time trial with fewer than half its questions answered is no finished task (time-trial.ts)
     if (keepsStreak(sortOf(r), answeredIn(r)) && r.trial?.counted !== false)
       // a Daily 10 belongs to its own day, though it was finished past midnight
-      days.add(/^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1] ?? dayKey(r.completed_at));
-  const answered = new Map<string, number>();
-  for (const { day } of challenges) answered.set(day, (answered.get(day) ?? 0) + 1);
-  for (const [day, n] of answered) if (n >= CHALLENGE_SUBJECTS.length) days.add(day);
-  for (const at of times) if (at) days.add(dayKey(at));
+      days.add(
+        /^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1] ?? dayKey(r.completed_at, zone)
+      );
+  // both questions finish it, on the day of the later one
+  const answered = new Map<string, string[]>();
+  for (const c of challenges)
+    answered.set(c.day, [...(answered.get(c.day) ?? []), challengeOn(c, zone)]);
+  for (const on of answered.values())
+    if (on.length >= CHALLENGE_SUBJECTS.length) days.add(on.reduce((a, b) => (a > b ? a : b)));
+  for (const at of times) if (at) days.add(dayKey(at, zone));
   // the plan keeps only a lesson's and a pack's own "done"; its quizzes are runs, read above
   for (const { day, tasks } of plan)
     for (const t of tasks ?? [])
-      if (t.done && (t.type === "lesson" || t.type === "cards")) days.add(t.doneOn ?? day);
+      if (t.done && (t.type === "lesson" || t.type === "cards"))
+        days.add(t.doneAt ? dayKey(t.doneAt, zone) : (t.doneOn ?? day));
   for (const { day } of saved) days.add(day);
   return [...days].sort();
 }
@@ -94,66 +112,68 @@ export async function keptDaysRead(clerkId: string): Promise<string[] | null> {
         .eq("student_id", clerkId)
         .not("completed_at", "is", null)
         .order("id", { ascending: true });
-    const [runs, sized, challenges, exams, sessions, lessons, plan, saved] = await Promise.all([
-      readAll<Run>(
-        (from, to) =>
-          finished("kind, run_key, scope, completed_at").range(from, to) as unknown as Page<Run>
-      ),
-      readAll<Run>(
-        (from, to) =>
-          finished(
-            "kind, run_key, scope, completed_at, total:result->total, answered:result->answered, trial:result->trial"
-          )
-            .or("kind.eq.time-trial,scope.like.review%")
-            .range(from, to) as unknown as Page<Run>
-      ),
-      readAll<{ day: string }>((from, to) =>
-        db
-          .from("daily_challenge_answers")
-          .select("day")
-          .eq("student_id", clerkId)
-          .order("day", { ascending: true })
-          .order("subject", { ascending: true })
-          .range(from, to)
-      ),
-      some<ExamEnd>(
-        db
-          .from("exam_sittings")
-          .select(`completed_at, ${EXAM_ENDED}`)
-          .eq("student_id", clerkId)
-          .not("completed_at", "is", null)
-          .limit(1000)
-      ),
-      readAll<{ completed_at: string }>((from, to) =>
-        db
-          .from("catalog_practice_sessions")
-          .select("completed_at")
-          .eq("student_id", clerkId)
-          .not("completed_at", "is", null)
-          .order("id", { ascending: true })
-          .range(from, to)
-      ),
-      // a lesson and a plan are kept under the account's own id
-      some<{ done_at: string }>(
-        db
-          .from("lesson_progress")
-          .select("done_at, users!inner(clerk_id)")
-          .eq("users.clerk_id", clerkId)
-          .not("done_at", "is", null)
-          .limit(1000)
-      ),
-      some<PlanDay>(
-        db
-          .from("study_plan_days")
-          .select("day, tasks, users!inner(clerk_id)")
-          .eq("users.clerk_id", clerkId)
-          .order("day", { ascending: false })
-          .limit(1000)
-      ),
-      some<{ day: string }>(
-        db.from("student_streak_saves").select("day").eq("student_id", clerkId).limit(1000)
-      ),
-    ]);
+    const [zone, runs, sized, challenges, exams, sessions, lessons, plan, saved] =
+      await Promise.all([
+        dayZoneOf(clerkId),
+        readAll<Run>(
+          (from, to) =>
+            finished("kind, run_key, scope, completed_at").range(from, to) as unknown as Page<Run>
+        ),
+        readAll<Run>(
+          (from, to) =>
+            finished(
+              "kind, run_key, scope, completed_at, total:result->total, answered:result->answered, trial:result->trial"
+            )
+              .or("kind.eq.time-trial,scope.like.review%")
+              .range(from, to) as unknown as Page<Run>
+        ),
+        readAll<Answered>((from, to) =>
+          db
+            .from("daily_challenge_answers")
+            .select("day, answered_at")
+            .eq("student_id", clerkId)
+            .order("day", { ascending: true })
+            .order("subject", { ascending: true })
+            .range(from, to)
+        ),
+        some<ExamEnd>(
+          db
+            .from("exam_sittings")
+            .select(`completed_at, ${EXAM_ENDED}`)
+            .eq("student_id", clerkId)
+            .not("completed_at", "is", null)
+            .limit(1000)
+        ),
+        readAll<{ completed_at: string }>((from, to) =>
+          db
+            .from("catalog_practice_sessions")
+            .select("completed_at")
+            .eq("student_id", clerkId)
+            .not("completed_at", "is", null)
+            .order("id", { ascending: true })
+            .range(from, to)
+        ),
+        // a lesson and a plan are kept under the account's own id
+        some<{ done_at: string }>(
+          db
+            .from("lesson_progress")
+            .select("done_at, users!inner(clerk_id)")
+            .eq("users.clerk_id", clerkId)
+            .not("done_at", "is", null)
+            .limit(1000)
+        ),
+        some<PlanDay>(
+          db
+            .from("study_plan_days")
+            .select("day, tasks, users!inner(clerk_id)")
+            .eq("users.clerk_id", clerkId)
+            .order("day", { ascending: false })
+            .limit(1000)
+        ),
+        some<{ day: string }>(
+          db.from("student_streak_saves").select("day").eq("student_id", clerkId).limit(1000)
+        ),
+      ]);
     return keptDaysOf({
       // a review or a trial is in both lists; without its size it counts for nothing
       runs: [...runs, ...sized],
@@ -165,6 +185,7 @@ export async function keptDaysRead(clerkId: string): Promise<string[] | null> {
       ],
       plan,
       saved,
+      zone,
     });
   } catch (error) {
     console.error("[streak] kept days not read", error instanceof Error ? error.message : error);

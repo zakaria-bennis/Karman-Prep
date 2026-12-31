@@ -8,7 +8,8 @@ import { effective, type LevelState } from "@/lib/levels/rules";
 import { skillStateOf } from "@/lib/levels/server";
 import { startAnswerReads, type AnswerReads } from "@/lib/student/skill-levels-server";
 import { withAnswerStates } from "./answer-states";
-import { dailyTenDay } from "@/lib/daily-ten/day";
+import { dayKeyIn } from "@/lib/daily-ten/day";
+import { dayZoneOf } from "@/lib/student/own-day";
 import {
   DAILY_TEN_PER_SECTION,
   selectDailyTen,
@@ -54,7 +55,7 @@ async function libraryOf(bank: AdmittedBank): Promise<Map<string, string>> {
   return new Map([...found].map(([id, skill]) => [id, skill.id]));
 }
 
-/** Today's Daily 10: the same ten all day (saved), kept for the streak once finished. */
+/** Today's Daily 10, by the student's own day (own-day.ts): the same ten all day (saved), kept for the streak once finished. */
 export async function openDailyTen(clerkId: string, allowed?: Allowed): Promise<RunView> {
   return (await openDailyTenRun(clerkId, undefined, allowed)).view;
 }
@@ -72,12 +73,13 @@ export async function openDailyTenRun(
   seen?: Promise<SeenLevels>
 ): Promise<{ view: RunView; run: RunRecord }> {
   const now = new Date();
-  const day = dailyTenDay(now);
+  // the plan is read beside the day
+  const accessRead = early(assertQuestionsLeft(clerkId));
+  const day = dayKeyIn(now, await dayZoneOf(clerkId));
   const runKey = `daily-ten:${day}`;
   // a new day's ten needs the plan, the levels and the answers: read beside today's saved run
   // (speed pass, 2026-12-03); the saved run still wins, and the plan's limit is met only after it
   const savedRead = early(findRunByKey(clerkId, runKey));
-  const accessRead = early(assertQuestionsLeft(clerkId));
   // the levels the old flows saved, and every answer: a portal student's practice reaches the
   // ranking only through their answers (answer-states.ts)
   const readsFor: Promise<AnswerReads | null> = reads

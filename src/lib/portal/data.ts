@@ -82,8 +82,14 @@ export interface PortalData {
   /** A Private student without a tutor yet: when the call is, or the way to pick one. */
   tutorWait?: TutorWait;
   /** Whether today's Daily 10 and challenge are done, and whether any finished task has kept the streak
-   *  today (null when that could not be read: no streak is shown then). */
-  today: { dailyDone: boolean; challengeDone: boolean; kept: boolean | null };
+   *  today (null when that could not be read: no streak is shown then). `own`: the student's own
+   *  today, by which the Daily 10 and the streak turn over (src/lib/student/own-day.ts). */
+  today: {
+    dailyDone: boolean;
+    challengeDone: boolean;
+    kept: boolean | null;
+    own?: { day: string; zone: string };
+  };
   /** Workshops coming up, for the Library. */
   workshops: RealWorkshop[];
   /** Each of the skills: the student's level (0 to 3) and the questions behind it. */

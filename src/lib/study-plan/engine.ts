@@ -46,6 +46,8 @@ export interface PlanTask {
   done?: boolean;
   /** The day it was finished, when that is a later one than its list's (finish.ts). */
   doneOn?: string;
+  /** And the moment, since 2026-12-31: the streak goes by the student's own day (student/kept-days.ts). */
+  doneAt?: string;
 }
 export interface StoredDay {
   day: string;
