@@ -1,18 +1,20 @@
 /*
  * A student joins a school class with its code, and the seat gives them Pro
- * (plan-bridge.ts). Only student accounts take a seat, and an archived class takes no one. The
- * student is always the signed-in account, resolved by the caller (settings-people-actions.ts).
- * Server only. Answers in plain words for the page, never by redirecting.
+ * (plan-bridge.ts). Only student accounts take a seat, and an archived class, or one whose school's
+ * time has ended, takes no one. The student is always the signed-in account, resolved by the caller
+ * (settings-people-actions.ts). Server only. Answers in plain words for the page, never by redirecting.
  */
 import "server-only";
 import { later } from "@/lib/reserve/notify";
-import { grantSchoolPractice } from "./plan-bridge";
+import { grantSchoolPractice, schoolTime } from "./plan-bridge";
 import { syncSeatsQuietly } from "./seat-sync";
 import { untypedAdmin } from "./db";
 
 export type JoinClassResult = { ok: true; joined: string } | { ok: false; error: string };
 
 const NOT_NOW = "We couldn't add you just now. Try again in a moment.";
+const TIME_OVER =
+  "This school's time with Karman has ended, so its classes can't take new students. Check with your teacher.";
 
 /** `code` is already normalized and checked (classCodeSchema). */
 export async function joinSchoolClass(
@@ -33,6 +35,7 @@ export async function joinSchoolClass(
   }
   if (!cls || cls.archived_at)
     return { ok: false, error: "No class has that code. Check it with your teacher." };
+  if ((await schoolTime(cls.school_id as string)).over) return { ok: false, error: TIME_OVER };
   // the seat is written under a share lock on the class, only while it is open
   // (seat_student_in_open_class), so a join and a close at the same moment cannot leave a seat in a
   // closed class

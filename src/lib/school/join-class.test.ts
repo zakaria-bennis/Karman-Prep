@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const grant = vi.hoisted(() => vi.fn(async () => "granted"));
 const sync = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("./plan-bridge", () => ({ grantSchoolPractice: grant }));
+const time = vi.hoisted(() => vi.fn(async () => ({ endsAt: "2027-06-30T12:00:00Z", over: false })));
+vi.mock("./plan-bridge", () => ({ grantSchoolPractice: grant, schoolTime: time }));
 vi.mock("@/lib/reserve/notify", () => ({ later: (work: () => unknown) => work() }));
 vi.mock("./seat-sync", () => ({ syncSeatsQuietly: sync }));
 
@@ -85,6 +86,25 @@ describe("joining a class", () => {
     });
     expect(grant).not.toHaveBeenCalled();
     expect(sync).not.toHaveBeenCalled();
+  });
+
+  it("refuses a class whose school's time has ended: no seat, no plan, no count", async () => {
+    time.mockResolvedValueOnce({ endsAt: "2026-06-30T12:00:00Z", over: true });
+    expect(await joinSchoolClass(STUDENT, "LKV3PQ")).toEqual({
+      ok: false,
+      error:
+        "This school's time with Karman has ended, so its classes can't take new students. Check with your teacher.",
+    });
+    expect(time).toHaveBeenCalledWith("s1");
+    expect(db.calls).toEqual([]);
+    expect(grant).not.toHaveBeenCalled();
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  it("seats no one when the school's time could not be read", async () => {
+    time.mockRejectedValueOnce(new Error("fetch failed"));
+    await expect(joinSchoolClass(STUDENT, "LKV3PQ")).rejects.toThrow("fetch failed");
+    expect(db.calls).toEqual([]);
   });
 
   it("a student already in the class keeps their plan and changes no count", async () => {
