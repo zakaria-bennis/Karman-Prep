@@ -4,6 +4,7 @@
  * here: a Private session's pay is made by its first status, or by the student not coming, and a class has
  * no pay record.
  */
+import { notTaught } from "@/lib/attendance/rules";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { payStateOf, type PayRecord } from "@/lib/tutor-pay/rules";
 
@@ -112,7 +113,8 @@ export function payRows(
     if (t.sessionId && made.has(t.sessionId)) continue;
     const pay = computePayout(t.minutes, rate);
     const missed = t.status === "no_show";
-    const step: PayStep = missed || t.kind === "class" || t.noteSent ? "none" : "status";
+    const step: PayStep =
+      notTaught(t.status) || t.kind === "class" || t.noteSent ? "none" : "status";
     out.push({
       id: t.id,
       bookingId: step === "status" ? t.id : null,

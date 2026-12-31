@@ -37,6 +37,11 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
             name: `${task.student.first} was warned in chat`,
             line: "A message looked like passing answers.",
           };
+    case "parent":
+      return {
+        name: `${task.family.parent} wrote`,
+        line: `${task.family.student}'s parent, ${dayIn(task.family.waitingSince!, now)}`,
+      };
     case "chat":
       return { name: `${task.student.first} wrote`, line: task.chat.last };
     case "flag":
@@ -68,6 +73,7 @@ const DO: Record<Task["kind"], string> = {
   status: "Review",
   paused: "Open",
   warned: "Got it",
+  parent: "Reply",
   chat: "Reply",
   flag: "Open",
   pro: KEEP_PRO,
@@ -142,7 +148,13 @@ function Row({
 }
 
 const who = (x: Task): string =>
-  "student" in x ? x.student.first : "session" in x ? x.session.who.split(" ")[0] : "";
+  x.kind === "parent"
+    ? x.family.parent
+    : "student" in x
+      ? x.student.first
+      : "session" in x
+        ? x.session.who.split(" ")[0]
+        : "";
 
 /** A line that stands for many. */
 function groupWords(kind: Kind, tasks: Task[]): { name: string; line: string } {
@@ -150,6 +162,8 @@ function groupWords(kind: Kind, tasks: Task[]): { name: string; line: string } {
   switch (kind) {
     case "status":
       return { name: `${tasks.length} more statuses`, line: people };
+    case "parent":
+      return { name: `${tasks.length} more parents wrote`, line: people };
     case "chat":
       return { name: `${tasks.length} more students wrote`, line: people };
     case "flag":
@@ -158,6 +172,7 @@ function groupWords(kind: Kind, tasks: Task[]): { name: string; line: string } {
 }
 const GROUP_DO: Record<Kind, string> = {
   status: "Review",
+  parent: "Open",
   chat: "Open",
   flag: "Open",
 };

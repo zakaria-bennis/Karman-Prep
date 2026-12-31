@@ -6,6 +6,9 @@ import "server-only";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { outcomesOf } from "@/lib/attendance/read";
+import { shownStatus } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
@@ -174,12 +177,14 @@ export async function ownsBooking(
   } | null;
   if (!b) return null;
   if (caller.role !== "admin" && b.tutor_id !== caller.userId) return null;
+  const db = createAdminClient() as unknown as SupabaseClient;
+  const outcome = (await outcomesOf(db, [bookingId])).get(bookingId);
   return {
     studentId: b.student_id,
     start: b.scheduled_start,
     end: b.scheduled_end,
     minutes: b.duration_minutes ?? 60,
-    status: b.status ?? "scheduled",
+    status: shownStatus(b.status ?? "scheduled", outcome),
   };
 }
 

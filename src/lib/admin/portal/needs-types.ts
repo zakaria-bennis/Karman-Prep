@@ -11,6 +11,7 @@ export type NeedKind =
   | "private"
   | "message"
   | "move"
+  | "session"
   | "call"
   | "task"
   | "pay"
@@ -41,6 +42,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
   private: "No tutor",
   message: "Message",
   move: "Move",
+  session: "Session",
   call: "Call",
   task: "Follow-up",
   pay: "Tutor pay",
@@ -72,6 +74,7 @@ export const KIND_MANY: Record<NeedKind, string> = {
   private: "families with no tutor",
   message: "messages",
   move: "sessions to move",
+  session: "sessions to decide",
   call: "calls",
   task: "follow-ups",
   pay: "tutors to pay",
@@ -130,6 +133,16 @@ export type Need = Base &
         person: string | null;
       }
     | {
+        kind: "message";
+        parentId: string;
+        studentId: string;
+        said: string;
+        /** The tutor it was written to: a parent's message about a payment. The answer goes to the parent's
+         *  chat with Karman support. */
+        wroteTo?: string;
+        page: string;
+      }
+    | {
         /** Paid for Private and has no tutor yet, settled on the student's own page; a tutor's
          *  sessions whose pay waits for his yes, settled in Money; a student paused from chat
          *  with no tutor to review it, settled in Moderation; or a class on sale that nobody
@@ -163,13 +176,24 @@ export type Need = Base &
         stripe: string | null;
         person: string;
       }
-    | { kind: "message"; parentId: string; studentId: string; said: string; page: string }
     | {
         /** A tutor asked to move a session (bookings/move-asks.ts). */
         kind: "move";
         askId: string;
         facts: Fact[];
         to: string;
+      }
+    | {
+        /** A session whose tutor never came, or one Zoom's record leaves unclear (attendance/decide.ts). */
+        kind: "session";
+        bookingId: string;
+        facts: Fact[];
+        /** Its first name, for the buttons. */
+        student: string;
+        /** A class uses no hours, so there is nothing to decide. */
+        isClass: boolean;
+        /** The tutor never came: giving the hour back comes first. */
+        noTutor: boolean;
       }
     | {
         kind: "claim";

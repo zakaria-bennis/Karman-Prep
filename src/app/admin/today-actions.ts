@@ -7,6 +7,7 @@
 // Nothing is revalidated here: these pages are read fresh every time, and the screen that pressed asks
 // for them again itself. Doing it here would hold the answer until the whole page was drawn.
 import { z } from "zod";
+import { settleSession } from "@/lib/attendance/decide";
 import { keepWhereItIs, moveAsAsked } from "@/lib/bookings/move-asks";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { SETTLED, logAdmin, unsettle } from "@/lib/admin/portal/activity";
@@ -56,6 +57,11 @@ const input = z.object({
     z.object({ do: z.literal("keep-pro"), userId: uuid, date: z.iso.date("Unknown date.") }),
     z.object({ do: z.literal("move-session"), askId: uuid, to: z.iso.datetime({ offset: true }) }),
     z.object({ do: z.literal("keep-session"), askId: uuid }),
+    z.object({
+      do: z.literal("decide-session"),
+      bookingId: uuid,
+      as: z.enum(["held", "missed", "not_held"]),
+    }),
     z.object({ do: z.literal("place"), userId: uuid, cohortId: uuid }),
     z.object({
       do: z.literal("answer"),
@@ -79,6 +85,7 @@ const WORDS: Record<How["do"], string> = {
   "keep-pro": "Kept Pro open",
   "move-session": "Moved a session, asked by",
   "keep-session": "Left a session where it is, asked by",
+  "decide-session": "Decided a session",
   place: "Placed in a class",
   answer: "Checked an AI answer",
   question: "Dealt with a reported question",
@@ -156,6 +163,15 @@ async function work(id: string, how: How, admin: AdminUser): Promise<SettleResul
       return moveAsAsked(how.askId, how.to, admin.userId);
     case "keep-session":
       return keepWhereItIs(how.askId);
+    case "decide-session":
+      try {
+        return (await settleSession(how.bookingId, how.as))
+          ? { ok: true }
+          : { ok: false, error: "That one is decided already." };
+      } catch (e) {
+        console.error("[admin] a session was not decided:", (e as Error).message);
+        return { ok: false, error: "That did not go through. Try again." };
+      }
     case "place":
       return placeInClass({ userId: how.userId, cohortId: how.cohortId });
     case "answer":

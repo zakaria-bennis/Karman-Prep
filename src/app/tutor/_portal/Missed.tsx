@@ -1,15 +1,13 @@
 "use client";
 
-// "Didn't come", for a session of one student: from the Schedule and from an outside tutor's status. A Karman
-// session is closed as its status page closes it (StatusPage.tsx); an outside tutor's own is only marked, so
-// no status is asked for. Either can be taken back at once.
+// "Didn't come", for an outside tutor's own session: from the Schedule and from its status. It is only marked, so
+// no status is asked for, and can be taken back at once. A Karman session is read from Zoom (lib/attendance).
 import { useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { markDone, unmarkDone } from "./doneToday";
 import { actionOwnNoShow } from "./own-session-actions";
-import { actionNoShow } from "./status-actions";
 import s from "./schedule.module.css";
 
 export function Missed({
@@ -19,7 +17,7 @@ export function Missed({
   onKeep,
   onDone,
 }: {
-  of: Pick<TutorSession, "id" | "kind" | "status">;
+  of: Pick<TutorSession, "id" | "status">;
   first: string;
   /** Marked missed, or (false) as held after all. */
   onSaved: (missed: boolean) => void;
@@ -34,11 +32,7 @@ export function Missed({
   const mark = async (undo: boolean) => {
     setBusy(true);
     setError(null);
-    const r = await (
-      of.kind === "own"
-        ? actionOwnNoShow({ sessionId: of.id, undo })
-        : actionNoShow({ bookingId: of.id, undo })
-    ).catch(() => null);
+    const r = await actionOwnNoShow({ sessionId: of.id, undo }).catch(() => null);
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "That didn't save. Check the connection.");
     setMissed(!undo);
@@ -54,9 +48,7 @@ export function Missed({
       <p className={s.when} role={missed ? "status" : undefined}>
         {missed
           ? `${first} missed this one. No status is asked for.`
-          : of.kind === "own"
-            ? "The session is marked as missed, and no status is asked for."
-            : "The session is marked as missed, no status goes out, and it counts in your pay in full."}
+          : "The session is marked as missed, and no status is asked for."}
       </p>
       {error && <Say tone="problem">{error}</Say>}
       <div className={s.ends}>

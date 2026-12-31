@@ -21,7 +21,7 @@
 // Sent, as the tutor chooses:
 //   portal   always: the parent portal's notes and the parent's daily email (parent_session_notes,
 //            tutor_notes), and the session's own record (bookings.status_draft)
-//   chat     a message in each linked parent's Messages (family_messages)
+//   chat     a message in the tutor's chat with each linked parent (tutor_parent_messages)
 //   email    from Karman's mail sender, with the tutor's address as reply-to
 //   linked   from the tutor's own linked Gmail or Outlook (./links.ts)
 import "server-only";
@@ -29,6 +29,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import { taughtIn } from "@/lib/student-memory/store";
+import { holdPay } from "@/lib/attendance/decide";
+import { outcomesOf } from "@/lib/attendance/read";
+import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { tutorById, type TutorCaller } from "./access";
 import { askModel } from "./ai";
@@ -360,7 +363,8 @@ export async function draftForBooking(tutorUserId: string, bookingId: string): P
     status: string | null;
   } | null;
   if (!b || b.tutor_id !== tutorUserId) return false;
-  if (b.status === "cancelled" || b.status === "no_show") return false;
+  const outcome = (await outcomesOf(db(), [bookingId])).get(bookingId);
+  if (notTaught(shownStatus(b.status ?? "scheduled", outcome))) return false;
   const draft = await buildStatusDraft(
     caller,
     bookingId,
@@ -432,8 +436,9 @@ export async function sendStatus(
   if (!st) return { ok: false, error: "That session wasn't found." };
   if (st.recap_email_sent) return { ok: false, error: "This session's status already went out." };
   // a status makes the session payable: only for one that took place and has its pay record
-  if (st.status === "cancelled" || st.status === "no_show")
-    return { ok: false, error: "This session didn't take place, so it has no status." };
+  const outcome = (await outcomesOf(d, [bookingId])).get(bookingId);
+  if (notTaught(shownStatus(st.status ?? "scheduled", outcome)))
+    return { ok: false, error: "This session wasn't held, so it has no status." };
 
   // Claim the send before anything goes out: only one press, tab or retry gets past here, so a
   // parent never receives two copies. Every early return below hands the claim back.
@@ -572,20 +577,19 @@ export async function sendStatus(
       .insert({ tutor_user_id: caller.userId, student_user_id: booking.studentId, body });
   const sent: Channel[] = ["portal"];
 
-  // chat: each linked parent's Messages
+  // chat: the tutor's own chat with each linked parent
   if (via.includes("chat") && parents.length > 0) {
-    const { error: chatError } = await d.from("family_messages").insert(
+    const { error: chatError } = await d.from("tutor_parent_messages").insert(
       parents.map((p) => ({
         parent_user_id: p.id,
         student_user_id: booking.studentId,
+        tutor_user_id: caller.userId,
         author_user_id: caller.userId,
-        author_role: "staff",
-        kind: "message",
+        author_role: "tutor",
+        kind: "status",
         session_ref: bookingId,
         session_starts_at: booking.start,
         body: body.slice(0, 4000),
-        status: "handled",
-        handled_at: now,
       }))
     );
     if (!chatError) sent.push("chat");
@@ -620,6 +624,11 @@ export async function sendStatus(
       .eq("id", st.session_id)
       .eq("recap_email_sent", false),
   ]);
+  // read again: it may have been decided while this went out
+  if ((await outcomesOf(d, [bookingId])).get(bookingId) === "unclear")
+    await holdPay(d, st.session_id).catch((e: unknown) =>
+      console.error("[tutor] the pay of an unclear session was not held:", e)
+    );
   await d.from("status_email_log").insert({
     booking_id: bookingId,
     tutor_user_id: caller.userId,

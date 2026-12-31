@@ -10,6 +10,8 @@ export interface ZoomParticipant {
   email?: string;
   join_time?: string; // ISO
   leave_time?: string; // ISO
+  /** When someone began to wait at the door. */
+  date_time?: string;
   leave_reason?: string;
 }
 

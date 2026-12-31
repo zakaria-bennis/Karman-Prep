@@ -11,6 +11,7 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { inboxOf, waitingCount } from "@/lib/admin/portal/inbox";
 import { plainName } from "@/lib/marketing/lead-rules";
 import { listFamilies } from "@/lib/parent/messages";
+import { supportNotes } from "@/lib/tutor-parent/server";
 import SearchBox from "../_portal/SearchBox";
 import {
   Avatar,
@@ -67,7 +68,7 @@ export default async function LeadsPage({
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const now = Date.now();
 
-  const [crm, triage, families, seats] = await Promise.all([
+  const [crm, triage, families, notes, seats] = await Promise.all([
     loadCrm({ now: new Date(now) }).catch(() => ({
       contacts: [],
       owners: [],
@@ -89,6 +90,10 @@ export default async function LeadsPage({
         .limit(100)
     ),
     listFamilies(),
+    supportNotes().catch((e: unknown) => {
+      console.error("[admin] payment messages to tutors could not be read", e);
+      return [];
+    }),
     tab === "seats"
       ? rows<{
           id: string;
@@ -127,7 +132,7 @@ export default async function LeadsPage({
     )
     .sort((a, b) => (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""));
   // every parent conversation, read by the assistant or not (src/lib/admin/portal/inbox.ts)
-  const inbox = inboxOf(families, triage);
+  const inbox = inboxOf(families, triage, notes);
   const needsYou = waitingCount(inbox);
   return (
     <div className={ui.stack}>

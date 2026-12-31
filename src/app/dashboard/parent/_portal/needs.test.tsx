@@ -64,6 +64,35 @@ describe("Home's one line", () => {
     expect(says({ private: true, hours: hours(1) })).toBe("1 hour left to book");
     expect(says({ private: true, hours: hours(3) }) ?? "").not.toMatch(/left to book/);
   });
+  it("says who wrote: the tutor by name, and the team as Karman support", () => {
+    const letter = (from: "parent" | "tutor", kind: "message" | "status" = "message") => ({
+      id: from,
+      from,
+      who: "Elena",
+      kind,
+      sessionStartsAt: null,
+      body: "Hi",
+      at: "2026-12-01T10:00:00Z",
+      readAt: null,
+    });
+    const team = {
+      id: "t",
+      from: "staff" as const,
+      authorName: "Zak",
+      kind: "message" as const,
+      sessionStartsAt: null,
+      body: "Hi",
+      status: "handled" as const,
+      createdAt: "2026-12-01T10:00:00Z",
+      readAt: null,
+    };
+    expect(says({ thread: [team] })).toBe("Karman support wrote back");
+    expect(says({ letters: [letter("parent"), letter("tutor")] })).toBe("Elena wrote back");
+    expect(says({ letters: [letter("tutor")] })).toBe("Elena wrote to you");
+    expect(says({ letters: [letter("parent"), letter("tutor", "status")] })).toBe(
+      "Elena wrote to you"
+    );
+  });
   it("puts a failed payment before everything else, for the one who pays", () => {
     const billing = { status: "past_due", renewing: true, canManage: true, payments: [] };
     const both = { billing, private: true, hours: hours(0) };

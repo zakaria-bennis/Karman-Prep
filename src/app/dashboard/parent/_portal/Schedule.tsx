@@ -7,6 +7,8 @@
 //   3. The rest, upcoming and past, with recordings where there are some.
 // Booking, moving and canceling are Private only (founder, 2026-11-16) and go straight into the tutor's
 // calendar (BookSheet.tsx). A class that will be missed is told to the tutor and the team.
+import { cameWords } from "@/lib/attendance/rules";
+import { SUPPORT, type TutorParentLine } from "@/lib/tutor-parent/model";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
@@ -45,10 +47,10 @@ function Hours() {
 /** What a parent can do about one still to come: move or cancel a session, or say a class is missed. */
 function Change({ session, next = false }: { session: SessionView; next?: boolean }) {
   const { ask } = useParent();
-  const { thread } = useChild();
+  const { thread, letters, writesTo } = useChild();
   const look = next ? styles.glassBtn : kit.quiet;
-  if (session.kind !== "1:1" && toldMissing(thread, session))
-    return <span className={styles.told}>You told Karman</span>;
+  if (session.kind !== "1:1" && toldMissing([...thread, ...letters], session))
+    return <span className={styles.told}>You told {writesTo ?? SUPPORT}</span>;
   if (session.kind !== "1:1")
     return (
       <button
@@ -81,7 +83,7 @@ function Change({ session, next = false }: { session: SessionView; next?: boolea
 
 /** This parent has already said the class will be missed: a class moved since then is asked again. */
 export const toldMissing = (
-  thread: readonly Pick<FamilyMessage, "from" | "kind" | "sessionStartsAt">[],
+  thread: readonly Pick<FamilyMessage | TutorParentLine, "from" | "kind" | "sessionStartsAt">[],
   session: Pick<SessionView, "startsAt">
 ) =>
   thread.some(
@@ -92,6 +94,26 @@ export const toldMissing = (
       Date.parse(m.sessionStartsAt) === Date.parse(session.startsAt)
   );
 
+/** Who was there and when, by Zoom; and what a session nobody could be charged for means. */
+function Came({ of, child }: { of: SessionView; child: string }) {
+  const tutor = of.with ?? "The tutor";
+  const said = [
+    of.came?.student
+      ? `${child}: ${cameWords(of.came.student)}`
+      : of.came && of.status === "no_show"
+        ? `${child} didn't join`
+        : null,
+    of.came?.tutor
+      ? `${tutor}: ${cameWords(of.came.tutor)}`
+      : of.came?.student && of.status === "not_held"
+        ? `${tutor} didn't join`
+        : null,
+    of.status === "not_held" ? "It wasn't held, so you keep the hour" : null,
+    of.status === "unclear" ? "We're checking it. The hour isn't used" : null,
+  ].filter(Boolean);
+  return said.map((line) => <small key={line}>{line}</small>);
+}
+
 function After({ session }: { session: SessionView }) {
   if (session.recordingUrl)
     return (
@@ -99,6 +121,8 @@ function After({ session }: { session: SessionView }) {
         Recording
       </a>
     );
+  if (session.status === "not_held") return <Pill tone="good">Time kept</Pill>;
+  if (session.status === "unclear") return <Pill tone="good">Checking</Pill>;
   const missed = session.status === "no_show";
   return <Pill tone={missed ? "bad" : "good"}>{missed ? "Missed" : "Done"}</Pill>;
 }
@@ -152,6 +176,7 @@ export function Schedule() {
                   {timeOf(s.startsAt)}
                   {s.with ? `, with ${s.with}` : ""}
                 </small>
+                {tab === "past" && <Came of={s} child={child.firstName} />}
               </span>
               {tab === "past" ? <After session={s} /> : <Change session={s} />}
             </li>
