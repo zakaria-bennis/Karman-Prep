@@ -235,9 +235,15 @@ export default function ReserveForm({
   const wasBusy = useRef(false);
   useEffect(() => {
     if (wasBusy.current && !busy && document.activeElement === document.body)
-      card.current?.querySelector<HTMLElement>("h1")?.focus();
+      card.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
     wasBusy.current = busy;
   }, [busy]);
+  // the reason sits under the choices, which on a phone is past the bottom of the screen: brought up,
+  // or the press looks as if it did nothing
+  const why = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (bad.form) why.current?.scrollIntoView?.({ block: "nearest" });
+  }, [bad.form]);
   // leaving with the form unfinished: which step it was
   useEffect(() => {
     const leave = () => {
@@ -669,7 +675,7 @@ export default function ReserveForm({
         )}
       </form>
       {bad.form ? (
-        <p className="rs-msg rs-form-msg" role="alert">
+        <p className="rs-msg rs-form-msg" role="alert" ref={why}>
           {bad.form}
         </p>
       ) : null}

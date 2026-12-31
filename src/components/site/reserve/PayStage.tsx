@@ -355,6 +355,13 @@ export default function PayStage(p: PayStageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.clientSecret, p.tapSecret, p.publishableKey, tries]);
 
+  // why a payment did not go through sits under the button, on a phone past the bottom of the screen:
+  // brought up, or a declined card looks like a button that does nothing
+  const why = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (bad && ready) why.current?.scrollIntoView?.({ block: "nearest" });
+  }, [bad, ready]);
+
   const again = () => {
     setBad("");
     setUnopened(false);
@@ -620,7 +627,7 @@ export default function PayStage(p: PayStageProps) {
           <p className="co-under">{p.trial.under.replace("{amount}", firstPayment)}</p>
         ) : null}
         {bad ? (
-          <p className="rs-msg rs-form-msg" role="alert">
+          <p className="rs-msg rs-form-msg" role="alert" ref={why}>
             {bad}
           </p>
         ) : null}
