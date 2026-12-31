@@ -64,7 +64,7 @@ The program page's pictures of the parent portal still show the old Home (`porta
 
 ## Built: a parent writes to the tutor (pull request 954, a draft)
 
-It stands on 952 and goes live after it. Dark pictures of the real pages are in `built/`, each one `-phone` and `-laptop` unless it says otherwise. Every family is made up.
+It stands on 952, with the newest `main` in it, and goes live after 952. Dark pictures of the real pages are in `built/`, each one `-phone` and `-laptop` unless it says otherwise. Every family is made up.
 
 - **The parent:** `chat-parent-tutor` (Helen writes to Elena), `chat-parent-support` (Karman support answered), `chat-parent-notes`, `chat-parent-student` (Nora's own chat, to read), `chat-parent-no-tutor` (only Karman support), `chat-parent-tutor-changed` (phone).
 - **The tutor:** `chat-tutor-today` (parents waiting more than a day), `chat-tutor-list` (parents above the students), `chat-tutor-parent`.
@@ -84,7 +84,6 @@ It stands on 952 and goes live after it. Dark pictures of the real pages are in 
 - **A status sent to chat** arrives in the tutor's chat with each parent.
 - **No email goes out** when someone answers. The marks are inside the portal, as before.
 - **Database:** one new table, written and not applied.
-- **When main moves on:** the founder's Today has changed on `main` since 952 began, so one small file needs joining by hand (`needs-types.ts`).
 
 ### Wording that is not the founder's, ten options each
 
