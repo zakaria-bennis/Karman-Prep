@@ -549,3 +549,17 @@ describe("the exam on the plan", () => {
     expect((await load(true, taken, view("lapsed"))).plan?.examDue).toBe("2027-01-09");
   });
 });
+
+describe("the student's own midnight", () => {
+  it("starts and keeps the list of the day it is where they are", async () => {
+    const kept = async (zone?: string) => {
+      writes = [];
+      await load(true, { zone });
+      return writes.find((w) => w.table === "study_plan_days")?.value.day;
+    };
+    expect(await kept()).toBe("2026-12-30");
+    expect(await kept("America/New_York")).toBe("2026-12-30");
+    // noon in Central is already the next day in Auckland
+    expect(await kept("Pacific/Auckland")).toBe("2026-12-31");
+  });
+});

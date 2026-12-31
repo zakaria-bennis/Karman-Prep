@@ -32,12 +32,12 @@ const minutesOf = (i: Item) =>
 /** The minutes the class's homework takes on a day. Today that is all of it that is on the list or was done
  *  today; on a day to come, what is due then. A full-length exam counts on the day it is due, or done. */
 export const classMinutes =
-  (items: readonly Item[], today: string) =>
+  (items: readonly Item[], today: string, zone?: string) =>
   (day: string): number =>
     items
       .filter((i) => {
         if (i.source !== "school") return false;
-        const doneOn = i.state === "done" && i.completedAt ? dayKey(i.completedAt) : null;
+        const doneOn = i.state === "done" && i.completedAt ? dayKey(i.completedAt, zone) : null;
         if (i.state === "done") return doneOn === day;
         if (day !== today || isExam(i)) return i.dueOn === day;
         return !i.dueOn || between(today, i.dueOn) >= -MISSED_DAYS;
