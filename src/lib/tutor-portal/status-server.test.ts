@@ -164,7 +164,8 @@ describe("sendStatus", () => {
         subject: status.subject,
         text: status.text,
         replyTo: "dana@example.com",
-      })
+      }),
+      { idempotencyKey: expect.stringMatching(/^status\/b1\/[0-9a-f]{32}$/) }
     );
   });
 
@@ -269,15 +270,30 @@ describe("sendStatus", () => {
     expect(await sendStatus(caller, "b1", booking, status, ["portal", "email"])).toEqual({
       ok: true,
       sent: ["portal", "email"],
+      missed: ["sam@example.com"],
     });
     expect(mail.send.mock.calls.map(([m]) => m.to)).toEqual([
       ["parent@example.com"],
       ["sam@example.com"],
     ]);
-    expect(db.inserts.find((i) => i.table === "status_email_log")!.row).toMatchObject({
+    const [missed, went] = db.inserts.filter((i) => i.table === "status_email_log");
+    expect(missed.row).toMatchObject([
+      { recipient_emails: ["sam@example.com"], status: "missed", channels_used: ["email"] },
+    ]);
+    expect(went.row).toMatchObject({
       recipient_emails: ["parent@example.com"],
       resend_message_id: "msg-1",
     });
+    db.parents = db.parents.slice(0, 1);
+  });
+
+  it("sends one copy to two parent accounts with one address", async () => {
+    const parent = db.parents[0].parent;
+    db.parents = ["parent@example.com", "Parent@Example.com"].map((email, i) => ({
+      parent: { ...parent, id: `p${i + 1}`, email },
+    }));
+    expect((await sendStatus(caller, "b1", booking, status, ["portal", "email"])).ok).toBe(true);
+    expect(mail.send).toHaveBeenCalledTimes(1);
     db.parents = db.parents.slice(0, 1);
   });
 
