@@ -7,3 +7,7 @@ export const classScope = (assignmentId: string) => `${SCOPE}${assignmentId}`;
 /** Whether a run is work the whole class shares: its questions keep their own letters for everyone. */
 export const isClassScope = (scope: string | null | undefined): boolean =>
   !!scope?.startsWith(SCOPE);
+
+/** The assignment a run's name says it is of; null for any other run. */
+export const assignmentOfScope = (scope: string | null | undefined): string | null =>
+  isClassScope(scope) ? scope!.slice(SCOPE.length) : null;

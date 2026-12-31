@@ -54,7 +54,7 @@ export function Meter({
 }: {
   value: number;
   label: string;
-  tone?: "late" | "warm";
+  tone?: "late" | "warm" | "go";
   goal?: number;
 }) {
   return (
@@ -132,7 +132,18 @@ export function Ring({
 export type DayBar = { name: string; value: number; say?: string };
 
 /** Bars side by side (days, weeks, months): each as tall as its value, the tallest at full strength. */
-export function DayBars({ bars, label, tall }: { bars: DayBar[]; label: string; tall?: boolean }) {
+export function DayBars({
+  bars,
+  label,
+  tall,
+  ahead = 0,
+}: {
+  bars: DayBar[];
+  label: string;
+  tall?: boolean;
+  /** How many at the end are still to come: their names alone, with no stub. */
+  ahead?: number;
+}) {
   const top = Math.max(...bars.map((b) => b.value), 0);
   // the tallest is drawn at full strength, unless every bar that has a value is the same height
   const lead = bars.some((b) => b.value > 0 && b.value < top);
@@ -146,7 +157,11 @@ export function DayBars({ bars, label, tall }: { bars: DayBar[]; label: string; 
       aria-label={label}
     >
       {bars.map((b, i) => (
-        <li key={i} data-top={(lead && b.value === top) || undefined}>
+        <li
+          key={i}
+          data-top={(lead && b.value === top) || undefined}
+          data-ahead={i >= bars.length - ahead || undefined}
+        >
           <b>{b.say ?? (b.value ? b.value : "")}</b>
           <i
             data-none={b.value ? undefined : ""}

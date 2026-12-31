@@ -52,6 +52,8 @@ import { skills72Of } from "@/lib/play/server/pool72";
 import { startTrial } from "@/lib/play/server/trials";
 import {
   CLASS_WORK_DONE,
+  PRACTICE_ENDED,
+  PRACTICE_OVER,
   HOMEWORK_BACK,
   HOMEWORK_FINISHED,
   HOMEWORK_TAKEN_BACK,
@@ -77,6 +79,7 @@ const SAY: Record<string, string> = {
   [NOTHING]: NOTHING_TO_REVIEW,
   [HOMEWORK_BACK]: HOMEWORK_TAKEN_BACK,
   [CLASS_WORK_DONE]: HOMEWORK_FINISHED,
+  [PRACTICE_OVER]: PRACTICE_ENDED,
   "No second chances left": "No Second chances left. Buy one on Rewards.",
   "No second chance here": "A Second chance can't be used here.",
   "There is no missed day to save.": "No missed day to save.",

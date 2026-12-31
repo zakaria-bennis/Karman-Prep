@@ -2,6 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Making a class tied to an SAT, on and around that SAT's day (Central).
 const inserted = vi.hoisted(() => [] as Record<string, unknown>[]);
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/classes/tell", () => ({ tellPlaced: vi.fn(), tellClassDay: vi.fn() }));
+vi.mock("@/lib/classes/tell-tutor", () => ({
+  tellTutorChanged: vi.fn(),
+  tellTutorClosed: vi.fn(),
+  tellTutorGiven: vi.fn(),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/auth/admin-guard", () => ({
   AdminRequiredError: class extends Error {},

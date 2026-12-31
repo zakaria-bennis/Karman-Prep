@@ -185,6 +185,7 @@ export function resolvePlan(input: {
           : grant.expiresAt,
       ...(sponsor ? { sponsorUserId: sponsor } : {}),
       ...(cohort ? { openedAt: openedAt(seat, grant.startsAt, now) } : {}),
+      ...(cohort && seat?.startDay ? { classStarts: seat.startDay } : {}),
     });
   }
   sources.sort((a, b) => compareGenerosity(a.planId, b.planId));

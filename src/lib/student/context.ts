@@ -45,6 +45,8 @@ export interface StudentContext {
   planFromTester?: boolean;
   /** A Cohort seat that has not opened yet, and when it does (getPlan). */
   cohortOpens?: { at: string | null; full?: true };
+  /** The first class day of a Cohort seat that is open (YYYY-MM-DD), when it is known. */
+  classStarts?: string;
   /** The account has had a subscription before (getPlan): no free trial is offered to it. */
   hadPlan?: true;
   /** Their own Pro is off until its failed payment is paid (getPlan). */
@@ -204,6 +206,10 @@ export async function studentContextFor(
   const cohortOpened = resolved?.sources
     ?.flatMap((s) => s.openedAt ?? [])
     .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+  const classStarts = resolved?.sources
+    ?.flatMap((s) => s.classStarts ?? [])
+    .sort()
+    .at(-1);
   const hasOwnPlan =
     !taught.failed &&
     !taught.tutors.length &&
@@ -234,6 +240,7 @@ export async function studentContextFor(
     planFromTester: resolved ? isTesterPlan(resolved) : false,
     ...(resolved?.cohortOpens ? { cohortOpens: resolved.cohortOpens } : {}),
     ...(cohortOpened ? { cohortOpened } : {}),
+    ...(classStarts ? { classStarts } : {}),
     ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
     ...(resolved?.proOverdue ? { proOverdue: resolved.proOverdue } : {}),
     ...(resolved?.ended ? { ended: resolved.ended } : {}),

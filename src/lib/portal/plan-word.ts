@@ -36,15 +36,14 @@ export function planEndToSay(
   return seen === key ? null : { planId: ended.planId, day, key };
 }
 
-/** What the page is told of the student's plan beside its name. */
-export const planFacts = <Opens>(
-  ctx: { cohortOpens?: Opens; hadPlan?: true; proOverdue?: true; ended?: EndedPlan },
+/** What the page is told of the student's plan beside its name and a seat's days (seatFacts). */
+export const planFacts = (
+  ctx: { hadPlan?: true; proOverdue?: true; ended?: EndedPlan },
   now: number,
   seen: unknown
 ) => {
   const planEnd = planEndToSay(ctx.ended, now, seen);
   return {
-    ...(ctx.cohortOpens ? { cohortOpens: ctx.cohortOpens } : {}),
     ...(ctx.hadPlan ? { hadPlan: ctx.hadPlan } : {}),
     ...(ctx.proOverdue ? { proOverdue: ctx.proOverdue } : {}),
     ...(planEnd ? { planEnd } : {}),

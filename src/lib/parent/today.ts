@@ -34,8 +34,8 @@ export interface DayView {
   minutesLeft: number;
   /** A day off in the student's own study plan. */
   rest: boolean;
-  /** The work given from Sunday to this day, and how much of it is done. */
-  week: { done: number; given: number };
+  /** The work given from Sunday to this day, how much of it is done and how much is late. */
+  week: { done: number; given: number; late: number };
   /** The work could not be read: said, never shown as "nothing today". */
   failed: boolean;
 }

@@ -101,6 +101,8 @@ export interface PlanSource {
   sponsorUserId?: string;
   /** A Cohort seat bought: when its Pro opened (cohort-opening.ts), which the study plan counts from. */
   openedAt?: string;
+  /** The same seat's first class day (YYYY-MM-DD), when it is known. */
+  classStarts?: string;
 }
 
 export interface ResolvedPlan extends PlanAccess {

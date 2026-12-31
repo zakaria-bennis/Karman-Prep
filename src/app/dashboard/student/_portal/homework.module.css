@@ -55,182 +55,10 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* ---- the exam's banner ---- */
-.exam {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  /* tall enough for the scene behind to be read */
-  min-height: 148px;
-  padding: 10px 24px 10px 12px;
-  border-radius: var(--r-piece);
-  overflow: hidden;
-  color: #fff8e6;
-  background: #070d1e;
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px rgb(255 255 255 / 0.22),
-    inset 0 1px 0 1px rgb(255 255 255 / 0.3);
-  isolation: isolate;
-}
-
-/* by day a pale card with dark words, until its scene is in; by night the deep one above */
-:global([data-kp-mode="light"]) .exam {
-  color: #10203c;
-  background: #dfe8f3;
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px rgb(255 255 255 / 0.7),
-    inset 0 1px 0 1px rgb(255 255 255 / 0.8);
-}
-
-:global([data-kp-mode="light"]) .clock > span {
-  background: rgb(255 255 255 / 0.45);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.8),
-    0 6px 14px -10px rgb(40 60 100 / 0.5);
-}
-
-/* each exam's own scene (exam-scenes/) lies behind; a soft shade keeps the words clear */
-.exam::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(90deg, rgb(4 8 22 / 0.5), rgb(4 8 22 / 0.42) 24%, transparent 52%);
-}
-
-:global([data-kp-mode="light"]) .exam::after {
-  background: linear-gradient(
-    90deg,
-    rgb(238 244 252 / 0.76),
-    rgb(238 244 252 / 0.7) 26%,
-    rgb(238 244 252 / 0) 54%
-  );
-}
-
-@media (max-width: 959px) {
-  .exam::after {
-    background: linear-gradient(90deg, rgb(4 8 22 / 0.5), rgb(4 8 22 / 0.4) 32%, transparent 60%);
-  }
-
-  :global([data-kp-mode="light"]) .exam::after {
-    background: linear-gradient(
-      90deg,
-      rgb(238 244 252 / 0.76),
-      rgb(238 244 252 / 0.7) 32%,
-      rgb(238 244 252 / 0) 56%
-    );
-  }
-}
-
-/* with no character on it (the Day view, whose ring has it) the words stand in from the edge themselves */
-.examWords:first-of-type {
-  padding-left: 14px;
-}
-
-.examFox {
-  flex: none;
-  transform-origin: 50% 100%;
-  animation: nod 3.6s ease-in-out 1;
-}
-
-@keyframes nod {
-  0%,
-  100% {
-    transform: rotate(-4deg);
-  }
-
-  50% {
-    transform: rotate(5deg) translateY(-3px);
-  }
-}
-
-.homework .exam h2 {
-  font: 750 26px/1.1 var(--font-heading);
-  font-variant-numeric: lining-nums;
-  white-space: nowrap;
-}
-
-.exam .short {
-  display: none;
-}
-
-.examWords {
-  min-width: 0;
-}
-
-/* the exam before its day: as big as the white plate it replaced (founder, 2026-12-23), see-through glass of
-   the scene's own color, dark enough for bright lights behind it, quieter than the day's first Start (named through the page, so it wins over the
-   kit's own fills in either mode) */
-.homework .exam .early.early {
-  --kit-ink: currentColor;
-  --kit-edge: rgb(255 255 255 / 0.42);
-  --kit-quiet-rest: rgb(6 10 28 / 0.52);
-  --kit-quiet-hover: rgb(6 10 28 / 0.66);
-  flex: none;
-  min-width: 234px;
-  min-height: 60px;
-  margin-left: auto;
-  font-size: 18px;
-}
-
-:global([data-kp-mode="light"]) .homework .exam .early.early {
-  --kit-edge: rgb(16 32 60 / 0.38);
-  --kit-quiet-rest: rgb(255 248 240 / 0.42);
-  --kit-quiet-hover: rgb(255 248 240 / 0.62);
-}
-
-.exam .over {
-  margin-left: auto;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-/* the clock: a pane for each of days, hours, minutes and seconds */
-.clock {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-}
-
-.clock > span {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  min-width: 58px;
-  padding: 8px 6px 6px;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.12);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.22),
-    inset 0 1px 0 0 rgb(255 255 255 / 0.3);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.clock b {
-  font: 750 30px/1 var(--font-heading);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-/* open: the button */
-.go {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-
 /* while the character is at the fire (flame/FreeDay.tsx) its circle stands empty: there is only ever one of it. The
    same while a window over the page has Karman in it. */
 .homework[data-away] .buddy,
 :global(html:has([aria-modal="true"] svg[data-feeling])) .homework .buddy {
-  visibility: hidden;
-}
-
-:global(html:has([aria-modal="true"] svg[data-feeling])) .homework .examFox {
   visibility: hidden;
 }
 
@@ -933,65 +761,8 @@
 
 /* ---- a phone ---- */
 @media (max-width: 959px) {
-  .exam .long {
-    display: none;
-  }
-
-  .exam .short {
-    display: inline;
-  }
-
   .lead {
     flex-flow: column nowrap;
-  }
-
-  .exam {
-    gap: 10px;
-    min-height: 104px;
-    padding: 8px 14px 8px 4px;
-  }
-
-  .examFox {
-    zoom: 0.7;
-  }
-
-  .homework .exam h2 {
-    font-size: 19px;
-  }
-
-  .homework .exam .early.early {
-    min-width: 0;
-    min-height: 56px;
-    padding: 0 18px;
-    font-size: 16px;
-  }
-
-  /* "Opens Wednesday at 4:10 pm" is longer than "Start anyway": two lines, so the name keeps its room */
-  .homework .exam .early.opens {
-    max-width: 164px;
-    padding: 0 12px;
-    font-size: 15px;
-    line-height: 1.25;
-    white-space: normal;
-    text-wrap: balance;
-  }
-
-  .exam p {
-    font-size: 13px;
-  }
-
-  .clock > span {
-    min-width: 38px;
-    padding: 6px 2px 4px;
-    font-size: 11px;
-  }
-
-  .clock b {
-    font-size: 20px;
-  }
-
-  .clock {
-    gap: 3px;
   }
 
   /* the ring at the left and its words at its right, on one row; everything under them (Reinforce,
@@ -1087,7 +858,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .examFox,
   .homework .classButton,
   .molten {
     animation: none;
@@ -1112,21 +882,4 @@
   font-size: 13px;
   font-weight: 600;
   opacity: 0.65;
-}
-
-/* the narrowest phones: the exam's clock or its button needs the fox's room */
-@media (max-width: 379px) {
-  .exam:has(> .clock, > .go) .examFox {
-    display: none;
-  }
-
-  .examWords {
-    padding-left: 10px;
-  }
-}
-
-@media (max-width: 349px) {
-  .exam:has(> .early) .examFox {
-    display: none;
-  }
 }

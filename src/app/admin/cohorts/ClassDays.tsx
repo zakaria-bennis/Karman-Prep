@@ -1,0 +1,230 @@
+"use client";
+
+// A class's days: add them all at once from the first day, the weekdays and the hour; move one; call one off.
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { centralDay } from "@/lib/dates/test-day";
+import { MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { WEEKDAYS, planDays } from "@/lib/admin/portal/class-days";
+import { Confirm, Sheet, Toast, useAction } from "../_portal/client";
+import ui from "../_portal/admin.module.css";
+import { addClassDays, callOffClassDay, moveClassDay } from "./day-actions";
+
+const dayWords = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+
+/** "17:00", Central: what a time field holds. */
+const hourIn = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-GB", {
+    timeZone: "America/Chicago",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+export function AddDays({ cohortId, left }: { cohortId: string; left: number }) {
+  const { run, pending, said } = useAction();
+  const [open, setOpen] = useState(false);
+  const [first, setFirst] = useState("");
+  const [weekdays, setWeekdays] = useState<number[]>([]);
+  const [time, setTime] = useState("17:00");
+  const [count, setCount] = useState(Math.max(1, left));
+  const [minutes, setMinutes] = useState<number>(MARCH_PROGRAM.classMinutes);
+  const plan =
+    first && weekdays.length ? planDays({ first, weekdays, time, count, minutes }) : null;
+  return (
+    <>
+      <button
+        type="button"
+        className={ui.btn}
+        data-kind="small"
+        onClick={() => {
+          setCount(Math.max(1, left));
+          setOpen(true);
+        }}
+      >
+        Add class days
+      </button>
+      <Sheet open={open} close={() => setOpen(false)} title="Add class days">
+        <form
+          className={ui.stack}
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(
+              () => addClassDays({ cohortId, first, weekdays, time, count, minutes }),
+              (r) => {
+                if (r.ok) setOpen(false);
+              }
+            );
+          }}
+        >
+          <label className={ui.field}>
+            <span>First day</span>
+            <input
+              className={ui.input}
+              type="date"
+              value={first}
+              required
+              onChange={(e) => setFirst(e.target.value)}
+            />
+          </label>
+          <div className={ui.field} role="group" aria-label="Every week on">
+            <span>Every week on</span>
+            <span className={ui.actions}>
+              {WEEKDAYS.map((name, i) => {
+                const on = weekdays.includes(i);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className={ui.btn}
+                    data-kind={on ? "main" : "small"}
+                    aria-pressed={on}
+                    onClick={() =>
+                      setWeekdays((w) => (on ? w.filter((d) => d !== i) : [...w, i].sort()))
+                    }
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </span>
+          </div>
+          <label className={ui.field}>
+            <span>Starts at, Central time</span>
+            <input
+              className={ui.input}
+              type="time"
+              value={time}
+              required
+              onChange={(e) => setTime(e.target.value)}
+            />
+          </label>
+          <label className={ui.field}>
+            <span>Minutes</span>
+            <input
+              className={ui.input}
+              type="number"
+              min={30}
+              max={180}
+              value={minutes}
+              onChange={(e) => setMinutes(Number(e.target.value))}
+            />
+          </label>
+          <label className={ui.field}>
+            <span>How many classes</span>
+            <input
+              className={ui.input}
+              type="number"
+              min={1}
+              max={MARCH_PROGRAM.totalClasses}
+              value={count}
+              onChange={(e) => setCount(Number(e.target.value))}
+            />
+          </label>
+          {plan && plan.length > 0 && (
+            <p className="kp-quiet">
+              {plan.length === 1
+                ? `One class, ${dayWords(plan[0].start)}.`
+                : `From ${dayWords(plan[0].start)} to ${dayWords(plan[plan.length - 1].start)}.`}
+            </p>
+          )}
+          <button className={ui.btn} data-kind="main" disabled={pending || !plan}>
+            {pending ? "Adding" : "Add them"}
+          </button>
+        </form>
+      </Sheet>
+      <Toast said={said} />
+    </>
+  );
+}
+
+type Runner = Pick<ReturnType<typeof useAction>, "run" | "pending">;
+const Days = createContext<Runner | null>(null);
+
+/** Around the list of days: it keeps what happened on screen when the day's own row moves or goes. */
+export function ClassDays({ children }: { children: ReactNode }) {
+  const { run, pending, said } = useAction();
+  return (
+    <Days.Provider value={{ run, pending }}>
+      {children}
+      <Toast said={said} />
+    </Days.Provider>
+  );
+}
+
+/** One coming class day: move it or call it off. Either way the class is emailed. */
+export function ChangeDay({ sessionId, at }: { sessionId: string; at: string }) {
+  const { run, pending } = useContext(Days)!;
+  const [open, setOpen] = useState(false);
+  const [day, setDay] = useState(() => centralDay(Date.parse(at)));
+  const [time, setTime] = useState(() => hourIn(at));
+  return (
+    <>
+      <button type="button" className={ui.btn} data-kind="small" onClick={() => setOpen(true)}>
+        Change
+      </button>
+      <Sheet open={open} close={() => setOpen(false)} title={dayWords(at)}>
+        <form
+          className={ui.stack}
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(
+              () => moveClassDay({ sessionId, day, time }),
+              (r) => {
+                if (r.ok) setOpen(false);
+              }
+            );
+          }}
+        >
+          <label className={ui.field}>
+            <span>Day</span>
+            <input
+              className={ui.input}
+              type="date"
+              value={day}
+              required
+              onChange={(e) => setDay(e.target.value)}
+            />
+          </label>
+          <label className={ui.field}>
+            <span>Starts at, Central time</span>
+            <input
+              className={ui.input}
+              type="time"
+              value={time}
+              required
+              onChange={(e) => setTime(e.target.value)}
+            />
+          </label>
+          <p className="kp-quiet">
+            The students, their parents and the tutor get an email about either one.
+          </p>
+          <span className={ui.actions}>
+            <button className={ui.btn} data-kind="main" disabled={pending}>
+              Move it
+            </button>
+            <Confirm
+              kind="danger"
+              sure="Call it off?"
+              disabled={pending}
+              onConfirm={() =>
+                run(
+                  () => callOffClassDay({ sessionId }),
+                  (r) => {
+                    if (r.ok) setOpen(false);
+                  }
+                )
+              }
+            >
+              Call it off
+            </Confirm>
+          </span>
+        </form>
+      </Sheet>
+    </>
+  );
+}

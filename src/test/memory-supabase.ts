@@ -75,6 +75,7 @@ const EMBEDS: Record<string, Join> = {
   },
   "bookings.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
   "bookings.sessions": { table: "sessions", many: false, local: "session_id", remote: "id" },
+  "sessions.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "sessions.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
   "calendar_feed_tokens.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "chat_channels.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
