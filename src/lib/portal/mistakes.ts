@@ -107,13 +107,14 @@ const SET72 = "set72:";
 const setOn = (scope: string | null) =>
   scope?.startsWith(SET72) ? skill72(currentSkillId(scope.slice(SET72.length)))?.name : undefined;
 
+const clock = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Chicago",
+  hour: "numeric",
+  minute: "numeric",
+  hourCycle: "h23",
+});
 const minutesOf = (iso: string) => {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Chicago",
-    hour: "numeric",
-    minute: "numeric",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso));
+  const parts = clock.formatToParts(new Date(iso));
   const n = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
   return n("hour") * 60 + n("minute");
 };
