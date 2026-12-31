@@ -3,7 +3,7 @@
 // A Karman tutor's own links, set once (founder, 2026-11-30). Zoom's are in Connections (ZoomLink.tsx).
 //   Email      statuses from the tutor's own Gmail or Outlook, once Karman registers those apps
 //   Notetaker  a Fireflies key
-// Anything not yet registered says "Coming soon" instead of offering a button that does nothing.
+// What can't be linked yet isn't shown (founder, 2026-12-30).
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { Group, Row, Say } from "@/app/dashboard/student/_portal/settingsControls";
@@ -93,9 +93,10 @@ export function AccountLinks() {
             <Row name="Karman" note="Replies come to you">
               <b>In use</b>
             </Row>
-            {(["google", "microsoft"] as const).map((p) => (
-              <Row key={p} name={p === "google" ? "Gmail" : "Outlook"}>
-                {links.mail[p] ? (
+            {(["google", "microsoft"] as const)
+              .filter((p) => links.mail[p])
+              .map((p) => (
+                <Row key={p} name={p === "google" ? "Gmail" : "Outlook"}>
                   <a
                     className={kit.quiet}
                     href={readOnly ? undefined : `/api/tutor/link/${p}/start`}
@@ -104,18 +105,15 @@ export function AccountLinks() {
                   >
                     Link
                   </a>
-                ) : (
-                  <small>Coming soon</small>
-                )}
-              </Row>
-            ))}
+                </Row>
+              ))}
           </>
         )}
         {say("mail")}
       </Group>
 
-      <Group title="Notetaker">
-        {links.fireflies.canStore ? (
+      {links.fireflies.canStore && (
+        <Group title="Notetaker">
           <form
             className={settings.inline}
             onSubmit={(e) => {
@@ -159,13 +157,9 @@ export function AccountLinks() {
               </button>
             )}
           </form>
-        ) : (
-          <Row name="Fireflies">
-            <small>Coming soon</small>
-          </Row>
-        )}
-        {say("ff")}
-      </Group>
+          {say("ff")}
+        </Group>
+      )}
     </>
   );
 }

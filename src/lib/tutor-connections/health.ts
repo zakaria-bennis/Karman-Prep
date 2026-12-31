@@ -11,8 +11,8 @@ import type { TutorCalendar } from "@/lib/tutor-portal/types";
 export const LOOK_EVERY_MS = 6 * 3_600_000;
 
 export type Service = "zoom" | "google" | "microsoft" | "apple";
-/** soon: it can't be connected on this site yet. off: not connected. waiting: turned on, and no calendar app has read it yet. */
-export type Health = "soon" | "off" | "waiting" | "ok" | "unsure" | "fix";
+/** off: not connected. waiting: turned on, and no calendar app has read it yet. */
+export type Health = "off" | "waiting" | "ok" | "unsure" | "fix";
 
 export interface Connection {
   service: Service;
@@ -46,9 +46,6 @@ const NOTHING = {
   fix: null,
   settings: [],
 };
-
-/** One that can't be connected yet. */
-export const soon = (service: Service): Connection => ({ ...NOTHING, service, health: "soon" });
 
 /** tutor_settings, as kept by zoom-check.ts. */
 export interface ZoomKept {
