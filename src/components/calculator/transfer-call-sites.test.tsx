@@ -18,10 +18,9 @@ import QuestionTable from "@/components/learn/QuestionTable";
 import { Choices } from "@/components/learn/quiz-shell/Choices";
 import { QuestionContent } from "@/components/learn/quiz-shell/QuestionContent";
 import { PassageBlock } from "@/components/learn/quiz-shell/PassageBlock";
-import DailyChallenge from "@/components/learn/DailyChallenge";
+import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import DiagnosticClient from "@/components/diagnostic/DiagnosticClient";
 import { modeFor } from "@/lib/quiz/mode";
-import type { DailySlot } from "@/lib/daily-challenge/server";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import {
   CalculatorChoiceAction,
@@ -50,7 +49,6 @@ vi.mock("./bridge-context", async (original) => {
       h.stub ? (h.bridge as ReturnType<typeof real.useCalculator>) : real.useCalculator(),
   };
 });
-vi.mock("@/app/learn/daily-challenge-actions", () => ({ actionReviewDailyAnswer: vi.fn() }));
 vi.mock("@/app/learn/saved-question-actions", () => ({
   actionQuizStudentState: vi.fn(async () => ({ hasTutor: false, saved: {} })),
   actionSetBookmark: vi.fn(),
@@ -467,23 +465,30 @@ it("AR-11, TR-22 a table choice's control sits in its cluster, and daily math ch
     "Copy table to calculator: choice D"
   );
   view.unmount();
-  const slot = {
-    state: "ready",
-    value: {
-      day: "2026-10-16",
-      subject: "math",
-      question: {
-        ...Q,
-        answer_choices: Q.answer_choices.map((c, i) => ({
-          ...c,
-          choice_text: ["$y=2x-1$", "$2$"][i],
-        })),
-      },
-    },
-  } as DailySlot;
+  const daily = {
+    ...Q,
+    answer_choices: Q.answer_choices.map((c, i) => ({
+      ...c,
+      choice_text: ["$y=2x-1$", "$2$"][i],
+    })),
+  } as unknown as StudentQuizQuestion;
   stubbed(bridgeStub());
-  render(<DailyChallenge math={slot} reading={{ state: "empty" }} />);
-  fireEvent.click(must(buttons(/^Answer the Math challenge$/)[0]));
+  const none = () => undefined;
+  render(
+    <QuizShell
+      mode={modeFor("daily", { hasTutor: false })}
+      questions={[daily]}
+      attemptKey="daily-2026-10-16"
+      index={0}
+      section="Challenge question"
+      reviews={{}}
+      hasCalculator
+      onNavigate={none}
+      onSubmit={none}
+      onFinish={none}
+      onExit={none}
+    />
+  );
   await waitFor(() => expect(namesOf()).toHaveLength(3));
   const clusters = [...document.querySelectorAll<HTMLElement>("[data-calculator-cluster]")];
   expect(clusters).toHaveLength(2);

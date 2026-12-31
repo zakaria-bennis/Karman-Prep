@@ -59,11 +59,6 @@
   font-weight: 600;
 }
 
-.tokens {
-  margin: 0;
-  color: var(--ink);
-}
-
 /* answer shapes: right is a filled circle, a miss an outlined square with a cross */
 .shapes {
   display: flex;

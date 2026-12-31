@@ -36,7 +36,6 @@ vi.mock("react", async (real) => ({
 
 import * as play from "./play-actions";
 import * as quiz from "./quiz-run-actions";
-import { loadTrialStatus } from "@/lib/assembler/time-trial-run";
 import { PACE } from "@/lib/assembler/pace-guard";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 
@@ -54,7 +53,6 @@ const STAGES: Record<string, number> = {
   "Daily 10 page: start": 6, // 7 (5 until it read the levels the student sees: one read more than fits beside the rest)
   "time trial, a domain: start": 4, // 5
   "time trial, a section: start": 4, // 5
-  "time trial page: the rounds": 1, // 2
   "practice set: start": 4, // 6
   "Domain quiz: start": 4, // 7
   "level check: start": 17, // 20
@@ -158,7 +156,6 @@ describe("the trips a step waits for", { timeout: 120_000 }, () => {
         play.actionStartTrial({ scope: { kind: "section", section: "Math" } })
       )
     );
-    await step("time trial page: the rounds", () => loadTrialStatus(STUDENT));
   });
 
   it("practice set, Domain quiz and level check", async () => {
@@ -195,7 +192,6 @@ describe("the trips a step waits for", { timeout: 120_000 }, () => {
       () => quiz.actionOpenDailyTen(),
       () => quiz.actionStartPracticeSet({ skillId: "ma-skill-linear-functions" }),
       () => play.actionStartDomainQuiz({ domainId: "algebra" }),
-      () => quiz.actionStartTimeTrial({ section: "math" }),
       () => quiz.actionStartDiagnostic(),
       () => answer(run),
     ];

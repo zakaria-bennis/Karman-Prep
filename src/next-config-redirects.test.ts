@@ -48,8 +48,26 @@ describe("the old Learn addresses", () => {
     expect(fs.existsSync(path.join(app, "page.tsx"))).toBe(false);
     expect(fs.existsSync(path.join(app, "math"))).toBe(false);
     expect(fs.existsSync(path.join(app, "reading"))).toBe(false);
-    for (const kept of ["layout.tsx", "loading.tsx", "daily-ten/page.tsx", "history/page.tsx"])
+    for (const kept of ["layout.tsx", "loading.tsx", "daily-ten/page.tsx", "tests/page.tsx"])
       expect(fs.existsSync(path.join(app, kept)), kept).toBe(true);
+  });
+});
+
+describe("the three old student pages", () => {
+  it("open the portal's own, for now not permanently, and have no page left behind", async () => {
+    const table = await redirects();
+    for (const [old, destination] of [
+      ["daily", "/dashboard/student"],
+      ["history", "/dashboard/student?page=mistakes"],
+      ["time-trial", "/dashboard/student?page=library#practice"],
+    ]) {
+      const source = `/learn/${old}`;
+      expect(
+        table.filter((r) => r.source === source),
+        source
+      ).toEqual([{ source, destination, permanent: false }]);
+      expect(fs.existsSync(path.join(process.cwd(), "src/app/learn", old)), old).toBe(false);
+    }
   });
 });
 

@@ -5,14 +5,11 @@ import { surfaceOf, under } from "./shared";
 /** What part of a portal a page is, in words. Longest prefix first. A student's tabs have no address of
  *  their own, so the counter calls each /dashboard/student/<tab>. */
 const PARTS: Array<[string, string]> = [
-  ["/learn/time-trial", "Time trial"],
   ["/learn/daily-ten", "Daily 10"],
-  ["/learn/daily", "Daily challenge"],
   ["/learn/diagnostic", "Level check"],
   ["/learn/exam", "Full exam"],
   ["/learn/test", "Full exam"],
   ["/learn/tests", "Full exam"],
-  ["/learn/history", "Mistake Log"],
   ["/learn", "Practice"],
   ["/dashboard/student/homework", "Homework"],
   ["/dashboard/student/library", "Library"],
