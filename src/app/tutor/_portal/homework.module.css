@@ -1,0 +1,540 @@
+/*
+ * Homework (Homework.tsx, HomeworkRows.tsx), as drawn and chosen on 2026-12-30. On a desk: the list in columns,
+ * the two folders at its right. Below 1000px each row folds to two lines and the folders stand above the list.
+ */
+.page {
+  display: grid;
+  gap: var(--pad);
+}
+
+.hero {
+  min-height: 116px;
+}
+
+/* ---- the line at the top ---- */
+.own.own {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+}
+
+.narrow {
+  display: none;
+}
+
+.find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 300px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+
+.find:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.find input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  /* 16px, or a phone zooms in on it */
+  font: 500 16px/1.2 var(--font-sans);
+}
+
+.find input::placeholder {
+  color: var(--ink);
+  opacity: 0.85;
+}
+
+.find svg,
+.down,
+.check,
+.paper {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- the title and Assign all ---- */
+.hero.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px 30px;
+}
+
+.hero > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hero.hero h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  font: 750 34px/1.15 var(--font-heading);
+  font-variant-numeric: lining-nums;
+  text-wrap: balance;
+}
+
+.hero p {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.check {
+  width: 38px;
+  height: 38px;
+  color: var(--good);
+}
+
+.hero .problem {
+  color: var(--down);
+  font-weight: 650;
+}
+
+.problem button {
+  min-height: 32px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.all.all {
+  flex: none;
+  min-height: 56px;
+  padding: 0 30px;
+  border-radius: 14px;
+  font-size: 18px;
+}
+
+/* ---- the list ---- */
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pad);
+  align-items: start;
+}
+
+.cols:has(> .folders) {
+  grid-template-columns: minmax(0, 1fr) 350px;
+}
+
+.list.list {
+  gap: 0;
+  padding: 16px 22px 14px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) 104px 52px 96px;
+  align-items: center;
+  gap: 16px;
+}
+
+.heads {
+  padding-bottom: 10px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.list li {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.list li > .row {
+  min-height: 52px;
+}
+
+.list li[data-open] {
+  margin: 0 -12px;
+  padding: 0 12px 6px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.name {
+  min-width: 0;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.work {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.row[data-sub] {
+  min-height: 44px;
+}
+
+.row[data-sub] .work {
+  grid-column: 2;
+}
+
+.due,
+.score,
+.state {
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.state {
+  font-weight: 650;
+}
+
+.state[data-state="done"] {
+  color: var(--good);
+}
+
+.state[data-state="late"],
+.folder[data-state="late"] .paper {
+  color: var(--soon);
+}
+
+.state[data-state="incomplete"],
+.folder[data-state="incomplete"] .paper {
+  color: var(--down);
+}
+
+/* deep enough by day, and light enough by night, to be read over any of the painting */
+.cols {
+  --soon: #5f2403;
+  --down: #701005;
+  --good: #073c23;
+}
+
+:global([data-kp-mode="dark"]) .cols {
+  --soon: #ffab78;
+  --down: #ff9a9a;
+  --good: #9fe0bd;
+}
+
+.plus {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0 6px 0 11px;
+  border-radius: 18px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/* a finger's room around it */
+.plus::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.down {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s var(--out);
+}
+
+[aria-expanded="true"] > .down {
+  transform: rotate(180deg);
+}
+
+.choose {
+  grid-column: 3 / -1;
+  justify-self: end;
+}
+
+.choose,
+.every {
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.every {
+  justify-self: start;
+  padding: 0;
+}
+
+.nobody {
+  padding: 14px 0;
+  font-size: 16px;
+}
+
+/* ---- the folders ---- */
+.folders {
+  display: grid;
+  gap: var(--pad);
+}
+
+.folder.folder {
+  gap: 0;
+  padding: 0;
+}
+
+.folder > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 0 18px;
+  border-radius: var(--r-piece);
+  text-align: left;
+}
+
+.folder > button b {
+  flex: 1;
+  font: 750 18px/1.2 var(--font-heading);
+  font-variant-numeric: lining-nums;
+}
+
+.paper {
+  width: 22px;
+  height: 22px;
+}
+
+.folder ul {
+  padding: 0 18px 10px;
+}
+
+.folder li {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.folder li button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 11px 0;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.folder li b {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.folder li small {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.folder li em {
+  font-style: normal;
+  font-weight: 650;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .name:hover,
+  .folder li button:hover b {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .folder > button:hover,
+  .plus:hover {
+    background: var(--hover);
+  }
+}
+
+/* ---- one student's homework ---- */
+.sets li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.sets b,
+.sets small {
+  display: block;
+}
+
+.sets b {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.sets small {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@media (max-width: 1099px) {
+  .cols:has(> .folders) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .folders {
+    order: -1;
+  }
+
+  .folder > button {
+    min-height: 56px;
+    padding: 0 14px;
+  }
+
+  .list.list {
+    padding: 6px 14px 10px;
+  }
+
+  .heads {
+    display: none;
+  }
+
+  .list li {
+    padding: 8px 0;
+  }
+
+  .list li[data-open] {
+    padding: 8px 12px;
+  }
+
+  .list li:first-child {
+    border-top: 0;
+  }
+
+  .list li > .row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0 8px;
+    min-height: 0;
+  }
+
+  .row .name {
+    grid-area: 1 / 1;
+    min-height: 34px;
+  }
+
+  .row .score {
+    grid-area: 1 / 2;
+  }
+
+  .row .score[data-none] {
+    display: none;
+  }
+
+  .row .state {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+
+  .row .work {
+    grid-area: 2 / 1;
+    min-height: 40px;
+    font-size: 15px;
+  }
+
+  .row .due,
+  .row .choose {
+    grid-area: 2 / 2 / 3 / 4;
+    justify-self: end;
+    font-size: 14px;
+  }
+
+  .row[data-sub] {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+
+  .row[data-sub] .work {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+}
+
+@media (max-width: 719px) {
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: grid;
+    justify-items: center;
+  }
+
+  /* the page's name and the search share the line */
+  div:has(> .find) {
+    flex: 1;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .find {
+    flex: 1;
+    width: auto;
+  }
+
+  .hero.hero {
+    display: grid;
+    gap: 16px;
+    min-height: 0;
+    padding: 20px 16px 16px;
+  }
+
+  .hero.hero h2 {
+    font-size: min(26px, 6.6vw);
+  }
+
+  .all.all {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .hero.hero h2 {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .down {
+    transition: none;
+  }
+}

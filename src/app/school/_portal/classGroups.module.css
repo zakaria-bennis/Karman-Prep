@@ -195,20 +195,7 @@
   }
 }
 
-/* on a phone the name and the two buttons share one line, so the answer comes sooner; a long name goes
-   on under itself and is never cut (PageBar, whole). The smallest phones have no room for that */
-@media (min-width: 375px) and (max-width: 719px) {
-  .page > header {
-    flex-wrap: nowrap;
-    gap: 8px;
-  }
-
-  .page > header > :last-child {
-    flex: none;
-  }
-}
-
-/* and there the four questions share the width, so none is out of sight */
+/* on the smallest phones the four questions share the width, so none is out of sight */
 @media (max-width: 374px) {
   .look > [role="group"] {
     justify-self: stretch;

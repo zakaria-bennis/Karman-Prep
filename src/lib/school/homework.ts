@@ -36,6 +36,7 @@ import type { SchoolTerm } from "./ending";
 import { meetingOf } from "./meeting";
 import type { Meeting } from "./meeting-times";
 import { PIECE_QUESTIONS } from "./piece";
+import { isLive } from "./practice-rules";
 import { skill72Href, skills72Of, target72 } from "./skills72";
 
 export const SCHOOL_HOMEWORK_KINDS = ["skill_practice", "domain_quiz", "full_length_test"] as const;
@@ -100,6 +101,10 @@ export interface AssignmentRow {
   student_user_ids?: string[] | null;
   /** The questions the whole class shares, in order; null when each student gets their own. */
   question_ids?: string[] | null;
+  /** Started in class, for the whole class at once (practice.ts); null for homework. */
+  practice_started_at?: string | null;
+  practice_minutes?: number | null;
+  practice_ended_at?: string | null;
 }
 
 /** Whether everyone gets the same questions, in one order, with the same letters. */
@@ -108,7 +113,7 @@ export const isShared = (a: Pick<AssignmentRow, "question_ids">): boolean =>
 
 /** Every column an assignment is read with. */
 export const ASSIGNMENT_COLUMNS =
-  "id, class_id, kind, target_id, title, due_on, created_at, student_user_ids, question_ids";
+  "id, class_id, kind, target_id, title, due_on, created_at, student_user_ids, question_ids, practice_started_at, practice_minutes, practice_ended_at";
 
 /** Whether an assignment is this student's: the whole class's, or one sent to them. */
 export const isFor = (a: Pick<AssignmentRow, "student_user_ids">, userId: string): boolean =>
@@ -287,25 +292,29 @@ export async function listSchoolHomeworkForStudent(
   ]);
   if (error) throw error;
   const done: FinishedPractice[] = [...finished, ...finishedRuns(runs), ...finishedExams(exams)];
-  return ((rows ?? []) as AssignmentRow[])
-    .filter((a) => isFor(a, student.userId))
-    .map((a) => ({ a, cls: classes.get(a.class_id)!, completedAt: completionFor(a, done) }))
-    .filter(({ a, cls, completedAt }) => completedAt || !beforeTheyJoined(a, cls.joinedAt))
-    .map(({ a, cls, completedAt }) => {
-      return {
-        id: a.id,
-        classId: a.class_id,
-        className: cls.name,
-        kind: a.kind,
-        targetId: a.target_id,
-        title: a.title,
-        dueOn: a.due_on,
-        status: completedAt ? ("completed" as const) : ("assigned" as const),
-        completedAt,
-        shared: isShared(a),
-        questions: a.question_ids?.length || PIECE_QUESTIONS[a.kind],
-        href: homeworkHref(a.kind, a.target_id),
-      };
-    })
-    .sort((x, y) => x.dueOn.localeCompare(y.dueOn));
+  return (
+    ((rows ?? []) as AssignmentRow[])
+      .filter((a) => isFor(a, student.userId))
+      // a practice done in class is on the list while the class is in it, and is nobody's homework after
+      .filter((a) => !a.practice_started_at || isLive(a, Date.now()))
+      .map((a) => ({ a, cls: classes.get(a.class_id)!, completedAt: completionFor(a, done) }))
+      .filter(({ a, cls, completedAt }) => completedAt || !beforeTheyJoined(a, cls.joinedAt))
+      .map(({ a, cls, completedAt }) => {
+        return {
+          id: a.id,
+          classId: a.class_id,
+          className: cls.name,
+          kind: a.kind,
+          targetId: a.target_id,
+          title: a.title,
+          dueOn: a.due_on,
+          status: completedAt ? ("completed" as const) : ("assigned" as const),
+          completedAt,
+          shared: isShared(a),
+          questions: a.question_ids?.length || PIECE_QUESTIONS[a.kind],
+          href: homeworkHref(a.kind, a.target_id),
+        };
+      })
+      .sort((x, y) => x.dueOn.localeCompare(y.dueOn))
+  );
 }

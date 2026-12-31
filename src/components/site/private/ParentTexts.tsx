@@ -56,7 +56,7 @@ export default function ParentTexts({
                   <path d="M10 3v14M3 10h14" />
                 </svg>
               </i>
-              <span>iMessage</span>
+              <span>Message</span>
             </div>
           </div>
         </div>
