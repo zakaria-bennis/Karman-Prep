@@ -7,7 +7,8 @@
  *
  * They come a page at a time, the newest first: about MAX_QUESTIONS questions, so a page stays light however
  * long the student has practiced. `earlier` says where the next page starts, and the log asks for it
- * (sittings-actions.ts). How many mistakes are left is never counted from a page: mistake-ledger.ts.
+ * (sittings-actions.ts). The student's own page is sent the list alone (`light`), with no question's words: those
+ * it draws it asks for (past-questions.ts), since in full they were 90% of the page. How many mistakes are left is never counted from a page: mistake-ledger.ts.
  */
 import "server-only";
 import { servableOnly } from "@/lib/generator/gate";
@@ -33,7 +34,7 @@ import { addDayKey } from "@/lib/dates/calendar-days";
 import { dayKey } from "@/lib/student/streak";
 import { isClassScope } from "@/lib/play/class-scope";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
-import { letterIndex, sampleOf } from "./mistake-sample";
+import { wordsAsked } from "./mistake-sample";
 import { isExam } from "./still-missed";
 
 export const MAX_QUESTIONS = 600;
@@ -70,6 +71,11 @@ export function modeOfRun(kind: string, form: { play?: { mode?: string } } | nul
   if (kind === "practice-set" && form?.play?.mode === "review") return "review";
   return KIND_MODE[kind] ?? null;
 }
+
+/** Whether a run's choices were shuffled for the student: the portal's own runs carry `play`, and its player
+ *  shuffles them (play/RunPlay.tsx), but never work the whole class shares (play/class-scope.ts). */
+export const shuffled = (run: { form: { play?: object } | null; scope: string | null }): boolean =>
+  !!run.form?.play && !isClassScope(run.scope);
 
 type Answer = {
   question_id: string;
@@ -134,11 +140,13 @@ export type DrawSittings = ((dayOf: (at: string) => number) => RealSitting[]) & 
   earlier: Earlier | null;
 };
 
-/** The newest sittings, or with `before` the ones that came before a page already sent. */
+/** The newest sittings, or with `before` the ones that came before a page already sent. `light`: without the
+ *  questions' words and which choice was given. */
 export async function readSittings(
   db: SupabaseClient,
   clerkId: string,
-  before?: Earlier
+  before?: Earlier,
+  { light = false }: { light?: boolean } = {}
 ): Promise<DrawSittings> {
   // a read that fails is kept, so the Mistake Log says it didn't load, never "Nothing yet"
   let failed = false;
@@ -153,6 +161,8 @@ export async function readSittings(
       return [];
     }
   };
+  // a light list reads only which questions have a copy, and each one's skill (20261231160000)
+  const copies = light ? "answered_stubs" : "answered_snapshots";
   // a part with none earlier is not read again
   const practiced = before?.practice !== null;
   // only the frozen copies of answered questions (public.answered_snapshots, 20261204060000): a run
@@ -169,7 +179,7 @@ export async function readSittings(
         db
           .from("catalog_practice_sessions")
           .select(
-            `id, skill_id, snapshots:answered_snapshots, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
+            `id, skill_id, snapshots:${copies}, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
           )
           .eq("student_id", clerkId)
           .lt("started_at", before?.practice ?? LATER)
@@ -190,7 +200,7 @@ export async function readSittings(
         db
           .from("quiz_runs")
           .select(
-            `id, kind, scope, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
+            `id, kind, scope, form, snapshots:${copies}, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
           )
           .eq("student_id", clerkId)
           .lt("started_at", before?.practice ?? LATER)
@@ -274,9 +284,7 @@ export async function readSittings(
         catalogSkill: null,
         setOn: setOn(r.scope),
         score: r.result?.predicted?.total,
-        // the portal's own runs carry `play`, and its player shuffles them (play/RunPlay.tsx)
-        // (never work the whole class shares: play/class-scope.ts)
-        seed: r.form?.play && !isClassScope(r.scope) ? seed : undefined,
+        seed: shuffled(r) ? seed : undefined,
       })),
     ...challengeSittings(challenges).map((s) => ({ ...s, seed })),
   ]
@@ -335,7 +343,12 @@ export async function readSittings(
       pages.map((page) =>
         safe<QuizQuestionWithChoices>(
           // the bank's copy only for a question the gate allows (src/lib/generator/gate.ts)
-          servableOnly(db.from("quiz_questions").select("*, answer_choices(*)").in("id", page))
+          servableOnly(
+            db
+              .from("quiz_questions")
+              .select((light ? "id" : "*, answer_choices(*)") as "*, answer_choices(*)")
+              .in("id", page)
+          )
         )
       )
     ),
@@ -361,7 +374,7 @@ export async function readSittings(
   const numbers = new Map(older.map((r, i) => [`r:${r.id}`, `${MODES.exam} ${i + 1}`]));
   for (const s of all) s.name = numbers.get(s.id) ?? s.name;
   return Object.assign(
-    (dayOf: (at: string) => number) => drawSittings(all, bank, tagOf, marks, dayOf),
+    (dayOf: (at: string) => number) => drawSittings(all, bank, tagOf, marks, dayOf, light),
     { failed, earlier: earlier.practice || earlier.exams ? earlier : null }
   );
 }
@@ -421,7 +434,8 @@ function drawSittings(
   bank: ReadonlyMap<string, CatalogDeliverySnapshot>,
   tagOf: ReadonlyMap<string, string>,
   marks: ReadonlyMap<string, string>,
-  dayOf: (at: string) => number
+  dayOf: (at: string) => number,
+  light: boolean
 ): RealSitting[] {
   const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
     !!x && typeof x === "object" && "student" in x && "answer" in x;
@@ -439,7 +453,6 @@ function drawSittings(
         skill72(skillOfSubSkill(creditOf(a.question_id, source, catalogSkill).subSkillId) ?? "")
           ?.name;
       if (!skill) continue;
-      const sample = sampleOf(snap, a.student_answer, s.seed);
       const mark = marks.get(a.question_id);
       asked.push({
         id: `${s.id}:${a.ordinal}`,
@@ -448,12 +461,7 @@ function drawSittings(
         skill,
         right: a.is_correct,
         seconds: a.response_time_seconds,
-        picked: sample.typed
-          ? -1
-          : sample.choices.length
-            ? letterIndex(snap, a.student_answer, s.seed)
-            : -1,
-        sample,
+        ...(light ? {} : wordsAsked(snap, a.student_answer, s.seed)),
         bookmarked: mark !== undefined,
         flagged: mark === "tutor_flag",
         ...(isExam(s.id) || inExamPool(a) ? { exam: true as const } : {}),

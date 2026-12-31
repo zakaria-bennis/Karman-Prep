@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/portal/sittings-actions", () => ({}));
 import type { PortalData } from "@/lib/portal/data";
 import { Card, QuestionPicker, QuestionView } from "./ChatQuestions";
 import { UNREAD_WORDS } from "./DidntLoad";

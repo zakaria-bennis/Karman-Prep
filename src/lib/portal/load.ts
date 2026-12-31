@@ -319,8 +319,8 @@ export function startPortalReads(
     }),
     satDates: satDatesFrom(db, today),
     /** The past sittings: started when they are first asked for, since they are the largest read by far
-     *  and the first screen draws without them. */
-    sittings: () => (past ??= quiet(readSittings(db, clerkId))),
+     *  and the first screen draws without them. `light`: without the questions' words (mistakes.ts). */
+    sittings: (light = false) => (past ??= quiet(readSittings(db, clerkId, undefined, { light }))),
     // the student's own load: a run's coins kept unpaid (its multiplier unread when it finished) are
     // banked first, so the balance read after holds them (play/server/unpaid-coins.ts); never waited
     // on longer than PAY_WAIT_MS: slower, they finish behind the page and show on the next
@@ -634,7 +634,7 @@ export async function loadPortalData(
   const dayOf = (at: string) => student.days - between(dayKey(at, zone), ownDay.day);
   const sittings = drawSittings?.(dayOf);
   // a read that fails is told to the Mistake Log as "didn't load", as `unread` tells it below
-  const later = want === "later" ? sittingsLater(db, rows, early.sittings(), dayOf) : undefined;
+  const later = want === "later" ? sittingsLater(db, rows, early.sittings(true), dayOf) : undefined;
   const working = NAMES.filter((n) => skills[n].tried && skills[n].level <= 2);
   const workshops = (calendar?.workshops ?? []).map((w) =>
     workshopOf(w, working, calendar?.zoneKnown ? calendar.timeZone : null)

@@ -12,7 +12,7 @@ import QuestionTable from "@/components/learn/QuestionTable";
 import FigureChoices from "@/components/learn/figures/FigureChoices";
 import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import lib from "./library.module.css";
-import { MODES, wordsOf, type Asked, type Session } from "./mistakeLogData";
+import { MODES, wordsOf, type Asked, type Listed, type Session } from "./mistakeLogData";
 import { useDrawnChoices } from "./MistakeLogFigure";
 import log from "./mistakeLog.module.css";
 import styles from "./mistakeLogRows.module.css";
@@ -31,7 +31,7 @@ function byDay<T extends { day: number }>(rows: readonly T[]): { day: number; ro
   return groups;
 }
 
-const activityOf = (q: Asked) => (q.mode === "skill" ? MODES.skill : q.sessionName);
+const activityOf = (q: Listed) => (q.mode === "skill" ? MODES.skill : q.sessionName);
 
 export function MistakeRows({
   student,
@@ -39,19 +39,22 @@ export function MistakeRows({
   at,
   current,
   sent,
+  whole,
   onOpen,
 }: {
   student: Student;
-  asked: readonly Asked[];
+  asked: readonly Listed[];
   /** When a sitting was begun. */
   at: ReadonlyMap<string, number>;
   /** The question that is open beside the list. */
   current?: string;
   /** Whether it was sent to the tutor. */
-  sent: (q: Asked) => boolean;
-  onOpen: (q: Asked) => void;
+  sent: (q: Listed) => boolean;
+  /** With its question's words, once they are here (pastQuestions.ts). */
+  whole: (q: Listed) => Asked | null;
+  onOpen: (q: Listed) => void;
 }) {
-  const [peek, setPeek] = useState<{ q: Asked; row: HTMLElement } | null>(null);
+  const [peek, setPeek] = useState<{ q: Listed; row: HTMLElement } | null>(null);
   // the way from the button into the panel crosses a sliver of the row: it stays open that long
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stay = () => clearTimeout(leaving.current);
@@ -60,10 +63,11 @@ export function MistakeRows({
     leaving.current = setTimeout(() => setPeek(null), 140);
   };
   useEffect(() => () => clearTimeout(leaving.current), []);
-  const show = (q: Asked, button: HTMLElement) => {
+  const show = (q: Listed, button: HTMLElement) => {
     stay();
     setPeek({ q, row: button.closest("li")! });
   };
+  const peeked = peek && whole(peek.q);
   return (
     <>
       {byDay(asked).map((group) => (
@@ -114,10 +118,10 @@ export function MistakeRows({
           </ul>
         </div>
       ))}
-      {peek && (
+      {peek && peeked && (
         <Preview
           key={peek.q.id}
-          q={peek.q}
+          q={peeked}
           row={peek.row}
           onStay={stay}
           onLeave={leave}

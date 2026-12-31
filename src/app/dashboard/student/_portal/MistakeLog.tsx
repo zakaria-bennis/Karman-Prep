@@ -19,6 +19,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { forgetSavedCalculator } from "@/lib/quiz/saved-calculator";
 import lib from "./library.module.css";
+import { usePastQuestions } from "./pastQuestions";
 import { useMistakeMore } from "./MistakeLogMore";
 import { SavedCalculator } from "./MistakeLogCalculator";
 import { dailyLocked } from "./nextTask";
@@ -35,7 +36,7 @@ import {
   sifted,
   sittingsOf,
   toFix,
-  type Asked,
+  type Listed,
   type RealSitting,
   type Session,
   type Span,
@@ -195,7 +196,7 @@ function MistakeLog({
       ),
     [sessions, sift]
   );
-  const markOf = (q: Asked): Marked => marks[q.id] ?? q;
+  const markOf = (q: Listed): Marked => marks[q.id] ?? q;
   /** What the list holds, however old. */
   const questions = useMemo(() => {
     const all =
@@ -228,6 +229,14 @@ function MistakeLog({
   const more = useMistakeMore(question);
   // the list a question was opened from: the questions before and after it are its neighbors there
   const around = what === "Sessions" ? (session ? within(session, shown) : []) : listed;
+  // the words of what is on the screen, and of the questions beside the open one, are here before they are pressed
+  const near = question ? around.findIndex((q) => q.id === question.id) : 0;
+  const past = usePastQuestions(
+    what === "Sessions" || question
+      ? around.slice(Math.max(0, near - 5), near + 20)
+      : listed.slice(0, many),
+    question
+  );
   const place = question ? around.findIndex((q) => q.id === question.id) : -1;
   const step = (by: number) =>
     place >= 0 && around[place + by]
@@ -433,6 +442,7 @@ function MistakeLog({
                       asked={listed.slice(0, many)}
                       at={begunAt}
                       current={rail ? question?.id : undefined}
+                      whole={past.whole}
                       sent={(q) => flags && markOf(q).flagged}
                       onOpen={(q) => pick(() => setOpenQuestion(q.id))}
                     />
@@ -468,6 +478,8 @@ function MistakeLog({
                 <QuestionView
                   student={student}
                   q={question}
+                  whole={past.whole(question)}
+                  onRetry={past.failed(question) ? () => past.retry(question) : undefined}
                   marked={markOf(question)}
                   flags={flags}
                   named={!rail}
