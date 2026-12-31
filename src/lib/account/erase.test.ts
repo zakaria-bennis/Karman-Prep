@@ -8,6 +8,12 @@ let reports: { id: string; storage_path: string; student_clerk_id: string }[] = 
 let photos: Record<string, { name: string }[][]> = {};
 let removeError: { message: string } | null = null;
 let schedules: { status: string }[] = [];
+/** The Stripe customers whose payments go on. */
+let charging: string[] = [];
+/** Seats that name them as a parent: by account, and by the email typed. */
+let named: { stripe_customer_id: string }[] = [];
+let typed: { stripe_customer_id: string }[] = [];
+let pattern = "";
 
 const rowsOf: Record<string, unknown[]> = {};
 const db = {
@@ -17,7 +23,11 @@ const db = {
   },
   from: (table: string) => ({
     select: () => ({
-      contains: () => ({ is: async () => ({ data: [], error: null }) }),
+      contains: () =>
+        Object.assign(Promise.resolve({ data: named, error: null }), {
+          is: async () => ({ data: [], error: null }),
+        }),
+      ilike: async (_: string, p: string) => ((pattern = p), { data: typed, error: null }),
       eq: () =>
         Object.assign(
           Promise.resolve({
@@ -55,7 +65,11 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   findCustomer: async () => ({ id: "cus_1" }),
   stripe: {
     subscriptions: { list: async () => ({ data: [] }) },
-    subscriptionSchedules: { list: async () => ({ data: schedules }) },
+    subscriptionSchedules: {
+      list: async ({ customer }: { customer: string }) => ({
+        data: charging.includes(customer) ? [{ status: "active" }] : schedules,
+      }),
+    },
   },
 }));
 vi.mock("@clerk/nextjs/server", () => ({
@@ -79,13 +93,16 @@ beforeEach(() => {
   removeError = null;
   told.length = 0;
   schedules = [];
+  charging = [];
+  named = [];
+  typed = [];
   reports = ["a.pdf", "deleted", "deleted/r3"].map((storage_path, i) => ({
     id: `r${i + 1}`,
     storage_path,
     student_clerk_id: "user_1",
   }));
   photos = { user_1: [[{ name: "1.png" }]], [pictureFolder("user_1")]: [[{ name: "2.png" }]] };
-  rowsOf.users = [{ clerk_id: "user_1" }];
+  rowsOf.users = [{ clerk_id: "user_1", email: "a_b@example.com" }];
   rowsOf.scholarship_claims = [{ report_storage_driver: "r2", report_storage_key: "k" }];
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
 });
@@ -118,6 +135,23 @@ describe("erasePerson", () => {
     await expect(erasePerson("u")).rejects.toBeInstanceOf(CannotErase);
     expect(said).toEqual(["check"]);
     schedules = [{ status: "completed" }];
+    await expect(erasePerson("u")).resolves.toEqual({ signInGone: true });
+  });
+
+  it("waits for the payments of a seat that names them as a parent, and says what to do", async () => {
+    charging = ["cus_seat"];
+    const seat = [{ stripe_customer_id: "cus_seat" }];
+    for (const by of ["account", "email"]) {
+      named = by === "account" ? seat : [];
+      typed = by === "email" ? seat : [];
+      said.length = 0;
+      const refused = erasePerson("u");
+      await expect(refused).rejects.toBeInstanceOf(CannotErase);
+      await expect(refused).rejects.toThrow(/payments still to come.*stop the payments in Stripe/);
+      expect(said).toEqual(["check"]);
+    }
+    expect(pattern).toBe("a\\_b@example.com");
+    charging = [];
     await expect(erasePerson("u")).resolves.toEqual({ signInGone: true });
   });
 

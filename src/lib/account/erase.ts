@@ -18,6 +18,7 @@ const WHY: Record<string, string> = {
   not_found: "That person was not found.",
   role: "Only a student or a parent can be deleted here.",
   plan: "They have a plan that still charges. End it in Stripe first, so nobody keeps paying.",
+  seat: "They are named as a parent on a seat with payments still to come. Wait for the last payment, or stop the payments in Stripe. Then delete them.",
   session: "They have a session coming up. Cancel it first, so their tutor knows.",
   claim: "They have a guarantee claim waiting. Decide it first.",
   school: "They are their school's only admin. Make someone else an admin first.",
@@ -31,8 +32,10 @@ async function erase(db: UntypedAdmin, userId: string, check: boolean) {
   throw new Error(`erase: ${error.message}`);
 }
 
-/** Asks Stripe, not our copy of it: the Cohort's deposit plan charges from a schedule that only Stripe has. */
-async function stillCharging(db: UntypedAdmin, clerkId: string): Promise<boolean> {
+type Paid = { stripe_customer_id: string | null | undefined };
+
+/** Their own plan, or the seat they hold as its student. */
+async function ownPlan(db: UntypedAdmin, clerkId: string): Promise<boolean> {
   if (!process.env.STRIPE_SECRET_KEY) return false;
   const [subs, seats] = await Promise.all([
     db.from("subscriptions").select("stripe_customer_id").eq("user_id", clerkId),
@@ -41,16 +44,38 @@ async function stillCharging(db: UntypedAdmin, clerkId: string): Promise<boolean
   if (subs.error ?? seats.error)
     throw new Error(`erase plans: ${(subs.error ?? seats.error)!.message}`);
   // the client refuses to start without a key
-  const { findCustomer, stripe } = await import("@/lib/integrations/stripe/client");
+  const { findCustomer } = await import("@/lib/integrations/stripe/client");
+  return stillCharging([
+    ...(subs.data ?? []),
+    ...(seats.data ?? []),
+    { stripe_customer_id: (await findCustomer(clerkId))?.id },
+  ]);
+}
+
+/** A seat that names them as a parent, by account or by email as erase_person finds it: its address goes with them, and
+ *  a declined payment is written to that address. */
+async function parentSeat(db: UntypedAdmin, clerkId: string, email: string): Promise<boolean> {
+  if (!process.env.STRIPE_SECRET_KEY) return false;
+  const seats = () => db.from("seat_reservations").select("stripe_customer_id");
+  const [named, typed] = await Promise.all([
+    seats().contains("parent_clerk_ids", [clerkId]),
+    seats().ilike("parent_email", email.replace(/[\\%_]/g, "\\$&")),
+  ]);
+  const error = named.error ?? typed.error;
+  if (error) throw new Error(`erase seats: ${error.message}`);
+  return stillCharging([...(named.data ?? []), ...(typed.data ?? [])]);
+}
+
+/** Asks Stripe, not our copy of it: the Cohort's deposit plan charges from a schedule that only Stripe has. */
+async function stillCharging(rows: Paid[]): Promise<boolean> {
   const customers = new Set(
-    [
-      ...(subs.data ?? []),
-      ...(seats.data ?? []),
-      { stripe_customer_id: (await findCustomer(clerkId))?.id },
-    ]
+    rows
       .map((r) => r.stripe_customer_id)
       .filter((c): c is string => typeof c === "string" && c.startsWith("cus_"))
   );
+  if (customers.size === 0) return false;
+  // the client refuses to start without a key
+  const { stripe } = await import("@/lib/integrations/stripe/client");
   for (const customer of customers) {
     const [plans, schedules] = await Promise.all([
       stripe.subscriptions.list({ customer, limit: 100 }),
@@ -94,14 +119,15 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   const db = untypedAdmin();
   const { data: who, error } = await db
     .from("users")
-    .select("clerk_id")
+    .select("clerk_id, email")
     .eq("id", userId)
     .maybeSingle();
   if (error) throw new Error(`erase: ${error.message}`);
   if (!who) throw new CannotErase(WHY.not_found);
   await erase(db, userId, true);
   if (await onlySchoolAdmin(db, userId)) throw new CannotErase(WHY.school);
-  if (await stillCharging(db, who.clerk_id)) throw new CannotErase(WHY.plan);
+  if (await ownPlan(db, who.clerk_id)) throw new CannotErase(WHY.plan);
+  if (await parentSeat(db, who.clerk_id, who.email)) throw new CannotErase(WHY.seat);
   // read while the rows are there; told once they are gone
   const told = await whoToTell(userId);
   await removeFiles(db, userId, who.clerk_id);
