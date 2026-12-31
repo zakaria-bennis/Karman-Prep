@@ -18,6 +18,7 @@ import {
   GUARANTEE as G,
   guaranteedGain,
   MARCH_PROGRAM as MP,
+  NEXT_PROGRAMS,
   PRO_PLAN as PRO,
 } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
@@ -78,7 +79,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
   const value = section(29);
   // the dates on the page's pictures are the next cohort's own
   const target = CLIMB.start + (guaranteedGain(CLIMB.start, "cohort") ?? 0);
-  const cohort = cohorts[0] ?? { startDate: MP.startDate, satDate: MP.satDate };
+  const cohort = cohorts[0] ?? NEXT_PROGRAMS.at(-1) ?? MP;
   const [satMonth, satDay] = satLabel(cohort.satDate).split(" ");
   const art = [
     <ClassArt key="class" />,

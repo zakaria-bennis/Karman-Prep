@@ -51,6 +51,8 @@ export interface PortalData {
   planId: PlanId;
   /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
   cohortOpens?: { at: string | null; full?: true };
+  /** Waiting for a class: the first class day of the Cohort they bought (YYYY-MM-DD), still ahead. */
+  classStarts?: string;
   /** The student has had a plan before, so Pro is offered at its price, with no free trial. */
   hadPlan?: true;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null

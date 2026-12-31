@@ -14,9 +14,10 @@ const GO = {
   private: "Choose a tutor",
   pay: "Approve in Money",
   paused: "Review the pause",
+  class: "Make the class",
 } as const;
 
-export function OwedBody({ need }: { need: Of<"private" | "pay" | "paused"> }) {
+export function OwedBody({ need }: { need: Of<"private" | "pay" | "paused" | "class"> }) {
   return (
     <>
       <Facts facts={need.facts}>

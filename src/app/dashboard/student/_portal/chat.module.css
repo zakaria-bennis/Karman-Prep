@@ -639,6 +639,12 @@
   text-wrap: balance;
 }
 
+.shut small {
+  display: block;
+  margin-top: 8px;
+  font: 500 16px/1.45 var(--font-sans);
+}
+
 /* a chat a refund has closed: its email is a link */
 .shut a,
 .chat .closed a {

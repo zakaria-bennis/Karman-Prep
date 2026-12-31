@@ -82,8 +82,8 @@ it("shows the form to a signed-in account with an email", async () => {
 
 it("says registration is closed, with only Book a call, once every cohort has closed", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  // the June cohort's registration closes March 29, 2027, through midnight Central (CDT)
-  vi.setSystemTime(new Date("2027-03-30T05:30:00Z"));
+  // the last cohort's registration closes March 27, 2028, through midnight Central (CDT)
+  vi.setSystemTime(new Date("2028-03-28T05:30:00Z"));
   mocks.profile.mockResolvedValue(family);
   const html = renderToStaticMarkup(await ReservePage());
   expect(html).toContain("Registration is closed for now.");
@@ -95,7 +95,7 @@ it("says registration is closed, with only Book a call, once every cohort has cl
 
 it("still shows the form at 23:30 Central on the last close day", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2027-03-30T04:30:00Z"));
+  vi.setSystemTime(new Date("2028-03-28T04:30:00Z"));
   mocks.profile.mockResolvedValue(family);
   mocks.open.mockResolvedValue(null);
   const html = renderToStaticMarkup(await ReservePage());

@@ -24,6 +24,8 @@ import type { Trail } from "./MistakeLog";
 import { timeOfDay } from "./progressStats";
 import { daysBetween } from "@/lib/dates/calendar-days";
 import { warningWords } from "@/lib/chat/standing-words";
+import { CONTACT } from "@/lib/marketing/offer";
+import { CHAT_WAITS } from "@/lib/portal/placement-pending";
 
 const when = (at: number) => {
   const d = new Date(at);
@@ -155,7 +157,10 @@ export default function Chat({
 }) {
   const { threads, presence, paused, warning, tutorReviews, inQuiz, live, peers } = useChat();
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
-  const signedIn = usePortalData() !== null;
+  const portal = usePortalData();
+  const signedIn = portal !== null;
+  /** They paid for a tutor: the empty page says when the chat with theirs opens. */
+  const tutored = portal?.plan === "cohort" || portal?.plan === "private";
   const [tried, setTried] = useState(false);
   // the first read failed: said with a way to read again (attempt), never "No chats yet"
   const [failed, setFailed] = useState(false);
@@ -257,7 +262,14 @@ export default function Chat({
   if (signedIn && tried && threads.length === 0 && !above)
     return (
       <div className={`${lib.library} ${styles.chat}`}>
-        <p className={`${lib.glass} ${styles.shut}`}>No chats yet</p>
+        <p className={`${lib.glass} ${styles.shut}`}>
+          No chats yet
+          {tutored && (
+            <small>
+              {CHAT_WAITS} <a href={`mailto:${CONTACT.support}`}>{CONTACT.support}</a>
+            </small>
+          )}
+        </p>
       </div>
     );
 
