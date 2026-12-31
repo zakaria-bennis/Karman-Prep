@@ -1,7 +1,6 @@
 /*
  * The hours on Schedule (Hours in ScheduleBits.tsx): the student's character, the number left, and
- * a square for every hour. Colors come from schedule.module.css (--free is an hour free to book,
- * --held one that is booked).
+ * a square for every hour. Colors come from schedule.module.css (--free is an hour free to book).
  */
 .left {
   grid-area: left;
@@ -77,38 +76,28 @@
   --s: 20px;
 }
 
+/* an hour used or booked: clear glass */
 .cells i {
   width: 100%;
   aspect-ratio: 1;
   border-radius: 28%;
-  background: linear-gradient(90deg, var(--a) 50%, var(--b, var(--a)) 50%);
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
 .cells i[data-kind="left"] {
-  --a: var(--free);
+  background: var(--free);
   box-shadow: 0 0 calc(var(--s) * 0.6) color-mix(in srgb, var(--free) 75%, transparent);
 }
 
-.cells i[data-kind="booked"] {
-  --a: var(--held);
-  box-shadow: 0 0 calc(var(--s) * 0.45) color-mix(in srgb, var(--held) 55%, transparent);
-}
-
-.cells i[data-kind="used"] {
-  --a: color-mix(in srgb, var(--ink) 16%, transparent);
-}
-
-/* a half hour: the square's second half takes the next kind, or nothing */
-.cells i[data-half="booked"] {
-  --b: var(--held);
-}
-
-.cells i[data-half="left"] {
-  --b: var(--free);
-}
-
-.cells i[data-half="none"] {
-  --b: transparent;
+/* the last half hour: the same green, only partly lit, with a soft edge */
+.cells i[data-kind="half"] {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--free) 72%, transparent),
+    color-mix(in srgb, var(--free) 42%, transparent) 78%
+  );
+  box-shadow: 0 0 calc(var(--s) * 0.35) color-mix(in srgb, var(--free) 32%, transparent);
+  filter: blur(1px);
 }
 
 .cells span {

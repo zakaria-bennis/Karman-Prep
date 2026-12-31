@@ -39,7 +39,7 @@ export interface BookingRow {
   /** The session's status went out, which is what makes it payable. */
   recap_email_sent?: boolean | null;
   cancellation_email_sent: boolean;
-  /** What the family asked to work on, and their line to the tutor. */
+  /** What the family picked to work on (offered until 2026-12-31), and their line to the tutor. */
   work_on: string[];
   note: string | null;
   created_at: string;
@@ -166,7 +166,6 @@ export interface InsertBookingInput {
   zoom_start_url: string | null;
   scheduled_start: string;
   scheduled_end: string;
-  work_on?: string[];
   note?: string | null;
 }
 
