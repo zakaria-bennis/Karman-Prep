@@ -43,6 +43,7 @@ import {
   weekStart,
   type Account,
   type Session,
+  upper,
 } from "./scheduleData";
 import {
   hasTutor,
@@ -59,7 +60,6 @@ import page from "./schedule.module.css";
 import styles from "./scheduleBook.module.css";
 import { addDays } from "@/lib/dates/calendar-days";
 
-const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 /** The first of a time's month, `by` months on. */
 const monthOf = (t: number, by = 0) => {
