@@ -10,6 +10,7 @@ import {
   type Texture,
 } from "three";
 import { picture, texture } from "@/lib/places/kit";
+import { CUT, RADIUS } from "./plan";
 
 const KINDS = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array } as const;
 
@@ -55,6 +56,82 @@ export async function solid(name: string, signal: AbortSignal): Promise<Solid> {
     geometry.setAttribute(what, new BufferAttribute(mixed, wide, true));
   }
   return { geometry, mid: head.mid, half: head.half, bare: head.bare };
+}
+
+/** The same bay without the plain wall for the words: what lies from CUT.from to CUT.to along the round wall is taken out,
+ *  and what comes after it (the next pilaster's near half) is turned back to meet the rest. */
+export function shorter({ geometry, mid, half, bare }: Solid): Solid {
+  const index = geometry.index!.array;
+  const names = Object.keys(geometry.attributes);
+  const from = names.map((n) => geometry.attributes[n] as BufferAttribute);
+  const into = from.map((a) => Array.from(a.array));
+  const wide = from.map((a) => a.itemSize);
+  const place = names.indexOf("position");
+  const most = 32767;
+  const along = (i: number) => {
+    const [x, , z] = [0, 1, 2].map(
+      (k) => (into[place][i * wide[place] + k] / most) * half[k] + mid[k]
+    );
+    return Math.atan2(x, RADIUS - z) * RADIUS;
+  };
+  const count = () => into[place].length / wide[place];
+  const here = Array.from({ length: count() }, (_, i) => along(i));
+  /* the point of an edge that lies on the cut */
+  const cuts = new Map<string, number>();
+  const split = (a: number, b: number, at: number) => {
+    const key = `${Math.min(a, b)},${Math.max(a, b)},${at}`;
+    const known = cuts.get(key);
+    if (known !== undefined) return known;
+    const t = (at - here[a]) / (here[b] - here[a]);
+    const n = count();
+    into.forEach((list, k) => {
+      for (let s = 0; s < wide[k]; s++) {
+        const [u, v] = [list[a * wide[k] + s], list[b * wide[k] + s]];
+        list.push(Math.round(u + (v - u) * t));
+      }
+    });
+    here.push(at);
+    cuts.set(key, n);
+    return n;
+  };
+  const keep: number[] = [];
+  const tail = new Set<number>();
+  let plain = 0;
+  /* the part of a face on one side of a cut, as a fan */
+  const side = (face: number[], at: number, sign: 1 | -1) => {
+    const out: number[] = [];
+    face.forEach((a, i) => {
+      const b = face[(i + 1) % face.length];
+      const [u, v] = [(here[a] - at) * sign, (here[b] - at) * sign];
+      if (u >= 0) out.push(a);
+      if (u * v < 0) out.push(split(a, b, at));
+    });
+    for (let i = 1; i + 1 < out.length; i++) keep.push(out[0], out[i], out[i + 1]);
+    if (sign > 0) out.forEach((i) => tail.add(i));
+  };
+  for (let i = 0; i < index.length; i += 3) {
+    if (i === bare) plain = keep.length;
+    const face = [index[i], index[i + 1], index[i + 2]];
+    side(face, CUT.from, -1);
+    side(face, CUT.to, 1);
+  }
+  const back = (CUT.to - CUT.from) / RADIUS;
+  const [cos, sin] = [Math.cos(back), Math.sin(back)];
+  const spots = into[place];
+  for (const i of tail) {
+    const j = i * wide[place];
+    const x = (spots[j] / most) * half[0] + mid[0];
+    const z = RADIUS - ((spots[j + 2] / most) * half[2] + mid[2]);
+    spots[j] = Math.round(((x * cos - z * sin - mid[0]) / half[0]) * most);
+    spots[j + 2] = Math.round(((RADIUS - (z * cos + x * sin) - mid[2]) / half[2]) * most);
+  }
+  const g = new BufferGeometry();
+  names.forEach((n, k) => {
+    const Kind = from[k].array.constructor as Int16ArrayConstructor;
+    g.setAttribute(n, new BufferAttribute(new Kind(into[k]), wide[k], from[k].normalized));
+  });
+  g.setIndex(new BufferAttribute(new (count() > 65535 ? Uint32Array : Uint16Array)(keep), 1));
+  return { geometry: g, mid, half, bare: bare === undefined ? undefined : plain };
 }
 
 /** A picture of numbers. What is looked at from the side or from afar gets smaller copies. */
