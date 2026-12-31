@@ -101,13 +101,17 @@ describe("a claim", () => {
     expect(why({ ...none, counts: { ...none.counts, exams: [] } })).toBe("work");
   });
 
-  it("leaves one untaken test to the admin, and tells them", () => {
+  it("is turned back by one weekly test never made up, for a plain history only", () => {
     const r = cohort();
     const one = { ...r, counts: { ...r.counts, exams: r.counts.exams.slice(1) } };
-    expect(why(one)).toBe("full");
-    expect(viewOf(one).behind).toEqual([
-      { key: "tests", state: "count", say: "1 week with no test", over: true },
-    ]);
+    expect(why(one)).toBe("work");
+    expect(viewOf(one)).toMatchObject({
+      state: "lost",
+      behind: [{ key: "tests", state: "missed" }],
+    });
+    const weighed = { ...one, eye: ["moved classes on February 1, 2027"] };
+    expect(why(weighed)).toBe("full");
+    expect(viewOf(weighed)).toMatchObject({ state: "open", behind: [] });
   });
 
   it("follows the report: read, real, the right SAT, in time, and under the target", () => {
@@ -246,7 +250,7 @@ describe("a history that is not plain", () => {
       expect(v.gauges[0]).toMatchObject({ of: 16 });
       expect(statusOf(x).requirements.map((q) => q.state)).not.toContain("missed");
     }
-    expect(openLines(r)[0]).toBe("9 classes missed, 2 allowed");
+    expect(openLines(r)[0]).toMatch(/^9 live classes were missed, the latest on /);
   });
 
   it("is not called on track before the SAT either: the count alone, however well it goes", () => {
@@ -290,13 +294,13 @@ describe("a history that is not plain", () => {
 });
 
 describe("a program that is over", () => {
-  it("is done, not on track, and one bare week is only its number", () => {
+  it("is done, not on track, and one bare week ended it", () => {
     const of = (r: GuaranteeRead) => statusOf(r).requirements.map((q) => q.state);
     expect(statusOf(cohort()).state).toBe("done");
     expect(of(cohort())).toEqual(["met", "met", "met", "met"]);
     const r = cohort();
     const one = { ...r, counts: { ...r.counts, exams: r.counts.exams.slice(1) } };
-    expect(of(one)).toEqual(["met", "met", "count", "met"]);
+    expect(of(one)).toEqual(["met", "met", "missed", "met"]);
     expect(viewOf(one).behind.map((b) => todoFor(b, "cohort"))).toEqual([null]);
   });
 });
@@ -357,5 +361,7 @@ it("asks for no more care about classes once they are over", () => {
     counts: { ...r.counts, now: FIRST + 30 * DAY, held: r.counts.held.slice(0, 8) },
     report: null,
   };
-  expect(viewOf(mid).behind.map((b) => b.say)).toContain("No more classes can be missed");
+  expect(viewOf(mid).behind.map((b) => b.say)).toContain(
+    "2 live classes were missed, the most the guarantee allows."
+  );
 });

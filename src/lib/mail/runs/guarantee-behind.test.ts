@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 import type { GuaranteeView } from "@/lib/guarantee/claim-rules";
 
-const m = vi.hoisted(() => ({ view: null as unknown, planId: "cohort", loads: 0 }));
+const m = vi.hoisted(() => ({
+  view: null as unknown,
+  planId: "cohort",
+  loads: 0,
+  bought: [] as unknown[],
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/guarantee/claim-store", () => ({
   loadGuarantee: async () => {
@@ -15,9 +20,9 @@ vi.mock("@/lib/guarantee/claim-store", () => ({
 vi.mock("@/lib/plans", async (real) => ({
   ...(await real<typeof import("@/lib/plans")>()),
   getPlan: async () => ({ planId: m.planId }),
+  getClaimPurchases: async () => m.bought,
 }));
 
-import { TEST_TO_MAKE_UP } from "@/lib/parent/promise";
 import { drawMail } from "../mail";
 import type { Run } from "./kit";
 import { guaranteeBehind } from "./guarantee-behind";
@@ -29,12 +34,12 @@ type Behind = GuaranteeView["behind"];
 const practice: Behind[number] = {
   key: "practice",
   state: "warn",
-  say: "Practice at 81%, 90% needed",
+  say: "Weekly practice is at 81%. The guarantee requires 90%.",
 };
 const classes: Behind[number] = {
   key: "classes",
   state: "warn",
-  say: "No more classes can be missed",
+  say: "2 live classes were missed, the most the guarantee allows.",
 };
 const view = (behind: Behind, over = {}) => ({
   plan: "cohort",
@@ -98,7 +103,7 @@ const tell = (due: Awaited<ReturnType<typeof run>>, at: Date) =>
 
 beforeEach(() => {
   log = [];
-  Object.assign(m, { view: view([practice]), planId: "cohort", loads: 0 });
+  Object.assign(m, { view: view([practice]), planId: "cohort", loads: 0, bought: [] });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -109,10 +114,10 @@ describe("a student behind on the guarantee", () => {
     expect(m.loads).toBe(1);
     expect(due).toMatchObject({ userId: "p1", about: "u1:classes+practice-2027-02-07" });
     const { text, subject } = drawMail(due.mail);
-    expect(subject).toBe("Alexandria is behind on the guarantee");
+    expect(subject).toBe("Alexandria is behind on the score guarantee");
     expect(text).toContain("Alexandria can still catch up");
-    expect(text).toContain("Practice at 81%, 90% needed");
-    expect(text).toContain("Alexandria needs to be at every class that is left.");
+    expect(text).toContain("Weekly practice is at 81%. The guarantee requires 90%.");
+    expect(text).toContain("Alexandria needs to attend every class that is left.");
     // no order to them, so no numbers
     expect(text).not.toMatch(/^\d+\. /m);
   });
@@ -138,17 +143,57 @@ describe("a student behind on the guarantee", () => {
 
   it("says once that a requirement was missed for good, and nothing after", async () => {
     m.view = view(
-      [{ key: "classes", state: "missed", say: "3 classes missed, 2 allowed" }, practice],
+      [
+        {
+          key: "classes",
+          state: "missed",
+          say: "3 live classes were missed, the latest on February 10. The guarantee allows 2.",
+        },
+        practice,
+      ],
       { state: "lost" }
     );
     const due = await run();
     const { text, subject } = drawMail(due[0].mail);
-    expect(subject).toBe("The guarantee no longer covers Alexandria");
-    expect(text).toContain("3 classes missed, 2 allowed");
-    expect(text).not.toContain("Practice at");
+    expect(subject).toBe("Alexandria's score guarantee has ended");
+    expect(text).toContain(
+      "3 live classes were missed, the latest on February 10. The guarantee allows 2."
+    );
+    expect(text).not.toContain("Weekly practice");
     expect(text).toContain("guarantee@karmanprep.com");
     tell(due, EVENING);
     expect(await run(new Date(EVENING.getTime() + 8 * DAY))).toEqual([]);
+  });
+
+  it("tells of a test to make up at once, whatever was said that week, with the last day for it", async () => {
+    tell(await run(), EVENING);
+    const next = new Date(EVENING.getTime() + DAY);
+    const test: Behind[number] = {
+      key: "tests",
+      state: "warn",
+      say: "No full-length test was completed for the week of February 1.",
+      makeUp: { by: "2027-02-14", tests: 2 },
+    };
+    m.view = view([practice, test]);
+    const due = await run(next);
+    expect(due).toHaveLength(1);
+    expect(drawMail(due[0].mail).text).toContain(
+      "Alexandria needs to complete two full-length tests by February 14"
+    );
+    tell(due, next);
+    expect(await run(new Date(next.getTime() + DAY))).toEqual([]);
+  });
+
+  it("says that the last days ended the guarantee, for a week after the SAT, when the plan is over", async () => {
+    const lost = view([{ key: "tests", state: "missed", say: "No full-length test." }], {
+      state: "lost",
+      afterSat: true,
+    });
+    Object.assign(m, { view: lost, planId: "free" });
+    m.bought = [{ plan: "cohort", satDay: "2027-02-06" }];
+    expect(await run()).toHaveLength(1);
+    m.bought = [{ plan: "cohort", satDay: "2027-02-01" }];
+    expect(await run()).toEqual([]);
   });
 
   it("says nothing when all is well, after the SAT, off the plan, or when it could not be read", async () => {
@@ -156,17 +201,11 @@ describe("a student behind on the guarantee", () => {
     expect(await run()).toEqual([]);
     m.view = view([practice], { afterSat: true });
     expect(await run()).toEqual([]);
-    // a history the founder weighs by hand, and a week nobody can make up any more
+    // a history the founder weighs by hand, and a Cohort with no guarantee
     m.view = view([practice], { byHand: true });
     expect(await run()).toEqual([]);
-    m.view = view([{ key: "tests", state: "warn", say: "1 week with no test", over: true }]);
+    m.view = view([], { late: true, state: "lost" });
     expect(await run()).toEqual([]);
-    // nor while a test missed can no longer be made up, whatever else is behind; one that can still is told
-    const test = (say: string): Behind[number] => ({ key: "tests", state: "warn", say });
-    m.view = view([test("1 week with no test"), practice]);
-    expect(await run()).toEqual([]);
-    m.view = view([test(TEST_TO_MAKE_UP)]);
-    expect(await run()).toHaveLength(1);
     m.view = "down";
     expect(await run()).toEqual([]);
     Object.assign(m, { view: view([practice]), planId: "free" });

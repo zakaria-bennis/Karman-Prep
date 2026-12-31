@@ -424,7 +424,8 @@ export const GUARANTEE = {
   practicePct: PRACTICE_PCT,
   /** The SAT must be taken within this many days of the last class. */
   /** A cohort student takes the SAT their cohort ends on (founder, 2026-11-11), and may make up one test a
-   *  week late and one missed class at a workshop. One of each, no more. */
+   *  week late and one missed class at a workshop. One of each, no more. All nine tests are needed: a week with no
+   *  test that was never made up ends the guarantee (founder, 2026-12-31: "Yes, it ends"). */
   lateTestsAllowed: 1,
   classMakeUpsAllowed: 1,
   /** How recent an SAT score must be to serve as the baseline. A PSAT never counts (founder, 2026-11-13). */
@@ -468,6 +469,7 @@ export const GUARANTEE = {
   eligibility: [
     "A student's first Karman program, once per student.",
     "Paid in full, or every installment paid on time.",
+    "A Cohort paid for before its first class begins.",
   ],
   claimEmail: "guarantee@karmanprep.com",
   /** Private 10 and Private 20: their own targets, made good with money or free sessions. */
@@ -500,17 +502,6 @@ export const GUARANTEE = {
  *  student who misses three and makes one up has missed two, and the guarantee still holds (founder,
  *  2026-12-31: "Yes, it still holds"). Every screen and rule reads this; nothing else works the number out. */
 export const CLASSES_MAY_MISS = MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended;
-
-/** Which classes a student who joins a Cohort after it began is held to. "after-joining": only the ones held once
- *  they had their seat, with the tests of the weeks that were left. "all": the earlier ones too. Not the founder's
- *  answer yet: "after-joining" stands until he gives it (asked 2026-12-31). */
-export const LATE_STUDENT_CLASSES: "after-joining" | "all" = "after-joining";
-
-/** A Cohort student who missed one weekly test and never made it up. "undecided": as the code always had it, the
- *  claim goes through and Admin is told of the week. "passes": eight tests are enough, and nothing more is said once
- *  the weeks are over. "loses": the guarantee is lost once the week can no longer be made up. The published words ask
- *  for all nine, one of them a week late at most. Not the founder's answer yet (asked 2026-12-31). */
-export const ONE_TEST_NEVER_MADE_UP: "undecided" | "passes" | "loses" = "undecided";
 
 export type GuaranteeTrack = "cohort" | "private";
 export type GuaranteePlanId = keyof typeof GUARANTEE.trackOf;

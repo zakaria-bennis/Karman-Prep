@@ -134,6 +134,8 @@ export interface ChildView {
    *  was sent. Null unless start is "review". */
   startWhy: "report" | "placement" | "voided" | null;
   promise: PromiseStatus | null;
+  /** A Cohort paid for after its first class: no guarantee, and its page says so (guarantee/first-class.ts). */
+  late?: true;
   /** The plan that guarantee is of: it stays for the claim once the plan has ended. */
   promisePlan: PromisePlan | null;
   /** The claim the student sent, and what came of it in words. */

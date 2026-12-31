@@ -21,6 +21,7 @@ export function programGuaranteeStandIn(plan: Plan, state: string): GuaranteeVie
     gauges: gauges(cohort, 9, 5, 94),
     behind: [],
     byHand: false,
+    late: false,
     satDay: cohort ? "2027-03-06" : null,
     satBy: null,
     afterSat: false,
@@ -54,6 +55,8 @@ export function programGuaranteeStandIn(plan: Plan, state: string): GuaranteeVie
     reportId: "stand-in",
   };
   switch (state) {
+    case "late":
+      return { ...base, late: true };
     case "none":
       return {
         ...base,
@@ -69,8 +72,16 @@ export function programGuaranteeStandIn(plan: Plan, state: string): GuaranteeVie
         state: "attention",
         gauges: gauges(cohort, 7, 4, 81),
         behind: [
-          { key: "classes", state: "warn", say: "No more classes can be missed" },
-          { key: "practice", state: "warn", say: "Practice at 81%, 90% needed" },
+          {
+            key: "classes",
+            state: "warn",
+            say: "2 live classes were missed, the most the guarantee allows.",
+          },
+          {
+            key: "practice",
+            state: "warn",
+            say: "Weekly practice is at 81%. The guarantee requires 90%.",
+          },
         ],
       };
     case "lost":
@@ -78,7 +89,13 @@ export function programGuaranteeStandIn(plan: Plan, state: string): GuaranteeVie
         ...base,
         state: "lost",
         gauges: gauges(cohort, 6, 5, 94),
-        behind: [{ key: "classes", state: "missed", say: "3 classes missed, 2 allowed" }],
+        behind: [
+          {
+            key: "classes",
+            state: "missed",
+            say: "3 live classes were missed, the latest on February 10. The guarantee allows 2.",
+          },
+        ],
       };
     case "high":
       return { ...base, start: 1480, target: null };

@@ -418,12 +418,12 @@ const rows: Row[] = [
       student: "Maya",
       behind: [
         {
-          say: "No more classes can be missed",
-          todo: "Maya needs to be at every class that is left.",
+          say: "2 live classes were missed, the most the guarantee allows.",
+          todo: "Maya needs to attend every class that is left.",
         },
         {
-          say: "Practice at 81%, 90% needed",
-          todo: "Maya finishes the work that is past due. It still counts.",
+          say: "Weekly practice is at 81%. The guarantee requires 90%.",
+          todo: "Maya needs to complete the work that is past due. It still counts.",
         },
       ],
       lost: false,

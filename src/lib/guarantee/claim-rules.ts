@@ -82,7 +82,8 @@ export type ClaimRefusal =
   | "sent-late"
   | "kept"
   | "answered"
-  | "claimed";
+  | "claimed"
+  | "late";
 
 export interface GuaranteeView {
   plan: PromisePlan;
@@ -94,9 +95,11 @@ export interface GuaranteeView {
   state: PromiseState;
   gauges: Gauge[];
   /** The requirements that need something or are missed. */
-  behind: Pick<Requirement, "key" | "state" | "say" | "over">[];
+  behind: Pick<Requirement, "key" | "state" | "say" | "makeUp">[];
   /** The founder weighs this one by hand: the page keeps to the counts. */
   byHand: boolean;
+  /** Paid for after the first class: no guarantee, and the page says only that. */
+  late: boolean;
   /** The Cohort's own SAT; null for Private, or when it is not known. */
   satDay: string | null;
   /** Private: the last day for the SAT, once every session is booked or held. */
@@ -127,6 +130,8 @@ export interface GuaranteeRead {
   purchase: { plan: PromisePlan; satDay: string | null; paidSat?: string | null } | null;
   /** Why the founder weighs this one, a line each; empty for a plain history. */
   eye: readonly string[];
+  /** Paid for after the first class (first-class.ts): no guarantee, unless a claim stands. */
+  late?: boolean;
   earlierSat?: string | null;
   /** The final report the claim is made with: the newest, or once the claim days are over the newest sent in time. */
   report: FinalReport | null;
@@ -184,6 +189,7 @@ export function claimOf(
   const no = (why: ClaimRefusal) => ({ owed: false as const, why });
   const { plan } = r.counts;
   if (r.claim && r.claim.status !== "refused") return no("claimed");
+  if (r.late) return no("late");
   if (r.answered.includes(report.id)) return no("answered");
   if (!r.purchase) return no("plan");
   if (!r.start.start) return no("no-start");
@@ -219,7 +225,7 @@ function gaugesOf(counts: GuaranteeRead["counts"], reqs: readonly Requirement[])
   const of = (key: Gauge["key"]) => reqs.find((q) => q.key === key)!;
   const weeks = weeklyTests(counts, cohort ? { most: MARCH_PROGRAM.weeks } : {});
   const sessions = cohort
-    ? // a late student is held to the classes that were left
+    ? // paid in time and seated later: held to the classes that were left
       Math.max(1, GUARANTEE.minClassesAttended - (counts.before ?? 0))
     : PRIVATE_PACKAGES.find((p) => p.id === counts.plan)!.hours;
   const tests = cohort
@@ -230,13 +236,7 @@ function gaugesOf(counts: GuaranteeRead["counts"], reqs: readonly Requirement[])
   const practice = of("practice").count ?? null;
   return [
     { key: "classes", count: classes, of: sessions, done: classes >= sessions },
-    // eight of nine may be enough (offer.ts, ONE_TEST_NEVER_MADE_UP), and the ring is then full at eight
-    {
-      key: "tests",
-      count: taken,
-      of: weeks.over && of("tests").state === "met" ? taken : tests,
-      done: weeks.over && (taken >= tests || of("tests").state === "met"),
-    },
+    { key: "tests", count: taken, of: tests, done: weeks.over && taken >= tests },
     {
       key: "practice",
       count: practice,
@@ -279,13 +279,12 @@ export function statusOf(r: GuaranteeRead): PromiseStatus {
     if (q.key === "baseline") return q;
     // nor is it called on track or done before the founder has weighed it, or done with no class on record
     if (byHand && (over || q.state !== "later")) return { ...q, state: "count", say: "" };
-    if (over && (q.state === "ok" || q.state === "later"))
-      return {
-        ...q,
-        state: q.state === "later" || (q.key === "classes" && !q.count) ? "count" : "met",
-      };
-    // nothing can be done about it now, and one week with no test does not lose it: the number says it
-    return over && q.key === "tests" && q.state === "warn" ? { ...q, state: "count" } : q;
+    return over && (q.state === "ok" || q.state === "later")
+      ? {
+          ...q,
+          state: q.state === "later" || (q.key === "classes" && !q.count) ? "count" : "met",
+        }
+      : q;
   });
   const left = (state: Requirement["state"]) => requirements.some((q) => q.state === state);
   return {
@@ -325,7 +324,8 @@ export function viewOf(r: GuaranteeRead): GuaranteeView {
     gauges: gaugesOf(counts, status.requirements),
     behind: status.requirements
       .filter((q) => q.say && ["missed", "warn", "count"].includes(q.state))
-      .map(({ key, state, say, over }) => ({ key, state, say, ...(over ? { over } : {}) })),
+      .map(({ key, state, say, makeUp }) => ({ key, state, say, ...(makeUp ? { makeUp } : {}) })),
+    late: r.late === true,
     byHand: r.eye.length > 0 || (verdict?.owed === true && verdict.eye.length > 0),
     satDay: cohort ? (purchase?.satDay ?? counts.satDay ?? null) : null,
     satBy: cohort || !last ? null : addDays(last, GUARANTEE.private.satWithinDays),

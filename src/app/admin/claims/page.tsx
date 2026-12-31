@@ -315,15 +315,17 @@ export default async function ClaimsPage({
                     <span style={{ display: "grid", gap: 6 }}>
                       <span>
                         {g.plan}
-                        {g.start === "unknown"
-                          ? ", the start could not be read"
-                          : g.status?.baseline
-                            ? `, started ${g.status.baseline}`
-                            : g.start === "voided"
-                              ? ", start voided, none set"
-                              : g.start === "review"
-                                ? ", start in review"
-                                : ", no starting score"}
+                        {g.late
+                          ? ", paid for after the first class"
+                          : g.start === "unknown"
+                            ? ", the start could not be read"
+                            : g.status?.baseline
+                              ? `, started ${g.status.baseline}`
+                              : g.start === "voided"
+                                ? ", start voided, none set"
+                                : g.start === "review"
+                                  ? ", start in review"
+                                  : ", no starting score"}
                         {g.status?.target ? `, target ${g.status.target}` : ""}
                       </span>
                       {/* a prediction, named as one: never a gain or a met target */}
@@ -332,17 +334,19 @@ export default async function ClaimsPage({
                   }
                   end={
                     <Chip>
-                      {g.start === "unknown"
-                        ? "Not known"
-                        : g.status?.none
-                          ? "No target"
-                          : g.status?.needed
-                            ? `${signed(g.status.needed)} guaranteed`
-                            : g.start === "voided"
-                              ? "Voided"
-                              : g.start === "review"
-                                ? "In review"
-                                : "No start yet"}
+                      {g.late
+                        ? "No guarantee"
+                        : g.start === "unknown"
+                          ? "Not known"
+                          : g.status?.none
+                            ? "No target"
+                            : g.status?.needed
+                              ? `${signed(g.status.needed)} guaranteed`
+                              : g.start === "voided"
+                                ? "Voided"
+                                : g.start === "review"
+                                  ? "In review"
+                                  : "No start yet"}
                     </Chip>
                   }
                 />

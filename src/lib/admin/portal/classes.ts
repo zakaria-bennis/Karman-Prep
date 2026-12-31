@@ -11,6 +11,7 @@ import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows } from "./db";
 import { madeUp, workshopsJoined } from "@/lib/guarantee/make-up";
+import { lateBuyers } from "@/lib/guarantee/late-buyers";
 import { isTheirs } from "@/lib/guarantee/seats";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
@@ -129,6 +130,8 @@ export interface ClassMember {
   madeUp: number;
   risk: Risk;
   guarantee: GuaranteeStatus | null;
+  /** Paid for after the first class: no guarantee to be at risk on. */
+  late: boolean;
   /** The start's standing: "unknown" when it could not be read, never shown as no start. */
   start: ReturnType<typeof startStanding>;
 }
@@ -188,10 +191,11 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
     : [];
   const clerkIds = users.map((u) => u.clerk_id);
   // the guarantee's official start (placement exam or a score report that counts), never practice
-  const [starts, scores, joined] = await Promise.all([
+  const [starts, scores, joined, late] = await Promise.all([
     loadOfficialStarts(db, clerkIds).catch(() => null as Map<string, StartState> | null),
     loadScoredExams(db, clerkIds, "admin-class").catch(() => new Map<string, ScoredExam[]>()),
     workshopsJoined(db, ids).catch(() => null),
+    lateBuyers(db, clerkIds),
   ]);
   const held = sessions.filter(
     (s) => s.status !== "cancelled" && Date.parse(s.scheduled_start) < now
@@ -261,6 +265,7 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
         missed,
         madeUp: made,
         risk: attendanceRisk(missed === null ? null : missed - made),
+        late: !!u && late.has(u.clerk_id),
         guarantee: guaranteeFor(
           "cohort",
           (u && starts?.get(u.clerk_id)?.start?.score) ?? null,

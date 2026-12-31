@@ -27,6 +27,20 @@ export const LONGEST_PAGE = DAY;
  *  minutes inside Stripe's own limit. */
 const STRIPE_MARGIN = MINUTE;
 
+/** How long past the first class a payment page opened before it may still be paid (firstClassExpiry), with a few
+ *  minutes for the payment to reach us. */
+export const LATEST_ON_AN_OPEN_PAGE = SHORTEST_PAGE + 5 * MINUTE;
+
+/** The expiry of a Cohort's payment page opened before its first class: it closes as the class begins, since a page
+ *  paid after that says the guarantee does not cover it (guarantee/first-class.ts). Stripe's shortest page may run up
+ *  to half an hour past it. None a day or more before. */
+export function firstClassExpiry(first: Date, now: Date): number | undefined {
+  if (first.getTime() - now.getTime() >= LONGEST_PAGE) return undefined;
+  return Math.floor(
+    Math.max(first.getTime(), now.getTime() + SHORTEST_PAGE + STRIPE_MARGIN) / 1000
+  );
+}
+
 /** The moment a sale for this SAT stops (a Private package, extra hours, or a Cohort seat paid in the
  *  app): midnight Central as the SAT day starts. Null with no SAT date. */
 export function packageSaleEnds(satDate: string | null | undefined): Date | null {

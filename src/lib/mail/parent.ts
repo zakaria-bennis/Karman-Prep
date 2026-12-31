@@ -336,19 +336,21 @@ export const guaranteeBehind = (p: {
   url: string;
 }): Mail => ({
   subject: p.lost
-    ? `The guarantee no longer covers ${p.student}`
-    : `${p.student} is behind on the guarantee`,
-  peek: p.lost ? "What was missed, and who to write to." : "What needs care, and how to catch up.",
+    ? `${p.student}'s score guarantee has ended`
+    : `${p.student} is behind on the score guarantee`,
+  peek: p.lost
+    ? "What was missed, and who to write to."
+    : "What needs attention, and what to do about it.",
   picture: p.lost ? "lake-night" : "lake-day",
-  title: p.lost ? "A requirement was missed" : `${p.student} can still catch up`,
+  title: p.lost ? "The score guarantee has ended" : `${p.student} can still catch up`,
   body: [
     p.lost
-      ? `The guarantee needs a few things from ${p.student}, and one of them was missed:`
-      : `The guarantee needs a few things from ${p.student}. ${p.behind.length === 1 ? "This one needs" : "These need"} care now:`,
+      ? `${p.student}'s score guarantee has ended because a requirement was not met:`
+      : `The score guarantee depends on requirements that ${p.student} completes during the program. ${p.behind.length === 1 ? "This one needs" : "These need"} attention now:`,
     { points: p.behind.map((b) => ({ what: b.say, ...(b.todo ? { why: b.todo } : {}) })) },
     p.lost
-      ? `Classes, tests and tutoring go on as before. If this looks wrong, write to ${p.claimEmail}.`
-      : "Your portal keeps count, and it updates as soon as the work is done.",
+      ? `Classes, tests and tutoring continue as before. If you believe this is an error, write to ${p.claimEmail}.`
+      : "The portal updates as soon as the work is completed.",
     { button: "See where it stands", href: p.url },
   ],
   foot: ASK,
@@ -394,7 +396,7 @@ export const scoresOut = (p: {
   body: [
     `It's in ${p.student}'s College Board account. Let them be the one to tell you.`,
     p.claimBy
-      ? `Then have them add the score report in their portal, under Settings, Guarantee, by ${p.claimBy}. If ${p.student} didn't reach the target, they send the claim there, and we write to you with what comes back.`
+      ? `Then have them add the score report in their portal, under Settings, Guarantee, by ${p.claimBy}. If the score did not reach the target, ${p.student} sends the claim there, and we email you the decision.`
       : "Then have them add the score report in their portal, under Settings, My SAT, so the plan starts from the real number.",
     { button: `See ${p.student}'s progress`, href: p.url },
   ],

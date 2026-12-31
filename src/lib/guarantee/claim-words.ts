@@ -3,7 +3,7 @@
  * number comes from offer.ts. The Pro guarantee's words are pro-guarantee/words.ts.
  */
 import { GUARANTEE as G } from "@/lib/marketing/offer";
-import { TEST_TO_MAKE_UP, type PromisePlan, type Requirement } from "@/lib/parent/promise";
+import { monthDay, type PromisePlan, type Requirement } from "@/lib/parent/promise";
 import { saysMonths } from "@/lib/pro-guarantee/words";
 import type {
   ClaimRefusal,
@@ -41,34 +41,31 @@ export const outcomesFor = (plan: PromisePlan) =>
 export const HIGHER = `From a start of ${G.noGuaranteeFrom} we guarantee a higher score, or ${G.highStartProMonths} months of Pro free.`;
 
 /** What to do about a requirement that needs something: said to the student, or about them to a parent (`name`).
- *  Null once it is missed for good, or its weeks are over. */
+ *  Null once it is missed for good. */
 export function todoFor(
-  { key, state, say, over }: Pick<Requirement, "key" | "state" | "say" | "over">,
+  { key, state, makeUp }: Pick<Requirement, "key" | "state" | "makeUp">,
   plan: PromisePlan,
   name?: string
 ): string | null {
-  if (state === "missed" || over) return null;
+  if (state === "missed") return null;
+  const needs = (what: string) =>
+    name ? `${name} needs to ${what}` : `${what[0].toUpperCase()}${what.slice(1)}`;
   switch (key) {
     case "baseline":
-      return name
-        ? `${name} uploads an SAT score report in the portal, or takes the placement exam there.`
-        : "Upload an SAT score report, or take the placement exam.";
-    case "classes": {
-      const all = isCohort(plan) ? "every class that is left" : "every session that is left";
-      return name ? `${name} needs to be at ${all}.` : `Go to ${all}.`;
+      return `${needs("upload an official SAT score report, or take the placement exam")}.`;
+    case "classes":
+      return `${needs(`attend every ${isCohort(plan) ? "class" : "session"} that is left`)}.`;
+    case "tests": {
+      if (!makeUp) return `${needs("complete a full-length test every week that is left")}.`;
+      const by = `by ${monthDay(makeUp.by)}`;
+      return `${needs(
+        makeUp.tests > 1
+          ? `complete two full-length tests ${by}: this week's test and the missed one`
+          : `complete one more full-length test ${by}, to make up the missed one`
+      )}. Otherwise the guarantee ends.`;
     }
-    case "tests":
-      if (say === TEST_TO_MAKE_UP)
-        return name
-          ? `${name} takes two full-length tests this week: this week's, and the one missed.`
-          : "Take two full-length tests this week: this week's, and the one you missed.";
-      return name
-        ? `${name} takes a full-length test every week that is left.`
-        : "Take a full-length test every week that is left.";
     case "practice":
-      return name
-        ? `${name} finishes the work that is past due. It still counts.`
-        : "Finish the work that is past due. It still counts.";
+      return `${needs("complete the work that is past due")}. It still counts.`;
   }
 }
 
@@ -76,6 +73,14 @@ const send = (plan: PromisePlan) =>
   isCohort(plan)
     ? `Upload your score report from the SAT your cohort ends on, within ${G.claimDays} days of the test.`
     : `Upload your score report within ${G.claimDays} days of the test.`;
+
+/** A Cohort paid for after its first class (first-class.ts): said on the payment page, then in the place of the
+ *  guarantee, to the student and the parent alike. */
+export const NO_GUARANTEE_LATE = {
+  before: "This Cohort has already begun, so the score guarantee does not cover it.",
+  after:
+    "This Cohort was paid for after its first class, so the score guarantee does not cover it.",
+} as const;
 
 export const CLAIM_WORDS = {
   start: "Start",
@@ -86,7 +91,8 @@ export const CLAIM_WORDS = {
   noStart: `Upload your SAT score report to start. It must be from the last ${G.baselineMonths} months. No SAT score yet? Take the placement exam in Homework.`,
   reviewReport: "Your score report is in review. This will update once it has been reviewed.",
   reviewOther: "Your starting score is in review. This will update once it has been reviewed.",
-  lost: `A requirement was missed, so this guarantee no longer covers you. If that looks wrong, write to ${G.claimEmail}.`,
+  /** The guarantee is over, under what was missed: for the student and the parent alike. */
+  lost: `The score guarantee has ended because this requirement was not met. Classes, tests and tutoring continue as before. If you believe this is an error, write to ${G.claimEmail}.`,
   short: "If your score falls short",
   terms: "Terms",
   send,
@@ -94,25 +100,26 @@ export const CLAIM_WORDS = {
   earlier: `Upload your score report from the {day} SAT, within ${G.claimDays} days of the test.`,
   newScore: "New score",
   owed: {
-    full: "Your score rose less than half way to the target. Send your claim, and we will ask which one you want:",
-    half: "Your score rose at least half way to the target, but missed it. Send your claim, and we will ask which one you want:",
+    full: "Your score rose by less than half of the guaranteed points. Send your claim, and we will ask which you choose:",
+    half: "Your score rose by at least half of the guaranteed points, but did not reach the target. Send your claim, and we will ask which you choose:",
     higher: `Your score did not go up, so you get ${G.highStartProMonths} months of Pro free. Send your claim.`,
   } satisfies Record<ClaimResult, string>,
   /** Instead of `owed` when the founder weighs the claim by hand: nothing is told as decided. */
-  byHand: "Send your claim. We check it ourselves and answer by email.",
+  byHand: "Send your claim. Karman support reviews it and answers by email.",
   claim: {
     title: "Your claim",
-    submitted: "Claim received. We check the score report and answer by email.",
+    submitted:
+      "Your claim was received. Karman support reviews the score report and answers by email.",
     refused: "Not approved: {reason}",
     /** Under a refused claim: the way on, and the second one while a report can still be uploaded. */
-    again: `If you think we got it wrong, write to ${G.claimEmail}.`,
-    better: "If you have a better score report, upload it here and send your claim again.",
+    again: `If you believe this is an error, write to ${G.claimEmail}.`,
+    better: "If you have another score report, upload it here and send your claim again.",
     send: "Send claim",
     sendAgain: "Send claim again",
     sending: "Sending",
     errors: {
       signin: "Sign in again to send your claim.",
-      save: "That didn't send. Try again in a moment.",
+      save: "Your claim was not sent. Try again in a moment.",
       report: "That score report was not found. Upload it again.",
     },
   },
@@ -126,32 +133,34 @@ export const chooseFor = (result: ClaimResult, plan: PromisePlan): string =>
 
 /** Why a final score is owed nothing, in the student's words. */
 export function whyFor(why: ClaimRefusal): string {
-  const write = `If that looks wrong, write to ${G.claimEmail}.`;
+  const write = `If you believe this is an error, write to ${G.claimEmail}.`;
   switch (why) {
     case "kept":
-      return "You got the score we guaranteed. Well done.";
+      return "Congratulations. Your score reached the target we guaranteed, so no claim is due.";
     case "plan":
       return `We found no payment for this plan on your account. Write to ${G.claimEmail}.`;
     case "no-start":
-      return `There is no starting score yet, so there is nothing to compare. Write to ${G.claimEmail}.`;
+      return `There is no starting score on record, so the final score cannot be compared. Write to ${G.claimEmail}.`;
     case "work":
-      return `A requirement was missed, so there is nothing to claim. ${write}`;
+      return `A requirement of the guarantee was not met, so a claim cannot be made. ${write}`;
     case "unread":
-      return "We couldn't read that score report. Type the scores in, then send your claim.";
+      return "The score report could not be read. Enter the scores by hand, then send your claim.";
     case "fake":
-      return `That score report was not accepted. ${write}`;
+      return `The score report was not accepted. ${write}`;
     case "sat-other":
-      return `That is not the SAT your cohort ends on. ${write}`;
+      return `The score report is not from the SAT your Cohort ends on. ${write}`;
     case "sat-early":
-      return `That SAT was taken before your last session. ${write}`;
+      return `The SAT was taken before your last session. ${write}`;
     case "sat-late":
-      return `That SAT was taken more than ${P.satWithinDays} days after your last session. ${write}`;
+      return `The SAT was taken more than ${P.satWithinDays} days after your last session. ${write}`;
     case "sent-late":
-      return `That score report was sent more than ${G.claimDays} days after the test. ${write}`;
+      return `The score report was sent more than ${G.claimDays} days after the test. ${write}`;
     case "answered":
-      return "We already answered a claim for this score report.";
+      return "A claim for this score report has already been answered.";
     case "claimed":
-      return "A claim was already sent.";
+      return "A claim has already been sent.";
+    case "late":
+      return NO_GUARANTEE_LATE.after;
   }
 }
 
@@ -166,7 +175,7 @@ export function givesFor(
       ? saysMonths(G.highStartProMonths, from)
       : `You get ${G.highStartProMonths} free months of Pro on us.`;
   if (c.remedy === "refund")
-    return `${c.result === "half" ? "Half of what you paid" : "Everything you paid"} goes back to the way you paid.`;
+    return `${c.result === "half" ? "Half of what you paid" : "The full amount you paid"} is refunded to your original payment method.`;
   return isCohort(c.plan) ? "You get the next cohort free." : `You get ${freeInstead(c.plan)}.`;
 }
 

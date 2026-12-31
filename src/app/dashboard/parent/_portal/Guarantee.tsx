@@ -12,7 +12,13 @@
 import { SUPPORT } from "@/lib/tutor-parent/model";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { GUARANTEE } from "@/lib/marketing/offer";
-import type { PromiseState, PromiseStatus, ReqState, Requirement } from "@/lib/parent/promise";
+import type {
+  PromisePlan,
+  PromiseState,
+  PromiseStatus,
+  ReqState,
+  Requirement,
+} from "@/lib/parent/promise";
 import { Empty, More, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import { Pill, Stat, glass, kit } from "@/components/portal-kit/kit";
@@ -23,6 +29,7 @@ import {
   startMissingLine,
   startReviewLineFor,
 } from "@/lib/guarantee/start-words";
+import { CLAIM_WORDS, NO_GUARANTEE_LATE, todoFor } from "@/lib/guarantee/claim-words";
 import { scoreOf, type ChildView } from "@/lib/parent/view";
 import { roadOf } from "@/lib/parent/guarantee";
 import type { Standing } from "@/lib/pro-guarantee/rules";
@@ -34,7 +41,7 @@ export const STATE_WORD: Record<Exclude<PromiseState, "open">, string> = {
   starting: "Starts soon",
   "on-track": "On track",
   attention: "Needs attention",
-  lost: "Off track",
+  lost: "Ended",
   done: "Done",
 };
 
@@ -54,15 +61,19 @@ const REQ: Record<Exclude<ReqState, "count">, { word: string; tone: Tone }> = {
   later: { word: "Not yet", tone: "calm" },
 };
 
-/** What needs the parent, most urgent first, each in its requirement's color. */
+/** What needs the parent, most urgent first, each in its requirement's color: what happened, and what to do. */
 export function alertsOf(
   p: PromiseStatus,
+  { plan, name }: { plan: PromisePlan; name: string },
   skip: Requirement["key"] | null = null
 ): { say: string; tone: Tone }[] {
   return (["missed", "warn"] as const).flatMap((state) =>
     p.requirements
       .filter((r) => r.state === state && r.say && r.key !== skip)
-      .map((r) => ({ say: r.say, tone: REQ[state].tone }))
+      .map((r) => ({
+        say: [r.say, todoFor(r, plan, name)].filter(Boolean).join(" "),
+        tone: REQ[state].tone,
+      }))
   );
 }
 
@@ -180,6 +191,13 @@ export function Guarantee() {
   const { ask } = useParent();
   const g = child.guarantee;
   const p = child.promise;
+  if (child.late)
+    return (
+      <Piece title="Guarantee">
+        <p className={styles.startLead}>{NO_GUARANTEE_LATE.after}</p>
+        <More href="/terms#guarantee">Terms</More>
+      </Piece>
+    );
   if ((!g || !p) && child.failed.includes("guarantee"))
     return (
       <Piece title="Guarantee">
@@ -208,7 +226,12 @@ export function Guarantee() {
   const predicted = scoreOf(child.student).now;
   const road = roadOf(g);
   // no start yet: the sentence above already says so, so the list leaves out the start's own line
-  const alerts = alertsOf(p, child.start === "none" ? "baseline" : null);
+  const alerts = alertsOf(
+    p,
+    { plan: child.promisePlan ?? "cohort", name: child.firstName },
+    child.start === "none" ? "baseline" : null
+  );
+  const ended = !child.claim && p.state === "lost";
 
   return (
     <div className={styles.grid}>
@@ -277,6 +300,7 @@ export function Guarantee() {
             </ul>
           )
         )}
+        {ended && <p className={styles.foot}>{CLAIM_WORDS.lost}</p>}
       </Piece>
 
       <Piece
@@ -301,23 +325,26 @@ export function Guarantee() {
         </ul>
       </Piece>
 
-      <details className={`${glass} ${styles.fold} ${styles.wide}`}>
-        <summary>
-          Outcomes
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path d="M6.500 9.500l5.500 5.500 5.500-5.500" />
-          </svg>
-        </summary>
-        <ul className={styles.outcomes}>
-          {outcomes.map((o) => (
-            <li key={o.result}>
-              <b>{o.result}</b>
-              <span>{o.remedy}</span>
-            </li>
-          ))}
-        </ul>
-        <More href="/refunds">Terms</More>
-      </details>
+      {/* what a result pays is not offered once the guarantee has ended */}
+      {!ended && (
+        <details className={`${glass} ${styles.fold} ${styles.wide}`}>
+          <summary>
+            Outcomes
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6.500 9.500l5.500 5.500 5.500-5.500" />
+            </svg>
+          </summary>
+          <ul className={styles.outcomes}>
+            {outcomes.map((o) => (
+              <li key={o.result}>
+                <b>{o.result}</b>
+                <span>{o.remedy}</span>
+              </li>
+            ))}
+          </ul>
+          <More href="/refunds">Terms</More>
+        </details>
+      )}
     </div>
   );
 }

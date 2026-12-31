@@ -305,7 +305,9 @@ describe("the parent's guarantee after the plan has ended", () => {
     ]);
     expect(pageOf("guarantee", paid)).toBe("guarantee");
     expect(paid.claim?.status).toBe("approved");
-    expect(paid.claim?.say).toBe("Everything you paid goes back to the way you paid.");
+    expect(paid.claim?.say).toBe(
+      "The full amount you paid is refunded to your original payment method."
+    );
   });
 
   it("gives way to Pro's own guarantee for a student who went on to Pro, once the claim days are over", async () => {

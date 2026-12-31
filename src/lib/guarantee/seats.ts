@@ -3,7 +3,6 @@
 // class seat, never moved and never put back. Anything else is counted for the rings as well as it can be, and Admin
 // is told why it needs an eye (claim-rules.ts, needsEye). Pure.
 import { centralDay } from "@/lib/dates/test-day";
-import { LATE_STUDENT_CLASSES } from "@/lib/marketing/offer";
 import { sayDay } from "@/lib/pro-guarantee/words";
 
 export interface Seat {
@@ -34,7 +33,7 @@ export function isTheirs(
 ): boolean {
   const at = Date.parse(startsAt);
   if (seat.leftAt && at >= Date.parse(seat.leftAt)) return false;
-  if (!seat.joinedAt || LATE_STUDENT_CLASSES === "all") return true;
+  if (!seat.joinedAt) return true;
   const joined = Date.parse(seat.joinedAt);
   return at >= joined || (!!markedAt && Date.parse(markedAt) < joined);
 }
@@ -46,15 +45,15 @@ interface ClassOf {
   status: string | null;
 }
 
-/** The classes that count, how many went by before the student joined, and what the founder should know of their
- *  seats (nothing, for a plain history). */
+/** The classes that count, how many went by before the student was given their seat, when their class first met, and
+ *  what the founder should know of their seats (nothing, for a plain history). */
 export function classesSatIn<T extends ClassOf>(
   seats: readonly Seat[],
   classes: readonly T[],
   /** When each class was marked for this student, by its id. */
   markedAt: ReadonlyMap<string, string | null>,
   program?: Program | null
-): { mine: T[]; before: number; eye: string[] } {
+): { mine: T[]; before: number; firstAt: string | null; eye: string[] } {
   // a class whose SAT had come by the day this was bought is an earlier program's, as for its claim (claim-window.ts)
   const bought = program ? day(program.boughtAt) : "";
   const inOrder = [...seats].sort(
@@ -72,12 +71,9 @@ export function classesSatIn<T extends ClassOf>(
     return !!seat && isTheirs(seat, c.scheduled_start, markedAt.get(c.id));
   };
   const first = inOrder.find((s) => seatOf.has(s.cohortId));
-  const early = within.filter(
-    (c) =>
-      c.cohort_id === first?.cohortId &&
-      c.status !== "cancelled" &&
-      !!first.joinedAt &&
-      Date.parse(c.scheduled_start) < Date.parse(first.joinedAt)
+  const met = within.filter((c) => c.cohort_id === first?.cohortId && c.status !== "cancelled");
+  const early = met.filter(
+    (c) => !!first?.joinedAt && Date.parse(c.scheduled_start) < Date.parse(first.joinedAt)
   );
   const eye: string[] = [];
   const moves = inOrder.slice(1).flatMap((s) => (s.joinedAt ? [sayDay(day(s.joinedAt))] : []));
@@ -96,5 +92,11 @@ export function classesSatIn<T extends ClassOf>(
     eye.push(
       `seat dates from ${sayDay(day(first.joinedAt))}, after classes they had paid for or sat in`
     );
-  return { mine: within.filter(theirs), before: early.filter((c) => !theirs(c)).length, eye };
+  return {
+    mine: within.filter(theirs),
+    before: early.filter((c) => !theirs(c)).length,
+    firstAt:
+      met.map((c) => c.scheduled_start).sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null,
+    eye,
+  };
 }

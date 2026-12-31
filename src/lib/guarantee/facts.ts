@@ -75,7 +75,7 @@ async function classesOf(db: UntypedAdmin, userId: string, program?: Program | n
     }))
     .sort((a, b) => Date.parse(a.joinedAt ?? "") - Date.parse(b.joinedAt ?? ""));
   const satDay = program?.satDay ?? seats.at(-1)?.satDay ?? null;
-  if (!seats.length) return { meetings: [], before: 0, satDay, eye: [] };
+  if (!seats.length) return { meetings: [], before: 0, firstAt: null, satDay, eye: [] };
   const [classes, marks, workshops] = await Promise.all([
     rows<Meeting & { cohort_id: string }>(
       db
@@ -115,7 +115,7 @@ async function classesOf(db: UntypedAdmin, userId: string, program?: Program | n
     ...c,
     madeUp: c.status === "no_show" && made.has(c.scheduled_start),
   }));
-  return { meetings, before: sat.before, satDay, eye: sat.eye };
+  return { meetings, before: sat.before, firstAt: sat.firstAt, satDay, eye: sat.eye };
 }
 
 /** The student's own sessions, one to one. One their tutor never came to, or that Zoom's record leaves for the
@@ -189,13 +189,19 @@ export async function guaranteeCounts(
   now: number,
   /** The purchase it is about, for a student who bought more than one. */
   program?: Program | null
-): Promise<{ counts: GuaranteeCounts; eye: string[] }> {
+): Promise<{
+  counts: GuaranteeCounts;
+  /** When their class first met, whether or not they had their seat by then. */
+  classAt: string | null;
+  eye: string[];
+}> {
   const [taught, exams, work] = await Promise.all([
     plan === "cohort"
       ? classesOf(db, student.id, program)
       : sessionsOf(db, student.id, now).then((meetings) => ({
           meetings,
           before: 0,
+          firstAt: null,
           satDay: null,
           eye: [],
         })),
@@ -229,5 +235,5 @@ export async function guaranteeCounts(
     ...(taught.satDay ? { satDay: taught.satDay } : {}),
     ...(taught.before ? { before: taught.before } : {}),
   };
-  return { counts, eye: taught.eye };
+  return { counts, classAt: taught.firstAt, eye: taught.eye };
 }

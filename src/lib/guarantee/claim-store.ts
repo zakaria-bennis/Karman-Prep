@@ -33,6 +33,7 @@ import {
 } from "./claim-rules";
 import { givesFor } from "./claim-words";
 import { guaranteeCounts } from "./facts";
+import { boughtLate, paidFor } from "./first-class";
 import { loadOfficialStart } from "./official-start";
 
 export interface Student {
@@ -224,7 +225,7 @@ async function readAll(student: Student, now: Date) {
           new Date(of.purchase.boughtAt)
         )
       : [];
-    const { counts, eye } = await guaranteeCounts(
+    const { counts, classAt, eye } = await guaranteeCounts(
       db,
       student,
       of.plan,
@@ -245,11 +246,23 @@ async function readAll(student: Student, now: Date) {
       others.some((p) => !p.open && p.reports.some((r) => r.id === c.final_report_id));
     const claim = stands ?? claims.find((c) => !elsewhere(c)) ?? null;
     const waits = others.find((p) => p.open && !p.reports.length && (satOf(p) ?? "9999") < today);
+    const history = [...purchasesEye(bought.length, of.purchase), ...eye];
+    const { late, eye: paidEye } =
+      of.purchase?.plan === "cohort"
+        ? boughtLate({
+            paid: await paidFor(db, of.purchase),
+            firstAt: classAt,
+            satDay: of.purchase.satDay,
+            plain: !history.length,
+          })
+        : { late: false, eye: [] };
     const all: GuaranteeRead = {
       counts,
       start,
       purchase: of.purchase,
-      eye: [...purchasesEye(bought.length, of.purchase), ...eye],
+      eye: [...history, ...paidEye],
+      // one that was sent and taken in is answered, not taken back
+      late: late && !stands,
       earlierSat: stands ? null : ((waits && satOf(waits)) ?? null),
       report: of.reports[0] ?? null,
       claim: claim && claimFrom(claim),

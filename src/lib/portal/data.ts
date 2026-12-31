@@ -61,6 +61,8 @@ export interface PortalData {
   proOverdue?: true;
   /** A plan of theirs ended, and they have not put the word away (plan-word.ts). */
   planEnd?: PlanEndWord;
+  /** That Cohort had no guarantee, or it could not be read (plan-facts.ts). */
+  noGuarantee?: true;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
    *  with no limit) and the hardest level open. */
   access: { questionsLeft: number | null; maxDifficulty: number };

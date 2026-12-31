@@ -251,12 +251,13 @@ describe("the classes a student is held to", () => {
   const gauges = async () =>
     Object.fromEntries((await loadGuarantee(STUDENT, AFTER))!.gauges.map((g) => [g.key, g]));
 
-  const LATE_BUY = { plan: "cohort", satDay: "2027-03-06", boughtAt: at(13) };
+  // paid the day before the first class
+  const IN_TIME = { plan: "cohort", satDay: "2027-03-06", boughtAt: at(-1) };
 
-  it("are the ones after a late student joined, with the tests of the weeks that were left", async () => {
-    // bought and joined in the third week, after four classes. Their tutor saved those four afterwards, which marks
+  it("are the ones after their seat for someone who paid in time, with the tests of the weeks that were left", async () => {
+    // paid in time and seated in the third week, after four classes. Their tutor saved those four afterwards, which marks
     // everyone in the class now: here at one, away from three
-    m.purchase = LATE_BUY;
+    m.purchase = IN_TIME;
     t.cohort_members = [seat("k1", 14, null)];
     t.class_attendance = [0, 1, 2, 3, 9].map((i) => ({
       session_id: `s${i}`,
@@ -268,14 +269,14 @@ describe("the classes a student is held to", () => {
     open();
     const v = await loadGuarantee(STUDENT, AFTER);
     expect(v?.state).not.toBe("lost");
-    expect(v).toMatchObject({ result: "full", byHand: false });
+    expect(v).toMatchObject({ result: "full", byHand: true, late: false });
     // the workshop makes up the one class missed since
     expect((await gauges()).classes).toMatchObject({ count: 12, of: 12, done: true });
     expect((await gauges()).tests).toMatchObject({ count: 7, of: 7, done: true });
   });
 
   it("take in one marked before their seat's day, and the founder weighs a seat given back", async () => {
-    m.purchase = LATE_BUY;
+    m.purchase = IN_TIME;
     t.cohort_members = [seat("k1", 14, null)];
     t.class_attendance = [
       { session_id: "s3", student_user_id: "u1", present: true, marked_at: at(10) } as never,
@@ -285,7 +286,7 @@ describe("the classes a student is held to", () => {
     expect((await loadGuarantee(STUDENT, AFTER))?.byHand).toBe(true);
     // paid in December, and the seat dates from the third week
     t.class_attendance = [];
-    m.purchase = { ...LATE_BUY, boughtAt: "2026-12-01T00:00:00Z" };
+    m.purchase = { ...IN_TIME, boughtAt: "2026-12-01T00:00:00Z" };
     open();
     expect((await loadGuarantee(STUDENT, AFTER))?.byHand).toBe(true);
   });
@@ -323,7 +324,7 @@ describe("the classes a student is held to", () => {
     expect(await sendGuaranteeClaim(STUDENT, { reportId: REPORT }, AFTER)).toEqual({ ok: true });
     expect((await adminGuaranteeClaims())[0]).toMatchObject({
       eye: ["moved classes on February 1, 2027"],
-      behind: ["3 classes missed, 2 allowed"],
+      behind: [expect.stringMatching(/^3 live classes were missed/)],
     });
   });
 });
@@ -518,7 +519,7 @@ describe("the admin's answer", () => {
     ).toEqual({ ok: true });
     expect(t.guarantee_claims[0]).toMatchObject({ status: "approved", remedy: "refund" });
     expect(m.mail.map((x) => x.to)).toEqual(["alexandria@example.com", "parent@example.com"]);
-    expect(JSON.stringify(m.mail[0])).toContain("Everything you paid goes back");
+    expect(JSON.stringify(m.mail[0])).toContain("The full amount you paid is refunded");
     expect(m.grants).toEqual([]);
     expect(
       await decideGuaranteeClaim({ id: ID, decision: "refused", reason: "Late" }, "admin", AFTER)

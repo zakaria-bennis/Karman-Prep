@@ -3,7 +3,7 @@
 // Settings, Guarantee, for a Cohort or Private student: the same rings as Pro's, with their own rules
 // (src/lib/guarantee/claim-rules.ts, from offer.ts): what is counted, the SAT that closes it, what the family
 // gets if the score falls short, and the claim. Read when the folder opens. The design page shows a stand-in:
-//   ?gstate=...       none, working, behind, lost, high, owed, refused, sent
+//   ?gstate=...       none, working, behind, lost, high, owed, refused, sent, late
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -13,6 +13,7 @@ import type { GuaranteeView } from "@/lib/guarantee/claim-rules";
 import {
   CLAIM_WORDS as W,
   HIGHER,
+  NO_GUARANTEE_LATE,
   chooseFor,
   gaugeName,
   givesFor,
@@ -168,11 +169,33 @@ function Claim({
 }
 
 function Standing({ v, real, again }: { v: GuaranteeView; real: boolean; again: () => void }) {
+  if (v.late)
+    return (
+      <Group>
+        <div className={styles.block}>
+          <p className={styles.note}>
+            {NO_GUARANTEE_LATE.after}{" "}
+            <Link href="/terms#guarantee" className={styles.terms}>
+              {W.terms}
+            </Link>
+          </p>
+        </div>
+      </Group>
+    );
   const lost = v.state === "lost";
   // the start's own line says it already
   const behind = v.behind.filter((b) => b.key !== "baseline");
+  const needs = behind.length > 0 && (
+    <Group title={lost ? "Guarantee ended" : "Needs attention"}>
+      {behind.map((b) => (
+        <Row key={b.key} name={b.say} note={todoFor(b, v.plan) ?? undefined} />
+      ))}
+      {lost && <Say tone="problem">{W.lost}</Say>}
+    </Group>
+  );
   return (
     <>
+      {lost && needs}
       {v.startState === "none" && (
         <Group title="Starting score">
           <div className={styles.block}>
@@ -214,16 +237,10 @@ function Standing({ v, real, again }: { v: GuaranteeView; real: boolean; again: 
           <output>{satLine(v, monthDay)}</output>
         </p>
       </Group>
-      {behind.length > 0 && (
-        <Group title={lost ? "Missed" : "Needs you"}>
-          {behind.map((b) => (
-            <Row key={b.key} name={b.say} note={todoFor(b, v.plan) ?? undefined} />
-          ))}
-          {lost && <Say tone="problem">{W.lost}</Say>}
-        </Group>
-      )}
+      {!lost && needs}
       <Claim v={v} real={real} again={again} />
-      {!v.claim && (
+      {/* what a result pays is not offered once the guarantee has ended */}
+      {!v.claim && !lost && (
         <Group title={W.short}>
           {v.start !== null && v.target === null ? (
             <Row name={HIGHER} />

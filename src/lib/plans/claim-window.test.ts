@@ -287,6 +287,7 @@ describe("what the claim is for", () => {
       } as Parameters<typeof claimPurchaseOf>[0]);
     expect(of(on(LAST))).toEqual({
       id: "g-cohort",
+      ref: grant("cohort").sourceRef,
       plan: "cohort",
       satDay: SAT,
       boughtAt: "2026-12-01T00:00:00Z",

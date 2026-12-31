@@ -34,6 +34,8 @@ export function claimPlanOf(input: ClaimInput): ClaimPlan | null {
 export interface ClaimPurchase {
   /** The purchase's own id (plan_grants.id). */
   id: string;
+  /** The checkout it was paid with, or "reservation:<id>" (plan_grants.source_ref). */
+  ref: string | null;
   plan: ClaimPlan;
   satDay: string | null;
   boughtAt: string;
@@ -91,6 +93,7 @@ export function claimPurchasesOf(input: ClaimInput): ClaimPurchase[] {
       return [
         {
           id: g.id,
+          ref: g.sourceRef,
           plan: g.planId,
           satDay: satDay?.slice(0, 10) ?? null,
           boughtAt: g.startsAt,

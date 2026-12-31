@@ -359,15 +359,15 @@ async function loadChild(
     writesTo: writesTo?.first ?? null,
     letters,
     thread,
-    guarantee: guaranteeFor(
-      read?.counts.plan ?? planId,
-      official.start?.score ?? null,
-      scoreOf(s).now
-    ),
+    guarantee: read?.late
+      ? null
+      : guaranteeFor(read?.counts.plan ?? planId, official.start?.score ?? null, scoreOf(s).now),
     pro: data.proGuarantee?.standing ?? null,
-    start,
+    // nothing is asked for a guarantee they do not have
+    start: read?.late ? null : start,
     startWhy: start === "review" ? official.reviewWhy : null,
-    promise: read && statusOf(read),
+    promise: read && !read.late ? statusOf(read) : null,
+    ...(read?.late ? { late: true as const } : {}),
     promisePlan: read?.counts.plan ?? null,
     claim: read?.claim ? claimSay(read.claim) : null,
     billing,
