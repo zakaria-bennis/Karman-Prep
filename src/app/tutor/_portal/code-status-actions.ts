@@ -12,7 +12,13 @@ import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { createAdminClient } from "@/lib/supabase/server";
 import { codeStudent } from "@/lib/tutor-portal/code-student";
-import { markOwnStatusSent } from "@/lib/tutor-portal/own-sessions";
+import {
+  keepOwnDraft,
+  markOwnStatusSent,
+  ownStatusEmailed,
+} from "@/lib/tutor-portal/own-status-kept";
+import { MOST_HOMEWORK } from "@/lib/tutor-portal/code-status";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import type { Done } from "./actions";
 
 /** Statuses a tutor may send in a day. */
@@ -25,7 +31,18 @@ const studentClerkId = z.string().min(1).max(64);
 const text = z.string().trim().min(1).max(3800);
 /** The session it is about, when it is one on their Schedule. */
 const sessionId = z.string().uuid().optional();
-const keepInput = z.object({ studentClerkId, text, sessionId });
+const how = z.enum(["mail", "copy"]);
+const keepInput = z.object({ studentClerkId, text, sessionId, how });
+const SKILLS = new Set(SKILLS72.map((k) => k.name));
+const draftInput = z.object({
+  studentClerkId,
+  sessionId: z.string().uuid(),
+  text: z.string().max(3800).nullable(),
+  homework: z
+    .array(z.string().refine((x) => SKILLS.has(x)))
+    .max(MOST_HOMEWORK)
+    .nullable(),
+});
 const sendInput = z.object({
   studentClerkId,
   text,
@@ -66,8 +83,25 @@ export async function actionKeepCodeStatus(raw: z.infer<typeof keepInput>): Prom
   if (typeof who === "string") return { ok: false, error: who };
   if (!(await keep(who.caller.userId, who.studentUserId, parsed.data.text)))
     return { ok: false, error: "It wasn't kept here. The copy you have is fine." };
-  if (parsed.data.sessionId) await markOwnStatusSent(who.caller.userId, parsed.data.sessionId);
+  const { sessionId: id, text: words } = parsed.data;
+  if (id) await markOwnStatusSent(who.caller.userId, id, words, parsed.data.how);
   return { ok: true, value: undefined };
+}
+
+/** The tutor's changes to a status they have not sent, kept as they type. */
+export async function actionKeepCodeDraft(raw: z.infer<typeof draftInput>): Promise<Done> {
+  const unkept = "Your changes weren't kept. Try again.";
+  const parsed = draftInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: unkept };
+  const who = await codeStudent(parsed.data.studentClerkId);
+  if (typeof who === "string") return { ok: false, error: who };
+  const { sessionId: id, text: words, homework } = parsed.data;
+  const kept = await keepOwnDraft(
+    { tutorUserId: who.caller.userId, studentUserId: who.studentUserId },
+    id,
+    words === null && homework === null ? null : { text: words, homework }
+  );
+  return kept ? { ok: true, value: undefined } : { ok: false, error: unkept };
 }
 
 export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Promise<Done> {
@@ -82,6 +116,9 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
   const who = await codeStudent(student);
   if (typeof who === "string") return { ok: false, error: who };
   const { caller, studentUserId } = who;
+  // from another tab, or a page left open
+  if (parsed.data.sessionId && (await ownStatusEmailed(caller.userId, parsed.data.sessionId)))
+    return { ok: false, error: "This status has already been sent." };
   const taken = await takeAsk(`status-sent:${caller.clerkId}`, SENT_A_DAY);
   if (!taken.ok)
     return { ok: false, error: "It couldn't be sent just now. Open it in your own email instead." };
@@ -125,6 +162,7 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     return { ok: false, error: "It didn't send. Try again, or open it in your own email." };
   }
   await keep(caller.userId, studentUserId, body);
-  if (parsed.data.sessionId) await markOwnStatusSent(caller.userId, parsed.data.sessionId);
+  if (parsed.data.sessionId)
+    await markOwnStatusSent(caller.userId, parsed.data.sessionId, body, "karman");
   return { ok: true, value: undefined };
 }

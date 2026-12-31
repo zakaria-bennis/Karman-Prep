@@ -17,6 +17,7 @@ import { PlanOff, planOff } from "./PlanOff";
 import { sessionWhen } from "./Statuses";
 import { Blank } from "./TeachList";
 import { Face, useStudentById, useTutor } from "./tutorData";
+import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -41,6 +42,7 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
   const data = useTutor();
   const student = useStudentById()(of.studentId);
   const [got, again] = useStudentView(student?.clerkId ?? "");
+  const refresh = useQuietRefresh();
   const [missing, setMissing] = useState(false);
   const close = () => onGo({ page: "statuses" });
   const back = { label: "Statuses", go: close };
@@ -63,7 +65,15 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
         />
       </Sheet>
       {got.state === "ready" ? (
-        <CodeStatus v={got.view} session={of.id} onKept={again} />
+        <CodeStatus
+          v={got.view}
+          session={of.id}
+          onKept={() => {
+            again();
+            // the list behind it moves it to Sent
+            refresh();
+          }}
+        />
       ) : got.state === "loading" ? (
         <Blank />
       ) : (

@@ -248,15 +248,6 @@ export async function cancelOwnSession(tutorUserId: string, id: string): Promise
   return !error && (data ?? []).length > 0;
 }
 
-export async function markOwnStatusSent(tutorUserId: string, id: string): Promise<void> {
-  await db()
-    .from("tutor_own_sessions")
-    .update({ status_sent_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("tutor_user_id", tutorUserId)
-    .is("status_sent_at", null);
-}
-
 /** The session's transcript: the one kept, else fetched from the tutor's Zoom now and kept. */
 export async function ownTranscript(tutorUserId: string, id: string): Promise<string | null> {
   const d = db();

@@ -77,6 +77,20 @@ export interface TutorSession {
   recording?: RecordingView;
 }
 
+/** A tutor's changes to a status not sent yet, each null when not touched. */
+export interface OwnDraft {
+  text: string | null;
+  homework: string[] | null;
+}
+/** From Karman, opened in the tutor's own email, or copied. */
+export type SentHow = "karman" | "mail" | "copy";
+export interface OwnSent {
+  at: string;
+  /** Null: sent before the words were kept. */
+  text: string | null;
+  how: SentHow | null;
+}
+
 export interface TutorClass {
   id: string;
   name: string;
@@ -280,6 +294,15 @@ export interface StudentView {
     zoom: boolean;
     /** What stands between their Zoom and its transcripts. Null: nothing. */
     gap: ZoomGap | null;
-    held: { id: string; start: string; minutes: number; written: string | null; sent: boolean }[];
+    held: {
+      id: string;
+      start: string;
+      minutes: number;
+      written: string | null;
+      /** The tutor's own changes, not sent yet. */
+      draft: OwnDraft | null;
+      /** Null: not sent yet. */
+      went: OwnSent | null;
+    }[];
   };
 }
