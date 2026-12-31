@@ -187,6 +187,11 @@ describe("a Cohort purchase in the parent view", () => {
     expect(view.failed).toEqual(expect.arrayContaining(["settings", "seats"]));
   });
 
+  it("leaves the student's past questions unread: a parent's page never shows them", async () => {
+    await viewWithSat("2027-03-06");
+    expect(vi.mocked(loadPortalData).mock.lastCall?.[2]).toEqual({ sittings: "none" });
+  });
+
   it("tells the parent when Pro will stop before the new SAT date, and only then", async () => {
     expect((await viewWithSat("2027-06-05")).child).not.toHaveProperty("proUntil");
     const ask = { date: "2027-06-05", until: "2027-05-01", over: false, hours: false, tutor: true };
