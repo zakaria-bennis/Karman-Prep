@@ -7,13 +7,13 @@ const of = (kind: Task["kind"], n: number) =>
 
 describe("the lines on Today", () => {
   it("keeps a busy day to a few lines, in order", () => {
-    const lines = linesOf([...of("status", 8), ...of("flag", 11), ...of("homework", 6)]);
+    const lines = linesOf([...of("status", 8), ...of("flag", 11), ...of("homework", 1)]);
     expect(lines.map((l) => [l.id, l.tasks?.length])).toEqual([
       ["status 0", undefined],
       ["status 1", undefined],
       ["all status", 6],
       ["all flag", 11],
-      ["all homework", 6],
+      ["homework 0", undefined],
     ]);
   });
 

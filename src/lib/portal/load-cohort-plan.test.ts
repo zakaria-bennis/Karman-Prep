@@ -191,11 +191,16 @@ describe("before Pro opens, exactly what a Free student has", () => {
     study_plans: [{ user_id: MADE_UP.userId, started_on: addDayKey(today, -days), focus: null }],
   });
 
-  it.each([
+  // one page load after another is slow on a busy machine: each day is its own test
+  describe.each([
     ["in full", { starts: 90 }],
     ["with the deposit", { starts: 60, deposit: true }],
-  ] as const)("%s: the same page, on day 1, day 4 and in week 5", async (_, seat) => {
-    for (const days of [0, 3, 30]) {
+  ] as const)("%s, the same page", (_, seat) => {
+    it.each([
+      ["on day 1", 0],
+      ["on day 4", 3],
+      ["in week 5", 30],
+    ] as const)("%s", async (_when, days) => {
       const free = await open({ ...seat, refunded: true, placed: false, more: startedOn(days) });
       for (const placed of [false, true]) {
         const seen = await open({ ...seat, placed, more: startedOn(days) });
@@ -203,7 +208,7 @@ describe("before Pro opens, exactly what a Free student has", () => {
         expect(seen.data.homework?.weekNow).toBe(free.data.homework?.weekNow);
         expect(seen.tasks).toEqual(free.tasks);
       }
-    }
+    });
   });
 
   it("the first days are open and the rest wait behind the trial", async () => {

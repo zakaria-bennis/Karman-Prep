@@ -19,6 +19,7 @@ vi.mock("./actions", () => ({
   actionAssignClass: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("./homework-actions", () => ({ actionGiveOffers: vi.fn() }));
 vi.mock("./teach-actions", () => ({ actionSaveNote: vi.fn() }));
 vi.mock("./plan-actions", () => ({ actionSavePlan: vi.fn() }));
 vi.mock("./Dishonesty", () => ({ Dishonesty: () => null }));
@@ -30,20 +31,20 @@ vi.mock("./tutorData", async (real) => ({
   useTutor: () => h.tutor,
 }));
 
-import AllHomework from "./AllHomework";
+import Homework from "./Homework";
 import StudentPage from "./StudentPage";
 
 beforeEach(() => {
   h.tutor.kind = "affiliate";
   h.tutor.seats = seats;
-  h.tutor.students = [{ id: "u1", clerkId: "k1", name: "Ken Walker", homeworkOpen: 0 }];
+  h.tutor.students = [{ id: "u1", clerkId: "k1", name: "Ken Walker", homework: "none" }];
 });
 afterEach(cleanup);
 
 describe("an outside tutor with no running plan", () => {
   it.each([
     ["a student's page", (go: () => void) => <StudentPage clerkId="k1" onGo={go} />],
-    ["Homework", (go: () => void) => <AllHomework onGo={go} />],
+    ["Homework", (go: () => void) => <Homework onGo={go} />],
   ])("%s says it is the plan, and leads to Code", async (_, page) => {
     const go = vi.fn();
     render(page(go));
