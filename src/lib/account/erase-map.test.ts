@@ -104,7 +104,7 @@ describe("deleting a person", () => {
     for (const [c, why] of Object.entries(STAFF))
       if (!why)
         expect(theirs, c).toMatch(
-          new RegExp(`'${c.split(".")[0]}\\.|update public\\.${c.split(".")[0]}\\b`)
+          new RegExp(`'${c.split(".")[0]}\\.|(update|delete from) public\\.${c.split(".")[0]}\\b`)
         );
   });
 });

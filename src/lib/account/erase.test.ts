@@ -43,6 +43,12 @@ vi.mock("./deleted-told", () => ({
   whoToTell: async () => (told.push("read"), null),
   tellDeleted: async () => void told.push(`told after ${said.at(-1)}`),
 }));
+vi.mock("@/lib/apply/store", () => ({
+  removeFilesOfTutor: async (id: string, email: string) => {
+    said.push(`application: ${id} ${email}`);
+    if (removeError) throw new Error(removeError.message);
+  },
+}));
 vi.mock("@/lib/recordings/erase", () => ({
   removeRecordings: async (_: unknown, id: string) => said.push(`recordings: ${id}`),
 }));
@@ -103,11 +109,40 @@ describe("erasePerson", () => {
   });
 
   it("a tutor's own rows go another way, and what they recorded for a student stays", async () => {
-    rowsOf.users = [{ clerk_id: "user_1", role: "tutor" }];
+    rowsOf.users = [{ clerk_id: "user_1", role: "tutor", email: "theo@example.com" }];
     expect(await erasePerson("u")).toEqual({ signInGone: true });
-    expect(said).toEqual(["staff check", "staff rows", "sign-in"]);
-    rpcError = { check: { message: "erase_person: pay" } };
-    await expect(erasePerson("u")).rejects.toThrow(/still owed pay/);
+    expect(said).toEqual([
+      "staff check",
+      "application: u theo@example.com",
+      "staff rows",
+      "sign-in",
+    ]);
+  });
+
+  it("says in words what is still open in a tutor's pay, and deletes nothing", async () => {
+    rowsOf.users = [{ clerk_id: "user_1", role: "tutor", email: "theo@example.com" }];
+    for (const [code, words] of [
+      ["pay", /still owed pay/],
+      ["status", /status has not gone out/],
+      ["missed", /student missed a session/],
+      ["undecided", /waits on Today/],
+    ] as const) {
+      said.length = 0;
+      rpcError = { check: { message: `erase_person: ${code}` } };
+      await expect(erasePerson("u")).rejects.toThrow(words);
+      expect(said).toEqual(["staff check"]);
+    }
+  });
+
+  it("a tutor stays, and it is said, when a file of their application could not be deleted", async () => {
+    rowsOf.users = [{ clerk_id: "user_1", role: "tutor", email: "theo@example.com" }];
+    removeError = { message: "down" };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const why = await erasePerson("u").catch((e: unknown) => e);
+    expect(why).toBeInstanceOf(CannotErase);
+    expect((why as Error).message).toMatch(/could not all be deleted/);
+    expect(said).not.toContain("staff rows");
+    expect(said).not.toContain("sign-in");
   });
 
   it("deletes nothing while a plan still charges, and says why", async () => {

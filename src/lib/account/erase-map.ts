@@ -57,10 +57,6 @@ export const KEPT: Record<string, string> = {
   "family_messages.author_user_id": "an id; the messages go with the family",
   "tutor_parent_messages.author_user_id": "an id; the messages go with the family",
   "scholarship_claim_events.actor_user_id": "an id, on a money decision",
-  "tutor_applications.email":
-    "an adult's application to teach, deleted with its files in /admin/applications",
-  "tutor_applications.phone":
-    "an adult's application to teach, deleted with its files in /admin/applications",
   "student_email_settings.daily_email": "a switch, not an address",
 };
 
@@ -72,8 +68,9 @@ export const GOES_WITH: Record<string, string> = {
   "question_responses.student_id": "quiz_attempts",
 };
 
-/** Columns that hold a tutor's, a teacher's or our own id. They stay when a student or a parent is deleted. When a
- *  tutor or a teacher is (erase_staff), the ones named here stay too, and why; the function sees to the rest. */
+/** Columns that hold a tutor's, a teacher's or our own id, and an application to teach. They stay when a student or a
+ *  parent is deleted. When a tutor or a teacher is (erase_staff), the ones named here stay too, and why; the function
+ *  sees to the rest. An application's two files go just before it does (removeFilesOfTutor, src/lib/apply/store.ts). */
 const RECORD = "an id, on a student's own record";
 const PAID = "the record of what they were paid";
 const OURS = "an id of ours, not a tutor's or a teacher's";
@@ -106,6 +103,9 @@ export const STAFF: Record<string, string | null> = {
   "session_transcripts.tutor_user_id": RECORD,
   "sessions.pay_approved_by_user_id": PAID,
   "status_email_log.tutor_user_id": RECORD,
+  "tutor_applications.account_user_id": null,
+  "tutor_applications.email": null,
+  "tutor_applications.phone": null,
   "tutor_affiliates.tutor_user_id": "an id; the code stops and the students leave",
   "tutor_assignments.tutor_user_id": RECORD,
   "tutor_calendars.account_email": null,

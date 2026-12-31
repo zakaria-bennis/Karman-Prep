@@ -81,7 +81,7 @@ export async function openTutorAccount(clerkId: string, now = new Date()): Promi
   const db = untypedAdmin();
   const { data: used, error } = await db
     .from("tutor_applications")
-    .update({ account_opened_at: now.toISOString() })
+    .update({ account_opened_at: now.toISOString(), account_user_id: userId })
     .eq("id", applicationId)
     .eq("status", "accepted")
     .is("account_opened_at", null)
@@ -96,7 +96,10 @@ export async function openTutorAccount(clerkId: string, now = new Date()): Promi
     .select("id");
   if (roleError || made?.length !== 1) {
     // given back, so the next press can try again
-    await db.from("tutor_applications").update({ account_opened_at: null }).eq("id", applicationId);
+    await db
+      .from("tutor_applications")
+      .update({ account_opened_at: null, account_user_id: null })
+      .eq("id", applicationId);
     throw new Error(`open account: ${roleError?.message ?? "the role did not change"}`);
   }
   await later(() => welcomeTeam(userId));

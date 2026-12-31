@@ -1,5 +1,6 @@
 -- Deletes a tutor or a member of a school's staff, as erase_person does a student or a parent. Refused while someone
--- still counts on them: a session or a student, pay that is owed, a plan that charges, a school with no other admin.
+-- still counts on them: a session or a student, pay that is owed or not recorded yet, a plan that charges, a school
+-- with no other admin. Their application to teach goes too; its files go first (src/lib/account/erase.ts).
 -- What they wrote for a student (statuses, messages, homework) stays with that student, with no name on it, and so do
 -- the records of what they were paid. Everything only they used goes. It can be run again.
 create or replace function public.erase_staff(p_user uuid, p_check boolean default false) returns void
@@ -43,6 +44,62 @@ begin
   ) then
     raise exception 'erase_person: teaching';
   end if;
+  -- Pay, by the rules of src/lib/tutor-pay and src/lib/attendance. The pay of a session is its sessions row, whatever
+  -- became of the session: one the student missed is paid too. A class has no pay.
+  -- 1. The founder has not decided yet what became of a session, so nor whether it is paid.
+  if exists (
+    select 1 from public.bookings b
+    join public.session_attendance a on a.booking_id = b.id
+    where b.tutor_id = p_user and b.cohort_id is null and b.status <> 'cancelled' and a.settled_at is null
+  ) then
+    raise exception 'erase_person: undecided';
+  end if;
+  -- 2. A session that is over and has no status: the status makes its pay.
+  if exists (
+    select 1 from public.bookings b
+    left join public.session_attendance a on a.booking_id = b.id
+    left join public.sessions s on s.id = b.session_id
+    where b.tutor_id = p_user and b.cohort_id is null and b.scheduled_end <= now()
+      and b.status not in ('cancelled', 'no_show')
+      and not (b.status = 'scheduled' and coalesce(a.outcome, '') in ('tutor_absent', 'not_held'))
+      and b.recap_email_sent is not true
+      and coalesce(s.payout_status, 'not_eligible') = 'not_eligible'
+  ) then
+    raise exception 'erase_person: status';
+  end if;
+  -- 3. A missed session the hourly job has still to pay: it looks seven days back, and pays one only if nobody came.
+  if exists (
+    select 1 from public.bookings b
+    left join public.sessions s on s.id = b.session_id
+    where b.tutor_id = p_user and b.cohort_id is null and b.status = 'no_show'
+      and b.scheduled_end > now() - interval '7 days'
+      and coalesce(s.payout_status, 'not_eligible') = 'not_eligible'
+      and not exists (select 1 from public.session_attendance a where a.booking_id = b.id)
+      and not exists (
+        select 1 from public.bookings o
+        where o.session_id = b.session_id and o.status in ('scheduled', 'completed')
+      )
+  ) then
+    raise exception 'erase_person: missed';
+  end if;
+  -- 4. Pay that is recorded and has not reached them. Pay on hold counts, unless the founder decided that the session
+  --    was not held: that is never paid.
+  if exists (
+    select 1 from public.sessions s
+    where s.tutor_id = p_user and s.status <> 'cancelled' and s.payout_status::text = any (owed)
+      and not (s.pay_held_at is not null and coalesce((
+        select bool_and(coalesce(a.outcome in ('tutor_absent', 'not_held') and a.settled_at is not null, false))
+        from public.bookings b
+        left join public.session_attendance a on a.booking_id = b.id
+        where b.session_id = s.id and b.status <> 'cancelled'
+      ), false))
+  ) or exists (
+    select 1 from public.payout_requests
+    where tutor_user_id = p_user and paid_at is null and cancelled_at is null
+  ) then
+    raise exception 'erase_person: pay';
+  end if;
+  -- after the pay: a tutor can send a status only while the student is still theirs
   if exists (
     select 1 from public.tutor_assignments where tutor_user_id = p_user and ended_at is null
   ) or exists (
@@ -50,18 +107,6 @@ begin
     where tutor_user_id = p_user and status <> 'completed' and archived_at is null
   ) then
     raise exception 'erase_person: students';
-  end if;
-  if exists (
-    select 1 from public.bookings
-    where tutor_id = p_user and status = 'completed' and payout_status::text = any (owed)
-  ) or exists (
-    select 1 from public.sessions
-    where tutor_id = p_user and status = 'completed' and payout_status::text = any (owed)
-  ) or exists (
-    select 1 from public.payout_requests
-    where tutor_user_id = p_user and paid_at is null and cancelled_at is null
-  ) then
-    raise exception 'erase_person: pay';
   end if;
   if exists (
     select 1 from public.school_members m
@@ -94,6 +139,14 @@ begin
   update public.tutor_affiliate_redemptions set removed_at = now(), removed_by = 'admin' where removed_at is null
     and affiliate_id in (select id from public.tutor_affiliates where tutor_user_id = p_user);
   delete from public.tutor_own_sessions where tutor_user_id = p_user and starts_at > now();
+
+  -- their application to teach, by the account it opened or their exact email, and their name in the log about it
+  with gone as (
+    delete from public.tutor_applications
+    where account_user_id = p_user or lower(email) = lower(who.email)
+    returning id
+  )
+  update public.admin_activity set words = 'Deleted' where subject in (select 'apply:' || id from gone);
 
   delete from public.marketing_leads where lower(email) = lower(who.email);
   delete from public.crm_contacts where contact_key in (lower(btrim(who.email)), 'user:' || p_user);

@@ -61,6 +61,9 @@ it("opens a tutor account for the email that was accepted, and uses the applicat
   expect(await openTutorAccount("c1")).toBe("tutor");
   const writes = t.ops.filter((o) => o.action === "update").map((o) => o.table);
   expect(writes).toEqual(["tutor_applications", "users"]);
+  expect(t.ops.find((o) => o.action === "update")!.payload).toMatchObject({
+    account_user_id: "u1",
+  });
   expect(roleWrites()[0].payload).toEqual({ role: "tutor" });
   expect(t.welcome).toHaveBeenCalledWith("u1");
 });
@@ -104,5 +107,7 @@ it("two presses open one, and a role that did not change gives the application b
   expect(roleWrites()).toEqual([]);
   holds({ roleSet: false });
   await expect(openTutorAccount("c1")).rejects.toThrow(/did not change/);
-  expect(t.ops.at(-1)).toMatchObject({ payload: { account_opened_at: null } });
+  expect(t.ops.at(-1)).toMatchObject({
+    payload: { account_opened_at: null, account_user_id: null },
+  });
 });

@@ -12,7 +12,7 @@ const GOES: Record<string, string> = {
   student: "Their answers, scores, messages, reports and sign-in are deleted for good.",
   parent: "Their messages, settings and sign-in are deleted for good. Their student stays.",
   staff:
-    "Their name, private notes, settings, connected accounts and sign-in are deleted for good.",
+    "Their name, private notes, settings, connected accounts and sign-in are deleted for good. So is their application to teach, with its resume and video.",
 };
 const FAMILY =
   "Payment records stay for 7 years, with no name on them. Zoom keeps its own recordings: delete those there.";

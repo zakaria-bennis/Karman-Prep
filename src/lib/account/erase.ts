@@ -1,10 +1,12 @@
 import "server-only";
-// Deletes a person for good: a student's or a parent's files, then every row about them (erase_person, or erase_staff
-// for a tutor or a school's staff; the newest migration that defines each), then their sign-in. Payments stay, with no name on them, as the privacy page says. Each
-// step can be run again, so a press that stopped half way is finished by the next one.
+// Deletes a person for good: their files (a tutor's are those of their application to teach), then every row about them
+// (erase_person, or erase_staff for a tutor or a school's staff; the newest migration that defines each), then their
+// sign-in. Payments stay, with no name on them, as the privacy page says. Each step can be run again, so a press that
+// stopped half way is finished by the next one.
 import { clerkClient } from "@clerk/nextjs/server";
 import { pictureFolders } from "@/lib/chat/own-picture";
 import { BUCKET as REPORTS } from "@/lib/score-reports/store";
+import { removeFilesOfTutor } from "@/lib/apply/store";
 import { removeRecordings } from "@/lib/recordings/erase";
 import { getPrivateFileStore, type StorageDriver } from "@/lib/scholarship/storage";
 import { tellDeleted, whoToTell } from "./deleted-told";
@@ -21,7 +23,13 @@ const WHY: Record<string, string> = {
   teaching:
     "They have a session or a class coming up. Move or cancel it first, so their students know.",
   students: "They still have students. Give each one another tutor first.",
-  pay: "They are still owed pay. Settle it in Money first.",
+  undecided:
+    "A session of theirs waits on Today for you to say what became of it. Decide it first: their pay depends on it.",
+  status:
+    "A session of theirs is over and its status has not gone out, so its pay is not recorded yet. The status has to go out first.",
+  missed:
+    "Their student missed a session, and its pay is not recorded yet. That happens within the hour. Try again then.",
+  pay: "They are still owed pay for a session, one that was held or one the student missed. Settle it in Money first.",
   school: "They are their school's only admin. Make someone else an admin first.",
   claim: "They have a guarantee claim waiting. Decide it first.",
 };
@@ -107,12 +115,23 @@ async function removeFiles(db: UntypedAdmin, userId: string, clerkId: string) {
     }
 }
 
+async function removeApplication(userId: string, email: string) {
+  try {
+    await removeFilesOfTutor(userId, email);
+  } catch (e) {
+    console.error("[erase] application", e instanceof Error ? e.message : "");
+    throw new CannotErase(
+      "The files of their application to teach could not all be deleted, so their account is still here. Try again."
+    );
+  }
+}
+
 /** Says whether the sign-in went too; when it did not, pressing again finishes it. */
 export async function erasePerson(userId: string): Promise<{ signInGone: boolean }> {
   const db = untypedAdmin();
   const { data: who, error } = await db
     .from("users")
-    .select("clerk_id, role")
+    .select("clerk_id, role, email")
     .eq("id", userId)
     .maybeSingle();
   if (error) throw new Error(`erase: ${error.message}`);
@@ -122,8 +141,9 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   if (await stillCharging(db, who.clerk_id)) throw new CannotErase(WHY.plan);
   // read while the rows are there; told once they are gone
   const told = await whoToTell(userId);
-  // what a tutor recorded or sent belongs to the student it was for
+  // what a tutor recorded or sent belongs to the student it was for; what they applied with is their own
   if (!staff) await removeFiles(db, userId, who.clerk_id);
+  else await removeApplication(userId, who.email);
   await erase(db, userId, false, staff);
   await tellDeleted(told, false);
   try {
