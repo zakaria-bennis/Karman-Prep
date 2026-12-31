@@ -29,7 +29,7 @@ import { studentSettings } from "./student-settings";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
 import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
-import { dailyTenDay } from "@/lib/daily-ten/day";
+import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
 import { begunOf, type OpenRunRow } from "./begun";
 import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
@@ -192,6 +192,7 @@ async function keptDays(rows: StudentRows): Promise<string[] | null> {
       ],
       plan: account.study_plan_days,
       saved,
+      zone: safeTimeZone(account.time_zone),
     });
   } catch (error) {
     console.error("[streak] kept days not read", error instanceof Error ? error.message : error);
@@ -505,11 +506,14 @@ export async function loadPortalData(
   const examCounted = examAnswersCounted(examAnswers, examSittings);
   const exams = scoredExams({ runs, sittings: examSittings }, examCounted.answered);
   const kept = await early.kept;
+  const zone = safeTimeZone(account?.time_zone);
+  const ownDay = { day: dayKeyIn(new Date(nowMs), zone), zone };
   // the ones still open too: what the characters' challenges count is counted as it is answered
   const allRuns = await rows.runs.catch(() => []);
   const student = buildStudent({
     nowMs,
     kept: kept ?? [],
+    ownToday: ownDay.day,
     answers: every,
     counted: [
       ...(await early.otherRunAnswers),
@@ -544,7 +548,7 @@ export async function loadPortalData(
   const challengeDay = challengeDayKey(new Date(nowMs));
   const answeredToday = challenges.filter((c) => c.day === challengeDay).map((c) => c.subject);
   const done = {
-    dailyDone: doneToday(daily, nowMs),
+    dailyDone: doneToday(daily, ownDay.day),
     challengeDone: new Set(answeredToday).size >= CHALLENGE_SUBJECTS.length,
   };
   const forPlan =
@@ -609,7 +613,7 @@ export async function loadPortalData(
   const bookedUnread =
     (ctx.placedInClass || (plan !== "practice" && ctx.showCalendar)) &&
     (!calendar || calendar.unread.booked);
-  const begun = begunOf(await early.open, dailyTenDay(new Date(nowMs)));
+  const begun = begunOf(await early.open, ownDay.day);
   // the class's homework took over from the plan: what they did on it stays
   const ownPieces = plan === "cohort" && !ctx.ownPlan ? ownDone(account, runs, begun, nowMs) : [];
   const homework = setWork && {
@@ -656,7 +660,7 @@ export async function loadPortalData(
       }),
     firstName: ctx.firstName,
     name: [ctx.firstName, ctx.lastName].filter(Boolean).join(" ") || ctx.firstName || "",
-    today: { ...done, kept: kept && kept.includes(today) },
+    today: { ...done, kept: kept && kept.includes(ownDay.day), own: ownDay },
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
     workshops,
     meetings: ctx.meetings,
@@ -670,7 +674,7 @@ export async function loadPortalData(
     ...(ctx.placedInClass ? { inClass: true } : { refundedChat: ctx.refundedChat }),
     streak: student.streak?.current ?? 0,
     bestStreak: student.streak?.longest ?? 0,
-    freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, today) : null,
+    freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, ownDay.day) : null,
     schedule,
     rewards,
     challenges: countsOf(allRuns, runAnswers, rewards.multiplier.held),

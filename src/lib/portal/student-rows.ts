@@ -75,6 +75,7 @@ export type ExamSitting = {
 /** What is kept under the account's own id. */
 export type AccountRows = {
   goal_sat_score: number | null;
+  time_zone?: string | null;
   diagnostic_results: { taken_at: string; score_range_low: number; score_range_high: number }[];
   lesson_progress: LessonRow[];
   study_plans: { started_on: string; focus: Focus | null } | null;
@@ -83,7 +84,7 @@ export type AccountRows = {
   tutor_own_sessions: OwnSessionRow[];
 };
 const ACCOUNT = [
-  "goal_sat_score",
+  "goal_sat_score, time_zone",
   "diagnostic_results(taken_at, score_range_low, score_range_high)",
   `lesson_progress(${LESSON_COLUMNS})`,
   "study_plans(started_on, focus)",

@@ -39,3 +39,14 @@ it("leaves it alone on the same day, on the design page, and under a quiz", () =
   leaveScreen(quiz);
   expect(refresh).not.toHaveBeenCalled();
 });
+
+it("turns over at the student's own midnight too", () => {
+  // half past two in New York is the same new day; half past eleven at night in Los Angeles is the old one
+  const own = (zone: string) => ({ day: "2026-12-27", zone });
+  renderHook(() => useNewDay("2026-12-28", own("America/Los_Angeles")));
+  back();
+  expect(refresh).not.toHaveBeenCalled();
+  renderHook(() => useNewDay("2026-12-28", own("America/New_York")));
+  back();
+  expect(refresh).toHaveBeenCalledOnce();
+});

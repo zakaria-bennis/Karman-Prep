@@ -3,7 +3,7 @@
  * Daily 10 until it's done for the day, then the next assignment leads).
  *
  * The quiz flows (claude/overnight-quiz-7856ae) save each Daily 10 as a `quiz_runs` row with
- * kind 'daily-ten' and run_key 'daily-ten:<YYYY-MM-DD>', the Central day (daily-ten/day.ts). The table is
+ * kind 'daily-ten' and run_key 'daily-ten:<YYYY-MM-DD>', the student's own day (own-day.ts). The table is
  * read when it exists; before that merge, the Daily 10 simply counts as not done.
  */
 import "server-only";
@@ -42,6 +42,6 @@ export async function dailyTenDays(clerkId: string): Promise<string[]> {
   return daysOfDailyTens((data ?? []) as Finished[]);
 }
 
-export function doneToday(days: readonly string[], nowMs = Date.now()): boolean {
-  return days.includes(dayKey(nowMs));
+export function doneToday(days: readonly string[], today: string): boolean {
+  return days.includes(today);
 }
