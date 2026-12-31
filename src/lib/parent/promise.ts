@@ -9,6 +9,7 @@
  *             total; at most CLASSES_MAY_MISS may be missed. Private: every
  *             session, so none may be missed. A cohort student's absence is the tutor's mark in
  *             class_attendance (withClassAttendance); a class with no mark is not counted as missed.
+ *             One class made up at a workshop counts as attended (src/lib/guarantee/make-up.ts).
  *   tests     one full-length exam each week from the first class or session, counted at the exam's
  *             real finish time (weeklyTestTimes). Diagnostics and the placement exam are not weekly
  *             tests. The Cohort may take one a week late (GUARANTEE.lateTestsAllowed); Private may not.
@@ -32,7 +33,7 @@ export interface PromiseInput {
   plan: PromisePlan;
   now: number;
   /** Classes (Cohort) or 1:1 sessions (Private) that have ended, with their status. */
-  held: readonly { startsAt: string; status: string }[];
+  held: readonly { startsAt: string; status: string; madeUp?: boolean }[];
   /** The first class or session, held or not; null before anything is booked. */
   firstAt: string | null;
   /** Finished full-length exams. */
@@ -92,7 +93,8 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
   );
 
   // classes or sessions
-  const missedClasses = input.held.filter((s) => s.status === "no_show").length;
+  const gone = input.held.filter((s) => s.status === "no_show");
+  const missedClasses = gone.filter((s) => !s.madeUp).length;
   const attended = input.held.length - missedClasses;
   const allowed = cohort ? CLASSES_MAY_MISS : 0;
   const classesName = cohort ? "Classes" : "Sessions";
@@ -115,7 +117,12 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
       name: classesName,
       value: `${attended} of ${input.held.length}`,
       state: cohort && left === 0 ? "warn" : "ok",
-      say: cohort && left === 0 && missedClasses > 0 ? "No more classes can be missed" : "",
+      say:
+        cohort && left === 0 && missedClasses > 0
+          ? "No more classes can be missed"
+          : gone.length > missedClasses
+            ? "One class made up at a workshop"
+            : "",
     });
   }
 

@@ -10,6 +10,7 @@ import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows } from "./db";
+import { madeUp, workshopsJoined } from "@/lib/guarantee/make-up";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
 export type Risk = "fine" | "watch" | "lost" | "unknown";
@@ -123,6 +124,8 @@ export interface ClassMember {
   predicted: number | null;
   attended: number | null;
   missed: number | null;
+  /** Of those, the ones made up at a workshop: they count as attended for the guarantee. */
+  madeUp: number;
   risk: Risk;
   guarantee: GuaranteeStatus | null;
   /** The start's standing: "unknown" when it could not be read, never shown as no start. */
@@ -184,9 +187,10 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
     : [];
   const clerkIds = users.map((u) => u.clerk_id);
   // the guarantee's official start (placement exam or a score report that counts), never practice
-  const [starts, scores] = await Promise.all([
+  const [starts, scores, joined] = await Promise.all([
     loadOfficialStarts(db, clerkIds).catch(() => null as Map<string, StartState> | null),
     loadScoredExams(db, clerkIds, "admin-class").catch(() => new Map<string, ScoredExam[]>()),
+    workshopsJoined(db, ids).catch(() => null),
   ]);
   const held = sessions.filter(
     (s) => s.status !== "cancelled" && Date.parse(s.scheduled_start) < now
@@ -227,7 +231,9 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
         return s.zoom_attended_emails.some((e) => e.toLowerCase() === email);
       });
       const attended = recorded.length ? was.filter((w) => w === true).length : null;
-      const missed = recorded.length ? was.filter((w) => w === false).length : null;
+      const gone = recorded.filter((_, i) => was[i] === false).map((s) => s.scheduled_start);
+      const missed = recorded.length ? gone.length : null;
+      const made = madeUp(gone, joined?.get(m.user_id) ?? []).size;
       const predicted = predictionOf((u && scores.get(u.clerk_id)) ?? [], now).now;
       return {
         id: m.user_id,
@@ -237,7 +243,8 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
         predicted,
         attended,
         missed,
-        risk: attendanceRisk(missed),
+        madeUp: made,
+        risk: attendanceRisk(missed === null ? null : missed - made),
         guarantee: guaranteeFor(
           "cohort",
           (u && starts?.get(u.clerk_id)?.start?.score) ?? null,

@@ -49,6 +49,21 @@ describe("promiseStatus", () => {
     expect(req(s, "practice").value).toBe("100%");
   });
 
+  it("counts a class made up at a workshop as attended", () => {
+    const missed = (day: number, madeUp = false) => ({
+      startsAt: ago(day),
+      status: "no_show",
+      madeUp,
+    });
+    const held = [missed(20, true), missed(18), { startsAt: ago(13), status: "completed" }];
+    const s = promiseStatus({ ...base, firstAt: ago(20), held });
+    expect(req(s, "classes")).toMatchObject({ value: "2 of 3", state: "ok" });
+    expect(req(s, "classes").say).toBe("One class made up at a workshop");
+    // three missed and one made up: two still count, as the guarantee allows
+    const three = promiseStatus({ ...base, firstAt: ago(20), held: [...held, missed(6)] });
+    expect(req(three, "classes").state).toBe("warn");
+  });
+
   it("warns when the cohort has used its two allowed misses", () => {
     const s = promiseStatus({
       ...base,

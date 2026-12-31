@@ -278,6 +278,7 @@ async function loadChild(
     endsAt: x.endsAt,
     with: x.with,
     status: x.status,
+    ...(x.madeUp ? { madeUp: true } : {}),
     joinUrl: x.joinUrl,
     recording: x.recording,
     came: x.came,
@@ -298,7 +299,7 @@ async function loadChild(
         now: nowMs,
         held: past
           .filter((x) => (planId === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
-          .map((x) => ({ startsAt: x.startsAt, status: x.status })),
+          .map((x) => ({ startsAt: x.startsAt, status: x.status, madeUp: x.madeUp })),
         firstAt,
         exams: tests,
         due: (data.homework?.work ?? [])
