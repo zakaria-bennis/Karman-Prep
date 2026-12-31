@@ -16,6 +16,7 @@ interface Waiting {
   to: string;
   mail: Mail;
   stop?: string;
+  replyTo?: string;
 }
 
 /** Said the evening it happens, or not at all: hours later they are wrong. */
@@ -37,7 +38,7 @@ export async function sendOnce(w: Waiting & { userId: string | null }): Promise<
   if (error) throw new Error(`mail log: ${error.message}`);
   let sent = false;
   try {
-    sent = await sendMail(w.to, w.mail, { stop: w.stop });
+    sent = await sendMail(w.to, w.mail, { stop: w.stop, replyTo: w.replyTo });
     return sent;
   } catch (e) {
     console.error(`[mail] ${w.id} was refused`, e);
@@ -72,7 +73,7 @@ export async function sendAgain(payload: Record<string, unknown>, since: string)
   const w = payload as unknown as Waiting;
   if (SOON.has(w.id) && Date.now() - Date.parse(since) > SOON_MS)
     throw new Error("It was too late to send it.");
-  if (!(await sendMail(w.to, w.mail, { stop: w.stop, once: w.key })))
+  if (!(await sendMail(w.to, w.mail, { stop: w.stop, replyTo: w.replyTo, once: w.key })))
     throw new Error("Email is switched off.");
   await untypedAdmin().from("mail_log").update({ status: "sent" }).eq("key", w.key);
 }
