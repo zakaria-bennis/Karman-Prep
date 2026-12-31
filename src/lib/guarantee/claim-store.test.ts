@@ -171,6 +171,23 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
+/** A claim as it is kept: a Cohort's, waiting for its answer. */
+const claimRow = (over: Record<string, unknown>) => ({
+  student_clerk_id: "clerk_1",
+  plan_id: "cohort",
+  start_score: 1180,
+  target: 1340,
+  final_score: 1240,
+  final_report_id: REPORT,
+  result: "full",
+  standing: {},
+  status: "submitted",
+  remedy: null,
+  reason: null,
+  created_at: at(75),
+  ...over,
+});
+
 describe("where a student stands", () => {
   it("is counted from the records, after the plan has ended too", async () => {
     const v = await loadGuarantee(STUDENT, AFTER);
@@ -381,18 +398,14 @@ describe("a student who bought the next Cohort too", () => {
 
   it("answers a claim in the words of its own plan", async () => {
     t.guarantee_claims = [
-      {
+      claimRow({
         id: "c1",
-        student_clerk_id: "clerk_1",
         plan_id: "private-10",
-        final_score: 1240,
         final_report_id: null,
-        result: "full",
         status: "approved",
         remedy: "free",
-        reason: null,
         created_at: "2027-03-28T18:00:00Z",
-      },
+      }),
     ];
     open();
     const v = await loadGuarantee(STUDENT, LATER);
@@ -455,18 +468,12 @@ describe("a student who bought the next Cohort too", () => {
 
   it("shows a refusal with the program it was for, and judges each report by its own", async () => {
     t.guarantee_claims = [
-      {
+      claimRow({
         id: "c1",
-        student_clerk_id: "clerk_1",
-        plan_id: "cohort",
-        final_score: 1240,
-        final_report_id: REPORT,
-        result: "full",
         status: "refused",
-        remedy: null,
         reason: "The name does not match.",
         created_at: "2027-03-28T18:00:00Z",
-      },
+      }),
     ];
     open();
     expect((await loadGuarantee(STUDENT, LATER))?.claim?.reason).toBe("The name does not match.");
@@ -490,22 +497,7 @@ describe("the admin's answer", () => {
   const ID = "00000000-0000-4000-8000-0000000000c1";
   const claim = (over = {}) => {
     t.guarantee_claims = [
-      {
-        id: ID,
-        student_clerk_id: "clerk_1",
-        plan_id: "cohort",
-        start_score: 1180,
-        target: 1340,
-        final_score: 1240,
-        final_report_id: REPORT,
-        result: "full",
-        standing: { gauges: [], behind: [], testDate: "2027-03-06" },
-        status: "submitted",
-        remedy: null,
-        reason: null,
-        created_at: at(75),
-        ...over,
-      },
+      claimRow({ id: ID, standing: { gauges: [], behind: [], testDate: "2027-03-06" }, ...over }),
     ];
     open();
   };
@@ -620,21 +612,7 @@ describe("free Pro that did not go through", () => {
   const approve = { id: ID, decision: "approved", remedy: "pro-months" } as const;
   beforeEach(() => {
     t.guarantee_claims = [
-      {
-        id: ID,
-        student_clerk_id: "clerk_1",
-        plan_id: "cohort",
-        start_score: 1480,
-        target: null,
-        final_score: 1470,
-        final_report_id: REPORT,
-        result: "higher",
-        standing: {},
-        status: "submitted",
-        remedy: null,
-        reason: null,
-        created_at: at(75),
-      },
+      claimRow({ id: ID, start_score: 1480, target: null, final_score: 1470, result: "higher" }),
     ];
     open();
   });
