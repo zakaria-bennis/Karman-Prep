@@ -72,12 +72,9 @@ vi.mock("react", async (real) => ({
   cache: <T>(f: T) => f,
 }));
 
-const {
-  actionAnswerRunQuestion,
-  actionStartPracticeSet,
-  actionStartTimeTrial,
-  actionSubmitRunSection,
-} = await import("@/app/learn/quiz-run-actions");
+const { actionAnswerRunQuestion, actionStartPracticeSet, actionSubmitRunSection } =
+  await import("@/app/learn/quiz-run-actions");
+const { actionStartTrial } = await import("@/app/learn/play-actions");
 const { actionStartQuiz, actionRecordResponse, actionCompleteQuiz } =
   await import("@/app/learn/quiz-actions");
 const { prepareQuizSession } = await import("@/lib/quiz-session");
@@ -139,9 +136,9 @@ it("fits what is counted already, and the first new ones", () => {
 
 describe("a time trial handed in", { timeout: 60_000 }, () => {
   const start = async () => {
-    const started = await actionStartTimeTrial({ section: "math" });
+    const started = await actionStartTrial({ scope: { kind: "section", section: "Math" } });
     if (!started.ok) throw new Error(started.error);
-    return started.value as RunView;
+    return started.value.view as RunView;
   };
   const handIn = (view: RunView, ids: string[]) =>
     actionSubmitRunSection({

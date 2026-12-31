@@ -13,7 +13,6 @@ import {
 } from "@/lib/assembler/runs";
 import { PlanLimitError } from "@/lib/assembler/plan-gate";
 import { hintSchema, takeHint } from "@/lib/assembler/run-hints";
-import { startTimeTrial, trialSectionSchema } from "@/lib/assembler/time-trial-run";
 import type { RunView } from "@/lib/assembler/run-types";
 import { trackServer } from "@/lib/analytics/server";
 import { saveSignals } from "@/lib/assembler/signals-store";
@@ -79,14 +78,6 @@ export async function actionStartPracticeSet(input: { skillId: string }) {
     const { id, allowed } = await starting();
     const { skillId } = z.object({ skillId: z.string().min(1).max(160) }).parse(input);
     return startPracticeSet(id, skillId, allowed);
-  });
-}
-
-export async function actionStartTimeTrial(input: { section: string }) {
-  return wrap(async () => {
-    const { id, allowed } = await starting("none");
-    const { section } = z.object({ section: trialSectionSchema }).parse(input);
-    return startTimeTrial(id, section, false, allowed);
   });
 }
 

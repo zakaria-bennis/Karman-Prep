@@ -242,8 +242,7 @@ const nextConfig = {
         destination: "/dashboard/student?page=homework",
         permanent: false,
       },
-      // Three old pages nothing links to any more: the portal has each of them (gap G174, 2026-12-31). Their code
-      // waits for the founder's yes to be deleted.
+      // Three old pages, deleted (founder, 2026-12-30): the portal has each of them (gap G174).
       { source: "/learn/daily", destination: "/dashboard/student", permanent: false },
       {
         source: "/learn/history",
