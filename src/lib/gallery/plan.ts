@@ -23,6 +23,10 @@ export const STOPS = WORKS.length + 1;
 /** The wall's radius, and the turn from one bay to the next (hall.py: R and STEP). */
 export const RADIUS = 16;
 export const BAY = 5 / 16;
+/** Where the words stand below the works, a bay needs no plain wall for them: from `from` to `to` meters along it is left
+ *  out (files.ts, shorter), so that the next exhibit looks in at the edge of the picture. */
+export const CUT = { from: 1.2, to: 3.4 };
+export const SHORT = BAY - (CUT.to - CUT.from) / RADIUS;
 
 export const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 export const smooth = (t: number) => {
@@ -34,12 +38,21 @@ export const lap = (p: number) => ((p % STOPS) + STOPS) % STOPS;
 
 /** How quickly a step is made: nine tenths of the way in just under a second, and a soft arrival. */
 const PACE = 4.4;
+/** On a phone a step takes about half a second, and so does what is left of the way when a finger lets go. */
+export const QUICK = 7.6;
+export const FLUNG = 9.5;
 /** The walk's next place and speed, `dt` seconds on: a spring without a bounce, so a step can begin inside another. */
-export function follow(p: number, v: number, goal: number, dt: number): [number, number] {
+export function follow(
+  p: number,
+  v: number,
+  goal: number,
+  dt: number,
+  rate = PACE
+): [number, number] {
   const off = p - goal;
-  const push = (v + PACE * off) * dt;
-  const fade = Math.exp(-PACE * dt);
-  const [next, pace] = [goal + (off + push) * fade, (v - PACE * push) * fade];
+  const push = (v + rate * off) * dt;
+  const fade = Math.exp(-rate * dt);
+  const [next, pace] = [goal + (off + push) * fade, (v - rate * push) * fade];
   return Math.abs(next - goal) < 0.0002 && Math.abs(pace) < 0.002 ? [goal, 0] : [next, pace];
 }
 
@@ -54,6 +67,8 @@ export type Room = [number, number];
 
 /** Where the visitor stands and looks. */
 export interface Pose {
+  /** The turn from one bay to the next here: BAY, or SHORT. */
+  bay: number;
   /** The place along the ring, in radians. */
   turn: number;
   /** From the wall, in meters. */
@@ -70,11 +85,12 @@ export interface Pose {
 
 const EYE = 1.55;
 const OUT = 4.9;
-/** The lowest and highest point of any exhibit, and how wide one is with what it throws and trails. */
+/** The lowest and highest point of any exhibit. */
 const SPAN = [0.3, 2.9];
-const WIDE = 2.85;
-/** Some want more room on a phone, or the visitor a little to one side: width, and meters to the right. */
-const ROOMY: Partial<Record<WorkKey, [number, number]>> = { review: [3.02, 0.11] };
+/** On a phone: the exhibit with what it throws and trails, and at the right edge the frame of the next one. The visitor
+ *  stands a little to the right, toward it. */
+const WIDE = 3.5;
+const ASIDE = 0.12;
 
 /** And beside its words, on a sideways tablet: the gardener who sits down leans out to the left. */
 const BROAD: Partial<Record<WorkKey, number>> = { spacing: 5.32 };
@@ -82,25 +98,27 @@ const BROAD: Partial<Record<WorkKey, number>> = { spacing: 5.32 };
 /** Standing at stop `k`. */
 export function at(k: number, aspect: number, room: Room): Pose {
   const narrow = stacked(aspect);
+  const bay = narrow ? SHORT : BAY;
   if (k === 0) {
     return {
+      bay,
       turn: 0,
       out: narrow ? 4.2 : 4.4,
       y: EYE,
-      yaw: narrow ? 1.12 : 0.8,
+      yaw: narrow ? 0.84 : 0.8,
       tall: narrow ? 0.62 : 0.46,
       lift: narrow ? 0.02 : 0.05,
     };
   }
-  const turn = k * BAY;
+  const turn = k * bay;
   if (narrow) {
     const [low, high] = SPAN;
-    const [wide, aside] = ROOMY[WORKS[k - 1]] ?? [WIDE, 0];
     const [top, bottom] = room;
-    const h = Math.max(wide / aspect, (high - low + 0.12) / (bottom - top));
+    const h = Math.max(WIDE / aspect, (high - low + 0.12) / (bottom - top));
     const middle = (low + high) / 2 + ((top + bottom) / 2 - 0.5) * h;
     return {
-      turn: turn + aside / RADIUS,
+      bay,
+      turn: turn + ASIDE / RADIUS,
       out: OUT,
       y: EYE,
       yaw: 0,
@@ -111,6 +129,7 @@ export function at(k: number, aspect: number, room: Room): Pose {
   /* the exhibit's frame on the left, the plain wall for its words on the right */
   const h = Math.max(3.46, (BROAD[WORKS[k - 1]] ?? 5.1) / aspect);
   return {
+    bay,
     turn: turn + 1.08 / RADIUS,
     out: OUT,
     y: EYE,
@@ -180,15 +199,23 @@ export function rising(t: number, pose: Pose): Pose {
 
 const between = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Where the visitor is at `p`, from the opening to the last work. */
+/** How far the wall goes by on the screen from one exhibit to the next, as a part of the picture's width: what a finger
+ *  on it has to go for the exhibit to stay under it. */
+export function stride(aspect: number, room: Room): number {
+  const { bay, tall, out } = at(1, aspect, room);
+  return (bay * RADIUS) / (2 * tall * out * aspect);
+}
+
+/** Where the visitor is at `p`, from the opening to the last work; a finger can pull a little past either. */
 export function stand(p: number, aspect: number, room: Room): Pose {
-  const k = Math.min(Math.floor(p), WORKS.length - 1);
+  const k = clamp(Math.floor(p), 0, WORKS.length - 1);
   const t = p - k;
   const a = at(k, aspect, room);
   const b = at(k + 1, aspect, room);
   /* the way along keeps its pace; turning the head and stepping nearer ease in and out */
   const e = smooth(t);
   return {
+    bay: a.bay,
     turn: between(a.turn, b.turn, t),
     out: between(a.out, b.out, e),
     y: EYE,

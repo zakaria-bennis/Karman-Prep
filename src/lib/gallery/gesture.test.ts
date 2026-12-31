@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Steps, Swipe, Wheel, pressed } from "./gesture";
+import { Slide, Steps, Swipe, Wheel, pressed } from "./gesture";
 
 /** Feeds a wheel with one event every `every` milliseconds and adds up the steps. */
 const roll = (wheel: Wheel, deltas: number[], from = 0, every = 16) =>
@@ -67,6 +67,73 @@ describe("one gesture, one step", () => {
     expect(key(" ", { shiftKey: true })).toBe(-1);
     expect(key("ArrowRight", { metaKey: true })).toBe(0);
     expect(key("a")).toBe(0);
+  });
+});
+
+describe("a finger on the hall", () => {
+  const STRIDE = 300;
+  /** One finger that goes through these sideways places, one every 16 ms, and lifts after `rest` more. */
+  const pull = (start: number, xs: number[], { rest = 8, y = 300, last = 7 } = {}) => {
+    const s = new Slide(last);
+    s.down(200, y, 0, 1, start, STRIDE);
+    const seen = xs.map((x, i) => (s.move(x, y, (i + 1) * 16), s.place));
+    return { seen, end: s.up(xs.length * 16 + rest) };
+  };
+  const line = (to: number, n: number) =>
+    Array.from({ length: n }, (_, i) => 200 + (to * (i + 1)) / n);
+
+  it("has the wall under it, without a jump when it takes hold", () => {
+    const { seen } = pull(3, [195, 190, 180, 160, 100]);
+    expect(seen[0]).toBe(3);
+    expect(seen[1]).toBe(3);
+    expect(seen[4] - seen[3]).toBeCloseTo(60 / STRIDE, 6);
+    expect(seen[4]).toBeCloseTo(3 + 90 / STRIDE, 6);
+  });
+
+  it("goes on after a short swipe, and back the other way", () => {
+    expect(pull(3, line(-50, 6)).end).toMatchObject({ goal: 4, out: false });
+    expect(pull(3, line(50, 6)).end).toMatchObject({ goal: 2, out: false });
+    /* slowly, but far enough */
+    expect(pull(3, line(-90, 60), { rest: 200 }).end).toMatchObject({ goal: 4, pace: 0 });
+  });
+
+  it("glides back after a half-hearted one, or one that changed its mind", () => {
+    expect(pull(3, line(-40, 40), { rest: 200 }).end!.goal).toBe(3);
+    expect(pull(3, [...line(-120, 12), 95, 110, 125, 140, 155]).end!.goal).toBe(3);
+  });
+
+  it("hands over the finger's own speed", () => {
+    /* ten pixels every 16 ms */
+    const { end } = pull(3, line(-100, 10));
+    expect(end!.pace).toBeCloseTo(10 / 0.016 / STRIDE, 1);
+  });
+
+  it("never takes more than one exhibit along, also when it catches the hall on its way", () => {
+    expect(pull(3, line(-190, 3)).end!.goal).toBe(4);
+    expect(pull(3.7, line(-60, 5)).end!.goal).toBe(4);
+    expect(pull(3.95, line(-60, 5)).end!.goal).toBe(5);
+    expect(pull(3.4, line(60, 5)).end!.goal).toBe(3);
+  });
+
+  it("pulls softly at both ends, and leads out only past the last exhibit", () => {
+    const before = pull(0, line(170, 10));
+    expect(Math.min(...before.seen)).toBeGreaterThan(-0.22);
+    expect(before.seen[9]).toBeLessThan(before.seen[8]);
+    expect(before.end).toMatchObject({ goal: 0, out: false, pace: 0 });
+    expect(pull(7, line(-190, 10)).end).toMatchObject({ goal: 7, out: true });
+    expect(pull(7, line(-60, 60), { rest: 200 }).end).toMatchObject({ goal: 7, out: false });
+    expect(pull(6, line(-190, 3)).end).toMatchObject({ goal: 7, out: false });
+  });
+
+  it("leaves up and down to the words, and two fingers to the zoom", () => {
+    const s = new Slide(7);
+    s.down(200, 600, 0, 1, 3, STRIDE);
+    expect(s.move(203, 596, 16)).toBe("wait");
+    expect(s.move(204, 580, 32)).toBe("no");
+    expect(s.move(20, 580, 48)).toBe("no");
+    expect(s.up(60)).toBeNull();
+    s.down(200, 600, 0, 2, 3, STRIDE);
+    expect(s.move(20, 600, 16)).toBe("no");
   });
 });
 

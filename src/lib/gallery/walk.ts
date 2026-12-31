@@ -7,12 +7,17 @@
  * - The live valley behind the site rests while the hall covers it (lib/flight/hold.ts).
  * - It draws softer by itself on a slow device, rests when nothing moves or the tab is hidden, and holds its picture
  *   while the page is pinched bigger.
+ * - A finger can take hold of the walk at any moment, also in the middle of a step (hold, fling).
+ * - For a visitor who asks for stillness every step is a cut, and the exhibits stand still.
  */
 import { cover, onZoom, zoomed } from "@/lib/flight/hold";
 import { Sharpness, type Pace } from "@/lib/flight/sharpness";
 import { skyTurn } from "@/lib/themes/sky-turn";
 import {
+  FLUNG,
+  QUICK,
   WORKS,
+  at,
   begun,
   follow,
   landed,
@@ -20,6 +25,7 @@ import {
   lid,
   risen,
   rising,
+  stacked,
   stand,
   type Room,
 } from "./plan";
@@ -31,6 +37,8 @@ export interface WalkOptions {
   goal: () => number;
   /** The part of the picture a work has to itself, where its words stand below it. */
   room: () => Room;
+  /** The visitor asks for stillness. */
+  still?: () => boolean;
   /** True in dark mode. */
   night: () => boolean;
   /** Only the entrance, waiting under another page of the site until the visitor falls in (ride.ts). */
@@ -59,6 +67,12 @@ const NEAR = { phone: 2.6, desk: 3.6 };
 const GONE = { phone: 3.4, desk: Infinity };
 /** This close to a stop, the visitor stands. */
 const STANDS = 0.02;
+/** How far under its words' upper edge a work is still drawn, in pixels: from there on their ground covers it. */
+const UNDER = 104;
+/** A step on a phone in which more pictures than this came late is a step too heavy for it. */
+const LATE = 0.2;
+/** How long the visitor leans toward what they touched, in milliseconds. */
+const LEAN_MS = 700;
 
 export class Walk {
   private museum: Museum | null = null;
@@ -69,6 +83,13 @@ export class Walk {
   private held = -Infinity;
   private p = Number.NaN;
   private pace = 0;
+  /** Where a finger has the walk. */
+  private finger: number | null = null;
+  /** How quickly the present step is made; undefined: at the laptop's pace. */
+  private rate: number | undefined;
+  /** Of the present step: its pictures, and how many of them came late. */
+  private step = { all: 0, late: 0 };
+  private leaning = 0;
   private day: number;
   private turn: { from: number; to: number; at: number } | null = null;
   private turning = false;
@@ -98,11 +119,11 @@ export class Walk {
     private o: WalkOptions
   ) {
     this.day = o.night() ? 0 : 1;
-    if (o.below) this.hold();
+    if (o.below) this.aloft();
   }
 
   /** Above the ceiling, waiting. */
-  private hold() {
+  private aloft() {
     this.way = { down: true, t: 0, long: Infinity, up: 0, held: true, done: () => {} };
     this.stale = true;
   }
@@ -142,7 +163,8 @@ export class Walk {
   async start(): Promise<boolean> {
     try {
       const { small, soft } = this.sharp;
-      const museum = await Museum.load(this.canvas, small, soft, this.day ? "day" : "dusk");
+      const hour = this.day ? "day" : "dusk";
+      const museum = await Museum.load(this.canvas, small, soft, hour, this.pose(0).bay);
       if (this.stop.signal.aborted) {
         museum.dispose();
         return false;
@@ -209,6 +231,54 @@ export class Walk {
     return Math.min(1, Math.abs(this.o.goal() - this.p) || 0);
   }
 
+  /** Where the visitor is. */
+  get place(): number {
+    return this.p || 0;
+  }
+
+  /** A finger has the walk, and it is here. */
+  hold(p: number) {
+    if (this.dipping || !this.museum) return;
+    this.finger = p;
+    this.wake();
+  }
+
+  /** The finger is gone: on from here at its speed, in stops a second. */
+  fling(pace = 0) {
+    if (this.finger === null) return;
+    this.finger = null;
+    const off = Math.abs(this.o.goal() - this.p);
+    /* fast enough to arrive with a flick's own swing, and no farther past it than the eye forgives */
+    const most = FLUNG * off + 0.6;
+    this.pace = Math.min(most, Math.max(-most, pace));
+    this.rate = FLUNG;
+    this.wake();
+  }
+
+  /** The next step is made at a phone's pace, or at the laptop's. */
+  quick(on: boolean) {
+    this.rate = on ? QUICK : undefined;
+  }
+
+  /** A touch on the exhibit the visitor stands at: they lean in to it, and its dust goes up. `x`, `y`: -1 to 1. */
+  touch(x: number, y: number) {
+    const key = WORKS[Math.round(this.p) - 1];
+    if (!key || !this.museum || this.left > STANDS) return;
+    this.museum.stir(key);
+    this.pointer = [x, y];
+    clearTimeout(this.leaning);
+    this.leaning = window.setTimeout(() => {
+      this.pointer = [0, 0];
+      this.wake();
+    }, LEAN_MS);
+    this.wake();
+  }
+
+  private pose(p: number) {
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    return at(p, w / h || 1, this.o.room());
+  }
+
   /** When a picture last held the page up, in the browser's milliseconds. */
   get heldUp(): number {
     const now = performance.now();
@@ -223,6 +293,7 @@ export class Walk {
 
   dispose() {
     this.stop.abort();
+    clearTimeout(this.leaning);
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.uncover?.();
@@ -235,7 +306,7 @@ export class Walk {
   private hangNext() {
     const { museum } = this;
     if (!museum || this.hanging || this.o.below) return;
-    if (!this.frozen && this.left > STANDS) return;
+    if (!this.frozen && (this.left > STANDS || this.finger !== null)) return;
     const size = museum.small ? "phone" : "desk";
     const far = (i: number) => Math.abs(i + 1 - this.p - 0.4);
     WORKS.forEach((key, i) => far(i) > GONE[size] && museum.drop(key));
@@ -274,14 +345,19 @@ export class Walk {
       if (canvas.width !== w || canvas.height !== h) museum.size(w, h);
     }
     const { way } = this;
-    const standing = stand(this.p, canvas.clientWidth / canvas.clientHeight, room);
+    const wide = canvas.clientWidth / canvas.clientHeight;
+    const standing = stand(this.p, wide, room);
     let pose = standing;
     if (way?.up) {
       way.t += begun(way.up, standing);
       way.up = 0;
     }
     if (way) pose = (way.down ? landing : rising)(way.t, pose);
-    museum.draw({ pose, p: this.p, day: this.day, lean: this.lean, through: !!way, photo, eye });
+    /* in front of the works, a phone's words lie over the floor: what nobody sees is not drawn */
+    const under = stacked(wide) && this.p >= 1 && !way && !this.frozen && !this.o.below;
+    const part = under ? Math.min(1, room[1] + UNDER / canvas.clientHeight) : 1;
+    const { p, day, lean } = this;
+    museum.draw({ pose, p, day, lean, through: !!way, part, photo, eye });
     if (way) {
       way.long = (way.down ? landed : risen)(standing);
       this.o.onLid?.(lid(pose));
@@ -337,6 +413,21 @@ export class Walk {
     }
   }
 
+  /** Counts the pictures of a step that came late, and once the visitor stands draws the next step a little softer if there
+   *  were many. Every picture late by the same is not this device's fault: it is saving its battery. */
+  private measure(gap: number, moved: boolean) {
+    if (!this.sharp.small || this.sharp.soft) return;
+    const { step } = this;
+    if (moved) {
+      step.all++;
+      if ((gap > 20 && gap < 30) || gap > 37) step.late++;
+    } else if (step.all) {
+      if (step.all > 12 && step.late > step.all * LATE)
+        this.sharp.budget = Math.max(PHONE.min, this.sharp.budget * 0.8);
+      this.step = { all: 0, late: 0 };
+    }
+  }
+
   private frame = (now: number) => {
     this.raf = 0;
     const { museum } = this;
@@ -344,22 +435,28 @@ export class Walk {
     if (this.ready && zoomed()) return;
     const goal = this.o.goal();
     if (Number.isNaN(this.p)) this.p = goal;
-    if (Math.abs(goal - this.p) > JUMP) return this.jump(goal);
+    const still = !!this.o.still?.();
+    if (this.finger === null && Math.abs(goal - this.p) > (still ? STANDS : JUMP))
+      return this.jump(goal);
     const dt = Math.min(0.05, (now - this.last) / 1000);
     if (now - this.last > HELD_MS) this.held = now;
+    const gap = now - this.last;
     this.last = now;
     const before = this.p;
-    [this.p, this.pace] = follow(this.p, this.pace, goal, dt);
+    if (this.finger !== null) [this.p, this.pace] = [this.finger, 0];
+    else [this.p, this.pace] = follow(this.p, this.pace, goal, dt, this.rate);
+    this.measure(gap, this.p !== before);
     const k = 1 - Math.exp(-dt * 2.6);
     const drift = this.pointer.map((v, i) => (v - this.lean[i]) * k);
     this.lean = [this.lean[0] + drift[0], this.lean[1] + drift[1]];
     const leaning = Math.abs(drift[0]) + Math.abs(drift[1]) > 0.00025;
     this.light(now);
     /* under another page the exhibits stay stills: they come to life for a visitor who stands there */
-    const busy = !this.o.below && museum.play(this.p, dt);
+    if (still) museum.still(this.p);
+    const busy = !this.o.below && !still && museum.play(this.p, dt);
     const { way } = this;
     if (way && !way.held) way.t += dt;
-    const stands = this.left <= STANDS && !way;
+    const stands = this.left <= STANDS && !way && this.finger === null;
     museum.rest(stands);
     const moving =
       busy ||

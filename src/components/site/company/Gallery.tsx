@@ -1,16 +1,18 @@
 "use client";
 
 // The museum on the Research page (lib/gallery) and the ways round it. One gesture is one exhibit, on or back
-// (gesture.ts): a scroll, a swipe or a key. Back at the opening does nothing, and past the last exhibit the visitor rises
+// (gesture.ts): a scroll, a swipe or a key. A finger that goes sideways has the hall under it from the first moment, and the
+// words with it, and the hall goes on at its speed; up and down it scrolls words that are longer than their place. Back at the opening does nothing, and past the last exhibit the visitor rises
 // out of the hall, as with "Leave", the one button that is always there. A keyboard and a screen reader also find two
 // buttons for the way and one for the plain page. The words are in ResearchSections.tsx and fade in at their stop.
 //
 // The section is either walked (data-walk) or read as a plain page. It is walked when nothing asks for stillness;
-// GALLERY_BOOT decides that before the first paint, and "Read it as a page" remembers the visitor's choice.
+// GALLERY_BOOT decides that before the first paint, and "Read it as a page" remembers the visitor's choice. Whoever asks
+// for stillness reads, and can still step inside: there every step is a cut, and nothing moves.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { READ_KEY, walks } from "@/lib/gallery/boot";
-import { Steps, Swipe, Wheel, pressed, type Step } from "@/lib/gallery/gesture";
-import { WORKS, spoken, stacked, type Room } from "@/lib/gallery/plan";
+import { Slide, Steps, Swipe, Wheel, pressed, type Step } from "@/lib/gallery/gesture";
+import { WORKS, clamp, smooth, spoken, stacked, stride, type Room } from "@/lib/gallery/plan";
 import { zoomed } from "@/lib/flight/hold";
 import { INTRO_SEEN } from "@/components/site/home/intro/boot";
 import { Walk } from "@/lib/gallery/walk";
@@ -30,11 +32,22 @@ interface Words {
 /** The page's own bar, and "Leave" at the foot, in pixels: a work and its words stand between them. */
 const BAR = 92;
 const FOOT = 84;
+/** The least of a phone's screen that a work has, and the least its words have before the page is read instead. */
+const WORK = 0.42;
+const SAYS = 130;
+/** A finger that comes down this close to the left edge is the browser's: its own way back. */
+const EDGE = 20;
+/** A finger that stays down no longer than this is a touch, in milliseconds. */
+const TAP_MS = 350;
+
+const stillness = () => matchMedia("(prefers-reduced-motion: reduce)").matches || motionPaused();
 
 export default function Gallery({ words, names }: { words: Words; names: string[] }) {
   const stage = useRef<HTMLDivElement>(null);
+  /** The ground under a phone's words: it stays while the exhibits go by. */
+  const ground = useRef<HTMLDivElement>(null);
   const [walking, setWalking] = useState(false);
-  /** Reading because the visitor asked, or motion is held: the hall can be offered again. */
+  /** Reading because the visitor asked, or because motion is held: the hall can be offered again. */
   const [offer, setOffer] = useState(false);
   const [up, setUp] = useState(false);
   const [at, setAt] = useState(0);
@@ -64,6 +77,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     if (!open.current) return void (early.current = step);
     const walk = walker.current;
     if (walk && steps.current.ask(step, walk.left) === "out") return void leave.current();
+    walk?.quick(stacked(innerWidth / innerHeight));
     walk?.wake();
   }, []);
 
@@ -102,11 +116,10 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     /* the footer's button and the device's own setting: held still means reading */
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const still = () => {
-      if (!reduce.matches && !motionPaused()) return;
+      if (!stillness()) return;
       turn(false);
-      setOffer(false);
+      setOffer(true);
     };
-    still();
     document.addEventListener("karman:motion", still);
     reduce.addEventListener("change", still);
     return () => {
@@ -122,7 +135,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     /* links inside the page, read as a page, each add a step */
     const back = () => (came ? 1 + history.length - arrived : 0);
     leave.current = async () => {
-      const up = rise.current;
+      const up = stillness() ? null : rise.current;
       await up?.();
       try {
         /* rising is arrival enough: the home page's intro does not play after it */
@@ -163,28 +176,39 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       c.width = c.height = 0;
       c.remove();
     };
+    const veil = ground.current!;
     const pins = [...el.querySelectorAll<HTMLElement>(".gl-pin")];
     /* the words keep their size and a work takes the room they leave: on a small screen, or with larger text, the
        work gets smaller, and when there is no fair room left the page is read instead */
+    const says = [...el.querySelectorAll<HTMLElement>("li .gl-say")];
+    /** The pixels from one exhibit to the next, and whether the words stand below them. */
+    let reach = 1;
+    let below = false;
     const fit = () => {
-      const says = [...el.querySelectorAll<HTMLElement>("li .gl-say")];
       const needs = says.map(
         (s) =>
           s.lastElementChild!.getBoundingClientRect().bottom -
           s.firstElementChild!.getBoundingClientRect().top
       );
       says.forEach((s, i) => s.style.setProperty("--need", `${needs[i].toFixed(0)}px`));
+      const wide = c.clientWidth / c.clientHeight;
       const need = Math.max(...needs);
       /* Safari can call a page it has just opened taller than what shows of it */
       const tall = Math.min(pins[0].offsetHeight, innerHeight);
-      const wide = c.clientWidth / c.clientHeight;
       let fits = need <= tall - 2 * FOOT;
       if (stacked(wide)) {
-        const low = Math.min(0.6 * tall, tall - FOOT - need);
-        fits = low - BAR >= 120;
+        const low = clamp(tall - FOOT - need, WORK * tall, 0.6 * tall);
+        const place = tall - FOOT - low;
+        fits = low - BAR >= 120 && place >= Math.min(need, SAYS);
+        says.forEach((s, i) => s.toggleAttribute("data-long", needs[i] > place + 1));
         el.style.setProperty("--split", `${low.toFixed(0)}px`);
         room.current = [BAR / c.clientHeight, (low - 14) / c.clientHeight];
+        reach = stride(wide, room.current) * c.clientWidth;
+      } else {
+        says.forEach((s) => s.removeAttribute("data-long"));
+        reach = stride(wide, room.current) * c.clientWidth;
       }
+      below = stacked(wide);
       if (fits) return true;
       cramped.current = true;
       tried.current = innerWidth;
@@ -197,12 +221,23 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     const sized = new ResizeObserver(() => c.isConnected && fit());
     [...pins, ...el.querySelectorAll("li .gl-say > *")].forEach((e) => sized.observe(e));
     addEventListener("resize", fit);
+    /* words that have been scrolled fade at their upper edge too */
+    const past = (e: Event) => {
+      const s = e.target as HTMLElement;
+      s.toggleAttribute("data-past", s.scrollTop > 2);
+    };
+    says.forEach((s) => s.addEventListener("scroll", past, { passive: true }));
     const speak = (p: number) => {
       pins.forEach((pin, k) => {
         const on = spoken(k, p);
         pin.style.setProperty("--on", on.toFixed(3));
         pin.toggleAttribute("data-off", on < 0.5);
+        /* on a phone they go along with the wall */
+        const say = pin.querySelector<HTMLElement>(".gl-say")!;
+        const by = below && p >= -0.5 && on > 0 ? (k - p) * reach : 0;
+        say.style.translate = by ? `${by.toFixed(1)}px 0` : "";
       });
+      if (p >= -0.5) veil.style.opacity = below ? smooth((p - 0.1) / 0.35).toFixed(3) : "0";
       setAt(Math.max(0, Math.round(p)));
     };
     /* the address names the study the visitor stands at, so a fresh load and the browser's Back find it again */
@@ -215,6 +250,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     let later = 0;
     const walk = new Walk(c, {
       room: () => room.current,
+      still: stillness,
       night: () => ks.dataset.mode === "dark",
       goal: () => steps.current.goal,
       onReady: () => {
@@ -283,16 +319,67 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       const step = wheel.turn(d * size, e.timeStamp, walk.heldUp);
       if (step) take(step);
     };
+    /* a finger: sideways it has the hall, up or down it scrolls words longer than their place, and where there is nothing
+       to scroll it is one step, as it was before it could slide */
     const swipe = new Swipe();
+    const slide = new Slide(WORKS.length);
+    let from: { x: number; y: number; at: number; on: Element; scrolls: boolean } | null = null;
+    const letGoOf = (goal?: number, pace = 0) => {
+      if (goal !== undefined) steps.current.to(goal);
+      walk.fling(pace);
+    };
     const onDown = (e: TouchEvent) => {
-      const [t] = e.touches;
-      swipe.down(t.clientX, t.clientY, busy(e.target) ? 0 : e.touches.length);
+      const { clientX: x, clientY: y } = e.touches[0];
+      const on = e.target as Element;
+      const mine = open.current && !busy(on) && x >= EDGE && e.touches.length === 1;
+      /* a second finger, or someone else's: what was held goes home */
+      letGoOf();
+      swipe.down(x, y, mine ? 1 : 0);
+      const now = performance.now();
+      slide.down(x, y, now, mine && !stillness() ? 1 : 0, walk.place, reach);
+      from = mine ? { x, y, at: now, on, scrolls: !!on.closest("[data-long]") } : null;
+      /* on the way, the hall stops under the finger, as anything that is caught does */
+      if (mine && !stillness() && walk.left > 0.02) walk.hold(walk.place);
     };
     const onDrag = (e: TouchEvent) => {
-      if (e.touches.length > 1 || busy(e.target)) return;
+      if (!from || e.touches.length > 1) return;
+      const { clientX: x, clientY: y } = e.touches[0];
+      const grip = slide.move(x, y, performance.now());
+      if (grip === "slides") {
+        if (e.cancelable) e.preventDefault();
+        return walk.hold(slide.place);
+      }
+      const [dx, dy] = [Math.abs(x - from.x), Math.abs(y - from.y)];
+      if (from.scrolls && dy > dx) return letGoOf();
       if (e.cancelable) e.preventDefault();
-      const step = swipe.move(e.touches[0].clientX, e.touches[0].clientY);
-      if (step) take(step);
+      if (grip === "wait" && !stillness()) return;
+      const step = swipe.move(x, y);
+      if (!step) return;
+      letGoOf();
+      take(step);
+    };
+    const onUp = (e: TouchEvent) => {
+      if (!from || e.touches.length) return;
+      const now = performance.now();
+      const { x, y, at, on } = from;
+      from = null;
+      const { clientX, clientY } = e.changedTouches[0];
+      const end = slide.up(now);
+      if (end) {
+        letGoOf(end.goal, end.pace);
+        if (end.out) void leave.current();
+        return;
+      }
+      letGoOf();
+      const moved = Math.hypot(clientX - x, clientY - y) > 8;
+      if (moved || now - at > TAP_MS || on.closest("a, button, .gl-say, .hd")) return;
+      if (!stillness()) walk.touch((x / innerWidth) * 2 - 1, (y / innerHeight) * 2 - 1);
+    };
+    /* the browser took the finger over: its own way back, a call coming in */
+    const onLost = () => {
+      from = null;
+      slide.up(performance.now());
+      letGoOf();
     };
     /* before the browser keeps this page: its own Forward button finds the visitor standing in the hall */
     const onHide = () => {
@@ -307,6 +394,8 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     addEventListener("keydown", onKey);
     addEventListener("touchstart", onDown, { passive: true });
     addEventListener("touchmove", onDrag, { passive: false });
+    addEventListener("touchend", onUp, { passive: true });
+    addEventListener("touchcancel", onLost, { passive: true });
     addEventListener("hashchange", onHash);
     return () => {
       walk.dispose();
@@ -325,9 +414,17 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       removeEventListener("keydown", onKey);
       removeEventListener("touchstart", onDown);
       removeEventListener("touchmove", onDrag);
+      removeEventListener("touchend", onUp);
+      removeEventListener("touchcancel", onLost);
       pins.forEach((p) => {
         p.style.removeProperty("--on");
         p.removeAttribute("data-off");
+        p.querySelector<HTMLElement>(".gl-say")!.style.translate = "";
+      });
+      says.forEach((s) => {
+        s.removeAttribute("data-long");
+        s.removeAttribute("data-past");
+        s.removeEventListener("scroll", past);
       });
       letGo();
     };
@@ -377,6 +474,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
   return (
     <>
       <div className="gl-stage" data-up={up || undefined} aria-hidden="true" ref={stage} />
+      <div className="gl-ground" aria-hidden="true" ref={ground} />
       <p className="gl-hide" aria-live="polite">
         {walking && at ? names[at - 1] : ""}
       </p>
