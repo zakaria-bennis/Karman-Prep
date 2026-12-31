@@ -229,6 +229,23 @@
   font-size: 15px;
   font-weight: 600;
 }
+/* every exam taken: the line, its button, and paper that stays inside the card */
+.hero.done {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: none;
+  min-height: 200px;
+  overflow: hidden;
+}
+.page .congrats {
+  max-width: 17ch;
+  font-family: var(--font-heading);
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
 .wait {
   display: inline-flex;
   align-items: center;
@@ -353,13 +370,30 @@
 .see {
   margin-left: auto;
 }
+/* beside each other, or one under the other on a phone, clear of the lock */
+.page .opens {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+.opens .lockedName {
+  color: var(--ink);
+}
 .offer {
   padding: clamp(20px, 3vw, 32px);
 }
 .page .error {
-  padding: 18px 20px;
-  color: var(--miss);
-  font-weight: 600;
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding: 24px;
+  font-size: 18px;
+  font-weight: 700;
 }
 .test {
   display: flex;
@@ -404,6 +438,15 @@
       "act";
     gap: 18px;
     padding: 20px 18px;
+  }
+  .hero.done {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    min-height: 0;
+    padding: 26px 20px 20px;
+  }
+  .wide {
+    display: none;
   }
   .count div {
     flex: 1;

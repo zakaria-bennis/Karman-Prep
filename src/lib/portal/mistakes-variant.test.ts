@@ -107,7 +107,7 @@ describe("the Mistake Log", () => {
   // A set on one of the 12 newest skills was named after, and found only under, the older skill its questions
   // are still filed under, so its own page said "Last set: None yet" (gap G169, 2026-12-30)
   it("names a set for the skill it was started for, and that skill's page finds it", async () => {
-    const newest = SKILLS72.find((s) => s.id === "Algebra")!;
+    const newest = SKILLS72.find((s) => s.id === "m-meaning-linear")!;
     const db = fakeDb(asSnapshot(), `set72:${newest.id}`);
     const sittings = await loadSittings(db as never, "user_invented", () => 0);
     expect(sittings[0]).toMatchObject({ name: newest.name, setOn: newest.name });

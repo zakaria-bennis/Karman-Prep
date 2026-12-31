@@ -3,7 +3,7 @@
 // one row for the exams beyond the plan, and the rule for starting one (any day, three per week;
 // founder, 2026-12-19) said once. Invented scores only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ExamsPage as Data } from "@/lib/exams/left-to-fix";
 import type { ExamListItem } from "@/lib/exams/service";
 
@@ -25,6 +25,9 @@ vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => nul
 
 import { examLevel, formOfShown } from "@/lib/exams/placement";
 import { ExamList } from "./ExamList";
+
+const confetti = vi.hoisted(() => vi.fn());
+vi.mock("@/components/shared/confetti", () => ({ confetti }));
 
 const WED = new Date("2026-12-23T17:00:00Z"); // a Wednesday, 11 am in Chicago
 const ZONE = "America/Chicago";
@@ -263,6 +266,61 @@ describe("the Exams page", () => {
     expect(screen.getByRole("link", { name: "Start the placement exam" })).toBeTruthy();
     expect(screen.queryByText("left this week")).toBeNull();
     expect(HTMLDialogElement.prototype.showModal).not.toHaveBeenCalled();
+    // the exams the plan pays for are on the page before the placement exam is taken (gap G173), and the
+    // rest stay behind the bigger plan
+    const after = screen.getByRole("region", { name: "Exams after the placement exam" });
+    expect(after.textContent).toBe("Exams 1 to 5Open after the placement exam");
+    expect(screen.getByRole("region", { name: "Exams on a larger plan" }).textContent).toContain(
+      "Exams 6 to 20"
+    );
+  });
+});
+
+describe("every exam taken (gap G33)", () => {
+  const over = { done: 20, limit: 20, next: null };
+
+  it("says so with confetti, and opens the mistakes left", () => {
+    show(data({ ...over, fix: { form: formOfShown(20), left: 12 } }));
+    const banner = screen.getByRole("region", { name: "All exams taken" });
+    expect(banner.textContent).toContain("Congratulations, you\u2019ve completed all 20 exams");
+    expect(confetti).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Review your mistakes" }));
+    expect(player.play).toHaveBeenCalledWith(
+      { kind: "review", exam: formOfShown(20) },
+      expect.anything()
+    );
+  });
+
+  it("offers no review when every mistake is put right", () => {
+    show(data(over));
+    expect(screen.getByRole("region", { name: "All exams taken" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /mistakes/ })).toBeNull();
+  });
+
+  it("says nothing of the kind while an exam is left", () => {
+    show(data({ done: 19, limit: 20 }));
+    expect(screen.queryByRole("region", { name: "All exams taken" })).toBeNull();
+    expect(confetti).not.toHaveBeenCalled();
+  });
+});
+
+describe("a list that did not load (gap G163)", () => {
+  it("offers to try again, and shows the list once it is read", async () => {
+    actions.actionExamList.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(<ExamList canTest={false} initial={null} asOf={Date.now()} />);
+    const again = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByRole("alert").textContent).toContain("This didn't load.");
+    actions.actionExamList.mockResolvedValue({ ok: true, value: data({ done: 3, limit: 20 }) });
+    fireEvent.click(again);
+    expect(await screen.findByRole("link", { name: "Start Exam 4" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the list on the page when only reading it again failed", async () => {
+    actions.actionExamList.mockResolvedValue({ ok: false, error: "No." });
+    render(<ExamList canTest={false} initial={data({ done: 3, limit: 20 })} asOf={Date.now()} />);
+    await act(async () => undefined);
+    expect(screen.getByRole("link", { name: "Start Exam 4" })).toBeTruthy();
   });
 });
 

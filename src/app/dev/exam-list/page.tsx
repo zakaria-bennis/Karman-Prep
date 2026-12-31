@@ -1,8 +1,9 @@
 // /dev/exam-list: the real Exams page (ExamList.tsx) with a made-up student, for pictures and for
 // clicking through each state without an account. Invented scores only: the repository is public.
-//   ?s=open|last|week|fixed|tutor|class|free|pro|placement|running    the state (open is the default):
+//   ?s=open|last|week|fixed|tutor|class|free|pro|placement|first|running|done|unread    the state (open is the default):
 //       open two of the week's three left, last one left, week none left, fixed none left and nothing
-//       to fix, tutor a Cohort student, class a Cohort student on a class day
+//       to fix, tutor a Cohort student, class a Cohort student on a class day, first
+//       a Pro student before the placement exam, done all twenty taken, unread the list did not load
 //   ?night=0                                                    light mode (dark is the default)
 //   ?first=1                                                    show the first-visit card again
 // Production builds return 404.
@@ -34,7 +35,7 @@ export default async function ExamListDevPage({
   const now = new Date();
   return (
     <ExamListDev
-      data={examListFixture(p.data.s, now)}
+      data={p.data.s === "unread" ? null : examListFixture(p.data.s, now)}
       asOf={now.getTime()}
       night={p.data.night === "1"}
       first={p.data.first === "1"}

@@ -96,7 +96,10 @@ export async function actionExamList(input: {
     const list = await examList(id, await examAccess(id), new Date(), (form) =>
       learnLater(form, true)
     );
-    return { ...list, fix: list.hold?.why === "week" ? await examToFix(id, list.exams) : null };
+    // with the week's exams used up, or every exam taken, the page offers the mistakes left
+    const over = list.next === null && list.running === null;
+    const offers = over || list.hold?.why === "week";
+    return { ...list, fix: offers ? await examToFix(id, list.exams) : null };
   });
 }
 
