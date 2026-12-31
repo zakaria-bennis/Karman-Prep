@@ -15,7 +15,7 @@ import styles from "./styles";
 
 const PROMPT: Record<SendKind, string> = {
   message: "Write a message",
-  miss_class: "Is there anything the tutor should know?",
+  miss_class: "Anything the tutor should know? (Optional)",
 };
 
 export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () => void }) {
@@ -36,11 +36,15 @@ export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () =>
 
   if (!child) return null;
   const session = ask?.sessionId ? child.upcoming.find((s) => s.id === ask.sessionId) : undefined;
-  const when = session ? `${dayWord(session.startsAt)}, ${timeOf(session.startsAt)}` : "";
+  // inside a sentence: "today", "tomorrow", "on Friday", "on Jan 9"
+  const day = session ? dayWord(session.startsAt) : "";
+  const when = /^To(day|morrow)$/.test(day) ? day.toLowerCase() : `on ${day}`;
   const to = child.writesTo ? "tutor" : "support";
   const title: Record<SendKind, string> = {
     message: `Write to ${child.writesTo ?? SUPPORT}`,
-    miss_class: `Can\u2019t make ${when}`,
+    miss_class: session
+      ? `${child.firstName} can\u2019t make it ${when} at ${timeOf(session.startsAt)}`
+      : `${child.firstName} can\u2019t make it`,
   };
 
   const send = (asked: MessageAsk) => {
@@ -94,7 +98,7 @@ export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () =>
               type="submit"
               className={kit.go}
               aria-busy={sending || undefined}
-              disabled={sending || !body.trim()}
+              disabled={sending || (ask.kind === "message" && !body.trim())}
             >
               Send
             </button>

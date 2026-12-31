@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // What a parent is told on the first look: the line for each thing that needs them, a class they already
 // said will be missed, a request still waiting, and a word before an old link is cancelled.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sampleView } from "@/app/dev/parent/samples";
 import type { ChildView, ParentView } from "@/lib/parent/view";
@@ -144,27 +144,34 @@ describe("links to a student", () => {
   const link = (n: number) => ({
     id: String(n),
     status: "waiting" as const,
-    expiresAt: "2027-01-09T00:00:00Z",
-    studentName: null,
+    createdAt: "2026-12-01T00:00:00Z",
+    label: null,
   });
-  it("asks before a new link cancels the oldest, and not before there is one to cancel", () => {
-    show(<SendLink label="Send" className="" />, { invites: [link(1), link(2), link(3)] });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(screen.getByText(/A new link cancels the oldest/)).toBeInTheDocument();
-    expect(make).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Keep them" }));
+  const named = async (name: string) => {
+    const send = () => screen.getByRole("button", { name: "Send invitation link" });
+    fireEvent.click(send());
+    fireEvent.change(screen.getByLabelText("Your student's first name"), {
+      target: { value: name },
+    });
+    await act(async () => void fireEvent.click(send()));
+  };
+  it("asks who it is for, and says when a new one cancels the oldest", async () => {
+    show(<SendLink className="" />, { invites: [link(1), link(2), link(3)] });
+    await named("  ");
+    expect(screen.getByText(/A new request cancels the oldest/)).toBeInTheDocument();
     expect(make).not.toHaveBeenCalled();
     cleanup();
-    show(<SendLink label="Send" className="" />, { invites: [link(1), link(2)] });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(make).toHaveBeenCalledTimes(1);
+    show(<SendLink className="" />, { invites: [link(1), link(2)] });
+    await named("Maya");
+    expect(screen.queryByText(/cancels the oldest/)).toBeNull();
+    expect(make).toHaveBeenCalledWith("Maya");
   });
   it("says a request is waiting on the student", () => {
     show(<LinkFirst />, {
       child: null,
       children: [],
       seats: [],
-      waiting: [{ studentFirstName: "Luc", expiresAt: "2027-01-09T00:00:00Z" }],
+      waiting: [{ id: "c1", studentFirstName: "Luc", sentAt: "2027-01-09T00:00:00Z" }],
     });
     expect(screen.getByText(/Waiting for Luc/)).toBeInTheDocument();
   });

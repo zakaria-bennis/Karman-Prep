@@ -129,13 +129,14 @@ export const schedule = {
     set({ ...state, sync: choice });
   },
   /** Books a session. Resolves true once it is booked (at once on the design page). */
-  book: async (wanted: { start: number; focus: string[]; note?: string }) => {
+  book: async (wanted: { start: number; note?: string }) => {
     const before = state.account;
     if (!before || cannot()) return false;
     const made: Session = {
       id: newId(),
       minutes: SESSION_MINUTES,
       ...wanted,
+      focus: [],
       state: "booked",
     };
     edit((a) => ({ ...a, sessions: [...a.sessions, made] }), [made.id]);
@@ -147,7 +148,6 @@ export const schedule = {
         tutorClerkId: state.live.tutorClerkId,
         start: new Date(wanted.start).toISOString(),
         timeZone: zone(),
-        focus: wanted.focus,
         note: wanted.note,
         ...(state.child ? { studentId: state.child } : {}),
       },

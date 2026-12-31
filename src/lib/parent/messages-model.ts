@@ -38,6 +38,9 @@ export const assistantMayRead = (sentToday: number) => sentToday <= ASSISTANT_RE
 /** The kinds that are about one booked session. */
 export const NEEDS_SESSION: ReadonlySet<MessageKind> = new Set(["miss_class"]);
 
+/** What stands where the words would be, when a parent only says the class will be missed. */
+export const NO_NOTE = "No note.";
+
 export const sendMessageInput = z
   .object({
     studentId: z.string().uuid(),
@@ -51,17 +54,16 @@ export const sendMessageInput = z
     body: z
       .string()
       .transform((s) => s.replace(/\r\n/g, "\n").trim())
-      .pipe(
-        z
-          .string()
-          .min(1, "Write a short message first.")
-          .max(4000, "Keep it under 4,000 characters.")
-      ),
+      .pipe(z.string().max(4000, "Keep it under 4,000 characters.")),
   })
   .superRefine((v, ctx) => {
     if (NEEDS_SESSION.has(v.kind) && !v.sessionId)
       ctx.addIssue({ code: "custom", path: ["sessionId"], message: "Pick the session first." });
-  });
+    if (v.kind === "message" && !v.body)
+      ctx.addIssue({ code: "custom", path: ["body"], message: "Write a short message first." });
+  })
+  // a class that will be missed says enough by itself
+  .transform((v) => ({ ...v, body: v.body || NO_NOTE }));
 export type SendMessageInput = z.output<typeof sendMessageInput>;
 
 export interface FamilyMessage {
