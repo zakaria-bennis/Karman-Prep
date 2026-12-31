@@ -2,6 +2,7 @@
 /* A lesson on the study plan counts as done once the student finishes it, and a pack of flashcards once its
  * pile is empty: neither keeps a run of its own. Everything else on the plan is done when its run is
  * finished (work.ts). Work done ahead of its day is said here too, whatever it is, to join today's list. */
+import { safeTimeZone } from "@/lib/daily-ten/day";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { untypedAdmin } from "@/lib/school/db";
@@ -32,20 +33,25 @@ export async function planTaskDoneAction(raw: unknown): Promise<{ ok: boolean }>
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
   if (isImpersonating) return { ok: true };
   const db = untypedAdmin();
-  const { data: me } = await db.from("users").select("id").eq("clerk_id", clerkId).maybeSingle();
+  const { data: me } = await db
+    .from("users")
+    .select("id, time_zone")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
   if (!me) return { ok: false };
   const { taskId, skills } = parsed.data;
   const [type, skillId, day] = taskId.split(":") as [TaskType, string, string];
-  const today = dayKey(Date.now());
+  const zone = safeTimeZone(me.time_zone as string | null);
+  const today = dayKey(Date.now(), zone);
   if (day > today) {
     if (
       day > addDayKey(today, DAYS_AHEAD) ||
       ![skillId, ...(skills ?? [])].every((id) => known(type, id))
     )
       return { ok: false };
-    return { ok: await finishAhead(db, me.id as string, { type, skillId, skills }) };
+    return { ok: await finishAhead(db, me.id as string, { type, skillId, skills }, zone) };
   }
   // on today's own list a set, a review or a trial is done by its run alone
   if (type !== "lesson" && type !== "cards") return { ok: false };
-  return { ok: await finishPlanTask(db, me.id as string, (t) => t.id === taskId) };
+  return { ok: await finishPlanTask(db, me.id as string, (t) => t.id === taskId, zone) };
 }

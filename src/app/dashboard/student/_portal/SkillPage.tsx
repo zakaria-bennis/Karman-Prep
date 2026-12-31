@@ -141,7 +141,7 @@ const reviewOf = ({ left, fixed }: { left: number; fixed: number }) => ({
   reviewSays: left === 0 && fixed > 0 ? "All fixed" : `${left} to review`,
 });
 const daysAgo = (n: number) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
-/** When homework is due, `from` Central days after the student's today (useToday): the weekday is
+/** When homework is due, `from` days after the student's today (useToday): the weekday is
  *  stepped on the calendar, never from this browser's clock or by 24-hour steps. */
 const dueWord = (from: number, today: Date) =>
   from === 0

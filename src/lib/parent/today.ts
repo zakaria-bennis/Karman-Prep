@@ -46,8 +46,8 @@ type Read = Pick<PortalData, "homework" | "today" | "prefs"> & {
 
 const ORDER = { done: 0, todo: 1, late: 2 } as const;
 
-/** `day` as it stands now. `today` is the Central day the student's own page counts from; a day ahead of
- *  it (a parent east of Central, past midnight) reads as today. */
+/** `day` as it stands now. `today` is the day the student's own page counts from; a day ahead of
+ *  it (a parent east of their child, past midnight) reads as today. */
 export function dayView(data: Read, today: string, day: string = today): DayView {
   const hw = data.homework;
   const from = Math.min(0, between(today, day));
