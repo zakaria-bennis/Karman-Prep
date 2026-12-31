@@ -39,12 +39,32 @@ export function thenLine(term: ProTerm, now: Date, timeZone?: string): string {
 export const chargeLine = (term: ProTerm, now: Date, timeZone?: string): string =>
   `$0 today. ${thenLine(term, now, timeZone)}`;
 
-/** Under the terms for a student who has had a plan before: no free days, so what is paid today. */
-export function payLine(term: ProTerm): string {
+/** The day a plan paid for today renews: the same day of the month, or its last day in a shorter one, as Stripe
+ *  counts it. */
+export function renewDay(months: number, now: Date, timeZone?: string): string {
+  const at = new Date(now);
+  at.setUTCDate(1);
+  at.setUTCMonth(at.getUTCMonth() + months);
+  const last = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 0)).getUTCDate();
+  at.setUTCDate(Math.min(now.getUTCDate(), last));
+  return at.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone });
+}
+
+/** On the payment page of a student who has Pro through an outside tutor, whose own is paid from today. It names no
+ *  amount: a promotion code changes that, and the page's own total says it. */
+export function todayLine(term: ProTerm, now: Date, timeZone?: string): string {
+  const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
+  if (!t.renews) return "You pay once, today, for 12 months. It doesn't renew.";
+  const every = t.months === 1 ? "month" : `${t.months} months`;
+  return `You pay today. The plan renews on ${renewDay(t.months, now, timeZone)}, then every ${every}.`;
+}
+
+/** Under the terms for a student with no free days: what is paid today. With `now`, the day it renews too. */
+export function payLine(term: ProTerm, now?: Date): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   const price = formatPrice(t.price);
   if (!t.renews) return `${price} today, for 12 months. It doesn't renew.`;
-  return `${price} today, then ${price} ${t.months === 1 ? "a month" : `every ${t.months} months`}. ${PLAN_RENEWAL}`;
+  return `${price} today, then ${price} ${t.months === 1 ? "a month" : `every ${t.months} months`}${now ? `, starting ${renewDay(t.months, now)}` : ""}. ${PLAN_RENEWAL}`;
 }
 
 /** On the screen after the payment page, once the free days have begun. */

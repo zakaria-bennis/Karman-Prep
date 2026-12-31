@@ -1,5 +1,5 @@
-import { FREE_PLAN, SCHOOL_PLAN } from "@/lib/marketing/offer";
-import { proFromTutor } from "./plan-data";
+import { FREE_PLAN, PRO_TRIAL, SCHOOL_PLAN } from "@/lib/marketing/offer";
+import { proFreeDays, proFromTutor } from "./plan-data";
 import { describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { canAccess } from "./access";
@@ -113,6 +113,20 @@ describe("getPlan", () => {
     });
     expect(plan.planId).toBe("practice");
     expect(plan.sources[0]).toMatchObject({ kind: "tutor-affiliate", sponsorUserId: TUTOR });
+  });
+
+  it("gives no free days over a tutor's Pro, and the usual ones off the code or once the tutor stops", async () => {
+    const grants = [grant(STUDENT, "practice", "tutor-affiliate")];
+    const days = async (data: Parameters<typeof planOf>[0], had = false) =>
+      proFreeDays(await planOf(data), had);
+    expect(await days({ subscriptions: [sub(TUTOR, "tutor-affiliate")], grants })).toBe(0);
+    const stopped = [sub(TUTOR, "tutor-affiliate", "canceled")];
+    expect(await days({ subscriptions: stopped, grants })).toBe(PRO_TRIAL.days);
+    expect(await days({ subscriptions: [sub(TUTOR, "tutor-affiliate")], grants: [] })).toBe(
+      PRO_TRIAL.days
+    );
+    // used before: none, whoever they are
+    expect(await days({ subscriptions: stopped, grants }, true)).toBe(0);
   });
 
   it("puts the student's own Pro above the tutor's, and gives the tutor's back once it ends", async () => {

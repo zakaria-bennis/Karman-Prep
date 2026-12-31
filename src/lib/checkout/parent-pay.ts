@@ -8,10 +8,11 @@ import "server-only";
  */
 import { getPlan } from "@/lib/plans";
 import type { PlanId } from "@/lib/plans/catalog";
+import { proFreeDays } from "@/lib/plans/plan-data";
 import { offersPro, type Giver } from "@/lib/portal/locks";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hiddenFromParents } from "@/lib/school/offers";
-import { PRO_PLAN, PRO_TRIAL, type ProTerm } from "@/lib/marketing/offer";
+import { PRO_PLAN, type ProTerm } from "@/lib/marketing/offer";
 import { customerPortalUrl, isPlaceholderCustomer } from "@/lib/billing-portal/stripe";
 import { createCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { findStripePrice } from "@/lib/integrations/stripe/prices";
@@ -32,7 +33,7 @@ export interface PayStudent {
   /** Who gives them Karman, so nothing is sold for them (school/offers.ts); null for the usual offer. "unread" when it
    *  could not be read. */
   giver: Giver | null | "unread";
-  /** Free days before the first payment: only on a student's first plan. */
+  /** Free days before the first payment: only on a student's first plan (proFreeDays). */
   trialDays: number;
 }
 
@@ -49,7 +50,7 @@ export async function payStudent(token: string): Promise<PayStudent | null> {
     .maybeSingle();
   if (error) throw error;
   if (!user?.clerk_id || user.role !== "student") return null;
-  const [{ planId }, { data: subs, error: subsError }, giver] = await Promise.all([
+  const [plan, { data: subs, error: subsError }, giver] = await Promise.all([
     getPlan(user.clerk_id),
     db.from("subscriptions").select("status").eq("user_id", user.clerk_id),
     // not thrown: someone who has paid opens their card and cancels from this same link
@@ -66,9 +67,9 @@ export async function payStudent(token: string): Promise<PayStudent | null> {
     id: user.id,
     clerkId: user.clerk_id,
     firstName: user.first_name || "your student",
-    open: offersPro(planId as PlanId) && !(subs ?? []).some((s) => LIVE.has(s.status ?? "")),
+    open: offersPro(plan.planId as PlanId) && !(subs ?? []).some((s) => LIVE.has(s.status ?? "")),
     giver,
-    trialDays: subs?.length ? 0 : PRO_TRIAL.days,
+    trialDays: proFreeDays(plan, !!subs?.length),
   };
 }
 

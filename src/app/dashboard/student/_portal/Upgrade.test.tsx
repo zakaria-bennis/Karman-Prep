@@ -12,15 +12,15 @@ vi.mock("./lazyTabs", async () => ({
     open,
     why,
     note,
-    askParent,
+    fromTutor,
   }: {
     open: boolean;
     why: { title: string } | null;
     note: boolean;
-    askParent: boolean;
+    fromTutor?: boolean;
   }) =>
     open ? (
-      <p>{`${note ? "note" : "offer"}: ${why?.title ?? "the trial"}${askParent ? "" : ", no parent link"}`}</p>
+      <p>{`${note ? "note" : "offer"}: ${why?.title ?? "the trial"}${fromTutor ? ", paid today" : ""}`}</p>
     ) : null,
   WorkshopsSheet: (await import("./trial/WorkshopsSheet")).default,
 }));
@@ -51,9 +51,7 @@ it("a locked study plan task says it is the study plan that is locked", () => {
   render(<Upgrade />);
   act(() => openTrialOffer("lock"));
   expect(
-    screen.getByText(
-      "note: The rest of your study plan is not included in the Free plan, no parent link"
-    )
+    screen.getByText("note: The rest of your study plan is not included in the Free plan")
   ).toBeTruthy();
 });
 
@@ -71,9 +69,9 @@ describe("a locked workshop", () => {
       "href",
       "/program"
     );
-    // Pro's own card, and no page for a parent to pay on: that page asks nothing of a tutor's student
+    // Pro's own card, paid from today
     act(() => screen.getByRole("button", { name: "Get Pro" }).click());
-    expect(screen.getByText("offer: the trial, no parent link")).toBeTruthy();
+    expect(screen.getByText("offer: the trial, paid today")).toBeTruthy();
     act(() => closeTrialOffer());
     // anything else that is locked still offers nothing
     act(() => askUpgrade("exam"));

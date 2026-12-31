@@ -30,7 +30,8 @@ import {
 import { PRO_PLAN } from "@/lib/marketing/offer";
 import { proBesideSeatLine } from "@/lib/checkout/deposit-line";
 import { closeOpenRenewals, openRenewal } from "@/lib/checkout/one-checkout";
-import { recordPurchaseGrant } from "@/lib/plans";
+import { getPlan, recordPurchaseGrant } from "@/lib/plans";
+import { proFromTutor } from "@/lib/plans/plan-data";
 import { pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import type { CheckoutNotice } from "@/lib/checkout/notices";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -72,6 +73,8 @@ export type PlanPayment =
       ends: string | null;
       /** Free days before the first payment (a first Pro plan), else 0: the page says $0 today. */
       trialDays: number;
+      /** Pro bought over an outside tutor's: no free days, so the page says it is paid today and when it renews. */
+      overTutors?: true;
     }
   /** "clearing": paid from a bank, which takes a few days to arrive. The plan is on meanwhile. */
   | {
@@ -353,6 +356,11 @@ export async function planPayment(
         return { state: "paid", spec, phone: phoneOf(session) };
     }
     if (session.status !== "open" || !session.client_secret) return { state: "gone", spec };
+    // opened with free days before they were on an outside tutor's code: a new one is opened, paid today
+    const overTutors =
+      spec.planId === PRO_PLAN.id &&
+      proFromTutor(await getPlan(session.metadata?.userId ?? userId, undefined, undefined, {}));
+    if (overTutors && trialOf(session) > 0) return { state: "gone", spec };
     const customer = customerOf(session);
     // the one-tap buttons have a checkout of their own (see createPlanPaySession), the same one in
     // every tab this plan is open in (one-checkout.ts)
@@ -403,6 +411,7 @@ export async function planPayment(
       phone: customer?.phone ?? "",
       ends,
       trialDays: trialOf(session),
+      ...(overTutors ? { overTutors: true as const } : {}),
     };
   } catch (e) {
     console.error("[plan-pay] could not open the payment", e);
