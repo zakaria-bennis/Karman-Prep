@@ -136,6 +136,8 @@ const LONG = { weekday: "long", month: "long", day: "numeric" } as const;
 const url = (path: string) => `${appUrl()}${path}`;
 export const links = {
   student: (page?: string) => url(`/dashboard/student${page ? `?page=${page}` : ""}`),
+  /** A skill's own page in the Library. */
+  skill: (id: string) => url(`/dashboard/student?page=library&skill=${encodeURIComponent(id)}`),
   levelCheck: () => url("/learn/diagnostic"),
   parent: (studentId: string, page?: string) =>
     url(`/dashboard/parent?child=${studentId}${page ? `&page=${page}` : ""}`),

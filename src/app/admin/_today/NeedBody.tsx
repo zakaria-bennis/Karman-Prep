@@ -629,7 +629,7 @@ function BrokenBody({ need, onGone }: { need: Of<"broken">; onGone: Done }) {
           Done
         </button>
         <Link className={kit.quiet} href={need.page}>
-          Everything that failed
+          {need.pageWord ?? (need.page.endsWith("#jobs") ? "Every job" : "Everything that failed")}
         </Link>
       </div>
       <Problem>{problem}</Problem>

@@ -1,5 +1,6 @@
 import type { PlanId } from "@/lib/plans/catalog";
 
+import { isPack } from "@/lib/bookings/rules";
 import { satLabel } from "@/lib/reserve/programs";
 
 /** What a student without a tutor yet reads, on Homework and in Chat. */
@@ -26,9 +27,10 @@ export const CHAT_WAITS = "Your chat opens when your tutor is set. Need us befor
 
 /**
  * The portal's waiting state ("Matching you with a tutor" on Homework and Schedule): a Cohort student
- * the founder has not placed in a class yet (nothing places one by itself), or a student onboarding
+ * the founder has not placed in a class yet (nothing places one by itself), a Private student he has not
+ * given a tutor yet, or a student onboarding
  * could not match with a tutor (placement_failure_at, the admin is told). It clears once they have a
- * class or a tutor. Only a real Cohort plan waits: staff who switch to Cohort with the testing
+ * class or a tutor. Only a real plan waits: staff who switch to one with the testing
  * switch (site lock on) see the Homework screen itself. Pure, safe anywhere.
  */
 export function placementPending(input: {
@@ -39,5 +41,6 @@ export function placementPending(input: {
   hasTutor: boolean;
 }): boolean {
   if (input.hasTutor) return false;
-  return (input.planId === "cohort" && !input.fromTester) || Boolean(input.placementFailureAt);
+  const paid = input.planId === "cohort" || isPack(input.planId);
+  return (paid && !input.fromTester) || Boolean(input.placementFailureAt);
 }

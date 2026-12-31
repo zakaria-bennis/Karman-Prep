@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   send: vi.fn(),
+  again: vi.fn(async () => {}),
   success: vi.fn(),
   retry: vi.fn(),
   booking: vi.fn(),
@@ -47,6 +48,7 @@ vi.mock("@/lib/parent/daily-email-cron", () => ({ runDailyParentEmailsNow: async
 vi.mock("@/lib/student-email/cron", () => ({ runStudentEmailsNow: async () => null }));
 vi.mock("@/lib/parent/alerts-cron", () => ({ runParentAlertsNow: async () => null }));
 vi.mock("@/lib/message-assistant/sweep-cron", () => ({ runAssistantSweepNow: async () => null }));
+vi.mock("@/lib/mail/again", () => ({ sendAgain: m.again }));
 vi.mock("@/lib/mail/runs/run", () => ({ runMails: async () => ({ sent: 0, failed: 0 }) }));
 vi.mock("@/lib/tutor-calendar/sync", () => ({ runDueCalendars: async () => undefined }));
 vi.mock("@/lib/integrity/job", () => ({ runIntegrityJobNow: async () => null }));
@@ -115,5 +117,17 @@ it("does not report success when the queue success update rejects", async () => 
   m.send.mockResolvedValue({ data: { id: "accepted-fixture" }, error: null });
   m.success.mockRejectedValue(new Error("Synthetic database failure"));
   expect(await (await POST(request())).json()).toMatchObject({ succeeded: 0, failed: 1 });
+  expect(m.retry).toHaveBeenCalledOnce();
+});
+
+it("sends an email that waited here again, and keeps it when it is refused again", async () => {
+  m.kind = "mail";
+  await POST(request());
+  expect(m.again).toHaveBeenCalledOnce();
+  expect(m.success).toHaveBeenCalledWith("fixture-email");
+  m.success.mockClear();
+  m.again.mockRejectedValueOnce(new Error("Synthetic"));
+  await POST(request());
+  expect(m.success).not.toHaveBeenCalled();
   expect(m.retry).toHaveBeenCalledOnce();
 });

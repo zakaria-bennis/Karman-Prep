@@ -117,6 +117,7 @@ export const APP_ROUTES: readonly string[] = [
   "/api/play/state",
   "/api/play/talk",
   "/api/play/work",
+  "/api/recordings/[pass]",
   "/api/schedule/hours",
   "/api/scholarship",
   "/api/score-report",

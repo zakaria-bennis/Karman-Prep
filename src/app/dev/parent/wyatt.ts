@@ -177,7 +177,6 @@ export function wyattView(asked: string | undefined): ParentView {
     with: "Elena",
     status: day < today ? "completed" : "scheduled",
     joinUrl: null,
-    recordingUrl: null,
   });
   const held = CLASSES.map(classOf).filter((c) => Date.parse(c.endsAt) < now);
   const next = CLASSES.map(classOf).filter((c) => Date.parse(c.endsAt) >= now);
@@ -261,6 +260,7 @@ export function wyattView(asked: string | undefined): ParentView {
       dailyTime: null,
       zone: "America/Chicago",
       alerts: { lateHomework: false, missedSession: false },
+      mailsOff: [],
     },
     invites: [],
     waiting: [],

@@ -11,7 +11,8 @@ import type { Teacher, Workshop } from "@/lib/student/calendar";
 import type { StudentContext } from "@/lib/student/context";
 import { loadStudentHomework, type StudentHomeworkItem } from "@/lib/student/homework";
 import { dayKey } from "@/lib/student/streak";
-import { pieceLine } from "@/lib/school/piece";
+import { capital } from "@/lib/mail/mail";
+import { dueWords, pieceLine } from "@/lib/school/piece";
 import { SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Kind, Sort, Work } from "@/app/dashboard/student/_portal/homeworkData";
 import { sessionStarts } from "@/lib/exams/store";
@@ -123,16 +124,21 @@ export function workOf(item: StudentHomeworkItem, todayKey: string): RealWork | 
 }
 
 /**
- * A school student's open work, also on Today, with the day it is due in its line ("8 questions, due
- * Friday"). A teacher sets work days ahead, so on the day a student looks there is often nothing due:
- * Today said "Nothing due" while work waited. Work due today is there already. Missed work leads, then
- * the soonest due.
+ * Open work a teacher or a tutor set, also on Today, with the day it is due in its line ("8 questions, due
+ * Friday"). It is set days ahead, so on the day a student looks there is often nothing due: Today said
+ * "Nothing due" while work waited. Work due today is there already. A school's missed work leads, then the
+ * soonest due.
  */
 export function waitingToday(items: readonly StudentHomeworkItem[], todayKey: string): RealWork[] {
   return items
-    .filter((i) => i.source === "school" && i.state === "open" && i.dueOn && i.dueOn !== todayKey)
-    .sort((a, b) => a.dueOn!.localeCompare(b.dueOn!))
+    .filter((i) => i.state === "open" && i.source !== "trial")
     .flatMap((i) => {
+      const due = i.dueAt ? dayKey(i.dueAt) : i.dueOn;
+      if (!due || due === todayKey || (due < todayKey && i.source !== "school")) return [];
+      return { i, due };
+    })
+    .sort((a, b) => a.due.localeCompare(b.due))
+    .flatMap(({ i, due }) => {
       const work = workOf(i, todayKey);
       if (!work || work.state === "closed") return [];
       return {
@@ -140,8 +146,8 @@ export function waitingToday(items: readonly StudentHomeworkItem[], todayKey: st
         from: 0,
         waits: true,
         much: i.size
-          ? [pieceLine(i.size.questions, i.dueOn!, todayKey), i.from].filter(Boolean).join(", ")
-          : work.much,
+          ? [pieceLine(i.size.questions, due, todayKey), i.from].filter(Boolean).join(", ")
+          : [capital(dueWords(due, todayKey)), i.from].filter(Boolean).join(", "),
       };
     });
 }

@@ -31,6 +31,8 @@ export interface StatusInput {
   end: string;
   /** The family's time zone (IANA). */
   zone: string;
+  /** Named beside the times: the family's own is not known, or its parents live in two. */
+  zoneNamed?: boolean;
   /** Skills covered, in the order taught: from the session's transcript, never from a plan. */
   covered: readonly string[];
   /** Skills only planned, when nothing says what was taught: for the model to look for in the transcript
@@ -79,12 +81,12 @@ const parts = (iso: string, zone: string) => {
 const clock = (p: ReturnType<typeof parts>) =>
   p.minute === "00" ? p.hour : `${p.hour}:${p.minute}`;
 
-/** "7–8 PM PST", "11 AM–12 PM EST", "4:30–5:30 PM CST". */
-export function timeRange(start: string, end: string, zone: string): string {
+/** "7–8 PM", "11 AM–12 PM", "4:30–5:30 PM"; with "CST" after it when the family's zone is not known. */
+export function timeRange(start: string, end: string, zone: string, named = false): string {
   const a = parts(start, zone);
   const b = parts(end, zone);
   const from = a.ampm === b.ampm ? clock(a) : `${clock(a)} ${a.ampm}`;
-  return `${from}–${clock(b)} ${b.ampm} ${a.zoneName}`;
+  return `${from}–${clock(b)} ${b.ampm}${named ? ` ${a.zoneName}` : ""}`;
 }
 
 /** "1 hour", "90 minutes", "2 hours". */
@@ -277,7 +279,7 @@ function nextSteps(i: StatusInput): string {
   );
   if (i.next)
     out.push(
-      `The next session is scheduled for ${dayWords(i.next.start, i.zone)}, from ${timeRange(i.next.start, i.next.end, i.zone)}.`
+      `The next session is scheduled for ${dayWords(i.next.start, i.zone)}, from ${timeRange(i.next.start, i.next.end, i.zone, i.zoneNamed)}.`
     );
   return out.join(" ");
 }
@@ -286,7 +288,7 @@ function nextSteps(i: StatusInput): string {
 export function wrapStatus(i: StatusInput, summary: string): Status {
   const text = [
     "Session Duration",
-    `${timeRange(i.start, i.end, i.zone)} (${lengthWords(i.start, i.end)})`,
+    `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`,
     // with nothing known there is no summary, and no heading over nothing
     summary && `Session Summary\n\n${summary}`,
     "Next Steps",

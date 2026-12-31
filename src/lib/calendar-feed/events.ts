@@ -34,6 +34,8 @@ export interface StudentFeedRows {
   /** Shown before each title in a parent's feed; null in the student's own feed. */
   studentLabel: string | null;
   timeZone: string;
+  /** The student's own is not known, so it is named beside a time. */
+  zoneNamed?: boolean;
   /** One-on-one sessions and live classes (classes are per-student bookings too). */
   bookings: FeedBookingRow[];
   homework: FeedDueRow[];
@@ -62,12 +64,12 @@ function validRange(start: string, end: string): { start: Date; end: Date } | nu
   return { start: s, end: e };
 }
 
-function dueTimeLabel(dueAt: string, timeZone: string): string {
+function dueTimeLabel(dueAt: string, timeZone: string, named?: boolean): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone,
     hour: "numeric",
     minute: "2-digit",
-    timeZoneName: "short",
+    ...(named ? { timeZoneName: "short" } : {}),
   }).format(new Date(dueAt));
 }
 
@@ -114,7 +116,7 @@ export function studentFeedEvents(rows: StudentFeedRows, siteUrl: string): FeedE
       uid: uid(kind, row.id, rows.studentId),
       summary: `${prefix}${label}: ${row.title}`,
       description: joinLines(
-        `Due at ${dueTimeLabel(row.due_at, rows.timeZone)}${row.context ? ` · ${row.context}` : ""}`,
+        `Due at ${dueTimeLabel(row.due_at, rows.timeZone, rows.zoneNamed)}${row.context ? ` · ${row.context}` : ""}`,
         row.body
       ),
       url: absolute(siteUrl, row.href),

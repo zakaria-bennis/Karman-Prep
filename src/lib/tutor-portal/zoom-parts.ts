@@ -3,21 +3,15 @@
 // from another student's words. Server only.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ZoomFile } from "@/lib/recordings/rules";
 
-export type RecordingFile = {
-  file_type?: string;
-  download_url?: string;
-  status?: string;
-  recording_start?: string;
-  recording_end?: string;
-};
 export type Meeting = {
   id?: number | string;
   uuid?: string;
   start_time?: string;
   /** In minutes. */
   duration?: number;
-  recording_files?: RecordingFile[];
+  recording_files?: ZoomFile[];
 };
 
 const MINUTE = 60_000;

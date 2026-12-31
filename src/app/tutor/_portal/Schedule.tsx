@@ -22,6 +22,7 @@ import { actionCancelSession } from "./booking-actions";
 import { CalendarLine } from "./CalendarLine";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
+import { Recording } from "@/app/dashboard/student/_portal/Recording";
 import { Came } from "./Came";
 import { Missed } from "./Missed";
 import { MoveSession, otherWeeks } from "./MoveSession";
@@ -405,6 +406,7 @@ function Session({
         {dateLong(of.start)}, {clock(of.start)} to {clock(of.end)}
       </p>
       {of.kind === "private" && over && <Came of={of} first={student?.first ?? of.who} />}
+      {of.recording && <Recording of={of.recording} name={`${of.who}, ${dateLong(of.start)}`} />}
       {asked && ahead && (
         <p className={s.when} role="status">
           {askedLine(asked)}

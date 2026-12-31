@@ -137,7 +137,6 @@ const session = (id: string, kind: SessionView["kind"], start: string): SessionV
   with: "Elena",
   status: "scheduled",
   joinUrl: null,
-  recordingUrl: null,
 });
 
 /** What each taught plan adds. */
@@ -323,6 +322,7 @@ export function sampleView(asked: string | undefined, child: string | undefined)
       dailyTime: null,
       zone: "America/Chicago",
       alerts: { lateHomework: false, missedSession: false },
+      mailsOff: [],
     },
     invites: [],
     waiting: [],

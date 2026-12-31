@@ -15,7 +15,7 @@
 //   The day   Join opens 5 minutes before. A student who has not joined 10 minutes in loses the
 //             session, which still ends on time. If the tutor misses it, the hours go back with 30
 //             minutes more.
-//   After     The recording, the tutor's notes, what was covered and the homework set, for 6 months.
+//   After     The recording, the tutor's notes, what was covered and the homework set.
 // A real Private student's sessions come from the server (src/lib/portal/schedule.ts); while they are
 // shown, the tutor's open times are the ones their booking calendar gives (`setCalendarTimes`).
 // The rules the booking endpoints enforce live in src/lib/bookings/rules.ts and are used here too,
@@ -37,6 +37,7 @@ import { addDays, dayStart as midnightOf } from "@/lib/dates/calendar-days";
 import { centralDay } from "@/lib/dates/test-day";
 import { ledger, minSec } from "./progressStats";
 import { guessPlace, skyAt, type Place, type Sky } from "@/lib/schedule/sun";
+import type { RecordingView } from "@/lib/recordings/rules";
 import { SECTIONS, SKILLS, type Domain, type Section } from "./skills72";
 
 export { DAY };
@@ -49,7 +50,6 @@ export const RULES = {
   joinMinutes: 5,
   graceMinutes: 10,
   movesAMonth: BOOKING.movesAMonth,
-  recordingMonths: 6,
   tutorMissMinutes: 30,
   hourPrice: GUARANTEE.private.extraSessionPrice,
 } as const;
@@ -78,8 +78,8 @@ export interface Session {
   joinUrl?: string;
   /** Moved once already: a session can be moved once (the tutor can move it again). */
   moved?: boolean;
-  /** It has a recording to watch. Real sessions have none yet. */
-  recording?: boolean;
+  /** What there is of its recording; nothing while recordings are off (lib/recordings). */
+  recording?: RecordingView;
 }
 export interface Account {
   pack: Pack;
@@ -278,6 +278,9 @@ export function changeOf(account: Account, session: Session, now: number): Chang
   return { late, move: moves, cancel: true, why: moves ? undefined : "moves" };
 }
 
+/** "your tutor" at the start of a sentence. */
+export const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 // ---- the day of a session ----
 
 export type Door = "early" | "open" | "in" | "closed" | "over";
@@ -300,13 +303,6 @@ export function meetingOf(session: Session): string | null {
     return null;
   }
 }
-
-/** A recording can be watched for 6 months after its session. */
-export const recordingUntil = (session: Session) => {
-  const d = new Date(session.start);
-  d.setMonth(d.getMonth() + RULES.recordingMonths);
-  return d.getTime();
-};
 
 // ---- what to work on: the skills that most need it, pacing, and a full-length exam's review ----
 
@@ -433,7 +429,6 @@ const past = (
   focus,
   state: "done",
   joined: true,
-  recording: true,
   recap,
 });
 
@@ -489,18 +484,6 @@ const HISTORY: Session[] = [
         "First session. We set a plan from your diagnostic: Algebra first, then punctuation, with one full-length exam every week.",
       covered: ["Linear equations in one variable"],
       homework: ["Skill set: Solving linear equations", "Flashcards: Transition words"],
-    },
-    []
-  ),
-  // older than six months: its recording is gone
-  past(
-    -196,
-    16.5,
-    60,
-    {
-      notes: "A trial session before the package began: a look at the test and how it adapts.",
-      covered: ["Central ideas"],
-      homework: [],
     },
     []
   ),

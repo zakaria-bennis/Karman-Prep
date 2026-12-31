@@ -28,6 +28,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
+import { livedZone } from "@/lib/mail/session-at";
 import { taughtIn } from "@/lib/student-memory/store";
 import { holdPay } from "@/lib/attendance/decide";
 import { outcomesOf } from "@/lib/attendance/read";
@@ -48,11 +49,6 @@ import { transcriptGlance, withoutTimes } from "./transcript";
 import { pullZoomTranscript } from "./zoom";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
-
-/** A saved time zone a family can live in. UTC is a machine's, not a place's, so it counts as none:
- *  the parents would read "10-11 PM GMT+00:00". */
-const lived = (zone: string | null | undefined) =>
-  zone && !/^(Etc\/)?(UTC|GMT|UCT|Universal|Zulu)$/i.test(zone) ? zone : null;
 
 export type Channel = "portal" | "chat" | "email" | "linked";
 
@@ -165,8 +161,9 @@ export async function buildStatusDraft(
   const view = await loadStudentView(caller, s.clerk_id);
   if (!view) return null;
   const first = s.first_name?.trim() || view.first;
-  const zone =
-    parents.map((p) => lived(p.time_zone)).find((z) => z) || lived(s.time_zone) || caller.zone;
+  const zones = [...new Set(parents.flatMap((p) => livedZone(p.time_zone) ?? []))];
+  const family = zones[0] ?? livedZone(s.time_zone);
+  const zone = family ?? caller.zone;
   const kept =
     ((transcriptRows.data ?? []) as { id: string; body: string; source: string }[])[0] ?? null;
   const transcript = kept?.body ?? null;
@@ -223,6 +220,7 @@ export async function buildStatusDraft(
     start: booking.start,
     end: booking.end,
     zone,
+    zoneNamed: !family || zones.length > 1,
     covered,
     // told to the model alone, and only with a transcript to look for them in
     planned:

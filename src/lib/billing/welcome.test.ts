@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   user: null as null | { email: string; first_name: string | null },
   run: null as null | { id: string },
+  payer: vi.fn(async () => {}),
   claim: vi.fn(async () => true),
   release: vi.fn(async () => {}),
   send: vi.fn(async (_to: string, _mail: Mail) => true),
@@ -27,6 +28,7 @@ vi.mock("./alerts", () => ({ claimOnce: m.claim, releaseClaim: m.release }));
 vi.mock("@/lib/reserve/notify", () => ({
   appUrl: () => "https://karmanprep.com",
 }));
+vi.mock("./pro-payer", () => ({ tellPayerStarted: m.payer }));
 vi.mock("@/lib/mail/send", () => ({ sendMail: m.send }));
 import { welcomeStudent } from "./welcome";
 
@@ -74,4 +76,11 @@ it("gives its claim back when it was not sent, and only then", async () => {
   m.send.mockResolvedValueOnce(false);
   await welcomeStudent("user_1", "sub_1");
   expect(m.release.mock.calls).toEqual(Array(2).fill(["welcome:sub_1", "welcome"]));
+});
+
+it("tells the parent who pays, also when the student has no address", async () => {
+  m.user = null;
+  await welcomeStudent("user_1", "sub_1");
+  expect(m.payer).toHaveBeenCalledExactlyOnceWith("user_1", "sub_1");
+  expect(m.send).not.toHaveBeenCalled();
 });

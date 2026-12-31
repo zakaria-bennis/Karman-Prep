@@ -134,7 +134,7 @@ export const levelCheckDone: Reader = async ({ db, since, now }) => {
           score: predictedScore(d.score_range_low, d.score_range_high),
           goal: p.goal_sat_score,
           skills: teach.slice(0, 3).map((t) => t.name),
-          url: links.student(),
+          url: teach[0] ? links.skill(teach[0].id) : links.student(),
         })
       )
     );
@@ -302,7 +302,7 @@ export const skillUp: Reader = async ({ db, since, now }) => {
           first: first(p),
           skill: name,
           next: next?.name ?? null,
-          url: links.student(),
+          url: next ? links.skill(next.id) : links.student(),
         })
       )
     );
@@ -326,6 +326,19 @@ export const doneExams = ({ db, since }: Run) =>
       .limit(300)
   );
 
+/** Every finished exam of these students that has a score. */
+export async function scoredExams({ db }: Run, clerkIds: readonly string[]) {
+  if (!clerkIds.length) return [];
+  const all = await rows<{ student_id: string; completed_at: string; total: number | null }>(
+    db
+      .from("exam_sittings")
+      .select("student_id, completed_at, total:result->total")
+      .in("student_id", [...new Set(clerkIds)])
+      .not("completed_at", "is", null)
+  );
+  return all.flatMap((x) => (x.total ? [{ ...x, total: Number(x.total) }] : []));
+}
+
 export const examDone: Reader = async (run) => {
   const done = (await doneExams(run)).filter((d) => d.result);
   if (!done.length) return [];
@@ -335,12 +348,9 @@ export const examDone: Reader = async (run) => {
       done.map((d) => d.student_id),
       "clerk_id"
     ),
-    rows<{ id: string; student_id: string; completed_at: string; total: number | null }>(
-      run.db
-        .from("exam_sittings")
-        .select("id, student_id, completed_at, total:result->total")
-        .in("student_id", [...new Set(done.map((d) => d.student_id))])
-        .not("completed_at", "is", null)
+    scoredExams(
+      run,
+      done.map((d) => d.student_id)
     ),
   ]);
   return done.flatMap((d) => {
@@ -348,8 +358,8 @@ export const examDone: Reader = async (run) => {
     const r = d.result!;
     if (!p) return [];
     const before = all
-      .filter((x) => x.student_id === d.student_id && x.completed_at < d.completed_at && x.total)
-      .map((x) => Number(x.total));
+      .filter((x) => x.student_id === d.student_id && x.completed_at < d.completed_at)
+      .map((x) => x.total);
     const missed = [r.reading, r.math].reduce((n, s) => n + s.scored - s.right, 0);
     return [
       to(

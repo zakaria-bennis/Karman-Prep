@@ -1,15 +1,19 @@
-// The hourly job's part for Zoom: what became of each session that ended, then its transcript, then whether each Zoom is still
-// set up as it must be. One after the other, so they do not both ask Zoom for the same tutor. Server only; never
-// throws.
+// The hourly job's part for Zoom: what became of each session that ended, then its transcript, then whether each
+// Zoom is still set up as it must be, then the sessions' recordings (off until SESSION_RECORDINGS=on). One after
+// the other, so they do not ask Zoom for the same tutor at once. Server only; never throws.
 import "server-only";
 import { decideSessions } from "@/lib/attendance/decide";
+import { recordingsHour } from "@/lib/recordings/hour";
 import { catchUpTranscripts } from "./zoom-catch-up";
 import { checkZooms } from "./zoom-check";
 
 /** The check begins by now even when the transcripts are not done: Cloudflare ends the job at 15 minutes. */
 const LONGEST_MS = 12 * 60_000;
+/** The recordings have what is left, a minute short of the end. */
+const END_MS = 14 * 60_000;
 
 export async function zoomHour() {
+  const began = Date.now();
   // first: a session nobody taught is asked for no status
   const decided = await decideSessions();
   const read = catchUpTranscripts().catch((e: unknown) => {
@@ -23,5 +27,6 @@ export async function zoomHour() {
   await Promise.race([read, new Promise<void>((go) => (late = setTimeout(go, LONGEST_MS)))]);
   clearTimeout(late);
   const zooms = await checkZooms();
+  await recordingsHour(began + END_MS);
   return { decided, transcripts: await read, zooms };
 }

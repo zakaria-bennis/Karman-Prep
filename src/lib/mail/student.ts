@@ -12,11 +12,11 @@ import type { EmailRow } from "./look";
 const TOP = LEVEL_NAMES[TOP_LEVEL];
 
 export interface Session {
-  /** "Tuesday, January 5" and "5:00 to 6:00 PM CST", in the reader's own time zone. */
+  /** "Tuesday, January 5" and "5:00 to 6:00 PM", in the reader's own time zone. */
   day: string;
   time: string;
 }
-const named = (first: string | null, rest: string) =>
+export const named = (first: string | null, rest: string) =>
   first ? `${first}, ${rest}` : rest.charAt(0).toUpperCase() + rest.slice(1);
 
 // ---------- starting ----------
@@ -282,6 +282,8 @@ export const canceled = (p: {
   session: Session;
   /** What it means for their hours; null when the plan has none. */
   hours: "kept" | "used" | null;
+  /** Null when we do not know. */
+  by?: "tutor" | "student" | "parent" | null;
   url: string;
 }): Mail => ({
   subject: `Canceled: ${p.session.day} with ${p.tutor}`,
@@ -293,6 +295,9 @@ export const canceled = (p: {
   title: "This session is canceled",
   body: [
     { session: { ...p.session, who: `With ${p.tutor}` } },
+    p.by === "tutor" && `${p.tutor} canceled it.`,
+    p.by === "student" && "You canceled it.",
+    p.by === "parent" && "Your parent canceled it.",
     p.hours === "used" && {
       panel: "It was less than 24 hours away, so it counts as an hour used.",
       kind: "do",

@@ -105,7 +105,7 @@ describe("studentFeedEvents", () => {
       date: "2026-11-03",
       url: null,
     });
-    expect(event.description).toBe("Due at 9:30 PM EST · Fall cohort\n\nPages 10 to 12");
+    expect(event.description).toBe("Due at 9:30 PM · Fall cohort\n\nPages 10 to 12");
   });
 
   it("links assigned practice to the practice page", () => {

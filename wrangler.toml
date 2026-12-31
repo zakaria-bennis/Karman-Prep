@@ -105,6 +105,13 @@ preview_bucket_name = "karmanprep-question-images-preview"
 binding = "LESSON_FILMS"
 bucket_name = "karmanprep-lesson-films"
 
+# The private sessions' recordings (src/lib/recordings), in a storage of their own that has no public address and
+# must never get one. Left out until the founder makes it, because a deploy naming a storage that does not exist
+# fails. To turn recordings on: make it, take the # off these three lines, then set SESSION_RECORDINGS=on.
+# [[r2_buckets]]
+# binding = "RECORDINGS"
+# bucket_name = "karmanprep-session-recordings"
+
 # ── Speech for the tutor (src/lib/voice) ──────────────────────
 # Cloudflare's own Whisper (hearing) and Aura (speaking). Costs nothing until it is used, and it is not
 # used unless talking is on at /admin/ai. No key: the Worker calls it directly.

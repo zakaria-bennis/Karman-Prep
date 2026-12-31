@@ -21,7 +21,6 @@ import {
   movesLeft,
   priceOf,
   recommend,
-  recordingUntil,
   setCalendarTimes,
   standIn,
   subjectOf,
@@ -40,8 +39,8 @@ describe("hours", () => {
     const h = hours(fresh());
     expect(h.total).toBe(20);
     expect(h.used + h.booked + h.left).toBe(20);
-    // five sessions behind, two ahead
-    expect(h.used).toBe(5);
+    // four sessions behind, two ahead
+    expect(h.used).toBe(4);
     expect(h.booked).toBe(2);
   });
 
@@ -337,14 +336,5 @@ describe("the day of a session", () => {
     expect(meetingOf({ ...s, joinUrl: "https://zoom.us/j/123" })).toBe("https://zoom.us/j/123");
     expect(meetingOf({ ...s, joinUrl: "javascript:alert(1)" })).toBeNull();
     expect(meetingOf({ ...s, joinUrl: "not a link" })).toBeNull();
-  });
-
-  it("a recording is kept for 6 months", () => {
-    const until = new Date(recordingUntil(s));
-    const months =
-      (until.getFullYear() - new Date(NOW).getFullYear()) * 12 +
-      until.getMonth() -
-      new Date(NOW).getMonth();
-    expect(months).toBe(6);
   });
 });
