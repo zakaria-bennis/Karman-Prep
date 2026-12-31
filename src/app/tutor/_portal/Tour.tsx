@@ -31,7 +31,7 @@ const FOUR: Record<"staff" | "affiliate", [PortalIconName, string, string][]> = 
   affiliate: [
     ["students", "Students", "What each one needs next."],
     ["calendar", "Schedule", "Your sessions, with the link to join."],
-    ["homework", "Homework", "Pick a student, see their weak spots, assign."],
+    ["homework", "Homework", "Assign everyone theirs in one press."],
     ["code", "Code", "The link that brings your students in."],
   ],
 };

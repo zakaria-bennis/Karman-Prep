@@ -1,7 +1,6 @@
 import { appleHealth } from "@/lib/tutor-connections/health";
 import { describe, expect, it } from "vitest";
-import type { SkillFinding } from "./findings";
-import { dueFor, offersFor, tasksOf } from "./tasks";
+import { dueFor, tasksOf } from "./tasks";
 import type { RosterStudent, TutorSession } from "./types";
 
 const NOW = new Date(2026, 11, 14, 12).getTime();
@@ -20,6 +19,7 @@ const student = (id: string, over: Partial<RosterStudent> = {}): RosterStudent =
   flags: 0,
   homeworkOpen: 0,
   homeworkLate: 0,
+  homework: "none",
   slip: null,
   slipFrom: null,
   away: null,
@@ -42,17 +42,6 @@ const session = (id: string, from: number, over: Partial<TutorSession> = {}): Tu
   marked: false,
   ...over,
 });
-const gap: SkillFinding = {
-  id: "verb-forms",
-  name: "Verb forms",
-  section: "Reading and Writing",
-  level: 1,
-  reading: "gap",
-  says: "Doesn't know it yet",
-  todo: "Teach it from the start",
-  missed: 4,
-  of: 6,
-};
 const empty = {
   students: [] as RosterStudent[],
   classes: [],
@@ -62,7 +51,6 @@ const empty = {
   setup: { calendar: true, payouts: true },
   readOnly: false,
 };
-const none = { students: {}, classes: {} };
 
 describe("today's tasks", () => {
   it("asks for attendance once a class has begun, until someone is marked", () => {
@@ -76,7 +64,7 @@ describe("today's tasks", () => {
         session("old", -300, { kind: "class", cohortId: "k" }),
       ],
     };
-    expect(tasksOf(data, NOW, none).map((t) => t.id)).toEqual(["attend past"]);
+    expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["attend past"]);
   });
 
   it("asks for the status owed soonest first, and never for a session nobody came to", () => {
@@ -89,45 +77,23 @@ describe("today's tasks", () => {
         session("empty", -6, { status: "no_show" }),
       ],
     };
-    expect(tasksOf(data, NOW, none).map((t) => t.id)).toEqual(["status late", "status fresh"]);
+    expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["status late", "status fresh"]);
   });
 
-  it("offers homework only where none is open, with a reason, due at the next session", () => {
+  it("asks once for every student with no homework, however many, and for none who is paused or has some", () => {
+    const [theo, jonah] = [student("theo"), student("jonah")];
     const data = {
       ...empty,
       students: [
-        student("theo", { nextAt: at(48) }),
-        student("pri", { homeworkOpen: 1 }),
-        student("jonah"),
+        theo,
+        student("pri", { homework: "has" }),
+        student("ada", { homework: "off" }),
+        jonah,
       ],
     };
-    expect(offersFor(data, NOW).students.map((s) => s.id)).toEqual(["theo", "jonah"]);
-    const [task, ...rest] = tasksOf(data, NOW, {
-      students: {
-        "c-theo": { teach: [gap], habit: null, answers: 90 },
-        "c-pri": { teach: [gap], habit: null, answers: 90 },
-        "c-jonah": { teach: [], habit: null, answers: 0 },
-      },
-      classes: {},
-    });
-    expect(rest).toEqual([]);
-    expect(task).toMatchObject({
-      kind: "homework",
-      who: "theo",
-      dueOn: "2026-12-16",
-      skills: [{ name: "Verb forms", says: "Doesn't know it yet" }],
-    });
-  });
-
-  it("goes on to the next six once the first have theirs, and says how many wait behind", () => {
-    const list = Array.from({ length: 14 }, (_, i) => student(`s${String(i).padStart(2, "0")}`));
-    const data = { students: list, classes: [], sessions: [] };
-    const first = offersFor(data, NOW);
-    expect(first.students.map((s) => s.id)).toEqual(list.slice(0, 6).map((s) => s.id));
-    expect(first.more).toBe(8);
-    const then = offersFor(data, NOW, new Set(first.students.map((s) => s.id)));
-    expect(then.students.map((s) => s.id)).toEqual(list.slice(6, 12).map((s) => s.id));
-    expect(then.more).toBe(2);
+    expect(tasksOf(data, NOW)).toEqual([
+      { kind: "homework", id: "homework", students: [theo, jonah] },
+    ]);
   });
 
   it("asks once for each student whose Pro waits for a yes to a later SAT date", () => {
@@ -138,16 +104,16 @@ describe("today's tasks", () => {
       over: false,
       hours: false,
     };
-    const theo = student("theo", { homeworkOpen: 1 });
+    const theo = student("theo", { homework: "has" });
     const data = { ...empty, students: [theo], proAsks: [ask, { ...ask, studentId: "gone" }] };
-    expect(tasksOf(data, NOW, none)).toEqual([
+    expect(tasksOf(data, NOW)).toEqual([
       { kind: "pro", id: "pro theo 2027-06-05", student: theo, ask },
     ]);
   });
 
   it("puts a paused student before a warned one, both before messages, and never one off the roster", () => {
-    const theo = student("theo", { homeworkOpen: 1 });
-    const pri = student("pri", { homeworkOpen: 1 });
+    const theo = student("theo", { homework: "has" });
+    const pri = student("pri", { homework: "has" });
     const data = {
       ...empty,
       students: [theo, pri],
@@ -158,7 +124,7 @@ describe("today's tasks", () => {
         { studentId: "gone", kind: "paused" as const, at: "c", reason: "content" as const },
       ],
     };
-    expect(tasksOf(data, NOW, none).map((t) => t.id)).toEqual([
+    expect(tasksOf(data, NOW).map((t) => t.id)).toEqual([
       "paused c-theo b",
       "warned c-pri a",
       "chat theo x",
@@ -171,14 +137,14 @@ describe("today's tasks", () => {
       unread: [{ studentId: "gone", count: 1, last: "Hi", at: at(-1) }],
       flags: [{ id: "f", questionId: "q", studentId: "gone", note: null, at: at(-1) }],
     };
-    expect(tasksOf(data, NOW, none)).toEqual([]);
+    expect(tasksOf(data, NOW)).toEqual([]);
   });
 
   it("puts setting up first for a tutor with nothing on yet, and asks nothing on a failed read", () => {
     expect(
-      tasksOf({ ...empty, setup: { calendar: false, payouts: false } }, NOW, none).map((t) => t.id)
+      tasksOf({ ...empty, setup: { calendar: false, payouts: false } }, NOW).map((t) => t.id)
     ).toEqual(["setup calendar", "setup payouts"]);
-    expect(tasksOf({ ...empty, setup: null }, NOW, none)).toEqual([]);
+    expect(tasksOf({ ...empty, setup: null }, NOW)).toEqual([]);
   });
 });
 
@@ -197,7 +163,7 @@ describe("the day homework is due", () => {
       health,
       fix: health === "fix" ? { says: "x", label: "Connect again", href: "/x" } : null,
     });
-    expect(tasksOf(empty, NOW, none, [of("fix")]).map((t) => t.id)).toEqual(["fix zoom"]);
-    expect(tasksOf(empty, NOW, none, [of("unsure")])).toEqual([]);
+    expect(tasksOf(empty, NOW, [of("fix")]).map((t) => t.id)).toEqual(["fix zoom"]);
+    expect(tasksOf(empty, NOW, [of("unsure")])).toEqual([]);
   });
 });

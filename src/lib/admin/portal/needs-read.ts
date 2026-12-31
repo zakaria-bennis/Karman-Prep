@@ -11,7 +11,7 @@ export const day = (iso: string) =>
     month: "short",
     day: "numeric",
   });
-/** Longer than this and a call or a payment has been dealt with some other way. */
+/** How far back a tutor's session that was not written up is still asked about. */
 export const LOOK_BACK = 30 * DAY;
 export async function must<T>(
   q: PromiseLike<{ data: unknown; error: { message: string } | null }>
