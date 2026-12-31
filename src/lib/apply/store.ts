@@ -22,9 +22,11 @@ export interface Application {
   note: string;
   submitted_at: string | null;
   created_at: string;
+  /** An accepted applicant has opened their tutor account. */
+  account_opened_at: string | null;
 }
 const COLUMNS =
-  "id, status, name, email, phone, occupation, subjects, sat_score, experience, video_seconds, note, submitted_at, created_at";
+  "id, status, name, email, phone, occupation, subjects, sat_score, experience, video_seconds, note, submitted_at, created_at, account_opened_at";
 
 export interface Own {
   id: string;
@@ -142,16 +144,30 @@ export async function fileLink(id: string, kind: ApplyFile): Promise<string | nu
   return data?.signedUrl ?? null;
 }
 
-export async function decide(id: string, status: ApplyStatus, by: string): Promise<string | null> {
+/** Null when there is nothing to change: it is gone, or it stands there already (two presses, one email). */
+export async function decide(
+  id: string,
+  status: ApplyStatus,
+  by: string
+): Promise<{ name: string; email: string; at: string } | null> {
+  const at = now();
   const { data, error } = await untypedAdmin()
     .from(TABLE)
-    .update({ status, decided_by: by, decided_at: now(), updated_at: now() })
+    .update({
+      status,
+      decided_by: by,
+      decided_at: at,
+      updated_at: at,
+      ...(status === "accepted" ? { account_opened_at: null } : {}),
+    })
     .eq("id", id)
     .neq("status", "started")
-    .select("name")
+    .neq("status", status)
+    .select("name, email")
     .maybeSingle();
   if (error) throw new Error(`decide: ${error.message}`);
-  return (data as { name: string } | null)?.name ?? null;
+  const who = data as { name: string; email: string } | null;
+  return who && { ...who, at };
 }
 
 export async function saveNote(id: string, note: string): Promise<void> {

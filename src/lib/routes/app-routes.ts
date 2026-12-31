@@ -192,6 +192,7 @@ export const APP_ROUTES: readonly string[] = [
   "/join/pay/[token]",
   "/join/student/[token]",
   "/join/student/[token]/start",
+  "/join/teach",
   "/learn/[subject]/[nodeId]",
   "/learn/daily",
   "/learn/daily-ten",

@@ -9,9 +9,8 @@ import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/adm
 import { adb } from "@/lib/admin/portal/db";
 import { tellPlaced } from "@/lib/classes/tell";
 import { classTutorChatClosed } from "@/lib/chat/refunded";
-import { welcomeKarmanTutor } from "@/lib/mail/tutor";
-import { postNow } from "@/lib/mail/post";
-import { appUrl, later } from "@/lib/reserve/notify";
+import { welcomeTeam } from "@/lib/mail/welcome-team";
+import { later } from "@/lib/reserve/notify";
 import { exactly } from "@/lib/db/exact-email";
 import { effectivePlan, mapGrant, mapSubscription } from "@/lib/admin/plans";
 import type { Row } from "@/lib/admin/portal/db";
@@ -176,19 +175,6 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
     if (error) throw new Error(error.message);
     if (role === "tutor") later(() => welcomeTeam(userId));
     return "Role changed.";
-  });
-}
-
-/** Their first email as one of Karman's tutors: once, and only while its switch is on. */
-async function welcomeTeam(userId: string) {
-  const { data } = await adb().from("users").select("email, first_name").eq("id", userId).single();
-  if (!data) return;
-  await postNow({
-    id: "tutor/welcome-team",
-    about: "role",
-    userId,
-    to: data.email,
-    mail: welcomeKarmanTutor({ first: data.first_name ?? "tutor", url: `${appUrl()}/tutor` }),
   });
 }
 

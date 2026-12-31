@@ -172,6 +172,22 @@ export const TUTOR_ROWS: Row[] = [
   ],
   [
     "tutor",
+    "Karman tutors",
+    "application-accepted",
+    "You press Accept on an application",
+    "admin/applications/actions.ts",
+    tutor.applicationAccepted({ first: "Dana", url: `${URL}/join/teach`, days: 30 }),
+  ],
+  [
+    "tutor",
+    "Karman tutors",
+    "application-declined",
+    "You press Decline on an application",
+    "admin/applications/actions.ts",
+    tutor.applicationDeclined({ first: "Dana" }),
+  ],
+  [
+    "tutor",
     "Schools",
     "school-invite",
     "A school adds a teacher",
