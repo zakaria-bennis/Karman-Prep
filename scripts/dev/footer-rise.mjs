@@ -9,7 +9,8 @@
 //   node scripts/dev/footer-rise.mjs times [--base …] [--url /] [--browser chrome|webkit] [--phone]
 //     On a computer with a graphics card: opens a window, scrolls down to the footer in real time and says how long
 //     each picture took while the word came up, how often the canvas changed its size meanwhile, and how often the page
-//     waited for the graphics card. Leave the window in front until it closes.
+//     waited for the graphics card. Leave the window in front until it closes. --base https://karmanprep.com times the
+//     site as it is now. --quick makes sure the script itself works, on a computer without a graphics card.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -59,6 +60,12 @@ const SCROLLS = {
       return x + ((y - x) * (t - a)) / (b - a);
     },
   },
+};
+
+/** Without a graphics card: slow, but the same picture. PW_CHROME: a Chrome to use in place of Playwright's own. */
+const SOFT = {
+  executablePath: process.env.PW_CHROME || undefined,
+  args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 };
 
 /** In the page: what a visitor would have to press or wait for is out of the way, and dark mode is on. */
@@ -204,9 +211,12 @@ function watch() {
 async function times() {
   const kind = arg("browser", "chrome");
   const phone = process.argv.includes("--phone");
+  const quick = process.argv.includes("--quick");
   const browser = await (kind === "webkit"
-    ? webkit.launch({ headless: false })
-    : chromium.launch({ headless: false, channel: "chrome" }));
+    ? webkit.launch({ headless: quick })
+    : quick
+      ? chromium.launch(SOFT)
+      : chromium.launch({ headless: false, channel: "chrome" }));
   for (const [name, wait, seconds] of [
     ["fast, straight after the page opens", 300, 0.7],
     ["fast, after ten seconds", 10_000, 0.7],
@@ -215,7 +225,7 @@ async function times() {
     const size = phone ? SIZES.phone : SIZES.laptop;
     const context = await browser.newContext({ ...size, deviceScaleFactor: phone ? 3 : 2 });
     const page = await context.newPage();
-    await page.addInitScript(prepare, { scheme, soft: false });
+    await page.addInitScript(prepare, { scheme, soft: quick });
     await page.addInitScript(watch);
     await page.goto(base + url, { waitUntil: "load" });
     await page.waitForSelector('#ks[data-valley="ready"]', { timeout: 60_000 });
@@ -266,6 +276,7 @@ async function times() {
     console.log(`\n${kind}${phone ? ", phone size" : ""}: ${name}`);
     console.table(r);
     await context.close();
+    if (quick) break;
   }
   await browser.close();
 }
@@ -274,10 +285,7 @@ if (process.argv[2] === "times") await times();
 else if (process.argv[2] === "film") {
   const out = arg("out", "footer-films");
   mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({
-    executablePath: process.env.PW_CHROME || undefined,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
-  });
+  const browser = await chromium.launch(SOFT);
   const only = arg("only");
   for (const name of Object.keys(SCROLLS))
     for (const size of Object.keys(SIZES))
