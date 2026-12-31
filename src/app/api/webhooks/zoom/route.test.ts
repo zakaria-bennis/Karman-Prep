@@ -3,18 +3,17 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const attendance = vi.hoisted(() => ({
-  finalizeAttendanceForMeeting: vi.fn(async () => ({ finalized: 0 })),
-  findBookingForParticipant: vi.fn(async () => null),
-  recordParticipantJoin: vi.fn(async () => undefined),
-  recordParticipantLeave: vi.fn(async () => undefined),
-}));
+const keepVisit = vi.hoisted(() => vi.fn(async () => 1));
 
 vi.mock("@/lib/observability/webhook", () => ({
   withWebhookInstrumentation: (_name: string, handler: (request: Request) => Promise<Response>) =>
     handler,
 }));
-vi.mock("@/lib/supabase/queries/attendance", () => attendance);
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/attendance/record", () => ({
+  readsEvent: (e: string) => e.startsWith("meeting."),
+  keepVisit,
+}));
 
 import { POST } from "./route";
 
@@ -81,12 +80,17 @@ describe("zoom attendance webhook", () => {
     expect((await POST(wrong)).status).toBe(401);
     const old = String(Math.floor(Date.now() / 1000) - 10 * 60);
     expect((await POST(signed(ended, old))).status).toBe(401);
-    expect(attendance.finalizeAttendanceForMeeting).not.toHaveBeenCalled();
+    expect(keepVisit).not.toHaveBeenCalled();
   });
 
   it("acts on a fresh, signed event", async () => {
     const res = await POST(signed(ended));
     expect(res.status).toBe(200);
-    expect(attendance.finalizeAttendanceForMeeting).toHaveBeenCalled();
+    expect(keepVisit).toHaveBeenCalled();
+  });
+
+  it("asks Zoom to send it again when it was not kept", async () => {
+    keepVisit.mockRejectedValueOnce(new Error("no database"));
+    expect((await POST(signed(ended))).status).toBe(500);
   });
 });

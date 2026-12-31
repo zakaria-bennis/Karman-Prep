@@ -8,22 +8,14 @@
 //   2. Handles the URL validation challenge Zoom fires once
 //      when you save a webhook subscription. Without responding
 //      correctly, Zoom never activates the subscription.
-//   3. Dispatches:
-//        meeting.participant_joined → append join to attendance_log
-//        meeting.participant_left   → close interval, accumulate
-//        meeting.ended              → close open joins, finalize
-//                                     each booking to completed/no_show
+//   3. Keeps who came into a session's room, left it or waited at
+//      its door (src/lib/attendance/record.ts).
 // ============================================================
 
 import { NextResponse } from "next/server";
 import type { ZoomWebhookEnvelope } from "@/lib/integrations/zoom/types";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
-import {
-  finalizeAttendanceForMeeting,
-  findBookingForParticipant,
-  recordParticipantJoin,
-  recordParticipantLeave,
-} from "@/lib/supabase/queries/attendance";
+import { keepVisit, readsEvent } from "@/lib/attendance/record";
 import { PLAIN_TOKEN, signatureOk, validationAnswer } from "@/lib/tutor-portal/zoom-webhook";
 
 export const runtime = "nodejs";
@@ -65,88 +57,15 @@ export const POST = withWebhookInstrumentation("zoom", async (req: Request) => {
     return NextResponse.json(validationAnswer(plainToken, secret));
   }
 
-  // 3. Dispatch.
+  // 3. Keep who came, left or waited. What becomes of the session is decided once it is over.
   const obj = event.payload?.object;
-  if (!obj) {
-    // Some events have no object — ignore.
-    return NextResponse.json({ received: true });
-  }
-
-  const meetingId = String(obj.id);
-  if (!meetingId) {
-    return NextResponse.json({ received: true, note: "no meeting id" });
-  }
-
+  if (!obj?.id || !readsEvent(event.event)) return NextResponse.json({ received: true });
   try {
-    switch (event.event) {
-      case "meeting.participant_joined": {
-        const p = obj.participant;
-        if (!p?.join_time) {
-          return NextResponse.json({ received: true, note: "no join_time" });
-        }
-        // Pass the participant's Zoom display name as a fallback —
-        // findBookingForParticipant uses it to resolve cohort joins
-        // when the email doesn't match (e.g. student joined from a
-        // school or family account). See audit #11.
-        const match = await findBookingForParticipant(meetingId, p.email, p.user_name);
-        if (!match) {
-          console.warn(
-            // a child's name and email stay out of the logs
-            `[zoom-webhook] participant_joined: no booking match for meeting=${meetingId} email=${p.email ? "given" : "none"} name=${p.user_name ? "given" : "none"}`
-          );
-          return NextResponse.json({ received: true, note: "no matching booking" });
-        }
-        if (match.matchedBy !== "email" && match.matchedBy !== "single-booking") {
-          console.log(
-            `[zoom-webhook] participant_joined: matched by ${match.matchedBy} (booking=${match.bookingId})`
-          );
-        }
-        await recordParticipantJoin({
-          bookingId: match.bookingId,
-          studentId: match.studentId,
-          zoomMeetingId: meetingId,
-          joinTime: p.join_time,
-        });
-        break;
-      }
-
-      case "meeting.participant_left": {
-        const p = obj.participant;
-        if (!p?.leave_time) {
-          return NextResponse.json({ received: true, note: "no leave_time" });
-        }
-        const match = await findBookingForParticipant(meetingId, p.email, p.user_name);
-        if (!match) {
-          console.warn(
-            // a child's name and email stay out of the logs
-            `[zoom-webhook] participant_left: no booking match for meeting=${meetingId} email=${p.email ? "given" : "none"} name=${p.user_name ? "given" : "none"}`
-          );
-          return NextResponse.json({ received: true, note: "no matching booking" });
-        }
-        await recordParticipantLeave({
-          bookingId: match.bookingId,
-          studentId: match.studentId,
-          leaveTime: p.leave_time,
-        });
-        break;
-      }
-
-      case "meeting.ended": {
-        // Use the explicit end_time if Zoom sent one, else now.
-        const endTime = obj.end_time ?? new Date().toISOString();
-        await finalizeAttendanceForMeeting({ zoomMeetingId: meetingId, endTime });
-        break;
-      }
-
-      default:
-        // Unhandled events (meeting.started, etc.) — ack so Zoom
-        // doesn't retry. We may add more handlers later.
-        console.log(`[zoom-webhook] ignoring event=${event.event}`);
-    }
+    const sessions = await keepVisit(event.event, obj, event.event_ts ?? Date.now());
+    return NextResponse.json({ received: true, sessions });
   } catch (err) {
-    console.error(`[zoom-webhook] ${event.event} processing error:`, err);
+    // Zoom sends it again; a message kept twice is one row
+    console.error(`[zoom-webhook] ${event.event} was not kept:`, (err as Error).message);
     return NextResponse.json({ error: "Processing failed" }, { status: 500 });
   }
-
-  return NextResponse.json({ received: true });
 });

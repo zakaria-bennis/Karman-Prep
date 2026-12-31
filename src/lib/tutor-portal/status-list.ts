@@ -7,6 +7,7 @@
 //   sent     sent in the last 14 days, the newest first.
 // A session not sent and more than a week late leaves the list, as on Today. groupStatuses is pure,
 // so it is unit-tested (status-list.test.ts).
+import { notTaught } from "@/lib/attendance/rules";
 import { noteDue } from "./rules";
 
 export interface StatusRow {
@@ -45,7 +46,7 @@ export function groupStatuses(
 ): StatusLists {
   const out: StatusLists = { review: [], waiting: [], sent: [] };
   for (const r of rows) {
-    if (r.status === "cancelled" || r.status === "no_show") continue;
+    if (notTaught(r.status)) continue;
     const end = Date.parse(r.end);
     if (Number.isNaN(end) || end > nowMs) continue;
     if (r.sent) {

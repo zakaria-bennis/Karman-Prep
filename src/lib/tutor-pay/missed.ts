@@ -1,7 +1,6 @@
 // Pay for a Private session the student didn't come to: the tutor's rate for its whole length (founder,
-// 2026-12-30). A missed session has no status, so its pay record is made when it is marked missed, by the
-// tutor (status-actions.ts) or by Zoom (queries/attendance.ts), and says so itself (sessions.status
-// "no_show"), which is what lets Pay out send it. From there it is paid like any other: his approval, a
+// 2026-12-30). A missed session has no status, so its pay record is made when Zoom's record
+// shows it was missed (attendance/decide.ts), and says so itself (sessions.status "no_show"), which is what lets Pay out send it. From there it is paid like any other: his approval, a
 // hold, and so on. A class is never paid here. Server only.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -88,39 +87,4 @@ async function payOne(d: SupabaseClient, b: Booking): Promise<void> {
     .select("id");
   if (loose || !mine?.length) await d.from("sessions").delete().eq("id", id);
   if (loose) throw loose;
-}
-
-/** They did come: the pay a missed session made is taken back, and its status will make it. False when that
- *  pay has already been asked for or paid out, and then nothing is changed. */
-export async function unpayMissed(bookingId: string): Promise<boolean> {
-  const d = db();
-  const { data, error } = await d
-    .from("bookings")
-    .select("session_id")
-    .eq("id", bookingId)
-    .maybeSingle();
-  if (error) throw error;
-  const sessionId = (data as { session_id: string | null } | null)?.session_id;
-  if (!sessionId) return true;
-  const { error: kept } = await d
-    .from("sessions")
-    .update({
-      status: "completed",
-      payout_status: "not_eligible",
-      payout_amount: null,
-      tutor_hours: null,
-      pay_approved_at: null,
-      pay_approved_by_user_id: null,
-    })
-    .eq("id", sessionId)
-    .eq("status", "no_show")
-    .eq("payout_status", "pending");
-  if (kept) throw kept;
-  const { data: left, error: unread } = await d
-    .from("sessions")
-    .select("status")
-    .eq("id", sessionId)
-    .maybeSingle();
-  if (unread) throw unread;
-  return (left as { status: string } | null)?.status !== "no_show";
 }

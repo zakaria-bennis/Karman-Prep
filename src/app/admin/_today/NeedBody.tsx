@@ -22,6 +22,7 @@ import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
 import { Facts } from "./Facts";
 import { MoveBody } from "./MoveBody";
+import { SessionBody } from "./SessionBody";
 import { RenewalBody, TaskBody, TermBody } from "./DatedBody";
 import { OwedBody } from "./OwedBody";
 import { Reach } from "./Reach";
@@ -46,6 +47,8 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
       return <MessageBody need={need} onGone={onGone} />;
     case "move":
       return <MoveBody need={need} onGone={onGone} />;
+    case "session":
+      return <SessionBody need={need} onGone={onGone} />;
     case "claim":
       return <ClaimBody need={need} onGone={onGone} />;
     case "pro":

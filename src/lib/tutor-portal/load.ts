@@ -4,6 +4,7 @@
 import { familiesOf } from "@/lib/tutor-parent/server";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withAttendance } from "@/lib/attendance/read";
 import { asksOf } from "@/lib/bookings/move-asks";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
@@ -284,7 +285,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const cohortIds = scope.cohorts.map((c) => c.id);
   const from = new Date(nowMs - 95 * DAY).toISOString();
   const to = new Date(nowMs + 35 * DAY).toISOString();
-  const [students, members, bookings, classSessions, rate, needsApproval, records] =
+  const [students, members, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
       people(scope.studentClerkIds, "clerk_id"),
       cohortIds.length
@@ -370,6 +371,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       ),
     ]);
 
+  const bookings = await withAttendance(d, booked, nowMs);
   const cohortOf = new Map(members.map((m) => [m.user_id, m.cohort_id]));
   const classSessionIds = classSessions.map((s) => s.id);
   const marks = await attendanceOf(classSessionIds).catch((e: unknown) => {
@@ -415,6 +417,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         noteSent: !!b.recap_email_sent,
         marked: false,
         asked: asked.get(b.id),
+        came: b.came,
       })),
     ...classSessions
       .filter((s) => s.status !== "cancelled")

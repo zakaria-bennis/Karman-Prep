@@ -6,13 +6,13 @@
 // fetching the transcript wait on the AI and Zoom, so they are POST /api/tutor/status.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { withAttendance } from "@/lib/attendance/read";
+import { notTaught } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
 import { mineToReport } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { keepEdits, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
-import { consumeTokenForBooking } from "@/lib/supabase/queries/tokens";
-import { payMissed, unpayMissed } from "@/lib/tutor-pay/missed";
 import { zoomMeeting } from "@/lib/tutor-portal/zoom";
 import type { Done } from "./actions";
 
@@ -62,58 +62,11 @@ export async function actionSendStatus(
   if (Date.parse(booking.start) > Date.now())
     return { ok: false, error: "The status goes out once the session has begun." };
   // a status makes the session payable, so only for a session that took place
-  if (booking.status === "cancelled" || booking.status === "no_show")
-    return { ok: false, error: "This session didn't take place, so it has no status." };
+  if (notTaught(booking.status))
+    return { ok: false, error: "This session wasn't held, so it has no status." };
   const { subject, text, via } = parsed.data;
   const res = await sendStatus(caller, parsed.data.bookingId, booking, { subject, text }, via);
   return res.ok ? { ok: true, value: res.sent } : res;
-}
-
-const absentSchema = z.object({ bookingId, undo: z.boolean() });
-
-/** The student never came: the session is marked missed, as the Zoom webhook does on its own
- *  (finalizeAttendanceForMeeting), so nobody is asked for a status, and it is paid in full. `undo` puts it
- *  back as held, and its status makes its pay. */
-export async function actionNoShow(input: z.infer<typeof absentSchema>): Promise<Done> {
-  const parsed = absentSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
-  const caller = await tutorWriter();
-  if (typeof caller === "string") return { ok: false, error: caller };
-  const { bookingId: id, undo } = parsed.data;
-  const booking = await ownsBooking(caller, id);
-  if (!booking) return { ok: false, error: NOT_YOURS };
-  if (Date.parse(booking.start) > Date.now())
-    return { ok: false, error: "This session hasn't begun yet." };
-  // the pay goes first on the way back: once it is on its way to the tutor, the session stays missed
-  if (undo) {
-    const back = await unpayMissed(id).catch(() => null);
-    if (back === null) return { ok: false, error: "That didn't save. Try again." };
-    if (!back)
-      return { ok: false, error: "This session's pay is already on its way. Message Karman." };
-  }
-  const { data, error } = await db()
-    .from("bookings")
-    .update({ status: undo ? "completed" : "no_show" })
-    .eq("id", id)
-    // one marked already is taken again: its pay may not have been made the first time
-    .in("status", undo ? ["no_show"] : ["scheduled", "completed", "no_show"])
-    // a session whose status went out was held, and is on its way to being paid
-    .or("recap_email_sent.is.null,recap_email_sent.eq.false")
-    .select("id");
-  if (error) return { ok: false, error: "That didn't save. Try again." };
-  if ((data ?? []).length === 0)
-    return { ok: false, error: "This session's status already went out." };
-  if (undo) return { ok: true, value: undefined };
-  await consumeTokenForBooking({ bookingId: id, reason: "no_show" }).catch((e: unknown) =>
-    console.error("[tutor] a missed session's token was not marked used:", e)
-  );
-  try {
-    await payMissed([id]);
-  } catch (e) {
-    console.error("[tutor] a missed session's pay was not made:", e);
-    return { ok: false, error: "It's marked as missed, but not in your pay yet. Press it again." };
-  }
-  return { ok: true, value: undefined };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -202,7 +155,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
     draft_from: string | null;
     draft_ai: string | null;
   };
-  const list = (rows ?? []) as Row[];
+  const list = await withAttendance(d, (rows ?? []) as Row[], now);
   const ids = [...new Set(list.map((r) => r.student_id))];
   const { data: people } = ids.length
     ? await d.from("users").select("id, first_name, last_name, email").in("id", ids)
