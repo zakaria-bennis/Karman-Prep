@@ -25,7 +25,9 @@ vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: async
 vi.mock("@/lib/checkout/package-rules", () => ({ holdsCohort: async () => false }));
 vi.mock("@/lib/checkout/plan-pay", () => ({}));
 vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({}));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/mail/billing", () => ({}));
+vi.mock("@/lib/mail/plan-told", () => ({}));
 vi.mock("@/lib/plans", () => ({}));
 vi.mock("@/lib/reserve/service", () => ({}));
 vi.mock("@/lib/schedule/hours", () => ({}));

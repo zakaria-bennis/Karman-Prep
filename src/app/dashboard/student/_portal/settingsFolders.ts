@@ -56,6 +56,8 @@ export const hasCohort = (real: PortalData | null, plan: Plan) =>
  *  Free student, or one on Pro from a school or a tutor, of their own, whom no guarantee covers. A school seat sees neither. */
 export const sellsGuarantee = (real: PortalData | null) =>
   real !== null &&
+  // a Pro plan waiting for its payment is not sold again: Plan and billing has the way to pay
+  !real.proOverdue &&
   real.proGuarantee?.covered !== true &&
   (real.planId === "free" || real.planId === "practice");
 

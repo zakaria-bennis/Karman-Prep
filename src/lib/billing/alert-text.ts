@@ -26,9 +26,9 @@ export interface AlertText {
   lines: string[];
 }
 
-const who = (b: Buyer) => b.name || b.email || "someone";
+export const who = (b: Buyer) => b.name || b.email || "someone";
 
-function about(b: Buyer): string[] {
+export function about(b: Buyer): string[] {
   return [
     `Name: ${b.name ?? "not given"}`,
     `Email: ${b.email ?? "not given"}`,

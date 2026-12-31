@@ -3,9 +3,12 @@
 // What opens over the portal when a student reaches for Pro (founder, 2026-12-20): the free-trial
 // offer (trial/TrialOffer.tsx). A locked thing opens it with its reason as the heading
 // (`askUpgrade(why)`, upgradeStore.ts); the trial bar and the tour open it plain (`openTrialOffer`).
+// A student whose Pro waits for a failed payment goes to where it is paid instead.
 // Only a student who can be offered Pro sees it (offersPro: Free, or Pro from a school or a tutor).
 import { offersPro, upgradeWords } from "@/lib/portal/locks";
-import { Suspense, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { settingsHref } from "@/lib/portal/settings-rules";
 import { TrialOffer } from "./lazyTabs";
 import { usePortalData } from "./portalData";
 import { closeTrialOffer, useTrialOffer } from "./trial/offerStore";
@@ -19,7 +22,16 @@ export default function Upgrade() {
   const planId = real?.planId ?? "free";
   // "plan" is the bare ask (no reason to give): the offer's own heading says it
   const words = why && why !== "plan" ? upgradeWords(why, planId) : null;
-  const open = (why !== null || plain !== null) && offersPro(planId);
+  const asked = (why !== null || plain !== null) && offersPro(planId);
+  const owes = asked && real?.proOverdue === true;
+  const open = asked && !owes;
+  const router = useRouter();
+  useEffect(() => {
+    if (!owes) return;
+    closeUpgrade();
+    closeTrialOffer();
+    router.push(settingsHref("plan"));
+  }, [owes, router]);
   // its code is fetched after the page's own (lazyTabs.tsx); once opened it stays, to close as it opened
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);

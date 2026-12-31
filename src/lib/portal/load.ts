@@ -5,6 +5,7 @@
 import "server-only";
 import { after } from "next/server";
 import { placementPending, seatFacts } from "./placement-pending";
+import { PLAN_END_SEEN, planFacts } from "./plan-word";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import type { StudentAccount, StudentContext } from "@/lib/student/context";
@@ -635,7 +636,7 @@ export async function loadPortalData(
     plan,
     planId: ctx.plan.id,
     ...seatFacts(ctx, today),
-    ...(ctx.hadPlan ? { hadPlan: ctx.hadPlan } : {}),
+    ...planFacts(ctx, nowMs, settings?.prefs?.[PLAN_END_SEEN]),
     access,
     email: ctx.email,
     satDates: upcomingSatDates(

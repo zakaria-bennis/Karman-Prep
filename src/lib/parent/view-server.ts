@@ -16,6 +16,7 @@ import { childProUntilLine } from "@/lib/plans/keep-pro-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import type { PlanId } from "@/lib/plans/catalog";
 import { hoursLedger } from "@/lib/bookings/rules";
+import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { tutorOf } from "@/lib/chat/extras";
 import { billingSource } from "./billing";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
@@ -405,11 +406,10 @@ export async function tutorChat(
   db: Db,
   studentUserId: string
 ): Promise<{ tutor: string | null; lines: ChatLine[] }> {
-  // what was written before a refund stays theirs to read
-  const found =
-    (await tutorOf(studentUserId, { strict: true })) ??
-    (await tutorOf(studentUserId, { strict: true, refundedToo: true }));
-  if (!found) return { tutor: null, lines: [] };
+  // a refund closes it with the plan (founder, 2026-12-30)
+  const found = await tutorOf(studentUserId, { strict: true });
+  if (!found || (!found.cohortId && (await privateTakenBack(db, studentUserId))))
+    return { tutor: null, lines: [] };
   const [{ data: person }, { data, error }] = await Promise.all([
     db.from("users").select("first_name").eq("id", found.tutorUuid).maybeSingle(),
     db
@@ -426,6 +426,30 @@ export async function tutorChat(
   if (error) throw error;
   const tutor = (person as { first_name: string | null } | null)?.first_name ?? "Tutor";
   return { tutor, lines: chatLines(data ?? [], studentUserId, tutor) };
+}
+
+/** Whether every Private package the child had was taken back. False for one who never had a package: their tutor
+ *  is their own, or was given by hand. */
+async function privateTakenBack(db: Db, studentUserId: string): Promise<boolean> {
+  const { data: who, error: whoError } = await db
+    .from("users")
+    .select("clerk_id")
+    .eq("id", studentUserId)
+    .maybeSingle();
+  if (whoError) throw whoError;
+  const clerkId = (who as { clerk_id: string | null } | null)?.clerk_id;
+  if (!clerkId) return false;
+  const { data, error } = await db
+    .from("plan_grants")
+    .select("revoked_at")
+    .eq("user_id", clerkId)
+    .in(
+      "plan_id",
+      PRIVATE_PACKAGES.map((p) => p.id)
+    );
+  if (error) throw error;
+  const packages = (data ?? []) as { revoked_at: string | null }[];
+  return packages.length > 0 && packages.every((g) => g.revoked_at !== null);
 }
 
 /** Rows to lines, oldest first; exported for the tests. */

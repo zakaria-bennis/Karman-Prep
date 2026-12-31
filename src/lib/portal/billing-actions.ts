@@ -37,6 +37,7 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { portalDb, type Failure } from "./own-student";
 import { billingFor, notPayer, pays } from "./billing-payer";
+import { cardForTermChange, dropTermChange, nextTermOf } from "./next-term";
 import {
   LIVE,
   endUnpaidYear,
@@ -158,6 +159,7 @@ export async function actionBillingDetails(
       liveSub(row).catch(failed("plan")),
       receiptsOf(row).catch(failed("receipts")),
     ]);
+    const next = sub ? nextTermOf(sub, row.billing_term) : null;
     const card = sub ? await cardOnFile(row, sub).catch(failed("card")) : null;
     const now = sub ? stateOf(row, sub) : row;
     return {
@@ -167,6 +169,7 @@ export async function actionBillingDetails(
         receipts: receipts ?? [],
         trouble,
         due: sub ? openPayment(sub) : null,
+        nextTerm: next,
       }),
     };
   } catch (e) {
@@ -225,6 +228,8 @@ export async function actionCancelPlan(
       if (error) throw error;
       ends = endsAt(dev);
     } else {
+      // a change of length that is waiting goes first: Stripe ends no plan with one on it
+      if (live) await dropTermChange(live);
       // one set to end with a Cohort seat has a later end already: that end moves up to its paid time
       const paidTo = live?.items?.data?.[0]?.current_period_end;
       const sub = await stripe.subscriptions.update(row.stripe_subscription_id, {
@@ -452,6 +457,9 @@ export async function actionCardSaved(input: unknown): Promise<CardSaved | Failu
     await stripe.subscriptions.update(row.stripe_subscription_id, {
       default_payment_method: pm.id,
     });
+    await cardForTermChange(sub, pm.id).catch((e: unknown) =>
+      console.error("[billing] the change of length kept its old card:", e)
+    );
     // the plan already charges the new card; the customer's default only matters for later plans
     try {
       await stripe.customers.update(row.stripe_customer_id, {
