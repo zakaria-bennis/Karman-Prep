@@ -59,18 +59,27 @@ export async function readPastQuestions(
       kind: string;
       scope: string | null;
       form: { play?: { mode?: string } } | null;
+      snapshots: CatalogDeliverySnapshot[] | null;
       quiz_run_responses: Row[] | null;
     }>(sittings.r, (list) =>
       db
         .from("quiz_runs")
-        .select("id, kind, scope, form, quiz_run_responses(question_id, student_answer, ordinal)")
+        .select(
+          "id, kind, scope, form, snapshots:answered_snapshots, quiz_run_responses(question_id, student_answer, ordinal)"
+        )
         .eq("student_id", clerkId)
         .in("id", list)
     ),
-    read<{ id: string; catalog_practice_responses: Row[] | null }>(sittings.c, (list) =>
+    read<{
+      id: string;
+      snapshots: CatalogDeliverySnapshot[] | null;
+      catalog_practice_responses: Row[] | null;
+    }>(sittings.c, (list) =>
       db
         .from("catalog_practice_sessions")
-        .select("id, catalog_practice_responses(question_id, student_answer, ordinal)")
+        .select(
+          "id, snapshots:answered_snapshots, catalog_practice_responses(question_id, student_answer, ordinal)"
+        )
         .eq("student_id", clerkId)
         .in("id", list)
     ),
@@ -125,18 +134,9 @@ export async function readPastQuestions(
   if (!found.length) return {};
 
   // the copy its own session kept is used first; one with none is read from the bank as it is now
-  const kept = found.filter((f) => /^[rc]:/.test(f.id));
   const copies = new Map<string, CatalogDeliverySnapshot>();
-  if (kept.length) {
-    const { data, error } = await db.rpc("past_question_copies", {
-      p_student_id: clerkId,
-      p_sittings: [...new Set(kept.map((f) => f.sitting))],
-      p_questions: [...new Set(kept.map((f) => f.answer.question_id))],
-    });
-    if (error) throw new Error(error.message);
-    for (const c of (data ?? []) as { sitting_id: string; copy: CatalogDeliverySnapshot }[])
-      copies.set(`${c.sitting_id} ${c.copy.student.id}`, c.copy);
-  }
+  for (const s of [...runs, ...sessions])
+    for (const copy of s.snapshots ?? []) copies.set(`${s.id} ${copy.student.id}`, copy);
   const copyOf = (f: Found) => copies.get(`${f.sitting} ${f.answer.question_id}`);
   const missing = new Set(found.filter((f) => !copyOf(f)).map((f) => f.answer.question_id));
   const bank = new Map(

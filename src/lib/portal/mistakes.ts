@@ -162,8 +162,6 @@ export async function readSittings(
       return [];
     }
   };
-  // a light list reads only which questions have a copy, and each one's skill (20261231160000)
-  const copies = light ? "answered_stubs" : "answered_snapshots";
   // a part with none earlier is not read again
   const practiced = before?.practice !== null;
   // only the frozen copies of answered questions (public.answered_snapshots, 20261204060000): a run
@@ -180,7 +178,7 @@ export async function readSittings(
         db
           .from("catalog_practice_sessions")
           .select(
-            `id, skill_id, snapshots:${copies}, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
+            `id, skill_id, snapshots:answered_snapshots, started_at, catalog_practice_responses(question_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
           )
           .eq("student_id", clerkId)
           .lt("started_at", before?.practice ?? LATER)
@@ -201,7 +199,7 @@ export async function readSittings(
         db
           .from("quiz_runs")
           .select(
-            `id, kind, scope, form, snapshots:${copies}, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
+            `id, kind, scope, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
           )
           .eq("student_id", clerkId)
           .lt("started_at", before?.practice ?? LATER)

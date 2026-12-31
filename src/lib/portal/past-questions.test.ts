@@ -48,11 +48,6 @@ const copy = (n: number): Copy => ({
   review: why(n),
   binding: { catalogSkillId: "an-invented-skill" },
 });
-const stub = (c: Copy) => ({
-  student: { id: c.student.id },
-  answer: {},
-  binding: c.binding,
-});
 const answer = (n: number, ordinal: number, given = "C") => ({
   question_id: uuid(n),
   skill_id: "",
@@ -64,26 +59,9 @@ const answer = (n: number, ordinal: number, given = "C") => ({
 });
 
 let tables: Record<string, Record<string, unknown>[]>;
-/** The copies each run or session kept, by its id. */
-let copies: Record<string, { of: string; kept: Copy[] }>;
-const db = () =>
-  memorySupabase(tables, {
-    rpc: {
-      // as the function in 20261231160000 answers
-      past_question_copies: ({ p_student_id, p_sittings, p_questions }) =>
-        (p_sittings as string[]).flatMap((id) =>
-          copies[id]?.of === p_student_id
-            ? copies[id].kept
-                .filter((c) => (p_questions as string[]).includes(c.student.id))
-                .map((c) => ({ sitting_id: id, copy: c }))
-            : []
-        ),
-    },
-  }).client as unknown as SupabaseClient;
+const db = () => memorySupabase(tables).client as unknown as SupabaseClient;
 
 const run = (id: number, of: string, form: object | null, numbers: number[], kept: number[]) => {
-  const whole = kept.map(copy);
-  copies[uuid(id)] = { of, kept: whole };
   tables.quiz_runs.push({
     id: uuid(id),
     student_id: of,
@@ -93,8 +71,7 @@ const run = (id: number, of: string, form: object | null, numbers: number[], kep
     started_at: at(id - 900),
     completed_at: at(id - 890),
     result: null,
-    answered_snapshots: whole,
-    answered_stubs: whole.map(stub),
+    answered_snapshots: kept.map(copy),
   });
   tables.quiz_run_responses.push(
     ...numbers.map((n, i) => ({ ...answer(n, i, "CBAD"[i % 4]), run_id: uuid(id) }))
@@ -123,7 +100,6 @@ const exam = (id: number, of: string, done: boolean, numbers: number[]) => {
 };
 
 beforeEach(() => {
-  copies = {};
   const bank = [1, 2, 3, 4, 5, 6, 7, 8, 9, 20, 21, 30, 31, 40].map(inBank);
   tables = {
     quiz_questions: bank,
@@ -148,14 +124,12 @@ beforeEach(() => {
   exam(950, "me", true, [20, 21]);
   exam(951, "me", false, [30, 31]);
   exam(952, "other", true, [20, 21]);
-  copies[uuid(970)] = { of: "me", kept: [copy(9)] };
   tables.catalog_practice_sessions.push({
     id: uuid(970),
     student_id: "me",
     skill_id: "an-invented-skill",
     started_at: at(2),
     answered_snapshots: [copy(9)],
-    answered_stubs: [stub(copy(9))],
   });
   tables.catalog_practice_responses.push({ ...answer(9, 0), session_id: uuid(970) });
 });
