@@ -228,6 +228,7 @@ describe("weeklyTests", () => {
       thisWeek: true,
       over: false,
       canMakeUp: false,
+      open: Infinity,
     });
   });
 
@@ -249,6 +250,46 @@ describe("the program's own weeks", () => {
     const exams = [0, 1, 2, 3, 4, 5, 6, 7, 9].map((w) => ({ at: ago(100 - w * 7 - 1) }));
     const s = promiseStatus({ ...base, firstAt: ago(100), exams });
     expect(req(s, "tests").state).toBe("met");
+  });
+
+  describe("whose last week the SAT cuts short", () => {
+    // the first class on a Thursday: the ninth week begins two days before the SAT of March 6
+    const day = (d: string) => `${d}T23:00:00Z`;
+    const weeks = ["01-08", "01-15", "01-22", "01-29", "02-05", "02-12", "02-19"].map((d) => ({
+      at: day(`2027-${d}`),
+    }));
+    const eight = [...weeks, { at: day("2027-02-26") }];
+    const at = (now: string, exams: { at: string }[]) =>
+      promiseStatus({
+        ...base,
+        now: Date.parse(day(now)),
+        firstAt: day("2027-01-07"),
+        satDay: "2027-03-06",
+        exams,
+      });
+
+    it("takes its test early, as a second one the week before", () => {
+      const nine = [...eight, { at: day("2027-03-02") }];
+      expect(req(at("2027-03-05", nine), "tests")).toMatchObject({ count: 9, state: "ok" });
+      expect(req(at("2027-03-08", nine), "tests")).toMatchObject({ value: "9 of 9", state: "met" });
+      // and one in the week itself, before the SAT
+      const last = [...eight, { at: day("2027-03-04") }];
+      expect(req(at("2027-03-08", last), "tests").value).toBe("9 of 9");
+    });
+
+    it("is over with the SAT: one never taken, or taken after it, is a week with no test", () => {
+      for (const exams of [eight, [...eight, { at: day("2027-03-09") }]])
+        expect(req(at("2027-03-20", exams), "tests")).toMatchObject({
+          value: "8 of 9",
+          state: "warn",
+          say: "1 week with no test",
+        });
+    });
+
+    it("never counts one second test for two weeks", () => {
+      const skipped = [...weeks.slice(0, 6), eight[7], { at: day("2027-03-02") }];
+      expect(req(at("2027-03-08", skipped), "tests").value).toBe("8 of 9");
+    });
   });
 
   it("stops at a package's last session", () => {

@@ -5,7 +5,14 @@
 import { GUARANTEE as G } from "@/lib/marketing/offer";
 import { TEST_TO_MAKE_UP, type PromisePlan, type Requirement } from "@/lib/parent/promise";
 import { saysMonths } from "@/lib/pro-guarantee/words";
-import type { ClaimRefusal, ClaimRemedy, ClaimResult, Gauge, GuaranteeView } from "./claim-rules";
+import type {
+  ClaimRefusal,
+  ClaimRemedy,
+  ClaimResult,
+  Gauge,
+  GuaranteeClaim,
+  GuaranteeView,
+} from "./claim-rules";
 
 const P = G.private;
 const isCohort = (plan: PromisePlan) => plan === "cohort";
@@ -192,3 +199,17 @@ export const choseLine = (
     : remedy === "refund"
       ? `chose ${c.result === "half" ? "half the price" : "the full price"} back (refund it in Stripe)`
       : `chose ${freeInstead(c.plan)} (add it on their page)`;
+
+/** What a claim came to, in a line for the parent. */
+export const claimSay = (
+  c: Pick<GuaranteeClaim, "status" | "remedy" | "result" | "reason">,
+  plan: PromisePlan
+) => ({
+  status: c.status,
+  say:
+    c.status === "refused"
+      ? (c.reason ?? "")
+      : c.status === "approved" && c.remedy
+        ? givesFor({ remedy: c.remedy, result: c.result, plan })
+        : CLAIM_WORDS.claim.submitted,
+});

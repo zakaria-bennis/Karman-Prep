@@ -16,6 +16,7 @@ import {
   type PromiseInput,
   type PromisePlan,
   type PromiseState,
+  type PromiseStatus,
   type Requirement,
 } from "@/lib/parent/promise";
 import { addDays } from "@/lib/pro-guarantee/rules";
@@ -184,9 +185,12 @@ function gaugesOf(counts: GuaranteeRead["counts"], reqs: readonly Requirement[])
   const of = (key: Gauge["key"]) => reqs.find((q) => q.key === key)!;
   const weeks = weeklyTests(counts, cohort ? { most: MARCH_PROGRAM.weeks } : {});
   const sessions = cohort
-    ? GUARANTEE.minClassesAttended
+    ? // a late student is held to the classes that were left
+      Math.max(1, GUARANTEE.minClassesAttended - (counts.before ?? 0))
     : PRIVATE_PACKAGES.find((p) => p.id === counts.plan)!.hours;
-  const tests = cohort ? MARCH_PROGRAM.fullLengthTests : weeks.weeks + (weeks.over ? 0 : 1);
+  const tests = cohort
+    ? Math.min(MARCH_PROGRAM.fullLengthTests, weeks.open)
+    : weeks.weeks + (weeks.over ? 0 : 1);
   const classes = Math.min(sessions, of("classes").count ?? 0);
   const taken = of("tests").count ?? 0;
   const practice = of("practice").count ?? null;
@@ -209,11 +213,15 @@ function countsAt({ counts, purchase, report }: GuaranteeRead): GuaranteeRead["c
   return days.map((day) => asOfSat(counts, day)).find((c) => c !== counts) ?? counts;
 }
 
+/** Every requirement and how it stands, for the parent's page. */
+export const statusOf = (r: GuaranteeRead): PromiseStatus =>
+  promiseStatus({ ...countsAt(r), baseline: startStateOf(r.start) });
+
 export function viewOf(r: GuaranteeRead): GuaranteeView {
   const { start, purchase } = r;
   const counts = countsAt(r);
   const startState = startStateOf(start);
-  const status = promiseStatus({ ...counts, baseline: startState });
+  const status = statusOf(r);
   const today = centralDay(new Date(counts.now));
   const cohort = counts.plan === "cohort";
   const score = start.start?.score ?? null;

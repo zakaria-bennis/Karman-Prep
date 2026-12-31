@@ -501,6 +501,11 @@ export const GUARANTEE = {
  *  2026-12-31: "Yes, it still holds"). Every screen and rule reads this; nothing else works the number out. */
 export const CLASSES_MAY_MISS = MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended;
 
+/** Which classes a student who joins a Cohort after it began is held to. "after-joining": only the ones held once
+ *  they had their seat, with the tests of the weeks that were left. "all": the earlier ones too. Not the founder's
+ *  answer yet: "after-joining" stands until he gives it (asked 2026-12-31). */
+export const LATE_STUDENT_CLASSES: "after-joining" | "all" = "after-joining";
+
 export type GuaranteeTrack = "cohort" | "private";
 export type GuaranteePlanId = keyof typeof GUARANTEE.trackOf;
 

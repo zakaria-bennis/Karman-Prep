@@ -64,14 +64,22 @@ export function alertsOf(
 }
 
 /** What a claim's state reads as, for the parent. */
-const CLAIM_WORD = { submitted: "In review", paid: "Paid", refused: "Refused" } as const;
+const CLAIM_WORD = {
+  submitted: "In review",
+  paid: "Paid",
+  approved: "Approved",
+  refused: "Refused",
+} as const;
+
+const claimTone = (status: keyof typeof CLAIM_WORD): Tone =>
+  status === "refused" ? "bad" : status === "submitted" ? "calm" : "good";
 
 /** Where the Pro guarantee stands, in a word. */
 function proState(s: Standing): { word: string; tone: Tone } {
   if (s.claim)
     return {
       word: CLAIM_WORD[s.claim.status],
-      tone: s.claim.status === "paid" ? "good" : s.claim.status === "refused" ? "bad" : "calm",
+      tone: claimTone(s.claim.status),
     };
   switch (s.phase) {
     case "ready":
@@ -94,8 +102,10 @@ function proState(s: Standing): { word: string; tone: Tone } {
 
 /** The guarantee in a word, for the line on a phone's Progress: the state this page opens with. Null without one. */
 export function guaranteeState(
-  child: Pick<ChildView, "guarantee" | "promise" | "pro" | "failed">
+  child: Pick<ChildView, "guarantee" | "promise" | "claim" | "pro" | "failed">
 ): { word: string; tone: Tone } | null {
+  if (child.guarantee && child.promise && child.claim)
+    return { word: CLAIM_WORD[child.claim.status], tone: claimTone(child.claim.status) };
   if (child.guarantee && child.promise)
     return { word: STATE_WORD[child.promise.state], tone: STATE_TONE[child.promise.state] };
   return child.pro && !child.failed.includes("guarantee") ? proState(child.pro) : null;
@@ -179,8 +189,8 @@ export function Guarantee() {
       </Piece>
     );
   const pkg =
-    child.planId === "private-10" || child.planId === "private-20"
-      ? GUARANTEE.private.packages[child.planId]
+    child.promisePlan === "private-10" || child.promisePlan === "private-20"
+      ? GUARANTEE.private.packages[child.promisePlan]
       : null;
   const outcomes = GUARANTEE.outcomes.map((o) => ({
     result: o.result,
@@ -188,7 +198,7 @@ export function Guarantee() {
       ? o.remedy.replace("the next cohort free", `${pkg.freeSessions} free sessions`)
       : o.remedy,
   }));
-  const tone = STATE_TONE[p.state];
+  const state = guaranteeState(child)!;
   // how the student is doing now: the predicted score, never called the guarantee's gain
   const predicted = scoreOf(child.student).now;
   const road = roadOf(g);
@@ -202,7 +212,7 @@ export function Guarantee() {
         title={
           <span className={styles.titled}>
             Status
-            <Pill tone={tone}>{STATE_WORD[p.state]}</Pill>
+            <Pill tone={state.tone}>{state.word}</Pill>
           </span>
         }
         className={styles.module}
@@ -247,15 +257,20 @@ export function Guarantee() {
             </>
           )}
         </div>
-        {alerts.length > 0 && (
-          <ul className={styles.alerts}>
-            {alerts.map((a) => (
-              <li key={a.say}>
-                <StateMark tone={a.tone} size={18} />
-                {a.say}
-              </li>
-            ))}
-          </ul>
+        {child.claim ? (
+          // the claim is what counts now: its answer, and no alerts beside it
+          <p className={styles.foot}>{child.claim.say}</p>
+        ) : (
+          alerts.length > 0 && (
+            <ul className={styles.alerts}>
+              {alerts.map((a) => (
+                <li key={a.say}>
+                  <StateMark tone={a.tone} size={18} />
+                  {a.say}
+                </li>
+              ))}
+            </ul>
+          )
         )}
       </Piece>
 

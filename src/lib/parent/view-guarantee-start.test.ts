@@ -37,6 +37,7 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
   mayCreateTestCustomer: vi.fn(),
 }));
 
+import { pageOf } from "@/app/dashboard/parent/_portal/nav";
 import { loadParentView } from "./view-server";
 import type { ParentContext } from "./server";
 
@@ -220,5 +221,79 @@ describe("the parent's guarantee comes only from the official start", () => {
     outage.seats = false;
     expect(v).toMatchObject({ start: "unknown", startWhy: null, baseline: null, target: null });
     expect(v.row).toMatchObject({ value: "Not yet", state: "later", say: "" });
+  });
+});
+
+describe("the parent's guarantee after the plan has ended", () => {
+  const SAT = "2026-11-07";
+  const claim = (over: Record<string, unknown>) => ({
+    id: "claim_invented",
+    student_clerk_id: KID,
+    plan_id: "cohort",
+    start_score: 1180,
+    target: 1340,
+    final_score: 1200,
+    final_report_id: "report_final",
+    result: "full",
+    status: "submitted",
+    remedy: null,
+    reason: null,
+    created_at: "2026-11-21T10:00:00Z",
+    ...over,
+  });
+  /** The SAT was November 7, so the Cohort is over and its claim is open to January 6. */
+  const after = async (now: string, claims: Record<string, unknown>[] = []) => {
+    vi.setSystemTime(new Date(now));
+    reset({
+      guarantee_starts: [saved(1180, "report")],
+      guarantee_claims: claims,
+      score_reports: claims.length
+        ? [
+            report({
+              id: "report_final",
+              kind: "after",
+              created_at: "2026-11-20T10:00:00Z",
+              read_total: 1200,
+              read_test_date: SAT,
+            }),
+          ]
+        : [],
+    });
+    tables.users[0].sat_test_date = SAT;
+    return (await loadParentView(ctx, ctx.children[0]!, {}, new Date(now))).child!;
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("opens from the email that answers a claim, and says what came of it", async () => {
+    const refused = await after("2026-12-20T15:00:00Z", [
+      claim({ status: "refused", reason: "The name does not match." }),
+    ]);
+    expect(refused).toMatchObject({ planId: "free", guaranteed: false, promisePlan: "cohort" });
+    expect(pageOf("guarantee", refused)).toBe("guarantee");
+    expect(refused.guarantee).toMatchObject({ plan: "Cohort", baseline: 1180, target: 1340 });
+    expect(refused.claim).toEqual({ status: "refused", say: "The name does not match." });
+
+    // approved, long after the 60 days too
+    const paid = await after("2027-03-01T15:00:00Z", [
+      claim({ status: "approved", remedy: "refund" }),
+    ]);
+    expect(pageOf("guarantee", paid)).toBe("guarantee");
+    expect(paid.claim?.status).toBe("approved");
+    expect(paid.claim?.say).toBe("Everything you paid goes back to the way you paid.");
+  });
+
+  it("stays through the claim's 60 days with nothing sent, and goes after them", async () => {
+    expect(pageOf("guarantee", await after("2026-12-20T15:00:00Z"))).toBe("guarantee");
+    const late = await after("2027-01-20T15:00:00Z");
+    expect(late.promise).toBeNull();
+    expect(pageOf("guarantee", late)).toBe("home");
   });
 });

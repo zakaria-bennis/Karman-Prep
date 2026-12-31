@@ -67,7 +67,7 @@ export function attentionOf(child: Facts): Attention | null {
     };
   }
   const guarantee = { act: "Open", to: "guarantee" } as const;
-  if (child.start === "none")
+  if (child.guaranteed && child.start === "none")
     return { say: startMissingLine(child.firstName), tone: "calm", ...guarantee };
   if (child.guaranteed && child.promise)
     for (const state of ["missed", "warn"] as const)

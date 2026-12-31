@@ -15,7 +15,8 @@
  *             tests. The Cohort may take one a week late (GUARANTEE.lateTestsAllowed): a week with none
  *             is made up by a second test the week after. Private may not. The weeks stop with the
  *             program: after the Cohort's nine, or a package's last session (`until`), and once the SAT has
- *             come, whether or not every hour was booked (asOfSat).
+ *             come, whether or not every hour was booked (asOfSat). The Cohort's last week is cut short by its
+ *             SAT, so its test may be taken early, as a second one the week before.
  *   practice  homework due so far, done, at least GUARANTEE.practicePct percent.
  *   baseline  the starting score: the guarantee's official start (src/lib/guarantee/official-start.ts):
  *             in, a sent score report waiting for our check, or none.
@@ -47,6 +48,10 @@ export interface PromiseInput {
   firstAt: string | null;
   /** The last session of a package whose every session is booked or held; null while more can come. */
   until?: string | null;
+  /** The Cohort's own SAT: its weeks and its tests end there. */
+  satDay?: string | null;
+  /** Classes held before the student joined, which are not theirs (LATE_STUDENT_CLASSES). */
+  before?: number;
   /** Finished full-length exams. */
   exams: readonly { at: string }[];
   /** Homework due by now: whether each is done, and the day it was due. */
@@ -275,38 +280,65 @@ export function asOfSat(counts: Counts, day: string | null | undefined): Counts 
 
 /** Weeks counted from the first class or session: the whole weeks gone by, how many of those had no
  *  exam, whether the week now running has one, and whether the program's weeks are over. `late` weeks may
- *  be made up by a second test the week after; `most` is how many weeks the program has. */
+ *  be made up by a second test the week after; `most` is how many weeks the program has, and `open` how many of
+ *  them there are from the first class to the SAT. */
 export function weeklyTests(
-  input: Pick<PromiseInput, "firstAt" | "exams" | "now" | "until">,
+  input: Pick<PromiseInput, "firstAt" | "exams" | "now" | "until" | "satDay">,
   { late = 0, most = Infinity }: { late?: number; most?: number } = {}
-): { weeks: number; missedWeeks: number; thisWeek: boolean; over: boolean; canMakeUp: boolean } {
-  const none = { weeks: 0, missedWeeks: 0, thisWeek: false, over: false, canMakeUp: false };
+): {
+  weeks: number;
+  missedWeeks: number;
+  thisWeek: boolean;
+  over: boolean;
+  canMakeUp: boolean;
+  open: number;
+} {
+  const none = {
+    weeks: 0,
+    missedWeeks: 0,
+    thisWeek: false,
+    over: false,
+    canMakeUp: false,
+    open: most,
+  };
   if (!input.firstAt) return none;
   const start = Date.parse(input.firstAt);
   if (!(start <= input.now)) return none;
   const last = input.until ? Date.parse(input.until) : Infinity;
+  // the SAT day's own end, Central
+  const sat = input.satDay ? Date.parse(`${input.satDay}T06:00:00Z`) + DAY : Infinity;
+  const open = Math.max(0, Math.min(most, Math.ceil((sat - start) / WEEK)));
   const gone = Math.floor((Math.min(input.now, last) - start) / WEEK);
-  const over = input.now > last || gone >= most;
-  const weeks = Math.min(gone, most);
+  const over = input.now > last || input.now >= sat || gone >= open;
+  const weeks = input.now >= sat ? open : Math.min(gone, open);
+  /** The week the SAT cuts short, when it does. */
+  const short = start + open * WEEK > sat ? open - 1 : -1;
   const taken = new Map<number, number>();
   for (const e of input.exams) {
     const t = Date.parse(e.at);
-    if (t < start || t > input.now) continue;
+    if (t < start || t > input.now || t >= sat) continue;
     const w = Math.floor((t - start) / WEEK);
     taken.set(w, (taken.get(w) ?? 0) + 1);
   }
+  /** The short week's test, taken as a second one the week before. */
+  const early = () => (taken.get(short - 1) ?? 0) > 1;
   let missedWeeks = 0;
   let madeUp = 0;
   for (let w = 0; w < weeks; w++) {
     if (taken.has(w)) continue;
-    if (madeUp < late && (taken.get(w + 1) ?? 0) > (w + 1 < weeks || !over ? 1 : 0)) madeUp++;
-    else missedWeeks++;
+    if (w === short && early()) continue;
+    const next = taken.get(w + 1) ?? 0;
+    if (madeUp < late && next > (w + 1 < weeks || !over ? 1 : 0)) {
+      madeUp++;
+      taken.set(w + 1, next - 1);
+    } else missedWeeks++;
   }
   return {
     weeks,
     missedWeeks,
-    thisWeek: !over && taken.has(weeks),
+    thisWeek: !over && (taken.has(weeks) || (weeks === short && early())),
     over,
+    open,
     // only the week that just went by, and only while the one after it runs
     canMakeUp:
       late > madeUp && missedWeeks === 1 && weeks > 0 && !taken.has(weeks - 1) && gone === weeks,

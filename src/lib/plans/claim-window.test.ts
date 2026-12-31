@@ -5,7 +5,9 @@ import { GUARANTEE } from "@/lib/marketing/offer";
 import {
   claimPlanOf,
   claimPurchaseOf,
+  claimPurchasesOf,
   getClaimPlan,
+  getClaimPurchases,
   getClaimState,
   heldCohortPurchase,
 } from "./claim-window";
@@ -281,7 +283,75 @@ describe("what the claim is for", () => {
         cohortSats: { classDays: [SAT], seatDays: {} },
         now,
       } as Parameters<typeof claimPurchaseOf>[0]);
-    expect(of(on(LAST))).toEqual({ plan: "cohort", satDay: SAT });
+    expect(of(on(LAST))).toEqual({
+      id: "g-cohort",
+      plan: "cohort",
+      satDay: SAT,
+      boughtAt: "2026-12-01T00:00:00Z",
+    });
     expect(of(on(addDays(LAST, 1)))).toBeNull();
+  });
+});
+
+describe("two Cohorts bought (2026-12-31)", () => {
+  const JUNE = "2027-06-05";
+  const first = grant("cohort", { id: "g1", sourceRef: "cs_march" });
+  const next = grant("cohort", {
+    id: "g2",
+    sourceRef: "cs_june",
+    startsAt: "2027-03-20T15:00:00Z",
+  });
+  const seatDays = { cs_march: SAT, cs_june: JUNE };
+  const ask = (now: Date, classDays: string[], days: Record<string, string> = seatDays) =>
+    claimPurchasesOf({
+      userId: STUDENT,
+      grants: [first, next],
+      satTestDate: null,
+      cohortSats: { classDays, seatDays: days },
+      now,
+    }).map((p) => [p.id, p.satDay]);
+
+  it("buying the next one leaves the claim on the first open, and first, through its own day 60", () => {
+    // placed in the June class already
+    expect(ask(on("2027-04-01"), [JUNE])).toEqual([
+      ["g1", SAT],
+      ["g2", JUNE],
+    ]);
+    expect(ask(on(LAST), [JUNE])[0]).toEqual(["g1", SAT]);
+    expect(ask(on(addDays(LAST, 1)), [JUNE])).toEqual([["g2", JUNE]]);
+  });
+
+  it("knows the first one's SAT when the second names no program yet", () => {
+    expect(ask(on("2027-04-01"), [JUNE], { cs_march: SAT })).toEqual([
+      ["g1", SAT],
+      ["g2", JUNE],
+    ]);
+  });
+
+  it("still follows a student moved to a later class", () => {
+    const moved = claimPurchasesOf({
+      userId: STUDENT,
+      grants: [first],
+      satTestDate: null,
+      cohortSats: { classDays: [JUNE], seatDays: { cs_march: SAT } },
+      now: on("2027-04-01"),
+    });
+    expect(moved.map((p) => p.satDay)).toEqual([JUNE]);
+  });
+
+  it("dates a report sent before the second was bought by the first", async () => {
+    const source = {
+      grants: async () => [first, next],
+      satTestDate: async () => null,
+      cohortSats: async (_id: string, refs: readonly string[]) => ({
+        classDays: [JUNE],
+        seatDays: Object.fromEntries(
+          Object.entries(seatDays).filter(([ref]) => refs.includes(ref))
+        ),
+      }),
+    } as unknown as PlanDataSource;
+    expect(await getClaimPurchases(STUDENT, source, on("2027-03-15"))).toMatchObject([
+      { id: "g1", satDay: SAT },
+    ]);
   });
 });

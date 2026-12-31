@@ -8,7 +8,9 @@ import { centralDay } from "@/lib/dates/test-day";
 import { twice } from "@/lib/db/twice";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import { isPromisePlan, type PromisePlan } from "@/lib/parent/promise";
-import { getClaimPurchase, getPlan } from "@/lib/plans";
+import { getClaimPurchases, getPlan } from "@/lib/plans";
+import type { ClaimPurchase } from "@/lib/plans/claim-window";
+import type { PlanDataSource } from "@/lib/plans/plan-data";
 import { requestPlanSource } from "@/lib/plans/request-source";
 import { grantFreePro, paidThrough } from "@/lib/pro-guarantee/free-months";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
@@ -118,42 +120,71 @@ async function finalReports(db: UntypedAdmin, clerkId: string): Promise<FinalRep
   }));
 }
 
-/** The purchase a report was sent for: one whose claim was open at that moment. A report sent in time keeps the
- *  claim, however late the claim itself is read, answered or sent again. The newest such report. */
-async function sentInTime(clerkId: string, reports: readonly FinalReport[]) {
-  for (const report of reports) {
-    const purchase = await getClaimPurchase(clerkId, requestPlanSource(), new Date(report.sentAt));
-    if (purchase) return { purchase, report };
-  }
-  return null;
+/** One program the student's guarantee may be about, and the final reports sent for it, newest first. */
+interface Covered {
+  plan: PromisePlan;
+  /** Null for a plan that was given, not bought. */
+  purchase: ClaimPurchase | null;
+  /** Its claim days are not over. */
+  open: boolean;
+  reports: FinalReport[];
 }
 
-/** The plan whose guarantee the student has: the purchase whose claim is still open, else the plan they are on,
- *  else the one a report was sent for in time, else their claim's. */
-async function coveredBy(
+/** The purchase a report was sent for: of those whose claim was open at that moment, the one that ends on the
+ *  report's SAT, else the first. A report sent in time keeps the claim, however late the claim itself is read,
+ *  answered or sent again. */
+async function purchaseFor(clerkId: string, report: FinalReport, source: PlanDataSource) {
+  const open = await getClaimPurchases(clerkId, source, new Date(report.sentAt));
+  return open.find((p) => p.plan === "cohort" && p.satDay === report.testDate) ?? open[0] ?? null;
+}
+
+/** Every program the student's guarantee may be about, the one to settle first in front: those whose claim days are
+ *  over but with a report sent in time, then those still open, then the plan they are on without a purchase. */
+async function programsOf(
   clerkId: string,
   claim: ClaimRow | null,
   reports: readonly FinalReport[],
   now: Date
-) {
+): Promise<{ programs: Covered[]; takes: Takes }> {
   const source = requestPlanSource();
-  const [purchase, plan] = await Promise.all([
-    getClaimPurchase(clerkId, source, now),
+  const [open, plan, owners] = await Promise.all([
+    getClaimPurchases(clerkId, source, now),
     getPlan(clerkId, source, now),
+    Promise.all(reports.map((r) => purchaseFor(clerkId, r, source))),
   ]);
-  const { planId } = plan;
-  const onPlan = isPromisePlan(planId) ? planId : null;
+  const onPlan = isPromisePlan(plan.planId) ? plan.planId : null;
   // what ownerFor takes (score-reports/store.ts), so the page never offers an upload that would be refused
   const takes: Takes = {
     start: onPlan !== null || Boolean(plan.cohortOpens),
-    final: purchase !== null || onPlan !== null,
+    final: open.length > 0 || onPlan !== null,
   };
-  const newest = reports[0] ?? null;
-  if (purchase) return { plan: purchase.plan, purchase, report: newest, takes };
-  if (onPlan) return { plan: onPlan, purchase: null, report: newest, takes };
-  const sent = await sentInTime(clerkId, reports);
-  if (sent) return { plan: sent.purchase.plan, ...sent, takes };
-  return claim ? { plan: claim.plan_id, purchase: null, report: newest, takes } : null;
+  const over = new Map(
+    owners.flatMap((p) => (p && !open.some((o) => o.id === p.id) ? [[p.id, p] as const] : []))
+  );
+  const programs = [...over.values(), ...open].map(
+    (purchase): Covered => ({
+      plan: purchase.plan,
+      purchase,
+      open: open.includes(purchase),
+      reports: reports.filter((_, i) => owners[i]?.id === purchase.id),
+    })
+  );
+  const unowned = reports.filter((_, i) => !owners[i]);
+  if (!open.length && onPlan)
+    programs.push({ plan: onPlan, purchase: null, open: true, reports: unowned });
+  if (!programs.length && claim)
+    programs.push({ plan: claim.plan_id, purchase: null, open: false, reports: unowned });
+  return { programs, takes };
+}
+
+/** Whether a program still has something to settle, so the page stays on it and not on the student's next one: the
+ *  score report is awaited, or was sent and is not answered for good. */
+function unsettled(r: GuaranteeRead, of: Covered): boolean {
+  if (r.claim?.status === "submitted") return of.reports.some((x) => x.id === r.claim!.reportId);
+  if (!r.report) return of.open;
+  const verdict = claimOf(r, r.report);
+  if (verdict.owed || verdict.why === "unread") return true;
+  return of.open && verdict.why !== "kept" && verdict.why !== "claimed";
 }
 
 async function readAll(student: Student, now: Date) {
@@ -162,23 +193,41 @@ async function readAll(student: Student, now: Date) {
     claimsOf(db, student.clerkId),
     finalReports(db, student.clerkId),
   ]);
-  const claim = claims.find((c) => c.status !== "refused") ?? claims[0] ?? null;
-  const covered = await coveredBy(student.clerkId, claim, reports, now);
-  if (!covered) return null;
-  const [counts, start] = await Promise.all([
-    guaranteeCounts(db, student, covered.plan, now.getTime()),
-    loadOfficialStart(db, student.clerkId),
-  ]);
-  const all: GuaranteeRead = {
-    counts,
-    start,
-    purchase: covered.purchase,
-    report: covered.report,
-    claim: claim && claimFrom(claim),
-    answered: claims.flatMap((c) => (c.status === "refused" ? [c.final_report_id] : [])),
-    takes: covered.takes,
+  // the guarantee is once a student, so a claim that stands is theirs whichever program is read
+  const stands = claims.find((c) => c.status !== "refused") ?? null;
+  const { programs, takes } = await programsOf(
+    student.clerkId,
+    stands ?? claims[0] ?? null,
+    reports,
+    now
+  );
+  if (!programs.length) return null;
+  const start = await loadOfficialStart(db, student.clerkId);
+  const read = async (of: Covered): Promise<GuaranteeRead> => {
+    // a refusal is shown with the program its report was for
+    const elsewhere = (c: ClaimRow) =>
+      programs.some((p) => p !== of && p.reports.some((r) => r.id === c.final_report_id));
+    const claim = stands ?? claims.find((c) => !elsewhere(c)) ?? null;
+    return {
+      counts: await guaranteeCounts(db, student, of.plan, now.getTime(), of.purchase),
+      start,
+      purchase: of.purchase,
+      report: of.reports[0] ?? null,
+      claim: claim && claimFrom(claim),
+      answered: claims.flatMap((c) => (c.status === "refused" ? [c.final_report_id] : [])),
+      takes: { ...takes, final: takes.final && of.open },
+    };
   };
-  return { all, reports };
+  let at = 0;
+  let all = await read(programs[at]);
+  while (at < programs.length - 1 && !unsettled(all, programs[at]))
+    all = await read(programs[++at]);
+  /** As it stood for the program this report was sent for. */
+  const readFor = async (reportId: string) => {
+    const of = programs.find((p) => p.reports.some((r) => r.id === reportId));
+    return !of || of === programs[at] ? all : read(of);
+  };
+  return { all, reports, readFor };
 }
 
 /** Whether the Guarantee page stays for someone who bought a taught plan, once its claim days are over: they sent a
@@ -191,20 +240,30 @@ export async function guaranteeStays(
   try {
     const db = untypedAdmin();
     if ((await claimsOf(db, clerkId)).length) return true;
-    return (await sentInTime(clerkId, await finalReports(db, clerkId))) !== null;
+    const source = requestPlanSource();
+    for (const report of await finalReports(db, clerkId))
+      if (await purchaseFor(clerkId, report, source)) return true;
+    return false;
   } catch (e) {
     console.error("[guarantee] folder not read:", e instanceof Error ? e.message : e);
     return false;
   }
 }
 
+/** The facts a student's guarantee is judged by, read fresh; null when no such guarantee is theirs. The parent's page
+ *  reads them too, so it never disagrees with the student's. */
+export const readGuarantee = async (
+  student: Student,
+  now: Date = new Date()
+): Promise<GuaranteeRead | null> => (await readAll(student, now))?.all ?? null;
+
 /** Where a student stands, read fresh; null when no such guarantee is theirs. */
 export async function loadGuarantee(
   student: Student,
   now: Date = new Date()
 ): Promise<GuaranteeView | null> {
-  const got = await readAll(student, now);
-  return got && viewOf(got.all);
+  const read = await readGuarantee(student, now);
+  return read && viewOf(read);
 }
 
 export type SendResult = { ok: true } | { ok: false; why: ClaimRefusal | "report" | "save" };
@@ -221,9 +280,10 @@ export async function sendGuaranteeClaim(
   if (!report) return { ok: false, why: "report" };
   // the start could not be read: nothing is judged on that
   if (got.all.start.unknown) return { ok: false, why: "save" };
-  const verdict = claimOf(got.all, report);
+  const all = await got.readFor(report.id);
+  const verdict = claimOf(all, report);
   if (!verdict.owed) return { ok: false, why: verdict.why };
-  const view = viewOf(got.all);
+  const view = viewOf(all);
   const { error } = await untypedAdmin()
     .from("guarantee_claims")
     .insert({
