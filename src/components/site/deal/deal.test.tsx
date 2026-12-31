@@ -183,6 +183,8 @@ describe("the guarantee page", () => {
   it("says that every class counts from the first, wherever the sixteen are named in a sentence", () => {
     const first = "Every class counts, starting with the first.";
     expect(section(24).grace).toContain(first);
+    // the rule stands in the Terms and the portal; the public pages do not carry it (founder, 2026-12-31)
+    expect(section(24).grace).not.toContain("ends the guarantee");
     expect(section(56)["cohort steps"]).toContain(first);
     expect(G.requirements[0]).toContain(first);
   });

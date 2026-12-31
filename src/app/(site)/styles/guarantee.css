@@ -352,11 +352,12 @@
   font-weight: 600;
   line-height: 1.38;
 }
+/* the check marks wear the main button's yellow and its dark ink, in dark and light (founder, 2026-12-31) */
 .ks .gq .pg-tick circle {
-  fill: var(--a);
+  fill: var(--go);
 }
-.ks.lit[data-mode="dark"] .gq .pg-tick path {
-  stroke: #14162c;
+.ks.lit .gq .pg-tick path {
+  stroke: var(--on-go);
 }
 
 /* how a parent watches it: three cards, each with its own small drawing underneath (seen-art.tsx) */

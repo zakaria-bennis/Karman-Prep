@@ -222,7 +222,7 @@ high title: A higher score
 high: From ${G.noGuaranteeFrom}, we guarantee a higher score. If it doesn't go up, your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free.
 terms title: What your student does
 sides: A class of ${w(CLASS)}, matched by starting score = Your student learns with students at their level, from a tutor with a reputation for getting results. = Attends ${G.minClassesAttended} of the ${MP.totalClasses} live classes | ${QB.proTests} adaptive full-length exams = Each is timed and scored like the real SAT. Classes are then built around the concepts students struggle with most, on the exam and beyond it. = Takes the ${MP.fullLengthTests} exams we assign | A study plan that changes with every answer = It is personalized to your student and adapts to their progress in real time. A missed skill comes back until it sticks. = Does ${G.practicePct}% of the weekly practice | Help between classes, every day = Your tutor answers questions in the class chat throughout the day, and hosts live workshops each week to dive into the skills students struggle with most. = Takes the same SAT as the class | You're always in the loop = Receive daily status reports, monitor student progress, and keep up to date with the guarantee in one unified parent portal. = Sends their starting score before the first class
-grace: Every class counts, starting with the first. One class can be made up at a workshop, and one test can be up to a week late as well. A test that is never made up ends the guarantee.
+grace: Every class counts, starting with the first. One class can be made up at a workshop, and one test can be up to a week late as well.
 link: The guarantee, in full
 colleges link: Average SAT scores by college
 
