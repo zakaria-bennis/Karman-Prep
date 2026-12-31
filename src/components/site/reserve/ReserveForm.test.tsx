@@ -303,3 +303,17 @@ it("a parent coming back for a student with hours to use opens on the student, w
   expect(m.track.mock.calls.find(([, e]) => e.kind === "view")?.[1].step).toBe("student");
   expect(screen.getByRole("alert")).toHaveTextContent("Maya has 4 left.");
 });
+
+describe("when the payment page cannot open", () => {
+  it("brings the reason into view: under the ways to pay it is past a phone's screen", async () => {
+    vi.mocked(payForSeat).mockResolvedValueOnce({ ok: false, error: "server" });
+    const shown: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      shown.push(this.textContent ?? "");
+    };
+    firstStep("2027-05-01");
+    fireEvent.click(screen.getByText(RESERVE.pay.full));
+    expect(await screen.findByText(RESERVE.errors.server)).toBeInTheDocument();
+    await waitFor(() => expect(shown).toContain(RESERVE.errors.server));
+  });
+});
