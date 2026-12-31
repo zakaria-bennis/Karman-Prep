@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { centralMoment } from "@/lib/admin/portal/workshop-rules";
 import { zoneOfFamily } from "@/lib/calls/store";
+import { bankFailed } from "@/lib/billing/rules";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { ORDER_HOURS_MAX, ORDER_STUDENTS_MAX } from "@/lib/private-orders/price";
@@ -91,9 +92,24 @@ export async function endPaymentLink(id: string): Promise<LinkResult> {
   return asAdmin(async () => {
     const o = await open(id);
     if (!o) return { ok: false, error: "This link is already off or paid." };
-    // nobody can finish a page left open: Stripe refuses a checkout that was closed
-    for (const checkout of [o.checkout_id, o.tap_id])
-      if (checkout) await stripe.checkout.sessions.expire(checkout).catch(() => null);
+    // nobody can finish a page left open: Stripe refuses a checkout that was closed. One it will not close was
+    // closed before, or was just paid: then the link stays, and settles as any payment does
+    for (const checkout of [o.checkout_id, o.tap_id]) {
+      if (!checkout) continue;
+      try {
+        await stripe.checkout.sessions.expire(checkout);
+      } catch {
+        const now = await stripe.checkout.sessions.retrieve(checkout, {
+          expand: ["payment_intent"],
+        });
+        if (now.status === "complete" && !bankFailed(now))
+          return {
+            ok: false,
+            error: "A payment is already on its way, so this link can't be turned off.",
+          };
+        if (now.status === "open") throw new Error("Stripe did not close the checkout");
+      }
+    }
     const off = await changeUnpaid(id, { canceled_at: new Date().toISOString() });
     return off ? { ok: true } : { ok: false, error: "It was just paid." };
   });

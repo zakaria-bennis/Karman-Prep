@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   order: vi.fn(),
   change: vi.fn(),
   expire: vi.fn(),
+  retrieve: vi.fn(),
   mail: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
@@ -21,7 +22,7 @@ vi.mock("@/lib/auth/admin-guard", () => {
 });
 vi.mock("@/lib/calls/store", () => ({ zoneOfFamily: async () => "America/New_York" }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
-  stripe: { checkout: { sessions: { expire: m.expire } } },
+  stripe: { checkout: { sessions: { expire: m.expire, retrieve: m.retrieve } } },
 }));
 vi.mock("@/lib/private-orders/store", () => ({
   makeLink: m.make,
@@ -101,4 +102,23 @@ it("turning it off closes the payment pages already open", async () => {
   m.order.mockResolvedValue({ id: ID, made_for: "link", paid_checkout: "cs_1", canceled_at: null });
   expect(await endPaymentLink(ID)).toMatchObject({ ok: false });
   expect(await mailPaymentLink(ID)).toMatchObject({ ok: false });
+});
+
+it("refuses to turn it off when a payment is already on its way", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  m.expire.mockRejectedValue(new Error("not open"));
+  // paid by card, or sent from a bank and not there yet
+  for (const payment_status of ["paid", "unpaid"]) {
+    m.retrieve.mockResolvedValue({ status: "complete", payment_status, payment_intent: null });
+    expect(await endPaymentLink(ID)).toEqual({
+      ok: false,
+      error: "A payment is already on its way, so this link can't be turned off.",
+    });
+  }
+  // Stripe did not answer: nothing is known, so nothing is turned off
+  m.retrieve.mockRejectedValue(new Error("down"));
+  expect(await endPaymentLink(ID)).toMatchObject({ ok: false });
+  expect(m.change).not.toHaveBeenCalled();
+  m.retrieve.mockResolvedValue({ status: "expired" });
+  expect(await endPaymentLink(ID)).toEqual({ ok: true });
 });

@@ -382,6 +382,8 @@ export interface Bought {
   subscriptionId: string | null;
   /** The checkout that gave the plan: for a Cohort installment, its deposit's. */
   checkoutSession: string | null;
+  /** Private hours bought for students who may have no account: the order (src/lib/private-orders). */
+  orderId: string | null;
 }
 
 /** Null for a payment that is none of ours. */
@@ -393,6 +395,7 @@ export async function boughtWith(pi: Stripe.PaymentIntent): Promise<Bought | nul
     reservationId: meta.reservationId ?? null,
     subscriptionId: null,
     checkoutSession: null,
+    orderId: meta.orderId ?? null,
   };
   if (meta.kind === HOURS_KIND)
     return { ...base, paidFor: "hours", what: "Private hours", planId: "" };
@@ -435,6 +438,13 @@ export async function boughtWith(pi: Stripe.PaymentIntent): Promise<Bought | nul
   };
 }
 
+/** A Private order's payer, students and sessions; null for every other payment. Loaded only for one. */
+export async function orderOf(orderId: string | null | undefined) {
+  if (!orderId) return null;
+  const { aboutOrder } = await import("@/lib/private-orders/about");
+  return aboutOrder(orderId);
+}
+
 /** Who paid, for a refund or a dispute: the family on a reservation, the parent who pays a student's Pro or bought
  *  a package for them, or the student. */
 export async function payerFor(bought: Bought, charge: Stripe.Charge): Promise<Buyer> {
@@ -467,7 +477,14 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
     !(await removeCheckoutGrant(checkoutSession));
   if (action === "remove-grant-and-stop-installments" && checkoutSession)
     await stopInstallments(idOf(charge.customer), checkoutSession);
-  const buyer = await payerFor(bought, charge);
+  const order = await orderOf(bought.orderId);
+  if (order && action !== "keep" && checkoutSession) {
+    const { orderRefunded } = await import("@/lib/private-orders/about");
+    await orderRefunded(bought.orderId!, checkoutSession);
+  }
+  const buyer = order?.buyer ?? (await payerFor(bought, charge));
+  /** Whose accounts it was taken from. */
+  const holders = order?.accounts ?? (userId ? [userId] : []);
   await alertOnce(
     `refund:${charge.id}:${charge.amount_refunded}`,
     "refund",
@@ -478,25 +495,36 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
       buyer,
       removed: action !== "keep",
       ...(gaveNothing
-        ? { effect: "Nothing on the account came from this payment, so nothing was taken back." }
+        ? {
+            effect:
+              order?.paidBy && order.paidBy === checkoutSession
+                ? "No student had these hours from this payment, so nothing was taken back. An invitation to them gives nothing now."
+                : "Nothing on the account came from this payment, so nothing was taken back.",
+          }
         : {}),
       // the package is gone but its sessions are not: whether they happen is the founder's to decide
       booked:
-        paidFor === "package" && action === "remove-grant" && !gaveNothing && userId
-          ? await sessionsBooked(userId)
+        paidFor === "package" && action === "remove-grant" && !gaveNothing
+          ? order
+            ? await order.booked()
+            : userId
+              ? await sessionsBooked(userId)
+              : []
           : [],
+      students: order?.students,
     })
   );
   await mails.refunded(charge, before, buyerWhat(planId), buyer);
   // a Pro that ends has an email of its own (mail/billing.ts planEnded)
-  if (action !== "keep" && !gaveNothing && paidFor !== "subscription" && userId)
-    await refundTold({
-      charge: charge.id,
-      what: buyerWhat(planId),
-      cohort: paidFor !== "package",
-      clerkId: userId,
-      payer: buyer,
-    });
+  if (action !== "keep" && !gaveNothing && paidFor !== "subscription")
+    for (const clerkId of holders)
+      await refundTold({
+        charge: charge.id,
+        what: buyerWhat(planId),
+        cohort: paidFor !== "package",
+        clerkId,
+        payer: buyer,
+      });
 }
 
 /** Extra hours bought on the Schedule, refunded in full or in part: only the hours still paid for
@@ -564,10 +592,11 @@ export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
   const seatId = session.metadata?.reservationId;
   const buyer = seatId
     ? await payerOf({ userId: null, reservationId: seatId }, null)
-    : await buyerOf(
+    : ((await orderOf(session.metadata?.orderId))?.buyer ??
+      (await buyerOf(
         session.metadata?.userId ?? session.metadata?.buyerId ?? null,
         session.customer_details?.phone ?? null
-      );
+      )));
   const ended = action === "end-subscription" && !!subId;
   await alertOnce(
     `bank-failed:${session.id}`,

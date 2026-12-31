@@ -285,3 +285,47 @@ describe("made-up accounts", () => {
     expect(db.saved).toEqual([]);
   });
 });
+
+describe("a Private order", () => {
+  const student = (id: string, place: number, joined = false) => ({
+    id,
+    place,
+    user_id: joined ? "u1" : null,
+    joined_at: joined ? "2026-12-20T00:00:00Z" : null,
+  });
+  const orderRow = (over: Record<string, unknown> = {}) => ({
+    id: "o1",
+    pack: null,
+    hours: 30,
+    paid_checkout: "cs_order",
+    paid_cents: 359101,
+    paid_at: "2026-12-10T00:00:00Z",
+    refunded_at: null,
+    students: [student("s2", 1), student("s1", 0, true)],
+    ...over,
+  });
+  it("counts hours nobody has taken yet, once, on the day they were paid", async () => {
+    db.tables.plan_grants = [
+      {
+        ...{ id: "g1", user_id: "user_1", plan_id: "private-20", source: "purchase" },
+        ...{ source_ref: "cs_order", created_at: "2026-12-20T00:00:00Z", paid_cents: 179551 },
+        ...{ expires_at: null, revoked_at: null },
+      },
+    ];
+    db.tables.private_orders = [orderRow()];
+    const { purchases } = await loadRevenueInput(Date.parse("2026-12-30T00:00:00Z"));
+    expect(purchases).toHaveLength(2);
+    expect(purchases.reduce((n, p) => n + (p.paidCents ?? 0), 0)).toBe(359101);
+    for (const p of purchases)
+      expect(p).toMatchObject({ planId: "private-20", createdAt: "2026-12-10T00:00:00Z" });
+  });
+  it("refunded while they waited, it goes in and out", async () => {
+    db.tables.private_orders = [
+      orderRow({ refunded_at: "2026-12-12T00:00:00Z", students: [student("s1", 0)] }),
+    ];
+    const { purchases } = await loadRevenueInput(Date.parse("2026-12-30T00:00:00Z"));
+    expect(purchases).toEqual([
+      expect.objectContaining({ paidCents: 359101, refundedCents: 359101 }),
+    ]);
+  });
+});

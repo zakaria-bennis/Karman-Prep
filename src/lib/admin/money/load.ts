@@ -15,6 +15,7 @@ import { COHORT_PAYMENT_OPTIONS } from "@/lib/integrations/stripe/cohort-install
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ReadFailed, readAll } from "@/lib/db/read-all";
+import { packFor, shares } from "@/lib/private-orders/price";
 import { REAL_SIGN_IN, readMadeUp } from "./made-up";
 import { ONE_TIME_PLANS, isOneTimePlan } from "./economics";
 import type { RawPurchase, RawRefund, RawSub } from "./ledger";
@@ -41,6 +42,18 @@ type GrantRow = {
   revoked_at: string | null;
   /** Paid for a Private package of its own size or price; else the plan's own price. */
   paid_cents: number | null;
+};
+/** Private hours bought before every student has an account (src/lib/private-orders). */
+type OrderRow = {
+  pack: string | null;
+  hours: number;
+  paid_checkout: string | null;
+  paid_cents: number | null;
+  paid_at: string;
+  refunded_at: string | null;
+  students:
+    | { id: string; place: number; user_id: string | null; joined_at: string | null }[]
+    | null;
 };
 type SeatRow = {
   id: string;
@@ -131,6 +144,7 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
     schoolRows,
     seatRows,
     students,
+    orderRows,
   ] = await Promise.all([
     readMadeUp(db),
     readAll<SubRow>((f, t) =>
@@ -205,6 +219,17 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
         .order("id")
         .range(f, t)
     ),
+    // the table is not in the generated types yet
+    readAll<OrderRow>((f, t) =>
+      schoolDb
+        .from("private_orders")
+        .select(
+          "id, pack, hours, paid_checkout, paid_cents, paid_at, refunded_at, students:private_order_students (id, place, user_id, joined_at)"
+        )
+        .not("paid_at", "is", null)
+        .order("id")
+        .range(f, t)
+    ),
   ]);
   if (snapsRes.error) throw new ReadFailed(snapsRes.error.message);
 
@@ -253,7 +278,31 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
   );
   const optionOf = (s: SeatRow | undefined) =>
     COHORT_PAYMENT_OPTIONS.find((o) => o === s?.payment_option) ?? null;
-  const purchases: RawPurchase[] = realGrants
+  const orderAt = new Map(orderRows.map((o) => [o.paid_checkout, o.paid_at]));
+  const accountOf = new Map(students.map((s) => [s.id, s.clerk_id]));
+  const has = new Set(realGrants.map((g) => `${g.source_ref}:${g.user_id}`));
+  // paid, and still waiting for the student: the money is in all the same
+  const waiting: RawPurchase[] = orderRows.flatMap((o) => {
+    const each = [...(o.students ?? [])].sort((a, b) => a.place - b.place);
+    // paid with no student named: one sale, of the whole
+    const cents = shares(o.paid_cents ?? 0, each.length || 1);
+    const sale = (id: string, paidCents: number): RawPurchase => ({
+      userId: `waiting:${id}`,
+      planId: o.pack ?? packFor(o.hours),
+      createdAt: o.paid_at,
+      expiresAt: o.refunded_at,
+      payment: null,
+      paidCents,
+      ...(o.refunded_at ? { refundedCents: paidCents } : {}),
+    });
+    if (!each.length) return [sale(`${o.paid_checkout}`, cents[0])];
+    return each.flatMap((s, i) =>
+      s.joined_at || (s.user_id && has.has(`${o.paid_checkout}:${accountOf.get(s.user_id)}`))
+        ? []
+        : [sale(s.id, cents[i])]
+    );
+  });
+  const bought: RawPurchase[] = realGrants
     .filter((g) => g.source === "purchase")
     .flatMap((g) => {
       const seat = g.plan_id === "cohort" && g.source_ref ? seatOf.get(g.source_ref) : undefined;
@@ -261,7 +310,7 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
         userId: g.user_id,
         planId: g.plan_id,
         // the day it was paid: a student may take up the seat, and its plan, days later
-        createdAt: seat?.paid_at ?? g.created_at,
+        createdAt: seat?.paid_at ?? orderAt.get(g.source_ref ?? "") ?? g.created_at,
         expiresAt: g.revoked_at ?? g.expires_at,
         payment: optionOf(seat),
         programId: seat?.program_id ?? null,
@@ -320,7 +369,7 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
 
   return {
     subs,
-    purchases,
+    purchases: [...bought, ...waiting],
     refunds,
     bookings,
     schools,

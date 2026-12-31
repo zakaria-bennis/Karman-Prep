@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   role: "parent",
   used: false,
   cohort: false,
+  meError: null as { message: string } | null,
   order: vi.fn(),
   open: vi.fn(),
 }));
@@ -42,7 +43,10 @@ vi.mock("@/lib/supabase/server", () => ({
         eq: () => q,
         is: () => q,
         order: () => q,
-        maybeSingle: async () => ({ data: { id: "u1", role: m.role }, error: null }),
+        maybeSingle: async () => ({
+          data: m.meError ? null : { id: "u1", role: m.role },
+          error: m.meError,
+        }),
         then: (done: (v: unknown) => unknown) => done({ data: [], error: null }),
       };
       return q;
@@ -55,7 +59,7 @@ import { startCheckout } from "./start-checkout";
 const PAGE = { ok: true, url: "/checkout/private?o=order-1" };
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(m, { role: "parent", used: false, cohort: false });
+  Object.assign(m, { role: "parent", used: false, cohort: false, meError: null });
   m.order.mockResolvedValue({ id: "order-1" });
   m.open.mockResolvedValue({ id: "cs_test_own1234567" });
 });
@@ -82,4 +86,11 @@ it("a Cohort student is still refused", async () => {
   Object.assign(m, { role: "student", cohort: true });
   expect(await startCheckout("user_1", { plan: "private-10" })).toMatchObject({ ok: false });
   expect(m.order).not.toHaveBeenCalled();
+});
+
+it("an account that could not be read is never taken for a new one", async () => {
+  m.meError = { message: "down" };
+  await expect(startCheckout("user_parent", { plan: "private-20" })).rejects.toThrow("down");
+  expect(m.order).not.toHaveBeenCalled();
+  expect(m.open).not.toHaveBeenCalled();
 });

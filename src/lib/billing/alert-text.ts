@@ -26,6 +26,9 @@ export interface AlertText {
   lines: string[];
 }
 
+/** Beside a student of a Private order who has not taken the hours yet. */
+export const NOT_TAKEN = ", not taken yet";
+
 export const who = (b: Buyer) => b.name || b.email || "someone";
 
 export function about(b: Buyer): string[] {
@@ -127,6 +130,8 @@ export function refundText(input: {
   effect?: string;
   /** Private sessions still booked after the package was taken back, each as a day and a time. */
   booked?: string[];
+  /** Who a Private order was for, a line each. */
+  students?: string[];
 }): AlertText {
   return {
     subject: `Refund: ${input.what}, ${input.refunded}, ${who(input.buyer)}`,
@@ -145,6 +150,7 @@ export function refundText(input: {
         : []),
       "",
       ...about(input.buyer),
+      ...(input.students ?? []),
     ],
   };
 }
@@ -192,6 +198,8 @@ export function disputeText(input: {
   /** Stripe's id for the payment, to find it by. */
   charge: string;
   buyer: Buyer;
+  /** Who a Private order was for, a line each. */
+  students?: string[];
 }): AlertText {
   const { stage, effect } = input;
   const amount = money(input.cents);
@@ -240,6 +248,7 @@ export function disputeText(input: {
         : []),
       "",
       ...about(input.buyer),
+      ...(input.students ?? []),
     ],
   };
 }

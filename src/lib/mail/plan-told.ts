@@ -130,7 +130,8 @@ export const refundTold = (p: {
     if (tutor)
       await post({
         id: "tutor/student-refunded",
-        about,
+        // one refund can be of two students this tutor teaches
+        about: `${about}:${who.id}`,
         userId: tutor.id,
         to: tutor.email,
         mail: studentRefunded({

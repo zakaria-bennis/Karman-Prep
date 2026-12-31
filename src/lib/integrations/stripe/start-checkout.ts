@@ -168,11 +168,11 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     .select("id, role, first_name, last_name, phone, onboarding_completed_at")
     .eq("clerk_id", userId)
     .maybeSingle();
-  const [email, { data: subs, error: subsError }, { data: me }] = await Promise.all([
-    emailFor(userId),
-    subsQuery,
-    meQuery,
-  ]);
+  const [email, { data: subs, error: subsError }, { data: me, error: meError }] = await Promise.all(
+    [emailFor(userId), subsQuery, meQuery]
+  );
+  // an account that could not be read is not a new one: who may buy what is decided from it
+  if (meError) throw new Error(`The account could not be read: ${meError.message}`);
   if (!email) return { ok: false, status: 400, error: NO_EMAIL };
   const role: string | null = me?.role ?? null;
   const forTutors = spec.planId === "tutor-affiliate";

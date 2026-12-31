@@ -65,6 +65,11 @@ vi.mock("./alerts", () => ({
     role: "parent",
   }),
 }));
+const order = vi.hoisted(() => ({ about: vi.fn(), refunded: vi.fn(async () => {}) }));
+vi.mock("@/lib/private-orders/about", () => ({
+  aboutOrder: order.about,
+  orderRefunded: order.refunded,
+}));
 vi.mock("@/lib/mail/billing", () => ({}));
 vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: async () => null }));
 vi.mock("@/lib/mail/plan-told", () => ({ disputeTold: t.told }));
@@ -285,4 +290,21 @@ it("extra hours do not count while disputed, and count again once it is won", as
   expect(t.tables.private_hour_purchases[0].refunded_cents).toBe(29900);
   await dispute("dp_1", "won");
   expect(t.tables.private_hour_purchases[0].refunded_cents).toBe(0);
+});
+
+it("a Private order's alert has its payer and every student, and lost hours wait for nobody", async () => {
+  t.pi = { id: "pi_1", metadata: { planId: "private-20", orderId: "o1", hours: "30" } };
+  order.about.mockResolvedValue({
+    buyer: { name: "Sam Carter", email: "sam@example.com", phone: null, role: "parent" },
+    students: ["Student: Maya, maya@example.com", "Student: Leo, leo@example.com, not taken yet"],
+    accounts: ["c_kid"],
+    booked: async () => ["Maya: Tuesday"],
+  });
+  await dispute("dp_1", "needs_response");
+  const text = said().lines.join("\n");
+  for (const part of ["sam@", "maya@", "leo@", "Maya: Tuesday"]) expect(text).toContain(part);
+  expect(t.told).toHaveBeenCalledWith(expect.objectContaining({ clerkId: "c_kid" }));
+  expect(order.refunded).not.toHaveBeenCalled();
+  await dispute("dp_1", "lost");
+  expect(order.refunded).toHaveBeenCalledWith("o1", CS);
 });
