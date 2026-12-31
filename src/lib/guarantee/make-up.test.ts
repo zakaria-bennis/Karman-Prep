@@ -33,7 +33,7 @@ describe("classesMissed", () => {
     const db = memorySupabase({
       live_events: [{ id: "w", ...event, ...over }],
       live_event_rsvps: rsvps,
-    }).client as UntypedAdmin;
+    }).client as unknown as UntypedAdmin;
     return Object.fromEntries(await classesMissed(db, marks, startOf));
   };
 
@@ -52,7 +52,7 @@ describe("classesMissed", () => {
 
   it("still answers when the workshops cannot be read", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const db = memorySupabase({}, { fails: () => true }).client as UntypedAdmin;
+    const db = memorySupabase({}, { fails: () => true }).client as unknown as UntypedAdmin;
     expect(Object.fromEntries(await classesMissed(db, marks, startOf))).toEqual({ a: 2, b: 1 });
   });
 });
