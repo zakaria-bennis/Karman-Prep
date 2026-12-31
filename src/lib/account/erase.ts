@@ -4,10 +4,10 @@ import "server-only";
 // step can be run again, so a press that stopped half way is finished by the next one.
 import { clerkClient } from "@clerk/nextjs/server";
 import { pictureFolders } from "@/lib/chat/own-picture";
-import { BUCKET as REPORTS } from "@/lib/score-reports/store";
 import { removeRecordings } from "@/lib/recordings/erase";
 import { getPrivateFileStore, type StorageDriver } from "@/lib/scholarship/storage";
 import { tellDeleted, whoToTell } from "./deleted-told";
+import { removeReports } from "./erase-reports";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { onlySchoolAdmin } from "@/lib/school/only-admin";
 
@@ -66,22 +66,12 @@ async function stillCharging(db: UntypedAdmin, clerkId: string): Promise<boolean
 /** Their session recordings, score reports, claim reports and chat photos. Throws if one could not be deleted. */
 async function removeFiles(db: UntypedAdmin, userId: string, clerkId: string) {
   await removeRecordings(db, userId);
-  const [reports, claims] = await Promise.all([
-    db.from("score_reports").select("storage_path").eq("student_clerk_id", clerkId),
-    db
-      .from("scholarship_claims")
-      .select("report_storage_driver, report_storage_key")
-      .eq("user_id", userId),
-  ]);
-  if (reports.error ?? claims.error)
-    throw new Error(`erase files: ${(reports.error ?? claims.error)!.message}`);
-  const paths = ((reports.data ?? []) as { storage_path: string }[])
-    .map((r) => r.storage_path)
-    .filter((p) => p !== "deleted");
-  if (paths.length) {
-    const { error } = await db.storage.from(REPORTS).remove(paths);
-    if (error) throw new Error(`erase reports: ${error.message}`);
-  }
+  await removeReports(db, clerkId);
+  const claims = await db
+    .from("scholarship_claims")
+    .select("report_storage_driver, report_storage_key")
+    .eq("user_id", userId);
+  if (claims.error) throw new Error(`erase files: ${claims.error.message}`);
   for (const c of (claims.data ?? []) as {
     report_storage_driver: StorageDriver;
     report_storage_key: string;

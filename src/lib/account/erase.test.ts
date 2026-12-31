@@ -4,7 +4,7 @@ const said: string[] = [];
 const told: string[] = [];
 let rpcError: Record<string, { message: string } | null> = {};
 let signIn: unknown = null;
-let reports: { storage_path: string }[] = [];
+let reports: { id: string; storage_path: string; student_clerk_id: string }[] = [];
 let photos: Record<string, { name: string }[][]> = {};
 let removeError: { message: string } | null = null;
 let schedules: { status: string }[] = [];
@@ -78,7 +78,11 @@ beforeEach(() => {
   removeError = null;
   told.length = 0;
   schedules = [];
-  reports = [{ storage_path: "a.pdf" }, { storage_path: "deleted" }];
+  reports = ["a.pdf", "deleted", "deleted/r3"].map((storage_path, i) => ({
+    id: `r${i + 1}`,
+    storage_path,
+    student_clerk_id: "user_1",
+  }));
   photos = { user_1: [[{ name: "1.png" }]], [pictureFolder("user_1")]: [[{ name: "2.png" }]] };
   rowsOf.users = [{ clerk_id: "user_1" }];
   rowsOf.scholarship_claims = [{ report_storage_driver: "r2", report_storage_key: "k" }];
