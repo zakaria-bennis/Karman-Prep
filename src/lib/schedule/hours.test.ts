@@ -33,6 +33,8 @@ vi.mock("@/lib/billing/alerts", () => ({
   alertOnce: cohort.sale,
   buyerOf: async () => ({ name: "Pat Lee", email: "pat@example.com", phone: null, role: "parent" }),
 }));
+// what the buyer's email says comes next is wait.ts's own, with its own tests
+vi.mock("@/lib/private-orders/wait", () => ({ nextStep: async () => null }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: { paymentIntents: { create, retrieve, update }, paymentMethods: { list } },
   getOrCreateCustomer: vi.fn(async () => ({ id: "cus_1" })),
