@@ -197,7 +197,7 @@ headline: ${W(MP.weeks)} weeks with a class at your student's level
 text: An online SAT class of up to ${MP.paidSeats} students: ${MP.totalClasses} live classes over ${MP.weeks} weeks.
 label: What the program looks like
 pieces: Homework = Personalized to the skills your student misses most | Cohort = Help at any hour, from the tutor by day and our AI assistant at night | Parent portal = Monitor your student's progress throughout the whole journey
-screens: A day of homework in the student portal, each piece on one skill, with the finished one checked. | The class chat: students ask about an exam question and their tutor answers. | The parent portal: what a student finished today, what is left, and the predicted score.
+screens: A day of homework in the student portal, each piece on one skill, with the finished one checked. | The class chat: students ask about an exam question and their tutor answers. | The parent portal: the next class, the predicted score, and this week's practice and homework.
 
 ## 29 Program: the value
 headline: What the seat is worth
