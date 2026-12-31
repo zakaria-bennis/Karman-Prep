@@ -566,10 +566,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       like: (c: string, v: unknown) => keep(c, cond(c, "like", v)),
       contains: (c: string, v: unknown[]) => keep(c, cond(c, "contains", v)),
       filter: (c: string, op: string, v: unknown) => keep(c, cond(c, op, v)),
-      not(c: string, op: string, v: unknown) {
-        const passes = cond(c, op, v);
-        return keep(c, (at) => !passes(at));
-      },
+      not: (c: string, op: string, v: unknown) => keep(c, (at) => !cond(c, op, v)(at)),
       /** "a.eq.x,and(b.eq.y,c.eq.z)": any of them. */
       or(text: string) {
         const one = (part: string): Filter => {

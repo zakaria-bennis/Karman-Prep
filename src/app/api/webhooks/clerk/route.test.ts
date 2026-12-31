@@ -10,6 +10,7 @@ const t = vi.hoisted(() => ({
   updateError: null as null | { message: string },
   stripe: vi.fn(async () => ({})),
   alert: vi.fn(async (..._: unknown[]) => undefined),
+  closeInvites: vi.fn(async (..._: unknown[]) => undefined),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@clerk/nextjs/webhooks", () => ({
@@ -22,6 +23,9 @@ vi.mock("@clerk/nextjs/server", () => ({
   clerkClient: async () => ({ users: { getUser: async () => t.clerk } }),
 }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: t.alert }));
+// each has its own tests (src/lib/auth/clerk-closed.test.ts)
+vi.mock("@/lib/parent/closed", () => ({ closeParentInvites: t.closeInvites }));
+vi.mock("@/lib/school/only-admin", () => ({ onlySchoolAdmin: async () => false }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     subscriptions: { update: t.stripe, retrieve: async (id: string) => ({ id, metadata: {} }) },
@@ -117,6 +121,7 @@ describe("the Clerk webhook", () => {
     ];
     expect((await post()).status).toBe(200);
     expect(t.stripe.mock.calls).toEqual([["sub_1", { cancel_at_period_end: true }]]);
+    expect(t.closeInvites).toHaveBeenCalledWith({ userId: "u1", clerkId: "user_1" });
     const lines = (t.alert.mock.calls[0][2] as { lines: string[] }).lines.join(" ");
     expect(lines).toContain("never renew: pro");
     expect(lines).toContain("for you to decide: cohort");
