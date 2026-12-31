@@ -23,6 +23,8 @@ import {
   type Pack,
   type SessionState,
 } from "./rules";
+import { outcomesOf } from "@/lib/attendance/read";
+import { shownStatus } from "@/lib/attendance/rules";
 
 const DAY = 86_400_000;
 /** How far back moves are read for the month's count: any zone's month has begun by then. */
@@ -147,7 +149,7 @@ export async function loadStudentBookings(
   const sessionsFrom = firstStart ?? now - SESSIONS_BACK_DAYS * DAY;
   const changesFrom = Math.min(packageStart ?? 0, now - MOVES_BACK_DAYS * DAY);
 
-  const [bookings, purchases, changeRows] = await Promise.all([
+  const [booked, purchases, changeRows] = await Promise.all([
     db
       .from("bookings")
       .select(
@@ -180,6 +182,14 @@ export async function loadStudentBookings(
       .limit(500)
       .then((r) => rows<ChangeRow>(r, "booking changes", strict)),
   ]);
+
+  // a session Zoom doesn't show as held uses no hour
+  const over = booked.filter((b) => Date.parse(b.scheduled_end) <= now).map((b) => b.id);
+  const outcomes = await outcomesOf(db, over, strict);
+  const bookings = booked.map((b) => ({
+    ...b,
+    status: shownStatus(b.status, outcomes.get(b.id)),
+  }));
 
   const packagesHours = grants.length
     ? grants.reduce((n, g) => n + packHours(g.plan_id as Pack), 0)
@@ -221,9 +231,9 @@ export async function loadStudentBookings(
   };
 }
 
-/** The student's sessions that are not canceled, other than `except` (for the weekly cap). */
+/** The student's sessions that are not canceled or given back, other than `except` (for the weekly cap). */
 export const othersOf = (state: StudentBookings, except?: string) =>
-  state.sessions.filter((s) => s.state !== "canceled" && s.id !== except);
+  state.sessions.filter((s) => s.state !== "canceled" && s.state !== "not_held" && s.id !== except);
 
 export interface NewChange {
   bookingId: string;

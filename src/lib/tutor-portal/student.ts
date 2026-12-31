@@ -3,6 +3,8 @@
 // tutor's own sessions, notes and homework with them. The caller has checked mayTeach first.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withAttendance } from "@/lib/attendance/read";
+import { notTaught } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { loadStudentSummary } from "@/lib/portal/student-summary";
@@ -241,7 +243,7 @@ export async function loadStudentView(
     caller.userId,
     ...(lessons ?? []).map((s) => s.tutor_id),
   ]).catch(() => new Map<string, string>());
-  let held: Held[] = bookings.map((b) => ({
+  let held: Held[] = (await withAttendance(d, bookings, nowMs)).map((b) => ({
     id: b.id,
     start: b.scheduled_start,
     end: b.scheduled_end,
@@ -415,7 +417,7 @@ export async function loadStudentView(
         ? past
             .filter((p) => {
               const left = noteDue(p.end, p.sent, nowMs);
-              return left !== null && left > -7 * 86_400_000 && p.status !== "no_show";
+              return left !== null && left > -7 * 86_400_000 && !notTaught(p.status);
             })
             .map((p) => ({ id: p.id, end: p.end }))
         : [],

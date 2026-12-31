@@ -368,7 +368,7 @@ export const split = (account: Account, now: number) => {
   const live = account.sessions.filter(
     (s) => s.state === "booked" && now < s.start + s.minutes * 60_000
   );
-  const gone = account.sessions.filter((s) => s.state === "done" || s.state === "missed");
+  const gone = account.sessions.filter((s) => s.state !== "booked" && s.state !== "canceled");
   return {
     upcoming: [...live].sort((a, b) => a.start - b.start),
     past: [...gone].sort((a, b) => b.start - a.start),

@@ -68,6 +68,13 @@ vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "hello@karmanprep.com",
   resend: { emails: { send: mail.send } },
 }));
+/** What Zoom's record says of the session (lib/attendance). */
+const zoom = vi.hoisted(() => ({ outcome: undefined as string | undefined }));
+vi.mock("@/lib/attendance/read", () => ({
+  outcomesOf: async () => new Map(zoom.outcome ? [["b1", zoom.outcome]] : []),
+}));
+const holdPay = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/attendance/decide", () => ({ holdPay }));
 vi.mock("./links", () => ({ linkReady: () => false, sendFromLinkedMail: vi.fn() }));
 vi.mock("./student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@anthropic-ai/sdk", () => ({ default: vi.fn() }));
@@ -107,6 +114,8 @@ beforeEach(() => {
   db.deletes = [];
   db.guards = [];
   db.status = "completed";
+  zoom.outcome = undefined;
+  holdPay.mockClear();
   mail.send.mockReset().mockResolvedValue({ data: { id: "msg-1" }, error: null });
 });
 
@@ -164,11 +173,25 @@ describe("sendStatus", () => {
       db.status = gone;
       expect(await sendStatus(caller, "b1", booking, status, ["portal"])).toEqual({
         ok: false,
-        error: "This session didn't take place, so it has no status.",
+        error: "This session wasn't held, so it has no status.",
       });
     }
     expect(db.inserts).toHaveLength(0);
     expect(db.updates).toHaveLength(0);
+  });
+
+  it("refuses one the tutor never came to, and holds the pay of one Zoom leaves unclear", async () => {
+    db.status = "scheduled";
+    zoom.outcome = "tutor_absent";
+    expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(false);
+    expect(db.updates).toHaveLength(0);
+    zoom.outcome = "unclear";
+    expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(true);
+    expect(holdPay).toHaveBeenCalledWith(expect.anything(), "sess-1");
+    zoom.outcome = "held";
+    holdPay.mockClear();
+    await sendStatus(caller, "b1", booking, status, ["portal"]);
+    expect(holdPay).not.toHaveBeenCalled();
   });
 
   it("makes the pay record a newly booked Private session lacks, then sends", async () => {
