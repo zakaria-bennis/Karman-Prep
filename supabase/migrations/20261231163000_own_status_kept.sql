@@ -22,7 +22,7 @@ alter table public.tutor_own_sessions
     check (status_sent_how is null or status_sent_how in ('karman', 'mail', 'copy'));
 
 comment on column public.tutor_own_sessions.status_draft
-  is 'The tutor''s changes to a status not sent yet: {text, homework}, each null when not touched.';
+  is 'The tutor''s changes to a status not sent yet: {text, homework}, each null when not touched, and which open page saved them ({by, n}), so an older page never writes over newer words.';
 comment on column public.tutor_own_sessions.status_sent_text is 'The words that went to the parents.';
 comment on column public.tutor_own_sessions.status_sent_how
   is 'karman: emailed from here. mail: opened in the tutor''s own email. copy: copied.';
