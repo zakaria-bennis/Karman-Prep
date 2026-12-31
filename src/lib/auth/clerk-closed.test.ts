@@ -10,6 +10,11 @@ vi.mock("@/lib/supabase/server", async () => {
 });
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: vi.fn() }));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
+const told = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/account/deleted-told", () => ({
+  whoToTell: async (id: string) => ({ studentId: id }),
+  tellDeleted: told,
+}));
 import { closeClerkUser } from "./clerk-sync";
 
 it("only the closed account's calendar address goes", async () => {
@@ -23,4 +28,5 @@ it("only the closed account's calendar address goes", async () => {
   };
   await closeClerkUser("c1");
   expect(t.tables.calendar_feed_tokens).toEqual([{ user_id: "u2", token: "two" }]);
+  expect(told).toHaveBeenCalledWith({ studentId: "u1" }, false);
 });

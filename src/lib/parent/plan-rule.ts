@@ -8,7 +8,7 @@
  * their Settings shows it locked with Upgrade (SettingsPeople.tsx).
  *
  * Where it does NOT hold, on purpose (orchestrator, 2026-12-16: "a lock must never stop a sale"):
- * - a parent's own link (/join/student, "Send the link to my student") connects a student on any
+ * - a parent's own link (/join/student, "Send invitation link") connects a student on any
  *   plan, so the parent can then buy Private or Pro for them (src/lib/checkout/for-student.ts);
  * - a student's yes to an adult already waiting (a parent on their paid seat, or someone who opened
  *   an invite made while the student was on a plan with a parent portal).

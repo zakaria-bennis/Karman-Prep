@@ -170,7 +170,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
           </>
         )}
       </section>
-      <AddSession open={add} students={students} onClose={() => setAdd(false)} />
+      <AddSession open={add} students={students} onGo={onGo} onClose={() => setAdd(false)} />
     </div>
   );
 }

@@ -360,6 +360,11 @@
   letter-spacing: 0.06em;
 }
 
+/* a name or a link in the same box as a code, which is set wide apart to be read out */
+.input[data-words] {
+  letter-spacing: normal;
+}
+
 .input::placeholder {
   color: var(--soft);
   opacity: 0.7;

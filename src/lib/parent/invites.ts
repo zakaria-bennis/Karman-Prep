@@ -59,6 +59,7 @@ import "server-only";
  */
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { DAY_MS, hashInviteToken, newInviteToken } from "./invite-core";
+import { closeRequestsFor } from "./student-invites";
 import {
   decideClaim,
   decideCodeAttempt,
@@ -76,7 +77,7 @@ import {
 type Db = UntypedAdmin;
 
 const COLUMNS =
-  "id, student_user_id, created_at, expires_at, claimed_by_user_id, accepted_at, declined_at, revoked_at";
+  "id, student_user_id, created_at, expires_at, claimed_by_user_id, claimed_at, accepted_at, declined_at, revoked_at";
 
 type RawRow = {
   id: string;
@@ -84,6 +85,7 @@ type RawRow = {
   created_at: string;
   expires_at: string;
   claimed_by_user_id: string | null;
+  claimed_at?: string | null;
   accepted_at: string | null;
   declined_at: string | null;
   revoked_at: string | null;
@@ -330,7 +332,7 @@ export async function claimsWaiting(
   adultUserId: string,
   db: Db = untypedAdmin(),
   now = new Date()
-): Promise<{ studentFirstName: string; expiresAt: string }[]> {
+): Promise<{ id: string; studentFirstName: string; sentAt: string }[]> {
   const { data, error } = await db
     .from("parent_invites")
     .select(`${COLUMNS}, student:users!parent_invites_student_user_id_fkey (first_name)`)
@@ -343,8 +345,60 @@ export async function claimsWaiting(
   type S = { first_name: string | null };
   return ((data ?? []) as (RawRow & { student: S | S[] | null })[]).map((r) => {
     const s = Array.isArray(r.student) ? r.student[0] : r.student;
-    return { studentFirstName: s?.first_name || "Your student", expiresAt: r.expires_at };
+    return {
+      id: r.id,
+      studentFirstName: s?.first_name || "Your student",
+      sentAt: r.claimed_at ?? r.created_at,
+    };
   });
+}
+
+/** How long a no is shown to the adult who asked. */
+const REFUSED_DAYS = 14;
+
+/** Students who said no to this adult lately, for the parent portal: without it the request just disappears. */
+export async function claimsRefused(
+  adultUserId: string,
+  db: Db = untypedAdmin(),
+  now = new Date()
+): Promise<{ id: string; studentUserId: string; studentFirstName: string }[]> {
+  const { data, error } = await db
+    .from("parent_invites")
+    .select(`${COLUMNS}, student:users!parent_invites_student_user_id_fkey (first_name)`)
+    .eq("claimed_by_user_id", adultUserId)
+    .gt("declined_at", new Date(now.getTime() - REFUSED_DAYS * DAY_MS).toISOString());
+  if (error) throw error;
+  type S = { first_name: string | null };
+  return ((data ?? []) as (RawRow & { student: S | S[] | null })[])
+    .filter((r) => r.declined_at)
+    .map((r) => {
+      const s = Array.isArray(r.student) ? r.student[0] : r.student;
+      return {
+        id: r.id,
+        studentUserId: r.student_user_id,
+        studentFirstName: s?.first_name || "Your student",
+      };
+    });
+}
+
+/** The adult takes back a request the student has not answered. False when there was none to take back. */
+export async function cancelClaim(
+  adultUserId: string,
+  inviteId: string,
+  db: Db = untypedAdmin(),
+  now = new Date()
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("parent_invites")
+    .update({ revoked_at: now.toISOString() })
+    .eq("id", inviteId)
+    .eq("claimed_by_user_id", adultUserId)
+    .is("accepted_at", null)
+    .is("declined_at", null)
+    .is("revoked_at", null)
+    .select("id");
+  if (error) throw error;
+  return Boolean(data?.length);
 }
 
 // ---------------------------------------------------------------- typed codes are limited
@@ -420,6 +474,18 @@ export async function confirmInvite(
   if (error) throw error;
   const row = (Array.isArray(data) ? data[0] : data) as { outcome: ConfirmOutcome } | undefined;
   if (!row) throw new Error("confirm_parent_invite returned nothing");
+  if (row.outcome === "linked") {
+    const { data: done } = await db
+      .from("parent_invites")
+      .select("claimed_by_user_id")
+      .eq("id", inviteId)
+      .maybeSingle();
+    if (done?.claimed_by_user_id)
+      await closeRequestsFor(
+        { parentUserId: done.claimed_by_user_id as string, studentUserId },
+        db
+      );
+  }
   return row.outcome;
 }
 

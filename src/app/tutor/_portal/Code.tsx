@@ -17,6 +17,7 @@ import {
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Meter, glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
+import type { AffiliateSeats } from "@/lib/tutor-portal/types";
 import { Empty, Head, Sheet } from "./Bits";
 import type { Go } from "./go";
 import { Face, dayIn, useTutor } from "./tutorData";
@@ -29,11 +30,13 @@ const START = `${ROUTES.checkout}?plan=${TUTOR_AFFILIATE_PLAN.id}`;
 
 const joinLink = (code: string) => `${window.location.origin}/join/${encodeURIComponent(code)}`;
 
-function planLine(status: string | null, active: boolean, renews: string | null): string {
+function planLine({ status, active, renews, ends }: AffiliateSeats): string {
   if (!status) return "No tutor plan yet.";
   if (status === "paused")
     return "Your plan and your students' Pro are paused, because a payment is disputed at the bank.";
   const until = renews ? dayIn(renews) : null;
+  if (active && ends && status !== "past_due")
+    return `Canceled. Your plan and your students' Pro stay on until ${dayIn(ends)}.`;
   if (status === "trialing") return until ? `Free trial until ${until}.` : "Free trial.";
   if (status === "past_due")
     return active && until
@@ -87,7 +90,7 @@ export default function Code({ onGo }: { onGo: Go }) {
 
   const plan = seats.unread
     ? "This didn't load. Check the connection and try again."
-    : planLine(seats.status, seats.active, seats.renews);
+    : planLine(seats);
 
   return (
     <div className={t.page}>
