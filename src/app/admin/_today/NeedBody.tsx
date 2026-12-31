@@ -620,9 +620,21 @@ function BrokenBody({ need, onGone }: { need: Of<"broken">; onGone: Done }) {
         {need.said}
       </p>
       <div className={op.buttons}>
+        {need.emailId && (
+          <button
+            type="button"
+            className={kit.go}
+            disabled={busy !== null}
+            aria-busy={busy === "send-again" || undefined}
+            onClick={() => settle({ do: "send-again", emailId: need.emailId }, "Sent.")}
+          >
+            Send again
+          </button>
+        )}
         <button
           type="button"
-          className={kit.go}
+          className={need.emailId ? kit.quiet : kit.go}
+          disabled={busy !== null}
           aria-busy={busy === "done" || undefined}
           onClick={() => settle({ do: "done" }, "Taken off the list.", true)}
         >

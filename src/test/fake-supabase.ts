@@ -36,6 +36,7 @@ export function fakeSupabase(answer: (op: FakeOp) => FakeAnswer = () => ({})) {
       "in",
       "is",
       "neq",
+      "not",
       "limit",
       "order",
       "maybeSingle",
