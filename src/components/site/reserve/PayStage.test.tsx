@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { PRIVATE_ORDER } from "@/lib/marketing/private-order-copy";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 
 const m = vi.hoisted(() => ({ loadStripe: vi.fn() }));
@@ -317,4 +318,24 @@ it("takes a one-tap payment only with a mobile number, and keeps the one typed",
   expect(container.querySelector(".co-ask")).toBeNull();
   await act(async () => void (await heard.confirm({ paymentFailed: vi.fn() })));
   expect(settle).toHaveBeenCalledWith("cs_test_1", "+15125550142");
+});
+
+it("asks for the student between the contact and the payment, and says plainly what is missing", async () => {
+  const { actions } = openingCheckout(async () => ({ type: "success", actions }));
+  const { container } = render(
+    <PayStage
+      {...props}
+      phone="(512) 555-0142"
+      student={{ w: PRIVATE_ORDER.who, whose: true, first: { self: false, name: "", email: "" } }}
+    />
+  );
+  await waitFor(() => expect(container.querySelector(".co")).toHaveAttribute("data-ready"));
+  const heads = [...container.querySelectorAll(".co-part h2")].map((h) => h.textContent);
+  expect(heads.indexOf(PRIVATE_ORDER.who.ask)).toBe(1);
+  fireEvent.click(container.querySelector(".co-go")!);
+  expect(await screen.findByText(PRIVATE_ORDER.who.errors.name)).toBeTruthy();
+  expect(document.activeElement?.id).toBe("co-student-name");
+  // the hours are their own: nothing more is asked
+  fireEvent.click(screen.getByLabelText(PRIVATE_ORDER.who.whose.self));
+  expect(container.querySelector("#co-student-name")).toBeNull();
 });

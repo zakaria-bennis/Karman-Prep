@@ -12,7 +12,7 @@ export const PRIVATE_ORDER = {
     name: "Name",
     email: "Email",
     errors: {
-      name: "Enter your student's first and last name.",
+      name: "Enter your student's name.",
       email: "Enter your student's email.",
       "own-email": "Enter your student's own email, not yours.",
       cohort: "Cohort students can't buy Private hours.",

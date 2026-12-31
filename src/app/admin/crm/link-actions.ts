@@ -22,14 +22,14 @@ export type LinkResult = { ok: true } | { ok: false; error: string };
 
 const NEW = z.object({
   payer: z.object({
-    name: z.string().trim().max(80).refine(okName, "Add the parent's first and last name."),
+    name: z.string().trim().max(80).refine(okName, "Add the parent's name."),
     email: z.string().trim().max(254).refine(okEmail, "This contact needs an email first."),
     phone: z.string().max(24).refine(okPhone).nullable().catch(null),
   }),
   students: z
     .array(
       z.object({
-        name: z.string().trim().max(60).refine(okName, "Each student needs a first and last name."),
+        name: z.string().trim().max(60).refine(okName, "Each student needs a name."),
         email: z.string().trim().max(254).refine(okEmail, "Each student needs an email."),
       })
     )

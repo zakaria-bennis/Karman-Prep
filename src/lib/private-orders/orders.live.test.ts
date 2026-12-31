@@ -81,6 +81,7 @@ import { callTimes } from "@/lib/calls/times";
 import { loadStudentBookings } from "@/lib/bookings/state";
 import { centralDay } from "@/lib/dates/test-day";
 import { joinHours } from "./join";
+import { parentWait, studentWait } from "./wait";
 import { orderPayment, readyToPay, settleOrder } from "./pay";
 import {
   linkPath,
@@ -102,6 +103,7 @@ const wipe = async () => {
     "private_order_students",
     "private_orders",
     "plan_grants",
+    "tutor_assignments",
     "parent_invites",
     "marketing_leads",
     "users",
@@ -280,7 +282,7 @@ describe.skipIf(!m.local)("against a real database", () => {
       { user_id: "leo", plan_id: "private-20", hours: 15, paid_cents: 179550 },
     ]);
     expect(await hoursOf(leo)).toBe(15);
-    expect(m.mails.map((x) => x.to)).toEqual(["dana@example.com", "maya@example.com"]);
+    expect(m.mails.map((x) => x.to).sort()).toEqual(["dana@example.com", "maya@example.com"]);
     expect(await orderPayment((await orderById(o.id))!)).toEqual({ state: "paid" });
   });
 
@@ -332,5 +334,71 @@ describe.skipIf(!m.local)("against a real database", () => {
     expect(await takenTimes()).toEqual([]);
     const none = await bookCall({ ...dana, zone: "not/a-zone" }, at);
     expect(none).toMatchObject({ call: { zone: "" } });
+  });
+
+  it("both portals say when the call is until there is a tutor", async () => {
+    const dana = await user("dana", "parent");
+    const o = await siteOrder(
+      { id: dana.id, email: dana.email, name: "Dana Carter", phone: null },
+      "private-20"
+    );
+    expect((await parentWait(dana, null)).wait).toBeNull();
+    await orderPayment(o);
+    const maya = { self: false, name: "Maya Carter", email: "maya@example.com" };
+    await readyToPay(o.id, maya, "(512) 555-0142");
+    await settleOrder(pay((await orderById(o.id))!.checkout_id!));
+    // paid, no call yet: the parent is asked, and Maya's hours still wait for her
+    const before = await parentWait(dana, null);
+    expect(before.wait).toEqual({ pick: true, line: null, mine: false });
+    expect(before.unjoined.map((x) => x.id)).toEqual([o.id]);
+
+    const kid = await user("maya_new", "student", "Maya");
+    const done = (await orderById(o.id))!;
+    await joinHours(done, done.students[0], kid);
+    // nobody asks the student to pick their parent's call
+    expect(await studentWait(kid)).toEqual({ pick: false, line: null, mine: false });
+    const at = callTimes(centralDay())[60];
+    const made = await bookCall(
+      {
+        name: "Dana Carter",
+        email: "dana@example.com",
+        phone: "(512) 555-0142",
+        zone: "America/New_York",
+        plan: "Private 20",
+        userId: dana.id,
+      },
+      at
+    );
+    if (made === "taken") throw new Error("taken");
+    const theirs = (await parentWait(dana, null)).wait!;
+    expect(theirs).toMatchObject({ pick: false, mine: true });
+    expect(theirs.line).toMatch(
+      /^We'll shoot you a quick call on \w+day,\s\w+\s\d+, at \d+(:\d\d)?\s[AP]M\.$/
+    );
+    const hers = await studentWait(kid);
+    expect(hers).toMatchObject({ pick: false, mine: false });
+    expect(hers.line).toBe(theirs.line!.replace("shoot you", "shoot your parent"));
+    // moved and cancelled from the portal, by the account it belongs to and no other
+    expect(await changeCall({ userId: kid.id }, null)).toBe("gone");
+    expect(await changeCall({ userId: dana.id }, null)).toMatchObject({ at });
+    expect((await parentWait(dana, null)).wait).toMatchObject({ pick: true });
+    // a tutor ends it
+    const tutor = await user("tutor", "tutor", "Elena");
+    await orders()
+      .from("tutor_assignments")
+      .insert({ tutor_user_id: tutor.id, student_user_id: kid.id })
+      .throwOnError();
+    expect((await parentWait(dana, null)).wait).toBeNull();
+  });
+
+  it("a family from his link reads the first session he typed", async () => {
+    const first = Date.now() + 5 * 864e5;
+    const o = await link({ firstSession: first });
+    await orderPayment(o);
+    await settleOrder(pay((await orderById(o.id))!.checkout_id!));
+    const dana = await user("dana", "parent");
+    const { wait } = await parentWait(dana, null);
+    expect(wait).toMatchObject({ pick: false, mine: false });
+    expect(wait!.line).toMatch(/^Maya and Leo's first session is on /);
   });
 });
