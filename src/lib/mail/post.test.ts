@@ -20,7 +20,7 @@ vi.mock("@/lib/integrations/resend/email-queue", () => ({ enqueueFailedEmail: t.
 import { sendAgain } from "./again";
 import type { Mail } from "./mail";
 import { mailsOn, post, postNow } from "./post";
-import { READERS, isMailTick, runMails } from "./runs/run";
+import { READERS, cancelsFirst, isMailTick, runMails } from "./runs/run";
 import { SAMPLES } from "./samples";
 import { MAIL_IDS, type MailId } from "./switches";
 
@@ -151,16 +151,44 @@ describe("a run", () => {
     };
     expect(await runMails(NOW, readers)).toEqual({ sent: 1, failed: 1 });
   });
-  it("sends a cancel before what was set in its place, however the switches are listed", async () => {
-    t.answer = on({
-      "parent/own-added": "2026-12-01T00:00:00Z",
-      "parent/own-canceled": "2026-12-01T00:00:00Z",
+  describe("a cancel and what was set in its place", () => {
+    const PAIR = ["parent/own-added", "parent/own-canceled"] as const;
+    const both = on(Object.fromEntries(PAIR.map((id) => [id, "2026-12-01T00:00:00Z"])));
+    it("go out in that order, wherever a run begins in the list", () => {
+      const all = MAIL_IDS.map((id) => [id, id] as const);
+      for (let from = 0; from < all.length; from++) {
+        const ids = cancelsFirst([...all.slice(from), ...all.slice(0, from)]).map(([id]) => id);
+        expect([...ids].sort()).toEqual([...MAIL_IDS].sort());
+        for (const to of ["student", "parent"] as const)
+          expect(ids.indexOf(`${to}/own-canceled`)).toBeLessThan(ids.indexOf(`${to}/own-added`));
+      }
     });
-    const said: string[] = [];
-    const reads = (id: string) => async () => (said.push(id), []);
-    const readers = Object.fromEntries(Object.keys(READERS).map((id) => [id, reads(id)]));
-    await runMails(NOW, readers);
-    expect(said).toEqual(["parent/own-canceled", "parent/own-added"]);
+    it("wait for the next run when the cancels fill this one", async () => {
+      t.answer = both;
+      const added = vi.fn(async () => []);
+      const canceled = async () =>
+        Array.from({ length: 70 }, (_, i) => ({ ...one, about: `c${i}` }));
+      await runMails(NOW, { "parent/own-added": added, "parent/own-canceled": canceled });
+      expect(t.send).toHaveBeenCalledTimes(60);
+      expect(added).not.toHaveBeenCalled();
+    });
+    it("wait for the next run when the cancels cannot be read", async () => {
+      t.answer = both;
+      const added = vi.fn(async () => []);
+      const canceled = async () => Promise.reject(new Error("read"));
+      const got = await runMails(NOW, {
+        "parent/own-added": added,
+        "parent/own-canceled": canceled,
+      });
+      expect(got).toEqual({ sent: 0, failed: 1 });
+      expect(added).not.toHaveBeenCalled();
+    });
+    it("need no cancel whose switch is off", async () => {
+      t.answer = on({ "parent/own-added": "2026-12-01T00:00:00Z" });
+      const added = vi.fn(async () => []);
+      await runMails(NOW, { "parent/own-added": added });
+      expect(added).toHaveBeenCalledOnce();
+    });
   });
   it("works every ten minutes, and sends nothing when the switches cannot be read", async () => {
     expect(isMailTick(new Date("2026-12-23T12:04:00Z"))).toBe(false);
