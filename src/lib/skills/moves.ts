@@ -48,11 +48,12 @@ export function raised(
     });
 }
 
-/** How many skills ended a Central day on a higher level than they began it. */
-export function improvedOn(runs: readonly MoveRun[], day: string): number {
+/** How many skills ended a day on a higher level than they began it, by the clock of `timeZone`. */
+export function improvedOn(runs: readonly MoveRun[], day: string, timeZone?: string): number {
   const net = new Map<string, number>();
   for (const m of flat(runs))
-    if (dayKey(m.at) === day) net.set(m.skillId, (net.get(m.skillId) ?? 0) + m.to - m.from);
+    if (dayKey(m.at, timeZone) === day)
+      net.set(m.skillId, (net.get(m.skillId) ?? 0) + m.to - m.from);
   return [...net.values()].filter((by) => by > 0).length;
 }
 

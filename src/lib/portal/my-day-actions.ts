@@ -7,6 +7,7 @@ import { z } from "zod";
 import { isDayKey, loadDailyReport, type DailyReport } from "@/lib/parent/daily-report";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { improvedOn, raised } from "@/lib/skills/moves";
+import { dayZoneOf } from "@/lib/student/own-day";
 import { readMoves } from "@/lib/skills/moves-server";
 import { portalDb, viewedStudent } from "./own-student";
 
@@ -17,7 +18,7 @@ export interface MyDay {
   today: string;
   /** The skills that reached Platinum that day, whatever their level now. */
   raised: string[];
-  /** How many skills went up a level that day. */
+  /** How many skills went up a level that day, the student's own. */
   improved: number;
 }
 
@@ -30,8 +31,9 @@ export async function actionMyDay(input: z.input<typeof schema>): Promise<MyDay 
     if (!who.ok) return null;
     const { id, clerkId, firstName, lastName } = who.student;
     const name = [firstName, lastName].filter(Boolean).join(" ");
-    const [{ report, today }, moves] = await Promise.all([
+    const [{ report, today }, zone, moves] = await Promise.all([
       loadDailyReport(id, { id, clerkId, firstName: firstName ?? "", name }, asked.data.day),
+      dayZoneOf(clerkId),
       readMoves(portalDb(), clerkId).catch((e: unknown) => {
         console.error("[portal] level moves could not be read:", e);
         return [];
@@ -43,7 +45,7 @@ export async function actionMyDay(input: z.input<typeof schema>): Promise<MyDay 
       raised: raised(moves, () => TOP_LEVEL)
         .filter((r) => r.day === report.day)
         .map((r) => r.name),
-      improved: improvedOn(moves, report.day),
+      improved: improvedOn(moves, report.day, zone),
     };
   } catch (e) {
     console.error("[portal] a day's report could not be read:", e);

@@ -42,6 +42,12 @@ describe("when a skill became Platinum", () => {
     expect(improvedOn(runs, "2026-12-19")).toBe(1);
     expect(improvedOn(runs, "2026-12-21")).toBe(1);
     expect(improvedOn(runs, "2026-12-20")).toBe(0);
+    // just before midnight in Los Angeles is the next day on Central
+    const late = [
+      { ...set("2026-12-22", "m-circles", 1, 2), completed_at: "2026-12-22T07:30:00Z" },
+    ];
+    expect(improvedOn(late, "2026-12-21", "America/Los_Angeles")).toBe(1);
+    expect(improvedOn(late, "2026-12-22")).toBe(1);
     const back = [...runs, set("2026-12-21", "m-circles", 4, 3)];
     expect(improvedOn(back, "2026-12-21")).toBe(0);
   });
