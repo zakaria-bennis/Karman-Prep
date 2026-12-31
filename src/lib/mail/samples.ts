@@ -182,7 +182,7 @@ const rows: Row[] = [
     "canceled",
     "A session is canceled",
     "webhooks/cal/route.ts",
-    student.canceled({ tutor: "Theo", session: at, hours: "kept", url: URL }),
+    student.canceled({ tutor: "Theo", session: at, by: "tutor", hours: "kept", url: URL }),
   ],
   [
     "student",
