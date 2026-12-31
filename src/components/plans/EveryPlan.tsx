@@ -10,12 +10,11 @@
 import "@/components/site/deal/plan-colors.css";
 import "@/components/site/deal/plan-cards.css";
 import "@/components/site/deal/plan-world.css";
-import { useEffect } from "react";
 import PlanCards from "@/components/site/deal/PlanCards";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
+import { fraunces } from "@/components/site/display-font";
 import { hanken } from "@/components/site/hanken-font";
 import { youngSerif } from "@/components/site/home/fonts";
-import { planFace } from "./plan-font";
 import { Sheet } from "./Sheet";
 
 export function EveryPlan({
@@ -41,16 +40,12 @@ export function EveryPlan({
   /** Over the portal, outside the site's frame. */
   portal?: boolean;
 }) {
-  useEffect(() => {
-    // the plan names' face is here before the card is opened
-    if (portal) void document.fonts?.load(`italic 1em ${planFace.style.fontFamily}`);
-  }, [portal]);
   const { headline: _headline, ...cards } = plans;
   const body = <PlanCards {...cards} best={best} owned={owned} onPick={onPick} inSheet />;
   return (
     <Sheet open={open} onClose={onClose} title={plans.words.every} side>
       {portal ? (
-        <div className={`kp-plans ${hanken.variable} ${youngSerif.variable} ${planFace.variable}`}>
+        <div className={`kp-plans ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}>
           {body}
         </div>
       ) : (

@@ -5,7 +5,8 @@
 //
 // Each page is opened in both, held still (reduced motion, the same clock and the same dice), scrolled through once so
 // that everything has loaded, and compared whole. --motion leaves its movement on and jumps to the end of it. The live
-// valley is not drawn (its photograph is), so it is not compared here. A variable that one copy never registers is left out. Says what differs and keeps the pictures of it.
+// valley is not drawn (its photograph is), so it is not compared here. A variable that one
+// copy never registers is left out. Says what differs and keeps the pictures of it.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
@@ -33,7 +34,11 @@ function styles() {
       if (part && (s.content === "none" || s.content === "normal")) continue;
       const box = el.getBoundingClientRect();
       const own = {};
-      for (const p of s) own[p] = s.getPropertyValue(p).replaceAll(location.origin, "");
+      for (const p of s)
+        own[p] = s
+          .getPropertyValue(p)
+          .replaceAll(location.origin, "")
+          .replace(/_r_\w+?_/g, "_");
       own.box = [box.x, box.y + scrollY, box.width, box.height].map((n) => Math.round(n)).join();
       rows.push([`${el.tagName}.${el.getAttribute("class") ?? ""}${part ?? ""}`, own]);
     }
@@ -81,14 +86,14 @@ async function look(browser, base, path, size, mode) {
     }
     scrollTo({ top: 0, behavior: "instant" });
     await wait(2500);
-    for (const a of document.getAnimations())
+    for (const a of document.getAnimations().filter((x) => x.timeline === document.timeline))
       try {
         if (a.effect.getComputedTiming().endTime === Infinity) {
           a.pause();
           a.currentTime = 0;
         } else a.finish();
       } catch {
-        // a movement tied to the scroll has no end of its own
+        // it has just been taken away
       }
     for (const v of document.querySelectorAll("video")) {
       v.pause();
@@ -97,9 +102,17 @@ async function look(browser, base, path, size, mode) {
     await wait(300);
   });
   const rows = await page.evaluate(styles);
-  const picture = await page.screenshot({ fullPage: true, animations: "allow" });
+  // screen by screen, as a visitor sees it: one picture of a whole page draws what follows the scroll in no true place
+  const pictures = [];
+  const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  const stops = Math.min(12, Math.ceil(end / (size[1] * 0.9)));
+  for (let n = 0; n <= stops; n++) {
+    await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), (end * n) / (stops || 1));
+    await page.waitForTimeout(700);
+    pictures.push(await page.screenshot());
+  }
   await context.close();
-  return { status: answer.status(), rows, picture };
+  return { status: answer.status(), rows, pictures };
 }
 
 /** What is not the same in two looks at a page. */
@@ -121,19 +134,24 @@ async function differences(a, b) {
       );
   }
   if (odd) found.push(`${odd} elements differ`);
-  const [p, q] = await Promise.all(
-    [a, b].map((s) => sharp(s.picture).removeAlpha().raw().toBuffer({ resolveWithObject: true }))
-  );
-  let off = 0;
-  let most = 0;
-  if (p.info.height !== q.info.height) found.push(`${p.info.height} and ${q.info.height} px tall`);
-  else
-    for (let i = 0; i < p.data.length; i += 3) {
-      const d = Math.max(...[0, 1, 2].map((k) => Math.abs(p.data[i + k] - q.data[i + k])));
-      if (d) off++;
+  for (let n = 0; n < Math.max(a.pictures.length, b.pictures.length); n++) {
+    if (!a.pictures[n] || !b.pictures[n]) {
+      found.push("one page is longer");
+      break;
+    }
+    const [p, q] = await Promise.all(
+      [a, b].map((s) => sharp(s.pictures[n]).removeAlpha().raw().toBuffer())
+    );
+    let off = 0;
+    let most = 0;
+    for (let i = 0; i < p.length; i += 3) {
+      const d = Math.max(...[0, 1, 2].map((k) => Math.abs(p[i + k] - q[i + k])));
+      // one step in 255 is how the same blur comes out twice
+      if (d > 1) off++;
       if (d > most) most = d;
     }
-  if (off) found.push(`${off} pixels differ, the most by ${most} of 255`);
+    if (off) found.push(`screen ${n}: ${off} pixels differ, the most by ${most} of 255`);
+  }
   return found;
 }
 
@@ -174,8 +192,12 @@ async function lane() {
       if (found.length) {
         bad++;
         const file = `${out}/${name.replace(/[^\w]+/g, "-")}`;
-        await sharp(a.picture).toFile(`${file}-a.png`);
-        await sharp(b.picture).toFile(`${file}-b.png`);
+        for (const f of found) {
+          const n = f.match(/^screen (\d+)/)?.[1];
+          if (!n) continue;
+          await sharp(a.pictures[n]).toFile(`${file}-${n}-a.png`);
+          await sharp(b.pictures[n]).toFile(`${file}-${n}-b.png`);
+        }
       }
     } catch (e) {
       bad++;

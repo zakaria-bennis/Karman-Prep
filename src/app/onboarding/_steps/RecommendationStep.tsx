@@ -1,23 +1,15 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
 import { LABEL_MAX } from "@/lib/parent/student-invite-model";
+import { EveryPlan } from "@/components/plans/EveryPlan";
 import { Sheet } from "@/components/plans/Sheet";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
-import type { CallMe, CallWords } from "@/components/site/private/CallForm";
+import CallForm, { type CallMe, type CallWords } from "@/components/site/private/CallForm";
 import { planSummary, type Recommendation } from "@/lib/onboarding/recommend-plan";
 import { LEVEL_CHECK } from "@/components/level-check/ahead";
 import { FINDER, FINDER_PARENT } from "./shared";
-
-// The two pop-ups come when this last screen does, not with the first question: ready by the time either
-// is pressed, and never in the way of the welcome (2026-12-31).
-const EveryPlan = dynamic(() => import("@/components/plans/EveryPlan").then((m) => m.EveryPlan), {
-  ssr: false,
-});
-const callForm = () => import("@/components/site/private/CallForm");
-const CallForm = dynamic(callForm, { ssr: false });
 
 /** What the pop-ups need, read on the server: every plan and the one the account already has (for
  *  "See every plan"), and the free-call form's words, today, and the account's name. */
@@ -64,10 +56,6 @@ export function RecommendationStep({
   const [callFor, setCallFor] = useState("");
   // what opened the pop-up, so focus goes back to it when the pop-up closes
   const opener = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    // offline just now: the press asks for it again
-    void callForm().catch(() => undefined);
-  }, []);
   const shut = () => {
     setSheet(null);
     opener.current?.focus();
