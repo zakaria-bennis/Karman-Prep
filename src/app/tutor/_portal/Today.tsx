@@ -17,7 +17,7 @@ import type { TutorSession } from "@/lib/tutor-portal/types";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head } from "./Bits";
 import { markDone, useDoneToday } from "./doneToday";
-import type { Go } from "./go";
+import { familyKey, type Go } from "./go";
 import { Join } from "./Join";
 import { NextBanner, type Lesson } from "./NextBanner";
 import { actionSeeWarning } from "./pause-actions";
@@ -135,6 +135,8 @@ export default function Today({ onGo }: { onGo: Go }) {
         return onGo({ student: task.student.clerkId });
       case "warned":
         return void gotIt(task);
+      case "parent":
+        return onGo({ page: "chat", family: familyKey(task.family) });
       case "chat":
         // opening the chat reads it
         markDone({ id: task.id, kind: "chat" });
@@ -198,7 +200,9 @@ export default function Today({ onGo }: { onGo: Go }) {
               busy={busy}
               problem={problem}
               onDo={start}
-              onPage={(kind, of) => (kind === "chat" ? onGo({ page: "chat" }) : start(of[0]))}
+              onPage={(kind, of) =>
+                kind === "chat" || kind === "parent" ? onGo({ page: "chat" }) : start(of[0])
+              }
               hold={(id, el) => {
                 if (el) rows.current.set(id, el);
                 else rows.current.delete(id);

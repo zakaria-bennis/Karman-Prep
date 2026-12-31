@@ -22,11 +22,13 @@ import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
 import { Facts } from "./Facts";
 import { MoveBody } from "./MoveBody";
+import { SessionBody } from "./SessionBody";
 import { RenewalBody, TaskBody, TermBody } from "./DatedBody";
 import { OwedBody } from "./OwedBody";
 import { Reach } from "./Reach";
 import { Problem, useSettle, type Done, type Of } from "./settle";
 import { roleWords } from "./words";
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import { Avatar } from "../_portal/ui";
 
 export default function NeedBody({ need, onGone }: { need: Need; onGone: Done }) {
@@ -45,6 +47,8 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
       return <MessageBody need={need} onGone={onGone} />;
     case "move":
       return <MoveBody need={need} onGone={onGone} />;
+    case "session":
+      return <SessionBody need={need} onGone={onGone} />;
     case "claim":
       return <ClaimBody need={need} onGone={onGone} />;
     case "pro":
@@ -181,7 +185,7 @@ function MessageBody({ need, onGone }: { need: Of<"message">; onGone: Done }) {
     <>
       <p className={op.quote}>{need.said}</p>
       <label className={ui.field}>
-        <span>Your reply</span>
+        <span>{need.wroteTo ? `Your reply, in ${SUPPORT}` : "Your reply"}</span>
         <textarea
           className={ui.textarea}
           rows={3}

@@ -28,7 +28,6 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 vi.mock("@/lib/tutor-portal/status-server", () => ({
   sendStatus: vi.fn(),
 }));
-vi.mock("@/lib/supabase/queries/tokens", () => ({ consumeTokenForBooking: vi.fn() }));
 vi.mock("@/lib/tutor-portal/links", () => ({ linkReady: () => false, zoomOpenTo: () => false }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({
   zoomMeeting: vi.fn(),
@@ -57,7 +56,7 @@ import {
   actionTutorLinks,
   actionUnlink,
 } from "./settings-actions";
-import { actionNoShow, actionSendStatus, actionStartLink } from "./status-actions";
+import { actionSendStatus, actionStartLink } from "./status-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const tutor: TutorCaller = {
@@ -104,7 +103,6 @@ describe("refusals", () => {
       actionSendStatus(status),
       actionStartLink({ bookingId: ID }),
       actionSavePlan(plan),
-      actionNoShow({ bookingId: ID, undo: false }),
       actionSaveZoomLink({ link: "https://us02web.zoom.us/j/123" }),
       actionSaveFirefliesKey({ key: "ff-0123456789" }),
       actionTutorLinks(),
@@ -121,7 +119,6 @@ describe("refusals", () => {
     const results = await Promise.all([
       actionSendStatus(status),
       actionSavePlan(plan),
-      actionNoShow({ bookingId: ID, undo: false }),
       actionSaveZoomLink({ link: "https://zoom.us/j/123" }),
       actionUnlink({ service: "zoom" }),
     ]);
@@ -134,7 +131,6 @@ describe("refusals", () => {
     const results = await Promise.all([
       actionSendStatus(status),
       actionStartLink({ bookingId: ID }),
-      actionNoShow({ bookingId: ID, undo: false }),
     ]);
     for (const r of results)
       expect(r).toEqual({ ok: false, error: "This session isn't one of yours." });
@@ -166,7 +162,7 @@ describe("refusals", () => {
   });
 
   it("refuses a status for a cancelled or no-show session", async () => {
-    for (const gone of ["cancelled", "no_show"]) {
+    for (const gone of ["cancelled", "no_show", "not_held"]) {
       vi.mocked(ownsBooking).mockResolvedValue({
         studentId: ID,
         start: new Date(Date.now() - 7_200_000).toISOString(),
@@ -176,7 +172,7 @@ describe("refusals", () => {
       });
       expect(await actionSendStatus(status)).toEqual({
         ok: false,
-        error: "This session didn't take place, so it has no status.",
+        error: "This session wasn't held, so it has no status.",
       });
     }
     nothingWritten();

@@ -1,8 +1,10 @@
 // Everything the tutor portal shows on its first screen, read on the server for the signed-in tutor:
 // their students with a glance at each, their sessions and classes around today, open flags, pay
 // (Karman tutors) or seats (affiliate tutors). One student's full page is read by student.ts.
+import { familiesOf } from "@/lib/tutor-parent/server";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withAttendance } from "@/lib/attendance/read";
 import { asksOf } from "@/lib/bookings/move-asks";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
@@ -283,7 +285,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const cohortIds = scope.cohorts.map((c) => c.id);
   const from = new Date(nowMs - 95 * DAY).toISOString();
   const to = new Date(nowMs + 35 * DAY).toISOString();
-  const [students, members, bookings, classSessions, rate, needsApproval, records] =
+  const [students, members, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
       people(scope.studentClerkIds, "clerk_id"),
       cohortIds.length
@@ -369,6 +371,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       ),
     ]);
 
+  const bookings = await withAttendance(d, booked, nowMs);
   const cohortOf = new Map(members.map((m) => [m.user_id, m.cohort_id]));
   const classSessionIds = classSessions.map((s) => s.id);
   const marks = await attendanceOf(classSessionIds).catch((e: unknown) => {
@@ -414,6 +417,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         noteSent: !!b.recap_email_sent,
         marked: false,
         asked: asked.get(b.id),
+        came: b.came,
       })),
     ...classSessions
       .filter((s) => s.status !== "cancelled")
@@ -453,9 +457,12 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     status: c.status,
     memberIds: members.filter((m) => m.cohort_id === c.id).map((m) => m.user_id),
   }));
-  const [flags, unread, proAsks, chatMarks, setup, tour] = await Promise.all([
+  const [flags, unread, families, proAsks, chatMarks, setup, tour] = await Promise.all([
     openFlags(roster),
     unreadChats(caller.userId, roster),
+    familiesOf(caller.userId, roster).catch(
+      (e: unknown) => (console.error("[tutor portal] parents could not be read:", e), null)
+    ),
     proAsksOf(roster, nowMs),
     chatMarksOf(roster),
     setupOf(caller.userId),
@@ -472,6 +479,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     classes,
     flags,
     unread,
+    families,
     proAsks,
     chatMarks,
     setup,

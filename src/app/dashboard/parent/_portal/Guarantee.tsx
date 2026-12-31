@@ -9,6 +9,7 @@
 //   2. Requirements: each with its count and one pill.
 //   3. Outcomes: what the family gets at each SAT result (offer.ts, GUARANTEE.outcomes), folded shut
 //      until asked for.
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PromiseState, PromiseStatus, ReqState, Requirement } from "@/lib/parent/promise";
@@ -241,7 +242,7 @@ export function Guarantee() {
                 <p className={styles.foot}>{START_STEP}</p>
               </div>
               <button type="button" className={kit.go} onClick={() => ask({ kind: "message" })}>
-                {child.tutor ? `Write to ${child.tutor}` : "Write to us"}
+                Write to {child.writesTo ?? SUPPORT}
               </button>
             </>
           )}

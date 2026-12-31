@@ -185,7 +185,7 @@ export function Next({
 }) {
   // A real session's joining is not kept on this device, so a reload or a second device would
   // read "not joined" and close it. For a real student Join stays open until the session ends;
-  // whether it was missed is the server's call (the tutor's status), never this page's.
+  // whether it was missed is read from Zoom's record (lib/attendance), never this page's.
   const real = isReal();
   const raw = doorOf(session, now);
   const door = real && raw === "closed" ? "open" : raw;
@@ -424,8 +424,12 @@ export function Past({
         </button>
       </header>
       {session.state === "missed" ? (
+        <p className={past.gone}>You weren&apos;t there, so its time was used.</p>
+      ) : session.state === "not_held" ? (
+        <p className={past.gone}>This session wasn&apos;t held. You keep its time.</p>
+      ) : session.state === "unclear" ? (
         <p className={past.gone}>
-          Not joined {RULES.graceMinutes} minutes in, so the session closed and its time was used.
+          We&apos;re checking whether this session was held. Its time isn&apos;t used.
         </p>
       ) : kept ? (
         <div className={past.player} data-playing={playing || undefined}>

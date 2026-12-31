@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
+import { notTaught } from "@/lib/attendance/rules";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { noteDue } from "@/lib/tutor-portal/rules";
@@ -21,6 +22,7 @@ import { actionCancelSession } from "./booking-actions";
 import { CalendarLine } from "./CalendarLine";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
+import { Came } from "./Came";
 import { Missed } from "./Missed";
 import { MoveSession, otherWeeks } from "./MoveSession";
 import { AddSession, JoinNext } from "./OwnSession";
@@ -97,7 +99,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
       return Date.parse(x.start) <= now && !x.marked && !taken.includes(x.id) && sizeOf(x) > 0
         ? "attendance"
         : null;
-    const left = x.status === "no_show" ? null : noteDue(x.end, x.noteSent, now);
+    const left = notTaught(x.status) ? null : noteDue(x.end, x.noteSent, now);
     return left !== null && left > -7 * 86_400_000 ? "status" : null;
   };
   const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -196,6 +198,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
                       <b>{x.who}</b>
                       {need && <em>{need === "status" ? "Status owed" : "Take attendance"}</em>}
                       {!need && x.status === "no_show" && <em>Didn&apos;t come</em>}
+                      {x.status === "not_held" && <em>Not held</em>}
                     </button>
                   );
                 })}
@@ -401,6 +404,7 @@ function Session({
       <p className={s.when}>
         {dateLong(of.start)}, {clock(of.start)} to {clock(of.end)}
       </p>
+      {of.kind === "private" && over && <Came of={of} first={student?.first ?? of.who} />}
       {asked && ahead && (
         <p className={s.when} role="status">
           {askedLine(asked)}
@@ -447,18 +451,12 @@ function Session({
             Message
           </button>
         )}
-        {/* a Karman session marked missed is put back on its status, where it was marked */}
-        {of.kind !== "class" &&
-          !ahead &&
-          !of.noteSent &&
-          !readOnly &&
-          (of.kind === "own" || of.status !== "no_show") && (
-            <button type="button" className={kit.quiet} onClick={() => setMissing(true)}>
-              {of.status === "no_show"
-                ? "They did come"
-                : `${student?.first ?? of.who} didn't come`}
-            </button>
-          )}
+        {/* an outside tutor's own session; a Karman one is read from Zoom (lib/attendance) */}
+        {of.kind === "own" && !ahead && !of.noteSent && !readOnly && (
+          <button type="button" className={kit.quiet} onClick={() => setMissing(true)}>
+            {of.status === "no_show" ? "They did come" : `${student?.first ?? of.who} didn't come`}
+          </button>
+        )}
         {of.kind !== "class" && ahead && of.status === "scheduled" && !of.noteSent && !readOnly && (
           <button type="button" className={kit.quiet} onClick={() => setMoving(true)}>
             {of.kind === "own" ? "Move session" : asked ? "Ask for another time" : "Ask to move"}

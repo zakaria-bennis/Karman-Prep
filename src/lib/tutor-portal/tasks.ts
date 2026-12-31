@@ -5,6 +5,7 @@
 //             an outside tutor's own sessions have no deadline)
 //   paused    a student's chats with other students are paused, until the tutor has reviewed them
 //   warned    a student was warned in chat, until the tutor has read of it
+//   parent    a parent wrote and has waited a day for an answer (src/lib/tutor-parent)
 //   chat      a student wrote
 //   flag      a student flagged a question
 //   pro       a student's SAT date moved again: the tutor may keep Pro open until the new one
@@ -13,6 +14,8 @@
 //   setup     the booking calendar and payouts, until they are connected
 // A student who is slipping is not a task: nothing finishes it in one press, so Today lists them
 // apart (slipping).
+import { notTaught } from "@/lib/attendance/rules";
+import { isOverdue, type TutorFamily } from "@/lib/tutor-parent/model";
 import { toFix, type Connection } from "@/lib/tutor-connections/health";
 import { noteDue } from "./rules";
 import type {
@@ -32,6 +35,7 @@ export type Task =
   | { kind: "attend"; id: string; session: TutorSession }
   | { kind: "status"; id: string; session: TutorSession; left: number }
   | { kind: ChatMark["kind"]; id: string; student: RosterStudent; mark: ChatMark }
+  | { kind: "parent"; id: string; family: TutorFamily }
   | { kind: "chat"; id: string; student: RosterStudent; chat: UnreadChat }
   | { kind: "flag"; id: string; student: RosterStudent; flag: FlaggedQuestion }
   | { kind: "pro"; id: string; student: RosterStudent; ask: ProAsk }
@@ -67,6 +71,7 @@ export function tasksOf(
     | "sessions"
     | "flags"
     | "unread"
+    | "families"
     | "proAsks"
     | "chatMarks"
     | "setup"
@@ -90,7 +95,7 @@ export function tasksOf(
   tasks.push(
     ...data.sessions
       .flatMap((s): Extract<Task, { kind: "status" }>[] => {
-        if (s.kind === "class" || s.status === "no_show") return [];
+        if (s.kind === "class" || notTaught(s.status)) return [];
         const left = noteDue(s.end, s.noteSent, now);
         return left === null || left < -LOOK_BACK
           ? []
@@ -106,6 +111,17 @@ export function tasksOf(
       if (student && mark.kind === kind)
         tasks.push({ kind, id: markId(kind, student.clerkId, mark.at), student, mark });
     }
+  // the longest wait first; it stays until it is answered, however old
+  tasks.push(
+    ...(data.families ?? [])
+      .filter((f) => isOverdue(f.waitingSince, now))
+      .sort((a, b) => a.waitingSince!.localeCompare(b.waitingSince!))
+      .map((family) => ({
+        kind: "parent" as const,
+        id: `parent ${family.parentId} ${family.studentId} ${family.waitingSince}`,
+        family,
+      }))
+  );
   for (const chat of data.unread) {
     const student = by.get(chat.studentId);
     if (student) tasks.push({ kind: "chat", id: `chat ${student.id} ${chat.at}`, student, chat });

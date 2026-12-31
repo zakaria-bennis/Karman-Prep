@@ -3,10 +3,11 @@
 // Chat: two views under one tab (founder, 2026-12-20), switched in the heading.
 //   Chat      the student portal's own Chat, which already serves tutors (src/app/api/chat/me says
 // staff: every class they teach, posting announcements, and a private chat with each student).
+//             Above the students stand their parents, each in a private chat with this tutor (ParentChat.tsx)
 //   Statuses  each session's status to the parents, to review and send (Statuses.tsx)
 // The page is given a student portal context so its live chat starts; the tutor's own data is not
 // a student's, and Chat reads nothing else from it.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Trail } from "@/app/dashboard/student/_portal/MistakeLog";
 import { PortalDataProvider } from "@/app/dashboard/student/_portal/portalData";
 import { Chat } from "@/app/dashboard/student/_portal/lazyTabs";
@@ -15,7 +16,8 @@ import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { PortalData } from "@/lib/portal/data";
 import { Empty, Head, Seg } from "./Bits";
 import { ChatPause } from "./ChatPause";
-import type { Go } from "./go";
+import { familyKey, type Go } from "./go";
+import { ParentRows, ParentsLost, ParentTalk } from "./ParentChat";
 import Statuses from "./Statuses";
 import { useTutor } from "./tutorData";
 import t from "./tutor.module.css";
@@ -26,6 +28,7 @@ const SIGNED_IN = {} as PortalData;
 export default function TutorChat({
   rail,
   with: chatWith = null,
+  family = null,
   statuses = false,
   open = null,
   reviewed = 0,
@@ -33,13 +36,17 @@ export default function TutorChat({
 }: {
   rail: boolean;
   with?: string | null;
+  /** The parent whose chat is open (go.ts, familyKey). */
+  family?: string | null;
   /** The Statuses view, and the session whose status is open. */
   statuses?: boolean;
   open?: string | null;
   reviewed?: number;
   onGo: Go;
 }) {
-  const { students, classes } = useTutor();
+  const { students, classes, families } = useTutor();
+  const parent = families?.find((f) => familyKey(f) === family);
+  const back = useCallback(() => onGo({ page: "chat" }), [onGo]);
   // on a phone an open chat takes the page: its name, and the way back to the list
   const [trail, setTrail] = useState<Trail | null>(null);
   // the design page's made-up chats never show here
@@ -109,6 +116,26 @@ export default function TutorChat({
             onTrail={setTrail}
             openWith={target}
             peer="Student"
+            above={
+              families === null ? (
+                <ParentsLost />
+              ) : families?.length ? (
+                <ParentRows
+                  families={families}
+                  open={parent ? familyKey(parent) : null}
+                  onOpen={(key) => onGo({ page: "chat", family: key })}
+                />
+              ) : null
+            }
+            beside={
+              parent
+                ? {
+                    name: parent.parent,
+                    pane: <ParentTalk key={familyKey(parent)} family={parent} />,
+                    close: back,
+                  }
+                : null
+            }
             noteOn={(id) =>
               students.some((s) => s.clerkId === id) && <ChatPause key={id} clerkId={id} inChat />
             }

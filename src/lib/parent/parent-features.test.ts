@@ -20,13 +20,20 @@ const ans = (at: string, correct: boolean, skillId = "s1") =>
 describe("messages model", () => {
   it("needs a session to miss or move one, not to ask a question", () => {
     expect(
-      sendMessageInput.safeParse({ studentId: ID, kind: "miss_class", body: "Sick" }).success
+      sendMessageInput.safeParse({ studentId: ID, to: "support", kind: "miss_class", body: "Sick" })
+        .success
     ).toBe(false);
     expect(
-      sendMessageInput.safeParse({ studentId: ID, kind: "message", body: " Hi \r\n" }).data?.body
+      sendMessageInput.safeParse({
+        studentId: ID,
+        to: "support",
+        kind: "message",
+        body: " Hi \r\n",
+      }).data?.body
     ).toBe("Hi");
     expect(
-      sendMessageInput.safeParse({ studentId: ID, kind: "message", body: "   " }).success
+      sendMessageInput.safeParse({ studentId: ID, to: "support", kind: "message", body: "   " })
+        .success
     ).toBe(false);
   });
 

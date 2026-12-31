@@ -37,6 +37,9 @@ vi.mock("@/lib/parent/messages", () => ({
   postFamilyMessage,
   saveAlertPrefs,
 }));
+const parentWrites = vi.fn(async () => "sent");
+const sentLately = vi.fn(async (): Promise<string[]> => []);
+vi.mock("@/lib/tutor-parent/server", () => ({ parentWrites, sentLately, parentRead: vi.fn() }));
 vi.mock("@/lib/parent/invites", () => ({ claimWithCode }));
 vi.mock("@/lib/parent/daily-email-settings", () => ({ saveDailyEmailChoice, saveParentTimeZone }));
 vi.mock("@/lib/parent/student-invites", () => ({
@@ -77,17 +80,62 @@ beforeEach(() => {
 
 describe("sendMessageAction", () => {
   it("refuses a student who is not the parent's", async () => {
-    const r = await actions.sendMessageAction({ studentId: OTHER, kind: "message", body: "Hi" });
+    const r = await actions.sendMessageAction({
+      studentId: OTHER,
+      to: "support",
+      kind: "message",
+      body: "Hi",
+    });
     expect(r.ok).toBe(false);
+    expect(postFamilyMessage).not.toHaveBeenCalled();
+  });
+
+  it("to the tutor: goes there and not to Karman support, for the parent's own student only", async () => {
+    const send = (studentId: string) =>
+      actions.sendMessageAction({ studentId, to: "tutor", kind: "message", body: "A refund?" });
+    expect((await send(OTHER)).ok).toBe(false);
+    expect(parentWrites).not.toHaveBeenCalled();
+    // a payment is copied to support behind it: the parent is told the same as for any message
+    expect(await send(LINKED)).toEqual({ ok: true, text: "Sent. The answer comes in Chat." });
+    expect(parentWrites).toHaveBeenCalledWith(
+      expect.objectContaining({ parentUserId: "p1", studentUserId: LINKED, body: "A refund?" })
+    );
+    expect(postFamilyMessage).not.toHaveBeenCalled();
+  });
+
+  it("says so when no tutor can answer, and when it is too many at once", async () => {
+    const send = (to: "tutor" | "support") =>
+      actions.sendMessageAction({ studentId: LINKED, to, kind: "message", body: "Hi" });
+    parentWrites.mockResolvedValueOnce("no_tutor");
+    expect(await send("tutor")).toMatchObject({
+      ok: false,
+      text: expect.stringContaining("Karman support"),
+    });
+    sentLately.mockResolvedValueOnce(Array(10).fill(new Date().toISOString()));
+    expect((await send("support")).ok).toBe(false);
     expect(postFamilyMessage).not.toHaveBeenCalled();
   });
 
   it("refuses an empty message and a request with no session", async () => {
     expect(
-      (await actions.sendMessageAction({ studentId: LINKED, kind: "message", body: " " })).ok
+      (
+        await actions.sendMessageAction({
+          studentId: LINKED,
+          to: "support",
+          kind: "message",
+          body: " ",
+        })
+      ).ok
     ).toBe(false);
     expect(
-      (await actions.sendMessageAction({ studentId: LINKED, kind: "miss_class", body: "Later" })).ok
+      (
+        await actions.sendMessageAction({
+          studentId: LINKED,
+          to: "support",
+          kind: "miss_class",
+          body: "Later",
+        })
+      ).ok
     ).toBe(false);
     expect(postFamilyMessage).not.toHaveBeenCalled();
   });
@@ -95,6 +143,7 @@ describe("sendMessageAction", () => {
   it("refuses a session that is not coming up for this student", async () => {
     const r = await actions.sendMessageAction({
       studentId: LINKED,
+      to: "support",
       kind: "miss_class",
       sessionId: OTHER,
       body: "Later",
@@ -109,6 +158,7 @@ describe("sendMessageAction", () => {
         (
           await actions.sendMessageAction({
             studentId: LINKED,
+            to: "support",
             kind,
             sessionId: OTHER,
             body: "Mon",
@@ -119,7 +169,12 @@ describe("sendMessageAction", () => {
   });
 
   it("sends for the parent's own student", async () => {
-    const r = await actions.sendMessageAction({ studentId: LINKED, kind: "message", body: "Hi" });
+    const r = await actions.sendMessageAction({
+      studentId: LINKED,
+      to: "support",
+      kind: "message",
+      body: "Hi",
+    });
     expect(r.ok).toBe(true);
     expect(postFamilyMessage).toHaveBeenCalledWith(
       expect.objectContaining({ parentUserId: "p1", studentUserId: LINKED, authorRole: "parent" })
@@ -271,7 +326,12 @@ describe("an admin viewing as a parent (review S5)", () => {
   });
 
   it("refuses to send a message in the parent's name", async () => {
-    const r = await actions.sendMessageAction({ studentId: LINKED, kind: "message", body: "Hi" });
+    const r = await actions.sendMessageAction({
+      studentId: LINKED,
+      to: "support",
+      kind: "message",
+      body: "Hi",
+    });
     expect(r).toEqual({ ok: false, text: VIEWING_AS });
     expect(postFamilyMessage).not.toHaveBeenCalled();
   });
@@ -321,7 +381,14 @@ describe("the team's assistant after a parent message (review: no daily cap)", (
     assistant.on = true;
     parentMessagesToday.mockResolvedValueOnce(sentToday);
     expect(
-      (await actions.sendMessageAction({ studentId: LINKED, kind: "message", body: "Hi" })).ok
+      (
+        await actions.sendMessageAction({
+          studentId: LINKED,
+          to: "support",
+          kind: "message",
+          body: "Hi",
+        })
+      ).ok
     ).toBe(true);
     const later = after.mock.calls.at(-1)?.[0] as () => Promise<void>;
     await later();

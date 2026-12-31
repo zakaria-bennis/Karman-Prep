@@ -15,7 +15,7 @@ vi.mock("./own-session-actions", () => ({
   actionOwnNoShow: calls.own,
   actionCancelOwnSession: vi.fn(),
 }));
-vi.mock("./status-actions", () => ({ actionNoShow: calls.booked, actionStartLink: vi.fn() }));
+vi.mock("./status-actions", () => ({ actionStartLink: vi.fn() }));
 vi.mock("./away-actions", () => ({ actionSetAway: vi.fn() }));
 vi.mock("./booking-actions", () => ({ actionCancelSession: vi.fn() }));
 vi.mock("./CalendarLine", () => ({ CalendarLine: () => null }));
@@ -122,18 +122,26 @@ describe("Schedule", () => {
     await waitFor(() => expect(calls.scroll).toHaveBeenCalledTimes(1));
   });
 
-  it.each([
-    ["own", calls.own, { sessionId: "s1", undo: false }],
-    ["private", calls.booked, { bookingId: "s1", undo: false }],
-  ] as const)("marks a missed %s session, and asks for no status", async (kind, action, asked) => {
-    data.current.sessions = [session(kind)];
-    action.mockResolvedValue({ ok: true });
+  it("reads a Private session from Zoom, with nothing to press", async () => {
+    const of = session("private");
+    const came = { student: null, tutor: { from: of.start, to: of.end, late: 0 } };
+    data.current.sessions = [{ ...of, status: "no_show", came }];
+    render(<Schedule onGo={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Ada Test/ }));
+    expect(await screen.findByText(/Ada never came/)).toBeInTheDocument();
+    expect(screen.getByText("Didn't join")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Ada didn't|They did) come|missed/ })).toBeNull();
+  });
+
+  it("marks an outside tutor's own session as missed, and asks for no status", async () => {
+    data.current.sessions = [session("own")];
+    calls.own.mockResolvedValue({ ok: true });
     render(<Schedule onGo={() => {}} />);
     fireEvent.click(await screen.findByRole("button", { name: /Ada Test/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Ada didn't come" }));
     fireEvent.click(screen.getByRole("button", { name: "Mark as missed" }));
     expect(await screen.findByText(/Ada missed this one/)).toBeInTheDocument();
-    expect(action).toHaveBeenCalledWith(asked);
+    expect(calls.own).toHaveBeenCalledWith({ sessionId: "s1", undo: false });
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByText("Status owed")).toBeNull());
     expect(screen.getByText("Didn't come")).toBeInTheDocument();
