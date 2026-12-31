@@ -249,6 +249,23 @@ describe("a history that is not plain", () => {
     expect(openLines(r)[0]).toBe("9 classes missed, 2 allowed");
   });
 
+  it("is not called on track before the SAT either: the count alone, however well it goes", () => {
+    const r = cohort();
+    const mid = {
+      ...r,
+      counts: { ...r.counts, now: FIRST + 30 * DAY, held: r.counts.held.slice(0, 8) },
+      report: null,
+    };
+    expect(statusOf(mid).requirements.find((q) => q.key === "classes")?.state).toBe("ok");
+    const read = statusOf(moved(mid));
+    expect(read.state).toBe("open");
+    expect(read.requirements.find((q) => q.key === "classes")).toMatchObject({
+      value: "8 of 8",
+      state: "count",
+    });
+    expect(read.requirements.map((q) => q.state)).not.toContain("ok");
+  });
+
   it("takes in a Cohort student with no class on record, and a class whose paid SAT is not known", () => {
     const none = cohort();
     expect(claimOf({ ...none, counts: { ...none.counts, held: [] } }, report)).toMatchObject({

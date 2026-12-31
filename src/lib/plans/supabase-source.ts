@@ -347,7 +347,7 @@ export function supabasePlanDataSource(
         .sort((a, b) => (a.joined_at ?? "").localeCompare(b.joined_at ?? ""));
       return cohortSatsOf({
         classSatDates: seated.filter((m) => !m.left_at).map((m) => m.cohort?.sat_date),
-        lastClassDay: seated.at(-1)?.cohort?.sat_date,
+        seatedSatDates: seated.map((m) => m.cohort?.sat_date),
         seats: [
           ...z
             .array(seatRow)

@@ -55,15 +55,18 @@ interface ClaimInput {
 const paidSatOf = (g: PlanGrant, sats: CohortSats): string | null =>
   (g.sourceRef && sats.seatDays[g.sourceRef]) || null;
 
-/** The SAT one Cohort purchase is claimed on: that of the class they last sat in, earlier or later than the one paid
- *  for, else the paid seat's own. Never the SAT of another Cohort they bought, or of a class that was over before this
- *  was bought. Access may run to the later of two (cohort-sat.ts); a claim is about one test. */
+/** The SAT one Cohort purchase is claimed on: that of the class they last sat in for it, earlier or later than the one
+ *  paid for, else the paid seat's own. Never the SAT of another Cohort they bought, or of a class that was over before
+ *  this was bought. Access may run to the later of two (cohort-sat.ts); a claim is about one test. */
 function claimSatOf(g: PlanGrant, cohorts: readonly PlanGrant[], sats: CohortSats): string | null {
   const own = paidSatOf(g, sats);
   const others = cohorts.filter((x) => x.id !== g.id).map((x) => paidSatOf(x, sats));
-  const last = sats.lastClassDay ?? sats.classDays.at(-1) ?? null;
-  const theirs = others.includes(last) || (own !== null && last !== own && others.includes(null));
-  return last && last > centralDay(new Date(g.startsAt)) && !theirs ? last : own;
+  const bought = centralDay(new Date(g.startsAt));
+  const theirs = (day: string) =>
+    others.includes(day) || (own !== null && day !== own && others.includes(null));
+  return (
+    [...(sats.seatedDays ?? sats.classDays)].reverse().find((d) => d > bought && !theirs(d)) ?? own
+  );
 }
 
 /** Every purchase whose claim is still open, the one to claim first in front: the Cohort's before Private's, then the

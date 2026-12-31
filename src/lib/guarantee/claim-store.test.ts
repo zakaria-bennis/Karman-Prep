@@ -448,13 +448,22 @@ describe("a student who bought the next Cohort too", () => {
     expect(v?.gauges.map((g) => g.count)).toEqual([2, 0, null]);
   });
 
-  it("keeps the first's claim after its 60 days when its report came in time, and offers it no upload", async () => {
+  it("gives way to the next after the first's 60 days, once that has begun; a claim sent keeps its line", async () => {
     const may = new Date("2027-05-20T18:00:00Z");
+    const ofNext = t.sessions.splice(-4);
+    open();
     expect(await loadGuarantee(STUDENT, may)).toMatchObject({
       satDay: "2027-03-06",
       result: "full",
       takes: { final: false },
     });
+    t.sessions.push(...ofNext);
+    open();
+    expect(await loadGuarantee(STUDENT, may)).toMatchObject({ satDay: "2027-06-05", claim: null });
+    t.guarantee_claims = [claimRow({ id: "c1" })];
+    open();
+    expect((await loadGuarantee(STUDENT, may))?.claim?.status).toBe("submitted");
+    t.guarantee_claims = [];
     t.score_reports = [];
     open();
     const next = await loadGuarantee(STUDENT, may);

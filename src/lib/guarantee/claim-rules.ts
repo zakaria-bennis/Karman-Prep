@@ -277,9 +277,8 @@ export function statusOf(r: GuaranteeRead): PromiseStatus {
   if (!over && !byHand) return said;
   const requirements = said.requirements.map((q): Requirement => {
     if (q.key === "baseline") return q;
-    // nor is it called done before the founder has weighed it, or with no class on record
-    if (byHand && (over || q.state === "missed" || q.state === "warn"))
-      return { ...q, state: "count", say: "" };
+    // nor is it called on track or done before the founder has weighed it, or done with no class on record
+    if (byHand && (over || q.state !== "later")) return { ...q, state: "count", say: "" };
     if (over && (q.state === "ok" || q.state === "later"))
       return {
         ...q,
@@ -295,7 +294,7 @@ export function statusOf(r: GuaranteeRead): PromiseStatus {
       ? "lost"
       : left("warn")
         ? "attention"
-        : left("count")
+        : left("count") || (byHand && said.state !== "starting")
           ? "open"
           : over
             ? "done"

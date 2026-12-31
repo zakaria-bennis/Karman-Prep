@@ -298,7 +298,7 @@ describe("what the claim is for", () => {
 
 describe("the class they last sat in decides a claim's SAT", () => {
   const MAY = "2027-05-01";
-  const of = (cohortSats: { classDays: string[]; lastClassDay?: string }) =>
+  const of = (cohortSats: { classDays: string[]; seatedDays?: string[] }) =>
     claimPurchasesOf({
       userId: STUDENT,
       grants: [grant("cohort", { sourceRef: "cs_may" })],
@@ -309,7 +309,7 @@ describe("the class they last sat in decides a claim's SAT", () => {
 
   it("also when it is earlier than the one paid for, or they were taken out of it since", () => {
     expect(of({ classDays: [SAT] })).toMatchObject([{ satDay: SAT, paidSat: MAY }]);
-    expect(of({ classDays: [], lastClassDay: SAT })).toMatchObject([{ satDay: SAT }]);
+    expect(of({ classDays: [], seatedDays: [MAY, SAT] })).toMatchObject([{ satDay: SAT }]);
     // a class that was over before this was bought is another program's
     expect(of({ classDays: ["2026-11-07"] })).toMatchObject([{ satDay: MAY }]);
   });
@@ -333,7 +333,7 @@ it("reads the class they last sat in, left since or not", async () => {
   }).client as never;
   expect(await supabasePlanDataSource(db).cohortSats(STUDENT, [])).toEqual({
     classDays: [],
-    lastClassDay: SAT,
+    seatedDays: ["2027-05-01", SAT],
     seatDays: {},
   });
 });
@@ -385,6 +385,26 @@ describe("two Cohorts bought (2026-12-31)", () => {
     expect(ask(on("2027-04-01"), [JUNE], { cs_march: SAT })).toEqual([
       ["g1", SAT],
       ["g2", JUNE],
+    ]);
+  });
+
+  it("keeps the class they were moved to for the first, once they sit in the next one's", () => {
+    const [MAY, AUGUST] = ["2027-05-01", "2027-08-28"];
+    const days = claimPurchasesOf({
+      userId: STUDENT,
+      grants: [first, { ...next, startsAt: "2027-06-10T15:00:00Z" }],
+      satTestDate: null,
+      cohortSats: {
+        classDays: [AUGUST],
+        seatedDays: [MAY, JUNE, AUGUST],
+        seatDays: { cs_march: MAY, cs_june: AUGUST },
+      },
+      now: on("2027-07-15"),
+    }).map((p) => [p.id, p.satDay]);
+    // past day 60 of the May SAT, and inside June's
+    expect(days).toEqual([
+      ["g1", JUNE],
+      ["g2", AUGUST],
     ]);
   });
 

@@ -30,8 +30,9 @@ const validDays = (days: readonly (string | null | undefined)[]): string[] =>
 export interface CohortSats {
   /** `cohorts.sat_date` of the student's current Cohort classes (left_at empty). */
   classDays: readonly string[];
-  /** The SAT of the class the student last sat in, left or not: what a claim follows (claim-window.ts). */
-  lastClassDay?: string | null;
+  /** The SAT of every class the student sat in, left or not, in the order they joined: what a claim follows
+   *  (claim-window.ts). */
+  seatedDays?: readonly string[];
   /** The program SAT of each Cohort grant's own paid seat, by the grant's `source_ref`. */
   seatDays: Readonly<Record<string, string>>;
 }
@@ -40,7 +41,7 @@ export const NO_COHORT_SATS: CohortSats = { classDays: [], seatDays: {} };
 
 export function cohortSatsOf(input: {
   classSatDates: readonly (string | null | undefined)[];
-  lastClassDay?: string | null;
+  seatedSatDates?: readonly (string | null | undefined)[];
   /** The paid seats behind the Cohort grants: the grant's `source_ref` and the seat's program. */
   seats: readonly { ref: string; programId: string | null | undefined }[];
 }): CohortSats {
@@ -50,10 +51,10 @@ export function cohortSatsOf(input: {
     // two seats on one reference keep the later SAT (errs toward the payer)
     if (day && !(seatDays[seat.ref] && seatDays[seat.ref] >= day)) seatDays[seat.ref] = day;
   }
-  const last = validDays([input.lastClassDay]).at(0);
+  const seated = (input.seatedSatDates ?? []).flatMap((d) => validDays([d]));
   return {
     classDays: validDays(input.classSatDates),
-    ...(last ? { lastClassDay: last } : {}),
+    ...(seated.length ? { seatedDays: seated } : {}),
     seatDays,
   };
 }

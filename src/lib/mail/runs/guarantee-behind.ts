@@ -7,7 +7,7 @@ import "server-only";
  */
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { TEST_TO_MAKE_UP, isPromisePlan } from "@/lib/parent/promise";
-import { GUARANTEE } from "@/lib/marketing/offer";
+import { GUARANTEE, ONE_TEST_NEVER_MADE_UP } from "@/lib/marketing/offer";
 import type { GuaranteeView } from "@/lib/guarantee/claim-rules";
 import { loadGuarantee } from "@/lib/guarantee/claim-store";
 import { todoFor } from "@/lib/guarantee/claim-words";
@@ -116,6 +116,11 @@ export const guaranteeBehind: Reader = async ({ db, now }) => {
     // a history the founder weighs by hand is never told as behind
     if (!v || v.claim || v.afterSat || v.byHand) return [];
     const lost = v.state === "lost";
+    // one weekly test that can no longer be made up: whether it can still be caught up is the founder's answer to give
+    const unsure =
+      ONE_TEST_NEVER_MADE_UP === "undecided" &&
+      v.behind.some((b) => b.key === "tests" && b.state === "warn" && b.say !== TEST_TO_MAKE_UP);
+    if (unsure && !lost) return [];
     // nor is a thing nobody can do anything about any more
     const behind = v.behind.filter((b) => (lost ? b.state === "missed" : !b.over));
     if (!behind.length) return [];

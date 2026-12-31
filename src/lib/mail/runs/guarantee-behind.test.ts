@@ -17,6 +17,7 @@ vi.mock("@/lib/plans", async (real) => ({
   getPlan: async () => ({ planId: m.planId }),
 }));
 
+import { TEST_TO_MAKE_UP } from "@/lib/parent/promise";
 import { drawMail } from "../mail";
 import type { Run } from "./kit";
 import { guaranteeBehind } from "./guarantee-behind";
@@ -160,6 +161,12 @@ describe("a student behind on the guarantee", () => {
     expect(await run()).toEqual([]);
     m.view = view([{ key: "tests", state: "warn", say: "1 week with no test", over: true }]);
     expect(await run()).toEqual([]);
+    // nor while a test missed can no longer be made up, whatever else is behind; one that can still is told
+    const test = (say: string): Behind[number] => ({ key: "tests", state: "warn", say });
+    m.view = view([test("1 week with no test"), practice]);
+    expect(await run()).toEqual([]);
+    m.view = view([test(TEST_TO_MAKE_UP)]);
+    expect(await run()).toHaveLength(1);
     m.view = "down";
     expect(await run()).toEqual([]);
     Object.assign(m, { view: view([practice]), planId: "free" });

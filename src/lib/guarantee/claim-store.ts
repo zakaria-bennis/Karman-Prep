@@ -260,21 +260,20 @@ async function readAll(student: Student, now: Date) {
   };
   const every = await Promise.all(programs.map(read));
   const verdictOf = ({ all }: (typeof every)[number]) => all.report && claimOf(all, all.report);
+  const begun = ({ all }: (typeof every)[number]) =>
+    all.counts.firstAt !== null && Date.parse(all.counts.firstAt) <= now.getTime();
   // the program the page is about: one whose report is still to settle, then the one running, then one that waits
   // for its report. A finished program never hides the next once that has begun, or once nothing can come of it
   const shown =
     every.find((x) => {
       if (stands?.status === "submitted")
         return x.of.reports.some((r) => r.id === stands.final_report_id);
+      // once its claim days are over, a claim never sent gives way to a program that has begun
+      if (!x.of.open && every.some((next) => next.of.open && begun(next))) return false;
       const verdict = verdictOf(x);
       return verdict && (verdict.owed || (verdict.why === "unread" && x.of.open));
     }) ??
-    every.find(
-      ({ of, all }) =>
-        all.counts.firstAt !== null &&
-        Date.parse(all.counts.firstAt) <= now.getTime() &&
-        (satOf(of) ?? "9999") >= today
-    ) ??
+    every.find((x) => begun(x) && (satOf(x.of) ?? "9999") >= today) ??
     every.find((x) => x.of.open && !verdictOf(x) && !countsLost(x.all)) ??
     every.find((x) => x.of.open && !verdictOf(x)) ??
     every[0];
