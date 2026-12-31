@@ -146,29 +146,30 @@ it("never calls a plan Free when the bill did not load", () => {
   expect(screen.queryByRole("link", { name: /^Get / })).toBeNull();
 });
 
-it("takes back a request, says who said no, and tells two links apart (G7 G160 G8)", async () => {
-  const link = (id: string, createdAt: string) => ({
+it("cancels a request, says who declined, and names each one with the moment it was sent", async () => {
+  const sent = (id: string, label: string | null, createdAt: string) => ({
     id,
     status: "waiting" as const,
     createdAt,
-    expiresAt: "2027-01-06T00:00:00Z",
-    studentName: null,
+    label,
   });
   page("usual", {}, <Account />, {
-    waiting: [{ id: "claim-1", studentFirstName: "Theo", expiresAt: "2027-01-06T00:00:00Z" }],
+    waiting: [{ id: "claim-1", studentFirstName: "Theo", sentAt: "2027-01-06T00:00:00Z" }],
     refused: [
       { id: "r1", name: "Ines" },
       { id: "r2", name: null },
     ],
-    invites: [link("a", "2026-12-30T16:12:00Z"), link("b", "2026-12-30T20:40:00Z")],
+    invites: [sent("a", "Noah", "2026-12-30T16:12:00Z"), sent("b", null, "2026-12-30T20:40:00Z")],
   });
-  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Take back" })));
+  await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "Cancel" })[0]));
   expect(took).toHaveBeenCalledWith("claim-1");
-  expect(screen.getByRole("button", { name: "Remind" })).toBeInTheDocument();
-  expect(screen.getByText("Said no to connecting")).toBeInTheDocument();
-  expect(screen.getByText("The student who opened it said no")).toBeInTheDocument();
-  const sent = screen.getAllByText(/^Link sent /).map((e) => e.textContent);
-  expect(new Set(sent).size).toBe(2);
+  expect(screen.getByRole("button", { name: "Remind Theo" })).toBeInTheDocument();
+  expect(screen.getByText("Ines declined your request")).toBeInTheDocument();
+  expect(screen.getByText("Your student declined your request")).toBeInTheDocument();
+  expect(screen.getByText("Noah")).toBeInTheDocument();
+  const when = screen.getAllByText(/^Request sent (December|January) \d+ at \d+:\d\d [AP]M$/);
+  expect(new Set(when.map((e) => e.textContent)).size).toBe(3);
+  expect(screen.queryByText(/Works until|\blink sent/i)).toBeNull();
 });
 
 it("sends the student the page to invite another parent on (G10)", async () => {

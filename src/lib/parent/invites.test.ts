@@ -113,7 +113,7 @@ describe("an adult opens the link or types the code", () => {
     expect(tables.parent_student_links).toHaveLength(0);
     expect(inviteRow().claimed_by_user_id).toBe("mom");
     expect(await claimsWaiting("mom", db, now)).toEqual([
-      { id: inviteRow().id, studentFirstName: "Maya", expiresAt: String(inviteRow().expires_at) },
+      { id: inviteRow().id, studentFirstName: "Maya", sentAt: String(inviteRow().claimed_at) },
     ]);
   });
 
@@ -284,7 +284,7 @@ describe("a parent on a paid seat asks to connect (review S7)", () => {
     expect(await askToConnect("kid", "dad", db, now)).toBe("asked");
     expect(linked("dad", "kid")).toBe(false);
     expect(await claimsWaiting("dad", db, now)).toEqual([
-      { id: inviteRow().id, studentFirstName: "Maya", expiresAt: inviteRow().expires_at },
+      { id: inviteRow().id, studentFirstName: "Maya", sentAt: inviteRow().claimed_at },
     ]);
     expect(await claimsToAnswer("kid", db, now)).toEqual([
       { inviteId: inviteRow().id, name: "Sam Doe", email: "dad@example.com" },

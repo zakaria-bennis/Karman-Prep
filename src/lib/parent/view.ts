@@ -177,11 +177,11 @@ export interface ParentView {
     id: string;
     status: InviteStatus;
     createdAt: string;
-    expiresAt: string;
-    studentName: string | null;
+    /** Who the parent said it is for. */
+    label: string | null;
   }[];
-  waiting: { id: string; studentFirstName: string; expiresAt: string }[];
-  /** Students who said no lately; the name is null for a link, which never says who opened it. */
+  waiting: { id: string; studentFirstName: string; sentAt: string }[];
+  /** Students who said no lately, by the name the parent knows; null on an old link, which had none. */
   refused: { id: string; name: string | null }[];
   /** The open child's daily report, when the Day page is asked for and the plan has one. "failed" when it
    *  could not be read. */

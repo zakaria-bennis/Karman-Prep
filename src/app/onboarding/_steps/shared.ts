@@ -124,9 +124,11 @@ export const FINDER = {
      *  student's account and then opens the test (founder, 2026-11-28). */
     send: "Send the link to my student",
     sent: "Link copied. Paste it in a message to your student.",
-    shared: "Sent. The link works once, for 7 days.",
+    shared: "Sent. It works once, for a week.",
     /** Some browsers won't open the share sheet after the link is made: it is shown to copy. */
     link: "Your student's link",
+    /** The parent's own label for who it is for (student-invite-model.ts). */
+    who: "Your student's first name",
     /** Account before anything that matters: a signed-out parent makes theirs first, so the link
      *  can connect the student's account to it. */
     first: "You'll make your parent account first, so the link connects to you.",

@@ -47,7 +47,7 @@ import {
 } from "../invite-actions";
 import { CodeForm, SeatLink } from "./LinkFirst";
 import { SendLink } from "./SendLink";
-import { AskStudent, ASK_CONFIRM, ASK_INVITE } from "./AskStudent";
+import { AskStudent } from "./AskStudent";
 import { dateOf, timeOf } from "./bits";
 import { useParent } from "./context";
 import { OwnBilling } from "@/app/dashboard/student/_portal/billing/OwnBilling";
@@ -320,9 +320,9 @@ function Student({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** When a link was sent, on the reader's own clock: what tells two of them apart. */
+/** When a request was sent, on the reader's own clock: "Request sent December 31 at 12:20 AM". */
 const sentAt = (iso: string) =>
-  `${new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${timeOf(iso)}`;
+  `Request sent ${new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric" })} at ${timeOf(iso)}`;
 
 function Students() {
   const { data, say, refresh } = useParent();
@@ -338,7 +338,7 @@ function Students() {
         <Student key={c.id} id={c.id} name={twins.get(c.id) ?? c.name} />
       ))}
       {data.waiting.map((w) => (
-        <Row key={w.id} name={w.studentFirstName} note="Waiting for them to confirm">
+        <Row key={w.id} name={w.studentFirstName} note={sentAt(w.sentAt)}>
           <button
             type="button"
             className={kit.quiet}
@@ -352,24 +352,16 @@ function Students() {
               })
             }
           >
-            Take back
+            Cancel
           </button>
-          <AskStudent label="Remind" message={ASK_CONFIRM} />
+          <AskStudent remind name={w.studentFirstName} />
         </Row>
       ))}
       {data.refused.map((r) => (
-        <Row
-          key={r.id}
-          name={r.name ?? "Your link"}
-          note={r.name ? "Said no to connecting" : "The student who opened it said no"}
-        />
+        <Row key={r.id} name={`${r.name ?? "Your student"} declined your request`} />
       ))}
       {waiting.map((i) => (
-        <Row
-          key={i.id}
-          name={`Link sent ${sentAt(i.createdAt)}`}
-          note={`Works until ${dateOf(i.expiresAt)}`}
-        >
+        <Row key={i.id} name={i.label ?? "Your student"} note={sentAt(i.createdAt)}>
           <button
             type="button"
             className={kit.quiet}
@@ -415,9 +407,7 @@ function Parents() {
           {room && (
             <Row name="Another parent" note={`${child.firstName} invites them in Settings`}>
               {/* on Free the student has no parent portal to invite anyone to */}
-              {child.planId !== "free" && (
-                <AskStudent label={`Ask ${child.firstName}`} message={ASK_INVITE} />
-              )}
+              {child.planId !== "free" && <AskStudent name={child.firstName} />}
             </Row>
           )}
         </>

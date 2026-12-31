@@ -7,7 +7,11 @@
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { cancelClaim } from "@/lib/parent/invites";
-import { studentInvitePath } from "@/lib/parent/student-invite-model";
+import {
+  LABEL_MAX,
+  studentInvitePath,
+  STUDENT_INVITE_LIMITS,
+} from "@/lib/parent/student-invite-model";
 import { requireParentContext } from "@/lib/parent/server";
 import { VIEWING_AS } from "@/lib/parent/view";
 import {
@@ -20,12 +24,16 @@ import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/qu
 
 export type MakeLinkResult = { ok: true; path: string } | { ok: false; error: string };
 
-const LIMIT = "You've made 10 links today. Try again tomorrow, or use one you already sent.";
+const LIMIT = `You've sent ${STUDENT_INVITE_LIMITS.perDay} requests today. Try again tomorrow, or use one you already sent.`;
 const NOT_PARENT = "Only a parent account can send this link.";
 
+const nameSchema = z.string().trim().min(1).max(LABEL_MAX);
+
 /** Makes a fresh link for the parent's student. Called from the plan-finder and the parent portal.
- *  Takes no input: there is nothing for a caller to choose. */
-export async function makeStudentInviteAction(): Promise<MakeLinkResult> {
+ *  `name`: the student's first name, the parent's own label for it. */
+export async function makeStudentInviteAction(name: string): Promise<MakeLinkResult> {
+  const named = nameSchema.safeParse(name);
+  if (!named.success) return { ok: false, error: "Type your student's first name." };
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) return { ok: false, error: NOT_PARENT };
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
@@ -38,7 +46,7 @@ export async function makeStudentInviteAction(): Promise<MakeLinkResult> {
     .maybeSingle();
   if (!me) return { ok: false, error: NOT_PARENT };
   try {
-    const made = await createStudentInvite(me.id as string);
+    const made = await createStudentInvite(me.id as string, named.data);
     if (!made.ok) return { ok: false, error: made.reason === "limit" ? LIMIT : NOT_PARENT };
     return { ok: true, path: studentInvitePath(made.token) };
   } catch (error) {
@@ -55,14 +63,14 @@ export async function cancelStudentInviteAction(id: string): Promise<InviteResul
   const ctx = await requireParentContext();
   if (ctx.viewingAs) return { ok: false, text: VIEWING_AS };
   const parsed = idSchema.safeParse({ id });
-  if (!parsed.success) return { ok: false, text: "That link couldn't be found." };
+  if (!parsed.success) return { ok: false, text: "That request couldn't be found." };
   const done = await cancelStudentInvite(ctx.viewer.userId, parsed.data.id);
   return done
-    ? { ok: true, text: "Link cancelled. It no longer works." }
-    : { ok: false, text: "That link was already closed." };
+    ? { ok: true, text: "Request canceled" }
+    : { ok: false, text: "That request was already answered." };
 }
 
-/** Takes back a request that waits for the student's yes. */
+/** Cancels a request that waits for the student's yes. */
 export async function cancelClaimAction(id: string): Promise<InviteResult> {
   const ctx = await requireParentContext();
   if (ctx.viewingAs) return { ok: false, text: VIEWING_AS };
@@ -70,7 +78,7 @@ export async function cancelClaimAction(id: string): Promise<InviteResult> {
   if (!parsed.success) return { ok: false, text: "That request couldn't be found." };
   const done = await cancelClaim(ctx.viewer.userId, parsed.data.id);
   return done
-    ? { ok: true, text: "Taken back. They won't be asked." }
+    ? { ok: true, text: "Request canceled" }
     : { ok: false, text: "They've already answered." };
 }
 

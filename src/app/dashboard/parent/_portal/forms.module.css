@@ -264,3 +264,56 @@
 .account [role="radiogroup"] {
   min-width: 156px;
 }
+
+/* Remind: a round button with two arrows, its name on hover and to a screen reader */
+.round.round {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.round svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.round::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #17130f;
+  color: #fffdf8;
+  font-size: 13px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.round:focus-visible::after {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .round:hover::after {
+    opacity: 1;
+  }
+}
+
+.remindSaid {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.remindSaid:empty {
+  display: none;
+}

@@ -34,6 +34,7 @@ import { readDailyEmailChoice } from "./daily-email-settings";
 import { loadDailyReport, parentTimeZone, type DailyReportPage } from "./daily-report";
 import { hasDailyReport } from "./daily-report-build";
 import { claimsRefused, claimsWaiting } from "./invites";
+import { sameLabel } from "./student-invite-model";
 import { connectedParents, listStudentInvites } from "./student-invites";
 import { parentSeats } from "./seats";
 import { sessionsFor, type Child, type ParentContext } from "./server";
@@ -161,8 +162,7 @@ export async function loadParentView(
       id: i.id,
       status: i.status,
       createdAt: i.createdAt,
-      expiresAt: i.expiresAt,
-      studentName: i.studentName,
+      label: i.label,
     })),
     waiting,
     refused: [
@@ -173,9 +173,11 @@ export async function loadParentView(
       ...invites
         .filter(
           (i) =>
-            i.status === "declined" && now.getTime() - Date.parse(i.createdAt) < REFUSED_LINK_MS
+            i.status === "declined" &&
+            now.getTime() - Date.parse(i.createdAt) < REFUSED_LINK_MS &&
+            !ctx.children.some((c) => sameLabel(c.firstName, i.label))
         )
-        .map((i) => ({ id: i.id, name: null })),
+        .map((i) => ({ id: i.id, name: i.label })),
     ],
     day:
       !opened || !opened.view.daily || !day
