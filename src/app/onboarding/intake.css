@@ -733,6 +733,11 @@
   gap: 6px;
   width: 100%;
 }
+/* who a parent's link is for: an answer to give, not a line that reports */
+.ks .ob-plan label.ob-who {
+  color: inherit;
+  text-align: left;
+}
 .ks .ob-plan .ob-link {
   width: 100%;
   min-height: 44px;

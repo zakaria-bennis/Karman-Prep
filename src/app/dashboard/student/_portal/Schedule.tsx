@@ -3,10 +3,10 @@
 // Schedule: where a Private student, or their parent, books and moves sessions and sees the hours
 // they have left (founder, 2026-11-16; the rules are in scheduleData.ts).
 //   The hours   the student's own character, the number of hours left, a bead for every hour
-//               (free, booked, used) and a button to add hours, paid for on the spot.
+//               (free or spent) and a button to add hours, paid for on the spot.
 //   Next        the next session, a clock counting down to it, Join from five minutes before, and
 //               Move and Cancel.
-//   The pane    booking (or moving) a session, or a past session's recording and notes.
+//   The pane    booking (or moving) a session, or a past session's recording.
 //   Sessions    what is booked, and what is behind.
 // On first opening a banner offers the family's own calendar. Sessions are a stand-in held in
 // memory: no real session is booked, moved or synced from here yet. Buying hours is real (Stripe;
@@ -45,12 +45,49 @@ function dayWord(start: number, now: number): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-/** A past session that has no recording or notes to open. */
+/** A past session that did not take place, or may not have. */
 const WORD: Partial<Record<Session["state"], string>> = {
   missed: "Missed",
   not_held: "Not held, you keep the time",
   unclear: "We're checking this one",
 };
+
+/** A past session opens only on its recording, once there is one to play. */
+const opens = (s: Session) =>
+  s.state === "booked" || (!WORD[s.state] && s.recording?.state === "ready");
+
+/** Being made, or tried again after it failed. */
+const onItsWay = (s: Session) => s.recording?.state === "making" || s.recording?.state === "failed";
+
+/** What stands at a row's end. */
+function End({ session }: { session: Session }) {
+  const kind =
+    session.state === "missed"
+      ? "missed"
+      : !opens(session)
+        ? null
+        : session.state === "booked"
+          ? "more"
+          : "play";
+  return (
+    <span className={rows.end} data-end={kind ?? undefined} aria-hidden="true">
+      {kind === "play" ? (
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+          {/* nudged right of the middle: a triangle's weight sits toward its flat side */}
+          <path d="M6.200 4.200l6 3.800-6 3.800z" />
+        </svg>
+      ) : (
+        kind && (
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor">
+            <path
+              d={kind === "missed" ? "M7 7l10 10M17 7L7 17" : "M9.500 6.500L15 12l-5.500 5.500"}
+            />
+          </svg>
+        )
+      )}
+    </span>
+  );
+}
 
 function Row({
   session,
@@ -72,56 +109,43 @@ function Row({
     if (fresh) flash(el.current);
   }, [fresh]);
   const date = new Date(session.start);
-  const sky = skyOf(session.start);
-  const gone = session.state !== "booked";
-  return (
-    <li ref={el} className={rows.item} data-open={open || undefined} data-sky={sky}>
-      <button type="button" aria-expanded={open} onClick={onPress}>
-        <span className={rows.date}>
-          <small>{date.toLocaleDateString("en-US", { weekday: "short" })}</small>
-          <b>{date.getDate()}</b>
-        </span>
-        <span className={rows.what}>
-          <b>
-            {dayWord(session.start, now)}, {clock(session.start)}
-          </b>
-          <small>
-            {WORD[session.state] ??
-              (session.focus.length > 0
+  const said = (
+    <>
+      <span className={rows.date}>
+        <small>{date.toLocaleDateString("en-US", { weekday: "short" })}</small>
+        <b>{date.getDate()}</b>
+      </span>
+      <span className={rows.what}>
+        <b>
+          {dayWord(session.start, now)}, {clock(session.start)}
+        </b>
+        <small>
+          {WORD[session.state] ??
+            (onItsWay(session)
+              ? "Recording on its way"
+              : session.focus.length > 0
                 ? session.focus.join(", ")
                 : (session.note ??
-                  (!gone
+                  (session.state === "booked"
                     ? "Open session"
-                    : session.recording?.state === "ready"
+                    : opens(session)
                       ? "Recording"
                       : "Done")))}
-          </small>
-        </span>
-        <i>{session.minutes === 60 ? "1h" : session.minutes === 90 ? "1.5h" : "2h"}</i>
-        {gone && (session.recording?.state === "ready" || session.state === "missed") ? (
-          <span className={rows.play} data-missed={session.state === "missed" || undefined}>
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
-              {session.state === "missed" ? (
-                <path d="M4.500 7h7v2h-7z" />
-              ) : (
-                // nudged right of the middle: a triangle's weight sits toward its flat side
-                <path d="M6.200 4.200l6 3.800-6 3.800z" />
-              )}
-            </svg>
-          </span>
-        ) : (
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path d="M9.500 6.500L15 12l-5.500 5.500" />
-          </svg>
-        )}
-      </button>
+        </small>
+      </span>
+      <i>{session.minutes === 60 ? "1h" : session.minutes === 90 ? "1.5h" : "2h"}</i>
+      <End session={session} />
+    </>
+  );
+  return (
+    <li ref={el} className={rows.item} data-open={open || undefined}>
+      {opens(session) ? (
+        <button type="button" aria-expanded={open} onClick={onPress}>
+          {said}
+        </button>
+      ) : (
+        <div className={rows.still}>{said}</div>
+      )}
       {open && children}
     </li>
   );

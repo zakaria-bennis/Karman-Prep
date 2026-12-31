@@ -5,7 +5,7 @@ import { z } from "zod";
 import { mergePrefs, ownStudent } from "./own-student";
 import { PLAN_END_SEEN } from "./plan-word";
 
-const keySchema = z.string().regex(/^(pro|cohort):\d{4}-\d{2}-\d{2}$/);
+const keySchema = z.string().regex(/^(pro|cohort|school|tutor):\d{4}-\d{2}-\d{2}$/);
 
 export async function actionPlanEndSeen(raw: unknown): Promise<{ ok: boolean }> {
   const key = keySchema.safeParse(raw);

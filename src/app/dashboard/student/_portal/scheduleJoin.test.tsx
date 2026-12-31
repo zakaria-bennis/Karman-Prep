@@ -28,7 +28,7 @@ vi.mock("./scheduleStore", () => ({
   tutorFirst: () => "Jordan",
 }));
 
-import { Next, Past, SyncOffer } from "./ScheduleBits";
+import { Next, Past, SyncOffer, squares } from "./ScheduleBits";
 import { RULES, MIN, type Account, type Session } from "./scheduleData";
 
 const START = Date.parse("2026-12-10T22:00:00Z");
@@ -81,22 +81,15 @@ describe("a real session with something missing", () => {
     expect(h.join).not.toHaveBeenCalled();
   });
 
-  it("a past one without notes says where they went, and opens Homework", () => {
+  it("a past one opens on its recording, with the way to Homework, and nothing written for the parents", () => {
     h.real = true;
     const homework = vi.fn();
-    render(<Past session={session} onDone={() => {}} onHomework={homework} />);
-    expect(document.body.textContent).toContain("Jordan writes to your parents");
+    const recording = { id: "r1", state: "making" as const, until: "2027-04-05T23:00:00Z" };
+    render(<Past session={{ ...session, recording }} onDone={() => {}} onHomework={homework} />);
+    expect(document.body.textContent).toMatch(/The recording is being made\..*Open Homework/);
+    expect(document.body.textContent).not.toMatch(/status|parents/i);
     screen.getByRole("button", { name: "Open Homework" }).click();
     expect(homework).toHaveBeenCalledOnce();
-  });
-
-  it("a past one's recording comes first, and the same words stay under it", () => {
-    h.real = true;
-    const recording = { id: "r1", state: "making" as const, until: "2027-04-05T23:00:00Z" };
-    render(<Past session={{ ...session, recording }} onDone={() => {}} onHomework={() => {}} />);
-    expect(document.body.textContent).toMatch(
-      /The recording is being made\..*Jordan writes to your parents.*Open Homework/
-    );
   });
 
   it("offers their calendar with the account's own link", async () => {
@@ -112,5 +105,21 @@ describe("a real session with something missing", () => {
     (await screen.findByRole("button", { name: /Google Calendar/ })).click();
     expect(opened.mock.calls[0][0]).toBe("https://calendar.google.com/x");
     expect(await screen.findByRole("status")).toHaveTextContent("Opening Google Calendar");
+  });
+});
+
+describe("the hour squares", () => {
+  it("never splits one: a last half hour is a square of its own, beside the free ones", () => {
+    const drawn = (left: number, spent: number) =>
+      squares(left, spent)
+        .map((kind) => kind[0])
+        .join("");
+    expect(drawn(3, 2)).toBe("uulll");
+    expect(drawn(2.5, 2.5)).toBe("uuhll");
+    expect(drawn(0.5, 4.5)).toBe("uuuuh");
+    expect(drawn(0, 5)).toBe("uuuuu");
+    // nothing beside the half hour to make a whole of
+    expect(drawn(2.5, 0)).toBe("hll");
+    expect(drawn(2, 0.5)).toBe("ull");
   });
 });
