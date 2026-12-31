@@ -78,6 +78,16 @@
   font-weight: 600;
 }
 
+/* what a parent wrote to the tutor: across the page, above the chat it is answered in */
+.asked {
+  grid-column: 1 / -1;
+}
+
+/* the message about a payment, among the few before it */
+.thread li[data-about] .bubble {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
 /* his own, in the chat's blue */
 .thread li[data-mine] .bubble {
   border-radius: 19px 19px 6px 19px;

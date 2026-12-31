@@ -34,7 +34,7 @@ export function TaskIcon({
           <path d="M10 11h8" data-part="" />
         </>
       )}
-      {kind === "chat" && (
+      {(kind === "chat" || kind === "parent") && (
         <>
           <path
             d="M6.500 4.500h15a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H13l-5.500 4.500v-4.500h-1a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3Z"

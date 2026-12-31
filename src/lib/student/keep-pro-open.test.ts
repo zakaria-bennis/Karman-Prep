@@ -147,7 +147,7 @@ describe("the one move a Private student makes alone", () => {
   });
   it("is told in plain words", () => {
     expect(moveRuleLine(true)).toContain("once");
-    expect(moveRuleLine(false)).toContain("your tutor or Karman has to agree");
+    expect(moveRuleLine(false)).toContain("your tutor or Karman support has to agree");
   });
 });
 
@@ -155,16 +155,16 @@ describe("the words", () => {
   const base = { until: MAY, over: false, hours: false, tutor: true };
   it("say how long Pro stays open and who can keep it going", () => {
     expect(proUntilLine(base)).toBe(
-      "Your new date is saved. Pro stays open until May 1. Your tutor or Karman can keep it going."
+      "Your new date is saved. Pro stays open until May 1. Your tutor or Karman support can keep it going."
     );
     expect(proUntilLine({ ...base, tutor: false, over: true })).toBe(
-      "Your new date is saved. Pro was open until May 1. Karman can open it again."
+      "Your new date is saved. Pro was open until May 1. Karman support can open it again."
     );
     expect(proUntilLine({ ...base, hours: true })).toBe(
-      "Your new date is saved. Pro stays open until May 1, and for as long as you have hours booked or left to book. Your tutor or Karman can keep it going after that."
+      "Your new date is saved. Pro stays open until May 1, and for as long as you have hours booked or left to book. Your tutor or Karman support can keep it going after that."
     );
     expect(proUntilLine({ ...base, hours: true, over: true })).toBe(
-      "Your new date is saved. Pro stays open for as long as you have hours booked or left to book. Your tutor or Karman can keep it going after that."
+      "Your new date is saved. Pro stays open for as long as you have hours booked or left to book. Your tutor or Karman support can keep it going after that."
     );
   });
   it("tell the tutor and the admin the same, hours left included", () => {

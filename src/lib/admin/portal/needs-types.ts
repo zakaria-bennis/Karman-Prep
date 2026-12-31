@@ -130,6 +130,16 @@ export type Need = Base &
         person: string | null;
       }
     | {
+        kind: "message";
+        parentId: string;
+        studentId: string;
+        said: string;
+        /** The tutor it was written to: a parent's message about a payment. The answer goes to the parent's
+         *  chat with Karman support. */
+        wroteTo?: string;
+        page: string;
+      }
+    | {
         /** Paid for Private and has no tutor yet, settled on the student's own page; a tutor's
          *  sessions whose pay waits for his yes, settled in Money; a student paused from chat
          *  with no tutor to review it, settled in Moderation; or a class on sale that nobody
@@ -163,7 +173,6 @@ export type Need = Base &
         stripe: string | null;
         person: string;
       }
-    | { kind: "message"; parentId: string; studentId: string; said: string; page: string }
     | {
         /** A tutor asked to move a session (bookings/move-asks.ts). */
         kind: "move";

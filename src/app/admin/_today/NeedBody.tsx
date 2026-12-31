@@ -27,6 +27,7 @@ import { OwedBody } from "./OwedBody";
 import { Reach } from "./Reach";
 import { Problem, useSettle, type Done, type Of } from "./settle";
 import { roleWords } from "./words";
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import { Avatar } from "../_portal/ui";
 
 export default function NeedBody({ need, onGone }: { need: Need; onGone: Done }) {
@@ -181,7 +182,7 @@ function MessageBody({ need, onGone }: { need: Of<"message">; onGone: Done }) {
     <>
       <p className={op.quote}>{need.said}</p>
       <label className={ui.field}>
-        <span>Your reply</span>
+        <span>{need.wroteTo ? `Your reply, in ${SUPPORT}` : "Your reply"}</span>
         <textarea
           className={ui.textarea}
           rows={3}
