@@ -2,7 +2,7 @@
 // will see, and presses Join (./actions.ts); opening the link changes nothing. Already in the group, they
 // land on the portal's home. If the code can't be used as it is (wrong code, a full group, already in
 // another tutor's group), they land in Settings (Parent, tutor and class) with the code filled in, where
-// the reason is shown. Signed out, they sign up first and come back to the same link.
+// the reason is shown. A parent or a tutor is told the link is for the student. Signed out, they sign up first and come back to the same link.
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -11,7 +11,8 @@ import { toSettings } from "@/lib/portal/settings-redirects";
 import { withinLimit } from "@/lib/security/rate-limit";
 import { redeemCodeSchema } from "@/lib/tutor-affiliate/schemas";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
-import { viewAffiliateCode } from "@/lib/tutor-affiliate/service";
+import { isOwnAffiliateCode, viewAffiliateCode } from "@/lib/tutor-affiliate/service";
+import { ForStudent, notStudent } from "../ForStudent";
 import { JoinTutor } from "./JoinTutor";
 
 export const metadata: Metadata = {
@@ -43,6 +44,20 @@ export default async function Page({ params }: { params: Promise<{ code: string 
   const { code } = await params;
   const clean = decodeURIComponent(code).slice(0, 20);
   const { userId } = await safeAuth();
+  const other = userId && (await notStudent(userId));
+  if (other) {
+    const own =
+      other.who === "tutor" &&
+      (await isOwnAffiliateCode(affiliateDeps, { clerkId: other.clerkId, rawCode: clean }));
+    return (
+      <ForStudent
+        who={other.who}
+        own={own}
+        what="It puts them in their tutor's group."
+        backTo={"/join/" + encodeURIComponent(clean)}
+      />
+    );
+  }
   const found = userId ? await look(userId, clean) : null;
   if (found?.state === "already") redirect("/dashboard/student");
   if (found) return <JoinTutor tutorName={found.tutorName} code={clean} />;

@@ -142,6 +142,7 @@ function SignIn() {
 
 export function Profile() {
   const real = usePortalData();
+  const { user } = useUser();
   return (
     <>
       <Group>
@@ -151,6 +152,8 @@ export function Profile() {
           <span>Email</span>
           <input value={real ? (real.email ?? "") : "maya.okafor@example.com"} readOnly />
         </label>
+        {/* only with the ways to sign in below, which is where it is changed */}
+        {(!real || user) && <Say>To change your email, press Manage under Ways to sign in.</Say>}
       </Group>
       <SignIn />
     </>

@@ -32,6 +32,9 @@ export interface TutorSubscription {
   currentPeriodEnd: string | null;
   createdAt?: string | null;
   trialEnd?: string | null;
+  /** Canceled, and still on until its last day (Stripe's cancel_at_period_end and cancel_at). */
+  cancelAtPeriodEnd?: boolean | null;
+  cancelAt?: string | null;
 }
 
 export interface AffiliateCode {

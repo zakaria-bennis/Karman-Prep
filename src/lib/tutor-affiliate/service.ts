@@ -130,6 +130,20 @@ export async function viewAffiliateCode(
   return { state: found.state, tutorName: found.tutorName };
 }
 
+/** Whether a code is this tutor's own: they opened the link they send to students. */
+export async function isOwnAffiliateCode(
+  { store }: AffiliateDeps,
+  input: { clerkId: string; rawCode: string }
+): Promise<boolean> {
+  const code = normalizeAffiliateCode(input.rawCode);
+  const [row, me] = await Promise.all([
+    code ? store.liveCodeByValue(code) : null,
+    store.userByClerkId(input.clerkId),
+  ]);
+  const affiliate = row && (await store.affiliateById(row.affiliateId));
+  return !!affiliate && !!me && affiliate.tutorUserId === me.id;
+}
+
 export async function redeemAffiliateCode(
   deps: AffiliateDeps,
   input: { studentClerkId: string; rawCode: string; switchTutor?: boolean },
