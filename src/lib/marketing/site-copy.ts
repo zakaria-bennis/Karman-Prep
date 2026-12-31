@@ -101,10 +101,10 @@ const SPLIT = `a ${$(MP.depositAmount)} deposit and ${w(MP.installments.count)} 
 const PRIVATE_BONUS = G.private.packages;
 /** "five free sessions on Private 10 and ten on Private 20": what a private family may take instead of money. */
 const PRIVATE_SESSIONS = `${w(PRIVATE_BONUS[P10.id].freeSessions)} free sessions on ${P10.name} and ${w(PRIVATE_BONUS[P20.id].freeSessions)} on ${P20.name}`;
-/** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsScores.tsx). */
-const UPLOAD_PLACE = "in the portal, under Settings, New scores";
+/** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsProgramGuarantee.tsx). */
+const UPLOAD_PLACE = "in the portal, under Settings, Guarantee";
 /** The last step of the Cohort's and Private's guarantee, the same words in both. */
-const SEND_NEW = `Within ${G.claimDays} days of the SAT, upload the new score report ${UPLOAD_PLACE}, or email it to ${G.claimEmail}.`;
+const SEND_NEW = `Within ${G.claimDays} days of the SAT, upload the new score report ${UPLOAD_PLACE}, and send the claim. Or email it to ${G.claimEmail}.`;
 /* the home page's question bar opens on a student's real situation (founder, 2026-12-17: "slightly longer",
    "more intricate"); a swimmer is not sold fixed class times, so the honest fit is Private 10, which the student
    books alone (coordinator, 2026-12-17). Every number comes from offer.ts, and no date that can pass. */

@@ -682,6 +682,7 @@ export async function loadPortalData(
     begun,
     // the Scholarship folder: on the Cohort, or bought before (no closing day yet; plans/claim-window.ts)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
+    claimPlan: (await claimRead)?.plan ?? null,
     ...unreadOf(early.unread, drawSittings?.failed ?? false, rewards.failed, homework?.failed),
   };
 }

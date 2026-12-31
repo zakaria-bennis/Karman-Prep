@@ -12,12 +12,14 @@
  *             One class made up at a workshop counts as attended (src/lib/guarantee/make-up.ts).
  *   tests     one full-length exam each week from the first class or session, counted at the exam's
  *             real finish time (weeklyTestTimes). Diagnostics and the placement exam are not weekly
- *             tests. The Cohort may take one a week late (GUARANTEE.lateTestsAllowed); Private may not.
+ *             tests. The Cohort may take one a week late (GUARANTEE.lateTestsAllowed): a week with none
+ *             is made up by a second test the week after. Private may not. The weeks stop with the
+ *             program: after the Cohort's nine, or a package's last session (`until`).
  *   practice  homework due so far, done, at least GUARANTEE.practicePct percent.
  *   baseline  the starting score: the guarantee's official start (src/lib/guarantee/official-start.ts):
  *             in, a sent score report waiting for our check, or none.
  */
-import { CLASSES_MAY_MISS, GUARANTEE } from "@/lib/marketing/offer";
+import { CLASSES_MAY_MISS, GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { isPlacement } from "@/lib/exams/placement";
 import { START_IN_REVIEW } from "@/lib/guarantee/start-words";
 
@@ -36,6 +38,8 @@ export interface PromiseInput {
   held: readonly { startsAt: string; status: string; madeUp?: boolean }[];
   /** The first class or session, held or not; null before anything is booked. */
   firstAt: string | null;
+  /** The last session of a package whose every session is booked or held; null while more can come. */
+  until?: string | null;
   /** Finished full-length exams. */
   exams: readonly { at: string }[];
   /** Homework due by now: whether each is done. */
@@ -54,12 +58,17 @@ export interface Requirement {
   name: string;
   /** "7 of 8", "92%", "In". */
   value: string;
+  /** The same as a number: classes attended, tests taken, the practice percent; null with nothing to count. */
+  count?: number | null;
   state: ReqState;
   /** What to do or know, one short line; empty when there is nothing to say. */
   say: string;
 }
 
 export type PromiseState = "starting" | "on-track" | "attention" | "lost";
+
+/** One week went by with no test, and this week can still make it up, with a second one. */
+export const TEST_TO_MAKE_UP = "1 week missed: test this week to make it up";
 
 export interface PromiseStatus {
   state: PromiseState;
@@ -99,12 +108,20 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
   const allowed = cohort ? CLASSES_MAY_MISS : 0;
   const classesName = cohort ? "Classes" : "Sessions";
   if (!input.held.length) {
-    reqs.push({ key: "classes", name: classesName, value: "None yet", state: "later", say: "" });
+    reqs.push({
+      key: "classes",
+      name: classesName,
+      value: "None yet",
+      count: 0,
+      state: "later",
+      say: "",
+    });
   } else if (missedClasses > allowed) {
     reqs.push({
       key: "classes",
       name: classesName,
       value: `${attended} of ${input.held.length}`,
+      count: attended,
       state: "missed",
       say: cohort
         ? `${missedClasses} classes missed, ${allowed} allowed`
@@ -116,6 +133,7 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
       key: "classes",
       name: classesName,
       value: `${attended} of ${input.held.length}`,
+      count: attended,
       state: cohort && left === 0 ? "warn" : "ok",
       say:
         cohort && left === 0 && missedClasses > 0
@@ -127,13 +145,17 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
   }
 
   // a full-length exam each week since the first class or session
-  const tests = weeklyTests(input);
   const lateAllowed = cohort ? GUARANTEE.lateTestsAllowed : 0;
+  const tests = weeklyTests(input, {
+    late: lateAllowed,
+    ...(cohort ? { most: MARCH_PROGRAM.weeks } : {}),
+  });
   if (tests.weeks === 0) {
     reqs.push({
       key: "tests",
       name: "Weekly tests",
       value: tests.thisWeek ? "1 taken" : "None yet",
+      count: tests.thisWeek ? 1 : 0,
       state: tests.thisWeek ? "ok" : "later",
       say: input.firstAt && !tests.thisWeek ? "First test due this week" : "",
     });
@@ -143,6 +165,7 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
       key: "tests",
       name: "Weekly tests",
       value: `${taken} of ${tests.weeks}`,
+      count: taken + (tests.thisWeek ? 1 : 0),
       // a test not yet due is not behind (founder, 2026-12-08: a new student is never off track): this
       // week's test, still ahead, is the neutral "Not yet"; only a week that went by with none warns
       state:
@@ -150,15 +173,19 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
           ? "missed"
           : tests.missedWeeks > 0
             ? "warn"
-            : tests.thisWeek
-              ? "ok"
-              : "later",
+            : tests.over
+              ? "met"
+              : tests.thisWeek
+                ? "ok"
+                : "later",
       say:
         tests.missedWeeks > lateAllowed
           ? `${tests.missedWeeks === 1 ? "1 week" : `${tests.missedWeeks} weeks`} with no test`
           : tests.missedWeeks > 0
-            ? "1 week missed: test this week to make it up"
-            : tests.thisWeek
+            ? tests.canMakeUp
+              ? TEST_TO_MAKE_UP
+              : "1 week with no test"
+            : tests.over || tests.thisWeek
               ? ""
               : "This week's test still due",
     });
@@ -167,13 +194,21 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
   // assigned practice
   const done = input.due.filter((d) => d.done).length;
   if (!input.due.length) {
-    reqs.push({ key: "practice", name: "Practice", value: "None due", state: "later", say: "" });
+    reqs.push({
+      key: "practice",
+      name: "Practice",
+      value: "None due",
+      count: null,
+      state: "later",
+      say: "",
+    });
   } else {
     const pct = Math.floor((done / input.due.length) * 100);
     reqs.push({
       key: "practice",
       name: "Practice",
       value: `${pct}%`,
+      count: pct,
       state: pct >= GUARANTEE.practicePct ? "ok" : "warn",
       say:
         pct >= GUARANTEE.practicePct ? "" : `Practice at ${pct}%, ${GUARANTEE.practicePct}% needed`,
@@ -194,26 +229,58 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
 }
 
 /** Weeks counted from the first class or session: the whole weeks gone by, how many of those had no
- *  exam, and whether the week now running has one. */
-export function weeklyTests(input: Pick<PromiseInput, "firstAt" | "exams" | "now">): {
-  weeks: number;
-  missedWeeks: number;
-  thisWeek: boolean;
-} {
-  if (!input.firstAt) return { weeks: 0, missedWeeks: 0, thisWeek: false };
+ *  exam, whether the week now running has one, and whether the program's weeks are over. `late` weeks may
+ *  be made up by a second test the week after; `most` is how many weeks the program has. */
+export function weeklyTests(
+  input: Pick<PromiseInput, "firstAt" | "exams" | "now" | "until">,
+  { late = 0, most = Infinity }: { late?: number; most?: number } = {}
+): { weeks: number; missedWeeks: number; thisWeek: boolean; over: boolean; canMakeUp: boolean } {
+  const none = { weeks: 0, missedWeeks: 0, thisWeek: false, over: false, canMakeUp: false };
+  if (!input.firstAt) return none;
   const start = Date.parse(input.firstAt);
-  if (!(start <= input.now)) return { weeks: 0, missedWeeks: 0, thisWeek: false };
-  const weeks = Math.floor((input.now - start) / WEEK);
-  const taken = new Set(
-    input.exams
-      .map((e) => Date.parse(e.at))
-      .filter((t) => t >= start && t <= input.now)
-      .map((t) => Math.floor((t - start) / WEEK))
-  );
+  if (!(start <= input.now)) return none;
+  const last = input.until ? Date.parse(input.until) : Infinity;
+  const gone = Math.floor((Math.min(input.now, last) - start) / WEEK);
+  const over = input.now > last || gone >= most;
+  const weeks = Math.min(gone, most);
+  const taken = new Map<number, number>();
+  for (const e of input.exams) {
+    const t = Date.parse(e.at);
+    if (t < start || t > input.now) continue;
+    const w = Math.floor((t - start) / WEEK);
+    taken.set(w, (taken.get(w) ?? 0) + 1);
+  }
   let missedWeeks = 0;
-  for (let w = 0; w < weeks; w++) if (!taken.has(w)) missedWeeks++;
-  return { weeks, missedWeeks, thisWeek: taken.has(weeks) };
+  let madeUp = 0;
+  for (let w = 0; w < weeks; w++) {
+    if (taken.has(w)) continue;
+    if (madeUp < late && (taken.get(w + 1) ?? 0) > (w + 1 < weeks || !over ? 1 : 0)) madeUp++;
+    else missedWeeks++;
+  }
+  return {
+    weeks,
+    missedWeeks,
+    thisWeek: !over && taken.has(weeks),
+    over,
+    // only the week that just went by, and only while the one after it runs
+    canMakeUp:
+      late > madeUp && missedWeeks === 1 && weeks > 0 && !taken.has(weeks - 1) && gone === weeks,
+  };
 }
+
+/** Assigned practice that has come due, for the guarantee's percent. Left out: work that only waits on Today
+ *  (due later), work due today and not done yet, and a class post, which nobody can mark done. */
+export const practiceDue = (
+  work: readonly { id: string; from: number; state: string; waits?: boolean }[]
+): { done: boolean }[] =>
+  work
+    .filter(
+      (w) =>
+        !w.waits &&
+        !w.id.startsWith("cohort:") &&
+        (w.from < 0 || (w.from === 0 && w.state === "done"))
+    )
+    .map((w) => ({ done: w.state === "done" }));
 
 /** The weekly tests, each at its real finish time: the twenty full-length exams (exam_sittings, not the
  *  placement exam) and the older full-length tests taken as quiz runs. Diagnostics are left out. */

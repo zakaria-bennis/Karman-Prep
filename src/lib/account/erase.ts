@@ -28,6 +28,16 @@ async function erase(db: UntypedAdmin, userId: string, check: boolean) {
   throw new Error(`erase: ${error.message}`);
 }
 
+/** A Cohort or Private guarantee claim that waits is decided first, as Pro's is (erase_person asks for that one). */
+async function claimWaiting(db: UntypedAdmin, clerkId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("guarantee_claims")
+    .select("status")
+    .eq("student_clerk_id", clerkId);
+  if (error) throw new Error(`erase claims: ${error.message}`);
+  return ((data ?? []) as { status: string }[]).some((c) => c.status === "submitted");
+}
+
 /** Asks Stripe, not our copy of it: the Cohort's deposit plan charges from a schedule that only Stripe has. */
 async function stillCharging(db: UntypedAdmin, clerkId: string): Promise<boolean> {
   if (!process.env.STRIPE_SECRET_KEY) return false;
@@ -107,8 +117,15 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   if (error) throw new Error(`erase: ${error.message}`);
   if (!who) throw new CannotErase(WHY.not_found);
   await erase(db, userId, true);
+  if (await claimWaiting(db, who.clerk_id)) throw new CannotErase(WHY.claim);
   if (await stillCharging(db, who.clerk_id)) throw new CannotErase(WHY.plan);
   await removeFiles(db, userId, who.clerk_id);
+  // the decision on a claim stays; what was written about them goes
+  const words = await db
+    .from("guarantee_claims")
+    .update({ reason: null })
+    .eq("student_clerk_id", who.clerk_id);
+  if (words.error) throw new Error(`erase claims: ${words.error.message}`);
   await erase(db, userId, false);
   try {
     await (await clerkClient()).users.deleteUser(who.clerk_id);

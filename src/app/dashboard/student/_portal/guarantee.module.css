@@ -198,3 +198,15 @@
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- the Cohort's and Private's (SettingsProgramGuarantee.tsx) ---- */
+/* the rings' own height, so nothing below them jumps when the counts come in */
+.wait {
+  min-height: 320px;
+}
+
+.terms {
+  color: var(--ink);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import {
   claimPlanOf,
+  claimPurchaseOf,
   getClaimPlan,
   getClaimState,
   heldCohortPurchase,
@@ -257,5 +258,20 @@ describe("the claim window follows the plan's SAT (review of PR 571)", () => {
     expect(claimAt(g, own, null, on(addDays(SAT, 4)))).toBe("cohort");
     expect(claimAt(g, own, null, on(LAST))).toBe("cohort");
     expect(claimAt(g, own, null, on(addDays(LAST, 1)))).toBeNull();
+  });
+});
+
+describe("what the claim is for", () => {
+  it("is the purchase with its own SAT day, for as long as the claim is open", () => {
+    const of = (now: Date) =>
+      claimPurchaseOf({
+        userId: STUDENT,
+        grants: [grant("cohort")],
+        satTestDate: null,
+        cohortSats: { classDays: [SAT], seatDays: {} },
+        now,
+      } as Parameters<typeof claimPurchaseOf>[0]);
+    expect(of(on(LAST))).toEqual({ plan: "cohort", satDay: SAT });
+    expect(of(on(addDays(LAST, 1)))).toBeNull();
   });
 });

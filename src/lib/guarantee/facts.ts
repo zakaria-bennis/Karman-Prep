@@ -1,0 +1,179 @@
+import "server-only";
+/*
+ * What the Cohort's and Private's guarantee counts, read from the records themselves: the classes and the
+ * tutor's marks, the sessions, the full-length exams and the assigned work. The student's page, the parent's,
+ * the claim and the email all count from here, so they never disagree. The records stay when the plan ends, and
+ * so do the counts: a claim comes after the SAT. Throws when anything cannot be read: a count that is only
+ * half known is never shown as one.
+ */
+import { CLASS_BOOKING } from "@/lib/plans/class-seat";
+import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
+import { studentSets } from "@/lib/portal/review-sets";
+import { reviewWorkOf, workOf } from "@/lib/portal/homework";
+import {
+  practiceDue,
+  weeklyTestTimes,
+  withClassAttendance,
+  type PromiseInput,
+  type PromisePlan,
+} from "@/lib/parent/promise";
+import type { UntypedAdmin } from "@/lib/school/db";
+import { everTaughtRows, loadStudentHomework } from "@/lib/student/homework";
+import { dayKey } from "@/lib/student/streak";
+import { madeUp, workshopsJoined } from "./make-up";
+
+export type GuaranteeCounts = Omit<PromiseInput, "baseline">;
+
+const HOUR = 3_600_000;
+/** Longer than any program: every review set of it is read, not only the newest. */
+const SET_WEEKS = 30;
+
+async function rows<T>(
+  read: PromiseLike<{ data: unknown; error: { message: string } | null }>
+): Promise<T[]> {
+  const { data, error } = await read;
+  if (error) throw new Error(`guarantee counts: ${error.message}`);
+  return (data ?? []) as T[];
+}
+
+interface Meeting {
+  id: string;
+  scheduled_start: string;
+  scheduled_end: string | null;
+  status: string | null;
+}
+const endOf = (m: Meeting) =>
+  m.scheduled_end ? Date.parse(m.scheduled_end) : Date.parse(m.scheduled_start) + HOUR;
+type Held = PromiseInput["held"][number];
+
+/** The classes of the student's Cohort (the one with the latest SAT, when there are two). */
+async function classesOf(db: UntypedAdmin, userId: string) {
+  const seats = await rows<{
+    cohort_id: string;
+    cohorts: { sat_date: string | null } | { sat_date: string | null }[] | null;
+  }>(
+    db
+      .from("cohort_members")
+      .select("cohort_id, cohorts(sat_date)")
+      .eq("user_id", userId)
+      .is("left_at", null)
+  );
+  const satOf = (s: (typeof seats)[number]) =>
+    (Array.isArray(s.cohorts) ? s.cohorts[0] : s.cohorts)?.sat_date ?? "";
+  const seat = [...seats].sort((a, b) => satOf(b).localeCompare(satOf(a)))[0];
+  if (!seat) return [];
+  const [classes, marks, workshops] = await Promise.all([
+    rows<Meeting>(
+      db
+        .from("sessions")
+        .select("id, scheduled_start, scheduled_end, status")
+        .eq("cohort_id", seat.cohort_id)
+        .order("scheduled_start")
+    ),
+    rows<{ session_id: string; present: boolean }>(
+      db
+        .from("class_attendance")
+        .select("session_id, present")
+        .eq("student_user_id", userId)
+        .limit(500)
+    ),
+    workshopsJoined(db, [userId]),
+  ]);
+  const mine = withClassAttendance(
+    classes.map((c) => ({ ...c, status: c.status ?? "scheduled" })),
+    marks
+  );
+  const made = madeUp(
+    mine.filter((c) => c.status === "no_show").map((c) => c.scheduled_start),
+    workshops.get(userId) ?? []
+  );
+  return mine.map((c) => ({
+    ...c,
+    madeUp: c.status === "no_show" && made.has(c.scheduled_start),
+  }));
+}
+
+/** The student's own sessions, one to one. */
+const sessionsOf = async (db: UntypedAdmin, userId: string) =>
+  (
+    await rows<Meeting & { plan_tier: string | null }>(
+      db
+        .from("bookings")
+        .select("id, scheduled_start, scheduled_end, status, plan_tier")
+        .eq("student_id", userId)
+        .order("scheduled_start")
+    )
+  ).filter((b) => b.plan_tier !== CLASS_BOOKING);
+
+async function examsOf(db: UntypedAdmin, clerkId: string) {
+  const [sittings, runs] = await Promise.all([
+    rows<{ form: number; completed_at: string | null }>(
+      db
+        .from("exam_sittings")
+        .select("form, completed_at")
+        .eq("student_id", clerkId)
+        .not("completed_at", "is", null)
+        .limit(200)
+    ),
+    rows<{ kind: string; completed_at: string | null }>(
+      db
+        .from("quiz_runs")
+        .select("kind, completed_at")
+        .eq("student_id", clerkId)
+        .eq("kind", "full-test")
+        .not("completed_at", "is", null)
+        .limit(200)
+    ),
+  ]);
+  return weeklyTestTimes(sittings, runs);
+}
+
+/** The work a tutor assigned that has come due, and the review sets sent. */
+async function practiceOf(student: { id: string; clerkId: string }, now: number) {
+  const today = dayKey(now);
+  const [work, sets] = await Promise.all([
+    loadStudentHomework(
+      { userId: student.id, clerkId: student.clerkId },
+      { withResults: false, nowMs: now, taught: everTaughtRows(student.clerkId) }
+    ),
+    studentSets(student.clerkId, today, SET_WEEKS),
+  ]);
+  if (work.failed) throw new Error("guarantee counts: the assigned work was not read");
+  return practiceDue([
+    ...work.items.flatMap((i) => workOf(i, today) ?? []),
+    ...sets.map((s) => reviewWorkOf(s, today)),
+  ]);
+}
+
+export async function guaranteeCounts(
+  db: UntypedAdmin,
+  student: { id: string; clerkId: string },
+  plan: PromisePlan,
+  now: number
+): Promise<GuaranteeCounts> {
+  const [all, exams, due] = await Promise.all([
+    plan === "cohort" ? classesOf(db, student.id) : sessionsOf(db, student.id),
+    examsOf(db, student.clerkId),
+    practiceOf(student, now),
+  ]);
+  const on = all.filter((m) => m.status !== "cancelled");
+  const held = on
+    .filter((m) => endOf(m) < now)
+    .map(
+      (m): Held => ({
+        startsAt: m.scheduled_start,
+        status: m.status ?? "scheduled",
+        ...("madeUp" in m && m.madeUp ? { madeUp: true } : {}),
+      })
+    );
+  const hours = PRIVATE_PACKAGES.find((p) => p.id === plan)?.hours ?? null;
+  return {
+    plan,
+    now,
+    held,
+    firstAt: on[0]?.scheduled_start ?? null,
+    until: hours !== null && on.length >= hours ? (on.at(-1)?.scheduled_start ?? null) : null,
+    exams,
+    due,
+  };
+}

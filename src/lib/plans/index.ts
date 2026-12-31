@@ -97,6 +97,7 @@ export {
   getClaimPlan,
   getClaimState,
   claimPlanOf,
+  getClaimPurchase,
   heldCohortPurchase,
   isClaimOpen,
   CLAIM_PLANS,

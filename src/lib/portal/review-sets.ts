@@ -133,10 +133,12 @@ export async function sendReviewSet(
 /** The sets the student was sent in the last five weeks, newest first, with whether each is done. */
 export async function studentSets(
   clerkId: string,
-  today: string
+  today: string,
+  /** How many weeks back. */
+  weeks = 5
 ): Promise<(ReviewSet & { done: boolean })[]> {
   const since = weekEnd(today);
-  const from = new Date(Date.parse(`${since}T00:00:00Z`) - 35 * 86_400_000)
+  const from = new Date(Date.parse(`${since}T00:00:00Z`) - weeks * 7 * 86_400_000)
     .toISOString()
     .slice(0, 10);
   const { data, error } = await db()
@@ -146,7 +148,7 @@ export async function studentSets(
     .eq("status", "sent")
     .gte("week_of", from)
     .order("week_of", { ascending: false })
-    .limit(6)
+    .limit(weeks + 1)
     .then(
       (r) => r,
       () => ({ data: null, error: true })

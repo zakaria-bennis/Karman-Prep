@@ -91,6 +91,12 @@ const EMBEDS: Record<string, Join> = {
     local: "affiliate_id",
     remote: "id",
   },
+  "guarantee_claims.score_reports": {
+    table: "score_reports",
+    many: false,
+    local: "final_report_id",
+    remote: "id",
+  },
   "pro_guarantees.pro_guarantee_claims": {
     table: "pro_guarantee_claims",
     many: true,
