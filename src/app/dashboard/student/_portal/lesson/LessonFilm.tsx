@@ -11,7 +11,7 @@
 // It stops, sound and all, the moment the student goes to anything else: another part of the lesson, a skill
 // set, another page, Back (founder, 2026-12-28). It never starts again by itself; Play goes on from its place.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Lock } from "../practice";
+import { Lock } from "../Lock";
 import { askUpgrade } from "../upgradeStore";
 import type { PlayedFilm } from "./useSkillFilm";
 import s from "./film.module.css";

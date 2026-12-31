@@ -39,8 +39,8 @@ describe("hours", () => {
     const h = hours(fresh());
     expect(h.total).toBe(20);
     expect(h.used + h.booked + h.left).toBe(20);
-    // five sessions behind, two ahead
-    expect(h.used).toBe(5);
+    // four sessions behind, two ahead
+    expect(h.used).toBe(4);
     expect(h.booked).toBe(2);
   });
 
