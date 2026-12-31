@@ -8,11 +8,18 @@ export const TRIP_MS = 150;
 /** Requests a Worker opens at once. */
 export const SLOTS = 6;
 
+/** The moment every flow runs at. The Daily 10's questions are chosen by the date, and on some days its last answer
+ *  needs a trip fewer (December 31, 2026 did), which failed the count for everyone for that day. */
+export const STAGES_NOW = new Date("2026-12-30T18:00:00Z");
+
 const breath = () => new Promise<void>((go) => setImmediate(go));
 
 /** Runs `work` on made-up time and says how many trips passed before it answered. */
 export async function stagesOf<T>(work: () => Promise<T>): Promise<{ value: T; stages: number }> {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "performance", "Date"],
+    now: STAGES_NOW,
+  });
   try {
     let over = false;
     const answer = work().finally(() => (over = true));
