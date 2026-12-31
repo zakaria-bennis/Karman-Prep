@@ -655,6 +655,10 @@
   line-height: 1.4;
 }
 
+.sure .wide {
+  grid-column: 1 / -1;
+}
+
 .settings .sure button {
   padding: 0 8px;
 }

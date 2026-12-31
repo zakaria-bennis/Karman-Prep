@@ -7,7 +7,8 @@ vi.mock("@/lib/account/you-actions", () => ({ actionYou: vi.fn(), actionSaveYour
 vi.mock("@/lib/accountWindow", () => ({ openAccountWindow: vi.fn() }));
 
 import { actionSaveYourName, actionYou } from "@/lib/account/you-actions";
-import { NameFields, You } from "./You";
+import { CONTACT } from "@/lib/marketing/offer";
+import { AskToDelete, NameFields, You } from "./You";
 
 afterEach(() => {
   cleanup();
@@ -90,5 +91,36 @@ describe("You", () => {
     expect(decodeURIComponent(href)).toContain("ana@example.com");
     fireEvent.click(screen.getByRole("button", { name: "Keep my account" }));
     expect(screen.queryByRole("link", { name: "Ask to delete" })).toBeNull();
+  });
+});
+
+describe("Delete my account", () => {
+  const open = () => {
+    render(<AskToDelete email="ana@example.com" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+  };
+  const clipboard = (writeText: () => Promise<void>) =>
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+
+  it("shows the address to write to, and keeps it there after the email app was asked for", () => {
+    open();
+    const ask = screen.getByRole("link", { name: "Ask to delete" });
+    expect(ask.getAttribute("href")).toContain(`mailto:${CONTACT.support}`);
+    ask.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(ask);
+    expect(screen.getByText(CONTACT.support)).toBeTruthy();
+  });
+
+  it("copies the address, and says it when copying isn't allowed", async () => {
+    const write = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("no"));
+    clipboard(write);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    expect(await screen.findByText("Address copied.")).toBeTruthy();
+    expect(write).toHaveBeenCalledWith(CONTACT.support);
+    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    expect(await screen.findByText(/^Copy didn't work\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep my account" }));
+    expect(screen.queryByText(CONTACT.support)).toBeNull();
   });
 });
