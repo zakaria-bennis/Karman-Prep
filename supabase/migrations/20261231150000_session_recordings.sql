@@ -12,7 +12,7 @@
 --
 -- Safe beside the code that is live before the next deploy: a new table it does not know. The new code
 -- without it: nothing is copied or shown, as with the switch off.
--- Rollback: supabase/rollbacks/20261231130000_session_recordings.down.sql
+-- Rollback: supabase/rollbacks/20261231150000_session_recordings.down.sql
 create table if not exists public.session_recordings (
   id uuid primary key default gen_random_uuid(),
   -- a row whose session is deleted stays until its files are
