@@ -73,6 +73,10 @@ const setOf = (row: Row): ReviewSet => {
   };
 };
 
+/** The table is not on this database yet: no sets. */
+const noTable = (error: unknown) =>
+  ["42P01", "PGRST205"].includes((error as { code?: string } | null)?.code ?? "");
+
 const scopeOf = (setId: string) => `review-set:${setId}`;
 
 /** This week's set for the student, built as a draft when skills are due and none exists yet. */
@@ -151,9 +155,11 @@ export async function studentSets(
       (r) => r,
       () => ({ data: null, error: true })
     );
-  if (error || !data?.length) return [];
+  // not read is not none: Homework then says it didn't load, never "Nothing due"
+  if (error && !noTable(error)) throw new Error("The review sets could not be read");
+  if (!data?.length) return [];
   const sets = (data as Row[]).map(setOf);
-  const { data: runs } = await db()
+  const { data: runs, error: runsUnread } = await db()
     .from("quiz_runs")
     .select("scope")
     .eq("student_id", clerkId)
@@ -164,8 +170,9 @@ export async function studentSets(
     .not("completed_at", "is", null)
     .then(
       (r) => r,
-      () => ({ data: null })
+      () => ({ data: null, error: true })
     );
+  if (runsUnread) throw new Error("The review sets' runs could not be read");
   const done = new Set(((runs ?? []) as { scope: string }[]).map((r) => r.scope));
   return sets.map((s) => ({ ...s, done: done.has(scopeOf(s.id)) }));
 }
