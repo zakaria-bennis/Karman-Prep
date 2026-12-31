@@ -109,6 +109,7 @@ it("writes to the parent who pays for Pro, and to nobody when the student does",
   await tellPayerClaim("c_maya", "claim_1", { reason: "Too early." });
   expect(sent().map((s) => s.to)).toEqual(["dana@example.com", "dana@example.com"]);
   expect(sent()[1].text).toContain("Too early.");
+  expect(sent()[1].text).toContain("Karman support");
 });
 
 it("knows who canceled from what the site kept, else from the calendar, else says nothing", async () => {

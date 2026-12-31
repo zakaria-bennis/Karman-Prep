@@ -65,6 +65,36 @@ export const RESERVE = {
     line: `We email your receipt and class details. Write to ${CONTACT.general} and we'll add yours.`,
     button: "Email us",
   },
+  /** A student who holds a Cohort seat already, on the Cohort or waiting for it to open. */
+  have: {
+    headline: "You already have a seat",
+    line: "Your Cohort seat is on this account, so there's nothing more to reserve.",
+    button: "Open Karman",
+    href: "/dashboard/student",
+  },
+  /** A seat paid from a bank, whose money has not arrived. */
+  paying: {
+    headline: "Your payment is on its way",
+    line: "Your bank is still sending the money for your seat. It takes a few business days, and we'll email you when it arrives. Don't pay again.",
+    button: "Open Karman",
+    href: "/dashboard/student",
+    /** To a parent, over the form: they may be here for another child. {name} is the first one's. */
+    parent:
+      "Your bank is still sending the money for {name}'s seat, so don't pay for it again. Go on only for another student.",
+  },
+  /** Signed in as a tutor or a school's teacher. */
+  staff: {
+    headline: "This is a tutor or teacher account",
+    line: "A seat belongs to a student, so it can't be reserved from here. Sign out, then sign in as the student or a parent.",
+    button: "Open Karman",
+    href: "/dashboard",
+  },
+  /** On the payment page, to a student: the payment goes to the parent's email they gave. {email} is it. */
+  toParent: {
+    button: "Send this to my parent",
+    sent: "Sent to {email}. They can pay from the link.",
+    failed: "That didn't send. Try again in a minute.",
+  },
   /** Private hours come first (founder, 2026-12-29): shown in place of the form or the payment to a student
    *  who still has some, and to a parent reserving for one. {hours} is "4 private hours" (many, one, half,
    *  underOne), {name} the student's first name. */

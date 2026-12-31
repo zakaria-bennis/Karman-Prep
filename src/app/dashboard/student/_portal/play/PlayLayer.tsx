@@ -47,8 +47,7 @@ import type { EndActions, EndView } from "./end-view";
 import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { RemixPlay } from "@/components/learn/remix/RemixPlay";
 import { LocalPlay } from "./LocalPlay";
-import { openActivity, reopenActivity, reopenRun } from "./openActivity";
-import type { Opened, Opening } from "./openActivity";
+import { openActivity, reopenActivity, reopenRun, type Opened, type Opening } from "./openActivity";
 import { forget, putBack, remember, type Kept } from "./resume";
 import { bankStrategy } from "./strategy-coins";
 import { leaveStepBehind, useBackCloses } from "./backCloses";
@@ -68,6 +67,7 @@ import { HeldQuiz } from "./HeldQuiz";
 import { RunPlay } from "./RunPlay";
 import { SET_SIZE } from "@/lib/play/mastery";
 import type { PlayRequest } from "./usePlay";
+import { useLimitOffer } from "./useLimitOffer";
 import styles from "./play.module.css";
 
 export function PlayLayer({
@@ -386,12 +386,15 @@ export function PlayLayer({
   const progress = (answered: number, total: number) => {
     if (request === asked) at.current = { answered, total };
   };
-  const close = useCallback(() => {
+  const shut = useCallback(() => {
     forget();
     onClose(finished || reached.current, at.current, reached.current && !counted.current);
-    // nothing was played when it closes at its placard, so there is nothing to read again
+  }, [onClose, finished]);
+  // at its placard nothing was played, so there is nothing to read again
+  const close = useCallback(() => {
+    shut();
     if (!under) router.refresh();
-  }, [onClose, router, finished, under]);
+  }, [shut, router, under]);
   // the browser's Back does what Exit does: a time trial asks first, for its clock runs on
   useBackCloses(() => {
     if (looking !== null) {
@@ -407,11 +410,12 @@ export function PlayLayer({
 
   const error = (text: string, limit?: boolean) => setPhase({ at: "error", text, limit });
   const askAgain = () => setAttempt((n) => n + 1);
-  /** The plan's limit was met: the free trial opens over the page this was started from. */
+  /** The plan's limit: the offer opens over the page behind, not read again (that can load it anew). */
   const upgrade = (text: string) => {
-    close();
+    shut();
     askUpgrade(text === HARDEST_MESSAGE ? "hardest" : isFewQuestions(text) ? "plan" : "questions");
   };
+  useLimitOffer(phase, portal, upgrade);
 
   /** The skill to work on after this one, in its section. */
   const nextSkill = (r: PlayRequest) => {

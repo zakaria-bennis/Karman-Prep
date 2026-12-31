@@ -2,6 +2,7 @@
  * What a family hears about what they bought: the one email after Private hours or a Cohort is paid for, and the
  * payer's own copies of the student's emails about Pro (it started, it ended, a claim was answered). Pure.
  */
+import { SUPPORT } from "@/lib/tutor-parent/model";
 import { ASK, capital, type Mail } from "./mail";
 
 /** After a payment for Private hours or a Cohort on an account: one shared email (founder, 2026-12-30). */
@@ -79,7 +80,7 @@ export const claimAnswered = (p: {
       yes
         ? `We checked the score report, and ${p.student} did everything the guarantee asks.`
         : "We checked the score report and the claim. This is the reason:",
-      "gives" in p.answer ? capital(p.answer.gives) : { quote: p.answer.reason, from: "Karman" },
+      "gives" in p.answer ? capital(p.answer.gives) : { quote: p.answer.reason, from: SUPPORT },
       !yes && "If you think we got it wrong, reply to this email and tell us.",
       { button: "Open the plan", href: p.url },
     ],
