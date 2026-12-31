@@ -131,10 +131,13 @@ async function examsOf(db: UntypedAdmin, clerkId: string) {
 /** The work a tutor assigned that has come due, and the review sets sent. */
 async function practiceOf(student: { id: string; clerkId: string }, now: number) {
   const today = dayKey(now);
+  const taught = everTaughtRows(student.clerkId);
+  // heard below, by the read it is handed to; should that one fail first, this one has failed quietly
+  taught.catch(() => undefined);
   const [work, sets] = await Promise.all([
     loadStudentHomework(
       { userId: student.id, clerkId: student.clerkId },
-      { withResults: false, nowMs: now, taught: everTaughtRows(student.clerkId) }
+      { withResults: false, nowMs: now, taught }
     ),
     studentSets(student.clerkId, today, SET_WEEKS),
   ]);
