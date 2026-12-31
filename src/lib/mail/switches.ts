@@ -31,6 +31,7 @@ export const SWITCHED = {
   "student/new-tutor": { stop: false },
   "student/seat-ended": { stop: false },
   "parent/connected": { stop: false },
+  "parent/request-declined": { stop: false },
   "parent/guarantee-on": { stop: false },
   "parent/week": { stop: true },
   "parent/exam-done": { stop: true },

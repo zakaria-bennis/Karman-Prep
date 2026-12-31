@@ -3,6 +3,7 @@ import {
   accountDeletedPayer,
   accountDeletedTutor,
   chatPaused,
+  requestDeclined,
   seatEnded,
   studentLeft,
   tutorGiven,
@@ -29,7 +30,7 @@ export const PEOPLE_ROWS: Row[] = [
     "seat-ended",
     "Their tutor or school takes them off, and they have no other plan",
     FROM,
-    seatEnded({ by: "Lincoln High", school: true, url: URL }),
+    seatEnded({ by: "Lincoln High School", school: true, url: URL }),
   ],
   [
     "parent",
@@ -37,7 +38,15 @@ export const PEOPLE_ROWS: Row[] = [
     "new-tutor",
     "You give their student a Private tutor, or change it",
     FROM,
-    tutorGiven({ student, tutor: "Theo", was: null, url: URL }),
+    tutorGiven({ student, tutor: "Theo", was: "Elena", url: URL }),
+  ],
+  [
+    "parent",
+    "Starting",
+    "request-declined",
+    "A student says no to their request to connect",
+    FROM,
+    requestDeclined({ student, url: URL }),
   ],
   [
     "parent",

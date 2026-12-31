@@ -3,7 +3,7 @@ import "server-only";
 import { tutorOf } from "@/lib/chat/extras";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { getPlan } from "@/lib/plans/resolve";
-import { chatPaused, seatEnded, studentLeft, tutorGiven } from "../people-news";
+import { chatPaused, requestDeclined, seatEnded, studentLeft, tutorGiven } from "../people-news";
 import {
   links,
   nameOf,
@@ -220,6 +220,47 @@ export const seatEnds: Reader = async ({ db, since }) => {
     out.push(to(student, about, seatEnded({ by, school, url: links.student() })));
   }
   return out;
+};
+
+/** A parent whose request a student said no to: the link they sent, by the name they gave it, or the one that waited in
+ *  the student's Settings. */
+export const declined: Reader = async ({ db, since }) => {
+  const [links_, asked] = await Promise.all([
+    rows<{ id: string; parent_user_id: string; student_label: string | null }>(
+      db
+        .from("student_invites")
+        .select("id, parent_user_id, student_label")
+        .gte("declined_at", since)
+        .limit(300)
+    ),
+    rows<{ id: string; student_user_id: string; claimed_by_user_id: string | null }>(
+      db
+        .from("parent_invites")
+        .select("id, student_user_id, claimed_by_user_id")
+        .gte("declined_at", since)
+        .not("claimed_by_user_id", "is", null)
+        .limit(300)
+    ),
+  ]);
+  const who = await people(db, [
+    ...links_.map((l) => l.parent_user_id),
+    ...asked.flatMap((a) => [a.student_user_id, a.claimed_by_user_id!]),
+  ]);
+  const all = [
+    ...links_.map((l) => ({
+      about: `link:${l.id}`,
+      parent: who.get(l.parent_user_id),
+      student: l.student_label,
+    })),
+    ...asked.map((a) => ({
+      about: `asked:${a.id}`,
+      parent: who.get(a.claimed_by_user_id!),
+      student: who.get(a.student_user_id)?.first_name ?? null,
+    })),
+  ];
+  return all.flatMap(({ about, parent, student }) =>
+    parent ? [to(parent, about, requestDeclined({ student, url: links.parentAccount() }))] : []
+  );
 };
 
 /** The tutor who can read what happened and end the pause (chat/pause.ts). With none, only Admin can. */

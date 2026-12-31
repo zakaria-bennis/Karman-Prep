@@ -3,6 +3,7 @@
  * a school takes a student off their list, a chat is paused, an account is deleted. `student` is the child's name for a
  * parent, null for the student. Pure.
  */
+import { FREE_PLAN } from "@/lib/marketing/offer";
 import { ASK, type Mail } from "./mail";
 
 export const tutorGiven = (p: {
@@ -18,9 +19,8 @@ export const tutorGiven = (p: {
   title: `Meet ${p.tutor}`,
   body: [
     p.was
-      ? `${p.tutor} takes over from ${p.was}. The hours and the work so far stay as they are.`
+      ? `${p.tutor} has taken over from ${p.was}. ${p.student ? "Your student's" : "Your"} progress and tutoring hours stay the same.`
       : `${p.tutor} teaches ${p.student ?? "you"} one to one.`,
-    "Pick a time that works, and the session is booked.",
     { button: "Book a session", href: p.url },
   ],
   foot: ASK,
@@ -48,16 +48,31 @@ export const studentLeft = (p: {
   foot: ASK,
 });
 
+/** To a parent whose request a student said no to. `student`: as the parent knows them. */
+export const requestDeclined = (p: { student: string | null; url: string }): Mail => ({
+  subject: `${p.student ?? "Your student"} declined your request`,
+  peek: "You aren't connected on Karman.",
+  picture: "river-day",
+  title: `${p.student ?? "Your student"} declined your request`,
+  body: [
+    `You asked to connect with ${p.student ?? "your student"} on Karman, and they said no. You can't see their practice.`,
+    "If that was a mistake, talk to them and send a new request from Account.",
+    { button: "Open Account", href: p.url },
+  ],
+  foot: ASK,
+});
+
 /** An outside tutor or a school took them off its list, and they have no plan of their own. */
 export const seatEnded = (p: { by: string; school: boolean; url: string }): Mail => ({
-  subject: `${p.by} took you off ${p.school ? "a class" : "their student list"}`,
-  peek: "You're on the free plan now. Your work is saved.",
+  subject: `${p.by} has removed you from ${p.school ? "their class" : "their student list"}`,
+  peek: "Your Pro membership has ended. All your progress is saved.",
   picture: "river-night",
-  title: "You're on the free plan now",
+  title: "Your Pro membership has ended",
   body: [
-    `${p.by} took you off ${p.school ? "a class" : "their student list"}, so the Pro that came with it has ended.`,
-    "Everything you've done is saved.",
-    `If that was a mistake, ask ${p.school ? "your teacher" : p.by} for the code and join again.`,
+    // the founder's own sentences (2026-12-31)
+    `${p.by} has removed you from ${p.school ? "their class" : "their student list"}. As a result, you have lost access to your Pro membership. All your progress is still saved under the same account.`,
+    `You're on ${FREE_PLAN.name} now: ${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test. The questions you've already answered count toward the ${FREE_PLAN.questionLimit}.`,
+    `If this was a mistake, ask ${p.school ? "your teacher for the class code" : `${p.by} for their code`} and join again. Your Pro membership comes back with it.`,
     { button: "Open Karman", href: p.url },
   ],
   foot: ASK,
