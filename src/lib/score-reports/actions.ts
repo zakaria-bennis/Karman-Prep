@@ -9,7 +9,14 @@ import { z } from "zod";
 import { adminOrNull } from "@/lib/auth/admin-guard";
 import { SCORE_REPORT } from "./copy";
 import { correctionSchema, type ReportForStudent } from "./rules";
-import { correctReport, ownerFor, reportsFor, reviewReport, type ReviewOutcome } from "./store";
+import {
+  correctReport,
+  ownerFor,
+  ownerOfReport,
+  reportsFor,
+  reviewReport,
+  type ReviewOutcome,
+} from "./store";
 
 const listSchema = z.object({ seat: z.string().uuid().optional() }).strict();
 
@@ -29,7 +36,7 @@ export async function actionCorrectReport(
   const parsed = correctionSchema.safeParse(input);
   if (!parsed.success)
     return { ok: false, error: "Check the scores: the two sections add up to the total." };
-  const who = await ownerFor(parsed.data.seat);
+  const who = await ownerOfReport(parsed.data.id, parsed.data.seat);
   if (!who.ok) return { ok: false, error: "Sign in again to make changes." };
   const saved = await correctReport(who.owner, parsed.data);
   if (saved.ok) return saved;

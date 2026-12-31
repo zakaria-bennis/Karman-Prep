@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   load: vi.fn(),
   send: vi.fn(),
   decide: vi.fn(),
+  finish: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -20,9 +21,11 @@ vi.mock("./claim-store", () => ({
   loadGuarantee: m.load,
   sendGuaranteeClaim: m.send,
   decideGuaranteeClaim: m.decide,
+  finishGuaranteeClaim: m.finish,
 }));
 import {
   actionDecideGuaranteeClaim,
+  actionFinishGuaranteeClaim,
   actionGuarantee,
   actionSendGuaranteeClaim,
 } from "./claim-actions";
@@ -76,5 +79,16 @@ describe("the decision", () => {
     m.admin = { clerkId: "admin" };
     expect(await actionDecideGuaranteeClaim(good)).toEqual({ ok: true });
     expect(m.decide).toHaveBeenCalledWith(good, "admin");
+  });
+
+  it("is finished by an admin only, for a claim that is named", async () => {
+    m.finish.mockResolvedValue({ ok: true });
+    expect((await actionFinishGuaranteeClaim({ id: "x" })).ok).toBe(false);
+    m.admin = null;
+    expect((await actionFinishGuaranteeClaim({ id: ID })).ok).toBe(false);
+    expect(m.finish).not.toHaveBeenCalled();
+    m.admin = { clerkId: "admin" };
+    expect(await actionFinishGuaranteeClaim({ id: ID })).toEqual({ ok: true });
+    expect(m.finish).toHaveBeenCalledWith(ID);
   });
 });

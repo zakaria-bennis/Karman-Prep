@@ -91,12 +91,13 @@ describe("erasePerson", () => {
     expect(await erasePerson("u")).toEqual({ signInGone: true });
     expect(said).toEqual([
       "check",
+      // before the files: should it be refused, nothing is lost yet
+      `guarantee_claims: {"reason":"deleted","standing":{}}`,
       "recordings: u",
       "score-reports: a.pdf",
       "claim: k",
       `chat-media: ${pictureFolder("user_1")}/2.png`,
       "chat-media: user_1/1.png",
-      `guarantee_claims: {"reason":null}`,
       "rows",
       "sign-in",
     ]);

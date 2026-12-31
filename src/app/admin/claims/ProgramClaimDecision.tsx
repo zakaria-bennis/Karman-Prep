@@ -4,13 +4,45 @@
 // the family chose, in a sheet that names them: it only records it. The refund is made in Stripe by hand, and a
 // free seat or free sessions are given on the person's page. A refusal always carries its reason.
 import { useState } from "react";
-import { actionDecideGuaranteeClaim } from "@/lib/guarantee/claim-actions";
+import {
+  actionDecideGuaranteeClaim,
+  actionFinishGuaranteeClaim,
+} from "@/lib/guarantee/claim-actions";
 import { CHOICES, type ClaimRemedy, type ClaimResult } from "@/lib/guarantee/claim-rules";
 import { freeInstead } from "@/lib/guarantee/claim-words";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PromisePlan } from "@/lib/parent/promise";
 import { Sheet, Toast, useAction } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
+
+const MONTHS = `${GUARANTEE.highStartProMonths} months of Pro`;
+const emailed = (untold?: boolean) =>
+  untold ? "The email did not go out: write to them." : "They were emailed.";
+
+/** Under an approved claim whose free Pro did not go through: adds it, and then tells the family. */
+export function AddMonths({ id }: { id: string }) {
+  const { run, pending, said } = useAction();
+  return (
+    <span className={ui.actions}>
+      <button
+        type="button"
+        className={ui.btn}
+        disabled={pending}
+        onClick={() =>
+          run(async () => {
+            const r = await actionFinishGuaranteeClaim({ id });
+            return r.ok
+              ? { ok: true, message: `${MONTHS} added. ${emailed(r.untold)}` }
+              : { ok: false, error: r.error ?? "That didn't save." };
+          })
+        }
+      >
+        Add {MONTHS}
+      </button>
+      <Toast said={said} />
+    </span>
+  );
+}
 
 export default function ProgramClaimDecision({
   id,
@@ -27,11 +59,10 @@ export default function ProgramClaimDecision({
   const { run, pending, said } = useAction();
   const [reason, setReason] = useState("");
   const [asking, setAsking] = useState(false);
-  const months = `${GUARANTEE.highStartProMonths} months of Pro`;
   const choice: Record<ClaimRemedy, [label: string, done: string]> = {
     refund: ["They chose money back", "Approved. Make the refund in Stripe."],
     free: [`They chose ${freeInstead(plan)}`, `Approved. Add ${freeInstead(plan)} on their page.`],
-    "pro-months": [`Yes, add ${months}`, `Approved: ${months} added.`],
+    "pro-months": [`Yes, add ${MONTHS}`, `Approved: ${MONTHS} added.`],
   };
   const decide = (
     d: { decision: "approved"; remedy: ClaimRemedy } | { decision: "refused" },
@@ -43,9 +74,13 @@ export default function ProgramClaimDecision({
         ...d,
         ...(reason.trim() ? { reason } : {}),
       });
-      const told = r.untold ? "The email did not go out: write to them." : "They were emailed.";
       return r.ok
-        ? { ok: true, message: `${message} ${told}` }
+        ? {
+            ok: true,
+            message: r.unadded
+              ? `Approved, but the ${MONTHS} were not added. Add them under the claim.`
+              : `${message} ${emailed(r.untold)}`,
+          }
         : { ok: false, error: r.error ?? "That didn't save." };
     });
   return (
@@ -78,7 +113,7 @@ export default function ProgramClaimDecision({
         <div className={ui.stack}>
           <p>
             {result === "higher"
-              ? `Give ${who} ${months}? It starts when any Pro they pay for ends. If that Pro renews, move the payment in Stripe.`
+              ? `Give ${who} ${MONTHS}? It starts when any Pro they pay for ends. If that Pro renews, move the payment in Stripe.`
               : `${who} chooses: ${result === "full" ? "the full price back" : "half the price back"}, or ${freeInstead(plan)}. Ask them first. This records it and emails them; the refund, or the free ${plan === "cohort" ? "seat" : "sessions"}, is yours to make.`}
           </p>
           <span className={ui.actions}>

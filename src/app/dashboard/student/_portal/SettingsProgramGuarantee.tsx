@@ -58,6 +58,7 @@ function Claim({
         </Say>
       </Group>
     );
+  const unread = v.why === "unread";
   const send = () =>
     go(async () => {
       setProblem("");
@@ -77,11 +78,14 @@ function Claim({
         <Group title={W.claim.title}>
           <Say tone="problem">{W.claim.refused.replace("{reason}", refused.reason ?? "")}</Say>
           <div className={styles.block}>
-            <p className={styles.note}>{W.claim.again}</p>
+            <p className={styles.note}>
+              {W.claim.again}
+              {v.takes.final ? ` ${W.claim.better}` : ""}
+            </p>
           </div>
         </Group>
       )}
-      {(v.afterSat || report) && (
+      {(report || (v.afterSat && v.takes.final)) && (
         <Group title={W.newScore}>
           <div className={styles.block}>
             {report?.total ? (
@@ -91,9 +95,9 @@ function Claim({
                   ? ` ${PRO_WORDS.readDate.replace("{date}", sayDay(report.testDate))}`
                   : ""}
               </p>
-            ) : (
+            ) : v.takes.final ? (
               <p className={styles.note}>{W.send(v.plan)}</p>
-            )}
+            ) : null}
           </div>
           {report && v.why && v.why !== "answered" && (
             <Say tone={v.why === "kept" ? "done" : undefined}>{whyFor(v.why)}</Say>
@@ -114,9 +118,35 @@ function Claim({
               {problem && <Say tone="problem">{problem}</Say>}
             </div>
           )}
-          {real && (
+          {real && report && unread && (
             <div className={styles.block}>
-              <ScoreReportUpload kind="after" onReceived={again} />
+              <ScoreReportUpload
+                key={report.id}
+                kind="after"
+                report={{
+                  id: report.id,
+                  kind: "after",
+                  uploadedAt: report.sentAt,
+                  total: null,
+                  readingWriting: null,
+                  math: null,
+                  testDate: report.testDate,
+                  corrected: false,
+                  locked: false,
+                }}
+                typing
+                onReceived={again}
+              />
+            </div>
+          )}
+          {real && v.takes.final && (
+            <div className={styles.block}>
+              {/* an unread report has its own boxes above, so this one is ready for another file */}
+              <ScoreReportUpload
+                key={unread ? `after-${report?.id}` : "after"}
+                kind="after"
+                onReceived={again}
+              />
             </div>
           )}
         </Group>
@@ -134,8 +164,8 @@ function Standing({ v, real, again }: { v: GuaranteeView; real: boolean; again: 
       {v.startState === "none" && (
         <Group title="Starting score">
           <div className={styles.block}>
-            <p className={styles.note}>{W.noStart}</p>
-            {real ? (
+            <p className={styles.note}>{v.takes.start ? W.noStart : whyFor("no-start")}</p>
+            {!v.takes.start ? null : real ? (
               <ScoreReportUpload kind="before" onReceived={again} />
             ) : (
               <button type="button" className={`${kit.go} ${styles.send}`}>

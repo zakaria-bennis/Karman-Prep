@@ -7,7 +7,10 @@
 import { z } from "zod";
 import { GUARANTEE, MARCH_PROGRAM, PRIVATE_PACKAGES, guaranteedGain } from "@/lib/marketing/offer";
 import { centralDay } from "@/lib/dates/test-day";
+import { isClaimOpen } from "@/lib/plans/purchase-access";
 import {
+  asOfSat,
+  packageGoesOn,
   promiseStatus,
   weeklyTests,
   type PromiseInput,
@@ -57,8 +60,7 @@ export interface FinalReport {
   total: number | null;
   /** The SAT's own day. */
   testDate: string | null;
-  /** The Central day the report was sent. */
-  sentDay: string;
+  sentAt: string;
   fake: boolean;
 }
 
@@ -98,6 +100,14 @@ export interface GuaranteeView {
   why: ClaimRefusal | null;
   result: ClaimResult | null;
   claim: GuaranteeClaim | null;
+  /** The score reports the server takes from them now. */
+  takes: Takes;
+}
+
+/** Whether a starting report, and the final one, can still be uploaded (score-reports/store.ts, ownerFor). */
+export interface Takes {
+  start: boolean;
+  final: boolean;
 }
 
 export interface GuaranteeRead {
@@ -105,10 +115,13 @@ export interface GuaranteeRead {
   start: StartState;
   /** The purchase a claim is made on, and the SAT day it follows; null without one. */
   purchase: { plan: PromisePlan; satDay: string | null } | null;
-  /** The newest final report the student sent. */
+  /** The final report the claim is made with: the newest, or once the claim days are over the newest sent in time. */
   report: FinalReport | null;
   /** The claim that stands, else the latest refused one. */
   claim: GuaranteeClaim | null;
+  /** The reports of every refused claim: each was answered. */
+  answered: readonly (string | null)[];
+  takes: Takes;
 }
 
 export const startStateOf = (s: StartState): GuaranteeView["startState"] =>
@@ -128,8 +141,8 @@ export function resultOf(plan: PromisePlan, start: number, final: number): Claim
   return final - start >= (target - start) / 2 ? "half" : "full";
 }
 
-const heldDays = (r: GuaranteeRead) =>
-  r.counts.held.map((h) => centralDay(new Date(h.startsAt))).sort();
+const heldDays = (counts: GuaranteeRead["counts"]) =>
+  counts.held.map((h) => centralDay(new Date(h.startsAt))).sort();
 
 /** Whether this final report is owed something. */
 export function claimOf(
@@ -139,7 +152,7 @@ export function claimOf(
   const no = (why: ClaimRefusal) => ({ owed: false as const, why });
   const { plan } = r.counts;
   if (r.claim && r.claim.status !== "refused") return no("claimed");
-  if (r.claim?.reportId === report.id) return no("answered");
+  if (r.answered.includes(report.id)) return no("answered");
   if (!r.purchase) return no("plan");
   if (!r.start.start) return no("no-start");
   if (report.fake) return no("fake");
@@ -147,16 +160,18 @@ export function claimOf(
     return no("unread");
   const result = resultOf(plan, r.start.start.score, report.total);
   if (!result) return no("kept");
-  const last = heldDays(r).at(-1);
+  const counts = asOfSat(r.counts, report.testDate);
   if (plan === "cohort") {
     if (r.purchase.satDay && report.testDate !== r.purchase.satDay) return no("sat-other");
   } else {
+    // the package's own sessions come before the SAT; one added after it changes nothing
+    if (packageGoesOn(counts, report.testDate)) return no("sat-early");
+    const last = heldDays(counts).at(-1);
     if (!last) return no("work");
-    if (report.testDate < last) return no("sat-early");
     if (report.testDate > addDays(last, GUARANTEE.private.satWithinDays)) return no("sat-late");
   }
-  if (report.sentDay > addDays(report.testDate, GUARANTEE.claimDays)) return no("sent-late");
-  const { requirements } = promiseStatus({ ...r.counts, baseline: "in" });
+  if (!isClaimOpen(report.testDate, new Date(report.sentAt))) return no("sent-late");
+  const { requirements } = promiseStatus({ ...counts, baseline: "in" });
   if (
     requirements.some((q) => q.state === "missed" || (q.key === "practice" && q.state === "warn"))
   )
@@ -187,8 +202,16 @@ function gaugesOf(counts: GuaranteeRead["counts"], reqs: readonly Requirement[])
   ];
 }
 
+/** The counts as they stood at the SAT, once it has come: the Cohort's own; for Private the report's, else the
+ *  one on the account. */
+function countsAt({ counts, purchase, report }: GuaranteeRead): GuaranteeRead["counts"] {
+  const days = [counts.plan === "cohort" ? null : report?.testDate, purchase?.satDay];
+  return days.map((day) => asOfSat(counts, day)).find((c) => c !== counts) ?? counts;
+}
+
 export function viewOf(r: GuaranteeRead): GuaranteeView {
-  const { counts, start, purchase } = r;
+  const { start, purchase } = r;
+  const counts = countsAt(r);
   const startState = startStateOf(start);
   const status = promiseStatus({ ...counts, baseline: startState });
   const today = centralDay(new Date(counts.now));
@@ -216,16 +239,20 @@ export function viewOf(r: GuaranteeRead): GuaranteeView {
       id: r.report.id,
       total: r.report.total,
       testDate: r.report.testDate,
-      sentDay: r.report.sentDay,
+      sentAt: r.report.sentAt,
     },
     why: verdict && !verdict.owed ? verdict.why : null,
     result: verdict?.owed ? verdict.result : null,
     claim: r.claim,
+    takes: r.takes,
   };
 }
 
 /** The student's claim: the final report they sent. */
 export const guaranteeClaimSchema = z.object({ reportId: z.string().uuid() }).strict();
+
+/** An approved claim whose free Pro is still to be added. */
+export const finishClaimSchema = z.object({ id: z.string().uuid() }).strict();
 
 /** An admin's decision. An approval says what the family chose, a refusal why. */
 export const guaranteeDecisionSchema = z.discriminatedUnion("decision", [

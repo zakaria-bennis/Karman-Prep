@@ -6,7 +6,7 @@ import type { GuaranteeClaimForAdmin } from "@/lib/guarantee/claim-store";
 import { choseLine, countsLine } from "@/lib/guarantee/claim-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { Chip, Empty, Pane, Row, Rows, day, ui, type Tone } from "../_portal/ui";
-import ProgramClaimDecision from "./ProgramClaimDecision";
+import ProgramClaimDecision, { AddMonths } from "./ProgramClaimDecision";
 
 const STAGE: Record<GuaranteeClaimForAdmin["status"], [string, Tone]> = {
   submitted: ["Waiting", "warn"],
@@ -57,6 +57,11 @@ export default function ProgramClaims({ claims }: { claims: GuaranteeClaimForAdm
                     .join(", ")}
                   end={<Chip tone={tone}>{word}</Chip>}
                 />
+                {c.owesMonths && (
+                  <li className={ui.rowUnder}>
+                    <AddMonths id={c.id} />
+                  </li>
+                )}
                 {c.status === "submitted" && (
                   <li className={ui.rowUnder}>
                     <ProgramClaimDecision

@@ -12,6 +12,9 @@ import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 /** Why it was not done, in words for the person who pressed. */
 export class CannotErase extends Error {}
 
+/** What is left of a guarantee claim's words and counts. A refused claim must keep a reason (the table's check). */
+export const ERASED_CLAIM = { reason: "deleted", standing: {} };
+
 const WHY: Record<string, string> = {
   not_found: "That person was not found.",
   role: "Only a student or a parent can be deleted here.",
@@ -119,13 +122,13 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   await erase(db, userId, true);
   if (await claimWaiting(db, who.clerk_id)) throw new CannotErase(WHY.claim);
   if (await stillCharging(db, who.clerk_id)) throw new CannotErase(WHY.plan);
-  await removeFiles(db, userId, who.clerk_id);
-  // the decision on a claim stays; what was written about them goes
+  // the decision on a claim stays; what was written about them goes. Before the files, which cannot come back
   const words = await db
     .from("guarantee_claims")
-    .update({ reason: null })
+    .update(ERASED_CLAIM)
     .eq("student_clerk_id", who.clerk_id);
   if (words.error) throw new Error(`erase claims: ${words.error.message}`);
+  await removeFiles(db, userId, who.clerk_id);
   await erase(db, userId, false);
   try {
     await (await clerkClient()).users.deleteUser(who.clerk_id);

@@ -18,7 +18,7 @@ const report: FinalReport = {
   id: "r1",
   total: 1230,
   testDate: SAT,
-  sentDay: "2027-03-20",
+  sentAt: "2027-03-20T18:00:00Z",
   fake: false,
 };
 /** A Cohort student who did everything, after the SAT. */
@@ -38,6 +38,8 @@ const cohort = (missed = 0): GuaranteeRead => ({
   purchase: { plan: "cohort", satDay: SAT },
   report,
   claim: null,
+  answered: [],
+  takes: { start: false, final: true },
 });
 /** Private 10, one session a week, the last on March 8. */
 const privately = (): GuaranteeRead => ({
@@ -50,7 +52,7 @@ const privately = (): GuaranteeRead => ({
     until: at(63),
   },
   purchase: { plan: "private-10", satDay: "2027-04-03" },
-  report: { ...report, testDate: "2027-04-03", sentDay: "2027-04-17" },
+  report: { ...report, testDate: "2027-04-03", sentAt: "2027-04-17T18:00:00Z" },
 });
 const why = (r: GuaranteeRead, over: Partial<FinalReport> = {}) => {
   const c = claimOf(r, { ...r.report!, ...over });
@@ -103,8 +105,9 @@ describe("a claim", () => {
     expect(why(cohort(), { total: null })).toBe("unread");
     expect(why(cohort(), { fake: true })).toBe("fake");
     expect(why(cohort(), { testDate: "2027-05-01" })).toBe("sat-other");
-    expect(why(cohort(), { sentDay: "2027-05-05" })).toBe("full");
-    expect(why(cohort(), { sentDay: "2027-05-06" })).toBe("sent-late");
+    // day 60 is over once it is over in every time zone, as for the upload itself
+    expect(why(cohort(), { sentAt: "2027-05-06T11:59:00Z" })).toBe("full");
+    expect(why(cohort(), { sentAt: "2027-05-06T12:00:00Z" })).toBe("sent-late");
     expect(why(cohort(), { total: 1340 })).toBe("kept");
   });
 
@@ -130,9 +133,74 @@ describe("a claim", () => {
       reportId: "r1",
     };
     expect(why({ ...cohort(), claim: { ...claim, status: "submitted" } })).toBe("claimed");
-    const refused = { ...cohort(), claim: { ...claim, status: "refused" as const } };
+    const refused = {
+      ...cohort(),
+      claim: { ...claim, status: "refused" as const },
+      answered: ["r1", "r0"],
+    };
     expect(why(refused)).toBe("answered");
     expect(why(refused, { id: "r2" })).toBe("full");
+    // an earlier refusal counts too, not only the latest
+    expect(why(refused, { id: "r0" })).toBe("answered");
+  });
+});
+
+describe("Private, as it stood at the SAT", () => {
+  const NOW = Date.parse("2027-05-20T18:00:00Z");
+  const with_ = (over: Partial<GuaranteeRead["counts"]>): GuaranteeRead => {
+    const r = privately();
+    return { ...r, counts: { ...r.counts, now: NOW, ...over } };
+  };
+  const held = privately().counts.held;
+
+  it("takes no notice of a session added after it, held or missed", () => {
+    for (const status of ["completed", "no_show"]) {
+      const r = with_({ held: [...held, { startsAt: at(100), status }], until: at(100) });
+      expect(why(r)).toBe("full");
+      expect(viewOf(r)).toMatchObject({ result: "full", why: null, behind: [] });
+    }
+  });
+
+  it("still asks for the package's own sessions before the SAT", () => {
+    const late = with_({ held: [...held.slice(0, 9), { startsAt: at(100), status: "completed" }] });
+    expect(why(late)).toBe("sat-early");
+    // the tenth is booked for after it
+    expect(why(with_({ held: held.slice(0, 9), until: at(150) }))).toBe("sat-early");
+  });
+
+  it("counts no test weeks while the scores are awaited, with hours never booked", () => {
+    const done = with_({ held: held.slice(0, 9), until: null });
+    const r = {
+      ...done,
+      purchase: { plan: "private-10" as const, satDay: "2027-03-27" },
+      report: { ...done.report!, testDate: "2027-03-27" },
+    };
+    expect(why(r)).toBe("full");
+    // before the report is in, by the SAT on the account
+    const v = viewOf({ ...r, report: null });
+    expect(v).toMatchObject({ state: "on-track", behind: [], afterSat: true });
+    // a week with no test before the last session still counts
+    expect(why(with_({ held, until: null, exams: r.counts.exams.slice(1) }))).toBe("work");
+  });
+
+  it("leaves out homework that came due after it", () => {
+    const due = [
+      { done: true, day: "2027-03-01" },
+      { done: false, day: "2027-04-20" },
+    ];
+    expect(why(with_({ due }))).toBe("full");
+    expect(why(with_({ due: due.map((d) => ({ ...d, day: "2027-03-01" })) }))).toBe("work");
+  });
+
+  it("goes on counting while the SAT is ahead, or fell in the middle of the package", () => {
+    const r = with_({ held: held.slice(0, 5), until: null, now: FIRST + 40 * DAY });
+    const v = viewOf({
+      ...r,
+      report: null,
+      purchase: { plan: "private-10", satDay: "2027-01-20" },
+    });
+    expect(v.gauges[0].count).toBe(5);
+    expect(viewOf({ ...r, report: null }).gauges[0].count).toBe(5);
   });
 });
 

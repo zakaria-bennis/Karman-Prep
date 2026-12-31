@@ -5,6 +5,7 @@ import "server-only";
  * answer. A read that fails throws: nothing is shown or decided on half the facts.
  */
 import { centralDay } from "@/lib/dates/test-day";
+import { twice } from "@/lib/db/twice";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import { isPromisePlan, type PromisePlan } from "@/lib/parent/promise";
 import { getClaimPurchase, getPlan } from "@/lib/plans";
@@ -16,12 +17,14 @@ import {
   claimOf,
   viewOf,
   type ClaimRefusal,
+  type ClaimRemedy,
   type FinalReport,
   type Gauge,
   type GuaranteeClaim,
   type GuaranteeDecision,
   type GuaranteeRead,
   type GuaranteeView,
+  type Takes,
 } from "./claim-rules";
 import { givesFor } from "./claim-words";
 import { guaranteeCounts } from "./facts";
@@ -65,18 +68,15 @@ const claimFrom = (r: ClaimRow): GuaranteeClaim => ({
   reportId: r.final_report_id,
 });
 
-/** The claim that stands (waiting or approved), else the latest refused one. */
-async function claimFor(db: UntypedAdmin, clerkId: string): Promise<ClaimRow | null> {
-  const rows = await read<ClaimRow[] | null>(
+/** Every claim the student sent, newest first. */
+const claimsOf = async (db: UntypedAdmin, clerkId: string): Promise<ClaimRow[]> =>
+  (await read<ClaimRow[] | null>(
     db
       .from("guarantee_claims")
       .select(CLAIM_COLUMNS)
       .eq("student_clerk_id", clerkId)
       .order("created_at", { ascending: false })
-      .limit(20)
-  );
-  return rows?.find((r) => r.status !== "refused") ?? rows?.[0] ?? null;
-}
+  )) ?? [];
 
 interface ReportRow {
   id: string;
@@ -113,39 +113,89 @@ async function finalReports(db: UntypedAdmin, clerkId: string): Promise<FinalRep
     id: r.id,
     total: r.corrected_at ? r.student_total : r.read_total,
     testDate: r.corrected_at ? r.student_test_date : r.read_test_date,
-    sentDay: centralDay(new Date(r.created_at)),
+    sentAt: r.created_at,
     fake: r.review_verdict === "fake",
   }));
 }
 
-/** The plan whose guarantee the student has: the purchase whose claim is still open, else the plan they are on. */
-async function coveredBy(clerkId: string, claim: ClaimRow | null, now: Date) {
+/** The purchase a report was sent for: one whose claim was open at that moment. A report sent in time keeps the
+ *  claim, however late the claim itself is read, answered or sent again. The newest such report. */
+async function sentInTime(clerkId: string, reports: readonly FinalReport[]) {
+  for (const report of reports) {
+    const purchase = await getClaimPurchase(clerkId, requestPlanSource(), new Date(report.sentAt));
+    if (purchase) return { purchase, report };
+  }
+  return null;
+}
+
+/** The plan whose guarantee the student has: the purchase whose claim is still open, else the plan they are on,
+ *  else the one a report was sent for in time, else their claim's. */
+async function coveredBy(
+  clerkId: string,
+  claim: ClaimRow | null,
+  reports: readonly FinalReport[],
+  now: Date
+) {
   const source = requestPlanSource();
-  const purchase = await getClaimPurchase(clerkId, source, now);
-  if (purchase) return { plan: purchase.plan, purchase };
-  const { planId } = await getPlan(clerkId, source, now);
-  if (isPromisePlan(planId)) return { plan: planId, purchase: null };
-  return claim ? { plan: claim.plan_id, purchase: null } : null;
+  const [purchase, plan] = await Promise.all([
+    getClaimPurchase(clerkId, source, now),
+    getPlan(clerkId, source, now),
+  ]);
+  const { planId } = plan;
+  const onPlan = isPromisePlan(planId) ? planId : null;
+  // what ownerFor takes (score-reports/store.ts), so the page never offers an upload that would be refused
+  const takes: Takes = {
+    start: onPlan !== null || Boolean(plan.cohortOpens),
+    final: purchase !== null || onPlan !== null,
+  };
+  const newest = reports[0] ?? null;
+  if (purchase) return { plan: purchase.plan, purchase, report: newest, takes };
+  if (onPlan) return { plan: onPlan, purchase: null, report: newest, takes };
+  const sent = await sentInTime(clerkId, reports);
+  if (sent) return { plan: sent.purchase.plan, ...sent, takes };
+  return claim ? { plan: claim.plan_id, purchase: null, report: newest, takes } : null;
 }
 
 async function readAll(student: Student, now: Date) {
   const db = untypedAdmin();
-  const claim = await claimFor(db, student.clerkId);
-  const covered = await coveredBy(student.clerkId, claim, now);
+  const [claims, reports] = await Promise.all([
+    claimsOf(db, student.clerkId),
+    finalReports(db, student.clerkId),
+  ]);
+  const claim = claims.find((c) => c.status !== "refused") ?? claims[0] ?? null;
+  const covered = await coveredBy(student.clerkId, claim, reports, now);
   if (!covered) return null;
-  const [counts, start, reports] = await Promise.all([
+  const [counts, start] = await Promise.all([
     guaranteeCounts(db, student, covered.plan, now.getTime()),
     loadOfficialStart(db, student.clerkId),
-    finalReports(db, student.clerkId),
   ]);
   const all: GuaranteeRead = {
     counts,
     start,
     purchase: covered.purchase,
-    report: reports[0] ?? null,
+    report: covered.report,
     claim: claim && claimFrom(claim),
+    answered: claims.flatMap((c) => (c.status === "refused" ? [c.final_report_id] : [])),
+    takes: covered.takes,
   };
   return { all, reports };
+}
+
+/** Whether the Guarantee page stays for someone who bought a taught plan, once its claim days are over: they sent a
+ *  claim, or a report in time for one. Never fails the portal: unread, the folder is not shown. */
+export async function guaranteeStays(
+  clerkId: string,
+  bought: { plan: string | null; bought: boolean } | null | undefined
+): Promise<boolean> {
+  if (!bought?.bought || bought.plan) return false;
+  try {
+    const db = untypedAdmin();
+    if ((await claimsOf(db, clerkId)).length) return true;
+    return (await sentInTime(clerkId, await finalReports(db, clerkId))) !== null;
+  } catch (e) {
+    console.error("[guarantee] folder not read:", e instanceof Error ? e.message : e);
+    return false;
+  }
 }
 
 /** Where a student stands, read fresh; null when no such guarantee is theirs. */
@@ -208,6 +258,8 @@ export interface GuaranteeClaimForAdmin extends GuaranteeClaim {
   gauges: Gauge[];
   /** What was still open when it was sent, in words. */
   behind: string[];
+  /** Approved with free Pro that was never added: the page offers to add it. */
+  owesMonths: boolean;
 }
 
 export async function adminGuaranteeClaims(): Promise<GuaranteeClaimForAdmin[]> {
@@ -245,6 +297,11 @@ export async function adminGuaranteeClaims(): Promise<GuaranteeClaimForAdmin[]> 
       .select("id, clerk_id, first_name, last_name, email")
       .in("clerk_id", [...new Set(rows.map((r) => r.student_clerk_id))])
   );
+  const free = rows.filter((r) => r.status === "approved" && r.remedy === "pro-months");
+  const added = await monthsAdded(
+    db,
+    free.map((r) => r.id)
+  );
   const who = new Map((users ?? []).map((u) => [u.clerk_id, u]));
   const order = { submitted: 0, approved: 1, refused: 2 } as const;
   return rows
@@ -262,31 +319,87 @@ export async function adminGuaranteeClaims(): Promise<GuaranteeClaimForAdmin[]> 
         testDate: r.standing?.testDate ?? null,
         gauges: r.standing?.gauges ?? [],
         behind: r.standing?.behind ?? [],
+        owesMonths: free.includes(r) && !added.has(r.id),
       };
     })
     .sort((a, b) => order[a.status] - order[b.status]);
 }
 
+const monthsRef = (claimId: string) => `guarantee:${claimId}`;
+
+/** Which claims' free Pro was really added, read from the plans themselves. */
+async function monthsAdded(db: UntypedAdmin, claimIds: readonly string[]): Promise<Set<string>> {
+  if (!claimIds.length) return new Set();
+  const rows = await read<{ source_ref: string }[] | null>(
+    db
+      .from("plan_grants")
+      .select("source_ref")
+      .eq("source", "admin")
+      .in("source_ref", claimIds.map(monthsRef))
+  );
+  const got = new Set(rows?.map((r) => r.source_ref));
+  return new Set(claimIds.filter((id) => got.has(monthsRef(id))));
+}
+
+type Decided = Pick<ClaimRow, "id" | "status" | "plan_id" | "result" | "remedy"> & {
+  student_clerk_id: string;
+};
+const decidedClaim = (db: UntypedAdmin, id: string) =>
+  read<Decided | null>(
+    db
+      .from("guarantee_claims")
+      .select("id, status, plan_id, result, remedy, student_clerk_id")
+      .eq("id", id)
+      .maybeSingle()
+  ).catch(() => null);
+
+/** Tells the family what an approved claim brings. */
+async function tellApproved(claim: Decided, remedy: ClaimRemedy, from: Date | null) {
+  const { tellGuaranteeAnswer } = await import("./claim-tell");
+  return tellGuaranteeAnswer(claim.id, claim.student_clerk_id, {
+    gives: givesFor(
+      { remedy, result: claim.result, plan: claim.plan_id },
+      from ? centralDay(from) : undefined
+    ),
+  });
+}
+
+/** Adds the free Pro of an approved claim, once: a plan is kept once for its reference, so a second press, or one
+ *  whose answer was lost, finds the first. */
+async function addMonths(claim: Decided, from: Date): Promise<boolean> {
+  try {
+    await twice(() =>
+      grantFreePro(claim.student_clerk_id, monthsRef(claim.id), GUARANTEE.highStartProMonths, from)
+    );
+    return true;
+  } catch (e) {
+    console.error("[guarantee] free Pro not granted:", e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
+export interface DecideResult {
+  ok: boolean;
+  error?: string;
+  /** The student's email did not go out. */
+  untold?: boolean;
+  /** Approved, but the free Pro was not added yet: finishGuaranteeClaim adds it. */
+  unadded?: boolean;
+}
+
 /**
  * An admin approves a waiting claim with what the family chose, or refuses it with the reason; the family is told
  * by email (`untold` when the student's did not go out). No money moves here: a refund is made in Stripe by
- * hand, and a free seat or free sessions are given on the person's page. Only the free Pro is added here.
+ * hand, and a free seat or free sessions are given on the person's page. Only the free Pro is added here; when
+ * that fails nobody is told yet, and the Claims page offers it again.
  */
 export async function decideGuaranteeClaim(
   d: GuaranteeDecision,
   adminClerkId: string,
   now: Date = new Date()
-): Promise<{ ok: boolean; error?: string; untold?: boolean }> {
+): Promise<DecideResult> {
   const db = untypedAdmin();
-  const claim = await read<
-    (Pick<ClaimRow, "id" | "status" | "plan_id" | "result"> & { student_clerk_id: string }) | null
-  >(
-    db
-      .from("guarantee_claims")
-      .select("id, status, plan_id, result, student_clerk_id")
-      .eq("id", d.id)
-      .maybeSingle()
-  ).catch(() => null);
+  const claim = await decidedClaim(db, d.id);
   if (!claim) return { ok: false, error: "That claim was not found." };
   if (claim.status !== "submitted") return { ok: false, error: "That claim is already decided." };
   const remedy = d.decision === "approved" ? d.remedy : null;
@@ -314,35 +427,37 @@ export async function decideGuaranteeClaim(
     .eq("status", "submitted")
     .select("id");
   if (error || !saved?.length) return { ok: false, error: "That didn't save. Try again." };
-  if (from) {
-    try {
-      await grantFreePro(
-        claim.student_clerk_id,
-        `guarantee:${claim.id}`,
-        GUARANTEE.highStartProMonths,
-        from
-      );
-    } catch (e) {
-      console.error("[guarantee] free Pro not granted:", e instanceof Error ? e.message : e);
-      return {
-        ok: false,
-        error:
-          "Approved, but the free Pro was not added and no email went out. Add it by hand and write to them.",
-      };
-    }
-  }
-  const { tellGuaranteeAnswer } = await import("./claim-tell");
-  const told = await tellGuaranteeAnswer(
-    claim.id,
-    claim.student_clerk_id,
-    d.decision === "refused"
-      ? { reason: d.reason }
-      : {
-          gives: givesFor(
-            { remedy: d.remedy, result: claim.result, plan: claim.plan_id },
-            from ? centralDay(from) : undefined
-          ),
-        }
-  );
+  if (from && !(await addMonths(claim, from))) return { ok: true, unadded: true };
+  let told: boolean;
+  if (d.decision === "refused") {
+    const { tellGuaranteeAnswer } = await import("./claim-tell");
+    told = await tellGuaranteeAnswer(claim.id, claim.student_clerk_id, { reason: d.reason });
+  } else told = await tellApproved(claim, d.remedy, from);
   return told ? { ok: true } : { ok: true, untold: true };
+}
+
+/** Adds the free Pro an approved claim is still owed, and then tells the family. */
+export async function finishGuaranteeClaim(
+  id: string,
+  now: Date = new Date()
+): Promise<DecideResult> {
+  const db = untypedAdmin();
+  const claim = await decidedClaim(db, id);
+  if (!claim) return { ok: false, error: "That claim was not found." };
+  if (claim.status !== "approved" || claim.remedy !== "pro-months")
+    return { ok: false, error: "That claim gives no free Pro." };
+  let from: Date;
+  try {
+    // added meanwhile: nothing more to give
+    if ((await monthsAdded(db, [id])).size) return { ok: true };
+    from = await paidThrough(claim.student_clerk_id, now);
+  } catch (e) {
+    console.error("[guarantee] plan not read:", e instanceof Error ? e.message : e);
+    return { ok: false, error: "Their plan did not load, so nothing was changed. Try again." };
+  }
+  if (!(await addMonths(claim, from)))
+    return { ok: false, error: "The free Pro was not added. Try again in a moment." };
+  return (await tellApproved(claim, claim.remedy, from))
+    ? { ok: true }
+    : { ok: true, untold: true };
 }

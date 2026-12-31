@@ -34,6 +34,7 @@ import { begunOf, type OpenRunRow } from "./begun";
 import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
+import { guaranteeStays } from "@/lib/guarantee/claim-store";
 import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { besideClass, hasStudyPlan, ownDone, planAnswers, withSetWork } from "./own-plan";
@@ -687,6 +688,7 @@ export async function loadPortalData(
     // the Scholarship folder: on the Cohort, or bought before (no closing day yet; plans/claim-window.ts)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
     claimPlan: (await claimRead)?.plan ?? null,
+    guaranteeStays: plan === "practice" && (await guaranteeStays(ctx.clerkId, await claimRead)),
     ...unreadOf(early.unread, drawSittings?.failed ?? false, rewards.failed, homework?.failed),
   };
 }

@@ -93,8 +93,9 @@ export const CLAIM_WORDS = {
     title: "Your claim",
     submitted: "Claim received. We check the score report and answer by email.",
     refused: "Not approved: {reason}",
-    /** Under a refused claim: the two ways on. */
-    again: `If you think we got it wrong, write to ${G.claimEmail}. If you have a better score report, upload it here and send your claim again.`,
+    /** Under a refused claim: the way on, and the second one while a report can still be uploaded. */
+    again: `If you think we got it wrong, write to ${G.claimEmail}.`,
+    better: "If you have a better score report, upload it here and send your claim again.",
     send: "Send claim",
     sendAgain: "Send claim again",
     sending: "Sending",
@@ -182,9 +183,12 @@ export const countsLine = (c: { plan: PromisePlan; gauges: readonly Gauge[] }) =
     .join(", ");
 
 /** What an approved claim came to, for the admin, with what is theirs to do. */
-export const choseLine = (remedy: ClaimRemedy, c: { plan: PromisePlan; result: ClaimResult }) =>
+export const choseLine = (
+  remedy: ClaimRemedy,
+  c: { plan: PromisePlan; result: ClaimResult; owesMonths: boolean }
+) =>
   remedy === "pro-months"
-    ? `${G.highStartProMonths} months of Pro added`
+    ? `${G.highStartProMonths} months of Pro ${c.owesMonths ? "not added yet, and the family was not told" : "added"}`
     : remedy === "refund"
       ? `chose ${c.result === "half" ? "half the price" : "the full price"} back (refund it in Stripe)`
       : `chose ${freeInstead(c.plan)} (add it on their page)`;

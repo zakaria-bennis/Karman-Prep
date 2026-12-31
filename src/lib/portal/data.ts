@@ -148,6 +148,8 @@ export interface PortalData {
   /** A Cohort or Private purchase whose guarantee may still be claimed, after its plan ended: keeps the
    *  Settings Guarantee folder (plans/claim-window.ts). */
   claimPlan?: ClaimPlan | null;
+  /** After those days: a claim was sent, or a report in time for one, so the folder stays (guarantee/claim-store.ts). */
+  guaranteeStays?: boolean;
   /** Where the student is in each lesson they have opened, by lesson id. */
   lessons?: Record<string, LessonProgress>;
   /** What they started and have not finished: today's Daily 10, sets, reviews and the level check. */

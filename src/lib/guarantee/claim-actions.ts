@@ -9,12 +9,19 @@ import { adminOrNull } from "@/lib/auth/admin-guard";
 import { ownStudent, viewedStudent, type Failure } from "@/lib/portal/own-student";
 import { emptySchema } from "@/lib/portal/settings-schemas";
 import {
+  finishClaimSchema,
   guaranteeClaimSchema,
   guaranteeDecisionSchema,
   type ClaimRefusal,
   type GuaranteeView,
 } from "./claim-rules";
-import { decideGuaranteeClaim, loadGuarantee, sendGuaranteeClaim } from "./claim-store";
+import {
+  decideGuaranteeClaim,
+  finishGuaranteeClaim,
+  loadGuarantee,
+  sendGuaranteeClaim,
+  type DecideResult,
+} from "./claim-store";
 import { CLAIM_WORDS as W } from "./claim-words";
 import { START_UNREAD } from "./start-words";
 
@@ -52,14 +59,23 @@ export async function actionSendGuaranteeClaim(
   }
 }
 
-export async function actionDecideGuaranteeClaim(
-  input: unknown
-): Promise<{ ok: boolean; error?: string; untold?: boolean }> {
+export async function actionDecideGuaranteeClaim(input: unknown): Promise<DecideResult> {
   const parsed = guaranteeDecisionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Check the form: a refusal needs its reason." };
   const admin = await adminOrNull();
   if (!admin) return { ok: false, error: "Admins only." };
   const done = await decideGuaranteeClaim(parsed.data, admin.clerkId);
+  if (done.ok) revalidatePath("/admin/claims");
+  return done;
+}
+
+/** Adds the free Pro an approved claim is still owed (it failed when the claim was approved). */
+export async function actionFinishGuaranteeClaim(input: unknown): Promise<DecideResult> {
+  const parsed = finishClaimSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That claim was not found." };
+  const admin = await adminOrNull();
+  if (!admin) return { ok: false, error: "Admins only." };
+  const done = await finishGuaranteeClaim(parsed.data.id);
   if (done.ok) revalidatePath("/admin/claims");
   return done;
 }

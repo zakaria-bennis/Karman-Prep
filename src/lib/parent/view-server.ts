@@ -26,7 +26,7 @@ import { safeTimeZone } from "@/lib/daily-ten/day";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import { guaranteeFor } from "./guarantee";
-import { isPromisePlan, promiseStatus } from "./promise";
+import { asOfSat, isPromisePlan, promiseStatus } from "./promise";
 import { guaranteeCounts } from "@/lib/guarantee/facts";
 import { cohortPaused } from "@/lib/plans/class-seat";
 import { parentThread, tutorToWrite } from "@/lib/tutor-parent/server";
@@ -285,7 +285,13 @@ async function loadChild(
         lost("guarantee")
       )
     : null;
-  const promise = counts && promiseStatus({ ...counts, baseline: start });
+  const promise =
+    counts &&
+    promiseStatus({
+      // the Cohort ends with its own SAT, and its plan with it
+      ...(planId === "cohort" ? counts : asOfSat(counts, data.testDate)),
+      baseline: start,
+    });
 
   const billing = await quiet(
     billingOf(db, child, planId, ctx.viewer),

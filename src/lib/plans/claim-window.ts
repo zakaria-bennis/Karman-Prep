@@ -7,10 +7,9 @@
 // parent's Guarantee page does not: it is the live enrolled status and ends with the plan
 // (parent/view-server.ts). The guarantee's own rules are not touched here.
 // ============================================================
-import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PlanDataSource, PlanGrant } from "./plan-data";
 import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
-import { purchaseAccessEndsAt, SAT_DATE_PATTERN } from "./purchase-access";
+import { isClaimOpen } from "./purchase-access";
 import { isGrantCurrent } from "./resolve";
 import { supabasePlanDataSource } from "./supabase-source";
 
@@ -19,24 +18,6 @@ export const CLAIM_PLANS = ["cohort", "private-20", "private-10"] as const;
 export type ClaimPlan = (typeof CLAIM_PLANS)[number];
 const isClaimPlan = (id: string): id is ClaimPlan =>
   (CLAIM_PLANS as readonly string[]).includes(id);
-
-const DAY = 86_400_000;
-
-/** The YYYY-MM-DD day `days` after `day`. */
-function addDays(day: string, days: number): string {
-  return new Date(Date.parse(`${day}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
-}
-
-/** True while a claim on a purchase whose SAT day is `satDay` may still be made: through day
- *  GUARANTEE.claimDays after the SAT, in every time zone (the same end-of-day rule as access,
- *  purchase-access.ts). With no SAT day the purchase is still open, so its claim is too. */
-export function isClaimOpen(satDay: string | null, now: Date): boolean {
-  if (!satDay) return true;
-  const day = satDay.slice(0, 10);
-  if (!SAT_DATE_PATTERN.test(day)) return false;
-  const ends = purchaseAccessEndsAt(addDays(day, GUARANTEE.claimDays));
-  return ends !== null && now.getTime() < Date.parse(ends);
-}
 
 /**
  * The taught plan whose guarantee claim is still open, or null: a current (not revoked) Cohort or
@@ -120,14 +101,20 @@ export async function getClaimState(
   userId: string,
   source: PlanDataSource = supabasePlanDataSource(),
   now: Date = new Date()
-): Promise<{ plan: ClaimPlan | null; heldCohort: boolean }> {
+): Promise<{
+  plan: ClaimPlan | null;
+  heldCohort: boolean;
+  /** They bought a taught plan once, refunded since or not. */
+  bought: boolean;
+}> {
   const grants = (await source.grants(userId)).filter(
     (g) => g.source === "purchase" && isClaimPlan(g.planId)
   );
-  if (!grants.length) return { plan: null, heldCohort: false };
+  if (!grants.length) return { plan: null, heldCohort: false, bought: false };
   return {
     plan: (await claimPurchaseFrom(userId, grants, source, now))?.plan ?? null,
     heldCohort: heldCohortPurchase(userId, grants, now),
+    bought: true,
   };
 }
 

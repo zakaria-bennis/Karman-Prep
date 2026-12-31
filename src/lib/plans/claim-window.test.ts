@@ -8,8 +8,8 @@ import {
   getClaimPlan,
   getClaimState,
   heldCohortPurchase,
-  isClaimOpen,
 } from "./claim-window";
+import { isClaimOpen } from "./purchase-access";
 import { getPlan } from "./resolve";
 import type { PlanDataSource, PlanGrant } from "./plan-data";
 
@@ -158,13 +158,23 @@ describe("getClaimPlan", () => {
     expect(await getClaimState(STUDENT, cohort, on(addDays(SAT, 1)))).toEqual({
       plan: "cohort",
       heldCohort: true,
+      bought: true,
     });
-    expect(await getClaimState(STUDENT, cohort, day61)).toEqual({ plan: null, heldCohort: true });
+    expect(await getClaimState(STUDENT, cohort, day61)).toEqual({
+      plan: null,
+      heldCohort: true,
+      bought: true,
+    });
     const priv = source([grant("private-10")], SAT, null).s;
-    expect(await getClaimState(STUDENT, priv, day61)).toEqual({ plan: null, heldCohort: false });
+    expect(await getClaimState(STUDENT, priv, day61)).toEqual({
+      plan: null,
+      heldCohort: false,
+      bought: true,
+    });
     expect(await getClaimState(STUDENT, source([], SAT, null).s, day61)).toEqual({
       plan: null,
       heldCohort: false,
+      bought: false,
     });
   });
 

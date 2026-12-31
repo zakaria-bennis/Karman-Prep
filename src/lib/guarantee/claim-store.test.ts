@@ -6,7 +6,10 @@ import { memorySupabase } from "@/test/memory-supabase";
 const m = vi.hoisted(() => ({
   client: null as unknown,
   purchase: null as { plan: string; satDay: string } | null,
+  /** When its claim days end. */
+  closes: "9999",
   planId: "free",
+  grantFails: 0,
   grants: [] as Record<string, unknown>[],
   mail: [] as { to: string; mail: { title: string } }[],
 }));
@@ -14,9 +17,13 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.client }));
 vi.mock("@/lib/plans", async (real) => ({
   ...(await real<typeof import("@/lib/plans")>()),
-  getClaimPurchase: async () => m.purchase,
+  getClaimPurchase: async (_id: string, _source: unknown, now: Date) =>
+    now.toISOString() < m.closes ? m.purchase : null,
   getPlan: async () => ({ planId: m.planId, sources: [] }),
-  grantPlan: async (g: Record<string, unknown>) => void m.grants.push(g),
+  grantPlan: async (g: Record<string, unknown>) => {
+    if (m.grantFails-- > 0) throw new Error("down");
+    m.grants.push(g);
+  },
 }));
 vi.mock("@/lib/mail/again", () => ({
   sendOnce: async (w: { to: string; mail: { title: string } }) => {
@@ -28,6 +35,8 @@ vi.mock("@/lib/mail/again", () => ({
 import {
   adminGuaranteeClaims,
   decideGuaranteeClaim,
+  finishGuaranteeClaim,
+  guaranteeStays,
   loadGuarantee,
   sendGuaranteeClaim,
 } from "./claim-store";
@@ -112,6 +121,10 @@ const tables = () => ({
     },
   ],
   guarantee_claims: [] as Record<string, unknown>[],
+  plan_grants: [] as Record<string, unknown>[],
+  bookings: [] as Record<string, unknown>[],
+  session_attendance: [] as Record<string, unknown>[],
+  review_sets: [] as Record<string, unknown>[],
 });
 let t = tables();
 const open = (fails?: (table: string) => boolean) => {
@@ -122,7 +135,9 @@ beforeEach(() => {
   t = tables();
   Object.assign(m, {
     purchase: { plan: "cohort", satDay: "2027-03-06" },
+    closes: "9999",
     planId: "free",
+    grantFails: 0,
     grants: [],
     mail: [],
   });
@@ -148,7 +163,7 @@ describe("where a student stands", () => {
   });
 
   it("throws, and shows nothing, when a part could not be read", async () => {
-    for (const broken of ["class_attendance", "exam_sittings", "guarantee_claims"]) {
+    for (const broken of ["class_attendance", "exam_sittings", "guarantee_claims", "review_sets"]) {
       open((table) => table === broken);
       await expect(loadGuarantee(STUDENT, AFTER)).rejects.toThrow();
     }
@@ -267,5 +282,144 @@ describe("the admin's answer", () => {
     });
     open();
     expect(await loadGuarantee(STUDENT, AFTER)).toMatchObject({ why: null, result: "full" });
+  });
+});
+
+describe("once the claim days are over", () => {
+  const LATE = new Date("2027-05-20T18:00:00Z");
+  const OTHER = "00000000-0000-4000-8000-0000000000a2";
+  const bought = { plan: null, bought: true };
+  beforeEach(() => {
+    m.closes = "2027-05-06T12:00:00.000Z";
+  });
+
+  it("keeps the claim of a family whose report came in time, and offers no upload", async () => {
+    expect(await loadGuarantee(STUDENT, LATE)).toMatchObject({
+      result: "full",
+      takes: { start: false, final: false },
+    });
+    expect(await guaranteeStays("clerk_1", bought)).toBe(true);
+    // a later report, by the seat's link, does not take its place
+    t.score_reports.push({ ...t.score_reports[0], id: OTHER, created_at: "2027-05-19T18:00:00Z" });
+    open();
+    expect((await loadGuarantee(STUDENT, LATE))?.report?.id).toBe(REPORT);
+    expect(await sendGuaranteeClaim(STUDENT, { reportId: OTHER }, LATE)).toEqual({
+      ok: false,
+      why: "sent-late",
+    });
+    expect(await sendGuaranteeClaim(STUDENT, { reportId: REPORT }, LATE)).toEqual({ ok: true });
+  });
+
+  it("is over for a report sent too late, and for none", async () => {
+    t.score_reports[0].created_at = "2027-05-19T18:00:00Z";
+    open();
+    expect(await loadGuarantee(STUDENT, LATE)).toBeNull();
+    expect(await guaranteeStays("clerk_1", bought)).toBe(false);
+  });
+
+  it("asks nothing for who never bought one, or whose claim is still open", async () => {
+    open(() => true);
+    expect(await guaranteeStays("clerk_1", null)).toBe(false);
+    expect(await guaranteeStays("clerk_1", { plan: null, bought: false })).toBe(false);
+    expect(await guaranteeStays("clerk_1", { plan: "cohort", bought: true })).toBe(false);
+    // and a failed read hides the folder, never the portal
+    expect(await guaranteeStays("clerk_1", bought)).toBe(false);
+  });
+});
+
+describe("free Pro that did not go through", () => {
+  const ID = "00000000-0000-4000-8000-0000000000c1";
+  const approve = { id: ID, decision: "approved", remedy: "pro-months" } as const;
+  beforeEach(() => {
+    t.guarantee_claims = [
+      {
+        id: ID,
+        student_clerk_id: "clerk_1",
+        plan_id: "cohort",
+        start_score: 1480,
+        target: null,
+        final_score: 1470,
+        final_report_id: REPORT,
+        result: "higher",
+        standing: {},
+        status: "submitted",
+        remedy: null,
+        reason: null,
+        created_at: at(75),
+      },
+    ];
+    open();
+  });
+  const added = () => {
+    t.plan_grants = m.grants.map((g) => ({ source: g.source, source_ref: g.sourceRef }));
+    open();
+  };
+
+  it("is tried twice by itself", async () => {
+    m.grantFails = 1;
+    expect(await decideGuaranteeClaim(approve, "admin", AFTER)).toEqual({ ok: true });
+    expect(m.grants).toHaveLength(1);
+  });
+
+  it("is said, tells nobody yet, and is finished once with one more press", async () => {
+    m.grantFails = 3;
+    expect(await decideGuaranteeClaim(approve, "admin", AFTER)).toEqual({
+      ok: true,
+      unadded: true,
+    });
+    expect(m.mail).toEqual([]);
+    open();
+    expect((await adminGuaranteeClaims())[0]).toMatchObject({
+      status: "approved",
+      owesMonths: true,
+    });
+    m.grantFails = 2;
+    expect((await finishGuaranteeClaim(ID, AFTER)).ok).toBe(false);
+    expect(await finishGuaranteeClaim(ID, AFTER)).toEqual({ ok: true });
+    expect(m.grants).toMatchObject([{ planId: "pro", sourceRef: `guarantee:${ID}` }]);
+    expect(m.mail).toHaveLength(2);
+    added();
+    expect((await adminGuaranteeClaims())[0].owesMonths).toBe(false);
+    expect(await finishGuaranteeClaim(ID, AFTER)).toEqual({ ok: true });
+    expect(m.grants).toHaveLength(1);
+  });
+
+  it("is added only to a claim approved for it", async () => {
+    expect((await finishGuaranteeClaim(ID, AFTER)).ok).toBe(false);
+    expect(m.grants).toEqual([]);
+  });
+});
+
+describe("Private sessions", () => {
+  const NOW = new Date(FIRST + 60 * DAY);
+  beforeEach(() => {
+    m.purchase = { plan: "private-10", satDay: "2027-06-05" };
+    t.score_reports = [];
+    t.bookings = Array.from({ length: 11 }, (_, i) => ({
+      id: `b${i}`,
+      student_id: "u1",
+      plan_tier: "private",
+      scheduled_start: at(i * 7),
+      scheduled_end: new Date(FIRST + i * 7 * DAY + 3_600_000).toISOString(),
+      status: "scheduled",
+    }));
+  });
+
+  it("the tutor missed are not attended, not missed, and use up no hour", async () => {
+    t.session_attendance = [
+      { booking_id: "b0", outcome: "tutor_absent" },
+      { booking_id: "b1", outcome: "held" },
+    ];
+    open();
+    const v = await loadGuarantee(STUDENT, NOW);
+    expect(v?.gauges[0]).toMatchObject({ count: 8, of: 10 });
+    expect(v?.behind.map((b) => b.key)).not.toContain("classes");
+    // the last of the ten is the eleventh booked, on March 15
+    expect(v?.satBy).toBe("2027-04-14");
+  });
+
+  it("are not counted while who came could not be read", async () => {
+    open((table) => table === "session_attendance");
+    await expect(loadGuarantee(STUDENT, NOW)).rejects.toThrow();
   });
 });

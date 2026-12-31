@@ -54,15 +54,21 @@ export const hasCohort = (real: PortalData | null, plan: Plan) =>
   real ? real.planId === "cohort" || real.heldCohort === true : plan === "cohort";
 
 /** Whether the Cohort's or Private's guarantee is theirs: on the plan, or its claim is still open after it
- *  (plans/claim-window.ts). The folder then holds SettingsProgramGuarantee.tsx. */
+ *  (plans/claim-window.ts), or was sent in time, until a Pro guarantee of their own takes the folder. It then
+ *  holds SettingsProgramGuarantee.tsx. */
 export const hasProgramGuarantee = (real: PortalData | null, plan: Plan) =>
-  real ? isPromisePlan(real.planId) || !!real.claimPlan : plan !== "practice";
+  real
+    ? isPromisePlan(real.planId) ||
+      !!real.claimPlan ||
+      (real.guaranteeStays === true && real.proGuarantee?.covered !== true)
+    : plan !== "practice";
 
 /** Whether the Guarantee folder holds the advertisement (GuaranteeAds.tsx) and not a checklist: a
  *  Free student, or one on Pro from a school or a tutor, of their own, whom no guarantee covers. A school seat sees neither. */
 export const sellsGuarantee = (real: PortalData | null) =>
   real !== null &&
   !real.claimPlan &&
+  !real.guaranteeStays &&
   // a Pro plan waiting for its payment is not sold again: Plan and billing has the way to pay
   !real.proOverdue &&
   real.proGuarantee?.covered !== true &&

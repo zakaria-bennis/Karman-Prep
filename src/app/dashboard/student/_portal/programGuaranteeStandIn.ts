@@ -27,6 +27,7 @@ export function programGuaranteeStandIn(plan: Plan, state: string): GuaranteeVie
     why: null,
     result: null,
     claim: null,
+    takes: { start: true, final: true },
   };
   const over: GuaranteeView = {
     ...base,
@@ -34,7 +35,12 @@ export function programGuaranteeStandIn(plan: Plan, state: string): GuaranteeVie
     satBy: cohort ? null : "2027-04-10",
     afterSat: true,
   };
-  const report = { id: "stand-in", total: 1240, testDate: "2027-03-06", sentDay: "2027-03-20" };
+  const report = {
+    id: "stand-in",
+    total: 1240,
+    testDate: "2027-03-06",
+    sentAt: "2027-03-20T15:00:00Z",
+  };
   const claim = {
     id: "stand-in",
     finalScore: 1240,
@@ -86,6 +92,9 @@ export function programGuaranteeStandIn(plan: Plan, state: string): GuaranteeVie
           reason: "The name on the report is not the student's.",
         },
       };
+    // the same, once the claim days are over
+    case "late":
+      return { ...programGuaranteeStandIn(plan, "refused"), takes: { start: false, final: false } };
     case "sent":
       return { ...over, report, claim: { ...claim, status: "submitted" } };
     default:

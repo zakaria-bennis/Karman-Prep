@@ -14,12 +14,19 @@
  *             real finish time (weeklyTestTimes). Diagnostics and the placement exam are not weekly
  *             tests. The Cohort may take one a week late (GUARANTEE.lateTestsAllowed): a week with none
  *             is made up by a second test the week after. Private may not. The weeks stop with the
- *             program: after the Cohort's nine, or a package's last session (`until`).
+ *             program: after the Cohort's nine, or a package's last session (`until`), and once the SAT has
+ *             come, whether or not every hour was booked (asOfSat).
  *   practice  homework due so far, done, at least GUARANTEE.practicePct percent.
  *   baseline  the starting score: the guarantee's official start (src/lib/guarantee/official-start.ts):
  *             in, a sent score report waiting for our check, or none.
  */
-import { CLASSES_MAY_MISS, GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { centralDay } from "@/lib/dates/test-day";
+import {
+  CLASSES_MAY_MISS,
+  GUARANTEE,
+  MARCH_PROGRAM,
+  PRIVATE_PACKAGES,
+} from "@/lib/marketing/offer";
 import { isPlacement } from "@/lib/exams/placement";
 import { START_IN_REVIEW } from "@/lib/guarantee/start-words";
 
@@ -42,8 +49,8 @@ export interface PromiseInput {
   until?: string | null;
   /** Finished full-length exams. */
   exams: readonly { at: string }[];
-  /** Homework due by now: whether each is done. */
-  due: readonly { done: boolean }[];
+  /** Homework due by now: whether each is done, and the day it was due. */
+  due: readonly { done: boolean; day?: string }[];
   /** The starting score is in (a score report, or the placement exam finished); null when unknown. */
   /** Null when there is no way in to read (a plan without one). */
   /** "unknown" when the start could not be read: the row claims nothing ("Not yet", no reason). */
@@ -226,6 +233,43 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
     state: lost ? "lost" : warned ? "attention" : started ? "on-track" : "starting",
     requirements: reqs,
     missing,
+  };
+}
+
+type Counts = Omit<PromiseInput, "baseline">;
+const dayOf = (iso: string) => centralDay(new Date(iso));
+
+/** A Private package's own sessions are not over by the SAT of `day`: one of them was held after it, or is
+ *  booked for later. Sessions added to a finished package do not count here. */
+export function packageGoesOn(counts: Counts, day: string): boolean {
+  const hours = PRIVATE_PACKAGES.find((p) => p.id === counts.plan)?.hours;
+  if (!hours) return false;
+  const held = counts.held.map((h) => dayOf(h.startsAt)).sort();
+  return (
+    held.slice(0, hours).some((d) => d > day) ||
+    (held.length < hours && !!counts.until && dayOf(counts.until) > day)
+  );
+}
+
+/** What the guarantee counts, as it stood at the SAT of `day`: the work ends there. The weeks spent waiting for
+ *  the scores, and a session or homework added after the test, are never held against the student. The same
+ *  counts (the very object) when that SAT is still to come, or fell in the middle of a package. */
+export function asOfSat(counts: Counts, day: string | null | undefined): Counts {
+  if (!day || day >= centralDay(new Date(counts.now)) || packageGoesOn(counts, day)) return counts;
+  const held = counts.held.filter((h) => dayOf(h.startsAt) <= day);
+  if (!held.length) return counts;
+  return {
+    ...counts,
+    held,
+    due: counts.due.filter((d) => !d.day || d.day <= day),
+    ...(counts.plan === "cohort"
+      ? {}
+      : {
+          until: held
+            .map((h) => h.startsAt)
+            .sort((a, b) => Date.parse(a) - Date.parse(b))
+            .at(-1),
+        }),
   };
 }
 

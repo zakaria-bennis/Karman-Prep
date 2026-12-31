@@ -6,6 +6,9 @@ import "server-only";
  * so do the counts: a claim comes after the SAT. Throws when anything cannot be read: a count that is only
  * half known is never shown as one.
  */
+import { outcomesOf } from "@/lib/attendance/read";
+import { shownStatus } from "@/lib/attendance/rules";
+import { addDayKey } from "@/lib/dates/calendar-days";
 import { CLASS_BOOKING } from "@/lib/plans/class-seat";
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { studentSets } from "@/lib/portal/review-sets";
@@ -93,9 +96,11 @@ async function classesOf(db: UntypedAdmin, userId: string) {
   }));
 }
 
-/** The student's own sessions, one to one. */
-const sessionsOf = async (db: UntypedAdmin, userId: string) =>
-  (
+/** The student's own sessions, one to one. One their tutor never came to, or that Zoom's record leaves for the
+ *  founder to decide, is left out, as the hours do (bookings/state.ts): it is not attended, not missed, and
+ *  uses up nothing. */
+async function sessionsOf(db: UntypedAdmin, userId: string, now: number) {
+  const booked = (
     await rows<Meeting & { plan_tier: string | null }>(
       db
         .from("bookings")
@@ -104,6 +109,13 @@ const sessionsOf = async (db: UntypedAdmin, userId: string) =>
         .order("scheduled_start")
     )
   ).filter((b) => b.plan_tier !== CLASS_BOOKING);
+  const over = booked.filter((b) => endOf(b) < now).map((b) => b.id);
+  const outcomes = await outcomesOf(db, over, true);
+  return booked.filter((b) => {
+    const status = shownStatus(b.status ?? "scheduled", outcomes.get(b.id));
+    return status !== "not_held" && status !== "unclear";
+  });
+}
 
 async function examsOf(db: UntypedAdmin, clerkId: string) {
   const [sittings, runs] = await Promise.all([
@@ -142,10 +154,10 @@ async function practiceOf(student: { id: string; clerkId: string }, now: number)
     studentSets(student.clerkId, today, SET_WEEKS),
   ]);
   if (work.failed) throw new Error("guarantee counts: the assigned work was not read");
-  return practiceDue([
+  return [
     ...work.items.flatMap((i) => workOf(i, today) ?? []),
     ...sets.map((s) => reviewWorkOf(s, today)),
-  ]);
+  ].flatMap((w) => practiceDue([w]).map((d) => ({ ...d, day: addDayKey(today, w.from) })));
 }
 
 export async function guaranteeCounts(
@@ -155,7 +167,7 @@ export async function guaranteeCounts(
   now: number
 ): Promise<GuaranteeCounts> {
   const [all, exams, due] = await Promise.all([
-    plan === "cohort" ? classesOf(db, student.id) : sessionsOf(db, student.id),
+    plan === "cohort" ? classesOf(db, student.id) : sessionsOf(db, student.id, now),
     examsOf(db, student.clerkId),
     practiceOf(student, now),
   ]);
