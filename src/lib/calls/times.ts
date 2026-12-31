@@ -97,11 +97,12 @@ export const zoneName = (at: number, zone: string) =>
     .formatToParts(at)
     .find((p) => p.type === "timeZoneName")?.value ?? zone.replace(/_/g, " ");
 
-/** A line with {time} and {day} in it, the zone named beside the time. */
+const whole = (words: string) => words.replace(/ (?=\S+$)/, "\u00a0");
+/** A line with {time} and {day} in it, the zone named beside the time. "7 pm" and "March 5" never break. */
 export const sayCall = (line: string, at: number, zone: string) =>
   line
-    .replace("{time}", `${clockIn(at, zone)} ${zoneName(at, zone)}`)
-    .replace("{day}", dayIn(at, zone));
+    .replace("{time}", `${whole(clockIn(at, zone))} ${zoneName(at, zone)}`)
+    .replace("{day}", whole(dayIn(at, zone)));
 
 /** The time as the founder's own pages keep it: "2027-03-05 7:15 pm", Central (admin/portal/slot.ts). */
 export function centralSlot(at: number): string {

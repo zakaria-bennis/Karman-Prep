@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { slotWords } from "@/lib/admin/portal/slot";
-import { callDays, callTimes, centralSlot, isCallTime, sayCall } from "./times";
+import { callDays, callTimes, centralSlot, isCallTime, sayCall as said } from "./times";
 
+const sayCall = (...a: Parameters<typeof said>) => said(...a).replace(/\u00a0/g, " ");
 const at = (iso: string) => Date.parse(iso);
 const LINE = "We'll call you at {time} on {day}.";
 
@@ -35,6 +36,12 @@ describe("the hours", () => {
 });
 
 describe("in the family's own time zone", () => {
+  it("never breaks a line inside the time or the date", () => {
+    const seven = at("2027-03-05T19:00:00-06:00");
+    expect(said("{day}, {time}", seven, "America/Chicago")).toBe(
+      "Friday, March\u00a05, 7\u00a0pm Central Time"
+    );
+  });
   it("says the time there, with the zone named", () => {
     const seven = at("2027-03-05T19:00:00-06:00");
     expect(sayCall(LINE, seven, "America/Chicago")).toBe(

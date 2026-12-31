@@ -21,7 +21,7 @@ const show = (at: number | null) =>
   act(async () => void render(<CallKept today="2026-12-11" w={w} at={at} callKey="KEY" />));
 const press = (name: string) =>
   act(async () => void fireEvent.click(screen.getByRole("button", { name })));
-const title = () => screen.getByRole("heading").textContent;
+const title = () => screen.getByRole("heading").textContent!.replace(/\u00a0/g, " ");
 
 beforeAll(() => {
   // a visitor in Texas, wherever the test runs

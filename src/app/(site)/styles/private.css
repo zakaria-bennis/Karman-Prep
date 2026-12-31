@@ -623,6 +623,9 @@
   max-width: 17ch;
   text-align: center;
   text-wrap: balance;
+}
+/* focus goes here when the call changes, to be read out: it is no button */
+.ks .cf-kept h1:is(:focus, :focus-visible) {
   outline: 0;
 }
 .ks .cf-kept .cf {
@@ -642,6 +645,10 @@
   align-items: center;
   justify-content: center;
   gap: 8px 28px;
+}
+/* no arrow beside the words, so they sit in the middle */
+.ks .cf-ways .btn:not(:has(.go)) {
+  padding-inline: 26px;
 }
 .ks.lit[data-mode="dark"] .cf .sp {
   --on-ink: #17151c;
