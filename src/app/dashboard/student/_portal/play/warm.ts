@@ -29,6 +29,8 @@ export function aheadOf(request: PlayRequest): StartAhead | null {
   switch (request.kind) {
     case "set":
       return { kind: "set", skillId: request.skillId, aim: request.aim };
+    case "domain":
+      return { kind: "domain", domainId: request.domainId };
     case "endless":
     case "trial":
       return { kind: request.kind, scope: request.scope } as StartAhead;
@@ -56,6 +58,7 @@ export function warm(request: PlayRequest, who: string | null | undefined): void
   }
   // a tutor's mistake set is chosen when it is started, from the mistakes there are then, and a class's
   // homework made ready would read as started on the teacher's page
+  if (request.kind === "domain") return;
   if (request.kind === "review" && (request.homeworkId || request.classWork)) return;
   const ahead = aheadOf(request);
   if (!ahead) return;

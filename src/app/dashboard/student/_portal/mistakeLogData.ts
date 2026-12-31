@@ -174,6 +174,8 @@ export type Session = {
   at: number;
   /** A full-length exam's score. */
   score?: number;
+  /** The skill a skill set was started for, by name. */
+  setOn?: string;
   /** What its questions' choices were shuffled by, when they were (lib/quiz/shuffle.ts). */
   seed?: string;
 };
@@ -186,6 +188,18 @@ export type RealSitting = Omit<Session, "asked" | "right" | "seconds"> & {
     skill: string;
   })[];
 };
+
+/** The newest set on a skill, with its answers. A set says itself which skill it was started for, whatever its
+ *  questions are filed under; an older one is known by the questions that are filed under the skill. */
+export function lastSetOn(skill: string, sittings: readonly RealSitting[]): RealSitting | null {
+  for (const s of sittings) {
+    if (s.mode !== "skill") continue;
+    if (s.setOn === skill) return s;
+    const asked = s.setOn ? [] : s.asked.filter((q) => q.skill === skill);
+    if (asked.length) return { ...s, asked };
+  }
+  return null;
+}
 
 /** A real student's sittings, newest first, in the page's own shape. `skills` are the student's own
  *  (useSkills), so each skill shows their real level, not the design page's stand-in. `mistakes`: whether a

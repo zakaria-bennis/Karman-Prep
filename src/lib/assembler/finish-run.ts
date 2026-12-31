@@ -4,7 +4,7 @@
  * writes, then claimed, applied and saved by one request (finish-claim.ts, note d, 2026-12-05).
  */
 import "server-only";
-import { applyMeasured, applyQuizSkill, effective, NOT_STARTED } from "@/lib/levels/rules";
+import { applyMeasured, effective, NOT_STARTED } from "@/lib/levels/rules";
 import { loadStoredLevels } from "@/lib/levels/server";
 import { keptDaysRead } from "@/lib/student/kept-days";
 import { streaks } from "@/lib/student/streak";
@@ -119,21 +119,14 @@ async function planFinish(
     creditOf(r.questionId, sourceInRun(run.form, r.questionId), r.skillId).subSkillId;
   const levels: FinishPlan["levels"] = [];
   const moves = new Map<string, { from: number; to: number }>();
-  if (run.kind === "domain-quiz" || run.kind === "diagnostic") {
+  if (run.kind === "diagnostic") {
     const stored = await loadStoredLevels(run.studentId);
     const bySkill = new Map<string, RunResponse[]>();
     for (const r of responses) bySkill.set(keyOf(r), [...(bySkill.get(keyOf(r)) ?? []), r]);
     for (const [skillId, rows] of bySkill) {
       const before = stored.get(skillId) ?? NOT_STARTED;
       const from = effective(before, now).level;
-      const after =
-        run.kind === "domain-quiz"
-          ? applyQuizSkill(
-              before,
-              rows.map((r) => ({ correct: r.isCorrect, usedHint: r.usedHint })),
-              now
-            ).state
-          : applyMeasured(before, rows.length, now);
+      const after = applyMeasured(before, rows.length, now);
       levels.push({ skillId, before: stored.get(skillId) ?? null, after });
       moves.set(skillId, { from, to: after.level });
     }

@@ -24,7 +24,7 @@ export function endActions(
   const again = ["set", "endless", "trial", "review"].includes(request.kind)
     ? can.again
     : undefined;
-  const review = ["set", "daily", "endless", "trial", "challenge"].includes(request.kind)
+  const review = ["set", "domain", "daily", "endless", "trial", "challenge"].includes(request.kind)
     ? can.review
     : undefined;
   return {

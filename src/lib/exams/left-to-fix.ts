@@ -23,12 +23,12 @@ export async function leftToFix(sitting: {
 /** An exam with mistakes still to put right, and how many. */
 export type ExamToFix = { form: number; left: number };
 
-/** The Exams page: the list, and with the week's exams used up, what to practice until the next. */
+/** The Exams page: the list, and with the week's exams used up or every exam taken, what to practice. */
 export type ExamsPage = ExamList & { fix: ExamToFix | null };
 
 /**
- * What to practice while the week's exams are used up (founder's list, item 59, 2026-12-25): the last finished
- * exam with a mistake still to put right. Null when none is left, or when that could not be read: the Exams page
+ * What to practice while the week's exams are used up (founder's list, item 59, 2026-12-25), or once every exam
+ * is taken (founder, 2026-12-30): the last finished exam with a mistake still to put right. Null when none is left, or when that could not be read: the Exams page
  * then only says when the next one opens.
  */
 export async function examToFix(

@@ -200,7 +200,6 @@ export const APP_ROUTES: readonly string[] = [
   "/learn/daily",
   "/learn/daily-ten",
   "/learn/diagnostic",
-  "/learn/domain/[domainId]",
   "/learn/exam/[form]",
   "/learn/history",
   "/learn/practice/[skillId]",

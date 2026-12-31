@@ -18,7 +18,6 @@
 // On a phone the same pieces stack: banner, ring and bars side by side, then the day's work.
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FaceKind } from "./characters";
 import { setEquipped } from "./equipped";
@@ -79,6 +78,7 @@ import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
 import { addDays, dayStart } from "@/lib/dates/calendar-days";
 import { useStill } from "@/lib/painting/useStill";
+import { useFreshPage } from "./useFreshPage";
 
 // the cards are a lot of words: they load when a pack is started
 const FlashcardsPage = dynamic(() => import("./Flashcards").then((m) => m.FlashcardsPage), {
@@ -107,7 +107,7 @@ export default function Homework({
   /** Names the page opened inside Homework (the Daily 10's start), with its way back. */
   onTrail: (trail: Trail | null) => void;
 }) {
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const now = useClock(10_000);
   const today = useToday();
   /** The last day that can be stepped to: next week's Saturday. */
@@ -205,7 +205,7 @@ export default function Homework({
       settle(id);
       setCheer((n) => n + 1);
       // the plan reads what was done from the account, so leaving Today and coming back still shows it
-      if (planned) void keepAhead(pieceOf(id)?.task).then(() => router.refresh());
+      if (planned) void keepAhead(pieceOf(id)?.task).then(() => freshPage());
     }
   );
   /** The plan's lesson that is open: it is done when they reach its end. */
@@ -218,7 +218,7 @@ export default function Homework({
     void planTaskDoneAction({ taskId: task.taskId }).then(
       (kept) => {
         if (kept?.ok) settle(task.id);
-        router.refresh();
+        freshPage();
       },
       () => undefined // not marked: it stays on the list
     );
@@ -296,7 +296,7 @@ export default function Homework({
     if (real) {
       const kept = await planTaskDoneAction({ taskId: cards.taskId }).catch(() => null);
       if (!kept?.ok) return; // not kept: it stays on the list
-      router.refresh();
+      freshPage();
     }
     setFinished((f) => [...f, cards.id]);
   };

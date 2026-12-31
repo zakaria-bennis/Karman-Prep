@@ -14,7 +14,8 @@ vi.mock("./FlowStage", () => ({
     </button>
   ),
 }));
-vi.mock("./LevelCheckPlan", () => ({ LevelCheckPlan: () => null }));
+const plan = vi.hoisted(() => vi.fn((_: Record<string, unknown>) => null));
+vi.mock("./LevelCheckPlan", () => ({ LevelCheckPlan: plan }));
 vi.mock("@/app/dashboard/student/_portal/trial/TrialOffer", () => ({
   default: ({ open }: { open: boolean }) => (open ? <p>the trial offer</p> : null),
 }));
@@ -29,6 +30,7 @@ vi.mock("@/components/learn/quiz-shell/ReviewedQuestion", () => ({
   ReviewedQuestion: ({ q }: { q: { id: string } }) => <p>question {q.id}</p>,
 }));
 
+import { keepKnown } from "@/lib/onboarding/known";
 import { LevelCheckReport } from "./LevelCheckReport";
 import { LEVEL_CHECK_WORDS as W } from "./level-check-words";
 
@@ -96,4 +98,30 @@ it("every question is a button that says how it went and opens its review", () =
   expect(screen.getByText("question c")).toBeTruthy();
   expect(screen.queryByText("question b")).toBeNull();
   expect((screen.getByRole("button", { name: W.next }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+// Taken on another device, the result forgot the goal and the SAT date the account keeps, and the plan ran 8
+// weeks for a test 23 weeks away (gap G164, 2026-12-30)
+it("plans for the goal and the SAT date the account keeps, before what this browser was told", () => {
+  keepKnown({ goal: "1200", satDate: "2027-03-13" });
+  const told = { goal: 1450, satDate: "2027-06-05", hours: 8, days: [1, 3, 5], classes: null };
+  render(
+    <LevelCheckReport user={{ name: "Maya", email: null, told }} run={run} exitHref="/portal" />
+  );
+  const asked = plan.mock.calls.at(-1)![0];
+  expect(asked).toMatchObject({ satDate: "2027-06-05", hours: 8, days: [1, 3, 5], goal: 1450 });
+});
+
+it("plans for what this browser was told when the account keeps nothing", () => {
+  const told = { goal: null, satDate: null, hours: null, days: null, classes: null };
+  keepKnown({ goal: "1300", satDate: "2027-03-13", hours: 5 });
+  render(
+    <LevelCheckReport user={{ name: "Maya", email: null, told }} run={run} exitHref="/portal" />
+  );
+  expect(plan.mock.calls.at(-1)![0]).toMatchObject({
+    satDate: "2027-03-13",
+    hours: 5,
+    days: null,
+    goal: 1300,
+  });
 });

@@ -168,7 +168,7 @@ describe("the trips a step waits for", { timeout: 120_000 }, () => {
       )
     );
     viewOf(
-      await step("Domain quiz: start", () => quiz.actionStartDomainQuiz({ domainId: "algebra" }))
+      await step("Domain quiz: start", () => play.actionStartDomainQuiz({ domainId: "algebra" }))
     );
     viewOf(await step("level check: start", () => quiz.actionStartDiagnostic()));
   });
@@ -194,7 +194,7 @@ describe("the trips a step waits for", { timeout: 120_000 }, () => {
         }),
       () => quiz.actionOpenDailyTen(),
       () => quiz.actionStartPracticeSet({ skillId: "ma-skill-linear-functions" }),
-      () => quiz.actionStartDomainQuiz({ domainId: "algebra" }),
+      () => play.actionStartDomainQuiz({ domainId: "algebra" }),
       () => quiz.actionStartTimeTrial({ section: "math" }),
       () => quiz.actionStartDiagnostic(),
       () => answer(run),
@@ -219,7 +219,7 @@ describe("the trips a step waits for", { timeout: 120_000 }, () => {
     for (const ask of [
       () => play.actionStartTrial({ scope: { kind: "domain", domain: "Algebra" } }),
       () => quiz.actionStartPracticeSet({ skillId: "ma-skill-linear-functions" }),
-      () => quiz.actionStartDomainQuiz({ domainId: "algebra" }),
+      () => play.actionStartDomainQuiz({ domainId: "algebra" }),
     ])
       expect((await free<Done>(ask)).ok).toBe(false);
     expect(db.stats.writes.slice(before)).toEqual([]);

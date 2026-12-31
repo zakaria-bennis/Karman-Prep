@@ -32,7 +32,6 @@ export const PAGES = [
   { name: "Student: Account", path: "/dashboard/student?page=account", as: "dev_seed_student_mid" },
   { name: "Student: new account", path: "/dashboard/student", as: "dev_seed_student_fresh" },
   { name: "Student: practice tests", path: "/learn/tests", as: "dev_seed_student_mid" },
-  { name: "Student: history", path: "/learn/history", as: "dev_seed_student_mid" },
   { name: "Parent: home", path: "/dashboard/parent", as: "dev_seed_parent" },
   { name: "Tutor: home", path: "/tutor", as: "dev_seed_tutor" },
   { name: "Admin: home", path: "/admin", as: "dev_seed_admin" },

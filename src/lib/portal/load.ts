@@ -305,7 +305,7 @@ export function startPortalReads(
           "kind, scope, size:form->adaptive->size, mode:form->play->>mode, practiceSet:form->play->practiceSet, grading:form->>grading, sections:form->sections, quiz_run_responses(question_id), quiz_run_picks(question_id, answer)"
         )
         .eq("student_id", clerkId)
-        .in("kind", ["daily-ten", "practice-set", "diagnostic"])
+        .in("kind", ["daily-ten", "practice-set", "domain-quiz", "diagnostic"])
         .is("completed_at", null)
         .order("started_at", { ascending: false })
         .limit(40)
