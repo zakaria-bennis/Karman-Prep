@@ -46,8 +46,8 @@ beforeEach(() => {
   pointedAt = [];
   tables = {
     seat_reservations: [
-      { id: "seat", clerk_user_id: "maya" },
-      { id: "other", clerk_user_id: "sam" },
+      { id: "seat", clerk_user_id: "maya", parent_clerk_ids: ["dad"] },
+      { id: "other", clerk_user_id: "sam", parent_clerk_ids: [] },
     ],
     score_reports: [
       report("own", "maya", null),
@@ -96,4 +96,15 @@ it("keeps the rows while a file could not be deleted", async () => {
   removed.mockResolvedValueOnce({ error: { message: "down" } });
   await expect(removeReports(db(), "maya")).rejects.toThrow(/down/);
   expect(ids("score_reports")).toEqual(["own", "early", "sam"]);
+});
+
+it("takes a parent's unclaimed seat along only when no other parent is on it", async () => {
+  tables.seat_reservations.push(
+    { id: "alone", clerk_user_id: null, parent_clerk_ids: ["dad"] },
+    { id: "shared", clerk_user_id: null, parent_clerk_ids: ["dad", "mom"] }
+  );
+  tables.score_reports.push(report("a", null, "alone"), report("b", null, "shared"));
+  await removeReports(db(), "dad");
+  expect(removed).toHaveBeenCalledExactlyOnceWith(["alone/a.pdf"]);
+  expect(ids("score_reports")).toEqual(["own", "early", "sam", "b"]);
 });

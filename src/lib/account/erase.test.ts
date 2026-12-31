@@ -17,6 +17,7 @@ const db = {
   },
   from: (table: string) => ({
     select: () => ({
+      contains: () => ({ is: async () => ({ data: [], error: null }) }),
       eq: () =>
         Object.assign(
           Promise.resolve({

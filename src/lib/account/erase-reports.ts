@@ -1,5 +1,6 @@
 import "server-only";
-// A student's score reports, in their own name or sent with a seat they hold: the files, then the rows. What the
+// A person's score reports, in their own name or sent with a seat they hold (or, for its only parent, one no student
+// holds yet): the files, then the rows. What the
 // database deletes by itself (erase_person) goes by the student's name alone, so a seat's own go here, before it. Safe
 // to run again.
 import { BUCKET } from "@/lib/score-reports/store";
@@ -39,13 +40,21 @@ async function blank(db: UntypedAdmin, id: string) {
 }
 
 export async function removeReports(db: UntypedAdmin, clerkId: string): Promise<void> {
-  const [own, held, decided] = await Promise.all([
+  const [own, held, parentOf, decided] = await Promise.all([
     db.from("score_reports").select(COLUMNS).eq("student_clerk_id", clerkId),
     db.from("seat_reservations").select("id").eq("clerk_user_id", clerkId),
+    db
+      .from("seat_reservations")
+      .select("id, parent_clerk_ids")
+      .contains("parent_clerk_ids", [clerkId])
+      .is("clerk_user_id", null),
     db.from("pro_guarantee_claims").select("id").eq("student_clerk_id", clerkId),
   ]);
-  stop("reports", own.error ?? held.error ?? decided.error);
-  const seats = ((held.data ?? []) as { id: string }[]).map((s) => s.id);
+  stop("reports", own.error ?? held.error ?? parentOf.error ?? decided.error);
+  const alone = ((parentOf.data ?? []) as { id: string; parent_clerk_ids: string[] }[]).filter(
+    (s) => s.parent_clerk_ids.every((id) => id === clerkId)
+  );
+  const seats = [...((held.data ?? []) as { id: string }[]), ...alone].map((s) => s.id);
   const bySeat = seats.length
     ? await db.from("score_reports").select(COLUMNS).in("reservation_id", seats)
     : { data: [], error: null };
