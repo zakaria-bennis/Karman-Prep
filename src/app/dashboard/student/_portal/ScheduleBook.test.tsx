@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 // Booking with a tutor who has no booking calendar: the student reads why, and Karman is told.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 vi.mock("./portalData", () => ({
-  usePortalData: () => null,
-  useSkills: () => [],
   useToday: () => new Date("2027-03-12T00:00:00"),
 }));
 vi.mock("./ScheduleCheer", () => ({ default: () => null }));
@@ -108,7 +106,6 @@ describe("the booking screen", () => {
     show("Theo");
     await screen.findByRole("button", { name: /March 15, 1 open/ });
     expect(ask.mock.calls[0][0]).toContain("student=child-id");
-    expect(screen.queryByText("Requests")).toBeNull();
     expect(screen.getByPlaceholderText("Note for Elena")).toBeInTheDocument();
   });
 
@@ -180,9 +177,23 @@ describe("the booking screen", () => {
     expect(screen.queryByText(/Nothing this day/)).toBeNull();
   });
 
-  it("treats what a student adds as a request: the plan guides the session", async () => {
+  it("asks a student one thing, in their own words, and sends it with the booking", async () => {
     await open();
-    expect(screen.getByRole("heading", { name: "Requests" })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Anything you want Elena to go over?")).toBeInTheDocument();
+    expect(screen.queryByText("Requests")).toBeNull();
+    expect(screen.queryByText("Pacing")).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText("Anything you want Elena to go over?"), {
+      target: { value: "Question 12 on my last exam" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /March 15, 1 open/ }));
+    const times = within(screen.getByRole("list", { name: /^Times/ })).getAllByRole("button");
+    fireEvent.click(times.find((b) => !b.hasAttribute("disabled"))!);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith("/api/bookings/create", expect.anything())
+    );
+    const sent = vi.mocked(fetch).mock.calls.find(([to]) => to === "/api/bookings/create")!;
+    const body = JSON.parse(String(sent[1]?.body));
+    expect(body.note).toBe("Question 12 on my last exam");
+    expect(body).not.toHaveProperty("focus");
   });
 });

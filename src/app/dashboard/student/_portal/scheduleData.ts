@@ -32,13 +32,12 @@ import {
   weeklyCap,
   type Pack,
 } from "@/lib/bookings/rules";
-import { DAY, STUDENTS, activity } from "./progressData";
+import { DAY } from "./progressData";
 import { addDays, dayStart as midnightOf } from "@/lib/dates/calendar-days";
 import { centralDay } from "@/lib/dates/test-day";
-import { ledger, minSec } from "./progressStats";
 import { guessPlace, skyAt, type Place, type Sky } from "@/lib/schedule/sun";
 import type { RecordingView } from "@/lib/recordings/rules";
-import { SECTIONS, SKILLS, type Domain, type Section } from "./skills72";
+import { SKILLS } from "./skills72";
 
 export { DAY };
 export const MIN = 60_000;
@@ -62,7 +61,7 @@ export interface Session {
   id: string;
   start: number;
   minutes: number;
-  /** What the student asked to work on. */
+  /** What the student picked to work on, when picks were offered (`subjectOf`). */
   focus: string[];
   note?: string;
   state: SessionState;
@@ -298,77 +297,19 @@ export function meetingOf(session: Session): string | null {
   }
 }
 
-// ---- what to work on: the skills that most need it, pacing, and a full-length exam's review ----
+// ---- what a session was booked for ----
 
-export type Subject = "rw" | "math" | "test" | "exam";
-export interface Pick {
-  skill: string;
-  /** Reading and Writing, Math, how the test is taken (pacing), or a full-length exam's review. */
-  subject: Subject;
-  /** 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. Only a skill has a level. */
-  level?: number;
-  /** What is shown in place of a level. */
-  value?: string;
-}
-/** The student's pace now, as the Progress page shows it: seconds a question, averaged over the
- *  two weeks ending today. (A stand-in student's, until real results are read.) */
-const student = STUDENTS.weeks9;
-const PACE_NOW = ledger(student, activity(student)).pace.at(-1) ?? 0;
-/** What is not a skill (founder, 2026-11-17: pacing has no level, it shows "the pacing that they
- *  are averaging now"; test-taking strategy is not offered; a full-length exam's review is, in
- *  gold). */
+/** Until 2026-12-31 a student picked these when booking, beside their weakest skills. A session booked then still
+ *  shows what was picked. */
 export const PACING = "Pacing";
 export const EXAM_REVIEW = "Full-length exam review";
-export const EXTRAS: Pick[] = [
-  {
-    skill: PACING,
-    subject: "test",
-    value: PACE_NOW ? `${minSec(PACE_NOW)} a question` : undefined,
-  },
-  { skill: EXAM_REVIEW, subject: "exam" },
-];
-/** The skills that most need work, the lowest level first, with the two subjects taking turns
- *  among skills on the same level. (The levels are the Library's; when real results are read,
- *  this is where they come in.) */
-export function recommend(skills: Pick[], count = 3): Pick[] {
-  const byLevel = [...skills].sort((a, b) => (a.level ?? 0) - (b.level ?? 0));
-  const chosen: Pick[] = [];
-  while (chosen.length < count && byLevel.length > 0) {
-    const level = byLevel[0].level;
-    const last = chosen[chosen.length - 1]?.subject;
-    const at = byLevel.findIndex((s) => s.level === level && s.subject !== last);
-    chosen.push(byLevel.splice(at === -1 ? 0 : at, 1)[0]);
-  }
-  return chosen;
+/** What a pick belongs to, for its color: fuchsia for Reading and Writing, blue for Math, green for pacing, gold
+ *  for a full-length exam's review. */
+export function subjectOf(pick: string): "rw" | "math" | "test" | "exam" {
+  if (pick === PACING) return "test";
+  if (pick === EXAM_REVIEW) return "exam";
+  return SKILLS.Math.some((domain) => domain.skills.some((s) => s.name === pick)) ? "math" : "rw";
 }
-/** The five things offered from a student's own skills and pace: three skills, then pacing and a
- *  full-length exam's review. With no pace yet, pacing shows no number. */
-export function recommendFor(skills: Record<Section, Domain[]>, pace: number): Pick[] {
-  return [
-    ...recommend(
-      SECTIONS.flatMap((section) =>
-        skills[section].flatMap((domain) =>
-          domain.skills.map((skill) => ({
-            skill: skill.name,
-            subject: section === "Math" ? ("math" as const) : ("rw" as const),
-            level: skill.level,
-          }))
-        )
-      )
-    ),
-    { skill: PACING, subject: "test", value: pace ? `${minSec(pace)} a question` : undefined },
-    { skill: EXAM_REVIEW, subject: "exam" },
-  ];
-}
-/** The design page's five, from its made-up student. */
-export const RECOMMENDED: Pick[] = recommendFor(SKILLS, PACE_NOW);
-const WEAKEST = RECOMMENDED.filter((pick) => pick.level !== undefined).map((pick) => pick.skill);
-
-/** What a thing to work on belongs to, for its color: fuchsia for Reading and Writing, blue for
- *  Math, green for pacing, gold for a full-length exam's review. */
-export const subjectOf = (skill: string): Subject =>
-  EXTRAS.find((pick) => pick.skill === skill)?.subject ??
-  (SKILLS.Math.some((domain) => domain.skills.some((s) => s.name === skill)) ? "math" : "rw");
 
 /** What the sky is doing at a time, where the student is: it chooses the picture behind the
  *  next session and the color a time wears. The place is guessed from the
@@ -453,7 +394,7 @@ export function standIn(
             id: newId(),
             start: on(at(3, 16.5)),
             minutes: 60,
-            focus: [WEAKEST[0]],
+            focus: ["Textual evidence: research"],
             state: "booked",
           },
         ]
@@ -462,14 +403,14 @@ export function standIn(
             id: newId(),
             start: on(at(2, 16.5)),
             minutes: 60,
-            focus: [WEAKEST[0]],
+            focus: ["Textual evidence: research"],
             state: "booked",
           },
           {
             id: newId(),
             start: on(at(6, 10)),
             minutes: 60,
-            focus: [WEAKEST[1], WEAKEST[2]],
+            focus: ["Factoring and expanding expressions", "Inferences: reasoning"],
             note: "Go over exam 3",
             state: "booked",
           },
