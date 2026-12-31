@@ -369,7 +369,13 @@ function Open({
         </>
       )}
       {known && v.track === "code" && (
-        <AddSession open={add} students={[known]} onClose={() => setAdd(false)} onAdded={again} />
+        <AddSession
+          open={add}
+          students={[known]}
+          onGo={onGo}
+          onClose={() => setAdd(false)}
+          onAdded={again}
+        />
       )}
     </div>
   );

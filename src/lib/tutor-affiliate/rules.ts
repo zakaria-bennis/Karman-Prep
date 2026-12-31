@@ -26,6 +26,14 @@ export interface TutorPlanDates {
   trialEnd?: string | null;
 }
 
+/** The last day of a plan its tutor has canceled (ISO), or null while it renews. */
+export const tutorPlanEndsAt = (
+  sub: Pick<TutorPlanDates, "currentPeriodEnd"> & {
+    cancelAtPeriodEnd?: boolean | null;
+    cancelAt?: string | null;
+  }
+): string | null => sub.cancelAt ?? (sub.cancelAtPeriodEnd ? sub.currentPeriodEnd : null);
+
 const DAY = 86_400_000;
 
 /** A card that already had its free days pays when the plan is made (billing/one-trial.ts). When that payment,
