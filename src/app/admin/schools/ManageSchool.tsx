@@ -101,7 +101,7 @@ export function ManageSchool({
         {/* each starts over when the school's day has changed */}
         <DayForm
           key={`paid ${paidDay}`}
-          label="Paid until"
+          label="Last day once it has paid"
           start={paidDay}
           button="Mark paid"
           main
@@ -110,7 +110,7 @@ export function ManageSchool({
         />
         <DayForm
           key={`same ${sameDay}`}
-          label={closed ? "Open until" : "Last day, with nothing paid"}
+          label={closed ? "Open until" : "Last day now"}
           start={sameDay}
           button={closed ? "Open again" : "Only move the day"}
           pending={pending}
