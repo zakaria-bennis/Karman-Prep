@@ -188,10 +188,30 @@ describe("a refunded Cohort", () => {
     expect(await meOf("maya")).toMatchObject({ tutor: null, tutorClosed: true, classes: [] });
     const photo = await photoFrom("maya");
     expect([photo.status, await photo.json()]).toEqual([403, { error: CHAT_CLOSED }]);
-    // a parent still reads what was written
+    // and to the parent, who could read it while the plan was on (founder, 2026-12-30)
     const { createAdminClient } = await import("@/lib/supabase/server");
     const kept = await tutorChat(createAdminClient() as never, "maya");
-    expect(kept.lines).toHaveLength(2);
+    expect(kept).toEqual({ tutor: null, lines: [] });
+  });
+
+  it("a parent reads a Private chat until every package is taken back", async () => {
+    const { createAdminClient } = await import("@/lib/supabase/server");
+    const read = () => tutorChat(createAdminClient() as never, "maya");
+    t.tables.cohort_members = [];
+    t.tables.tutor_assignments = [
+      { student_user_id: "maya", tutor_user_id: "own", ended_at: null, started_at: OFF },
+    ];
+    t.tables.direct_messages = [message(1, "maya", "own", null), message(2, "own", "maya", null)];
+    // a tutor of their own, with no package: nothing to take back
+    expect((await read()).lines).toHaveLength(2);
+    const pack = { user_id: "c_maya", plan_id: "private-20", source: "purchase" };
+    t.tables.plan_grants = [
+      { ...pack, id: "g1", revoked_at: OFF },
+      { ...pack, id: "g2", revoked_at: null },
+    ];
+    expect((await read()).lines).toHaveLength(2);
+    t.tables.plan_grants[1].revoked_at = OFF;
+    expect((await read()).lines).toEqual([]);
   });
 
   it("is known from its charge when it had no reservation", async () => {

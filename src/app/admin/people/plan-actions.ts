@@ -7,6 +7,7 @@
 // message. Nothing here throws to the page.
 // ============================================================
 
+import { dropTermChange } from "@/lib/portal/next-term";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
@@ -207,6 +208,8 @@ export async function actionChangePlan(input: unknown): Promise<PlanActionResult
         const year = findStripePrice(planId, "year")?.lookupKey;
         const stale =
           sub.status !== "trialing" && (term === "year" || item.price.lookup_key === year);
+        // a length its payer had chosen for the next payment gives way to this one
+        await dropTermChange(sub);
         await stripe.subscriptions.update(sub.id, {
           items: [{ id: item.id, price: priceId }],
           ...(!stale
