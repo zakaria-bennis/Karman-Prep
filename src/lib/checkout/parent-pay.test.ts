@@ -8,7 +8,7 @@ const db = vi.hoisted(() => ({
   subs: [] as { status: string }[],
   subsError: null as null | { message: string },
   planId: "free",
-  hidden: async (): Promise<Map<string, string>> => new Set(),
+  hidden: async (): Promise<Map<string, string>> => new Map(),
 }));
 const stripe = vi.hoisted(() => ({
   create: vi.fn(),
