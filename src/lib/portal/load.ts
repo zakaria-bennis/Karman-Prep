@@ -29,7 +29,7 @@ import { studentSettings } from "./student-settings";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
 import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
-import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
+import { safeTimeZone } from "@/lib/daily-ten/day";
 import { begunOf, type OpenRunRow } from "./begun";
 import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
