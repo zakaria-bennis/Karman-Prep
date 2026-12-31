@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({
 
 const MINE = "11111111-1111-4111-8111-111111111111";
 const THEIRS = "22222222-2222-4222-8222-222222222222";
+const CLOSED = "66666666-6666-4666-8666-666666666666";
 const OTHER_USER = "33333333-3333-4333-8333-333333333333";
 const ME = "44444444-4444-4444-8444-444444444444";
 
@@ -41,6 +42,7 @@ vi.mock("@/lib/school/access", () => ({
   requireSchoolContext: vi.fn(async () => ctx()),
   classForMember: vi.fn(async (_c: unknown, id: string) => (id === MINE ? myClass : null)),
   visibleClasses: vi.fn(async () => [myClass, ...more]),
+  closedClasses: vi.fn(async () => [{ ...myClass, id: CLOSED, closedAt: "2026-06-01T00:00:00Z" }]),
 }));
 
 /** Every write that reaches the database is recorded; reads answer from `rows`. */
@@ -91,12 +93,18 @@ const close = {
   error: null as { message: string } | null,
   calls: [] as { p_school_id: string; p_class_id: string; p_actor_id: string }[],
 };
+/** Calls of the two steps that answer plainly. */
+const steps: { name: string; args: Record<string, unknown> }[] = [];
 async function rpc(name: string, args: Record<string, unknown>) {
   // the database answers after a moment, so two requests at once interleave as they would
   await new Promise((r) => setTimeout(r, 0));
   if (name === "close_school_class") {
     close.calls.push(args as (typeof close.calls)[number]);
     return close.error ? { data: null, error: close.error } : { data: close.left, error: null };
+  }
+  if (name === "reopen_school_class" || name === "move_school_student") {
+    steps.push({ name, args });
+    return { data: name === "move_school_student" ? true : 3, error: null };
   }
   if (name !== "claim_school_nudges") throw new Error(`unexpected rpc ${name}`);
   const asked = args.p_student_ids as string[];
@@ -149,6 +157,7 @@ beforeEach(() => {
   chosen.ids = ["q1", "q2"];
   close.error = null;
   close.calls.length = 0;
+  steps.length = 0;
   failing.clear();
   failingWrites.clear();
 });
@@ -403,10 +412,13 @@ describe("nothing changes while a Karman admin is viewing as a member", () => {
       student: null,
     };
     rows.school_assignments = { id: OTHER_USER, class_id: MINE, title: "x", due_on: soon };
-    expect(await actions.createClass({ name: "Period 4" })).toEqual(REFUSED);
+    expect(await actions.createClass({ name: "Period 4", teacherUserId: null })).toEqual(REFUSED);
     expect(await actions.renameClass({ classId: MINE, name: "New" })).toEqual(REFUSED);
     expect(await actions.archiveClass({ classId: MINE })).toEqual(REFUSED);
     expect(await actions.newJoinCode({ classId: MINE })).toEqual(REFUSED);
+    expect(await actions.reopenClass({ classId: CLOSED })).toEqual(REFUSED);
+    expect(await actions.moveStudent({ seatId: OTHER_USER, toClassId: MINE })).toEqual(REFUSED);
+    expect(await actions.changeDue({ assignmentId: OTHER_USER, dueOn: soon })).toEqual(REFUSED);
     expect(
       await actions.assignWork({
         classIds: [MINE],
@@ -611,6 +623,70 @@ describe("one nudge a day, held by the database", () => {
     lists.school_seats = [seat(OTHER_USER, "Kai")];
     await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] });
     expect(claim.calls.map((c) => c.p_student_ids)).toEqual([[OTHER_USER]]);
+  });
+});
+
+describe("a new class", () => {
+  it("is the teacher's own, and whoever's an admin picks from the school", async () => {
+    rows.school_classes = { id: MINE };
+    const make = (teacherUserId: string | null) =>
+      actions.createClass({ name: "Period 4", teacherUserId });
+    await make(OTHER_USER);
+    expect(inserted).toMatchObject({ teacher_user_id: ME });
+    state.role = "admin";
+    await make(OTHER_USER);
+    expect(inserted).toMatchObject({ teacher_user_id: OTHER_USER });
+    await make(null);
+    expect(inserted).toMatchObject({ teacher_user_id: null });
+    writes.length = 0;
+    expect((await make(THEIRS)).ok).toBe(false);
+    expect(writes).toEqual([]);
+  });
+});
+
+describe("a closed class", () => {
+  it("opens again when it is theirs, and no other does", async () => {
+    expect(await actions.reopenClass({ classId: CLOSED })).toEqual({
+      ok: true,
+      message: "Period 3 is open again.",
+    });
+    expect(steps[0].args).toEqual({ p_school_id: "school-1", p_class_id: CLOSED });
+    expect(await actions.reopenClass({ classId: THEIRS })).toEqual(NOT_FOUND);
+    expect(steps).toHaveLength(1);
+  });
+});
+
+describe("homework's due date", () => {
+  const change = (dueOn: string) => actions.changeDue({ assignmentId: OTHER_USER, dueOn });
+  it("moves within the coming year, for a class of theirs", async () => {
+    rows.school_assignments = { id: OTHER_USER, class_id: MINE, title: "x", due_on: SOON };
+    expect((await change(SOON)).ok).toBe(true);
+    expect(writes).toEqual([{ table: "school_assignments", op: "update" }]);
+    expect((await change("2020-01-01")).ok).toBe(false);
+    rows.school_assignments = { id: OTHER_USER, class_id: THEIRS, title: "x", due_on: SOON };
+    expect((await change(SOON)).ok).toBe(false);
+    expect(writes).toHaveLength(1);
+  });
+});
+
+describe("moving a student", () => {
+  it("goes between two classes of theirs only, in one step", async () => {
+    const theirSeat = {
+      id: OTHER_USER,
+      class_id: MINE,
+      student_user_id: OTHER_USER,
+      student: null,
+    };
+    rows.school_seats = theirSeat;
+    expect((await actions.moveStudent({ seatId: OTHER_USER, toClassId: MINE })).ok).toBe(true);
+    expect(steps[0]).toMatchObject({
+      name: "move_school_student",
+      args: { p_seat_id: OTHER_USER, p_to_class_id: MINE, p_actor_id: ME },
+    });
+    expect(await actions.moveStudent({ seatId: OTHER_USER, toClassId: THEIRS })).toEqual(NOT_FOUND);
+    rows.school_seats = { ...theirSeat, class_id: THEIRS };
+    expect((await actions.moveStudent({ seatId: OTHER_USER, toClassId: MINE })).ok).toBe(false);
+    expect(steps).toHaveLength(1);
   });
 });
 

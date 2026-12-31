@@ -191,6 +191,28 @@
   line-height: 1.45;
 }
 
+/* the school portal does not open for them (NoSchool.tsx) */
+.frame .shut {
+  gap: 16px;
+  text-align: center;
+}
+
+.shut h1 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.shut .says {
+  overflow-wrap: anywhere;
+}
+
+.shut .inline {
+  justify-content: center;
+}
+
 /* a panel as tall as what is in it, up to the foot of the window; from there it scrolls inside */
 .frame .reach {
   display: flex;

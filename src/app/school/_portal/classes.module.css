@@ -71,6 +71,23 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* the closed ones: a name, and two quiet words */
+.closed {
+  display: grid;
+  gap: 8px;
+}
+
+.closed > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.closed > li > :first-child {
+  flex: 1 1 200px;
+}
+
 /* the homework due next, in its own color (pieces.module.css) */
 .next {
   --kind: #22c36b;

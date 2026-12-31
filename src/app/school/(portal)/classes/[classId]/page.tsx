@@ -5,7 +5,7 @@
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { classForMember, requireSchoolContext } from "@/lib/school/access";
+import { requireSchoolContext, visibleClasses } from "@/lib/school/access";
 import { areasOf, averageOf, endsOf, homeworkShown, scoreOf } from "@/lib/school/glance";
 import { dueWords } from "@/lib/school/piece";
 import { loadClasses } from "@/lib/school/roster";
@@ -14,6 +14,7 @@ import { Panel } from "@/components/portal-kit/kit";
 import { AssignButton, AssignRoom } from "../../../_portal/AssignRoom";
 import { ClassGroups, type OpenStudent } from "../../../_portal/ClassGroups";
 import { ClassSheet, JoinCard } from "../../../_portal/ClassTools";
+import { OpenZoom } from "../../../_portal/OpenZoom";
 import { Way } from "../../../_portal/Way";
 import { Head } from "../../../_portal/bits";
 import { ON_SKY } from "../../../_portal/btn";
@@ -35,7 +36,8 @@ export default async function ClassPage({
   const ctx = await requireSchoolContext();
   const [{ classId }, { student }] = await Promise.all([params, searchParams]);
   if (!isUuid(classId)) notFound();
-  const cls = await classForMember(ctx, classId);
+  const mine = await visibleClasses(ctx);
+  const cls = mine.find((c) => c.id === classId);
   if (!cls) notFound();
   const now = new Date();
   const [read, members] = await Promise.all([
@@ -46,16 +48,19 @@ export default async function ClassPage({
   const n = view.students.length;
   const link = joinLink(cls.joinCode);
   const settings = (
-    <ClassSheet
-      classId={cls.id}
-      name={cls.name}
-      code={cls.joinCode}
-      link={link}
-      teacherUserId={cls.teacherUserId}
-      teachers={members ? members.map((m) => ({ userId: m.userId, name: m.name })) : null}
-      students={n}
-      meeting={cls.meeting}
-    />
+    <>
+      <OpenZoom classes={[cls]} />
+      <ClassSheet
+        classId={cls.id}
+        name={cls.name}
+        code={cls.joinCode}
+        link={link}
+        teacherUserId={cls.teacherUserId}
+        teachers={members ? members.map((m) => ({ userId: m.userId, name: m.name })) : null}
+        students={n}
+        meeting={cls.meeting}
+      />
+    </>
   );
   const back = { href: "/school/classes", label: "Classes" };
 
@@ -119,6 +124,7 @@ export default async function ClassPage({
           }}
           workId={work?.id ?? null}
           openFirst={student ?? null}
+          others={mine.filter((c) => c.id !== cls.id).map(({ id, name }) => ({ id, name }))}
         />
       </div>
     </AssignRoom>

@@ -13,7 +13,7 @@ import { NewClass } from "../../_portal/NewClass";
 import { Pieces } from "../../_portal/Pieces";
 import { Head } from "../../_portal/bits";
 import { today } from "../../_portal/dates";
-import { assignKit, loadMine, pieceOf, practicePiece } from "../../_portal/load";
+import { assignKit, loadMine, pieceOf, practicePiece, teachersFor } from "../../_portal/load";
 import h from "../../_portal/homework.module.css";
 import s from "../../_portal/school.module.css";
 
@@ -63,7 +63,10 @@ export default async function HomeworkPage({
       <div className={s.page}>
         <Head title="Homework" />
         <Panel label="Homework" className={s.hollow}>
-          <Empty title="No classes yet" action={<NewClass label="New class" />}>
+          <Empty
+            title="No classes yet"
+            action={<NewClass label="New class" teachers={await teachersFor(ctx)} />}
+          >
             Homework goes to a class.
           </Empty>
         </Panel>

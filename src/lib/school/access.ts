@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { verifiedPrimaryEmail } from "@/lib/auth/account-email";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { AccountReadError, readAccount } from "@/lib/auth/account-read";
+import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
@@ -52,6 +53,8 @@ export interface ClassRecord {
   /** The teacher's first and last name, or null for a class with no teacher. */
   teacherName: string | null;
   createdAt: string;
+  /** When it was closed; only closedClasses gives one. */
+  closedAt?: string;
 }
 
 /** The signed-in school member and their school, or null when they are not one. */
@@ -73,7 +76,11 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
       .eq("clerk_id", clerkId)
       .maybeSingle()
   );
-  if (!user) return null;
+  if (!user) {
+    // someone invited who has never had an account: this is the first page they open
+    if (!isImpersonating && (await ensureUserRow(clerkId))) return loadSchoolContext();
+    return null;
+  }
   const { data: memberships, error: membershipError } = await supabase
     .from("school_members")
     .select(
@@ -181,8 +188,41 @@ export async function acceptInvite(
 
 export async function requireSchoolContext(): Promise<SchoolContext> {
   const ctx = await loadSchoolContext();
-  if (!ctx) redirect("/dashboard/student");
+  if (!ctx) redirect("/school/no-school");
   return ctx;
+}
+
+/** For someone the school portal did not open for: who they are here, and the school that was closed, if one was. */
+export async function loadNoSchool(): Promise<{
+  email: string | null;
+  role: string | null;
+  closed: string | null;
+  /** A Karman admin looking as them: never offered their sign out. */
+  viewing: boolean;
+} | null> {
+  const { userId: realUserId } = await safeAuth();
+  if (!realUserId) return null;
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
+  const supabase = untypedAdmin();
+  const user = await readAccount<{ id: string; email: string | null; role: string | null }>(() =>
+    supabase.from("users").select("id, email, role").eq("clerk_id", clerkId).maybeSingle()
+  );
+  const { data } = user
+    ? await supabase
+        .from("school_members")
+        .select("school:schools!school_members_school_id_fkey (name)")
+        .eq("user_id", user.id)
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+  const school = data?.school as { name: string } | { name: string }[] | null | undefined;
+  return {
+    // the address an invite is checked against
+    email: (await verifiedEmailOf(clerkId)) ?? user?.email ?? null,
+    role: user?.role ?? null,
+    closed: (Array.isArray(school) ? school[0] : school)?.name ?? null,
+    viewing: isImpersonating,
+  };
 }
 
 /** A school admin's context; anyone else is sent to Today. */
@@ -193,16 +233,24 @@ export async function requireSchoolAdmin(): Promise<SchoolContext> {
 }
 
 /** The classes this member may see: all of the school's for an admin, their own for a teacher. */
-export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]> {
+export const visibleClasses = (ctx: SchoolContext): Promise<ClassRecord[]> => classesOf(ctx, false);
+
+/** The closed ones among them, the last to close first: their results can be read, and they can be opened again. */
+export const closedClasses = async (ctx: SchoolContext): Promise<ClassRecord[]> =>
+  (await classesOf(ctx, true)).sort((a, b) => b.closedAt!.localeCompare(a.closedAt!));
+
+async function classesOf(ctx: SchoolContext, closed: boolean): Promise<ClassRecord[]> {
   const supabase = untypedAdmin();
-  let query = supabase
+  const all = supabase
     .from("school_classes")
     .select(
-      "id, name, join_code, meeting, teacher_user_id, created_at, teacher:users!school_classes_teacher_user_id_fkey (first_name, last_name)"
+      "id, name, join_code, meeting, teacher_user_id, created_at, archived_at, teacher:users!school_classes_teacher_user_id_fkey (first_name, last_name)"
     )
-    .eq("school_id", ctx.school.id)
-    .is("archived_at", null)
-    .order("created_at", { ascending: true });
+    .eq("school_id", ctx.school.id);
+  let query = (closed ? all.not("archived_at", "is", null) : all.is("archived_at", null)).order(
+    "created_at",
+    { ascending: true }
+  );
   if (ctx.role === "teacher") query = query.eq("teacher_user_id", ctx.viewer.userId);
   const { data, error } = await query;
   if (error) throw error;
@@ -215,6 +263,7 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
       meeting: unknown;
       teacher_user_id: string | null;
       created_at: string;
+      archived_at: string | null;
       teacher: Teacher | Teacher[] | null;
     }[]
   ).map((c) => {
@@ -228,6 +277,7 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
       teacherUserId: c.teacher_user_id,
       teacherName: c.teacher_user_id ? (teacherName ?? "A teacher") : null,
       createdAt: c.created_at,
+      ...(c.archived_at ? { closedAt: c.archived_at } : {}),
     };
   });
   // by name, as a teacher keeps them: Period 2 before Period 10

@@ -127,7 +127,10 @@ export default async function OverviewPage() {
               </ul>
             </div>
           ) : (
-            <Empty title="No classes yet" action={<NewClass label="New class" />}>
+            <Empty
+              title="No classes yet"
+              action={<NewClass label="New class" teachers={members} />}
+            >
               Teachers make their own, or make one here.
             </Empty>
           )}
