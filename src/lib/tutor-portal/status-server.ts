@@ -21,7 +21,7 @@
 // Sent, as the tutor chooses:
 //   portal   always: the parent portal's notes and the parent's daily email (parent_session_notes,
 //            tutor_notes), and the session's own record (bookings.status_draft)
-//   chat     a message in each linked parent's Messages (family_messages)
+//   chat     a message in the tutor's chat with each linked parent (tutor_parent_messages)
 //   email    from Karman's mail sender, with the tutor's address as reply-to
 //   linked   from the tutor's own linked Gmail or Outlook (./links.ts)
 import "server-only";
@@ -577,20 +577,19 @@ export async function sendStatus(
       .insert({ tutor_user_id: caller.userId, student_user_id: booking.studentId, body });
   const sent: Channel[] = ["portal"];
 
-  // chat: each linked parent's Messages
+  // chat: the tutor's own chat with each linked parent
   if (via.includes("chat") && parents.length > 0) {
-    const { error: chatError } = await d.from("family_messages").insert(
+    const { error: chatError } = await d.from("tutor_parent_messages").insert(
       parents.map((p) => ({
         parent_user_id: p.id,
         student_user_id: booking.studentId,
+        tutor_user_id: caller.userId,
         author_user_id: caller.userId,
-        author_role: "staff",
-        kind: "message",
+        author_role: "tutor",
+        kind: "status",
         session_ref: bookingId,
         session_starts_at: booking.start,
         body: body.slice(0, 4000),
-        status: "handled",
-        handled_at: now,
       }))
     );
     if (!chatError) sent.push("chat");

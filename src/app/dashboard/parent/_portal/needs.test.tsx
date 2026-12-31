@@ -56,17 +56,52 @@ const show = (ui: React.ReactNode, over: Partial<ParentView> = {}) => {
 const kid = (over: Partial<ChildView>): ChildView => ({ ...base.child!, thread: [], ...over });
 afterEach(() => (cleanup(), vi.clearAllMocks()));
 
-describe("Home's lines", () => {
-  const says = (over: Partial<ChildView>) => attentionOf(kid(over)).map((l) => l.say);
+describe("Home's one line", () => {
+  const says = (over: Partial<ChildView>) => attentionOf(kid(over))?.say;
   const hours = (left: number) => ({ total: 10, used: 10 - left, booked: 0, left });
   it("says when Private hours are nearly gone, and nothing while there are enough", () => {
-    expect(says({ private: true, hours: hours(0) })[0]).toBe("No hours left to book");
-    expect(says({ private: true, hours: hours(1) })[0]).toBe("1 hour left to book");
-    expect(says({ private: true, hours: hours(3) }).join()).not.toMatch(/left to book/);
+    expect(says({ private: true, hours: hours(0) })).toBe("No hours left to book");
+    expect(says({ private: true, hours: hours(1) })).toBe("1 hour left to book");
+    expect(says({ private: true, hours: hours(3) }) ?? "").not.toMatch(/left to book/);
+  });
+  it("says who wrote: the tutor by name, and the team as Karman support", () => {
+    const letter = (from: "parent" | "tutor", kind: "message" | "status" = "message") => ({
+      id: from,
+      from,
+      who: "Elena",
+      kind,
+      sessionStartsAt: null,
+      body: "Hi",
+      at: "2026-12-01T10:00:00Z",
+      readAt: null,
+    });
+    const team = {
+      id: "t",
+      from: "staff" as const,
+      authorName: "Zak",
+      kind: "message" as const,
+      sessionStartsAt: null,
+      body: "Hi",
+      status: "handled" as const,
+      createdAt: "2026-12-01T10:00:00Z",
+      readAt: null,
+    };
+    expect(says({ thread: [team] })).toBe("Karman support wrote back");
+    expect(says({ letters: [letter("parent"), letter("tutor")] })).toBe("Elena wrote back");
+    expect(says({ letters: [letter("tutor")] })).toBe("Elena wrote to you");
+    expect(says({ letters: [letter("parent"), letter("tutor", "status")] })).toBe(
+      "Elena wrote to you"
+    );
+  });
+  it("puts a failed payment before everything else, for the one who pays", () => {
+    const billing = { status: "past_due", renewing: true, canManage: true, payments: [] };
+    const both = { billing, private: true, hours: hours(0) };
+    expect(attentionOf(kid(both))).toMatchObject({ act: "Change card", to: "account" });
+    expect(says({ ...both, billing: { ...billing, canManage: false } })).toMatch(/left to book/);
   });
   it("says the Cohort is paused, to a parent who does not pay too", () => {
     const billing = { status: null, renewing: false, canManage: false, payments: [] };
-    expect(says({ paused: true, billing })[0]).toBe("The Cohort is paused");
+    expect(says({ paused: true, billing })).toBe("The Cohort is paused");
   });
 });
 

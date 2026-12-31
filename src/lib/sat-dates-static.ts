@@ -15,6 +15,11 @@
 // seed is still there — students can still pick an SAT date at
 // onboarding.
 //
+// A date here also opens a Cohort class by itself: offer.ts makes one
+// for each date after the first, and it goes on sale when it is among
+// the next three. So a date is only ever added from College Board's
+// own page.
+//
 // MAINTENANCE: when College Board officially announces a new
 // year's dates, append them below. Copy them from College Board's
 // page; never work a date out from a pattern (September 2027 was

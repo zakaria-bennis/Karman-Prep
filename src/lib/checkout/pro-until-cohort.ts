@@ -24,6 +24,7 @@ import { depositRows, keepOpenings, type DepositRow } from "@/lib/plans/cohort-d
 import { createAdminClient } from "@/lib/supabase/server";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { notAtStripe } from "@/lib/billing/rules";
+import { dropTermChange } from "@/lib/portal/next-term";
 import { BILLING, ENDED, ENDS_WITH_COHORT, REPLACED } from "./renewing";
 
 /** An environment without SITE_PASSWORD: getPlan reads only what was paid or granted. */
@@ -107,6 +108,8 @@ async function sync(studentClerkId: string, deposits: readonly DepositRow[]): Pr
       continue;
     }
     if (row.billing_term === "year" && sub.created * 1000 >= Date.parse(newest.paid_at)) continue;
+    // Stripe sets no end on a plan with a change of length waiting on it
+    await dropTermChange(sub);
     await saveEnd(
       sub.id,
       ours && sub.cancel_at === opens

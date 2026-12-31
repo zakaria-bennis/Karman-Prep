@@ -35,14 +35,14 @@ export function railOf(child: Facts): Page[] {
   return pages;
 }
 
-/** The phone's bar holds five at most: a taught family reaches the Guarantee from Home. */
+/** The phone's bar holds five at most: a taught family reaches the Guarantee from Progress. */
 export function barOf(child: Facts): Page[] {
   const rail = railOf(child);
   return rail.length <= 5 ? rail : rail.filter((p) => p !== "guarantee");
 }
 
-/** Every page this family can open: the menu's, and the daily report (opened from Home and from
- *  the daily email, never from the menu). */
+/** Every page this family can open: the menu's, and the daily report (opened from Progress and
+ *  from the daily email, never from the menu). */
 export function pagesOf(child: Facts): Page[] {
   return child?.daily ? [...railOf(child), "day"] : railOf(child);
 }

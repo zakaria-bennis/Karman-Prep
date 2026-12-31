@@ -17,6 +17,7 @@ import {
 } from "@/lib/message-assistant/server";
 import { familyNames, isLinkedFamily, markFamilyHandled } from "@/lib/parent/messages";
 import { untypedAdmin } from "@/lib/school/db";
+import { supportDone } from "@/lib/tutor-parent/server";
 
 export type MessageResult = { ok: true; message: string } | { ok: false; error: string };
 
@@ -66,6 +67,7 @@ export async function sendReply(input: unknown): Promise<MessageResult> {
       body: v.body,
       draftId: v.draftId ?? null,
     });
+    await supportDone(v.parentId, v.studentId);
     const names = await familyNames(v.parentId, v.studentId);
     await logAdmin(
       admin,
@@ -79,7 +81,10 @@ export async function sendReply(input: unknown): Promise<MessageResult> {
 
 export async function markHandled(input: unknown): Promise<MessageResult> {
   return run(family, input, async (v, admin) => {
-    await markFamilyHandled(v.parentId, v.studentId);
+    await Promise.all([
+      markFamilyHandled(v.parentId, v.studentId),
+      supportDone(v.parentId, v.studentId),
+    ]);
     const names = await familyNames(v.parentId, v.studentId);
     await logAdmin(
       admin,

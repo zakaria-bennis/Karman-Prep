@@ -90,6 +90,11 @@
   background: var(--warm);
 }
 
+/* the button's yellow: a parent's week (founder, 2026-12-30) */
+.meter[data-tone="go"] > i {
+  background: var(--go);
+}
+
 /* where the bar is headed: a hairline across it */
 .meter > u {
   position: absolute;
@@ -323,6 +328,10 @@
   min-height: 6px;
   background: var(--track);
   opacity: 1;
+}
+
+.bars li[data-ahead] i {
+  visibility: hidden;
 }
 
 .bars li[data-top] i {

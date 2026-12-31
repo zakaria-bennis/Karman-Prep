@@ -28,6 +28,7 @@ import { portalFontVars } from "@/components/portal/fonts";
 import styles from "./shell.module.css";
 import type { Section } from "./Library";
 import { ShellPage } from "./ShellPage";
+import { useFollowPractice } from "./classPractice";
 import { PortalDataProvider, usePortalData, useSkills } from "./portalData";
 import type { PortalData } from "@/lib/portal/data";
 import type { Unread as UnreadPart } from "@/lib/portal/data";
@@ -370,6 +371,8 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
   /* the first-run tour is this student's: the day's challenge waits for it (tour/tourStore.ts) */
   const tours = real !== null && !viewingAs && !guided;
   const quiz = useQuizUp();
+  /* a school teacher started a practice: its skill's page comes up (classPractice.ts) */
+  useFollowPractice(real?.inSchool === true && !viewingAs, welcome || entering, openSkill);
   const pageArea = (
     <ShellPage
       page={page}
@@ -468,7 +471,11 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
       />
 
       {(real ? real.planId === "free" && !viewingAs : free) && !welcome && !joining && (
-        <TrialBar cohortOpens={real?.cohortOpens} hadPlan={real?.hadPlan} />
+        <TrialBar
+          cohortOpens={real?.cohortOpens}
+          hadPlan={real?.hadPlan}
+          overdue={real?.proOverdue}
+        />
       )}
 
       {/* two first runs to compare (founder, 2026-12-20): ?start=guide is the guided start, else the tour */}

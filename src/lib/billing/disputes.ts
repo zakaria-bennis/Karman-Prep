@@ -7,12 +7,15 @@
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { HOLD_KEY, statusOf, subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
+import { disputeTold } from "@/lib/mail/plan-told";
 import { createAdminClient } from "@/lib/supabase/server";
 import { disputeText, type DisputeEffect } from "./alert-text";
 import { alertUntilSent, buyerOf } from "./alerts";
+import { buyerWhat } from "./buyer-email";
 import { addHold, dropHold, heldBy, markOf } from "./holds";
 import {
   boughtWith,
+  payerFor,
   endSubscription,
   removeCheckoutGrant,
   sessionsBooked,
@@ -159,10 +162,10 @@ export async function onDispute(sent: Stripe.Dispute): Promise<void> {
     else if (stage === "lost" && bought?.paidFor === "cohort-installment")
       effect = "installment-lost";
   }
-  const buyer = await buyerOf(
-    bought?.buyerId ?? bought?.userId ?? null,
-    charge?.billing_details?.phone ?? null
-  );
+  const buyer =
+    bought && charge
+      ? await payerFor(bought, charge)
+      : await buyerOf(null, charge?.billing_details?.phone ?? null);
   const hoursOrPackage = bought?.paidFor === "package" || bought?.paidFor === "hours";
   await alertUntilSent(
     `dispute:${dispute.id}:${stage}`,
@@ -190,4 +193,14 @@ export async function onDispute(sent: Stripe.Dispute): Promise<void> {
       },
     })
   );
+  // whose plan it is hears it too: it stopped, or came back. One taken back for good is a plan that ended
+  if (bought && (effect === "held" || (effect === "over" && !charge?.refunded)))
+    await disputeTold({
+      dispute: dispute.id,
+      back: effect === "over",
+      what: bought.paidFor === "hours" ? "Private hours" : buyerWhat(bought.planId),
+      cents: dispute.amount,
+      clerkId: bought.userId,
+      payer: { ...buyer, email: buyer.email ?? charge?.billing_details?.email ?? null },
+    });
 }

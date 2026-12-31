@@ -6,16 +6,16 @@
 import kit from "@/components/portal-kit/kit.module.css";
 import type { ExamOpens } from "@/lib/portal/exam-hold";
 import gsap from "gsap";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { ACCESSORIES, Dressed, type Outfit } from "./accessories";
 import { useEquipped } from "./equipped";
 import { KINDS, SORTS, type Work } from "./homeworkData";
-import { calm, cut, stir, two, useClock } from "./homeworkMotion";
-import { ExamScene } from "./exam-scenes/ExamScene";
-import { nearness, SCENES, sceneOf, type ExamSceneEntry } from "./exam-scenes/scenes";
+import { calm, stir, useClock } from "./homeworkMotion";
+import { SCENES, sceneOf, type ExamSceneEntry } from "./exam-scenes/scenes";
 import { BIG, LeadStart, TIME } from "./LeadStart";
 import { DAILY_MINUTES } from "./nextTask";
-import { DAY } from "./progressData";
+import { Clock, SceneBanner } from "./SceneBanner";
+import banner from "./sceneBanner.module.css";
 import { StartArrow } from "./StartArrow";
 import { SortIcon } from "./SortIcon";
 import { ExamDue } from "./TodayParts";
@@ -273,27 +273,6 @@ export function DailyTen({
   );
 }
 
-function Clock({ ms }: { ms: number }) {
-  const t = cut(ms);
-  const cells: [number, string][] = [
-    [t.days, "days"],
-    [t.hours, "hours"],
-    [t.minutes, "min"],
-    [t.seconds, "sec"],
-  ];
-  return (
-    <span className={styles.clock} role="timer" aria-live="off">
-      {cells.map(([n, word]) => (
-        <span key={word}>
-          {/* the server and the browser read the time a moment apart */}
-          <b suppressHydrationWarning>{two(n)}</b>
-          {word}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /** The week's full-length exam: a banner of its own. The student's character stands on it in a cap only
  *  where the page has no other (`character`): never two of one on a screen (founder, 2026-12-23). It
  *  can be started on any day of its week but the day of a class or session (founder, 2026-12-19):
@@ -337,17 +316,6 @@ export function ExamBanner({
   const open = !early && !held && (forced || (now >= opens && now < closes));
   const over = !forced && now >= closes;
   const start = useRef<HTMLButtonElement>(null);
-  // which half: the page's own light or dark
-  const [mode, setMode] = useState<"day" | "night">("night");
-  // before the first paint, so the scene never opens in the other light
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    const read = () => setMode(root.getAttribute("data-kp-mode") === "light" ? "day" : "night");
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(root, { attributes: true, attributeFilter: ["data-kp-mode"] });
-    return () => watch.disconnect();
-  }, []);
   // the button pops up when the exam opens
   useEffect(() => {
     if (!open || !start.current || calm()) return;
@@ -358,36 +326,41 @@ export function ExamBanner({
     );
   }, [open]);
   return (
-    <section className={styles.exam} data-open={open || undefined} aria-label="Full-length exam">
-      {/* each exam has its own scene (exam-scenes/), which grows as its day comes near */}
-      <ExamScene
-        scene={scene}
-        day={mode === "day"}
-        near={nearness(((due?.getTime() ?? opens) - now) / DAY)}
-      />
-      {character && (
-        <span className={styles.examFox} aria-hidden="true">
-          <Dressed
-            face={face}
-            outfit={{ ...outfit, head: wearing("Graduation cap").head }}
-            size={84}
-          />
-        </span>
-      )}
-      {/* a phone has room for the short name only */}
-      <div className={styles.examWords}>
-        <h2>
-          <span className={styles.long}>{name}</span>
-          <span className={styles.short}>{short}</span>
-        </h2>
-        {early && <ExamDue due={due} now={now} />}
-      </div>
+    // each exam has its own scene (exam-scenes/), which grows as its day comes near
+    <SceneBanner
+      className={styles.exam}
+      data-open={open || undefined}
+      label="Full-length exam"
+      scene={scene}
+      left={(due?.getTime() ?? opens) - now}
+      before={
+        character && (
+          <span className={banner.fox} aria-hidden="true">
+            <Dressed
+              face={face}
+              outfit={{ ...outfit, head: wearing("Graduation cap").head }}
+              size={84}
+            />
+          </span>
+        )
+      }
+      words={
+        <>
+          {/* a phone has room for the short name only */}
+          <h2>
+            <span className={banner.long}>{name}</span>
+            <span className={banner.short}>{short}</span>
+          </h2>
+          {early && <ExamDue due={due} now={now} />}
+        </>
+      }
+    >
       {early || (held && !over) ? (
         // an exam on the plan is never locked before its day, but it waits when the week's three are used:
         // the Exams page says the same
         <button
           type="button"
-          className={`${kit.quiet} ${styles.early}${held ? ` ${styles.opens}` : ""}`}
+          className={`${kit.quiet} ${banner.early}${held ? ` ${banner.opens}` : ""}`}
           onClick={() => {
             if (real) window.location.assign(FULL_LENGTH_TESTS.path);
           }}
@@ -395,9 +368,9 @@ export function ExamBanner({
           {held && hold ? `Opens ${hold.say}` : "Start anyway"}
         </button>
       ) : over ? (
-        <p className={styles.over}>Done</p>
+        <p className={banner.over}>Done</p>
       ) : open ? (
-        <div className={styles.go}>
+        <div className={banner.go}>
           <button
             ref={start}
             type="button"
@@ -412,7 +385,7 @@ export function ExamBanner({
       ) : (
         <Clock ms={opens - now} />
       )}
-    </section>
+    </SceneBanner>
   );
 }
 

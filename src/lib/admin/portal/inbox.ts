@@ -26,6 +26,17 @@ export interface InboxTriage {
   updated_at: string;
 }
 
+/** What a parent wrote to the tutor about a payment, not dealt with yet (src/lib/tutor-parent/server.ts). */
+export interface InboxNote {
+  parentUserId: string;
+  studentUserId: string;
+  parentName: string;
+  studentName: string;
+  tutor: string | null;
+  body: string;
+  at: string;
+}
+
 export interface InboxRow {
   parentUserId: string;
   studentUserId: string;
@@ -34,6 +45,8 @@ export interface InboxRow {
   state: InboxState;
   detail: string | null;
   at: string;
+  /** The payment message to the tutor that waits, when one does: it is what the row is about. */
+  note?: InboxNote;
 }
 
 const key = (parent: string, student: string) => `${parent}:${student}`;
@@ -48,7 +61,9 @@ const READ: Record<string, InboxState> = {
  *  only the team has written in (a tutor's status with no reply) is not listed. */
 export function inboxOf(
   families: readonly InboxFamily[],
-  triage: readonly InboxTriage[]
+  triage: readonly InboxTriage[],
+  /** Newest first. */
+  notes: readonly InboxNote[] = []
 ): InboxRow[] {
   const read = new Map(triage.map((t) => [key(t.parent_user_id, t.student_user_id), t]));
   const out: InboxRow[] = [];
@@ -68,6 +83,27 @@ export function inboxOf(
       detail: (!unread && (t?.asking ?? t?.summary)) || f.lastBody.slice(0, 160) || null,
       at: t && !unread ? t.updated_at : f.lastAt,
     });
+  }
+  for (const n of [...notes].reverse()) {
+    const of = key(n.parentUserId, n.studentUserId);
+    const row = out.find((r) => key(r.parentUserId, r.studentUserId) === of);
+    // what waits in the support chat itself, when it is newer, is said first
+    const told =
+      row?.state === "needs_you" && !row.note && row.at > n.at
+        ? {}
+        : { detail: `To ${n.tutor ?? "the tutor"}: ${n.body.slice(0, 160)}`, at: n.at, note: n };
+    if (row) Object.assign(row, { state: "needs_you" satisfies InboxState, ...told });
+    else
+      out.push({
+        parentUserId: n.parentUserId,
+        studentUserId: n.studentUserId,
+        parentName: n.parentName,
+        studentName: n.studentName,
+        state: "needs_you",
+        detail: null,
+        at: n.at,
+        ...told,
+      });
   }
   const rank: Record<InboxState, number> = { needs_you: 0, for_you_to_know: 1, handled: 2 };
   return out.sort((a, b) => rank[a.state] - rank[b.state] || b.at.localeCompare(a.at));

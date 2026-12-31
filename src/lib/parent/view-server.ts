@@ -16,6 +16,7 @@ import { childProUntilLine } from "@/lib/plans/keep-pro-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import type { PlanId } from "@/lib/plans/catalog";
 import { hoursLedger } from "@/lib/bookings/rules";
+import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { tutorOf } from "@/lib/chat/extras";
 import { billingSource } from "./billing";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
@@ -25,6 +26,7 @@ import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import { guaranteeFor } from "./guarantee";
 import { isPromisePlan, promiseStatus, weeklyTestTimes } from "./promise";
 import { cohortPaused } from "@/lib/plans/class-seat";
+import { parentThread, tutorToWrite } from "@/lib/tutor-parent/server";
 import { loadFamilyThread, readAlertPrefs } from "./messages";
 import { readDailyEmailChoice } from "./daily-email-settings";
 import { loadDailyReport, parentTimeZone, type DailyReportPage } from "./daily-report";
@@ -179,32 +181,53 @@ async function loadChild(
   const failed = new Set<ChildPart>();
   const lost = (part: ChildPart) => () => failed.add(part);
   const today = dayKey(now.getTime());
-  const [data, sessions, notes, thread, chat, parents, tests, moves, ask, paused] =
-    await Promise.all([
-      loadPortalData(studentCtx),
-      quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
-      quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
-      ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
-        ? []
-        : quiet(
-            loadFamilyThread(ctx.viewer.userId, child.id, db, { strict: true }),
-            [],
-            "family thread",
-            lost("messages")
-          ),
-      quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat", lost("chat")),
-      quiet(
-        connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }),
-        [],
-        "parents",
-        lost("parents")
-      ),
-      quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
-      quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
-      quiet(dateAskWithHours(child.clerkId, now), null, "how long Pro stays open"),
-      // unread, the plan is not called Free: its card says it did not load
-      quiet(cohortPaused(child.clerkId), false, "a paused Cohort", lost("billing")),
-    ]);
+  const [
+    data,
+    sessions,
+    notes,
+    thread,
+    letters,
+    writesTo,
+    chat,
+    parents,
+    tests,
+    moves,
+    ask,
+    paused,
+  ] = await Promise.all([
+    loadPortalData(studentCtx),
+    quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
+    quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
+    ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
+      ? []
+      : quiet(
+          loadFamilyThread(ctx.viewer.userId, child.id, db, { strict: true }),
+          [],
+          "family thread",
+          lost("messages")
+        ),
+    ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
+      ? []
+      : quiet(
+          parentThread(ctx.viewer.userId, child.id, db),
+          [],
+          "messages with the tutor",
+          lost("letters")
+        ),
+    quiet(tutorToWrite(child.id, db), null, "the tutor to write to", lost("letters")),
+    quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat", lost("chat")),
+    quiet(
+      connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }),
+      [],
+      "parents",
+      lost("parents")
+    ),
+    quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
+    quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
+    quiet(dateAskWithHours(child.clerkId, now), null, "how long Pro stays open"),
+    // unread, the plan is not called Free: its card says it did not load
+    quiet(cohortPaused(child.clerkId), false, "a paused Cohort", lost("billing")),
+  ]);
   if (data.unread?.includes("progress")) failed.add("progress");
   if (data.unread?.includes("schedule")) failed.add("hours");
   if (data.proGuarantee?.workUnread) failed.add("guarantee");
@@ -322,6 +345,8 @@ async function loadChild(
     notes,
     tutor: chat.tutor ?? data.schedule?.tutor?.name ?? null,
     chat: chat.lines,
+    writesTo: writesTo?.first ?? null,
+    letters,
     thread,
     guarantee: guaranteeFor(planId, official.start?.score ?? null, scoreOf(s).now),
     pro: data.proGuarantee?.standing ?? null,
@@ -406,11 +431,10 @@ export async function tutorChat(
   db: Db,
   studentUserId: string
 ): Promise<{ tutor: string | null; lines: ChatLine[] }> {
-  // what was written before a refund stays theirs to read
-  const found =
-    (await tutorOf(studentUserId, { strict: true })) ??
-    (await tutorOf(studentUserId, { strict: true, refundedToo: true }));
-  if (!found) return { tutor: null, lines: [] };
+  // a refund closes it with the plan (founder, 2026-12-30)
+  const found = await tutorOf(studentUserId, { strict: true });
+  if (!found || (!found.cohortId && (await privateTakenBack(db, studentUserId))))
+    return { tutor: null, lines: [] };
   const [{ data: person }, { data, error }] = await Promise.all([
     db.from("users").select("first_name").eq("id", found.tutorUuid).maybeSingle(),
     db
@@ -427,6 +451,30 @@ export async function tutorChat(
   if (error) throw error;
   const tutor = (person as { first_name: string | null } | null)?.first_name ?? "Tutor";
   return { tutor, lines: chatLines(data ?? [], studentUserId, tutor) };
+}
+
+/** Whether every Private package the child had was taken back. False for one who never had a package: their tutor
+ *  is their own, or was given by hand. */
+async function privateTakenBack(db: Db, studentUserId: string): Promise<boolean> {
+  const { data: who, error: whoError } = await db
+    .from("users")
+    .select("clerk_id")
+    .eq("id", studentUserId)
+    .maybeSingle();
+  if (whoError) throw whoError;
+  const clerkId = (who as { clerk_id: string | null } | null)?.clerk_id;
+  if (!clerkId) return false;
+  const { data, error } = await db
+    .from("plan_grants")
+    .select("revoked_at")
+    .eq("user_id", clerkId)
+    .in(
+      "plan_id",
+      PRIVATE_PACKAGES.map((p) => p.id)
+    );
+  if (error) throw error;
+  const packages = (data ?? []) as { revoked_at: string | null }[];
+  return packages.length > 0 && packages.every((g) => g.revoked_at !== null);
 }
 
 /** Rows to lines, oldest first; exported for the tests. */

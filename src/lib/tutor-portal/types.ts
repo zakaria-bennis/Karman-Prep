@@ -2,6 +2,7 @@
 // Read on the server by load.ts; the rules that turn raw rows into these are in rules.ts.
 import type { Times } from "@/lib/attendance/rules";
 import type { RecordingView } from "@/lib/recordings/rules";
+import type { TutorFamily } from "@/lib/tutor-parent/model";
 import type { ZoomGap } from "./no-transcript";
 import type { Connection } from "@/lib/tutor-connections/health";
 import type { PayRow } from "./pay";
@@ -176,6 +177,9 @@ export interface TutorData {
   flags: FlaggedQuestion[];
   /** Newest first; Karman tutors only (an affiliate tutor has no Chat). */
   unread: UnreadChat[];
+  /** The parents who may write to this tutor (src/lib/tutor-parent): Karman tutors only; null when they could
+   *  not be read. */
+  families?: TutorFamily[] | null;
   /** Karman tutors only: absent for an outside tutor. */
   proAsks?: ProAsk[];
   /** The same: an outside tutor has no class chat, and is told nothing of it. */

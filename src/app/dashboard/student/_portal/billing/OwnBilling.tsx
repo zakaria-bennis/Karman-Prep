@@ -11,8 +11,8 @@
  * plan someone else pays for (a parent) shows its name and dates and one line, nothing more. The
  * paying parent gets these same rows in the parent portal, for each child (`child`). On the design
  * page (no real account) a made-up Pro plan moves through the same steps and nothing reaches
- * Stripe. The term (monthly, 3 months, 12 months) is chosen when the plan is bought; this page
- * does not change it.
+ * Stripe. The term (monthly, 3 months, 12 months) can change from the next payment on
+ * (TermChange.tsx).
  */
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -38,6 +38,7 @@ import { Group, Row, Say } from "../settingsControls";
 import styles from "../settings.module.css";
 import type { CardSaved } from "@/lib/portal/billing-actions";
 import { CardForm } from "./CardForm";
+import { TermChange } from "./TermChange";
 import { Note, Reasons } from "./CancelBits";
 import own from "./billing.module.css";
 import { WORDS, dayOf, money } from "./words";
@@ -148,6 +149,7 @@ export function OwnBilling({
       setView({
         ...view,
         renewsOn: null,
+        nextTerm: undefined,
         endsOn: ends,
         cohortEndsOn: undefined,
         ...(r.ended
@@ -355,6 +357,19 @@ export function OwnBilling({
             ) : (
               rows
             )}
+            <TermChange
+              key={view.nextTerm ?? view.term}
+              view={view}
+              child={child}
+              real={real}
+              onChanged={(nextTerm) => {
+                setView({ ...view, nextTerm });
+                setSaid({
+                  tone: "done",
+                  text: nextTerm ? WORDS.doneLength(day) : WORDS.doneLengthKept,
+                });
+              }}
+            />
             {extra}
           </Group>
           {view.status === "paused" && <Say tone="problem">{WORDS.paused}</Say>}

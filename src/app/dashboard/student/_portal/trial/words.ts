@@ -106,6 +106,13 @@ export const TRIAL_WORDS = {
 } as const;
 
 /** The same offer to a student who has had a plan before: Pro at its price, and no trial named. */
+/** The bar, for a student whose Pro is off until its failed payment is paid. */
+export const OVERDUE = {
+  title: "Your payment",
+  bar: `Your last payment didn't go through, so ${PRO_PLAN.name} is paused.`,
+  go: "Open plan",
+} as const;
+
 export const PRO_WORDS = {
   title: `Everything in ${PRO_PLAN.name}`,
   bar: `Unlock all of Karman with ${PRO_PLAN.name}.`,

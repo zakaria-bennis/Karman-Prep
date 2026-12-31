@@ -50,7 +50,18 @@ describe("the student's day, as a parent sees it", () => {
     ]);
     // a piece carried from Monday and done today is one piece of the week
     expect(d).toMatchObject({ done: 2, of: 4, minutesLeft: 20, rest: false, failed: false });
-    expect(d.week).toEqual({ done: 1, given: 2 });
+    expect(d.week).toEqual({ done: 1, given: 2, late: 0 });
+  });
+
+  it("counts as late what this week missed, unless it was done on a later day", () => {
+    const work = [
+      task("Slope", -1, "missing"),
+      task("Circles", -1, "missing"),
+      task("Circles", 0, "done"),
+      task("Older", -5, "missing"),
+    ];
+    const { week } = dayView(read({ homework: { work, plan: null } }), TUE);
+    expect(week).toEqual({ done: 1, given: 2, late: 1 });
   });
 
   it("carries nothing private: no reason, skill id, aim or link", () => {
@@ -65,7 +76,7 @@ describe("the student's day, as a parent sees it", () => {
       ["Challenge", "todo"],
       ["Slope", "todo"],
     ]);
-    expect(d.week).toEqual({ done: 0, given: 1 });
+    expect(d.week).toEqual({ done: 0, given: 1, late: 0 });
   });
 
   it("knows a day off, unless the exam is due on it", () => {

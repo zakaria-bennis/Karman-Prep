@@ -179,6 +179,8 @@ export async function loadClasses(
         .select(ASSIGNMENT_COLUMNS)
         .in("class_id", ids)
         .is("cancelled_at", null)
+        // a practice done in class has pages of its own (practice.ts)
+        .is("practice_started_at", null)
         .order("due_on", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to)

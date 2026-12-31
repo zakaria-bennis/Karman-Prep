@@ -6,6 +6,7 @@
 // tutor removed them), a school class code, and an access code the founder gave a tester. /join, /join/[code] and /join/class send a student
 // here with the code filled in (?code= for a tutor, ?class= for a class). The design page shows
 // stand-ins.
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { dismissNoticeAction, leaveTutorAction, redeemCodeAction } from "@/app/join/actions";
@@ -18,7 +19,7 @@ import {
   actionParentInviteLink,
 } from "@/lib/portal/settings-actions";
 import type { StudentClaim } from "@/lib/parent/invites";
-import { redeemMessage } from "@/lib/portal/settings-rules";
+import { redeemMessage, settingsHref } from "@/lib/portal/settings-rules";
 import { actionRedeemAccessCode } from "@/lib/portal/access-code-actions";
 import { planHasParentPortal } from "@/lib/parent/plan-rule";
 import type { Plan } from "./plans";
@@ -26,6 +27,7 @@ import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { usePortalData } from "./portalData";
 import { askUpgrade } from "./upgradeStore";
 import { SchoolClass } from "./SchoolClass";
+import { OVERDUE } from "./trial/words";
 import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
@@ -116,16 +118,24 @@ function ParentLocked() {
       <Row
         name="Parent portal"
         note={
-          seat
-            ? seatWaitsLine(seat)
-            : given
-              ? "Not in the Pro your school or tutor gives you"
-              : "Comes with Pro, Cohort and Private"
+          data?.proOverdue
+            ? OVERDUE.bar
+            : seat
+              ? seatWaitsLine(seat)
+              : given
+                ? "Not in the Pro your school or tutor gives you"
+                : "Comes with Pro, Cohort and Private"
         }
       >
-        <button type="button" className={kit.go} onClick={() => askUpgrade("parent")}>
-          Upgrade
-        </button>
+        {data?.proOverdue ? (
+          <Link className={kit.go} href={settingsHref("plan")}>
+            {OVERDUE.go}
+          </Link>
+        ) : (
+          <button type="button" className={kit.go} onClick={() => askUpgrade("parent")}>
+            Upgrade
+          </button>
+        )}
       </Row>
     </Group>
   );

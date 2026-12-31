@@ -7,7 +7,7 @@ import type { SendKind } from "@/lib/parent/messages-model";
 import type { ChildView, ParentView } from "@/lib/parent/view";
 import type { Page } from "./nav";
 
-/** Writing to the tutor and the team (Sheet.tsx). */
+/** Writing to the tutor, or to Karman support with no tutor (Sheet.tsx). */
 export interface MessageAsk {
   kind: SendKind;
   sessionId?: string;

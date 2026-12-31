@@ -7,6 +7,7 @@ import lib from "./library.module.css";
 import styles from "./todayParts.module.css";
 import type { Begun } from "@/lib/portal/begun";
 import { isLocked } from "@/lib/portal/locks";
+import { waitingLines } from "@/lib/portal/placement-pending";
 import { LEVEL_CHECK } from "@/lib/student/quiz-routes";
 import { cut } from "./homeworkMotion";
 import { LeadStart } from "./LeadStart";
@@ -16,6 +17,19 @@ import { usePortalData } from "./portalData";
 import { Say } from "./settingsControls";
 import type { Section } from "./skills72";
 import { SpotUnread, TaughtBy, useSpot, useWhen, useWorkshops, type Workshop } from "./Workshops";
+
+/** Paid for the Cohort, and no class yet: when it starts, who tells them, and what to do until then. */
+export function ClassWaits() {
+  const data = usePortalData();
+  if (!data?.placementPending || data.planId !== "cohort") return null;
+  return (
+    <p className={styles.waiting}>
+      {waitingLines(data.classStarts).map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </p>
+  );
+}
 
 /** The next workshop: its topic, its day and time, who teaches it, and the way in. Drawn twice, once for each screen
  *  size, because on a phone it sits below the day's tasks; CSS shows one. A plan without workshops is sent none, so

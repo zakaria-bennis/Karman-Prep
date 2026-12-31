@@ -61,6 +61,20 @@ export const cancelInputSchema = z
   })
   .strict();
 
+/** A new length for Pro, from the next payment on. */
+export const termInputSchema = z
+  .object({ term: z.enum(["month", "quarter", "year"]), ...childField })
+  .strict();
+
+/** Whether this plan can go to another length: one with a payment to come, and nothing owed or ending. */
+export const canChangeTerm = (v: BillingView): boolean =>
+  v.payer &&
+  !v.trouble &&
+  !!v.renewsOn &&
+  !v.cohortEndsOn &&
+  !v.paidThrough &&
+  (v.status === "active" || v.status === "trialing");
+
 /** Stripe's id for a finished card set-up, handed back by the page after Stripe's own frame. */
 export const cardSavedSchema = z
   .object({
@@ -107,6 +121,8 @@ export interface BillingView {
   /** "$199 every 3 months", from offer.ts. Null for a price we no longer sell. */
   price: string | null;
   status: string;
+  /** The length it goes to at the next payment, once its payer has chosen another. */
+  nextTerm?: BillingTerm;
   /** The next payment, while the plan renews. */
   renewsOn: string | null;
   /** The last day of paid time, once the plan is set to end. */
@@ -174,6 +190,7 @@ export function billingView(
     trouble?: boolean;
     due?: { id: string; cents: number } | null;
     payer?: boolean;
+    nextTerm?: BillingTerm | null;
   }
 ): BillingView {
   const ends = endsAt(row);
@@ -183,6 +200,7 @@ export function billingView(
     term: row.billing_term as BillingTerm,
     price: payer ? planPrice(row.plan_id, row.billing_term) : null,
     status: row.status,
+    ...(stripeSide.nextTerm && !ends ? { nextTerm: stripeSide.nextTerm } : {}),
     renewsOn: ends ? null : row.current_period_end,
     endsOn: ends,
     ...(row.cohort_ends_at ? { cohortEndsOn: row.cohort_ends_at } : {}),

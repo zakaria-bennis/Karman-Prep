@@ -19,6 +19,7 @@ export const dynamic = "force-dynamic";
 const readSchema: z.ZodType<PageRead> = z.discriminatedUnion("what", [
   z.object({ what: z.literal("saver-offer") }).strict(),
   z.object({ what: z.literal("second-chances") }).strict(),
+  z.object({ what: z.literal("class-practice") }).strict(),
   z.object({ what: z.literal("endless-best"), scope: scopeSchema }).strict(),
   z.object({ what: z.literal("trial-standing"), scope: trialScopeSchema }).strict(),
 ]);

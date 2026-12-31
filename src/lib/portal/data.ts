@@ -6,6 +6,7 @@
  * Screens are wired one at a time (founder, 2026-11-21); a screen with no part here yet still
  * shows its stand-ins.
  */
+import type { PlanEndWord } from "./plan-word";
 import type { SchoolEnding } from "@/lib/school/ending";
 import type { ClassMeeting } from "@/lib/school/homework";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
@@ -51,8 +52,14 @@ export interface PortalData {
   planId: PlanId;
   /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
   cohortOpens?: { at: string | null; full?: true };
+  /** Waiting for a class: the first class day of the Cohort they bought (YYYY-MM-DD), still ahead. */
+  classStarts?: string;
   /** The student has had a plan before, so Pro is offered at its price, with no free trial. */
   hadPlan?: true;
+  /** Their own Pro is off until its failed payment is paid. */
+  proOverdue?: true;
+  /** A plan of theirs ended, and they have not put the word away (plan-word.ts). */
+  planEnd?: PlanEndWord;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
    *  with no limit) and the hardest level open. */
   access: { questionsLeft: number | null; maxDifficulty: number };
@@ -94,6 +101,8 @@ export interface PortalData {
   givenWork: boolean;
   /** Their school classes that meet on Zoom, each with its link and times. */
   meetings?: ClassMeeting[];
+  /** They sit in a school's class. */
+  inSchool?: boolean;
   /** Their school's time is nearly over, and they have no plan of their own: said on Today until put away. */
   schoolEnding?: SchoolEnding | null;
   /** An outside tutor's student, or one whose tutor is gone with homework still open: the menu has Homework

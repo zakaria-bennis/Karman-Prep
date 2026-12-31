@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { SCHOOL_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
+import type { EndedPlan } from "@/lib/portal/plan-word";
 import { affiliateAccess } from "@/lib/tutor-affiliate/rules";
 import type { PlanUsage } from "./access";
 import {
@@ -45,6 +46,8 @@ export * from "./plan-data";
 export { COUNTED_RUN_KINDS, countedQuestionIds, supabasePlanDataSource } from "./supabase-source";
 
 // ---------- Rules (pure) ----------
+
+const PRO = "pro";
 
 const isSubscriptionPlanId = (value: string | null): value is SubscriptionPlanId =>
   (SUBSCRIPTION_PLAN_IDS as readonly (string | null)[]).includes(value);
@@ -112,7 +115,10 @@ export function resolvePlan(input: {
   const now = input.now ?? new Date();
   const sources: PlanSource[] = [];
   const waiting: SeatWaits[] = [];
+  const over: EndedPlan[] = [];
   for (const sub of subscriptions) {
+    if (sub.userId === userId && sub.planId === PRO && sub.status === "canceled" && sub.canceledAt)
+      over.push({ planId: PRO, at: sub.canceledAt });
     if (sub.userId !== userId || !isSubscriptionActive(sub, now)) continue;
     if (!isSubscriptionPlanId(sub.planId)) {
       console.warn(
@@ -129,7 +135,13 @@ export function resolvePlan(input: {
     });
   }
   for (const grant of grants) {
-    if (grant.userId !== userId || !isGrantCurrent(grant, now)) continue;
+    if (grant.userId !== userId) continue;
+    if (!isGrantCurrent(grant, now)) {
+      const own = grant.source === "purchase" && grant.planId === "cohort" && !grant.revokedAt;
+      if (own && grant.expiresAt && Date.parse(grant.expiresAt) <= now.getTime())
+        over.push({ planId: "cohort", at: grant.expiresAt });
+      continue;
+    }
     const sponsor = grant.sponsorUserId;
     if (
       grant.source === "tutor-affiliate" &&
@@ -148,7 +160,11 @@ export function resolvePlan(input: {
       }).day;
     const satOver = purchase && !isPurchaseAccessOpen(satDay, now);
     const forHours = satOver && isPrivatePlan(grant.planId) && input.privateHoursLeft === true;
-    if (satOver && !forHours) continue;
+    if (satOver && !forHours) {
+      const at = grant.planId === "cohort" ? purchaseAccessEndsAt(satDay) : null;
+      if (at) over.push({ planId: "cohort", at });
+      continue;
+    }
     // a Cohort seat opens two weeks before its first class, or a month when paid in full
     const seat = grant.sourceRef ? input.depositSeats?.[grant.sourceRef] : undefined;
     const cohort = purchase && grant.planId === "cohort";
@@ -169,6 +185,7 @@ export function resolvePlan(input: {
           : grant.expiresAt,
       ...(sponsor ? { sponsorUserId: sponsor } : {}),
       ...(cohort ? { openedAt: openedAt(seat, grant.startsAt, now) } : {}),
+      ...(cohort && seat?.startDay ? { classStarts: seat.startDay } : {}),
     });
   }
   sources.sort((a, b) => compareGenerosity(a.planId, b.planId));
@@ -188,6 +205,13 @@ export function resolvePlan(input: {
         }
       : {}),
     ...(subscriptions.some((s) => s.userId === userId) ? { hadPlan: true as const } : {}),
+    ...(planIds.every((id) => id === "practice") &&
+    subscriptions.some((s) => s.userId === userId && s.planId === PRO && s.status === "past_due")
+      ? { proOverdue: true as const }
+      : {}),
+    ...(!planIds.length && over.length
+      ? { ended: over.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] }
+      : {}),
   };
 }
 

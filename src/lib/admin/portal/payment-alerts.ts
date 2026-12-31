@@ -42,6 +42,7 @@ const ENDS_PRO = new Set(["end-plan-failed", "plan-end-retry", "package-no-acces
 function about(a: PaymentAlert): string | null {
   const [front, id] = a.key.split(":");
   if (/^installment-/.test(front)) return `invoice:${id}`;
+  if (/^renewal-/.test(front)) return `invoice:${id}`;
   // "installments-kept:installments-ended:sub_1:99"
   if (/^installments-/.test(front)) return `plan:${/sub_[A-Za-z0-9_]+/.exec(a.key)?.[0] ?? id}`;
   if (front === "dispute") return `dispute:${id}`;
@@ -56,6 +57,9 @@ function doneSince(a: PaymentAlert, known: Known): boolean {
     const going = subscriptionsIn(a).filter((id) => known.renews.get(id) !== false);
     return going.length < (a.type === "second-pro" ? 2 : 1);
   }
+  // the plan it was for has ended, so there is nothing left to pay
+  if (a.type === "renewal-failed")
+    return subscriptionsIn(a).some((id) => known.renews.get(id) === false);
   if (ENDS_PRO.has(a.type)) {
     const student = studentIn(a);
     return !!student && known.studentRenews.get(student) === false;
