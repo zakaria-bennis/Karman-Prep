@@ -48,7 +48,7 @@ function Hours() {
 /** What a parent can do about one still to come: move or cancel a session, or say a class is missed. */
 function Change({ session, next = false }: { session: SessionView; next?: boolean }) {
   const { ask } = useParent();
-  const { thread, letters, writesTo } = useChild();
+  const { thread, letters, writesTo, firstName } = useChild();
   const look = next ? styles.glassBtn : kit.quiet;
   if (session.kind !== "1:1" && toldMissing([...thread, ...letters], session))
     return <span className={styles.told}>You told {writesTo ?? SUPPORT}</span>;
@@ -59,7 +59,7 @@ function Change({ session, next = false }: { session: SessionView; next?: boolea
         className={look}
         onClick={() => ask({ kind: "miss_class", sessionId: session.id })}
       >
-        Can&rsquo;t make it
+        {firstName} can&rsquo;t make it
       </button>
     );
   return (

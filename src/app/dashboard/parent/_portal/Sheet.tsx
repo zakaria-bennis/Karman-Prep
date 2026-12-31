@@ -36,14 +36,15 @@ export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () =>
 
   if (!child) return null;
   const session = ask?.sessionId ? child.upcoming.find((s) => s.id === ask.sessionId) : undefined;
-  // "Tomorrow" stands inside a sentence here; a weekday or a month keeps its capital
-  const when = session
-    ? `${dayWord(session.startsAt).replace(/^To(day|morrow)\b/, "to$1")}, ${timeOf(session.startsAt)}`
-    : "";
+  // inside a sentence: "today", "tomorrow", "on Friday", "on Jan 9"
+  const day = session ? dayWord(session.startsAt) : "";
+  const when = /^To(day|morrow)$/.test(day) ? day.toLowerCase() : `on ${day}`;
   const to = child.writesTo ? "tutor" : "support";
   const title: Record<SendKind, string> = {
     message: `Write to ${child.writesTo ?? SUPPORT}`,
-    miss_class: `Can\u2019t make ${when}`,
+    miss_class: session
+      ? `${child.firstName} can\u2019t make it ${when} at ${timeOf(session.startsAt)}`
+      : `${child.firstName} can\u2019t make it`,
   };
 
   const send = (asked: MessageAsk) => {

@@ -91,6 +91,22 @@ it("says a class will be missed without a note, but never sends an empty message
   expect(sendMessageInput.safeParse({ ...said, kind: "message" }).success).toBe(false);
 });
 
+it("says who can't make it, on the button and on the pop-up, and to what", () => {
+  const five = new Date();
+  five.setDate(five.getDate() + 1);
+  five.setHours(17, 0, 0, 0);
+  const upcoming = [{ ...classOf(1), id: "a", startsAt: five.toISOString() }];
+  page("cohort", { firstName: "Maya", upcoming }, <Schedule />);
+  expect(screen.getByRole("button", { name: "Maya can’t make it" })).toBeInTheDocument();
+  cleanup();
+  page(
+    "cohort",
+    { firstName: "Maya", upcoming },
+    <Sheet ask={{ kind: "miss_class", sessionId: "a" }} onClose={() => {}} />
+  );
+  expect(screen.getByText("Maya can’t make it tomorrow at 5:00 PM")).toBeInTheDocument();
+});
+
 it("shows the sessions after the twelfth", () => {
   page(
     "cohort",

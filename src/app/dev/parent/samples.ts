@@ -4,7 +4,7 @@
 // did not load, and two children for one parent.
 import type { DayLog, Student } from "@/app/dashboard/student/_portal/progressData";
 import { addDayKey } from "@/lib/dates/calendar-days";
-import { centralDay } from "@/lib/dates/test-day";
+import { centralDay, endOfCentralDay } from "@/lib/dates/test-day";
 import type { DayTask, DayView } from "@/lib/parent/today";
 import type { ChildPart, ChildView, ParentView, SessionView } from "@/lib/parent/view";
 
@@ -97,8 +97,11 @@ export type SampleCase = keyof typeof CASES;
 export const SAMPLE_CASES = Object.keys(CASES) as SampleCase[];
 
 const MS_HOUR = 3_600_000;
-const at = (days: number, hours = 0) =>
-  new Date(Date.now() + days * 24 * MS_HOUR + hours * MS_HOUR).toISOString();
+/** 5 PM Central on the day `days` from today: a class starts on the hour or the half hour. */
+const at = (days: number) =>
+  new Date(
+    endOfCentralDay(addDayKey(centralDay(), days - 1)).getTime() + 17 * MS_HOUR
+  ).toISOString();
 
 const task = (
   id: string,
@@ -175,14 +178,14 @@ const TAUGHT: Partial<Record<SampleCase, Partial<ChildView>>> = {
         moves: [],
         sessions: [
           { id: "s0", start: Date.parse(at(-3)), minutes: 60, focus: [], state: "done" },
-          { id: "s1", start: Date.parse(at(0, 3)), minutes: 60, focus: [], state: "booked" },
+          { id: "s1", start: Date.parse(at(1)), minutes: 60, focus: [], state: "booked" },
           { id: "s2", start: Date.parse(at(4)), minutes: 60, focus: [], state: "booked" },
         ],
       },
       tutor: { name: "Elena", clerkId: "sample-tutor", eventTypeId: 1 },
       satDay: null,
     },
-    upcoming: [session("s1", "1:1", at(0, 3)), session("s2", "1:1", at(4))],
+    upcoming: [session("s1", "1:1", at(1)), session("s2", "1:1", at(4))],
     past: [session("s0", "1:1", at(-3))],
     notes: [
       {
