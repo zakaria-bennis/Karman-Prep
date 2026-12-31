@@ -5,6 +5,7 @@ import "server-only";
  */
 import { questionOf } from "@/lib/chat/extras";
 import { questionText } from "@/lib/chat/shared";
+import { jobsInTrouble } from "@/lib/observability/jobs";
 import { NOTE_HOURS } from "@/lib/tutor-portal/rules";
 import { adb, DAY, fullName } from "./db";
 import { LOOK_BACK, day, facts, must, peopleBy, type Person } from "./needs-read";
@@ -166,11 +167,20 @@ const asWords = (type: string) => {
 
 export async function broken(): Promise<Need[]> {
   const db = adb();
-  const [emails, hooks] = await Promise.all([
-    must<{ id: string; kind: string; last_error: string | null; given_up_at: string }>(
+  const [emails, hooks, jobs] = await Promise.all([
+    must<{
+      id: string;
+      kind: string;
+      last_error: string | null;
+      given_up_at: string;
+      to: string | null;
+      subject: string | null;
+    }>(
       db
         .from("failed_emails")
-        .select("id, kind, last_error, given_up_at")
+        .select(
+          "id, kind, last_error, given_up_at, to:payload->>to, subject:payload->mail->>subject"
+        )
         .not("given_up_at", "is", null)
         .is("succeeded_at", null)
         .order("given_up_at", { ascending: false })
@@ -191,13 +201,25 @@ export async function broken(): Promise<Need[]> {
         .order("received_at", { ascending: false })
         .limit(500)
     ),
+    jobsInTrouble(),
   ]);
   return [
+    ...jobs.map((j) => ({
+      kind: "broken" as const,
+      id: `broken:job-${j.id}`,
+      title: `A background job ${j.state === "late" ? "stopped running" : "is failing"}`,
+      detail: j.name,
+      at: j.at,
+      late: true,
+      said: j.said,
+      page: "/admin/settings#jobs",
+    })),
     ...emails.map((e) => ({
       kind: "broken" as const,
       id: `broken:email-${e.id}`,
       title: "An email was not sent",
-      detail: `About ${EMAIL_WORDS[e.kind] ?? e.kind}`,
+      detail:
+        e.kind === "mail" ? `To ${e.to}: ${e.subject}` : `About ${EMAIL_WORDS[e.kind] ?? e.kind}`,
       at: e.given_up_at,
       late: true,
       said: e.last_error ?? "No reason was kept.",

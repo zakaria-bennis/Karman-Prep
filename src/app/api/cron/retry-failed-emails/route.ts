@@ -41,6 +41,7 @@ import { runDailyParentEmailsNow } from "@/lib/parent/daily-email-cron";
 import { runStudentEmailsNow } from "@/lib/student-email/cron";
 import { runParentAlertsNow } from "@/lib/parent/alerts-cron";
 import { runAssistantSweepNow } from "@/lib/message-assistant/sweep-cron";
+import { sendAgain } from "@/lib/mail/again";
 import { runMails } from "@/lib/mail/runs/run";
 import { runDueCalendars } from "@/lib/tutor-calendar/sync";
 import { runIntegrityJobNow } from "@/lib/integrity/job";
@@ -117,6 +118,9 @@ async function retryFailedEmails() {
           }
           break;
         }
+        case "mail":
+          await sendAgain(row.payload, row.created_at);
+          break;
         case "booking_reschedule": {
           const args = deserializeEmailArgs(row.payload, [
             "start",

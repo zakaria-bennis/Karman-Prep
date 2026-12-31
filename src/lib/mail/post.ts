@@ -8,6 +8,7 @@ import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin } from "@/lib/school/db";
 import type { Mail } from "./mail";
 import { sendMail } from "./send";
+import { tryLater } from "./again";
 import { SWITCHED, isMailId, type MailId } from "./switches";
 
 /** The emails that are on, and since when: nothing from before then is written about. A failed read throws. */
@@ -34,8 +35,8 @@ export interface Post {
   mail: Mail;
 }
 
-/** Sends one whose switch the caller has read. True when it went out now. Throws when the log or the provider
- *  refuses; the key stays taken then, so it is not tried again and again. */
+/** Sends one whose switch the caller has read. True when it went out now. One the provider refuses keeps its key
+ *  and waits to be tried again (again.ts); throws when the log refuses, or when it cannot wait either. */
 export async function post(p: Post): Promise<boolean> {
   if (!p.to) return false;
   const db = untypedAdmin();
@@ -43,24 +44,29 @@ export async function post(p: Post): Promise<boolean> {
   if (canStop) {
     const { data, error } = await db
       .from("mail_stops")
-      .select("user_id")
+      .select("mails")
       .eq("user_id", p.userId)
       .maybeSingle();
     if (error) throw new Error(`mail stops: ${error.message}`);
-    if (data) return false;
+    // no list: they stopped them all, with the link in one of them
+    if (data && (data as { mails: string[] | null }).mails?.includes(p.id) !== false) return false;
   }
   const key = `${p.id}:${p.about}:${p.userId ?? p.to.toLowerCase()}`;
   const { error } = await db.from("mail_log").insert({ key, mail: p.id, user_id: p.userId });
   if (error?.code === "23505") return false;
   if (error) throw new Error(`mail log: ${error.message}`);
+  const stop =
+    canStop && process.env.CRON_SECRET
+      ? stopLink(appUrl(), "updates", p.userId!, process.env.CRON_SECRET)
+      : undefined;
   let sent = false;
   try {
-    const stop =
-      canStop && process.env.CRON_SECRET
-        ? stopLink(appUrl(), "updates", p.userId!, process.env.CRON_SECRET)
-        : undefined;
     sent = await sendMail(p.to, p.mail, { stop });
     return sent;
+  } catch (e) {
+    console.error(`[mail] ${p.id} was refused`, e);
+    if (!(await tryLater({ id: p.id, key, to: p.to, mail: p.mail, stop }, e))) throw e;
+    return false;
   } finally {
     await db
       .from("mail_log")
@@ -96,6 +102,6 @@ export async function markSaid(p: Pick<Post, "id" | "about"> & { userId: string 
 export async function stopUpdates(userId: string): Promise<void> {
   const { error } = await untypedAdmin()
     .from("mail_stops")
-    .upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
+    .upsert({ user_id: userId, mails: null }, { onConflict: "user_id" });
   if (error) throw error;
 }
