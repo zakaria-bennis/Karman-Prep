@@ -114,15 +114,15 @@ describe("adding sessions one after another", () => {
 
 describe("a weekly session on Schedule", () => {
   const weeks = [session("a", "Leo", 1), session("b", "Leo", 8), session("far", "Leo", 71)];
-  const open = async () => {
+  const open = async (all = weeks, turn = "The week after") => {
     render(
-      <TutorProvider data={data(weeks)}>
+      <TutorProvider data={data(all)}>
         <Schedule onGo={vi.fn()} />
       </TutorProvider>
     );
     // tomorrow may be next week
     for (let i = 0; i < 2 && !screen.queryByText("Leo Test"); i++)
-      fireEvent.click(await screen.findByRole("button", { name: "The week after" }));
+      fireEvent.click(await screen.findByRole("button", { name: turn }));
     fireEvent.click(screen.getByText("Leo Test"));
     fireEvent.click(await screen.findByRole("button", { name: "Cancel session" }));
   };
@@ -135,10 +135,27 @@ describe("a weekly session on Schedule", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel 3 sessions" }));
     await waitFor(() =>
       expect(cancel).toHaveBeenCalledWith(
-        expect.objectContaining({ sessionId: "a", following: true })
+        expect.objectContaining({
+          sessionId: "a",
+          from: weeks[0].start,
+          count: 3,
+          following: true,
+        })
       )
     );
     await waitFor(() => expect(screen.queryByText("Leo Test")).toBeNull());
+  });
+
+  it("offers no later weeks once it has been held", async () => {
+    cancel.mockResolvedValue({ ok: true, value: ["held"] });
+    await open([session("held", "Leo", -8), session("b", "Leo", 13)], "The week before");
+    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel session" }));
+    await waitFor(() =>
+      expect(cancel).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sessionId: "held", count: 1, following: false })
+      )
+    );
   });
 
   it("is reached however far ahead it was set", async () => {

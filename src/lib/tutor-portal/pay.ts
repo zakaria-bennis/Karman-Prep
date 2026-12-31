@@ -142,6 +142,7 @@ export interface Payout {
   at: string;
   amount: number;
   sessions: number;
+  /** "failed": no money moved, and its sessions can be asked for again. */
   state: "paid" | "sending" | "failed";
 }
 

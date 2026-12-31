@@ -329,12 +329,23 @@ function Session({
   const door = !over && Date.parse(of.start) - now < DOOR_MS;
   const ahead = Date.parse(of.start) > now;
 
+  const others = sure && of.kind === "own" ? otherWeeks(of, sessions) : [];
+  // the weeks after one already held may have been held too: they are canceled from one still ahead
+  const later = ahead ? others.filter((x) => x.start > of.start && !x.noteSent).length : 0;
+  const all = following && later > 0;
+
   const cancel = async () => {
     setBusy(true);
     setError(null);
     const r = await (
       of.kind === "own"
-        ? actionCancelOwnSession({ sessionId: of.id, following, zone: zoneHere() })
+        ? actionCancelOwnSession({
+            sessionId: of.id,
+            from: new Date(of.start).toISOString(),
+            count: all ? later + 1 : 1,
+            following: all,
+            zone: zoneHere(),
+          })
         : actionCancelSession({ bookingId: of.id })
     ).catch(() => null);
     setBusy(false);
@@ -373,9 +384,6 @@ function Session({
         onMoved={onMoved}
       />
     );
-  const others = sure && of.kind === "own" ? otherWeeks(of, sessions) : [];
-  const later = others.filter((x) => x.start > of.start && !x.noteSent).length;
-  const all = following && later > 0;
   if (sure)
     return (
       <>

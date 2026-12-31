@@ -74,6 +74,7 @@ const EMBEDS: Record<string, Join> = {
   "bookings.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
   "bookings.sessions": { table: "sessions", many: false, local: "session_id", remote: "id" },
   "sessions.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
+  "class_attendance.sessions": oneOf("sessions", "session_id"),
   "sessions.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
   "calendar_feed_tokens.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "chat_channels.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
@@ -388,7 +389,11 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     /** The embed a filter's column is in ("quiz_runs.student_id"), or "" for the row itself. */
     const embedOf = (column: string) => {
       const dot = column.indexOf(".");
-      const name = dot > 0 && !column.includes("->") ? column.slice(0, dot) : "";
+      const said = dot > 0 && !column.includes("->") ? column.slice(0, dot) : "";
+      const name =
+        splitTop(columns)
+          .map(embedIn)
+          .find((e) => e?.name === said)?.table ?? said;
       return EMBEDS[`${table}.${name}`] ? name : "";
     };
     const read = (row: Row, column: string): unknown => {
@@ -396,7 +401,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       if (name) {
         const join = joinOf(table, name);
         const other = rows(join.table).find((r) => r[join.remote] === row[join.local]);
-        return other ? other[column.slice(name.length + 1)] : undefined;
+        return other ? other[column.slice(column.indexOf(".") + 1)] : undefined;
       }
       return column === "student_id" ? ownerOf(table, row) : valueAt(row, column);
     };

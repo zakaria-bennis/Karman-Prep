@@ -5,6 +5,7 @@ import type { Payout } from "./pay";
 
 interface Row {
   id: string;
+  /** "failed" says only that Stripe did not finish: the money may be on its way all the same (payout-actions.ts). */
   status: string;
   total_amount: number | string;
   net_amount: number | string | null;
@@ -12,6 +13,22 @@ interface Row {
   booking_ids: string[] | null;
   requested_at: string;
   paid_at: string | null;
+}
+
+interface Claimed {
+  id: string;
+  payout_status: string | null;
+  payout_request_id: string | null;
+}
+
+/** Where a failed request stands, by its sessions, as Pay shows them too: it did not go through only once every one of
+ *  them can be asked for again. */
+function stateOf(r: Row, sessions: ReadonlyMap<string, Claimed>): Payout["state"] {
+  if (r.status !== "failed") return r.status === "paid" ? "paid" : "sending";
+  const mine = (r.session_ids ?? []).map((id) => sessions.get(id));
+  if (!mine.length || mine.some((s) => !s)) return "sending";
+  const free = (s: Claimed) => s.payout_status === "pending" || s.payout_request_id !== r.id;
+  return mine.every((s) => free(s!)) ? "failed" : "sending";
 }
 
 /** Null when they can't be read. One taken back before any money moved is left out. */
@@ -27,12 +44,28 @@ export async function payoutsOf(db: SupabaseClient, tutorUserId: string): Promis
     console.error("[tutor] the payouts could not be read:", error.message);
     return null;
   }
-  return ((data ?? []) as Row[]).map((r) => ({
+  const all = (data ?? []) as Row[];
+  const unsure = [
+    ...new Set(all.flatMap((r) => (r.status === "failed" ? (r.session_ids ?? []) : []))),
+  ];
+  const sessions = new Map<string, Claimed>();
+  for (let i = 0; i < unsure.length; i += 150) {
+    const read = await db
+      .from("sessions")
+      .select("id, payout_status, payout_request_id")
+      .in("id", unsure.slice(i, i + 150));
+    if (read.error) {
+      console.error("[tutor] a payout's sessions could not be read:", read.error.message);
+      return null;
+    }
+    for (const s of (read.data ?? []) as Claimed[]) sessions.set(s.id, s);
+  }
+  return all.map((r) => ({
     id: r.id,
-    at: r.paid_at ?? r.requested_at,
+    at: (r.status === "paid" && r.paid_at) || r.requested_at,
     // what reached them, after any fee
     amount: Number(r.net_amount ?? r.total_amount),
     sessions: (r.session_ids?.length || r.booking_ids?.length) ?? 0,
-    state: r.status === "paid" ? "paid" : r.status === "failed" ? "failed" : "sending",
+    state: stateOf(r, sessions),
   }));
 }

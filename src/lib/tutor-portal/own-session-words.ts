@@ -1,5 +1,8 @@
 // What an outside tutor is told about who hears of a change to a session of their own. Pure.
 
+/** Kept in the mail log for each session whose move the family was emailed about, so a cancel right after is told too. */
+export const movedKey = (sessionId: string) => `own-moved:${sessionId}`;
+
 /** Who gets the email. "none": no address is saved. "off": these emails are switched off. */
 export interface Hears {
   student: boolean;

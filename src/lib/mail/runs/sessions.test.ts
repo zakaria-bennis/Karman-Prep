@@ -37,9 +37,14 @@ const session = (more: object) => ({
   no_show_at: null,
   ...more,
 });
-const run = (own: object[], tutor = "priya"): Run => ({
-  now: NOW,
-  since: min(-DAY),
+const run = (
+  own: object[],
+  tutor = "priya",
+  { log = [], reminded = [], ...more }: Record<string, never[]> = {},
+  now = NOW
+): Run => ({
+  now,
+  since: new Date(now.getTime() - DAY * 60_000).toISOString(),
   db: memorySupabase({
     users: [
       user("leo", "Leo", "America/New_York"),
@@ -61,6 +66,9 @@ const run = (own: object[], tutor = "priya"): Run => ({
       },
     ],
     tutor_own_sessions: own as Record<string, unknown>[],
+    mail_log: log,
+    session_reminder_log: reminded,
+    ...more,
   }).client as unknown as Run["db"],
 });
 const words = (d: { mail: Parameters<typeof drawMail>[0] }) => drawMail(d.mail).text;
@@ -108,7 +116,14 @@ describe("sessions an outside tutor adds", () => {
 
   it("writes to one student at most five times a day", async () => {
     const many = Array.from({ length: 9 }, (_, i) => session({ created_at: min(-20 - i) }));
-    expect(await sessions.studentOwnAdded(run(many))).toHaveLength(5);
+    const due = await sessions.studentOwnAdded(run(many));
+    expect(due).toHaveLength(5);
+    // the rest are dropped, not kept for when the first ones are a day old
+    const next = new Date(NOW.getTime() + (DAY - 24) * 60_000);
+    const later = await sessions.studentOwnAdded(run(many, "priya", {}, next));
+    const sent = new Set(due.map((d) => d.about));
+    expect(later.length).toBeGreaterThan(0);
+    expect(later.filter((d) => !sent.has(d.about))).toEqual([]);
   });
 });
 
@@ -131,7 +146,36 @@ describe("sessions an outside tutor cancels", () => {
   });
 });
 
+describe("one canceled right after it was added", () => {
+  const gone = () => [
+    session({ created_at: min(-12), canceled_at: min(-3) }),
+    session({ created_at: min(-12), canceled_at: min(-4) }),
+  ];
+  const say = async (more: object) =>
+    (await sessions.parentOwnCanceled(run(gone(), "priya", more as never))).length;
+
+  it("is told when they heard of it already, by a move or a reminder", async () => {
+    expect(await say({})).toBe(0);
+    n = 0;
+    expect(await say({ log: [{ key: "own-moved:s1" }] })).toBe(2);
+    n = 0;
+    expect(await say({ reminded: [{ item: "own:s2" }] })).toBe(2);
+    n = 0;
+    expect(await say({ log: [{ key: "own-moved:other" }] })).toBe(0);
+  });
+});
+
 describe("a session nobody came to", () => {
+  it("is one email for the session, though it was taken back and marked again", async () => {
+    const say = (no_show_at: string) => {
+      n = 0;
+      return sessions.studentOwnMissed(run([session({ starts_at: min(-300), no_show_at })]));
+    };
+    const [first] = await say(min(-200));
+    const [again] = await say(min(-20));
+    expect(again.about).toBe(first.about);
+  });
+
   it("is told once the tutor has had time to take it back", async () => {
     const held = { starts_at: min(-120) };
     const say = (more: object) => sessions.parentOwnMissed(run([session({ ...held, ...more })]));
@@ -139,5 +183,33 @@ describe("a session nobody came to", () => {
     const due = await say({ no_show_at: min(-15) });
     expect(due[0].mail.subject).toBe("Leo missed the session with Priya Test");
     expect(due).toHaveLength(2);
+  });
+});
+
+describe("a class the student missed", () => {
+  const due = async (endedDaysAgo: number) => {
+    const end = min(-endedDaysAgo * DAY - 60);
+    const of = {
+      class_attendance: [
+        { student_user_id: "leo", session_id: "c1", present: false, marked_at: min(-30) },
+      ],
+      sessions: [
+        {
+          id: "c1",
+          cohort_id: "g1",
+          tutor_id: "priya",
+          status: "completed",
+          scheduled_start: new Date(Date.parse(end) - 3_600_000).toISOString(),
+          scheduled_end: end,
+        },
+      ],
+    };
+    return (await sessions.missedClass(run([], "priya", of as never))).length;
+  };
+  it("is news for two days, whenever the marks are made", async () => {
+    expect(await due(0)).toBe(1);
+    expect(await due(1)).toBe(1);
+    expect(await due(2)).toBe(0);
+    expect(await due(9)).toBe(0);
   });
 });

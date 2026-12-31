@@ -6,10 +6,12 @@ import "server-only";
  */
 import { closedClassSeats } from "@/lib/plans/class-seat";
 import * as own from "../own-session";
+import { movedKey } from "@/lib/tutor-portal/own-session-words";
 import { sessionAt } from "../session-at";
 import * as say from "../student";
 import { tutorAbsent } from "../tutor-absent";
 import {
+  DAY,
   ago,
   dayOf,
   links,
@@ -47,19 +49,22 @@ const COLUMNS =
   "id, tutor_user_id, student_user_id, starts_at, minutes, join_url, created_at, canceled_at, no_show_at";
 type Stamp = "created_at" | "canceled_at" | "no_show_at";
 
-/** What one press did: the sessions it touched carry the same moment, the earliest session first. */
+/** What one press did: the sessions it touched carry the same moment, the earliest session first. A day further back
+ *  than what is written about, for the count of a day (capped). */
 async function presses({ db, now, since }: Run, stamp: Stamp): Promise<Own[][]> {
-  const all = await pages<Own>((from, to) =>
+  // a switch turned on today: nothing from before then was written, so nothing from then counts
+  const from = since > ago(now, DAY) ? since : ago(new Date(since), DAY);
+  const all = await pages<Own>((first, last) =>
     db
       .from("tutor_own_sessions")
       .select(COLUMNS)
-      .gte(stamp, since)
+      .gte(stamp, from)
       // a press just made may still be taken back
       .lte(stamp, stamp === "canceled_at" ? now.toISOString() : ago(now, SETTLE_MS))
       .order(stamp)
       .order("starts_at")
       .order("id")
-      .range(from, to)
+      .range(first, last)
   );
   const by = new Map<string, Own[]>();
   for (const s of all) {
@@ -69,14 +74,42 @@ async function presses({ db, now, since }: Run, stamp: Stamp): Promise<Own[][]> 
   return [...by.values()];
 }
 
-/** The first few presses about each student: a tutor trying things out doesn't fill an inbox. */
-function capped(all: Own[][]): Own[][] {
-  const count = new Map<string, number>();
-  return all.filter(([s]) => {
-    const n = (count.get(s.student_user_id) ?? 0) + 1;
-    count.set(s.student_user_id, n);
-    return n <= MOST_A_DAY;
+/** The presses to write about: a tutor trying things out doesn't fill an inbox. One with that many about the same
+ *  student in the day before it is dropped for good: what came before it never changes, so it isn't sent the next day. */
+function capped(all: Own[][], stamp: Stamp, since: string): Own[][] {
+  const at = ([s]: Own[]) => Date.parse(s[stamp]!);
+  return all.filter((press) => {
+    const before = all.filter(
+      (p) =>
+        p[0].student_user_id === press[0].student_user_id &&
+        at(p) < at(press) &&
+        at(p) > at(press) - DAY
+    );
+    return at(press) >= Date.parse(since) && before.length < MOST_A_DAY;
   });
+}
+
+/** Which of these the family was already written to about: a move is told at once (own-session-told.ts), and a
+ *  reminder may have gone out. */
+async function alreadyTold({ db }: Run, ids: readonly string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (const part of slices(ids)) {
+    const [moved, reminded] = await Promise.all([
+      rows<{ key: string }>(db.from("mail_log").select("key").in("key", part.map(movedKey))),
+      rows<{ item: string }>(
+        db
+          .from("session_reminder_log")
+          .select("item")
+          .in(
+            "item",
+            part.map((id) => `own:${id}`)
+          )
+      ),
+    ]);
+    for (const r of moved) out.add(r.key.slice(movedKey("").length));
+    for (const r of reminded) out.add(r.item.slice("own:".length));
+  }
+  return out;
 }
 
 interface Family {
@@ -134,12 +167,12 @@ const endOf = (s: Own) => new Date(Date.parse(s.starts_at) + s.minutes * MIN);
 /** One email for each press, to the student or to their parents. */
 async function each(
   run: Run,
-  all: Own[][],
+  left: Own[][],
   to: "student" | "parent",
-  stamp: Stamp,
+  /** What the email is about, once for each. */
+  about: (s: Own) => string,
   write: (p: own.OwnNews, press: Own[], zone: string | null, near: string | null) => Due["mail"]
 ): Promise<Due[]> {
-  const left = capped(all);
   const who = await families(run, left);
   return left.flatMap((press): Due[] => {
     const [s] = press;
@@ -154,7 +187,7 @@ async function each(
       const near =
         to === "student" ? f.tutor.time_zone : (f.student.time_zone ?? f.tutor.time_zone);
       return {
-        about: `${s.student_user_id}:${s[stamp]}`,
+        about: about(s),
         userId: r.userId,
         to: r.to,
         replyTo: f.tutor.email ?? undefined,
@@ -176,39 +209,59 @@ async function each(
   });
 }
 
+/** Canceled before the family would have heard that it was added. */
+const soon = (s: Own) => Date.parse(s.canceled_at!) - Date.parse(s.created_at) <= SETTLE_MS;
+
 const ownAdded =
   (to: "student" | "parent"): Reader =>
   async (run) => {
     const now = run.now.toISOString();
-    const all = (await presses(run, "created_at"))
+    // one taken back at once counts for nothing
+    const kept = (await presses(run, "created_at")).filter((press) =>
+      press.some((s) => !s.canceled_at || !soon(s))
+    );
+    const all = capped(kept, "created_at", run.since)
       .map((press) => press.filter((s) => !s.canceled_at && s.starts_at > now))
       .filter((press) => press.length > 0);
-    return each(run, all, to, "created_at", (p, press, zone, near) =>
-      own.ownAdded({
-        ...p,
-        weeks: press.length,
-        last: sessionAt(new Date(press.at(-1)!.starts_at), endOf(press.at(-1)!), zone, near).day,
-        joinUrl: press[0].join_url,
-        url: links.student(),
-      })
+    return each(
+      run,
+      all,
+      to,
+      (s) => `${s.student_user_id}:${s.created_at}`,
+      (p, press, zone, near) =>
+        own.ownAdded({
+          ...p,
+          weeks: press.length,
+          last: sessionAt(new Date(press.at(-1)!.starts_at), endOf(press.at(-1)!), zone, near).day,
+          joinUrl: press[0].join_url,
+          url: links.student(),
+        })
     );
   };
 
 const ownCanceled =
   (to: "student" | "parent"): Reader =>
   async (run) => {
-    const all = (await presses(run, "canceled_at"))
+    const gone = await presses(run, "canceled_at");
+    const told = await alreadyTold(
+      run,
+      gone.flat().flatMap((s) => (soon(s) ? [s.id] : []))
+    );
+    const all = gone
       .map((press) =>
         press.filter(
+          // still ahead when it was canceled, and they had heard of it, or were about to
           (s) =>
-            // still ahead when it was canceled, and there long enough for them to have heard of it
-            s.starts_at > s.canceled_at! &&
-            Date.parse(s.canceled_at!) - Date.parse(s.created_at) > SETTLE_MS
+            Date.parse(s.starts_at) > Date.parse(s.canceled_at!) && (!soon(s) || told.has(s.id))
         )
       )
       .filter((press) => press.length > 0);
-    return each(run, all, to, "canceled_at", (p, press) =>
-      own.ownCanceled({ ...p, later: press.length - 1, url: links.student() })
+    return each(
+      run,
+      capped(all, "canceled_at", run.since),
+      to,
+      (s) => `${s.student_user_id}:${s.canceled_at}`,
+      (p, press) => own.ownCanceled({ ...p, later: press.length - 1, url: links.student() })
     );
   };
 
@@ -217,9 +270,14 @@ const ownMissed =
   async (run) =>
     each(
       run,
-      (await presses(run, "no_show_at")).filter(([s]) => !s.canceled_at),
+      capped(
+        (await presses(run, "no_show_at")).filter(([s]) => !s.canceled_at),
+        "no_show_at",
+        run.since
+      ),
       to,
-      "no_show_at",
+      // taken back and marked again, it is still the same session
+      (s) => `session:${s.id}`,
       (p) => own.ownMissed(p)
     );
 
@@ -292,6 +350,9 @@ const absent =
 export const studentTutorAbsent = absent("student");
 export const parentTutorAbsent = absent("parent");
 
+/** Past this, "you missed class" is no news, whenever the marks were made. */
+const CLASS_NEWS_MS = 2 * DAY;
+
 /** A class the tutor marked them absent from, once the marks have settled and the class is over. */
 export const missedClass: Reader = async ({ db, now, since }) => {
   const marks = await rows<{
@@ -313,6 +374,7 @@ export const missedClass: Reader = async ({ db, now, since }) => {
       .gte("marked_at", since)
       .lte("marked_at", ago(now, SETTLE_MS))
       .lte("session.scheduled_end", now.toISOString())
+      .gte("session.scheduled_end", ago(now, CLASS_NEWS_MS))
       .not("session.cohort_id", "is", null)
       .neq("session.status", "cancelled")
       .limit(500)

@@ -146,15 +146,14 @@ export async function actionMoveOwnSession(
   const told = await tellMoved({
     tutor: a.tutor,
     studentUserId: a.session.studentId,
-    sessionId: a.session.id,
+    sessionIds: done.ids,
     from: a.session.start,
     to: a.start,
     minutes: a.session.minutes,
-    moved: done.moved,
     joinUrl: a.session.join,
   });
   revalidatePath("/tutor");
-  return { ok: true, value: { ...done, told } };
+  return { ok: true, value: { moved: done.ids.length, zoomLate: done.zoomLate, told } };
 }
 
 /** Whether a student's family is emailed when a session of theirs is added, canceled or marked missed. */
@@ -167,8 +166,14 @@ export async function actionOwnMails(raw: { studentClerkId: string }): Promise<D
   return mails ? { ok: true, value: mails } : { ok: false, error: "That couldn't be read." };
 }
 
-/** The weeks after it too, by the tutor's own clock. */
-const cancelInput = one.extend({ following: z.boolean(), zone });
+const cancelInput = one.extend({
+  /** When the page showed it, and how many it said would go: nothing nobody saw is canceled. */
+  from: z.string().datetime(),
+  count: z.number().int().min(1).max(200),
+  /** The weeks after it too, by the tutor's own clock. */
+  following: z.boolean(),
+  zone,
+});
 
 /** Cancels a session, or it and the same session in the weeks after. Answers which are off the Schedule. */
 export async function actionCancelOwnSession(
@@ -178,10 +183,19 @@ export async function actionCancelOwnSession(
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
   if (!parsed.success) return { ok: false, error: "That session wasn't found." };
-  const { sessionId, following, zone } = parsed.data;
+  const { sessionId, from, count, following, zone } = parsed.data;
   const session = await ownSessionById(caller.userId, sessionId);
-  const off = session && (await cancelOwnSessions({ ...caller, zone }, session, following));
-  if (!off?.length) return { ok: false, error: "That session wasn't found." };
+  if (!session) return { ok: false, error: "That session wasn't found." };
+  if (Date.parse(session.start) !== Date.parse(from)) return { ok: false, error: CHANGED };
+  // the weeks after one already held would take others that were held, and still owe a status
+  if (following && Date.parse(session.start) <= Date.now())
+    return {
+      ok: false,
+      error: "This session has already started. Cancel the later weeks from the next one.",
+    };
+  const off = await cancelOwnSessions({ ...caller, zone }, session, following, count);
+  if (off === "changed") return { ok: false, error: CHANGED };
+  if (off === "failed") return { ok: false, error: "That didn't cancel. Try again." };
   calendarSoon(caller.userId);
   revalidatePath("/tutor");
   return { ok: true, value: off };
