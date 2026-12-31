@@ -124,7 +124,7 @@ function dayOf(done: number): DayView {
     of: tasks.length,
     minutesLeft: done === tasks.length ? 0 : (tasks.length - done) * 10,
     rest: false,
-    week: { done: 4 + done, given: 12 },
+    week: { done: 4 + done, given: 12, late: 0 },
     failed: false,
   };
 }

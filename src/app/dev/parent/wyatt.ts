@@ -203,7 +203,7 @@ export function wyattView(asked: string | undefined): ParentView {
       of: 4,
       minutesLeft: 10,
       rest: false,
-      week: { done: 11, given: 14 },
+      week: { done: 11, given: 14, late: 0 },
       failed: false,
     },
     skills: [

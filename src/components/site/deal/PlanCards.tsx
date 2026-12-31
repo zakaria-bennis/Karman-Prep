@@ -345,6 +345,12 @@ export default function PlanCards({
               </small>
             </p>
           </div>
+        ) : p.closed ? (
+          <div className="pz-when">
+            <p>
+              <small>{p.closed}</small>
+            </p>
+          </div>
         ) : null}
         {owned === p.id ? (
           <p className="pz-yours">{words.yours.replace("{plan}", p.name)}</p>

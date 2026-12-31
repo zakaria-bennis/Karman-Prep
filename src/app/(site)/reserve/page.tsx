@@ -33,6 +33,10 @@ export default async function ReservePage({
 }) {
   // the SAT picked on the Pricing card
   const { sat } = await searchParams;
+  // with no cohort open there is nothing to reserve (the server refuses too): no months, no "Not sure
+  // yet", only the way to talk to Karman. Said before anyone is asked to make an account for it
+  const programs = openPrograms(new Date());
+  if (!programs.length) return <Notice {...RESERVE.closed} />;
   const me = await reserveProfile();
   if (!me) {
     // No account: Get started, then back here.
@@ -57,10 +61,6 @@ export default async function ReservePage({
   if (first) return <Notice {...first} />;
   const already = me.who === "parent" ? null : await seatAlready(me.clerkId).catch(unread);
   if (already) return <Notice {...already} />;
-  // with no cohort open there is nothing to reserve (the server refuses too): no months, no "Not sure
-  // yet", only the way to talk to Karman
-  const programs = openPrograms(new Date());
-  if (!programs.length) return <Notice {...RESERVE.closed} />;
   const seat = await openReservation(me.clerkId);
   const paying = me.who === "parent" && !seat ? await parentPaying(me.clerkId).catch(unread) : null;
   // a parent coming back to a seat for a student with hours to use hears it before the way to pay

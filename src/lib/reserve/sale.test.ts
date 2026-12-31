@@ -218,7 +218,7 @@ describe("the first payment for a seat", () => {
   it('"Not sure yet" sells while a cohort is open, never once the last has closed', async () => {
     at(FIRST_ENDS + H); // the first closed; June open
     expect(await checkoutReservation(seat("undecided"), KID)).toMatchObject({ ok: true });
-    at(Date.parse("2027-03-30T05:30:00Z")); // June closed at midnight Central (CDT): none open
+    at(Date.parse("2028-03-28T05:30:00Z")); // the last one closed at midnight Central (CDT)
     expect(await checkoutReservation(seat("undecided"), KID)).toEqual({
       ok: false,
       error: "closed",
@@ -245,7 +245,7 @@ describe("the payment page after registration closes", () => {
   it('"Not sure yet" with no cohort open: not shown', async () => {
     start({ program_id: "undecided" });
     m.retrieve.mockResolvedValue(open);
-    at(Date.parse("2027-03-30T05:30:00Z"));
+    at(Date.parse("2028-03-28T05:30:00Z"));
     expect(await paymentFor(SEAT)).toBeNull();
   });
 

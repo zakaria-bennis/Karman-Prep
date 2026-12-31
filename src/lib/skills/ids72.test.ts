@@ -53,7 +53,6 @@ describe("the skill list", () => {
       "src/components/quiz-flows/SkillWindows.tsx",
       "src/app/dashboard/student/_portal/rewardsData.ts",
       "src/app/dashboard/student/_portal/progressData.ts",
-      "src/app/dashboard/parent/_portal/Home.tsx",
       "src/app/school/report/[classId]/page.tsx",
       "src/app/admin/bank/page.tsx",
     ]) {

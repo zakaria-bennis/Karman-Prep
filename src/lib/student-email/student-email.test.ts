@@ -59,7 +59,7 @@ describe("what the student's email says", () => {
       ],
       minutes: 30,
       // Slope was carried from Monday and done today: one task, not two
-      week: { done: 1, given: 2 },
+      week: { done: 1, given: 2, late: 0 },
       win: null,
       daysLeft: 53,
     });

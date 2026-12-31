@@ -91,7 +91,7 @@ function proState(s: Standing): { word: string; tone: Tone } {
   }
 }
 
-/** The guarantee in a word, for Home: the state this page opens with. Null without one. */
+/** The guarantee in a word, for the line on a phone's Progress: the state this page opens with. Null without one. */
 export function guaranteeState(
   child: Pick<ChildView, "guarantee" | "promise" | "pro" | "failed">
 ): { word: string; tone: Tone } | null {

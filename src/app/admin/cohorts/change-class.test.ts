@@ -1,0 +1,115 @@
+// Changing and closing a class: what is refused, and that the days follow a new tutor. Invented people.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { memorySupabase } from "@/test/memory-supabase";
+
+const t = vi.hoisted(() => ({
+  db: null as unknown as { client: unknown },
+  changed: vi.fn(),
+  closed: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("@/lib/auth/admin-guard", () => ({
+  AdminRequiredError: class extends Error {},
+  requireAdmin: async () => ({ userId: "boss" }),
+}));
+vi.mock("@/lib/admin/portal/db", () => ({ adb: () => t.db.client }));
+vi.mock("@/lib/admin/portal/activity", () => ({ logAdmin: vi.fn() }));
+vi.mock("../people/actions", () => ({ placeInClass: vi.fn() }));
+vi.mock("@/lib/classes/tell-tutor", () => ({
+  tellTutorChanged: t.changed,
+  tellTutorClosed: t.closed,
+  tellTutorGiven: vi.fn(),
+}));
+
+import { closeClass, saveClass } from "./class-actions";
+
+const CLASS = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
+const THEO = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5c";
+const NINA = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5d";
+const day = (id: string, tutor_id: string, on: string, cohort_id: string | null) => ({
+  id,
+  cohort_id,
+  tutor_id,
+  scheduled_start: `${on}T23:00:00.000Z`,
+  scheduled_end: `${on}T23:59:00.000Z`,
+  status: "scheduled",
+});
+const form = {
+  cohortId: CLASS,
+  name: "Cohort 1200 to 1400",
+  tutorId: THEO,
+  satDate: "2027-05-01",
+  seats: 6,
+};
+let tables: Record<string, Record<string, unknown>[]>;
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2027-03-02T18:00:00Z"), toFake: ["Date"] });
+  vi.clearAllMocks();
+  tables = {
+    cohorts: [
+      {
+        id: CLASS,
+        name: "Cohort",
+        status: "forming",
+        sat_date: "2027-05-01",
+        tutor_user_id: THEO,
+        max_size: 6,
+        ended_at: null,
+        archived_at: null,
+      },
+    ],
+    cohort_members: [{ cohort_id: CLASS, user_id: "maya", left_at: null }],
+    sat_dates: [{ test_date: "2027-05-01" }, { test_date: "2027-03-06" }],
+    sessions: [
+      day("past", THEO, "2027-03-01", CLASS),
+      day("next", THEO, "2027-03-08", CLASS),
+      day("other", NINA, "2027-03-09", null),
+    ],
+    bookings: [],
+  };
+  t.db = memorySupabase(tables as never) as never;
+});
+
+describe("changing a class", () => {
+  it("gives the new tutor the days still to come, never one that was held", async () => {
+    expect(await saveClass({ ...form, tutorId: NINA })).toMatchObject({ ok: true });
+    expect(tables.sessions.map((s) => s.tutor_id)).toEqual([THEO, NINA, NINA]);
+    expect(t.changed).toHaveBeenCalledWith(CLASS, THEO);
+  });
+
+  it("is refused when the new tutor teaches then", async () => {
+    tables.sessions[2].scheduled_start = "2027-03-08T23:30:00.000Z";
+    tables.sessions[2].scheduled_end = "2027-03-09T00:30:00.000Z";
+    expect(await saveClass({ ...form, tutorId: NINA })).toMatchObject({ ok: false });
+    expect(tables.cohorts[0].tutor_user_id).toBe(THEO);
+    expect(t.changed).not.toHaveBeenCalled();
+  });
+
+  it("is refused for an SAT before a class day still to come, and one that is not official", async () => {
+    expect(await saveClass({ ...form, satDate: "2027-03-06" })).toMatchObject({ ok: false });
+    expect(await saveClass({ ...form, satDate: "2027-05-08" })).toEqual({
+      ok: false,
+      error: "That is not an official SAT date.",
+    });
+  });
+});
+
+describe("closing a class", () => {
+  it("is refused while a student is in it", async () => {
+    expect(await closeClass({ cohortId: CLASS })).toEqual({
+      ok: false,
+      error: "Place its students in another class first.",
+    });
+    expect(tables.cohorts[0].archived_at).toBeNull();
+  });
+
+  it("takes its coming days off and tells the tutor", async () => {
+    tables.cohort_members[0].left_at = "2027-03-01T00:00:00Z";
+    expect(await closeClass({ cohortId: CLASS })).toMatchObject({ ok: true });
+    expect(tables.cohorts[0].archived_at).not.toBeNull();
+    expect(tables.sessions.map((s) => s.status)).toEqual(["scheduled", "cancelled", "scheduled"]);
+    expect(t.closed).toHaveBeenCalledWith(CLASS);
+  });
+});

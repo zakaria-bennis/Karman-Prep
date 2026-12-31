@@ -174,3 +174,24 @@
 .more > p span {
   opacity: 0.8;
 }
+
+/* paid, and no class yet: when it starts, and what to do until then */
+.waiting {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (max-width: 959px) {
+  .waiting {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+    text-align: left;
+    text-wrap: wrap;
+  }
+}

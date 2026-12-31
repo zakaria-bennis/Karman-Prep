@@ -23,7 +23,7 @@ export interface StudentEmail {
   /** All of them together, to the nearest five. */
   minutes: number;
   /** This week's tasks, Sunday to today. */
-  week: { done: number; given: number };
+  week: { done: number; given: number; late: number };
   win: string | null;
   /** Days until their SAT, when they gave a date. */
   daysLeft: number | null;

@@ -95,14 +95,16 @@ describe("Back in the parent portal", () => {
   });
 
   it("leaves a day's step to the server's own navigation, so the day arrives", async () => {
-    window.history.replaceState(null, "", "/dashboard/parent");
+    window.history.replaceState(null, "", "/dashboard/parent?page=progress");
     const start = window.history.length;
-    render(<Portal data={sampleView("usual", undefined)} asked={null} />);
+    render(<Portal data={sampleView("usual", undefined)} asked="progress" />);
     await act(
-      async () => void fireEvent.click(screen.getAllByRole("button", { name: /Details/ })[0])
+      async () => void fireEvent.click(screen.getAllByRole("button", { name: /Open this day/ })[0])
     );
-    expect(push).toHaveBeenCalledWith("/dashboard/parent?page=day", { scroll: false });
+    expect(push).toHaveBeenCalledWith(expect.stringMatching(/\?page=day&day=\d{4}-\d\d-\d\d$/), {
+      scroll: false,
+    });
     expect(window.history.length).toBe(start);
-    expect(window.location.search).toBe("");
+    expect(window.location.search).toBe("?page=progress");
   });
 });

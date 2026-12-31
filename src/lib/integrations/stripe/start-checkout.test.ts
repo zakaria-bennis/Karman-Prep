@@ -83,7 +83,6 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
-
 import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { cancelPath, startCheckout } from "./start-checkout";
 

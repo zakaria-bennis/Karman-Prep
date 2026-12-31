@@ -37,6 +37,7 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
     case "payment":
       return <PaymentBody need={need} onGone={onGone} />;
     case "private":
+    case "class":
     case "pay":
     case "paused":
       return <OwedBody need={need} />;

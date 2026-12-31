@@ -7,13 +7,14 @@
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { clock } from "@/app/dashboard/student/_portal/progressStats";
 import { outOf } from "@/components/portal-kit/format";
-import { Pill, Stat, Stats } from "@/components/portal-kit/kit";
+import { Pill, Stat, Stats, kit } from "@/components/portal-kit/kit";
 import { examOn, mendedLine, withEarly } from "@/lib/parent/today";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { Empty, Piece } from "./bits";
 import { useChild, useParent } from "./context";
-import { DayTasks } from "./TodayCard";
+import { DayTasks } from "./DayTasks";
 import styles from "./styles";
+import { useRemind } from "./useRemind";
 
 /** "Thursday, November 12" for a day key (kept here so the page does not carry the report builder's skill
  *  catalog). */
@@ -68,6 +69,18 @@ function DayNav({
   );
 }
 
+/** A text to the child, while today still has work waiting (the one press the program page tells of). */
+function Remind() {
+  const { day, firstName } = useChild();
+  const remind = useRemind(firstName, day.minutesLeft);
+  if (day.failed || day.rest || day.tasks.every((t) => t.state !== "todo")) return null;
+  return (
+    <button type="button" className={`${kit.go} ${styles.fill}`} onClick={remind}>
+      Remind {firstName}
+    </button>
+  );
+}
+
 /** `coming`: the day just asked for, until the server's answer is here. */
 export function Day({ coming, onDay }: { coming: string | null; onDay: (day: string) => void }) {
   const child = useChild();
@@ -86,6 +99,7 @@ export function Day({ coming, onDay }: { coming: string | null; onDay: (day: str
           <>
             <Piece title="Work" className={styles.dayWork}>
               <DayTasks tasks={child.day.tasks} />
+              <Remind />
             </Piece>
             {/* nothing done yet: nothing will stand beside it, so it has the whole width at once */}
             {child.day.tasks.every((t) => t.state !== "done") && <div className={styles.daySide} />}
@@ -119,6 +133,7 @@ export function Day({ coming, onDay }: { coming: string | null; onDay: (day: str
 
       <Piece title="Work" className={styles.dayWork}>
         {failed ? <DidntLoad inline /> : <DayTasks tasks={tasks} past={!r.isToday} />}
+        {r.isToday && <Remind />}
       </Piece>
 
       <div className={styles.daySide}>

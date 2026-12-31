@@ -4,7 +4,7 @@
  */
 import "server-only";
 import { after } from "next/server";
-import { placementPending } from "./placement-pending";
+import { placementPending, seatFacts } from "./placement-pending";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import type { StudentAccount, StudentContext } from "@/lib/student/context";
@@ -54,7 +54,7 @@ import { countsOf } from "./challenge-counts";
 import { loadRewards } from "./rewards";
 import { owesCoins, payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/admin";
-import { orNone, quiet, rows as rowsOf } from "./safe-reads";
+import { orNone, quiet, rows as rowsOf, unreadOf } from "./safe-reads";
 import { finishedRuns, startStudentRows, type StudentRows } from "./student-rows";
 import { loadSchedule } from "./schedule";
 import { levelCheckScores, scoredExams } from "./predicted";
@@ -634,7 +634,7 @@ export async function loadPortalData(
     viewer: ctx.clerkId,
     plan,
     planId: ctx.plan.id,
-    ...(ctx.cohortOpens ? { cohortOpens: ctx.cohortOpens } : {}),
+    ...seatFacts(ctx, today),
     ...(ctx.hadPlan ? { hadPlan: ctx.hadPlan } : {}),
     access,
     email: ctx.email,
@@ -659,6 +659,7 @@ export async function loadPortalData(
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
     workshops,
     meetings: ctx.meetings,
+    inSchool: ctx.inSchool,
     schoolEnding: endingToSay(ctx.schoolEnds ?? null, today, settings?.prefs?.[ENDING_SEEN]),
     skills,
     student: sittings ? { ...student, sittings } : student,
@@ -682,18 +683,4 @@ export async function loadPortalData(
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
     ...unreadOf(early.unread, drawSittings?.failed ?? false, rewards.failed, homework?.failed),
   };
-}
-
-/** The parts whose read failed, for the screens to say so (absent when all were read). */
-function unreadOf(
-  told: ReadonlySet<Unread>,
-  mistakes: boolean,
-  rewards: boolean | undefined,
-  homework: boolean | undefined
-): { unread?: Unread[] } {
-  const all: Unread[] = [...told];
-  if (mistakes) all.push("mistakes");
-  if (rewards) all.push("rewards");
-  if (homework) all.push("homework");
-  return all.length ? { unread: all } : {};
 }
