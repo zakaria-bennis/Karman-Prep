@@ -87,9 +87,15 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       : Promise.resolve(null),
     student && (privatePlan || p.tutor) ? tutorChoices() : Promise.resolve([]),
   ]);
-  const paid = p.charges.reduce((t, c) => t + c.amount, 0);
+  const paid =
+    p.charges.reduce((t, c) => t + c.amount, 0) + p.hourPurchases.reduce((t, h) => t + h.amount, 0);
   const refunded = p.refunds.reduce((t, r) => t + r.amount, 0);
   const g = p.guarantee;
+  // the plan in force: a 12-month one ends, and so does a canceled one
+  const inForce = p.plan.subscription;
+  const planEnds = inForce?.cancelAt ?? inForce?.currentPeriodEnd ?? p.plan.grant?.expiresAt;
+  const renews =
+    !!inForce && inForce.billingTerm !== "year" && !inForce.cancelAtPeriodEnd && !inForce.cancelAt;
   const sub = p.subscriptions.find((s) => s.status === "active" || s.status === "past_due") ?? null;
   const comps = p.grants.filter((gr) => gr.source === "admin" && !gr.revokedAt);
 
@@ -217,10 +223,10 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   title={p.planLabel}
                   detail={SOURCE[p.plan.source] ?? p.plan.source}
                   end={
-                    sub?.currentPeriodEnd ? (
-                      <span className={ui.note}>Renews {day(sub.currentPeriodEnd)}</span>
-                    ) : p.plan.grant?.expiresAt ? (
-                      <span className={ui.note}>Ends {day(p.plan.grant.expiresAt)}</span>
+                    planEnds ? (
+                      <span className={ui.note}>
+                        {renews ? "Renews" : "Ends"} {day(planEnds)}
+                      </span>
                     ) : undefined
                   }
                 />

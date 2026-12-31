@@ -200,6 +200,8 @@ export type Need = Base &
         claimId: string;
         facts: Fact[];
         report: string;
+        /** Which report this is (its file's sha-256): an approval names the one he looked at. */
+        sha: string;
         page: string;
         /** The automatic check did not pass: approving needs what he checked by hand. */
         needsNote: boolean;

@@ -303,7 +303,7 @@ function ClaimBody({ need, onGone }: { need: Of<"claim">; onGone: Done }) {
               aria-busy={busy === "approve" || undefined}
               onClick={() =>
                 settle(
-                  { do: "approve", claimId: need.claimId, note },
+                  { do: "approve", claimId: need.claimId, note, report: need.sha },
                   "Approved. The refund is next, on their claim."
                 )
               }

@@ -47,7 +47,12 @@ const input = z.object({
       email: z.string().trim().toLowerCase().email().optional(),
       person: uuid.optional(),
     }),
-    z.object({ do: z.literal("approve"), claimId: uuid, note: z.string().max(2000) }),
+    z.object({
+      do: z.literal("approve"),
+      claimId: uuid,
+      note: z.string().max(2000),
+      report: z.string().regex(/^[0-9a-f]{64}$/, "Unknown report."),
+    }),
     z.object({ do: z.literal("reject"), claimId: uuid, reason: z.string().max(2000) }),
     z.object({
       do: z.literal("score"),
@@ -150,7 +155,11 @@ async function work(id: string, how: How, admin: AdminUser): Promise<SettleResul
       return how.email ? crmAddNote({ key: how.email, body: how.note }) : { ok: true };
     }
     case "approve":
-      return actionApproveScholarship({ claimId: how.claimId, note: how.note });
+      return actionApproveScholarship({
+        claimId: how.claimId,
+        note: how.note,
+        report: how.report,
+      });
     case "reject":
       return actionRejectScholarship({ claimId: how.claimId, reason: how.reason });
     case "score": {

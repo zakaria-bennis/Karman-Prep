@@ -233,6 +233,31 @@ describe("finished homework", () => {
     await expect(loadClasses("s1", [cls])).rejects.toThrow("school_assignments down");
   });
 
+  it("opens for a school of 400 students, asking for 100 of them at a time", async () => {
+    tables.school_seats = Array.from({ length: 400 }, (_, i) => ({
+      ...seat(i, `u${i}`),
+      joined_at: "2026-11-01T00:00:00Z",
+      student: { id: `u${i}`, clerk_id: `k${i}`, first_name: `S${i}`, last_name: "", email: null },
+    }));
+    tables.school_nudges = [
+      { school_id: "s1", student_user_id: "u399", created_at: "2026-11-19T00:00:00Z" },
+    ];
+    longest = 0;
+    const cls = {
+      id: "c1",
+      name: "Period 3",
+      joinCode: "X",
+      meeting: null,
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "",
+    };
+    const { classes } = await loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"));
+    expect(classes[0].students).toHaveLength(400);
+    expect(classes[0].students.at(-1)!.nudgedAt).toBe("2026-11-19T00:00:00Z");
+    expect(longest).toBe(100);
+  });
+
   it("a failed practice read fails the page, never files the class as idle", async () => {
     tables.school_seats = [
       {

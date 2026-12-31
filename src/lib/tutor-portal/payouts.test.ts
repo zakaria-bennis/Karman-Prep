@@ -10,7 +10,8 @@ const request = (
   id: string,
   status: string,
   session_ids: string[],
-  stripe_transfer_id: string | null = null
+  stripe_transfer_id: string | null = null,
+  notes: string | null = null
 ) => ({
   id,
   status,
@@ -22,6 +23,7 @@ const request = (
   requested_at: "2027-01-05T18:00:00Z",
   paid_at: null,
   stripe_transfer_id,
+  notes,
 });
 const session = (id: string, payout_status: string, payout_request_id: string | null) => ({
   id,
@@ -73,4 +75,12 @@ it("says what the sessions under it say", async () => {
   // the session rows on the same page
   for (const s of sessions.slice(0, 2))
     expect(payStateOf({ ...s, pay_approved_at: null, pay_held_at: null }, false)).toBe("sending");
+});
+
+it("keeps one Stripe never answered for on its way, until the bank sends it back", async () => {
+  const at = [session("s1", "approved", "r1")];
+  const one = (notes: string) => states([request("r1", "failed", ["s1"], "tr_1", notes)], at);
+  expect(await one("payout_unclear: timed out (transfer_id=tr_1)")).toEqual({ r1: "sending" });
+  expect(await one("payout_failed: no such bank (transfer_id=tr_1)")).toEqual({ r1: "stopped" });
+  expect(await one("payout failed: closed")).toEqual({ r1: "stopped" });
 });

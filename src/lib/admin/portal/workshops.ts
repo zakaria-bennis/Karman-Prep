@@ -149,12 +149,13 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
   return { ahead: list, past: ((past.data ?? []) as EventRow[]).map(drawn), hosts };
 }
 
-/** The workshops of the next two weeks that cannot run yet: no teacher, or no link. */
+/** The workshops of the next two weeks that cannot run yet: no teacher, or no link. Throws when the calendar
+ *  could not be read, so Today says so. */
 export async function workshopsToSet(
   now = Date.now()
 ): Promise<{ list: AdminWorkshop[]; hosts: WorkshopsData["hosts"] }> {
   const all = await loadWorkshops(now);
-  if (!all) return { list: [], hosts: [] };
+  if (!all) throw new Error("the workshops could not be read");
   return {
     list: all.ahead.filter(
       (w) => !w.cancelled && (!w.hostId || !w.joinUrl) && Date.parse(w.startsAt) < now + 14 * DAY

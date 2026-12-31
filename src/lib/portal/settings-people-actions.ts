@@ -62,6 +62,7 @@ export async function actionPeople(
         .eq("student_user_id", who.student.id)
         .is("removed_at", null),
     ]);
+    if (seats.error) throw seats.error;
     const classes = ((seats.data ?? []) as SeatRow[]).flatMap((row) => {
       const cls = one(row.class);
       const school = one(cls?.school ?? null);

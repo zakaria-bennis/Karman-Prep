@@ -15,10 +15,9 @@ import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import { recordingWords } from "@/app/dashboard/student/_portal/Recording";
 import { Meter, Pill, Stat, kit } from "@/components/portal-kit/kit";
-import { joinOpen } from "@/lib/parent/join-window";
 import type { FamilyMessage } from "@/lib/parent/messages-model";
 import type { SessionView } from "@/lib/parent/view";
-import { Empty, NextSession, Piece, dayWord, timeOf } from "./bits";
+import { Empty, NextSession, Piece, dayWord, timeOf, useChildNow } from "./bits";
 import { useChild, useParent } from "./context";
 import styles from "./styles";
 
@@ -139,7 +138,7 @@ function After({ session }: { session: SessionView }) {
 const MOST = 12;
 
 export function Schedule() {
-  const child = useChild();
+  const child = useChildNow();
   const { ask, still } = useParent();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [shown, setShown] = useState(MOST);
@@ -230,12 +229,7 @@ export function Schedule() {
       data-hours={child.hours || child.failed.includes("hours") ? "" : undefined}
     >
       {next ? (
-        <NextSession
-          big
-          session={next}
-          // while it runs there is nothing to move: Join is the one thing to press
-          actions={joinOpen(next.startsAt, next.endsAt) ? null : <Change session={next} next />}
-        />
+        <NextSession big session={next} actions={<Change session={next} next />} />
       ) : (
         sessions
       )}

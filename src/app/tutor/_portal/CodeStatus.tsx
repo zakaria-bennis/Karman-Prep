@@ -329,7 +329,11 @@ export function CodeStatus({
       problem(
         `${a?.error ?? "The homework wasn't set."} ${how === "copy" ? "Only the words were copied." : "Nothing was sent."}`
       );
-    else setSet(setting);
+    else {
+      setSet(setting);
+      // the email keeps naming what was set: read again, the student's page would offer other skills
+      setPicked(homework);
+    }
     return !!a?.ok;
   };
   const andHomework = homework.length > 0 ? " The homework is set." : "";

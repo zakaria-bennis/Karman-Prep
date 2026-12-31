@@ -22,8 +22,8 @@ vi.mock("./tutorData", async (real) => ({
 
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { skillTitle } from "@/lib/tutor-portal/status";
-import { askOwnStatus } from "./askStatus";
 import { actionAssign } from "./actions";
+import { askOwnStatus } from "./askStatus";
 import {
   actionKeepCodeDraft,
   actionKeepCodeStatus,
@@ -404,4 +404,27 @@ it("shows it as sent when the provider had it already", async () => {
   expect(await screen.findByText("The words that went out weren't kept.")).toBeInTheDocument();
   expect(screen.getByLabelText("Your words here, not sent")).toHaveValue("Mine.");
   expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+});
+
+it("keeps naming the homework it set once the student's page is read again", async () => {
+  vi.mocked(actionAssign).mockResolvedValue({ ok: true } as never);
+  // copied, and the note of it not kept: it is still one to send
+  vi.mocked(actionKeepCodeStatus).mockResolvedValueOnce({ ok: false, error: "Not kept." });
+  Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } });
+  const names = SKILLS72.slice(0, 6).map((k) => k.name);
+  const v = student(null);
+  const missed = names.flatMap((skill) => Array(3).fill({ skill, right: false, seconds: 60 }));
+  Object.assign(v, { clerkId: "k-own" });
+  v.student = { ...v.student, days: 10, sittings: [{ day: 10, asked: missed }] } as never;
+  const onKept = vi.fn();
+  const { rerender } = render(<CodeStatus v={v} onKept={onKept} />);
+  const before = words();
+  expect(before).toContain(skillTitle(names[0]));
+  fireEvent.click(screen.getByRole("button", { name: "Copy it" }));
+  await vi.waitFor(() => expect(onKept).toHaveBeenCalled());
+  const homework = names.slice(0, 3).map((title) => ({ title, state: "open", mine: true }));
+  rerender(<CodeStatus v={{ ...v, homework } as never} onKept={onKept} />);
+  const pressed = screen.getAllByRole("button", { pressed: true }).map((b) => b.textContent);
+  expect(pressed).toEqual(names.slice(0, 3));
+  for (const name of names.slice(3)) expect(words()).not.toContain(skillTitle(name));
 });

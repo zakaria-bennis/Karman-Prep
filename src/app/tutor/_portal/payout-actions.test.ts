@@ -218,6 +218,54 @@ describe("actionRequestPayout", () => {
     );
   });
 
+  it("a bank payout refused after the transfer tells the founder, and is never requested again", async () => {
+    stripe.createPayoutFromConnectedAccount.mockRejectedValueOnce(
+      stripeError("StripeInvalidRequestError", "No bank account")
+    );
+    await expect(actionRequestPayout("standard")).rejects.toThrow("payout_failed");
+    expect(reopened()).toBe(false);
+    expect(told.alert).toHaveBeenCalledOnce();
+    const [key, , text] = told.alert.mock.calls[0] as [string, string, { lines: string[] }];
+    expect(key).toBe("payout-failed:req-1");
+    expect(text.lines.join(" ")).toMatch(/\$100\.00.*acct_1.*No bank account/);
+    expect(stripe.createPayoutFromConnectedAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it("a dropped connection to the bank payout is asked about again with the same key, once", async () => {
+    stripe.createPayoutFromConnectedAccount.mockRejectedValueOnce(
+      stripeError("StripeConnectionError", "timed out")
+    );
+    expect((await actionRequestPayout("standard")).gross_amount).toBe(100);
+    const tries = stripe.createPayoutFromConnectedAccount.mock.calls as unknown as [
+      { idempotencyKey: string; maxNetworkRetries: number },
+    ][];
+    expect(tries.map(([t]) => [t.idempotencyKey, t.maxNetworkRetries])).toEqual([
+      ["tutor-payout-req-1", 0],
+      ["tutor-payout-req-1", 0],
+    ]);
+    expect(told.alert).not.toHaveBeenCalled();
+  });
+
+  it("a bank payout still unclear is never called refused: the founder looks first, and pays once", async () => {
+    stripe.createPayoutFromConnectedAccount
+      .mockRejectedValueOnce(stripeError("StripeConnectionError", "timed out"))
+      // a refusal now says nothing about the first try
+      .mockRejectedValueOnce(stripeError("StripeRateLimitError", "Too many requests"));
+    expect(await actionPayOut("standard")).toEqual({ ok: false, code: "payout_unclear" });
+    expect(reopened()).toBe(false);
+    expect(told.alert).toHaveBeenCalledOnce();
+    const [key, , text] = told.alert.mock.calls[0] as [
+      string,
+      string,
+      { subject: string; lines: string[] },
+    ];
+    expect(key).toBe("payout-unclear:req-1");
+    expect(text.subject).toContain("may or may not have gone");
+    const words = text.lines.join(" ");
+    expect(words).toMatch(/Look first.*acct_1.*req-1.*don't pay it again/);
+    expect(words).not.toMatch(/did not reach|refused/);
+  });
+
   it("a refused transfer tells nobody: the sessions are simply free to request again", async () => {
     stripe.transferToConnectedAccount.mockRejectedValueOnce(
       stripeError("StripeInvalidRequestError", "No such destination")

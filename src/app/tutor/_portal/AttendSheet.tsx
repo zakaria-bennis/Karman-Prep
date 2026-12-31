@@ -54,8 +54,11 @@ function Who({
   onClose: () => void;
   onSaved: (missed: string[]) => void;
 }) {
-  // who joined after this class is not asked about: it does not count for them (guarantee/seats.ts)
-  const members = of.members.filter((m) => isTheirs({ joinedAt: m.joinedAt ?? null }, of.start));
+  // who joined after this class is not asked about: it does not count for them (guarantee/seats.ts), unless they
+  // were marked at it
+  const members = of.members.filter(
+    (m) => of.marks?.[m.id] !== undefined || isTheirs({ joinedAt: m.joinedAt ?? null }, of.start)
+  );
   const [missed, setMissed] = useState(
     () => new Set(members.filter((m) => of.marks?.[m.id] === false).map((m) => m.id))
   );

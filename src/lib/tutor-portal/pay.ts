@@ -57,6 +57,8 @@ export interface PaidSession extends PayRecord {
   duration_minutes: number | null;
   tutor_hours: number | string | null;
   payout_amount: number | string | null;
+  /** The payout it went into (./payouts.ts). */
+  payout_request_id?: string | null;
   recap_email_sent: boolean | null;
 }
 
@@ -80,8 +82,16 @@ export function payRows(
   records: readonly PaidSession[],
   rate: number | null,
   needsApproval: boolean,
-  now: number
+  now: number,
+  /** Null when they couldn't be read. */
+  payouts: readonly Pick<Payout, "id" | "state">[] | null = []
 ): PayRow[] {
+  // "approved" is only ever a payout that reached Stripe and not the bank (payout-actions.ts); one Stripe was
+  // unclear about may still arrive, so it is on its way
+  const stopped = (r: PaidSession) =>
+    r.payout_status === "approved" &&
+    !!payouts &&
+    !payouts.some((p) => p.id === r.payout_request_id && p.state === "sending");
   const out: PayRow[] = [];
   const names = new Map<string, string[]>();
   for (const t of taught)
@@ -106,8 +116,7 @@ export function payRows(
           ? computePayout(r.duration_minutes, rate).paidHours
           : Number(r.tutor_hours),
       amount: r.payout_amount === null ? null : Number(r.payout_amount),
-      // "approved" is only ever a payout that reached Stripe and not the bank (payout-actions.ts)
-      step: state === "paid" ? "paid" : r.payout_status === "approved" ? "stopped" : STEP[state],
+      step: state === "paid" ? "paid" : stopped(r) ? "stopped" : STEP[state],
       missed,
     });
   }

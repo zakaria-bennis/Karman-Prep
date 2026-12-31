@@ -3,6 +3,8 @@
 // a short page comes back, and throws when any page fails, so a failed read is never mistaken for an
 // empty one (review finding B4, 2026-11-30). The query must have a stable order (its primary key).
 
+import { chunks } from "@/lib/tutor-portal/paged";
+
 export const PAGE = 1000;
 
 type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
@@ -23,26 +25,6 @@ export async function readAll<T>(
   }
   throw new ReadFailed(`More than ${max} rows`);
 }
-
-/** A list of ids travels in the read's address, which holds about 200 of them before it is refused (414). */
-const IDS = 100;
-
-/** Reads a list of ids a hundred at a time, side by side, however long it is: a big school has more classes and
- *  students than one address holds. The rows keep their order within each hundred ids; no ids, no read. */
-export async function inParts<T>(
-  ids: readonly string[],
-  read: (part: string[]) => Promise<T[]>
-): Promise<T[]> {
-  const parts: string[][] = [];
-  for (let i = 0; i < ids.length; i += IDS) parts.push(ids.slice(i, i + IDS));
-  return (await Promise.all(parts.map(read))).flat();
-}
-
-/** As readAll, for the rows of a list of ids (inParts). */
-export const readAllIn = <T>(
-  ids: readonly string[],
-  page: (part: string[], from: number, to: number) => Page<T>
-): Promise<T[]> => inParts(ids, (part) => readAll((from, to) => page(part, from, to)));
 
 type Counted<T> = PromiseLike<{
   data: T[] | null;
@@ -84,4 +66,22 @@ export async function readAllCounted<T>(
       ))
     );
   return [first.rows, ...pages].flat();
+}
+
+/** How many of the database's own ids (36 letters, shorter than a sign-in id) fit in one address. */
+export const ROW_IDS = 180;
+
+/** A read for a long list of ids: 100 of them at a time, since the database refuses an address over 8 KB
+ *  (about 230 students in one). The parts are read side by side, `together` at a time, and come back as one
+ *  list in the order of the ids; one that fails fails them all. `size`: ROW_IDS when they are rows' ids. */
+export async function readByIds<T>(
+  ids: readonly string[],
+  read: (part: string[]) => Promise<T[]>,
+  together = 6,
+  size = 100
+): Promise<T[]> {
+  const out: T[] = [];
+  for (const some of chunks(chunks(ids, size), together))
+    for (const rows of await Promise.all(some.map(read))) for (const row of rows) out.push(row);
+  return out;
 }

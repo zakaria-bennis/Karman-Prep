@@ -52,6 +52,13 @@ describe("a tutor's pay, session by session", () => {
     expect(payRows(t, [record({ payout_status: "approved" })], 40, true, NOW)[0].step).toBe(
       "stopped"
     );
+    // unless Stripe never said, or the payouts couldn't be read: then nothing says it didn't arrive
+    const at = record({ payout_status: "approved", payout_request_id: "r1" });
+    const step = (state: "sending" | "stopped") =>
+      payRows(t, [at], 40, true, NOW, [{ id: "r1", state }])[0].step;
+    expect(step("sending")).toBe("sending");
+    expect(step("stopped")).toBe("stopped");
+    expect(payRows(t, [at], 40, true, NOW, null)[0].step).toBe("sending");
   });
 
   it("counts a session once, however many students sat in it", () => {
