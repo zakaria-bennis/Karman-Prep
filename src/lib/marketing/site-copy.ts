@@ -607,6 +607,9 @@ about link: About
 research link: The research
 sign in link: Sign in
 sign up link: Sign up
+sign up tutor: I'm a tutor
+sign up or: or
+sign up school: I work at a school
 teach link: Teach at Karman
 contact link: Contact
 terms link: Terms of Service
