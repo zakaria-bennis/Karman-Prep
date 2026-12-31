@@ -144,7 +144,7 @@ const parentSees = async (now: Date) => {
     ...sampleView("cohort", undefined).child!,
     letters: [],
     thread: [],
-    paused: null,
+    paused: false,
     guaranteed: true,
     start: "in" as const,
     promise,
