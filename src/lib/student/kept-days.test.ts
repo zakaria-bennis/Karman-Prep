@@ -241,7 +241,7 @@ describe("the student's own midnight (G34)", () => {
       runs: [run("2026-12-10", "m-circles", { completed_at: LATE })],
       plan: [{ day: "2026-12-11", tasks: [{ type: "cards", done: true, doneAt: LATE }] }],
     };
-    expect(keptDaysOf({ ...work, zone: Pacific })).toEqual(["2026-12-10"]);
+    expect(keptDaysOf({ ...work, zone: () => Pacific })).toEqual(["2026-12-10"]);
     expect(keptDaysOf(work)).toEqual(["2026-12-11"]);
   });
 
@@ -250,10 +250,10 @@ describe("the student's own midnight (G34)", () => {
       { day: "2026-12-11", answered_at: "2026-12-11T06:20:00Z" },
       { day: "2026-12-11", answered_at: LATE },
     ];
-    expect(keptDaysOf({ ...none, challenges, zone: Pacific })).toEqual(["2026-12-10"]);
+    expect(keptDaysOf({ ...none, challenges, zone: () => Pacific })).toEqual(["2026-12-10"]);
     // handed in after its own day had ended: still that challenge's day
     const late = challenges.map((c) => ({ ...c, answered_at: "2026-12-12T06:10:00Z" }));
-    expect(keptDaysOf({ ...none, challenges: late, zone: Pacific })).toEqual(["2026-12-11"]);
+    expect(keptDaysOf({ ...none, challenges: late, zone: () => Pacific })).toEqual(["2026-12-11"]);
   });
 
   it("reads the zone kept with the account", async () => {

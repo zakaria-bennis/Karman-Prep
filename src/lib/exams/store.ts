@@ -409,19 +409,6 @@ export async function sessionStarts(userId: string, from: Date, to: Date): Promi
   ];
 }
 
-/** Stores the student's own time zone the first time it is known; later changes go through Settings. */
-export async function storeTimeZone(clerkId: string, zone: string): Promise<string | null> {
-  const safe = validTimeZone(zone);
-  if (!safe) return null;
-  const { error } = await db()
-    .from("users")
-    .update({ time_zone: safe })
-    .eq("clerk_id", clerkId)
-    .is("time_zone", null);
-  if (error) throw new Error("Time zone could not be saved");
-  return safe;
-}
-
 /** The older full-length tests, taken as quiz runs, which feed the predicted score too. */
 export async function olderFullTests(clerkId: string) {
   const { data } = await db()

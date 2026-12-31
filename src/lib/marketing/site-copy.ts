@@ -490,7 +490,7 @@ second button: See the tutor portal
 
 ## 112 Tutors: what your students get
 headline: What your students get
-points: ${PRO.name} for free, ${$(PRO.monthly)} a month on its own | ${QB.verifiedCount} SAT questions | Practice for every SAT skill | A handwritten explanation for every question | Time trials to build speed | ${QB.proTests} full-length practice tests | A parent portal to follow their progress
+points: Our ${PRO.name} plan for free, worth ${$(PRO.monthly)}/month alone | ${QB.verifiedCount} SAT questions | Exclusive video lessons for every SAT skill | Interactive explanations breaking down every question | Time trials to build speed while maintaining consistency | ${QB.proTests} full-length adaptive practice tests | A parent portal to follow their progress
 note: ${GP.without.tutor}
 
 ## 113 Tutors: what you get

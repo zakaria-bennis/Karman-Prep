@@ -3,6 +3,8 @@
 // of a second: the sun grows and goes black, its rays catch fire and are drawn in, and it comes out as the crescent.
 // This is only the drawing: one number, --switch-sky (0 day, 1 night), moves in CSS and every part is drawn from it
 // (sunMoonSwitch.module.css). So it stands right before any script runs, and a press half way turns it round.
+// `toggle` is the portals' (founder, 2026-12-31: "more like a toggle between night and day. We had this before"): the
+// knob crosses a day and a night sky from the sun to the moon, in the size of the green toggles beside it.
 // The website's own script works it there (ShellBehaviour.tsx); in the portals, SkySwitch does.
 import type { ButtonHTMLAttributes } from "react";
 import s from "./sunMoonSwitch.module.css";
@@ -19,26 +21,51 @@ export interface SunMoonSwitchProps extends Omit<
 > {
   /** Left out on the website, whose page says it (`data-mode`, before any script runs). */
   dark?: boolean;
+  toggle?: boolean;
 }
 
-export function SunMoonSwitch({ dark, className = "", ...rest }: SunMoonSwitchProps) {
+const Sky = () => (
+  <>
+    <i className={s.face} />
+    <i className={s.halo} />
+    <svg className={s.rays} viewBox="-100 -100 200 200" aria-hidden="true">
+      {rays(55, 67)}
+    </svg>
+    <i className={s.sun} />
+    <i className={s.moon} />
+    <i className={s.flash} />
+  </>
+);
+
+export function SunMoonSwitch({ dark, toggle, className = "", ...rest }: SunMoonSwitchProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={dark ?? true}
       data-to={dark === undefined ? undefined : dark ? "dark" : "light"}
-      className={`${s.switch} ${className}`}
+      className={`${s.switch} ${toggle ? s.toggle : ""} ${className}`}
       {...rest}
     >
-      <i className={s.face} />
-      <i className={s.halo} />
-      <svg className={s.rays} viewBox="-100 -100 200 200" aria-hidden="true">
-        {rays(55, 67)}
-      </svg>
-      <i className={s.sun} />
-      <i className={s.moon} />
-      <i className={s.flash} />
+      {toggle ? (
+        <>
+          <span className={s.track} aria-hidden="true">
+            <i className={s.stars} />
+          </span>
+          <svg className={s.sunWaits} viewBox="-60 -60 120 120" aria-hidden="true">
+            <circle r="21" />
+            {rays(37, 47)}
+          </svg>
+          <svg className={s.moonWaits} viewBox="-60 -60 120 120" aria-hidden="true">
+            <path d="M6 -47A47 47 0 1 0 47 6A42 42 0 0 1 6 -47Z" />
+          </svg>
+          <span className={s.knob} aria-hidden="true">
+            <Sky />
+          </span>
+        </>
+      ) : (
+        <Sky />
+      )}
     </button>
   );
 }

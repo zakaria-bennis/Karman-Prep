@@ -8,7 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAll } from "@/lib/db/read-all";
 import { CHALLENGE_SUBJECTS } from "@/lib/plans/access";
 import { createAdminClient } from "@/lib/supabase/server";
-import { dayZoneOf } from "./own-day";
+import { zoneAtOf } from "./own-day";
 import { answeredIn, dayKey, keepsStreak, type Finished } from "./streak";
 
 type Run = {
@@ -36,8 +36,9 @@ export type Kept = {
   times: readonly (string | null)[];
   plan: readonly PlanDay[];
   saved: readonly { day: string }[];
-  /** The student's time zone (own-day.ts): a task counts for the day it was there. Central without one. */
-  zone?: string;
+  /** The time zone the student was in at a moment (zones.ts): a task counts for the day it was there. Central
+   *  without it. */
+  zone?: (at: string) => string;
 };
 
 function sortOf({ kind, scope }: Run): Finished {
@@ -57,8 +58,8 @@ export const examTakenAt = (x: ExamEnd) => x.ended_at ?? x.completed_at;
 
 /** The student's own day a challenge question was answered on. One handed in after its challenge had ended still
  *  counts for that challenge's day. */
-const challengeOn = ({ day, answered_at }: Answered, zone?: string) =>
-  answered_at && dayKey(answered_at) === day ? dayKey(answered_at, zone) : day;
+const challengeOn = ({ day, answered_at }: Answered, zone: Kept["zone"]) =>
+  answered_at && dayKey(answered_at) === day ? dayKey(answered_at, zone?.(answered_at)) : day;
 
 /** The days, oldest first. Pure. */
 export function keptDaysOf({ runs, challenges, times, plan, saved, zone }: Kept): string[] {
@@ -68,7 +69,8 @@ export function keptDaysOf({ runs, challenges, times, plan, saved, zone }: Kept)
     if (keepsStreak(sortOf(r), answeredIn(r)) && r.trial?.counted !== false)
       // a Daily 10 belongs to its own day, though it was finished past midnight
       days.add(
-        /^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1] ?? dayKey(r.completed_at, zone)
+        /^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1] ??
+          dayKey(r.completed_at, zone?.(r.completed_at))
       );
   // both questions finish it, on the day of the later one
   const answered = new Map<string, string[]>();
@@ -76,12 +78,12 @@ export function keptDaysOf({ runs, challenges, times, plan, saved, zone }: Kept)
     answered.set(c.day, [...(answered.get(c.day) ?? []), challengeOn(c, zone)]);
   for (const on of answered.values())
     if (on.length >= CHALLENGE_SUBJECTS.length) days.add(on.reduce((a, b) => (a > b ? a : b)));
-  for (const at of times) if (at) days.add(dayKey(at, zone));
+  for (const at of times) if (at) days.add(dayKey(at, zone?.(at)));
   // the plan keeps only a lesson's and a pack's own "done"; its quizzes are runs, read above
   for (const { day, tasks } of plan)
     for (const t of tasks ?? [])
       if (t.done && (t.type === "lesson" || t.type === "cards"))
-        days.add(t.doneAt ? dayKey(t.doneAt, zone) : (t.doneOn ?? day));
+        days.add(t.doneAt ? dayKey(t.doneAt, zone?.(t.doneAt)) : (t.doneOn ?? day));
   for (const { day } of saved) days.add(day);
   return [...days].sort();
 }
@@ -114,7 +116,7 @@ export async function keptDaysRead(clerkId: string): Promise<string[] | null> {
         .order("id", { ascending: true });
     const [zone, runs, sized, challenges, exams, sessions, lessons, plan, saved] =
       await Promise.all([
-        dayZoneOf(clerkId),
+        zoneAtOf(clerkId),
         readAll<Run>(
           (from, to) =>
             finished("kind, run_key, scope, completed_at").range(from, to) as unknown as Page<Run>

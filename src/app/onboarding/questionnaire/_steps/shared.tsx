@@ -2,22 +2,6 @@
 
 import { cn } from "@/lib/utils";
 
-export const COMMON_TZ = [
-  "America/New_York",
-  "America/Chicago",
-  "America/Denver",
-  "America/Los_Angeles",
-  "America/Phoenix",
-  "America/Anchorage",
-  "Pacific/Honolulu",
-  "Europe/London",
-  "Europe/Paris",
-  "Asia/Tokyo",
-  "Asia/Shanghai",
-  "Asia/Kolkata",
-  "Australia/Sydney",
-];
-
 export function Label({ children }: { children: React.ReactNode }) {
   return (
     <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-taupe">

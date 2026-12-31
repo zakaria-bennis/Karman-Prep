@@ -1,0 +1,151 @@
+/* The locked workshops' sheet (WorkshopsSheet.tsx), on the note's own card (trial.module.css, .note). */
+.sheet.sheet {
+  position: relative;
+  justify-items: stretch;
+  padding: 26px 24px 12px;
+}
+
+.close[type] {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: rgb(255 255 255 / 0.82);
+  touch-action: manipulation;
+}
+.close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+/* the words keep clear of the X, on both sides so they stay in the middle */
+.why.why {
+  padding-inline: 28px;
+}
+.say.say {
+  margin: -4px 0 4px;
+  text-wrap: balance;
+  line-height: 1.45;
+}
+
+/* the light: a sweep of gold masked down to the button's edge, one ring sharp and one soft, once round in five
+   seconds, as on the "Last used" badge of the sign-in page */
+@property --lead-turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+.lead {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  border-radius: 25px;
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  touch-action: manipulation;
+  animation: lead-turn 5s linear infinite;
+}
+.lead::before,
+.lead::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  padding: 2px;
+  border-radius: 27px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--lead-turn),
+    transparent 0 52%,
+    rgb(255 196 84 / 0.25) 66%,
+    #ffc454 88%,
+    #fff3cf 96%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.lead::after {
+  inset: -4px;
+  padding: 6px;
+  border-radius: 29px;
+  filter: blur(6px);
+  opacity: 0.95;
+}
+@keyframes lead-turn {
+  to {
+    --lead-turn: 360deg;
+  }
+}
+.lead:active {
+  transform: scale(0.98);
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+}
+.others :is(a, button) {
+  color: rgb(255 255 255 / 0.86);
+  text-decoration: none;
+}
+.others a {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+:is(.close, .lead, .others a, .others button):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lead:hover {
+    background: rgb(255 255 255 / 0.22);
+  }
+  .close[type]:hover,
+  .others :is(a, button):hover {
+    color: #fff;
+  }
+}
+
+/* the light stands still, all the way round */
+@media (prefers-reduced-motion: reduce) {
+  .lead {
+    animation: none;
+  }
+  .lead::before,
+  .lead::after {
+    background: rgb(255 196 84 / 0.6);
+  }
+}
+:global([data-kp-still]) .lead {
+  animation: none;
+}
+:global([data-kp-still]) .lead::before,
+:global([data-kp-still]) .lead::after {
+  background: rgb(255 196 84 / 0.6);
+}

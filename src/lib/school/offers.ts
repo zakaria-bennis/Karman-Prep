@@ -9,6 +9,8 @@ import "server-only";
  * An outside tutor's code (founder, 2026-12-31: "I feel like it's kind of wrong to steal clients from our
  * affiliates"): the student and their parent, for as long as the code is what gives the student Pro. The offers come
  * back once the tutor's plan stops, or the student is off the code.
+ *   One exception, for the student alone (founder, 2026-12-31: "Everyone, tutor's students too"): a locked workshop,
+ *   tapped, names the plans that have workshops (locks.ts, workshopsWords).
  * What can't be read hides the offers. The public website still sells to anyone.
  */
 import { getPlan } from "@/lib/plans";

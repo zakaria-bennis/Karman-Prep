@@ -20,7 +20,7 @@ export default async function TutorPage() {
   const open = caller.kind === "staff" || data.seats?.active;
   return (
     <>
-      <KeepZone who={caller.clerkId} />
+      <KeepZone who={caller.clerkId} kept={caller.zoneKept ?? null} />
       <TutorPortal data={{ ...data, connections: open ? connections : null }} />
     </>
   );

@@ -168,9 +168,10 @@ export interface ParentView {
    *  link while they have no account (`path`), then whether they have been asked and not answered.
    *  `billingId` is set only for the parent who paid. Nothing of the student's work. */
   seats: { name: string | null; path: string | null; asked: boolean; billingId: string | null }[];
+  /** The time zone kept with the parent's account, null until one is (useKeepZone.ts). */
+  timeZone: string | null;
   settings: {
     dailyTime: DailyEmailChoice;
-    zone: string;
     alerts: { lateHomework: boolean; missedSession: boolean };
     /** The emails with their own switch that this parent turned off. */
     mailsOff: ParentChoice[];

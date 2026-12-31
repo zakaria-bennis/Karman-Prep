@@ -321,9 +321,9 @@ export function sampleView(asked: string | undefined, child: string | undefined)
     })),
     child: childOf(key),
     seats: [],
+    timeZone: "America/Chicago",
     settings: {
       dailyTime: null,
-      zone: "America/Chicago",
       alerts: { lateHomework: false, missedSession: false },
       mailsOff: [],
     },

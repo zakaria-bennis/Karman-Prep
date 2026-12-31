@@ -1,5 +1,5 @@
 /*
- * The light and dark button (SunMoonSwitch.tsx): one small round button that shows the light the page is in, a sun by
+ * The light and dark switch (SunMoonSwitch.tsx). On the website, one small round button that shows the light the page is in, a sun by
  * day and a moon by night (founder, 2026-12-28: a button in place of the wide toggle, with the same change and speed).
  * Everything is drawn from --switch-sky, the clock of the film the change was measured from: 0 at the press by day, 1
  * when the moon has come to rest. All of it plays in 0.3 seconds, quickest at the press.
@@ -93,7 +93,7 @@
   );
 }
 
-.switch:active .face {
+.switch:not(.toggle):active .face {
   background: color-mix(in srgb, currentColor 20%, transparent);
 }
 
@@ -183,8 +183,89 @@
   opacity: clamp(0, 1.25 - max(var(--off), -1 * var(--off)) / 0.07, 1);
 }
 
+/* ---------- the toggle in the portals: 52 by 32, as the green ones (settings.module.css, .toggle) ---------- */
+.toggle.toggle.toggle {
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  /* the drawing's own size, in a knob of 26 */
+  font-size: 34px;
+}
+
+/* a finger's room round it */
+.toggle::before {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+
+.toggle span {
+  position: absolute;
+  display: block;
+}
+
+/* the sky it crosses: a clear morning, and a night with a few stars */
+.track {
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background:
+    linear-gradient(rgb(18 23 58 / calc(1 - var(--lit))), rgb(44 50 104 / calc(1 - var(--lit)))),
+    linear-gradient(#4f9fd8, #9ccdea);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 26%, transparent);
+}
+
+.stars {
+  opacity: calc(1 - var(--lit));
+  background:
+    radial-gradient(circle at 8px 9px, #fff 0.8px, transparent 1.3px),
+    radial-gradient(circle at 21px 7px, rgb(255 255 255 / 0.8) 0.6px, transparent 1.1px),
+    radial-gradient(circle at 23px 24px, rgb(255 255 255 / 0.85) 0.7px, transparent 1.2px);
+}
+
+/* the other one, waiting where the knob is not */
+.toggle > :is(.sunWaits, .moonWaits) {
+  inset: 10px auto auto 7px;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  overflow: visible;
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toggle > .sunWaits {
+  stroke: #ffe7a6;
+  opacity: clamp(0, (var(--switch-sky) - 0.72) / 0.18, 1);
+}
+
+.toggle > .moonWaits {
+  left: 33px;
+  stroke: #10264a;
+  opacity: clamp(0, 1 - (var(--switch-sky) - 0.1) / 0.25, 1);
+}
+
+.knob {
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  transform: translateX(calc(20px * var(--switch-sky)));
+  box-shadow: 0 2px 5px rgb(16 20 40 / 0.36);
+}
+
+.knob .face {
+  inset: 0;
+  border: 0;
+  background: color-mix(in srgb, #fffdf8 calc(var(--lit) * 100%), #0f1330);
+  box-shadow: 0 0 0 0.5px rgb(16 20 40 / 0.18);
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .switch:hover .face {
+  .switch:not(.toggle):hover .face {
     border-color: color-mix(in srgb, currentColor 72%, transparent);
   }
 }

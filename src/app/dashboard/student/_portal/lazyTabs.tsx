@@ -18,6 +18,7 @@ export const Rewards = dynamic(() => import("./Rewards"));
 export const SkillPage = dynamic(() => import("./SkillPage"));
 // what opens over the portal now and then
 export const TrialOffer = dynamic(() => import("./trial/TrialOffer"));
+export const WorkshopsSheet = dynamic(() => import("./trial/WorkshopsSheet"));
 export const Welcome = dynamic(() => import("./Welcome"));
 export const Entry = dynamic(() => import("./Entry"));
 export const ParentAsk = dynamic(() => import("./ParentAsk"));

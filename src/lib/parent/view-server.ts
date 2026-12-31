@@ -23,7 +23,6 @@ import { tutorOf } from "@/lib/chat/extras";
 import { billingSource } from "./billing";
 import { hiddenFromParents } from "@/lib/school/offers";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
-import { safeTimeZone } from "@/lib/daily-ten/day";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import { guaranteeFor } from "./guarantee";
@@ -167,9 +166,9 @@ export async function loadParentView(
       asked: s.asked,
       billingId: s.billingId,
     })),
+    timeZone: zone,
     settings: {
       dailyTime,
-      zone: safeTimeZone(zone),
       alerts,
       mailsOff: PARENT_CHOICE_IDS.filter((id) => isStopped(stopped, id)),
     },

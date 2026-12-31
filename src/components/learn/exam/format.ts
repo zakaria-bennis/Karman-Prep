@@ -1,17 +1,5 @@
 // Times and names for the exam screens, in the student's own time zone. Pure, safe on the client.
 
-/** "Central Standard Time", or the zone's id when the runtime has no long name. */
-export function zoneName(zone: string): string {
-  try {
-    const part = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "long" })
-      .formatToParts(new Date())
-      .find((p) => p.type === "timeZoneName");
-    return part?.value ?? zone;
-  } catch {
-    return zone;
-  }
-}
-
 /** 3 days 4 h, 5 h 12 min, 12 min, or 0:42 for under a minute. */
 export function until(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));

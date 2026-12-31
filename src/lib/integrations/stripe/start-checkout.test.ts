@@ -461,7 +461,7 @@ describe("a student's plan", () => {
     }
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
     // a school's or a tutor's code gives less than Pro, and Private hours are still sold on top
-    getPlan.mockResolvedValue({ planId: "school", sources: [] });
+    getPlan.mockResolvedValue({ planId: "practice", sources: [] });
     expect((await startCheckout("user_1", PRO)).ok).toBe(true);
     getPlan.mockResolvedValue({ planId: "private-10", sources: [] });
     expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);

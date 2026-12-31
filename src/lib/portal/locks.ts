@@ -14,6 +14,7 @@ import {
   FREE_PLAN,
   SCHOOL_PLAN,
   formatPrice,
+  guaranteeMax,
   type ProTerm,
 } from "@/lib/marketing/offer";
 import type { PlanId } from "@/lib/plans/catalog";
@@ -48,7 +49,8 @@ export function offersPro(planId: PlanId): boolean {
   return planId === "free" || planId === "practice" || planId === "school";
 }
 
-/** Who gives a student Karman, so nothing is sold to them: a school, or the outside tutor whose code they are on. */
+/** Who gives a student Karman, so nothing is sold to them: a school, or the outside tutor whose code they are on. One
+ *  exception, the tutor's student at a locked workshop (workshopsWords). */
 export type Giver = "school" | "tutor";
 
 /** Who gives this student Karman. One in a school's class is never sold anything, also once the school's time is over
@@ -186,6 +188,19 @@ function tutorWords(what: Locked | "days"): { title: string; say: string } {
         ? "Workshops are not included in the plan your tutor provides"
         : "This is not included in the plan your tutor provides",
     say: `Your plan includes every practice question, ${proTests} full-length exams and a parent portal.`,
+  };
+}
+
+/** A locked workshop's own sheet (trial/WorkshopsSheet.tsx): the one place where a student on an outside tutor's code
+ *  is offered a plan (founder, 2026-12-31). The most points are Private 20's, for a starting score up to 1200. */
+export function workshopsWords(
+  planId: PlanId,
+  giver: Giver | null
+): { title: string; say: string } {
+  return {
+    title:
+      giver === "tutor" ? tutorWords("workshops").title : upgradeWords("workshops", planId).title,
+    say: `Consider ${giver === "tutor" ? "switching to " : ""}Karman Cohort or private tutoring for workshops and a score guarantee of up to +${guaranteeMax("private")} points.`,
   };
 }
 

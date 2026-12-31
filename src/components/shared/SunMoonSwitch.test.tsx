@@ -24,9 +24,18 @@ it("stands still when motion is reduced, by the device or in Settings", () => {
   expect(css).toMatch(/\[data-kp-still\]\) [^{]*\{\s*transition: none !important;/);
 });
 
-it("is one round button a finger can press, with no knob to slide", () => {
+it("is a toggle in the portals, as big as the green ones beside it", () => {
+  const css = readFileSync("src/components/shared/sunMoonSwitch.module.css", "utf8");
+  const green = readFileSync("src/app/dashboard/student/_portal/settings.module.css", "utf8");
+  const size = /width: 52px;\s*height: 32px;/;
+  expect(green.slice(green.indexOf(".settings .toggle {"))).toMatch(size);
+  expect(css.slice(css.indexOf(".toggle.toggle.toggle {"))).toMatch(size);
+  render(<SunMoonSwitch toggle dark aria-label="Dark mode" />);
+  expect(screen.getByRole("switch", { name: "Dark mode" })).toBeChecked();
+});
+
+it("is one round button on the website, that a finger can press", () => {
   const css = readFileSync("src/components/shared/sunMoonSwitch.module.css", "utf8");
   expect(css).toMatch(/width: 1em;\s*height: 1em;/);
   expect(css).toMatch(/font-size: 44px;/);
-  expect(css).not.toMatch(/\.(knob|track|sheen)\b/);
 });

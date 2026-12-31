@@ -13,11 +13,12 @@
 // Required fields per tier:
 //   ALL                 hs_year, and the test: test_type (SAT or PSAT) with
 //                       sat_test_date (null = not registered yet)
-//   Private + Elite     available_days, available_times, time_zone
+//   Private + Elite     available_days, available_times
 // Other fields are optional. Optional fields with a value are
 // validated for shape (range, enum) but not for presence.
 // ============================================================
 
+import { livedZone } from "@/lib/mail/session-at";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -63,9 +64,6 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    if (!body.timeZone) {
-      return NextResponse.json({ error: "timeZone required for Private/Elite" }, { status: 400 });
-    }
   }
 
   const studentUuid = await getUserUuidByClerkId(userId);
@@ -74,6 +72,8 @@ export async function POST(req: NextRequest) {
   }
 
   const supa = createAdminClient();
+  // the browser's own; the portal keeps it from here on (student/follow-zone.ts)
+  const zone = livedZone(body.timeZone);
 
   // The questionnaire is answered once. After that the SAT date changes only on the account page:
   // this route would otherwise save a date unchecked against an ended purchase (review, 2026-12-08).
@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
       psat_score: body.psatScore ?? null,
       available_days: body.availableDays ?? null,
       available_times: body.availableTimes ?? null,
-      time_zone: body.timeZone ?? null,
+      ...(zone ? { time_zone: zone } : {}),
       parent_email_collected: body.parentEmail ?? null,
       parent_phone_collected: body.parentPhone ?? null,
       heard_about_karman: body.heardAboutKarman ?? null,
