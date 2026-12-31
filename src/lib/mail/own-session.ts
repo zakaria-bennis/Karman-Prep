@@ -94,8 +94,8 @@ export const ownCanceled = (
   const mine = p.to === "student";
   return {
     subject: mine
-      ? `Canceled: ${p.session.day} with ${p.tutor}`
-      : `${p.student}'s session is canceled: ${p.session.day}`,
+      ? `Canceled${p.later ? " from" : ":"} ${p.session.day} with ${p.tutor}`
+      : `${p.student}'s ${p.later ? "sessions are" : "session is"} canceled${p.later ? " from" : ":"} ${p.session.day}`,
     peek: p.later
       ? `${p.session.time}, and ${p.later === 1 ? "the week" : `the ${p.later} weeks`} after it.`
       : `${p.session.time}, with ${p.tutor}.`,
@@ -116,7 +116,7 @@ export const ownMissed = (p: OwnNews): Mail => {
   const mine = p.to === "student";
   return {
     subject: mine
-      ? `${p.tutor} missed you on ${p.session.day.split(",")[0]}`
+      ? `${p.tutor} missed you on ${p.session.day}`
       : `${p.student} missed the session with ${p.tutor}`,
     peek: mine ? "You can find another time together." : `It was on ${p.session.day}.`,
     picture: "river-night",

@@ -118,7 +118,7 @@ describe("sessions an outside tutor cancels", () => {
     const gone = [0, 7].map((d) => session({ canceled_at, starts_at: min((2 + d) * DAY) }));
     const [one, ...more] = await sessions.studentOwnCanceled(run(gone));
     expect(more).toEqual([]);
-    expect(one.mail.subject).toBe("Canceled: Wednesday, January 6 with Priya Test");
+    expect(one.mail.subject).toBe("Canceled from Wednesday, January 6 with Priya Test");
     expect(words(one)).toContain("The session after it is canceled too.");
   });
 
