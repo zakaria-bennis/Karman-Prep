@@ -229,6 +229,11 @@
 .ks .pgm-panel[data-panel="score-phone"] {
   display: none;
 }
+/* a day's work is shorter than the score: its glass ends where it does */
+.ks .pgm-panel[data-panel="today"] {
+  align-self: start;
+  aspect-ratio: 366 / 340;
+}
 .ks .pgm-panel img {
   position: absolute;
   inset: 0;
