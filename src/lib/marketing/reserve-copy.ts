@@ -67,14 +67,14 @@ export const RESERVE = {
   },
   /** A student who holds a Cohort seat already, on the Cohort or waiting for it to open. */
   have: {
-    headline: "You already have a seat.",
+    headline: "You already have a seat",
     line: "Your Cohort seat is on this account, so there's nothing more to reserve.",
     button: "Open Karman",
     href: "/dashboard/student",
   },
   /** A seat paid from a bank, whose money has not arrived. */
   paying: {
-    headline: "Your payment is on its way.",
+    headline: "Your payment is on its way",
     line: "Your bank is still sending the money for your seat. It takes a few business days, and we'll email you when it arrives. Don't pay again.",
     button: "Open Karman",
     href: "/dashboard/student",
@@ -84,7 +84,7 @@ export const RESERVE = {
   },
   /** Signed in as a tutor or a school's teacher. */
   staff: {
-    headline: "This is a tutor or teacher account.",
+    headline: "This is a tutor or teacher account",
     line: "A seat belongs to a student, so it can't be reserved from here. Sign out, then sign in as the student or a parent.",
     button: "Open Karman",
     href: "/dashboard",
