@@ -8,11 +8,15 @@ import "server-only";
  * itself, and could record a lost credit the site had decided not to take (a tutor's late cancel, or
  * the free late pass). So the decision is written down before Cal is told
  * (booking_cancellation_intents), and the webhook reads it (decidedCancel).
+ *
+ * The email goes out from here too, so nobody waits on Cal's message to hear of it: whichever is first
+ * sends it, once (./emails.ts).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cancelBooking, CalAdapterError } from "@/lib/integrations/cal";
 import { updateBooking, type BookingRow } from "@/lib/supabase/queries/bookings";
 import { releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
+import { emailCanceled, loadBookingPeople } from "./emails";
 import { recordChange } from "./state";
 
 /** How long a decision stands while Cal is told. Past it, a cancel Cal reports was made on Cal. */
@@ -83,6 +87,18 @@ export async function carryOutCancel(
     toStart: null,
     byUserId: c.by,
   });
+  // an email that fails never takes back a cancel
+  try {
+    const people = await loadBookingPeople(booking);
+    if (people)
+      await emailCanceled({ ...booking, ...updated }, people, null, {
+        late: c.late,
+        forfeit: false,
+        by: c.byTutor ? "tutor" : c.by === booking.student_id ? "student" : "parent",
+      });
+  } catch (err) {
+    console.error("[bookings] the cancel was not emailed:", (err as Error)?.message ?? err);
+  }
   return { ok: true, booking: updated };
 }
 

@@ -1,16 +1,18 @@
 import "server-only";
-// The two emails a booked session sends to the student, their parents and the tutor, each sent once
+// The emails a booked session sends to the student, their parents and the tutor, each sent once
 // whoever gets there first: our own route after it saved the session, or Cal's message about it. Cal can
 // be quicker than our save (its message then names a session we do not know yet), so neither one alone
 // is enough.
 import { claimOnce } from "@/lib/billing/alerts";
 import {
+  sendBookingCancellation,
   sendBookingConfirmation,
   sendBookingReschedule,
 } from "@/lib/integrations/resend/booking-emails";
 import { enqueueFailedEmail, serializeEmailArgs } from "@/lib/integrations/resend/email-queue";
 import type { BookingRow } from "@/lib/supabase/queries/bookings";
 import { createAdminClient } from "@/lib/supabase/server";
+import type { CanceledBy } from "./canceled-by";
 
 interface UserRow {
   id: string;
@@ -118,6 +120,42 @@ export async function emailBooked(
       kind: "booking_confirmation",
       payload: serializeEmailArgs(args),
       dedupeKey: `${args.uid}:booking_confirmation`,
+      bookingId: booking.id,
+      error: err,
+    });
+  }
+}
+
+/** "Your session is canceled", once per session, whether our own cancel or Cal's message gets here first. */
+export async function emailCanceled(
+  booking: BookingRow,
+  people: BookingPeople,
+  timeZone: string | null,
+  how: { late: boolean; forfeit: boolean; by: CanceledBy | null }
+): Promise<void> {
+  const { data: mine, error } = await createAdminClient()
+    .from("bookings")
+    .update({ cancellation_email_sent: true })
+    .eq("id", booking.id)
+    .eq("cancellation_email_sent", false)
+    .select("id");
+  if (error) throw error;
+  if (!mine?.length) return;
+  const args = {
+    ...argsFor(booking, people, timeZone),
+    withinWindow: how.late,
+    creditForfeited: how.forfeit,
+    planTier: booking.plan_tier,
+    canceledBy: how.by,
+  };
+  try {
+    await sendBookingCancellation(args);
+  } catch (err) {
+    console.error("[bookings] cancel email failed, queueing:", err);
+    await enqueueFailedEmail({
+      kind: "booking_cancellation",
+      payload: serializeEmailArgs(args),
+      dedupeKey: `${args.uid}:booking_cancellation`,
       bookingId: booking.id,
       error: err,
     });

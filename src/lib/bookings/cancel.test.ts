@@ -35,11 +35,16 @@ vi.mock("@/lib/supabase/queries/bookings", () => ({
 vi.mock("@/lib/supabase/queries/tokens", () => ({
   releaseTokenFromBooking: vi.fn(async () => void m.order.push("token")),
 }));
+vi.mock("./emails", () => ({
+  loadBookingPeople: vi.fn(async () => ({})),
+  emailCanceled: vi.fn(async () => void m.order.push("email")),
+}));
 vi.mock("./state", () => ({ recordChange: vi.fn(async () => void m.order.push("change")) }));
 
 import { CalAdapterError } from "@/lib/integrations/cal";
 import { updateBooking, type BookingRow } from "@/lib/supabase/queries/bookings";
 import { DECISION_MS, carryOutCancel, decidedCancel } from "./cancel";
+import { emailCanceled, loadBookingPeople } from "./emails";
 import { recordChange } from "./state";
 
 const NOW = Date.parse("2026-12-10T12:00:00Z");
@@ -74,7 +79,7 @@ describe("carrying out a cancel", () => {
   it("writes the decision down, then tells Cal, then marks the booking", async () => {
     const r = await carryOutCancel(db, byTutor, NOW);
     expect(r.ok).toBe(true);
-    expect(m.order).toEqual(["decision", "cal", "booking", "token", "change"]);
+    expect(m.order).toEqual(["decision", "cal", "booking", "token", "change", "email"]);
     expect(updateBooking).toHaveBeenCalledWith(
       "b1",
       expect.objectContaining({ status: "cancelled", credit_forfeited: false })
@@ -83,6 +88,20 @@ describe("carrying out a cancel", () => {
       db,
       expect.objectContaining({ byTutor: true, byUserId: "t1", usedLatePass: false })
     );
+  });
+
+  it("says who canceled, and an email that fails never takes back the cancel", async () => {
+    const said = () => vi.mocked(emailCanceled).mock.calls.at(-1)![3];
+    await carryOutCancel(db, byTutor, NOW);
+    expect(said()).toEqual({ late: true, forfeit: false, by: "tutor" });
+    await carryOutCancel(db, { ...byTutor, byTutor: false, by: "s1" }, NOW);
+    expect(said().by).toBe("student");
+    await carryOutCancel(db, { ...byTutor, byTutor: false, by: "p1" }, NOW);
+    expect(said().by).toBe("parent");
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(loadBookingPeople).mockRejectedValueOnce(new Error("down"));
+    expect((await carryOutCancel(db, byTutor, NOW)).ok).toBe(true);
+    quiet.mockRestore();
   });
 
   it("leaves the session booked when Cal refuses", async () => {
