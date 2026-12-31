@@ -95,7 +95,7 @@ export function TermChange({
     >
       {!open && (
         <button type="button" className={kit.quiet} onClick={() => setOpen(true)}>
-          {WORDS.change}
+          {WORDS.lengthChange}
         </button>
       )}
     </Row>

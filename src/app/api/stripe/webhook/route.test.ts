@@ -222,7 +222,6 @@ describe("a subscription that ends", () => {
     expect(warn.mock.calls.flat().join(" ")).not.toContain("no saved row");
     warn.mockRestore();
   });
-
   it("a Cohort installment plan's end goes to its own handler, and stops there", async () => {
     m.installments.mockResolvedValueOnce(true);
     setEvent("customer.subscription.deleted");

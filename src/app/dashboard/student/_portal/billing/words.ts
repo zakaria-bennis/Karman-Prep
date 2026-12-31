@@ -59,6 +59,7 @@ export const WORDS = {
   receipt: "Receipt",
   paid: (cents: number) => `Paid ${money(cents)}`,
   length: "How long",
+  lengthChange: "Change length",
   lengthNext: (price: string, day: string) => `Changes to ${price} on ${day}`,
   lengthWhen: (day: string) =>
     `The new length starts at your next payment, on ${day}. Nothing is charged today.`,

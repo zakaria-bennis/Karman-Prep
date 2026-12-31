@@ -16,6 +16,7 @@ import { childProUntilLine } from "@/lib/plans/keep-pro-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import type { PlanId } from "@/lib/plans/catalog";
 import { hoursLedger } from "@/lib/bookings/rules";
+import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { tutorOf } from "@/lib/chat/extras";
 import { billingSource } from "./billing";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
@@ -442,7 +443,10 @@ async function privateTakenBack(db: Db, studentUserId: string): Promise<boolean>
     .from("plan_grants")
     .select("revoked_at")
     .eq("user_id", clerkId)
-    .like("plan_id", "private-%");
+    .in(
+      "plan_id",
+      PRIVATE_PACKAGES.map((p) => p.id)
+    );
   if (error) throw error;
   const packages = (data ?? []) as { revoked_at: string | null }[];
   return packages.length > 0 && packages.every((g) => g.revoked_at !== null);
