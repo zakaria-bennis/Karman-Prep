@@ -12,26 +12,20 @@
 //   Length    always one hour, so there is nothing to choose.
 //   Times     every time the tutor works that day, in the student's own time, in a list that
 //             scrolls on its own: the open ones to press, the taken ones grayed out.
-//   Requests  the study plan already says what a session works on. This is for anything more: three skills
-//             that most need work, pacing (with the student's pace now) and a full-length exam's review,
-//             to tap, and a line of the student's own.
-// A parent books for their child on the same screen (parent/_portal/BookSheet.tsx, `child`): what to work
-// on is the student's and the tutor's to say, so a parent has the line to the tutor alone, and the page
-// says it is booked where a student's screen celebrates.
+//   The line  anything the student wants the tutor to go over, in their own words. The study plan guides
+//             the session.
+// A parent books for their child on the same screen (parent/_portal/BookSheet.tsx, `child`): the
+// line reads as a parent's, and the page says it is booked where a student's screen celebrates.
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { activity } from "./progressData";
-import { ledger } from "./progressStats";
-import { usePortalData, useSkills, useToday } from "./portalData";
+import { useToday } from "./portalData";
 import { calm } from "./homeworkMotion";
 import Cheer from "./ScheduleCheer";
 import { press, wave } from "./scheduleMotion";
 import {
   HOUR,
   SESSION_MINUTES,
-  RECOMMENDED,
   RULES,
-  recommendFor,
   choices,
   clock,
   clockShort,
@@ -55,7 +49,6 @@ import {
   tutorFirst,
   useSchedule,
 } from "./scheduleStore";
-import { LEVELS } from "./skills72";
 import page from "./schedule.module.css";
 import styles from "./scheduleBook.module.css";
 import { addDays } from "@/lib/dates/calendar-days";
@@ -116,14 +109,6 @@ export default function Book({
   /** Told when it is sent, and when it was refused. */
   onSending?: (on: boolean) => void;
 }) {
-  // what to work on: a real student's own skill levels and pace; the design page's made-up ones
-  const real = usePortalData();
-  const skills = useSkills();
-  const picks = useMemo(() => {
-    if (!real) return RECOMMENDED;
-    const pace = ledger(real.student, activity(real.student)).pace.at(-1) ?? 0;
-    return recommendFor(skills, pace);
-  }, [real, skills]);
   const [busy, setBusy] = useState(false);
   const sat = satDayOf(standInSat(useToday().getTime()));
   const minutes = moving?.minutes ?? SESSION_MINUTES;
@@ -169,7 +154,6 @@ export default function Book({
   const booked = day === null ? [] : mine.filter((s) => sameDay(s.start, day));
   const [time, setTime] = useState<number | null>(null);
   const start = time !== null && today?.times.includes(time) ? time : null;
-  const [focus, setFocus] = useState<string[]>(moving?.focus ?? []);
   const [note, setNote] = useState(moving?.note ?? "");
   const [done, setDone] = useState<{ start: number; minutes: number } | null>(null);
 
@@ -262,7 +246,7 @@ export default function Book({
     onSending?.(true);
     const ok = moving
       ? await schedule.move(moving.id, start, now)
-      : await schedule.book({ start, focus, note: note.trim() || undefined });
+      : await schedule.book({ start, note: note.trim() || undefined });
     setBusy(false);
     if (!ok) return onSending?.(false);
     onBooked({ start, minutes });
@@ -278,7 +262,6 @@ export default function Book({
           onDone={() => {
             setDone(null);
             setTime(null);
-            setFocus([]);
             setNote("");
             if (moving) onMoved();
           }}
@@ -437,60 +420,16 @@ export default function Book({
           </div>
 
           {!moving && (
-            <div className={styles.focus}>
-              {!child && (
-                <>
-                  <h3>Requests</h3>
-                  <p>Optional. The study plan already guides each session.</p>
-                </>
-              )}
-              <ol className={styles.picks} hidden={!!child}>
-                {(child ? [] : picks).map(({ skill, subject, level, value }) => {
-                  const on = focus.includes(skill);
-                  return (
-                    <li key={skill}>
-                      <button
-                        type="button"
-                        aria-pressed={on}
-                        data-kind={subject}
-                        onClick={(e) => {
-                          press(e.currentTarget);
-                          setFocus(on ? focus.filter((f) => f !== skill) : [...focus, skill]);
-                        }}
-                      >
-                        <i aria-hidden="true">
-                          <svg
-                            viewBox="0 0 16 16"
-                            width="14"
-                            height="14"
-                            fill="none"
-                            stroke="currentColor"
-                          >
-                            <path d="M3.500 8.300l3 3 6-6.600" />
-                          </svg>
-                        </i>
-                        <b>{skill}</b>
-                        {(value ?? (level !== undefined && LEVELS[level])) && (
-                          <small>{value ?? LEVELS[level!]}</small>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-              <input
-                className={styles.note}
-                value={note}
-                maxLength={120}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder={
-                  child
-                    ? `Note for ${tutorFirst()}`
-                    : `Anything you want ${tutorFirst()} to go over?`
-                }
-                aria-label={`A note for ${tutorFirst()}`}
-              />
-            </div>
+            <input
+              className={styles.note}
+              value={note}
+              maxLength={120}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={
+                child ? `Note for ${tutorFirst()}` : `Anything you want ${tutorFirst()} to go over?`
+              }
+              aria-label={`A note for ${tutorFirst()}`}
+            />
           )}
 
           <footer className={styles.foot} data-set={start !== null || undefined}>

@@ -48,6 +48,19 @@ describe("a plan that ended", () => {
     expect(plan([ended], [seat()]).ended?.planId).toBe("cohort");
     expect(plan([ended, pro({ stripeSubscriptionId: "sub_2" })]).ended).toBeUndefined();
   });
+  it("is a school's or a tutor's Pro too, once they are off it (G132)", () => {
+    const taken = { planId: "practice" as const, revokedAt: "2027-04-12T00:00:00Z" };
+    const school = seat({ ...taken, source: "school", expiresAt: "2027-08-01T00:00:00Z" });
+    expect(plan([], [school]).ended).toEqual({ planId: "school", at: taken.revokedAt });
+    const code = seat({ ...taken, source: "tutor-affiliate", sponsorUserId: "t", expiresAt: null });
+    expect(plan([], [code]).ended?.planId).toBe("tutor");
+    // the school's time ran out
+    expect(
+      plan([], [{ ...school, revokedAt: null, expiresAt: "2027-04-15T00:00:00Z" }]).ended?.at
+    ).toBe("2027-04-15T00:00:00Z");
+    // a plan of their own goes on
+    expect(plan([pro({})], [school]).ended).toBeUndefined();
+  });
   it("is not a Cohort that was refunded or paused", () => {
     expect(plan([], [seat({ revokedAt: "2027-03-01T00:00:00Z" })]).ended).toBeUndefined();
   });

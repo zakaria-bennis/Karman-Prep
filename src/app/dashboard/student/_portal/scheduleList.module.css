@@ -1,7 +1,6 @@
 /*
- * The sessions list on Schedule (Row and the list in Schedule.tsx): Upcoming and Past, each row
- * washed with the sky at its time. Colors come from schedule.module.css, set on the page (--sky,
- * --sky-fill, --sky-ink, --soft). (The shell clears every button's font and background, so a
+ * The sessions list on Schedule (Row and the list in Schedule.tsx): Upcoming and Past, every row
+ * and date the same color, whatever its hour. Colors come from schedule.module.css (--soft). (The shell clears every button's font and background, so a
  * button with its own is named through the list: .sessions .tabs button.)
  */
 .sessions {
@@ -64,11 +63,12 @@
 }
 
 .item {
+  --row: #ff7e6b;
   border-radius: 18px;
   background: linear-gradient(
     100deg,
-    color-mix(in srgb, var(--sky) 26%, transparent),
-    color-mix(in srgb, var(--sky) 5%, transparent) 70%
+    color-mix(in srgb, var(--row) 26%, transparent),
+    color-mix(in srgb, var(--row) 5%, transparent) 70%
   );
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   transition: filter var(--t-ui) var(--out);
@@ -81,12 +81,12 @@
   }
 }
 
-.sessions .item > button {
+.sessions .item > :is(button, .still) {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 8px 12px 8px 8px;
+  padding: 8px;
   border-radius: 18px;
   text-align: left;
   stroke-width: 2;
@@ -94,17 +94,24 @@
   stroke-linejoin: round;
 }
 
-.item > button > svg {
+/* the row's end is as wide on every row, so the lengths stand under each other */
+.end {
   flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   color: var(--soft);
+}
+
+.end svg {
   transition: transform 0.25s var(--out);
 }
 
-.item[data-open] > button > svg {
+.item[data-open] .end svg {
   transform: rotate(90deg);
 }
 
-/* the date, on the sky's own color */
 .date {
   flex: none;
   display: grid;
@@ -113,9 +120,9 @@
   width: 50px;
   height: 50px;
   border-radius: 14px;
-  background: var(--sky-fill);
+  background: linear-gradient(160deg, #ffae7f, #ff8f4d);
   box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.6);
-  color: var(--sky-ink);
+  color: #14161f;
 }
 
 .date small {
@@ -151,7 +158,7 @@
 }
 
 /* how long it is */
-.item > button > i {
+.item i {
   flex: none;
   padding: 4px 9px;
   border-radius: 999px;
@@ -162,24 +169,18 @@
 }
 
 /* a past session has its recording: a ring with a play mark in its middle */
-.play {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
+.end[data-end="play"] {
   border-radius: 50%;
   box-shadow: inset 0 0 0 2px var(--ok);
   color: var(--ok);
 }
 
-.play[data-missed] {
-  box-shadow: inset 0 0 0 2px var(--ruby);
+.end[data-end="missed"] {
   color: var(--ruby);
 }
 
 /* what opens under a row: its Move and Cancel, or the rule that stops them */
-.item > :not(button) {
+.item > :not(button, .still) {
   margin: 0;
   padding: 2px 12px 12px;
 }

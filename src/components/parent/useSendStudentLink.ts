@@ -26,7 +26,8 @@ async function shareOrCopy(message: string, url: string): Promise<"sent" | "copi
   return "copied";
 }
 
-type Make = () => Promise<{ ok: true; path: string } | { ok: false; error: string }>;
+/** `name`: who a parent says it is for, for the links that ask. */
+type Make = (name: string) => Promise<{ ok: true; path: string } | { ok: false; error: string }>;
 
 /** A parent's invite to their student. */
 export const useSendStudentLink = (message: string) =>
@@ -35,29 +36,28 @@ export const useSendStudentLink = (message: string) =>
 export function useSendLink(make: Make, message: string) {
   const [state, setState] = useState<SendState>({ kind: "idle" });
 
-  async function send() {
-    if (state.kind === "busy") return;
+  /** True once it was shared or copied. */
+  async function send(name = ""): Promise<boolean> {
+    if (state.kind === "busy") return false;
     if (state.kind === "ready") return sendAgain(state.url);
     setState({ kind: "busy" });
-    const made = await make().catch(() => null);
+    const made = await make(name).catch(() => null);
     if (!made || !made.ok) {
       setState({ kind: "error", text: made?.error ?? "The link didn't save. Try again." });
-      return;
+      return false;
     }
     const url = `${window.location.origin}${made.path}`;
+    return sendAgain(url);
+  }
+
+  async function sendAgain(url: string): Promise<boolean> {
     try {
       setState({ kind: await shareOrCopy(message, url) });
+      return true;
     } catch {
       // the share sheet was closed, or this browser wants a fresh tap: the link is kept on screen
       setState({ kind: "ready", url });
-    }
-  }
-
-  async function sendAgain(url: string) {
-    try {
-      setState({ kind: await shareOrCopy(message, url) });
-    } catch {
-      setState({ kind: "ready", url });
+      return false;
     }
   }
 

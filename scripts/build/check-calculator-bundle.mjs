@@ -34,7 +34,6 @@ import {
 export const EAGER_ROUTES = Object.freeze([
   "/learn/[subject]/[nodeId]/page",
   "/learn/practice/[skillId]/page",
-  "/learn/daily/page",
   "/dashboard/student/page",
   "/learn/diagnostic/page",
 ]);

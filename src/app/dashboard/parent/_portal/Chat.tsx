@@ -80,7 +80,7 @@ function Lines({ lines, foot }: { lines: Line[]; foot?: ReactNode }) {
 function Notes() {
   const { notes, failed } = useChild();
   return (
-    <Piece label="Notes" className={styles.notesPiece}>
+    <Piece label="Statuses" className={styles.notesPiece}>
       {failed.includes("notes") ? (
         <DidntLoad inline />
       ) : notes.length ? (
@@ -95,7 +95,7 @@ function Notes() {
           ))}
         </ul>
       ) : (
-        <Empty>The tutor writes a note after each session</Empty>
+        <Empty>The tutor writes a status after each session</Empty>
       )}
     </Piece>
   );
@@ -316,7 +316,7 @@ export function Chat() {
   const names: Record<View, string> = {
     tutor: tutor ?? "Tutor",
     support: SUPPORT,
-    notes: "Notes",
+    notes: "Statuses",
     student: child.tutor ? `${child.firstName} and ${child.tutor}` : "Tutor chat",
   };
 

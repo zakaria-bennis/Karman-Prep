@@ -20,7 +20,7 @@ vi.mock("@/lib/chat/refunded", () => ({
 vi.mock("@/lib/plans/class-seat", () => ({ closedClassSeats: async () => t.seats }));
 
 import { chooseMail, isStopped, stopUpdates, stoppedBy } from "../stops";
-import { announced, studentChat, tutorChat } from "./chat";
+import { announced, parentChat, studentChat, tutorChat } from "./chat";
 
 // 2 PM Central
 const now = new Date("2026-12-30T20:00:00Z");
@@ -135,4 +135,33 @@ it("keeps one switch an email, beside the link that stops them all", async () =>
   const left = await stoppedBy("p1");
   expect(isStopped(left, "parent/week")).toBe(false);
   expect(isStopped(left, "parent/exam-done")).toBe(true);
+});
+
+it("a parent hears of an answer they have not read, from the tutor or from support, in one email", async () => {
+  const line = (id: string, author_role: string, created_at: string, more = {}) => ({
+    id,
+    parent_user_id: "rosa",
+    student_user_id: "maya",
+    author_role,
+    author_user_id: "elena",
+    read_at: null,
+    created_at,
+    ...more,
+  });
+  t.tables.users.push(person("rosa", "Rosa", "parent"));
+  t.tables.tutor_parent_messages = [
+    line("1", "tutor", "2026-12-30T16:00:00Z"),
+    // her own, one she read, and one too new
+    line("2", "parent", "2026-12-30T15:00:00Z"),
+    line("3", "tutor", "2026-12-30T15:30:00Z", { read_at: "2026-12-30T15:40:00Z" }),
+    line("4", "tutor", "2026-12-30T19:00:00Z"),
+  ];
+  t.tables.family_messages = [line("5", "staff", "2026-12-30T14:00:00Z")];
+  const [due, ...more] = await parentChat(run());
+  expect(more).toEqual([]);
+  expect(due).toMatchObject({ userId: "rosa", about: "day:2026-12-30" });
+  expect(due.mail.subject).toBe("Elena and Karman support wrote to you");
+  expect(drawMail(due.mail).text).toContain("child=maya&page=chat");
+  // never at night
+  expect(await parentChat(run(new Date("2026-12-31T08:00:00Z")))).toEqual([]);
 });

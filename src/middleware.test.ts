@@ -76,7 +76,7 @@ it("opens marketing pages while protecting parent, tutor, admin and student rout
     "/admin/users",
     "/learn/math",
     "/learn/diagnostic",
-    "/learn/daily",
+    "/learn/daily-ten",
     "/learn/practice/rw-skill-inferences",
     "/questions/private",
   ]) {

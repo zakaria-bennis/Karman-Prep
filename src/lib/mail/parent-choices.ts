@@ -8,6 +8,7 @@ export const PARENT_CHOICES = [
   { id: "parent/hours-low", name: "Private hours running low", note: "At two hours left" },
   { id: "parent/sat-week", name: "SAT coming up", note: "A week before" },
   { id: "parent/scores-out", name: "SAT scores out", note: "The day they come out" },
+  { id: "parent/chat-waiting", name: "Chat answered", note: "When you haven't seen it" },
 ] as const satisfies readonly { id: MailId; name: string; note: string }[];
 
 export type ParentChoice = (typeof PARENT_CHOICES)[number]["id"];
