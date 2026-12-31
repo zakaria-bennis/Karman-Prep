@@ -72,6 +72,7 @@ export function LevelCheckReport({
   const [mine, setMine] = useState<{
     satDate: string | null;
     hours: number | null;
+    days: number[] | null;
     classes: Classes | null;
   } | null>(null);
   const [size, setSize] = useState<{ days: number; exams: number } | null>(null);
@@ -79,18 +80,21 @@ export function LevelCheckReport({
   const [asked, setAsked] = useState<"sent" | "copied" | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const hasReview = run.sections.some((x) => x.questions.length > 0);
-  // the goal was given before the account existed, so it is read after the first paint
+  // the account's own answers come first, so another device knows them too; what was only told to this
+  // browser, before the account existed, fills in the rest after the first paint
+  const told = user.told;
   useEffect(() => {
     markStartDone("first");
     const known = readKnown();
     const kept = Number(known.goal);
-    setGoal(Number.isFinite(kept) && kept > 0 ? kept : null);
+    setGoal(told?.goal ?? (Number.isFinite(kept) && kept > 0 ? kept : null));
     setMine({
-      satDate: known.satDate || null,
-      hours: known.hours ?? null,
-      classes: knownClasses(known),
+      satDate: told?.satDate ?? (known.satDate || null),
+      hours: told?.hours ?? known.hours ?? null,
+      days: told?.days ?? null,
+      classes: told?.classes ?? knownClasses(known),
     });
-  }, []);
+  }, [told]);
   // the plan's hours and days go with the account, a moment after the last change of a day
   const hours = mine?.hours ?? null;
   const saving = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -251,6 +255,7 @@ export function LevelCheckReport({
             known={known}
             satDate={mine.satDate}
             hours={mine.hours}
+            days={mine.days}
             classes={mine.classes}
             goal={ahead ? goal : null}
             onPlan={setSize}

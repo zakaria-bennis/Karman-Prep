@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DiagnosticFlow } from "@/components/quiz-flows/Flows";
-import { loadFlowUser } from "@/components/quiz-flows/load-user";
+import { loadFlowUser, loadTold } from "@/components/quiz-flows/load-user";
 import { latestRunOfKind } from "@/lib/assembler/run-store";
 import { startDiagnostic } from "@/lib/assembler/runs";
 import { diagnosticRetakesLeft } from "@/lib/assembler/diagnostic-record";
@@ -16,5 +16,6 @@ export default async function DiagnosticRunPage() {
   const retake = !!latest?.completedAt && (await diagnosticRetakesLeft(clerkId).catch(() => 0)) > 0;
   // the questions come with the page, so nothing is asked for again once it is on screen
   const saved = latest && !retake ? await startDiagnostic(clerkId).catch(() => null) : null;
-  return <DiagnosticFlow user={user} saved={saved} retake={retake} />;
+  const told = await loadTold(clerkId);
+  return <DiagnosticFlow user={{ ...user, told }} saved={saved} retake={retake} />;
 }
