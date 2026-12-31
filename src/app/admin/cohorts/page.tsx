@@ -26,8 +26,14 @@ import { NewClass, PlaceSeat, BringBack } from "./ClassControls";
 export const metadata: Metadata = { title: "Classes | Karman admin" };
 export const dynamic = "force-dynamic";
 
-export default async function ClassesPage() {
+export default async function ClassesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sat?: string | string[] }>;
+}) {
   await adminPage();
+  // from Today: a class on sale with no tutor opens the form on its own SAT
+  const { sat } = await searchParams;
   const now = Date.now();
   const [classes, toPlace, tutors, satDates] = await Promise.all([
     listClasses(now),
@@ -43,7 +49,12 @@ export default async function ClassesPage() {
 
   return (
     <div className={ui.stack}>
-      <Pane title="Seats" action={<NewClass tutors={tutors} satDates={satDates} />}>
+      <Pane
+        title="Seats"
+        action={
+          <NewClass tutors={tutors} satDates={satDates} sat={satDates.find((d) => d === sat)} />
+        }
+      >
         <Figures n={4}>
           <Figure label="Filled" value={outOf(filled, seats)} note="In open classes" />
           <Figure label="Open seats" value={show(seats - filled)} />

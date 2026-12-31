@@ -118,7 +118,7 @@ describe("a seat's opening, for the welcome page and the emails", () => {
 });
 
 describe("the first class day of a class paid for in the app", () => {
-  const placed = { id: "c1", satDate: "2027-08-28", joinedAt: "2026-12-29T00:00:00.000Z" };
+  const placed = { id: "c1", satDate: "2028-08-26", joinedAt: "2026-12-29T00:00:00.000Z" };
 
   it("is its first session, for a class whose SAT is not on sale", async () => {
     t.answer = () => ({ data: [{ scheduled_start: "2027-06-14T23:00:00.000Z" }] });

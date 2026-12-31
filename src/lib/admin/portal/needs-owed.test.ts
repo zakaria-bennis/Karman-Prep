@@ -37,7 +37,7 @@ vi.mock("@/lib/chat/pause", () => ({ pausedForAdmin: async () => m.paused }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
 
 import { followUps } from "./needs-dates";
-import { noTutor, paused, tutorPay } from "./needs-owed";
+import { newClasses, noTutor, paused, tutorPay } from "./needs-owed";
 
 const now = Date.parse("2026-12-30T18:00:00Z");
 const user = (id: string, first_name: string, role = "student"): Row => ({
@@ -149,5 +149,34 @@ describe("follow-ups he wrote down", () => {
       task("2", "Send the price", "2026-12-29", email),
     ];
     expect((await followUps(now)).map((n) => n.detail)).toEqual(["Send the price"]);
+  });
+});
+
+describe("a class on sale that nobody teaches", () => {
+  it("shows each one until a class for its SAT is made, and again once that class is closed", async () => {
+    m.fail = "";
+    m.tables = { cohorts: [] };
+    expect((await newClasses(now)).map((n) => n.title)).toEqual([
+      "Class for the May 1 SAT",
+      "Class for the June 5 SAT",
+      "Class for the August 28 SAT",
+    ]);
+    m.tables.cohorts = [{ sat_date: "2027-05-01", tier: "small_group", archived_at: null }];
+    expect(await newClasses(now)).toHaveLength(2);
+    m.tables.cohorts[0].archived_at = "2026-12-30T00:00:00Z";
+    expect(await newClasses(now)).toHaveLength(3);
+  });
+
+  it("comes up again as the next one goes on sale, dated from that day", async () => {
+    m.tables = { cohorts: [] };
+    const all = await newClasses(Date.parse("2027-02-23T18:00:00Z"));
+    expect(all.at(-1)).toMatchObject({ id: "class:cohort-september-2027", late: false });
+    expect(all.at(-1)!.at.slice(0, 10)).toBe("2027-02-22");
+  });
+
+  it("is said to be unread, never empty, when the classes cannot be read", async () => {
+    m.fail = "cohorts";
+    await expect(newClasses(now)).rejects.toThrow();
+    m.fail = "";
   });
 });

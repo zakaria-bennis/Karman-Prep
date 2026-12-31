@@ -3,8 +3,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { loadClass } from "@/lib/admin/portal/classes";
-import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
+import { loadClass, satDatesAhead, tutorsList } from "@/lib/admin/portal/classes";
+import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import {
   Avatar,
   Chip,
@@ -22,10 +22,15 @@ import {
   when,
   type Tone,
 } from "../../_portal/ui";
-import { AddStudent, SetupToggle, TakeOut } from "../ClassControls";
+import { AddDays, ChangeDay, ClassDays } from "../ClassDays";
+import { AddStudent, ChangeClass, SetupToggle, TakeOut } from "../ClassControls";
 
 export const metadata: Metadata = { title: "Class | Karman admin" };
 export const dynamic = "force-dynamic";
+
+/** "Mon, Mar 1, 5:00 PM", Central. */
+const dayAndTime = (iso: string) =>
+  `${day(iso)}, ${new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" })}`;
 
 const RISK: Record<string, [string, Tone]> = {
   fine: ["On track", "good"],
@@ -38,15 +43,46 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   await adminPage();
   const { id } = await params;
   const now = Date.now();
-  const c = await loadClass(id, now);
+  const [c, tutors, ahead] = await Promise.all([
+    loadClass(id, now),
+    tutorsList(),
+    satDatesAhead(now),
+  ]);
   if (!c) notFound();
   const { row } = c;
   const atRisk = c.members.filter((m) => m.risk === "watch" || m.risk === "lost").length;
   const upcoming = c.sessions.filter((s) => Date.parse(s.at) >= now && s.status !== "cancelled");
+  // what is coming first, then the past ones, the latest first
+  const days = [
+    ...c.sessions.filter((s) => Date.parse(s.at) >= now),
+    ...c.sessions.filter((s) => Date.parse(s.at) < now).reverse(),
+  ];
 
   return (
     <div className={ui.stack}>
-      <Pane title={row.name} action={<SetupToggle cohortId={row.id} done={c.setupDone} />}>
+      <Pane
+        title={row.name}
+        action={
+          <span className={ui.actions}>
+            {row.archived ? (
+              <Chip>Closed</Chip>
+            ) : (
+              <ChangeClass
+                cohortId={row.id}
+                now={{
+                  name: row.name,
+                  tutorId: c.tutorId ?? "",
+                  satDate: c.satDate ?? "",
+                  seats: row.seats,
+                }}
+                tutors={tutors}
+                satDates={[...new Set([...(c.satDate ? [c.satDate] : []), ...ahead])].sort()}
+              />
+            )}
+            <SetupToggle cohortId={row.id} done={c.setupDone} />
+          </span>
+        }
+      >
         <Figures n={4}>
           <Figure label="Seats" value={outOf(row.filled, row.seats)} />
           <Figure
@@ -114,44 +150,49 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
       </Pane>
 
       <div className={ui.cols}>
-        <Pane title="Classes">
+        <Pane
+          title="Classes"
+          action={
+            row.ended ? undefined : (
+              <AddDays cohortId={row.id} left={MARCH_PROGRAM.totalClasses - row.total} />
+            )
+          }
+        >
           {c.sessions.length === 0 ? (
             <Empty title="None scheduled">
-              Live classes show here once they are on the calendar.
+              Add the class days. They go on every student&rsquo;s calendar.
             </Empty>
           ) : (
-            <Rows label="Live classes" max={6}>
-              {c.sessions.slice(-12).map((s) => (
-                <Row
-                  key={s.id}
-                  title={day(s.at)}
-                  detail={
-                    s.present === null
-                      ? Date.parse(s.at) < now
-                        ? "Attendance not recorded"
-                        : "Coming"
-                      : `${s.present} present`
-                  }
-                  end={
-                    <Chip
-                      tone={
-                        s.status === "cancelled"
-                          ? "bad"
+            <ClassDays>
+              <Rows label="Live classes" max={6}>
+                {days.map((s) => (
+                  <Row
+                    key={s.id}
+                    title={dayAndTime(s.at)}
+                    detail={
+                      s.status === "cancelled"
+                        ? undefined
+                        : s.present !== null
+                          ? `${s.present} present`
                           : Date.parse(s.at) < now
-                            ? "good"
+                            ? "Attendance not recorded"
                             : undefined
-                      }
-                    >
-                      {s.status === "cancelled"
-                        ? "Canceled"
-                        : Date.parse(s.at) < now
-                          ? "Held"
-                          : "Coming"}
-                    </Chip>
-                  }
-                />
-              ))}
-            </Rows>
+                    }
+                    end={
+                      s.status === "cancelled" ? (
+                        <Chip tone="bad">Called off</Chip>
+                      ) : Date.parse(s.at) < now ? (
+                        <Chip tone="good">Held</Chip>
+                      ) : row.ended ? (
+                        <Chip>Coming</Chip>
+                      ) : (
+                        <ChangeDay key={s.at} sessionId={s.id} at={s.at} />
+                      )
+                    }
+                  />
+                ))}
+              </Rows>
+            </ClassDays>
           )}
         </Pane>
         <Pane title="Homework">

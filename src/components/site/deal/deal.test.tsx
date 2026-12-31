@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { describe, expect, it } from "vitest";
 import {
   formatPrice,
@@ -40,11 +41,11 @@ describe("the pricing page", () => {
   it("offers a cohort only while its enrollment is open", () => {
     const open = pricingData(new Date("2026-11-13T18:00:00Z")).tutor[0].cohorts ?? [];
     const later = pricingData(new Date("2027-02-25T18:00:00Z")).tutor[0].cohorts ?? [];
-    expect(open).toHaveLength(2);
+    expect(open).toHaveLength(3);
     // the scholarship goes with the class of March 1 (founder, 2026-12-27)
-    expect(open.map((c) => c.award)).toEqual([true, false]);
+    expect(open.map((c) => c.award)).toEqual([true, false, false]);
     expect(JSON.stringify(pricingData(new Date("2026-12-27T18:00:00Z")))).not.toMatch(/January/);
-    expect(later).toHaveLength(1);
+    expect(later.map((c) => c.sat)).toEqual(["June 5", "August 28", "September 18"]);
     expect(later[0].award).toBe(false);
     // once that class closes, the badge leaves no empty place
     expect(pricingData(new Date("2027-02-25T18:00:00Z")).tutor[0].award).toBeUndefined();
@@ -52,10 +53,21 @@ describe("the pricing page", () => {
 
   it("names each cohort by its SAT, in the same words as before", () => {
     const open = pricingData(new Date("2026-11-13T18:00:00Z")).tutor[0].cohorts ?? [];
-    expect(open.map((c) => c.sat)).toEqual(["May 1", "June 5"]);
+    expect(open.map((c) => c.sat)).toEqual(["May 1", "June 5", "August 28"]);
     // the start and close days, read from the shared cohort list, in the words the card always had
-    expect(open.map((c) => c.starts)).toEqual(["March 1", "April 5"]);
-    expect(open.map((c) => c.closes)).toEqual(["February 22", "March 29"]);
+    expect(open.map((c) => c.starts)).toEqual(["March 1", "April 5", "June 28"]);
+    expect(open.map((c) => c.closes)).toEqual(["February 22", "March 29", "June 21"]);
+  });
+
+  it("says registration is closed, with a call to book, once no published SAT has a class left", () => {
+    const [cohort] = pricingData(new Date("2028-03-28T05:30:00Z")).tutor;
+    expect(cohort).toMatchObject({
+      closed: RESERVE.closed.headline,
+      cta: "Book a call",
+      href: "/call",
+    });
+    expect(cohort.cohorts).toBeUndefined();
+    expect(pricingData(new Date("2028-03-28T04:30:00Z")).tutor[0].closed).toBeUndefined();
   });
 
   it("keeps the first cohort through its close day, until midnight Central", () => {

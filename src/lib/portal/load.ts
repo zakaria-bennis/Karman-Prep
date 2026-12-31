@@ -4,7 +4,7 @@
  */
 import "server-only";
 import { after } from "next/server";
-import { placementPending } from "./placement-pending";
+import { placementPending, seatFacts } from "./placement-pending";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import type { StudentAccount, StudentContext } from "@/lib/student/context";
@@ -634,7 +634,7 @@ export async function loadPortalData(
     viewer: ctx.clerkId,
     plan,
     planId: ctx.plan.id,
-    ...(ctx.cohortOpens ? { cohortOpens: ctx.cohortOpens } : {}),
+    ...seatFacts(ctx, today),
     ...(ctx.hadPlan ? { hadPlan: ctx.hadPlan } : {}),
     access,
     email: ctx.email,

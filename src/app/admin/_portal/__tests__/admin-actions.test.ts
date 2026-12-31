@@ -9,6 +9,12 @@ const db = vi.hoisted(() => ({
   answer: (() => ({})) as (op: FakeOp) => FakeAnswer,
 }));
 
+vi.mock("@/lib/classes/tell", () => ({ tellPlaced: vi.fn(), tellClassDay: vi.fn() }));
+vi.mock("@/lib/classes/tell-tutor", () => ({
+  tellTutorChanged: vi.fn(),
+  tellTutorClosed: vi.fn(),
+  tellTutorGiven: vi.fn(),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
