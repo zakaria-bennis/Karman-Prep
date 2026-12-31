@@ -8,7 +8,7 @@ import ByMode from "@/components/site/ByMode";
 export const PANELS = [
   ["score", 563, 677],
   ["score-phone", 366, 583],
-  ["today", 366, 675],
+  ["today", 366, 340],
 ] as const;
 
 export default function ParentPortal({

@@ -1,5 +1,5 @@
 // The parent portal's panels on the SAT program page, cut out of the real portal by day and by night
-// (ByMode.tsx): the predicted score, as a laptop and as a phone shows it, and what the student finished today. Only the
+// (ByMode.tsx): the predicted score, as a laptop and as a phone shows it, and the day's work on its Day page. Only the
 // panel is in the picture, with no ground: its glass is the page's (.pgm-panel in program-page.css). Run it again
 // whenever one of them changes, then look at every picture.
 //   public/site/program/portal-<panel>-<day|night>.webp: Wyatt, a made-up student (src/app/dev/parent/wyatt.ts), on
@@ -25,7 +25,7 @@ const PANELS = {
     { viewport: { width: 1520, height: 983 }, deviceScaleFactor: 2 },
   ],
   "score-phone": ["progress", "Predicted score", hand],
-  today: ["home", "Remind", hand],
+  today: ["day", "Remind", hand],
 };
 /** Everything but the panel goes, and the panel's own glass with it. */
 const CUT = `nextjs-portal { display: none !important }
