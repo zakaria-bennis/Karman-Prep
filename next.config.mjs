@@ -268,6 +268,11 @@ const nextConfig = {
   // compatibility flag — set in wrangler.toml.
   // See: https://opennext.js.org/cloudflare/get-started
   experimental: {
+    // How the styles are cut into files. The default joined the quiz's, the portals' and the "Every plan" sheet's
+    // styles with the website's, so every public page waited for all of them (and for a typeface only the plans use)
+    // before its first word: 40 KB of styles and a 46 KB typeface (measured 2026-12-31). "graph" weighs what each page
+    // needs instead; requestCost is how many bytes of a stranger's styles one request fewer is worth.
+    cssChunking: { type: "graph", requestCost: 1500 },
     serverActions: {
       // Default is 1 MB. Bulk question imports send a parsed CSV in
       // the request body; when figures are inlined as base64 data

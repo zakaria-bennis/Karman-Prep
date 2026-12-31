@@ -19,7 +19,6 @@ vi.mock("@/components/site/SitePage", () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("@/components/site/home/fonts", () => ({ litFonts: "" }));
-vi.mock("@/components/site/display-font", () => ({ fraunces: { variable: "" } }));
 // the drawn pieces have nothing to do with dates
 vi.mock("@/components/site/program/PortalWeeks", () => ({ default: () => null }));
 vi.mock("@/components/site/program/StartSwitch", () => ({ default: () => null }));

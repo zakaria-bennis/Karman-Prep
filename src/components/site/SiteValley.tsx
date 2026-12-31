@@ -31,6 +31,16 @@ import styles from "./SiteValley.module.css";
 /** Where a page other than home rests on the route: the first place, the one in the photograph. */
 const REST_AT = 0;
 
+/** Our cabin is a megabyte. A wide screen asks for it with the page (SitePage.tsx); a phone asks here, once the
+ *  sign-in form's own scripts have come, which used to share a slow connection with it (2026-12-31). */
+function cabinNow() {
+  const ahead = document.querySelector<HTMLLinkElement>("link[data-cabin]");
+  if (!ahead || matchMedia(ahead.media).matches) return;
+  const now = document.createElement("link");
+  Object.assign(now, { rel: "preload", as: "fetch", crossOrigin: "", href: ahead.href });
+  document.head.append(now);
+}
+
 export default function SiteValley({
   rest = false,
   drive = "scroll",
@@ -94,6 +104,7 @@ export default function SiteValley({
       const p = Number(ks.dataset.flown);
       return ks.dataset.flown && Number.isFinite(p) ? p : HELLO_AT;
     };
+    if (visit) cabinNow();
     void Promise.all([import("@/lib/valley/engine"), afterIntro()]).then(([{ Flight }]) => {
       if (gone) return;
       const flight = new Flight(el, {

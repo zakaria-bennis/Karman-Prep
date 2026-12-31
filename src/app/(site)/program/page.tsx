@@ -1,5 +1,4 @@
 import SitePage from "@/components/site/SitePage";
-import { fraunces } from "@/components/site/display-font";
 import { litFonts } from "@/components/site/home/fonts";
 import ProgramSections, { lastDay, programWords } from "@/components/site/program/ProgramSections";
 import { jsonLd, pageMeta } from "@/components/site/meta";
@@ -58,7 +57,7 @@ export default async function ProgramPage() {
   await liveWords();
   const cohorts = openPrograms(new Date());
   return (
-    <SitePage kind="lit" next="program" className={`${litFonts} ${fraunces.variable}`}>
+    <SitePage kind="lit" next="program" className={litFonts}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(course(cohorts[0]))} />
       <ProgramSections cohorts={cohorts} />
     </SitePage>

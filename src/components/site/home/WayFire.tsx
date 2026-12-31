@@ -4,8 +4,7 @@
 // its own flames. It burns only while its card is on the screen. Under reduced motion, or with the footer's still
 // button pressed, one moment of it stands still.
 import { useEffect, useRef } from "react";
-import { FINE, Fire, H } from "./fire";
-import { WATCH } from "./WayArtMore";
+import { FINE, Fire, H, WATCH } from "./fire";
 
 /** Units of the drawing (376 by 220) to one cell of the fire, which burns in the left part of it. */
 const CELL = 2;
