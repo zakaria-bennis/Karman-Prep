@@ -74,9 +74,16 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "tutor/school-time-ends": school.schoolTimeEnds,
 };
 
-/** One run holds the cron no longer than this; the next one goes on from there. */
+/** One run holds the cron no longer than this. */
 const LIMIT_MS = 15_000;
 const MOST = 60;
+/** Each run begins further along the list, so an email late in it is reached even when a run is cut short. */
+export function inTurn<T>(all: readonly T[], now: Date): T[] {
+  const run = Math.floor(now.getTime() / 600_000);
+  // the golden ratio: a few runs in a row begin evenly spread over the list, however long it is
+  const from = Math.floor(((run * 0.618034) % 1) * all.length);
+  return [...all.slice(from), ...all.slice(0, from)];
+}
 
 export const isMailTick = (now: Date) => now.getUTCMinutes() % 10 < 2;
 
@@ -89,9 +96,9 @@ export async function runMails(
   const until = Date.now() + LIMIT_MS;
   try {
     const on = await mailsOn();
-    for (const [id, changedAt] of on) {
-      const read = readers[id];
-      if (!read) continue;
+    const due = [...on].filter(([id]) => readers[id]).sort(([a], [b]) => (a < b ? -1 : 1));
+    for (const [id, changedAt] of inTurn(due, now)) {
+      const read = readers[id]!;
       if (Date.now() > until || count.sent >= MOST) break;
       try {
         const since = later(changedAt.toISOString(), ago(now, DAY));
