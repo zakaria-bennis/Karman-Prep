@@ -38,5 +38,5 @@ export const reportRefused = (p: { first: string | null; url: string }): Mail =>
     "Download the PDF from your College Board account and send it as it is.",
     { button: "Send it again", href: p.url },
   ],
-  foot: "Think we got it wrong? Reply to this email and tell us. A person answers.",
+  foot: "Think we got it wrong? Reply to this email and tell us.",
 });

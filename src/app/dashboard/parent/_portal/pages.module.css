@@ -154,6 +154,15 @@
   min-width: 0;
 }
 
+/* "Alexandria-Josephine can't make it": a button too long to stand beside its day goes under it */
+.sessions .rows li {
+  flex-wrap: wrap;
+}
+
+.sessions .rows li > span:first-child {
+  flex: 1 1 128px;
+}
+
 /* Move and Cancel: beside each other at the row's end, and loose among the photograph's own buttons */
 .changes {
   display: contents;

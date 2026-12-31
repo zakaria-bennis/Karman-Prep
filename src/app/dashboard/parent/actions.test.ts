@@ -371,7 +371,7 @@ describe("an admin viewing as a parent (review S5)", () => {
       clerkId: "c1",
       isImpersonating: true,
     } as never);
-    expect(await invites.makeStudentInviteAction()).toEqual({ ok: false, error: VIEWING_AS });
+    expect(await invites.makeStudentInviteAction("Maya")).toEqual({ ok: false, error: VIEWING_AS });
     expect(admin.resolveEffectiveRole).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const said: string[] = [];
+const told: string[] = [];
 let rpcError: Record<string, { message: string } | null> = {};
 let signIn: unknown = null;
 let reports: { storage_path: string }[] = [];
@@ -38,6 +39,10 @@ const db = {
 };
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => db }));
+vi.mock("./deleted-told", () => ({
+  whoToTell: async () => (told.push("read"), null),
+  tellDeleted: async () => void told.push(`told after ${said.at(-1)}`),
+}));
 vi.mock("@/lib/recordings/erase", () => ({
   removeRecordings: async (_: unknown, id: string) => said.push(`recordings: ${id}`),
 }));
@@ -71,6 +76,7 @@ beforeEach(() => {
   rpcError = {};
   signIn = null;
   removeError = null;
+  told.length = 0;
   schedules = [];
   reports = [{ storage_path: "a.pdf" }, { storage_path: "deleted" }];
   photos = { user_1: [[{ name: "1.png" }]], [pictureFolder("user_1")]: [[{ name: "2.png" }]] };
@@ -92,6 +98,8 @@ describe("erasePerson", () => {
       "rows",
       "sign-in",
     ]);
+    // who to tell is read before the rows go, and told after
+    expect(told).toEqual(["read", "told after rows"]);
   });
 
   it("deletes nothing while a plan still charges, and says why", async () => {
