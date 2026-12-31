@@ -113,7 +113,7 @@ async function callZoom<T>(opts: ZoomRequestOptions): Promise<T> {
   const url = `${ZOOM_API_BASE}${opts.path}`;
   const startedAt = Date.now();
   console.log(
-    `[zoom-adapter] ${new Date().toISOString()} ${opts.operation} → ${opts.method} ${opts.path}`
+    `[zoom-adapter] ${new Date().toISOString()} ${opts.operation} → ${opts.method} ${opts.path.replace(/^\/users\/[^/?]+/, "/users/(one)")}`
   );
 
   const res = await fetch(url, {

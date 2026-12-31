@@ -90,7 +90,11 @@ function Row({
               (session.focus.length > 0
                 ? session.focus.join(", ")
                 : (session.note ??
-                  (gone ? (session.recording ? "Recording" : "Done") : "Open session")))}
+                  (gone
+                    ? session.recording?.state === "ready"
+                      ? "Recording"
+                      : "Done"
+                    : "Open session")))}
           </small>
         </span>
         <i>{session.minutes === 60 ? "1h" : session.minutes === 90 ? "1.5h" : "2h"}</i>
