@@ -134,17 +134,26 @@ function After({ session }: { session: SessionView }) {
   return <Pill tone={missed ? "bad" : "good"}>{missed ? "Missed" : "Done"}</Pill>;
 }
 
+/** How many sessions the list opens with, and how many more each Show more brings. */
+const MOST = 12;
+
 export function Schedule() {
   const child = useChild();
   const { ask, still } = useParent();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+  const [shown, setShown] = useState(MOST);
   const [next, ...later] = child.upcoming;
   const list = tab === "upcoming" ? later : child.past;
   const what = child.private ? "Sessions" : "Classes";
   if (child.failed.includes("sessions")) return <DidntLoad />;
 
   // nothing to come is said once, in the list with the way to book (founder, 2026-12-30)
-  const nothing = child.private ? "Nothing booked" : `${child.firstName}'s next class shows here`;
+  // once there have been classes, the last may be over: no next one is promised
+  const nothing = child.private
+    ? "Nothing booked"
+    : child.past.some((s) => s.kind === "Class")
+      ? "No classes coming up"
+      : `${child.firstName}'s next class shows here`;
   const sessions = (
     <Piece
       title={what}
@@ -159,7 +168,15 @@ export function Schedule() {
     >
       <div className={`${lib.filter} ${styles.views}`} role="group" aria-label={what}>
         {(["upcoming", "past"] as const).map((t) => (
-          <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
+          <button
+            key={t}
+            type="button"
+            aria-pressed={tab === t}
+            onClick={() => {
+              setTab(t);
+              setShown(MOST);
+            }}
+          >
             {tab === t && (
               <motion.span
                 layoutId="kp-parent-sessions"
@@ -174,21 +191,32 @@ export function Schedule() {
         ))}
       </div>
       {list.length ? (
-        <ul className={styles.rows}>
-          {list.slice(0, 12).map((s) => (
-            <li key={s.id}>
-              <span>
-                {dayWord(s.startsAt)}
-                <small>
-                  {timeOf(s.startsAt)}
-                  {s.with ? `, with ${s.with}` : ""}
-                </small>
-                {tab === "past" && <Came of={s} child={child.firstName} />}
-              </span>
-              {tab === "past" ? <After session={s} /> : <Change session={s} />}
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className={styles.rows}>
+            {list.slice(0, shown).map((s) => (
+              <li key={s.id}>
+                <span>
+                  {dayWord(s.startsAt)}
+                  <small>
+                    {timeOf(s.startsAt)}
+                    {s.with ? `, with ${s.with}` : ""}
+                  </small>
+                  {tab === "past" && <Came of={s} child={child.firstName} />}
+                </span>
+                {tab === "past" ? <After session={s} /> : <Change session={s} />}
+              </li>
+            ))}
+          </ul>
+          {list.length > shown && (
+            <button
+              type="button"
+              className={`${kit.quiet} ${styles.fill}`}
+              onClick={() => setShown(shown + MOST)}
+            >
+              Show more
+            </button>
+          )}
+        </>
       ) : (
         <Empty>{tab === "past" ? "None yet" : next ? "Only the one above" : nothing}</Empty>
       )}

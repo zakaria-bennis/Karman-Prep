@@ -29,6 +29,8 @@ vi.mock("@/lib/school/db", () => ({
     }),
   }),
 }));
+const next = vi.hoisted(() => ({ to: "/learn/diagnostic" }));
+vi.mock("@/lib/parent/after-invite", () => ({ afterInvite: async () => next.to }));
 vi.mock("@/lib/plans/resolve", () => ({ getPlan }));
 vi.mock("@/lib/parent/plan-gate", () => ({ mayConnectParent }));
 vi.mock("@/lib/parent/student-invites", () => ({
@@ -52,6 +54,12 @@ describe("a parent of a Free student, from the parent's own side", () => {
     expect(acceptStudentInvite).toHaveBeenCalledWith(TOKEN, { id: KID.id, role: "student" });
     expect(mayConnectParent).not.toHaveBeenCalled();
     expect(getPlan).not.toHaveBeenCalled();
+  });
+
+  it("sends a student who already has a plan to their portal, not to the free test (G161)", async () => {
+    next.to = "/dashboard/student";
+    await expect(acceptStudentInviteAction(form())).rejects.toThrow("redirect:/dashboard/student");
+    next.to = "/learn/diagnostic";
   });
 
   it("then reaches the Private purchase for that student", () => {

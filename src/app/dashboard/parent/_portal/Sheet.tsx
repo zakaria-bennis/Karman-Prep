@@ -15,7 +15,7 @@ import styles from "./styles";
 
 const PROMPT: Record<SendKind, string> = {
   message: "Write a message",
-  miss_class: "Is there anything the tutor should know?",
+  miss_class: "Anything the tutor should know? (Optional)",
 };
 
 export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () => void }) {
@@ -94,7 +94,7 @@ export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () =>
               type="submit"
               className={kit.go}
               aria-busy={sending || undefined}
-              disabled={sending || !body.trim()}
+              disabled={sending || (ask.kind === "message" && !body.trim())}
             >
               Send
             </button>

@@ -158,7 +158,9 @@ function Plan() {
       )}
     </>
   );
-  const planRow = (
+  // the bill could not be read, and Free is what a plan with a failed payment looks like: say neither Free nor Get Pro
+  const unsure = child.failed.includes("billing") && child.planId === "free" && !child.paused;
+  const planRow = !unsure && (
     <Row name={owing ? PRO_PLAN.name : child.planName} note={child.firstName}>
       {child.pay ? (
         // on Free: the same page a student's own link opens (/join/pay), on this parent's card
@@ -488,13 +490,16 @@ function Updates() {
           onChange={(on) => void saveAlerts({ ...alerts, lateHomework: on })}
         />
       </Row>
-      <Row name="Session missed">
-        <Toggle
-          label="Alert when a session is missed"
-          on={alerts.missedSession}
-          onChange={(on) => void saveAlerts({ ...alerts, missedSession: on })}
-        />
-      </Row>
+      {/* only a plan with sessions can miss one, as Hours running low is only for Private below */}
+      {child?.guaranteed && (
+        <Row name="Session missed">
+          <Toggle
+            label="Alert when a session is missed"
+            on={alerts.missedSession}
+            onChange={(on) => void saveAlerts({ ...alerts, missedSession: on })}
+          />
+        </Row>
+      )}
       {PARENT_CHOICES.filter((c) => c.id !== "parent/hours-low" || child?.private).map((c) => (
         <Row key={c.id} name={c.name} note={c.note}>
           <Toggle
