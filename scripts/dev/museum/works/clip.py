@@ -18,7 +18,9 @@ GRIP, GROUND = 0.030, 0.012
 FOLD = 0.016            # cloth that bunches where a body bends: the shirt's hem on a thigh that is drawn up
 NAMES = ["pelvis", "chest", "neck", "head"] + [f"{s} {b}" for s in ("left", "right") for b in ("arm", "forearm", "hand", "thigh", "shin", "foot")]
 # a whole skeleton (person.py) has these besides: each counts as the limb it helps
-HELPS = np.array([*range(16), 0, *(k + s for s in (0, 6) for k in (4, 5, 6, 7, 8)), 9, 15, 4, 10])
+_whole = [0, *(k + s for s in (0, 6) for k in (4, 5, 6, 7, 8)), 9, 15, 4, 10]
+_strong = [0, 0, 1, 2, 3, 3, 3, *(k for s in (0, 6) for k in (4 + s, 5 + s, *[6 + s] * 6, 7 + s, 8 + s, 9 + s, 9 + s)), *(k + s for s in (0, 6) for k in (4, 5, 6, 7, 8))]
+HELPS = {n: np.array(h) for n, h in ((31, [*range(16), *_whole]), (41, _strong))}          # the lifters' (acts.py) has fingers too
 HANDS, FEET = {6, 12}, {9, 15}
 ROCKS = ("water-rock", "book-ground", "moon-ground", "knight-rock", "spotter-rock", "bat-rock", "moon-step")
 HELD = ("water-brass", "water-glass", "sword", "shield", "rag", "book-cover", "book-leaves", "book-spine", "spotter-", "made", "fork", "head", "highlighter", "ball", "bat-bat")
@@ -55,8 +57,7 @@ class Part:
             self.b, w = read(p["bones"]).reshape(n, 4).round().astype(int), read(p["weights"]).reshape(n, 4).copy()
             self.w = w / np.maximum(w.sum(1, keepdims=True), 1e-6)
             main = self.b[np.arange(n), self.w.argmax(1)]
-            if p["joints"] == len(HELPS):
-                main = HELPS[main]
+            main = HELPS[p["joints"]][main] if p["joints"] in HELPS else main
             self.groups = {int(b): np.flatnonzero(main == b) for b in np.unique(main) if (main == b).sum() > 60}
         self.slim = read(p["slim"]).reshape(n, 3) if "slim" in p else None
         self.full = f.get("full")
@@ -103,7 +104,7 @@ class Part:
     def label(self, g):
         if g < 0:
             return self.name
-        people = self.bones.shape[1] in (16, len(HELPS))
+        people = self.bones.shape[1] in (16, *HELPS)
         return f"{self.name}, {NAMES[g] if people else f'bone {g}'}"
 
 
@@ -126,7 +127,7 @@ def allowed(a, ga, b, gb):
             return None
     if {a.name, b.name} <= {"spotter-hand", "made"}:    # fingers closed round a bar
         return GROUND
-    if a.name == b.name == "spotter-body" and {ga, gb} & {0, 1, 2} and {ga, gb} & {15, 27}:
+    if a.name == b.name == "spotter-body" and {ga, gb} & {0, 1} and {ga, gb} & {7, 13}:
         return FOLD
     if a is not b and (ga in HANDS and b.name.startswith(HELD) or gb in HANDS and a.name.startswith(HELD)):
         return GRIP
