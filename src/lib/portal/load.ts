@@ -62,7 +62,7 @@ import { levelCheckScores, scoredExams } from "./predicted";
 import { between, buildStudent } from "./progress";
 import {
   challengeCounted,
-  challengeDaysCentral,
+  challengeDays,
   examAnswersCounted,
   quizAnswersCounted,
 } from "./progress-counted";
@@ -470,6 +470,8 @@ export async function loadPortalData(
     early.examAnswers,
     early.reach,
   ]);
+  const zone = safeTimeZone(account?.time_zone);
+  const ownDay = { day: dayKey(nowMs, zone), zone };
   // the questions this student can reach behind each of the skills, from the bank's real tags: never a
   // generated one the gate refuses, and on a core plan only the fixed set at levels 1 to 6
   const practiceSet = usesPracticeSet(ctx.plan);
@@ -488,7 +490,7 @@ export async function loadPortalData(
   const levelsRead = await early.saved72.catch(() => null);
   const saved72 = levelsRead ?? new Map();
   // today's plan is already kept: only a day still to be built needs them
-  const levelsUnkept = !levelsRead && !account?.study_plan_days.some((d) => d.day === today);
+  const levelsUnkept = !levelsRead && !account?.study_plan_days.some((d) => d.day === ownDay.day);
   const skills = Object.fromEntries(
     NAMES.map((name) => [
       name,
@@ -506,14 +508,12 @@ export async function loadPortalData(
   const examCounted = examAnswersCounted(examAnswers, examSittings);
   const exams = scoredExams({ runs, sittings: examSittings }, examCounted.answered);
   const kept = await early.kept;
-  const zone = safeTimeZone(account?.time_zone);
-  const ownDay = { day: dayKeyIn(new Date(nowMs), zone), zone };
   // the ones still open too: what the characters' challenges count is counted as it is answered
   const allRuns = await rows.runs.catch(() => []);
   const student = buildStudent({
     nowMs,
     kept: kept ?? [],
-    ownToday: ownDay.day,
+    zone,
     answers: every,
     counted: [
       ...(await early.otherRunAnswers),
@@ -522,7 +522,7 @@ export async function loadPortalData(
     ],
     exams,
     dailyDays: daily,
-    challengeDays: challengeDaysCentral(challenges),
+    challengeDays: challengeDays(challenges, ownDay.zone),
     sets: [
       ...runs
         .filter((r) => r.kind === "practice-set" || r.kind === "domain-quiz")
@@ -579,8 +579,9 @@ export async function loadPortalData(
                 exams: planExams(examSittings),
                 prefs: settings?.prefs,
                 done,
-                beside: ctx.inSchool ? besideClass(taughtWork, nowMs) : undefined,
+                beside: ctx.inSchool ? besideClass(taughtWork, nowMs, zone) : undefined,
                 freeFrom: ctx.plan.freeFrom,
+                zone,
               },
               {
                 account: rows.account,
@@ -595,13 +596,14 @@ export async function loadPortalData(
                 taughtWork,
                 done,
                 nowMs,
+                zone,
                 !!ctx.taughtUnread || levelsUnkept,
                 calendar
               )
             )
           : null
         : (taughtWork ?? homeworkReads(db, ctx, nowMs)).then((reads) =>
-            homeworkOf(reads, calendar, done, student.days, nowMs)
+            homeworkOf(reads, calendar, done, student.days, nowMs, zone)
           ),
       scheduleRead,
       early.rewards,
@@ -615,18 +617,21 @@ export async function loadPortalData(
     (!calendar || calendar.unread.booked);
   const begun = begunOf(await early.open, ownDay.day);
   // the class's homework took over from the plan: what they did on it stays
-  const ownPieces = plan === "cohort" && !ctx.ownPlan ? ownDone(account, runs, begun, nowMs) : [];
+  const ownPieces =
+    plan === "cohort" && !ctx.ownPlan ? ownDone(account, runs, begun, nowMs, zone) : [];
   const homework = setWork && {
     ...withPlacementDue(
       { ...setWork, work: withBegun([...setWork.work, ...ownPieces], begun) },
       entryPlan === "cohort" ? entry : null,
-      today
+      ownDay.day
     ),
     failed: bookedUnread || setWork.failed,
     examOpens: await examOpensAt(ctx.clerkId, rows.sittings, nowMs),
-    classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
+    classes: [...setWork.classes, ...sessionsOf(ownSessions, ownDay.day, zone)].sort(
+      (a, b) => a.at - b.at
+    ),
   };
-  const dayOf = (at: string) => student.days - between(dayKey(at), today);
+  const dayOf = (at: string) => student.days - between(dayKey(at, zone), ownDay.day);
   const sittings = drawSittings?.(dayOf);
   // a read that fails is told to the Mistake Log as "didn't load", as `unread` tells it below
   const later = want === "later" ? sittingsLater(db, rows, early.sittings(), dayOf) : undefined;
@@ -660,7 +665,7 @@ export async function loadPortalData(
       }),
     firstName: ctx.firstName,
     name: [ctx.firstName, ctx.lastName].filter(Boolean).join(" ") || ctx.firstName || "",
-    today: { ...done, kept: kept && kept.includes(ownDay.day), own: ownDay },
+    today: { ...done, kept: kept && kept.includes(ownDay.day), own: ownDay, shared: challengeDay },
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
     workshops,
     meetings: ctx.meetings,

@@ -122,8 +122,7 @@ export function useSittingsSoon():
   return got.read.failed ? "failed" : got.read;
 }
 
-/** Today, from midnight: the signed-in student's day as the server read it for this request (Central),
- *  or today in Central on the design page. */
+/** Today, from midnight: the signed-in student's own day as the server read it for this request, or today in Central on the design page. */
 export function useToday(): Date {
   const day = useContext(Ctx)?.student?.today ?? centralDay();
   return useMemo(() => dayStart(day), [day]);

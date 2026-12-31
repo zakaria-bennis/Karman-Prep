@@ -4,7 +4,8 @@
 // hour off, at 23:00 the day before, and shows the wrong date. Every step here moves the calendar
 // itself (year, month, day), so it holds in any time zone and across both changes.
 //
-// "Today" is always the Central day (centralDay in test-day.ts); these only count from it.
+// "Today" is the Central day (centralDay in test-day.ts), or in the student's portal their own (student/own-day.ts);
+// these only count from it.
 // Pure, safe on the server and in the browser.
 // ============================================================
 
