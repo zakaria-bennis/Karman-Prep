@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { proficientEachDay, raised, raisedLately, type MoveRun } from "./moves";
+import { improvedOn, proficientEachDay, raised, raisedLately, type MoveRun } from "./moves";
 
 const set = (day: string, skillId: string, from: number, to: number): MoveRun => ({
   completed_at: `${day}T18:00:00Z`,
@@ -36,6 +36,14 @@ describe("when a skill became Platinum", () => {
     expect(proficientEachDay([], 5, TODAY, 3)).toEqual([5, 5, 5]);
     // moves that say more than the count allows never go below none
     expect(proficientEachDay(runs, 0, TODAY, 3)).toEqual([0, 0, 0]);
+  });
+
+  it("counts the skills that ended a day higher, whatever the level, and not one that went back", () => {
+    expect(improvedOn(runs, "2026-12-19")).toBe(1);
+    expect(improvedOn(runs, "2026-12-21")).toBe(1);
+    expect(improvedOn(runs, "2026-12-20")).toBe(0);
+    const back = [...runs, set("2026-12-21", "m-circles", 4, 3)];
+    expect(improvedOn(back, "2026-12-21")).toBe(0);
   });
 
   it("counts the last week as seven days, today one of them", () => {

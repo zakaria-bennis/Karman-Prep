@@ -115,12 +115,7 @@ function Statuses({ v, onGo }: { v: StudentView; onGo: Go }) {
       {v.notes.length === 0 && v.notesDue.length === 0 ? (
         <Empty
           title="No statuses yet"
-          // a Private student reads it too, on their Schedule; an outside tutor's goes to the parents alone
-          line={
-            v.track === "private"
-              ? `What you send ${v.first} and their parents after each session shows here.`
-              : `What you send ${v.first}'s parents after each session shows here.`
-          }
+          line={`What you send ${v.first}'s parents after each session shows here.`}
         />
       ) : (
         <ul className={s.sent}>

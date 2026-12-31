@@ -282,13 +282,27 @@ export function Idle({ now, sky }: { now: number; sky?: Sky }) {
   );
 }
 
-type Kind = "used" | "booked" | "left";
+type Kind = "used" | "half" | "left";
 /** The most squares drawn: beyond this the rest is said as a number. */
 const MOST = 50;
 
+/** A square for every hour of the package, never one split in two: what is spent (used or booked), then a last half
+ *  hour as one dim square, then the free hours. */
+export function squares(left: number, spent: number): Kind[] {
+  const halves = (n: number) => Math.round(n * 2);
+  const free = Math.floor(halves(left) / 2);
+  const half = halves(left) % 2;
+  const all = Math.ceil((halves(left) + halves(spent)) / 2);
+  return [
+    ...Array<Kind>(all - free - half).fill("used"),
+    ...Array<Kind>(half).fill("half"),
+    ...Array<Kind>(free).fill("left"),
+  ];
+}
+
 /** The hours: the student's own character, the number left, and a square for every hour (green
- *  and glowing is free to book, blue is booked, clear is used; a half hour is half a square). The
- *  squares fit themselves to as many as fifty. A square that changes pops; hours just bought land
+ *  and glowing is free to book, a dim hazy green is the last half hour, clear is used or booked: a
+ *  booked hour is out of the number beside them too). The squares fit themselves to as many as fifty. A square that changes pops; hours just bought land
  *  one after another. */
 export function Hours({
   left,
@@ -306,18 +320,9 @@ export function Hours({
   onBuy: () => void;
 }) {
   const shown = useCount(left);
-  const halves = (n: number) => Math.round(n * 2);
-  const row: Kind[] = [
-    ...Array<Kind>(halves(used)).fill("used"),
-    ...Array<Kind>(halves(booked)).fill("booked"),
-    ...Array<Kind>(halves(left)).fill("left"),
-  ];
-  const units = Array.from({ length: Math.ceil(row.length / 2) }, (_, n) => ({
-    a: row[n * 2],
-    b: row[n * 2 + 1] ?? null,
-  }));
+  const units = squares(left, used + booked);
   const drawn = units.slice(0, MOST);
-  const key = drawn.map((u) => `${u.a[0]}${u.b?.[0] ?? "-"}`).join("");
+  const key = drawn.map((kind) => kind[0]).join("");
   const cells = useRef<HTMLDivElement>(null);
   const before = useRef<string | null>(null);
   useEffect(() => {
@@ -327,9 +332,7 @@ export function Hours({
     if (!el || calm()) return;
     const all = Array.from(el.querySelectorAll<HTMLElement>("i"));
     // the first time every square arrives; after that only the ones that changed
-    const changed = all.filter(
-      (_, n) => was === null || key.slice(n * 2, n * 2 + 2) !== was.slice(n * 2, n * 2 + 2)
-    );
+    const changed = all.filter((_, n) => key[n] !== was?.[n]);
     if (changed.length === 0) return;
     gsap.fromTo(
       changed,
@@ -364,12 +367,8 @@ export function Hours({
         role="img"
         aria-label={`${hoursText(left)} hours free, ${hoursText(booked)} booked, ${hoursText(used)} used`}
       >
-        {drawn.map((u, n) => (
-          <i
-            key={n}
-            data-kind={u.a}
-            data-half={u.b && u.b !== u.a ? u.b : u.b === null ? "none" : undefined}
-          />
+        {drawn.map((kind, n) => (
+          <i key={n} data-kind={kind} />
         ))}
         {units.length > MOST && <span>+{units.length - MOST}</span>}
       </div>
@@ -397,29 +396,7 @@ export function Hours({
   );
 }
 
-/** The headings of a status (lib/tutor-portal/status.ts, wrapStatus), each on a line of its own. */
-const HEADINGS = new Set(["Session Duration", "Session Summary", "Next Steps"]);
-
-/** The tutor's status, word for word as the parents were sent it. */
-function Status({ text }: { text: string }) {
-  return (
-    <div className={past.status}>
-      {text
-        .split(/\n\s*\n/)
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .map((part, i) => (HEADINGS.has(part) ? <h3 key={i}>{part}</h3> : <p key={i}>{part}</p>))}
-    </div>
-  );
-}
-
-const GONE: Partial<Record<Session["state"], string>> = {
-  missed: "You weren't there, so its time was used.",
-  not_held: "This session wasn't held. You keep its time.",
-  unclear: "We're checking whether this session was held. Its time isn't used.",
-};
-
-/** A past session: its recording, and the tutor's status, the same one the parents get (founder, 2026-12-30). */
+/** A past session's recording, and the way to the homework set in it. */
 export function Past({
   session,
   onDone,
@@ -429,7 +406,6 @@ export function Past({
   onDone: () => void;
   onHomework: () => void;
 }) {
-  const gone = GONE[session.state];
   return (
     <div className={past.past}>
       <header className={past.paneHead}>
@@ -438,20 +414,10 @@ export function Past({
           Back
         </button>
       </header>
-      {gone && <p className={past.gone}>{gone}</p>}
-      {!gone && session.recording && (
-        <Recording of={session.recording} name={dateLong(session.start)} />
-      )}
-      {session.status ? (
-        <Status text={session.status} />
-      ) : (
-        !gone && <p className={past.gone}>The status for this session isn&apos;t here yet.</p>
-      )}
-      {!gone && (
-        <button type="button" className={`${styles.quiet} ${past.homework}`} onClick={onHomework}>
-          Open Homework
-        </button>
-      )}
+      {session.recording && <Recording of={session.recording} name={dateLong(session.start)} />}
+      <button type="button" className={`${styles.quiet} ${past.homework}`} onClick={onHomework}>
+        Open Homework
+      </button>
     </div>
   );
 }

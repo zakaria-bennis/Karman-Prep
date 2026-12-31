@@ -1,7 +1,7 @@
 "use client";
 
 // Day: one day of the student's work, the page the evening email opens (founder, 2026-11-11). The report itself is
-// the one a Private student reads too (components/day-report); here it also has the tutor's status written that
+// the one a Private student reads too (components/day-report); here it also has the tutor's words written that
 // day, and one press to remind the child.
 import { DayReport } from "@/components/day-report/DayReport";
 import day from "@/components/day-report/day.module.css";

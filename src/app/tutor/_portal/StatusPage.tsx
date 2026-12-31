@@ -1,7 +1,6 @@
 "use client";
 
-// After a Private session: the status to the parents, sent in one press. The student reads the same words on their
-// Schedule (founder, 2026-12-30), and the tutor is told so before it goes.
+// After a Private session: the status to the parents, sent in one press.
 //   The words     drafted in the founder's format (src/lib/tutor-portal/status.ts), edited freely; kept
 //                 as they are typed, so a refresh or another device shows the same words
 //   Homework      chosen from the session and the last 7 days, ticked. What is ticked is set as the
@@ -250,9 +249,7 @@ export default function StatusPage({
       {sent && (
         <section ref={word} className={`${glass} ${s.panel} ${st.gone}`} role="status">
           {tick}
-          <h2>
-            {draft.first} and {draft.first}&apos;s parents have it
-          </h2>
+          <h2>{draft.first}&apos;s parents have it</h2>
           <p>
             {[
               "In their portal",
@@ -290,7 +287,6 @@ export default function StatusPage({
         />
         {!sent && (
           <>
-            <p className={s.quiet}>{draft.first} reads this too, on their Schedule.</p>
             {offered.length > 0 && (
               <div className={st.part}>
                 <h3>Homework, due {dayIn(`${dueOn}T12:00:00`)}</h3>

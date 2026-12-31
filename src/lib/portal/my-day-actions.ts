@@ -1,12 +1,12 @@
 "use server";
 
-/* One day of a student's work for their own Schedule: the report their parents read (lib/parent/daily-report.ts), for
- * the student whose portal is open (an admin previewing one sees what they see). Reads only. The tutor's status is
- * left out: it stands on its session, on the same page. */
+/* One day of a student's work for their own Schedule: the report their parents get (lib/parent/daily-report.ts), for
+ * the student whose portal is open (an admin previewing one sees what they see). Reads only. What the tutor wrote to
+ * the parents is left out: it never reaches the student. */
 import { z } from "zod";
 import { isDayKey, loadDailyReport, type DailyReport } from "@/lib/parent/daily-report";
 import { TOP_LEVEL } from "@/lib/play/mastery";
-import { raised } from "@/lib/skills/moves";
+import { improvedOn, raised } from "@/lib/skills/moves";
 import { readMoves } from "@/lib/skills/moves-server";
 import { portalDb, viewedStudent } from "./own-student";
 
@@ -17,6 +17,8 @@ export interface MyDay {
   today: string;
   /** The skills that reached Platinum that day, whatever their level now. */
   raised: string[];
+  /** How many skills went up a level that day. */
+  improved: number;
 }
 
 /** Today with no day given. Null when it could not be read. */
@@ -41,6 +43,7 @@ export async function actionMyDay(input: z.input<typeof schema>): Promise<MyDay 
       raised: raised(moves, () => TOP_LEVEL)
         .filter((r) => r.day === report.day)
         .map((r) => r.name),
+      improved: improvedOn(moves, report.day),
     };
   } catch (e) {
     console.error("[portal] a day's report could not be read:", e);

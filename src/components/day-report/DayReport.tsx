@@ -1,8 +1,7 @@
 "use client";
 
 // One day of the student's work, the daily report (founder, 2026-11-11): the page a parent's evening email opens
-// (dashboard/parent/_portal/Day.tsx), and on a Private student's own Schedule (founder, 2026-12-30: they read the
-// same one). The day's own list first, as Today draws it, then what was practiced, in names and counts, never a
+// (dashboard/parent/_portal/Day.tsx), and on a Private student's own Schedule. The day's own list first, as Today draws it, then what was practiced, in names and counts, never a
 // question or an answer. Arrows step a day back or forward, never past today.
 import type { ReactNode } from "react";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
@@ -80,6 +79,8 @@ export interface DayReportProps {
   student: Parameters<typeof examOn>[0] & { today?: string };
   /** The skills that became Platinum that day, by name. */
   raised: readonly string[];
+  /** How many skills went up that day, in place of the share right: the student's own report. */
+  improved?: number;
   /** The student's first name, or null where the student reads it themselves. */
   name: string | null;
   still: boolean;
@@ -100,6 +101,7 @@ export function DayReport({
   nowWork,
   student,
   raised,
+  improved,
   name,
   still,
   onDay,
@@ -139,10 +141,20 @@ export function DayReport({
       <Panel className={`${piece} ${styles.head}`} label={dayLabel(r.day)}>
         <DayNav day={r.day} today={today} onDay={onDay} />
         {r.answered > 0 ? (
-          <Stats n={3}>
+          <Stats n={improved === 0 ? 2 : 3}>
             <Stat value={clock(r.minutes)} label="Practiced" />
             <Stat value={r.answered} label={r.answered === 1 ? "Question" : "Questions"} />
-            <Stat value={`${r.accuracy}%`} label="Right" />
+            {improved === undefined ? (
+              <Stat value={`${r.accuracy}%`} label="Right" />
+            ) : (
+              // said only when there is one, as Progress does: a zero beside a day of answers reads as a put-down
+              improved > 0 && (
+                <Stat
+                  value={improved}
+                  label={improved === 1 ? "Skill improved" : "Skills improved"}
+                />
+              )
+            )}
           </Stats>
         ) : (
           <Empty>

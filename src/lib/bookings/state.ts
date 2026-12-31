@@ -44,9 +44,6 @@ export interface BookingRecord {
   /** What the family asked to work on, and their line to the tutor. */
   work_on?: string[] | null;
   note?: string | null;
-  /** The tutor's status after it, and when it went out: until then the words are only a draft. */
-  status_text?: string | null;
-  recap_sent_at?: string | null;
 }
 
 export interface LedgerSession {
@@ -156,7 +153,7 @@ export async function loadStudentBookings(
     db
       .from("bookings")
       .select(
-        "id, status, scheduled_start, scheduled_end, zoom_join_url, reschedule_count, credit_forfeited, created_at, work_on, note, recap_sent_at, status_text:status_draft->>student_performance_progress"
+        "id, status, scheduled_start, scheduled_end, zoom_join_url, reschedule_count, credit_forfeited, created_at, work_on, note"
       )
       .eq("student_id", who.studentUuid)
       .eq("plan_tier", "private")

@@ -28,7 +28,7 @@ vi.mock("./scheduleStore", () => ({
   tutorFirst: () => "Jordan",
 }));
 
-import { Next, Past, SyncOffer } from "./ScheduleBits";
+import { Next, Past, SyncOffer, squares } from "./ScheduleBits";
 import { RULES, MIN, type Account, type Session } from "./scheduleData";
 
 const START = Date.parse("2026-12-10T22:00:00Z");
@@ -81,49 +81,15 @@ describe("a real session with something missing", () => {
     expect(h.join).not.toHaveBeenCalled();
   });
 
-  it("a past one says when its status isn't here yet, and opens Homework", () => {
+  it("a past one opens on its recording, with the way to Homework, and nothing written for the parents", () => {
     h.real = true;
     const homework = vi.fn();
-    render(<Past session={session} onDone={() => {}} onHomework={homework} />);
-    expect(document.body.textContent).toContain("The status for this session isn't here yet.");
+    const recording = { id: "r1", state: "making" as const, until: "2027-04-05T23:00:00Z" };
+    render(<Past session={{ ...session, recording }} onDone={() => {}} onHomework={homework} />);
+    expect(document.body.textContent).toMatch(/The recording is being made\..*Open Homework/);
+    expect(document.body.textContent).not.toMatch(/status|parents/i);
     screen.getByRole("button", { name: "Open Homework" }).click();
     expect(homework).toHaveBeenCalledOnce();
-  });
-
-  it("shows the tutor's status word for word, whatever became of the session", () => {
-    h.real = true;
-    const status =
-      "Session Duration\n\n4–5 PM (1 hour)\n\nNext Steps\n\nRead chapter 2.\n\nBest regards,\nJordan";
-    render(<Past session={{ ...session, status }} onDone={() => {}} onHomework={() => {}} />);
-    expect(screen.getAllByRole("heading", { level: 3 }).map((x) => x.textContent)).toEqual([
-      "Session Duration",
-      "Next Steps",
-    ]);
-    expect(document.body.textContent).toContain("Best regards,\nJordan");
-    expect(document.body.textContent).not.toMatch(/isn't here yet|parents|\bnote/i);
-    cleanup();
-    render(
-      <Past
-        session={{ ...session, state: "missed", status }}
-        onDone={() => {}}
-        onHomework={() => {}}
-      />
-    );
-    expect(document.body.textContent).toMatch(/You weren't there.*Read chapter 2\./);
-    cleanup();
-    render(
-      <Past session={{ ...session, state: "missed" }} onDone={() => {}} onHomework={() => {}} />
-    );
-    expect(document.body.textContent).not.toContain("isn't here yet");
-  });
-
-  it("a past one's recording comes first, with the status under it", () => {
-    h.real = true;
-    const recording = { id: "r1", state: "making" as const, until: "2027-04-05T23:00:00Z" };
-    render(<Past session={{ ...session, recording }} onDone={() => {}} onHomework={() => {}} />);
-    expect(document.body.textContent).toMatch(
-      /The recording is being made\..*isn't here yet.*Open Homework/
-    );
   });
 
   it("offers their calendar with the account's own link", async () => {
@@ -139,5 +105,21 @@ describe("a real session with something missing", () => {
     (await screen.findByRole("button", { name: /Google Calendar/ })).click();
     expect(opened.mock.calls[0][0]).toBe("https://calendar.google.com/x");
     expect(await screen.findByRole("status")).toHaveTextContent("Opening Google Calendar");
+  });
+});
+
+describe("the hour squares", () => {
+  it("never splits one: a last half hour is a square of its own, beside the free ones", () => {
+    const drawn = (left: number, spent: number) =>
+      squares(left, spent)
+        .map((kind) => kind[0])
+        .join("");
+    expect(drawn(3, 2)).toBe("uulll");
+    expect(drawn(2.5, 2.5)).toBe("uuhll");
+    expect(drawn(0.5, 4.5)).toBe("uuuuh");
+    expect(drawn(0, 5)).toBe("uuuuu");
+    // nothing beside the half hour to make a whole of
+    expect(drawn(2.5, 0)).toBe("hll");
+    expect(drawn(2, 0.5)).toBe("ull");
   });
 });

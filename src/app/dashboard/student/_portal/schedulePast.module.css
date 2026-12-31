@@ -1,6 +1,5 @@
 /*
- * A past session (Past in ScheduleBits.tsx), inside Schedule's pane: its recording and the
- * tutor's status. Colors come from schedule.module.css.
+ * A past session (Past in ScheduleBits.tsx), inside Schedule's pane: its recording. Colors come from schedule.module.css.
  */
 .paneHead {
   display: flex;
@@ -32,30 +31,6 @@
   font-size: 15px;
   font-weight: 600;
   line-height: 1.45;
-}
-
-/* the status keeps its own line breaks (the tutor's name under "Best regards,") */
-.status {
-  display: grid;
-  gap: 12px;
-  max-width: 68ch;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-
-.status p {
-  white-space: pre-line;
-}
-
-.past .status h3 {
-  margin: 8px 0 -8px;
-  font-size: 16px;
-}
-
-.past .status h3:first-child {
-  margin-top: 0;
 }
 
 .past .homework {

@@ -89,8 +89,8 @@ describe("sending a status", () => {
     try {
       const { button } = await open();
       fireEvent.click(button);
-      await screen.findByText("Ana and Ana's parents have it");
-      await waitFor(() => expect(shown.at(-1)).toHaveTextContent("Ana and Ana's parents have it"));
+      await screen.findByText("Ana's parents have it");
+      await waitFor(() => expect(shown.at(-1)).toHaveTextContent("Ana's parents have it"));
     } finally {
       Element.prototype.scrollIntoView = real;
     }
@@ -278,7 +278,7 @@ describe("a status being written again while the tutor works", () => {
   it("can be sent at once, and what was sent stays on the screen", async () => {
     const land = await rewriting();
     fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
-    await screen.findByText("Ana and Ana's parents have it");
+    await screen.findByText("Ana's parents have it");
     land();
     await new Promise((r) => setTimeout(r, 20));
     expect(box()).toHaveValue(DRAFT.text);

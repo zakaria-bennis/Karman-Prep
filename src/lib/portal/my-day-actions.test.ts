@@ -1,5 +1,5 @@
-// The day's report on a Private student's own Schedule: always their own, whoever they ask for, and without the
-// tutor's status, which stands on its session.
+// The day's report on a Private student's own Schedule: always their own, whoever they ask for, and without what
+// the tutor wrote to the parents.
 import { beforeEach, expect, it, vi } from "vitest";
 import { MADE_UP, memoryStudent } from "@/test/memory-student";
 import { memorySupabase } from "@/test/memory-supabase";
@@ -39,6 +39,7 @@ beforeEach(() => {
 it("reads today with no day given, and any day before it", async () => {
   const now = await actionMyDay({ day: null });
   expect(now?.report).toMatchObject({ day: today, isToday: true, tutorNote: null });
+  expect(JSON.stringify(now)).not.toContain("What the tutor sent.");
   const before = await actionMyDay({ day: addDayKey(today, -1) });
   expect(before?.report.isToday).toBe(false);
   expect(before?.report.answered).toBeGreaterThan(0);

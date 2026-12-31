@@ -15,7 +15,7 @@
 //   The day   Join opens 5 minutes before. A student who has not joined 10 minutes in loses the
 //             session, which still ends on time. If the tutor misses it, the hours go back with 30
 //             minutes more.
-//   After     The recording, and the tutor's status, the same one the parents get (founder, 2026-12-30).
+//   After     The recording, while there is one. What the tutor writes goes to the parents alone.
 // A real Private student's sessions come from the server (src/lib/portal/schedule.ts); while they are
 // shown, the tutor's open times are the ones their booking calendar gives (`setCalendarTimes`).
 // The rules the booking endpoints enforce live in src/lib/bookings/rules.ts and are used here too,
@@ -67,9 +67,6 @@ export interface Session {
   note?: string;
   state: SessionState;
   joined?: boolean;
-  /** The tutor's status after it, word for word as the parents were sent it (tutor-portal/status-server.ts);
-   *  nothing until it has gone out. */
-  status?: string;
   /** The meeting's address (a Zoom link). The tutor's and the admin's portals will set it; when
    *  it is there, Join opens it. */
   joinUrl?: string;
@@ -413,68 +410,20 @@ export const lengthText = (minutes: number) =>
 const at = (days: number, hour: number) => days * DAY + hour * HOUR;
 let n = 0;
 export const newId = () => `s${n++}`;
-const past = (
-  days: number,
-  hour: number,
-  focus: string[],
-  /** The status's summary, and its next steps. */
-  [summary, next]: [string, string]
-): Session => ({
+const past = (days: number, hour: number, focus: string[]): Session => ({
   id: newId(),
   start: at(days, hour),
   minutes: SESSION_MINUTES,
   focus,
   state: "done",
   joined: true,
-  // laid out as a real one is (lib/tutor-portal/status.ts, wrapStatus)
-  status: [
-    "Session Duration",
-    hour === 10 ? "10–11 AM (1 hour)" : "4:30–5:30 PM (1 hour)",
-    "Session Summary",
-    summary,
-    "Next Steps",
-    next,
-    `Best regards,\n${TUTOR}`,
-  ].join("\n\n"),
 });
 
 const HISTORY: Session[] = [
-  past(
-    -4,
-    16.5,
-    ["Equation word problems"],
-    [
-      "In Math, we covered Equation Word Problems and Linear Equations in One Variable, naming the unknown before writing anything else. Maya sets the equations up well once that is done. The points still being lost come from sign slips on the last step, not from the method.\n\nBuilding consistency in Equation Word Problems remains the priority going forward.",
-      "For homework, Maya was assigned practice sets on Equation Word Problems, and Linear Equations in One Variable in the Karman portal. In our next session, we will go over any missed questions from the homework.",
-    ]
-  ),
-  past(
-    -11,
-    16.5,
-    ["Slope and rate of change"],
-    [
-      "We went over the second full practice exam together. Reading and Writing held steady. Most of the missed points in Math came from the second module, where the pace slipped after question 14, so we practiced skipping a hard question and coming back to it.\n\nIn Math, we covered Slope and Rate of Change. In Reading and Writing, we covered Transitions (Contrast).",
-      "For homework, Maya was assigned a practice set on Slope and Rate of Change in the Karman portal. In our next session, we will go over any missed questions from the homework.",
-    ]
-  ),
-  past(
-    -18,
-    10,
-    ["Colons, dashes, and lists"],
-    [
-      "In Reading and Writing, we covered Colons, Dashes, and Lists, and Nonessential Elements. Maya is now steady with colons and dashes. Commas around extra details still need the same check every time: read the sentence without them.",
-      "For homework, Maya was assigned a practice set on Nonessential Elements in the Karman portal. In our next session, we will go over any missed questions from the homework.",
-    ]
-  ),
-  past(
-    -25,
-    16.5,
-    [],
-    [
-      "This was our first session. We set a plan from the placement exam: Algebra first, then punctuation, with a full practice exam every week.\n\nIn Math, we covered Linear Equations in One Variable.",
-      "For homework, Maya was assigned a practice set on Linear Equations in One Variable in the Karman portal. In our next session, we will go over any missed questions from the homework.",
-    ]
-  ),
+  past(-4, 16.5, ["Equation word problems"]),
+  past(-11, 16.5, ["Slope and rate of change"]),
+  past(-18, 10, ["Colons, dashes, and lists"]),
+  past(-25, 16.5, []),
 ];
 
 /** A fresh stand-in account, its sessions counted from the Central day `now` falls on. `soon` puts the next

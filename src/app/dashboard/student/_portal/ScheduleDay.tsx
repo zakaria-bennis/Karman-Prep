@@ -1,7 +1,7 @@
 "use client";
 
-// The day's report on a Private student's Schedule: the one their parents read. Today first, with arrows to the
-// days before. The list of work comes from the page's own data; what was answered is read from the server, a day at a
+// The day's report on a Private student's Schedule: the one their parents get, with the skills improved in
+// place of the share right. Today first, with arrows to the days before. The list of work comes from the page's own data; what was answered is read from the server, a day at a
 // time.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DayReport } from "@/components/day-report/DayReport";
@@ -56,6 +56,7 @@ export default function ScheduleDay({ data }: { data: PortalData }) {
             ? read.raised.filter((name) => data.skills[name]?.level === TOP_LEVEL)
             : []
         }
+        improved={read && read !== "failed" ? read.improved : 0}
         name={null}
         still={still}
         piece={styles.dayPiece}

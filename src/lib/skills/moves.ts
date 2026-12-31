@@ -48,6 +48,14 @@ export function raised(
     });
 }
 
+/** How many skills ended a Central day on a higher level than they began it. */
+export function improvedOn(runs: readonly MoveRun[], day: string): number {
+  const net = new Map<string, number>();
+  for (const m of flat(runs))
+    if (dayKey(m.at) === day) net.set(m.skillId, (net.get(m.skillId) ?? 0) + m.to - m.from);
+  return [...net.values()].filter((by) => by > 0).length;
+}
+
 /** How many skills were Platinum at the end of each of the last `days` days, today last: today's true
  *  count, walked back through the moves. */
 export function proficientEachDay(
