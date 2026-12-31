@@ -68,6 +68,7 @@ import { HeldQuiz } from "./HeldQuiz";
 import { RunPlay } from "./RunPlay";
 import { SET_SIZE } from "@/lib/play/mastery";
 import type { PlayRequest } from "./usePlay";
+import { useLimitOffer } from "./useLimitOffer";
 import styles from "./play.module.css";
 
 export function PlayLayer({
@@ -412,6 +413,7 @@ export function PlayLayer({
     close();
     askUpgrade(text === HARDEST_MESSAGE ? "hardest" : isFewQuestions(text) ? "plan" : "questions");
   };
+  useLimitOffer(phase, portal, upgrade);
 
   /** The skill to work on after this one, in its section. */
   const nextSkill = (r: PlayRequest) => {

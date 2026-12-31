@@ -51,6 +51,16 @@ export async function payForSeat(input: unknown) {
   return result.ok ? { ok: true as const, url: result.value.url } : refused(result);
 }
 
+/** A student's own seat, sent to the parent whose email they gave: the parent pays from the link. */
+export async function sendToParent(input: unknown): Promise<boolean> {
+  const asked = seatOpenSchema.safeParse(input);
+  const buyer = asked.success ? await reservingAccount() : null;
+  // each press is an email: one account cannot send a stream of them
+  if (!asked.success || !buyer || !(await withinLimit("form", buyer.clerkId))) return false;
+  const { sendSeatToParent } = await import("@/lib/reserve/to-parent");
+  return sendSeatToParent(asked.data.reservationId, buyer.clerkId);
+}
+
 /** Asked by the payment page as its pay button is pressed: whether this seat can still be paid for. The
  *  page may have been open since before Private hours were bought in another tab. It answers only those the
  *  page itself opens for; anyone else hears "no", whatever the seat. No reason is given here: the page

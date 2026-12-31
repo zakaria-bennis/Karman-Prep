@@ -234,7 +234,7 @@ it("leads on from an ending: closes this one, then opens the next, as the page o
   expect(screen.queryByRole("button", { name: /^next/ })).toBeNull();
 });
 
-it("offers the free trial at the plan's limit, never a Try again that fails again", async () => {
+it("opens the offer by itself at the plan's limit, as the Daily 10 does", async () => {
   const onClose = vi.fn();
   portal.now = account({ planId: "free" });
   const limit = { error: "You have used the Free plan's 50 questions.", limit: true };
@@ -251,7 +251,6 @@ it("offers the free trial at the plan's limit, never a Try again that fails agai
   );
   await act(async () => {});
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-  await press("Start my free trial");
   expect(onClose).toHaveBeenCalled();
   expect(screen.getByText("questions")).toBeTruthy();
   act(() => closeUpgrade());

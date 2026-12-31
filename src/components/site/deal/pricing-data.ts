@@ -51,6 +51,8 @@ export interface PriceTerm {
 
 /** One cohort, named by the SAT it ends on. */
 export interface PriceCohort {
+  /** The class in offer.ts, which Reserve opens on. */
+  id: string;
   sat: string;
   starts: string;
   closes: string;
@@ -189,6 +191,7 @@ export function pricingData(now: Date): PriceProps {
   // the cohorts still open, from the same list Reserve sells from and the Program page names
   // (lib/reserve/programs.ts): the SAT each ends on, its start, and the day its enrollment closes
   const cohorts = openPrograms(now).map((p) => ({
+    id: p.id,
     sat: p.sat,
     starts: satLabel(p.startDate),
     closes: satLabel(p.closeDay),

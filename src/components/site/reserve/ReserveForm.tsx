@@ -119,16 +119,23 @@ export interface ReserveOpen {
 
 /** Where the form opens: on the first question that is not answered yet, by the account, its unfinished
  *  reservation, or what this browser was told before (`known`). */
-function opening(programs: OpenProgram[], me: ReserveMe, open: ReserveOpen | null, known: Known) {
+function opening(
+  programs: OpenProgram[],
+  me: ReserveMe,
+  open: ReserveOpen | null,
+  known: Known,
+  picked?: string
+) {
   const role = open?.who ?? me.who ?? known.role ?? null;
   const sat = me.satDate || known.satDate || "";
   // the very SAT, year and day: a date saved for March 2026 is not the March 2027 cohort, and a
   // passed date matches no open cohort, so it pre-places nothing
   const theirs = sat ? programs.find((p) => p.satDate === sat.slice(0, 10)) : undefined;
   const program =
-    open?.program && (open.program === UNDECIDED || programs.some((p) => p.id === open.program))
+    picked ??
+    (open?.program && (open.program === UNDECIDED || programs.some((p) => p.id === open.program))
       ? open.program
-      : (theirs?.id ?? "");
+      : (theirs?.id ?? ""));
   // the account's own name is the student's for a student, the parent's for a parent
   const student = open?.student || (role === "student" ? knownName(me) : "");
   const skip = {
@@ -152,13 +159,19 @@ export default function ReserveForm({
   programs,
   me,
   open,
+  picked: fromPricing,
+  note,
 }: {
   programs: OpenProgram[];
+  /** The cohort picked on the Pricing card. */
+  picked?: string;
+  /** Said over the form: a seat whose bank payment is still on its way. */
+  note?: string | null;
   me: ReserveMe;
   open: ReserveOpen | null;
 }) {
   // the server already draws the step the form opens on, so nothing on the page moves once it is up
-  const [first] = useState(() => opening(programs, me, open, {}));
+  const [first] = useState(() => opening(programs, me, open, {}, fromPricing));
   const [step, setStep] = useState(first.step);
   const [dir, setDir] = useState<1 | -1>(1);
   const [who, setWho] = useState<Who | null>(first.role);
@@ -192,7 +205,7 @@ export default function ReserveForm({
 
   // what this browser was told before (who, which SAT) fills the gaps for a brand-new account
   useEffect(() => {
-    const now = opening(programs, me, open, readKnown());
+    const now = opening(programs, me, open, readKnown(), fromPricing);
     setWho(now.role);
     setProgram(now.program);
     setV((old) => ({
@@ -203,7 +216,7 @@ export default function ReserveForm({
     setSkip(now.skip);
     setStep(now.step);
     setReady(true);
-  }, [programs, me, open]);
+  }, [programs, me, open, fromPricing]);
 
   // each step: note that it was seen, and put the cursor where the visitor will type
   useEffect(() => {
@@ -614,6 +627,7 @@ export default function ReserveForm({
           aria-hidden="true"
         />
       </header>
+      {note ? <p className="rs-note">{note}</p> : null}
       <form
         className="rs-step"
         key={name}

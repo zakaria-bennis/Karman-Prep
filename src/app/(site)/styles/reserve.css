@@ -581,3 +581,12 @@
 .ks.lit .rs h1:is(:focus, :focus-visible) {
   outline: none;
 }
+
+/* Under the payment, to a student: their parent can pay instead (reserve/SendToParent.tsx) */
+.ks .rs-to-parent {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 18px auto 0;
+  text-align: center;
+}

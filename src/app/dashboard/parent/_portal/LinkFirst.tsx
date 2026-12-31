@@ -8,7 +8,7 @@
 // the parent who paid. The linking rules and their abuse limits are in src/lib/parent
 // (student-invites.ts, invites.ts).
 import { useSearchParams } from "next/navigation";
-import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
+import { PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
@@ -206,6 +206,11 @@ export function LinkFirst() {
             Send them a link. They make their account, connect it to yours and take the free test.
             Then their week shows here.
           </p>
+          {asked === PRO_PLAN.id && (
+            <p className={styles.small}>
+              {PRO_PLAN.name} goes on your student&rsquo;s account, so connect them first.
+            </p>
+          )}
           {buying && (
             <p className={styles.small}>
               Private hours go on your student&rsquo;s account, so connect them first.{" "}

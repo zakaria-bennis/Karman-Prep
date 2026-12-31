@@ -391,6 +391,7 @@ function MistakeLog({
                 from
               );
             }}
+            dailyLocked={!!portal && dailyLocked(portal)}
             onDaily={
               portal?.today.dailyDone
                 ? undefined
