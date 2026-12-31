@@ -481,6 +481,7 @@ export async function tutorChoices(): Promise<
       .from("users")
       .select("id, first_name, last_name, email, cal_connected_at, cal_event_type_id")
       .eq("role", "tutor")
+      .not(...NOT_ERASED)
       .limit(500)
   );
   return list

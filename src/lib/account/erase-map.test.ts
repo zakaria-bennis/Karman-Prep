@@ -99,6 +99,15 @@ describe("deleting a person", () => {
     }
   });
 
+  it("a tutor who was a student before loses what a student does, by the same function", () => {
+    const theirs = newest("erase_staff");
+    expect(theirs).toMatch(/perform public\.erase_person\(p_user, p_check\)/);
+    // its refusals come before anything is deleted
+    expect(theirs.indexOf("perform public.erase_person")).toBeLessThan(
+      theirs.indexOf("foreach spot")
+    );
+  });
+
   it("what does not stay when a tutor or a teacher goes is in their function", () => {
     const theirs = newest("erase_staff");
     for (const [c, why] of Object.entries(STAFF))

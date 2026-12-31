@@ -8,8 +8,11 @@ import { kit } from "@/components/portal-kit/kit";
 import { op } from "./opens";
 
 export const HOLD_MS = 7000;
+/** The second half of a double press lands on Undo, which takes the button's place: that one is not meant. */
+export const DOUBLE_MS = 500;
 
-export function useHeld<T>(save: (v: T) => void) {
+/** `left` says the row is gone already, so what became of it has to be said somewhere else (late.tsx). */
+export function useHeld<T>(save: (v: T, left: boolean) => void) {
   const [held, setHeld] = useState<T | null>(null);
   const now = useRef({ held, save });
   useEffect(() => {
@@ -19,14 +22,14 @@ export function useHeld<T>(save: (v: T) => void) {
     if (held === null) return;
     const t = window.setTimeout(() => {
       setHeld(null);
-      now.current.save(held);
+      now.current.save(held, false);
     }, HOLD_MS);
     return () => window.clearTimeout(t);
   }, [held]);
   useEffect(
     () => () => {
       const { held: left, save: last } = now.current;
-      if (left !== null) last(left);
+      if (left !== null) last(left, true);
     },
     []
   );
@@ -34,10 +37,21 @@ export function useHeld<T>(save: (v: T) => void) {
 }
 
 export function Held({ words, onUndo }: { words: string; onUndo: () => void }) {
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = Date.now();
+  }, []);
   return (
     <span className={op.held} role="status">
       <span>{words}</span>
-      <button type="button" className={kit.quiet} autoFocus onClick={onUndo}>
+      <button
+        type="button"
+        className={kit.quiet}
+        autoFocus
+        onClick={() => {
+          if (Date.now() - since.current >= DOUBLE_MS) onUndo();
+        }}
+      >
         Undo
       </button>
     </span>

@@ -8,7 +8,7 @@ import { logAdmin } from "@/lib/admin/portal/activity";
 import { STATUS_WORD } from "@/lib/apply/rules";
 import { decide, remove, saveNote } from "@/lib/apply/store";
 import { OPEN_DAYS } from "@/lib/apply/open-account";
-import { sendOnce } from "@/lib/mail/again";
+import { isWaiting, sendOnce } from "@/lib/mail/again";
 import { applicationAccepted, applicationDeclined } from "@/lib/mail/tutor";
 import { appUrl } from "@/lib/reserve/notify";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
@@ -43,28 +43,33 @@ export async function decideApplication(input: unknown): Promise<Result> {
         return { ok: true, message: `${moved} Nothing was emailed.` };
       const sent = await tell(id, status, who).catch((e: unknown) => {
         console.error("[admin/applications] email", e instanceof Error ? e.message : e);
-        return false;
+        return "no" as const;
       });
       return {
         ok: true,
-        message: sent
-          ? `${moved} The email is on its way.`
-          : `${moved} The email did not go yet. If it never does, Today says so.`,
+        message: `${moved} ${WENT[sent]}`,
       };
     }
   );
 }
 
+const WENT = {
+  yes: "The email is on its way.",
+  waits: "The email did not go yet. If it never does, Today says so.",
+  no: "The email did not go, and it will not be tried again. Write to them yourself.",
+};
+
 /** Once for each time he decides: moved back to New and accepted again, they get a fresh link. */
-function tell(
+async function tell(
   id: string,
   status: "accepted" | "declined",
   who: { name: string; email: string; at: string }
-): Promise<boolean> {
+): Promise<keyof typeof WENT> {
   const first = who.name.trim().split(/\s+/)[0] || null;
-  return sendOnce({
+  const key = `application:${id}:${status}:${who.at}`;
+  const sent = await sendOnce({
     id: `tutor/application-${status}`,
-    key: `application:${id}:${status}:${who.at}`,
+    key,
     userId: null,
     to: who.email,
     mail:
@@ -72,6 +77,8 @@ function tell(
         ? applicationAccepted({ first, url: `${appUrl()}/join/teach`, days: OPEN_DAYS })
         : applicationDeclined({ first }),
   });
+  if (sent) return "yes";
+  return (await isWaiting(key)) ? "waits" : "no";
 }
 
 export async function noteApplication(input: unknown): Promise<Result> {

@@ -9,6 +9,7 @@ let photos: Record<string, { name: string }[][]> = {};
 let removeError: { message: string } | null = null;
 let schedules: { status: string }[] = [];
 
+const from: number[] = [];
 const rowsOf: Record<string, unknown[]> = {};
 const db = {
   rpc: async (fn: string, a: { p_check: boolean }) => {
@@ -18,18 +19,27 @@ const db = {
   from: (table: string) => ({
     select: () => ({
       eq: () =>
-        Object.assign(
-          Promise.resolve({
-            data: table === "score_reports" ? reports : (rowsOf[table] ?? []),
-            error: null,
-          }),
-          { maybeSingle: async () => ({ data: rowsOf.users?.[0] ?? null, error: null }) }
-        ),
+        table.endsWith("_messages")
+          ? {
+              neq: () => ({
+                order: () => ({ range: async () => ({ data: rowsOf[table] ?? [], error: null }) }),
+              }),
+            }
+          : Object.assign(
+              Promise.resolve({
+                data: table === "score_reports" ? reports : (rowsOf[table] ?? []),
+                error: null,
+              }),
+              { maybeSingle: async () => ({ data: rowsOf.users?.[0] ?? null, error: null }) }
+            ),
     }),
   }),
   storage: {
     from: (bucket: string) => ({
-      list: async (folder: string) => ({ data: photos[folder]?.shift() ?? [], error: null }),
+      list: async (folder: string, { offset }: { offset: number }) => (
+        from.push(offset),
+        { data: photos[folder]?.shift() ?? [], error: null }
+      ),
       remove: async (paths: string[]) => {
         said.push(`${bucket}: ${paths.join(" ")}`);
         return { error: removeError };
@@ -83,6 +93,8 @@ beforeEach(() => {
   signIn = null;
   removeError = null;
   told.length = 0;
+  from.length = 0;
+  rowsOf.chat_messages = [];
   schedules = [];
   reports = [{ storage_path: "a.pdf" }, { storage_path: "deleted" }];
   photos = { user_1: [[{ name: "1.png" }]], [pictureFolder("user_1")]: [[{ name: "2.png" }]] };
@@ -108,15 +120,25 @@ describe("erasePerson", () => {
     expect(told).toEqual(["read", "told after rows"]);
   });
 
-  it("a tutor's own rows go another way, and what they recorded for a student stays", async () => {
+  it("a tutor's own rows go another way, with what they had as a student; a photo a student still sees stays", async () => {
     rowsOf.users = [{ clerk_id: "user_1", role: "tutor", email: "theo@example.com" }];
+    rowsOf.chat_messages = [{ media_urls: ["user_1/1.png"] }];
+    photos.user_1 = [[{ name: "1.png" }, { name: "3.png" }], [{ name: "4.png" }]];
     expect(await erasePerson("u")).toEqual({ signInGone: true });
     expect(said).toEqual([
       "staff check",
       "application: u theo@example.com",
+      "recordings: u",
+      "score-reports: a.pdf",
+      "claim: k",
       "staff rows",
+      `chat-media: ${pictureFolder("user_1")}/2.png`,
+      "chat-media: user_1/3.png",
+      "chat-media: user_1/4.png",
       "sign-in",
     ]);
+    // each page is read past the ones that stay
+    expect(from).toEqual([0, 0, 0, 1, 1]);
   });
 
   it("says in words what is still open in a tutor's pay, and deletes nothing", async () => {

@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FakeAnswer, FakeOp } from "@/test/fake-supabase";
 
 const t = vi.hoisted(() => ({
@@ -7,6 +7,11 @@ const t = vi.hoisted(() => ({
   again: vi.fn(async () => {}),
   sent: vi.fn(async () => {}),
   refused: vi.fn(async () => {}),
+  confirm: vi.fn(async () => {}),
+  booking: {} as Record<string, unknown>,
+  keep: vi.fn(async () => {}),
+  on: new Set<string>(),
+  stopped: [] as string[],
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", async () => {
@@ -21,18 +26,26 @@ vi.mock("@/lib/school/db", async () => {
 });
 vi.mock("./again", () => ({ sendAgain: t.again }));
 vi.mock("@/lib/integrations/resend/email-queue", () => ({
-  deserializeEmailArgs: (p: object) => ({ ...p, start: new Date("2026-12-30T23:00:00Z") }),
+  deserializeEmailArgs: (p: object) => ({
+    ...p,
+    start: new Date(String((p as { start?: string }).start)),
+  }),
   markFailedEmailSucceeded: t.sent,
   recordFailedEmailRetryOutcome: t.refused,
 }));
 vi.mock("@/lib/integrations/resend/booking-emails", () => ({
-  sendBookingConfirmation: vi.fn(),
+  sendBookingConfirmation: t.confirm,
   sendBookingCancellation: vi.fn(),
   sendBookingReschedule: vi.fn(),
 }));
 vi.mock("@/lib/supabase/queries/bookings", () => ({
-  findBookingById: async () => ({ status: "canceled", scheduled_start: "2026-12-30T23:00:00Z" }),
-  updateBooking: vi.fn(),
+  findBookingById: async () => t.booking,
+  updateBooking: t.keep,
+}));
+vi.mock("./post", () => ({ mailsOn: async () => t.on }));
+vi.mock("./stops", async (real) => ({
+  ...(await real<typeof import("./stops")>()),
+  stoppedBy: async () => t.stopped,
 }));
 import { sendGivenUp } from "./waiting";
 
@@ -63,8 +76,49 @@ it("gives it up again with the new reason when it is refused", async () => {
   expect(t.sent).not.toHaveBeenCalled();
 });
 
-it("says nothing of a session that was canceled since", async () => {
-  t.answer = () => ({ data: { ...row, kind: "booking_confirmation", booking_id: "b1" } });
-  expect(await sendGivenUp("e1")).toBe("over");
-  expect(t.sent).toHaveBeenCalledWith("e1");
+describe("an email about a session", () => {
+  const later = new Date(Date.now() + 86_400_000).toISOString();
+  const before = new Date(Date.now() - 3_600_000).toISOString();
+  const press = (start: string, booking: Record<string, unknown>) => {
+    t.booking = { status: "scheduled", scheduled_start: start, ...booking };
+    t.answer = () => ({
+      data: { ...row, kind: "booking_confirmation", booking_id: "b1", payload: { start } },
+    });
+    return sendGivenUp("e1");
+  };
+
+  it("goes while the session is still to come", async () => {
+    expect(await press(later, {})).toBe("sent");
+    expect(t.confirm).toHaveBeenCalledOnce();
+  });
+  it("says nothing of one canceled, begun, or told of already", async () => {
+    expect(await press(later, { status: "canceled" })).toBe("over");
+    expect(await press(before, {})).toBe("over");
+    expect(await press(later, { confirmation_email_sent: true })).toBe("over");
+    expect(t.confirm).not.toHaveBeenCalled();
+    // it leaves the queue, so Today does not ask again
+    expect(t.sent).toHaveBeenCalledTimes(3);
+  });
+  it("is not sent twice when the session could not be marked", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    t.keep.mockRejectedValueOnce(new Error("down"));
+    expect(await press(later, {})).toBe("sent");
+    expect(t.refused).not.toHaveBeenCalled();
+  });
+});
+
+it("asks the switch and the reader again: both may have said no while it waited", async () => {
+  const id = "student/week";
+  t.answer = (op) =>
+    op.table === "mail_log"
+      ? { data: { user_id: "u1" } }
+      : { data: { ...row, payload: { id, key: "k1", to: "a@example.com" } } };
+  t.on = new Set();
+  expect(await sendGivenUp("e1")).toBe("off");
+  t.on = new Set([id]);
+  t.stopped = [id];
+  expect(await sendGivenUp("e1")).toBe("stopped");
+  expect(t.again).not.toHaveBeenCalled();
+  t.stopped = [];
+  expect(await sendGivenUp("e1")).toBe("sent");
 });

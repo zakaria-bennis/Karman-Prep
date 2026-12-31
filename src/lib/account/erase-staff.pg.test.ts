@@ -169,6 +169,65 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("on a real Postgres", () => {
     ).toBe("Deleted\nDana West: Call");
   });
 
+  describe("a tutor who was a student before", () => {
+    const C = (n: number) => `00000000-0000-4000-8000-0000000000d${n}`;
+    beforeAll(() =>
+      q(`insert into public.users (id, clerk_id, email, first_name, role, sat_test_date, goal_sat_score) values
+          ('${id(7)}', 'c_was', 'seven@example.com', 'Omar', 'tutor', '2025-06-07', 1500),
+          ('${id(8)}', 'c_old', 'eight@example.com', 'Ines', 'tutor', null, null);
+        insert into public.student_settings (user_id) values ('${id(7)}');
+        insert into public.student_streak_saves (student_id, day) values ('c_was', '2025-05-01');
+        insert into public.diagnostic_results (user_id, score_range_low, score_range_high) values ('${id(7)}', 1200, 1300);
+        insert into public.cohorts (id, name, tier, sat_date, max_size, tutor_user_id, status) values
+          ('${C(1)}', 'Sat in', 'group', (select min(test_date) from public.sat_dates), 8, '${id(8)}', 'completed'),
+          ('${C(2)}', 'Taught', 'group', (select max(test_date) from public.sat_dates), 8, '${id(7)}', 'completed');
+        insert into public.cohort_members (cohort_id, user_id) values ('${C(1)}', '${id(7)}');
+        insert into public.chat_channels (id, slack_channel_id, cohort_id, channel_type, display_name) values
+          ('${C(3)}', 's1', '${C(1)}', 'cohort_chat', 'a'), ('${C(4)}', 's2', '${C(2)}', 'cohort_chat', 'b');
+        insert into public.chat_messages (slack_message_ts, message_type, channel_id, sender_id, content, display_name_override, media_urls) values
+          ('1', 'cohort_message', '${C(3)}', '${id(7)}', 'as a student', 'Omar', '{p_x/1.png}'),
+          ('2', 'cohort_message', '${C(4)}', '${id(7)}', 'as a tutor', 'Omar', '{p_x/2.png}');
+        insert into public.direct_messages (sender_id, recipient_id, content) values
+          ('${id(7)}', '${id(8)}', 'to my tutor'), ('${id(8)}', '${id(7)}', 'from my tutor'),
+          ('${id(7)}', '${id(1)}', 'to my student'), ('${id(1)}', '${id(7)}', 'from my student');`)
+    );
+
+    it("waits for a session of their own that is coming up, and stays a tutor", () => {
+      q(`insert into public.bookings (id, student_id, tutor_id, scheduled_start, scheduled_end, plan_tier, status)
+        values ('${C(5)}', '${id(7)}', '${id(8)}', now() + interval '1 day', now() + interval '25 hours', 'private', 'scheduled');`);
+      expect(() => q(`select public.erase_staff('${id(7)}', true);`)).toThrow(
+        /erase_person: session/
+      );
+      q(`update public.bookings set status = 'completed', note = 'what was said',
+        scheduled_start = now() - interval '400 days', scheduled_end = now() - interval '399 days' where id = '${C(5)}';`);
+      q(`select public.erase_staff('${id(7)}', true);`);
+      expect(
+        q(`select role, first_name, sat_test_date from public.users where id = '${id(7)}';`)
+      ).toBe("tutor|Omar|2025-06-07");
+      expect(q("select count(*) from public.student_settings;")).toBe("1");
+    });
+
+    it("loses all of that as a student does, and their own students keep what they wrote", () => {
+      for (const _ of [1, 2]) {
+        erase(7);
+        for (const t of ["student_settings", "student_streak_saves", "diagnostic_results"])
+          expect(q(`select count(*) from public.${t};`), t).toBe("0");
+        expect(
+          q(`select role, first_name is null, sat_test_date is null, goal_sat_score is null
+            from public.users where id = '${id(7)}';`)
+        ).toBe("tutor|t|t|t");
+        expect(q(`select note is null from public.bookings where id = '${C(5)}';`)).toBe("t");
+        expect(
+          q(`select content, media_urls, display_name_override is null from public.chat_messages
+            order by slack_message_ts;`)
+        ).toBe("Message deleted|{}|t\nas a tutor|{p_x/2.png}|t");
+        expect(q("select content from public.direct_messages order by lower(content);")).toBe(
+          "from my student\nMessage deleted\nMessage deleted\nto my student"
+        );
+      }
+    });
+  });
+
   it("never a student, and only the server may call it; it goes on and comes back", () => {
     expect(() => erase(1)).toThrow(/erase_person: role/);
     const up = readFileSync(`supabase/migrations/${NAME}.sql`, "utf8");

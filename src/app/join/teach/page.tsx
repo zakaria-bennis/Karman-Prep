@@ -31,7 +31,21 @@ export default async function JoinTeachPage({
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
   // straight from sign-up, before any page has made their account's record
   if (!isImpersonating) await ensureUserRow(clerkId);
-  const state = await openingFor(clerkId);
+  const state = await openingFor(clerkId).catch((e: unknown) => {
+    console.error("[join/teach]", e instanceof Error ? e.message : e);
+    return null;
+  });
+  if (!state)
+    return (
+      <JoinFrame title="That didn’t load">
+        <p className={frame.meta}>Your link is still good. Try again in a minute.</p>
+        <div className={frame.actions}>
+          <a className={kit.go} href={PAGE}>
+            Try again
+          </a>
+        </div>
+      </JoinFrame>
+    );
   if (state === "tutor") redirect("/tutor");
 
   if (state === "ready")
@@ -58,7 +72,7 @@ export default async function JoinTeachPage({
     <JoinFrame title={taken ? "This account is in use" : "Use the email you applied with"}>
       <p className={frame.meta}>
         {taken
-          ? "It already belongs to a student, a parent or a school. Reply to the email we sent you, and we’ll set up your tutor account."
+          ? "It already belongs to a student, a parent, a school or a tutor with their own students. Reply to the email we sent you, and we’ll set up your tutor account."
           : "Your tutor account opens with the email on your application. The link in our email works once, for 30 days. If it has run out, reply to that email."}
       </p>
       <div className={frame.actions}>

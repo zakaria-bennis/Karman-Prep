@@ -3,6 +3,8 @@
 -- with no other admin. Their application to teach goes too; its files go first (src/lib/account/erase.ts).
 -- What they wrote for a student (statuses, messages, homework) stays with that student, with no name on it, and so do
 -- the records of what they were paid. Everything only they used goes. It can be run again.
+-- One who was a student or a parent before: what they had then goes as a student's does, by erase_person itself, and
+-- its refusals count (a session of their own coming up, a guarantee claim waiting).
 create or replace function public.erase_staff(p_user uuid, p_check boolean default false) returns void
 language plpgsql
 security definer
@@ -11,6 +13,10 @@ as $$
 declare
   who public.users;
   spot text;
+  -- since when they are staff, when it is known: what they wrote before that is a student's
+  since timestamptz;
+  said public.chat_messages[];
+  sent public.direct_messages[];
   owed constant text[] := array['pending', 'requested', 'approved', 'processing', 'failed'];
   by_id constant text[] := array[
     'booking_creation_intents.tutor_id', 'calendar_feed_tokens.user_id', 'chat_channel_reads.user_id',
@@ -122,9 +128,36 @@ begin
   ) then
     raise exception 'erase_person: school';
   end if;
+
+  if not p_check then
+    -- what they wrote as staff, kept aside: the student's deletion below takes the words of everything they wrote
+    select min(account_opened_at) into since from public.tutor_applications where account_user_id = p_user;
+    select array_agg(m) into said from public.chat_messages m
+      join public.chat_channels ch on ch.id = m.channel_id
+      left join public.cohorts c on c.id = ch.cohort_id
+      where m.sender_id = p_user and (since is null or m.created_at >= since)
+        -- in a class they sat in and did not teach, they wrote as a student
+        and not (c.tutor_user_id is distinct from p_user and exists (
+          select 1 from public.cohort_members cm where cm.cohort_id = ch.cohort_id and cm.user_id = p_user
+        ));
+    -- with a student or a parent; with a tutor or with us, they were the student
+    select array_agg(m) into sent from public.direct_messages m
+      join public.users o on o.id = case when m.sender_id = p_user then m.recipient_id else m.sender_id end
+      where p_user in (m.sender_id, m.recipient_id) and o.role in ('student', 'parent')
+        and (since is null or m.created_at >= since);
+  end if;
+  -- erase_person takes a student or a parent, so for a moment they are one. Nobody sees it: it is one transaction.
+  update public.users set role = 'student' where id = p_user;
+  perform public.erase_person(p_user, p_check);
+  update public.users set role = who.role where id = p_user;
   if p_check then
     return;
   end if;
+  -- the name shown over them is not put back
+  update public.chat_messages m set content = k.content, media_urls = k.media_urls, question = k.question
+    from unnest(said) k where m.id = k.id;
+  update public.direct_messages m set content = k.content, media_urls = k.media_urls, question = k.question
+    from unnest(sent) k where m.id = k.id;
 
   foreach spot in array by_id loop
     execute format('delete from public.%I where %I = $1', split_part(spot, '.', 1), split_part(spot, '.', 2))

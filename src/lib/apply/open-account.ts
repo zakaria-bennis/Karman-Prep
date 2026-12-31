@@ -18,16 +18,12 @@ export type Opening =
   | "tutor"
   /** No accepted application for this email, or its time is over. */
   | "none"
-  /** A parent's account, a school's, or one with a plan: a person sorts it out. */
+  /** A parent's account, a school's, an outside tutor's, or one with a plan: a person sorts it out. */
   | "taken";
 
-async function emailOf(clerkId: string): Promise<string | null> {
-  try {
-    return verifiedPrimaryEmail(await (await clerkClient()).users.getUser(clerkId));
-  } catch {
-    return null;
-  }
-}
+/** Null when it is not verified. A read that fails throws: it is no reason to say the email is the wrong one. */
+const emailOf = async (clerkId: string): Promise<string | null> =>
+  verifiedPrimaryEmail(await (await clerkClient()).users.getUser(clerkId));
 
 const since = (now: Date) => new Date(now.getTime() - OPEN_DAYS * 86_400_000).toISOString();
 

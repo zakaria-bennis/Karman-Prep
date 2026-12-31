@@ -4,6 +4,7 @@ import "server-only";
  * (src/lib/workshops/weekly.ts), any extra ones he added, and the ones that are over. A coming Sunday the
  * job has not written yet is listed too, by its key, so he never waits a day to change one.
  */
+import { NOT_ERASED } from "@/lib/account/erased";
 import { weeklyWorkshops } from "@/lib/workshops/weekly";
 import { adb, DAY, fullName, rows } from "./db";
 import type { WorkshopFacts } from "./workshop-rules";
@@ -53,6 +54,7 @@ export async function hostsList(): Promise<Array<{ id: string; name: string }>> 
         .from("users")
         .select("id, first_name, last_name, email, role")
         .in("role", ["admin", "tutor"])
+        .not(...NOT_ERASED)
         .order("first_name")
     ),
     rows<{ user_id: string }>(db.from("school_members").select("user_id")),

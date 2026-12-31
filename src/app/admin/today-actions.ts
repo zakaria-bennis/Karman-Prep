@@ -26,6 +26,8 @@ import { crmAddNote, crmSetTaskDone } from "./crm/actions";
 import { actionApproveScholarship, actionRejectScholarship } from "./scholarship/actions";
 
 export type SettleResult = { ok: true; message?: string } | { ok: false; error: string };
+/** `log` is what the log says instead, when the press did not do what its button says. */
+type Settled = (SettleResult & { ok: true; log?: string }) | (SettleResult & { ok: false });
 
 const uuid = z.string().uuid("That was not found.");
 const subject = z
@@ -127,18 +129,23 @@ async function calledBack(key: string): Promise<boolean> {
   return !error;
 }
 
+const UNSENT = {
+  over: "That session has changed since, so nothing was sent.",
+  off: "That email is off in Emails, so nothing was sent.",
+  stopped: "They have stopped these emails since, so nothing was sent.",
+};
 /** An email the queue gave up on, once more. A no from the email service is said as it was given. */
-async function sendAgain(emailId: string): Promise<SettleResult> {
+async function sendAgain(emailId: string): Promise<Settled> {
   const r = await sendGivenUp(emailId);
   if (r === "gone") return { ok: false, error: "It was already sent, or it is waiting to go." };
-  if (r === "over")
-    return { ok: true, message: "That session has changed since, so nothing was sent." };
+  if (typeof r !== "string")
+    return { ok: false, error: `It did not go. The reason given: ${r.failed}` };
   return r === "sent"
     ? { ok: true, message: "Sent." }
-    : { ok: false, error: `It did not go. The reason given: ${r.failed}` };
+    : { ok: true, message: UNSENT[r], log: "Nothing was sent" };
 }
 
-async function work(id: string, how: How, admin: AdminUser): Promise<SettleResult> {
+async function work(id: string, how: How, admin: AdminUser): Promise<Settled> {
   switch (how.do) {
     case "done": {
       if (!subject.safeParse(id).success) return { ok: false, error: "Unknown row." };
@@ -212,13 +219,14 @@ export async function settleNeed(raw: unknown): Promise<SettleResult> {
     throw err;
   }
   const { id, title, how } = v.data;
-  const r = await work(id, how, admin);
-  if (!r.ok) return r;
+  const done = await work(id, how, admin);
+  if (!done.ok) return done;
+  const { log, ...r } = done;
   const kept = await logAdmin(
     admin,
     how.do === "done" ? SETTLED : how.do,
     id,
-    wordsFor(id, how.do, title)
+    log ? `${log}: ${title}` : wordsFor(id, how.do, title)
   );
   // a "done" lives only in the log: if it was not kept, the row would be back on the next visit
   if (how.do === "done" && !kept)

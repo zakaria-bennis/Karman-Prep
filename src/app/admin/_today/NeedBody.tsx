@@ -22,6 +22,7 @@ import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
 import { Facts } from "./Facts";
 import { MoveBody } from "./MoveBody";
+import { ScoreBody } from "./ScoreBody";
 import { SessionBody } from "./SessionBody";
 import { RenewalBody, TaskBody, TermBody } from "./DatedBody";
 import { OwedBody } from "./OwedBody";
@@ -29,7 +30,6 @@ import { Reach } from "./Reach";
 import { Problem, useSettle, type Done, type Of } from "./settle";
 import { roleWords } from "./words";
 import { SUPPORT } from "@/lib/tutor-parent/model";
-import { Held, useHeld } from "../_portal/held";
 import { Avatar } from "../_portal/ui";
 
 export default function NeedBody({ need, onGone }: { need: Need; onGone: Done }) {
@@ -340,49 +340,6 @@ function ProBody({ need }: { need: Of<"pro"> }) {
           This claim didn&rsquo;t load. <Link href={need.page}>Open it in Claims</Link>.
         </Say>
       )}
-    </>
-  );
-}
-
-function ScoreBody({ need, onGone }: { need: Of<"score">; onGone: Done }) {
-  const { busy, problem, settle } = useSettle(need, onGone);
-  const judge = (verdict: "real" | "fake") =>
-    settle(
-      { do: "score", reportId: need.reportId, verdict, shownTotal: need.total },
-      `Marked ${verdict}.`
-    );
-  const { held, hold, undo } = useHeld<"real" | "fake">(judge);
-  return (
-    <>
-      <Facts facts={need.facts} />
-      {held ? (
-        <Held words={`Marked ${held}`} onUndo={undo} />
-      ) : (
-        <div className={op.buttons}>
-          <button
-            type="button"
-            className={kit.go}
-            disabled={busy !== null}
-            onClick={() => hold("real")}
-          >
-            It&rsquo;s real
-          </button>
-          <button
-            type="button"
-            className={kit.quiet}
-            disabled={busy !== null}
-            onClick={() => hold("fake")}
-          >
-            It&rsquo;s fake
-          </button>
-          {need.link && (
-            <a className={kit.quiet} href={need.link} target="_blank" rel="noreferrer">
-              See the report
-            </a>
-          )}
-        </div>
-      )}
-      <Problem>{problem}</Problem>
     </>
   );
 }

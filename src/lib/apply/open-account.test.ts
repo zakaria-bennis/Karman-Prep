@@ -5,6 +5,7 @@ const t = vi.hoisted(() => ({
   answer: (() => ({})) as (op: FakeOp) => FakeAnswer,
   ops: [] as FakeOp[],
   status: "verified",
+  down: false,
   welcome: vi.fn(async () => {}),
 }));
 vi.mock("server-only", () => ({}));
@@ -15,12 +16,15 @@ vi.mock("@/lib/school/db", async () => {
 vi.mock("@clerk/nextjs/server", () => ({
   clerkClient: async () => ({
     users: {
-      getUser: async () => ({
-        primaryEmailAddressId: "e",
-        emailAddresses: [
-          { id: "e", emailAddress: "dana@example.com", verification: { status: t.status } },
-        ],
-      }),
+      getUser: async () => {
+        if (t.down) throw new Error("down");
+        return {
+          primaryEmailAddressId: "e",
+          emailAddresses: [
+            { id: "e", emailAddress: "dana@example.com", verification: { status: t.status } },
+          ],
+        };
+      },
     },
   }),
 }));
@@ -53,6 +57,7 @@ const roleWrites = () => t.ops.filter((o) => o.table === "users" && o.action ===
 beforeEach(() => {
   t.ops.length = 0;
   t.status = "verified";
+  t.down = false;
   t.welcome.mockClear();
 });
 
@@ -110,4 +115,10 @@ it("two presses open one, and a role that did not change gives the application b
   expect(t.ops.at(-1)).toMatchObject({
     payload: { account_opened_at: null, account_user_id: null },
   });
+});
+
+it("a sign-in that could not be read is not called the wrong email", async () => {
+  holds({});
+  t.down = true;
+  await expect(openingFor("c1")).rejects.toThrow("down");
 });

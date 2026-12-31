@@ -44,6 +44,7 @@ import {
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { AdminIcon } from "./icons";
 import CommandBar from "./CommandBar";
+import { LateWords } from "./late";
 import ui from "./admin.module.css";
 import fr from "./frame.module.css";
 import "@/components/admin/workbench/tokens.css";
@@ -381,6 +382,7 @@ export default function AdminPortal({
           <div className={`${kitRoot} ${ui.page}`}>{children}</div>
         )}
       </main>
+      <LateWords />
       <CommandBar
         open={command}
         close={() => setCommand(false)}

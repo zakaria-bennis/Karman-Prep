@@ -1,5 +1,6 @@
 import "server-only";
-// Deletes a person for good: their files (a tutor's are those of their application to teach), then every row about them
+// Deletes a person for good: their files (a tutor's are those of their application to teach, and of the time they
+// were a student, if they were one), then every row about them
 // (erase_person, or erase_staff for a tutor or a school's staff; the newest migration that defines each), then their
 // sign-in. Payments stay, with no name on them, as the privacy page says. Each step can be run again, so a press that
 // stopped half way is finished by the next one.
@@ -7,6 +8,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { pictureFolders } from "@/lib/chat/own-picture";
 import { BUCKET as REPORTS } from "@/lib/score-reports/store";
 import { removeFilesOfTutor } from "@/lib/apply/store";
+import { readAll } from "@/lib/db/read-all";
 import { removeRecordings } from "@/lib/recordings/erase";
 import { getPrivateFileStore, type StorageDriver } from "@/lib/scholarship/storage";
 import { tellDeleted, whoToTell } from "./deleted-told";
@@ -79,7 +81,7 @@ async function stillCharging(db: UntypedAdmin, clerkId: string): Promise<boolean
   return false;
 }
 
-/** Their session recordings, score reports, claim reports and chat photos. Throws if one could not be deleted. */
+/** Their session recordings, score reports and claim reports, as a student. Throws if one could not be deleted. */
 async function removeFiles(db: UntypedAdmin, userId: string, clerkId: string) {
   await removeRecordings(db, userId);
   const [reports, claims] = await Promise.all([
@@ -103,16 +105,44 @@ async function removeFiles(db: UntypedAdmin, userId: string, clerkId: string) {
     report_storage_key: string;
   }[])
     await getPrivateFileStore(c.report_storage_driver).delete(c.report_storage_key);
+}
+
+/** Their chat photos, but for the ones in `keep`. Throws if one could not be deleted. */
+async function removePhotos(
+  db: UntypedAdmin,
+  clerkId: string,
+  keep: ReadonlySet<string> = new Set()
+) {
   const photos = db.storage.from("chat-media");
-  // a folder is listed a page at a time; each page is deleted before the next is read
+  // a folder is listed a page at a time; each page is deleted before the next is read, past the ones that stay
   for (const folder of pictureFolders(clerkId))
-    for (;;) {
-      const { data, error } = await photos.list(folder, { limit: 100 });
+    for (let offset = 0; ; ) {
+      const { data, error } = await photos.list(folder, { limit: 100, offset });
       if (error) throw new Error(`erase photos: ${error.message}`);
       if (!data?.length) break;
-      const gone = await photos.remove(data.map((f) => `${folder}/${f.name}`));
+      const paths = data.map((f) => `${folder}/${f.name}`);
+      const going = paths.filter((p) => !keep.has(p));
+      offset += paths.length - going.length;
+      if (!going.length) continue;
+      const gone = await photos.remove(going);
       if (gone.error) throw new Error(`erase photos: ${gone.error.message}`);
     }
+}
+
+/** The photos in the messages a tutor's students keep. */
+async function photosStillSent(db: UntypedAdmin, userId: string): Promise<Set<string>> {
+  const of = (table: string) =>
+    readAll<{ media_urls: string[] | null }>((from, to) =>
+      db
+        .from(table)
+        .select("media_urls")
+        .eq("sender_id", userId)
+        .neq("media_urls", "{}")
+        .order("id")
+        .range(from, to)
+    );
+  const rows = await Promise.all([of("chat_messages"), of("direct_messages")]);
+  return new Set(rows.flat().flatMap((r) => r.media_urls ?? []));
 }
 
 async function removeApplication(userId: string, email: string) {
@@ -141,11 +171,15 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   if (await stillCharging(db, who.clerk_id)) throw new CannotErase(WHY.plan);
   // read while the rows are there; told once they are gone
   const told = await whoToTell(userId);
-  // what a tutor recorded or sent belongs to the student it was for; what they applied with is their own
-  if (!staff) await removeFiles(db, userId, who.clerk_id);
-  else await removeApplication(userId, who.email);
+  // what a tutor recorded or sent belongs to the student it was for; what they applied with is their own, and so is
+  // what they had as a student before
+  if (staff) await removeApplication(userId, who.email);
+  await removeFiles(db, userId, who.clerk_id);
+  if (!staff) await removePhotos(db, who.clerk_id);
   await erase(db, userId, false, staff);
   await tellDeleted(told, false);
+  // which of a tutor's messages stay is known only now
+  if (staff) await removePhotos(db, who.clerk_id, await photosStillSent(db, userId));
   try {
     await (await clerkClient()).users.deleteUser(who.clerk_id);
   } catch (e) {
