@@ -139,20 +139,39 @@ export async function getApplication(id: string): Promise<Application | null> {
   return data as Application | null;
 }
 
+/** The account opened from an application: "tutor" while it is still one, "closed" once it is not. Null: none was. */
+export async function openedAccount(id: string): Promise<"tutor" | "closed" | null> {
+  const db = untypedAdmin();
+  const { data, error } = await db
+    .from(TABLE)
+    .select("email, account_opened_at, account_user_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`application: ${error.message}`);
+  if (!data?.account_opened_at) return null;
+  const tutors = db.from("users").select("id").eq("role", "tutor").is("erased_at", null).limit(1);
+  const still = await (data.account_user_id
+    ? tutors.eq("id", data.account_user_id)
+    : tutors.ilike("email", exactly(data.email)));
+  if (still.error) throw new Error(`application: ${still.error.message}`);
+  return still.data?.length ? "tutor" : "closed";
+}
+
 /** A link to one file, good for two hours; null when it is not there. */
 export async function fileLink(id: string, kind: ApplyFile): Promise<string | null> {
   const { data } = await files().createSignedUrl(pathOf(id, kind), 2 * 3600);
   return data?.signedUrl ?? null;
 }
 
-/** Null when there is nothing to change: it is gone, or it stands there already (two presses, one email). */
+/** Null when there is nothing to change: it is gone, or it stands there already (two presses, one email), or it is
+ *  a no to someone who opened their tutor account from it. */
 export async function decide(
   id: string,
   status: ApplyStatus,
   by: string
 ): Promise<{ name: string; email: string; at: string } | null> {
   const at = now();
-  const { data, error } = await untypedAdmin()
+  const change = untypedAdmin()
     .from(TABLE)
     .update({
       status,
@@ -163,7 +182,10 @@ export async function decide(
     })
     .eq("id", id)
     .neq("status", "started")
-    .neq("status", status)
+    .neq("status", status);
+  const { data, error } = await (
+    status === "declined" ? change.is("account_opened_at", null) : change
+  )
     .select("name, email")
     .maybeSingle();
   if (error) throw new Error(`decide: ${error.message}`);

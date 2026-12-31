@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { logAdmin } from "@/lib/admin/portal/activity";
 import { STATUS_WORD } from "@/lib/apply/rules";
-import { decide, remove, saveNote } from "@/lib/apply/store";
+import { decide, openedAccount, remove, saveNote } from "@/lib/apply/store";
 import { OPEN_DAYS } from "@/lib/apply/open-account";
 import { isWaiting, sendOnce } from "@/lib/mail/again";
 import { applicationAccepted, applicationDeclined } from "@/lib/mail/tutor";
@@ -36,7 +36,18 @@ export async function decideApplication(input: unknown): Promise<Result> {
     input,
     async ({ id, status }, admin) => {
       const who = await decide(id, status, admin.userId);
-      if (!who) return { ok: false, error: "It changed since this page was opened. Reload it." };
+      if (!who) {
+        const opened = status === "declined" ? await openedAccount(id) : null;
+        return {
+          ok: false,
+          error:
+            opened === "tutor"
+              ? "They already opened their tutor account. To take it away, change their role in People."
+              : opened === "closed"
+                ? "Their tutor account is closed already, so there is nothing left to decline."
+                : "It changed since this page was opened. Reload it.",
+        };
+      }
       await logAdmin(admin, "application", `apply:${id}`, `${who.name}: ${STATUS_WORD[status]}`);
       const moved = `Moved to ${STATUS_WORD[status]}.`;
       if (status !== "accepted" && status !== "declined")

@@ -14,6 +14,9 @@ import { tellDeleted, whoToTell } from "./deleted-told";
 import { removeReports } from "./erase-reports";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { onlySchoolAdmin } from "@/lib/school/only-admin";
+import { disconnectCalendar } from "@/lib/tutor-calendar/connection";
+import { offeredCalendars } from "@/lib/tutor-calendar/sign-in";
+import { syncTutorCalendar } from "@/lib/tutor-calendar/sync";
 
 /** Why it was not done, in words for the person who pressed. */
 export class CannotErase extends Error {}
@@ -172,6 +175,28 @@ async function removeApplication(userId: string, email: string) {
   }
 }
 
+/** Their own calendar: our sessions come out of it and the permission goes back. Its row goes only once that is done, so
+ *  while it is here the account stays too: the next press, or the two-minute job, tries again. */
+async function letGoOfCalendar(db: UntypedAdmin, userId: string) {
+  if (offeredCalendars().length === 0) return;
+  await disconnectCalendar(userId);
+  // one that failed before waits its turn: this press is its turn
+  const due = await db
+    .from("tutor_calendars")
+    .update({ sync_at: new Date().toISOString() })
+    .eq("tutor_user_id", userId);
+  if (due.error) throw new Error(`erase calendar: ${due.error.message}`);
+  await syncTutorCalendar(userId).catch((e: unknown) =>
+    console.error("[erase] calendar", e instanceof Error ? e.message : "")
+  );
+  const left = await db.from("tutor_calendars").select("id").eq("tutor_user_id", userId);
+  if (left.error) throw new Error(`erase calendar: ${left.error.message}`);
+  if (left.data?.length)
+    throw new CannotErase(
+      "Their own calendar did not let go of Karman yet, so their account is still here. Try again in a few minutes."
+    );
+}
+
 /** Says whether the sign-in went too; when it did not, pressing again finishes it. */
 export async function erasePerson(userId: string): Promise<{ signInGone: boolean }> {
   const db = untypedAdmin();
@@ -189,6 +214,8 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   if (await parentSeat(db, who.clerk_id, who.email)) throw new CannotErase(WHY.seat);
   // read while the rows are there; told once they are gone
   const told = await whoToTell(userId);
+  // first: while it has not let go, nothing of theirs is deleted yet
+  if (staff) await letGoOfCalendar(db, userId);
   // what a tutor recorded or sent belongs to the student it was for; what they applied with is their own, and so is
   // what they had as a student before
   if (staff) await removeApplication(userId, who.email);
