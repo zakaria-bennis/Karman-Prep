@@ -10,8 +10,8 @@
   --light: #ffc454;
   position: absolute;
   inset: 50% 12px auto auto;
-  translate: 0 -50%;
-  transform: none; /* Clerk lifts its own onto the edge of the button */
+  /* `transform`, not `translate`: Clerk lifts its own badge with it, and this takes its place */
+  transform: translateY(-50%);
   display: block;
   width: auto;
   height: auto;
@@ -123,7 +123,18 @@
     :is(.cb .cl-socialButtonsBlockButton, .cb .cb-email-pill, .ob-sso button)
     :is(.last-used, .cl-lastAuthenticationStrategyBadge) {
     inset: auto auto 10px 50%;
-    translate: -50% 0;
+    transform: translateX(-50%);
+  }
+}
+/* the account step's buttons stand in a card, so they are narrower: under the words on every phone */
+@media (max-width: 429px) {
+  .ks .ob-acct .ob-sso button:has(.last-used) {
+    justify-content: center;
+    padding-block: 14px 42px;
+  }
+  .ks .ob-acct .ob-sso button .last-used {
+    inset: auto auto 10px 50%;
+    transform: translateX(-50%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -153,6 +164,6 @@
   }
   .ks .ob-acct .btn .last-used {
     inset: auto auto 10px 50%;
-    translate: -50% 0;
+    transform: translateX(-50%);
   }
 }
