@@ -174,7 +174,7 @@ describe("sessions an outside tutor cancels", () => {
 describe("one canceled right after it was added", () => {
   const gone = () => [
     session({ created_at: min(-12), canceled_at: min(-3) }),
-    session({ created_at: min(-12), canceled_at: min(-4) }),
+    session({ created_at: min(-12), canceled_at: min(-4), starts_at: min(3 * DAY) }),
   ];
   const say = async (more: object) =>
     (await sessions.parentOwnCanceled(run(gone(), "priya", more as never))).length;
@@ -242,5 +242,32 @@ describe("a class the student missed", () => {
     expect(await due(1)).toBe(1);
     expect(await due(2)).toBe(0);
     expect(await due(9)).toBe(0);
+  });
+});
+
+describe("canceled and set again", () => {
+  const FRI = min(4 * DAY);
+  const gone = (more = {}) => session({ starts_at: FRI, canceled_at: min(-20), ...more });
+  const canceled = (own: object[]) => sessions.studentOwnCanceled(run(own));
+
+  it("at the same time, is no cancel, whichever email goes first", async () => {
+    const back = session({ starts_at: FRI, created_at: min(-15) });
+    expect(await canceled([gone(), back])).toEqual([]);
+    expect(await sessions.studentOwnAdded(run([gone(), back]))).toHaveLength(1);
+    // at another time, both are so
+    expect(await canceled([gone(), { ...back, starts_at: min(5 * DAY) }])).toHaveLength(1);
+  });
+
+  it("in part, tells only the weeks that are gone", async () => {
+    const week = gone({ starts_at: min(11 * DAY) });
+    const back = session({ starts_at: FRI, created_at: min(-15) });
+    const [due] = await canceled([gone(), week, back]);
+    expect(drawMail(due.mail).text).toContain("January 15");
+    expect(drawMail(due.mail).text).not.toContain("January 8");
+  });
+
+  it("and canceled again, is one cancel", async () => {
+    const twice = session({ starts_at: FRI, created_at: min(-300), canceled_at: min(-10) });
+    expect(await canceled([gone({ canceled_at: min(-310) }), twice])).toHaveLength(1);
   });
 });

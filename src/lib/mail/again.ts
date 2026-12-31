@@ -77,7 +77,10 @@ export async function sendAgain(payload: Record<string, unknown>, since: string)
   const db = untypedAdmin();
   const old = await ownNewsOver(db, w.key);
   // its key is free again, so the next run writes what is true now
-  if (old === "rewrite") await db.from("mail_log").delete().eq("key", w.key);
+  if (old === "rewrite") {
+    const { error } = await db.from("mail_log").delete().eq("key", w.key);
+    if (error) throw new Error(`mail log: ${error.message}`);
+  }
   if (old) return;
   if (!(await sendMail(w.to, w.mail, { stop: w.stop, replyTo: w.replyTo, once: w.key })))
     throw new Error("Email is switched off.");

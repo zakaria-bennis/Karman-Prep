@@ -27,6 +27,7 @@ import {
   type Reader,
   type Run,
 } from "./kit";
+import { setAgain, startKey } from "./set-again";
 
 const MIN = 60_000;
 /** A press can be taken back: what is undone this soon is never written about. */
@@ -291,9 +292,21 @@ const ownCanceled =
         )
       )
       .filter((press) => press.length > 0);
+    // set again at the same time, or set again and canceled again: only what is so now is news
+    const again = await setAgain(run.db, all.flat());
+    const last = new Map<string, Own>();
+    for (const s of all.flat())
+      if (
+        Date.parse(s.canceled_at!) >=
+        Date.parse(last.get(startKey(s))?.canceled_at ?? s.canceled_at!)
+      )
+        last.set(startKey(s), s);
+    const news = capped(all, "canceled_at", run.since)
+      .map((press) => press.filter((s) => !again.has(startKey(s)) && last.get(startKey(s)) === s))
+      .filter((press) => press.length > 0);
     return each(
       run,
-      capped(all, "canceled_at", run.since),
+      news,
       to,
       (s) => `${s.student_user_id}:${s.canceled_at}`,
       (p, press) => own.ownCanceled({ ...p, later: press.length - 1, url: links.student() })

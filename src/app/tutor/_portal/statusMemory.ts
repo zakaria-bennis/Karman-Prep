@@ -13,6 +13,8 @@ interface Kept {
   seen: DraftMark[];
   /** Sent from this page, before the student's page is read again. */
   went?: OwnSent;
+  /** Typed here, when another page had sent or copied other words. */
+  unsent?: string;
   /** When it was opened again as never sent. */
   reopened?: number;
 }

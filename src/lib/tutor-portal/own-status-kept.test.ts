@@ -7,7 +7,13 @@ const m = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.client }));
 
-import { keepOwnDraft, keptStatuses, markOwnStatusSent, reopenOwnStatus } from "./own-status-kept";
+import {
+  keepOwnDraft,
+  keptStatuses,
+  markOwnStatusSent,
+  ownStatusEmailed,
+  reopenOwnStatus,
+} from "./own-status-kept";
 
 const who = { tutorUserId: "priya", studentUserId: "leo" };
 const words = (text: string | null) => ({ text, homework: null });
@@ -62,7 +68,9 @@ it("knows a page's own saves, and a save made since the page it opened on", asyn
 
 it("says a status has gone rather than writing over it", async () => {
   await markOwnStatusSent("priya", "s1", "Went.", "karman");
-  expect(await keepOwnDraft(who, "s1", words("Late."), { by: "a", n: 1 }, null)).toBe("sent");
+  expect(await keepOwnDraft(who, "s1", words("Late."), { by: "a", n: 1 }, null)).toEqual({
+    sent: { at: expect.any(String), text: "Went.", how: "karman" },
+  });
   expect(row.status_sent_text).toBe("Went.");
 });
 
@@ -112,4 +120,34 @@ it("never opens again one that Karman emailed", async () => {
   await markOwnStatusSent("priya", "s1", "Went.", "karman");
   expect(await reopenOwnStatus(who, "s1", { by: "a", n: 1 })).toBe(false);
   expect(row.status_sent_how).toBe("karman");
+});
+
+it("never lets an earlier save of a page replace a later one, taken back or not", async () => {
+  await keepOwnDraft(who, "s1", words("Tenth."), { by: "a", n: 10 }, null);
+  expect(await keepOwnDraft(who, "s1", words("Ninth."), { by: "a", n: 9 }, null)).toBe("kept");
+  expect(text()).toBe("Tenth.");
+  await keepOwnDraft(who, "s1", words(null), { by: "a", n: 12 }, null);
+  expect(await keepOwnDraft(who, "s1", words("Eleventh."), { by: "a", n: 11 }, null)).toBe("kept");
+  expect(text()).toBe(null);
+  expect((await keptStatuses("priya", ["s1"])).get("s1")!.draft).toBe(null);
+  // nothing is there to choose from: another page simply writes
+  expect(await keepOwnDraft(who, "s1", words("B."), { by: "b", n: 1 }, null)).toBe("kept");
+});
+
+it("counts one that went, with no word of how, as emailed, and says when nothing was marked", async () => {
+  row.status_sent_at = "2027-01-04T18:00:00Z";
+  expect(await ownStatusEmailed("priya", "s1")).toBe(true);
+  // copied from an old page: what the parents have stays
+  expect(await markOwnStatusSent("priya", "s1", "Copied.", "copy")).toBe(false);
+  expect(row.status_sent_text).toBe(null);
+  expect(await reopenOwnStatus(who, "s1", { by: "a", n: 1 })).toBe(false);
+});
+
+it("counts a copied one as not emailed, and then as sent from here", async () => {
+  expect(await markOwnStatusSent("priya", "s1", "One.", "copy")).toBe(true);
+  expect(await ownStatusEmailed("priya", "s1")).toBe(false);
+  const at = row.status_sent_at;
+  expect(await markOwnStatusSent("priya", "s1", "Two.", "karman")).toBe(true);
+  expect(row).toMatchObject({ status_sent_at: at, status_sent_text: "Two." });
+  expect(await ownStatusEmailed("priya", "s1")).toBe(true);
 });

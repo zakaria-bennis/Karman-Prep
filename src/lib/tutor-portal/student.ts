@@ -198,11 +198,10 @@ export async function loadStudentView(
     loadFlagged(d, { clerkId, userId }),
   ]);
 
-  // an outside tutor's own sessions with this student, never a Karman booking
+  // an outside tutor's own sessions with this student, never a Karman booking. One that can't be read fails the page:
+  // without it a status that went out would open as one to send
   const own =
-    caller.kind === "affiliate"
-      ? await ownSessions(caller.userId, [userId], nowMs).catch(() => [])
-      : null;
+    caller.kind === "affiliate" ? await ownSessions(caller.userId, [userId], nowMs) : null;
   const track: Track = trackFor(caller.kind, bookings.length > 0, membership);
   const student = summary.data.student;
   const today = dayKey(nowMs);

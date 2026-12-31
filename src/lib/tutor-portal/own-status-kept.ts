@@ -44,7 +44,11 @@ export async function keptStatuses(
     ((got.data ?? []) as unknown as Row[]).map((r) => [
       r.id,
       {
-        draft: r.status_draft ?? null,
+        // all taken back: only which save it was is kept
+        draft:
+          (r.status_draft?.text ?? r.status_draft?.homework ?? null) !== null
+            ? r.status_draft!
+            : null,
         went: r.status_sent_at
           ? {
               at: r.status_sent_at,
@@ -58,20 +62,19 @@ export async function keptStatuses(
 }
 
 /** Keeps the tutor's changes to a status not sent yet; words of null when they took them all back. Only over what the
- *  page has seen: its own last save, the one it opened with (`seen`), or none. Else the words saved since, by
- *  another page, are answered and stay. */
+ *  page has seen: an earlier save of its own, the one it opened with (`seen`), or none. Else the words saved since, by
+ *  another page, are answered and stay; and one that has gone is answered with what went. */
 export async function keepOwnDraft(
   who: Who,
   id: string,
   words: { text: string | null; homework: string[] | null },
   mark: DraftMark,
   seen: DraftMark | null
-): Promise<"kept" | "sent" | "failed" | { newer: OwnDraft }> {
-  const none = words.text === null && words.homework === null;
+): Promise<"kept" | "failed" | { newer: OwnDraft } | { sent: OwnSent }> {
   const write = () =>
     db()
       .from("tutor_own_sessions")
-      .update({ status_draft: none ? null : { ...words, ...mark } })
+      .update({ status_draft: { ...words, ...mark } })
       .eq("id", id)
       .eq("tutor_user_id", who.tutorUserId)
       .eq("student_user_id", who.studentUserId)
@@ -79,8 +82,15 @@ export async function keepOwnDraft(
       .is("status_sent_at", null);
   // each is one step in the database, so nothing saved between two of them is written over
   const tries = [
-    () => write().eq("status_draft->>by", mark.by),
+    // two saves of one page can arrive in the wrong order
+    () => write().eq("status_draft->>by", mark.by).lt("status_draft->n", mark.n),
     () => write().is("status_draft", null),
+    // another page took all of its words back
+    () =>
+      write()
+        .is("status_draft->>text", null)
+        .is("status_draft->>homework", null)
+        .neq("status_draft->>by", mark.by),
     ...(seen
       ? [() => write().eq("status_draft->>by", seen.by).eq("status_draft->>n", String(seen.n))]
       : []),
@@ -90,38 +100,56 @@ export async function keepOwnDraft(
     if (error) return "failed";
     if ((data ?? []).length > 0) return "kept";
   }
-  const now = await keptStatuses(who.tutorUserId, [id]).then(
-    (all) => all.get(id),
-    () => undefined
-  );
-  if (now?.went) return "sent";
-  return now?.draft ? { newer: now.draft } : "failed";
+  const { data, error } = await db()
+    .from("tutor_own_sessions")
+    .select("id, status_draft, status_sent_at, status_sent_text, status_sent_how")
+    .eq("id", id)
+    .eq("tutor_user_id", who.tutorUserId)
+    .maybeSingle();
+  const now = data as Row | null;
+  if (error || !now) return "failed";
+  if (now.status_sent_at)
+    return {
+      sent: {
+        at: now.status_sent_at,
+        text: now.status_sent_text ?? null,
+        how: now.status_sent_how ?? null,
+      },
+    };
+  if (!now.status_draft) return "failed";
+  // a later save of this same page is there already
+  return now.status_draft.by === mark.by ? "kept" : { newer: now.status_draft };
 }
 
-/** Whether Karman has emailed this one already: it never goes twice. Throws when it can't be read. */
+/** Whether Karman has emailed this one already: it never goes twice. One that went, with no word of how, counts as
+ *  emailed. Throws when it can't be read. */
 export async function ownStatusEmailed(tutorUserId: string, id: string): Promise<boolean> {
-  return (await keptStatuses(tutorUserId, [id])).get(id)?.went?.how === "karman";
+  const went = (await keptStatuses(tutorUserId, [id])).get(id)?.went;
+  return !!went && went.how !== "mail" && went.how !== "copy";
 }
 
-/** It went out: the first time is its time, and the words are the ones the parents have. One copied or opened in
- *  the tutor's own email and then sent from here was sent from here. */
+/** It went out: the first time is its time, and the words are the ones the parents have. One copied or opened in the
+ *  tutor's own email and then sent from here was sent from here; one emailed stays as it went. False when nothing was
+ *  marked. */
 export async function markOwnStatusSent(
   tutorUserId: string,
   id: string,
   text: string,
   how: SentHow
-): Promise<void> {
-  const row = () => db().from("tutor_own_sessions");
-  await row()
-    .update({ status_sent_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("tutor_user_id", tutorUserId)
-    .is("status_sent_at", null);
-  await row()
-    .update({ status_sent_text: text, status_sent_how: how, status_draft: null })
-    .eq("id", id)
-    .eq("tutor_user_id", tutorUserId)
-    .or("status_sent_how.is.null,status_sent_how.neq.karman");
+): Promise<boolean> {
+  const mark = (at: object) =>
+    db()
+      .from("tutor_own_sessions")
+      .update({ ...at, status_sent_text: text, status_sent_how: how, status_draft: null })
+      .eq("id", id)
+      .eq("tutor_user_id", tutorUserId);
+  const first = await mark({ status_sent_at: new Date().toISOString() })
+    .is("status_sent_at", null)
+    .select("id");
+  if (first.error) return false;
+  if (first.data?.length) return true;
+  const again = await mark({}).in("status_sent_how", ["mail", "copy"]).select("id");
+  return !again.error && !!again.data?.length;
 }
 
 /** One copied, or opened in the tutor's own email, that they never sent: it is one to send again, with its words as
@@ -144,19 +172,25 @@ export async function reopenOwnStatus(who: Who, id: string, mark: DraftMark): Pr
     .in("status_sent_how", ["mail", "copy"])
     .select("id");
   if (error || !data?.length) return false;
-  // the parents were not told it, so the student's page doesn't say they were
+  await untold(who, went.text);
+  return true;
+}
+
+/** The parents were not told these words after all, so the student's page doesn't say they were. */
+export async function untold(who: Who, text: string): Promise<boolean> {
   const notes = () => db().from("parent_session_notes");
-  const { data: note } = await notes()
+  const { data: note, error } = await notes()
     .select("id")
     .eq("tutor_user_id", who.tutorUserId)
     .eq("student_user_id", who.studentUserId)
-    .eq("body", went.text)
+    .eq("body", text)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (note)
-    await notes()
-      .delete()
-      .eq("id", (note as { id: string }).id);
-  return true;
+  if (error) return false;
+  if (!note) return true;
+  const gone = await notes()
+    .delete()
+    .eq("id", (note as { id: string }).id);
+  return !gone.error;
 }

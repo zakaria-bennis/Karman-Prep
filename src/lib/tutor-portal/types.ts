@@ -66,6 +66,8 @@ export interface TutorSession {
   status: string;
   /** The parents' status went out (a class has none). */
   noteSent: boolean;
+  /** An outside tutor's status they copied, or opened in their own email. */
+  byHand?: "copy" | "mail" | null;
   /** Attendance was taken (a class). */
   marked: boolean;
   /** The tutor asked Karman to move it (a Private session): the time they suggest, and whether Karman

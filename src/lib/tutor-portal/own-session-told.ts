@@ -34,6 +34,8 @@ export async function tellMoved(m: {
   joinUrl: string | null;
 }): Promise<Told> {
   const none: Told = { student: false, parents: "failed" };
+  // each press is news of its own: the same move, back and made again, is told again
+  const press = crypto.randomUUID();
   try {
     const db = createAdminClient() as unknown as SupabaseClient;
     const [people, saved] = await Promise.all([
@@ -75,7 +77,7 @@ export async function tellMoved(m: {
       };
       return sendMail(to, ownMoved({ ...words, ...when, to: who }), {
         replyTo: m.tutor.email ?? undefined,
-        once: `own-moved:${m.sessionIds[0]}:${m.from}:${m.to}:${to}`,
+        once: `own-moved:${press}:${to}`,
       }).catch((e: unknown) => {
         console.error("[tutor] a family was not told of a move:", (e as Error)?.message ?? e);
         return false;

@@ -248,7 +248,9 @@ export function homeworkIn(text: string): string[] | null {
     .map((k) => k.name);
 }
 
-const DUE = /, due [A-Z][a-z]+, ([A-Z][a-z]+) (\d{1,2})(?=\.$)/;
+/** ", due Friday, January 8", as we write it, or "due Jan 8" as a tutor types it. */
+const DUE =
+  /,? due (?:on )?(?:[A-Z][a-z]+, )?([A-Z][a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?(?:, \d{4})?(?=\.$)/;
 
 /** The day the status says its homework is due, "2027-01-08": the one nearest to today. Null when it names none. */
 export function dueIn(text: string, today: string): string | null {

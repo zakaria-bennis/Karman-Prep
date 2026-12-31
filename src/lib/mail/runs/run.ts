@@ -68,23 +68,6 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "tutor/chat-waiting": chat.tutorChat,
 };
 
-/** What a cancel must go out before: what was set in its place. */
-const AFTER: Partial<Record<MailId, MailId>> = {
-  "student/own-added": "student/own-canceled",
-  "parent/own-added": "parent/own-canceled",
-};
-/** The same emails, each cancel right before what was set in its place, wherever a run begins in the list. */
-export function cancelsFirst<T>(all: readonly (readonly [MailId, T])[]): (readonly [MailId, T])[] {
-  const by = new Map(all);
-  const out = new Map<MailId, T>();
-  for (const [id, value] of all) {
-    const first = AFTER[id];
-    if (first && by.has(first)) out.set(first, by.get(first)!);
-    out.set(id, value);
-  }
-  return [...out];
-}
-
 /** One run holds the cron no longer than this; the next one goes on from there. */
 const LIMIT_MS = 15_000;
 const MOST = 60;
@@ -100,11 +83,9 @@ export async function runMails(
   const until = Date.now() + LIMIT_MS;
   try {
     const on = await mailsOn();
-    // cancels that could not be read: what was set in their place waits for the next run
-    const unread = new Set<MailId>();
-    for (const [id, changedAt] of cancelsFirst([...on])) {
+    for (const [id, changedAt] of on) {
       const read = readers[id];
-      if (!read || unread.has(AFTER[id]!)) continue;
+      if (!read) continue;
       if (Date.now() > until || count.sent >= MOST) break;
       try {
         const since = later(changedAt.toISOString(), ago(now, DAY));
@@ -118,7 +99,6 @@ export async function runMails(
           }
         }
       } catch (e) {
-        unread.add(id);
         count.failed += 1;
         console.error(`[mail] ${id} could not be read`, e);
       }

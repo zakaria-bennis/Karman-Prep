@@ -17,12 +17,15 @@ export function SentStatus({
   first,
   went,
   said,
+  unsent,
   onReopen,
 }: {
   first: string;
   went: OwnSent;
   /** What happened just now, when it was sent from this page. */
   said?: string;
+  /** What the tutor typed on this page that did not go: another page sent it first. */
+  unsent?: string;
   /** It never went. Answers why it couldn't be opened again, or null. */
   onReopen?: () => Promise<string | null>;
 }) {
@@ -71,6 +74,12 @@ export function SentStatus({
         </>
       ) : (
         <p className={s.quiet}>It went out before the words were kept with the session.</p>
+      )}
+      {unsent && (
+        <label className={st.to}>
+          Your words here, not sent
+          <textarea className={st.words} value={unsent} readOnly />
+        </label>
       )}
     </section>
   );
