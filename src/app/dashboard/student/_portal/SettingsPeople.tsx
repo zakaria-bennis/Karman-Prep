@@ -2,7 +2,7 @@
 
 // Settings, Parent, tutor and class: the parents who can see the student's progress (each can be
 // disconnected), invite a parent (a fresh link, sent from the student's own
-// email, and the code a parent can type in the parent portal instead), where the student stands with a tutor's group (join with a code, leave, or read that the
+// email or copied, and the code a parent can type in the parent portal instead), where the student stands with a tutor's group (join with a code, leave, or read that the
 // tutor removed them), a school class code, and an access code the founder gave a tester. /join, /join/[code] and /join/class send a student
 // here with the code filled in (?code= for a tutor, ?class= for a class). The design page shows
 // stand-ins.
@@ -34,6 +34,9 @@ import styles from "./settings.module.css";
 
 /** A call that threw (the network): the words Settings already uses for a failed change. */
 const AGAIN = "That didn't work. Try again.";
+/** The parent's invite link is copied. */
+const COPIED =
+  "Link copied. Send it to your parent. When they open it, come back here to confirm them.";
 /** A read that failed: the line Settings already says for one (Your class, Scholarship). */
 const LOAD = "This didn't load. Try again in a moment.";
 
@@ -154,7 +157,9 @@ function Parent({ onChange }: { onChange: () => void }) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
-  const [code, setCode] = useState<string | null>(null);
+  /** The invite made here: its link and code. Kept so Copy link gives the one that was sent, since a new one
+   *  cancels it. */
+  const [made, setMade] = useState<{ link: string; code: string } | null>(null);
   const [claims, setClaims] = useState<StudentClaim[]>([]);
   const [round, setRound] = useState(0);
   useEffect(() => {
@@ -170,28 +175,45 @@ function Parent({ onChange }: { onChange: () => void }) {
     };
   }, [real, round]);
   const ok = /^\S+@\S+\.\S+$/.test(email.trim());
+  const make = async () => {
+    setSaid(null);
+    setBusy(true);
+    const r = await actionParentInviteLink().catch(() => null);
+    setBusy(false);
+    if (!r || !r.ok) {
+      setSaid({ tone: "problem", text: r?.error ?? "The invite didn't save. Try again." });
+      return null;
+    }
+    const invite = { link: r.link, code: r.code };
+    setMade(invite);
+    setRound((n) => n + 1);
+    return invite;
+  };
+  const copy = async () => {
+    if (busy) return;
+    if (!real) return setSaid({ tone: "done", text: COPIED });
+    const invite = made ?? (await make());
+    if (!invite) return;
+    try {
+      await navigator.clipboard.writeText(invite.link);
+      setSaid({ tone: "done", text: COPIED });
+    } catch {
+      setSaid({ tone: "problem", text: "Copy didn't work. The link is below." });
+    }
+  };
   const send = async (e: FormEvent) => {
     e.preventDefault();
     if (!ok || busy) return;
-    setSaid(null);
     if (!real) return setSaid({ tone: "done", text: "Your email app opens with the invite." });
-    setBusy(true);
-    const made = await actionParentInviteLink().catch(() => null);
-    setBusy(false);
-    if (!made || !made.ok)
-      return setSaid({
-        tone: "problem",
-        text: made?.error ?? "The invite didn't save. Try again.",
-      });
-    setCode(made.code);
-    setRound((n) => n + 1);
-    const body = `Follow my SAT practice on Karman: ${made.link}\n\nOr type this code in your parent portal: ${made.code}`;
+    const invite = await make();
+    if (!invite) return;
+    const body = `Follow my SAT practice on Karman: ${invite.link}\n\nOr type this code in your parent portal: ${invite.code}`;
     window.location.href = `mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent(
       "Join me on Karman"
     )}&body=${encodeURIComponent(body)}`;
     setSaid({
       tone: "done",
-      text: "Your email app opened with the invite. Send it from there. When your parent opens it, come back here to confirm them.",
+      text: "Your email app opens with the invite. If it doesn't, press Copy link and send it yourself. When your parent opens it, come back here to confirm them.",
     });
   };
   const answer = async (claim: StudentClaim, yes: boolean) => {
@@ -209,7 +231,7 @@ function Parent({ onChange }: { onChange: () => void }) {
       tone: "done",
       text: yes ? `${name} can now see your progress.` : `${name} wasn't connected.`,
     });
-    setCode(null);
+    setMade(null);
     setRound((n) => n + 1);
     onChange();
   };
@@ -254,12 +276,23 @@ function Parent({ onChange }: { onChange: () => void }) {
           {busy ? "Making the link" : "Send invite"}
         </button>
       </form>
+      <div className={styles.pair}>
+        <button type="button" className={kit.quiet} disabled={busy} onClick={() => void copy()}>
+          Copy link
+        </button>
+      </div>
       {said && <Say tone={said.tone}>{said.text}</Say>}
-      {code && (
-        <label className={styles.field}>
-          <span>Code your parent can type in the parent portal</span>
-          <input value={code} readOnly />
-        </label>
+      {made && (
+        <>
+          <label className={styles.field}>
+            <span>Link for your parent</span>
+            <input value={made.link} readOnly onFocus={(e) => e.target.select()} />
+          </label>
+          <label className={styles.field}>
+            <span>Code your parent can type in the parent portal</span>
+            <input value={made.code} readOnly />
+          </label>
+        </>
       )}
     </Group>
   );
@@ -317,6 +350,8 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
   const [sure, setSure] = useState(false);
   const [switchTo, setSwitchTo] = useState<string | null>(null);
   const tutor = state?.tutor ?? { state: "none" as const };
+  /** Leaving the group, or its tutor's plan ending, takes nothing from a plan they have besides. */
+  const other = state?.otherPlan ?? false;
 
   const join = async (code: string, switchTutor = false) => {
     setSaid(null);
@@ -338,7 +373,10 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
     setSure(false);
     if (!r?.ok)
       return setSaid({ tone: "problem", text: "You couldn't leave just now. Try again." });
-    setSaid({ tone: "done", text: "You left the group. You're on the Free plan now." });
+    setSaid({
+      tone: "done",
+      text: `You left the group. ${other ? "Your other plan stays on." : "You're on the Free plan now."}`,
+    });
     onChange();
   };
 
@@ -350,8 +388,12 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           name={tutor.state === "active" ? `You're in ${name}'s group` : `${name}'s plan has ended`}
           note={
             tutor.state === "active"
-              ? "Your Pro plan comes from your tutor."
-              : "You're on Free. Your work is saved. Pro returns if they restart."
+              ? other
+                ? "You also have a plan outside this group."
+                : "Your Pro plan comes from your tutor."
+              : other
+                ? "Your other plan stays on."
+                : "You're on Free. Your work is saved. Pro returns if they restart."
           }
         >
           {!sure && (
@@ -362,7 +404,10 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
         </Row>
         {sure && (
           <>
-            <Say>Leave {name}&rsquo;s group? You move to the Free plan.</Say>
+            <Say>
+              Leave {name}&rsquo;s group?{" "}
+              {other ? "Your other plan stays on." : "You move to the Free plan."}
+            </Say>
             <div className={styles.pair}>
               <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
                 Stay
@@ -388,7 +433,8 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
       {tutor.state === "removed" && !tutor.noticeSeen && (
         <>
           <Say>
-            {tutor.tutorName} removed you from their group, so you&rsquo;re on the Free plan now.
+            {tutor.tutorName} removed you from their group
+            {other ? ". Your other plan stays on. " : ", so you\u2019re on the Free plan now. "}
             Your work is saved.
           </Say>
           <div className={styles.pair}>
@@ -460,7 +506,7 @@ export function People({ plan }: { plan?: Plan }) {
     actionPeople({})
       .then((r) => {
         if (!live) return;
-        if (r.ok) setState({ tutor: r.tutor, classes: r.classes });
+        if (r.ok) setState({ tutor: r.tutor, otherPlan: r.otherPlan, classes: r.classes });
         else setProblem(r.error);
       })
       .catch(() => live && setProblem("This didn't load. Try again in a moment."));
