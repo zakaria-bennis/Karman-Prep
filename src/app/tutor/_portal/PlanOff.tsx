@@ -14,9 +14,16 @@ export const PLAN_OFF = "Your tutor plan isn't active";
 export const planOff = ({ kind, seats }: Pick<TutorData, "kind" | "seats">) =>
   kind === "affiliate" && seats !== null && !seats.unread && !seats.active;
 
-export function PlanOff({ onGo }: { onGo: Go }) {
+export function PlanOff({
+  onGo,
+  line = "Your students' work opens here once it is.",
+}: {
+  onGo: Go;
+  /** What waits for the plan here, when it is not their work. */
+  line?: string;
+}) {
   return (
-    <Empty title={PLAN_OFF} line="Your students' work opens here once it is.">
+    <Empty title={PLAN_OFF} line={line}>
       <button type="button" className={kit.go} onClick={() => onGo({ page: "code" })}>
         Go to Code
       </button>

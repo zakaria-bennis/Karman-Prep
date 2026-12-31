@@ -22,6 +22,7 @@ import { Join } from "./Join";
 import { NextBanner, type Lesson } from "./NextBanner";
 import { actionSeeWarning } from "./pause-actions";
 import { actionKeepPro } from "./teach-actions";
+import { PlanOff, planOff } from "./PlanOff";
 import { TodaySessions, restOfToday } from "./TodaySessions";
 import { Slipping, Urgent } from "./Urgent";
 import { daysFrom, useStudentById, useTutor } from "./tutorData";
@@ -192,7 +193,15 @@ export default function Today({ onGo }: { onGo: Go }) {
 
         <section className={`${glass} ${s.panel} ${s.urgent}`} aria-labelledby="most-urgent">
           <h2 id="most-urgent">Most urgent</h2>
-          {tasks.length > 0 ? (
+          {planOff(data) ? (
+            // nothing here can be done while it is off, so its lines are not listed
+            <PlanOff
+              onGo={onGo}
+              line={
+                data.students.length > 0 ? "Your students' free Pro is off until it is." : undefined
+              }
+            />
+          ) : tasks.length > 0 ? (
             <Urgent
               tasks={tasks}
               bright={!data.readOnly}

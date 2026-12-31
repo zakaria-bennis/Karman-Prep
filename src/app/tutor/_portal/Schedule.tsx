@@ -26,6 +26,7 @@ import { Recording } from "@/app/dashboard/student/_portal/Recording";
 import { Came } from "./Came";
 import { Missed } from "./Missed";
 import { MoveSession, otherWeeks } from "./MoveSession";
+import { PlanOff, planOff } from "./PlanOff";
 import { AddSession, JoinNext } from "./OwnSession";
 import { actionCancelOwnSession } from "./own-session-actions";
 import { StartZoom } from "./StartZoom";
@@ -259,7 +260,12 @@ export default function Schedule({ onGo }: { onGo: Go }) {
           />
         )}
       </Sheet>
-      <AddSession open={adding} students={data.students} onClose={() => setAdding(false)} />
+      <AddSession
+        open={adding}
+        students={data.students}
+        onGo={onGo}
+        onClose={() => setAdding(false)}
+      />
       <AttendSheet
         of={attend}
         readOnly={data.readOnly}
@@ -297,7 +303,8 @@ function Session({
   /** With its new time (ISO). */
   onMoved: (to: string) => void;
 }) {
-  const { readOnly, sessions } = useTutor();
+  const data = useTutor();
+  const { readOnly, sessions } = data;
   const student = useStudentById()(of.studentId);
   const [sure, setSure] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -345,6 +352,8 @@ function Session({
         }}
       />
     );
+  if (moving && planOff(data))
+    return <PlanOff onGo={onGo} line="You can move sessions once it is." />;
   if (moving)
     return (
       <MoveSession
