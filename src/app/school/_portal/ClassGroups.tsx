@@ -232,7 +232,8 @@ function OneStudent({
             </button>
           )}
         >
-          {x.firstName} leaves {className} and its homework. Their practice stays theirs.
+          {x.firstName} leaves {className} and its homework. Their practice stays theirs. The class
+          gets a new code.
         </Ask>
       </div>
     </>
