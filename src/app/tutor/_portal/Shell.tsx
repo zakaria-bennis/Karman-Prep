@@ -47,7 +47,7 @@ import StudentPage from "./StudentPage";
 import SessionMode from "./SessionMode";
 import ClassPage from "./ClassPage";
 import Schedule from "./Schedule";
-import AllHomework from "./AllHomework";
+import Homework from "./Homework";
 import OwnStatuses from "./OwnStatuses";
 import Pay from "./Pay";
 import Code from "./Code";
@@ -73,7 +73,7 @@ const LABEL: Record<TutorPage, string> = {
 /** The menus: the desktop's rail and the phone's bar. On a phone the profile picture is last. */
 const MENUS = {
   staff: {
-    rail: ["today", "students", "schedule", "chat", "pay"],
+    rail: ["today", "students", "schedule", "homework", "chat", "pay"],
     bar: ["today", "students", "schedule", "chat", "account"],
     home: "today",
   },
@@ -124,11 +124,11 @@ function Shell({ data }: { data: TutorData }) {
   const klass = q.get("class");
 
   /** Every move is a new address, so Back in the browser steps back through the portal. */
-  /** Pressing Today opens it afresh: from Assign, which Today opens in its own place, it leads back. */
+  /** Pressing Homework opens it afresh: from Assign, which it opens in its own place, it leads back. */
   const [visits, setVisits] = useState(0);
   const go = useCallback(
     (to: Where) => {
-      if (to.page === "today") setVisits((n) => n + 1);
+      if (to.page === "homework") setVisits((n) => n + 1);
       // another page chosen in the menu leaves the tour, which Account still offers
       setTour((now) => (now === "run" ? null : now));
       const next = new URLSearchParams();
@@ -227,13 +227,13 @@ function Shell({ data }: { data: TutorData }) {
     ) : klass ? (
       <ClassPage cohortId={klass} onGo={go} />
     ) : page === "today" ? (
-      <Today key={visits} onGo={go} />
+      <Today onGo={go} />
     ) : page === "students" ? (
       <Students onGo={go} />
     ) : page === "schedule" ? (
       <Schedule onGo={go} />
     ) : page === "homework" ? (
-      <AllHomework onGo={go} />
+      <Homework key={visits} onGo={go} />
     ) : page === "statuses" ? (
       <OwnStatuses open={q.get("status")} onGo={go} />
     ) : page === "chat" ? (

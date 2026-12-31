@@ -244,7 +244,7 @@ week: Mon = M Quadratic graphs | Tue = S Session 4:30\u00a0PM | Wed = M Percenta
 
 ## 35 Private: trust
 headline: You know what happened in each session
-points: An update within 24 hours = What the tutor taught, what's improving and what comes next, after each session. | Direct texting with the tutor = By iMessage or WhatsApp, between sessions. | A recording and a recap = Watch any session again, or read the short version.
+points: An update within 24 hours = What the tutor taught, what's improving and what comes next, after each session. | Directly message your tutor anytime = In the portal's chat, between sessions. | A recording and a recap = Watch any session again, or read the short version.
 alt: A sample text conversation on a parent's phone, with Elena, Wyatt's tutor, the day after a session.
 tutor: Elena
 when: Today 9:41 AM
@@ -266,7 +266,7 @@ headline: Two ways to work one-on-one
 small package: ${P10.name} = ${$(P10.price)}
 large package: ${P20.name} = ${$(P20.price)}
 small lead: Everything in ${PRO.name}, plus
-small bullets: ${W(P10.hours)} 60-minute sessions, up to twice a week | One tutor for the whole package | A study plan that guides every session | ${PACK.test} | ${PACK.homework} | A recording and a recap of each session | ${PACK.update} | Direct texting with the tutor, by iMessage or WhatsApp
+small bullets: ${W(P10.hours)} 60-minute sessions, up to twice a week | One tutor for the whole package | A study plan that guides every session | ${PACK.test} | ${PACK.homework} | A recording and a recap of each session | ${PACK.update} | Directly message your tutor anytime
 small guarantee: ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
 large lead: Everything in ${P10.name}, plus
 large bullets: ${P20.hours - P10.hours} extra sessions | No limit on sessions per week

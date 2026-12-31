@@ -210,3 +210,24 @@
     grid-row: 2;
   }
 }
+
+/* a very narrow phone: the seats go under the code, which is never cut */
+@media (max-width: 379px) {
+  .seats {
+    grid-template-columns: minmax(0, 1fr) 20px;
+    row-gap: 10px;
+  }
+
+  .seats > :nth-child(3) {
+    grid-area: 2 / 1;
+    text-align: left;
+  }
+
+  .seats > :nth-child(2) {
+    grid-row: 3;
+  }
+
+  .seats > :last-child {
+    grid-area: 1 / 2;
+  }
+}

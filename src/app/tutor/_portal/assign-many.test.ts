@@ -174,7 +174,7 @@ describe("homework for several students", () => {
 
   it("refuses nobody, too many, no work, a passed day, and a caller who may not write", async () => {
     expect((await ask({ studentClerkIds: [] })).ok).toBe(false);
-    expect((await ask({ studentClerkIds: Array.from({ length: 41 }, (_, i) => `c${i}`) })).ok).toBe(
+    expect((await ask({ studentClerkIds: Array.from({ length: 61 }, (_, i) => `c${i}`) })).ok).toBe(
       false
     );
     expect((await ask({ skillIds: [] })).ok).toBe(false);

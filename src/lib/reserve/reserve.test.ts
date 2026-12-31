@@ -7,9 +7,13 @@ import { detailsSchema, emailSchema, registrationSchema, seatSchema } from "./sc
 describe("the cohorts a family can reserve", () => {
   it("offers the cohorts that run, each until a week before its first class", () => {
     const nov = openPrograms(new Date("2026-11-13T18:00:00Z"));
-    expect(nov.map((p) => p.id)).toEqual(NEXT_PROGRAMS.map((p) => p.id));
-    expect(nov.map((p) => p.month)).toEqual(["May", "June"]);
-    expect(openPrograms(new Date("2028-01-01T18:00:00Z"))).toEqual([]);
+    expect(nov.map((p) => p.id)).toEqual(NEXT_PROGRAMS.slice(0, 3).map((p) => p.id));
+    expect(nov.map((p) => p.month)).toEqual(["May", "June", "August"]);
+    // one closes and the class of the next published SAT opens by itself
+    const march = openPrograms(new Date("2027-02-23T18:00:00Z"));
+    expect(march.map((p) => p.sat)).toEqual(["June 5", "August 28", "September 18"]);
+    // after the last published SAT's class there is nothing to sell
+    expect(openPrograms(new Date("2028-04-01T18:00:00Z"))).toEqual([]);
   });
 
   it("keeps registration open through the close day, until midnight Central", () => {
@@ -30,10 +34,21 @@ describe("the cohorts a family can reserve", () => {
 
   it("names each cohort by its SAT in the same words as before, from a real College Board date", () => {
     const all = allPrograms();
-    expect(all.map((p) => p.sat)).toEqual(["March 6", "May 1", "June 5"]);
-    expect(all.map((p) => p.closeDay)).toEqual(["2026-12-28", "2027-02-22", "2027-03-29"]);
+    expect(all.slice(0, 3).map((p) => p.sat)).toEqual(["March 6", "May 1", "June 5"]);
+    expect(all.slice(0, 3).map((p) => p.closeDay)).toEqual([
+      "2026-12-28",
+      "2027-02-22",
+      "2027-03-29",
+    ]);
+    // the ids and words of the two classes families have already paid for never change
+    expect(all.slice(1, 3).map((p) => [p.id, p.startDate, p.starts])).toEqual([
+      ["cohort-may-2027", "2027-03-01", "the week of March 1"],
+      ["cohort-june-2027", "2027-04-05", "the week of April 5"],
+    ]);
+    // one class for each published SAT, none for any other day, each on its own
     const official = STATIC_SAT_DATES.map((d) => d.test_date);
-    for (const p of all) expect(official, p.id).toContain(p.satDate);
+    expect(all.map((p) => p.satDate)).toEqual(official.filter((d) => d >= MARCH_PROGRAM.satDate));
+    expect(new Set(all.map((p) => p.id)).size).toBe(all.length);
     // the SAT comes after the first class
     for (const p of all) expect(p.satDate > p.startDate, p.id).toBe(true);
   });

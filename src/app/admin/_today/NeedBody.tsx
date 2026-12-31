@@ -10,7 +10,6 @@ import { kit } from "@/components/portal-kit/kit";
 import MathText from "@/components/learn/MathText";
 import type { Need } from "@/lib/admin/portal/needs-types";
 import { KEEP_PRO } from "@/lib/plans/keep-pro-words";
-import { formatPhone } from "@/lib/marketing/lead-rules";
 import { op, useLeave } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
 import AnswerBody from "../ai/AnswerBody";
@@ -23,35 +22,14 @@ import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
 import { Facts } from "./Facts";
 import { MoveBody } from "./MoveBody";
+import { SessionBody } from "./SessionBody";
+import { RenewalBody, TaskBody, TermBody } from "./DatedBody";
+import { OwedBody } from "./OwedBody";
+import { Reach } from "./Reach";
 import { Problem, useSettle, type Done, type Of } from "./settle";
 import { roleWords } from "./words";
 import { SUPPORT } from "@/lib/tutor-parent/model";
 import { Avatar } from "../_portal/ui";
-
-function Reach({ email, phone }: { email: string | null; phone?: string | null }) {
-  return (
-    <>
-      {phone && (
-        <div>
-          <dt>Phone</dt>
-          <dd>
-            <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
-              {phone.startsWith("+") ? phone : formatPhone(phone)}
-            </a>
-          </dd>
-        </div>
-      )}
-      {email && (
-        <div>
-          <dt>Email</dt>
-          <dd>
-            <a href={`mailto:${email}`}>{email}</a>
-          </dd>
-        </div>
-      )}
-    </>
-  );
-}
 
 export default function NeedBody({ need, onGone }: { need: Need; onGone: Done }) {
   switch (need.kind) {
@@ -60,10 +38,17 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
       return <CallBody need={need} onGone={onGone} />;
     case "payment":
       return <PaymentBody need={need} onGone={onGone} />;
+    case "private":
+    case "class":
+    case "pay":
+    case "paused":
+      return <OwedBody need={need} />;
     case "message":
       return <MessageBody need={need} onGone={onGone} />;
     case "move":
       return <MoveBody need={need} onGone={onGone} />;
+    case "session":
+      return <SessionBody need={need} onGone={onGone} />;
     case "claim":
       return <ClaimBody need={need} onGone={onGone} />;
     case "pro":
@@ -99,6 +84,12 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
           </div>
         </>
       );
+    case "renewal":
+      return <RenewalBody need={need} onGone={onGone} />;
+    case "task":
+      return <TaskBody need={need} onGone={onGone} />;
+    case "term":
+      return <TermBody need={need} onGone={onGone} />;
     case "chat":
       return <ChatBody need={need} onGone={onGone} />;
     case "broken":

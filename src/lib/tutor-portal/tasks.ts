@@ -9,14 +9,14 @@
 //   chat      a student wrote
 //   flag      a student flagged a question
 //   pro       a student's SAT date moved again: the tutor may keep Pro open until the new one
-//   homework  a student, or most of a class, has none open: a set is suggested, the tutor confirms
+//   homework  students with none: one task for them all, done on the Homework page
 //   fix       Zoom or a calendar stopped working and needs the tutor (tutor-connections/health.ts)
 //   setup     the booking calendar and payouts, until they are connected
 // A student who is slipping is not a task: nothing finishes it in one press, so Today lists them
 // apart (slipping).
+import { notTaught } from "@/lib/attendance/rules";
 import { isOverdue, type TutorFamily } from "@/lib/tutor-parent/model";
 import { toFix, type Connection } from "@/lib/tutor-connections/health";
-import { homeworkFrom, type ClassFinding, type Findings } from "./findings";
 import { noteDue } from "./rules";
 import type {
   ChatMark,
@@ -31,17 +31,6 @@ import type {
 const DAY = 86_400_000;
 /** Anything older than this is left alone: it is no longer today's work. */
 const LOOK_BACK = 7 * DAY;
-/** The most students homework is suggested for at once. */
-export const OFFERS_MAX = 6;
-
-/** A skill to set, with why where one student is meant. */
-export interface OfferSkill {
-  id: string;
-  name: string;
-  section: string;
-  says?: string;
-}
-
 export type Task =
   | { kind: "attend"; id: string; session: TutorSession }
   | { kind: "status"; id: string; session: TutorSession; left: number }
@@ -50,15 +39,7 @@ export type Task =
   | { kind: "chat"; id: string; student: RosterStudent; chat: UnreadChat }
   | { kind: "flag"; id: string; student: RosterStudent; flag: FlaggedQuestion }
   | { kind: "pro"; id: string; student: RosterStudent; ask: ProAsk }
-  | {
-      kind: "homework";
-      id: string;
-      who: string;
-      to: { clerkId: string } | { cohortId: string };
-      skills: OfferSkill[];
-      /** YYYY-MM-DD */
-      dueOn: string;
-    }
+  | { kind: "homework"; id: string; students: RosterStudent[] }
   | { kind: "fix"; id: string; of: Connection }
   | { kind: "setup"; id: string; what: "calendar" | "payouts" };
 
@@ -82,33 +63,6 @@ export function dueFor(next: string | null, now: number): string {
   return local(now + 7 * DAY);
 }
 
-const NOBODY: ReadonlySet<string> = new Set();
-
-/** Whom to read the findings of, for the homework to suggest: students and classes with none open. `skip`:
- *  students (users.id) given theirs since the page was read, or with nothing to suggest, so the next ones
- *  move up; `more` is how many still wait behind the ones offered. */
-export function offersFor(
-  data: Pick<TutorData, "students" | "classes" | "sessions">,
-  now: number,
-  skip: ReadonlySet<string> = NOBODY
-) {
-  const soon = (s: RosterStudent) => (s.nextAt ? Date.parse(s.nextAt) : Infinity);
-  const waiting = data.students
-    .filter((s) => !s.cohortId && s.homeworkOpen === 0 && !skip.has(s.id))
-    // two with no session are both at Infinity, and one less the other is no number
-    .sort((a, b) => (soon(a) === soon(b) ? 0 : soon(a) - soon(b)));
-  const students = waiting.slice(0, OFFERS_MAX);
-  const classes = data.classes.filter((c) => {
-    const members = data.students.filter((s) => c.memberIds.includes(s.id));
-    const none = members.filter((m) => m.homeworkOpen === 0).length;
-    const running = data.sessions.some(
-      (s) => s.cohortId === c.id && Math.abs(Date.parse(s.start) - now) < 14 * DAY
-    );
-    return running && members.length > 0 && none * 2 > members.length;
-  });
-  return { students, classes: classes.slice(0, 4), more: waiting.length - students.length };
-}
-
 export function tasksOf(
   data: Pick<
     TutorData,
@@ -124,12 +78,7 @@ export function tasksOf(
     | "readOnly"
   >,
   now: number,
-  found: {
-    students: Readonly<Record<string, Findings | null>>;
-    classes: Readonly<Record<string, ClassFinding[] | null>>;
-  },
-  connections: readonly Connection[] = [],
-  skip: ReadonlySet<string> = NOBODY
+  connections: readonly Connection[] = []
 ): Task[] {
   const by = new Map(data.students.map((s) => [s.id, s]));
   const tasks: Task[] = [];
@@ -146,7 +95,7 @@ export function tasksOf(
   tasks.push(
     ...data.sessions
       .flatMap((s): Extract<Task, { kind: "status" }>[] => {
-        if (s.kind === "class" || s.status === "no_show") return [];
+        if (s.kind === "class" || notTaught(s.status)) return [];
         const left = noteDue(s.end, s.noteSent, now);
         return left === null || left < -LOOK_BACK
           ? []
@@ -185,33 +134,8 @@ export function tasksOf(
     const student = by.get(ask.studentId);
     if (student) tasks.push({ kind: "pro", id: `pro ${student.id} ${ask.date}`, student, ask });
   }
-  const offers = offersFor(data, now, skip);
-  for (const c of offers.classes) {
-    const skills = (found.classes[c.id] ?? []).slice(0, 2);
-    const next = data.sessions.find((s) => s.cohortId === c.id && Date.parse(s.start) > now);
-    if (skills.length > 0)
-      tasks.push({
-        kind: "homework",
-        id: `homework ${c.id}`,
-        who: c.name,
-        to: { cohortId: c.id },
-        skills: skills.map(({ id, name, section }) => ({ id, name, section })),
-        dueOn: dueFor(next?.start ?? null, now),
-      });
-  }
-  for (const s of offers.students) {
-    const f = found.students[s.clerkId];
-    const skills = f ? homeworkFrom(f, []) : [];
-    if (skills.length > 0)
-      tasks.push({
-        kind: "homework",
-        id: `homework ${s.id}`,
-        who: s.first,
-        to: { clerkId: s.clerkId },
-        skills: skills.map(({ id, name, section, says }) => ({ id, name, section, says })),
-        dueOn: dueFor(s.nextAt, now),
-      });
-  }
+  const without = data.students.filter((s) => s.homework === "none");
+  if (without.length) tasks.push({ kind: "homework", id: "homework", students: without });
   const setup = data.setup
     ? (["calendar", "payouts"] as const)
         .filter((what) => !data.setup![what])

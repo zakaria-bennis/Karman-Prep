@@ -3,6 +3,8 @@
 // tutor's own sessions, notes and homework with them. The caller has checked mayTeach first.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withAttendance } from "@/lib/attendance/read";
+import { notTaught } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { loadStudentSummary } from "@/lib/portal/student-summary";
@@ -62,7 +64,7 @@ export async function loadStudentView(
     loadStudentSummary(clerkId),
     d
       .from("users")
-      .select("id, first_name, last_name, email, sat_test_date")
+      .select("id, first_name, last_name, email, sat_test_date, time_zone")
       .eq("clerk_id", clerkId)
       .maybeSingle()
       .then(
@@ -73,6 +75,7 @@ export async function loadStudentView(
             last_name: string | null;
             email: string | null;
             sat_test_date: string | null;
+            time_zone: string | null;
           } | null
       ),
   ]);
@@ -240,7 +243,7 @@ export async function loadStudentView(
     caller.userId,
     ...(lessons ?? []).map((s) => s.tutor_id),
   ]).catch(() => new Map<string, string>());
-  let held: Held[] = bookings.map((b) => ({
+  let held: Held[] = (await withAttendance(d, bookings, nowMs)).map((b) => ({
     id: b.id,
     start: b.scheduled_start,
     end: b.scheduled_end,
@@ -316,7 +319,7 @@ export async function loadStudentView(
   // with nothing saved, the plan starts from what was promised last time, then what is worth most
   const focus = focusFrom(brief.focus, findings?.teach ?? []);
 
-  const todayIso = dayIn(caller.zone, nowMs);
+  const todayIso = dayIn(person.time_zone || caller.zone, nowMs);
   const work: HomeworkRow[] = homework.map((h) => {
     const doneAt = h.status === "completed" ? h.completed_at : finishedAt(h, runs);
     return {
@@ -414,7 +417,7 @@ export async function loadStudentView(
         ? past
             .filter((p) => {
               const left = noteDue(p.end, p.sent, nowMs);
-              return left !== null && left > -7 * 86_400_000 && p.status !== "no_show";
+              return left !== null && left > -7 * 86_400_000 && !notTaught(p.status);
             })
             .map((p) => ({ id: p.id, end: p.end }))
         : [],

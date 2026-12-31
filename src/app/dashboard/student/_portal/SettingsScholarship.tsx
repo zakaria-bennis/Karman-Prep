@@ -128,7 +128,10 @@ function Upload({
 }
 
 export function Scholarship() {
-  const real = usePortalData() !== null;
+  const data = usePortalData();
+  const real = data !== null;
+  /** They hold a Cohort seat, open or not, and are in no class yet. */
+  const seat = data?.planId === "cohort" || !!data?.cohortOpens;
   const [loaded, setLoaded] = useState<Loaded | null>(real ? null : STAND_IN);
   const [problem, setProblem] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -178,10 +181,17 @@ export function Scholarship() {
       )}
       {loaded && loaded.cohorts.length === 0 && (
         <Group>
-          <Row
-            name="For cohort students"
-            note="Once you're in a cohort, you send your score report here after your official SAT."
-          />
+          {seat ? (
+            <Row
+              name="Nothing to send yet"
+              note="Once your class is set, you send your score report here after your official SAT."
+            />
+          ) : (
+            <Row
+              name="For cohort students"
+              note="Once you're in a cohort, you send your score report here after your official SAT."
+            />
+          )}
         </Group>
       )}
       {loaded && open.length > 0 && (

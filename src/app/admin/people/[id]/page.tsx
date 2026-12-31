@@ -68,6 +68,8 @@ const SESSION_WORD: Record<string, string> = {
   completed: "Done",
   cancelled: "Canceled",
   no_show: "Missed",
+  not_held: "Not held",
+  unclear: "Unclear",
 };
 
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {

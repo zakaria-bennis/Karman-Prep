@@ -105,6 +105,7 @@ export function busyTutor(now: number): TutorData {
       flags: flags.filter((f) => f.studentId === `sample-${i}`).length,
       homeworkOpen: open,
       homeworkLate: late,
+      homework: open || late ? "has" : "none",
       slip,
       slipFrom: null,
       away: null,

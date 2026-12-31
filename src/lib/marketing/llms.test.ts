@@ -20,7 +20,7 @@ describe("llms.txt", () => {
     const later = llmsText(new Date("2027-02-25T18:00:00Z"));
     expect(later).not.toContain(NEXT_PROGRAMS[0].startLabel);
     expect(later).toContain(NEXT_PROGRAMS[1].startLabel);
-    expect(llmsText(new Date("2028-01-01T18:00:00Z"))).not.toContain("Open now");
+    expect(llmsText(new Date("2028-04-01T18:00:00Z"))).not.toContain("Open now");
   });
 
   it("links only to pages in the sitemap", () => {

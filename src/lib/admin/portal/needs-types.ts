@@ -7,14 +7,20 @@ import type { StartChoice } from "./start-choices";
 export type NeedKind =
   | "broken"
   | "payment"
+  | "renewal"
+  | "private"
   | "message"
   | "move"
+  | "session"
   | "call"
+  | "task"
+  | "pay"
   | "claim"
   | "pro"
   | "score"
   | "start"
   | "seat"
+  | "class"
   | "date"
   | "workshop"
   | "answer"
@@ -23,21 +29,29 @@ export type NeedKind =
   | "tutor"
   | "apply"
   | "school"
+  | "term"
   | "chat"
+  | "paused"
   | "people";
 
 /** The word on the item's pill. */
 export const KIND_WORD: Record<NeedKind, string> = {
   broken: "Broken",
   payment: "Payment",
+  renewal: "Payment",
+  private: "No tutor",
   message: "Message",
   move: "Move",
+  session: "Session",
   call: "Call",
+  task: "Follow-up",
+  pay: "Tutor pay",
   claim: "Scholarship",
   pro: "Guarantee",
   score: "Score report",
   start: "Guarantee",
   seat: "Seat",
+  class: "New class",
   date: "SAT date",
   workshop: "Workshop",
   answer: "AI answer",
@@ -46,22 +60,30 @@ export const KIND_WORD: Record<NeedKind, string> = {
   tutor: "Tutor",
   apply: "Application",
   school: "School",
+  term: "School time",
   chat: "Chat",
+  paused: "Paused",
   people: "New",
 };
 
 /** The same, said of several ("4 more calls"). */
 export const KIND_MANY: Record<NeedKind, string> = {
   broken: "that broke",
-  payment: "failed payments",
+  payment: "payments",
+  renewal: "payments to move",
+  private: "families with no tutor",
   message: "messages",
   move: "sessions to move",
+  session: "sessions to decide",
   call: "calls",
+  task: "follow-ups",
+  pay: "tutors to pay",
   claim: "scholarship claims",
   pro: "guarantee claims",
   score: "score reports",
   start: "starts to set",
   seat: "seats to place",
+  class: "classes with no tutor",
   date: "SAT dates",
   workshop: "workshops",
   answer: "AI answers to check",
@@ -70,7 +92,9 @@ export const KIND_MANY: Record<NeedKind, string> = {
   tutor: "tutors",
   apply: "applications to teach",
   school: "schools",
+  term: "schools to renew",
   chat: "chat messages",
+  paused: "paused students",
   people: "sign-ups",
 };
 
@@ -119,11 +143,57 @@ export type Need = Base &
         page: string;
       }
     | {
+        /** Paid for Private and has no tutor yet, settled on the student's own page; a tutor's
+         *  sessions whose pay waits for his yes, settled in Money; a student paused from chat
+         *  with no tutor to review it, settled in Moderation; or a class on sale that nobody
+         *  teaches yet, settled in Classes. */
+        kind: "private" | "pay" | "paused" | "class";
+        facts: Fact[];
+        email: string | null;
+        page: string;
+      }
+    | {
+        /** A school whose time ends or ended, or whose renewal failed. */
+        kind: "term";
+        facts: Fact[];
+        email: string | null;
+        page: string;
+      }
+    | {
+        /** A follow-up he wrote on someone's card in Leads, due today or late. */
+        kind: "task";
+        facts: Fact[];
+        email: string | null;
+        page: string;
+        contactKey: string;
+        taskId: string;
+      }
+    | {
+        /** A payment to move in Stripe after a guarantee claim gave free Pro (needs-renewals.ts). */
+        kind: "renewal";
+        said: string;
+        facts: Fact[];
+        stripe: string | null;
+        person: string;
+      }
+    | {
         /** A tutor asked to move a session (bookings/move-asks.ts). */
         kind: "move";
         askId: string;
         facts: Fact[];
         to: string;
+      }
+    | {
+        /** A session whose tutor never came, or one Zoom's record leaves unclear (attendance/decide.ts). */
+        kind: "session";
+        bookingId: string;
+        facts: Fact[];
+        /** Its first name, for the buttons. */
+        student: string;
+        /** A class uses no hours, so there is nothing to decide. */
+        isClass: boolean;
+        /** The tutor never came: giving the hour back comes first. */
+        noTutor: boolean;
       }
     | {
         kind: "claim";

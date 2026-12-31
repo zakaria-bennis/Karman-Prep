@@ -1,4 +1,5 @@
 import { skill72 } from "@/lib/skills/ids72";
+import { isPractice } from "../classPractice";
 import type { EndActions } from "./end-view";
 import type { PlayRequest } from "./usePlay";
 
@@ -12,6 +13,8 @@ export function endActions(
     practice(skillId: string, skill: string): void;
   }
 ): EndActions {
+  // a practice in class is done once, with the class: it leads nowhere else
+  if (request.kind === "review" && isPractice(request.classWork)) return { done: can.done };
   const skill =
     request.kind === "set" || request.kind === "strategy"
       ? { id: request.skillId, name: request.skill }

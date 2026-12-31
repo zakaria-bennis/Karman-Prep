@@ -132,6 +132,7 @@ export interface ClassMember {
 export interface ClassDetail {
   row: ClassRow;
   tutorId: string | null;
+  satDate: string | null;
   setupDone: boolean;
   members: ClassMember[];
   sessions: Array<{ id: string; at: string; status: string; present: number | null }>;
@@ -213,6 +214,7 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
   return {
     row,
     tutorId: c.tutor_user_id,
+    satDate: c.sat_date?.slice(0, 10) ?? null,
     setupDone: !!c.setup_completed_at,
     members: members.map((m) => {
       const u = byId.get(m.user_id);

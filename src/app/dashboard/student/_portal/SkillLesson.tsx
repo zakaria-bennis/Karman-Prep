@@ -28,7 +28,7 @@ type Loaded = { id: string; data: SkillLessonData | null; play: Playable | null;
 function Tick({ state }: { state: "done" | "next" | "ahead" }) {
   return (
     <span className={s.tick} data-state={state} aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="16" height="16">
+      <svg viewBox="0 0 24 24" width="28" height="28">
         {state === "done" && <path d="M5 12.500l4.500 4.500L19 7.500" />}
         {state === "next" && <path d="M9.500 7v10l7.500-5z" />}
       </svg>
@@ -102,11 +102,14 @@ export function SkillLesson({
   name,
   lead,
   underFilm,
+  practicing = false,
 }: {
   id: string;
   name: string;
   /** The skill's film stands above it (lesson/LessonFilm.tsx), and says what the picture and the parts do. */
   underFilm: boolean;
+  /** The student's class is in a practice on it: the lesson and the strategy to go to, and no quiz. */
+  practicing?: boolean;
   /** It is the page's one main button (SkillPage.tsx). */
   lead: boolean;
 }) {
@@ -214,11 +217,13 @@ export function SkillLesson({
             </>
           )}
         </Fold>
-        <Link className={s.row} href={strategyQuiz(id).path}>
-          <Tile name="strategy" />
-          <b>Strategy quiz</b>
-          <Icon name="go" size={20} />
-        </Link>
+        {!practicing && (
+          <Link className={s.row} href={strategyQuiz(id).path}>
+            <Tile name="strategy" />
+            <b>Strategy quiz</b>
+            <Icon name="go" size={20} />
+          </Link>
+        )}
       </div>
       {layer}
     </motion.article>

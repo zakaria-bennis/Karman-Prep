@@ -10,6 +10,7 @@
 // live in src/lib/plans/, which reads its prices from here.
 // ============================================================
 
+import { STATIC_SAT_DATES } from "@/lib/sat-dates-static";
 import { SKILLS72 } from "@/lib/skills/ids72";
 
 export const FOUNDER = {
@@ -139,29 +140,43 @@ export const MARCH_PROGRAM = {
   ] satisfies ProgramInclusion[],
 } as const;
 
+/** The first Monday of the class that ends on this SAT: nine weeks of classes, the SAT on the Saturday of the
+ *  ninth. January 4 to March 6, March 1 to May 1, April 5 to June 5. */
+const DAYS_TO_SAT = MARCH_PROGRAM.weeks * 7 - 2;
+const dayBefore = (day: string, n: number) =>
+  new Date(Date.parse(`${day}T12:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
+const longDay = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
+/** The class that ends on an official SAT: "cohort-june-2027". */
+function classFor(satDate: string) {
+  const startDate = dayBefore(satDate, DAYS_TO_SAT);
+  const year = startDate.slice(0, 4);
+  const startShort = longDay(startDate);
+  return {
+    id: `cohort-${longDay(satDate).split(" ")[0].toLowerCase()}-${satDate.slice(0, 4)}`,
+    startDate,
+    startLabel: `the week of ${startShort}${year === "2027" ? "" : `, ${year}`}`,
+    startShort,
+    satDate,
+    enrollmentClosesLabel: longDay(dayBefore(startDate, 7)),
+  };
+}
+
 /**
- * Later cohorts, named by the week they start (never a weekday; founder, 2026-11-08), each with the
- * official SAT it ends on.
- * Registration closes one week before the first class (founder, 2026-11-11).
+ * Every later cohort, one for each official SAT College Board has published (src/lib/sat-dates-static.ts, the one
+ * list, with its source). They go on sale by themselves, the next three at a time (openPrograms in
+ * src/lib/reserve/programs.ts); a new date in that list is a new class (founder, 2026-12-30: "It should
+ * continually add more classes based on the official SATs being administered"). Named by the week they start,
+ * never a weekday (founder, 2026-11-08). Registration closes one week before the first class (founder, 2026-11-11).
  */
-export const NEXT_PROGRAMS = [
-  {
-    id: "cohort-may-2027",
-    startDate: "2027-03-01",
-    startLabel: "the week of March 1",
-    startShort: "March 1",
-    satDate: "2027-05-01",
-    enrollmentClosesLabel: "February 22",
-  },
-  {
-    id: "cohort-june-2027",
-    startDate: "2027-04-05",
-    startLabel: "the week of April 5",
-    startShort: "April 5",
-    satDate: "2027-06-05",
-    enrollmentClosesLabel: "March 29",
-  },
-] as const;
+export const NEXT_PROGRAMS = STATIC_SAT_DATES.map((d) => d.test_date)
+  .filter((d) => d > MARCH_PROGRAM.satDate)
+  .map(classFor);
 
 /** Cohorts that will not run, so no page offers them and no seat in them is sold. Founder, 2026-12-27:
  *  the class of January 4 does not run; the first is the week of March 1. Its dates stay above for the

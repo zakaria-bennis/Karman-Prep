@@ -17,10 +17,10 @@ import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
 import { dueFor } from "@/lib/tutor-portal/tasks";
 import { actionAssign } from "./actions";
-import { Empty, Sheet } from "./Bits";
+import { Empty } from "./Bits";
 import { markDone } from "./doneToday";
 import { askDraft } from "./askStatus";
-import { actionKeepStatus, actionNoShow, actionSendStatus } from "./status-actions";
+import { actionKeepStatus, actionSendStatus } from "./status-actions";
 import { NoTranscript } from "./NoTranscript";
 import { StatusNotes, type Rewritten } from "./StatusNotes";
 import { dayIn, useTutor } from "./tutorData";
@@ -81,7 +81,6 @@ export default function StatusPage({
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     word.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
   }, [told]);
-  const [absent, setAbsent] = useState<"ask" | "saved" | null>(null);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
   /** Why the last edit was not kept; gone once one is. */
@@ -234,20 +233,6 @@ export default function StatusPage({
     }
   };
 
-  const missed = async (undo: boolean) => {
-    setBusy(true);
-    setSaid(null);
-    const r = await actionNoShow({ bookingId, undo }).catch(() => null);
-    setBusy(false);
-    if (!r?.ok) {
-      setAbsent(undo ? "saved" : null);
-      return problem(r?.error ?? "That didn't save. Try again.");
-    }
-    setAbsent(undo ? null : "saved");
-    if (!undo) markDone({ id: `status ${bookingId}`, kind: "status" });
-    onSent?.();
-  };
-
   const onward = (
     <button type="button" className={kit.go} onClick={onDone}>
       {next ? `Next: ${next}` : "Done"}
@@ -258,30 +243,6 @@ export default function StatusPage({
       <path d="M11 25l9 9 17-20" pathLength={1} />
     </svg>
   );
-
-  if (absent === "saved")
-    return (
-      <section className={`${glass} ${s.panel} ${st.gone}`} role="status">
-        {tick}
-        <h2>{draft.first} missed this one</h2>
-        <p>
-          No status goes out. Their parents see the session as missed, and it counts in your pay in
-          full.
-        </p>
-        {said && <Say tone={said.tone}>{said.text}</Say>}
-        <div className={s.go}>
-          {onward}
-          <button
-            type="button"
-            className={kit.quiet}
-            disabled={busy}
-            onClick={() => void missed(true)}
-          >
-            Undo
-          </button>
-        </div>
-      </section>
-    );
 
   return (
     <div className={st.stack}>
@@ -400,14 +361,6 @@ export default function StatusPage({
               <button
                 type="button"
                 className={kit.quiet}
-                disabled={readOnly || busy}
-                onClick={() => setAbsent("ask")}
-              >
-                {draft.first} didn&apos;t come
-              </button>
-              <button
-                type="button"
-                className={kit.quiet}
                 aria-expanded={ways}
                 onClick={() => setWays(!ways)}
               >
@@ -444,23 +397,6 @@ export default function StatusPage({
           onSaved={load}
         />
       )}
-      <Sheet
-        open={absent === "ask"}
-        title={`${draft.first} didn't come?`}
-        onClose={() => setAbsent(null)}
-      >
-        <p className={s.sheetLine}>
-          The session is marked as missed, no status goes out, and it counts in your pay in full.
-        </p>
-        <button
-          type="button"
-          className={`${kit.go} ${s.wide}`}
-          disabled={busy}
-          onClick={() => void missed(false)}
-        >
-          Mark as missed
-        </button>
-      </Sheet>
     </div>
   );
 }

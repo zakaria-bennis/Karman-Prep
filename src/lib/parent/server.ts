@@ -6,6 +6,8 @@ import "server-only";
  * question ids, question text or answers.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withAttendance } from "@/lib/attendance/read";
+import type { Times } from "@/lib/attendance/rules";
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { readAccount } from "@/lib/auth/account-read";
@@ -136,6 +138,8 @@ export interface SessionGlance {
   startsAt: string;
   with: string | null;
   status: string;
+  /** Who was there and when, by Zoom (a 1:1 session that is over). */
+  came?: Times;
   recordingUrl: string | null;
   /** The Zoom meeting, joined from the account at session time. */
   joinUrl: string | null;
@@ -279,20 +283,25 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     supabase as unknown as SupabaseClient,
     (bookings as unknown as BookingRow[]).map((b) => b.tutor_id)
   ).catch(() => new Map<string, string>());
-  const all: SessionGlance[] = (
-    bookings as unknown as {
-      id: string;
-      tutor_id: string | null;
-      scheduled_start: string;
-      scheduled_end: string | null;
-      duration_minutes: number | null;
-      status: string;
-      zoom_join_url: string | null;
-      tutor: One<{ first_name: string | null }>;
-      session: One<{ zoom_recording_url: string | null }>;
-    }[]
-  ).map((b) => ({
+  type Mine = {
+    id: string;
+    tutor_id: string | null;
+    scheduled_start: string;
+    scheduled_end: string | null;
+    duration_minutes: number | null;
+    status: string;
+    zoom_join_url: string | null;
+    tutor: One<{ first_name: string | null }>;
+    session: One<{ zoom_recording_url: string | null }>;
+  };
+  const seen = await withAttendance(
+    supabase as unknown as SupabaseClient,
+    bookings as unknown as (Mine & { scheduled_end: string })[],
+    now.getTime()
+  );
+  const all: SessionGlance[] = seen.map((b: Mine & { came?: Times }) => ({
     id: b.id,
+    came: b.came,
     kind: "1:1",
     startsAt: b.scheduled_start,
     with: pick(b.tutor)?.first_name ?? null,

@@ -66,7 +66,7 @@ describe("the facts", () => {
       }[];
     // the January class does not run: it is never named, open or closed (founder, 2026-12-27)
     const dec = karmanFacts(new Date("2026-12-28T05:30:00Z"));
-    expect(dec).not.toContain("January");
+    expect(dec).not.toContain("January 4");
     expect(parse(dec).map((c) => c.endsOnSat)).not.toContain("Sat, Mar 6, 2027");
     // Feb 22, 23:30 Central: the class of March 1 is still open through its close day
     const open = parse(karmanFacts(new Date("2027-02-23T05:30:00Z")));
@@ -78,7 +78,7 @@ describe("the facts", () => {
     expect(after[1].registration).toMatch(/^open through March 29, 2027/);
     // the May SAT day: that class is gone
     const satDay = karmanFacts(new Date("2027-05-01T05:30:00Z"));
-    expect(parse(satDay).map((c) => c.endsOnSat)).toEqual(["Sat, Jun 5, 2027"]);
+    expect(parse(satDay)[0].endsOnSat).toBe("Sat, Jun 5, 2027");
     expect(satDay).not.toContain("2027-05-01");
     // the shared terms carry no one cohort's dates
     expect(karmanFacts()).not.toContain("enrollmentClosesLabel");

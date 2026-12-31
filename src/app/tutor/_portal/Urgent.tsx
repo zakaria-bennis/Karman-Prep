@@ -7,7 +7,6 @@ import { useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { PAUSE_WHY } from "@/lib/chat/standing-words";
 import { KEEP_PRO, proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
-import { names } from "@/lib/tutor-portal/findings";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import type { Task } from "@/lib/tutor-portal/tasks";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
@@ -57,8 +56,8 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
       };
     case "homework":
       return {
-        name: `Homework for ${task.who}`,
-        line: `${names(task.skills.map((k) => k.name))}, due ${dayIn(`${task.dueOn}T12:00:00`, now)}`,
+        name: `Homework for ${task.students.length} ${task.students.length === 1 ? "student" : "students"}`,
+        line: someOf(task.students.map((x) => x.first)),
       };
     case "fix":
       return { name: task.of.fix!.says };
@@ -78,7 +77,7 @@ const DO: Record<Task["kind"], string> = {
   chat: "Reply",
   flag: "Open",
   pro: KEEP_PRO,
-  homework: "Assign",
+  homework: "Check",
   fix: "Fix",
   setup: "Set up",
 };
@@ -90,7 +89,6 @@ function Row({
   problem,
   now,
   onDo,
-  onChange,
   hold,
 }: {
   task: Task;
@@ -100,14 +98,13 @@ function Row({
   problem: string | null;
   now: number;
   onDo: () => void;
-  onChange?: () => void;
   hold: (el: HTMLDivElement | null) => void;
 }) {
   const { name, line } = wordsOf(task, now);
   const word = task.kind === "fix" ? task.of.fix!.label : DO[task.kind];
   return (
     <li data-in>
-      <div ref={hold} className={s.task} data-task={task.kind} data-two={onChange ? "" : undefined}>
+      <div ref={hold} className={s.task} data-task={task.kind}>
         <TaskIcon
           kind={
             task.kind === "setup"
@@ -134,17 +131,12 @@ function Row({
           <em className={s.left}>{task.chat.count} new</em>
         )}
         <div className={s.taskGo}>
-          {onChange && (
-            <button type="button" className={kit.quiet} disabled={busy} onClick={onChange}>
-              Change
-            </button>
-          )}
           <button
             type="button"
             className={first ? kit.go : kit.quiet}
             disabled={busy}
             aria-label={`${word}: ${name}`}
-            data-now={["homework", "pro", "warned"].includes(task.kind) || undefined}
+            data-now={["pro", "warned"].includes(task.kind) || undefined}
             onClick={onDo}
           >
             {word}
@@ -162,13 +154,10 @@ const who = (x: Task): string =>
       ? x.student.first
       : "session" in x
         ? x.session.who.split(" ")[0]
-        : "who" in x
-          ? x.who.split(" ")[0]
-          : "";
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+        : "";
 
-/** A line that stands for many. `behind`: students with no homework who are not offered any yet. */
-function groupWords(kind: Kind, tasks: Task[], behind: number): { name: string; line: string } {
+/** A line that stands for many. */
+function groupWords(kind: Kind, tasks: Task[]): { name: string; line: string } {
   const people = someOf(tasks.map(who));
   switch (kind) {
     case "status":
@@ -179,19 +168,6 @@ function groupWords(kind: Kind, tasks: Task[], behind: number): { name: string; 
       return { name: `${tasks.length} more students wrote`, line: people };
     case "flag":
       return { name: `${tasks.length} flagged questions`, line: people };
-    case "homework": {
-      const classes = tasks.filter((x) => x.kind === "homework" && "cohortId" in x.to).length;
-      const students = tasks.length - classes + behind;
-      return {
-        name: `Homework for ${[
-          students > 0 && count(students, "student"),
-          classes > 0 && count(classes, "class", "classes"),
-        ]
-          .filter(Boolean)
-          .join(" and ")}`,
-        line: "Chosen, ready to check",
-      };
-    }
   }
 }
 const GROUP_DO: Record<Kind, string> = {
@@ -199,7 +175,6 @@ const GROUP_DO: Record<Kind, string> = {
   parent: "Open",
   chat: "Open",
   flag: "Open",
-  homework: "Check",
 };
 
 export interface Doing {
@@ -207,19 +182,16 @@ export interface Doing {
   busy: string | null;
   problem: { id: string; text: string } | null;
   onDo: (task: Task) => void;
-  onChange?: (task: Extract<Task, { kind: "homework" }>) => void;
   hold: (id: string, el: HTMLDivElement | null) => void;
 }
 
 export function Urgent({
   tasks,
-  behind,
   bright,
   onPage,
   ...doing
 }: Doing & {
   tasks: Task[];
-  behind: number;
   /** The first line has the bright button. */
   bright: boolean;
   /** Opens the page that lists every one of these, where there is one. */
@@ -239,16 +211,8 @@ export function Urgent({
       problem={doing.problem?.id === task.id ? doing.problem.text : null}
       now={doing.now}
       onDo={() => doing.onDo(task)}
-      onChange={
-        task.kind === "homework" && doing.onChange ? () => doing.onChange!(task) : undefined
-      }
       hold={(el) => doing.hold(task.id, el)}
     />
-  );
-  const more = behind > 0 && (
-    <p className={s.more}>
-      {behind} more {behind === 1 ? "student has" : "students have"} no homework
-    </p>
   );
   return (
     <>
@@ -257,8 +221,8 @@ export function Urgent({
           ? tasks.map((task, i) => row(task, bright && i === 0))
           : shown.map((l, i) => {
               if (l.task) return row(l.task, bright && i === 0);
-              const { name, line } = groupWords(l.group, l.tasks, behind);
-              const here = l.group === "flag" || l.group === "homework";
+              const { name, line } = groupWords(l.group, l.tasks);
+              const here = l.group === "flag";
               const on = here && open === l.group;
               const word = on ? "Close" : GROUP_DO[l.group];
               return (
@@ -286,14 +250,12 @@ export function Urgent({
                   {on && (
                     <div className={s.under}>
                       <ul className={s.list}>{l.tasks.map((x) => row(x))}</ul>
-                      {l.group === "homework" && more}
                     </div>
                   )}
                 </li>
               );
             })}
       </ul>
-      {all && folded && tasks.some((x) => x.kind === "homework") && more}
       {folded && (
         <button
           type="button"

@@ -36,6 +36,7 @@ import {
 import { actionUseSecondChance } from "@/app/learn/play-actions";
 import { askFrom, checkWorkFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { useRemixHere } from "@/components/learn/remix/useRemixHere";
+import { practiceOver } from "../classPractice";
 import { takeNew, useGenerated } from "./useGenerated";
 import { useReadyEnd } from "./useReadyEnd";
 import { useUnsent } from "./useUnsent";
@@ -184,6 +185,8 @@ function InstantPlay({
         clearWorkspaces(shown.id);
         return after.completedAt ? onFinished(after) : onFinishing(after);
       }
+      // a practice in class ran out of time on this question: it was the last (classPractice.ts)
+      if (practiceOver(shown.scope)) return onExit();
       setShown(after);
       setAfter(null);
       setReviewIndex(null);

@@ -10,6 +10,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./shell.module.css";
 import Library, { DomainPage, LevelPage, type Section } from "./Library";
+import { SKILLS72 } from "@/lib/skills/ids72";
+import { useClassPractice } from "./classPractice";
 import { usePortalData, useStudent } from "./portalData";
 import Homework from "./Homework";
 import DidntLoad from "./DidntLoad";
@@ -133,6 +135,10 @@ export const ShellPage = memo(function ShellPage({
   const rail = railNow === true;
   const inSkill = page === "library" && skill !== null;
   const inStat = page === "progress" && stat !== null;
+  // in class: the page leads back to the student's first page, under their class's name
+  const practice = useClassPractice(
+    inSkill ? (SKILLS72.find((k) => k.name === skill.name)?.id ?? null) : null
+  );
 
   return (
     <main className={styles.main}>
@@ -140,16 +146,19 @@ export const ShellPage = memo(function ShellPage({
         {page === "library" && (inSkill || section) && !study ? (
           <Heading
             back={{
-              from: inSkill
-                ? folders
-                  ? "Skills"
-                  : skill.domain
-                : domain
-                  ? (section ?? "Library")
-                  : "Library",
+              from: practice
+                ? practice.className
+                : inSkill
+                  ? folders
+                    ? "Skills"
+                    : skill.domain
+                  : domain
+                    ? (section ?? "Library")
+                    : "Library",
               onBack: () => {
                 dir.current = -1;
-                if (inSkill) setSkill(null);
+                if (practice && menu.home !== "library") go(menu.home);
+                else if (inSkill) setSkill(null);
                 else if (domain) setDomain(null);
                 else {
                   setSection(null);

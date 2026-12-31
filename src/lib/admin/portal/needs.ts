@@ -3,9 +3,11 @@ import "server-only";
  * Everything that waits on the founder, one item at a time, for Today (./needs-types.ts). Each list is
  * read on its own: one that fails is named on the page and the others still show. A call, a failed
  * payment, a tutor or something broken has no "settled" of its own in its table, so those leave when he
- * marks them done (admin_activity), and come back if the thing happens again after that.
+ * marks them done (admin_activity), however old they are, and come back if the thing happens again after
+ * that.
  */
-import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import { centralDay } from "@/lib/dates/test-day";
+import { SCHOOL_CALL_SOURCE, nextSchoolDay } from "@/lib/marketing/school-call";
 import { adminReports } from "@/lib/score-reports/store";
 import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { listFamilies } from "@/lib/parent/messages";
@@ -13,6 +15,8 @@ import { supportNotes } from "@/lib/tutor-parent/server";
 import { adminClaims } from "@/lib/pro-guarantee/store";
 import { PRO_FREE } from "@/lib/pro-guarantee/words";
 import { proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
+import { waitingSessions } from "@/lib/attendance/decide";
+import { cameWords, type Came } from "@/lib/attendance/rules";
 import { waitingAsks } from "@/lib/bookings/move-asks";
 import { momentAt } from "@/lib/mail/session-at";
 import { dateAsks } from "@/lib/student/keep-pro-open";
@@ -21,9 +25,13 @@ import { listClasses } from "./classes";
 import { doubtedAnswers } from "./ai";
 import { adb, DAY } from "./db";
 import { inboxOf, type InboxTriage } from "./inbox";
-import { LOOK_BACK, TZ, day, facts, must, text } from "./needs-read";
+import { TZ, day, facts, must, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
-import { applications, broken, chats, newPeople, payments, tutors } from "./needs-work";
+import { followUps, schoolTimes } from "./needs-dates";
+import { newClasses, noTutor, paused, tutorPay } from "./needs-owed";
+import { payments } from "./needs-payments";
+import { paymentsToMove } from "./needs-renewals";
+import { applications, broken, chats, newPeople, tutors } from "./needs-work";
 import { slotWords } from "./slot";
 import { loadStartsToSet } from "./start-choices";
 import { leadWords } from "./today";
@@ -50,9 +58,8 @@ async function calls(now: number): Promise<Need[]> {
       .from("marketing_leads")
       .select("id, email, name, source, details, updated_at")
       .or(`source.eq.private,source.eq.${SCHOOL_CALL_SOURCE},source.like.cohort-%`)
-      .gte("updated_at", new Date(now - LOOK_BACK).toISOString())
       .order("updated_at", { ascending: false })
-      .limit(200)
+      .limit(1000)
   );
   return leads.flatMap((l): Need[] => {
     const d = l.details ?? {};
@@ -72,6 +79,8 @@ async function calls(now: number): Promise<Need[]> {
             ["Starting", d.starting],
             ["Best time", d.callTime],
           ]),
+          // they are to be called back the next school day
+          late: nextSchoolDay(new Date(l.updated_at)) < centralDay(new Date(now)),
           page: "/admin/schools",
         },
       ];
@@ -150,6 +159,42 @@ async function moves(now: number): Promise<Need[]> {
       ["They suggest", momentAt(new Date(a.to), TZ)],
     ]),
   }));
+}
+
+/** "4:03 to 5:00 PM", by Zoom, in his own time; or that they never came. */
+const cameFact = (c: Came | null) => (c ? cameWords(c, TZ) : "Never came");
+
+/** Sessions whose tutor never came, and the ones Zoom's record leaves unclear. A class is one row. */
+async function sessionsToDecide(): Promise<Need[]> {
+  const seen = new Set<string>();
+  return (await waitingSessions()).flatMap((s): Need[] => {
+    const once = `${s.tutor} ${s.start}`;
+    if (s.isClass && seen.has(once)) return [];
+    if (s.isClass) seen.add(once);
+    const noTutor = s.outcome === "tutor_absent";
+    const whose = s.isClass ? "their class" : `${s.student}'s session`;
+    return [
+      {
+        kind: "session",
+        id: `session:${s.bookingId}`,
+        title: noTutor ? s.tutor : s.student,
+        detail: noTutor ? `Didn't come to ${whose}` : (s.why ?? "Zoom's record is unclear"),
+        at: s.decidedAt,
+        late: noTutor,
+        bookingId: s.bookingId,
+        student: s.student.split(" ")[0],
+        isClass: s.isClass,
+        noTutor,
+        facts: facts([
+          ["Session", momentAt(new Date(s.start), TZ)],
+          [s.student, s.isClass ? null : cameFact(s.times.student)],
+          [s.tutor, cameFact(s.times.tutor)],
+          ["Unknown name", s.times.other ? cameWords(s.times.other, TZ) : null],
+          ["Status", s.statusSent ? "Sent to the parents. The tutor's pay is on hold" : null],
+        ]),
+      },
+    ];
+  });
 }
 
 const VERDICT: Record<string, string> = {
@@ -375,13 +420,19 @@ async function remixes(): Promise<Need[]> {
 /* ---- all of them ---- */
 
 export async function loadNeeds(now = Date.now()): Promise<Needs> {
-  const settled = await settledAt(now);
+  const settled = await settledAt();
   const lists: Array<[name: string, read: Promise<Need[]>]> = [
-    ["Problems", broken(now)],
-    ["Payments", payments(now)],
+    ["Problems", broken()],
+    ["Payments", payments()],
+    ["Payments to move", paymentsToMove(now)],
+    ["Private families", noTutor(now)],
     ["Messages", messages()],
     ["Session moves", moves(now)],
+    ["Sessions", sessionsToDecide()],
     ["Calls", calls(now)],
+    ["Follow-ups", followUps(now)],
+    ["New classes", newClasses(now)],
+    ["Tutor pay", tutorPay(now)],
     ["Scholarship claims", scholarship()],
     ["Guarantee claims", pro()],
     ["Score reports", scores()],
@@ -394,7 +445,9 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Reported remixes", remixes()],
     ["Tutors", tutors(now)],
     ["Applications", applications()],
+    ["School time", schoolTimes(now)],
     ["Chat", chats()],
+    ["Paused students", paused()],
     ["Sign-ups", newPeople(now, settled.get("people:new"))],
   ];
   const read = await Promise.allSettled(lists.map(([, r]) => r));
