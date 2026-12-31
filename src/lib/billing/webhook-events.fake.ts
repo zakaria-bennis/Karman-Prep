@@ -39,11 +39,8 @@ function table() {
     eq: (c: string, v: unknown) => (where.push((r) => r[c] === v), q),
     in: (c: string, vs: unknown[]) => (where.push((r) => vs.includes(r[c])), q),
     gte: (c: string, v: string) => (where.push((r) => String(r[c]) >= v), q),
-    or: (expr: string) => {
-      const stale = expr.split("processed_at.lt.")[1];
-      where.push((r) => r.processed_at == null || String(r.processed_at) < stale);
-      return q;
-    },
+    is: (c: string, v: null) => (where.push((r) => (r[c] ?? null) === v), q),
+    lt: (c: string, v: string) => (where.push((r) => r[c] != null && String(r[c]) < v), q),
     limit: () => q,
     select: () => ((wantRows = true), q),
     maybeSingle: async () => ({ data: hits()[0] ?? null, error: null }),

@@ -108,7 +108,7 @@ export default function SlotPicker({
    *  entrance to replay on every press while a key is held. A tap keeps both. */
   const [byKey, setByKey] = useState(false);
   const [edge, setEdge] = useState({ start: true, end: false });
-  /** The day in the middle of the strip: the month label follows it as the dates are flicked through. */
+  /** The day the month label is for: the picked one, or the one in the middle as the dates are flicked through. */
   const [mid, setMid] = useState<string | null>(null);
   const month = noonOf(mid ?? day).toLocaleDateString("en-US", {
     month: "long",
@@ -163,7 +163,10 @@ export default function SlotPicker({
         start: el.scrollLeft < 4,
         end: el.scrollLeft + el.clientWidth > el.scrollWidth - 4,
       });
-      const centre = el.getBoundingClientRect().left + el.clientWidth / 2;
+      const box = el.getBoundingClientRect();
+      const on = el.querySelector('[aria-checked="true"]')?.getBoundingClientRect();
+      if (on && on.left >= box.left - 4 && on.right <= box.right + 4) return setMid(null);
+      const centre = box.left + el.clientWidth / 2;
       const at = [...el.querySelectorAll<HTMLElement>("button")].find(
         (b) => b.getBoundingClientRect().right >= centre
       );

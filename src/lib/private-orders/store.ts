@@ -41,6 +41,8 @@ export interface Order {
   off_cents: number | null;
   amount_cents: number;
   first_session: string | null;
+  /** The payer's time zone, from the browser they paid in; "" until then. */
+  zone: string;
   expires_at: string | null;
   canceled_at: string | null;
   stripe_customer_id: string | null;

@@ -126,14 +126,22 @@ async function sendUntilSent(
     throw new Error(`the alert could not be recorded: ${insertError.message}`);
   const now = new Date();
   const stale = new Date(now.getTime() - CLAIM_MS).toISOString();
-  const { data: claimed, error: claimError } = await db
-    .from("webhook_events")
-    .update({ processed_at: now.toISOString() })
-    .eq("source", source)
-    .eq("external_event_id", key)
-    .eq("processed", false)
-    .or(`processed_at.is.null,processed_at.lt.${stale}`)
+  // two plain updates, not one with `or`: PostgREST checks an `or` again on the rows it hands back, so one that
+  // was just claimed no longer matched, and no alert was ever sent (found on a real data service, 2026-12-30)
+  const claim = () =>
+    db
+      .from("webhook_events")
+      .update({ processed_at: now.toISOString() })
+      .eq("source", source)
+      .eq("external_event_id", key)
+      .eq("processed", false);
+  let { data: claimed, error: claimError } = await claim()
+    .is("processed_at", null)
     .select("raw_payload");
+  if (!claimError && !claimed?.length)
+    ({ data: claimed, error: claimError } = await claim()
+      .lt("processed_at", stale)
+      .select("raw_payload"));
   if (claimError) throw new Error(`the alert could not be claimed: ${claimError.message}`);
   if (!claimed?.length) {
     // sent already: done. Another caller is sending it now: not done until that send lands, so this

@@ -40,7 +40,7 @@ export default function PaySummary({
     setCode("");
   }
   return (
-    <aside className="co-sum">
+    <aside className="co-sum" data-whole={p.whole || undefined}>
       {p.back ? (
         <a className="co-back" href={p.back}>
           {RESERVE.back}

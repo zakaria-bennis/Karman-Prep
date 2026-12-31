@@ -35,13 +35,14 @@ async function mine(input: unknown): Promise<Order | null> {
 /** Asked as a payment is pressed. true: go on and charge. false: this page is out of date and loads again. */
 export async function orderReady(
   ref: OrderRef,
-  input: { student: unknown; phone: string }
+  input: { student: unknown; phone: string; zone?: string }
 ): Promise<boolean | { field: "name" | "email"; said: string }> {
   const order = await mine(ref);
   const who = WHO.safeParse(input.student);
   const phone = z.string().max(24).refine(okPhone).safeParse(input.phone);
+  const zone = z.string().max(64).catch("").parse(input.zone);
   if (!order || !who.success || !phone.success) return false;
-  const answer = await readyToPay(order.id, who.data, phone.data);
+  const answer = await readyToPay(order.id, who.data, phone.data, zone);
   if (answer.ok) return true;
   if (answer.why === "again") return false;
   return {

@@ -202,7 +202,8 @@ export function LinkFirst() {
           </Piece>
         ))}
       {/* a seat's own link is the way in while it waits: this card's link has no seat with it */}
-      {!seatLinkWaiting(data.seats) && (
+      {/* nor beside a student who was named as Private was paid, and only has to press Connect */}
+      {!seatLinkWaiting(data.seats) && !(data.wait && data.waiting.length) && (
         <Piece className={styles.firstPiece} label="Link your student">
           <h2 className={styles.firstTitle}>Your student</h2>
           <p className={styles.lead}>

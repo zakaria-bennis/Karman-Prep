@@ -62,12 +62,13 @@ export default async function CallPage({
         email: account.email,
       }
     : null;
+  const paying = account && phone;
   return (
-    <SitePage kind="lit" noTheme className={litFonts}>
+    <SitePage kind="lit" bare={!!paying} noTheme className={litFonts}>
       <section className="sect pg-sect pg-end pv-close pv-alone" id="top" aria-labelledby="call-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in">
-          {account && phone ? (
+          {paying ? (
             <CallAfterPay
               today={today}
               w={callWords()}

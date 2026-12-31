@@ -63,7 +63,7 @@ export default function CallAfterPay({
   return (
     <div className="cf-kept">
       {badge ? (
-        <p className="cf-paid">
+        <p className="pw-badge cf-paid">
           <b>{badge}</b>
         </p>
       ) : null}

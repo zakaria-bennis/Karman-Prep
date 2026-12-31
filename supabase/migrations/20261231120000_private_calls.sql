@@ -68,6 +68,7 @@ create table if not exists public.private_orders (
   off_cents integer check (off_cents > 0),
   amount_cents integer not null check (amount_cents between 100 and list_cents),
   first_session timestamptz,
+  zone text not null default '',
   expires_at timestamptz,
   canceled_at timestamptz,
   stripe_customer_id text,

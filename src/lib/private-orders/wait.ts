@@ -65,7 +65,7 @@ function waitOf(
     const line = me.parent
       ? W.firstOf.replace("{name}", order!.students.map((s) => firstName(s.name)).join(" and "))
       : W.first;
-    return { pick: false, mine: false, line: say(line, first, call?.zone ?? "") };
+    return { pick: false, mine: false, line: say(line, first, order!.zone || (call?.zone ?? "")) };
   }
   return { pick: me.asked && !call && order?.made_for !== "link", mine: false, line: null };
 }

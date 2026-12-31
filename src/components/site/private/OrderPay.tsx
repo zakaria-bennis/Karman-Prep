@@ -1,6 +1,7 @@
 // The payment page of a Private order (src/lib/private-orders), for both ways in: a package picked on the site,
 // where the parent names their student, and the page a family opens from the founder's link, with their own hours,
 // discount and first session. The payment itself is the one page every purchase uses (PayStage.tsx).
+import { redirect } from "next/navigation";
 import { orderPaid, orderReady, type OrderRef } from "@/app/(site)/checkout/private/actions";
 import SitePage from "@/components/site/SitePage";
 import { planBullets, privatePack } from "@/components/site/deal/pricing-data";
@@ -45,6 +46,8 @@ export default function OrderPay({
   /** Ask whether the hours are for a student or for the payer. */
   whose: boolean;
 }) {
+  // the page they go on to says it is paid, and picks the call
+  if (pay.state === "paid" && o.made_for === "site") redirect(next);
   if (pay.state === "trouble") return <PayTrouble again={here} />;
   const link = o.made_for === "link";
   const pack = packOf(o);
@@ -57,7 +60,11 @@ export default function OrderPay({
     welcome: {
       plan: link ? familyTitle(o) : name,
       cheer: W.paid.cheer,
-      line: o.for_self ? W.paid.lineSelf : W.paid.line,
+      line: o.for_self
+        ? W.paid.lineSelf
+        : o.students.length > 1
+          ? W.paid.lineMany
+          : W.paid.line,
       clearing: W.paid.clearing,
     },
     what,
@@ -135,6 +142,8 @@ export default function OrderPay({
             email={o.payer_email}
             phone={o.payer_phone ?? ""}
             promo={!link}
+            whole={link}
+            straight={!link}
             notice={pay.retried ? RESERVE.payPage.bankFailed : undefined}
             info={pay.ends}
             paid={paid}

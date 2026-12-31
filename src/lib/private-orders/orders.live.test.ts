@@ -395,10 +395,27 @@ describe.skipIf(!m.local)("against a real database", () => {
     const first = Date.now() + 5 * 864e5;
     const o = await link({ firstSession: first });
     await orderPayment(o);
+    expect(await readyToPay(o.id, null, "(512) 555-0142", "America/New_York")).toEqual({
+      ok: true,
+    });
     await settleOrder(pay((await orderById(o.id))!.checkout_id!));
     const dana = await user("dana", "parent");
     const { wait } = await parentWait(dana, null);
     expect(wait).toMatchObject({ pick: false, mine: false });
-    expect(wait!.line).toMatch(/^Maya and Leo's first session is on /);
+    expect(wait!.line).toMatch(/^Maya and Leo's first session is on .*\s[AP]M\.$/);
+  });
+
+  it("the founder's alert of a sale is sent once, and marked sent", async () => {
+    const real =
+      await vi.importActual<typeof import("@/lib/billing/alerts")>("@/lib/billing/alerts");
+    const key = `sale:live-${Date.now()}`;
+    await real.alertUntilSent(key, "sale", { subject: "SALE", lines: ["made up"] });
+    const { data } = await orders()
+      .from("webhook_events")
+      .select("processed")
+      .eq("external_event_id", key)
+      .single();
+    expect(data).toEqual({ processed: true });
+    await real.alertUntilSent(key, "sale", { subject: "SALE", lines: ["made up"] });
   });
 });

@@ -16,6 +16,7 @@ import { endsOnPaymentLine, holdsCohort, packageSaleEndsFor } from "@/lib/checko
 import { pageExpiry } from "@/lib/checkout/sale-window";
 import { createOrderCheckout, getOrCreateCustomer, stripe } from "@/lib/integrations/stripe/client";
 import { findStripePrice } from "@/lib/integrations/stripe/prices";
+import { realZone } from "@/lib/calls/store";
 import { dialPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { refusedName } from "@/lib/moderation/names";
 import { appUrl, later } from "@/lib/reserve/notify";
@@ -192,7 +193,9 @@ export type NotReady = {
 export async function readyToPay(
   id: string,
   who: Who | null,
-  phone: string
+  phone: string,
+  /** The browser's, for every time said to them later. */
+  zone = ""
 ): Promise<{ ok: true } | NotReady> {
   const o = await orderById(id);
   if (!o || linkOver(o) || o.paid_checkout) return { ok: false, why: "again" };
@@ -225,7 +228,10 @@ export async function readyToPay(
     );
     if (!(await changeUnpaid(o.id, { for_self: who.self }))) return { ok: false, why: "again" };
   } else if (await anyCohort(o)) return { ok: false, why: "again" };
-  if (okPhone(phone)) await changeUnpaid(o.id, { payer_phone: dialPhone(phone) });
+  await changeUnpaid(o.id, {
+    ...(okPhone(phone) ? { payer_phone: dialPhone(phone) } : {}),
+    zone: realZone(zone) || o.zone,
+  });
   return { ok: true };
 }
 

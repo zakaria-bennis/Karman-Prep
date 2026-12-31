@@ -648,12 +648,9 @@
 }
 /* what was just paid, above the call to pick (CallAfterPay.tsx) */
 .ks .cf-paid {
-  margin: 0;
-  padding: 10px 22px;
-  border-radius: 999px;
-  background: var(--marigold);
-  color: var(--on-mari);
   font-size: 16px;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 /* no arrow beside the words, so they sit in the middle */
 .ks .cf-ways .btn:not(:has(.go)) {

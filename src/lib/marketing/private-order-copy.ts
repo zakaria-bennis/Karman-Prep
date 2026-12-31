@@ -37,6 +37,7 @@ export const PRIVATE_ORDER = {
   paid: {
     cheer: "You did it!",
     line: "We'll match your student with a tutor",
+    lineMany: "We'll match your students with a tutor",
     lineSelf: "We'll match you with a tutor",
     clearing: "Your bank is sending the payment. We'll email you when it arrives.",
   },

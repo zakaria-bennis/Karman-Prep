@@ -19,6 +19,7 @@ import { CHECKOUT_NOTICES, afterRefusal, type CheckoutNotice } from "@/lib/check
 import { useEffect, useRef, useState } from "react";
 import { LOAD_LIMIT, dropStripe, openStripe } from "@/lib/checkout/stripe-script";
 import type { StripeCheckoutElementsSdk } from "@stripe/stripe-js";
+import { deviceZone } from "@/lib/calls/times";
 import { track } from "@/lib/analytics/client";
 import { dialPhone, formatPhone, okPhone } from "@/lib/marketing/lead-rules";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
@@ -62,6 +63,7 @@ export interface PayStageProps {
   payable?: (typed: {
     student: StudentOf | null;
     phone: string;
+    zone: string;
   }) => Promise<boolean | { field: "name" | "email"; said: string }>;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
@@ -73,6 +75,10 @@ export interface PayStageProps {
   /** Private hours a parent pays for: whose name and email are asked, between the contact information and the
    *  payment method (founder, 2026-12-30). */
   student?: StudentAsk;
+  /** Once paid, straight on to `paid.next`, which says it is paid itself. A bank payment on its way still says so here. */
+  straight?: boolean;
+  /** The page is all this family has read about it, so a phone shows the list and the guarantee as well. */
+  whole?: boolean;
   /** Taken off by the founder: "10% off" and "-$399". `price` is then the price before it. */
   off?: { label: string; cut: string } | null;
   title: string;
@@ -167,6 +173,8 @@ export default function PayStage(p: PayStageProps) {
       url.searchParams.set("s", session.id);
       window.history.replaceState(null, "", url);
     }
+    if (p.straight && settled.state !== "clearing" && !("said" in settled && settled.said))
+      return window.location.assign(p.paid.next);
     setDone({
       state: settled.state === "clearing" ? "clearing" : "paid",
       amount: money(session.total.total.minorUnitsAmount),
@@ -206,7 +214,7 @@ export default function PayStage(p: PayStageProps) {
     if (!p.payable) return true;
     const { phone: number, student: who } = typed.current;
     const open = await p
-      .payable({ student: p.student ? who : null, phone: dialPhone(number) })
+      .payable({ student: p.student ? who : null, phone: dialPhone(number), zone: deviceZone() })
       .catch(() => null);
     if (open === true) return true;
     if (open && typeof open === "object") {
