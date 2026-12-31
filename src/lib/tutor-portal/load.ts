@@ -20,12 +20,15 @@ import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
+import { finishedSat, hasHomework } from "./homework-list";
+import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed } from "./paged";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payRows, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
 import { slipOf } from "./rules";
+import { setupOf } from "./setup-of";
 import type {
   FlaggedQuestion,
   ProAsk,
@@ -33,7 +36,6 @@ import type {
   TutorClass,
   TutorData,
   TutorSession,
-  TutorSetup,
   Track,
   UnreadChat,
 } from "./types";
@@ -61,6 +63,7 @@ export type Person = {
   email: string | null;
   sat_test_date: string | null;
   created_at: string | null;
+  time_zone: string | null;
 };
 
 const nameOf = (p: Pick<Person, "first_name" | "last_name" | "email">) =>
@@ -73,8 +76,11 @@ export async function glance(
   nowMs: number,
   absences: Map<string, number>,
   nextAt: Map<string, string>,
+  /** The tutor's, for a student whose own is not known. */
   zone = "America/Chicago",
-  away: ReadonlyMap<string, string> = new Map()
+  away: ReadonlyMap<string, string> = new Map(),
+  /** By Clerk id: no homework is set for them (homework-off.ts). */
+  off: ReadonlySet<string> = new Set()
 ): Promise<RosterStudent[]> {
   if (people.length === 0) return [];
   const d = db();
@@ -82,7 +88,6 @@ export async function glance(
   const userIds = people.map((p) => p.id);
   const since60 = new Date(nowMs - 60 * DAY).toISOString();
   const since7 = new Date(nowMs - 7 * DAY).toISOString();
-  const today = dayIn(zone, nowMs);
   // each list is read a page at a time: one read stops at 1,000 rows (./paged.ts)
   const [runs, sittings, homework, flags, older] = await Promise.all([
     allPages<{
@@ -175,17 +180,14 @@ export async function glance(
   for (const s of sittings) {
     if (s.completed_at > (last.get(s.student_id) ?? "")) last.set(s.student_id, s.completed_at);
   }
-  const hw = new Map<string, { open: number; late: string[] }>();
+  // a day is over by the student's own clock
+  const zoneOf = new Map(people.map((p) => [p.id, p.time_zone || zone]));
   const clerkOf = new Map(people.map((p) => [p.id, p.clerk_id]));
+  const hw = new Map<string, { dueOn: string | null; done: boolean }[]>();
   for (const h of homework) {
-    const t = hw.get(h.student_user_id) ?? { open: 0, late: [] };
     const mine = runs.filter((r) => r.student_id === clerkOf.get(h.student_user_id));
-    if (h.status === "completed" || finishedAt(h, mine)) {
-      continue;
-    }
-    t.open++;
-    if (h.due_on !== null && h.due_on < today) t.late.push(h.due_on);
-    hw.set(h.student_user_id, t);
+    const done = h.status === "completed" || !!finishedAt(h, mine);
+    hw.set(h.student_user_id, [...(hw.get(h.student_user_id) ?? []), { dueOn: h.due_on, done }]);
   }
   const flagCount = new Map<string, number>();
   for (const f of flags) flagCount.set(f.student_id, (flagCount.get(f.student_id) ?? 0) + 1);
@@ -193,8 +195,14 @@ export async function glance(
   return people
     .map((p): RosterStudent => {
       const { track, cohortId } = trackOf(p);
-      const h = hw.get(p.id) ?? { open: 0, late: [] };
+      const mine = zoneOf.get(p.id)!;
+      const today = dayIn(mine, nowMs);
+      const set = hw.get(p.id) ?? [];
+      const open = set.filter((h) => !h.done);
+      const late = open.flatMap((h) => (h.dueOn !== null && h.dueOn < today ? [h.dueOn] : []));
       const lastActive = last.get(p.clerk_id) ?? null;
+      const next = nextAt.get(p.id) ?? null;
+      const awayUntil = away.get(p.id) ?? null;
       return {
         id: p.id,
         clerkId: p.clerk_id,
@@ -206,21 +214,29 @@ export async function glance(
         week: week.get(p.clerk_id) ?? 0,
         lastActive,
         flags: flagCount.get(p.clerk_id) ?? 0,
-        homeworkOpen: h.open,
-        homeworkLate: h.late.length,
+        homeworkOpen: open.length,
+        homeworkLate: late.length,
+        homework:
+          off.has(p.clerk_id) ||
+          (awayUntil !== null && awayUntil > today) ||
+          finishedSat({ testDate: p.sat_test_date, nextAt: next, lastActive }, mine, nowMs)
+            ? "off"
+            : hasHomework(set, today)
+              ? "has"
+              : "none",
         ...slipOf(
           {
             track,
             lastActive,
             joinedAt: p.created_at,
-            late: h.late,
+            late,
             absences: absences.get(p.id) ?? 0,
-            awayUntil: away.get(p.id) ?? null,
+            awayUntil,
           },
           nowMs,
           today
         ),
-        nextAt: nextAt.get(p.id) ?? null,
+        nextAt: next,
         testDate: p.sat_test_date,
       };
     })
@@ -234,7 +250,9 @@ export const people = (ids: string[], by: "id" | "clerk_id") =>
     : needed<Person>(() =>
         db()
           .from("users")
-          .select("id, clerk_id, first_name, last_name, email, sat_test_date, created_at")
+          .select(
+            "id, clerk_id, first_name, last_name, email, sat_test_date, created_at, time_zone"
+          )
           .in(by, ids)
       );
 
@@ -427,7 +445,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     absences,
     nextAt,
     caller.zone,
-    await awayOf(caller.userId)
+    await awayOf(caller.userId),
+    await offNow(students, cohortOf, scope.cohorts)
   );
   const classes: TutorClass[] = scope.cohorts.map((c) => ({
     id: c.id,
@@ -593,27 +612,6 @@ async function unreadChats(userId: string, roster: RosterStudent[]): Promise<Unr
   return [...by.values()];
 }
 
-/** The two things a Karman tutor sets up once: where students book, and where pay goes. */
-async function setupOf(userId: string): Promise<TutorSetup | null> {
-  const [me] = await rows<{
-    cal_connected_at: string | null;
-    cal_event_type_id: number | null;
-    stripe_payouts_enabled: boolean | null;
-  }>(
-    db()
-      .from("users")
-      .select("cal_connected_at, cal_event_type_id, stripe_payouts_enabled")
-      .eq("id", userId)
-      .limit(1)
-  );
-  return me
-    ? {
-        calendar: !!me.cal_connected_at && me.cal_event_type_id !== null,
-        payouts: !!me.stripe_payouts_enabled,
-      }
-    : null;
-}
-
 /** An affiliate tutor: the students on their code, when they meet, the code and its seats. */
 async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const overview = await again(() => getAffiliateOverview(affiliateDeps, caller.clerkId));
@@ -633,7 +631,9 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
     new Map(),
     nextAt,
     caller.zone,
-    await awayOf(caller.userId)
+    await awayOf(caller.userId),
+    // no homework is set while the plan is off
+    new Set(overview?.access === "active" ? [] : who.map((p) => p.clerk_id))
   );
   const nameById = new Map(roster.map((s) => [s.id, s.name]));
   return {

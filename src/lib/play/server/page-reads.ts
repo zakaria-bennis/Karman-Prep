@@ -4,6 +4,7 @@ import "server-only";
 // waited behind it (start speed, 2026-12-04). A plain GET is not queued.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { livePracticeFor, type LivePractice } from "@/lib/school/practice";
 import type { PlayScope, TrialScope } from "../types";
 import { endlessBest } from "./play-runs";
 import { saverOffer, type SaverOffer } from "./saver";
@@ -23,6 +24,8 @@ export async function secondChancesOf(clerkId: string): Promise<number> {
 export type PageReads = {
   "saver-offer": SaverOffer | null;
   "second-chances": number;
+  /** The practice the student's class is in now. */
+  "class-practice": LivePractice | null;
   "endless-best": Awaited<ReturnType<typeof endlessBest>>;
   "trial-standing": Awaited<ReturnType<typeof trialStanding>>;
 };
@@ -30,6 +33,7 @@ export type PageReads = {
 export type PageRead =
   | { what: "saver-offer" }
   | { what: "second-chances" }
+  | { what: "class-practice" }
   | { what: "endless-best"; scope: PlayScope }
   | { what: "trial-standing"; scope: TrialScope };
 
@@ -42,6 +46,8 @@ export async function readForPage(
       return saverOffer(clerkId);
     case "second-chances":
       return secondChancesOf(clerkId);
+    case "class-practice":
+      return livePracticeFor(clerkId);
     case "endless-best":
       return endlessBest(clerkId, read.scope);
     case "trial-standing":

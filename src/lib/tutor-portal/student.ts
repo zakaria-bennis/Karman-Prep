@@ -62,7 +62,7 @@ export async function loadStudentView(
     loadStudentSummary(clerkId),
     d
       .from("users")
-      .select("id, first_name, last_name, email, sat_test_date")
+      .select("id, first_name, last_name, email, sat_test_date, time_zone")
       .eq("clerk_id", clerkId)
       .maybeSingle()
       .then(
@@ -73,6 +73,7 @@ export async function loadStudentView(
             last_name: string | null;
             email: string | null;
             sat_test_date: string | null;
+            time_zone: string | null;
           } | null
       ),
   ]);
@@ -316,7 +317,7 @@ export async function loadStudentView(
   // with nothing saved, the plan starts from what was promised last time, then what is worth most
   const focus = focusFrom(brief.focus, findings?.teach ?? []);
 
-  const todayIso = dayIn(caller.zone, nowMs);
+  const todayIso = dayIn(person.time_zone || caller.zone, nowMs);
   const work: HomeworkRow[] = homework.map((h) => {
     const doneAt = h.status === "completed" ? h.completed_at : finishedAt(h, runs);
     return {

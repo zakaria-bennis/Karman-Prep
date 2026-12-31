@@ -14,23 +14,30 @@ export const skill72Href = (id: string): string =>
 export const isSkill72Target = (target: string | null): target is string =>
   !!target && isSkill72Id(target);
 
-/** When a student finished the set an assignment asks for, or null while it is open. */
-export function finishedAt(
+type Ran = { scope: string | null; completed_at: string | null };
+
+/** Whether a run is of the set this homework asks for. Homework or a set from before a skill ended counts for the
+ *  skill that carries on for it. */
+export const runsFor = (
+  hw: { kind: string; target_id: string | null },
+  scope: string | null
+): boolean =>
+  hw.kind === "skill_practice" &&
+  isSkill72Target(hw.target_id) &&
+  !!scope?.startsWith(SET72) &&
+  currentSkillId(scope.slice(SET72.length)) === currentSkillId(hw.target_id);
+
+/** The run that finished the set an assignment asks for, the first since it was given; null while it is open. */
+export const finishedRun = <T extends Ran>(
   hw: { kind: string; target_id: string | null; created_at: string },
-  runs: readonly { scope: string | null; completed_at: string | null }[]
-): string | null {
-  if (hw.kind !== "skill_practice" || !isSkill72Target(hw.target_id)) return null;
-  // homework or a set from before a skill ended counts for the skill that carries on for it
-  const want = currentSkillId(hw.target_id);
-  const done = runs
-    .filter(
-      (r) =>
-        r.scope?.startsWith(SET72) &&
-        currentSkillId(r.scope.slice(SET72.length)) === want &&
-        r.completed_at &&
-        r.completed_at >= hw.created_at
-    )
-    .map((r) => r.completed_at as string)
-    .sort();
-  return done[0] ?? null;
-}
+  runs: readonly T[]
+): T | null =>
+  runs
+    .filter((r) => r.completed_at && r.completed_at >= hw.created_at && runsFor(hw, r.scope))
+    .sort((a, b) => a.completed_at!.localeCompare(b.completed_at!))[0] ?? null;
+
+/** When that was. */
+export const finishedAt = (
+  hw: { kind: string; target_id: string | null; created_at: string },
+  runs: readonly Ran[]
+): string | null => finishedRun(hw, runs)?.completed_at ?? null;

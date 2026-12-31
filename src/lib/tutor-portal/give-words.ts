@@ -16,6 +16,9 @@ export type Got = Record<string, string[]>;
 /** `given`: how many students got at least one piece of it. */
 export type Given = { given: number; got: Got; left: Left[] };
 
+/** An outside tutor whose plan has lapsed keeps the students and cannot assign. */
+export const PLAN_ENDED = "Your tutor plan isn't active, so homework can't be set.";
+
 type Work = { examForm?: number; mistakes?: string };
 
 /** The work in words with who gets it, one share for all the pieces that go to the same students: "Exam 10" for

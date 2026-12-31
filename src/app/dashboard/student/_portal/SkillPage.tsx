@@ -7,6 +7,8 @@
 //   their last set on this skill, one dot an answer, and the coins a set can earn
 //   when it is due, if it was set as homework (the date only, not who set it)
 //   Start; then, small, Endless mode, Time trial and Review mistakes
+// While the student's school class practices the skill together (classPractice.ts) the page is for that alone
+// (founder, 2026-12-30): the time left, the film, the lesson and the strategy to go to, and one Start.
 // One button on the page is the main one: the lesson's until it is done or the skill has moved, then Start.
 // What moves a skill up is said under its cards (founder, 2026-12-23). No timer, difficulty or
 // calculator switch: skill sets are untimed, their difficulty adjusts itself, and the calculator is
@@ -34,6 +36,8 @@ import { LessonFilm } from "./lesson/LessonFilm";
 import { useSkillFilm } from "./lesson/useSkillFilm";
 import { SkillLesson } from "./SkillLesson";
 import { useLessons } from "./lesson/lessonStore";
+import { lookAgain, useClassPractice } from "./classPractice";
+import { PracticeClock } from "./PracticeClock";
 import { useJustRight } from "./justDone";
 import { usePortalData, useSittingsSoon, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
@@ -168,10 +172,12 @@ export default function SkillPage({
     reviewSays,
   } = useSkillFacts(skill.name);
   const skillId = SKILLS72.find((s) => s.name === skill.name)?.id ?? null;
-  const { layer, play } = usePlay();
+  const inClass = useClassPractice(skillId);
+  const { layer, play } = usePlay(undefined, (finished) => finished && lookAgain());
   // one main button on the page: the lesson, until it is done or the skill has moved
   const lessons = useLessons().all;
-  const learned = level > 0 || !!skill.tried || !skillId || lessons[skillId]?.done === true;
+  const learned =
+    !!inClass || level > 0 || !!skill.tried || !skillId || lessons[skillId]?.done === true;
   // a skill's film comes first, and the lesson under it (founder, 2026-12-25). Until it is seen, playing it
   // is the main thing to do; a plan without films keeps the lesson as that
   const film = useSkillFilm(skillId);
@@ -180,11 +186,13 @@ export default function SkillPage({
   const shut = film?.open ? film.open.watch === null : data?.planId === "free";
   const filmLeads = !learned && !!film && !shut && seen !== skillId;
   // the set this page is for is ready before Start
-  useWarm(real && skillId ? [{ kind: "set", skillId, skill: skill.name }] : null);
+  useWarm(real && skillId && !inClass ? [{ kind: "set", skillId, skill: skill.name }] : null);
   const start = (from: Element | null) =>
-    real && skillId
-      ? play({ kind: "set", skillId, skill: skill.name }, from)
-      : play({ kind: "demo", title: skill.name, questions: CIRCLES }, from);
+    inClass
+      ? play({ kind: "review", classWork: inClass.id, skillId: inClass.skillId }, from)
+      : real && skillId
+        ? play({ kind: "set", skillId, skill: skill.name }, from)
+        : play({ kind: "demo", title: skill.name, questions: CIRCLES }, from);
   const other = (icon: "endless" | "trial" | "review", from: Element) => {
     if (icon !== "review")
       return play(requestOf(icon, { kind: "skill", name: skill.name }, real), from);
@@ -240,14 +248,23 @@ export default function SkillPage({
   }, [skill.name]);
 
   return (
-    <div ref={page} className={`${lib.library} ${styles.page}`} data-film={!!film || undefined}>
+    <div
+      ref={page}
+      className={`${lib.library} ${styles.page}`}
+      data-film={!!film || undefined}
+      data-practice={!!inClass || undefined}
+    >
       {/* where the student stands, and the one thing to do */}
       <section className={`${lib.glass} ${styles.level}`}>
-        {DUE && (
-          <p className={styles.due} data-rise>
-            <Icon name="check" size={14} />
-            Due {DUE}
-          </p>
+        {inClass ? (
+          <PracticeClock ends={inClass.ends} className={`${styles.due} ${styles.clock}`} />
+        ) : (
+          DUE && (
+            <p className={styles.due} data-rise>
+              <Icon name="check" size={14} />
+              Due {DUE}
+            </p>
+          )
         )}
 
         <div className={styles.stand}>
@@ -300,10 +317,11 @@ export default function SkillPage({
           className={`${learned ? `${kit.go} ${kit.start}` : kit.quiet} ${styles.start}`}
           data-rise
           ref={startRef}
+          disabled={inClass?.done}
           onClick={() => start(startRef.current)}
         >
-          <span>Start skill set</span>
-          <Icon name="go" size={20} />
+          <span>{inClass ? (inClass.done ? "Done" : "Start") : "Start skill set"}</span>
+          {!inClass?.done && <Icon name="go" size={20} />}
         </button>
       </section>
 
@@ -327,61 +345,64 @@ export default function SkillPage({
             name={skill.name}
             lead={!learned && !filmLeads}
             underFilm={!!film}
+            practicing={!!inClass}
           />
         )}
       </section>
 
       {/* other ways to practice this one skill */}
-      <section className={`${lib.glass} ${styles.more}`}>
-        {(
-          [
-            ["endless", "Endless mode", null],
-            ["trial", "Time trial", null],
-            ["review", "Review mistakes", reviewSays],
-          ] as const
-        ).map(([icon, name, note]) => (
-          <button
-            key={name}
-            type="button"
-            className={`${practice.mode} ${styles.row}`}
-            disabled={icon === "review" && real && TO_REVIEW === 0}
-            onClick={(e) => other(icon, e.currentTarget)}
-          >
-            {icon === "review" ? (
-              <span className={`${practice.tile} ${styles.reviewTile}`}>
-                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-                  <path d="M6 6.500v4h4" />
-                  <path d="M6.400 10.500A7 7 0 1 1 6 14" />
-                  <path d="M12 8.500V12l2.500 1.500" />
-                </svg>
-              </span>
-            ) : (
-              <Tile name={icon} />
-            )}
-            <b>
-              {name}
-              {note && (
-                <small>
-                  {waiting && icon === "review" ? (
-                    <span className={skeleton.bar} style={{ width: 64, height: 12 }} />
-                  ) : (
-                    note
-                  )}
-                </small>
-              )}
-            </b>
-            <svg
-              className={styles.chev}
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              aria-hidden="true"
+      {!inClass && (
+        <section className={`${lib.glass} ${styles.more}`}>
+          {(
+            [
+              ["endless", "Endless mode", null],
+              ["trial", "Time trial", null],
+              ["review", "Review mistakes", reviewSays],
+            ] as const
+          ).map(([icon, name, note]) => (
+            <button
+              key={name}
+              type="button"
+              className={`${practice.mode} ${styles.row}`}
+              disabled={icon === "review" && real && TO_REVIEW === 0}
+              onClick={(e) => other(icon, e.currentTarget)}
             >
-              <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-            </svg>
-          </button>
-        ))}
-      </section>
+              {icon === "review" ? (
+                <span className={`${practice.tile} ${styles.reviewTile}`}>
+                  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                    <path d="M6 6.500v4h4" />
+                    <path d="M6.400 10.500A7 7 0 1 1 6 14" />
+                    <path d="M12 8.500V12l2.500 1.500" />
+                  </svg>
+                </span>
+              ) : (
+                <Tile name={icon} />
+              )}
+              <b>
+                {name}
+                {note && (
+                  <small>
+                    {waiting && icon === "review" ? (
+                      <span className={skeleton.bar} style={{ width: 64, height: 12 }} />
+                    ) : (
+                      note
+                    )}
+                  </small>
+                )}
+              </b>
+              <svg
+                className={styles.chev}
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                aria-hidden="true"
+              >
+                <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+              </svg>
+            </button>
+          ))}
+        </section>
+      )}
       {layer}
     </div>
   );
