@@ -73,3 +73,20 @@ describe("POST /api/score-report after the plan", () => {
     expect((await post("after")).status).toBe(403);
   });
 });
+
+describe("POST /api/score-report by the link of a seat a student's account holds", () => {
+  it("takes the first report, and leaves the last one to the student", async () => {
+    m.save.mockClear();
+    m.owner.mockResolvedValue({
+      ok: true,
+      owner: { ...owner(false).owner, studentClerkId: null, beforeOnly: true },
+    });
+    const res = await post("after");
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: "Sign in as the student and upload it in Settings.",
+    });
+    expect(m.save).not.toHaveBeenCalled();
+    expect((await post("before")).status).toBe(200);
+  });
+});

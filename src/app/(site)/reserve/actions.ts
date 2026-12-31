@@ -6,11 +6,12 @@
 // signed in, and touch only that account's own reservation.
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { reservingAccount } from "@/lib/reserve/buyer";
+import { takeAsk } from "@/lib/question-ask/limit";
+import { saveRegistration } from "@/lib/reserve/registration";
 import { seatOpenSchema } from "@/lib/reserve/schemas";
 import {
   checkoutReservation,
   saveDetails,
-  saveRegistration,
   startReservation,
   type ReserveResult,
 } from "@/lib/reserve/service";
@@ -51,14 +52,24 @@ export async function payForSeat(input: unknown) {
   return result.ok ? { ok: true as const, url: result.value.url } : refused(result);
 }
 
-/** A student's own seat, sent to the parent whose email they gave: the parent pays from the link. */
-export async function sendToParent(input: unknown): Promise<boolean> {
+/** A student's own seat, sent to the parent whose email they gave: the parent pays from the link. "many": the
+ *  day's are used up. One that did not go is not counted. */
+export async function sendToParent(input: unknown): Promise<"sent" | "many" | "failed"> {
   const asked = seatOpenSchema.safeParse(input);
   const buyer = asked.success ? await reservingAccount() : null;
   // each press is an email: one account cannot send a stream of them
-  if (!asked.success || !buyer || !(await withinLimit("form", buyer.clerkId))) return false;
+  if (!asked.success || !buyer || !(await withinLimit("form", buyer.clerkId))) return "failed";
+  const taken = await takeAsk(`seat-parent:${buyer.clerkId}`, 5);
+  if (!taken.ok) return taken.why === "limit" ? "many" : "failed";
   const { sendSeatToParent } = await import("@/lib/reserve/to-parent");
-  return sendSeatToParent(asked.data.reservationId, buyer.clerkId);
+  const sent = await sendSeatToParent(asked.data.reservationId, buyer.clerkId).catch(
+    (e: unknown) => {
+      console.error("[reserve] the parent's email did not go", e);
+      return false;
+    }
+  );
+  if (!sent) await taken.giveBack();
+  return sent ? "sent" : "failed";
 }
 
 /** Asked by the payment page as its pay button is pressed: whether this seat can still be paid for. The
@@ -88,6 +99,6 @@ export async function seatPaid(reservationId: string, session: string) {
 export async function saveStart(input: unknown) {
   // the seat's link is the key here, and every save emails the founder
   if (!(await withinLimit("form", await actionIp()))) return REFUSED;
-  const result = await saveRegistration(input);
+  const result = await saveRegistration(input, (await safeAuth()).userId);
   return result.ok ? { ok: true as const } : { ok: false as const, error: result.error };
 }

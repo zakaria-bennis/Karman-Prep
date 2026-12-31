@@ -65,17 +65,33 @@ async function uploadPage(clerkId: string, kind: "before" | "after"): Promise<st
   return kind === "after" ? settingsHref("sat") : "/dashboard/student";
 }
 
-/** A score report marked fake. One sent with a seat, before there is an account, has nobody to write to here. */
+/** A score report marked fake. One sent with a seat is the student's who holds it; before there is an account, there is
+ *  nobody to write to here. */
 export async function tellReportRefused(reportId: string): Promise<void> {
   try {
-    const report = await one<{ student_clerk_id: string | null; kind: "before" | "after" }>(
+    const report = await one<{
+      student_clerk_id: string | null;
+      reservation_id: string | null;
+      kind: "before" | "after";
+    }>(
       untypedAdmin()
         .from("score_reports")
-        .select("student_clerk_id, kind")
+        .select("student_clerk_id, reservation_id, kind")
         .eq("id", reportId)
         .maybeSingle()
     );
-    const user = report?.student_clerk_id ? await userBy(report.student_clerk_id) : null;
+    const seat =
+      report?.reservation_id && !report.student_clerk_id
+        ? await one<{ clerk_user_id: string | null }>(
+            untypedAdmin()
+              .from("seat_reservations")
+              .select("clerk_user_id")
+              .eq("id", report.reservation_id)
+              .maybeSingle()
+          )
+        : null;
+    const student = report?.student_clerk_id ?? seat?.clerk_user_id;
+    const user = student ? await userBy(student) : null;
     if (!user?.email) return;
     await sendOnce({
       id: "report-refused",
