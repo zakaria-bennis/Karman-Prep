@@ -9,7 +9,7 @@
 // simply shows.
 // On this computer Clerk's form cannot draw (the live keys only work on karmanprep.com), so on the dev server
 // a stand-in with the same parts and the same class names takes its place. It signs nobody in.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useLoopBreaker } from "./use-loop-breaker";
 import type { CountryCode } from "libphonenumber-js";
@@ -221,11 +221,14 @@ export default function CabinStage({
   mode,
   greetings,
   next,
+  others,
 }: {
   mode: "sign-in" | "sign-up";
   greetings: readonly string[];
   /** Where the visitor was going when they were sent here. */
   next?: string;
+  /** The line for a tutor and a school (OtherWays.tsx): on the first step, for a visitor who came on their own. */
+  others?: ReactNode;
 }) {
   useLoopBreaker(next);
   /** The visitor chose email, so Clerk's email field is unfolded. */
@@ -458,6 +461,7 @@ export default function CabinStage({
             {up ? "Sign in" : "Get started"}
           </a>
         </p>
+        {soon && !next && !email ? others : null}
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
 // Get started, at the snowy cabin (CabinStage.tsx). Clerk still makes the account.
 // Every new account starts on the Free plan; paid plans are picked later in Billing.
 import CabinStage from "@/components/auth/CabinStage";
+import { OtherWays } from "@/components/auth/OtherWays";
 import { greetingsFor } from "@/components/auth/greetings";
 import SitePage from "@/components/site/SitePage";
 import { pageMeta } from "@/components/site/meta";
@@ -40,6 +41,7 @@ export default async function Page({
         mode="sign-up"
         greetings={greetingsFor("sign-up", redirect_url)}
         next={redirect_url}
+        others={<OtherWays className="cb-foot cb-others" />}
       />
     </SitePage>
   );

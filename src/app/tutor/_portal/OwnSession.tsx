@@ -5,6 +5,7 @@
 //   AddSession   sets one with a student: the day, the time, how long, and whether it is every week until
 //                the SAT. Both see it, with the link; the status is written from it afterwards. A time the
 //                tutor teaches at already is refused, with the reason, as soon as it is picked (useFits.ts).
+//                With the tutor's plan off it opens on that instead, before anything is filled in.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
@@ -16,6 +17,8 @@ import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { Sheet } from "./Bits";
 import type { Go } from "./go";
 import { actionAddOwnSession } from "./own-session-actions";
+import { PlanOff, planOff } from "./PlanOff";
+import { useTutor } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
 import { useFits, zoneHere } from "./useFits";
@@ -61,6 +64,7 @@ export function AddSession({
   open,
   students,
   start,
+  onGo,
   onClose,
   onAdded,
 }: {
@@ -68,12 +72,23 @@ export function AddSession({
   students: readonly RosterStudent[];
   /** Who is chosen on arrival (clerk id); with one student given, no choice is shown. */
   start?: string;
+  onGo: Go;
   onClose: () => void;
   onAdded?: () => void;
 }) {
+  const off = planOff(useTutor());
   return (
     <Sheet open={open} title="Add a session" onClose={onClose}>
-      {open && (
+      {open && off && (
+        <PlanOff
+          onGo={(to) => {
+            onClose();
+            onGo(to);
+          }}
+          line="You can add sessions once it is."
+        />
+      )}
+      {open && !off && (
         <Fields
           students={students}
           start={start}
