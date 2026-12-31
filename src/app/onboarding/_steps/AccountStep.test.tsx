@@ -21,8 +21,9 @@ const signIn = {
   finalize: vi.fn(),
   emailCode: { sendCode: vi.fn(), verifyCode: vi.fn() },
 };
+const clerk = { loaded: true, isSignedIn: false, addListener: () => () => {} };
 vi.mock("@clerk/nextjs", () => ({
-  useClerk: () => ({ loaded: true, isSignedIn: false }),
+  useClerk: () => clerk,
   useSignIn: () => ({ signIn }),
   useSignUp: () => ({ signUp }),
 }));
