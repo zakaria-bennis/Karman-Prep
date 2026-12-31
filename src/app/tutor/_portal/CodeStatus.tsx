@@ -20,21 +20,24 @@ import {
   startOf,
   type SessionTime,
 } from "@/lib/tutor-portal/code-status";
-import { homeworkIn, mailtoLink, withHomework } from "@/lib/tutor-portal/status";
+import { dueIn, homeworkIn, mailtoLink, withDue, withHomework } from "@/lib/tutor-portal/status";
 import { dueFor } from "@/lib/tutor-portal/tasks";
 import { whyNone } from "@/lib/tutor-portal/no-transcript";
-import type { OwnSent, StudentView } from "@/lib/tutor-portal/types";
+import type { DraftMark, OwnDraft, OwnSent, StudentView } from "@/lib/tutor-portal/types";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { actionAssign } from "./actions";
 import {
   actionKeepCodeDraft,
   actionKeepCodeStatus,
+  actionReopenCodeStatus,
   actionSendCodeStatus,
 } from "./code-status-actions";
 import { askOwnStatus } from "./askStatus";
 import { dayIn, useTutor } from "./tutorData";
 import { NoTranscript } from "./NoTranscript";
 import { SentStatus } from "./SentStatus";
+import { Empty } from "./Bits";
+import { asLeft, nextMark, remember, remembered } from "./statusMemory";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
 
@@ -45,12 +48,16 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Changes are kept this long after the last one. */
 const KEEP_AFTER = 1000;
 const two = (n: number) => String(n).padStart(2, "0");
+const localDay = (at: Date) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+const UNKEPT = "Your changes weren't kept. Check the connection.";
+const SENT_ALREADY = "This status has already been sent.";
+const EDITS_KEPT = { ok: true, text: "Your edits are kept" };
 
 /** The hour just taught: today, starting an hour ago on the hour. */
 function justNow(now = new Date()): SessionTime {
   const at = new Date(now.getTime() - 60 * 60_000);
   return {
-    day: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`,
+    day: localDay(at),
     time: `${two(at.getHours())}:00`,
     minutes: 60,
   };
@@ -60,10 +67,26 @@ function justNow(now = new Date()): SessionTime {
 function timeOf(held: { start: string; minutes: number }): SessionTime {
   const at = new Date(held.start);
   return {
-    day: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`,
+    day: localDay(at),
     time: `${two(at.getHours())}:${two(at.getMinutes())}`,
     minutes: held.minutes,
   };
+}
+
+async function copyNow(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The tutor's words, with the day the homework is due put right when it has passed since they wrote it. */
+function upToDate(words: string, nextAt: string | null): string {
+  const today = localDay(new Date());
+  const said = dueIn(words, today);
+  return said && said < today ? withDue(words, dueFor(nextAt, Date.now())) : words;
 }
 
 /** Choices as pills, any few of them. */
@@ -113,14 +136,19 @@ export function CodeStatus({
   onKept: () => void;
 }) {
   const { name, readOnly } = useTutor();
-  const [held] = useState(() =>
-    asked ? v.code?.held.find((h) => h.id === asked) : v.code?.held.find((h) => !h.went)
-  );
+  const [held] = useState(() => {
+    const all = (v.code?.held ?? []).map(asLeft);
+    return asked ? all.find((h) => h.id === asked) : all.find((h) => !h.went);
+  });
+  /** Words about no session on the Schedule are kept only while this page is open. */
+  const key = held?.id ?? `student:${v.clerkId}`;
+  const [left] = useState(() => (held ? held.draft : (remembered(key) ?? null)));
+  const nextAt = v.next?.at ?? null;
   const [at, setAt] = useState(() => (held ? timeOf(held) : justNow()));
-  /** The tutor's own homework picks; until they touch them, what the written status names, else
-   *  what fits the student's week. */
+  /** The homework ticked by the tutor, or ticked when they first changed a word; until then, what the written
+   *  status names, else what fits the student's week. */
   const [picked, setPicked] = useState<string[] | null>(
-    held?.draft?.homework?.filter((h) => ID_OF.has(h)) ?? null
+    left?.homework?.filter((h) => ID_OF.has(h)) ?? null
   );
   /** What Zoom's transcript wrote. Asked for once, when the session has none yet. */
   const [written, setWritten] = useState<string | null>(held?.written ?? null);
@@ -128,24 +156,30 @@ export function CodeStatus({
   const [unwritten, setUnwritten] = useState(false);
   const [asking, setAsking] = useState(!!held && !held.written && !held.went && !!v.code?.zoom);
   /** The email once the tutor has changed a word of it. */
-  const [own, setOwn] = useState<string | null>(held?.draft?.text ?? null);
+  const [own, setOwn] = useState<string | null>(() => {
+    const words = left?.text ?? null;
+    return words && upToDate(words, nextAt);
+  });
   const [email, setEmail] = useState(v.code?.parentEmail ?? "");
   const [busy, setBusy] = useState(false);
-  /** Homework set from here: never set twice when Send is pressed again after an error. */
-  const [set, setSet] = useState(false);
+  /** The homework set from here, and for when: the same is never set twice when Send is pressed again. */
+  const [set, setSet] = useState<string | null>(null);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   /** It has gone, before this page or from it. */
   const [went, setWent] = useState<OwnSent | null>(held?.went ?? null);
-  /** Copied, or opened in their own email: it stays here to be sent another way, and nothing more is kept. */
-  const out = useRef(false);
+  const unsaved = remembered(key)?.saved === false;
   const [kept, setKept] = useState<{ ok: boolean; text: string } | null>(
-    held?.draft ? { ok: true, text: "Your edits are kept" } : null
+    held?.draft && !unsaved ? EDITS_KEPT : null
   );
+  /** Another page changed the words since this one opened: the tutor says which stay. */
+  const [newer, setNewer] = useState<OwnDraft | null>(null);
   const work = useMemo(() => homeworkFor(v, []), [v]);
-  const homework = useMemo(
-    () => picked ?? (written ? homeworkIn(written) : null) ?? work.picks,
-    [picked, written, work]
-  );
+  const homework = useMemo(() => {
+    // what is set is what the email names, whoever wrote its sentence
+    const named = own === null ? null : homeworkIn(own);
+    if (named?.length) return named;
+    return picked ?? (written ? homeworkIn(written) : null) ?? work.picks;
+  }, [own, picked, written, work]);
   const start = startOf(at);
   const session = useMemo(
     () =>
@@ -162,7 +196,9 @@ export function CodeStatus({
     () => (session ? draftCodeStatus(v, session, name) : null),
     [v, session, name]
   );
-  const due = dueFor(v.next?.at ?? null, Date.now());
+  const due = (own && dueIn(own, localDay(new Date()))) || dueFor(nextAt, Date.now());
+  const setting = JSON.stringify([[...homework].sort(), due]);
+  const isSet = set === setting;
   // the written one's homework sentence always names what is ticked
   const text =
     own ?? (written ? withHomework(written, v.first, homework, due) : (draft?.text ?? ""));
@@ -183,36 +219,93 @@ export function CodeStatus({
   }, [asking, held]);
   // what the tutor changed is kept a moment after they stop, and as they leave
   const mine = JSON.stringify([own, picked]);
-  const saved = useRef(mine);
-  const keep = useRef(() => {});
-  keep.current = () => {
-    if (!held || readOnly || went || out.current || busy || mine === saved.current) return;
+  const saved = useRef(unsaved ? "" : JSON.stringify([left?.text ?? null, left?.homework ?? null]));
+  const seen = useRef<DraftMark | null>(
+    held?.draft?.n ? { by: held.draft.by, n: held.draft.n } : null
+  );
+  /** Saves the words as they are. False when they weren't: nothing is set or sent then. */
+  const save = async (): Promise<boolean> => {
+    if (!held) return true;
     const before = saved.current;
     saved.current = mine;
-    const failed = (text: string) => {
-      if (saved.current === mine) saved.current = before;
-      setKept({ ok: false, text });
-    };
-    actionKeepCodeDraft({
+    const r = await actionKeepCodeDraft({
       studentClerkId: v.clerkId,
       sessionId: held.id,
       text: own,
       homework: picked,
-    }).then(
-      (r) =>
-        r.ok
-          ? setKept(
-              own === null && picked === null ? null : { ok: true, text: "Your edits are kept" }
-            )
-          : failed(r.error),
-      () => failed("Your changes weren't kept. Check the connection.")
-    );
+      mark: nextMark(),
+      seen: seen.current,
+    }).catch(() => ({ ok: false as const, error: UNKEPT }));
+    if (r.ok && !r.value) {
+      const now = remembered(key);
+      // typed on since: those words have a save of their own to come
+      if (now && now.text === own && now.homework === picked) remember(key, { saved: true });
+      setKept(own === null && picked === null ? null : EDITS_KEPT);
+      return true;
+    }
+    if (saved.current === mine) saved.current = before;
+    if (!r.ok) {
+      setKept({ ok: false, text: r.error });
+      return false;
+    }
+    setKept(null);
+    if (r.value && "newer" in r.value) setNewer(r.value.newer);
+    else if (r.value) elsewhere(r.value.sent);
+    return false;
   };
+  /** Another page sent it, or took it out by hand: it shows as it went, with what was typed here beside it. */
+  const elsewhere = (sent: OwnSent) => {
+    // typed on while the save was on its way
+    const typed = remembered(key)?.text ?? own;
+    remember(key, {
+      text: null,
+      homework: null,
+      saved: true,
+      went: sent,
+      reopened: undefined,
+      unsent: typed && typed !== sent.text ? typed : undefined,
+    });
+    setSaid(
+      sent.how === "copy" || sent.how === "mail" ? null : { tone: "done", text: SENT_ALREADY }
+    );
+    setWent(sent);
+    onKept();
+  };
+  const keep = useRef(() => {});
+  keep.current = () => {
+    if (!readOnly && !went && !newer && !busy && mine !== saved.current) void save();
+  };
+  // this page is read once: leaving it and coming back opens what was typed, saved yet or not
+  useEffect(() => {
+    if (readOnly || mine === saved.current) return;
+    remember(key, {
+      text: own,
+      homework: picked,
+      saved: false,
+      seen: [...(remembered(key)?.seen ?? []), ...(seen.current ? [seen.current] : [])],
+    });
+  }, [key, mine, own, picked, readOnly]);
   useEffect(() => {
     const id = window.setTimeout(() => keep.current(), KEEP_AFTER);
     return () => window.clearTimeout(id);
-  }, [mine, busy]);
+  }, [mine, busy, newer]);
   useEffect(() => () => keep.current(), []);
+  const choose = (theirs: boolean) => {
+    if (!newer) return;
+    seen.current = { by: newer.by, n: newer.n };
+    if (theirs) {
+      saved.current = JSON.stringify([newer.text, newer.homework]);
+      setOwn(newer.text);
+      setPicked(newer.homework);
+      setKept(EDITS_KEPT);
+    } else saved.current = "";
+    remember(key, {
+      ...(theirs ? { text: newer.text, homework: newer.homework } : {}),
+      saved: theirs,
+      seen: [...(remembered(key)?.seen ?? []), seen.current],
+    });
+    setNewer(null);
+  };
   // what was said goes when the tutor changes something, not when the page is read again after a send
   useEffect(() => setSaid(null), [own, picked, at, written]);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
@@ -225,25 +318,49 @@ export function CodeStatus({
   };
 
   /** Sets the homework the email names. True once it is set. */
-  const assign = async () => {
-    if (homework.length === 0 || set) return true;
+  const assign = async (how: OwnSent["how"]) => {
+    if (homework.length === 0 || isSet) return true;
     const a = await actionAssign({
       studentClerkId: v.clerkId,
       skillIds: homework.map((h) => ID_OF.get(h)).filter((x): x is string => !!x),
       dueOn: due,
     }).catch(() => null);
-    if (!a?.ok) problem(`${a?.error ?? "The homework wasn't set."} Nothing was sent.`);
-    else setSet(true);
+    if (!a?.ok)
+      problem(
+        `${a?.error ?? "The homework wasn't set."} ${how === "copy" ? "Only the words were copied." : "Nothing was sent."}`
+      );
+    else setSet(setting);
     return !!a?.ok;
   };
   const andHomework = homework.length > 0 ? " The homework is set." : "";
 
+  /** It has gone: this page shows it so, and nothing of it is left to keep. */
+  const gone = (how: OwnSent["how"], said: string) => {
+    const sent = { at: new Date().toISOString(), text, how };
+    remember(key, {
+      text: null,
+      homework: null,
+      saved: true,
+      ...(held ? { went: sent, reopened: undefined } : {}),
+    });
+    setSaid({ tone: "done", text: said });
+    setWent(sent);
+  };
+
+  const tooMany = () => {
+    if (homework.length <= MOST_HOMEWORK) return false;
+    problem(
+      `A status can set ${MOST_HOMEWORK} skills at most, and this one names ${homework.length}.`
+    );
+    return true;
+  };
+
   const send = async () => {
-    if (!draft) return;
+    if (!draft || tooMany()) return;
     // what is on the screen is what goes: a transcript that comes later changes nothing
     setAsking(false);
     setBusy(true);
-    if (await assign()) {
+    if ((await save()) && (await assign("karman"))) {
       const r = await actionSendCodeStatus({
         studentClerkId: v.clerkId,
         email,
@@ -252,53 +369,107 @@ export function CodeStatus({
         sessionId: held?.id,
       }).catch(() => null);
       if (r?.ok) {
-        setSaid({ tone: "done", text: `Sent to ${email.trim()}.${andHomework}` });
-        setWent({ at: new Date().toISOString(), text, how: "karman" });
+        gone("karman", `Sent to ${email.trim()}.${andHomework}`);
         onKept();
-      } else problem(r?.error ?? "It didn't send. Check the connection.");
-    }
-    setBusy(false);
-  };
-
-  const byHand = async (how: "copy" | "mail") => {
-    if (!draft) return;
-    setAsking(false);
-    setBusy(true);
-    if (await assign()) {
-      const went =
-        how === "mail" ||
-        (await navigator.clipboard.writeText(text).then(
-          () => true,
-          () => false
-        ));
-      if (!went) problem("Copying was blocked. Select the words instead.");
-      else {
-        if (how === "mail")
-          window.location.href = mailtoLink(EMAIL.test(email.trim()) ? [email.trim()] : [], {
-            subject: draft.subject,
-            text,
-          });
-        const kept = await actionKeepCodeStatus({
-          studentClerkId: v.clerkId,
-          text,
-          sessionId: held?.id,
-          how,
-        }).catch(() => null);
-        if (kept?.ok) out.current = true;
-        const did = `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework}`;
-        if (kept?.ok) setSaid({ tone: "done", text: did });
-        // it still shows as one to send, so it says why
-        else problem(`${did} ${kept?.error ?? "It wasn't kept here. The copy you have is fine."}`);
-        // either way the homework is set, so the page is read again
-        onKept();
+      } else {
+        problem(r?.error ?? "It didn't send. Check the connection.");
+        // another page sent it: asked again, the server says what went, and this page shows it
+        if (r?.error === SENT_ALREADY) await save();
       }
     }
     setBusy(false);
   };
 
-  if (went) return <SentStatus first={v.first} went={went} said={said?.text} />;
+  const byHand = async (how: "copy" | "mail") => {
+    if (!draft || tooMany()) return;
+    // first, inside the press: Safari allows no copy after a wait
+    const copied = how === "mail" || copyNow(text);
+    setAsking(false);
+    setBusy(true);
+    if (!(await copied)) problem("Copying was blocked. Select the words instead.");
+    else if ((await save()) && (await assign(how))) {
+      if (how === "mail")
+        window.location.href = mailtoLink(EMAIL.test(email.trim()) ? [email.trim()] : [], {
+          subject: draft.subject,
+          text,
+        });
+      const kept = await actionKeepCodeStatus({
+        studentClerkId: v.clerkId,
+        text,
+        sessionId: held?.id,
+        how,
+      }).catch(() => null);
+      const did = `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework}`;
+      if (kept?.ok) gone(how, did);
+      // it still shows as one to send, so it says why
+      else problem(`${did} ${kept?.error ?? "It wasn't kept here. The copy you have is fine."}`);
+      // either way the homework is set, so the page is read again
+      onKept();
+    }
+    setBusy(false);
+  };
 
-  const ready = !!draft && text.trim().length > 0 && !readOnly && !busy;
+  /** Copied or opened in their own email, and never sent. */
+  const reopen = async () => {
+    const words = went?.text ?? "";
+    const mark = nextMark();
+    const r = await actionReopenCodeStatus({
+      studentClerkId: v.clerkId,
+      sessionId: held?.id,
+      text: words,
+      mark,
+    }).catch(() => null);
+    if (!r?.ok) return r?.error ?? "That didn't save. Check the connection.";
+    const homework = homeworkIn(words) ?? [];
+    const typed = remembered(key)?.unsent;
+    seen.current = mark;
+    saved.current = JSON.stringify([words, homework]);
+    remember(key, {
+      text: words,
+      homework,
+      saved: true,
+      went: undefined,
+      reopened: Date.now(),
+      seen: [mark],
+      unsent: undefined,
+    });
+    setOwn(typed ?? upToDate(words, nextAt));
+    // typed on this page before another took it out: the tutor says which stay
+    if (typed) setNewer({ text: words, homework, ...mark });
+    setPicked(homework);
+    // about no session, they live only while this page is open
+    setKept(held ? EDITS_KEPT : null);
+    setSaid(null);
+    setWent(null);
+    onKept();
+    return null;
+  };
+
+  if (asked && !held)
+    return (
+      <section className={`${glass} ${s.panel}`}>
+        <Empty
+          title="This status didn't open"
+          line="Its session is canceled, still to come, or more than two weeks old."
+        />
+      </section>
+    );
+  if (went)
+    return (
+      <SentStatus
+        first={v.first}
+        went={went}
+        said={said?.text}
+        unsent={remembered(key)?.unsent}
+        onReopen={
+          (went.how === "copy" || went.how === "mail") && went.text && !readOnly
+            ? reopen
+            : undefined
+        }
+      />
+    );
+
+  const ready = !!draft && text.trim().length > 0 && !readOnly && !busy && !newer;
   const sends = !!v.code?.sends;
 
   return (
@@ -334,6 +505,17 @@ export function CodeStatus({
               }
             />
           )}
+          {newer && (
+            <div className={st.sendBar}>
+              <Say tone="problem">You changed this status on another page.</Say>
+              <button type="button" className={kit.quiet} onClick={() => choose(true)}>
+                Use those words
+              </button>
+              <button type="button" className={kit.quiet} onClick={() => choose(false)}>
+                Keep these
+              </button>
+            </div>
+          )}
           <textarea
             className={st.words}
             value={text}
@@ -341,7 +523,11 @@ export function CodeStatus({
             aria-busy={asking}
             maxLength={3800}
             readOnly={readOnly || busy}
-            onChange={(e) => setOwn(e.target.value)}
+            onChange={(e) => {
+              // the homework ticked now stays with these words, whatever the student's week says later
+              setPicked(homework);
+              setOwn(e.target.value);
+            }}
           />
           {asking && own === null && (
             <p className={s.quiet} role="status">
@@ -349,7 +535,15 @@ export function CodeStatus({
             </p>
           )}
           {own !== null && (
-            <button type="button" className={s.more} disabled={busy} onClick={() => setOwn(null)}>
+            <button
+              type="button"
+              className={s.more}
+              disabled={busy}
+              onClick={() => {
+                setOwn(null);
+                setPicked(null);
+              }}
+            >
               Undo my changes
             </button>
           )}
@@ -363,7 +557,7 @@ export function CodeStatus({
                 disabled={!ready || !EMAIL.test(email.trim())}
                 onClick={() => void send()}
               >
-                {homework.length > 0 && !set ? "Send and set homework" : "Send"}
+                {homework.length > 0 && !isSet ? "Send and set homework" : "Send"}
               </button>
             )}
             <button
@@ -424,7 +618,7 @@ export function CodeStatus({
                 of={[...new Set([...work.offered.slice(0, SHOW).map((p) => p.skill), ...homework])]}
                 on={homework}
                 most={MOST_HOMEWORK}
-                off={set || busy}
+                off={busy}
                 flip={flipHomework}
               />
             </div>

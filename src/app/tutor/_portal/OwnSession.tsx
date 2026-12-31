@@ -5,8 +5,8 @@
 //   AddSession   sets one with a student: the day, the time, how long, and whether it is every week until
 //                the SAT. Both see it, with the link; the status is written from it afterwards. A time the
 //                tutor teaches at already is refused, with the reason, as soon as it is picked (useFits.ts).
-//                With the tutor's plan off it opens on that instead, before anything is filled in.
 //                With several students it stays open, on the next one with nothing ahead, right after the last.
+//                With the tutor's plan off it opens on that instead, before anything is filled in.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";

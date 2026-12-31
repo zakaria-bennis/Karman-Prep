@@ -248,6 +248,28 @@ export function homeworkIn(text: string): string[] | null {
     .map((k) => k.name);
 }
 
+/** ", due Friday, January 8", as we write it, or "due Jan 8" as a tutor types it. */
+const DUE =
+  /,? due (?:on )?(?:[A-Z][a-z]+, )?([A-Z][a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?(?:, \d{4})?(?=\.$)/;
+
+/** The day the status says its homework is due, "2027-01-08": the one nearest to today. Null when it names none. */
+export function dueIn(text: string, today: string): string | null {
+  const said = DUE.exec(HOMEWORK.exec(text)?.[0] ?? "");
+  if (!said) return null;
+  const now = Date.parse(`${today}T12:00:00Z`);
+  const year = Number(today.slice(0, 4));
+  const days = [year - 1, year, year + 1]
+    .map((y) => Date.parse(`${said[1]} ${said[2]}, ${y} 12:00:00 UTC`))
+    .filter((at) => !Number.isNaN(at))
+    .sort((a, b) => Math.abs(a - now) - Math.abs(b - now));
+  return days.length ? new Date(days[0]).toISOString().slice(0, 10) : null;
+}
+
+/** The status with only the day its homework is due changed. */
+export function withDue(text: string, due: string): string {
+  return text.replace(HOMEWORK, (said) => said.replace(DUE, () => `, due ${dueWords(due)}`));
+}
+
 /** What is improving, what is left, and what it is for. */
 function outlook(i: StatusInput): string {
   const { improving, weak, habit, sat } = i.facts;

@@ -62,6 +62,7 @@ const data = (sessions: TutorSession[]) =>
     classes: [],
     seats: { active: true },
     sessions,
+    seats: null,
   }) as unknown as TutorData;
 
 const hush = { student: false, parents: "off" };

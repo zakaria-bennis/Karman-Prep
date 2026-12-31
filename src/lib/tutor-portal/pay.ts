@@ -18,6 +18,8 @@ export type PayStep =
   | "held"
   /** On its way through Stripe. */
   | "sending"
+  /** In the tutor's Stripe balance: the bank did not take it. */
+  | "stopped"
   | "paid"
   /** No pay record: a class, or a session that was closed before there were any. */
   | "none";
@@ -28,6 +30,7 @@ export const PAY_STEP_WORDS: Record<PayStep, string> = {
   ready: "Ready",
   held: "On hold",
   sending: "On its way",
+  stopped: "Not in your bank",
   paid: "Paid",
   none: "Not in pay yet",
 };
@@ -103,7 +106,8 @@ export function payRows(
           ? computePayout(r.duration_minutes, rate).paidHours
           : Number(r.tutor_hours),
       amount: r.payout_amount === null ? null : Number(r.payout_amount),
-      step: state === "paid" ? "paid" : STEP[state],
+      // "approved" is only ever a payout that reached Stripe and not the bank (payout-actions.ts)
+      step: state === "paid" ? "paid" : r.payout_status === "approved" ? "stopped" : STEP[state],
       missed,
     });
   }
@@ -143,7 +147,7 @@ export interface Payout {
   amount: number;
   sessions: number;
   /** "failed": no money moved, and its sessions can be asked for again. */
-  state: "paid" | "sending" | "failed";
+  state: "paid" | "sending" | "stopped" | "failed";
 }
 
 /** What was paid in each year, the newest first, by the calendar of whoever is reading. */

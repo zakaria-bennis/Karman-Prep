@@ -667,6 +667,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
       joinUrl: s.join,
       status: s.missed ? "no_show" : "scheduled",
       noteSent: s.sent,
+      byHand: s.byHand,
       marked: false,
     })),
     classes: [],

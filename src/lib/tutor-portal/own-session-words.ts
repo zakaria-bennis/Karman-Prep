@@ -3,7 +3,12 @@
 /** Kept in the mail log for each session whose move the family was emailed about, so a cancel right after is told too. */
 export const movedKey = (sessionId: string) => `own-moved:${sessionId}`;
 
-/** Who gets the email. "none": no address is saved. "off": these emails are switched off. */
+/** Emails of one kind (added, canceled, missed) about one student in a day: far more than a full week set one by one,
+ *  and a stop on someone filling an inbox. Past it nothing is sent, and the page says so (own-session-mails.ts). */
+export const MOST_A_DAY = 20;
+
+/** Who gets the email. "none": no address is saved. "off": these emails are switched off, or
+ *  the family had as many today as we send. */
 export interface Hears {
   student: boolean;
   parents: "sent" | "none" | "off";

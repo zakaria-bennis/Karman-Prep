@@ -6,7 +6,12 @@ import { payStateOf } from "@/lib/tutor-pay/rules";
 vi.mock("server-only", () => ({}));
 import { payoutsOf } from "./payouts";
 
-const request = (id: string, status: string, session_ids: string[]) => ({
+const request = (
+  id: string,
+  status: string,
+  session_ids: string[],
+  stripe_transfer_id: string | null = null
+) => ({
   id,
   status,
   session_ids,
@@ -16,6 +21,7 @@ const request = (id: string, status: string, session_ids: string[]) => ({
   net_amount: 98,
   requested_at: "2027-01-05T18:00:00Z",
   paid_at: null,
+  stripe_transfer_id,
 });
 const session = (id: string, payout_status: string, payout_request_id: string | null) => ({
   id,
@@ -37,12 +43,14 @@ it("says what the sessions under it say", async () => {
     session("s3", "pending", null), // looked up, and nothing had moved
     session("s4", "paid", "again"), // the same, and paid by a later request
     session("s5", "requested", "half"),
+    session("s6", "paid", "by-hand"), // refused by the bank, then put right
   ];
   expect(
     await states(
       [
         request("unclear", "failed", ["s1"]),
-        request("no-bank", "failed", ["s2"]),
+        request("no-bank", "failed", ["s2"], "tr_1"),
+        request("by-hand", "failed", ["s6"], "tr_2"),
         request("free", "failed", ["s3", "s4"]),
         request("half", "failed", ["s5", "s3"]),
         request("again", "paid", ["s4"]),
@@ -54,7 +62,8 @@ it("says what the sessions under it say", async () => {
     )
   ).toEqual({
     unclear: "sending",
-    "no-bank": "sending",
+    "no-bank": "stopped",
+    "by-hand": "paid",
     free: "failed",
     half: "sending",
     again: "paid",

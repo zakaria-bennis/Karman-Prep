@@ -38,6 +38,9 @@ export function ownStatuses(sessions: readonly TutorSession[], now: number) {
   };
 }
 
+const wentHow = (x: TutorSession) =>
+  x.byHand === "copy" ? "Copied" : x.byHand === "mail" ? "Opened" : "Sent";
+
 function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
   const data = useTutor();
   const student = useStudentById()(of.studentId);
@@ -59,18 +62,27 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
         <Missed
           of={of}
           student={{ clerkId: student?.clerkId ?? "", first: student?.first ?? of.who }}
-          onSaved={() => undefined}
+          // one they came to after all has a status, which the page was read without
+          onSaved={again}
           onKeep={() => setMissing(false)}
           onDone={close}
         />
       </Sheet>
-      {got.state === "ready" ? (
+      {of.status === "no_show" ? (
+        <section className={`${glass} ${s.panel}`}>
+          <Empty
+            title={`${student?.first ?? of.who} didn't come`}
+            line="A missed session has no status."
+          />
+        </section>
+      ) : got.state === "ready" ? (
         <CodeStatus
+          key={got.view.code?.held.some((h) => h.id === of.id) ? "there" : "not"}
           v={got.view}
           session={of.id}
           onKept={() => {
             again();
-            // the list behind it moves it to Sent
+            // the list behind it moves it to Done
             refresh();
           }}
         />
@@ -111,7 +123,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
   const chosen = open ? sessions.find((x) => x.id === open) : undefined;
   if (chosen) return <One key={chosen.id} of={chosen} onGo={onGo} />;
   const { write, sent } = ownStatuses(sessions, mounted ? Date.now() : 0);
-  const list = (items: TutorSession[], word: string) => (
+  const list = (items: TutorSession[], word: (x: TutorSession) => string) => (
     <ul className={t.rows}>
       {items.map((x) => (
         <li key={x.id}>
@@ -126,7 +138,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
               <When of={x} />
             </span>
             <span className={t.rowEnd}>
-              {word}
+              {word(x)}
               <Chev />
             </span>
           </button>
@@ -156,15 +168,15 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
                 <header>
                   <h2>To send</h2>
                 </header>
-                {list(write, "Ready to review")}
+                {list(write, () => "Ready to review")}
               </>
             )}
             {sent.length > 0 && (
               <>
                 <header>
-                  <h2>Sent</h2>
+                  <h2>Done</h2>
                 </header>
-                {list(sent, "Sent")}
+                {list(sent, wentHow)}
               </>
             )}
           </>

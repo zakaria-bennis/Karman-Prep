@@ -80,6 +80,14 @@ describe("telling the family about a move", () => {
     expect(times()).toEqual(["6:00 to 7:00 PM", "3:00 to 4:00 PM"]);
   });
 
+  it("tells the same move again when it is made again: the provider drops a name used twice", async () => {
+    await tell();
+    await tell();
+    const once = h.send.mock.calls.map((c) => (c[2] as { once: string }).once);
+    expect(once).toHaveLength(4);
+    expect(new Set(once).size).toBe(4);
+  });
+
   it("says so when no parents' address is saved", async () => {
     saved(null);
     expect(await tell()).toEqual({ student: true, parents: "none" });

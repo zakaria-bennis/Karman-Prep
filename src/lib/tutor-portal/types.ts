@@ -68,6 +68,8 @@ export interface TutorSession {
   status: string;
   /** The parents' status went out (a class has none). */
   noteSent: boolean;
+  /** An outside tutor's status they copied, or opened in their own email. */
+  byHand?: "copy" | "mail" | null;
   /** Attendance was taken (a class). */
   marked: boolean;
   /** The tutor asked Karman to move it (a Private session): the time they suggest, and whether Karman
@@ -79,8 +81,13 @@ export interface TutorSession {
   recording?: RecordingView;
 }
 
+/** Which open page saved a draft, and its how-manieth save: a page never writes over words it has not seen. */
+export interface DraftMark {
+  by: string;
+  n: number;
+}
 /** A tutor's changes to a status not sent yet, each null when not touched. */
-export interface OwnDraft {
+export interface OwnDraft extends DraftMark {
   text: string | null;
   homework: string[] | null;
 }

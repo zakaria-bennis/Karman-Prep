@@ -48,6 +48,10 @@ describe("a tutor's pay, session by session", () => {
       "sending"
     );
     expect(payRows(t, [record({ payout_status: "paid" })], 40, true, NOW)[0].step).toBe("paid");
+    // the bank refused it: the money waits in Stripe, and is not on its way
+    expect(payRows(t, [record({ payout_status: "approved" })], 40, true, NOW)[0].step).toBe(
+      "stopped"
+    );
   });
 
   it("counts a session once, however many students sat in it", () => {

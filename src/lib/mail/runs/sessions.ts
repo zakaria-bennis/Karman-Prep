@@ -6,7 +6,7 @@ import "server-only";
  */
 import { closedClassSeats } from "@/lib/plans/class-seat";
 import * as own from "../own-session";
-import { movedKey } from "@/lib/tutor-portal/own-session-words";
+import { MOST_A_DAY, movedKey } from "@/lib/tutor-portal/own-session-words";
 import { sessionAt } from "../session-at";
 import * as say from "../student";
 import { tutorAbsent } from "../tutor-absent";
@@ -27,12 +27,13 @@ import {
   type Reader,
   type Run,
 } from "./kit";
+import { atThoseTimes, startKey } from "./set-again";
 
 const MIN = 60_000;
 /** A press can be taken back: what is undone this soon is never written about. */
 const SETTLE_MS = 10 * MIN;
-/** Of one kind to one student in a day. */
-const MOST_A_DAY = 5;
+/** One added this close to its start can't wait that long: the emails go out every ten minutes. */
+const HURRY_MS = 30 * MIN;
 
 interface Own {
   id: string;
@@ -59,8 +60,7 @@ async function presses({ db, now, since }: Run, stamp: Stamp): Promise<Own[][]> 
       .from("tutor_own_sessions")
       .select(COLUMNS)
       .gte(stamp, from)
-      // a press just made may still be taken back
-      .lte(stamp, stamp === "canceled_at" ? now.toISOString() : ago(now, SETTLE_MS))
+      .lte(stamp, now.toISOString())
       .order(stamp)
       .order("starts_at")
       .order("id")
@@ -71,8 +71,16 @@ async function presses({ db, now, since }: Run, stamp: Stamp): Promise<Own[][]> 
     const key = `${s.tutor_user_id} ${s.student_user_id} ${s[stamp]}`;
     by.set(key, [...(by.get(key) ?? []), s]);
   }
-  return [...by.values()];
+  // a press just made may still be taken back
+  const settled = now.getTime() - SETTLE_MS;
+  return [...by.values()].filter(
+    ([s]) =>
+      stamp === "canceled_at" ||
+      Date.parse(s[stamp]!) <= settled ||
+      (stamp === "created_at" && hurried(s))
+  );
 }
+const hurried = (s: Own) => Date.parse(s.starts_at) - Date.parse(s.created_at) <= HURRY_MS;
 
 /** The presses to write about: a tutor trying things out doesn't fill an inbox. One with that many about the same
  *  student in the day before it is dropped for good: what came before it never changes, so it isn't sent the next day. */
@@ -89,25 +97,47 @@ function capped(all: Own[][], stamp: Stamp, since: string): Own[][] {
   });
 }
 
-/** Which of these the family was already written to about: a move is told at once (own-session-told.ts), and a
- *  reminder may have gone out. */
-async function alreadyTold({ db }: Run, ids: readonly string[]): Promise<Set<string>> {
+/** Those of these sessions the family was already told have moved (own-session-told.ts). */
+async function movesTold({ db }: Run, ids: readonly string[]): Promise<Set<string>> {
   const out = new Set<string>();
-  for (const part of slices(ids)) {
-    const [moved, reminded] = await Promise.all([
-      rows<{ key: string }>(db.from("mail_log").select("key").in("key", part.map(movedKey))),
-      rows<{ item: string }>(
-        db
-          .from("session_reminder_log")
-          .select("item")
-          .in(
-            "item",
-            part.map((id) => `own:${id}`)
-          )
-      ),
-    ]);
-    for (const r of moved) out.add(r.key.slice(movedKey("").length));
-    for (const r of reminded) out.add(r.item.slice("own:".length));
+  for (const part of slices(ids))
+    for (const r of await rows<{ key: string }>(
+      db.from("mail_log").select("key").in("key", part.map(movedKey))
+    ))
+      out.add(r.key.slice(movedKey("").length));
+  return out;
+}
+
+/** What an "added" is about; its key in the mail log starts with it (post.ts). */
+const addedAbout = (s: Own) => `${s.student_user_id}:${s.created_at}`;
+
+/** Which of these the reader was already written to about: that it moved, a reminder, or, for one added just before
+ *  it started, that it was added. */
+async function alreadyTold(run: Run, of: readonly Own[], to: "student" | "parent") {
+  const { db } = run;
+  const ids = of.map((s) => s.id);
+  const out = await movesTold(run, ids);
+  for (const part of slices(ids))
+    for (const r of await rows<{ item: string }>(
+      db
+        .from("session_reminder_log")
+        .select("item")
+        .in(
+          "item",
+          part.map((id) => `own:${id}`)
+        )
+    ))
+      out.add(r.item.slice("own:".length));
+  for (const about of new Set(of.filter((s) => !out.has(s.id)).map(addedAbout))) {
+    const went = await rows(
+      db
+        .from("mail_log")
+        .select("key")
+        .like("key", `${to}/own-added:${about}:%`)
+        .eq("status", "sent")
+        .limit(1)
+    );
+    if (went.length) for (const s of of) if (addedAbout(s) === about) out.add(s.id);
   }
   return out;
 }
@@ -215,27 +245,36 @@ const soon = (s: Own) => Date.parse(s.canceled_at!) - Date.parse(s.created_at) <
 const ownAdded =
   (to: "student" | "parent"): Reader =>
   async (run) => {
-    const now = run.now.toISOString();
     // one taken back at once counts for nothing
     const kept = (await presses(run, "created_at")).filter((press) =>
       press.some((s) => !s.canceled_at || !soon(s))
     );
-    const all = capped(kept, "created_at", run.since)
-      .map((press) => press.filter((s) => !s.canceled_at && s.starts_at > now))
-      .filter((press) => press.length > 0);
-    return each(
+    const due = capped(kept, "created_at", run.since);
+    // the email about a move gave the new time already: "it is set" after it would be old news
+    const moved = await movesTold(
       run,
-      all,
-      to,
-      (s) => `${s.student_user_id}:${s.created_at}`,
-      (p, press, zone, near) =>
-        own.ownAdded({
-          ...p,
-          weeks: press.length,
-          last: sessionAt(new Date(press.at(-1)!.starts_at), endOf(press.at(-1)!), zone, near).day,
-          joinUrl: press[0].join_url,
-          url: links.student(),
-        })
+      due.flat().map((s) => s.id)
+    );
+    const all = due
+      .map((press) =>
+        press.filter(
+          (s) =>
+            !s.canceled_at &&
+            !moved.has(s.id) &&
+            // ahead when it was added, and not over yet
+            Date.parse(s.starts_at) > Date.parse(s.created_at) &&
+            endOf(s) > run.now
+        )
+      )
+      .filter((press) => press.length > 0);
+    return each(run, all, to, addedAbout, (p, press, zone, near) =>
+      own.ownAdded({
+        ...p,
+        weeks: press.length,
+        last: sessionAt(new Date(press.at(-1)!.starts_at), endOf(press.at(-1)!), zone, near).day,
+        joinUrl: press[0].join_url,
+        url: links.student(),
+      })
     );
   };
 
@@ -243,10 +282,7 @@ const ownCanceled =
   (to: "student" | "parent"): Reader =>
   async (run) => {
     const gone = await presses(run, "canceled_at");
-    const told = await alreadyTold(
-      run,
-      gone.flat().flatMap((s) => (soon(s) ? [s.id] : []))
-    );
+    const told = await alreadyTold(run, gone.flat().filter(soon), to);
     const all = gone
       .map((press) =>
         press.filter(
@@ -256,9 +292,26 @@ const ownCanceled =
         )
       )
       .filter((press) => press.length > 0);
+    // set again at the same time, or set again and canceled again: only what is so now is news
+    const live = (await atThoseTimes(run.db, all.flat())).filter((s) => !s.canceled_at);
+    const again = new Set(live.map(startKey));
+    // one just set again may still be taken back, and a press is told once: all of it waits until that is settled
+    const settled = run.now.getTime() - SETTLE_MS;
+    const fresh = new Set(live.filter((s) => Date.parse(s.created_at) > settled).map(startKey));
+    const last = new Map<string, Own>();
+    for (const s of all.flat())
+      if (
+        Date.parse(s.canceled_at!) >=
+        Date.parse(last.get(startKey(s))?.canceled_at ?? s.canceled_at!)
+      )
+        last.set(startKey(s), s);
+    const news = capped(all, "canceled_at", run.since)
+      .filter((press) => !press.some((s) => fresh.has(startKey(s))))
+      .map((press) => press.filter((s) => !again.has(startKey(s)) && last.get(startKey(s)) === s))
+      .filter((press) => press.length > 0);
     return each(
       run,
-      capped(all, "canceled_at", run.since),
+      news,
       to,
       (s) => `${s.student_user_id}:${s.canceled_at}`,
       (p, press) => own.ownCanceled({ ...p, later: press.length - 1, url: links.student() })
