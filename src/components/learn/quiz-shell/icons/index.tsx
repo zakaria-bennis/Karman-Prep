@@ -192,15 +192,6 @@ export function CloseIcon(p: IconProps) {
   );
 }
 
-export function CalculatorIcon(p: IconProps) {
-  return (
-    <Svg {...p}>
-      <rect x="5" y="3" width="14" height="18" rx="2" />
-      <path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" />
-    </Svg>
-  );
-}
-
 export function ReferenceIcon(p: IconProps) {
   return (
     <Svg {...p}>

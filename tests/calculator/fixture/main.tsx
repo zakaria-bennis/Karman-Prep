@@ -3,16 +3,17 @@ import type { CatalogSkill } from "../../../src/data/curriculum/skill-catalog";
 import type { CatalogStudentSession } from "../../../src/lib/catalog-practice/student-entry";
 import { catalogQuestions, catalogSession } from "./catalog-actions";
 import { createRoot } from "react-dom/client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ThemeProvider, useTheme } from "../../../src/components/shared/ThemeProvider";
 import { QuizProvider } from "../../../src/contexts/QuizContext";
 import QuizEngine from "../../../src/components/learn/QuizEngine";
 import type { MappedNode } from "../../../src/components/learn/mapped-node";
 import DiagnosticClient from "../../../src/components/diagnostic/DiagnosticClient";
 import type { DiagnosticQuestion } from "../../../src/components/diagnostic/diagnostic-question";
-import DailyChallenge from "../../../src/components/learn/DailyChallenge";
+import { QuizShell } from "../../../src/components/learn/quiz-shell/QuizShell";
+import { modeFor } from "../../../src/lib/quiz/mode";
+import type { StudentQuizQuestion } from "../../../src/types/quiz";
 import LearnLayout from "../../../src/components/learn/LearnLayout";
-import type { DailySlot } from "../../../src/lib/daily-challenge/server";
 import { calculatorWindowStore } from "../../../src/components/calculator/calculator-window-store";
 import "../../../src/app/globals.css";
 import { themeStyleSheet } from "../../../src/lib/themes/palettes";
@@ -54,40 +55,35 @@ const questions: DiagnosticQuestion[] = Array.from({ length: 3 }, (_, i) => ({
   correct: "A",
   explanation: "Synthetic calculator fixture.",
 }));
-/** The Challenge question opens full screen on a tap; the specs start with it open. */
-function useOpenDaily() {
-  useEffect(() => {
-    if (flow !== "daily") return;
-    const open = () =>
-      [...document.querySelectorAll("button")]
-        .find((b) => /^Answer the (Math|Reading & Writing) challenge$/.test(b.textContent ?? ""))
-        ?.click();
-    const t = setTimeout(open, 0);
-    return () => clearTimeout(t);
-  }, []);
+/** One question alone in the quiz shell, as a Challenge question opens. No answer is ever sent. */
+function DailyQuestion() {
+  const none = () => undefined;
+  const question = twoTableQuestions
+    ? TRANSFER_TWO_TABLES_DAILY_QUESTION
+    : tableQuestions
+      ? TRANSFER_TABLES_DAILY_QUESTION
+      : transferQuestions
+        ? TRANSFER_DAILY_QUESTION
+        : catalogQuestions[0];
+  return (
+    <QuizShell
+      mode={modeFor("daily", { hasTutor: false })}
+      questions={[question as unknown as StudentQuizQuestion]}
+      attemptKey="daily-2026-10-16"
+      index={0}
+      section="Challenge question"
+      reviews={{}}
+      hasCalculator
+      onNavigate={none}
+      onSubmit={none}
+      onFinish={none}
+      onExit={none}
+    />
+  );
 }
 function Flow({ session }: { session: number }) {
-  useOpenDaily();
   return flow === "daily" ? (
-    <DailyChallenge
-      math={
-        {
-          state: "ready",
-          value: {
-            day: "2026-10-16",
-            subject: "math",
-            question: twoTableQuestions
-              ? TRANSFER_TWO_TABLES_DAILY_QUESTION
-              : tableQuestions
-                ? TRANSFER_TABLES_DAILY_QUESTION
-                : transferQuestions
-                  ? TRANSFER_DAILY_QUESTION
-                  : catalogQuestions[0],
-          },
-        } as DailySlot
-      }
-      reading={{ state: "empty" }}
-    />
+    <DailyQuestion />
   ) : flow === "catalog" ? (
     <CatalogPractice
       skill={

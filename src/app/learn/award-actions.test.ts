@@ -1,5 +1,5 @@
-// The daily question and the strategy quiz, through their real actions against an in-memory
-// database: who may earn, how often, and from what. Synthetic students only.
+// The strategy quiz, through its real action against an in-memory database: who may earn, how often, and
+// from what. Synthetic students only.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 
@@ -33,15 +33,6 @@ vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: t.who }
 vi.mock("@/lib/supabase/queries/admin", () => ({
   fetchUserRole: async (id: string) => t.roles[id] ?? null,
 }));
-// grading is daily-challenge/server.ts's own test; here an "A" is right, on a hard question
-vi.mock("@/lib/daily-challenge/server", () => ({
-  reviewDailyAnswer: async (_s: string, _d: string, _q: string, answer: string) => ({
-    review: { isCorrect: answer === "A", correct_answer: "A", studentAnswer: answer, points: 0 },
-    difficulty: 6,
-    skillId: null,
-  }),
-  loadDailySlot: vi.fn(),
-}));
 // a two-question strategy quiz: A then B
 vi.mock("@/lib/lessons", () => ({
   STRATEGY_QUIZ_MAX: 5,
@@ -51,23 +42,8 @@ vi.mock("@/lib/lessons", () => ({
   ],
 }));
 
-import { isClose } from "@/lib/quiz-session";
-import { actionReviewDailyAnswer } from "./daily-challenge-actions";
 import { actionFinishStrategy } from "./play-actions";
 
-const DAY = new Date().toISOString().slice(0, 10);
-const answer = async (a: string, subject = "math") => {
-  const result = await actionReviewDailyAnswer({
-    subject,
-    day: DAY,
-    questionId: "00000000-0000-4000-8000-000000000001",
-    answer: a,
-  });
-  if (isClose(result)) throw new Error("handed back as close");
-  return result;
-};
-const points = () =>
-  (t.tables.student_point_awards ?? []) as { student_id: string; points: number }[];
 const coins = () => (t.tables.student_coin_awards ?? []) as { student_id: string; coins: number }[];
 const strategy = async (answers: (string | null)[], ask?: string) => {
   const r = await actionFinishStrategy({ skillId: "rw-main-idea", answers, ask });
@@ -80,42 +56,6 @@ beforeEach(() => {
   t.roles = { synthetic_a: "student", synthetic_b: "student", synthetic_parent: "parent" };
   t.who = "synthetic_a";
   t.daysUnread = false;
-});
-
-describe("the daily question's points", () => {
-  it("wrong, then the shown right answer: nothing", async () => {
-    expect((await answer("B")).points).toBe(0);
-    expect((await answer("A")).points).toBe(0);
-    expect(points()).toEqual([]);
-  });
-  it("right once pays once; again pays nothing", async () => {
-    expect((await answer("A")).points).toBe(15);
-    expect((await answer("A")).points).toBe(0);
-    expect(points()).toHaveLength(1);
-  });
-  it("two right answers sent at once pay once", async () => {
-    const both = await Promise.all([answer("A"), answer("A")]);
-    expect(both.map((r) => r.points).sort()).toEqual([0, 15]);
-    expect(points()).toHaveLength(1);
-  });
-  it("two students on the same day are both paid", async () => {
-    expect((await answer("A")).points).toBe(15);
-    t.who = "synthetic_b";
-    expect((await answer("A")).points).toBe(15);
-    expect(
-      points()
-        .map((p) => p.student_id)
-        .sort()
-    ).toEqual(["synthetic_a", "synthetic_b"]);
-  });
-  it("a parent or a signed-out visitor gets the review and nothing else", async () => {
-    t.who = "synthetic_parent";
-    expect((await answer("A")).points).toBe(0);
-    t.who = null;
-    expect((await answer("A")).points).toBe(0);
-    expect(points()).toEqual([]);
-    expect(t.tables.daily_challenge_answers ?? []).toEqual([]);
-  });
 });
 
 describe("the strategy quiz's coins", () => {

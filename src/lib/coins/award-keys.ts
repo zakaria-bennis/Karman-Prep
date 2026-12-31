@@ -26,9 +26,3 @@ export const strategyCoinKey = (clerkId: string, skillId: string, day: string): 
  *  (skills/ids72.ts currentSkillId), so a skill that ends never leaves a second one to be paid for. */
 export const firstTryCoinKey = (clerkId: string, skillId: string): string =>
   `first-try:${currentSkillId(skillId)}:${clerkId}`;
-
-/** The daily question's points: once a subject a day per student. Only the student's first answer
- *  of the day can earn (daily-challenge-actions.ts), and a student paid under the old shape already
- *  holds that answer, so this key needs no old-shape check. */
-export const dailyPointKey = (clerkId: string, day: string, subject: string): string =>
-  `daily:${day}:${subject}:${clerkId}`;

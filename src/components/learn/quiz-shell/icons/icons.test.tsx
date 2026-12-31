@@ -17,7 +17,6 @@ const names = [
   "TrashIcon",
   "NoteIcon",
   "CloseIcon",
-  "CalculatorIcon",
   "ReferenceIcon",
   "MoreIcon",
   "ClockIcon",

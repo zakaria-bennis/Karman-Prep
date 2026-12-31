@@ -10,7 +10,7 @@
  */
 import type { ProgressAnswer } from "./progress";
 import { activeSeconds } from "@/lib/student/progress";
-import { centralDay } from "@/lib/dates/test-day";
+import { dayKey } from "@/lib/student/streak";
 
 export type ExamResponseRow = {
   sitting_id: string;
@@ -74,9 +74,9 @@ export function challengeCounted(rows: readonly ChallengeRow[]): ProgressAnswer[
   }));
 }
 
-/** The Central days with a challenge answered. The stored `day` is the challenge's own day, which
+/** The days with a challenge answered, where the student is (`zone`). The stored `day` is the challenge's own day, which
  *  was the UTC day until 2026-12-18 (it turned at 6 pm Central); Progress dates by when the answer
  *  was given, which is right for the old rows and the new. */
-export const challengeDaysCentral = (rows: readonly ChallengeRow[]): string[] => [
-  ...new Set(rows.map((r) => (r.answered_at ? centralDay(Date.parse(r.answered_at)) : r.day))),
+export const challengeDays = (rows: readonly ChallengeRow[], zone?: string): string[] => [
+  ...new Set(rows.map((r) => (r.answered_at ? dayKey(r.answered_at, zone) : r.day))),
 ];

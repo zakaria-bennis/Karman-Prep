@@ -10,7 +10,6 @@ import type { LevelChange } from "./LevelBanner";
 import { LevelCheckReport } from "./LevelCheckReport";
 import { SetEnd } from "./SetScreens";
 import { TestReport } from "./TestReport";
-import { TrialEnd } from "./TrialEnd";
 import type { ShellUser } from "./types";
 import s from "./flows.module.css";
 
@@ -121,7 +120,5 @@ export function RunEnd({
   if (run.kind === "diagnostic")
     return <LevelCheckReport user={user} run={run} exitHref={exitHref} keep />;
   if (run.kind === "full-test") return <TestReport user={user} run={run} exitHref={exitHref} />;
-  if (run.kind === "time-trial")
-    return <TrialEnd user={user} run={run} exitHref={exitHref} nextHref={againHref ?? exitHref} />;
   return <SetEnd run={run} exitHref={exitHref} lessonHref={lessonHref} againHref={againHref} />;
 }

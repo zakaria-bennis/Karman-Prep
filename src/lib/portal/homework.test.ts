@@ -42,6 +42,16 @@ describe("workOf", () => {
   });
 });
 
+describe("the student's own midnight", () => {
+  it("keeps the teacher's due day, and puts what is done on the day it was done there", () => {
+    const due = item({ dueAt: "2026-11-24T05:30:00Z" });
+    expect(workOf(due, "2026-11-23", "America/New_York")?.from).toBe(0);
+    const done = item({ state: "done", completedAt: "2026-11-24T07:00:00Z" });
+    expect(workOf(done, "2026-11-23", "America/Los_Angeles")?.from).toBe(0);
+    expect(workOf(done, "2026-11-24")?.from).toBe(0);
+  });
+});
+
 describe("waitingToday: a teacher's work shows before its day", () => {
   const today = "2026-12-22";
   const school = (key: string, over: Partial<StudentHomeworkItem>) =>

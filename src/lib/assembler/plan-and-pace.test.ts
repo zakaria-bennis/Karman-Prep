@@ -36,12 +36,8 @@ vi.mock("react", async (real) => ({
   cache: <T>(f: T) => f,
 }));
 
-const {
-  actionAnswerRunQuestion,
-  actionOpenDailyTen,
-  actionStartTimeTrial,
-  actionSubmitRunSection,
-} = await import("@/app/learn/quiz-run-actions");
+const { actionAnswerRunQuestion, actionOpenDailyTen, actionSubmitRunSection } =
+  await import("@/app/learn/quiz-run-actions");
 const { actionStartSkillSet, actionStartTrial } = await import("@/app/learn/play-actions");
 const { actionStartQuiz } = await import("@/app/learn/quiz-actions");
 const { getUsage } = await import("@/lib/plans");
@@ -75,9 +71,10 @@ beforeEach(() => {
     db.tables[t] = [];
 });
 
-async function start(section = "math") {
-  const started = await actionStartTimeTrial({ section });
-  return started.ok ? (started.value as RunView) : null;
+async function start(subject: "math" | "reading" = "math") {
+  const section = subject === "math" ? "Math" : "Reading and Writing";
+  const started = await actionStartTrial({ scope: { kind: "section", section } });
+  return started.ok ? (started.value.view as RunView) : null;
 }
 const handIn = (view: RunView) =>
   actionSubmitRunSection({
@@ -204,7 +201,9 @@ describe("time trials", { timeout: 60_000 }, () => {
       limit: true,
       error: expect.stringMatching(/^You have 1 free question left/),
     };
-    expect(await actionStartTimeTrial({ section: "math" })).toMatchObject(said);
+    expect(await actionStartTrial({ scope: { kind: "section", section: "Math" } })).toMatchObject(
+      said
+    );
     expect(
       await actionStartTrial({ scope: { kind: "skill", skillId: mathSkills[0] } })
     ).toMatchObject(said);
@@ -212,8 +211,12 @@ describe("time trials", { timeout: 60_000 }, () => {
 
   it("are graded for a student who sits many, and not at a pace nobody could sit", async () => {
     onPro();
-    for (let round = 0; round < TRIAL_PACE.finished; round++)
+    for (let round = 0; round < TRIAL_PACE.finished; round++) {
       expect((await handIn((await start())!)).ok).toBe(true);
+      // a few minutes apart: starting many at once has its own limit (PACE.starts)
+      for (const run of db.tables.quiz_runs as Record<string, unknown>[])
+        run.started_at = new Date(Date.now() - 5 * 60_000).toISOString();
+    }
     expect(await handIn((await start())!)).toMatchObject({
       ok: false,
       error: "That was very fast. Take a minute, then carry on.",

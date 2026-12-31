@@ -190,7 +190,6 @@ async function loadChild(
   if (!studentCtx) return null;
   const failed = new Set<ChildPart>();
   const lost = (part: ChildPart) => () => failed.add(part);
-  const today = dayKey(now.getTime());
   const [data, sessions, notes, thread, letters, writesTo, chat, parents, moves, ask, paused] =
     await Promise.all([
       loadPortalData(studentCtx),
@@ -244,6 +243,9 @@ async function loadChild(
   const guaranteed = isPromisePlan(planId);
   const nowMs = now.getTime();
 
+  // the day the student's own pages count to: a parent and their child see the same list
+  const today = data.student.today ?? dayKey(nowMs);
+  const zone = data.today.own?.zone;
   // the student's record, as their Progress page has it, with every answer left out: a day's counts
   // only (questions, how many were right, minutes), which the Day page shows the parent already. Its
   // today is the server's, so the practice line dates its days as the student's own page does.
@@ -326,8 +328,8 @@ async function loadChild(
       const begun = names.filter((n) => data.skills[n]?.tried && !data.skills[n].level).length;
       return { section, levels, begun };
     }),
-    raised: raised(moves, (name) => data.skills[name]?.level),
-    proficient: proficientEachDay(moves, proficientNow, today, s.days + 1),
+    raised: raised(moves, (name) => data.skills[name]?.level, zone),
+    proficient: proficientEachDay(moves, proficientNow, today, s.days + 1, zone),
     working: working.map((name) => ({ name, means: MEANS.get(name) ?? "" })),
     exam: data.homework?.plan?.examDue
       ? { due: data.homework.plan.examDue, name: maybeExamName(data.homework.plan.examForm) }

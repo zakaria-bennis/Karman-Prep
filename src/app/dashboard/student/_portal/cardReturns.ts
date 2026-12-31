@@ -69,8 +69,11 @@ export interface Returns {
 }
 
 export function useReturns(): Returns {
-  const real = !!usePortalData();
-  const [today] = useState(() => dayKey(new Date()));
+  const data = usePortalData();
+  const real = !!data;
+  // the student's own day, by which the plan counts the cards that are back
+  const zone = data?.today.own?.zone;
+  const [today] = useState(() => dayKey(new Date(), zone));
   const [states, setStates] = useState<CardStates | null>(null);
   const [account, setAccount] = useState<Returns["account"]>(real ? "reading" : "read");
   const who = useRef(NOBODY);

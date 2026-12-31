@@ -16,15 +16,17 @@ import { homeworkOf, type homeworkReads, type RealHomework } from "./homework";
 export const planAnswers = (
   db: SupabaseClient,
   clerkId: string,
-  rows: Pick<StudentRows, "runAnswers" | "examAnswers" | "challenges">,
+  rows: Pick<StudentRows, "runAnswers" | "examAnswers" | "challenges" | "account">,
   nowMs: number
 ) =>
   quiet(
-    loadPlanAnswers(db, clerkId, planSince(nowMs), {
-      quiz: rows.runAnswers,
-      exam: rows.examAnswers,
-      challenge: rows.challenges,
-    })
+    loadPlanAnswers(
+      db,
+      clerkId,
+      planSince(nowMs),
+      { quiz: rows.runAnswers, exam: rows.examAnswers, challenge: rows.challenges },
+      rows.account.then((a) => a.time_zone)
+    )
   );
 
 /** What a Cohort student did on their own plan, once the class's homework has taken over (study-plan/kept.ts). */
@@ -32,10 +34,16 @@ export const ownDone = (
   account: { study_plan_days: readonly StoredDay[] } | null,
   runs: readonly PlanRunRow[],
   begun: BegunMap,
-  nowMs: number
+  nowMs: number,
+  zone: string
 ) =>
   account
-    ? keptPieces(account.study_plan_days, planRuns(runs, planSince(nowMs)), begun, dayKey(nowMs))
+    ? keptPieces(
+        account.study_plan_days,
+        planRuns(runs, planSince(nowMs), zone),
+        begun,
+        dayKey(nowMs, zone)
+      )
     : [];
 
 type Reads = Awaited<ReturnType<typeof homeworkReads>>;
@@ -45,8 +53,8 @@ type Reads = Awaited<ReturnType<typeof homeworkReads>>;
 export const hasStudyPlan = (planId: string) => ["pro", "free", "practice"].includes(planId);
 
 /** The minutes of a day the class's homework takes, for the plan to leave free; none without a class. */
-export const besideClass = (set: Promise<Reads> | null, nowMs: number) =>
-  set?.then(({ items }) => classMinutes(items, dayKey(nowMs)));
+export const besideClass = (set: Promise<Reads> | null, nowMs: number, zone: string) =>
+  set?.then(({ items }) => classMinutes(items, dayKey(nowMs, zone), zone));
 
 /** The class's homework, then the plan's own tasks, then anything else that was set. */
 export async function withSetWork(
@@ -54,13 +62,14 @@ export async function withSetWork(
   set: Promise<Reads> | null,
   done: { dailyDone: boolean; challengeDone: boolean },
   nowMs: number,
+  zone: string,
   /** Something the plan needs could not be read. */
   unread: boolean,
   /** A Cohort student's, for the classes ahead. */
   calendar: CalendarData | null = null
 ): Promise<RealHomework> {
   const reads = await set;
-  const given = reads && homeworkOf(reads, calendar, done, 0, nowMs);
+  const given = reads && homeworkOf(reads, calendar, done, 0, nowMs, zone);
   const work = given?.work ?? [];
   return {
     ...made,
@@ -68,7 +77,7 @@ export async function withSetWork(
     examOpensOn: given?.examOpensOn ?? null,
     work: [...work.filter((w) => w.className), ...made.work, ...work.filter((w) => !w.className)],
     // the class's exam is the student's next one: never two
-    ...(made.plan && reads && classExamWaits(reads.items, dayKey(nowMs))
+    ...(made.plan && reads && classExamWaits(reads.items, dayKey(nowMs, zone))
       ? { plan: { ...made.plan, examDue: null } }
       : {}),
     ...(given?.failed || unread ? { failed: true } : {}),

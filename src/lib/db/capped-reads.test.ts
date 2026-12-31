@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase/server", async () => {
   return { createAdminClient: () => mem(t.tables).client };
 });
 
-import { challengeCrowd, challengeStats } from "@/lib/daily-ten/challenge";
+import { challengeCrowd } from "@/lib/daily-ten/challenge";
 
 const DAY = "2026-12-04";
 const QID = "00000000-0000-4000-8000-000000000001";
@@ -33,7 +33,6 @@ describe("reads past 1,000 rows", () => {
       is_correct: i >= 1000,
       active_ms: 30_000,
     }));
-    expect(await challengeStats(DAY, "math", QID)).toEqual({ answered: 1500, right: 500 });
     const crowd = await challengeCrowd(DAY, "math", QID);
     expect(crowd?.players).toBe(1500);
   });

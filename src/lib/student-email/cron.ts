@@ -81,7 +81,7 @@ export const studentEmailDeps: StudentEmailDeps = {
       loadPortalData(ctx, undefined, { sittings: "none" }),
       readMoves(untypedAdmin(), student.clerkId),
     ]);
-    return studentEmail(data, dayKey(now.getTime()), runs);
+    return studentEmail(data, data.student.today ?? dayKey(now.getTime()), runs);
   },
   async send(student, email) {
     const { FROM, resend } = await import("@/lib/integrations/resend/client");

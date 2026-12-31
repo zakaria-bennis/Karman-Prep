@@ -11,7 +11,7 @@
  *   predictionOf  none before two exams, then the latest; and the points since the first
  */
 import type { Exam } from "@/app/dashboard/student/_portal/progressData";
-import { centralDay } from "@/lib/dates/test-day";
+import { dayKey } from "@/lib/student/streak";
 import { mendedOf } from "@/lib/exams/held";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
@@ -116,12 +116,17 @@ export function levelCheckScores(
   ];
 }
 
-/** Oldest first, up to today, one a Central day: of two on one day the later one stands. */
-export function examDays<T extends { at: string }>(exams: readonly T[], nowMs: number): T[] {
-  const today = centralDay(nowMs);
+/** Oldest first, up to today, one a day: of two on one day the later one stands. A Central day, so every portal
+ *  gives a student one prediction; the student's own (`zone`) for the days of their Progress. */
+export function examDays<T extends { at: string }>(
+  exams: readonly T[],
+  nowMs: number,
+  zone?: string
+): T[] {
+  const today = dayKey(nowMs, zone);
   const by = new Map<string, T>();
   for (const e of [...exams].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
-    const day = centralDay(Date.parse(e.at));
+    const day = dayKey(e.at, zone);
     if (day <= today) by.set(day, e);
   }
   return [...by.values()];
