@@ -71,7 +71,6 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
   site("refunds", "Refunds", "/refunds", "/refunds"),
   site("cookies", "Cookies", "/cookies", "/cookies"),
   site("missing", "Page not found", "/this-page-does-not-exist", "/[...missing]"),
-  site("preview-home", "Next home page (preview)", "/preview/home", "/preview/home"),
   {
     id: "site.coming-soon",
     area: "site",

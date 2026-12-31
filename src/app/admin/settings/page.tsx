@@ -32,6 +32,8 @@ const TOOLS: Array<[string, string, string]> = [
   ["/admin/questions/inspect", "Question inspector", "Audit findings, one question in depth"],
   ["/admin/questions/review", "Imported questions", "Questions waiting after an import"],
   ["/admin/questions/import", "Import", "Add questions from a file"],
+  ["/admin/jobs", "Uploaded files", "How far each uploaded file is"],
+  ["/admin/pdf-pipeline/jobs", "Import runs", "What each run found and kept"],
   ["/admin/curriculum", "Curriculum", "Lessons, videos and questions by node"],
 ];
 
