@@ -26,6 +26,7 @@ import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed } from "./paged";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
+import { payoutsOf } from "./payouts";
 import { payRows, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
@@ -286,6 +287,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const cohortIds = scope.cohorts.map((c) => c.id);
   const from = new Date(nowMs - 95 * DAY).toISOString();
   const to = new Date(nowMs + 35 * DAY).toISOString();
+  const payouts = payoutsOf(d, caller.userId);
   const [students, members, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
       people(scope.studentClerkIds, "clerk_id"),
@@ -488,6 +490,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     setup,
     pay: {
       rate,
+      payouts: await payouts,
       rows: payRows(
         [
           ...bookings.map((b) => ({

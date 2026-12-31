@@ -1,6 +1,6 @@
 "use client";
 
-// Pay: what can be paid out now, and every session of the last three months with where its pay
+// Pay: what can be paid out now, the payouts already sent, and every session of the last three months with where its pay
 // stands (src/lib/tutor-portal/pay.ts). A session's pay is made by sending its status, so one still
 // owed says so and opens it. Payouts are set up in Account.
 import { useEffect, useRef, useState } from "react";
@@ -13,17 +13,12 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { PAY_STEP_WORDS, payAt, payMonths, type PayRow } from "@/lib/tutor-portal/pay";
 import { Empty, Head } from "./Bits";
 import type { Go } from "./go";
+import { money } from "./money";
+import { Payouts } from "./Payouts";
 import { actionPayOut } from "./payout-actions";
 import { clock, useTutor } from "./tutorData";
 import s from "./pay.module.css";
 import t from "./tutor.module.css";
-
-const money = (n: number) =>
-  n.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
-  });
 
 /** What a refused payout means, in plain words. */
 const WHY: Record<string, string> = {
@@ -100,54 +95,57 @@ export default function Pay({ onGo }: { onGo: Go }) {
     <div className={t.page}>
       <Head title="Pay" />
       <div className={s.pay}>
-        <section className={`${glass} ${s.ready}`} aria-labelledby="ready">
-          <h2 id="ready">Ready</h2>
-          <p className={s.sum}>{money(shown)}</p>
-          {needsBank ? (
-            <button type="button" className={kit.go} onClick={() => onGo({ page: "account" })}>
-              Set up payouts
-            </button>
-          ) : readOnly ? null : ready > 0 ? (
-            <button
-              type="button"
-              className={kit.go}
-              data-now
-              disabled={busy}
-              onClick={() => void payOut()}
-            >
-              {busy ? "Paying out" : "Pay out"}
-            </button>
-          ) : owed[0]?.bookingId ? (
-            <button
-              type="button"
-              className={kit.go}
-              onClick={() =>
-                onGo({ page: "chat", view: "statuses", status: owed[0].bookingId ?? undefined })
-              }
-            >
-              Write status
-            </button>
-          ) : null}
-          {said && <Say tone={said.tone}>{said.text}</Say>}
-          <dl>
-            {waits.map((w) => (
-              <div key={w.step}>
-                <dt>{PAY_STEP_WORDS[w.step]}</dt>
-                <dd>{money(w.amount)}</dd>
-              </div>
-            ))}
-            {owed.length > 0 && (
+        <div className={s.side}>
+          <section className={`${glass} ${s.ready}`} aria-labelledby="ready">
+            <h2 id="ready">Ready</h2>
+            <p className={s.sum}>{money(shown)}</p>
+            {needsBank ? (
+              <button type="button" className={kit.go} onClick={() => onGo({ page: "account" })}>
+                Set up payouts
+              </button>
+            ) : readOnly ? null : ready > 0 ? (
+              <button
+                type="button"
+                className={kit.go}
+                data-now
+                disabled={busy}
+                onClick={() => void payOut()}
+              >
+                {busy ? "Paying out" : "Pay out"}
+              </button>
+            ) : owed[0]?.bookingId ? (
+              <button
+                type="button"
+                className={kit.go}
+                onClick={() =>
+                  onGo({ page: "chat", view: "statuses", status: owed[0].bookingId ?? undefined })
+                }
+              >
+                Write status
+              </button>
+            ) : null}
+            {said && <Say tone={said.tone}>{said.text}</Say>}
+            <dl>
+              {waits.map((w) => (
+                <div key={w.step}>
+                  <dt>{PAY_STEP_WORDS[w.step]}</dt>
+                  <dd>{money(w.amount)}</dd>
+                </div>
+              ))}
+              {owed.length > 0 && (
+                <div>
+                  <dt>Statuses owed</dt>
+                  <dd>{owed.length}</dd>
+                </div>
+              )}
               <div>
-                <dt>Statuses owed</dt>
-                <dd>{owed.length}</dd>
+                <dt>Your rate</dt>
+                <dd>{pay.rate === null ? "Not set" : `${money(pay.rate)} an hour`}</dd>
               </div>
-            )}
-            <div>
-              <dt>Your rate</dt>
-              <dd>{pay.rate === null ? "Not set" : `${money(pay.rate)} an hour`}</dd>
-            </div>
-          </dl>
-        </section>
+            </dl>
+          </section>
+          {mounted && <Payouts of={pay.payouts} />}
+        </div>
         <section className={`${glass} ${s.sessions}`} aria-label="Sessions">
           {/* the days and months are the reader's own, so they are drawn once their clock is known */}
           {mounted &&

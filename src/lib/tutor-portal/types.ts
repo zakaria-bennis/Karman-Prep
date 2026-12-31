@@ -5,7 +5,7 @@ import type { RecordingView } from "@/lib/recordings/rules";
 import type { TutorFamily } from "@/lib/tutor-parent/model";
 import type { ZoomGap } from "./no-transcript";
 import type { Connection } from "@/lib/tutor-connections/health";
-import type { PayRow } from "./pay";
+import type { Payout, PayRow } from "./pay";
 
 /** A Karman tutor (cohort classes and Private students) or an affiliate tutor (their own students
  *  on a code). Each sees only what applies to them. */
@@ -201,7 +201,8 @@ export interface TutorData {
   /** Null when it does not apply, or could not be read: nothing is then asked for on a guess. */
   setup: TutorSetup | null;
   /** Staff only. */
-  pay: { rate: number | null; rows: PayRow[] } | null;
+  /** `payouts` is null when they could not be read. */
+  pay: { rate: number | null; rows: PayRow[]; payouts: Payout[] | null } | null;
   /** Affiliate only. */
   seats: AffiliateSeats | null;
   /** Affiliate only; absent or null while no calendar is set up on this server. */

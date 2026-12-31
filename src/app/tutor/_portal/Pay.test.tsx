@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-const calls = vi.hoisted(() => ({ payOut: vi.fn(), bank: true }));
+const calls = vi.hoisted(() => ({ payOut: vi.fn(), bank: true, payouts: [] as unknown }));
 const row = (id: string, step: string) => ({
   id,
   bookingId: step === "status" ? id : null,
@@ -24,7 +24,7 @@ vi.mock("./tutorData", async (real) => ({
   useTutor: () => ({
     readOnly: false,
     setup: { calendar: true, payouts: calls.bank },
-    pay: { rate: 35, rows: [row("s1", "ready"), row("b1", "status")] },
+    pay: { rate: 35, rows: [row("s1", "ready"), row("b1", "status")], payouts: calls.payouts },
   }),
 }));
 
@@ -37,6 +37,46 @@ beforeEach(() => {
   calls.bank = true;
 });
 afterEach(cleanup);
+
+describe("the payouts already sent", () => {
+  const paid = (id: string, at: string, amount: number, state = "paid") => ({
+    id,
+    at,
+    amount,
+    sessions: 3,
+    state,
+  });
+  afterEach(() => void (calls.payouts = []));
+
+  it("shows each with its day, sessions and amount, and the total of a year", () => {
+    calls.payouts = [
+      paid("p6", "2027-01-20T18:00:00Z", 90, "sending"),
+      paid("p5", "2027-01-12T18:00:00Z", 210.5),
+      paid("p4", "2026-12-20T18:00:00Z", 140, "failed"),
+      paid("p3", "2026-12-12T18:00:00Z", 100),
+      paid("p2", "2026-11-12T18:00:00Z", 50),
+    ];
+    render(<Pay onGo={go} />);
+    const card = screen.getByRole("region", { name: "Payouts" });
+    expect(card.textContent).toContain("3 sessions, on its way");
+    expect(card.textContent).toContain("3 sessions, didn't go through");
+    // the money that arrived, year by year
+    expect(card.textContent).toContain("Paid in 2027$210.50");
+    expect(card.textContent).toContain("Paid in 2026$150");
+    expect(card.querySelectorAll("li")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 5" }));
+    expect(card.querySelectorAll("li")).toHaveLength(5);
+  });
+
+  it("shows no list before the first one, and says when it can't be read", () => {
+    const { unmount } = render(<Pay onGo={go} />);
+    expect(screen.queryByRole("region", { name: "Payouts" })).toBeNull();
+    unmount();
+    calls.payouts = null;
+    render(<Pay onGo={go} />);
+    expect(screen.getByText(/couldn't be read/)).toBeTruthy();
+  });
+});
 
 describe("Pay out", () => {
   it("tells a tutor with no bank why the payout was refused", async () => {
