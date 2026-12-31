@@ -5,8 +5,6 @@
  * in the valley and engine.ts decides when it shows.
  */
 import {
-  BufferAttribute,
-  BufferGeometry,
   Color,
   DataTexture,
   DataUtils,
@@ -30,11 +28,14 @@ import {
   Vector4,
   WebGLRenderTarget,
   type IUniform,
+  type BufferGeometry,
   type Object3D,
+  type Texture,
   type WebGLRenderer,
 } from "three";
 import type { Heights } from "../land";
 import { LEVEL } from "../shader";
+import { breaths, iceMesh, pieceMesh } from "./mesh";
 import { WORD, makeWord, type Word } from "./letters";
 import { Rise } from "./rise";
 import {
@@ -115,103 +116,6 @@ interface Floe extends Piece {
   spin: number;
 }
 
-/** Stops for breath every few milliseconds, so the page can answer while the ice is worked out. */
-function breaths() {
-  let from = performance.now();
-  return () => {
-    if (performance.now() - from < 7) return;
-    return new Promise<void>((go) =>
-      setTimeout(() => {
-        from = performance.now();
-        go();
-      })
-    );
-  };
-}
-
-/** The shelf's mesh: only the squares near the ice. */
-function iceMesh(ice: Ice, spot: Spot, cols: number, rows: number): BufferGeometry {
-  const pos: number[] = [];
-  const index: number[] = [];
-  const ids = new Int32Array((cols + 1) * (rows + 1)).fill(-1);
-  const x = (i: number) => spot.x - ICE.w / 2 + 0.05 + (i / cols) * (ICE.w - 0.1);
-  const z = (j: number) => spot.z + ICE.back - 0.05 - (j / rows) * (ICE.d - 0.1);
-  const point = (i: number, j: number) => {
-    const k = j * (cols + 1) + i;
-    if (ids[k] < 0) {
-      ids[k] = pos.length / 3;
-      pos.push(x(i), 0, z(j));
-    }
-    return ids[k];
-  };
-  /* well up the bank the land covers it */
-  const near = (i: number, j: number) => ice.at(x(i), z(j)) > -0.05;
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
-      if (!near(i, j) && !near(i + 1, j) && !near(i, j + 1) && !near(i + 1, j + 1)) continue;
-      const [a, b, c, d] = [point(i, j), point(i + 1, j), point(i, j + 1), point(i + 1, j + 1)];
-      index.push(a, b, d, a, d, c);
-    }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
-  g.setIndex(index);
-  return g;
-}
-
-/** How high every piece stands out of the water, and how far it goes on below it: they broke off one sheet, so they
- *  are all as thick, but for the crumbs. */
-const FREE = 0.02;
-const UNDER = 0.014;
-
-/** Every loose piece in one mesh: its ledge under the water, its sides and its top. `id` says which piece; `q` where
- *  on its own ice each point is, how far in from the edge, and what it is (0 a side, 1 the top, 2 the ledge). */
-function pieceMesh(pieces: Piece[]): BufferGeometry {
-  const pos: number[] = [];
-  const ids: number[] = [];
-  const q: number[] = [];
-  pieces.forEach((p, id) => {
-    const o = p.outline;
-    const high = FREE * Math.min(1, 0.35 + p.r * 11);
-    const reach = Math.min(...o.map(([x, y]) => Math.hypot(x, y)));
-    const point = (x: number, y: number, z: number, inside: number, what: number) => {
-      pos.push(x, y, z);
-      ids.push(id);
-      q.push(x + id * 1.7, z + id * 0.9, inside, what);
-    };
-    const n = o.length;
-    /* the outline runs one way round or the other: the top must face up */
-    const area = o.reduce((s, [x, y], i) => s + x * o[(i + 1) % n][1] - o[(i + 1) % n][0] * y, 0);
-    const ring = area > 0 ? [...o].reverse() : o;
-    ring.forEach(([ax, az], i) => {
-      const [bx, bz] = ring[(i + 1) % n];
-      /* the ledge: the sheet is wider below the water, where the waves have not worn it */
-      const far = 1 + 0.016 / Math.max(0.05, p.r) + 0.1;
-      point(0, 0, 0, 1, 2);
-      point(ax * far, 0, az * far, 0, 2);
-      point(bx * far, 0, bz * far, 0, 2);
-      /* a side */
-      for (const [x, y, z] of [
-        [ax, high, az],
-        [ax, -UNDER, az],
-        [bx, -UNDER, bz],
-        [ax, high, az],
-        [bx, -UNDER, bz],
-        [bx, high, bz],
-      ])
-        point(x, y, z, 0, 0);
-      /* the top */
-      point(0, high, 0, reach, 1);
-      point(ax, high, az, 0, 1);
-      point(bx, high, bz, 0, 1);
-    });
-  });
-  const g = new BufferGeometry();
-  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
-  g.setAttribute("id", new BufferAttribute(new Float32Array(ids), 1));
-  g.setAttribute("q", new BufferAttribute(new Float32Array(q), 4));
-  return g;
-}
-
 export class Lake {
   /** The eye over this lake, and what it looks at, before the pointer leans it. */
   readonly eye: Vector3;
@@ -244,6 +148,7 @@ export class Lake {
     private word: Word,
     private uniforms: Record<string, IUniform>,
     pieces: Piece[],
+    shelfMesh: BufferGeometry,
     private squares: number
   ) {
     const { small, scene } = v;
@@ -315,7 +220,7 @@ export class Lake {
     water.rotation.x = -Math.PI / 2;
     water.position.set(0, LEVEL, spot.z - 34.6);
     const shelf = new Mesh(
-      small ? iceMesh(ice, spot, 230, 340) : iceMesh(ice, spot, 460, 680),
+      shelfMesh,
       new ShaderMaterial({
         uniforms,
         vertexShader: ICE_VERT,
@@ -354,7 +259,13 @@ export class Lake {
     const rest = breaths();
     const ice = await makeIce(v.heights, spot, n, rest);
     if (gone()) return null;
-    const pieces = breakOff(ice, v.heights, spot, v.small ? PIECES.small : PIECES.large);
+    const pieces = await breakOff(
+      ice,
+      v.heights,
+      spot,
+      v.small ? PIECES.small : PIECES.large,
+      rest
+    );
     const picture = new Uint16Array(n * n * 4);
     for (let i = 0; i < picture.length; i++) {
       picture[i] = DataUtils.toHalfFloat(ice.picture[i]);
@@ -372,13 +283,15 @@ export class Lake {
       },
       uProj: { value: new Matrix4() },
     };
-    const word = await makeWord(v.uniforms, v.small);
+    const shelf = await iceMesh(ice, spot, v.small ? [230, 340] : [460, 680], rest);
+    const word = await makeWord(v.uniforms, v.small, rest);
     if (gone()) {
+      shelf.dispose();
       word.dispose();
       iceAt.dispose();
       return null;
     }
-    const lake = new Lake(v, spot, ice, word, uniforms, pieces, v.small ? 320 : 560);
+    const lake = new Lake(v, spot, ice, word, uniforms, pieces, shelf, v.small ? 320 : 560);
     /* the shaders are built away from the page's own work where the browser can */
     word.letters.forEach(({ part }) => (part.visible = true));
     await v.renderer.compileAsync(lake.group, lake.below, v.scene);
@@ -387,11 +300,22 @@ export class Lake {
       return null;
     }
     lake.still();
+    word.letters.forEach(({ part }) => (part.visible = false));
     lake.group.visible = false;
     return lake;
   }
 
-  /** The reflection's size follows the canvas's. */
+  /** The word, which is drawn on the canvas by itself. */
+  get letters(): Object3D {
+    return this.word.group;
+  }
+
+  /** Every picture the lake is painted with that the graphics card has not seen. */
+  textures(): Texture[] {
+    return [this.uniforms.uIce.value, this.floeAt, ...this.word.textures];
+  }
+
+  /** The reflection's size follows the picture's over the lake. */
   size(width: number, height: number) {
     const k = this.v.small ? 0.5 : 0.75;
     this.mirror.setSize(Math.max(2, Math.round(width * k)), Math.max(2, Math.round(height * k)));
@@ -414,7 +338,7 @@ export class Lake {
   draw(camera: PerspectiveCamera, m: LakeMoment) {
     this.group.visible = true;
     this.place(camera);
-    this.letters(m);
+    this.raise(m);
     this.pointer(camera, m);
     this.drift(m);
     this.swell(m);
@@ -438,7 +362,7 @@ export class Lake {
     this.was = null;
   }
 
-  private letters({ time, dt, still, foot, there }: LakeMoment) {
+  private raise({ time, dt, still, foot, there }: LakeMoment) {
     const { rise } = this;
     if (still) rise.stand();
     else rise.step(dt, foot, there);

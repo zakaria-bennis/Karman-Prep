@@ -117,6 +117,9 @@ interface BayPiece {
   empty: Object3D;
 }
 
+/** Long enough for the page on the screen to draw a picture of its own. */
+const breath = () => new Promise<void>((go) => setTimeout(go, 20));
+
 export class Museum {
   private scene = new Scene();
   private hall = new Group();
@@ -144,10 +147,14 @@ export class Museum {
   /** Every sheet of light on show, so a change of hour can fetch the other. */
   private lights = new Map<string, { file: string; into: Uniforms }>();
   private gone = new AbortController();
+  /** When the last picture was sent. */
+  private turn = Promise.resolve();
 
   private constructor(
     private renderer: WebGLRenderer,
-    readonly small: boolean
+    readonly small: boolean,
+    /** Another page is on the screen: its pictures go to the graphics card one at a time. */
+    private gently: boolean
   ) {
     this.warmer = new Warmer(renderer);
     /* asking after errors makes the page wait for the graphics card */
@@ -184,9 +191,10 @@ export class Museum {
     canvas: HTMLCanvasElement,
     small: boolean,
     soft: boolean,
-    hour: Hour
+    hour: Hour,
+    gently: boolean
   ): Promise<Museum> {
-    const it = new Museum(makeRenderer(canvas, small, soft, true, true), small);
+    const it = new Museum(makeRenderer(canvas, small, soft, true, true), small, gently);
     try {
       await it.build(hour);
     } catch (e) {
@@ -279,6 +287,7 @@ export class Museum {
   private async light(id: string, file: string, into: Uniforms, hour: Hour) {
     this.lights.set(id, { file, into });
     const t = await sheet(file.includes("%") ? file.replace("%", hour) : `${file}-${hour}`);
+    if (this.gently) await (this.turn = this.turn.then(breath));
     if (this.gone.signal.aborted) return t.dispose();
     this.renderer.initTexture(t);
     into[hour === "day" ? "uLitDay" : "uLitDusk"].value = t;

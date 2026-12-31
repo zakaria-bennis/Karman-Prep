@@ -7,8 +7,9 @@ import type { Moment } from "./scene";
 const scene = vi.hoisted(() => ({
   lakeReady: false,
   rising: false,
+  risen: false,
   /** When something held the page up, and what. */
-  held: [] as { at: number; what: "size" | "wait" | "rehearse" }[],
+  held: [] as { at: number; what: "size" | "wait" | "rehearse" | "piece" }[],
   moments: [] as { at: number; down: number; still: boolean; left: number; behind: number }[],
   /** How long a picture of the lake takes, in ms. */
   slow: 0,
@@ -30,6 +31,12 @@ const scene = vi.hoisted(() => ({
     this.held.push({ at: performance.now(), what: "rehearse" });
     this.spend(this.slow);
   },
+  pieces() {
+    return Array.from({ length: 5 }, () => () => {
+      this.held.push({ at: performance.now(), what: "piece" });
+    });
+  },
+  through: () => Promise.resolve(),
   blank: () => false,
   dispose() {},
   addLake() {

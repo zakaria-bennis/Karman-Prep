@@ -130,6 +130,11 @@ export default function SiteValley({
         },
         room: seen ? null : room,
         onLake: lake,
+        // whatever else is made ready ahead waits until it stands (lib/gallery/way.ts)
+        onWord: (stands) => {
+          if (stands) ks.dataset.word = "up";
+          else delete ks.dataset.word;
+        },
         onDown: (down) => stage.current?.style.setProperty("--veil", String(1 - down)),
       });
       if (steps) flight.fly(flownNow());

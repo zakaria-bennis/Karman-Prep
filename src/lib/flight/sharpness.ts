@@ -50,17 +50,27 @@ class Level {
     this.budget = soft ? Math.min(SOFT_PIXELS, pace.min) : pace.start;
   }
 
-  /** Draws one picture nobody sees and times it. False when it took too long: there are fewer pixels to try now. */
+  private grew = false;
+  /** Draws one picture nobody sees and times it. True when this is the right number of pixels; if not, the next try has
+   *  fewer or more. */
   fit(picture: () => void): boolean {
     const t0 = performance.now();
     picture();
-    if (performance.now() - t0 <= this.pace.slowMs || this.budget <= this.pace.min) return true;
-    this.budget = Math.max(this.pace.min, this.budget * 0.7);
+    const ms = performance.now() - t0;
+    const { min, max, slowMs, fastMs } = this.pace;
+    if (ms > slowMs && this.budget > min) {
+      const { grew } = this;
+      this.budget = grew ? this.budget / 1.25 : Math.max(min, this.budget * 0.7);
+      return grew;
+    }
+    if (ms >= fastMs || this.budget >= max) return true;
+    this.grew = true;
+    this.budget = Math.min(max, this.budget * 1.25);
     return false;
   }
 
   /** Draws one picture, timing it now and then. */
-  draw(picture: () => void, finish: () => void) {
+  draw(picture: () => void, finish: () => void, onWay = false) {
     if (++this.pictures % this.every !== 8) return picture();
     const t0 = performance.now();
     picture();
@@ -73,7 +83,7 @@ class Level {
     if (this.slow >= 2 && this.budget > min) {
       this.budget = Math.max(min, this.budget * 0.7);
       this.slow = 0;
-    } else if (this.fast >= 4 && this.budget < max) {
+    } else if (this.fast >= 4 && this.budget < max && !onWay) {
       this.budget = Math.min(max, this.budget * 1.25);
       this.fast = 0;
     }
@@ -92,6 +102,8 @@ export class Sharpness {
   over = false;
   /** Something moves that must not be held up: no picture is timed, and nothing changes its size. */
   hold = false;
+  /** The visitor is on the way: more pixels can wait until they stand, since room for them holds a picture up. */
+  onWay = false;
   private rest: Level;
   private onMove: Level | null;
   private onOver: Level | null;
@@ -122,10 +134,19 @@ export class Sharpness {
 
   /** The size in pixels for a canvas this big on the page. */
   target(canvas: HTMLCanvasElement): [number, number] {
+    return this.sized(canvas, this.budget);
+  }
+
+  /** The same for the part that costs more, whether it is in sight or not. */
+  targetOver(canvas: HTMLCanvasElement): [number, number] {
+    return this.sized(canvas, (this.onOver ?? this.level).budget);
+  }
+
+  private sized(canvas: HTMLCanvasElement, budget: number): [number, number] {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return [canvas.width, canvas.height];
-    const scale = Math.min(Math.sqrt(this.budget / (w * h)), Math.min(devicePixelRatio || 1, 2));
+    const scale = Math.min(Math.sqrt(budget / (w * h)), Math.min(devicePixelRatio || 1, 2));
     return [Math.max(2, Math.round(w * scale)), Math.max(2, Math.round(h * scale))];
   }
 
@@ -133,7 +154,7 @@ export class Sharpness {
    *  Safari or Chrome (measured 2026-12-29), reading a pixel back does (places/kit.ts, waitForCard). */
   draw(picture: () => void, finish: () => void) {
     if (this.hold) picture();
-    else this.level.draw(picture, finish);
+    else this.level.draw(picture, finish, this.onWay && this.level === this.rest);
   }
 
   /** Finds the size for the part that costs more, one try at a time: true once it is found. `picture` waits for the

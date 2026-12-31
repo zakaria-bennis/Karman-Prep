@@ -130,19 +130,39 @@ export class Walk {
 
   /** What the visitor sees once they stand, for the page that carries on from here. */
   picture(): string {
+    this.standing();
+    return this.canvas.toDataURL("image/jpeg", 0.92);
+  }
+
+  /** The same, written away from the page's own work: it took a tenth of a second. */
+  async photograph(): Promise<string> {
+    this.standing();
+    const file = await new Promise<Blob | null>((done) =>
+      this.canvas.toBlob(done, "image/jpeg", 0.92)
+    );
+    if (!file) return "";
+    return new Promise((done) => {
+      const read = new FileReader();
+      read.onload = () => done(String(read.result));
+      read.onerror = () => done("");
+      read.readAsDataURL(file);
+    });
+  }
+
+  private standing() {
     const { way } = this;
     this.way = null;
     this.draw();
     this.way = way;
     this.stale = true;
-    return this.canvas.toDataURL("image/jpeg", 0.92);
   }
 
   /** False when this device cannot draw it. */
   async start(): Promise<boolean> {
     try {
       const { small, soft } = this.sharp;
-      const museum = await Museum.load(this.canvas, small, soft, this.day ? "day" : "dusk");
+      const hour = this.day ? "day" : "dusk";
+      const museum = await Museum.load(this.canvas, small, soft, hour, !!this.o.below);
       if (this.stop.signal.aborted) {
         museum.dispose();
         return false;
