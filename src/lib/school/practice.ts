@@ -13,7 +13,7 @@ import {
   toCatalogStudentQuestion,
   type CatalogDeliverySnapshot,
 } from "@/lib/catalog-practice/delivery-contract";
-import { readAll } from "@/lib/db/read-all";
+import { readAll, readByIds } from "@/lib/db/read-all";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { classScope } from "@/lib/play/class-scope";
 import { untypedAdmin } from "@/lib/school/db";
@@ -99,18 +99,18 @@ type RunRow = { id: string; student_id: string; completed_at: string | null };
 
 /** Each student's run of it. */
 const runsOf = (p: PracticeRow, clerkIds: readonly string[]): Promise<RunRow[]> =>
-  clerkIds.length
-    ? readAll<RunRow>((from, to) =>
-        untypedAdmin()
-          .from("quiz_runs")
-          .select("id, student_id, completed_at")
-          .in("student_id", [...clerkIds])
-          .eq("kind", "practice-set")
-          .eq("scope", classScope(p.id))
-          .order("id", { ascending: true })
-          .range(from, to)
-      )
-    : Promise.resolve([]);
+  readByIds(clerkIds, (part) =>
+    readAll<RunRow>((from, to) =>
+      untypedAdmin()
+        .from("quiz_runs")
+        .select("id, student_id, completed_at")
+        .in("student_id", part)
+        .eq("kind", "practice-set")
+        .eq("scope", classScope(p.id))
+        .order("id", { ascending: true })
+        .range(from, to)
+    )
+  );
 
 /** Who has not started, who is in it and who is done, by name. */
 export async function placesIn(p: PracticeRow): Promise<Placed[]> {
@@ -276,16 +276,23 @@ export async function pastPractices(
   if (!classIds.length) return [];
   try {
     const db = untypedAdmin();
-    const { data, error } = await db
-      .from("school_assignments")
-      .select(ASSIGNMENT_COLUMNS)
-      .in("class_id", [...classIds])
-      .not("practice_started_at", "is", null)
-      .is("cancelled_at", null)
-      .order("practice_started_at", { ascending: false })
-      .limit(PAST_MOST);
-    if (error) throw error;
-    const over = (data ?? []).flatMap((r) => asPractice(r) ?? []).filter((p) => !isWatched(p, now));
+    const rows = await readByIds(classIds, (part) =>
+      readAll<AssignmentRow>((from, to) =>
+        db
+          .from("school_assignments")
+          .select(ASSIGNMENT_COLUMNS)
+          .in("class_id", part)
+          .not("practice_started_at", "is", null)
+          .is("cancelled_at", null)
+          .order("id", { ascending: true })
+          .range(from, to)
+      )
+    );
+    const over = rows
+      .flatMap((r) => asPractice(r) ?? [])
+      .sort((a, b) => Date.parse(b.practice_started_at) - Date.parse(a.practice_started_at))
+      .slice(0, PAST_MOST)
+      .filter((p) => !isWatched(p, now));
     if (!over.length) return [];
     const scopes = over.map((p) => classScope(p.id));
     const runs = await readAll<{ scope: string; completed_at: string | null }>((from, to) =>

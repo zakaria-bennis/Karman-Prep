@@ -8,7 +8,8 @@ import { renderHook } from "@testing-library/react";
  * who bought the Cohort before keeps the Scholarship folder. Invented ids.
  */
 const m = vi.hoisted(() => ({
-  claim: { plan: "cohort" as "cohort" | null, heldCohort: true },
+  claim: { plan: "cohort" as "cohort" | null, heldCohort: true, bought: true },
+  stays: vi.fn(async (..._: unknown[]) => true),
   entryPlans: [] as string[],
 }));
 vi.mock("server-only", () => ({}));
@@ -22,6 +23,7 @@ vi.mock("@/lib/plans", async (actual) => ({
   ...(await actual<typeof import("@/lib/plans")>()),
   getClaimState: async () => m.claim,
 }));
+vi.mock("@/lib/guarantee/claim-store", () => ({ guaranteeStays: m.stays }));
 vi.mock("@/lib/score-reports/entry", () => ({
   // no official start: no report, no placement exam
   loadEntry: async (_db: unknown, _s: unknown, plan: string) => {
@@ -53,7 +55,7 @@ const ctx = (plan: Parameters<typeof studentPlan>[0]) => ({
 describe("the portal in the guarantee's claim window", () => {
   it("lists the reports but never asks for the starting score", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    m.claim = { plan: "cohort", heldCohort: true };
+    m.claim = { plan: "cohort", heldCohort: true, bought: true };
     const data = await loadPortalData(ctx("free"));
     expect(data.entry).not.toBeNull();
     expect(data.entry?.done).toBe(true);
@@ -63,14 +65,23 @@ describe("the portal in the guarantee's claim window", () => {
   });
 
   it("shows nothing once the window is closed", async () => {
-    m.claim = { plan: null, heldCohort: false };
+    m.claim = { plan: null, heldCohort: false, bought: false };
     const data = await loadPortalData(ctx("free"));
     expect(data.entry).toBeNull();
     expect(data.heldCohort).toBe(false);
   });
 
+  it("keeps the Guarantee folder after it for a claim made in time, and never asks on a taught plan", async () => {
+    m.claim = { plan: null, heldCohort: true, bought: true };
+    expect((await loadPortalData(ctx("free"))).guaranteeStays).toBe(true);
+    expect(m.stays).toHaveBeenLastCalledWith("user_invented_student", m.claim);
+    m.stays.mockClear();
+    expect((await loadPortalData(ctx("private-10"))).guaranteeStays).toBe(false);
+    expect(m.stays).not.toHaveBeenCalled();
+  });
+
   it("keeps the Scholarship folder for a Private student who bought the Cohort before", async () => {
-    m.claim = { plan: "cohort", heldCohort: true };
+    m.claim = { plan: "cohort", heldCohort: true, bought: true };
     m.entryPlans = [];
     const data = await loadPortalData(ctx("private-10"));
     expect(data.heldCohort).toBe(true);
@@ -80,7 +91,7 @@ describe("the portal in the guarantee's claim window", () => {
 });
 
 it("gives a student on a tutor's roster the menu with Homework, as a school class does", async () => {
-  m.claim = { plan: null, heldCohort: false };
+  m.claim = { plan: null, heldCohort: false, bought: false };
   const menuFor = async (more: { inSchool?: boolean; onRoster?: boolean }) =>
     (await loadPortalData({ ...ctx("pro"), hasTutor: true, ...more })).givenWork;
   expect(await menuFor({ onRoster: true })).toBe(true);

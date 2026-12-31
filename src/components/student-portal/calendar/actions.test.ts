@@ -52,7 +52,8 @@ describe("saving a workshop spot", () => {
     expect(await actionSetEventSpot({ eventId: EVENT, save: true })).toEqual({
       ok: true,
       saved: true,
-      joinUrl: "https://zoom.example/w",
+      // through the portal, which notes the press; the meeting's own link never reaches the page
+      joinUrl: `/api/workshops/${EVENT}/join`,
     });
     expect(t.calls).toEqual([["live_event_save_spot", { p_event: EVENT, p_user: "u1" }]]);
   });

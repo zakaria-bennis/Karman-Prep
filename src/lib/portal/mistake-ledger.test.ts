@@ -82,7 +82,7 @@ describe("the sittings before the first page", () => {
     for (;;) {
       const draw = await readSittings(client as never, MADE_UP.clerkId, before);
       expect(draw.failed).toBe(false);
-      const page = draw(() => 0);
+      const page = draw(() => 0, "America/Chicago");
       expect(page.filter((s) => s.id.startsWith("e:")).length).toBeLessThanOrEqual(MAX_EXAMS);
       const asked = page.filter((s) => !s.id.startsWith("e:")).map((s) => s.asked.length);
       // the last sitting may pass the mark

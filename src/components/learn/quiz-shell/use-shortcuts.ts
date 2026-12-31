@@ -40,8 +40,11 @@ export function useShortcuts(handlers: ShortcutHandlers) {
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
       // the box of a typed answer takes no letters, so C is still the calculator's there
-      const inBox = (e.target as HTMLElement | null)?.id === ANSWER_BOX_ID;
-      if (typing(e.target) && !(inBox && key === "c" && !mod)) return;
+      const box = e.target as HTMLInputElement | null;
+      const inBox = box?.id === ANSWER_BOX_ID;
+      // Enter sends the answer from the box too, and once it is graded (read only) the arrows turn the page
+      const boxKey = key === "c" || key === "enter" || (key.startsWith("arrow") && !!box?.readOnly);
+      if (typing(e.target) && !(inBox && !mod && boxKey)) return;
       if (mod && key === "z") {
         e.preventDefault();
         (e.shiftKey ? h.redo : h.undo)?.();
@@ -72,8 +75,13 @@ export function useShortcuts(handlers: ShortcutHandlers) {
       // Enter only when nothing else has focus, so a focused button still does its own job.
       if (e.key === "Enter") {
         const el = document.activeElement;
-        if (el && el !== document.body && !(el as HTMLElement).hasAttribute?.("data-quiz-shell"))
-          return;
+        const free =
+          !el ||
+          el === document.body ||
+          inBox ||
+          (el as HTMLElement).hasAttribute?.("data-quiz-shell");
+        // held down it would answer and then turn the page
+        if (!free || e.repeat) return;
         return run(h.submit);
       }
       // Shift and an arrow grow a selection (the highlighter takes it when Shift is let go): the

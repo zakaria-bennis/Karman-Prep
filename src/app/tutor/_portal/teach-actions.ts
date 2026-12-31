@@ -5,6 +5,7 @@
 // class, and validates its input with Zod.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { isTheirs } from "@/lib/guarantee/seats";
 import { createAdminClient } from "@/lib/supabase/server";
 import { MAX_SAT_DATES, saveSatDates } from "@/lib/student/sat-dates";
 import { keepProOpen } from "@/lib/student/keep-pro-open";
@@ -44,24 +45,40 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
   if (session.status === "cancelled") return { ok: false, error: "This class was canceled." };
   if (Date.parse(session.scheduled_start) > Date.now())
     return { ok: false, error: "Attendance opens when the class begins." };
-  const { data: members, error: unread } = await d
-    .from("cohort_members")
-    .select("user_id")
-    .eq("cohort_id", session.cohort_id)
-    .is("left_at", null);
-  if (unread) return { ok: false, error: "That didn't save. Try again." };
-  const ids = ((members ?? []) as { user_id: string }[]).map((m) => m.user_id);
+  const [{ data: members, error: unread }, { data: marks, error: unmarked }] = await Promise.all([
+    d
+      .from("cohort_members")
+      .select("user_id, joined_at")
+      .eq("cohort_id", session.cohort_id)
+      .is("left_at", null),
+    d.from("class_attendance").select("student_user_id, marked_at").eq("session_id", sessionId),
+  ]);
+  if (unread || unmarked) return { ok: false, error: "That didn't save. Try again." };
+  const seats = (members ?? []) as { user_id: string; joined_at: string | null }[];
+  const ids = seats.map((m) => m.user_id);
   if (ids.length === 0) return { ok: false, error: "Nobody is in this class yet." };
   if (missed.some((id) => !ids.includes(id)))
     return { ok: false, error: "That student isn't in this class." };
+  // who joined after this class was not in it: a mark would count it for them (guarantee/seats.ts). One they
+  // were given can still be changed, and keeps its day, which says whether they sat there before
+  const was = new Map(
+    ((marks ?? []) as { student_user_id: string; marked_at: string | null }[]).map((m) => [
+      m.student_user_id,
+      m.marked_at,
+    ])
+  );
+  const inIt = (m: (typeof seats)[number]) =>
+    isTheirs({ joinedAt: m.joined_at }, session.scheduled_start);
+  const there = seats.filter((m) => inIt(m) || was.has(m.user_id));
+  if (!there.length) return { ok: false, error: "Nobody had joined this class yet." };
   const now = new Date().toISOString();
   const { error } = await d.from("class_attendance").upsert(
-    ids.map((id) => ({
+    there.map((m) => ({
       session_id: sessionId,
-      student_user_id: id,
-      present: !missed.includes(id),
+      student_user_id: m.user_id,
+      present: !missed.includes(m.user_id),
       marked_by: caller.userId,
-      marked_at: now,
+      marked_at: (!inIt(m) && was.get(m.user_id)) || now,
     }))
   );
   return error

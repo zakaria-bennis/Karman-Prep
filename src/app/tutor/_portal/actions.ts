@@ -65,7 +65,7 @@ export async function actionClassView(input: { cohortId: string }): Promise<Done
   const caller = await tutorCaller();
   if (!caller || !(await leadsClass(caller, parsed.data.cohortId)))
     return { ok: false, error: "This class isn't one of yours." };
-  const view = await loadClassView(parsed.data.cohortId, caller.userId);
+  const view = await loadClassView(parsed.data.cohortId, caller.userId, Date.now(), caller.zone);
   return view ? { ok: true, value: view } : { ok: false, error: "That class wasn't found." };
 }
 

@@ -1,11 +1,16 @@
 "use server";
 
 // Applications to teach: move one along, keep a note on it, or delete it with its files. Zod first, then
-// the real admin role; each writes one line to the founder's log. Nothing here emails the applicant.
+// the real admin role; each writes one line to the founder's log. Accept and Decline
+// each email the applicant, because he pressed them; nothing else here does.
 import { z } from "zod";
 import { logAdmin } from "@/lib/admin/portal/activity";
 import { STATUS_WORD } from "@/lib/apply/rules";
 import { decide, remove, saveNote } from "@/lib/apply/store";
+import { OPEN_DAYS } from "@/lib/apply/open-account";
+import { sendOnce } from "@/lib/mail/again";
+import { applicationAccepted, applicationDeclined } from "@/lib/mail/tutor";
+import { appUrl } from "@/lib/reserve/notify";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import type { Result } from "../_portal/client";
 
@@ -30,12 +35,43 @@ export async function decideApplication(input: unknown): Promise<Result> {
     z.object({ id: z.uuid(), status: z.enum(["new", "call", "accepted", "declined"]) }),
     input,
     async ({ id, status }, admin) => {
-      const name = await decide(id, status, admin.userId);
-      if (!name) return { ok: false, error: "That application is not there any more." };
-      await logAdmin(admin, "application", `apply:${id}`, `${name}: ${STATUS_WORD[status]}`);
-      return { ok: true, message: `Moved to ${STATUS_WORD[status]}. Nothing was emailed.` };
+      const who = await decide(id, status, admin.userId);
+      if (!who) return { ok: false, error: "It changed since this page was opened. Reload it." };
+      await logAdmin(admin, "application", `apply:${id}`, `${who.name}: ${STATUS_WORD[status]}`);
+      const moved = `Moved to ${STATUS_WORD[status]}.`;
+      if (status !== "accepted" && status !== "declined")
+        return { ok: true, message: `${moved} Nothing was emailed.` };
+      const sent = await tell(id, status, who).catch((e: unknown) => {
+        console.error("[admin/applications] email", e instanceof Error ? e.message : e);
+        return false;
+      });
+      return {
+        ok: true,
+        message: sent
+          ? `${moved} The email is on its way.`
+          : `${moved} The email did not go yet. If it never does, Today says so.`,
+      };
     }
   );
+}
+
+/** Once for each time he decides: moved back to New and accepted again, they get a fresh link. */
+function tell(
+  id: string,
+  status: "accepted" | "declined",
+  who: { name: string; email: string; at: string }
+): Promise<boolean> {
+  const first = who.name.trim().split(/\s+/)[0] || null;
+  return sendOnce({
+    id: `tutor/application-${status}`,
+    key: `application:${id}:${status}:${who.at}`,
+    userId: null,
+    to: who.email,
+    mail:
+      status === "accepted"
+        ? applicationAccepted({ first, url: `${appUrl()}/join/teach`, days: OPEN_DAYS })
+        : applicationDeclined({ first }),
+  });
 }
 
 export async function noteApplication(input: unknown): Promise<Result> {

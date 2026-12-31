@@ -15,6 +15,7 @@ import { adminClaims } from "@/lib/pro-guarantee/store";
 import { actionReviewReport } from "@/lib/score-reports/actions";
 import { failedFor, saidFor } from "@/lib/score-reports/review-words";
 import { adb } from "@/lib/admin/portal/db";
+import { sendGivenUp } from "@/lib/mail/waiting";
 import { CALL_BACK } from "@/lib/marketing/school-call";
 import { keepProOpen } from "@/lib/student/keep-pro-open";
 import { decideAnswer } from "./ai/actions";
@@ -46,7 +47,12 @@ const input = z.object({
       email: z.string().trim().toLowerCase().email().optional(),
       person: uuid.optional(),
     }),
-    z.object({ do: z.literal("approve"), claimId: uuid, note: z.string().max(2000) }),
+    z.object({
+      do: z.literal("approve"),
+      claimId: uuid,
+      note: z.string().max(2000),
+      report: z.string().regex(/^[0-9a-f]{64}$/, "Unknown report."),
+    }),
     z.object({ do: z.literal("reject"), claimId: uuid, reason: z.string().max(2000) }),
     z.object({
       do: z.literal("score"),
@@ -71,6 +77,7 @@ const input = z.object({
     }),
     z.object({ do: z.literal("question"), reportId: uuid }),
     z.object({ do: z.literal("remix-back"), remixId: uuid }),
+    z.object({ do: z.literal("send-again"), emailId: uuid }),
     z.object({ do: z.literal("task"), key: z.string().trim().min(3).max(320), taskId: uuid }),
   ]),
 });
@@ -90,6 +97,7 @@ const WORDS: Record<How["do"], string> = {
   answer: "Checked an AI answer",
   question: "Dealt with a reported question",
   "remix-back": "Put a remix back",
+  "send-again": "Sent again",
   task: "Followed up with",
 };
 
@@ -124,6 +132,17 @@ async function calledBack(key: string): Promise<boolean> {
   return !error;
 }
 
+/** An email the queue gave up on, once more. A no from the email service is said as it was given. */
+async function sendAgain(emailId: string): Promise<SettleResult> {
+  const r = await sendGivenUp(emailId);
+  if (r === "gone") return { ok: false, error: "It was already sent, or it is waiting to go." };
+  if (r === "over")
+    return { ok: true, message: "That session has changed since, so nothing was sent." };
+  return r === "sent"
+    ? { ok: true, message: "Sent." }
+    : { ok: false, error: `It did not go. The reason given: ${r.failed}` };
+}
+
 async function work(id: string, how: How, admin: AdminUser): Promise<SettleResult> {
   switch (how.do) {
     case "done": {
@@ -136,7 +155,11 @@ async function work(id: string, how: How, admin: AdminUser): Promise<SettleResul
       return how.email ? crmAddNote({ key: how.email, body: how.note }) : { ok: true };
     }
     case "approve":
-      return actionApproveScholarship({ claimId: how.claimId, note: how.note });
+      return actionApproveScholarship({
+        claimId: how.claimId,
+        note: how.note,
+        report: how.report,
+      });
     case "reject":
       return actionRejectScholarship({ claimId: how.claimId, reason: how.reason });
     case "score": {
@@ -180,6 +203,8 @@ async function work(id: string, how: How, admin: AdminUser): Promise<SettleResul
       return resolveStudentReport({ reportId: how.reportId });
     case "remix-back":
       return putRemixBack({ remixId: how.remixId });
+    case "send-again":
+      return sendAgain(how.emailId);
     case "task":
       return crmSetTaskDone({ key: how.key, id: how.taskId, done: true });
   }

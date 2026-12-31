@@ -14,7 +14,7 @@ import type { RealSchedule } from "@/lib/portal/schedule";
 import type { FamilyMessage } from "./messages-model";
 import type { GuaranteeStatus } from "./guarantee";
 import type { Standing as ProStanding } from "@/lib/pro-guarantee/rules";
-import type { PromiseStatus } from "./promise";
+import type { PromisePlan, PromiseStatus } from "./promise";
 import type { DailyEmailChoice } from "./daily-email-schedule";
 import type { InviteStatus } from "./student-invite-model";
 import type { DailyReport } from "./daily-report-build";
@@ -45,6 +45,8 @@ export interface SessionView {
   endsAt: string;
   with: string | null;
   status: string;
+  /** A missed class made up at a workshop. */
+  madeUp?: boolean;
   joinUrl: string | null;
   /** Who was there and when, by Zoom (a 1:1 session that is over). */
   came?: Times;
@@ -132,6 +134,10 @@ export interface ChildView {
    *  was sent. Null unless start is "review". */
   startWhy: "report" | "placement" | "voided" | null;
   promise: PromiseStatus | null;
+  /** The plan that guarantee is of: it stays for the claim once the plan has ended. */
+  promisePlan: PromisePlan | null;
+  /** The claim the student sent, and what came of it in words. */
+  claim: { status: "submitted" | "approved" | "refused"; say: string } | null;
   /** `renewing`: a Pro plan is running, or its failed payment is being tried again. */
   billing: { status: string | null; renewing: boolean; canManage: boolean; payments: Payment[] };
   /** A child on Free: the page where this parent can start Pro for them (/join/pay). */
@@ -181,7 +187,7 @@ export interface ParentView {
     label: string | null;
   }[];
   waiting: { id: string; studentFirstName: string; sentAt: string }[];
-  /** Students who said no lately, by the name the parent knows; null on an old link, which had none. */
+  /** Students who said no lately, by the name the parent knows. */
   refused: { id: string; name: string | null }[];
   /** The open child's daily report, when the Day page is asked for and the plan has one. "failed" when it
    *  could not be read. */

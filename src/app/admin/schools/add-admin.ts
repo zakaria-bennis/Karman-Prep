@@ -1,0 +1,66 @@
+import "server-only";
+// Gives a school someone to run it: a person with an account is its admin at once; anyone else is emailed an
+// invite, and is its admin the first time they sign in with that email (lib/school/access.ts).
+import { adminDb } from "@/lib/admin/plans";
+import type { AdminUser } from "@/lib/auth/admin-guard";
+import { sendInviteEmail } from "@/lib/school/email";
+import { saveInvite } from "@/lib/school/invites";
+import { tellRole } from "@/lib/school/member-news";
+
+/** Why this person can't run it: one account opens one school (lib/school/access.ts), and they are at another that is
+ *  open. Null when they can. */
+export async function atAnotherSchool(
+  userId: string,
+  email: string,
+  schoolId: string | null
+): Promise<string | null> {
+  const { data, error } = await adminDb()
+    .from("school_members")
+    .select("school_id, school:schools!school_members_school_id_fkey (name, closed_at)")
+    .eq("user_id", userId);
+  if (error) throw new Error(error.message);
+  type School = { name: string; closed_at: string | null };
+  const other = ((data ?? []) as { school_id: string; school: School | School[] | null }[])
+    .filter((m) => m.school_id !== schoolId)
+    .flatMap((m) => m.school ?? [])
+    .find((s) => !s.closed_at);
+  return other
+    ? `${email} is at ${other.name} already, and one account opens one school. Use another email.`
+    : null;
+}
+
+/** What to tell the founder, or null when it could not be written. */
+export async function addAdmin(
+  school: { id: string; name: string },
+  email: string,
+  userId: string | null,
+  by: AdminUser
+): Promise<string | null> {
+  if (userId) {
+    const { error } = await adminDb()
+      .from("school_members")
+      .upsert(
+        { school_id: school.id, user_id: userId, role: "admin" },
+        { onConflict: "school_id,user_id" }
+      );
+    if (error) console.error("[schools] admin not added:", error.message);
+    if (error) return null;
+    await tellRole(userId, { from: "Karman support", school, admin: true });
+    return `${email} runs it. They open it at karmanprep.com/school.`;
+  }
+  const saved = await saveInvite({
+    schoolId: school.id,
+    email,
+    role: "admin",
+    byUserId: by.userId,
+  });
+  if (!saved) return null;
+  const sent = await sendInviteEmail(email, {
+    from: "Karman support",
+    school: school.name,
+    role: saved.role,
+  });
+  return sent
+    ? `We emailed ${email} an invite.`
+    : `The invite is saved, but its email did not go out. Tell ${email} to sign up at karmanprep.com/school with that email.`;
+}

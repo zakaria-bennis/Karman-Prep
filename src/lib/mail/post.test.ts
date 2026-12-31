@@ -20,7 +20,7 @@ vi.mock("@/lib/integrations/resend/email-queue", () => ({ enqueueFailedEmail: t.
 import { sendAgain } from "./again";
 import type { Mail } from "./mail";
 import { mailsOn, post, postNow } from "./post";
-import { READERS, isMailTick, runMails } from "./runs/run";
+import { READERS, inTurn, isMailTick, runMails } from "./runs/run";
 import { SAMPLES } from "./samples";
 import { MAIL_IDS, type MailId } from "./switches";
 
@@ -151,6 +151,20 @@ describe("a run", () => {
     };
     expect(await runMails(NOW, readers)).toEqual({ sent: 1, failed: 1 });
   });
+  it("begins elsewhere each time, so no email is always the last one", () => {
+    const all = Object.keys(READERS);
+    const last = new Map(all.map((id) => [id, 0]));
+    for (let run = 1; run <= 6 * 24; run += 1) {
+      const order = inTurn(all, new Date(NOW.getTime() + run * 600_000));
+      expect([...order].sort()).toEqual([...all].sort());
+      // a run cut short after a third of the list: each email is still reached within two hours
+      for (const id of order.slice(0, Math.ceil(all.length / 3))) {
+        expect(run - last.get(id)!).toBeLessThanOrEqual(12);
+        last.set(id, run);
+      }
+    }
+    expect(Math.min(...last.values())).toBeGreaterThan(6 * 24 - 12);
+  });
   it("works every ten minutes, and sends nothing when the switches cannot be read", async () => {
     expect(isMailTick(new Date("2026-12-23T12:04:00Z"))).toBe(false);
     expect(await runMails(new Date("2026-12-23T12:04:00Z"))).toEqual({ sent: 0, failed: 0 });
@@ -179,13 +193,16 @@ describe("the list of switches", () => {
     "parent/plan-back",
     "student/plan-closed",
     "tutor/student-refunded",
-    "tutor/school-card-failed",
+    "tutor/school-call",
     "parent/card-failed",
     "parent/plan-ended",
     "parent/refunded",
     "tutor/tutor-card-failed",
     "tutor/tutor-plan-ended",
     "tutor/welcome-team",
+    "tutor/class-handed",
+    "tutor/school-role",
+    "tutor/school-removed",
   ];
   it("has something that sends each one, and a sample to show for it", () => {
     expect([...Object.keys(READERS), ...AT_ONCE].sort()).toEqual([...MAIL_IDS].sort());

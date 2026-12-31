@@ -8,6 +8,7 @@
  */
 import type { PlanEndWord } from "./plan-word";
 import type { SchoolEnding } from "@/lib/school/ending";
+import type { ClaimPlan } from "@/lib/plans/claim-window";
 import type { ClassMeeting } from "@/lib/school/homework";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import type { PlanId } from "@/lib/plans/catalog";
@@ -146,6 +147,11 @@ export interface PortalData {
   /** On the Cohort, or held a Cohort purchase that was never refunded: shows the Settings
    *  Scholarship folder after the plan ends (visibility only; plans/claim-window.ts). */
   heldCohort?: boolean;
+  /** A Cohort or Private purchase whose guarantee may still be claimed, after its plan ended: keeps the
+   *  Settings Guarantee folder (plans/claim-window.ts). */
+  claimPlan?: ClaimPlan | null;
+  /** After those days: a claim was sent, or a report in time for one, so the folder stays (guarantee/claim-store.ts). */
+  guaranteeStays?: boolean;
   /** Where the student is in each lesson they have opened, by lesson id. */
   lessons?: Record<string, LessonProgress>;
   /** What they started and have not finished: today's Daily 10, sets, reviews and the level check. */

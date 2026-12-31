@@ -9,8 +9,11 @@ import { untypedAdmin } from "@/lib/school/db";
 import type { MailId } from "../switches";
 import { DAY, ago, later, type Reader } from "./kit";
 import * as chat from "./chat";
+import { guaranteeBehind } from "./guarantee-behind";
 import * as parent from "./parent";
 import * as who from "./people";
+import * as sessions from "./sessions";
+import * as school from "./school";
 import * as student from "./student";
 import * as tutor from "./tutor";
 
@@ -25,6 +28,11 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "student/week": student.week,
   "student/come-back": student.comeBack,
   "student/missed-session": student.missedSession,
+  "student/missed-class": sessions.missedClass,
+  "student/tutor-absent": sessions.studentTutorAbsent,
+  "student/own-canceled": sessions.studentOwnCanceled,
+  "student/own-added": sessions.studentOwnAdded,
+  "student/own-missed": sessions.studentOwnMissed,
   "student/sat-week": student.satWeek,
   "student/sat-eve": student.satEve,
   "student/sat-done": student.satDone,
@@ -32,6 +40,8 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "student/parent-asked": student.parentAsked,
   "student/chat-waiting": chat.studentChat,
   "student/announcement": chat.announced,
+  "student/school-homework": school.schoolHomework,
+  "student/school-ending": school.schoolEnding,
   "student/new-tutor": who.studentTutor,
   "student/seat-ended": who.seatEnds,
   "parent/chat-waiting": chat.parentChat,
@@ -39,9 +49,14 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "parent/request-declined": who.declined,
   "parent/connected": parent.connected,
   "parent/guarantee-on": parent.guaranteeOn,
+  "parent/guarantee-behind": guaranteeBehind,
   "parent/week": parent.week,
   "parent/exam-done": parent.examDone,
   "parent/hours-low": parent.hoursLow,
+  "parent/tutor-absent": sessions.parentTutorAbsent,
+  "parent/own-canceled": sessions.parentOwnCanceled,
+  "parent/own-added": sessions.parentOwnAdded,
+  "parent/own-missed": sessions.parentOwnMissed,
   "parent/sat-week": parent.satWeek,
   "parent/scores-out": parent.scoresOut,
   "tutor/welcome-tutor": tutor.welcomeTutor,
@@ -56,11 +71,19 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "tutor/status-due": tutor.statusDue,
   "tutor/student-slipping": tutor.studentSlipping,
   "tutor/chat-waiting": chat.tutorChat,
+  "tutor/school-time-ends": school.schoolTimeEnds,
 };
 
-/** One run holds the cron no longer than this; the next one goes on from there. */
+/** One run holds the cron no longer than this. */
 const LIMIT_MS = 15_000;
 const MOST = 60;
+/** Each run begins further along the list, so an email late in it is reached even when a run is cut short. */
+export function inTurn<T>(all: readonly T[], now: Date): T[] {
+  const run = Math.floor(now.getTime() / 600_000);
+  // the golden ratio: a few runs in a row begin evenly spread over the list, however long it is
+  const from = Math.floor(((run * 0.618034) % 1) * all.length);
+  return [...all.slice(from), ...all.slice(0, from)];
+}
 
 export const isMailTick = (now: Date) => now.getUTCMinutes() % 10 < 2;
 
@@ -73,9 +96,9 @@ export async function runMails(
   const until = Date.now() + LIMIT_MS;
   try {
     const on = await mailsOn();
-    for (const [id, changedAt] of on) {
-      const read = readers[id];
-      if (!read) continue;
+    const due = [...on].filter(([id]) => readers[id]).sort(([a], [b]) => (a < b ? -1 : 1));
+    for (const [id, changedAt] of inTurn(due, now)) {
+      const read = readers[id]!;
       if (Date.now() > until || count.sent >= MOST) break;
       try {
         const since = later(changedAt.toISOString(), ago(now, DAY));

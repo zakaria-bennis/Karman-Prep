@@ -23,6 +23,7 @@ import {
 import { removeStudent } from "../actions";
 import { Ask } from "./Ask";
 import { AssignButton } from "./AssignRoom";
+import { MoveStudent } from "./MoveStudent";
 import { NudgeButton } from "./Nudge";
 import Sheet from "./Sheet";
 import { Tray } from "./Tray";
@@ -58,6 +59,7 @@ export function ClassGroups({
   students,
   workId,
   openFirst,
+  others,
 }: {
   classId: string;
   className: string;
@@ -67,6 +69,8 @@ export function ClassGroups({
   workId: string | null;
   /** The seat a link opens (?student=). */
   openFirst: string | null;
+  /** The other classes a student can be moved to. */
+  others: { id: string; name: string }[];
 }) {
   const still = useCalm();
   const [by, setBy] = useState<By>(glance.average ? "score" : "practice");
@@ -133,6 +137,7 @@ export function ClassGroups({
             classId={classId}
             className={className}
             work={glance.work}
+            others={others}
             onGone={close}
           />
         )}
@@ -149,12 +154,14 @@ function OneStudent({
   classId,
   className,
   work,
+  others,
   onGone,
 }: {
   x: OpenStudent;
   classId: string;
   className: string;
   work: Glance["work"];
+  others: { id: string; name: string }[];
   onGone: () => void;
 }) {
   const facts: [string, string][] = [
@@ -213,6 +220,15 @@ function OneStudent({
             label="Nudge"
             hears={`Nudge ${x.name}`}
             sent={x.nudged ? `Nudged ${x.nudged}` : undefined}
+          />
+        )}
+        {others.length > 0 && (
+          <MoveStudent
+            seatId={x.seatId}
+            firstName={x.firstName}
+            from={className}
+            to={others}
+            after={onGone}
           />
         )}
         <Ask

@@ -11,6 +11,7 @@ import { z } from "zod";
 import {
   VIEWING_AS,
   classForMember,
+  closedClasses,
   requireSchoolContext,
   visibleClasses,
 } from "@/lib/school/access";
@@ -19,9 +20,11 @@ import { sendNudgeEmail } from "@/lib/school/email";
 import { questionsForClass } from "@/lib/school/class-questions";
 import { SCHOOL_HOMEWORK_KINDS, homeworkTitle } from "@/lib/school/homework";
 import { meetingSchema } from "@/lib/school/meeting";
-import { revokeSchoolPracticeIfUnseated } from "@/lib/school/plan-bridge";
-import { syncSeatsQuietly } from "@/lib/school/seat-sync";
+import { tellHanded } from "@/lib/school/member-news";
+import { nudgeLine } from "@/lib/school/piece";
+import { isMember } from "@/lib/school/teachers";
 import { formatLongDate, makeJoinCode } from "@/lib/school/terms";
+import { today } from "./_portal/dates";
 
 export type Result = { ok: true; message: string; id?: string } | { ok: false; message: string };
 
@@ -55,19 +58,29 @@ const nameSchema = z
   .min(1, "Give the class a name.")
   .max(80, "Keep the name under 80 characters.");
 
-export async function createClass(input: { name: string }): Promise<Result> {
+const createSchema = z.object({ name: nameSchema, teacherUserId: uuid.nullable() }).strict();
+
+/** Makes a class: a teacher's own, or whoever's an admin picks (or nobody's yet). */
+export async function createClass(input: z.input<typeof createSchema>): Promise<Result> {
   const ctx = await requireSchoolContext();
   if (ctx.readOnly) return fail(VIEWING_AS);
-  const parsed = nameSchema.safeParse(input?.name);
+  const parsed = createSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const { name, teacherUserId } = parsed.data;
+  const teacher = ctx.role === "admin" ? teacherUserId : ctx.viewer.userId;
+  if (ctx.role === "admin" && teacher && !(await isMember(ctx.school.id, teacher)))
+    return fail("That teacher is not part of your school.");
   try {
-    const id = await insertClassWithCode(
-      ctx.school.id,
-      parsed.data,
-      ctx.role === "admin" ? null : ctx.viewer.userId
-    );
+    const id = await insertClassWithCode(ctx.school.id, name, teacher);
+    if (teacher && teacher !== ctx.viewer.userId)
+      await tellHanded(teacher, {
+        from: ctx.viewer.firstName ?? "Your school",
+        classId: id,
+        className: name,
+        fresh: true,
+      });
     refresh();
-    return { ok: true, message: `${parsed.data} is ready.`, id };
+    return { ok: true, message: `${name} is ready.`, id };
   } catch (e) {
     console.error("[school] create class failed", e);
     return fail("We couldn't make the class. Try again.");
@@ -133,9 +146,28 @@ export async function archiveClass(input: { classId: string }): Promise<Result> 
     return fail("We couldn't close the class. Try again.");
   }
   if (typeof left !== "number") return fail("That class was not found.");
-  if (left) await syncSeatsQuietly(ctx.school.id);
   refresh();
   return { ok: true, message: `${cls.name} is closed.` };
+}
+
+/** Opens a closed class with the students who sat in it when it closed (reopen_school_class). */
+export async function reopenClass(input: { classId: string }): Promise<Result> {
+  const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
+  const id = uuid.safeParse(input?.classId);
+  const cls = id.success ? (await closedClasses(ctx)).find((c) => c.id === id.data) : null;
+  if (!cls) return fail("That class was not found.");
+  const { data: back, error } = await untypedAdmin().rpc("reopen_school_class", {
+    p_school_id: ctx.school.id,
+    p_class_id: cls.id,
+  });
+  if (error) {
+    console.error("[school] class not opened again", error.message);
+    return fail("We couldn't open the class. Try again.");
+  }
+  if (typeof back !== "number") return fail("That class was not found.");
+  refresh();
+  return { ok: true, message: `${cls.name} is open again.` };
 }
 
 export async function newJoinCode(input: { classId: string }): Promise<Result> {
@@ -160,12 +192,18 @@ export async function newJoinCode(input: { classId: string }): Promise<Result> {
   return fail("We couldn't make a new code. Try again.");
 }
 
+const dueSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a due date.");
+const COMING_YEAR = "Pick a due date in the coming year.";
+/** From today on, by the day the portal keeps (_portal/dates.ts), as its date box starts. */
+const inTheComingYear = (dueOn: string): boolean =>
+  dueOn >= today() && Date.parse(`${dueOn}T00:00:00Z`) <= Date.now() + 366 * DAY_MS;
+
 const assignSchema = z
   .object({
     classIds: z.array(uuid).min(1, "Pick a class.").max(200, "Pick fewer classes."),
     kind: z.enum(SCHOOL_HOMEWORK_KINDS),
     targetId: z.string().trim().max(120).nullable(),
-    dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a due date."),
+    dueOn: dueSchema,
     /** Only these students of the one class picked; left out, the whole class. */
     seatIds: z.array(uuid).min(1, "Pick a student.").max(200).nullable().optional(),
     /** Each student gets their own questions; left out, everyone gets the same ones. */
@@ -220,9 +258,7 @@ export async function assignWork(input: z.input<typeof assignSchema>): Promise<R
   const targetId = kind === "full_length_test" ? null : parsed.data.targetId || null;
   const title = homeworkTitle(kind, targetId);
   if (!title) return fail(kind === "domain_quiz" ? "Pick a Domain." : "Pick a skill.");
-  const due = Date.parse(`${dueOn}T23:59:59Z`);
-  if (!Number.isFinite(due) || due < Date.now() - DAY_MS || due > Date.now() + 366 * DAY_MS)
-    return fail("Pick a due date in the coming year.");
+  if (!inTheComingYear(dueOn)) return fail(COMING_YEAR);
   const mine = new Map((await visibleClasses(ctx)).map((c) => [c.id, c]));
   const classes = [...new Set(classIds)].map((id) => mine.get(id));
   if (classes.some((c) => !c)) return fail("That class was not found.");
@@ -301,6 +337,26 @@ async function assignmentFor(
     : null;
 }
 
+const dueInput = z.object({ assignmentId: uuid, dueOn: dueSchema }).strict();
+
+/** A new due date for homework that is out: its students see it at once, and what is done stays done. */
+export async function changeDue(input: z.input<typeof dueInput>): Promise<Result> {
+  const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
+  const parsed = dueInput.safeParse(input);
+  if (!parsed.success) return fail("Pick a due date.");
+  if (!inTheComingYear(parsed.data.dueOn)) return fail(COMING_YEAR);
+  const a = await assignmentFor(ctx, parsed.data.assignmentId);
+  if (!a) return fail("That assignment was not found.");
+  const { error } = await untypedAdmin()
+    .from("school_assignments")
+    .update({ due_on: parsed.data.dueOn })
+    .eq("id", a.id);
+  if (error) return fail("We couldn't change the date. Try again.");
+  refresh();
+  return { ok: true, message: "Saved." };
+}
+
 export async function cancelAssignment(input: { assignmentId: string }): Promise<Result> {
   const ctx = await requireSchoolContext();
   if (ctx.readOnly) return fail(VIEWING_AS);
@@ -316,50 +372,66 @@ export async function cancelAssignment(input: { assignmentId: string }): Promise
   return { ok: true, message: `${a.title} is off ${a.cls.name}'s Homework.` };
 }
 
-export async function removeStudent(input: { seatId: string }): Promise<Result> {
-  const ctx = await requireSchoolContext();
-  if (ctx.readOnly) return fail(VIEWING_AS);
-  const id = uuid.safeParse(input?.seatId);
-  if (!id.success) return fail("That student was not found.");
-  const supabase = untypedAdmin();
-  const { data: seat } = await supabase
+/** An active seat, with its student, in a class this member may manage. */
+async function seatFor(ctx: Awaited<ReturnType<typeof requireSchoolContext>>, seatId: string) {
+  const { data: seat } = await untypedAdmin()
     .from("school_seats")
     .select(
-      "id, class_id, student_user_id, student:users!school_seats_student_user_id_fkey (clerk_id, first_name)"
+      "id, class_id, student_user_id, student:users!school_seats_student_user_id_fkey (first_name)"
     )
-    .eq("id", id.data)
+    .eq("id", seatId)
     .eq("school_id", ctx.school.id)
     .is("removed_at", null)
     .maybeSingle();
   const cls = seat ? await classForMember(ctx, seat.class_id as string) : null;
-  if (!seat || !cls) return fail("That student was not found.");
-  const { error } = await supabase
-    .from("school_seats")
-    .update({ removed_at: new Date().toISOString(), removed_by_user_id: ctx.viewer.userId })
-    .eq("id", seat.id);
-  if (error) return fail("We couldn't remove them. Try again.");
-  const raw = seat.student as unknown;
-  const student = (Array.isArray(raw) ? raw[0] : raw) as {
-    clerk_id: string;
-    first_name: string | null;
-  } | null;
-  // The seat is removed, so the student has left: that is what the teacher is told. The two steps
-  // after it are reported truthfully in the logs, never as a failed removal: ending the school's
-  // Pro (if it fails, the plan still ends at the school's paid-until date: plan-bridge.ts),
-  // and the yearly seat count in Stripe (if it fails, the removed seat is not billed: nothing
-  // prorates, and the renewal notice syncs the count again before any charge: seat-sync.ts).
-  if (student) {
-    try {
-      await revokeSchoolPracticeIfUnseated({
-        studentClerkId: student.clerk_id,
-        studentUserId: seat.student_user_id as string,
-        schoolId: ctx.school.id,
-      });
-    } catch (e) {
-      console.error("[school] removed seat's plan not ended", { seatId: seat.id, error: e });
-    }
+  return seat && cls ? { seat, cls } : null;
+}
+
+const moveSchema = z.object({ seatId: uuid, toClassId: uuid }).strict();
+
+/** Moves a student to another class this member may manage, in one step, so their Pro never stops
+ *  (move_school_student). */
+export async function moveStudent(input: z.input<typeof moveSchema>): Promise<Result> {
+  const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
+  const parsed = moveSchema.safeParse(input);
+  const found = parsed.success ? await seatFor(ctx, parsed.data.seatId) : null;
+  if (!parsed.success || !found) return fail("That student was not found.");
+  const to = await classForMember(ctx, parsed.data.toClassId);
+  if (!to) return fail("That class was not found.");
+  const { data: moved, error } = await untypedAdmin().rpc("move_school_student", {
+    p_school_id: ctx.school.id,
+    p_seat_id: parsed.data.seatId,
+    p_to_class_id: to.id,
+    p_actor_id: ctx.viewer.userId,
+  });
+  if (error || !moved) {
+    if (error) console.error("[school] student not moved", error.message);
+    return fail("We couldn't move them. Try again.");
   }
-  await syncSeatsQuietly(ctx.school.id);
+  refresh();
+  return { ok: true, message: `Moved to ${to.name}.` };
+}
+
+export async function removeStudent(input: { seatId: string }): Promise<Result> {
+  const ctx = await requireSchoolContext();
+  if (ctx.readOnly) return fail(VIEWING_AS);
+  const id = uuid.safeParse(input?.seatId);
+  const found = id.success ? await seatFor(ctx, id.data) : null;
+  if (!found) return fail("That student was not found.");
+  const { seat, cls } = found;
+  // the seat and, with their last one, the school's Pro go in one step: both or neither (leave_school_class)
+  const { data: left, error } = await untypedAdmin().rpc("leave_school_class", {
+    p_school_id: ctx.school.id,
+    p_seat_id: seat.id,
+    p_actor_id: ctx.viewer.userId,
+  });
+  if (error || !left) {
+    if (error) console.error("[school] student not removed", error.message);
+    return fail("We couldn't remove them. Try again.");
+  }
+  const raw = seat.student as unknown;
+  const student = (Array.isArray(raw) ? raw[0] : raw) as { first_name: string | null } | null;
   refresh();
   return { ok: true, message: `${student?.first_name ?? "The student"} left ${cls.name}.` };
 }
@@ -426,7 +498,7 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   if (!go.length) return { ok: true, message: "Already nudged today. You can send one a day." };
   const teacher = ctx.viewer.firstName ? `${ctx.viewer.firstName}` : "Your teacher";
   const about = a
-    ? `${a.title} is due ${formatLongDate(a.due_on).replace(/, \d{4}$/, "")}.`
+    ? nudgeLine(a.title, a.due_on, today())
     : "Ten minutes of practice today keeps your skills moving.";
   const sent = await Promise.all(
     go.map((r) => {

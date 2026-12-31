@@ -19,8 +19,7 @@ export function SchoolEnding() {
       <div>
         <h2>Your school&rsquo;s plan ends {formatLongDate(ending.day)}</h2>
         <p>
-          After that you&rsquo;re on Free, with {FREE_PLAN.questionLimit} new questions. You keep
-          everything you&rsquo;ve done.
+          {`After that you’re on Free${ending.fresh ? `, with ${FREE_PLAN.questionLimit} new questions` : ""}. You keep everything you’ve done.`}
         </p>
       </div>
       <button

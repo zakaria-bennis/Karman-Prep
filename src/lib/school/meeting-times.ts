@@ -3,6 +3,7 @@
  * because the student portal opens with it. Pure, safe on the client and the server.
  *
  *   nextMeeting   when it meets next, or that it is on now
+ *   onClockOf     the days and the time it meets on another zone's clock
  *   meetingWords  "Tomorrow at 4:00 PM", on the reader's own clock
  */
 /** Minutes a class may be: the choices the teacher is given. */
@@ -56,6 +57,18 @@ export function nextMeeting(m: Meeting, now: number): { start: number; end: numb
     if (end > now) return { start, end, on: now >= start - EARLY_MINUTES * MINUTE };
   }
   throw new Error("A meeting has a day");
+}
+
+/** The days and the start time of a class as a clock in `zone` shows them, this coming week. */
+export function onClockOf(m: Meeting, zone: string, now: number): Pick<Meeting, "days" | "at"> {
+  const { start } = nextMeeting(m, now);
+  const there = new Date(start + ahead(zone, start));
+  const here = new Date(start + ahead(m.zone, start));
+  const shift = there.getUTCDay() - here.getUTCDay() + 7;
+  return {
+    days: m.days.map((d) => (d + shift) % 7).sort(),
+    at: there.toISOString().slice(11, 16),
+  };
 }
 
 /** "Today at 4:00 PM", "Tomorrow at 4:00 PM", "Monday at 4:00 PM", on the reader's own clock. */

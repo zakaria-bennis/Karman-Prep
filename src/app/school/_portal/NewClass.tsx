@@ -1,5 +1,5 @@
 "use client";
-// A new class: its name, and it is made. It opens on its own page with its join code.
+// A new class: its name, who teaches it when an admin makes it, and it is made. It opens on its own page with its join code.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClass } from "../actions";
@@ -7,15 +7,27 @@ import { Problem, useAct } from "./act";
 import { BTN, GO, type BtnTone } from "./btn";
 import Sheet from "./Sheet";
 import s from "./school.module.css";
+import list from "@/components/portal-kit/select.module.css";
 
-export function NewClass({ tone = "go", label }: { tone?: BtnTone; label: string }) {
+export function NewClass({
+  tone = "go",
+  label,
+  teachers,
+}: {
+  tone?: BtnTone;
+  label: string;
+  /** Who can teach it, for an admin; null for a teacher, whose class it is. */
+  teachers: { userId: string; name: string }[] | null;
+}) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [teacher, setTeacher] = useState("");
   const act = useAct();
   const router = useRouter();
   const close = () => {
     setOpen(false);
     setName("");
+    setTeacher("");
   };
   return (
     <>
@@ -28,7 +40,7 @@ export function NewClass({ tone = "go", label }: { tone?: BtnTone; label: string
           onSubmit={(e) => {
             e.preventDefault();
             act.run(
-              () => createClass({ name }),
+              () => createClass({ name, teacherUserId: teacher || null }),
               (r) => {
                 if (r.ok && r.id) router.push(`/school/classes/${r.id}`);
               }
@@ -49,6 +61,24 @@ export function NewClass({ tone = "go", label }: { tone?: BtnTone; label: string
               onChange={(e) => setName(e.target.value)}
             />
           </label>
+          {teachers && (
+            <label className={s.field}>
+              <span>Teacher</span>
+              <select
+                className={`${s.input} ${list.select}`}
+                name="teacher"
+                value={teacher}
+                onChange={(e) => setTeacher(e.target.value)}
+              >
+                <option value="">No teacher yet</option>
+                {teachers.map((t) => (
+                  <option key={t.userId} value={t.userId}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <Problem of={act} />
           <button
             type="submit"

@@ -13,6 +13,7 @@ import {
   type SchoolRead,
 } from "@/lib/school/roster";
 import { DOMAINS72, target72 } from "@/lib/school/skills72";
+import { loadMembers } from "@/lib/school/teachers";
 import type { PastPractice } from "@/lib/school/practice";
 import { centralDay } from "@/lib/student/homework-model";
 import { skill72 } from "@/lib/skills/ids72";
@@ -23,6 +24,12 @@ import type { PieceView } from "./Pieces";
 export async function loadMine(ctx: SchoolContext, now = new Date()): Promise<SchoolRead> {
   return loadClasses(ctx.school.id, await visibleClasses(ctx), now);
 }
+
+/** The people a class can go to, for an admin; null for a teacher, whose new class is their own. */
+export const teachersFor = async (ctx: SchoolContext) =>
+  ctx.role === "admin"
+    ? (await loadMembers(ctx.school.id)).map(({ userId, name }) => ({ userId, name }))
+    : null;
 
 /** A nudge is sent at most once in 20 hours (claim_school_nudges). */
 const NUDGE_GAP = 20 * 3600_000;

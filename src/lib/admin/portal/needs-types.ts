@@ -153,7 +153,7 @@ export type Need = Base &
         page: string;
       }
     | {
-        /** A school whose time ends or ended, or whose renewal failed. */
+        /** A school whose time ends or ended. */
         kind: "term";
         facts: Fact[];
         email: string | null;
@@ -200,13 +200,22 @@ export type Need = Base &
         claimId: string;
         facts: Fact[];
         report: string;
+        /** Which report this is (its file's sha-256): an approval names the one he looked at. */
+        sha: string;
         page: string;
         /** The automatic check did not pass: approving needs what he checked by hand. */
         needsNote: boolean;
         /** Approved already: what is left is sending the money, on the claim's own page. */
         decided: boolean;
       }
-    | { kind: "pro"; claimId: string; facts: Fact[]; page: string }
+    | {
+        /** A guarantee claim: Pro's is decided here, a Cohort's or Private's (`program`) on its page. */
+        kind: "pro";
+        claimId: string;
+        facts: Fact[];
+        page: string;
+        program?: true;
+      }
     | {
         kind: "score";
         reportId: string;
@@ -261,7 +270,14 @@ export type Need = Base &
       }
     | { kind: "apply"; facts: Fact[]; email: string; page: string }
     | { kind: "chat"; from: "chat" | "dm"; messageId: string; said: string; why: string | null }
-    | { kind: "broken"; said: string; page: string; pageWord?: string }
+    | {
+        kind: "broken";
+        said: string;
+        page: string;
+        pageWord?: string;
+        /** An email that never went: it can be sent again. */
+        emailId?: string;
+      }
     | {
         kind: "people";
         people: Array<{ id: string; name: string; role: string; at: string }>;

@@ -292,7 +292,7 @@ export function examMonths(rows: readonly { completedAt: string; total: number }
   const by = new Map<string, number[]>();
   for (const r of rows) {
     if (!Number.isFinite(r.total)) continue;
-    const m = r.completedAt.slice(0, 7);
+    const m = centralDay(r.completedAt).slice(0, 7);
     by.set(m, [...(by.get(m) ?? []), r.total]);
   }
   return [...by.entries()]

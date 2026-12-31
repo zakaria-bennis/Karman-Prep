@@ -1,6 +1,4 @@
-// Everything the tutor portal shows on its first screen, read on the server for the signed-in tutor:
-// their students with a glance at each, their sessions and classes around today, open flags, pay
-// (Karman tutors) or seats (affiliate tutors). One student's full page is read by student.ts.
+// What the tutor portal shows first, read on the server for the signed-in tutor. student.ts reads one student.
 import { familiesOf } from "@/lib/tutor-parent/server";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -15,21 +13,25 @@ import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { chatMarksOf } from "./chat-marks";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { tutorCalendar } from "@/lib/tutor-calendar/connection";
+import { classesMissed } from "@/lib/guarantee/make-up";
 import { closedAmong } from "@/lib/chat/refunded";
+import { attendanceOf } from "./attendance-of";
 import { awayOf } from "./away";
 import { tourState } from "./tour-state";
 import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
+import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
 import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed } from "./paged";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
+import { payoutsOf } from "./payouts";
 import { payRows, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
-import { slipOf } from "./rules";
+import { slipOf, trackFor } from "./rules";
 import { setupOf } from "./setup-of";
 import type {
   FlaggedQuestion,
@@ -38,7 +40,6 @@ import type {
   TutorClass,
   TutorData,
   TutorSession,
-  Track,
   UnreadChat,
 } from "./types";
 
@@ -74,7 +75,7 @@ const nameOf = (p: Pick<Person, "first_name" | "last_name" | "email">) =>
 /** The glance at each student: practice this week, last seen, predicted score, homework, flags. */
 export async function glance(
   people: Person[],
-  trackOf: (p: Person) => { track: Track; cohortId: string | null },
+  trackOf: (p: Person) => Pick<RosterStudent, "track" | "cohortId" | "joinedAt">,
   nowMs: number,
   absences: Map<string, number>,
   nextAt: Map<string, string>,
@@ -91,23 +92,23 @@ export async function glance(
   const since60 = new Date(nowMs - 60 * DAY).toISOString();
   const since7 = new Date(nowMs - 7 * DAY).toISOString();
   // each list is read a page at a time: one read stops at 1,000 rows (./paged.ts)
-  const [runs, sittings, homework, flags, older] = await Promise.all([
+  const [runs, sets, sittings, homework, flags, older] = await Promise.all([
     allPages<{
       id: string;
       student_id: string;
-      kind: string;
-      scope: string | null;
       started_at: string;
       completed_at: string | null;
     }>((from, to) =>
       d
         .from("quiz_runs")
-        .select("id, student_id, kind, scope, started_at, completed_at")
+        .select("id, student_id, started_at, completed_at")
         .in("student_id", clerkIds)
         .gte("started_at", since60)
         .order("id")
         .range(from, to)
     ),
+    // however long ago: homework done months back is still done
+    finishedSets(d, clerkIds),
     allPages<FinishedSitting>((from, to) =>
       d
         .from("exam_sittings")
@@ -187,7 +188,7 @@ export async function glance(
   const clerkOf = new Map(people.map((p) => [p.id, p.clerk_id]));
   const hw = new Map<string, { dueOn: string | null; done: boolean }[]>();
   for (const h of homework) {
-    const mine = runs.filter((r) => r.student_id === clerkOf.get(h.student_user_id));
+    const mine = sets.filter((r) => r.student_id === clerkOf.get(h.student_user_id));
     const done = h.status === "completed" || !!finishedAt(h, mine);
     hw.set(h.student_user_id, [...(hw.get(h.student_user_id) ?? []), { dueOn: h.due_on, done }]);
   }
@@ -196,7 +197,7 @@ export async function glance(
 
   return people
     .map((p): RosterStudent => {
-      const { track, cohortId } = trackOf(p);
+      const { track, cohortId, joinedAt } = trackOf(p);
       const mine = zoneOf.get(p.id)!;
       const today = dayIn(mine, nowMs);
       const set = hw.get(p.id) ?? [];
@@ -212,6 +213,7 @@ export async function glance(
         first: p.first_name?.trim() || nameOf(p).split(" ")[0],
         track,
         cohortId,
+        joinedAt,
         predicted: predicted.get(p.clerk_id) ?? null,
         week: week.get(p.clerk_id) ?? 0,
         lastActive,
@@ -228,7 +230,8 @@ export async function glance(
               : "none",
         ...slipOf(
           {
-            track,
+            // classes missed count for a Private student of the class too
+            track: cohortId ? "cohort" : track,
             lastActive,
             joinedAt: p.created_at,
             late,
@@ -258,42 +261,22 @@ export const people = (ids: string[], by: "id" | "clerk_id") =>
           .in(by, ids)
       );
 
-/** Who was marked at these classes: every mark, however many students and weeks there are. Throws when a
- *  part cannot be read: with marks missing, taking attendance again would write absences over as here. */
-export const attendanceOf = async (sessionIds: readonly string[]) =>
-  (
-    await Promise.all(
-      chunks(sessionIds).map((ids) =>
-        allPages<{ session_id: string; student_user_id: string; present: boolean }>(
-          (from, to) =>
-            db()
-              .from("class_attendance")
-              .select("session_id, student_user_id, present")
-              .in("session_id", ids)
-              .order("session_id")
-              .order("student_user_id")
-              .range(from, to),
-          { strict: true }
-        )
-      )
-    )
-  ).flat();
-
 /** A Karman tutor: their classes, Private students, sessions, flags and pay. */
 async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const d = db();
   const scope = await fetchTutorScope(caller.clerkId);
   const cohortIds = scope.cohorts.map((c) => c.id);
-  const from = new Date(nowMs - 95 * DAY).toISOString();
+  const from = new Date(nowMs - 98 * DAY).toISOString();
   const to = new Date(nowMs + 35 * DAY).toISOString();
+  const paying = payoutsOf(d, caller.userId);
   const [students, members, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
       people(scope.studentClerkIds, "clerk_id"),
       cohortIds.length
-        ? needed<{ cohort_id: string; user_id: string }>(() =>
+        ? needed<{ cohort_id: string; user_id: string; joined_at: string }>(() =>
             d
               .from("cohort_members")
-              .select("cohort_id, user_id")
+              .select("cohort_id, user_id, joined_at")
               .in("cohort_id", cohortIds)
               .is("left_at", null)
           )
@@ -364,7 +347,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         d
           .from("sessions")
           .select(
-            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, pay_approved_at, pay_held_at"
+            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, payout_request_id, pay_approved_at, pay_held_at"
           )
           .eq("tutor_id", caller.userId)
           .neq("payout_status", "not_eligible")
@@ -380,9 +363,12 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     return null;
   });
   const taken = new Set((marks ?? []).map((m) => m.session_id));
-  const absences = new Map<string, number>();
-  for (const m of marks ?? [])
-    if (!m.present) absences.set(m.student_user_id, (absences.get(m.student_user_id) ?? 0) + 1);
+  // a class made up at a workshop no longer counts
+  const absences = await classesMissed(
+    d,
+    marks ?? [],
+    new Map(classSessions.map((s) => [s.id, s.scheduled_start]))
+  );
 
   const byId = new Map(students.map((s) => [s.id, s]));
   const nextAt = new Map<string, string>();
@@ -445,7 +431,16 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     students,
     (p) => {
       const cohortId = cohortOf.get(p.id) ?? null;
-      return { track: cohortId ? "cohort" : "private", cohortId };
+      const joinedAt = members.find((m) => m.user_id === p.id)?.joined_at;
+      return {
+        track: trackFor(
+          "staff",
+          booked.some((b) => b.student_id === p.id && b.status !== "cancelled"),
+          cohortId
+        ),
+        cohortId,
+        joinedAt,
+      };
     },
     nowMs,
     absences,
@@ -471,6 +466,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     setupOf(caller.userId),
     tourState(caller.userId),
   ]);
+  const payouts = await paying;
   return {
     kind: "staff",
     name: caller.name,
@@ -488,6 +484,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     setup,
     pay: {
       rate,
+      payouts,
       rows: payRows(
         [
           ...bookings.map((b) => ({
@@ -516,7 +513,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         records,
         rate,
         needsApproval,
-        nowMs
+        nowMs,
+        payouts
       ),
     },
     seats: null,
@@ -661,6 +659,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
       joinUrl: s.join,
       status: s.missed ? "no_show" : "scheduled",
       noteSent: s.sent,
+      byHand: s.byHand,
       marked: false,
     })),
     classes: [],

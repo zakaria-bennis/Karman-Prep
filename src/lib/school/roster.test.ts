@@ -7,6 +7,8 @@ vi.mock("server-only", () => ({}));
 type Row = Record<string, unknown>;
 const tables: Record<string, Row[]> = {};
 const failing = new Set<string>();
+/** The longest list of ids a read was sent with: over about 200 the database refuses it. */
+let longest = 0;
 /** The columns each table was ordered by. */
 const orders: Record<string, Set<string>> = {};
 /** Like Supabase: a read without a range stops at 1,000 rows, with no error. */
@@ -20,6 +22,7 @@ function query(table: string) {
     return q;
   };
   q.in = (c: string, vs: unknown[]) => {
+    longest = Math.max(longest, vs.length);
     rows = rows.filter((r) => vs.includes(r[c]));
     return q;
   };
@@ -91,6 +94,30 @@ describe("the seat count sent to Stripe", () => {
   it("throws when the seats cannot be read, so the sync is skipped", async () => {
     failing.add("school_seats");
     await expect(schoolStudentCount("s1")).rejects.toThrow("school_seats down");
+  });
+});
+
+describe("a school with 230 classes", () => {
+  it("is read whole, a hundred ids at a time", async () => {
+    const classes = Array.from({ length: 230 }, (_, i) => ({
+      id: `c${i}`,
+      name: `Period ${i}`,
+      joinCode: "X",
+      meeting: null,
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "2026-09-01T00:00:00Z",
+    }));
+    tables.school_seats = classes.map((c, i) => ({
+      ...seat(i, `s${i}`, c.id),
+      joined_at: "2026-09-01T00:00:00Z",
+      student: { id: `u${i}`, clerk_id: `k${i}`, first_name: "A", last_name: "B" },
+    }));
+    longest = 0;
+    const read = await loadClasses("s1", classes, new Date("2026-11-20T00:00:00Z"));
+    expect(read.classes).toHaveLength(230);
+    expect(read.classes.every((c) => c.students.length === 1)).toBe(true);
+    expect(longest).toBe(100);
   });
 });
 
@@ -204,6 +231,31 @@ describe("finished homework", () => {
     expect([...orders.school_assignments]).toEqual(["due_on", "id"]);
     failing.add("school_assignments");
     await expect(loadClasses("s1", [cls])).rejects.toThrow("school_assignments down");
+  });
+
+  it("opens for a school of 400 students, asking for 100 of them at a time", async () => {
+    tables.school_seats = Array.from({ length: 400 }, (_, i) => ({
+      ...seat(i, `u${i}`),
+      joined_at: "2026-11-01T00:00:00Z",
+      student: { id: `u${i}`, clerk_id: `k${i}`, first_name: `S${i}`, last_name: "", email: null },
+    }));
+    tables.school_nudges = [
+      { school_id: "s1", student_user_id: "u399", created_at: "2026-11-19T00:00:00Z" },
+    ];
+    longest = 0;
+    const cls = {
+      id: "c1",
+      name: "Period 3",
+      joinCode: "X",
+      meeting: null,
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "",
+    };
+    const { classes } = await loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"));
+    expect(classes[0].students).toHaveLength(400);
+    expect(classes[0].students.at(-1)!.nudgedAt).toBe("2026-11-19T00:00:00Z");
+    expect(longest).toBe(100);
   });
 
   it("a failed practice read fails the page, never files the class as idle", async () => {

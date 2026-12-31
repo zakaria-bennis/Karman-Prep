@@ -277,6 +277,8 @@ export interface ClaimView {
   outcome: ClaimOutcome;
   /** Only when this adult may know it: the invite is theirs to claim or already theirs. */
   studentFirstName: string | null;
+  /** It connected someone: a closed invite may instead have been declined or replaced. */
+  used?: boolean;
 }
 
 /** What the join page shows this adult, without changing anything. */
@@ -291,6 +293,7 @@ export async function viewInvite(
   const named = outcome === "claimed" || outcome === "yours";
   return {
     outcome,
+    used: !!invite?.acceptedAt,
     studentFirstName: named && invite ? await studentFirstName(invite.studentUserId, db) : null,
   };
 }

@@ -44,6 +44,7 @@ export default function ScoreReportUpload({
   seat,
   name = null,
   report: first = null,
+  typing = false,
   onReceived,
 }: {
   kind: ReportKind;
@@ -53,6 +54,8 @@ export default function ScoreReportUpload({
   name?: string | null;
   /** A report already uploaded, to show as received. */
   report?: ReportForStudent | null;
+  /** Opens the boxes of that report, for one whose scores were not read. */
+  typing?: boolean;
   onReceived?: (report: ReportForStudent) => void;
 }) {
   const fill = fillFor(name);
@@ -60,7 +63,7 @@ export default function ScoreReportUpload({
   const [report, setReport] = useState<ReportForStudent | null>(first);
   const [over, setOver] = useState(false);
   const [problem, setProblem] = useState("");
-  const [fixing, setFixing] = useState(false);
+  const [fixing, setFixing] = useState(typing);
   const [saving, save] = useTransition();
 
   const send = async (file: File | undefined) => {

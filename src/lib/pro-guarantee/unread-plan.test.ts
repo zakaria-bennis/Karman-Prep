@@ -175,3 +175,48 @@ describe("Pro is paid and no start is saved", () => {
     expect(writes()).toEqual([]);
   });
 });
+
+describe("a refused claim", () => {
+  const withReport = (reportId: string) =>
+    open("nothing", 0, (t) => {
+      const start = t.pro_guarantees[0] as { id: string };
+      Object.assign(t, {
+        pro_guarantee_claims: [
+          {
+            id: "c1",
+            guarantee_id: start.id,
+            student_clerk_id: ME,
+            status: "refused",
+            reason: "The name does not match.",
+            final_report_id: "r-first",
+            final_score: 1200,
+            submitted_at: now.toISOString(),
+            created_at: now.toISOString(),
+          },
+        ],
+        score_reports: [
+          {
+            id: reportId,
+            student_clerk_id: ME,
+            kind: "after",
+            created_at: now.toISOString(),
+            read_total: 1200,
+            read_test_date: now.toISOString().slice(0, 10),
+            corrected_at: null,
+            review_verdict: null,
+          },
+        ],
+      });
+    });
+
+  it("is answered for its own report, and does not stand in the way of a better one (G75)", async () => {
+    withReport("r-first");
+    const first = await loadProGuarantee(ME, now);
+    expect(first).toMatchObject({ finalWhy: "answered" });
+    expect(first.standing.claim).toMatchObject({ status: "refused" });
+    withReport("r-second");
+    const second = await loadProGuarantee(ME, now);
+    expect(second.finalReport?.id).toBe("r-second");
+    expect(second.finalWhy).not.toBe("answered");
+  });
+});

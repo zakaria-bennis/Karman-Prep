@@ -194,7 +194,7 @@ export function ClassSheet({
           >
             {students > 0 &&
               `${students === 1 ? "Its student leaves" : `Its ${students} students leave`} the class and its homework, and keep all their own work. The school's Pro ends for anyone who is in no other class here. `}
-            Its code stops working and the class leaves your list. It cannot be opened again.
+            Its code stops working. Its results stay in Classes, where you can open it again.
           </Ask>
         </div>
       </Sheet>

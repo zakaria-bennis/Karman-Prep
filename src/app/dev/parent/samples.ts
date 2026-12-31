@@ -270,6 +270,8 @@ function childOf(key: SampleCase): ChildView {
     start: null,
     startWhy: null,
     promise: null,
+    promisePlan: null,
+    claim: null,
     billing: { status: null, renewing: false, canManage: false, payments: [] },
     pay: null,
     parents: [],

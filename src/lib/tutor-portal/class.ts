@@ -3,13 +3,16 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { classesMissed } from "@/lib/guarantee/make-up";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
+import { attendanceOf } from "./attendance-of";
+import { awayOf } from "./away";
 import { spread, startPlan, type PlanItem } from "./brief";
 import { classFindings, names, type ClassFinding, type SkillFinding } from "./findings";
 import { classMembersFindings } from "./findings-server";
 import { finishedAt } from "./homework-done";
-import { attendanceOf, glance, people } from "./load";
+import { glance, people } from "./load";
 import { allPages, needed } from "./paged";
 import type { RosterStudent } from "./types";
 import { personalZoomLinks } from "./zoom-links";
@@ -27,7 +30,12 @@ export interface ClassView {
   name: string;
   status: string;
   /** `needs`: what to teach this student first. */
-  members: (RosterStudent & { absent: number; present: number; needs: SkillFinding | null })[];
+  members: (RosterStudent & {
+    absent: number;
+    present: number;
+    needs: SkillFinding | null;
+    joinedAt: string;
+  })[];
   sessions: {
     id: string;
     start: string;
@@ -63,7 +71,9 @@ async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promi
 export async function loadClassView(
   cohortId: string,
   tutorUserId: string,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  /** The tutor's, for a student whose own is not known. */
+  zone?: string
 ): Promise<ClassView | null> {
   const d = db();
   const [cohort] = await needed<{ id: string; name: string; status: string }>(() =>
@@ -71,8 +81,12 @@ export async function loadClassView(
   );
   if (!cohort) return null;
   const [members, sessions, needs] = await Promise.all([
-    needed<{ user_id: string }>(() =>
-      d.from("cohort_members").select("user_id").eq("cohort_id", cohortId).is("left_at", null)
+    needed<{ user_id: string; joined_at: string }>(() =>
+      d
+        .from("cohort_members")
+        .select("user_id, joined_at")
+        .eq("cohort_id", cohortId)
+        .is("left_at", null)
     ),
     needed<{
       id: string;
@@ -91,29 +105,39 @@ export async function loadClassView(
     ),
     classMembersFindings(cohortId).catch(() => []),
   ]);
-  const [marks, links] = await Promise.all([
+  const [marks, links, away] = await Promise.all([
     attendanceOf(sessions.map((s) => s.id)),
     // a class with no meeting of its own opens on its tutor's own Zoom link, as on the first screen
     personalZoomLinks(
       d,
       sessions.map((s) => s.tutor_id)
     ).catch(() => new Map<string, string>()),
+    awayOf(tutorUserId),
   ]);
-  const absent = new Map<string, number>();
+  // a class made up at a workshop no longer counts as missed
+  const absent = await classesMissed(
+    d,
+    marks,
+    new Map(sessions.map((s) => [s.id, s.scheduled_start]))
+  );
   const present = new Map<string, number>();
-  for (const m of marks) {
-    const into = m.present ? present : absent;
-    into.set(m.student_user_id, (into.get(m.student_user_id) ?? 0) + 1);
-  }
+  for (const m of marks)
+    if (m.present) present.set(m.student_user_id, (present.get(m.student_user_id) ?? 0) + 1);
   const roster = await glance(
     await people(
       members.map((m) => m.user_id),
       "id"
     ),
-    () => ({ track: "cohort", cohortId }),
+    (p) => ({
+      track: "cohort",
+      cohortId,
+      joinedAt: members.find((m) => m.user_id === p.id)?.joined_at,
+    }),
     nowMs,
     absent,
-    new Map()
+    new Map(),
+    zone,
+    away
   );
   const clerkIds = roster.map((r) => r.clerkId);
   const teach = classFindings(
@@ -160,6 +184,7 @@ export async function loadClassView(
       ...r,
       absent: absent.get(r.id) ?? 0,
       present: present.get(r.id) ?? 0,
+      joinedAt: members.find((m) => m.user_id === r.id)!.joined_at,
       needs: needs.find((n) => n.clerkId === r.clerkId)?.findings?.teach[0] ?? null,
     })),
     sessions: sessions.map((s) => ({

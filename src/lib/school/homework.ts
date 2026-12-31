@@ -187,13 +187,14 @@ export function completionFor(
 type Admin = UntypedAdmin;
 
 type Teacher = { first_name: string | null; last_name: string | null };
+type SeatSchool = SchoolTerm & { closed_at: string | null };
 type SeatClass = {
   id: string;
   name: string;
   archived_at: string | null;
   meeting?: unknown;
   teacher?: Teacher | Teacher[] | null;
-  school?: SchoolTerm | SchoolTerm[] | null;
+  school?: SeatSchool | SeatSchool[] | null;
 };
 /** A seat a student holds, with its class. */
 export type SeatRow = {
@@ -202,9 +203,12 @@ export type SeatRow = {
   class: SeatClass | SeatClass[] | null;
 };
 export const SEAT_COLUMNS =
-  "class_id, joined_at, class:school_classes!school_seats_class_id_fkey(id, name, archived_at, meeting, teacher:users!school_classes_teacher_user_id_fkey(first_name, last_name), school:schools!school_classes_school_id_fkey(free_until, billing_status))";
+  "class_id, joined_at, class:school_classes!school_seats_class_id_fkey(id, name, archived_at, meeting, teacher:users!school_classes_teacher_user_id_fkey(first_name, last_name), school:schools!school_classes_school_id_fkey(free_until, closed_at))";
 
 const one = <T>(x: T | T[] | null | undefined): T | null => (Array.isArray(x) ? x[0] : x) ?? null;
+
+/** Whether the class's school is open: one the founder closed gives its students nothing more. */
+export const inOpenSchool = (seat: SeatRow): boolean => !one(one(seat.class)?.school)?.closed_at;
 
 /** The terms of the schools a student sits in. */
 export const termsOf = (seats: readonly SeatRow[]): SchoolTerm[] =>
@@ -236,7 +240,18 @@ async function seatsOf(userId: string, supabase: Admin): Promise<SeatRow[]> {
     .eq("student_user_id", userId)
     .is("removed_at", null);
   if (error) throw error;
-  return (data ?? []) as unknown as SeatRow[];
+  return ((data ?? []) as unknown as SeatRow[]).filter(inOpenSchool);
+}
+
+/** Whether a student sits in the class of an open school. Unreadable counts as no. */
+export async function sitsInSchool(clerkId: string): Promise<boolean> {
+  const db = untypedAdmin();
+  const { data } = await db.from("users").select("id").eq("clerk_id", clerkId).maybeSingle();
+  if (!data) return false;
+  return seatsOf(data.id as string, db).then(
+    (seats) => seats.length > 0,
+    () => false
+  );
 }
 
 /** Open and finished school work for one student, soonest due first. */

@@ -496,9 +496,21 @@ export const GUARANTEE = {
 } as const;
 
 /** Live classes a cohort student may miss and keep the guarantee: two (founder, 2026-12-02: "You
- *  can't miss more than two"). A class made up at a workshop counts as attended, so the one make-up
- *  never adds a third. Every screen and rule reads this; nothing else works the number out. */
+ *  can't miss more than two"). One missed class made up at a workshop counts as attended, not as missed: a
+ *  student who misses three and makes one up has missed two, and the guarantee still holds (founder,
+ *  2026-12-31: "Yes, it still holds"). Every screen and rule reads this; nothing else works the number out. */
 export const CLASSES_MAY_MISS = MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended;
+
+/** Which classes a student who joins a Cohort after it began is held to. "after-joining": only the ones held once
+ *  they had their seat, with the tests of the weeks that were left. "all": the earlier ones too. Not the founder's
+ *  answer yet: "after-joining" stands until he gives it (asked 2026-12-31). */
+export const LATE_STUDENT_CLASSES: "after-joining" | "all" = "after-joining";
+
+/** A Cohort student who missed one weekly test and never made it up. "undecided": as the code always had it, the
+ *  claim goes through and Admin is told of the week. "passes": eight tests are enough, and nothing more is said once
+ *  the weeks are over. "loses": the guarantee is lost once the week can no longer be made up. The published words ask
+ *  for all nine, one of them a week late at most. Not the founder's answer yet (asked 2026-12-31). */
+export const ONE_TEST_NEVER_MADE_UP: "undecided" | "passes" | "loses" = "undecided";
 
 export type GuaranteeTrack = "cohort" | "private";
 export type GuaranteePlanId = keyof typeof GUARANTEE.trackOf;

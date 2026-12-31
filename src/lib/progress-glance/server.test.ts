@@ -7,10 +7,12 @@ vi.mock("@/lib/school/db", () => ({
   },
 }));
 
-import { PAGE } from "@/lib/db/read-all";
+import { PAGE, ROW_IDS } from "@/lib/db/read-all";
 import { loadPracticeActivity } from "./server";
 
 type Row = Record<string, unknown>;
+/** The most ids one read asked for. */
+let longest = 0;
 /** Like Supabase: a read without a range stops at 1,000 rows, with no error. */
 function fake(tables: Record<string, Row[]>, failing: string[] = []) {
   return {
@@ -20,6 +22,7 @@ function fake(tables: Record<string, Row[]>, failing: string[] = []) {
       const q = {
         select: () => q,
         in(column: string, values: unknown[]) {
+          longest = Math.max(longest, values.length);
           rows = rows.filter((r) => values.includes(r[column]));
           return q;
         },
@@ -46,6 +49,26 @@ function fake(tables: Record<string, Row[]>, failing: string[] = []) {
 }
 
 describe("practice activity for parents and schools", () => {
+  it("asks for 100 students, and 180 of their quizzes, at a time, and counts each answer once", async () => {
+    const students = Array.from({ length: 250 }, (_, i) => `k${i}`);
+    const client = fake({
+      quiz_runs: students.map((id) => ({ id: `r-${id}`, student_id: id, completed_at: null })),
+      quiz_run_responses: students.map((id) => ({
+        run_id: `r-${id}`,
+        question_id: `q-${id}`,
+        skill_id: "ma-02",
+        is_correct: true,
+        answered_at: "2026-11-08T09:00:00Z",
+        response_time_seconds: 10,
+      })),
+    });
+    longest = 0;
+    const out = await loadPracticeActivity(students, new Date("2026-11-01"), client as never);
+    expect(students.every((id) => out.get(id)!.answers.length === 1)).toBe(true);
+    // what one address holds: 8 KB refuses 205 of a quiz's ids (measured 2026-12-31)
+    expect(longest).toBe(ROW_IDS);
+  });
+
   it("counts time and answers from skill practice and the quiz-flow runs", async () => {
     const client = fake({
       catalog_practice_sessions: [

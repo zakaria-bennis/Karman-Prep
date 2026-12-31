@@ -10,15 +10,12 @@ import { Meter, Pill, glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { Mark } from "./Away";
-import { Chev, Empty, Head, Seg } from "./Bits";
+import { Chev, Empty, Head, SEARCH_FROM, Seg } from "./Bits";
 import { actionDishonestyRoster } from "./dishonesty-actions";
 import type { Go } from "./go";
 import { Face, clock, dayWord, useTutor } from "./tutorData";
 import s from "./students.module.css";
 import t from "./tutor.module.css";
-
-/** A shorter list is read at a glance. */
-const SEARCH_FROM = 8;
 
 const byNeed = (a: RosterStudent, b: RosterStudent) =>
   Number(!!b.slip) - Number(!!a.slip) ||

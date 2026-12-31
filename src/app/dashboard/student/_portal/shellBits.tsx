@@ -1,7 +1,7 @@
 // Small pieces of the portal's frame, kept out of page.tsx.
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useId, useLayoutEffect } from "react";
-import { chat, presenceNow, useChat, waiting } from "./chatStore";
+import { chat, presenceNow, store, useChat, waiting } from "./chatStore";
 import type { Plan } from "./plans";
 import { useSettings } from "./settingsStore";
 import styles from "./shell.module.css";
@@ -53,9 +53,29 @@ export function Unread() {
   );
 }
 
+/** How many messages wait for the student, in the class chat, Announcements and their private chats; 0 when it
+ *  could not be read (a mark is a nicety: Chat itself says when it didn't load). */
+export async function waitingNow(): Promise<number> {
+  const read = async <T,>(url: string) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as T;
+  };
+  try {
+    const [me, own] = await Promise.all([
+      read<{ unread?: { chat: number; announcements: number } }>("/api/chat/me"),
+      read<{ threads?: { unreadCount: number }[] }>("/api/chat/dm/threads"),
+    ]);
+    const shared = (me.unread?.chat ?? 0) + (me.unread?.announcements ?? 0);
+    return (own.threads ?? []).reduce((sum, t) => sum + t.unreadCount, shared);
+  } catch {
+    return 0;
+  }
+}
+
 /** Chat begins as the plan has it (a Cohort student has every kind of chat, a Private student their
  *  tutor only), and knows whether the tutor's hours are over. */
-export function useChatPlan(plan: Plan, real = false) {
+export function useChatPlan(plan: Plan, real = false, hasChat = false) {
   const { isLoaded, userId } = useAuth();
   // before anything is painted: another account's chats, left in this tab, are let go
   useLayoutEffect(() => {
@@ -67,6 +87,20 @@ export function useChatPlan(plan: Plan, real = false) {
     else if (plan !== "practice") chat.start(plan);
     chat.presence(presenceNow());
   }, [plan, real]);
+  // the mark on Chat's icon, before Chat has been opened: read once, when the portal has settled
+  useEffect(() => {
+    if (!real || !hasChat || !isLoaded || !userId) return;
+    let gone = false;
+    const wait = window.setTimeout(() => {
+      void waitingNow().then((first) => {
+        if (!gone && first && !store.get().live) store.set({ first });
+      });
+    }, 2500);
+    return () => {
+      gone = true;
+      window.clearTimeout(wait);
+    };
+  }, [real, hasChat, isLoaded, userId]);
 }
 
 /** Demo switches for Chat: someone writes, the tutor announces, or it is after the tutor's hours. */

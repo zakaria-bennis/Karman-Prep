@@ -7,6 +7,8 @@
 // cohort-sat.ts). Pure, safe anywhere.
 // ============================================================
 
+import { GUARANTEE } from "@/lib/marketing/offer";
+
 /** A `date` column as Postgres returns it. */
 export const SAT_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -33,4 +35,15 @@ export function purchaseAccessEndsAt(satTestDate: string | null): string | null 
 export function isPurchaseAccessOpen(satTestDate: string | null, now: Date): boolean {
   const endsAt = purchaseAccessEndsAt(satTestDate);
   return endsAt === null || Date.parse(endsAt) > now.getTime();
+}
+
+/** True while a guarantee claim on the SAT of `satDay` may still be made: its score report goes in through day
+ *  GUARANTEE.claimDays after the test, in every time zone. With no SAT day the purchase is still open, so its
+ *  claim is too. A report is judged by the moment it was sent, never by the day its claim is read. */
+export function isClaimOpen(satDay: string | null, now: Date): boolean {
+  if (!satDay) return true;
+  const day = satDay.slice(0, 10);
+  if (!SAT_DATE_PATTERN.test(day)) return false;
+  const last = new Date(Date.parse(`${day}T12:00:00Z`) + GUARANTEE.claimDays * 24 * HOUR);
+  return isPurchaseAccessOpen(last.toISOString().slice(0, 10), now);
 }

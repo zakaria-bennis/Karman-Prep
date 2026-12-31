@@ -158,6 +158,9 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/plans", destination: "/pricing", permanent: true },
+      // The addresses people type; the pages are under /auth. What follows the ? is kept.
+      { source: "/sign-in/:path*", destination: "/auth/sign-in/:path*", permanent: true },
+      { source: "/sign-up/:path*", destination: "/auth/sign-up/:path*", permanent: true },
       // The picture credits page is gone (founder, 2026-12-27): the names that must be given are at the end of the Terms.
       { source: "/credits", destination: "/terms", permanent: true },
       // The public calculator page is down until it is reworked (founder, 2026-11-25). The calculator

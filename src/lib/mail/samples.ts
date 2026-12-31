@@ -3,9 +3,9 @@
  * (scripts/dev/mail-gallery.mjs) and the tests read. `sends` says what
  * sends it. Every name and number here is made up.
  */
+import { GUARANTEE } from "@/lib/marketing/offer";
 import type { Mail } from "./mail";
 import { reminderMail } from "@/lib/session-reminders/reminders";
-import { ownMoved } from "./own-session";
 import * as parent from "./parent";
 import * as student from "./student";
 import { CLASS_ROWS } from "./samples-class";
@@ -13,6 +13,8 @@ import { NEWS_ROWS } from "./samples-news";
 import { PEOPLE_ROWS } from "./samples-people";
 import { PLAN_ROWS } from "./samples-plan";
 import { SEAT_ROWS } from "./samples-seat";
+import { SESSION_ROWS } from "./samples-session";
+import { SCHOOL_ROWS } from "./samples-school";
 import { TUTOR_ROWS, URL, at } from "./samples-tutor";
 
 export interface Sample {
@@ -410,6 +412,29 @@ const rows: Row[] = [
   [
     "parent",
     "How it's going",
+    "guarantee-behind",
+    "Their student falls behind on what the guarantee needs, at most once a week",
+    "mail/runs/guarantee-behind.ts",
+    parent.guaranteeBehind({
+      student: "Maya",
+      behind: [
+        {
+          say: "No more classes can be missed",
+          todo: "Maya needs to be at every class that is left.",
+        },
+        {
+          say: "Practice at 81%, 90% needed",
+          todo: "Maya finishes the work that is past due. It still counts.",
+        },
+      ],
+      lost: false,
+      claimEmail: GUARANTEE.claimEmail,
+      url: URL,
+    }),
+  ],
+  [
+    "parent",
+    "How it's going",
     "week",
     "Sunday evening",
     "mail/runs/parent.ts",
@@ -601,46 +626,14 @@ const rows: Row[] = [
     "mail/billing.ts",
     parent.refunded({ amount: "$995", what: "the March cohort", days: "5 to 10 business days" }),
   ],
-  [
-    "student",
-    "Sessions",
-    "own-moved",
-    "Their outside tutor moves a session",
-    "tutor-portal/own-session-told.ts",
-    ownMoved({
-      to: "student",
-      student: "Maya",
-      tutor: "Priya",
-      session: at,
-      was: "Monday, January 4, 4:00 PM",
-      later: 0,
-      joinUrl: URL,
-      url: URL,
-    }),
-  ],
-  [
-    "parent",
-    "Sessions",
-    "own-moved",
-    "Their outside tutor moves a session",
-    "tutor-portal/own-session-told.ts",
-    ownMoved({
-      to: "parent",
-      student: "Maya",
-      tutor: "Priya",
-      session: at,
-      was: "Monday, January 4, 4:00 PM",
-      later: 3,
-      joinUrl: URL,
-      url: URL,
-    }),
-  ],
+  ...SESSION_ROWS,
   ...CLASS_ROWS,
   ...PLAN_ROWS,
   ...NEWS_ROWS,
   ...PEOPLE_ROWS,
   ...SEAT_ROWS,
   ...TUTOR_ROWS,
+  ...SCHOOL_ROWS,
 ];
 
 export const SAMPLES: readonly Sample[] = rows.map(([to, group, id, when, sends, mail]) => ({

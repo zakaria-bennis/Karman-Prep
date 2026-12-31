@@ -86,6 +86,8 @@ export interface StatusDraft extends Status {
   /** The summary was written by the model, from the facts and any transcript. */
   polished: boolean;
   alreadySent: boolean;
+  /** Where it went, once sent; absent when that was not kept. */
+  sentTo?: Channel[];
   /** The tutor has edited this draft; their words are kept. */
   edited: boolean;
 }
@@ -113,6 +115,18 @@ async function parentsOf(studentUserId: string) {
   return ((data ?? []) as Row[]).flatMap((r) =>
     Array.isArray(r.parent) ? r.parent : r.parent ? [r.parent] : []
   );
+}
+
+/** Where a sent status went. */
+async function wentTo(bookingId: string): Promise<Channel[] | undefined> {
+  const { data } = await db()
+    .from("status_email_log")
+    .select("channels_used")
+    .eq("booking_id", bookingId)
+    .neq("status", "failed")
+    .order("sent_at", { ascending: false })
+    .limit(1);
+  return ((data ?? []) as { channels_used: Channel[] }[])[0]?.channels_used;
 }
 
 export async function buildStatusDraft(
@@ -176,6 +190,7 @@ export async function buildStatusDraft(
   const stored = st?.status_pending ?? null;
   // one that went out is never written again: it shows what the parents were sent
   const sent = !!st?.recap_email_sent;
+  const sentTo = sent ? await wentTo(bookingId) : undefined;
   const went = sent ? st?.status_draft?.student_performance_progress : undefined;
   // the kept draft stands unless asked to write again, or a transcript has come since it was made.
   const stands =
@@ -308,6 +323,7 @@ export async function buildStatusDraft(
     fromTranscript: reuse ? reuse.fromTranscript : !!transcript,
     polished: reuse ? reuse.polished : !!written,
     alreadySent: sent,
+    sentTo,
     edited: reuse?.by === "tutor",
   };
 }

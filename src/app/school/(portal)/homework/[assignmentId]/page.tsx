@@ -142,12 +142,19 @@ export default async function AssignmentPage({
               label={
                 waiting.length === 1
                   ? `Nudge ${waiting[0].firstName}`
-                  : `Nudge the ${nudge.length} not done`
+                  : nudge.length < waiting.length
+                    ? `Nudge ${nudge.length} more`
+                    : `Nudge the ${nudge.length} not done`
               }
               sent={nudge.length ? undefined : "Nudged today"}
             />
           )}
-          <AssignmentTools assignmentId={a.id} title={plainTitle(a.title)} />
+          <AssignmentTools
+            assignmentId={a.id}
+            title={plainTitle(a.title)}
+            dueOn={a.due_on}
+            today={day}
+          />
         </Panel>
         <Panel label="What happened" className={`${s.reach} ${h.main}`}>
           <Review doers={doers} questions={review.questions} domains={scores.domains} test={test} />

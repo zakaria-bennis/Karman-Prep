@@ -31,6 +31,7 @@ import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { dayKey } from "@/lib/student/streak";
+import { DEFAULT_TIME_ZONE } from "@/lib/daily-ten/day";
 import { isClassScope } from "@/lib/play/class-scope";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { letterIndex, sampleOf } from "./mistake-sample";
@@ -101,9 +102,9 @@ const SET72 = "set72:";
 const setOn = (scope: string | null) =>
   scope?.startsWith(SET72) ? skill72(currentSkillId(scope.slice(SET72.length)))?.name : undefined;
 
-const minutesOf = (iso: string) => {
+const minutesOf = (iso: string, timeZone: string) => {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Chicago",
+    timeZone,
     hour: "numeric",
     minute: "numeric",
     hourCycle: "h23",
@@ -117,7 +118,7 @@ export async function loadSittings(
   clerkId: string,
   dayOf: (at: string) => number
 ): Promise<RealSitting[]> {
-  return (await readSittings(db, clerkId))(dayOf);
+  return (await readSittings(db, clerkId))(dayOf, DEFAULT_TIME_ZONE);
 }
 
 /** Where the sittings before a page start: each part's own moment, since a page holds few exams and many
@@ -128,7 +129,11 @@ export type Earlier = { practice: string | null; exams: string | null };
  *  days are known (`dayOf`). Lets the portal start these reads before it knows them (speed pass,
  *  2026-12-03). */
 /** Draws the sittings once the student's days are known; `failed` when a read failed. */
-export type DrawSittings = ((dayOf: (at: string) => number) => RealSitting[]) & {
+export type DrawSittings = ((
+  dayOf: (at: string) => number,
+  /** The student's own time zone: the hour each sitting is shown at. */
+  zone: string
+) => RealSitting[]) & {
   failed: boolean;
   /** Where the sittings before these start; null when these are the first the student sat. */
   earlier: Earlier | null;
@@ -361,7 +366,8 @@ export async function readSittings(
   const numbers = new Map(older.map((r, i) => [`r:${r.id}`, `${MODES.exam} ${i + 1}`]));
   for (const s of all) s.name = numbers.get(s.id) ?? s.name;
   return Object.assign(
-    (dayOf: (at: string) => number) => drawSittings(all, bank, tagOf, marks, dayOf),
+    (dayOf: (at: string) => number, zone: string) =>
+      drawSittings(all, bank, tagOf, marks, dayOf, zone),
     { failed, earlier: earlier.practice || earlier.exams ? earlier : null }
   );
 }
@@ -421,7 +427,8 @@ function drawSittings(
   bank: ReadonlyMap<string, CatalogDeliverySnapshot>,
   tagOf: ReadonlyMap<string, string>,
   marks: ReadonlyMap<string, string>,
-  dayOf: (at: string) => number
+  dayOf: (at: string) => number,
+  zone: string
 ): RealSitting[] {
   const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
     !!x && typeof x === "object" && "student" in x && "answer" in x;
@@ -466,7 +473,7 @@ function drawSittings(
       day: dayOf(s.startedAt),
       mode: s.mode,
       name,
-      at: minutesOf(s.startedAt),
+      at: minutesOf(s.startedAt, zone),
       began: s.startedAt,
       score: s.score,
       ...(s.seed ? { seed: s.seed } : {}),

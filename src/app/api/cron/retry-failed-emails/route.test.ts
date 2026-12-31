@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   /** The session as it is now. */
   now: { status: "scheduled", scheduled_start: "2026-11-01T10:00:00+00:00" },
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "fixture@example.invalid",
   resend: { emails: { send: m.send } },
