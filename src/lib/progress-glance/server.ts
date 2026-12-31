@@ -13,7 +13,7 @@ import {
  */
 import { clampLevel, type SkillLevel } from "@/components/portal/skill-levels";
 import { decayedLevel } from "@/lib/levels/rules";
-import { readAll, readByIds } from "@/lib/db/read-all";
+import { readAll, readByIds, ROW_IDS } from "@/lib/db/read-all";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { LEVEL_RUN_KINDS } from "@/lib/student/skill-levels-server";
 import type { PracticeAnswer } from "./levels";
@@ -132,25 +132,29 @@ async function addCatalogPractice(
   for (const s of sessionRows) finished(s.student_id, s.completed_at);
   const ids = sessionRows.map((s) => s.id);
   // a variant counts where its real question is filed: its origin comes on this read
-  const responses = await readByIds(ids, (part) =>
-    readAll<
-      {
-        session_id: string;
-        question_id: string | null;
-        is_correct: boolean;
-        answered_at: string;
-        response_time_seconds: number | null;
-      } & WithQuestionOrigin
-    >((from, to) =>
-      supabase
-        .from("catalog_practice_responses")
-        .select(
-          `session_id, question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN_AND_SKILL}`
-        )
-        .in("session_id", part)
-        .order("id", { ascending: true })
-        .range(from, to)
-    )
+  const responses = await readByIds(
+    ids,
+    (part) =>
+      readAll<
+        {
+          session_id: string;
+          question_id: string | null;
+          is_correct: boolean;
+          answered_at: string;
+          response_time_seconds: number | null;
+        } & WithQuestionOrigin
+      >((from, to) =>
+        supabase
+          .from("catalog_practice_responses")
+          .select(
+            `session_id, question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN_AND_SKILL}`
+          )
+          .in("session_id", part)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+    undefined,
+    ROW_IDS
   );
   for (const r of responses) {
     const session = byId.get(r.session_id);
@@ -196,29 +200,33 @@ async function addQuizRuns(
   for (const r of runRows) finished(r.student_id, r.completed_at);
   const ids = runRows.map((r) => r.id);
   // a variant counts where its real question is filed: its origin comes on this read
-  const responses = await readByIds(ids, (part) =>
-    readAll<
-      {
-        run_id: string;
-        question_id: string;
-        skill_id: string;
-        is_correct: boolean;
-        used_hint: boolean | null;
-        answered_at: string;
-        response_time_seconds: number | null;
-      } & WithQuestionOrigin
-    >((from, to) =>
-      supabase
-        .from("quiz_run_responses")
-        .select(
-          `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, ${QUESTION_ORIGIN_AND_SKILL}`
-        )
-        .in("run_id", part)
-        // a question the clock ran out on is kept as a blank row: not an answer
-        .neq("student_answer", "")
-        .order("id", { ascending: true })
-        .range(from, to)
-    )
+  const responses = await readByIds(
+    ids,
+    (part) =>
+      readAll<
+        {
+          run_id: string;
+          question_id: string;
+          skill_id: string;
+          is_correct: boolean;
+          used_hint: boolean | null;
+          answered_at: string;
+          response_time_seconds: number | null;
+        } & WithQuestionOrigin
+      >((from, to) =>
+        supabase
+          .from("quiz_run_responses")
+          .select(
+            `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, ${QUESTION_ORIGIN_AND_SKILL}`
+          )
+          .in("run_id", part)
+          // a question the clock ran out on is kept as a blank row: not an answer
+          .neq("student_answer", "")
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+    undefined,
+    ROW_IDS
   );
   for (const r of responses) {
     const run = byId.get(r.run_id);

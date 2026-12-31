@@ -33,6 +33,8 @@ const WHY: Record<string, string> = {
   zero_amount: "Nothing to pay out yet.",
   payout_failed:
     "The money is in your Stripe balance, but Stripe couldn't send it to your bank. Karman has been told.",
+  payout_unclear:
+    "Stripe didn't say whether the money left for your bank. Karman has been told and is checking.",
   viewing: "You're viewing as this tutor, so nothing can be changed.",
 };
 
@@ -87,7 +89,7 @@ export default function Pay({ onGo }: { onGo: Go }) {
     setBusy(false);
     if (!r.ok) {
       // the money has left Karman, so it is no longer ready to pay out
-      if (r.code === "payout_failed") router.refresh();
+      if (r.code === "payout_failed" || r.code === "payout_unclear") router.refresh();
       return setSaid({
         tone: "problem",
         text: WHY[r.code] ?? "The payout didn't go through. Try again later.",

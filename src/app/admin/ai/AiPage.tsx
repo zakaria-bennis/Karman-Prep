@@ -94,13 +94,18 @@ export default function AiPage({ data }: { data: Data }) {
 }
 
 function Parts({ data }: { data: Data }) {
-  const { at, problem, turn: put } = useSwitches<Who>(data.switches ?? {});
   if (!data.switches)
     return (
       <Panel title="For students">
         <Say tone="problem">The switches didn&rsquo;t load, so they can&rsquo;t be changed.</Say>
       </Panel>
     );
+  return <Switches start={data.switches} data={data} />;
+}
+
+/** Drawn only once the switches are there: what is on is kept from the first time it is drawn. */
+function Switches({ start, data }: { start: NonNullable<Data["switches"]>; data: Data }) {
+  const { at, problem, turn: put } = useSwitches<Who>(start);
   const who = at as Record<AiPart, Who>;
   const turn = (part: AiPart, next: Who) => put(part, next, () => switchAi({ part, who: next }));
   return (

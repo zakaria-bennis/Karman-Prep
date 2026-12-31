@@ -4,6 +4,7 @@ import { tutorOf } from "@/lib/chat/extras";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { getPlan } from "@/lib/plans/resolve";
 import { affiliateRanAt } from "@/lib/tutor-affiliate/rules";
+import { tutorPlanStoppedAt } from "@/lib/tutor-affiliate/stopped";
 import { chatPaused, requestDeclined, seatEnded, studentLeft, tutorGiven } from "../people-news";
 import {
   links,
@@ -173,9 +174,10 @@ export const tutorLost: Reader = async (run) => {
 /** Whether what gave these students Pro still did when they were taken off: a tutor's plan that ran, a school's
  *  time that was not over. One already on Free loses nothing. */
 async function givenPro(db: Run["db"], tutors: readonly string[], students: readonly string[]) {
-  const [paid, grants] = await Promise.all([
+  const [plans, grants] = await Promise.all([
     rows<{
       user_id: string;
+      stripe_subscription_id: string;
       status: string;
       current_period_end: string | null;
       created_at: string | null;
@@ -184,7 +186,9 @@ async function givenPro(db: Run["db"], tutors: readonly string[], students: read
     }>(
       db
         .from("subscriptions")
-        .select("user_id, status, current_period_end, created_at, trial_end, canceled_at")
+        .select(
+          "user_id, stripe_subscription_id, status, current_period_end, created_at, trial_end, canceled_at"
+        )
         .eq("plan_id", "tutor-affiliate")
         .in("user_id", tutors)
     ),
@@ -196,6 +200,17 @@ async function givenPro(db: Run["db"], tutors: readonly string[], students: read
         .in("user_id", students)
     ),
   ]);
+  const paid = await Promise.all(
+    plans.map(async (s) => ({
+      ...s,
+      stopped_at: await tutorPlanStoppedAt({
+        id: s.stripe_subscription_id,
+        status: s.status,
+        createdAt: s.created_at,
+        trialEnd: s.trial_end,
+      }),
+    }))
+  );
   return {
     tutor: (tutor: string | undefined, at: string) =>
       paid.some(
@@ -208,6 +223,7 @@ async function givenPro(db: Run["db"], tutors: readonly string[], students: read
               createdAt: s.created_at,
               trialEnd: s.trial_end,
               canceledAt: s.canceled_at,
+              stoppedAt: s.stopped_at,
             },
             at
           )

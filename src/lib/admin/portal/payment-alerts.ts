@@ -45,6 +45,8 @@ function about(a: PaymentAlert): string | null {
   if (/^renewal-/.test(front)) return `invoice:${id}`;
   // "installments-kept:installments-ended:sub_1:99"
   if (/^installments-/.test(front)) return `plan:${/sub_[A-Za-z0-9_]+/.exec(a.key)?.[0] ?? id}`;
+  // "payout-unclear:<request>", then the bank sent it back: "payout-failed:<request>"
+  if (/^payout-(unclear|failed)$/.test(front)) return `payout:${id}`;
   if (front === "dispute") return `dispute:${id}`;
   // told again each day while it lasts
   if (front === "trial-setting") return "setting";
@@ -93,4 +95,7 @@ export const withoutSecrets = (line: string): string =>
     .replace(/\b(?:sk|rk|pk)_(?:live|test)_\w+|\bwhsec_\w+|\bBearer\s+\S+/gi, "[hidden]")
     .replace(/_secret_\w+/g, "_[hidden]")
     .replace(/ ?\(idempotency key [^)]*\)/gi, "")
-    .replace(/\b\d(?:[ -]?\d){12,18}\b/g, "[hidden]");
+    // one of Karman's own ids can be nearly all digits: it is kept, so he can look it up
+    .replace(/\b(?:[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|\d(?:[ -]?\d){12,18})\b/gi, (m) =>
+      m.length === 36 ? m : "[hidden]"
+    );

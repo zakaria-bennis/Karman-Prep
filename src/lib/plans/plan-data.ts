@@ -64,6 +64,9 @@ export interface PlanDataSource {
   revokeGrants(match: GrantMatch, revokedAt: string): Promise<number>;
   /** Distinct questions the user has answered, from the day theirs count from (ResolvedPlan.freeFrom). */
   answeredQuestionCount(userId: string, freeFrom?: string): Promise<number>;
+  /** When a tutor plan that is paused or unpaid now stopped (tutor-affiliate/stopped.ts), or null. Absent on a
+   *  stand-in source: it is taken as off all along. */
+  tutorPlanStoppedAt?(sub: SubscriptionRecord): Promise<string | null>;
   /** That day for a student a school or a tutor gave Pro (free-start.ts), or null. Absent on a stand-in source. */
   freeFrom?(userId: string): Promise<string | null>;
   /** The user's `users.sat_test_date` (YYYY-MM-DD), or null when none is set. */

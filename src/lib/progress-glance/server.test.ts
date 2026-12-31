@@ -7,7 +7,7 @@ vi.mock("@/lib/school/db", () => ({
   },
 }));
 
-import { PAGE } from "@/lib/db/read-all";
+import { PAGE, ROW_IDS } from "@/lib/db/read-all";
 import { loadPracticeActivity } from "./server";
 
 type Row = Record<string, unknown>;
@@ -49,7 +49,7 @@ function fake(tables: Record<string, Row[]>, failing: string[] = []) {
 }
 
 describe("practice activity for parents and schools", () => {
-  it("asks for 100 students, and 100 of their quizzes, at a time, and counts each answer once", async () => {
+  it("asks for 100 students, and 180 of their quizzes, at a time, and counts each answer once", async () => {
     const students = Array.from({ length: 250 }, (_, i) => `k${i}`);
     const client = fake({
       quiz_runs: students.map((id) => ({ id: `r-${id}`, student_id: id, completed_at: null })),
@@ -65,7 +65,8 @@ describe("practice activity for parents and schools", () => {
     longest = 0;
     const out = await loadPracticeActivity(students, new Date("2026-11-01"), client as never);
     expect(students.every((id) => out.get(id)!.answers.length === 1)).toBe(true);
-    expect(longest).toBe(100);
+    // what one address holds: 8 KB refuses 205 of a quiz's ids (measured 2026-12-31)
+    expect(longest).toBe(ROW_IDS);
   });
 
   it("counts time and answers from skill practice and the quiz-flow runs", async () => {

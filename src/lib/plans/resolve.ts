@@ -380,15 +380,26 @@ async function hadGivenPro(grants: readonly PlanGrant[], source: PlanDataSource)
     (g) => g.source === "tutor-affiliate" && g.sponsorUserId && g.revokedAt
   );
   if (!ended.length) return false;
-  const paid = await source.subscriptions([...new Set(ended.map((g) => g.sponsorUserId!))]);
-  return ended.some((g) =>
-    paid.some(
-      (s) =>
-        s.userId === g.sponsorUserId &&
-        s.planId === "tutor-affiliate" &&
-        affiliateRanAt(s, g.revokedAt!)
-    )
+  const held = await source.subscriptions([...new Set(ended.map((g) => g.sponsorUserId!))]);
+  const paid = await Promise.all(
+    held
+      .filter((s) => s.planId === "tutor-affiliate")
+      .map(async (s) => ({ ...s, stoppedAt: await stoppedAtOr(s, source) }))
   );
+  return ended.some((g) =>
+    paid.some((s) => s.userId === g.sponsorUserId && affiliateRanAt(s, g.revokedAt!))
+  );
+}
+
+/** When a tutor plan that is off now stopped. A failed read is as if nothing said: no fresh start for it, and the
+ *  student's page still opens. */
+async function stoppedAtOr(s: SubscriptionRecord, source: PlanDataSource): Promise<string | null> {
+  try {
+    return (await source.tutorPlanStoppedAt?.(s)) ?? null;
+  } catch (e) {
+    console.error("[plans] when a tutor's plan stopped could not be read:", e);
+    return null;
+  }
 }
 
 const isPrivatePlan = (planId: string) => planId === "private-10" || planId === "private-20";

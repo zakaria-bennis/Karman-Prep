@@ -283,6 +283,38 @@ describe("the day Free counts from, once a school's time has ended", () => {
     const free = { createdAt: at(-15), trialEnd: at(-8), currentPeriodEnd: at(22) };
     expect(await tutored({ ...free, status: "past_due" })).toEqual(yes);
   });
+  it("judges a plan that is paused or unpaid today by the day it stopped", async () => {
+    const ask = async (status: string, stopped: number | null, fails = false) => {
+      const { source } = fakeSource({
+        subscriptions: [{ ...sub(TUTOR, "tutor-affiliate"), status, createdAt: at(-200) }],
+      });
+      const plan = await getPlan(
+        STUDENT,
+        {
+          ...source,
+          everyGrant: async () => [
+            grant(STUDENT, "practice", "tutor-affiliate", { revokedAt: at(-10) }),
+          ],
+          freeFrom: async () => DAY,
+          tutorPlanStoppedAt: async () => {
+            if (fails) throw new Error("down");
+            return stopped === null ? null : at(stopped);
+          },
+        },
+        NOW
+      );
+      expect(plan.planId).toBe("free");
+      return plan.freeFrom;
+    };
+    for (const status of ["paused", "unpaid"]) {
+      // taken off while it still ran
+      expect(await ask(status, -3)).toBe(DAY);
+      // on Free already, when nothing says when it stopped, or when that can't be read
+      expect(await ask(status, -20)).toBeUndefined();
+      expect(await ask(status, null)).toBeUndefined();
+      expect(await ask(status, -3, true)).toBeUndefined();
+    }
+  });
   it("gives no second 50 to one long on Free when the tutor whose plan had stopped takes them off", async () => {
     const none = { from: undefined, times: 0 };
     expect(await tutored({ status: "canceled", canceledAt: at(-60) })).toEqual(none);
