@@ -34,9 +34,7 @@ export const createBookingBodySchema = z.object({
   // Every session is an hour: a page that asks for another length is refused, never booked for an hour.
   minutes: z.literal(60).optional(),
   studentId,
-  // What to work on (skills, pacing, an exam's review) and a line to the tutor, who reads both on the
-  // student's page.
-  focus: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
+  // a line to the tutor, who reads it on the student's page
   note: z.string().trim().max(200).optional(),
 });
 

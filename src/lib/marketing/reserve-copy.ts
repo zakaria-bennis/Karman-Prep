@@ -348,7 +348,7 @@ export const RESERVE = {
         pro: `{name}'s account has everything in ${PRO_PLAN.name} today. The Cohort opens {opens}.`,
         unknown: `{name}'s account can start today. Everything in ${PRO_PLAN.name} opens {opens}.`,
       },
-      help: "Questions? Email hello@karmanprep.com. A person answers.",
+      help: "Questions? Email hello@karmanprep.com.",
     },
   },
   welcome: {

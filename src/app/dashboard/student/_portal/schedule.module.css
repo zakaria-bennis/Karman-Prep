@@ -1,8 +1,7 @@
 /*
  * Schedule (Schedule.tsx, ScheduleBits.tsx). Glass, corners and text sizes come from
  * library.module.css, set on .library. Color carries meaning here: green is hours free to book,
- * blue is hours booked, a skill wears its subject's color, and a time wears the color of the sky
- * at that time (--sky). (The shell clears every button's font and background, so a button with its
+ * a skill wears its subject's color, and a time wears the color of the sky at that time (--sky). (The shell clears every button's font and background, so a button with its
  * own is named through the page: .schedule .go.)
  */
 .schedule {

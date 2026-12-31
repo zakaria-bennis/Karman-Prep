@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
+import { LABEL_MAX } from "@/lib/parent/student-invite-model";
 import { Sheet } from "@/components/plans/Sheet";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
 import type { CallMe, CallWords } from "@/components/site/private/CallForm";
@@ -57,6 +58,7 @@ export function RecommendationStep({
   const plan = planSummary(recommendation.planId);
   const { state, send } = useSendStudentLink(W.message);
   const sending = parent && signedIn;
+  const [who, setWho] = useState("");
   const [sheet, setSheet] = useState<"plans" | "call" | null>(null);
   // the private plan whose call is booked, sent along with the request
   const [callFor, setCallFor] = useState("");
@@ -82,10 +84,24 @@ export function RecommendationStep({
           <li key={t}>{t}</li>
         ))}
       </ul>
+      {sending ? (
+        <label className="ob-sent ob-who">
+          {W.who}
+          <input
+            className="ob-link"
+            value={who}
+            readOnly={state.kind === "ready"}
+            autoComplete="off"
+            maxLength={LABEL_MAX}
+            onChange={(e) => setWho(e.target.value)}
+          />
+        </label>
+      ) : null}
       <button
         type="button"
         className="btn"
-        onClick={() => void (sending ? send() : onContinue(LEVEL_CHECK))}
+        disabled={sending && !who.trim()}
+        onClick={() => void (sending ? send(who) : onContinue(LEVEL_CHECK))}
         data-busy={submitting || state.kind === "busy" || undefined}
         suppressHydrationWarning
       >

@@ -1,6 +1,6 @@
 /*
- * A past session (Past in ScheduleBits.tsx), inside Schedule's pane: its recording, the tutor's
- * notes, what was covered and the homework set. Colors come from schedule.module.css.
+ * A past session (Past in ScheduleBits.tsx), inside Schedule's pane: its recording. Colors come
+ * from schedule.module.css.
  */
 .paneHead {
   display: flex;
@@ -24,52 +24,9 @@
   margin-bottom: -4px;
 }
 
-.gone {
-  padding: 18px;
-  border-radius: 14px;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.45;
-}
-
-.notes {
-  max-width: 68ch;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.55;
-}
-
-.set {
-  display: grid;
-  gap: 6px;
-}
-
-.past .set button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 46px;
-  padding: 8px 12px 8px 14px;
-  border-radius: 14px;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 15px;
-  font-weight: 700;
-  text-align: left;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: background var(--t-ui) var(--out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .past .set button:hover {
-    background: color-mix(in srgb, var(--ink) 12%, var(--lens));
-  }
+.past .homework {
+  justify-self: start;
+  margin-left: -12px;
 }
 
 /* Reduce motion, from the device: every move finishes at once (DESIGN.md 11) */
