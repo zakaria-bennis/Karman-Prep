@@ -7,11 +7,10 @@ import "server-only";
  */
 import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { safeTimeZone } from "@/lib/daily-ten/day";
 import { keepLead } from "@/lib/marketing/keep-lead";
 import { dialPhone } from "@/lib/marketing/lead-rules";
 import { createAdminClient } from "@/lib/supabase/server";
-import { CALL_MS, centralSlot } from "./times";
+import { CALL_MS, centralSlot, placeIn } from "./times";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 const TAKEN = "23P01";
@@ -25,6 +24,7 @@ export interface Call {
   name: string;
   email: string;
   phone: string;
+  /** The family's own time zone. "": it could not be told, so times are said in Central, named. */
   zone: string;
   plan: string | null;
   /** How many seconds after the epoch it last changed: a calendar takes the invite with the larger one. */
@@ -45,6 +45,14 @@ const when = (at: number) => ({
   ends_at: new Date(at + CALL_MS).toISOString(),
   updated_at: new Date().toISOString(),
 });
+/** The zone the browser gave, or "" when it is not one. */
+export function realZone(zone: string | null | undefined): string {
+  try {
+    return zone && placeIn(0, zone) ? zone : "";
+  } catch {
+    return "";
+  }
+}
 const failed = (what: string, e: { message: string }) => new Error(`${what}: ${e.message}`);
 
 /** The starts of the calls ahead. */
@@ -67,7 +75,7 @@ async function noteLead(c: Call, on: boolean) {
     name: c.name,
     details: {
       phone: c.phone,
-      zone: c.zone,
+      ...(c.zone ? { zone: c.zone } : {}),
       ...(c.plan ? { plan: c.plan } : {}),
       ...(on ? { slot: centralSlot(c.at) } : { canceled: centralSlot(c.at) }),
     },
@@ -100,7 +108,7 @@ export async function bookCall(
   const row = {
     ...rest,
     phone,
-    zone: safeTimeZone(who.zone),
+    zone: realZone(who.zone),
     ...(userId ? { user_id: userId } : {}),
     key_hash: hash(key),
     ...when(at),

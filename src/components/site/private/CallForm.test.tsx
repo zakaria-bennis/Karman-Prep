@@ -81,7 +81,7 @@ describe("the free-call form", () => {
     expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ name: "Maya O'Neil" }));
     expect(sessionStorage.getItem("karman-call")).toBeNull();
     // the time with its zone, and the way to move or cancel
-    expect(screen.getByText(/^We'll call you at 10:30 am Central Time on Saturday/)).toBeTruthy();
+    expect(screen.getByText(/^We'll call you at 10:30 am on Saturday/)).toBeTruthy();
     expect(screen.getByText(words.change).getAttribute("href")).toBe("/call?c=KEY");
   });
 

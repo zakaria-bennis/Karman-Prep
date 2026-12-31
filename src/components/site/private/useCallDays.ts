@@ -1,14 +1,13 @@
 "use client";
 
-// The free call's open days and times, in the visitor's own time zone. The zone and the taken times are only
-// known once the page is up; until then the days read as Central, as the server drew them.
+// The free call's open days and times, in the visitor's own time zone (a booked call keeps the one it was booked
+// in). The zone and the taken times are only known once the page is up; until then the days read as Central.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { takenCallTimes } from "@/app/(site)/call-actions";
-import { callDays, callTimes, clash, placeIn } from "@/lib/calls/times";
-import { KARMAN_ZONE } from "@/lib/dates/test-day";
+import { callDays, callTimes, clash, deviceZone, placeIn } from "@/lib/calls/times";
 
-export function useCallDays(today: string, own: number | null = null) {
-  const [zone, setZone] = useState<string>(KARMAN_ZONE);
+export function useCallDays(today: string, own: number | null = null, kept = "") {
+  const [zone, setZone] = useState(kept);
   const [taken, setTaken] = useState<number[]>([]);
   const [shown, setShown] = useState("");
   const [picked, setPicked] = useState<number | null>(null);
@@ -19,9 +18,9 @@ export function useCallDays(today: string, own: number | null = null) {
     if (times) setTaken(times.filter((t) => t !== own));
   }, [own]);
   useEffect(() => {
-    setZone(Intl.DateTimeFormat().resolvedOptions().timeZone || KARMAN_ZONE);
+    setZone(kept || deviceZone());
     void refresh();
-  }, [refresh]);
+  }, [refresh, kept]);
 
   const times = useMemo(() => callTimes(today), [today]);
   const days = useMemo(() => callDays(times, taken, zone), [times, taken, zone]);

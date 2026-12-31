@@ -3,7 +3,7 @@
 --   private_calls   one row a call. `starts_at` to `ends_at` is the call; no two calls still on may overlap,
 --                   which the database itself refuses. A canceled call stays, with its day, and frees its time.
 --     user_id       the account that booked, when there is one.
---     zone          the family's own time zone, for saying the time back to them.
+--     zone          the family's own time zone, for saying the time back to them; '' when it could not be told.
 --     key_hash      the fingerprint of the secret in the family's own link, to move or cancel with no
 --                   account. The secret itself is never kept.
 --   users.phone     the mobile number a buyer gave with a payment. It was only on the Stripe customer.
@@ -21,7 +21,7 @@ create table if not exists public.private_calls (
   name text not null,
   email text not null,
   phone text not null,
-  zone text not null default 'America/Chicago',
+  zone text not null default '',
   plan text,
   user_id uuid references public.users (id) on delete set null,
   key_hash text not null unique,

@@ -3,7 +3,7 @@
 // The free-call form (the Private tutoring page and /call): first and last name, an email, a phone number, and a time
 // picked from the same day-and-time picker as the session demo. It sits straight on the landscape, in
 // frosted-glass pills. Each field is checked when you leave it and again on the server (call-actions.ts).
-// Times are shown in the visitor's own time zone, which is named beside the one picked, and times already
+// Times are shown in the visitor's own time zone, and times already
 // taken are not offered (useCallDays.ts). A booked call is moved or canceled on /call (CallKept.tsx).
 // If a plan's button was pressed above (PlanPicker.tsx), the plan's name goes along with the request.
 import { track } from "@/lib/analytics/client";

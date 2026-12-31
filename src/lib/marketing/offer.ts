@@ -203,8 +203,9 @@ export const OPENS_NOW = "or right away if that day has passed";
 
 /** The free strategy call before private tutoring, and the fit call before a program seat. */
 export const CALL_MINUTES = 20;
-/** When a free call can start, every day, in Central Time: from 10 am, and before 9 pm (founder, 2026-12-30). */
-export const CALL_HOURS = { from: 10, to: 21 } as const;
+/** The free calls, every day, in Central Time: 10 am to 9 pm (founder, 2026-12-30). `last` is when the last one
+ *  can start: 8:30 pm, so it is over by 9 (his, too). */
+export const CALL_HOURS = { from: 10, to: 21, last: 20.5 } as const;
 
 /** Founder, 2026-11-08. Both packages carry the guarantee (see GUARANTEE.private). */
 export const PRIVATE_PACKAGES = [

@@ -171,10 +171,10 @@ describe("the times", () => {
     press(name("10:15 am"), "ArrowUp");
     expect(document.activeElement).toBe(name("10:15 am"));
     press(name("10:15 am"), "End");
-    press(name("8:45 pm"), "ArrowDown");
-    expect(document.activeElement).toBe(name("8:45 pm"));
-    press(name("8:45 pm"), "ArrowLeft");
+    press(name("8:30 pm"), "ArrowDown");
     expect(document.activeElement).toBe(name("8:30 pm"));
+    press(name("8:30 pm"), "ArrowLeft");
+    expect(document.activeElement).toBe(name("8:15 pm"));
   });
 
   it("give focus back to the group when somebody takes the focused time", () => {

@@ -40,7 +40,8 @@ it("tells the founder in Central with an invite, and the family in their own zon
   expect(invite()).toContain("DTSTART:20270306T010000Z\r\nDTEND:20270306T012000Z");
   const mail = m.post.mock.calls[0][0];
   expect(mail).toMatchObject({ id: "parent/call-booked", to: "dana@example.com" });
-  expect(JSON.stringify(mail.mail)).toContain("8 pm Eastern Time");
+  expect(JSON.stringify(mail.mail)).toContain("8\u00a0pm");
+  expect(JSON.stringify(mail.mail)).not.toMatch(/Eastern|Central/);
   expect(JSON.stringify(mail.mail)).toContain("https://karmanprep.com/call?c=KEY");
 });
 

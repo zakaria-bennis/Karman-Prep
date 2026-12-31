@@ -55,7 +55,13 @@ export default async function CallPage({
         <div className="mist" aria-hidden="true" />
         <div className="pg-in">
           {c ? (
-            <CallKept today={today} w={callWords()} at={kept?.at ?? null} callKey={String(c)} />
+            <CallKept
+              today={today}
+              w={callWords()}
+              at={kept?.at ?? null}
+              zone={kept?.zone}
+              callKey={String(c)}
+            />
           ) : (
             <>
               <h1 id="call-h">{section(36).headline}</h1>

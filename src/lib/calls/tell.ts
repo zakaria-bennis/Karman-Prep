@@ -9,7 +9,7 @@ import { postNow } from "@/lib/mail/post";
 import { CALL_MINUTES } from "@/lib/marketing/offer";
 import { appUrl } from "@/lib/reserve/notify";
 import type { Call } from "./store";
-import { CALL_MS, clockIn, dayIn, zoneName } from "./times";
+import { CALL_MS, clockIn, dayIn, sayCall, zoneName } from "./times";
 
 export type CallNews = "booked" | "moved" | "canceled";
 const SUBJECT: Record<CallNews, string> = {
@@ -71,7 +71,7 @@ async function tellFounder(c: Call, news: CallNews): Promise<void> {
     subject: `${SUBJECT[news]}: ${c.name}`,
     text: [
       inWords(c.at, CENTRAL),
-      ...(c.zone === CENTRAL ? [] : [`For them: ${inWords(c.at, c.zone)}`]),
+      ...(!c.zone || c.zone === CENTRAL ? [] : [`For them: ${inWords(c.at, c.zone)}`]),
       `Phone: ${c.phone}`,
       `Email: ${c.email}`,
       ...(c.plan ? [`About: ${c.plan}`] : []),
@@ -100,7 +100,7 @@ export async function tellCall(c: Call, news: CallNews, key: string): Promise<vo
           to: c.email,
           mail: callBooked({
             day: dayIn(c.at, c.zone),
-            time: `${clockIn(c.at, c.zone)} ${zoneName(c.at, c.zone)}`,
+            time: sayCall("{time}", c.at, c.zone),
             minutes: CALL_MINUTES,
             url: `${appUrl()}/call?c=${key}`,
           }),

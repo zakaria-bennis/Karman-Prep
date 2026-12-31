@@ -41,7 +41,7 @@ afterEach(() => {
 
 it("moves the call, its own time still offered", async () => {
   await show(AT);
-  expect(title()).toBe("We'll call you at 12 pm Central Time on Saturday, December 12.");
+  expect(title()).toBe("We'll call you at 12 pm on Saturday, December 12.");
   await press(w.kept.move);
   await press(w.kept.move);
   expect(screen.getByRole("alert").textContent).toBe(w.errors.slot);

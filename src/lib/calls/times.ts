@@ -1,7 +1,8 @@
 /*
- * The times of the free call before private tutoring (founder, 2026-12-30): every quarter hour from 10 am to
- * 9 pm Central, every day, the first of them tomorrow. A time is always a moment (ms), never words, and is
- * said in the family's own time zone, with the zone named. Pure, safe on the server and in the browser.
+ * The times of the call before private tutoring (founder, 2026-12-30): every quarter hour CALL_HOURS allows,
+ * every day, the first of them tomorrow. A time is always a moment (ms), never words, and is said in the
+ * family's own time zone, which is never named: "Just automatically understand the time zone" (2026-12-30).
+ * A zone nobody could tell is "": those times are Central, and only then say so. Pure, safe anywhere.
  */
 import { centralDay, KARMAN_ZONE } from "@/lib/dates/test-day";
 import { CALL_HOURS, CALL_MINUTES } from "@/lib/marketing/offer";
@@ -13,7 +14,8 @@ const DAYS_AHEAD = 30;
 export const CALL_MS = CALL_MINUTES * 60_000;
 
 const formats = new Map<string, Intl.DateTimeFormat>();
-function format(zone: string, options: Intl.DateTimeFormatOptions) {
+function format(told: string, options: Intl.DateTimeFormatOptions) {
+  const zone = told || KARMAN_ZONE;
   const key = zone + JSON.stringify(options);
   let f = formats.get(key);
   if (!f) formats.set(key, (f = new Intl.DateTimeFormat("en-US", { timeZone: zone, ...options })));
@@ -27,7 +29,7 @@ export function callTimes(today: string): number[] {
   return Array.from({ length: DAYS_AHEAD }, (_, i) => {
     const utcNoon = noon + (i + 1) * DAY;
     const then = Number(format(KARMAN_ZONE, { hour: "numeric", hourCycle: "h23" }).format(utcNoon));
-    const quarters = (CALL_HOURS.to - CALL_HOURS.from) * 4;
+    const quarters = (CALL_HOURS.last - CALL_HOURS.from) * 4 + 1;
     return Array.from(
       { length: quarters },
       (_, q) => utcNoon + (CALL_HOURS.from + q / 4 - then) * HOUR
@@ -98,11 +100,20 @@ export const zoneName = (at: number, zone: string) =>
     .find((p) => p.type === "timeZoneName")?.value ?? zone.replace(/_/g, " ");
 
 const whole = (words: string) => words.replace(/ (?=\S+$)/, "\u00a0");
-/** A line with {time} and {day} in it, the zone named beside the time. "7 pm" and "March 5" never break. */
+/** A line with {time} and {day} in it. "7 pm" and "March 5" never break. */
 export const sayCall = (line: string, at: number, zone: string) =>
   line
-    .replace("{time}", `${whole(clockIn(at, zone))} ${zoneName(at, zone)}`)
+    .replace("{time}", whole(clockIn(at, zone)) + (zone ? "" : ` ${zoneName(at, KARMAN_ZONE)}`))
     .replace("{day}", whole(dayIn(at, zone)));
+
+/** This device's own zone, or "" when the browser will not say. */
+export function deviceZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    return "";
+  }
+}
 
 /** The time as the founder's own pages keep it: "2027-03-05 7:15 pm", Central (admin/portal/slot.ts). */
 export function centralSlot(at: number): string {

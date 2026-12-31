@@ -16,19 +16,22 @@ export default function CallKept({
   today,
   w,
   at,
+  zone = "",
   callKey,
 }: {
   today: string;
   w: CallWords;
   /** When it is, as a moment. Null: canceled already, passed, or not a call's link. */
   at: number | null;
+  /** The zone it was booked in, as the emails say it. */
+  zone?: string;
   callKey: string;
 }) {
   const [when, setWhen] = useState(at);
   const [state, setState] = useState<State>(at === null ? "gone" : "on");
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState("");
-  const slot = useCallDays(today, when);
+  const slot = useCallDays(today, when, zone);
   const head = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
   useEffect(() => {
