@@ -70,20 +70,33 @@ describe("the Mistake Log's reads", () => {
   });
 });
 
+const zone = Promise.resolve("America/Chicago");
 describe("the Rewards read", () => {
   it("says it failed when the database is down, rather than 0 coins", async () => {
     const failed = Promise.reject(new Error("down"));
-    const r = await loadRewards(down(), "user_invented_student", Date.now(), {
-      ...{ exams: failed, runs: failed, challenges: failed, saves: failed },
-    });
+    const r = await loadRewards(
+      down(),
+      "user_invented_student",
+      Date.now(),
+      {
+        ...{ exams: failed, runs: failed, challenges: failed, saves: failed },
+      },
+      zone
+    );
     expect(r.failed).toBe(true);
   });
 
   it("says it failed when only the exams' coins cannot be read, never a balance short of them", async () => {
     const none = Promise.resolve([]);
-    const r = await loadRewards(empty(), "user_invented_student", Date.now(), {
-      ...{ exams: Promise.reject(new Error("down")), runs: none, challenges: none, saves: none },
-    });
+    const r = await loadRewards(
+      empty(),
+      "user_invented_student",
+      Date.now(),
+      {
+        ...{ exams: Promise.reject(new Error("down")), runs: none, challenges: none, saves: none },
+      },
+      zone
+    );
     expect(r.failed).toBe(true);
     // the balance read again after a purchase's lost answer is refused the same way
     await expect(

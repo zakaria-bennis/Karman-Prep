@@ -37,6 +37,7 @@ import {
   type CardState,
   type Pile,
 } from "@/lib/vocabulary/returns";
+import { ownKey } from "./browserKeys";
 import { CardPile, PILE_COPY, type PileHandle } from "./CardPile";
 import { useReturns } from "./cardReturns";
 import { ChooseFirst } from "./ChooseFirst";
@@ -81,7 +82,7 @@ interface Place {
 
 function loadPlace(): Place {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Place> | null;
+    const v = JSON.parse(localStorage.getItem(ownKey(KEY)) ?? "null") as Partial<Place> | null;
     const piles: Record<string, Pile> = {};
     for (const [id, p] of Object.entries(v?.piles ?? {})) {
       // a card that has left the lists since is dropped
@@ -101,7 +102,7 @@ function loadPlace(): Place {
 
 function savePlace(place: Place) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(place));
+    localStorage.setItem(ownKey(KEY), JSON.stringify(place));
   } catch {
     // storage blocked or full: the place lasts for this visit only
   }

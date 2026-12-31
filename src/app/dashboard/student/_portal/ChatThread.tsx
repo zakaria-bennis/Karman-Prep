@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EMOJI, EmojiArt, FIRST, said, stirEmoji } from "./ChatEmoji";
 import { Card, QuestionPicker, QuestionView } from "./ChatQuestions";
 import {
+  drafts,
   classFaces,
   personOf,
   chat,
@@ -147,7 +148,11 @@ export default function ChatThread({
   const end = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+  const [draft, write] = useState(() => drafts.get(thread.id) ?? "");
+  const setDraft = (words: string) => {
+    drafts.set(thread.id, words);
+    write(words);
+  };
   const [more, setMore] = useState(false);
   const [bringing, setBringing] = useState(false);
   /** A question chosen to send, waiting for a few words to go with it. */

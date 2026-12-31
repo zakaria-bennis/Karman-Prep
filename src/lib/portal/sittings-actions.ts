@@ -37,7 +37,7 @@ export async function actionEarlierSittings(
     ]);
     if (draw.failed) return null;
     return {
-      sittings: draw((at) => days - between(dayKey(at, zone), today)),
+      sittings: draw((at) => days - between(dayKey(at, zone), today), zone),
       earlier: draw.earlier,
     };
   } catch (e) {

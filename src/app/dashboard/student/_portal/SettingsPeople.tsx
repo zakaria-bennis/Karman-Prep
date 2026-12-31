@@ -334,7 +334,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
     setSure(false);
     if (!r?.ok)
       return setSaid({ tone: "problem", text: "You couldn't leave just now. Try again." });
-    setSaid({ tone: "done", text: "You left the group. You're on the Free plan now." });
+    setSaid({ tone: "done", text: "You left the group, so the Pro plan it gave you has ended." });
     onChange();
   };
 
@@ -346,8 +346,8 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           name={tutor.state === "active" ? `You're in ${name}'s group` : `${name}'s plan has ended`}
           note={
             tutor.state === "active"
-              ? "Your Pro plan comes from your tutor."
-              : "You're on Free. Your work is saved. Pro returns if they restart."
+              ? "Your tutor gives you a Pro plan."
+              : "Your work is saved. The Pro plan they give you returns if they restart."
           }
         >
           {!sure && (
@@ -358,7 +358,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
         </Row>
         {sure && (
           <>
-            <Say>Leave {name}&rsquo;s group? You move to the Free plan.</Say>
+            <Say>Leave {name}&rsquo;s group? The Pro plan it gives you ends.</Say>
             <div className={styles.pair}>
               <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
                 Stay
@@ -384,7 +384,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
       {tutor.state === "removed" && !tutor.noticeSeen && (
         <>
           <Say>
-            {tutor.tutorName} removed you from their group, so you&rsquo;re on the Free plan now.
+            {tutor.tutorName} removed you from their group, so the Pro plan they gave you has ended.
             Your work is saved.
           </Say>
           <div className={styles.pair}>
@@ -392,7 +392,10 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
               type="button"
               className={kit.quiet}
               onClick={() =>
-                void dismissNoticeAction({ linkId: tutor.linkId }).then(() => onChange())
+                void dismissNoticeAction({ linkId: tutor.linkId }).then(
+                  () => onChange(),
+                  () => setSaid({ tone: "problem", text: AGAIN })
+                )
               }
             >
               Got it
@@ -456,8 +459,8 @@ export function People({ plan }: { plan?: Plan }) {
     actionPeople({})
       .then((r) => {
         if (!live) return;
+        setProblem(r.ok ? null : r.error);
         if (r.ok) setState({ tutor: r.tutor, classes: r.classes });
-        else setProblem(r.error);
       })
       .catch(() => live && setProblem("This didn't load. Try again in a moment."));
     return () => {

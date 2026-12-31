@@ -57,6 +57,8 @@ export async function actionPeople(
         .eq("student_user_id", who.student.id)
         .is("removed_at", null),
     ]);
+    // not read is not "in no class"
+    if (seats.error) throw new Error(seats.error.message);
     const classes = ((seats.data ?? []) as SeatRow[]).flatMap((row) => {
       const cls = one(row.class);
       if (!cls || cls.archived_at) return [];

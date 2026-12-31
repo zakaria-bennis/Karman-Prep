@@ -92,21 +92,32 @@ const post = <T>(url: string, body: unknown) =>
 const oldestFirst = <T extends { created_at: string }>(rows: T[]) =>
   [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
 
-/** The server's own copy of a message stopped here: it keeps those too, under its own id. */
-const sameStopped = (kept: Msg, here: Msg) =>
-  here.state === "blocked" &&
-  kept.state === "blocked" &&
-  kept.text === here.text &&
-  kept.at > here.at - 2000;
-/** What was typed here and the server does not hold (still going, or stopped) stays on the page. */
-const withLocal = (fresh: Msg[], old: Msg[] | undefined): Msg[] => [
-  ...fresh,
-  ...(old ?? []).filter(
-    (m) =>
-      (m.state === "sending" || m.state === "blocked") &&
-      !fresh.some((x) => x.id === m.id || sameStopped(x, m))
-  ),
-];
+/** The messages that were in the chat when one was sent from here, by that one's id. A copy the server gives
+ *  back is told by not being among them: never by its time, since the device's clock may be wrong. */
+const heldBefore = new Map<string, ReadonlySet<string>>();
+/** The server's own copy of a message sent from here, under its own id: one it stopped, and one whose answer
+ *  was lost on the way back though it was delivered. */
+const isCopy = (kept: Msg, here: Msg) =>
+  kept.from === "me" &&
+  (kept.text ?? "") === (here.text ?? "") &&
+  !kept.photo === !here.photo &&
+  // sent before the chat had been read: only the time is left to go by
+  (heldBefore.has(here.id) ? !heldBefore.get(here.id)?.has(kept.id) : kept.at > here.at - 2000);
+/** What was typed here and the server does not hold (still going, or stopped) stays on the page, right after
+ *  the messages that were there when it was sent. */
+export const withLocal = (fresh: Msg[], old: Msg[] | undefined): Msg[] => {
+  const out = [...fresh];
+  for (const m of old ?? []) {
+    if (m.state !== "sending" && m.state !== "blocked") continue;
+    if (fresh.some((x) => x.id === m.id || isCopy(x, m))) continue;
+    const held = heldBefore.get(m.id);
+    const last = held ? out.findLastIndex((x) => held.has(x.id)) : -1;
+    out.splice(last < 0 ? out.length : last + 1, 0, m);
+  }
+  return out;
+};
+/** Sent without waiting: a lost connection is no error here, the next read puts it right. */
+const quietly = (going: Promise<unknown>) => void going.catch(() => undefined);
 
 /** Reactions as the page keeps them: the student's own under "me", one entry for each other. */
 const reacted = (r?: Reactions): Record<string, Reaction> => {
@@ -218,11 +229,22 @@ export async function connectLive(
   const shut = (id: string) =>
     own.change(id, (t) => ({ ...t, closed: true, loaded: true, unread: 0, msgs: helping(t) }));
 
+  /** The reads of each chat, numbered: on a slow line an older answer may come in after a newer one. */
+  let reads = 0;
+  const newest = new Map<string, number>();
+  /** Whether this read is the newest of its kind to have come back; it is then the one to beat. */
+  const inOrder = (what: string, read: number) => {
+    if (read < (newest.get(what) ?? 0)) return false;
+    newest.set(what, read);
+    return true;
+  };
+
   const refresh = async (thread: Thread) => {
     if (!thread.peerId) return;
+    const read = ++reads;
     // a failed read leaves it not loaded: the next poll tries again (below)
     const msgs = await directMessages(thread.peerId).catch(() => null);
-    if (!msgs) return;
+    if (!msgs || !inOrder(thread.id, read)) return;
     if (msgs === "closed") return shut(thread.id);
     if (msgs.some((m) => m.from === "assistant" && m.at >= assistantSince)) assistantSince = 0;
     own.change(thread.id, (t) => ({
@@ -235,6 +257,7 @@ export async function connectLive(
 
   const load = async () => {
     const now = Date.now();
+    const read = ++reads;
     if (now - meAt > ME_MS) {
       const again = await json<Me>("/api/chat/me").catch(() => null);
       if (again?.ok && again.body.selfUuid) me = again.body;
@@ -262,6 +285,7 @@ export async function connectLive(
       ),
       json<{ threads?: ThreadEntry[] }>("/api/chat/dm/threads"),
     ]);
+    if (!inOrder("all", read)) return;
 
     // on a first read, live chats already here are this account's own (chat.account lets others' go)
     const before = begun || store.get().live ? store.get().threads : [];
@@ -435,7 +459,7 @@ export async function connectLive(
     const place = placeOf(thread);
     if (!thread || !place) {
       // a tutor with the page open counts as here, whichever chat they are looking at
-      if (staff) void post("/api/chat/presence", {});
+      if (staff) quietly(post("/api/chat/presence", {}));
       return;
     }
     const res = await post<{ typing?: { clerkId: string; name: string }[] }>("/api/chat/presence", {
@@ -466,12 +490,14 @@ export async function connectLive(
       if (thread.kind === "news" || thread.kind === "class") {
         unread[thread.id] = 0;
         if (thread.channelId)
-          void post("/api/chat/read", {
-            channelId: thread.channelId,
-            scope: thread.kind === "news" ? "announcements" : "chat",
-          });
+          quietly(
+            post("/api/chat/read", {
+              channelId: thread.channelId,
+              scope: thread.kind === "news" ? "announcements" : "chat",
+            })
+          );
       } else if (thread.peerId) {
-        void post("/api/chat/dm/read", { withClerkId: thread.peerId });
+        quietly(post("/api/chat/dm/read", { withClerkId: thread.peerId }));
       }
     },
     typing: () => {
@@ -479,11 +505,13 @@ export async function connectLive(
     },
     react: (thread, msgId, how) => {
       if (!UUID.test(msgId)) return;
-      void post("/api/chat/react", {
-        kind: thread.channelId ? "channel" : "dm",
-        messageId: msgId,
-        reaction: how,
-      });
+      quietly(
+        post("/api/chat/react", {
+          kind: thread.channelId ? "channel" : "dm",
+          messageId: msgId,
+          reaction: how,
+        })
+      );
     },
     send: (thread, body) => {
       const id = newId();
@@ -499,6 +527,9 @@ export async function connectLive(
         state: "sending",
       };
       typedAt = 0;
+      const now = store.get().threads.find((t) => t.id === thread.id);
+      // a chat not read yet cannot tell an old message from a new one
+      if (now?.loaded) heldBefore.set(id, new Set([...now.msgs.map((m) => m.id), id]));
       own.change(thread.id, (t) => ({ ...t, msgs: [...t.msgs, mine] }));
       const mark = (patch: Partial<Msg>) =>
         own.change(thread.id, (t) => ({
@@ -542,7 +573,7 @@ export async function connectLive(
             mark({ state: "sent" });
             if (thread.kind === "tutor" && me.afterHours) assistantSince = Date.now();
             stamps.delete(thread.id);
-            return void load();
+            return quietly(load());
           }
           if (sent.body.closed && sent.body.error === CHAT_CLOSED) return shut(thread.id);
           const said =
@@ -570,10 +601,10 @@ export async function connectLive(
   store.remote(remote);
   await load();
   const poll = window.setInterval(() => {
-    if (!document.hidden) void load();
+    if (!document.hidden) quietly(load());
   }, POLL_MS);
   const pulse = window.setInterval(() => {
-    if (!document.hidden) void beat();
+    if (!document.hidden) quietly(beat());
   }, PRESENCE_MS);
   return () => {
     stopped = true;
