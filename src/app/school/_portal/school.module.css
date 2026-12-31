@@ -133,8 +133,15 @@
   margin-left: auto;
 }
 
+/* a button that says a class's name takes a second line when the name is long */
 .frame .onSky {
+  max-width: 100%;
+  padding-block: 8px;
   background: var(--glass);
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
   box-shadow:
