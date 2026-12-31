@@ -13,12 +13,13 @@
 import { useSearchParams } from "next/navigation";
 import {
   Suspense,
+  type CSSProperties,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
@@ -45,6 +46,7 @@ import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
 import { startsDark } from "@/lib/portal/prefs";
+import { actionTourDone } from "@/lib/portal/tour-actions";
 import { showTab } from "@/lib/analytics/client";
 import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
 import { useSettingsEffects } from "./useSettingsEffects";
@@ -66,6 +68,7 @@ import { schoolWaits } from "./homeworkStart";
 import { ShellOverlays } from "./ShellOverlays";
 import StartGuide from "./start/StartGuide";
 import Tour from "./tour/Tour";
+import { startFirstVisit, tourKept, useFirstVisit } from "./tour/tourStore";
 import TrialBar from "./trial/TrialBar";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { useChatPlan } from "./shellBits";
@@ -84,6 +87,8 @@ import { useStill } from "@/lib/painting/useStill";
 
 /** The number a step of Progress names, if any. */
 const statOf = ([key]: Open): StatKey | null => (key && key in STATS ? (key as StatKey) : null);
+
+const keepToured = () => void actionTourDone().catch(() => {});
 
 function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim[] }) {
   const q = useSearchParams();
@@ -370,6 +375,16 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
   const homeIsLibrary = planMenu.home === "library";
   /* the first-run tour is this student's: the day's challenge waits for it (tour/tourStore.ts) */
   const tours = real !== null && !viewingAs && !guided;
+  const firstVisit = useFirstVisit();
+  const toured = real?.prefs.tourDone === true;
+  const taught = welcome && !!real?.entry && !real.entry.done;
+  // before anything opens by itself: what the account remembers, and whether this is the first visit
+  useLayoutEffect(() => {
+    if (!tours) return;
+    if (taught) startFirstVisit();
+    if (tourKept(toured)) keepToured();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as the page opened
+  }, [tours]);
   const quiz = useQuizUp();
   /* a school teacher started a practice: its skill's page comes up (classPractice.ts) */
   useFollowPractice(real?.inSchool === true && !viewingAs, welcome || entering, openSkill);
@@ -487,8 +502,11 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
         />
       ) : (
         <Tour
-          enabled={tours && !welcome && !entering && !quiz && !joining && !schoolWaits(real)}
+          enabled={
+            tours && !firstVisit && !welcome && !entering && !quiz && !joining && !schoolWaits(real)
+          }
           showTrial={real?.planId === "free" && !real.hadPlan}
+          onSeen={keepToured}
         />
       )}
 
