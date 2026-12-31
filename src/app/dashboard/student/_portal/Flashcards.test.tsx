@@ -18,7 +18,9 @@ import { FlashcardsPage } from "./Flashcards";
 const card = () => screen.getByRole("button", { name: /Turn (over|back to the front)$/ });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const left = () => Number(document.querySelector("nav b")?.textContent);
-const today = dayKey(new Date());
+// the cards come back by the day it is where the student is, never by Central
+const ZONE = "Pacific/Auckland";
+const today = dayKey(new Date(), ZONE);
 const transitions = deckCards("transitions") as TransitionCard[];
 const prefixes = deckCards("prefixes");
 const due = (...ids: string[]) =>
@@ -126,7 +128,7 @@ describe("the pile of flashcards", () => {
 
 describe("the cards that are back", () => {
   beforeEach(() => {
-    m.data = {};
+    m.data = { today: { own: { day: today, zone: ZONE } } };
   });
 
   it("slip in under the top card, and are saved when answered", async () => {

@@ -27,16 +27,23 @@ const dayFormat = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-const clockFormat = new Intl.DateTimeFormat("en-US", {
-  timeZone: KARMAN_ZONE,
-  hourCycle: "h23",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-});
+const clocks = new Map<string, Intl.DateTimeFormat>();
+const clockIn = (timeZone: string) => {
+  const known = clocks.get(timeZone);
+  if (known) return known;
+  const made = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  clocks.set(timeZone, made);
+  return made;
+};
 
 /** Today's calendar day in Central, as YYYY-MM-DD. */
 export function centralDay(now: Date | number = Date.now()): string {
@@ -85,10 +92,12 @@ export function savedTestDate(
   return day !== null && day >= centralDay(now) ? day : null;
 }
 
-/** How far Central is from UTC at a moment, in milliseconds (negative: behind UTC). */
-function centralOffset(at: number): number {
+/** How far a zone is from UTC at a moment, in milliseconds (negative: behind UTC). */
+function offsetIn(zone: string, at: number): number {
   const p = Object.fromEntries(
-    clockFormat.formatToParts(new Date(at)).map((x) => [x.type, x.value])
+    clockIn(zone)
+      .formatToParts(new Date(at))
+      .map((x) => [x.type, x.value])
   ) as Record<string, string>;
   const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
   return asUtc - Math.floor(at / 1000) * 1000;
@@ -97,12 +106,15 @@ function centralOffset(at: number): number {
 /** The first moment of the Central day after `day`: a day that is open "through that day" closes
  *  here (a cohort's registration close, its countdown). Daylight saving changes at 2 am, so midnight
  *  always exists and is never doubled. */
-export function endOfCentralDay(day: string): Date {
+export const endOfCentralDay = (day: string): Date => endOfDayIn(day, KARMAN_ZONE);
+
+/** The same in any time zone: a student's own day ends here (student/own-day.ts). */
+export function endOfDayIn(day: string, zone: string): Date {
   if (dayOf(day) !== day) throw new Error("The day must be a real YYYY-MM-DD day");
   const nextMidnightUtc = Date.parse(`${day}T00:00:00Z`) + DAY_MS;
   // a first guess with the offset at UTC midnight, then once more with the offset at that guess
-  const guess = nextMidnightUtc - centralOffset(nextMidnightUtc);
-  return new Date(nextMidnightUtc - centralOffset(guess));
+  const guess = nextMidnightUtc - offsetIn(zone, nextMidnightUtc);
+  return new Date(nextMidnightUtc - offsetIn(zone, guess));
 }
 
 /** Whole Central days from today to a date: 0 on the day itself, 1 the day before, negative once it

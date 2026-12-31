@@ -97,7 +97,7 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
   const still = useStill();
   /* a signed-in student: their own plan, and no demo switches */
   const real = usePortalData();
-  useNewDay(real?.student.today, real?.today.own);
+  useNewDay(real?.today.shared, real?.today.own);
   const who = real ? real.name || real.email || "You" : "Maya Okafor";
   // a real student's character wears what they last chose, on every page
   useState(() => {

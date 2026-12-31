@@ -96,7 +96,8 @@ export async function loadDailyEmail(
   ]);
   if (data.unread?.length || !data.homework || data.homework.failed)
     throw new Error("part of the day could not be read");
-  const email = dailyEmail(student.firstName, data, report, moves, dayKey(now.getTime()));
+  const today = data.student.today ?? dayKey(now.getTime());
+  const email = dailyEmail(student.firstName, data, report, moves, today);
   return { email, day: report.day };
 }
 

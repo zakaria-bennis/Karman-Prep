@@ -186,3 +186,26 @@ describe("the log's day ends step by calendar days (review of PR 474, 2026-12-08
     expect(ends).toEqual(["2027-03-16T04:59:59.999Z"]);
   });
 });
+
+describe("the student's own midnight", () => {
+  // half past midnight in Central on the 9th: half past ten on the 8th in Los Angeles
+  const input = {
+    ...base,
+    nowMs: Date.parse("2026-12-09T06:30:00Z"),
+    answers: [{ at: "2026-12-09T05:50:00Z", correct: true, seconds: 60 }],
+  };
+  it("ends the day where the student is, and every answer sits on its own day there", () => {
+    const west = buildStudent({ ...input, zone: "America/Los_Angeles" });
+    expect([west.today, west.days, west.log?.map((l) => l.questions)]).toEqual([
+      "2026-12-08",
+      0,
+      [1],
+    ]);
+    const central = buildStudent(input);
+    expect([central.today, central.days, central.log?.map((l) => l.questions)]).toEqual([
+      "2026-12-09",
+      1,
+      [1, 0],
+    ]);
+  });
+});

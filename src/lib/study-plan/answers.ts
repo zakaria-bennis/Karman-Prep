@@ -1,3 +1,4 @@
+import { safeTimeZone } from "@/lib/daily-ten/day";
 import "server-only";
 /*
  * What the study plan reads of a student's answers: every quiz, full-length exam and "Try one like it" of
@@ -181,11 +182,19 @@ export async function loadPlanAnswers(
   db: SupabaseClient,
   clerkId: string,
   since: string,
-  rows: AnswerRows = readAnswerRows(db, clerkId, since)
+  rows: AnswerRows = readAnswerRows(db, clerkId, since),
+  /** The student's own time zone, by which an answer belongs to a day (student/own-day.ts); Central without it. */
+  zoneRead: Promise<string | null | undefined> | null = null
 ): Promise<PlanAnswers> {
   const extras = readExtras(db, clerkId, since);
   extras.catch(() => undefined);
-  const [quiz, exam, challenge] = await Promise.all([rows.quiz, rows.exam, rows.challenge ?? []]);
+  const [quiz, exam, challenge, own] = await Promise.all([
+    rows.quiz,
+    rows.exam,
+    rows.challenge ?? [],
+    zoneRead,
+  ]);
+  const zone = safeTimeZone(own);
   const from = Date.parse(since);
   const finishedAt = (r: ExamRow) => one(r.exam_sittings)?.completed_at ?? "";
   const quizRows = quiz
@@ -278,7 +287,7 @@ export async function loadPlanAnswers(
       at,
       skillId,
       questionId: id,
-      day: dayKey(at),
+      day: dayKey(at, zone),
       expected,
       changed: moved && !a.ok && first === key,
       ...(moved && a.ok ? { mended: true } : {}),
@@ -351,7 +360,7 @@ export async function loadPlanAnswers(
     const expected = expectedSeconds(skillId, difficulty, norms);
     kept.push({
       at: r.answered_at,
-      day: dayKey(r.answered_at),
+      day: dayKey(r.answered_at, zone),
       skillId,
       difficulty,
       ok: r.is_correct,

@@ -33,7 +33,7 @@ export type Student = {
   label: string;
   /** Days since they began. */
   days: number;
-  /** A real student's today, YYYY-MM-DD in Central, read by the server for this request: the day
+  /** A real student's own today, YYYY-MM-DD, read by the server for this request: the day
    *  `days`, `testIn` and the log count to. The made-up students have none (todayOf). */
   today?: string;
   exams: readonly Exam[];
@@ -234,7 +234,7 @@ export type DayLog = {
    *  (src/lib/student/progress.ts). Lessons read or watched leave no record yet, so they are not in
    *  it, and idle time is never counted. */
   minutes: number;
-  /** The same minutes, counting only answers given before this time of day (Central): a finished
+  /** The same minutes, counting only answers given before this time of day: a finished
    *  day measured the way today so far is, so today can be set beside "this time last week". A real
    *  student's log only. */
   byNow?: number;

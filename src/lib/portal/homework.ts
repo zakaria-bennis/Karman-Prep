@@ -78,13 +78,18 @@ export function kindOf(item: Pick<StudentHomeworkItem, "title" | "href" | "opens
   return math === rw ? "mixed" : math ? "math" : "rw";
 }
 
-export function workOf(item: StudentHomeworkItem, todayKey: string): RealWork | null {
+/** `zone`: the student's own (student/own-day.ts), for the day a piece was done; Central without one. */
+export function workOf(
+  item: StudentHomeworkItem,
+  todayKey: string,
+  zone?: string
+): RealWork | null {
   // The day it belongs to: its due time, else its due date, else the day it was done, else (open
-  // work with no date at all, like a cohort post) today. Days are Central, like the rest of Homework.
+  // work with no date at all, like a cohort post) today. A due day is the teacher's, so Central.
   const due = item.dueAt
     ? dayKey(item.dueAt)
     : (item.dueOn ??
-      (item.completedAt ? dayKey(item.completedAt) : null) ??
+      (item.completedAt ? dayKey(item.completedAt, zone) : null) ??
       (item.state !== "done" ? todayKey : null));
   if (!due) return null;
   const from = between(todayKey, due);
@@ -183,10 +188,11 @@ const minutesOf = ({ start, end }: { start: string; end: string }) =>
 /** An outside tutor's sessions with this student, as Homework shows them (tutor_own_sessions). */
 export const sessionsOf = (
   own: readonly { start: string; end: string; join: string | null }[],
-  todayKey: string
+  todayKey: string,
+  zone?: string
 ): RealHomework["classes"] =>
   own.map((s) => ({
-    from: between(todayKey, dayKey(s.start)),
+    from: between(todayKey, dayKey(s.start, zone)),
     time: timeFormat.format(new Date(s.start)),
     at: Date.parse(s.start),
     joinUrl: s.join,
@@ -243,21 +249,24 @@ export function homeworkOf(
   calendar: CalendarData | null,
   done: { dailyDone: boolean; challengeDone: boolean },
   studentDays: number,
-  nowMs: number
+  nowMs: number,
+  /** The student's own, whose midnight turns the page over (student/own-day.ts); Central without one. */
+  zone?: string
 ): RealHomework {
-  const today = dayKey(nowMs);
+  const today = dayKey(nowMs, zone);
   const held =
     starts && sessionHold(starts, new Date(nowMs), calendar?.timeZone ?? FALLBACK_TIME_ZONE);
 
   const work = [
-    ...items.map((i) => workOf(i, today)),
+    ...items.map((i) => workOf(i, today, zone)),
     ...waitingToday(items, today),
     // the curated review sets the tutor sent, due on the Friday of their week
     ...reviews.map((r) => reviewWorkOf(r, today)),
   ].filter((w): w is RealWork => w !== null);
   const classes = (calendar?.booked ?? [])
     .map((b) => ({
-      from: between(today, dayKey(b.start)),
+      // a class keeps to Central, as it is run (homeworkData.ts)
+      from: between(today, dayKey(b.start, b.kind === "private" ? zone : undefined)),
       time: timeFormat.format(new Date(b.start)),
       at: Date.parse(b.start),
       joinUrl: b.joinUrl ?? null,
