@@ -72,6 +72,9 @@ async function step<T>(name: string, work: () => Promise<T>): Promise<T> {
 }
 
 beforeAll(() => {
+  // one fixed day: the Daily 10's questions are chosen by the date, and on some days they need a trip fewer
+  // (December 31, 2026 did), which failed this for everyone for a day
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-30T18:00:00Z") });
   let made = 0;
   vi.spyOn(crypto, "randomUUID").mockImplementation(
     () => `80000000-0000-4000-8000-${String(++made).padStart(12, "0")}`
@@ -85,6 +88,7 @@ beforeEach(() => {
   for (const name of Object.keys(db.tables)) if (!KEEP.has(name)) db.tables[name] = [];
 });
 afterAll(() => {
+  vi.useRealTimers();
   if (process.env.STAGES_REPORT) console.info(`\n${lines.join("\n")}\n`);
 });
 
