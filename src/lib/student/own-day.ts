@@ -1,6 +1,7 @@
 import "server-only";
 /*
- * The student's own day (founder, 2026-12-30): the streak and the Daily 10 end at the student's own midnight. Own is
+ * The student's own day (founder, 2026-12-30): the streak, the Daily 10, Today's list and
+ * the study plan (2026-12-31) end at the student's own midnight. Own is
  * the time zone kept with the account, never the device's: until 2026-12-22 the Daily 10 went by the device, and a phone
  * that changed zone opened a second one the same day. The Challenge is one for everyone, so it stays on Central
  * (src/lib/daily-challenge/selection.ts).

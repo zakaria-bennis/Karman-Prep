@@ -35,7 +35,9 @@ const flat = (runs: readonly MoveRun[]) =>
  *  (a level from before moves were kept) is left out rather than given a made-up day. */
 export function raised(
   runs: readonly MoveRun[],
-  levelNow: (name: string) => number | undefined
+  levelNow: (name: string) => number | undefined,
+  /** The student's own time zone (student/own-day.ts); Central without it. */
+  zone?: string
 ): Raised[] {
   const last = new Map<string, string>();
   for (const m of flat(runs))
@@ -44,7 +46,7 @@ export function raised(
     .sort((a, b) => b[1].localeCompare(a[1]))
     .flatMap(([id, at]) => {
       const name = skill72(id)?.name;
-      return name && levelNow(name) === TOP_LEVEL ? [{ name, day: dayKey(at) }] : [];
+      return name && levelNow(name) === TOP_LEVEL ? [{ name, day: dayKey(at, zone) }] : [];
     });
 }
 
@@ -54,11 +56,12 @@ export function proficientEachDay(
   runs: readonly MoveRun[],
   now: number,
   today: string,
-  days: number
+  days: number,
+  zone?: string
 ): number[] {
   const change = new Array<number>(days).fill(0);
   for (const m of flat(runs)) {
-    const at = days - 1 - daysBetween(dayStart(dayKey(m.at)), dayStart(today));
+    const at = days - 1 - daysBetween(dayStart(dayKey(m.at, zone)), dayStart(today));
     if (at < 0 || at >= days) continue;
     change[at] += (m.to === TOP_LEVEL ? 1 : 0) - (m.from === TOP_LEVEL ? 1 : 0);
   }
