@@ -50,6 +50,7 @@ const OF_USER: Record<string, string> = {
   tutor_assignments: "student_user_id",
   tutor_homework: "student_user_id",
   school_seats: "student_user_id",
+  parent_student_links: "student_user_id",
 };
 const oneOf = (table: string, local: string): Join => ({ table, many: false, local, remote: "id" });
 const EMBEDS: Record<string, Join> = {
@@ -68,12 +69,8 @@ const EMBEDS: Record<string, Join> = {
   },
   "cohort_members.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "tutor_homework.users": { table: "users", many: false, local: "student_user_id", remote: "id" },
-  "tutor_assignments.users": {
-    table: "users",
-    many: false,
-    local: "student_user_id",
-    remote: "id",
-  },
+  "tutor_assignments.users": oneOf("users", "student_user_id"),
+  "parent_student_links.users": oneOf("users", "parent_user_id"),
   "bookings.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
   "bookings.sessions": { table: "sessions", many: false, local: "session_id", remote: "id" },
   "sessions.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
