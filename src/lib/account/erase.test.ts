@@ -23,6 +23,7 @@ const db = {
     return { error: rpcError[a.p_check ? "check" : "rows"] ?? null };
   },
   from: (table: string) => ({
+    update: () => ({ eq: async () => ({ error: null }) }),
     select: () => ({
       contains: () =>
         Object.assign(Promise.resolve({ data: named, error: null }), {
@@ -99,6 +100,14 @@ vi.mock("@clerk/nextjs/server", () => ({
   }),
 }));
 
+vi.mock("@/lib/tutor-calendar/connection", () => ({
+  disconnectCalendar: async () => said.push("calendar"),
+}));
+vi.mock("@/lib/tutor-calendar/sign-in", () => ({ offeredCalendars: () => ["google"] }));
+vi.mock("@/lib/tutor-calendar/sync", () => ({
+  syncTutorCalendar: async () => said.push("calendar out"),
+}));
+
 import { pictureFolder } from "@/lib/chat/own-picture";
 import { CannotErase, erasePerson } from "./erase";
 
@@ -149,6 +158,8 @@ describe("erasePerson", () => {
     expect(await erasePerson("u")).toEqual({ signInGone: true });
     expect(said).toEqual([
       "staff check",
+      "calendar",
+      "calendar out",
       "application: u theo@example.com",
       "recordings: u",
       "score-reports: a.pdf",
@@ -161,6 +172,15 @@ describe("erasePerson", () => {
     ]);
     // each page is read past the ones that stay
     expect(from).toEqual([0, 0, 0, 1, 1]);
+  });
+
+  it("a tutor stays while their own calendar has not let go, and the next press finishes", async () => {
+    rowsOf.users = [{ clerk_id: "user_1", role: "tutor", email: "theo@example.com" }];
+    rowsOf.tutor_calendars = [{ id: "cal" }];
+    await expect(erasePerson("u")).rejects.toThrow(/did not let go/);
+    expect(said).toEqual(["staff check", "calendar", "calendar out"]);
+    rowsOf.tutor_calendars = [];
+    expect(await erasePerson("u")).toEqual({ signInGone: true });
   });
 
   it("says in words what is still open in a tutor's pay, and deletes nothing", async () => {

@@ -559,6 +559,25 @@ describe("what the actions do for an admin", () => {
     const r = await setRole({ userId: "11111111-1111-4111-8111-111111111111", role: "student" });
     expect(r).toEqual({ ok: false, error: "You cannot take away your own admin role." });
   });
+  it("setRole closes a tutor's open application when they stop being one", async () => {
+    let was = "tutor";
+    let closes = 0;
+    db.answer = (op) => {
+      if (op.table === "tutor_applications" && op.action === "update") closes += 1;
+      return op.table === "users" && op.action !== "update"
+        ? { data: { role: was, email: "dana@example.com" } }
+        : { data: [] };
+    };
+    const closed = async (role: string) => {
+      closes = 0;
+      expect((await setRole({ userId: U1, role })).ok).toBe(true);
+      return closes === 1;
+    };
+    expect(await closed("student")).toBe(true);
+    was = "student";
+    expect(await closed("parent")).toBe(false);
+    expect(await closed("tutor")).toBe(false);
+  });
   it("linkFamily joins one parent and one student only", async () => {
     db.answer = (op) => (op.table === "users" ? { data: { id: U2, role: "student" } } : {});
     expect(await linkFamily({ userId: U1, email: "kid@example.com" })).toEqual({
