@@ -7,7 +7,8 @@ His own meters: x to the pitcher, y up from the ground, z to the plate. The hall
 one, inside the painting."""
 import sys
 from sculpt import *
-from batter import BAT, LAYERS, bat, bind, cast_
+from batter import BAT, HARD, bat, bind, cast_, trim, wear
+from person import deltas, whole_
 
 S, FLOOR = 0.78, 0.62                                    # life to the hall: he is the largest one in it
 HOME = np.array([0.12, FLOOR, 0.70])                     # the middle of the plate
@@ -153,9 +154,14 @@ def film():
     for t in (0.5, 2.0, *FIRST, GAME, *SECOND, LAST, LAST + 0.6):
         print(f"   wrists at {t:.2f}: l {worst[int(t * FPS), 0]:.0f} r {worst[int(t * FPS), 1]:.0f}")
     theirs = pitcher_bones(pitch_man(FIRST, GAME, SECOND, LAST, END + LOOP, FLY), times)
-    M, H = frame(HE / S, TURN), frame(HE, TURN)
-    him = moves([{k: M @ m for k, m in B.items()} for B in his], b, S, v3(0, 0, 0))
-    other = moves([{k: frame(MOUND / S) @ m for k, m in B.items()} for B in theirs], b, S, v3(0, 0, 0))
+    H, rest = frame(HE, TURN), whole_(b, None)
+
+    def played(D, M):
+        """The bones as the page wants them: in the hall's own meters."""
+        E = np.einsum("ij,nbjk->nbik", M[:3, :3], D)
+        E[..., 3] = (E[..., 3] + M[:3, 3]) * S
+        return E
+
     w = np.array([(H @ np.block([[m[:3, :3], m[:3, 3:] * S], [np.zeros((1, 3)), np.ones((1, 1))]]))[:3] for m in wood])
     flights = balls()
     # where the ends of his bones are: what the eye sees of a step too long
@@ -163,7 +169,9 @@ def film():
     look = np.concatenate([np.array([ends(B) for B in his]), np.array([m[:3, 3] + m[:3, 2] * BAT for m in wood])], 1)
     k1, k2 = fewer(times, look, 0.010, 6), fewer(times, np.array([ends(B) for B in theirs]), 0.030, 8)
     print(len(times), "pictures, kept", len(k1), "of him,", len(k2), "of the other")
-    write("bat-film", his=him[k1], bat=w[k1], when=times[k1][:, None], pitcher=other[k2], when2=times[k2][:, None],
+    D = deltas([whole_(his[i], rest) for i in k1], rest)
+    worn_ = wear(b, D, times[k1], S, again=[a[6:] for a in sys.argv if a.startswith("again:")])
+    write("bat-film", trim=trim(b, S), his=played(D, frame(HE / S, TURN)), **{f"soft_{k}": a for k, a in worn_.items()}, bat=w[k1], when=times[k1][:, None], pitcher=played(deltas([whole_(theirs[i], rest) for i in k2], rest), frame(MOUND / S)), when2=times[k2][:, None],
           ways=np.array([f["way"] for f in flights], float), flights=np.array([[f["kind"], f["t0"], f["t1"]] for f in flights]),
           along=np.array([f["at"](np.linspace(f["t0"], f["t1"], 33)) for f in flights]),
           place=A3(*HOME, *EYE, S), face=np.linalg.inv(b["head"])[:3], beats=A3(END, LOOP, *RISE, GAME, down, *EMPTY, *AGAIN, LAST), sits=ours(his[int(down * FPS)]["pelvis"][:3, 3] * [1, 0, 1]), steps=ours(STRIDE))
@@ -200,7 +208,7 @@ if __name__ == "__main__":
     what = sys.argv[1:] or ["rock", "bodies", "film"]
     if "rock" in what:
         rock()
-    parts = [k for k in LAYERS if "bodies" in what or k in what]
+    parts = [k for k in HARD if "bodies" in what or k in what]
     if parts:
         from concurrent.futures import ProcessPoolExecutor
         with ProcessPoolExecutor(3) as pool:

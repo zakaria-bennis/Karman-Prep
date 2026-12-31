@@ -50,6 +50,9 @@ uniform float uTrail, uDim;
 #ifdef SOAKED
 uniform vec4 uSoak[2]; /* where on the rock water lies, how far, how much */
 #endif
+#ifdef TRIM
+uniform vec4 uTrim[8]; /* batter.py, trim() */
+#endif
 uniform float uGone, uDay, uRaw, uTime, uBump, uGrain, uScale, uWater, uEmber;
 uniform vec3 uEyeAt, uLamp, uBase, uDeep, uSpec;
 uniform vec2 uRough;
@@ -392,7 +395,21 @@ void main() {
 #ifdef ROBE
   /* heavy wool, dark down in its folds; its hems and its rope are gold thread */
   base *= mix(0.30, 1.12, smoothstep(0.10, 0.90, dent * 0.6 + ao * 0.5)) * (0.86 + 0.28 * rough3(vRest * vec3(160.0, 60.0, 160.0)));
-  { float gold_ = smoothstep(0.30, 0.70, vTone.z), thread_ = 0.55 + 0.45 * sin((vRest.x + vRest.y + vRest.z) * 1500.0);
+  { float gold_ = smoothstep(0.30, 0.70, vTone.z);
+#ifdef TRIM
+    /* the batter's: a hem of gold at his sleeves and his neck, a band round each sock, a stripe down each leg; in meters, from where he was cast */
+    vec4 c_ = vec4(abs(vRest.x), vRest.yz, 1.0); float g_;
+#if TRIM == 1
+    float down_ = dot(uTrim[0], c_), shin_ = dot(uTrim[1], c_), up_ = dot(uTrim[6], c_), z_ = dot(uTrim[7], c_);
+    float neck_ = max((length(vec2(c_.x / 0.0702, (z_ - 0.010) / 0.082)) - 1.0) * 0.085, (0.296 - 0.5 * z_ - up_) * 0.9);
+    g_ = up_ > 0.18 && down_ < 0.12 ? 0.007 - neck_ : up_ > -0.2 ? min(down_ - 0.184, c_.x - 0.23) : 0.024 - abs(shin_ + 0.270);
+#else
+    float low_ = step(dot(uTrim[1], c_), 0.0), z_ = mix(dot(uTrim[2], c_), dot(uTrim[3], c_), low_), x_ = mix(dot(uTrim[4], c_), dot(uTrim[5], c_), low_);
+    g_ = min(0.0085 - abs(z_ + 0.004), x_ - 0.02);
+#endif
+    gold_ = clamp(0.5 + g_ / max(fwidth(g_), 0.0006), 0.0, 1.0);
+#endif
+    float thread_ = 0.55 + 0.45 * sin((vRest.x + vRest.y + vRest.z) * 1500.0);
     base = mix(base, vec3(0.88, 0.55, 0.17) * mix(0.55, 1.0, dent) * mix(0.8, 1.05, thread_), gold_); metal = 0.80 * gold_; r = mix(r, 0.40, gold_); soft *= 1.0 - gold_; }
 #endif
 #ifdef WOOD

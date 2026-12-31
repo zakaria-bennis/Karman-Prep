@@ -159,6 +159,8 @@ REST = {}                                        # how long each muscle is when 
 class Body:
     """The muscles of one pose."""
 
+    long = (1.0, 1.0, 1.0, 1.0)                   # upper arm, forearm, thigh, shin against his: for someone built otherwise (person.py)
+
     def __init__(self, B, m=1.0, rest=False, rigid=True, tense=0.0):
         self.B, self.m, self.rest, self.parts, self.fine, self.tense = B, m, rest, [], [], tense
         self.torso()
@@ -233,11 +235,12 @@ class Body:
     def limb(self, s, sx):
         at, m, g, mus = self.at, self.m, self.big, self.mus
         A, F, H, C, T, S, P = (self.B[n] for n in (s + "_arm", s + "_fore", s + "_hand", "chest", s + "_thigh", s + "_shin", "pelvis"))
-        a = lambda x, y, z: on(A, (sx * x, y, z))                               # on the arm: x outward, y down it, z to the elbow's side
-        f = lambda x, y, z: on(F, (sx * x, y, z))
+        la, lf, lt, ls = self.long
+        a = lambda x, y, z: on(A, (sx * x, y * la, z))                               # on the arm: x outward, y down it, z to the elbow's side
+        f = lambda x, y, z: on(F, (sx * x, y * lf, z))
         h = lambda x, y, z: on(H, (sx * x, y, z))
-        t = lambda x, y, z: on(T, (sx * x, -y, z))                              # on the leg: x outward, y down, z front
-        l = lambda x, y, z: on(S, (sx * x, -y, z))
+        t = lambda x, y, z: on(T, (sx * x, -y * lt, z))                              # on the leg: x outward, y down, z front
+        l = lambda x, y, z: on(S, (sx * x, -y * ls, z))
         c = lambda x, y, z: on(C, (sx * x, y, z))
         p = lambda x, y, z: on(P, (sx * x, y, z))
         sh, out = A[:3, 3], unit(R3(A)[:, 0] * sx)
@@ -273,7 +276,7 @@ class Body:
         self.cone(a(0, 0.20, 0.026), on(F, (0, 0.004, 0.024)), 0.016, 0.014, 0.012)
         self.egg(s + "_fore", (0, -0.002, 0.018), (0.018, 0.022, 0.017), 0.012)   # the point of the elbow
         for x in (0.030, -0.031):
-            self.egg(s + "_arm", (sx * x, ARM - 0.012, -0.002), (0.013, 0.018, 0.015), 0.014)
+            self.egg(s + "_arm", (sx * x, (ARM - 0.012) * la, -0.002), (0.013, 0.018, 0.015), 0.014)
         # forearm: it turns with the hand
         pz = R3(H)[:, 2]
         side = unit(np.cross(R3(F)[:, 1], pz))
@@ -287,7 +290,7 @@ class Body:
         mus(N + "flx", a(-0.028, 0.270, -0.006), wr - pz * 0.011 - R3(F)[:, 1] * 0.02, 0.0310, -pz * 0.012, 0.34, 0.26, 0.009, 0.50)
         for x in (0.006, -0.006):                                              # two cords on the inside of the wrist
             self.cone(wr - pz * 0.0145 + thumb * x - R3(F)[:, 1] * 0.060, wr - pz * 0.0135 + thumb * x, 0.0042, 0.0038, 0.006)
-        self.egg(s + "_fore", R3(F).T @ (-thumb * 0.019 + pz * 0.009) + [0, FORE - 0.018, 0], (0.010, 0.013, 0.010), 0.010)
+        self.egg(s + "_fore", R3(F).T @ (-thumb * 0.019 + pz * 0.009) + [0, (FORE - 0.018) * lf, 0], (0.010, 0.013, 0.010), 0.010)
         self.hand(s, sx)
         # hip and thigh
         back = -R3(P)[:, 2]

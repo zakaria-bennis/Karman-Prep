@@ -22,6 +22,12 @@ attribute vec3 slim;
 attribute vec4 lean; /* where the point would be if he were thin, and which way it would face */
 uniform float uFull[BONES / 3]; /* for each bone, how thin: below nought is stronger than he was cast */
 #endif
+#ifdef SOFT
+/* how it gives as it moves: folds of cloth, muscles that swell; SOFT shapes, each in two pictures (shapes.ts) */
+uniform sampler2D tSoft;
+uniform vec4 uSoft[SOFT * 2];
+uniform int uRows;
+#endif
 #if defined(GROW) || defined(LEAF)
 /* the wind: the higher and the farther out, the more it gives; a branch and its leaves give alike */
 uniform float uGrow, uTime, uGust;
@@ -104,6 +110,17 @@ void main() {
   at.xyz += slim * thin_;
   n = normalize(mix(n, lean.xyz / 255.0 * 2.0 - 1.0, clamp(thin_, 0.0, 1.0)));
   vTone.xy = mix(vTone.xy, max(vTone.xy, 0.62), clamp(thin_, 0.0, 1.0)); /* the furrows between the muscles go with them */
+#endif
+#ifdef SOFT
+  vec4 gives = vec4(0.0), turns = vec4(0.0);
+  ivec2 on_ = ivec2(gl_VertexID % 1024, gl_VertexID / 1024);
+  for (int i = 0; i < SOFT; i++) {
+    gives += (texelFetch(tSoft, on_ + ivec2(0, i * 2 * uRows), 0) - 128.0 / 255.0) * uSoft[i * 2];
+    turns += (texelFetch(tSoft, on_ + ivec2(0, (i * 2 + 1) * uRows), 0) - 128.0 / 255.0) * uSoft[i * 2 + 1];
+  }
+  at.xyz += gives.xyz;
+  n = normalize(n + turns.xyz);
+  vTone.y = clamp(vTone.y - 0.38 * gives.w, 0.0, 1.0);
 #endif
 #ifdef SKIN
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);

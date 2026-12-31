@@ -1,0 +1,218 @@
+"""The one who does the work (spotter.py), after his film is known: his muscles strung anew in every pose, and trunks that are cut, hung and folded as cloth.
+His bones carry him as before; what they cannot do is kept as a few shapes and how much of each there is in every picture (wear.py).
+Parts: [cut] the trunks as they are cast   [move] the film   [hang] the film, but his muscles as before   [keep] what was found before, once more. `cut` wants forms.py body, `move` wants spotter.py film."""
+import sys
+from acts import FPS
+from batter import Cast
+from forms import *
+from spotter import FULL, LB, rigged
+import scipy.sparse as sp
+from person import carried
+from wear import before_bones, bulges, deep, few, lips, near_body, rims, seams, threads, worn
+
+LONG_, HEM = 0.235, 0.0075
+SLACK = 0.72                                                          # of what he loses, his trunks lose this much
+FLESH, CLOTH = 12, 14                                                 # shapes
+
+
+class Him(Cast):
+    """The lifter as he is cast."""
+
+    def __init__(self, size=0.0045):
+        self.B = b = half_frames(dict(bind()))
+        self.size = size
+        Body(b, 1.0, True)
+        self.F, self.lo, _ = skinned(Body(b, 1.0), size)
+        self.ax = [(self.lo[i] + size * np.arange(self.F.shape[i])).astype(np.float32) for i in range(3)]
+        self.P = np.stack(np.meshgrid(*self.ax, indexing="ij"), -1)
+        self.pivot = np.array([b[n][:3, 3] for n in NAMES] + [[0, 0, 0]])
+
+    def carry(self, V, T, soft=0.012, rounds=8):
+        J, W = carry_by(V, T, capsules(self.B), NAMES, self.B, soft, rounds)
+        return J.astype(int), W
+
+    def sides(self, J, W):
+        """Which muscles a point can meet: those of the trunk, or of its own limb and the joint that hangs from."""
+        mid = np.array([p[1] for p in Body(self.B, 1.0).parts], float)
+        limbs = [[f"{s}_{b}" for b in names] for names in (("arm", "el", "fore", "wr", "hand", "f1", "f2", "f3", "t1", "t2"), ("thigh", "kn", "shin", "foot", "toe")) for s in "lr"]
+        best, whose_ = np.full(len(mid), 9.0), np.zeros(len(mid), int)
+        for n, ss in capsules(self.B).items():
+            for a, e, r in ss:
+                a, e = on(self.B[n], a), on(self.B[n], e)
+                t = np.clip((mid - a) @ (e - a) / ((e - a) @ (e - a)), 0, 1)
+                d = np.linalg.norm(mid - a - t[:, None] * (e - a), axis=1) - r
+                whose_[d < best] = next((i + 1 for i, k in enumerate(limbs) if n in k), 0)
+                best = np.minimum(best, d)
+        near = [np.linalg.norm(mid - self.B[k[0]][:3, 3], axis=1) < (0.19 if i < 2 else 0.27) for i, k in enumerate(limbs)]
+        whose = [np.flatnonzero((whose_ == 0) | np.any(near, 0))] + [np.flatnonzero((whose_ == i + 1) | b) for i, b in enumerate(near)]
+        which = np.zeros(len(J), int)
+        for i, k in enumerate(limbs):
+            which[(W * np.isin(J, [NAMES.index(n) for n in k])).sum(1) > 0.5] = i + 1
+        return whose, which
+
+
+def trunks(c):
+    """Cut at the hips, easy over the thigh, open at the hem."""
+    P = c.P
+    ease = np.full(P.shape[:3], 0.0065, np.float32)
+    far_down = lambda X: np.stack([np.where(sx * X[..., 0] > 0, -c.into(s + "_thigh", X)[..., 1], -9) for s, sx in (("l", 1), ("r", -1))]).max(0)
+    outer = np.stack([np.where(sx * P[..., 0] > 0, sx * c.into(s + "_thigh", P)[..., 0], -9) for s, sx in (("l", 1), ("r", -1))]).max(0)
+    ease = ease + (0.015 * sm(far_down(P) / 0.15) * (0.15 + 0.85 * sm((outer + 0.07) / 0.09))).astype(np.float32)     # not between the legs: they would be one
+    G, lo, size = c.larger(ease, 0.0085, 0.006)
+    x, y = [np.broadcast_to((lo[i] + size * np.arange(G.shape[i])).reshape([-1 if j == i else 1 for j in range(3)]), G.shape) for i in (0, 1)]
+    G = np.maximum(G, np.minimum(0.007 - np.abs(x), (-0.128 - y) * 0.7))                                                               # two legs, however close
+    V, T, ao = c.sheet(G, lo, size, lambda V: np.minimum(0.080 - V[:, 1], LONG_ - far_down(V)))
+    J, W = c.carry(V, T)
+    y, down = V[:, 1], far_down(V)
+    k = sm((y - 0.010) / 0.040)[:, None]                                # under the belt it is sewn to the hips
+    w = np.zeros((len(V), len(NAMES)))
+    np.add.at(w, (np.arange(len(V))[:, None], J), W * (1 - k))
+    w[:, NAMES.index("pelvis")] += k[:, 0] * (1 - 0.5 * sm((y - 0.03) / 0.05))
+    w[:, NAMES.index("waist")] += k[:, 0] * 0.5 * sm((y - 0.03) / 0.05)
+    J = np.argsort(-w, 1)[:, :4]
+    W = np.take_along_axis(w, J, 1)
+    W /= W.sum(1, keepdims=True)
+    end = LONG_ - down
+    raised = 0.0012 * np.clip((HEM * 1.6 - end) / 0.003, 0, 1)
+    return dict(V=V, T=T, ao=ao, J=J, W=W, w=np.where(y > 0.042, 0, 1.0), side=c.sides(J, W), room=np.full(len(V), 0.0035), far=0.012 + 0.030 * sm((down + 0.03) / 0.10), threads=threads(V, T, 6e-6, 3e-4),
+                gold=np.clip(0.5 + (HEM * 1.6 - end) / 0.012, 0, 1), raised=raised, pivot=c.pivot, seen=[r for r in rims(T) if down[r].mean() > 0.1], heavy=1.0)
+
+
+def cast_trunks(c):
+    q = trunks(c)
+    d = np.load(os.path.join(OUT, "spotter-body.npz"))
+    q["slim"] = follow(q["V"], q["T"], d["V"], d["D"], d["J"], d["W"], SLACK)[0]
+    T2, ids, place = lips(q["V"], q["T"], q["seen"])
+    ids = np.concatenate([np.arange(len(q["V"])), ids]).astype(int)
+    A = seams(q["T"], len(q["V"]))
+
+    def shown(X):
+        N = faces(X, q["T"])
+        Y, M = place(X, N)
+        return Y + M * q["raised"][ids][:, None] * (np.arange(len(ids)) < len(X))[:, None], M, deep(X, q["T"], N, A)[ids]
+    return q, T2, ids, shown
+
+
+def save_trunks(q, T2, ids, shown, more=None):
+    Y, N, C = shown(q["V"])
+    ao = q["ao"][ids]
+    save("spotter-trunks", Y, N, T2, ao, np.clip(0.62 - 0.38 * C, 0, 1), q["J"][ids], q["W"][ids], extra=q["gold"][ids],
+         more=dict(slim=(q["slim"][ids], "f4", 3), lean=(np.concatenate([N * 0.5 + 0.5, ao[:, None]], 1) * 255, "u1", 4)) | (more or {}))
+
+
+# ---------------------------------------------------------------- the film
+def told():
+    """His bones in every picture, and how strong he is in it (kept beside them, as one more bone that only moves)."""
+    f = np.load(os.path.join(OUT, "spotter-film.npz"))
+    f = {k: f[k] for k in f.files}
+    D = []
+    for i in range(len(f["rot"])):
+        M = rigged(f, i, 1)
+        D.append([M[n][:3] for n in NAMES] + [np.concatenate([np.eye(3), [[-f["full"][i, 1, 0]], [0], [0]]], 1)])
+    return np.array(D), f["full"][:, 1, 0]
+
+
+def body(d):
+    B = {n: np.vstack([d[i], [0, 0, 0, 1]]) @ HOME[n] for i, n in enumerate(NAMES)}
+    return Body(B, max(0.62, 1 + d[-1][0, 3]), False).parts             # below that his ribs would show, and he has them from his cast
+
+
+HOME = {}
+_KEPT = {}
+
+
+def _begin():
+    if not HOME:
+        c = Him()
+        HOME.update(c.B)
+        d = np.load(os.path.join(OUT, "spotter-body.npz"))
+        d = {k: d[k] for k in d.files}
+        _KEPT.update(c=c, q=trunks(c), d=d)
+        # his skin has far more points than his muscles have corners: some of them are asked, and the others go with those around them
+        ask = np.sort(np.random.default_rng(1).permutation(len(d["V"]))[:14000])
+        near = lambda X, k: cKDTree(d["V"][ask]).query(X, k=k)
+        o, i = near(d["V"], 14)
+        w = np.exp(-(o / (0.6 * o[:, -1:])) ** 2) * (np.einsum("nki,ni->nk", d["N"][ask][i], d["N"]) > 0.1)
+        w = w + 1e-6
+        rows = lambda i, w: sp.csr_matrix((((w / w.sum(1, keepdims=True)).ravel()), i.ravel(), np.arange(len(i) + 1) * i.shape[1]), shape=(len(i), len(ask)))
+        _KEPT.update(ask=ask, spread=rows(i, w), around=rows(i[ask, :8], w[ask, :8]))
+        _KEPT["side"] = c.sides(d["J"][ask].astype(int), d["W"][ask])
+
+
+def _hung(job):
+    _begin()
+    D, times, first, last = job
+    return first, worn(_KEPT["q"], body, D, times, first, last)
+
+
+def _swells(job):
+    _begin()
+    D, slim, first = job
+    d, side, ask = _KEPT["d"], _KEPT["side"], _KEPT["ask"]
+    J, W, V = d["J"][ask].astype(int), d["W"][ask], d["V"][ask]
+    soft = [NAMES.index(n) for n in NAMES if n.split("_")[-1] in ("hand", "f1", "f2", "f3", "t1", "t2", "foot", "toe", "head", "jaw", "brow")]
+    arm = 1 - sm((W * np.isin(J, soft)).sum(1) / 0.5)
+    still = np.concatenate([np.eye(3), np.zeros((3, 1))], 1)
+    f1 = near_body(body(np.stack([still] * (len(NAMES) + 1))), V, side)[0]
+    V = V + d["D"][ask] * slim[:, None, None]
+    X = bulges(body, D, J, W, V, _KEPT["around"], np.broadcast_to(f1, (len(D), len(f1))), arm, 0.045, 5, side)
+    return first, np.array([x - carried(e, J, W, v)[0] for x, e, v in zip(X, D, V)], np.float32)
+
+
+def move(procs=4, muscles=True):
+    from concurrent.futures import ProcessPoolExecutor
+    from scipy.interpolate import interp1d
+    D, slim = told()
+    n, times = len(D), np.arange(len(D)) / FPS
+    # muscles change slowly: a third of the pictures will do, but every one where he goes down and up
+    some = np.unique(np.concatenate([np.arange(0, n, 6), np.flatnonzero((times > 19.8) & (times < 26.2))[::2], [n - 1]]))
+    cloth = np.arange(n)
+    with ProcessPoolExecutor(procs) as pool:
+        step = 1 + n // (procs * 2)
+        hung = [pool.submit(_hung, (D, times, a, min(a + step, n))) for a in range(0, n, step)]
+        full = [] if not muscles else [pool.submit(_swells, (D[some[a:a + 12]], slim[some[a:a + 12]], a)) for a in range(0, len(some), 12)]
+        X = np.concatenate([h.result()[1] for h in hung])
+        Y = np.concatenate([h.result()[1] for h in full]) if muscles else np.load(os.path.join(TEX, "strong.npz"))["Y"]
+    _begin()
+    np.savez(os.path.join(TEX, "strong.npz"), X=X, Y=Y, some=some)
+    keep(X, Y, some, D, slim)
+
+
+def keep(X, Y, some, D, slim):
+    """All of it as a few shapes, and how much of each there is."""
+    q, T2, ids, shown = cast_trunks(_KEPT["c"])
+    J, W = q["J"][ids], q["W"][ids]
+    base = np.array([np.concatenate(shown(q["V"] + q["slim"] * 0)[:1])])[0]
+    N0, C0 = shown(q["V"])[1:]
+    P, N, C = [np.array(a, np.float32) for a in zip(*[shown(x) for x in X])]
+    dP, dN = before_bones(P, N, D, J, W, base + q["slim"][ids] * slim[:, None, None], N0)
+    S_, cloth = few(dP, dN, C - C0, CLOTH)
+    part = lambda S_: {f"soft{i}": (S_[i], "f4", 7) for i in range(len(S_))}
+    save_trunks(q, T2, ids, shown, part(S_))
+    d = _KEPT["d"]
+    J, W, T = d["J"].astype(int), d["W"], d["T"]
+    V = (d["V"] + d["D"] * slim[some][:, None, None]).astype(np.float32)
+    dP, dN = np.empty(V.shape, np.float32), np.empty(V.shape, np.float32)
+    for i, (y, e) in enumerate(zip(Y, D[some])):
+        x = carried(e, J, W, V[i])[0] + _KEPT["spread"] @ y
+        a, b = before_bones(x[None], faces(x, T)[None], e[None], J, W, V[i], faces(V[i], T))
+        dP[i], dN[i] = a[0], b[0]
+    S_, flesh_ = few(dP, dN, np.zeros(dP.shape[:2], np.float32), FLESH)
+    from scipy.interpolate import PchipInterpolator
+    flesh_ = PchipInterpolator(some / FPS, flesh_)(np.arange(len(D)) / FPS)
+    p = d["saved"]
+    save("spotter-body", p, d["N"], T, d["ao"], d["cav"], d["J"], d["W"], extra=d["chalk"], also=d["hair"], more=dict(slim=(d["D"], "f4", 3), lean=(d["lean"], "u1", 4)) | part(S_))
+    write("spotter-gives", body=flesh_.astype(np.float32), trunks=cloth.astype(np.float32))
+
+
+if __name__ == "__main__":
+    if "cut" in sys.argv:
+        save_trunks(*cast_trunks(Him()))
+    if "move" in sys.argv:
+        move()
+    if "hang" in sys.argv:                                             # only the trunks: his muscles as they were found before
+        move(muscles=False)
+    if "keep" in sys.argv:                                             # the shapes again, from what was dressed before
+        _begin()
+        f = np.load(os.path.join(TEX, "strong.npz"))
+        keep(f["X"], f["Y"], f["some"], *told())

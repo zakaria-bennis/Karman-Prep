@@ -17,6 +17,8 @@ FAR = 0.05              # a point farther inside than this from any skin belongs
 GRIP, GROUND = 0.030, 0.012
 FOLD = 0.016            # cloth that bunches where a body bends: the shirt's hem on a thigh that is drawn up
 NAMES = ["pelvis", "chest", "neck", "head"] + [f"{s} {b}" for s in ("left", "right") for b in ("arm", "forearm", "hand", "thigh", "shin", "foot")]
+# a whole skeleton (person.py) has these besides: each counts as the limb it helps
+HELPS = np.array([*range(16), 0, *(k + s for s in (0, 6) for k in (4, 5, 6, 7, 8)), 9, 15, 4, 10])
 HANDS, FEET = {6, 12}, {9, 15}
 ROCKS = ("water-rock", "book-ground", "moon-ground", "knight-rock", "spotter-rock", "bat-rock", "moon-step")
 HELD = ("water-brass", "water-glass", "sword", "shield", "rag", "book-cover", "book-leaves", "book-spine", "spotter-", "made", "fork", "head", "highlighter", "ball", "bat-bat")
@@ -53,9 +55,15 @@ class Part:
             self.b, w = read(p["bones"]).reshape(n, 4).round().astype(int), read(p["weights"]).reshape(n, 4).copy()
             self.w = w / np.maximum(w.sum(1, keepdims=True), 1e-6)
             main = self.b[np.arange(n), self.w.argmax(1)]
+            if p["joints"] == len(HELPS):
+                main = HELPS[main]
             self.groups = {int(b): np.flatnonzero(main == b) for b in np.unique(main) if (main == b).sum() > 60}
         self.slim = read(p["slim"]).reshape(n, 3) if "slim" in p else None
         self.full = f.get("full")
+        self.much = f.get("much")
+        if self.much is not None:
+            self.much = self.much.reshape(count, -1, 2, 4)
+            self.soft = (read(p["soft"], np.uint8).reshape(self.much.shape[1], 2, p["rows"] * 1024, 4)[:, :, :n].astype(np.float32) - 128) / 255
         used = np.unique(self.index)
         self.groups = {g: np.intersect1d(v, used) for g, v in self.groups.items()}
         rng = np.random.default_rng(1)
@@ -77,6 +85,9 @@ class Part:
             p, n = self.p[f][idx], None
         else:
             p, n = self.p[idx], self.n[idx]
+            if self.much is not None:
+                gives = np.einsum("kcx,kcnx->cnx", self.much[f], self.soft[:, :, idx])
+                p, n = p + gives[0, :, :3], n + gives[1, :, :3]
             if self.bones is not None:
                 if self.slim is not None:
                     p = p + self.slim[idx] * (self.full[f][self.b[idx]] * self.w[idx]).sum(1)[:, None]
@@ -92,7 +103,7 @@ class Part:
     def label(self, g):
         if g < 0:
             return self.name
-        people = self.bones.shape[1] == 16
+        people = self.bones.shape[1] in (16, len(HELPS))
         return f"{self.name}, {NAMES[g] if people else f'bone {g}'}"
 
 

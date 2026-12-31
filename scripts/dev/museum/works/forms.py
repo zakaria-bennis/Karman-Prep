@@ -22,9 +22,7 @@ def seams(T, n):
 
 def faces(V, T):
     f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
-    N = np.zeros_like(V)
-    for k in range(3):
-        np.add.at(N, T[:, k], f)
+    N = np.stack([np.bincount(T.ravel(), np.repeat(f[:, k], 3), len(V)) for k in range(3)], 1)
     return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 
 
@@ -123,11 +121,13 @@ def lifter():
     q, i = cKDTree(cloth).query(V, k=6)
     over = ((cloth[i] - V[:, None]) * N[:, None]).sum(-1)
     hid = ((over > 0.002) & (q < 0.045) & ((face[i] * N[:, None]).sum(-1) > 0.3)).mean(1)
+    down = np.max([np.where(sx * V[:, 0] > 0, -((V - b[s + "_thigh"][:3, 3]) @ R3(b[s + "_thigh"])[:, 1]), -9) for s, sx in (("l", 1), ("r", -1))], 0)
+    hid = np.maximum(hid, sm((0.205 - down) / 0.02) * sm((0.075 - V[:, 1]) / 0.01))      # and under his trunks
     for _ in range(3):
         hid = np.minimum(hid, A @ hid)
     much = 0.014 * sm(hid)[:, None]
     save("spotter-body", V - N * much, N, T, ao, cav, J, W, extra=chalk, also=hair, more=dict(slim=(D, "f4", 3), lean=(lean(Nt, ao), "u1", 4)))
-    np.savez(os.path.join(OUT, "spotter-body.npz"), V=V, N=N, T=T, ao=ao, D=D, Nt=Nt, J=J, W=W)
+    np.savez(os.path.join(OUT, "spotter-body.npz"), V=V, N=N, T=T, ao=ao, cav=cav, D=D, Nt=Nt, J=J, W=W, saved=V - N * much, chalk=chalk, hair=hair, lean=lean(Nt, ao))
     beard(b, V, J, W)
 
 
@@ -179,13 +179,12 @@ def keep_only(V, T, *more, ok):
 
 
 def dressed(b, F, lo, n, size, V, D, J, W):
-    """Short training trunks with a gold hem, and the wide belt with its buckle."""
+    """The wide belt with its buckle. His trunks are cloth: strong.py."""
     ax = [(lo[i] + size * np.arange(n[i])).astype(np.float32) for i in range(3)]
     i0, i1 = [np.searchsorted(ax[k], v) for k, v in ((0, -0.30), (1, -0.32), (2, -0.24))], [np.searchsorted(ax[k], v) for k, v in ((0, 0.30), (1, 0.26), (2, 0.24))]
     s = tuple(slice(a, c) for a, c in zip(i0, i1))
     P = np.stack(np.meshgrid(*[a[q] for a, q in zip(ax, s)], indexing="ij"), -1)
-    F = ndimage.gaussian_filter(F, 1.6)[s]                             # cloth does not go down into every furrow
-    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    F = ndimage.gaussian_filter(F, 1.6)[s]                             # leather does not go down into every furrow
     lo2 = np.array([ax[k][i0[k]] for k in range(3)])
     look = lambda a, X: ndimage.map_coordinates(a, ((X - lo2) / size).T, order=1, mode="nearest")
     # belt
@@ -209,38 +208,7 @@ def dressed(b, F, lo, n, size, V, D, J, W):
     X, T, N, ao, cav = keep_only(X, T, N, ao, cav, ok=look(F, X) > -0.004)
     gold = np.clip(1.5 - np.maximum(look(r.astype(np.float32), X) - 0.98, 0) / 0.06, 0, 1) * (look(q[..., 2].astype(np.float32), X) > 0)
     d, J2, W2 = follow(X, T, V, D, J, W, 0.85, 30)
-    band_at = (X, d, J2, W2)
     save("spotter-belt", X, N, T, ao, cav, J2, W2, extra=gold, more=dict(slim=(d, "f4", 3), lean=(np.concatenate([N * 0.5 + 0.5, ao[:, None]], 1) * 255, "u1", 4)))
-    # trunks
-    down = np.full(P.shape[:3], 9.0, np.float32)
-    for q, sx in (("l", 1), ("r", -1)):
-        t = b[q + "_thigh"]
-        d = -((P - t[:3, 3]) @ R3(t)[:, 1])                            # how far down the thigh
-        down = np.where(sx * x > 0, d, down)
-    folds = 0.0022 * noise(P * [1.0, 2.2, 1.0], 13, 5, 2) + 0.0035 * np.clip(noise(P * [3.0, 0.7, 3.0], 9, 8, 2, True), 0, 1) * np.clip(down / 0.1, 0, 1)
-    hem = 0.0040 * np.exp(-((down - 0.128) / 0.0065) ** 2)
-    C = np.maximum.reduce([F - 0.0095 - folds - hem - 0.012 * np.clip(down / 0.13, 0, 1) ** 2, y - 0.080, down - 0.135])
-    C = ndimage.gaussian_filter(C, 0.6)
-    X, N, T, ao, cav = skin(whole(C.astype(np.float32)), lo2, size)
-    ok = look(F, X) > -0.010
-    X, T, N, ao, cav = keep_only(X, T, N, ao, cav, ok=ok)
-    gold = np.clip(1.4 - np.abs(look(down, X) - 0.126) / 0.0065, 0, 1)
-    d, J2, W2 = follow(X, T, V, D, J, W, 0.72)
-    # under the belt the cloth goes where the belt goes, and lower down more and more its own way
-    q, i = cKDTree(band_at[0]).query(X)
-    keep = (1 - sm((q - 0.006) / 0.050))[:, None]
-    w = np.zeros((len(X), len(NAMES)))
-    np.put_along_axis(w, J2, W2, 1)
-    w2 = np.zeros_like(w)
-    np.put_along_axis(w2, band_at[2][i], band_at[3][i], 1)
-    A = seams(T, len(X))
-    w, d = w * (1 - keep) + w2 * keep, d * (1 - keep) + band_at[1][i] * keep
-    for _ in range(4):
-        w, d = 0.5 * w + 0.5 * (A @ w), 0.5 * d + 0.5 * (A @ d)
-    J2 = np.argsort(-w, 1)[:, :4]
-    W2 = np.take_along_axis(w, J2, 1)
-    W2 /= W2.sum(1, keepdims=True)
-    save("spotter-trunks", X, N, T, ao, cav, J2, W2, extra=gold, more=dict(slim=(d, "f4", 3), lean=(np.concatenate([N * 0.5 + 0.5, ao[:, None]], 1) * 255, "u1", 4)))
     return X, N
 
 

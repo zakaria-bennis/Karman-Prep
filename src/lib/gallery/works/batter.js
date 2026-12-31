@@ -9,9 +9,10 @@ import { Grains } from "./soft";
 const ROBE = { CLOTH: "", ROBE: "" };
 const OF = {
   skin: { defines: { FLESH: "" }, base: V(0.56, 0.305, 0.185), rough: [0.42, 0.56], bump: 0.07, grain: 260 },
-  blue: { defines: ROBE, base: V(0.022, 0.058, 0.2), rough: [0.86, 0.9], bump: 0.13, grain: 170 },
-  rust: { defines: ROBE, base: V(0.4, 0.085, 0.022), rough: [0.86, 0.9], bump: 0.13, grain: 170 },
-  cream: { defines: ROBE, base: V(0.66, 0.63, 0.56), rough: [0.86, 0.9], bump: 0.12, grain: 170 },
+  blue: { defines: { ...ROBE, TRIM: 1 }, base: V(0.022, 0.058, 0.2), rough: [0.86, 0.9], bump: 0.13, grain: 170 },
+  rust: { defines: { ...ROBE, TRIM: 1 }, base: V(0.4, 0.085, 0.022), rough: [0.86, 0.9], bump: 0.13, grain: 170 },
+  cap: { defines: ROBE, base: V(0.4, 0.085, 0.022), rough: [0.86, 0.9], bump: 0.13, grain: 170 },
+  cream: { defines: { ...ROBE, TRIM: 2 }, base: V(0.66, 0.63, 0.56), rough: [0.86, 0.9], bump: 0.12, grain: 170 },
   shoes: { defines: ROBE, base: V(0.036, 0.03, 0.028), rough: [0.42, 0.6], bump: 0.2, grain: 130 },
   gloves: { defines: ROBE, base: V(0.62, 0.55, 0.44), rough: [0.55, 0.7], bump: 0.24, grain: 130 },
   mitt: { defines: ROBE, base: V(0.27, 0.12, 0.045), rough: [0.5, 0.7], bump: 0.24, grain: 110 },
@@ -139,14 +140,20 @@ export default async function make(stage) {
   /* ---- the batter; and the pitcher, as far off as a real one */
   const mood = { value: 0 },
     face = { uMood: mood, uFace: { value: new THREE.Matrix4().set(...run.face.a, 0, 0, 0, 1).multiply(new THREE.Matrix4().makeScale(1 / S, 1 / S, 1 / S)) } },
-    him = [
+    joints = run.his.dims[1],
+    gold = { uTrim: { value: Array.from({ length: 8 }, (_, i) => new THREE.Vector4(...run.trim.a.subarray(i * 4, i * 4 + 4))) } },
+    own = (k) => (k === OF.skin ? face : "TRIM" in k.defines ? gold : {}),
+    his = [
       [skin, OF.skin],
       [shirt, OF.blue],
       [pants, OF.cream],
       [shoes, OF.shoes],
       [gloves, OF.gloves],
       [helmet, OF.shell],
-    ].map(([g, k]) => stage.body(g, k, k === OF.skin ? face : {}).userData.bones),
+    ].map(([g, k]) => stage.body(g, k, own(k), joints).userData),
+    him = his.map((m) => m.bones),
+    /* how his skin, his shirt and his pants give in every picture */
+    gives = [run.soft_skin, run.soft_shirt, run.soft_pants].map((r) => [r, new Float32Array(r.dims[1])]),
     /* the weather he stands in: below nought it is brighter than the hour, which at night is the floodlights */
     light = { value: 0 },
     far = { uStorm: light, uPainter: { value: V(...place.subarray(3, 6)) } },
@@ -156,8 +163,8 @@ export default async function make(stage) {
       [pants, OF.cream],
       [shoes, OF.shoes],
       [mitt, OF.mitt],
-      [cap, OF.rust],
-    ].map(([g, k]) => stage.body(g, k, { ...far, ...(k === OF.skin ? face : {}) }, 16, { THROUGH: "", HAZE: "120.0", STANDS: "13.7" }).userData.bones),
+      [cap, OF.cap],
+    ].map(([g, k]) => stage.body(g, k, { ...far, ...own(k) }, joints, { THROUGH: "", HAZE: "120.0", STANDS: "13.7" }).userData.bones),
     wood = stage.put(bat, OF.ash),
     swung = new Float32Array(12);
 
@@ -247,6 +254,10 @@ export default async function make(stage) {
       let f = between(run.when.a, now);
       row(run.his, f, him[0]);
       for (const b of him.slice(1)) b.set(him[0]);
+      gives.forEach(([r, much], i) => {
+        row(r, f, much);
+        his[i].gives(much);
+      });
       row(run.bat, f, swung);
       wood.material.uniforms.uMove.value.set(...swung, 0, 0, 0, 1);
       f = between(run.when2.a, now);

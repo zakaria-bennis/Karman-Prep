@@ -6,6 +6,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  DataTexture,
   InterleavedBuffer,
   InterleavedBufferAttribute,
 } from "three";
@@ -17,8 +18,18 @@ interface Shape {
   n: number;
   index: number;
   /** Name, how it is kept, numbers a point, and between what they lie. */
-  parts: [string, "u1" | "oct" | "i2", number, Range?][];
+  parts: [string, "u1" | "oct" | "i2" | "i1", number, (Range | number[])?][];
 }
+/** How a thing gives as it moves: a few shapes that are added before its bones bend it (form.js, SOFT). */
+export interface Soft {
+  picture: DataTexture;
+  /** How many shapes. */
+  many: number;
+  /** For each: how far it reaches, x y z and how deep in a fold; and how it turns, x y z and nothing. */
+  reach: Float32Array;
+}
+/** Points in a row of that picture. */
+const ROW = 1024;
 interface Film {
   film: Record<string, { dims: number[]; range?: Range }>;
 }
@@ -60,8 +71,21 @@ export async function shape(name: string, signal: AbortSignal): Promise<BufferGe
     }
     at += 2 * n;
   };
+  const folds = parts.filter(([, kind]) => kind === "i1");
+  const rows = Math.ceil(n / ROW);
+  const soft = new Uint8Array(ROW * rows * folds.length * 8).fill(128);
+  const reach = new Float32Array(folds.length * 8);
   for (const [what, kind, size, range] of parts) {
-    if (kind === "u1") {
+    if (kind === "i1") {
+      const k = +what.slice(4);
+      (range as number[]).forEach((most, c) => {
+        /* x y z, the turn's x y z, the fold: the fold goes fourth */
+        const to = c < 3 ? c : c < 6 ? c + 1 : 3;
+        reach[k * 8 + to] = (most * 255) / 127;
+        for (let i = 0, v = 0; i < n; i++, at++)
+          soft[((k * 2 + (to >> 2)) * rows * ROW + i) * 4 + (to & 3)] = v = (v + raw[at]) & 255;
+      });
+    } else if (kind === "u1") {
       const u = new Uint8Array(n * 4);
       for (let c = 0; c < 4; c++, at += n)
         for (let i = 0, v = 0; i < n; i++) u[i * 4 + c] = v = (v + raw[at + i]) & 255;
@@ -86,11 +110,17 @@ export async function shape(name: string, signal: AbortSignal): Promise<BufferGe
       g.setAttribute(what, new InterleavedBufferAttribute(new InterleavedBuffer(s, 4), 3, 0, true));
     } else {
       const f = new Float32Array(n * size);
-      const [mid, half] = range!;
+      const [mid, half] = range as Range;
       for (let k = 0; k < size; k++)
         column((i, v) => (f[i * size + k] = (v / 32767) * half[k] + mid[k]));
       g.setAttribute(what, new BufferAttribute(f, size));
     }
+  }
+  if (folds.length) {
+    const picture = new DataTexture(soft, ROW, rows * folds.length * 2);
+    picture.needsUpdate = true;
+    g.addEventListener("dispose", () => picture.dispose());
+    g.userData.soft = { picture, many: folds.length, reach } satisfies Soft;
   }
   return g;
 }
