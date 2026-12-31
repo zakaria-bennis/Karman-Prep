@@ -14,6 +14,7 @@ import {
   regenerateCodeAction,
   removeStudentAction,
 } from "../affiliate-actions";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Meter, glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -49,6 +50,7 @@ function planLine(status: string | null, active: boolean, renews: string | null)
 export default function Code({ onGo }: { onGo: Go }) {
   const { seats, students, readOnly } = useTutor();
   const router = useRouter();
+  const mounted = useMounted();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +92,10 @@ export default function Code({ onGo }: { onGo: Go }) {
 
   const plan = seats.unread
     ? "This didn't load. Check the connection and try again."
-    : planLine(seats.status, seats.active, seats.renews);
+    : // the day is the reader's own, which the server can't know: it shows once the page is open
+      mounted || !seats.renews
+      ? planLine(seats.status, seats.active, seats.renews)
+      : "\u00a0";
 
   return (
     <div className={t.page}>
