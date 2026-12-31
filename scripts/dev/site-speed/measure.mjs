@@ -13,7 +13,7 @@
 // real phone does. So the browser says it has a card, and the valley is fetched and drawn in software (slowly: do not
 // read smoothness from it). --still leaves the card out. --real opens a window in Chrome on a computer that has one.
 import { chromium } from "playwright";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { publicPages } from "../public-pages.mjs";
 
 const args = process.argv.slice(2);
@@ -229,12 +229,14 @@ async function visit(browser, look, base, path, cover) {
   }
 }
 
+/** Where a cloud session keeps its browser; any other computer uses its own Chrome. */
+const CLOUD = "/opt/pw-browsers/chromium";
 const launch = () =>
   chromium.launch(
     has("real")
       ? { channel: "chrome", headless: false }
       : {
-          executablePath: "/opt/pw-browsers/chromium",
+          ...(existsSync(CLOUD) ? { executablePath: CLOUD } : { channel: "chrome" }),
           args: has("still") ? [] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         }
   );
