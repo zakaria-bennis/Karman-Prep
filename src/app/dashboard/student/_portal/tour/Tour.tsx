@@ -75,11 +75,14 @@ interface Spot {
 export default function Tour({
   enabled,
   showTrial,
+  onSeen,
 }: {
   /** False while something else has the screen (the welcome, a way in). */
   enabled: boolean;
   /** A Free student: the last stop offers the trial of Pro. */
   showTrial: boolean;
+  /** Finished, skipped or closed: the account keeps it. */
+  onSeen?: () => void;
 }) {
   const still = useStill();
   const asks = useTourAsks();
@@ -154,14 +157,18 @@ export default function Tour({
     };
   }, [open, measure]);
 
-  const finish = useCallback((trial: boolean) => {
-    markTourDone();
-    setRun(null);
-    // focus goes back first, so what opens next starts from where the student was
-    (back.current as HTMLElement | null)?.focus?.({ preventScroll: true });
-    back.current = null;
-    if (trial) openTrialOffer("tour");
-  }, []);
+  const finish = useCallback(
+    (trial: boolean) => {
+      markTourDone();
+      onSeen?.();
+      setRun(null);
+      // focus goes back first, so what opens next starts from where the student was
+      (back.current as HTMLElement | null)?.focus?.({ preventScroll: true });
+      back.current = null;
+      if (trial) openTrialOffer("tour");
+    },
+    [onSeen]
+  );
 
   /* focus goes into the card; Escape closes; Tab stays inside */
   useEffect(() => {

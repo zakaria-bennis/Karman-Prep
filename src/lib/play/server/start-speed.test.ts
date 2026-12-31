@@ -134,7 +134,8 @@ const LIMITS: Record<string, { requests: number; kb?: number }> = {
   "skill set start": { requests: 15, kb: 150 },
   "skill set answer to next": { requests: 20 },
   "time trial start: Algebra domain": { requests: 14, kb: 700 },
-  "Daily 10 start": { requests: 20, kb: 1500 },
+  // one more since 2026-12-31: the student's time zone, which its day goes by (student/own-day.ts)
+  "Daily 10 start": { requests: 21, kb: 1500 },
   "Daily 10 answer to next": { requests: 18 },
   "daily challenge (first of the day)": { requests: 10, kb: 450 },
   // since 2026-12-24 also what was missed in full-length exams, since 2026-12-28 in the Daily Challenge (read

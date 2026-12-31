@@ -26,7 +26,11 @@ export async function finishPlanTask(
   const { day, tasks } = data as StoredDay;
   if (!tasks.some(which)) return false;
   if (tasks.every((t) => !which(t) || t.done)) return true;
-  const done = { done: true, ...(day === today ? {} : { doneOn: today }) };
+  const done = {
+    done: true,
+    doneAt: new Date().toISOString(),
+    ...(day === today ? {} : { doneOn: today }),
+  };
   const { error } = await db
     .from("study_plan_days")
     .update({ tasks: tasks.map((t) => (which(t) && !t.done ? { ...t, ...done } : t)) })
@@ -60,7 +64,9 @@ export async function finishAhead(
     ...(skills ? { skills } : {}),
     why: "Ahead of its day",
     since: day,
-    ...(type === "lesson" || type === "cards" ? { done: true } : {}),
+    ...(type === "lesson" || type === "cards"
+      ? { done: true, doneAt: new Date().toISOString() }
+      : {}),
   };
   if (tasks.some((t) => t.id === task.id)) return true;
   // the row holds no more; the work itself is kept all the same
