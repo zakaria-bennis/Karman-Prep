@@ -115,9 +115,6 @@ export function deriveStage(input: StageInput): Stage {
     schoolStatuses = [],
   } = input;
   if (schoolStatuses.some((s) => LIVE_SCHOOL.has(s))) return "enrolled";
-  if (schoolStatuses.length > 0) {
-    return "churned";
-  }
   const liveSubs = subs.filter((s) => isSubscriptionLive(s, now));
   const liveGrants = grants.filter((g) => isGrantLive(g, now, sponsors));
   const isCohortBuy = (g: GrantInfo) => g.planId === "cohort" && g.source === "purchase";
@@ -125,7 +122,9 @@ export function deriveStage(input: StageInput): Stage {
   if (liveSubs.length > 0 || liveGrants.some((g) => !isCohortBuy(g))) return "enrolled";
   if (inCohort) return "enrolled";
   if (cohortBought) return "deposit";
+  // a school whose time is over: what they have of their own came first
   const paidBefore =
+    schoolStatuses.length > 0 ||
     pastCohort ||
     subs.some((s) => !NEVER_PAID.has(s.status)) ||
     grants.some((g) => g.source === "purchase");

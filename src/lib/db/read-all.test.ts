@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAGE, ReadFailed, readAll, readAllCounted } from "./read-all";
+import { PAGE, ReadFailed, inParts, readAll, readAllCounted, readAllIn } from "./read-all";
 
 /** A table of n rows served the way Supabase does: at most PAGE rows per read. */
 function table(n: number, failAt?: number) {
@@ -20,6 +20,26 @@ function table(n: number, failAt?: number) {
   };
   return { page, calls };
 }
+
+describe("a long list of ids", () => {
+  const ids = Array.from({ length: 450 }, (_, i) => `id-${i}`);
+  it("is read a hundred at a time, every row of it, and never for no ids", async () => {
+    const asked: number[] = [];
+    const read = async (part: string[]) => (asked.push(part.length), part);
+    expect(await inParts(ids, read)).toEqual(ids);
+    expect(asked).toEqual([100, 100, 100, 100, 50]);
+    expect(await inParts([], read)).toEqual([]);
+    expect(asked).toHaveLength(5);
+  });
+  it("pages through each hundred, and throws when one fails", async () => {
+    const t = table(1500);
+    expect(await readAllIn(ids.slice(0, 200), (_, from, to) => t.page(from, to))).toHaveLength(
+      3000
+    );
+    const bad = table(1500, 1000);
+    await expect(readAllIn(ids, (_, from, to) => bad.page(from, to))).rejects.toThrow(ReadFailed);
+  });
+});
 
 describe("readAll", () => {
   it("reads past 1,000 rows, page by page, until a short page", async () => {

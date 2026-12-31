@@ -4,6 +4,7 @@ import { addDayKey } from "@/lib/dates/calendar-days";
 import { SOON_DAYS, endingToSay, lastSchoolDay } from "@/lib/school/ending";
 import { SEAT_COLUMNS, inOpenSchool, isFor, termsOf, type SeatRow } from "@/lib/school/homework";
 import { hadFreshStart } from "@/lib/plans/free-start";
+import { getPlans } from "@/lib/plans/many";
 import { appUrl } from "@/lib/reserve/notify";
 import * as say from "../school";
 import {
@@ -225,15 +226,16 @@ export const schoolEnding: Reader = async (run) => {
   );
   const students = [...new Set(seated.map((s) => s.student_user_id))];
   const [who, last] = await Promise.all([people(db, students), lastDays(db, students)]);
-  const own = await ownPlans(
-    run,
-    [...who.values()].map((p) => p.clerk_id)
-  );
-  const due = [...who.values()].flatMap((p) => {
-    const tell =
-      p.email && daytime(now, p) && !own.has(p.clerk_id) && toTell(last.get(p.id) ?? null, now, p);
+  const near = [...who.values()].flatMap((p) => {
+    const tell = p.email && daytime(now, p) && toTell(last.get(p.id) ?? null, now, p);
     return tell ? [{ p, tell }] : [];
   });
+  // by the one rule of who is on what: a card that failed, a tutor who stopped paying or a Cohort whose SAT is over
+  // leaves them with their school's Pro alone. One whose plan can't be read waits for the next run
+  const plans = await getPlans(near.map(({ p }) => p.clerk_id));
+  const due = near.filter(({ p }) =>
+    plans.get(p.clerk_id)?.sources.every((s) => s.kind === "school")
+  );
   const about = new Map(due.map(({ p, tell }) => [p.id, `school:${tell.key}`]));
   const day = new Map(due.map(({ p, tell }) => [p.id, tell.day]));
   // a month long this is the same people every ten minutes: those told already are left out in one read
@@ -276,32 +278,4 @@ async function lastDays(db: Run["db"], students: readonly string[]) {
   return new Map(
     [...seats].map(([id, held]) => [id, lastSchoolDay(termsOf(held.filter(inOpenSchool)))] as const)
   );
-}
-
-/** Of these accounts, the ones with a plan now that is not their school's. */
-async function ownPlans(run: Run, clerkIds: readonly string[]): Promise<Set<string>> {
-  const { db, now } = run;
-  const own = new Set<string>();
-  for (const part of slices(clerkIds, 100)) {
-    const [subs, grants] = await Promise.all([
-      rows<{ user_id: string }>(
-        db
-          .from("subscriptions")
-          .select("user_id")
-          .in("user_id", part)
-          .in("status", ["active", "trialing", "past_due"])
-      ),
-      rows<{ user_id: string; expires_at: string | null }>(
-        db
-          .from("plan_grants")
-          .select("user_id, expires_at")
-          .in("user_id", part)
-          .is("revoked_at", null)
-          .neq("source", "school")
-      ),
-    ]);
-    const live = grants.filter((g) => !g.expires_at || Date.parse(g.expires_at) > now.getTime());
-    for (const r of [...subs, ...live]) own.add(r.user_id);
-  }
-  return own;
 }

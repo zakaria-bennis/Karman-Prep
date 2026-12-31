@@ -23,6 +23,7 @@ import { meetingSchema } from "@/lib/school/meeting";
 import { tellHanded } from "@/lib/school/member-news";
 import { isMember } from "@/lib/school/teachers";
 import { formatLongDate, makeJoinCode } from "@/lib/school/terms";
+import { today } from "./_portal/dates";
 
 export type Result = { ok: true; message: string; id?: string } | { ok: false; message: string };
 
@@ -75,6 +76,7 @@ export async function createClass(input: z.input<typeof createSchema>): Promise<
         from: ctx.viewer.firstName ?? "Your school",
         classId: id,
         className: name,
+        fresh: true,
       });
     refresh();
     return { ok: true, message: `${name} is ready.`, id };
@@ -191,10 +193,9 @@ export async function newJoinCode(input: { classId: string }): Promise<Result> {
 
 const dueSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a due date.");
 const COMING_YEAR = "Pick a due date in the coming year.";
-const inTheComingYear = (dueOn: string): boolean => {
-  const due = Date.parse(`${dueOn}T23:59:59Z`);
-  return due >= Date.now() - DAY_MS && due <= Date.now() + 366 * DAY_MS;
-};
+/** From today on, by the day the portal keeps (_portal/dates.ts), as its date box starts. */
+const inTheComingYear = (dueOn: string): boolean =>
+  dueOn >= today() && Date.parse(`${dueOn}T00:00:00Z`) <= Date.now() + 366 * DAY_MS;
 
 const assignSchema = z
   .object({

@@ -1,7 +1,7 @@
 // Every school action refuses what the caller may not do: a teacher cannot touch another teacher's
 // class or any admin action, an admin cannot reach another school's rows, and bad input is refused
 // before anything is written.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -570,7 +570,7 @@ describe("a new class", () => {
     // the teacher hears of it; the admin who takes it, or a class with nobody, tells no one
     expect(told.tellHanded).toHaveBeenCalledExactlyOnceWith(
       OTHER_USER,
-      expect.objectContaining({ className: "Period 4" })
+      expect.objectContaining({ className: "Period 4", fresh: true })
     );
     await make(null);
     expect(inserted).toMatchObject({ teacher_user_id: null });
@@ -602,6 +602,22 @@ describe("homework's due date", () => {
     rows.school_assignments = { id: OTHER_USER, class_id: THEIRS, title: "x", due_on: SOON };
     expect((await change(SOON)).ok).toBe(false);
     expect(writes).toHaveLength(1);
+  });
+});
+
+describe("a due date that is over", () => {
+  afterEach(() => vi.useRealTimers());
+  it("is refused from the day after, by the school's day and not London's", async () => {
+    vi.useFakeTimers({ now: new Date("2027-01-21T02:30:00Z"), toFake: ["Date"] }); // 8:30 pm Central, January 20
+    rows.school_assignments = { id: OTHER_USER, class_id: MINE, title: "x", due_on: "2027-01-20" };
+    const change = (dueOn: string) => actions.changeDue({ assignmentId: OTHER_USER, dueOn });
+    expect((await change("2027-01-20")).ok).toBe(true);
+    expect(await change("2027-01-19")).toEqual({
+      ok: false,
+      message: "Pick a due date in the coming year.",
+    });
+    expect((await change("2028-01-20")).ok).toBe(true);
+    expect((await change("2028-02-20")).ok).toBe(false);
   });
 });
 

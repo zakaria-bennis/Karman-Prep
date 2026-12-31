@@ -13,7 +13,7 @@ import {
   toCatalogStudentQuestion,
   type CatalogDeliverySnapshot,
 } from "@/lib/catalog-practice/delivery-contract";
-import { readAll } from "@/lib/db/read-all";
+import { readAll, readAllIn } from "@/lib/db/read-all";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { classScope } from "@/lib/play/class-scope";
 import { untypedAdmin } from "@/lib/school/db";
@@ -276,16 +276,21 @@ export async function pastPractices(
   if (!classIds.length) return [];
   try {
     const db = untypedAdmin();
-    const { data, error } = await db
-      .from("school_assignments")
-      .select(ASSIGNMENT_COLUMNS)
-      .in("class_id", [...classIds])
-      .not("practice_started_at", "is", null)
-      .is("cancelled_at", null)
-      .order("practice_started_at", { ascending: false })
-      .limit(PAST_MOST);
-    if (error) throw error;
-    const over = (data ?? []).flatMap((r) => asPractice(r) ?? []).filter((p) => !isWatched(p, now));
+    const rows = await readAllIn<AssignmentRow>(classIds, (part, from, to) =>
+      db
+        .from("school_assignments")
+        .select(ASSIGNMENT_COLUMNS)
+        .in("class_id", part)
+        .not("practice_started_at", "is", null)
+        .is("cancelled_at", null)
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+    const over = rows
+      .flatMap((r) => asPractice(r) ?? [])
+      .sort((a, b) => Date.parse(b.practice_started_at) - Date.parse(a.practice_started_at))
+      .slice(0, PAST_MOST)
+      .filter((p) => !isWatched(p, now));
     if (!over.length) return [];
     const scopes = over.map((p) => classScope(p.id));
     const runs = await readAll<{ scope: string; completed_at: string | null }>((from, to) =>

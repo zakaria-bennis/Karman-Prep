@@ -17,7 +17,7 @@ import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { createSchoolInput, type CreateSchoolInput } from "./schemas";
 import { exactly } from "@/lib/db/exact-email";
 import { formatLongDate } from "@/lib/school/terms";
-import { addAdmin } from "./add-admin";
+import { addAdmin, atAnotherSchool } from "./add-admin";
 
 export type CreateSchoolResult = { ok: true; message: string } | { ok: false; error: string };
 
@@ -89,6 +89,9 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
       if ((theirs.data ?? []).length > 0)
         return { ok: false, error: `${adminEmail} already runs a school called ${name}.` };
     }
+
+    const elsewhere = person && (await atAnotherSchool(person.id, adminEmail, null));
+    if (elsewhere) return { ok: false, error: elsewhere };
 
     const school = await db
       .from("schools")

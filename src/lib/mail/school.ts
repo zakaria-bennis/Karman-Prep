@@ -65,13 +65,21 @@ export const schoolTimeEnds = (p: {
   foot: ASK,
 });
 
-export const classHanded = (p: { from: string; className: string; url: string }): Mail => ({
+export const classHanded = (p: {
+  from: string;
+  className: string;
+  /** Just made, so nobody is in it yet. */
+  fresh: boolean;
+  url: string;
+}): Mail => ({
   subject: `${p.className} is your class now`,
-  peek: `${p.from} gave it to you on Karman.`,
+  peek: `${p.from} ${p.fresh ? "made it for you" : "gave it to you"} on Karman.`,
   picture: "clouds-day",
   title: "You have a new class",
   body: [
-    `${p.from} gave you ${p.className}. Its students, homework and scores are there already.`,
+    p.fresh
+      ? `${p.from} made ${p.className} for you. Your students join it with its class code.`
+      : `${p.from} gave you ${p.className}, with everything in it.`,
     { button: "Open the class", href: p.url },
   ],
   foot: ASK,

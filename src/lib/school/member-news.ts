@@ -33,7 +33,7 @@ async function tell(id: MailId, about: string, userId: string, mail: Mail): Prom
 
 export const tellHanded = (
   userId: string,
-  p: { from: string; classId: string; className: string }
+  p: { from: string; classId: string; className: string; fresh: boolean }
 ): Promise<void> =>
   tell(
     "tutor/class-handed",

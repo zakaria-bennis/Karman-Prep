@@ -23,7 +23,7 @@ export default async function BillingPage() {
   const { school } = await requireSchoolAdmin();
   const now = new Date();
   const seats = await schoolStudentCount(school.id);
-  const { days, share } = timeLeft(school.until, now);
+  const { days, share } = timeLeft(school.until, today(now));
   const over = school.until.slice(0, 10) < today(now);
   const left = `${school.paid ? "" : "free "}${days === 1 ? "day" : "days"} left`;
 

@@ -50,7 +50,7 @@ export const SCHOOL_ROWS: Row[] = [
     "class-handed",
     "An admin gives a teacher a class",
     "school/member-news.ts",
-    school.classHanded({ from: at.from, className: "Period 3 SAT Prep", url: URL }),
+    school.classHanded({ from: at.from, className: "Period 3 SAT Prep", fresh: true, url: URL }),
   ],
   [
     "tutor",

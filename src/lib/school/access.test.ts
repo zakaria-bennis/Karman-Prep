@@ -24,7 +24,7 @@ vi.mock("@clerk/nextjs/server", () => ({
   clerkClient: vi.fn(async () => ({ users: { getUser: vi.fn(async () => clerkUser) } })),
 }));
 
-type Call = { table: string; op: string; filters: string[]; values?: unknown };
+type Call = { table: string; op: string; filters: string[]; values?: unknown; options?: unknown };
 const calls: Call[] = [];
 /** Answers by "table.op" (op is select unless a write was made); default: no rows. */
 const answers: Record<string, { data: unknown; error: unknown }> = {};
@@ -41,9 +41,10 @@ function query(table: string) {
     };
   q.select = () => q;
   for (const op of ["insert", "update", "upsert", "delete"])
-    q[op] = (values: unknown) => {
+    q[op] = (values: unknown, options?: unknown) => {
       call.op = op;
       call.values = values;
+      call.options = options;
       return q;
     };
   const answer = () => {
@@ -144,6 +145,22 @@ describe("taking up an invite", () => {
         `gt:expires_at:${NOW.toISOString()}`,
       ])
     );
+  });
+
+  it("makes a teacher of the school its admin when an admin was asked for, and never the other way", async () => {
+    answers["school_invites.update"] = { data: [{ id: "inv-1" }], error: null };
+    for (const [role, ignoreDuplicates] of [
+      ["admin", false],
+      ["teacher", true],
+    ] as const) {
+      calls.length = 0;
+      answers["school_invites.select"] = { data: { ...INVITE, role }, error: null };
+      expect(await acceptInvite("u1", "t@school.org", NOW)).toBe(true);
+      expect(writes()[1]).toMatchObject({
+        values: { school_id: "school-1", user_id: "u1", role },
+        options: { onConflict: "school_id,user_id", ignoreDuplicates },
+      });
+    }
   });
 
   it("adds no member when the claim loses a race, or the invite was revoked meanwhile", async () => {

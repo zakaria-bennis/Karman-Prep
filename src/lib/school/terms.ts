@@ -35,12 +35,11 @@ export function normalizeJoinCode(raw: string): string {
   return raw.toUpperCase().replace(/[\s-]/g, "");
 }
 
-/** How much of the school's time is left on a given day: whole days to its last one (never below 0) and that
- *  as a share of a year, for its ring. */
-export function timeLeft(until: string, now: Date = new Date()): { days: number; share: number } {
-  const end = Date.parse(`${until.slice(0, 10)}T00:00:00Z`);
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const days = Number.isFinite(end) ? Math.max(0, Math.round((end - today) / 86_400_000)) : 0;
+/** How much of the school's time is left on a day (YYYY-MM-DD, by the portal's own clock: school/_portal/dates.ts):
+ *  whole days to its last one (never below 0) and that as a share of a year, for its ring. */
+export function timeLeft(until: string, today: string): { days: number; share: number } {
+  const left = Date.parse(`${until.slice(0, 10)}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`);
+  const days = Number.isFinite(left) ? Math.max(0, Math.round(left / 86_400_000)) : 0;
   return { days, share: Math.min(1, days / 365) };
 }
 

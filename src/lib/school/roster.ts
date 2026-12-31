@@ -8,7 +8,7 @@ import "server-only";
  * missed on its homework, question by question, is review.ts.
  */
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
-import { readAll, readAllCounted } from "@/lib/db/read-all";
+import { inParts, readAll, readAllCounted, readAllIn } from "@/lib/db/read-all";
 import { loadPracticeActivity, type PracticeActivity } from "@/lib/progress-glance/server";
 import type { ExamResult } from "@/lib/exams/result";
 import { predictionOf, scoredExams, type Prediction } from "@/lib/portal/predicted";
@@ -161,25 +161,25 @@ export async function loadClasses(
     student: UserRow | UserRow[] | null;
   };
   const [seatRows, assignmentRows] = await Promise.all([
-    readAll<SeatRow>((from, to) => {
+    readAllIn<SeatRow>(ids, (part, from, to) => {
       const seats = supabase
         .from("school_seats")
         .select(
           "id, class_id, joined_at, student:users!school_seats_student_user_id_fkey (id, clerk_id, first_name, last_name)"
         )
         .eq("school_id", schoolId)
-        .in("class_id", ids);
+        .in("class_id", part);
       // a closed class is read as it closed: its students left at that very moment (close_school_class)
       return (closedAt ? seats.eq("removed_at", closedAt) : seats.is("removed_at", null))
         .order("joined_at", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to);
     }),
-    readAll<AssignmentRow>((from, to) =>
+    readAllIn<AssignmentRow>(ids, (part, from, to) =>
       supabase
         .from("school_assignments")
         .select(ASSIGNMENT_COLUMNS)
-        .in("class_id", ids)
+        .in("class_id", part)
         .is("cancelled_at", null)
         // a practice done in class has pages of its own (practice.ts)
         .is("practice_started_at", null)
@@ -199,66 +199,58 @@ export async function loadClasses(
   const [activity, finishedRows, runRows, examRows, olderRows, nudges, saved72] = await Promise.all(
     [
       loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
-      clerkIds.length
-        ? readAll<FinishedPractice & { student_id: string }>((from, to) =>
-            supabase
-              .from("catalog_practice_sessions")
-              .select("student_id, skill_id, completed_at")
-              .in("student_id", clerkIds)
-              .not("completed_at", "is", null)
-              .order("id", { ascending: true })
-              .range(from, to)
-          )
-        : [],
-      clerkIds.length
-        ? readAll<Run>((from, to) =>
-            supabase
-              .from("quiz_runs")
-              .select("student_id, kind, scope, completed_at")
-              .in("student_id", clerkIds)
-              .in("kind", ["practice-set", "domain-quiz"])
-              .not("completed_at", "is", null)
-              .order("id", { ascending: true })
-              .range(from, to)
-          )
-        : [],
-      clerkIds.length
-        ? readAll<Exam>((from, to) =>
-            supabase
-              .from("exam_sittings")
-              .select("id, student_id, form, started_at, completed_at, result")
-              .in("student_id", clerkIds)
-              .order("id", { ascending: true })
-              .range(from, to)
-          )
-        : [],
+      readAllIn<FinishedPractice & { student_id: string }>(clerkIds, (part, from, to) =>
+        supabase
+          .from("catalog_practice_sessions")
+          .select("student_id, skill_id, completed_at")
+          .in("student_id", part)
+          .not("completed_at", "is", null)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+      readAllIn<Run>(clerkIds, (part, from, to) =>
+        supabase
+          .from("quiz_runs")
+          .select("student_id, kind, scope, completed_at")
+          .in("student_id", part)
+          .in("kind", ["practice-set", "domain-quiz"])
+          .not("completed_at", "is", null)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+      readAllIn<Exam>(clerkIds, (part, from, to) =>
+        supabase
+          .from("exam_sittings")
+          .select("id, student_id, form, started_at, completed_at, result")
+          .in("student_id", part)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
       // the older full tests count in the score as they do on Progress
       clerkIds.length ? olderTests(supabase, clerkIds) : [],
-      userIds.length
-        ? readAll<{ student_user_id: string; created_at: string }>((from, to) =>
-            supabase
-              .from("school_nudges")
-              .select("student_user_id, created_at")
-              .eq("school_id", schoolId)
-              .in("student_user_id", userIds)
-              .gte("created_at", new Date(now.getTime() - 14 * DAY).toISOString())
-              .order("id", { ascending: true })
-              .range(from, to)
-          ).catch(() => [])
-        : [],
+      readAllIn<{ student_user_id: string; created_at: string }>(userIds, (part, from, to) =>
+        supabase
+          .from("school_nudges")
+          .select("student_user_id, created_at")
+          .eq("school_id", schoolId)
+          .in("student_user_id", part)
+          .gte("created_at", new Date(now.getTime() - 14 * DAY).toISOString())
+          .order("id", { ascending: true })
+          .range(from, to)
+      ).catch(() => []),
       // the skills' saved levels (student_skill72_levels), read first, as the student's portal does
       // (a row for each skill and student: the first page with the count, then the others side by side)
-      clerkIds.length
-        ? readAllCounted<Saved72Row>((from, to, count) =>
-            supabase
-              .from("student_skill72_levels")
-              .select("student_id, skill_id, level, at_risk", count)
-              .in("student_id", clerkIds)
-              .order("student_id", { ascending: true })
-              .order("skill_id", { ascending: true })
-              .range(from, to)
-          ).catch(() => [])
-        : [],
+      inParts(clerkIds, (part) =>
+        readAllCounted<Saved72Row>((from, to, count) =>
+          supabase
+            .from("student_skill72_levels")
+            .select("student_id, skill_id, level, at_risk", count)
+            .in("student_id", part)
+            .order("student_id", { ascending: true })
+            .order("skill_id", { ascending: true })
+            .range(from, to)
+        )
+      ).catch(() => []),
     ]
   );
   const savedBy = savedLevelsBy(saved72);
