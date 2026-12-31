@@ -3,7 +3,7 @@ of every bend and turn, a half bone in each shoulder, elbow, hip and knee, so th
 ground when the heel comes up. Over them lie the athlete's muscles (athlete.py), strung anew for every pose: they swell as they shorten, and a limb
 keeps its size however it is bent."""
 import athlete
-from athlete import R3, Body, across, on, sm
+from athlete import R3, Body, on, sm
 from sculpt import *
 
 HALF = [("waist", "pelvis", "chest", "chest")]

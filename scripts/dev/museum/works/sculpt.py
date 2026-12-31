@@ -305,17 +305,27 @@ ARM, FORE, THIGH, SHIN = 0.285, 0.255, 0.42, 0.42
 
 
 def bend(a, to, l1, l2, pole):
-    """Where the elbow or knee goes, and where the end lands."""
+    """Where the elbow or knee goes, and where the end lands. No limb is pulled straighter than straight, and none folds past 150 degrees: closer than
+    that the lower half would point back at the upper one, and turn inside out."""
     to = np.asarray(to, float)
     d = to - a
     L = np.linalg.norm(d)
-    m = min(L, (l1 + l2) * 0.995)
+    m = min(max(L, math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * math.cos(math.radians(30)))), (l1 + l2) * 0.995)
     to = a + d / L * m
     x = (l1 * l1 - l2 * l2 + m * m) / (2 * m)
     h = math.sqrt(max(l1 * l1 - x * x, 0))
     u = d / L
     p = np.asarray(pole, float) - (np.asarray(pole, float) @ u) * u
     return a + u * x + unit(p) * h, to
+
+
+def square(pole, line):
+    """The way an elbow or a knee points, square to the line from the top of the limb to its end. With the plain pole the two halves of a limb are
+    turned against each other, and a thigh that sinks past level turns half round about itself, skin and all."""
+    line = np.asarray(line, float)
+    line = line / np.maximum(np.linalg.norm(line, axis=-1, keepdims=True), 1e-9)
+    out = np.asarray(pole, float) - (np.asarray(pole, float) * line).sum(-1, keepdims=True) * line
+    return out / np.maximum(np.linalg.norm(out, axis=-1, keepdims=True), 1e-9)
 
 
 def stand(p):
@@ -334,7 +344,7 @@ def stand(p):
     for s, sx in (("l", 1), ("r", -1)):
         sh = (ch @ np.array([sx * 0.172, 0.295 + p.get(s + "_lift", 0), p.get(s + "_fwd", 0), 1]))[:3]
         el, wr = bend(sh, p[s + "_hand"], ARM, FORE, T @ np.array(p[s + "_elbow"], float))
-        front = T @ np.array(p[s + "_elbow"], float)
+        front = square(T @ np.array(p[s + "_elbow"], float), wr - sh)
         B[s + "_arm"] = along(sh, el, front)
         B[s + "_fore"] = along(el, wr, front)
         hy = T @ np.array(p[s + "_hand_y"], float) if s + "_hand_y" in p else wr - el
@@ -343,7 +353,7 @@ def stand(p):
         hip = (pel @ np.array([sx * 0.088, -0.02, 0, 1]))[:3]
         kn, an = bend(hip, p[s + "_foot"], THIGH, SHIN, T @ np.array(p.get(s + "_knee", (0, 0, 1)), float))
         # thighs and shins run down: y points up them, so the front stays the front
-        kf = T @ np.array(p.get(s + "_knee", (0, 0, 1)), float)
+        kf = square(T @ np.array(p.get(s + "_knee", (0, 0, 1)), float), an - hip)
         m = along(kn, hip, kf)
         B[s + "_thigh"] = frame(hip, m[:3, :3])
         m = along(an, kn, kf)

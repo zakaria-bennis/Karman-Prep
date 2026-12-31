@@ -402,9 +402,9 @@ void main() {
 #if TRIM == 1
     float down_ = dot(uTrim[0], c_), shin_ = dot(uTrim[1], c_), up_ = dot(uTrim[6], c_), z_ = dot(uTrim[7], c_);
     float neck_ = max((length(vec2(c_.x / 0.0702, (z_ - 0.010) / 0.082)) - 1.0) * 0.085, (0.296 - 0.5 * z_ - up_) * 0.9);
-    g_ = up_ > 0.18 && down_ < 0.12 ? 0.007 - neck_ : up_ > -0.2 ? min(down_ - 0.184, c_.x - 0.23) : 0.024 - abs(shin_ + 0.270);
+    g_ = max(min(0.007 - neck_, min(up_ - 0.18, 0.12 - down_)), max(min(up_ + 0.2, min(down_ - 0.184, c_.x - 0.23)), min(-0.2 - up_, 0.024 - abs(shin_ + 0.270))));
 #else
-    float low_ = step(dot(uTrim[1], c_), 0.0), z_ = mix(dot(uTrim[2], c_), dot(uTrim[3], c_), low_), x_ = mix(dot(uTrim[4], c_), dot(uTrim[5], c_), low_);
+    float low_ = smoothstep(0.02, -0.02, dot(uTrim[1], c_)), z_ = mix(dot(uTrim[2], c_), dot(uTrim[3], c_), low_), x_ = mix(dot(uTrim[4], c_), dot(uTrim[5], c_), low_);
     g_ = min(0.0085 - abs(z_ + 0.004), x_ - 0.02);
 #endif
     gold_ = clamp(0.5 + g_ / max(fwidth(g_), 0.0006), 0.0, 1.0);

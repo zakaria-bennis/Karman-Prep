@@ -2,13 +2,13 @@
 His bones carry him as before; what they cannot do is kept as a few shapes and how much of each there is in every picture (wear.py).
 Parts: [cut] the trunks as they are cast   [move] the film   [hang] the film, but his muscles as before   [keep] what was found before, once more. `cut` wants forms.py body, `move` wants spotter.py film."""
 import sys
-from acts import FPS
+from acts import END, FPS
 from batter import Cast
 from forms import *
 from spotter import FULL, LB, rigged
 import scipy.sparse as sp
 from person import carried
-from wear import before_bones, bulges, deep, few, lips, near_body, rims, seams, threads, worn
+from wear import before_bones, bulges, closes, deep, few, lips, near_body, rims, seams, threads, worn
 
 LONG_, HEM = 0.235, 0.0075
 SLACK = 0.72                                                          # of what he loses, his trunks lose this much
@@ -64,7 +64,7 @@ def trunks(c):
     V, T, ao = c.sheet(G, lo, size, lambda V: np.minimum(0.080 - V[:, 1], LONG_ - far_down(V)))
     J, W = c.carry(V, T)
     y, down = V[:, 1], far_down(V)
-    k = sm((y - 0.010) / 0.040)[:, None]                                # under the belt it is sewn to the hips
+    k = sm((y + 0.020) / 0.040)[:, None]                                # under the belt it is sewn to the hips
     w = np.zeros((len(V), len(NAMES)))
     np.add.at(w, (np.arange(len(V))[:, None], J), W * (1 - k))
     w[:, NAMES.index("pelvis")] += k[:, 0] * (1 - 0.5 * sm((y - 0.03) / 0.05))
@@ -74,14 +74,26 @@ def trunks(c):
     W /= W.sum(1, keepdims=True)
     end = LONG_ - down
     raised = 0.0012 * np.clip((HEM * 1.6 - end) / 0.003, 0, 1)
-    return dict(V=V, T=T, ao=ao, J=J, W=W, w=np.where(y > 0.042, 0, 1.0), side=c.sides(J, W), room=np.full(len(V), 0.0035), far=0.012 + 0.030 * sm((down + 0.03) / 0.10), threads=threads(V, T, 6e-6, 3e-4),
+    return dict(V=V, T=T, ao=np.maximum(ao, 0.55), J=J, W=W, w=np.where(y > 0.042, 0, 1.0), side=c.sides(J, W), room=np.full(len(V), 0.0035), far=0.012 + 0.030 * sm((down + 0.03) / 0.10), threads=threads(V, T, 6e-6, 3e-4),
                 gold=np.clip(0.5 + (HEM * 1.6 - end) / 0.012, 0, 1), raised=raised, pivot=c.pivot, seen=[r for r in rims(T) if down[r].mean() > 0.1], heavy=1.0)
 
 
 def cast_trunks(c):
     q = trunks(c)
     d = np.load(os.path.join(OUT, "spotter-body.npz"))
-    q["slim"] = follow(q["V"], q["T"], d["V"], d["D"], d["J"], d["W"], SLACK)[0]
+    q["slim"], J, W = follow(q["V"], q["T"], d["V"], d["D"], d["J"], d["W"], SLACK, 30)
+    # what bends it on the page. Under the belt the same as bends the belt; between the legs the hips alone, because two thighs that part leave nothing there
+    # for the shapes to stand on; and everywhere else what it hung from
+    x, y = np.abs(q["V"][:, 0]), q["V"][:, 1]
+    top, mid = sm((y + 0.030) / 0.040), sm((0.085 - x) / 0.050) * sm((-0.030 - y) / 0.040)
+    w = np.zeros((len(x), len(NAMES)))
+    at = np.arange(len(x))[:, None]
+    np.add.at(w, (at, q["J"]), q["W"] * ((1 - top) * (1 - mid))[:, None])
+    np.add.at(w, (at, np.asarray(J, int)), W * top[:, None])
+    w[:, NAMES.index("pelvis")] += (1 - top) * mid
+    q["J"] = np.argsort(-w, 1)[:, :4]
+    q["W"] = np.take_along_axis(w, q["J"], 1)
+    q["W"] /= q["W"].sum(1, keepdims=True)
     T2, ids, place = lips(q["V"], q["T"], q["seen"])
     ids = np.concatenate([np.arange(len(q["V"])), ids]).astype(int)
     A = seams(q["T"], len(q["V"]))
@@ -178,10 +190,32 @@ def move(procs=4, muscles=True):
     keep(X, Y, some, D, slim)
 
 
+def eased(q, X, D, slim):
+    """Between the legs, where the cloth is folded smallest, it is drawn smooth: what is left there would be a crumpled pocket. And under the belt it
+    lies as flat as the belt holds it."""
+    from scipy.sparse import csr_matrix, diags
+    V, T = q["V"], q["T"]
+    e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    A = csr_matrix((np.ones(2 * len(e)), (np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]))), (len(V), len(V)))
+    A.data[:] = 1
+    k = sm((0.075 - np.abs(V[:, 0])) / 0.035) * sm((-0.045 - V[:, 1]) / 0.03)
+    M = diags(1 - 0.6 * k) + diags(0.6 * k / np.asarray(A.sum(1)).ravel()) @ A
+    M = M @ M
+    M = (M @ M).tocsr()
+    flat = sm((V[:, 1] + 0.030) / 0.040)[:, None]
+    out = np.empty_like(X)
+    for i, x in enumerate(X):
+        for _ in range(15):
+            x = M @ x
+        out[i] = x * (1 - flat) + carried(D[i], q["J"], q["W"], V + q["slim"] * slim[i])[0] * flat
+    return out
+
+
 def keep(X, Y, some, D, slim):
     """All of it as a few shapes, and how much of each there is."""
     q, T2, ids, shown = cast_trunks(_KEPT["c"])
     J, W = q["J"][ids], q["W"][ids]
+    X = eased(q, X, D, slim)
     base = np.array([np.concatenate(shown(q["V"] + q["slim"] * 0)[:1])])[0]
     N0, C0 = shown(q["V"])[1:]
     P, N, C = [np.array(a, np.float32) for a in zip(*[shown(x) for x in X])]
@@ -192,15 +226,21 @@ def keep(X, Y, some, D, slim):
     d = _KEPT["d"]
     J, W, T = d["J"].astype(int), d["W"], d["T"]
     V = (d["V"] + d["D"] * slim[some][:, None, None]).astype(np.float32)
+    m = _KEPT["c"].B["waist"]
+    bare = sm((np.abs((d["V"] - m[:3, 3]) @ m[:3, 1] + 0.004) - 0.050) / 0.035)[:, None]          # the belt was cut on him as he was cast, and holds him so
+    bare = bare * (((d["V"] - m[:3, 3]) @ m[:3, 1]) < 0)[:, None]        # and over it his chest and arms, carved for a man like him, are better than what is strung here
     dP, dN = np.empty(V.shape, np.float32), np.empty(V.shape, np.float32)
     for i, (y, e) in enumerate(zip(Y, D[some])):
         x = carried(e, J, W, V[i])[0] + _KEPT["spread"] @ y
         a, b = before_bones(x[None], faces(x, T)[None], e[None], J, W, V[i], faces(V[i], T))
-        dP[i], dN[i] = a[0], b[0]
+        dP[i], dN[i] = a[0] * bare, b[0] * bare
     S_, flesh_ = few(dP, dN, np.zeros(dP.shape[:2], np.float32), FLESH)
     from scipy.interpolate import PchipInterpolator
     flesh_ = PchipInterpolator(some / FPS, flesh_)(np.arange(len(D)) / FPS)
-    p = d["saved"]
+    flesh_, cloth = [closes(a, np.arange(len(D)) / FPS, END) for a in (flesh_, cloth)]
+    # between his legs the skin is drawn up out of the way: the cloth goes straight across there, and nobody ever sees what is over it
+    p, V = d["saved"].copy(), d["V"]
+    p[:, 1] += 0.040 * sm((0.080 - np.abs(V[:, 0])) / 0.040) * sm((-0.040 - V[:, 1]) / 0.030) * sm((V[:, 1] + 0.190) / 0.030)
     save("spotter-body", p, d["N"], T, d["ao"], d["cav"], d["J"], d["W"], extra=d["chalk"], also=d["hair"], more=dict(slim=(d["D"], "f4", 3), lean=(d["lean"], "u1", 4)) | part(S_))
     write("spotter-gives", body=flesh_.astype(np.float32), trunks=cloth.astype(np.float32))
 

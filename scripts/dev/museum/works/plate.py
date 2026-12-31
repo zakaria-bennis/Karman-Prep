@@ -9,6 +9,7 @@ import sys
 from sculpt import *
 from batter import BAT, HARD, bat, bind, cast_, trim, wear
 from person import deltas, whole_
+from wear import closes
 
 S, FLOOR = 0.78, 0.62                                    # life to the hall: he is the largest one in it
 HOME = np.array([0.12, FLOOR, 0.70])                     # the middle of the plate
@@ -165,12 +166,15 @@ def film():
     w = np.array([(H @ np.block([[m[:3, :3], m[:3, 3:] * S], [np.zeros((1, 3)), np.ones((1, 1))]]))[:3] for m in wood])
     flights = balls()
     # where the ends of his bones are: what the eye sees of a step too long
-    ends = lambda B: np.concatenate([B[k][:3, 3] + B[k][:3, 1] * l for k, l in (("head", 0.2), ("chest", 0.3), ("l_hand", 0.1), ("r_hand", 0.1), ("l_arm", ARM), ("r_arm", ARM), ("l_shin", 0), ("r_shin", 0), ("l_foot", 0), ("r_foot", 0))] + [B["l_foot"][:3, 3] + B["l_foot"][:3, 2] * 0.15, B["r_foot"][:3, 3] + B["r_foot"][:3, 2] * 0.15])
+    ends = lambda B: np.concatenate([B[k][:3, 3] + B[k][:3, 1] * l for k, l in (("head", 0.2), ("chest", 0.3), ("l_hand", 0.1), ("r_hand", 0.1), ("l_arm", ARM), ("r_arm", ARM), ("l_shin", 0), ("r_shin", 0), ("l_foot", 0), ("r_foot", 0))] + [B["l_foot"][:3, 3] + B["l_foot"][:3, 2] * 0.15, B["r_foot"][:3, 3] + B["r_foot"][:3, 2] * 0.15]
+                                    # and how each bone is turned about itself: the page goes straight from picture to picture, and a bone half turned on the way would shrink
+                                    + [B[k][:3, a] * 0.06 for k in B for a in (0, 2)])
     look = np.concatenate([np.array([ends(B) for B in his]), np.array([m[:3, 3] + m[:3, 2] * BAT for m in wood])], 1)
     k1, k2 = fewer(times, look, 0.010, 6), fewer(times, np.array([ends(B) for B in theirs]), 0.030, 8)
     print(len(times), "pictures, kept", len(k1), "of him,", len(k2), "of the other")
     D = deltas([whole_(his[i], rest) for i in k1], rest)
     worn_ = wear(b, D, times[k1], S, again=[a[6:] for a in sys.argv if a.startswith("again:")])
+    worn_ = {k: closes(a, times[k1], END) for k, a in worn_.items()}
     write("bat-film", trim=trim(b, S), his=played(D, frame(HE / S, TURN)), **{f"soft_{k}": a for k, a in worn_.items()}, bat=w[k1], when=times[k1][:, None], pitcher=played(deltas([whole_(theirs[i], rest) for i in k2], rest), frame(MOUND / S)), when2=times[k2][:, None],
           ways=np.array([f["way"] for f in flights], float), flights=np.array([[f["kind"], f["t0"], f["t1"]] for f in flights]),
           along=np.array([f["at"](np.linspace(f["t0"], f["t1"], 33)) for f in flights]),

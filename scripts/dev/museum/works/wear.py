@@ -291,6 +291,12 @@ def few(P, N, C, k):
     return B, amount
 
 
+def closes(amount, times, end, over=0.5):
+    """The last pictures of a film that goes round run into the one it goes round to, at `end`: cloth that swings is never twice the same."""
+    w = sm((times - times[-1] + over) / over)[:, None]
+    return amount * (1 - w) + amount[np.argmin(np.abs(times - end))] * w
+
+
 def before_bones(X, N, D, J, W, V, N0):
     """What the page has to add to a point as it was cast, so that its bones carry it to X and it faces N."""
     dP, dN = np.empty(X.shape, np.float32), np.empty(X.shape, np.float32)

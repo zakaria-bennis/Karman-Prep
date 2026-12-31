@@ -125,6 +125,11 @@ def sewn_to(J, W, bone, k):
     return J, W / W.sum(1, keepdims=True)
 
 
+def neck_hole(n):
+    """How far outside the neck of the shirt a point of the chest's own meters lies."""
+    return np.maximum((np.hypot(n[:, 0] / 0.090, (n[:, 2] - 0.010) / 0.082) - 1) * 0.085, (0.296 - 0.5 * n[:, 2] - n[:, 1]) * 0.9)
+
+
 def shirt(c):
     """A jersey: easy round the chest, falling straight from it, tucked in at the belt; short sleeves that stand off the arm."""
     P = c.P
@@ -141,7 +146,7 @@ def shirt(c):
     def keep(V):
         g = c.into("pelvis", V)[:, 1] - (BELT - 0.018)
         n = c.into("chest", V)
-        g = np.minimum(g, np.where(n[:, 1] > 0.18, np.maximum((np.hypot(n[:, 0] / 0.090, (n[:, 2] - 0.010) / 0.082) - 1) * 0.085, (0.296 - 0.5 * n[:, 2] - n[:, 1]) * 0.9), 9))
+        g = np.minimum(g, np.where(n[:, 1] > 0.18, neck_hole(n), 9))
         for s, sx in (("l", 1), ("r", -1)):
             a = c.into(s + "_arm", V)
             g = np.minimum(g, np.where(c.of(V, s + "_arm", s + "_el", s + "_fore", s + "_hand", s + "_wr") & (a[:, 1] > 0.08), SLEEVE - a[:, 1], 9))
@@ -247,12 +252,12 @@ def skin_(c):
     from athlete import smin
     H = smin(H, c.read(A, ax.reshape(-1, 3)).reshape(H.shape).astype(np.float32), 0.02, False)
     n = lambda V: c.into("chest", V)
-    low = lambda V: np.minimum(n(V)[:, 1] - 0.255, 0.115 - np.hypot(n(V)[:, 0], n(V)[:, 2] - 0.02))
+    low = lambda V: np.minimum(n(V)[:, 1] - 0.18, np.where(n(V)[:, 1] < 0.41, 0.026 - neck_hole(n(V)), 9))       # and no more under the shirt than its neck can move
     V, T, ao = c.sheet(H, lo, size, low, 0)
     J, W = c.carry(V, T, 0.010, 8)
     q = c.into("neck", V)[:, 1]
     J, W = sewn_to(J, W, "head", sm((q - 0.045) / 0.05))
-    out.append(dict(V=V, T=T, ao=ao, J=J, W=W, arm=np.zeros(len(V))))
+    out.append(dict(V=V, T=T, ao=ao, J=J, W=W, arm=np.zeros(len(V)), raised=np.where(n(V)[:, 1] < 0.41, -0.022 * sm((neck_hole(n(V)) - 0.001) / 0.012), 0)))       # under cloth it lies deeper, and never comes through
     G, lo, size = c.larger(0.0, 0.0085, 0.002)
     for s, sx in (("l", 1), ("r", -1)):
         def keep(V):
@@ -260,8 +265,8 @@ def skin_(c):
             return np.where(c.of(V, s + "_sh", s + "_arm", s + "_el", s + "_fore", s + "_wr", s + "_hand"), np.minimum(a[:, 1] - SLEEVE + 0.045, -0.004 - h[:, 1]), -1)
         V, T, ao = c.sheet(G, lo, size, keep, 6)
         J, W = c.carry(V, T, 0.009, 8)
-        out.append(dict(V=V, T=T, ao=ao, J=J, W=W, arm=np.ones(len(V))))
-    return [q | dict(raised=np.zeros(len(q["V"])), seen=lambda r: False) for q in out]
+        out.append(dict(V=V, T=T, ao=ao, J=J, W=W, arm=np.ones(len(V)), raised=-0.010 * sm((SLEEVE - 0.004 - c.into(s + "_arm", V)[:, 1]) / 0.016) * c.of(V, s + "_sh", s + "_arm")))
+    return [q | dict(seen=lambda r: False) for q in out]
 
 
 def shoes(B):
