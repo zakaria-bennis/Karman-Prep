@@ -91,13 +91,28 @@ afterEach(cleanup);
 it("reads the ones on the screen ahead, once, a few dozen at a time, and opens one at once", async () => {
   read.mockImplementation(all);
   await open("a", 60);
-  expect(read).toHaveBeenCalledTimes(1);
-  expect(read.mock.calls[0][0]).toHaveLength(WORDS_AT_ONCE);
+  // the first few come alone, so the rest never hold them up
+  expect(read.mock.calls.map(([ids]) => ids.length)).toEqual([5, WORDS_AT_ONCE - 5]);
   await press(rows()[1]);
   expect(screen.getByText("Words of r:a1:0")).toBeTruthy();
   await press(screen.getByRole("button", { name: "Question after" }));
   expect(screen.getByText("Words of r:a2:0")).toBeTruthy();
-  expect(read).toHaveBeenCalledTimes(1);
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+it("a question pressed before its turn is asked for right away, and only once", async () => {
+  const come: (() => void)[] = [];
+  read.mockImplementation(
+    (ids: string[]) => new Promise((done) => come.push(async () => done(await all(ids))))
+  );
+  await open("g", 20);
+  expect(read.mock.calls.map(([ids]) => ids.length)).toEqual([5]);
+  await press(rows()[12]);
+  expect(read.mock.calls[1][0]).toEqual(["r:g12:0"]);
+  while (come.length) await act(async () => come.shift()!());
+  expect(screen.getByText("Words of r:g12:0")).toBeTruthy();
+  const asked = read.mock.calls.flatMap(([ids]) => ids);
+  expect(asked).toHaveLength(new Set(asked).size);
 });
 
 it("opens one whose words are still on their way, and draws them when they come", async () => {

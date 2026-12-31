@@ -26,15 +26,21 @@ const watch = (tell: () => void) => {
   return () => void watching.delete(tell);
 };
 
+/** How many come first, alone: on a slow phone the rest would hold them up. */
+const FIRST = 5;
+
 async function bring(viewer: string, ids: string[]): Promise<void> {
   if (store.viewer !== viewer) store = { viewer, words: new Map(), state: new Map() };
   const mine = store;
-  const wanted = ids.filter((id) => !mine.words.has(id) && mine.state.get(id) !== "asked");
-  if (!wanted.length) return;
-  for (const id of wanted) mine.state.set(id, "asked");
-  changed();
-  for (let i = 0; i < wanted.length; i += WORDS_AT_ONCE) {
-    const some = wanted.slice(i, i + WORDS_AT_ONCE);
+  let wanted = ids;
+  for (let most = Math.min(FIRST, WORDS_AT_ONCE); ; most = WORDS_AT_ONCE) {
+    // only what is asked for now is marked: a question pressed in the meantime does not wait for its turn here
+    wanted = wanted.filter((id) => !mine.words.has(id) && mine.state.get(id) !== "asked");
+    const some = wanted.slice(0, most);
+    if (!some.length || store !== mine) return;
+    wanted = wanted.slice(most);
+    for (const id of some) mine.state.set(id, "asked");
+    changed();
     // offline, or a page from before a new version of the site: not read
     const got = await actionPastQuestions(some).catch(() => null);
     for (const id of some) {
