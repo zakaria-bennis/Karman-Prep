@@ -14,6 +14,7 @@ import "server-only";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { endOfDayEverywhere } from "@/lib/billing/rules";
 import { SCHOOL_PLAN } from "@/lib/marketing/offer";
+import { renewalIsSet } from "./terms";
 
 type Admin = UntypedAdmin;
 
@@ -29,17 +30,22 @@ function missingTable(error: { code?: string; message?: string } | null): boolea
 /**
  * When a new seat's plan ends: the school's paid time, as its other seats already carry it (the
  * webhook sets it on every seat when the renewal changes: billing/stripe-events.ts), and never
- * before the end of the free year (founder, 2026-11-29: a school seat's plan must end).
+ * before the end of the free year (founder, 2026-11-29: a school seat's plan must end). `over` once
+ * that has passed, unless the school renews: then it is between two payments, as in
+ * free_questions_from. A read that fails throws: it is never taken for a plan without an end.
  */
-async function seatEndsAt(schoolId: string, supabase: Admin): Promise<string | null> {
-  const { data: school } = await supabase
+export async function schoolTime(
+  schoolId: string,
+  supabase: Admin = untypedAdmin()
+): Promise<{ endsAt: string; over: boolean }> {
+  const { data: school, error } = await supabase
     .from("schools")
-    .select("free_until")
+    .select("free_until, billing_status")
     .eq("id", schoolId)
-    .maybeSingle();
-  if (!school?.free_until) return null;
+    .single();
+  if (error) throw error;
   const freeEnd = endOfDayEverywhere(school.free_until as string);
-  const { data: seats } = await supabase
+  const { data: seats, error: unread } = await supabase
     .from("plan_grants")
     .select("expires_at")
     .eq("source", "school")
@@ -48,8 +54,11 @@ async function seatEndsAt(schoolId: string, supabase: Admin): Promise<string | n
     .not("expires_at", "is", null)
     .order("expires_at", { ascending: false })
     .limit(1);
+  if (unread && !missingTable(unread)) throw unread;
   const latest = (seats?.[0]?.expires_at as string | undefined) ?? null;
-  return latest && Date.parse(latest) > Date.parse(freeEnd) ? latest : freeEnd;
+  const endsAt = latest && Date.parse(latest) > Date.parse(freeEnd) ? latest : freeEnd;
+  const over = !renewalIsSet(school.billing_status as string) && Date.parse(endsAt) <= Date.now();
+  return { endsAt, over };
 }
 
 export async function grantSchoolPractice(
@@ -62,7 +71,7 @@ export async function grantSchoolPractice(
     source: "school",
     source_ref: input.schoolId,
     revoked_at: null,
-    expires_at: await seatEndsAt(input.schoolId, supabase),
+    expires_at: (await schoolTime(input.schoolId, supabase)).endsAt,
   };
   const { error } = await supabase
     .from("plan_grants")
