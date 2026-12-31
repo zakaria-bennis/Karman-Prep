@@ -2,13 +2,12 @@
 socks, shoes with toes that bend, a belt, and what each has on his head and hands. Both are cast from the same shapes. And the bat, turned from one
 piece of ash."""
 from scipy.interpolate import PchipInterpolator
-from athlete import sm, skinned
-from forms import carry_by
-from wear import *
+from athlete import sm
+from dress import *
 
 STRONG = 0.60                                          # how much muscle: 0 is thin, 1 is a statue
 CUFF = -0.205                                          # how far down the shin the pants are pulled
-SLEEVE = 0.200                                         # how far down the arm the sleeves reach
+SLEEVE = 0.228                                         # how far down the arm the sleeves reach
 BELT = 0.070                                           # how high it sits over the middle of his hips
 GRIP = np.array([0, 0.082, -0.0285])                   # what a closed hand holds, from its wrist
 BAT = 0.86
@@ -36,112 +35,23 @@ def dome(c, r, floor, y0=-9.0, y1=9.0):
     return d, e[1], e[2]
 
 
-class Cast:
-    """The body as it is cast, and what everything is cut from."""
-
-    def __init__(self, B16, size=0.006):
-        self.B = B = whole_(B16, None)
-        self.size = size
-        k = type("K", (), {})()
-        k.parts, k.fine, k.m = flesh(B, STRONG, B), [], STRONG
-        self.F, self.lo, _ = skinned(k, size)
-        self.ax = [(self.lo[i] + size * np.arange(self.F.shape[i])).astype(np.float32) for i in range(3)]
-        self.P = np.stack(np.meshgrid(*self.ax, indexing="ij"), -1)
-        self.pivot = np.array([B[b][:3, 3] for b in ALL])
-
-    def into(self, bone, X):
-        m = self.B[bone]
-        return (X - m[:3, 3]) @ m[:3, :3]
-
-    def read(self, a, X):
-        return ndimage.map_coordinates(a, ((X - self.lo) / self.size).T, order=1, mode="nearest")
-
-    def sides(self, V, J, W):
-        """Which parts of the body the points of a garment meet: the trunk, or one limb and the joint it hangs from."""
-        mid = np.array([p[1] for p in flesh(self.B, STRONG, self.B)], float)
-        limbs = [[f"{s}_{b}" for b in names] for names in (("arm", "el", "fore", "wr", "hand", "sleeve"), ("thigh", "kn", "shin", "foot", "toe")) for s in "lr"]
-        in_ = [self.of(mid, *k) for k in limbs]
-        near = [np.linalg.norm(mid - self.B[k[0]][:3, 3], axis=1) < (0.13 if i < 2 else 0.27) for i, k in enumerate(limbs)]
-        whose = [np.flatnonzero(~np.any(in_, 0) | np.any(near, 0))] + [np.flatnonzero(a | b) for a, b in zip(in_, near)]
-        which = np.zeros(len(V), int)
-        for i, k in enumerate(limbs):
-            which[(W * np.isin(J, [ALL.index(n) for n in k])).sum(1) > 0.5] = i + 1
-        return whose, which
-
-    def sheet(self, G, lo, size, keep, rounds=16):
-        """One sheet of cloth where G is nought, cut where keep(points) falls under nought."""
-        V, N, T, ao, cav = skin(whole(G.astype(np.float32)), lo, size)
-        g = keep(V)
-        near = g > -0.05
-        T = T[near[T].all(1)]
-        V, T, ao = cut(V, T, g, ao)
-        V, T, ao = largest(V, T, ao)
-        slope = np.stack(np.gradient(G, size), 0)
-        look = lambda a, X: ndimage.map_coordinates(a, ((X - lo) / size).T, order=1, mode="nearest")
-        edge = np.zeros(len(V), bool)
-        for r in rims(T):
-            edge[r] = True
-
-        def onto(X):
-            g = np.stack([look(q, X) for q in slope], 1)
-            m = np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 0.3)
-            return look(G, X) / m[:, 0], g / m
-
-        return even(V, T, onto, rounds, edge), T, ao
-
-    def larger(self, ease, size, soft=0.009):
-        """The body, smoother and larger by `ease` (a grid), on a grid of its own fineness."""
-        G = ndimage.gaussian_filter(self.F, soft / self.size) - ease
-        k = self.size / size
-        n = np.floor((np.array(G.shape) - 1) * k).astype(int)
-        q = np.stack(np.meshgrid(*[np.arange(m) / k for m in n], indexing="ij"), 0)
-        return ndimage.map_coordinates(G, q, order=1), self.lo, size
-
-    def carry(self, V, T, soft=0.014, rounds=10):
-        J, W = carry_by(V, T, rods(), ALL, self.B, soft, rounds)
-        return J.astype(int), W
-
-    def of(self, V, *names):
-        """Which points lie nearer to these bones than to any other."""
-        best, mine = np.full(len(V), 9.0), np.zeros(len(V), bool)
-        for b, ss in rods().items():
-            for a, e, r in ss:
-                a, e = on(self.B[b], a), on(self.B[b], e)
-                t = np.clip((V - a) @ (e - a) / ((e - a) @ (e - a)), 0, 1)
-                d = np.linalg.norm(V - a - t[:, None] * (e - a), axis=1) - r
-                mine[d < best] = b in names
-                best = np.minimum(best, d)
-        return mine
-
-
-def sewn_to(J, W, bone, k):
-    """k of a point's weight goes to one bone."""
-    full = np.zeros((len(J), len(ALL)))
-    np.add.at(full, (np.arange(len(J))[:, None], J), W)
-    full *= 1 - k[:, None]
-    full[:, ALL.index(bone)] += k
-    J = np.argsort(-full, 1)[:, :4]
-    W = np.take_along_axis(full, J, 1)
-    return J, W / W.sum(1, keepdims=True)
-
-
 def neck_hole(n):
     """How far outside the neck of the shirt a point of the chest's own meters lies."""
-    return np.maximum((np.hypot(n[:, 0] / 0.090, (n[:, 2] - 0.010) / 0.082) - 1) * 0.085, (0.296 - 0.5 * n[:, 2] - n[:, 1]) * 0.9)
+    return np.maximum(np.hypot(n[:, 0], n[:, 2] + 0.012) - 0.125, (0.354 - 0.38 * n[:, 2] + 2.2 * n[:, 0] ** 2 - n[:, 1]) * 0.9)
 
 
 def shirt(c):
-    """A jersey: easy round the chest, falling straight from it, tucked in at the belt; short sleeves that stand off the arm."""
+    """A jersey: easy round the chest, falling straight from it and bagging over the belt; sleeves to just above the elbow, wide enough to swing in."""
     P = c.P
     q = c.into("chest", P)
     low = np.clip((0.16 - q[..., 1]) / 0.24, 0, 1)
-    ease = 0.010 + 0.010 * low
-    ease -= 0.013 * sm((0.125 - c.into("pelvis", P)[..., 1]) / 0.030)           # under the belt it lies flat
+    ease = 0.012 + 0.014 * low
+    ease -= 0.018 * sm((0.125 - c.into("pelvis", P)[..., 1]) / 0.030)           # under the belt it lies flat
     for s in "lr":
         a = c.into(s + "_arm", P)
         on_ = sm((a[..., 1] - 0.02) / 0.10) * (np.hypot(a[..., 0], a[..., 2]) < 0.15)
-        ease = np.maximum(ease, on_ * (0.011 + 0.011 * np.clip(a[..., 1] / SLEEVE, 0, 1)))
-    G, lo, size = c.larger(ease, 0.0115, 0.012)
+        ease = np.maximum(ease, on_ * (0.013 + 0.015 * np.clip(a[..., 1] / SLEEVE, 0, 1)))
+    G, lo, size = c.larger(ease, 0.0105, 0.012)
 
     def keep(V):
         g = c.into("pelvis", V)[:, 1] - (BELT - 0.018)
@@ -161,17 +71,21 @@ def shirt(c):
     g = keep(V)
     end = np.where(c.into("pelvis", V)[:, 1] > BELT + 0.03, g, 9)
     n = c.into("chest", V)
-    ring = (np.hypot(n[:, 0], n[:, 2]) < 0.16) & (n[:, 1] > 0.22)
+    ring = (np.hypot(n[:, 0], n[:, 2]) < 0.16) & (n[:, 1] > 0.28)
     J, W = sewn_to(J, W, "chest", ring * (1 - sm(g / 0.03)) * 0.9)
     w = np.where((y < BELT + 0.012) | (ring & (g < 0.004)), 0, 1.0)
-    # a little longer than he is, so that it bags over the belt
-    more = lambda a, b: 1 + 0.045 * (np.abs((b - a) @ c.B["waist"][:3, 1]) / np.maximum(np.linalg.norm(b - a, axis=1), 1e-9)) * (c.into("chest", a)[:, 1] < 0.12)
+    def more(a, b):
+        """More cloth than he fills, each way: longer, so that it bags over the belt, and wider, so that it folds as he turns. None at the collar and under the belt."""
+        d = np.abs((b - a) @ c.B["chest"][:3, :3]) / np.maximum(np.linalg.norm(b - a, axis=1, keepdims=True), 1e-9)
+        q, up = c.into("chest", a), c.into("pelvis", a)[:, 1]
+        free = sm((up - BELT) / 0.03) * sm((0.30 - q[:, 1]) / 0.08)
+        return 1 + free * (0.070 * d[:, 1] * sm((0.18 - q[:, 1]) / 0.10) + 0.045 * np.hypot(d[:, 0], d[:, 2]))
     arm = np.maximum(*[sm((c.into(s + "_arm", V)[:, 1] - 0.03) / 0.08) * c.of(V, s + "_sh", s + "_arm", s + "_el") for s in "lr"])
     gold = 0.016 - end                                       # the page paints it, point for point: trim()
     strip = np.where((n[:, 2] > 0) & (y > BELT), 0.015 - np.abs(n[:, 0]), -1.0)
     raised = 0.0014 * np.maximum(np.clip((gold - 0.006) / 0.004 + 0.5, 0, 1), np.clip(strip / 0.004 + 0.5, 0, 1))
     seen = lambda r: c.into("pelvis", V[r]).mean(0)[1] > BELT + 0.03
-    return [dict(V=V, T=T, ao=ao, J=J, W=W, w=w, room=np.full(len(V), 0.0045), far=0.030 + 0.030 * arm + 0.018 * np.clip((0.16 - n[:, 1]) / 0.2, 0, 1), threads=threads(V, T, 2e-6, 3e-4, more), raised=raised, seen=seen, side=c.sides(V, J, W)), socks(c)]
+    return [dict(V=V, T=T, ao=ao, J=J, W=W, w=w, room=np.full(len(V), 0.0045), far=0.030 + 0.030 * arm + 0.018 * np.clip((0.16 - n[:, 1]) / 0.2, 0, 1), threads=threads(V, T, 2e-6, 2e-4, more), rounds=9, raised=raised, seen=seen, side=c.sides(V, J, W)), socks(c)]
 
 
 def socks(c):
@@ -197,7 +111,7 @@ def pants(c):
     for s, sx in (("l", 1), ("r", -1)):
         t, k = c.into(s + "_thigh", P), c.into(s + "_shin", P)
         mine = sx * P[..., 0] > 0
-        ease = np.where(mine, np.maximum(ease, 0.0065 + 0.0075 * sm(-t[..., 1] / 0.30)), ease)
+        ease = np.where(mine, np.maximum(ease, 0.0065 + 0.0095 * sm(-t[..., 1] / 0.30)), ease)
         d = -k[..., 1]
         ease = np.where(mine & (d > -0.03) & (np.hypot(k[..., 0], k[..., 2]) < 0.16), 0.014 + 0.003 * sm(d / 0.1) - 0.0105 * sm((d + CUFF + 0.045) / 0.045), ease)
     G, lo, size = c.larger(ease, 0.0115, 0.010)
@@ -225,12 +139,14 @@ def pants(c):
     w = np.where(end < 0.018, 0, w)
 
     def more(a, b):
-        """Longer than the leg over the knee and under it: that is what folds there."""
+        """Longer than the leg about the knee and at the hip: that is what folds there."""
         out = np.ones(len(a))
         for s, sx in (("l", 1), ("r", -1)):
             q = c.into(s + "_shin", a)
             m = np.exp(-((q[:, 1] + 0.05) / 0.13) ** 2) * (sx * a[:, 0] > 0)
-            out += 0.030 * m * np.abs((b - a) @ c.B[s + "_shin"][:3, 1]) / np.maximum(np.linalg.norm(b - a, axis=1), 1e-9)
+            down = np.abs((b - a) @ c.B[s + "_shin"][:3, 1]) / np.maximum(np.linalg.norm(b - a, axis=1), 1e-9)
+            h = c.into(s + "_thigh", a)[:, 1]
+            out += (0.045 * m + 0.035 * np.exp(-((h + 0.05) / 0.06) ** 2) * (sx * a[:, 0] > 0)) * down
         return out
 
     raised = 0.0012 * np.clip((0.014 - end) / 0.004 + 0.5, 0, 1)
@@ -403,8 +319,7 @@ def cap(B):
 
 
 HARD = dict(shoes=(shoes, 0.0046, 0.0003), gloves=(gloves, 0.0036, 0.0003), helmet=(helmet, 0.0040, 0), cap=(cap, 0.0050, 0.0003), mitt=(mitt, 0.0056, 0.0004))
-SOFT = dict(shirt=(shirt, 16), pants=(pants, 16), skin=(skin_, 8))
-LAYERS = [*HARD, *SOFT]
+SOFT = dict(shirt=(shirt, 56, moments), pants=(pants, 40, moments), skin=(skin_, 8, few))         # skin that folds does not go as dark as cloth
 
 
 def cast_(layer, B, scale):
@@ -423,7 +338,7 @@ def cast_(layer, B, scale):
     j, w = c.weights(V.astype(np.float32), ALL, 0.012)
     gold = np.zeros(len(V))
     if layer == "shoes":
-        X, M, U, a, g = belt(Cast(B))
+        X, M, U, a, g = belt(Cast(B, STRONG))
         T, V, N = np.concatenate([T, U + len(V)]), np.concatenate([V, X]), np.concatenate([N, M])
         ao, cav, gold = np.concatenate([ao, a]), np.concatenate([cav, a]), np.concatenate([gold, g])
         J = np.zeros((len(X), 4), j.dtype); J[:, 0] = ALL.index("pelvis")
@@ -432,85 +347,12 @@ def cast_(layer, B, scale):
     save(f"bat-{layer}", V * scale, N, T, ao, cav, j, w, extra=gold)
 
 
-_KEPT = {}
-
-
-def _worn(job):
-    """Some of the pictures of one piece of a layer, in a process of its own."""
-    layer, nth, B16, D, times, first, last = job
-    if layer not in _KEPT:
-        c = Cast(B16)
-        _KEPT[layer] = c, SOFT[layer][0](c)
-    c, pieces = _KEPT[layer]
-    q = pieces[nth]
-
-    def body(d):
-        return flesh({b: d[i] @ c.B[b] if d.shape[1] == 4 else np.vstack([d[i], [0, 0, 0, 1]]) @ c.B[b] for i, b in enumerate(ALL)}, STRONG, c.B)
-
-    if "w" in q:
-        X = worn(q | dict(pivot=c.pivot), body, D, times, first, last)
-    else:
-        X = bulges(body, D[first:last], q["J"], q["W"], q["V"], q["T"], near_body(body(np.tile(np.eye(4)[:3], (len(ALL), 1, 1))), q["V"])[0], q["arm"])
-    return layer, nth, first, X
-
-
-def wear(B16, D, times, scale, only=None, procs=4, again=()):
-    """Dresses him: his skin, shirt and pants in every picture of the film. D: his bones in every picture. Saves the layers, and gives how much of each of
-    their shapes there is in every picture. again: the layers that are taken as they were dressed before."""
-    from concurrent.futures import ProcessPoolExecutor
-    layers = [k for k in SOFT if not only or k in only]
-    c = Cast(B16)
-    sets = {k: SOFT[k][0](c) for k in layers}
-    n, step = len(D), 1 + len(D) // (procs * 2)
-    jobs = [(k, i, B16, D, times, a, min(a + step, n)) for k in layers for i, q in enumerate(sets[k]) for a in range(0, n, step)]
-    films = {(k, i): np.empty((n, len(q["V"]), 3), np.float32) for k in layers for i, q in enumerate(sets[k])}
-    with ProcessPoolExecutor(procs) as pool:
-        for k, i, a, X in pool.map(_worn, [j for j in jobs if j[0] not in again]):
-            films[k, i][a:a + len(X)] = X
-    for k in layers:                                       # the dressing takes minutes: what comes after it can be done again without it
-        path, ends = os.path.join(TEX, f"worn-{k}.npy"), np.cumsum([len(q["V"]) for q in sets[k]])[:-1]
-        if k in again:
-            films |= {(k, i): x for i, x in enumerate(np.split(np.load(path), ends, 1))}
-        else:
-            np.save(path, np.concatenate([films[k, i] for i in range(len(sets[k]))], 1))
-    return {k: finish(k, sets[k], [films[k, i] for i in range(len(sets[k]))], D, SOFT[k][1], scale) for k in layers}
-
-
 def trim(B16, scale):
     """Where the gold is, for the page to paint (paint.js, TRIM): what tells it, from where a point was cast, how far down the left arm and the left shin it
     lies, how far forward and how far out on the thigh and on the shin, and where the neck of the shirt is. His right side is the left one mirrored."""
     B = whole_(B16, None)
     row = lambda b, k: [*(B[b][:3, k] / scale), -B[b][:3, k] @ B[b][:3, 3]]
     return np.array([row("l_arm", 1), row("l_shin", 1), row("l_thigh", 2), row("l_shin", 2), row("l_thigh", 0), row("l_shin", 0), row("chest", 1), row("chest", 2)])
-
-
-def finish(layer, pieces, films, D, many, scale):
-    """Puts a layer's pieces together: hems turned in, what is raised, which way every point faces, how deep in a fold; and all of it as a few shapes."""
-    whole_, n = [], 0
-    for q, X in zip(pieces, films):
-        V, T = q["V"], q["T"]
-        A = seams(T, len(V))
-        T2, ids, place = lips(V, T, [r for r in rims(T) if q["seen"](r)])
-        ids = np.concatenate([np.arange(len(V)), ids]).astype(int)
-        J, W = q["J"][ids], q["W"][ids]
-
-        def shown(X):
-            N = faces(X, T)
-            d = deep(X, T, N, A)
-            Y, M = place(X, N)
-            return Y + M * q["raised"][ids][:, None] * (np.arange(len(ids)) < len(V))[:, None], M, d[ids]
-
-        Y0, N0, C0 = shown(V)
-        Y, N, C = [np.array(a, np.float32) for a in zip(*[shown(x) for x in X])]
-        dP, dN = before_bones(Y, N, D, J, W, Y0, N0)
-        whole_.append(dict(V=Y0, N=N0, T=T2 + n, ao=q["ao"][ids], cav=np.clip(0.62 - 0.38 * C0, 0, 1), J=J, W=W, dP=dP, dN=dN, dC=(C - C0) * (0.35 if layer == "skin" else 1.0)))        # skin that folds does not go as dark as cloth
-        n += len(ids)
-    both = {k: np.concatenate([q[k] for q in whole_], 1 if k[0] == "d" else 0) for k in whole_[0]}
-    print(f"   {layer}: {n} points", flush=True)
-    B, amount = few(both["dP"], both["dN"], both["dC"], many)
-    more = {f"soft{i}": (np.concatenate([B[i, :, :3] * scale, B[i, :, 3:]], 1), "f4", 7) for i in range(many)}
-    save(f"bat-{layer}", both["V"] * scale, both["N"], both["T"], both["ao"], both["cav"], both["J"], both["W"], more=more)
-    return amount
 
 
 def bat(scale):

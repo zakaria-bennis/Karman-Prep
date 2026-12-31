@@ -1,5 +1,7 @@
 """A scarf for each: cloth that hangs on what the body does. Worked out once, in life meters, played back on the page."""
 from sculpt import *
+from person import flesh, whole_
+from wear import near_body
 
 RING, TAIL, LINK, WIDE = 12, 20, 0.066, 0.165
 FAT = 0.0                                                # what is worn over the clothes: armor
@@ -31,6 +33,20 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
         balls = np.array([c for c, _ in balls]), np.array([R for _, R in balls]) + 0.012 + FAT
         return np.array(r), up, balls, knot, unit(-c[:3, 2] + 0.15 * c[:3, 0])
 
+    from student import DRESSED, STRONG, bind
+    rest = whole_(bind(), None)
+
+    def off(p, side, body, O, least):
+        """Out of the body itself, with what is worn over it: the middle of the band and both its edges."""
+        q = np.concatenate([p, p + side, p - side]) - O
+        f, g = near_body(body, q, reach=least + 0.03)
+        d = (np.clip(least - f, 0, 0.04)[:, None] * g).reshape(3, -1, 3)
+        return p + np.take_along_axis(d, np.linalg.norm(d, axis=2).argmax(0)[None, :, None], 0)[0]
+
+    def flesh_of(i):
+        B, O = poses[i]
+        return flesh(whole_(B, rest), STRONG, rest), (np.asarray(O, float) - [0, FLOOR, 0]) / S
+
     r, up, balls, knot, away = neck(0)
     x = np.array([knot + away * 0.05 * min(i, 3) - np.array([0, LINK, 0]) * max(0, i - 2) for i in range(TAIL)])
     old = x.copy()
@@ -40,7 +56,7 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
     half = WIDE * np.interp(np.arange(TAIL), [0, 2, TAIL - 1], [0.50, 0.85, 1.15])[:, None] / 2
     prev = neck(0)
     for i in range(-45, len(poses)):
-        now = neck(max(0, i))
+        now, body = neck(max(0, i)), flesh_of(max(0, i))
         for j in range(n):
             f = (j + 1) / n
             t = (i + f) * dt
@@ -78,7 +94,8 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
                     k = deep.argmax(1)
                     i_ = np.arange(TAIL - 2)
                     x[2:] += d[i_, k] / np.maximum(L[i_, k], 1e-6)[:, None] * np.clip(deep[i_, k], 0, 0.03)[:, None]
-                x[:, 1] = np.maximum(x[:, 1], 0.022)
+            x[2:] = off(x[2:], side[2:] * half[2:], *body, DRESSED + FAT)
+            x[:, 1] = np.maximum(x[:, 1], 0.022)
         prev = now
         if i < 0:
             continue
@@ -97,6 +114,7 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
             if x[k, 1] < 0.06:                                            # lying on the ground it lies flat
                 s = unit(s * [1, 0.15, 1] + 1e-6)
             side[k] = unit(side[k] * 0.72 + s * 0.28)
+        y[2:] = off(y[2:], side[2:] * half[2:], *body, DRESSED + FAT)
         P = np.concatenate([r, y])
         E = np.concatenate([np.tile(up, (RING, 1)) * 0.040, side * half])
         out[i, :, :3], out[i, :, 3:] = (P + E) * S + [0, FLOOR, 0], (P - E) * S + [0, FLOOR, 0]

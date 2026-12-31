@@ -4,11 +4,13 @@ from memory: a spark, a few pieces that fall, half, whole.
 run.sh book.py [ground] [tome] [sun] [film] [bodies] [check]"""
 import sys
 from sculpt import *
+from student import bare, bind, dressed
 from leap import Leap, Poses, UP, DOWN, ZERO, put as place_, smooth
 from scipy.spatial.transform import Rotation, Slerp
 
 FPS, LOOP = 30, 7.6
 S, FLOOR = 0.575, 0.62
+NAME = {"a": "again", "b": "recall"}
 SPOT = {"a": (-0.53, 0.70), "b": (0.51, 0.70)}
 SUN = {"a": v3(-0.52, 2.17, 0.88), "b": v3(0.49, 2.23, 0.88)}
 BW, BH, TH = 0.30, 0.40, 0.030           # a page, and half the thickness of the shut book: a great old volume
@@ -421,11 +423,6 @@ class Recall(Reader):
         return q
 
 
-def bind():
-    from moon import bind as b
-    return b()
-
-
 def acted(kind, times):
     from clear import clear
     from scarf import scarf
@@ -452,7 +449,7 @@ def acted(kind, times):
     else:
         breeze = lambda t: np.array([0.5, 0.15, 0.5]) + np.array([1.4, 0.9, 0.2]) * float(smooth((t - TRY2) / 1.0) * (1 - 0.55 * smooth((t - WHOLE - 1) / 2))) + np.array([2.6, 1.6, -0.5]) * gust(t, WHOLE + 0.2) + np.array([0, 1.6, 0.8]) * gust(t, B_SHUT + 0.12)
     cloth = scarf(list(zip(B, O)), S, FLOOR, 1 / FPS, LOOP, breeze, seed=5 + (kind == "a"))
-    M = moon.play(P, O, times, bind(), B)
+    M, much = moon.play(P, O, times, B, "book-" + NAME[kind], dressed, S)
     # the hands were laid on the book; where an arm is too short or late, the book comes to the hands
     book, gap, want, off, hold = [], [], [], [], []
     for i, t in enumerate(times):
@@ -468,15 +465,15 @@ def acted(kind, times):
         book.append(np.concatenate([F.ravel(), [o]]))
         gap += [(round(float(np.linalg.norm(at[s] - off[i])) * 1000), round(float(t), 2), s) for s, x in zip("lr", w) if x > 0.98]
     print(kind, "book moved to the hands by at most, mm (life size)", round(float(np.linalg.norm(off, axis=1).max()) * 1000), "hands off it by over 25:", len([g for g in gap if g[0] > 25]), sorted(gap)[::-1][:6], flush=True)
-    return M, cloth, np.array(book, np.float32), who.hits
+    return M, much, cloth, np.array(book, np.float32), who.hits
 
 
 def film():
     from concurrent.futures import ProcessPoolExecutor
     times = np.arange(int((END + LOOP) * FPS) + 3) / FPS
     with ProcessPoolExecutor(2) as pool:
-        (am, ac, ab, ah), (bm, bc, bb, bh) = pool.map(acted, ("a", "b"), (times, times))
-    write("book-film", again=am, recall=bm, cloth_a=ac, cloth_b=bc, book_a=ab, book_b=bb, end=np.array([END, LOOP]), hits=np.array(sorted(ah + bh)),
+        (am, aw, ac, ab, ah), (bm, bw, bc, bb, bh) = pool.map(acted, ("a", "b"), (times, times))
+    write("book-film", again=am, recall=bm, soft_again=aw, soft_recall=bw, cloth_a=ac, cloth_b=bc, book_a=ab, book_b=bb, end=np.array([END, LOOP]), hits=np.array(sorted(ah + bh)),
           a_open=np.array(A_OPEN), a_shut=np.array(A_SHUT), beats=np.array([B_SHUT, PEEK, NO, DOWN_, SPARK, TRY1, FALL, TRY2, HALF, KNEEL, PUSH, WHOLE, DROP]),
           suns=np.stack([SUN["a"], SUN["b"]]), mids=np.load(os.path.join(OUT, "book-mids.npy")), size=np.array([BW, BH, TH, S, FLOOR]))
 
@@ -492,6 +489,5 @@ if __name__ == "__main__":
     if "film" in what:
         film()
     if "bodies" in what:
-        b = bind()
-        cast("book-again", student(b, "flat", "flat", seed=6), 0.0066, S, v3(0, 0, 0), 0.001)
-        cast("book-recall", student(b, "flat", "flat", seed=3), 0.0066, S, v3(0, 0, 0), 0.001)
+        bare("book-again", bind(), S, seed=6)
+        bare("book-recall", bind(), S, seed=3)

@@ -32,7 +32,7 @@ import { BEHIND, MIDDLE, OPENING, emerge, swell, window_, type Framed } from "..
 import { canvasShape } from "../still";
 import { MADE, V, type Made, type Reel } from "./kit";
 import { FRAG } from "./paint";
-import { film, shape, type Soft } from "./shapes";
+import { film, gives, shape, type Soft } from "./shapes";
 
 type Uniforms = Record<string, IUniform>;
 /** What of a sculpture's light the hall has to know too (paint.ts): its glow, the painting's light, where it stands. */
@@ -255,24 +255,23 @@ export class Stage {
   ) {
     const bones = { value: new Float32Array(count * 12) };
     const soft = geometry.userData.soft as Soft | undefined;
-    const much = { value: new Float32Array((soft?.many ?? 0) * 8) };
+    const much = { value: new Float32Array((soft?.once ?? 0) * 8) };
+    const pick = { value: new Int32Array(soft?.once ?? 0) };
     const m = this.put(geometry, kind, {
       own: {
         uBones: bones,
         ...(soft && {
           tSoft: { value: soft.picture },
           uSoft: much,
+          uPick: pick,
           uRows: { value: soft.picture.image.height / soft.many / 2 },
         }),
         ...own,
       },
-      defines: { SKIN: "", BONES: count * 3, ...(soft && { SOFT: soft.many }), ...defines },
+      defines: { SKIN: "", BONES: count * 3, ...(soft && { SOFT: soft.once }), ...defines },
     });
     m.userData.bones = bones.value;
-    m.userData.gives = (each: ArrayLike<number>) => {
-      for (let i = 0; i < much.value.length; i++)
-        much.value[i] = soft!.reach[i] * (each[i >> 3] ?? 0);
-    };
+    m.userData.gives = (each: ArrayLike<number>) => gives(soft!, each, pick.value, much.value);
     return m;
   }
 

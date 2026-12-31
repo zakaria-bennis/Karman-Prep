@@ -397,12 +397,18 @@ void main() {
   base *= mix(0.30, 1.12, smoothstep(0.10, 0.90, dent * 0.6 + ao * 0.5)) * (0.86 + 0.28 * rough3(vRest * vec3(160.0, 60.0, 160.0)));
   { float gold_ = smoothstep(0.30, 0.70, vTone.z);
 #ifdef TRIM
+    /* a light weave: every fold it falls into shows, and the ridge of it catches the light */
+#if TRIM == 1
+    base *= mix(0.42, 1.16, smoothstep(0.36, 0.80, dent));
+#else
+    base *= mix(vec3(0.80, 0.77, 0.73), vec3(1.04), smoothstep(0.30, 0.75, dent)); /* white cloth is never black in its folds */
+#endif
     /* the batter's: a hem of gold at his sleeves and his neck, a band round each sock, a stripe down each leg; in meters, from where he was cast */
     vec4 c_ = vec4(abs(vRest.x), vRest.yz, 1.0); float g_;
 #if TRIM == 1
     float down_ = dot(uTrim[0], c_), shin_ = dot(uTrim[1], c_), up_ = dot(uTrim[6], c_), z_ = dot(uTrim[7], c_);
-    float neck_ = max((length(vec2(c_.x / 0.0702, (z_ - 0.010) / 0.082)) - 1.0) * 0.085, (0.296 - 0.5 * z_ - up_) * 0.9);
-    g_ = max(min(0.007 - neck_, min(up_ - 0.18, 0.12 - down_)), max(min(up_ + 0.2, min(down_ - 0.184, c_.x - 0.23)), min(-0.2 - up_, 0.024 - abs(shin_ + 0.270))));
+    float neck_ = max(length(vec2(c_.x / 0.78, z_ + 0.012)) - 0.125, (0.354 - 0.38 * z_ + 3.6 * c_.x * c_.x - up_) * 0.9);
+    g_ = max(min(0.012 - neck_, min(up_ - 0.18, 0.12 - down_)), max(min(up_ + 0.2, min(down_ - 0.212, c_.x - 0.23)), min(-0.2 - up_, 0.024 - abs(shin_ + 0.270))));
 #else
     float low_ = smoothstep(0.02, -0.02, dot(uTrim[1], c_)), z_ = mix(dot(uTrim[2], c_), dot(uTrim[3], c_), low_), x_ = mix(dot(uTrim[4], c_), dot(uTrim[5], c_), low_);
     g_ = min(0.0085 - abs(z_ + 0.004), x_ - 0.02);

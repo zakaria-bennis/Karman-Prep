@@ -7,7 +7,8 @@ His own meters: x to the pitcher, y up from the ground, z to the plate. The hall
 one, inside the painting."""
 import sys
 from sculpt import *
-from batter import BAT, HARD, bat, bind, cast_, trim, wear
+from batter import BAT, HARD, SOFT, STRONG, bat, bind, cast_, trim
+from dress import wear
 from person import deltas, whole_
 from wear import closes
 
@@ -173,7 +174,7 @@ def film():
     k1, k2 = fewer(times, look, 0.010, 6), fewer(times, np.array([ends(B) for B in theirs]), 0.030, 8)
     print(len(times), "pictures, kept", len(k1), "of him,", len(k2), "of the other")
     D = deltas([whole_(his[i], rest) for i in k1], rest)
-    worn_ = wear(b, D, times[k1], S, again=[a[6:] for a in sys.argv if a.startswith("again:")])
+    worn_ = wear(SOFT, "bat", STRONG, b, D, times[k1], S, again=[a[6:] for a in sys.argv if a.startswith("again:")])
     worn_ = {k: closes(a, times[k1], END) for k, a in worn_.items()}
     write("bat-film", trim=trim(b, S), his=played(D, frame(HE / S, TURN)), **{f"soft_{k}": a for k, a in worn_.items()}, bat=w[k1], when=times[k1][:, None], pitcher=played(deltas([whole_(theirs[i], rest) for i in k2], rest), frame(MOUND / S)), when2=times[k2][:, None],
           ways=np.array([f["way"] for f in flights], float), flights=np.array([[f["kind"], f["t0"], f["t1"]] for f in flights]),

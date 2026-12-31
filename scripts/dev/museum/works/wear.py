@@ -2,8 +2,8 @@
 
 A garment is the body's own field, a little larger, cut off along its hems: one sheet of cloth. It is then worn through the whole film: every point has a
 weight, the cloth hardly stretches, bends easily, lies on the muscles of that moment and never goes into them. What is left over after the bones have
-done their part is kept as a few shapes and how much of each there is in every picture (`few`), which the page adds before it bends the points
-(form.js, SOFT). A body's own muscles are kept the same way (`bulges`)."""
+done their part is kept as moments of the film, folds and all, and the page glides from one to the next before it bends the points (`moments`; form.js,
+SOFT). A body's own muscles (`bulges`) move alike every time: of them a few shapes are kept, and how much of each there is in every picture (`few`)."""
 import numba as nb
 import scipy.sparse as sp
 from scipy.spatial import cKDTree
@@ -289,6 +289,60 @@ def few(P, N, C, k):
     print(f"      {k} shapes: off by {1000 * off.mean():.1f} mm, {1000 * np.quantile(off, 0.99):.1f} at worst but one in a hundred, {1000 * off.max():.0f} at worst", flush=True)
     B = B.reshape(k, m, 7) / [1, 1, 1, 0.012, 0.012, 0.012, 0.004]
     return B, amount
+
+
+@nb.njit(cache=True, fastmath=True)
+def _way(xx, D, G, far):
+    """The cheapest way through the film that goes straight from one kept moment to another, at most `far` pictures at a time."""
+    n, M = D.shape
+    best, from_t, from_k = np.full((n, M), 1e30), np.zeros((n, M), np.int64), np.zeros((n, M), np.int64)
+    for a in range(M):
+        best[0, a] = xx[0] - 2 * D[0, a] + G[a, a]
+    for t2 in range(1, n):
+        for l in range(1, min(far, t2) + 1):
+            t1 = t2 - l
+            s0 = s1 = s2 = s3 = 0.0
+            A, B = np.zeros(M), np.zeros(M)
+            for t in range(t1 + 1, t2 + 1):
+                u = (t - t1) / l
+                s0 += xx[t]; s1 += (1 - u) ** 2; s2 += u * u; s3 += 2 * u * (1 - u)
+                for a in range(M):
+                    A[a] -= 2 * (1 - u) * D[t, a]; B[a] -= 2 * u * D[t, a]
+            for a in range(M):
+                c0 = best[t1, a] + s0 + A[a] + s1 * G[a, a]
+                for b in range(M):
+                    c = c0 + B[b] + s2 * G[b, b] + s3 * G[a, b]
+                    if c < best[t2, b]:
+                        best[t2, b], from_t[t2, b], from_k[t2, b] = c, t1, a
+    return best, from_t, from_k
+
+
+def moments(P, N, C, k, far=24):
+    """As `few`, but for cloth, whose folds are never twice the same: a sum of shapes would iron them out. Keeps k whole moments of the film, and in every
+    picture two of them, the one it comes from and the one it goes to."""
+    n, m = P.shape[:2]
+    big = np.concatenate([P, N * 0.02, C[:, :, None] * 0.004], 2).reshape(n, -1).astype(np.float32)
+    Q = (big @ big.T).astype(float)
+    xx = np.diag(Q).copy()
+    d = np.maximum(xx[:, None] + xx[None] - 2 * Q, 0)
+    ids = [int(d.sum(0).argmin())]
+    left = d[ids[0]].copy()
+    while len(ids) < k:                                         # each time the one that is of most use to all the others
+        ids.append(int(np.maximum(left[None] - d, 0).sum(1).argmax()))
+        left = np.minimum(left, d[ids[-1]])
+    best, from_t, from_k = _way(xx, Q[:, ids], Q[np.ix_(ids, ids)], far)
+    amount, t, b = np.zeros((n, k)), n - 1, int(best[-1].argmin())
+    while t > 0:
+        t1, a = int(from_t[t, b]), int(from_k[t, b])
+        at = np.arange(t1, t + 1)
+        u = (at - t1) / (t - t1)
+        amount[at] = 0
+        amount[at, a] += 1 - u
+        amount[at, b] += u
+        t, b = t1, a
+    off = np.linalg.norm(((amount @ big[ids].astype(float)) - big).reshape(n, m, 7)[:, :, :3], axis=2)
+    print(f"      {k} moments: off by {1000 * off.mean():.1f} mm, {1000 * np.quantile(off, 0.99):.1f} at worst but one in a hundred", flush=True)
+    return np.concatenate([P[ids], N[ids], C[ids][:, :, None]], 2), amount
 
 
 def closes(amount, times, end, over=0.5):

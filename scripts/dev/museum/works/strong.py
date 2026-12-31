@@ -1,18 +1,19 @@
-"""The one who does the work (spotter.py), after his film is known: his muscles strung anew in every pose, and trunks that are cut, hung and folded as cloth.
-His bones carry him as before; what they cannot do is kept as a few shapes and how much of each there is in every picture (wear.py).
-Parts: [cut] the trunks as they are cast   [move] the film   [hang] the film, but his muscles as before   [keep] what was found before, once more. `cut` wants forms.py body, `move` wants spotter.py film."""
+"""The two lifters (spotter.py), after their film is known: their muscles strung anew in every pose, and trunks that are cut, hung and folded as cloth.
+Their bones carry them as before; what those cannot do is kept as a few shapes and moments, the same for both, and how much of each there is in every
+picture (wear.py): both are cast from one body, one after the other in one long film.
+Parts: [cut] the trunks as they are cast   [move] the film   [hang] the film, but their muscles as before   [keep] what was found before, once more. `cut` wants forms.py body, `move` wants spotter.py film."""
 import sys
 from acts import END, FPS
-from batter import Cast
+from dress import Cast
 from forms import *
 from spotter import FULL, LB, rigged
 import scipy.sparse as sp
 from person import carried
-from wear import before_bones, bulges, closes, deep, few, lips, near_body, rims, seams, threads, worn
+from wear import before_bones, bulges, closes, deep, few, moments, lips, near_body, rims, seams, threads, worn
 
 LONG_, HEM = 0.235, 0.0075
 SLACK = 0.72                                                          # of what he loses, his trunks lose this much
-FLESH, CLOTH = 12, 14                                                 # shapes
+FLESH, CLOTH = 16, 72                                                 # shapes, and moments
 
 
 class Him(Cast):
@@ -114,19 +115,21 @@ def save_trunks(q, T2, ids, shown, more=None):
 
 # ---------------------------------------------------------------- the film
 def told():
-    """His bones in every picture, and how strong he is in it (kept beside them, as one more bone that only moves)."""
+    """The bones of the first in every picture and then of the second, and how much each has wasted away (kept beside them, as one more bone that only moves)."""
     f = np.load(os.path.join(OUT, "spotter-film.npz"))
     f = {k: f[k] for k in f.files}
     D = []
-    for i in range(len(f["rot"])):
-        M = rigged(f, i, 1)
-        D.append([M[n][:3] for n in NAMES] + [np.concatenate([np.eye(3), [[-f["full"][i, 1, 0]], [0], [0]]], 1)])
-    return np.array(D), f["full"][:, 1, 0]
+    full = f["full"].mean(2).T
+    for w in (0, 1):
+        for i in range(len(f["rot"])):
+            M = rigged(f, i, w)
+            D.append([M[n][:3] for n in NAMES] + [np.concatenate([np.eye(3), [[-full[w, i]], [0], [0]]], 1)])
+    return np.array(D), full.ravel()
 
 
 def body(d):
     B = {n: np.vstack([d[i], [0, 0, 0, 1]]) @ HOME[n] for i, n in enumerate(NAMES)}
-    return Body(B, max(0.62, 1 + d[-1][0, 3]), False).parts             # below that his ribs would show, and he has them from his cast
+    return Body(B, max(0.0, 1 + d[-1][0, 3]), False).parts
 
 
 HOME = {}
@@ -175,13 +178,14 @@ def move(procs=4, muscles=True):
     from concurrent.futures import ProcessPoolExecutor
     from scipy.interpolate import interp1d
     D, slim = told()
-    n, times = len(D), np.arange(len(D)) / FPS
+    n = len(D) // 2
+    times = np.arange(n) / FPS
     # muscles change slowly: a third of the pictures will do, but every one where he goes down and up
     some = np.unique(np.concatenate([np.arange(0, n, 6), np.flatnonzero((times > 19.8) & (times < 26.2))[::2], [n - 1]]))
-    cloth = np.arange(n)
+    some = np.concatenate([some, some + n])
     with ProcessPoolExecutor(procs) as pool:
         step = 1 + n // (procs * 2)
-        hung = [pool.submit(_hung, (D, times, a, min(a + step, n))) for a in range(0, n, step)]
+        hung = [pool.submit(_hung, (D[w * n:(w + 1) * n], times, a, min(a + step, n))) for w in (0, 1) for a in range(0, n, step)]
         full = [] if not muscles else [pool.submit(_swells, (D[some[a:a + 12]], slim[some[a:a + 12]], a)) for a in range(0, len(some), 12)]
         X = np.concatenate([h.result()[1] for h in hung])
         Y = np.concatenate([h.result()[1] for h in full]) if muscles else np.load(os.path.join(TEX, "strong.npz"))["Y"]
@@ -220,9 +224,9 @@ def keep(X, Y, some, D, slim):
     N0, C0 = shown(q["V"])[1:]
     P, N, C = [np.array(a, np.float32) for a in zip(*[shown(x) for x in X])]
     dP, dN = before_bones(P, N, D, J, W, base + q["slim"][ids] * slim[:, None, None], N0)
-    S_, cloth = few(dP, dN, C - C0, CLOTH)
-    part = lambda S_: {f"soft{i}": (S_[i], "f4", 7) for i in range(len(S_))}
-    save_trunks(q, T2, ids, shown, part(S_))
+    S_, cloth = moments(dP, dN, C - C0, CLOTH)
+    part = lambda S_, kind="soft": {f"{kind}{i}": (S_[i], "f4", 7) for i in range(len(S_))}
+    save_trunks(q, T2, ids, shown, part(S_, "key"))
     d = _KEPT["d"]
     J, W, T = d["J"].astype(int), d["W"], d["T"]
     V = (d["V"] + d["D"] * slim[some][:, None, None]).astype(np.float32)
@@ -236,13 +240,15 @@ def keep(X, Y, some, D, slim):
         dP[i], dN[i] = a[0] * bare, b[0] * bare
     S_, flesh_ = few(dP, dN, np.zeros(dP.shape[:2], np.float32), FLESH)
     from scipy.interpolate import PchipInterpolator
-    flesh_ = PchipInterpolator(some / FPS, flesh_)(np.arange(len(D)) / FPS)
-    flesh_, cloth = [closes(a, np.arange(len(D)) / FPS, END) for a in (flesh_, cloth)]
+    n = len(D) // 2
+    times = np.arange(n) / FPS
+    flesh_ = np.concatenate([PchipInterpolator(times[some[some < n]], a)(times) for a in np.split(flesh_, 2)])
+    flesh_, cloth = [[closes(a, times, END).astype(np.float32) for a in np.split(x, 2)] for x in (flesh_, cloth)]
     # between his legs the skin is drawn up out of the way: the cloth goes straight across there, and nobody ever sees what is over it
     p, V = d["saved"].copy(), d["V"]
     p[:, 1] += 0.040 * sm((0.080 - np.abs(V[:, 0])) / 0.040) * sm((-0.040 - V[:, 1]) / 0.030) * sm((V[:, 1] + 0.190) / 0.030)
     save("spotter-body", p, d["N"], T, d["ao"], d["cav"], d["J"], d["W"], extra=d["chalk"], also=d["hair"], more=dict(slim=(d["D"], "f4", 3), lean=(d["lean"], "u1", 4)) | part(S_))
-    write("spotter-gives", body=flesh_.astype(np.float32), trunks=cloth.astype(np.float32))
+    write("spotter-gives", **{f"body{w}": flesh_[w] for w in (0, 1)}, **{f"trunks{w}": cloth[w] for w in (0, 1)})
 
 
 if __name__ == "__main__":

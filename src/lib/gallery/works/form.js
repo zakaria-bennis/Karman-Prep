@@ -23,9 +23,10 @@ attribute vec4 lean; /* where the point would be if he were thin, and which way 
 uniform float uFull[BONES / 3]; /* for each bone, how thin: below nought is stronger than he was cast */
 #endif
 #ifdef SOFT
-/* how it gives as it moves: folds of cloth, muscles that swell; SOFT shapes, each in two pictures (shapes.ts) */
+/* how it gives as it moves: folds of cloth, muscles that swell; SOFT shapes at a time, each in two pictures (shapes.ts) */
 uniform sampler2D tSoft;
 uniform vec4 uSoft[SOFT * 2];
+uniform int uPick[SOFT]; /* which ones */
 uniform int uRows;
 #endif
 #if defined(GROW) || defined(LEAF)
@@ -115,8 +116,8 @@ void main() {
   vec4 gives = vec4(0.0), turns = vec4(0.0);
   ivec2 on_ = ivec2(gl_VertexID % 1024, gl_VertexID / 1024);
   for (int i = 0; i < SOFT; i++) {
-    gives += (texelFetch(tSoft, on_ + ivec2(0, i * 2 * uRows), 0) - 128.0 / 255.0) * uSoft[i * 2];
-    turns += (texelFetch(tSoft, on_ + ivec2(0, (i * 2 + 1) * uRows), 0) - 128.0 / 255.0) * uSoft[i * 2 + 1];
+    gives += (texelFetch(tSoft, on_ + ivec2(0, uPick[i] * 2 * uRows), 0) - 128.0 / 255.0) * uSoft[i * 2];
+    turns += (texelFetch(tSoft, on_ + ivec2(0, (uPick[i] * 2 + 1) * uRows), 0) - 128.0 / 255.0) * uSoft[i * 2 + 1];
   }
   at.xyz += gives.xyz;
   n = normalize(n + turns.xyz);

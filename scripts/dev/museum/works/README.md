@@ -26,15 +26,18 @@ python scripts/dev/museum/works/book.py [parts]`. Without parts it makes all of 
 6. Measure where anything passes through anything, in every picture: `figure.mjs told <folder> <study> day hall`, then
    `clip.py <folder> <study>`. And whether bones keep their length and limbs their size: `steady.py <folder> <study> <parts>`.
 
-## A person, the new way (the batter, the right-hand lifter)
+## A person
 
 1. **Bones.** The poses stay as they are. `person.py` adds the bones a real joint has: half the bend of a knee lies before it and half behind it. No
    elbow or knee folds past 150 degrees (`sculpt.py`, `bend`).
 2. **Muscles** (`athlete.py`, `Body`). They are strung from bone to bone, get thicker as they get shorter, and so keep their size.
 3. **Cloth** (`wear.py`). A garment is cut a little larger than the body it is cast on, and then hung: threads that hardly stretch, weight, and the
    body of that very picture under it, for every picture of the film.
-4. **What the page gets.** Bones carry a point as before. What bones cannot do (a swell, a fold) is kept as at most 32 shapes and how much of each there
-   is in a picture (`few`). `form.js` adds them before the bones (`SOFT`); a phone takes the first ten.
+4. **What the page gets.** Bones carry a point as before. What bones cannot do is added before them (`form.js`, `SOFT`). Muscles move alike every time:
+   of them a few shapes are kept, and how much of each there is in a picture (`few`; a phone takes the first ten). Folds are never twice the same, and a
+   sum of shapes irons them out: of cloth, whole moments of the film are kept, and the page glides from one to the next (`moments`).
+5. **Who wears what.** `dress.py` casts the body and wears a kit of clothes through a film. `batter.py` is the kit of the two ball players, `student.py`
+   that of the bronze ones: hoodie or work shirt, jeans or dungarees, and what is hard of them. `strong.py` does the same for the two lifters.
 
-The dressing takes some minutes and is kept in `<folder>/tex`: `plate.py film again:shirt again:pants again:skin` and `strong.py keep` make the shapes
-anew without it.
+The dressing takes some minutes and is kept in `<folder>/tex`: `plate.py film again:shirt again:pants again:skin`, `book.py film again:book-again
+again:book-recall` and `strong.py keep` make the moments anew without it.

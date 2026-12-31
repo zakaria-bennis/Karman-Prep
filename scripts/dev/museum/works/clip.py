@@ -64,7 +64,8 @@ class Part:
         self.much = f.get("much")
         if self.much is not None:
             self.much = self.much.reshape(count, -1, 2, 4)
-            self.soft = (read(p["soft"], np.uint8).reshape(self.much.shape[1], 2, p["rows"] * 1024, 4)[:, :, :n].astype(np.float32) - 128) / 255
+            self.pick = f["pick"].reshape(count, -1).round().astype(int)
+            self.soft = (read(p["soft"], np.uint8).reshape(-1, 2, p["rows"] * 1024, 4)[:, :, :n].astype(np.float32) - 128) / 255
         used = np.unique(self.index)
         self.groups = {g: np.intersect1d(v, used) for g, v in self.groups.items()}
         rng = np.random.default_rng(1)
@@ -87,7 +88,7 @@ class Part:
         else:
             p, n = self.p[idx], self.n[idx]
             if self.much is not None:
-                gives = np.einsum("kcx,kcnx->cnx", self.much[f], self.soft[:, :, idx])
+                gives = np.einsum("kcx,kcnx->cnx", self.much[f], self.soft[self.pick[f]][:, :, idx])
                 p, n = p + gives[0, :, :3], n + gives[1, :, :3]
             if self.bones is not None:
                 if self.slim is not None:

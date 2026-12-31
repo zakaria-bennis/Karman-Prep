@@ -20,13 +20,34 @@ interface Shape {
   /** Name, how it is kept, numbers a point, and between what they lie. */
   parts: [string, "u1" | "oct" | "i2" | "i1", number, (Range | number[])?][];
 }
-/** How a thing gives as it moves: a few shapes that are added before its bones bend it (form.js, SOFT). */
+/** How a thing gives as it moves: shapes that are added before its bones bend it (form.js, SOFT). */
 export interface Soft {
   picture: DataTexture;
-  /** How many shapes. */
+  /** How many shapes, and how many of them at a time: all, or of the moments of a piece of cloth only those it is between. */
   many: number;
+  once: number;
   /** For each: how far it reaches, x y z and how deep in a fold; and how it turns, x y z and nothing. */
   reach: Float32Array;
+}
+/** So much of each shape: which ones they are, and how far they reach now. Of cloth the few largest, and those make one whole. */
+export function gives(soft: Soft, each: ArrayLike<number>, pick: Int32Array, much: Float32Array) {
+  let whole = 1;
+  if (pick.length === soft.many) pick.forEach((_, i) => (pick[i] = i));
+  else {
+    pick.fill(-1);
+    whole = 0;
+    for (let i = 0; i < pick.length; i++) {
+      let best = -1;
+      for (let k = 0; k < soft.many; k++)
+        if ((best < 0 || each[k] > each[best]) && !pick.includes(k)) best = k;
+      pick[i] = best;
+      whole += Math.max(1e-6, each[best]);
+    }
+  }
+  for (let i = 0; i < much.length; i++) {
+    const k = pick[i >> 3];
+    much[i] = (soft.reach[k * 8 + (i & 7)] * (each[k] ?? 0)) / whole;
+  }
 }
 /** Points in a row of that picture. */
 const ROW = 1024;
@@ -77,7 +98,7 @@ export async function shape(name: string, signal: AbortSignal): Promise<BufferGe
   const reach = new Float32Array(folds.length * 8);
   for (const [what, kind, size, range] of parts) {
     if (kind === "i1") {
-      const k = +what.slice(4);
+      const k = +what.replace(/^\D+/, "");
       (range as number[]).forEach((most, c) => {
         /* x y z, the turn's x y z, the fold: the fold goes fourth */
         const to = c < 3 ? c : c < 6 ? c + 1 : 3;
@@ -120,7 +141,8 @@ export async function shape(name: string, signal: AbortSignal): Promise<BufferGe
     const picture = new DataTexture(soft, ROW, rows * folds.length * 2);
     picture.needsUpdate = true;
     g.addEventListener("dispose", () => picture.dispose());
-    g.userData.soft = { picture, many: folds.length, reach } satisfies Soft;
+    const once = folds[0][0].startsWith("key") ? Math.min(4, folds.length) : folds.length;
+    g.userData.soft = { picture, many: folds.length, once, reach } satisfies Soft;
   }
   return g;
 }

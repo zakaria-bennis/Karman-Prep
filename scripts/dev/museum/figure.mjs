@@ -128,6 +128,7 @@ if (what === "told") {
         grow: [],
         full: [],
         much: [],
+        pick: [],
         position: [],
       }));
       for (let f = 0; f < count; f++) {
@@ -140,7 +141,10 @@ if (what === "told") {
           if (u.uBones) for (const v of u.uBones.value) k.bones.push(v);
           if (u.uGrow) k.grow.push(u.uGrow.value);
           if (u.uFull) for (const v of u.uFull.value) k.full.push(v);
-          if (u.uSoft) for (const v of u.uSoft.value) k.much.push(v);
+          if (u.uSoft) {
+            for (const v of u.uSoft.value) k.much.push(v);
+            k.pick.push(...u.uPick.value);
+          }
           if (parts[i].anew)
             for (const v of m.geometry.attributes.position.array) k.position.push(v);
         });

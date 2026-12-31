@@ -123,10 +123,11 @@ function film(name, head, part) {
   return save(name, h, blobs);
 }
 
-/** How a thing gives as it moves (wear.py): a few shapes, the first ones the largest. Eight bits are plenty, and a small shape
+/** How a thing gives as it moves (wear.py): moments of cloth (key), of which a phone needs all; or a few shapes (soft), the first ones the largest. Eight bits are plenty, and a small shape
  *  needs fewer: nothing finer than FEEL is kept (three of place, three of which way it faces, one of how deep in a fold). */
 const FEEL = [0.0003, 0.0003, 0.0003, 0.024, 0.024, 0.024, 0.03];
 const SOFT = { "": 32, "-s": 10 };
+const GIVES = /^(soft|key)\d/;
 function soft(n, a, size) {
   const most = Array.from({ length: size }, (_, c) => {
     let m = 1e-9;
@@ -153,7 +154,7 @@ function simpler(raw, n, most, bends) {
     : raw.position.a;
   /* and where it folds as it moves, however smooth it was cast */
   const folds = Object.keys(raw)
-    .filter((k) => k.startsWith("soft"))
+    .filter((k) => GIVES.test(k))
     .slice(0, 8);
   const wide = 7 + 3 * folds.length;
   const near = new Float32Array(n * wide);
@@ -227,7 +228,7 @@ function shape(name, { index, n, parts }) {
       const f = Array.from({ length: n }, (_, i) => folded(...a.subarray(i * 3, i * 3 + 3)));
       for (const c of [0, 1]) blobs.push(steps(n, (i) => f[i][c]));
       h.parts.push([k, "oct", 3]);
-    } else if (k.startsWith("soft")) {
+    } else if (GIVES.test(k)) {
       const [out, most] = soft(n, a, size);
       blobs.push(out);
       h.parts.push([k, "i1", size, most]);
