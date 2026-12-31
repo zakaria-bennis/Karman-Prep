@@ -16,7 +16,7 @@ export interface Session {
   day: string;
   time: string;
 }
-const named = (first: string | null, rest: string) =>
+export const named = (first: string | null, rest: string) =>
   first ? `${first}, ${rest}` : rest.charAt(0).toUpperCase() + rest.slice(1);
 
 // ---------- starting ----------
