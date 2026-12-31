@@ -299,6 +299,11 @@
 .ks.lit .ob-moment ~ .ob-fix::before {
   inset: -22px -46px;
 }
+/* a line, not a button: its mist is wide and thin, so no edge of it shows on the snow */
+.ks.lit .ob-moment ~ .ob-others::before {
+  inset: -40px -110px;
+  opacity: 0.6;
+}
 /* the dusk's own snow is brighter than the day's rock is dark, so less mist is enough */
 .ks.lit[data-mode="dark"] .ob-moment::before {
   background: radial-gradient(

@@ -183,8 +183,13 @@ export function AskToDelete({ email }: { email: string }) {
       </p>
       <div className={settings.wide}>
         <Row name={CONTACT.support}>
-          <button type="button" className={kit.quiet} onClick={() => void copy()}>
-            Copy address
+          <button
+            type="button"
+            className={kit.quiet}
+            aria-label="Copy the address"
+            onClick={() => void copy()}
+          >
+            Copy
           </button>
         </Row>
         {said && <Say tone={said.tone}>{said.text}</Say>}

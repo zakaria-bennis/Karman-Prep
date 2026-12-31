@@ -115,10 +115,10 @@ describe("Delete my account", () => {
     const write = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("no"));
     clipboard(write);
     open();
-    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy the address" }));
     expect(await screen.findByText("Address copied.")).toBeTruthy();
     expect(write).toHaveBeenCalledWith(CONTACT.support);
-    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy the address" }));
     expect(await screen.findByText(/^Copy didn't work\./)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep my account" }));
     expect(screen.queryByText(CONTACT.support)).toBeNull();

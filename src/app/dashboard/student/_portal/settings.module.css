@@ -787,6 +787,11 @@
   padding: 0 0 12px;
 }
 
+/* under a field and its button: clear of the line between them */
+.inline + .pair {
+  padding-top: 12px;
+}
+
 .pair > * {
   flex: 1 1 120px;
 }

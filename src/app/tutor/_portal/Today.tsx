@@ -242,11 +242,13 @@ export default function Today({ onGo }: { onGo: Go }) {
               }
             />
           )}
-          <Slipping
-            of={data.students.filter((x) => x.slip)}
-            now={minute}
-            onOpen={(student) => onGo({ student })}
-          />
+          {!planOff(data) && (
+            <Slipping
+              of={data.students.filter((x) => x.slip)}
+              now={minute}
+              onOpen={(student) => onGo({ student })}
+            />
+          )}
         </section>
 
         <section className={`${glass} ${s.panel} ${s.sessions}`} aria-labelledby="sessions">
