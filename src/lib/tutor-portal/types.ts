@@ -33,6 +33,9 @@ export interface RosterStudent {
   flags: number;
   homeworkOpen: number;
   homeworkLate: number;
+  /** Whether they have homework now. "off": none is set for them, since they are paused, refunded, away or
+   *  finished (homework-list.ts). */
+  homework: "none" | "has" | "off";
   slip: Slip;
   /** The day that began, when it has one. */
   slipFrom: string | null;

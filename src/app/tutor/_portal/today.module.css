@@ -220,13 +220,6 @@
   text-underline-offset: 4px;
 }
 
-/* how many wait behind the homework offered */
-.more {
-  padding: 4px 10px;
-  font-size: 13px;
-  font-weight: 500;
-}
-
 .slips {
   display: grid;
   gap: 4px;
@@ -602,17 +595,14 @@
 
 @media (max-width: 619px) {
   /* the words keep the row's width; the buttons sit under them, at the right */
-  .today .task[data-two],
   .today .task[data-task="fix"] {
     flex-wrap: wrap;
   }
 
-  .today .task[data-two] > span,
   .today .task[data-task="fix"] > span {
     flex: 1 1 calc(100% - 60px);
   }
 
-  .today .task[data-two] .taskGo,
   .today .task[data-task="fix"] .taskGo {
     margin-left: auto;
   }

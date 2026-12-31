@@ -5,17 +5,26 @@ import "server-only";
  */
 import { adb, DAY, fullName, rows } from "./db";
 
-export type AlertKind = "sale" | "refund" | "failed" | "installment";
+export type AlertKind = "sale" | "refund" | "failed" | "installment" | "action" | "note";
+
+/** Alerts that only tell him something. A type that is in none of these lists asks him to act: a new
+ *  one is never quietly filed away. */
+const NOTES = new Set(["late-cancel", "late-move"]);
 
 /** What kind of thing an alert is: a failed installment or bank payment, and a purchase whose payment
- *  went back or is disputed, read as failed. */
-export function alertKind(type: string, subject: string): AlertKind {
+ *  went back or is disputed, read as failed; one that he settles by hand is an action. */
+export function alertKind(type: string, subject: string, lines: readonly string[] = []): AlertKind {
   if (type === "sale") return "sale";
-  if (type === "refund") return "refund";
-  if (type === "dispute") return /settled/.test(subject) ? "installment" : "failed";
-  if (type === "bank-failed" || type === "given-back" || /fail|paused/i.test(subject))
-    return "failed";
-  return "installment";
+  // a refund that left sessions booked: he asks the tutor to cancel them
+  if (type === "refund")
+    return lines.some((l) => /sessions are still booked/i.test(l)) ? "action" : "refund";
+  if (type === "dispute") return /settled/i.test(subject) ? "installment" : "failed";
+  if (type === "bank-failed" || type === "given-back") return "failed";
+  if (type === "installment") return /fail|paused/i.test(subject) ? "failed" : "installment";
+  if (type === "installments-kept") return "installment";
+  if (type === "account-deleted")
+    return lines.some((l) => /for you to decide/i.test(l)) ? "action" : "note";
+  return NOTES.has(type) ? "note" : "action";
 }
 
 /** A lead's source in plain words. */

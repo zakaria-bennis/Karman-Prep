@@ -129,12 +129,14 @@ export default function Account({
               <SkySwitch dark={dark} onDark={onDark} />
             </Row>
             {/* what a phone's bar has no room for */}
-            {(staff ? (["pay"] as const) : (["homework", "code"] as const)).map((page) => (
-              <button key={page} type="button" className={s.to} onClick={() => onGo({ page })}>
-                <b>{{ pay: "Pay", homework: "Homework", code: "Code" }[page]}</b>
-                <Chev />
-              </button>
-            ))}
+            {(staff ? (["homework", "pay"] as const) : (["homework", "code"] as const)).map(
+              (page) => (
+                <button key={page} type="button" className={s.to} onClick={() => onGo({ page })}>
+                  <b>{{ pay: "Pay", homework: "Homework", code: "Code" }[page]}</b>
+                  <Chev />
+                </button>
+              )
+            )}
             {onTour && (
               <button type="button" className={s.to} onClick={onTour}>
                 <b>Take the tour</b>
