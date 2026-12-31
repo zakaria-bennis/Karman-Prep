@@ -319,13 +319,15 @@ describe.skipIf(!m.local)("against a real database", () => {
       phone: "(512) 555-0142",
       zone: "America/New_York",
       plan: null,
-      userId: null,
+      by: null,
     };
     const made = await bookCall(dana, at);
-    if (made === "taken") throw new Error("taken");
+    if (typeof made === "string") throw new Error(made);
     expect(await bookCall({ ...dana, email: "sam@example.com", phone: "(512) 555-0143" }, at)).toBe(
       "taken"
     );
+    // asked again by somebody not signed in: the call that is there stays as it is
+    expect(await bookCall(dana, later)).toBe("held");
     expect(await takenTimes()).toEqual([at]);
     expect(await callByKey(made.key)).toMatchObject({ at, zone: "America/New_York" });
     expect(await changeCall(made.key, later)).toMatchObject({ at: later });
@@ -369,11 +371,11 @@ describe.skipIf(!m.local)("against a real database", () => {
         phone: "(512) 555-0142",
         zone: "America/New_York",
         plan: "Private 20",
-        userId: dana.id,
+        by: { userId: dana.id, emails: [dana.email] },
       },
       at
     );
-    if (made === "taken") throw new Error("taken");
+    if (typeof made === "string") throw new Error(made);
     const theirs = (await parentWait(dana, null)).wait!;
     expect(theirs).toMatchObject({ pick: false, mine: true });
     expect(theirs.line).toMatch(
@@ -388,8 +390,8 @@ describe.skipIf(!m.local)("against a real database", () => {
     expect(hers).toMatchObject({ pick: false, mine: false });
     expect(hers.line).toBe(theirs.line!.replace("shoot you", "shoot your parent"));
     // moved and cancelled from the portal, by the account it belongs to and no other
-    expect(await changeCall({ userId: kid.id }, null)).toBe("gone");
-    expect(await changeCall({ userId: dana.id }, null)).toMatchObject({ at });
+    expect(await changeCall({ userId: kid.id, emails: [kid.email] }, null)).toBe("gone");
+    expect(await changeCall({ userId: dana.id, emails: [dana.email] }, null)).toMatchObject({ at });
     expect((await parentWait(dana, null)).wait).toMatchObject({ pick: true });
     // a tutor ends it
     const tutor = await user("tutor", "tutor", "Elena");
