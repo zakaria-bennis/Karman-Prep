@@ -397,6 +397,20 @@
     display: none;
   }
 }
+/* the narrowest phones: a narrower picture leaves the button its whole name inside the card */
+@media (max-width: 350px) {
+  .ks .ftc {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .ks .ftc > div {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 10px;
+  }
+  .ks.lit .ftc .btn {
+    padding-inline: 6px;
+    font-size: 15px;
+  }
+}
 /* the smallest phones: both tests still whole on the first screen (the questions answer the rest below) */
 @media (max-width: 640px) and (max-height: 600px) {
   .ks .ftc p span {

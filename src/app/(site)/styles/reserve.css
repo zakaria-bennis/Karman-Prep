@@ -193,6 +193,7 @@
   opacity: 0.88;
 }
 .ks .rs-form-msg {
+  scroll-margin: 90px 0 28px; /* brought into view when it appears: clear of the bar and the edge */
   margin: 0;
   text-align: center;
 }

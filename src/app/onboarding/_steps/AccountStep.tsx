@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { PASSWORD_RULES } from "@/components/auth/password-rules";
 import { PROVIDER_LOGO } from "@/components/auth/provider-logos";
 import { useAccountFlow } from "@/components/auth/use-account-flow";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { Guide } from "./Guide";
 import { Progress } from "./Parts";
 import { ACCOUNT_CALLBACK, ACCOUNT_SAVED, FINDER } from "./shared";
@@ -114,6 +115,7 @@ export function AccountStep({
               <p className="ob-or">{W.or}</p>
               <form
                 className="rs-start"
+                {...NEEDS_CODE}
                 noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -151,6 +153,7 @@ export function AccountStep({
           {stage === "password" && (
             <form
               className="rs-start"
+              {...NEEDS_CODE}
               noValidate
               onSubmit={(e) => {
                 e.preventDefault();
@@ -209,6 +212,7 @@ export function AccountStep({
           {stage === "code" && (
             <form
               className="rs-start"
+              {...NEEDS_CODE}
               noValidate
               onSubmit={(e) => {
                 e.preventDefault();
