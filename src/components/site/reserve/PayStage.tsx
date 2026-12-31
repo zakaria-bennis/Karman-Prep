@@ -38,6 +38,8 @@ type Actions = Extract<
 type Session = CheckoutNow;
 /** The order of the list: the card and the bank in sight, the rest under "More". */
 const ORDER = ["card", "us_bank_account", "klarna", "affirm", "cashapp", "amazon_pay"];
+/** The number as it is sent; "" when the one we have was left as it is (phoneHint). */
+const sent = (typed: string) => (typed ? dialPhone(typed) : "");
 /** How long the page waits on anything to do with the one-tap buttons (Stripe answering about them, or
  *  their own checkout opening) before it goes on without them: the card list works on its own. */
 const ONE_TAP_WAIT = 3500;
@@ -166,7 +168,7 @@ export default function PayStage(p: PayStageProps) {
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
   const finish = async (session: Session) => {
     const settled: Awaited<ReturnType<PayStageProps["settle"]>> = await p
-      .settle(session.id, dialPhone(typed.current.phone))
+      .settle(session.id, sent(typed.current.phone))
       .catch(() => ({ state: "paid", phone: "" }));
     track("form_step", { form: p.flow, step: "pay-page", kind: "next" });
     // the address now names the checkout that was paid (the one-tap buttons have their own), so
@@ -218,7 +220,7 @@ export default function PayStage(p: PayStageProps) {
     if (!p.payable) return true;
     const { phone: number, student: who } = typed.current;
     const open = await p
-      .payable({ student: p.student ? who : null, phone: dialPhone(number), zone: deviceZone() })
+      .payable({ student: p.student ? who : null, phone: sent(number), zone: deviceZone() })
       .catch(() => null);
     if (open === true) return true;
     if (open && typeof open === "object") {

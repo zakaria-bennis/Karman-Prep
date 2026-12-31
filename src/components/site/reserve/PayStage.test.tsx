@@ -339,3 +339,21 @@ it("asks for the student between the contact and the payment, and says plainly w
   fireEvent.click(screen.getByLabelText(PRIVATE_ORDER.who.whose.self));
   expect(container.querySelector("#co-student-name")).toBeNull();
 });
+
+it("a number that is only hinted at may be left alone: none is sent, and the payment goes on", async () => {
+  const confirm = vi.fn(async () => ({ type: "error", error: { message: "made up" } }));
+  const { actions } = openingCheckout(async () => ({
+    type: "success",
+    actions: { ...actions, confirm },
+  }));
+  const payable = vi.fn(async () => true);
+  vi.useFakeTimers();
+  const { container } = render(
+    <PayStage {...props} phone="" phoneHint="•••• 0142" payable={payable} />
+  );
+  await wait(4_000);
+  fireEvent.click(container.querySelector(".co-go")!);
+  await wait(0);
+  expect(payable).toHaveBeenCalledWith(expect.objectContaining({ phone: "" }));
+  expect(confirm).toHaveBeenCalledWith({ redirect: "if_required" });
+});

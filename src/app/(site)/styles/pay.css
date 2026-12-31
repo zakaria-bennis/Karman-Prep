@@ -511,6 +511,20 @@
   justify-content: center;
   width: 100%;
 }
+/* "Sign in with another account" stays on one line on the narrowest phone */
+@media (max-width: 480px) {
+  .ks .pp-paid button.pp-go {
+    padding-inline: 14px;
+    font-size: 18px;
+  }
+}
+/* a card alone on a page too short to scroll: with less motion the bar's wash (painted.css) lay over its title */
+.ks.lit:has(.pp-paid) .hd {
+  background: none;
+}
+.ks.lit:has(.pp-paid) .hd::before {
+  opacity: 0;
+}
 /* the payment did not load: Pay is off, and Try again under the message opens it anew */
 .ks .co-go:disabled {
   opacity: 0.5;
