@@ -7,17 +7,7 @@ import {
   actionOpenDailyTen,
   actionStartDiagnostic,
   actionStartPracticeSet,
-  actionStartTimeTrial,
 } from "@/app/learn/quiz-run-actions";
-import {
-  barLine,
-  formatClock,
-  trialLevel,
-  trialSeconds,
-  trialSectionTitle,
-  type TrialSection,
-  type TrialStart,
-} from "@/lib/student/time-trial";
 import { markBegun, wasBegun } from "@/components/level-check/ahead";
 import type { RunView } from "@/lib/assembler/run-types";
 import { FlowFrame, Message } from "./FlowFrame";
@@ -84,47 +74,6 @@ export function PracticeSetFlow({
         />
       )}
       againHref={`/learn/set/${encodeURIComponent(skillId)}?again=${Date.now()}`}
-    />
-  );
-}
-
-export function TimeTrialFlow({
-  user,
-  section,
-  start,
-  resumable,
-  exitHref,
-  shuffleSeed,
-}: {
-  user: ShellUser;
-  section: TrialSection;
-  start: TrialStart;
-  resumable: boolean;
-  exitHref: string;
-  shuffleSeed: string;
-}) {
-  const open = useCallback(() => actionStartTimeTrial({ section }), [section]);
-  const name = trialSectionTitle(section);
-  return (
-    <RunPlayer
-      user={user}
-      title="Time trial"
-      open={open}
-      shuffleSeed={shuffleSeed}
-      exitHref={exitHref}
-      againHref={`/learn/time-trial?section=${section}&again=${Date.now()}`}
-      intro={
-        resumable
-          ? undefined
-          : (begin, pending) => (
-              <Message
-                title={`${name}, Level ${trialLevel(start.multiplier)}`}
-                text={`One module against the clock: ${formatClock(trialSeconds(section, start.multiplier))} for the module. The clock starts when you do. At zero the round ends and scores what you answered. ${barLine(start.baseline)} Hold it and the next level is yours.`}
-                action={{ onClick: begin, label: pending ? "Loading" : "Start the round" }}
-                back={{ href: exitHref, label: "Back" }}
-              />
-            )
-      }
     />
   );
 }

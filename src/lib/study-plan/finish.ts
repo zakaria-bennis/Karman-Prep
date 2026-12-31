@@ -11,9 +11,11 @@ import { MOST_KEPT, type PlanTask, type StoredDay } from "./engine";
 export async function finishPlanTask(
   db: SupabaseClient,
   userId: string,
-  which: (task: PlanTask) => boolean
+  which: (task: PlanTask) => boolean,
+  /** The student's own (student/own-day.ts). */
+  zone: string
 ): Promise<boolean> {
-  const today = dayKey(Date.now());
+  const today = dayKey(Date.now(), zone);
   const { data } = await db
     .from("study_plan_days")
     .select("day, tasks")
@@ -46,9 +48,10 @@ export async function finishPlanTask(
 export async function finishAhead(
   db: SupabaseClient,
   userId: string,
-  { type, skillId, skills }: Pick<PlanTask, "type" | "skillId" | "skills">
+  { type, skillId, skills }: Pick<PlanTask, "type" | "skillId" | "skills">,
+  zone: string
 ): Promise<boolean> {
-  const day = dayKey(Date.now());
+  const day = dayKey(Date.now(), zone);
   const { data } = await db
     .from("study_plan_days")
     .select("tasks")

@@ -65,8 +65,8 @@ const idOf = (id: string | null) => (id ? currentSkillId(id) : null);
 const mostlyBlank = ({ answered, total }: PlanRunRow) =>
   answered != null && answered * 2 < (total ?? 0);
 
-/** The runs finished since `since`, newest first. */
-export const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] =>
+/** The runs finished since `since`, newest first, each on the student's own day (`zone`). */
+export const planRuns = (rows: readonly PlanRunRow[], since: string, zone?: string): PlanRun[] =>
   rows
     .filter(
       (r): r is PlanRunRow & { completed_at: string } =>
@@ -75,7 +75,7 @@ export const planRuns = (rows: readonly PlanRunRow[], since: string): PlanRun[] 
     .sort((a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at))
     .slice(0, 300)
     .map((r) => ({
-      day: dayKey(r.completed_at),
+      day: dayKey(r.completed_at, zone),
       mode: r.mode,
       skillId: idOf(r.skill ?? r.scope_skill),
       ...(r.trial && (r.skills ?? r.scope_skill)
@@ -147,12 +147,14 @@ export async function loadStudyPlan(
     beside?: Promise<(day: string) => number>;
     /** On Free since their school's time ended (plans/free-start.ts): the open days count from then. */
     freeFrom?: string;
+    /** The student's own time zone: a new list comes at their midnight (student/own-day.ts). Central without it. */
+    zone?: string;
   },
   reads: PlanReads,
   nowMs: number
 ): Promise<RealHomework> {
-  const today = dayKey(nowMs);
-  const { userId, satDate } = input;
+  const { userId, satDate, zone } = input;
+  const today = dayKey(nowMs, zone);
   const base = { classes: [], ...input.done, weeks: null, examOpensOn: null };
   try {
     const since = addDayKey(today, -LOOK_BACK_DAYS);
@@ -163,9 +165,9 @@ export async function loadStudyPlan(
       reads.guarantee,
       input.beside,
     ]);
-    const runs = planRuns(runRows, planSince(nowMs));
+    const runs = planRuns(runRows, planSince(nowMs), zone);
     const plan = account.study_plans;
-    const opened = input.opened ? dayKey(input.opened) : "";
+    const opened = input.opened ? dayKey(input.opened, zone) : "";
     const first = plan?.started_on ?? today;
     const startedOn = first > opened ? first : opened;
     const all = account.study_plan_days
@@ -220,7 +222,7 @@ export async function loadStudyPlan(
       // a lesson finished since midnight, before today had a list, is done on it
       const learned = new Set(
         (account.lesson_progress ?? [])
-          .filter((l) => l.done_at && dayKey(l.done_at) === today)
+          .filter((l) => l.done_at && dayKey(l.done_at, zone) === today)
           .map((l) => currentSkillId(l.lesson_id))
       );
       now = {
@@ -250,7 +252,7 @@ export async function loadStudyPlan(
       today
     );
     const days = [...earlier, shown];
-    const freeDay = input.freeFrom ? dayKey(input.freeFrom) : startedOn;
+    const freeDay = input.freeFrom ? dayKey(input.freeFrom, zone) : startedOn;
     const locked = (day: string) =>
       input.free && !planOpenOnFree(freeDay > startedOn ? freeDay : startedOn, day);
     // to the end of next week, as far as the page steps
@@ -261,7 +263,7 @@ export async function loadStudyPlan(
       focus,
       count: 13 - dayStart(today).getDay(),
     }).map((d) => ({ ...d, tasks: fit(d.tasks, d.day) }));
-    const sat = input.exams.map((x) => dayKey(x.completed_at));
+    const sat = input.exams.map((x) => dayKey(x.completed_at, zone));
     return {
       ...base,
       work: [...before, ...days, ...ahead].flatMap((d) =>

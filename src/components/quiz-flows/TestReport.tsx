@@ -86,7 +86,7 @@ export function TestReport({
 }
 
 /** Every question of each section, folded: opened, a question is drawn whole with its explanation. */
-export function SectionReviews({ run }: { run: RunView }) {
+function SectionReviews({ run }: { run: RunView }) {
   return (
     <>
       {run.sections

@@ -13,7 +13,7 @@ Reviewed 2026-10-08 in an isolated clone. This change replaces every public 5–
 
 - Focused component and logic tests: 12 passed. Full Vitest suite: **1,821 passed in 167 files**.
 - `tsc --noEmit`, `npm run lint`, `npm run format:check`, `npm run check:sizes`, and `git diff --check` passed.
-- Local browser preview could not render `/learn/daily` in this clean isolated clone because it has no Clerk keys. The webpack dev server returned HTTP 500 at Clerk initialization; no production keys were copied. The previous [browser screenshots and behavior report](vocabulary-expansion-qa.md) validate the unchanged board and saved-game flow on the prior corpus. Independent QA should recheck a valid submitted guess and the notice link on this replacement commit in its configured preview.
+- Local browser preview could not render `/learn/daily` in this clean isolated clone because it has no Clerk keys. The webpack dev server returned HTTP 500 at Clerk initialization; no production keys were copied. The board it was checked on, the old Daily practice page, was deleted on 2026-12-31; Word Line in the student portal uses these lists now. Independent QA should recheck a valid submitted guess and the notice link on this replacement commit in its configured preview.
 
 ## Integration
 

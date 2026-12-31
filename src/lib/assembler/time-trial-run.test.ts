@@ -99,7 +99,6 @@ import {
   beginTrial,
   finishTimeTrial,
   loadBaselineAnswers,
-  loadTrialStatus,
   startTimeTrial,
   trialRoundOf,
   trialTimeIsUp,
@@ -440,26 +439,6 @@ describe("the accuracy baseline", () => {
       )!;
     expect(at(6)).toMatchObject({ bar: 0.55, held: true, nextMultiplier: 0.9 });
     expect(at(5)).toMatchObject({ held: false, nextMultiplier: 1 });
-  });
-});
-
-describe("loadTrialStatus", () => {
-  it("shows round one for both sections with no history", async () => {
-    const status = await loadTrialStatus("student-1");
-    expect(status.map((s) => [s.section, s.start.round, s.start.multiplier, s.open])).toEqual([
-      ["reading", 1, 1, false],
-      ["math", 1, 1, false],
-    ]);
-  });
-  it("a round whose time is up is not offered as open: Start begins the next one", async () => {
-    m.findOpenRun.mockResolvedValue(
-      run({ startedAt: new Date(Date.now() - 86_400_000).toISOString() })
-    );
-    const status = await loadTrialStatus("student-1");
-    expect(status.map((s) => [s.start.round, s.open])).toEqual([
-      [1, false],
-      [1, false],
-    ]);
   });
 });
 

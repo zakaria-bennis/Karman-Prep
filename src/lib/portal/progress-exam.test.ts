@@ -7,7 +7,7 @@ import { ledger } from "@/app/dashboard/student/_portal/progressStats";
 import { buildStudent, type ProgressInput } from "./progress";
 import {
   challengeCounted,
-  challengeDaysCentral,
+  challengeDays,
   examAnswersCounted,
   type ChallengeRow,
   type ExamResponseRow,
@@ -134,7 +134,7 @@ describe("Progress after the daily challenge", () => {
     const p = page({
       ...base,
       counted: challengeCounted(rows),
-      challengeDays: challengeDaysCentral(rows),
+      challengeDays: challengeDays(rows),
     });
     expect(p.questions).toBe(2);
     expect(p.card.challenge).toBe(true);
@@ -145,12 +145,10 @@ describe("Progress after the daily challenge", () => {
   });
 
   it("dates by the moment answered, not the stored day key", () => {
-    expect(challengeDaysCentral(rows)).toEqual(["2026-12-09"]);
+    expect(challengeDays(rows)).toEqual(["2026-12-09"]);
     // an older row with no moment keeps its own day
     expect(
-      challengeDaysCentral([
-        { day: "2026-12-01", is_correct: true, answered_at: null, active_ms: null },
-      ])
+      challengeDays([{ day: "2026-12-01", is_correct: true, answered_at: null, active_ms: null }])
     ).toEqual(["2026-12-01"]);
   });
 

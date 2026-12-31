@@ -17,7 +17,7 @@ import { ledger, clock, minSec } from "@/app/dashboard/student/_portal/progressS
 import { buildStudent, type ProgressInput } from "@/lib/portal/progress";
 import {
   challengeCounted,
-  challengeDaysCentral,
+  challengeDays,
   examAnswersCounted,
   type ChallengeRow,
   type ExamResponseRow,
@@ -142,7 +142,7 @@ async function main() {
     ...base,
     counted: [...exam.counted, ...challengeCounted(challenges)],
     exams: examsOf(exam.answered),
-    challengeDays: challengeDaysCentral(challenges),
+    challengeDays: challengeDays(challenges),
   });
 
   // the exam's Central day, as the day card shows it

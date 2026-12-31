@@ -3,6 +3,7 @@
 /* The Mistake Log's "Show earlier": the page of sittings before the ones already sent, for the student whose
  * portal is open (an admin previewing one sees what they see). Reads only. */
 import { z } from "zod";
+import { dayZoneOf } from "@/lib/student/own-day";
 import { dayKey } from "@/lib/student/streak";
 import type { RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { readSittings, type Earlier } from "./mistakes";
@@ -29,10 +30,14 @@ export async function actionEarlierSittings(
   try {
     const who = await viewedStudent();
     if (!who.ok) return null;
-    const draw = await readSittings(portalDb(), who.student.clerkId, before);
+    const { clerkId } = who.student;
+    const [draw, zone] = await Promise.all([
+      readSittings(portalDb(), clerkId, before),
+      dayZoneOf(clerkId),
+    ]);
     if (draw.failed) return null;
     return {
-      sittings: draw((at) => days - between(dayKey(at), today)),
+      sittings: draw((at) => days - between(dayKey(at, zone), today)),
       earlier: draw.earlier,
     };
   } catch (e) {
