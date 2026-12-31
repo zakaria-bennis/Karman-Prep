@@ -349,7 +349,9 @@ export function skillsNamed(transcript: string, max = 4): string[] {
     .map((s) => s.name);
 }
 
-/** A mailto: link that opens the tutor's own email app with the status filled in. */
+/** A mailto: link that opens the tutor's own email app with the status filled in. Several parents go in
+ *  Bcc, so none of them is shown another's address. */
 export function mailtoLink(to: readonly string[], s: Status): string {
-  return `mailto:${to.map(encodeURIComponent).join(",")}?subject=${encodeURIComponent(s.subject)}&body=${encodeURIComponent(s.text)}`;
+  const all = to.map(encodeURIComponent).join(",");
+  return `mailto:${to.length > 1 ? `?bcc=${all}&` : `${all}?`}subject=${encodeURIComponent(s.subject)}&body=${encodeURIComponent(s.text)}`;
 }

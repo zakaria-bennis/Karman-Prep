@@ -119,6 +119,13 @@ describe("correcting a report in the claim window", () => {
   });
 });
 
+it("by a seat's link, once an account holds the seat, only the starting report is corrected", async () => {
+  const link = { ...owner(false), studentClerkId: null, seatIds: ["s1"], beforeOnly: true };
+  expect(await correctReport(link, lower(ID_AFTER))).toEqual({ ok: false, student: true });
+  expect(m.updates).toEqual([]);
+  expect((await correctReport(link, lower(ID_BEFORE))).ok).toBe(true);
+});
+
 describe("correcting a report a person has checked", () => {
   it.each(["real", "fake"])("changes nothing once it is judged %s", async (verdict) => {
     m.reviewed = verdict;

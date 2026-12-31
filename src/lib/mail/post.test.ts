@@ -75,6 +75,14 @@ describe("one email", () => {
     expect(await post({ ...one, id: "student/card-failed" })).toBe(true);
     expect(t.send.mock.calls[0][2]).toEqual({ stop: undefined });
   });
+  it("is not kept to try again when it names somebody just deleted", async () => {
+    t.send.mockRejectedValue(new Error("refused"));
+    for (const id of ["parent/account-deleted", "tutor/account-deleted"] as MailId[])
+      await expect(post({ ...one, id })).rejects.toThrow("refused");
+    expect(t.queue).not.toHaveBeenCalled();
+    expect(t.ops.at(-1)).toMatchObject({ table: "mail_log", payload: { status: "failed" } });
+  });
+
   it("is marked failed when the provider refuses it, and waits to be tried again", async () => {
     t.send.mockRejectedValue(new Error("no"));
     expect(await post(one)).toBe(false);

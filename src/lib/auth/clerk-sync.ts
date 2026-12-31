@@ -7,7 +7,10 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { isErased } from "@/lib/account/erased";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { stripe } from "@/lib/integrations/stripe/client";
+import { closeParentInvites } from "@/lib/parent/closed";
 import { SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
+import { untypedAdmin } from "@/lib/school/db";
+import { onlySchoolAdmin } from "@/lib/school/only-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { accountName } from "@/lib/moderation/names";
 import { appUrl } from "@/lib/reserve/notify";
@@ -54,6 +57,28 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
   if (userError ?? error) throw new Error(`clerk delete: ${(userError ?? error)!.message}`);
   // deleted from Admin, which does all of this itself
   if (!user || isErased(user.email)) return;
+  // the money first: nothing that fails below leaves a plan renewing. One Stripe did not take is thrown at the end, once
+  // the rest is done, and Clerk sends this again
+  const renews = new Set<string>(SUBSCRIPTION_PLAN_IDS);
+  const ended: string[] = [];
+  const left: string[] = [];
+  let unended: unknown = null;
+  try {
+    for (const p of plans ?? []) {
+      if (!renews.has(p.plan_id) || !p.stripe_subscription_id.startsWith("sub_")) {
+        left.push(p.plan_id);
+        continue;
+      }
+      if (!p.cancel_at_period_end) {
+        // Stripe ends no plan with a change of length waiting on it
+        await dropTermChange(await stripe.subscriptions.retrieve(p.stripe_subscription_id));
+        await stripe.subscriptions.update(p.stripe_subscription_id, { cancel_at_period_end: true });
+      }
+      ended.push(p.plan_id);
+    }
+  } catch (e) {
+    unended = e;
+  }
   // a tutor's own calendar: the next two-minute job takes it out and gives the permission back
   if (user.role === "affiliate_tutor") await disconnectCalendar(user.id);
   // its private calendar address stops answering: it needs no sign-in, so it would outlive the account
@@ -62,21 +87,16 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
     .delete()
     .eq("user_id", user.id);
   if (feedError) throw new Error(`clerk delete: ${feedError.message}`);
-  const renews = new Set<string>(SUBSCRIPTION_PLAN_IDS);
-  const ended: string[] = [];
-  const left: string[] = [];
-  for (const p of plans ?? []) {
-    if (!renews.has(p.plan_id) || !p.stripe_subscription_id.startsWith("sub_")) {
-      left.push(p.plan_id);
-      continue;
-    }
-    if (!p.cancel_at_period_end) {
-      // Stripe ends no plan with a change of length waiting on it
-      await dropTermChange(await stripe.subscriptions.retrieve(p.stripe_subscription_id));
-      await stripe.subscriptions.update(p.stripe_subscription_id, { cancel_at_period_end: true });
-    }
-    ended.push(p.plan_id);
-  }
+  // a parent who left is no one's parent here: the emails about a student go by these links
+  const { data: unlinked, error: linkError } = await db
+    .from("parent_student_links")
+    .delete()
+    .eq("parent_user_id", user.id)
+    .select("student_user_id");
+  if (linkError) throw new Error(`clerk delete: ${linkError.message}`);
+  await closeParentInvites(user.id);
+  const noAdmin = await onlySchoolAdmin(untypedAdmin(), user.id);
+  if (unended) throw unended;
   await alertUntilSent(`clerk-deleted:${clerkId}`, "account-deleted", {
     subject: `An account was deleted (${user.role ?? "student"})`,
     lines: [
@@ -85,6 +105,15 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
         ? `Set to end and never renew: ${ended.join(", ")}.`
         : "They had no plan that renews.",
       ...(left.length ? [`Still open, for you to decide: ${left.join(", ")}.`] : []),
+      ...(noAdmin
+        ? [
+            "They were their school's only admin, so nobody can run that school now. It needs a new admin.",
+          ]
+        : []),
+      // by the role too: when Clerk sends this again, the links are already gone
+      ...(unlinked?.length || user.role === "parent"
+        ? ["As a parent, they are no longer connected to any student."]
+        : []),
       `Their record and work are still here. To delete them: Admin, People, ${appUrl()}/admin/people/${user.id}`,
     ],
   });

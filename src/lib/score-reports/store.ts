@@ -10,9 +10,11 @@ import type { ReviewOutcome } from "./review-words";
  *   official score report and is claimed with one (pro-guarantee/store.ts), or after Pro with a Pro
  *   start saved (the final report only);
  * - the seat's own link (/reserve/welcome?r=…), so a parent can upload before the student has an
- *   account. The link is the same key the seat page already trusts.
+ *   account. It reaches the reports sent for that seat; the student's own only for the student. Once an
+ *   account holds the seat, the report after the test comes from that student, signed in (beforeOnly).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { holderErased } from "@/lib/account/erased";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { getClaimPlan, getPlan } from "@/lib/plans";
 import { programSatDate } from "@/lib/plans/cohort-sat";
@@ -60,6 +62,9 @@ export interface Owner {
   /** Admitted only by the guarantee's claim window (the plan has ended): the report after the test
    *  may go in or be corrected; a starting report may not be sent or changed (plans/claim-window.ts). */
   afterOnly?: boolean;
+  /** By a seat's link, for a seat a student's account now holds, and not as that student: the report after the
+   *  test is that student's alone to send or change. */
+  beforeOnly?: boolean;
 }
 
 export type OwnerResult =
@@ -75,10 +80,14 @@ export async function ownerFor(seat?: string | null, now: Date = new Date()): Pr
   if (seat) {
     const r = await findReservation(seat);
     if (!r || (r.status !== "paid" && r.status !== "placed")) return { ok: false, error: "seat" };
+    // its student was deleted, or that cannot be told
+    if (await holderErased(db(), r.clerk_user_id).catch(() => true))
+      return { ok: false, error: "seat" };
     return {
       ok: true,
       owner: {
-        studentClerkId: r.clerk_user_id,
+        // in the student's own name only for the student: the link stays with whoever was sent it
+        studentClerkId: r.clerk_user_id && r.clerk_user_id === userId ? r.clerk_user_id : null,
         reservationId: r.id,
         seatIds: [r.id],
         firstName: r.student_first_name,
@@ -87,6 +96,7 @@ export async function ownerFor(seat?: string | null, now: Date = new Date()): Pr
         uploadedBy: userId ?? "seat",
         // the program's SAT has come: the starting report can no longer be sent or changed from the link
         ...(isPurchaseAccessOpen(programSatDate(r.program_id), now) ? {} : { afterOnly: true }),
+        ...(r.clerk_user_id && r.clerk_user_id !== userId ? { beforeOnly: true } : {}),
       },
     };
   }
@@ -301,9 +311,13 @@ export async function reportsFor(owner: Owner): Promise<ReportForStudent[]> {
 export async function correctReport(
   owner: Owner,
   c: Correction
-): Promise<{ ok: true; report: ReportForStudent } | { ok: false; refused?: true; locked?: true }> {
+): Promise<
+  | { ok: true; report: ReportForStudent }
+  | { ok: false; refused?: true; locked?: true; student?: true }
+> {
   const mine = (await reportsFor(owner)).find((r) => r.id === c.id);
   if (!mine) return { ok: false };
+  if (owner.beforeOnly && mine.kind === "after") return { ok: false, student: true };
   if (owner.afterOnly && mine.kind === "before") return { ok: false, refused: true };
   if (mine.locked) return { ok: false, locked: true };
   const { data: before } = await db()

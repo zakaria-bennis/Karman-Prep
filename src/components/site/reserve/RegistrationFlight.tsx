@@ -87,6 +87,10 @@ export default function RegistrationFlight({
   const [times, setTimes] = useState<Time[]>([]);
   const [note, setNote] = useState("");
   const [bad, setBad] = useState("");
+  /** Other answers are on the seat already: said once, then the button only goes on. */
+  const [kept, setKept] = useState(false);
+  /** What the first press that got no answer sent: it may well have been saved. */
+  const unanswered = useRef<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, start] = useTransition();
   const card = useRef<HTMLFormElement>(null);
@@ -138,6 +142,7 @@ export default function RegistrationFlight({
 
   const go = (to: number) => {
     setBad("");
+    setKept(false);
     setDir(to > step ? 1 : -1);
     setStep(to);
   };
@@ -177,18 +182,26 @@ export default function RegistrationFlight({
     if (at === "hardest" && !hardest) return;
     if (at === "times" && !times.length) return setBad(W.errors.times);
     if (at === "hello" && known) return go(STEPS.indexOf("gap"));
-    if (at !== "note") return go(step + 1);
+    if (at !== "note" || kept) return go(step + 1);
     start(async () => {
-      const res = await saveStart({
+      const answers = {
         token,
         startScore: noScore ? "" : score,
         goalScore: goal,
         hardest,
         times,
         note,
-      }).catch(() => null);
+      };
+      const sent = JSON.stringify(answers);
+      const res = await saveStart(answers).catch(() => null);
+      if (!res) unanswered.current ??= sent;
       // a save that never reached the server fails like a refused one, not with the error screen
-      if (!res?.ok) return setBad(W.errors.server);
+      if (!res?.ok && res?.error !== "student") return setBad(W.errors.server);
+      // saved already: by the press here that got no answer, or before, and then these were not
+      if (!res.ok && unanswered.current !== sent) {
+        setKept(true);
+        return setBad(W.errors.student);
+      }
       track("form_step", { form: "reserve", step: "start-note", kind: "next" });
       go(step + 1);
     });
@@ -425,7 +438,13 @@ export default function RegistrationFlight({
   const goButton = (
     <button type="submit" className="btn" data-busy={busy || undefined} suppressHydrationWarning>
       <span className="lb">
-        {at === "hello" ? W.helloButton : at === "note" ? (busy ? W.saving : W.finish) : W.next}
+        {at === "hello"
+          ? W.helloButton
+          : at === "note" && !kept
+            ? busy
+              ? W.saving
+              : W.finish
+            : W.next}
       </span>
     </button>
   );

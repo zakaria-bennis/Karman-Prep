@@ -163,6 +163,10 @@ it("a parent hears of an answer they have not read, from the tutor or from suppo
     line("6", "tutor", "2026-12-30T15:00:00Z", { kind: "status" }),
     line("7", "tutor", "2026-12-30T15:10:00Z", { student_user_id: "leo" })
   );
+  // not connected to Maya any more, or not yet
+  t.tables.parent_student_links = [{ parent_user_id: "rosa", student_user_id: "ben" }];
+  expect(await parentChat(run())).toEqual([]);
+  t.tables.parent_student_links.push({ parent_user_id: "rosa", student_user_id: "maya" });
   const [due, ...more] = await parentChat(run());
   expect(more).toEqual([]);
   expect(due).toMatchObject({ userId: "rosa", about: "day:2026-12-30" });

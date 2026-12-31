@@ -94,6 +94,7 @@ export const RESERVE = {
     button: "Send this to my parent",
     sent: "Sent to {email}. They can pay from the link.",
     failed: "That didn't send. Try again in a minute.",
+    many: "You've sent it a few times today. Try again tomorrow.",
   },
   /** Private hours come first (founder, 2026-12-29): shown in place of the form or the payment to a student
    *  who still has some, and to a parent reserving for one. {hours} is "4 private hours" (many, one, half,
@@ -305,6 +306,7 @@ export const RESERVE = {
       score: "Enter a score from 400 to 1600 that ends in 0.",
       times: "Pick at least one time.",
       server: "That didn't save. Check your connection and try again.",
+      student: "These are saved already. To change them, sign in as the student.",
     },
     /** The last step, under the score report or the placement exam (score-reports/copy.ts): the
      *  accounts and what happens after. {name} is the student's first name. */

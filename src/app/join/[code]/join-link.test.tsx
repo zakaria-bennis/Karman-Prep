@@ -15,6 +15,9 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: m.user }) }));
+vi.mock("@/lib/security/code-tries", () => ({
+  tryCode: vi.fn(async (_: string, enter: () => Promise<unknown>) => enter()),
+}));
 vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: vi.fn() }));
 vi.mock("@/lib/tutor-affiliate/server", () => ({
   get affiliateDeps() {
@@ -131,4 +134,13 @@ describe("opened from an account that is no student's (G97, G98)", () => {
     m.user = null;
     await expect(go()).rejects.toThrow("redirect:/auth/sign-up");
   });
+});
+
+it("counts the codes tried by a link with the ones typed in Settings", async () => {
+  const { tryCode } = await import("@/lib/security/code-tries");
+  vi.mocked(tryCode).mockResolvedValue({ refused: "later" });
+  await expect(open()).rejects.toThrow("redirect:");
+  await expect(press(CODE)).rejects.toThrow("redirect:");
+  expect(tryCode).toHaveBeenCalledWith("student_1", expect.any(Function));
+  expect(live()).toHaveLength(0);
 });
