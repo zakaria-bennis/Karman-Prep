@@ -68,4 +68,29 @@ for (const [size, look] of Object.entries(SIZES))
       await expect.poll(() => held(db!, who)).toEqual([pack.id]);
       expect(await takenFrom(checkoutIn(page))).toEqual([pack.price]);
     });
+
+    test("the bank asks if it is you: nothing is paid after a no, and once after a yes", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const pack = PRIVATE_PACKAGES[0];
+      const who = await person(db!, "Ada");
+      await signIn(context, who, baseURL!);
+      await page.goto(`/checkout/start?plan=${pack.id}`);
+      const checkout = checkoutIn(page);
+      await fillCard(page, "4000002500003155");
+      const pay = page.getByRole("button", { name: `Pay ${formatPrice(pack.price)}` });
+      await pay.click();
+      await page.getByRole("button", { name: "Refuse payment" }).click();
+      await expect(page.getByText(/unable to authenticate/i).first()).toBeVisible();
+      expect(await held(db!, who)).toEqual([]);
+      expect(await takenFrom(checkout)).toEqual([]);
+
+      await pay.click();
+      await page.getByRole("button", { name: "Approve payment" }).click();
+      await expect(page.getByRole("heading", { name: /we match your student/ })).toBeVisible();
+      await expect.poll(() => held(db!, who)).toEqual([pack.id]);
+      expect(await takenFrom(checkout)).toEqual([pack.price]);
+    });
   });
