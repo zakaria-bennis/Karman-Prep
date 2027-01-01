@@ -127,7 +127,7 @@ for (const [size, [width, height]] of Object.entries(SIZES))
         );
         const hide = await page.addStyleTag({
           content:
-            "#main *,.ft *{color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important} .flock,.fireflies{visibility:hidden}",
+            "#main *,.ft *{color:transparent!important;text-decoration-color:transparent!important;} .flock,.fireflies{visibility:hidden}",
         });
         await page.waitForTimeout(150);
         const { data, info } = await sharp(await page.screenshot({ type: "png", timeout: 120_000 }))

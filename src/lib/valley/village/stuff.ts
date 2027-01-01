@@ -56,7 +56,7 @@ export const STUFF = /* glsl */ `
     t = mix(t, vec3(.075, .115, .155), step(ed, .20)); t = mix(t, vec3(.66, .54, .38), step(abs(ed - .20), .016) + step(abs(ed - .07), .012)); t *= .80 + .30 * tn(vL.xz * 6.).b; }
   else if (vM > 26.5 && vM < 27.5) { glow = mix(vec3(1.25, .70, .27), vec3(.66, .29, .085), smoothstep(.0, .24, abs(vL.y - 1.17))) * (1.0 + .05 * sin(atan(vL.x - .40, vL.z + 4.92) * 44.)); t = vec3(.02); } // linen, brightest by its bulb
   else if (vM > 27.5 && vM < 28.5) { t = mix(vec3(.045, .13, .050), vec3(.17, .29, .095), hash(vU.z) * .7 + .3 * vU.x) * (.75 + .35 * smoothstep(.0, .25, abs(vU.y - .5))); spec = .35; gloss = 26.; }
-  else if (vM > 29.5) { t = white * vec3(.80, .83, .90); t = mix(t, vec3(.23, .165, .125), .62 * smoothstep(.10, .04, abs(abs(vU.x) - .25))); t = mix(t, white, max(smoothstep(.80, 1., abs(vU.x)), smoothstep(150., 255., vL.z))); }
+  else if (vM > 29.5) { t = white * vec3(.80, .83, .90); t = mix(t, vec3(.23, .165, .125), .62 * smoothstep(.10, .04, abs(abs(vU.x) - .25))); t = mix(t, white, max(smoothstep(.80, 1., abs(vU.x)), smoothstep(150., 255., vL.z) + smoothstep(-170., -244., vL.z))); }
   else if (vM > 28.5) { t = vec3(.50, .215, .115) * (.82 + .3 * n1.g); }
   else if (vM > 21.5) { t = vec3(.86, .78, .66) * (.86 + .22 * n2.g); }
   else if (vM < 16.5) { t = vec3(.42, .062, .042) * (.78 + .4 * n1.g); spec = .25; }

@@ -2,14 +2,20 @@
 // valley here (lib/valley), so contrast is
 // measured from the pixels actually behind each line of text, not from a background colour. Also checked:
 // no sideways scroll, the birds, the phone menu, the still button, and every link.
-// Usage: node scripts/dev/home-journey-check.mjs [baseUrl]
+// Usage: node scripts/dev/home-journey-check.mjs [baseUrl] ["phone dark"]   (one size and mode, or all five)
+// PW_CHROME: a Chrome to use in place of the installed one; it then draws without a graphics card, slowly.
 import { chromium } from "playwright";
 import sharp from "sharp";
 
 const base = process.argv[2] ?? "http://localhost:3320";
 const gpu = ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"];
+const soft = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 const browser = await chromium.launch(
-  process.env.PW_BUNDLED ? { args: gpu } : { channel: "chrome", args: gpu }
+  process.env.PW_CHROME
+    ? { executablePath: process.env.PW_CHROME, args: soft }
+    : process.env.PW_BUNDLED
+      ? { args: gpu }
+      : { channel: "chrome", args: gpu }
 );
 let failed = 0;
 const say = (ok, what) => {
@@ -29,6 +35,7 @@ for (const [size, width, height, mode] of [
   ["phone", 390, 844, "dark"],
 ]) {
   const name = `${size} ${mode}`;
+  if (process.argv[3] && process.argv[3] !== name) continue;
   const ctx = await browser.newContext({ viewport: { width, height } });
   const page = await ctx.newPage();
   await page.addInitScript((m) => {

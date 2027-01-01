@@ -67,7 +67,9 @@ function prepare(scheme) {
   addEventListener("DOMContentLoaded", () => {
     const style = document.createElement("style");
     style.textContent =
-      'nextjs-portal,.cookie,[data-cookie],[role="dialog"]{display:none!important}html{scroll-behavior:auto!important}';
+      'nextjs-portal,.cookie,[data-cookie],[role="dialog"]{display:none!important}html{scroll-behavior:auto!important}' +
+      /* drawn without a graphics card, Chromium cuts off as much of the canvas's foot as the top bar covers of its head */
+      "[data-backdrop] canvas{transform:rotate(.0001deg)}";
     document.head.append(style);
   });
 }

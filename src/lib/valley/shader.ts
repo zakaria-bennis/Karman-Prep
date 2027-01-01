@@ -112,17 +112,22 @@ const ground = (on: Cover) => /* glsl */ `
   // whole faces are swept bare by the wind, and others hold their snow
   float broad = texture2D(uNoise, vP.xz * .085 + vP.y * .05).g;
   // snow lies where the ground is flat enough, a little lower on a fresh winter day
-  float bare = smoothstep(.88, .62, Nw.y), lie = mix(N.y, Nw.y, .70) + bare * ((Nr.y - N.y) * .34 + (O.g - .5) * .40)
-    + (broad - .5) * .30 + ((a.g - .5) * .13 + (b.g - .5) * .08 + (f.b - .5) * .05) * (.35 + .65 * bare) + vP.y * .018 + uDay * .025;
+  // the lie of the whole slope says where; its ledges only fray the edge
+  vec2 gb = (texture2D(uLand, uv, 4.6).xy - .5) * 2.;
+  float lies = ${on.normal ? "N.y" : "sqrt(max(.02, 1. - dot(gb, gb)))"}, bare = smoothstep(.88, .62, lies);
+  float lie = mix(mix(N.y, Nw.y, .70), lies, .62 - .30 * bare) + bare * ((Nr.y - N.y) * .34 + (O.g - .5) * .40)
+    + (broad - .5) * .30 + ((a.g - .5) * .13 + (b.g - .5) * .16 + (f.b - .5) * .12) * (.30 + .70 * smoothstep(.97, .84, lies)) + vP.y * .018 + uDay * .025;
   // steep faces are rock and gentle slopes are whole fields of snow, with little in between
-  lie += (Nw.y - .745) * .75;
+  lie += (lies - .845) * .80;
+  // the evening's great walls are bare
+  lie -= (1. - uDay) * (.03 + .11 * smoothstep(.94, .70, lies));
   lie += uLake * .66 * (1. - smoothstep(.03, .10 + .55 * a.r * a.r + .20 * (b.g - .3), vP.y - (${LEVEL})));
   // a drift ends softly, and never in steps finer than the picture's dots
   float edge = .035 + fwidth(lie) * .7;
 
   float layer = clamp(O.b + (a.r - .5) * .5, 0., 1.);
   vec3 rock = mix(mix(vec3(.022, .019, .030), vec3(.082, .074, .098), layer), vec3(.108, .080, .074), smoothstep(.55, .9, layer) * .7);
-  rock = mix(rock, mix(vec3(.130, .125, .128), vec3(.270, .243, .218), layer), uDay) * (.30 + 1.75 * shade);
+  rock = mix(rock, mix(vec3(.130, .125, .128), vec3(.270, .243, .218), layer), uDay) * (.30 + 1.75 * shade) * (1. + .3 * uLake * uDay);
   // dry grass, flattened by winter, round the edges of the snow
   float turf = smoothstep(.46, .64, N.y + (b.r - .5) * .3) * smoothstep(1.3, .2, vP.y + a.b * .8);
   rock = mix(rock, mix(vec3(.052, .037, .030), vec3(.245, .205, .145), uDay) * (.55 + .9 * f.g), turf * .8);
@@ -207,7 +212,8 @@ void main() {
   // a wall in the shade is still shaped: by the sky over it, and by light thrown back from the snow across the valley
   vec3 across = vec3(-sign(vP.x - uCam.x) * .8, .1, .55);
   float thrown = max(dot(Ns, across), 0.);
-  vec3 col = body * (sunC * sun + skyC * open * (.42 + .50 * Ns.y)
+  // the last light lies softly on the snow, so it never glares behind the words
+  vec3 col = body * (sunC * sun * (1. - .58 * snow * (1. - uDay)) + skyC * open * (.42 + .50 * Ns.y)
     + mix(vec3(.17, .105, .135), vec3(.30, .26, .21), uDay) * open * thrown * thrown
     + back * open * max(dot(Ns, normalize(vec3(-.3, .1, -1.))), 0.));
   col += snow * sun * sunC * .10 * pow(max(dot(V, SUN), 0.), 3.);
