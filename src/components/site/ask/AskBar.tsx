@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { askKarman, type AskWords, type Msg } from "./ask";
 import { Bar, Dots } from "./Bar";
+import { prefersStill } from "@/lib/painting/motion";
 
 export default function AskBar({
   words,
@@ -36,8 +37,7 @@ export default function AskBar({
   const sent = useRef(false);
   useEffect(() => {
     if (!sent.current) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    box.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    box.current?.scrollIntoView({ block: "nearest", behavior: prefersStill() ? "auto" : "smooth" });
   }, [msgs, waiting]);
 
   const add = (from: Msg["from"], text: string) =>

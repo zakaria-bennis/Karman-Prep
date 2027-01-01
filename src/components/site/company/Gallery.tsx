@@ -15,7 +15,7 @@ import { zoomed } from "@/lib/flight/hold";
 import { INTRO_SEEN } from "@/components/site/home/intro/boot";
 import { Walk } from "@/lib/gallery/walk";
 import { goBackUp, pageAbove } from "@/lib/gallery/way";
-import { motionPaused } from "../live/motion";
+import { stillChosen } from "@/lib/painting/motion";
 import { ROUTES } from "../routes";
 
 interface Words {
@@ -102,7 +102,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     /* the footer's button and the device's own setting: held still means reading */
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const still = () => {
-      if (!reduce.matches && !motionPaused()) return;
+      if (!reduce.matches && !stillChosen()) return;
       turn(false);
       setOffer(false);
     };

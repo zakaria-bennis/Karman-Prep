@@ -26,6 +26,7 @@ import { CLASS_TIMES, HARDEST } from "@/lib/reserve/schemas";
 import EntryStep from "@/components/score-report/EntryStep";
 import { fillFor } from "@/components/score-report/ScoreReportUpload";
 import { SCORE_REPORT } from "@/lib/score-reports/copy";
+import { prefersStill } from "@/lib/painting/motion";
 
 const W = RESERVE.start;
 const STEPS = RESERVE_STEPS;
@@ -125,11 +126,8 @@ export default function RegistrationFlight({
       document.dispatchEvent(new CustomEvent("karman:fly", { detail: p }));
     };
     fly(base);
-    const still = () =>
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      !!document.getElementById("ks")?.classList.contains("still-motion");
     const t = setInterval(() => {
-      if (document.hidden || still() || drift >= most) return;
+      if (document.hidden || prefersStill() || drift >= most) return;
       drift += 0.0009;
       fly(base + drift);
     }, 160);

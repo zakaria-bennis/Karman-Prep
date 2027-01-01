@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The characters drawn as animals of their own (founder, 2026-12-25): each has all sixteen feelings, every one different,
-// each starts and ends at its everyday face, what is worn stays on the head, and less motion sees the feeling held still.
+// each starts and ends at its everyday face, what is worn stays on the head, and with less motion it rests, eyes open.
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -111,13 +111,19 @@ describe.each(KINDS)("the %s", (kind) => {
     expect(drawn()).not.toBe(rest);
   });
 
-  it("with less motion holds the feeling still", () => {
-    now.still = true;
-    const { container } = render(<Dressed face={kind} outfit={{}} size={104} feeling="joy" />);
-    const held = draw(poseAt(animal, "joy", animal.acts.joy.held));
-    expect(container.querySelector('[data-l="headAt"]')!.getAttribute("transform")).toBe(
-      held.headAt
-    );
-    expect(frames).toHaveLength(0);
+  it("asked for less motion at any moment, goes at once to its everyday face, and acts again after", () => {
+    const pet = <Dressed face={kind} outfit={{}} size={104} feeling="joy" />;
+    const { container, rerender } = render(pet);
+    const head = () => container.querySelector('[data-l="headAt"]')!.getAttribute("transform");
+    for (const moment of [0.1, 0.6, 1.1, 1.7]) {
+      run(moment);
+      now.still = true;
+      rerender(<Dressed face={kind} outfit={{}} size={104} feeling="joy" />);
+      expect(head()).toBe(draw(animal.rest).headAt);
+      expect(frames).toHaveLength(0);
+      now.still = false;
+      rerender(<Dressed face={kind} outfit={{}} size={104} feeling="joy" />);
+      expect(frames.length).toBeGreaterThan(0);
+    }
   });
 });
