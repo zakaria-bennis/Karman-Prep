@@ -132,6 +132,9 @@ export default function Today({ onGo }: { onGo: Go }) {
       case "attend":
       case "owed":
         return setAttend(task.session);
+      case "workshop":
+        // the press that says so is beside its pay
+        return onGo({ page: "pay" });
       case "status":
         return onGo(
           task.session.kind === "own"

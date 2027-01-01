@@ -22,6 +22,11 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
     case "attend":
     case "owed":
       return { name: "Attendance", line: `${task.session.who}, ${dayIn(task.session.start, now)}` };
+    case "workshop":
+      return {
+        name: "Say your workshop was held",
+        line: `${task.session.who}, ${dayIn(task.session.start, now)}`,
+      };
     case "status":
       return {
         name: `Status for ${task.session.who.split(" ")[0]}'s parents`,
@@ -72,6 +77,7 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
 const DO: Record<Task["kind"], string> = {
   attend: "Take",
   owed: "Take",
+  workshop: "Open",
   status: "Review",
   paused: "Open",
   warned: "Got it",
@@ -104,9 +110,11 @@ function Row({
 }) {
   const { name, line } = wordsOf(task, now);
   const word = task.kind === "fix" ? task.of.fix!.label : DO[task.kind];
+  // a workshop is as a class
+  const look = task.kind === "owed" || task.kind === "workshop" ? "attend" : task.kind;
   return (
     <li data-in>
-      <div ref={hold} className={s.task} data-task={task.kind === "owed" ? "attend" : task.kind}>
+      <div ref={hold} className={s.task} data-task={look}>
         <TaskIcon
           kind={
             task.kind === "setup"
@@ -115,7 +123,7 @@ function Row({
                 ? task.of.service === "zoom"
                   ? "zoom"
                   : "calendar"
-                : task.kind === "owed"
+                : task.kind === "owed" || task.kind === "workshop"
                   ? "attend"
                   : task.kind
           }
@@ -140,7 +148,7 @@ function Row({
             className={first ? kit.go : kit.quiet}
             disabled={busy}
             // several classes, or one student's two sessions, are told apart by their line
-            aria-label={`${word}: ${name}${["attend", "owed", "status"].includes(task.kind) ? `, ${line}` : ""}`}
+            aria-label={`${word}: ${name}${["attend", "owed", "workshop", "status"].includes(task.kind) ? `, ${line}` : ""}`}
             data-now={["pro", "warned"].includes(task.kind) || undefined}
             onClick={onDo}
           >

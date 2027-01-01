@@ -98,6 +98,20 @@ describe("today's tasks", () => {
     ]);
   });
 
+  it("asks for the word that a workshop was held for as long as its pay waits for it", () => {
+    const row = (id: string, more = {}) => ({
+      ...{ id, bookingId: null, who: `Workshop: ${id}`, start: at(-50), hours: 1, amount: null },
+      ...{ step: "none" as const, missed: false, ...more },
+    });
+    const rows = [row("waits", { sayHeld: true }), row("said")];
+    const data = {
+      ...empty,
+      sessions: [session("late", -30)],
+      pay: { rate: 50, payouts: null, rows },
+    };
+    expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["workshop waits", "status late"]);
+  });
+
   it("asks for the status owed soonest first, and never for a session nobody came to", () => {
     const data = {
       ...empty,

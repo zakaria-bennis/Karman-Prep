@@ -2,6 +2,7 @@
 // (tasks.test.ts).
 //   attend    a class began and nobody was marked
 //   owed      the others Pay waits for attendance on, an older class or one this tutor leads no longer
+//   workshop  a workshop they led is over, and its pay waits for their word on Pay that it was held
 //   status    a session ended and the parents have not heard (a Karman tutor has 24 hours, NOTE_HOURS;
 //             an outside tutor's own sessions have no deadline)
 //   paused    a student's chats with other students are paused, until the tutor has reviewed them
@@ -36,7 +37,11 @@ const DAY = 86_400_000;
 /** A class older than this is asked for only when its pay waits for it. */
 const LOOK_BACK = 7 * DAY;
 export type Task =
-  | { kind: "attend" | "owed"; id: string; session: Pick<TutorSession, "id" | "who" | "start"> }
+  | {
+      kind: "attend" | "owed" | "workshop";
+      id: string;
+      session: Pick<TutorSession, "id" | "who" | "start">;
+    }
   | { kind: "status"; id: string; session: TutorSession; left: number }
   | { kind: ChatMark["kind"]; id: string; student: RosterStudent; mark: ChatMark }
   | { kind: "parent"; id: string; family: TutorFamily }
@@ -100,6 +105,13 @@ export function tasksOf(
       tasks.push({
         kind: "owed",
         id: `attend ${r.id}`,
+        session: { id: r.id, who: r.who, start: r.start },
+      });
+  for (const r of data.pay?.rows ?? [])
+    if (r.sayHeld)
+      tasks.push({
+        kind: "workshop",
+        id: `workshop ${r.id}`,
         session: { id: r.id, who: r.who, start: r.start },
       });
   tasks.push(
