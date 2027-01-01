@@ -115,6 +115,8 @@ export interface PayStageProps {
   legal: Record<"terms" | "privacy", { href: string; label: string }>;
   /** A problem above the payment, such as "your bank payment didn't go through": said in red. */
   notice?: string;
+  /** What comes back if they cancel before it starts (plans/cancel-words.ts). */
+  cancel?: string | null;
   /** Something to read before paying, such as a plan this payment ends: plain text, not a problem. */
   info?: string | null;
   /** A plan that starts with free days: nothing is due today. `then` says what is charged after
@@ -561,6 +563,7 @@ export default function PayStage(p: PayStageProps) {
         {ready ? null : <i className="co-wait" role="status" aria-label={W.loading} />}
         {/* above every way to pay: the one-tap buttons finish the purchase on their own */}
         {p.info ? <p className="co-info">{p.info}</p> : null}
+        {p.cancel ? <p className="co-info">{p.cancel}</p> : null}
         <div className="co-fast" data-off={oneTap ? undefined : ""}>
           <div className="co-express" ref={express} />
           <p className="co-or">

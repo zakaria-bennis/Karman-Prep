@@ -90,3 +90,22 @@ it("shows the Private hours to use first, to the seat's own account only", async
   expect(page.type).toBe(Notice);
   expect(page.props).toEqual(first);
 });
+
+it("says before paying what comes back if they cancel, with the seat's own day", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-02T18:00:00Z") });
+  m.auth.mockResolvedValue({ userId: "user_child" });
+  const said = async (payment_option: string) => {
+    const open_ = { ...seat, program_id: "cohort-may-2027", payment_option };
+    m.pay.mockResolvedValue({ state: "open", seat: open_, clientSecret: "x", tapSecret: "" });
+    const stage = JSON.stringify(await open(), (k, v) => (k === "_owner" ? undefined : v));
+    return stage;
+  };
+  expect(await said("full")).toContain("Free to cancel before February 1, when Pro opens.");
+  expect(await said("installments")).toContain("Free to cancel before February 15,");
+  vi.setSystemTime(new Date("2027-02-20T18:00:00Z"));
+  const late = await said("installments");
+  vi.useRealTimers();
+  expect(late).toContain("Pro opens right away with this seat.");
+  expect(late).toContain("To cancel, write to billing@karmanprep.com.");
+  expect(late).not.toContain("Free to cancel");
+});
