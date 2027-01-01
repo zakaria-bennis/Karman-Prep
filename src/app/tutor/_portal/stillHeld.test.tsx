@@ -125,6 +125,40 @@ it("Today says no more once today's are over, and none on a day without any", as
   expect(screen.getByText("No sessions today.")).toBeInTheDocument();
 });
 
+it("the class's page tells the class being taught from the one before and the next", async () => {
+  const day = (n: number, from: number, marks = {}) => ({
+    ...{ id: ID + n, start: iso(from), end: iso(from + 60), joinUrl: null, marks },
+  });
+  const WEEK = 7 * 24 * 60;
+  const facts = async (minute: number, sessions: object[]) => {
+    cleanup();
+    const value = {
+      ...{ id: ID + "9", name: "Tuesday", members: [], teach: [], spread: null, plan: [] },
+      ...{ homework: [], work: [], sessions },
+    };
+    h.view.mockResolvedValue({ ok: true, value });
+    h.data = { readOnly: false, students: [], classes: [] };
+    vi.setSystemTime(START + minute * MIN);
+    render(<ClassPage cohortId={ID + "9"} onGo={vi.fn()} />);
+    await settle(0);
+    const at = screen.getByRole("region", { name: "Tuesday at a glance" });
+    return [...at.children].slice(0, 2).map((x) => [...x.children].map((y) => y.textContent));
+  };
+  const all = [day(1, -WEEK, { a: true, b: false }), day(2, 0), day(3, WEEK)];
+  expect(await facts(20, all)).toEqual([
+    ["This class", "Now", "until 3:00 PM"],
+    ["Last class", "1 of 2", "here Jan 6"],
+  ]);
+  expect(await facts(20, all.slice(1))).toEqual([
+    ["This class", "Now", "until 3:00 PM"],
+    ["Last class", "None yet", "This is the first."],
+  ]);
+  expect(await facts(70, all)).toEqual([
+    ["Next class", "Jan 20", "2:00 PM to 3:00 PM"],
+    ["Last class", "Today", "Nobody is marked yet"],
+  ]);
+});
+
 it("the class's page keeps Start on Zoom while the class runs over", async () => {
   h.view.mockResolvedValue({
     ok: true,

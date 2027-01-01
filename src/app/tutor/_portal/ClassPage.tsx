@@ -145,6 +145,9 @@ function Class({
   const held = view.sessions.filter((x) => Date.parse(x.start) <= now).reverse();
   const last = held[0];
   const next = view.sessions.find((x) => Date.parse(x.end) > now);
+  /** The one being taught now, which is neither the next nor the last. */
+  const on = next && Date.parse(next.start) <= now ? next : null;
+  const before = on ? held.find((x) => x !== on) : last;
   const door = !!next && Date.parse(next.start) - now < DOOR_MS;
   /** The next one from ten minutes before it, else one still going past its end. */
   const room = (door ? next : stillHeld.at(-1))?.joinUrl;
@@ -164,35 +167,39 @@ function Class({
 
       <section className={`${glass} ${s.facts}`} aria-label={`${view.name} at a glance`}>
         <div className={s.fact}>
-          <h2>Next class</h2>
-          <b className={s.big}>{next ? dayWord(next.start, now) : "None set"}</b>
+          <h2>{on ? "This class" : "Next class"}</h2>
+          <b className={s.big}>{on ? "Now" : next ? dayWord(next.start, now) : "None set"}</b>
           <p>
-            {next ? `${clock(next.start)} to ${clock(next.end)}` : "The dates are set by Karman."}
+            {on
+              ? `until ${clock(on.end)}`
+              : next
+                ? `${clock(next.start)} to ${clock(next.end)}`
+                : "The dates are set by Karman."}
           </p>
         </div>
         <div className={s.fact}>
           <h2>Last class</h2>
-          {!last ? (
+          {!before ? (
             <>
               <b className={s.big}>None yet</b>
-              <p>Attendance opens when it begins.</p>
+              <p>{on ? "This is the first." : "Attendance opens when it begins."}</p>
             </>
-          ) : toMark ? (
+          ) : !marked(before) ? (
             <>
-              <b className={s.big}>{dayWord(last.start, now)}</b>
+              <b className={s.big}>{dayWord(before.start, now)}</b>
               <p>Nobody is marked yet</p>
             </>
-          ) : empty(last) ? (
+          ) : empty(before) ? (
             <>
-              <b className={s.big}>{dayWord(last.start, now)}</b>
+              <b className={s.big}>{dayWord(before.start, now)}</b>
               <p>Nobody was in it</p>
             </>
           ) : (
             <>
               <b className={s.big}>
-                {here(last)} of {Object.keys(last.marks).length}
+                {here(before)} of {Object.keys(before.marks).length}
               </b>
-              <p>here {dayIn(last.start, now)}</p>
+              <p>here {dayIn(before.start, now)}</p>
             </>
           )}
         </div>
