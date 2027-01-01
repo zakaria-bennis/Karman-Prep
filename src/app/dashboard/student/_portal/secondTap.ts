@@ -18,8 +18,12 @@ const stop = () => {
 };
 
 /** Drops the second of two taps whose first is being answered now. A press by key, or code, has no second. `still`:
- *  asked as the second comes, whether it is for what the first one was for after all. */
-export function dropSecondTap(still?: (second: MouseEvent) => boolean) {
+ *  asked as the second comes, whether it is for what the first one was for after all. `heard`: told of one let through,
+ *  which may have a second of its own. */
+export function dropSecondTap(
+  still?: (second: MouseEvent) => boolean,
+  heard?: (second: MouseEvent) => void
+) {
   const first = typeof window === "undefined" ? undefined : window.event;
   if (!(first instanceof MouseEvent) || first.type !== "click" || !first.detail) return;
   stop();
@@ -34,7 +38,7 @@ export function dropSecondTap(still?: (second: MouseEvent) => boolean) {
   drop = (e) => {
     const same = isSecond(e);
     stop();
-    if (!same) return;
+    if (!same) return heard?.(e);
     e.preventDefault();
     e.stopImmediatePropagation();
   };
@@ -46,6 +50,7 @@ const CONTROL = 'button, a, summary, [role="button"]';
 const controlAt = (e: MouseEvent) =>
   e.target instanceof Element ? e.target.closest<HTMLElement>(CONTROL) : null;
 const nameOf = (el: Element | null) => el && (el.getAttribute("aria-label") ?? el.textContent);
+const firstWord = (name: string | null) => name?.trim().split(/\s+/)[0];
 
 /** The whole portal: a tap that takes its window or its page away has no second. "Not now" on a parent's question began
  *  the day's timed Challenge, which lay right under it, and "Skills" opened a skill nobody had chosen. A button that is
@@ -62,8 +67,10 @@ export function watchTaps(): () => void {
       if (box && !box.isConnected) return false;
       // what the first tap opened ("More" in the phone's bar, a fold), the second does not close again
       if (folds && control.isConnected) return false;
-      return control.isConnected || nameOf(controlAt(second)) === name;
-    });
+      // "Next" that has become "Done" under the finger is another button too
+      if (control.isConnected) return firstWord(nameOf(control)) === firstWord(name);
+      return nameOf(controlAt(second)) === name;
+    }, tapped);
   };
   document.addEventListener("click", tapped, true);
   return () => {

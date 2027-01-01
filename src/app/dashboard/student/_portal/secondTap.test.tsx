@@ -139,3 +139,25 @@ it("the second tap does not put the keyboard in a field of the next page, nor cl
   expect(fireEvent.mouseDown(screen.getByLabelText("First name"), tap(101))).toBe(true);
   off();
 });
+
+it("a button that became another one under the finger does not hear the second tap", () => {
+  const off = watchTaps();
+  const done = vi.fn();
+  function Tour() {
+    const [n, setN] = useState(1);
+    return (
+      <button onClick={() => (n < 3 ? setN(n + 1) : done())}>{n < 3 ? "Next" : "Done"}</button>
+    );
+  }
+  render(<Tour />);
+  const button = screen.getByRole("button");
+  fireEvent.click(button, tap(100));
+  fireEvent.click(button, tap(100, 2));
+  expect(button.textContent).toBe("Done");
+  fireEvent.click(button, tap(100, 3));
+  expect(done).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(600);
+  fireEvent.click(button, tap(100));
+  expect(done).toHaveBeenCalledTimes(1);
+  off();
+});
