@@ -62,7 +62,7 @@ export async function actionKeepStatus(input: z.input<typeof keepSchema>): Promi
 const sendSchema = z.object({
   bookingId,
   subject: z.string().trim().min(3).max(120),
-  text: z.string().trim().min(40).max(3800),
+  text: z.string().trim().min(1).max(3800),
   via: z
     .array(z.enum(["portal", "chat", "email", "linked"]))
     .min(1)

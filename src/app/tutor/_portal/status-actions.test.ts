@@ -205,7 +205,7 @@ describe("refusals", () => {
     });
     vi.mocked(mayTeach).mockResolvedValue(true);
     const results = await Promise.all([
-      actionSendStatus({ ...status, text: "too short" }),
+      actionSendStatus({ ...status, text: "  \n " }),
       actionSendStatus({ ...status, via: [] }),
       actionSavePlan({ studentClerkId: "s1", cohortId: ID, items: [] }),
       actionSavePlan({
@@ -250,6 +250,8 @@ describe("the send paths", () => {
       expect.anything(),
       null
     );
+    // a tutor may be brief
+    expect((await actionSendStatus({ ...status, text: "Maya did well." })).ok).toBe(true);
     expect((await actionSendMissed({ bookingId: ID, email: "sam@example.com" })).ok).toBe(true);
     expect(sendMissed).toHaveBeenCalledWith(tutor, ID, ID, "sam@example.com");
   });
