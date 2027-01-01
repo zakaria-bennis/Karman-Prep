@@ -97,6 +97,9 @@ function openingSeen(): boolean {
   return window.scrollY >= far || room < far;
 }
 
+/** Tells this browser's other tabs that the card was answered; the answer itself is the server's cookie. */
+const ANSWERED = "karman:consent-answered";
+
 interface Props {
   /** Whether the banner should render. Server-rendered to avoid
    *  a flash of the banner for visitors who don't need it. */
@@ -129,6 +132,15 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
       window.removeEventListener("resize", look);
     };
   }, [show, seen]);
+
+  // answered in another tab: it goes here too
+  useEffect(() => {
+    const other = (e: StorageEvent) => {
+      if (e.key === ANSWERED) setDismissed(true);
+    };
+    window.addEventListener("storage", other);
+    return () => window.removeEventListener("storage", other);
+  }, []);
 
   // the card lies over the foot of the screen: whatever the keyboard goes to stops above it
   const cardRef = useRef<HTMLDivElement>(null);
@@ -166,6 +178,11 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
     }
     // Our own visit counter (src/components/analytics) starts now if they allowed it.
     window.dispatchEvent(new Event("karman:consent"));
+    try {
+      window.localStorage.setItem(ANSWERED, String(Date.now()));
+    } catch {
+      // storage refused: the other tabs show the answer after a reload
+    }
     // The cookie takes its bite and the card drops away; reduced motion skips straight to gone.
     setLeaving(true);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

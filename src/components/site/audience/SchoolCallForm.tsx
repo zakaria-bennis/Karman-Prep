@@ -154,7 +154,12 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
       return setBanner((result.error === "many" ? formMany : formServer)(CONTACT.general));
     }
     typedHere.forget();
-    setDone({ name: (data.name ?? "").split(" ")[0] ?? "", email: data.email ?? "" });
+    // "Dr. Rot" is thanked as Dr. Rot, not as "Dr."
+    const words = (data.name ?? "").trim().split(/\s+/);
+    const titled = /^(dr|mr|mrs|ms|miss|prof|professor|principal|coach|rev|sr|fr)\.?$/i.test(
+      words[0]
+    );
+    setDone({ name: (titled ? words.join(" ") : words[0]) ?? "", email: data.email ?? "" });
   }
 
   const doneTitle = done?.name

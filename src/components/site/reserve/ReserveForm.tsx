@@ -35,6 +35,7 @@ import { formatPhone, okName } from "@/lib/marketing/lead-rules";
 import { RESERVE as W } from "@/lib/marketing/reserve-copy";
 import { keepKnown, readKnown, type Known } from "@/lib/onboarding/known";
 import { UNDECIDED, type OpenProgram } from "@/lib/reserve/programs";
+import { ROUTES } from "../routes";
 import { keptForm } from "../live/kept";
 import { INPUT, OK, WRONG, problem, tidied, type Field } from "./fields";
 
@@ -312,12 +313,23 @@ export default function ReserveForm({
    *  line, where an uncaught error in the transition would put up the error screen instead. */
   const reach = <T,>(call: Promise<T>) =>
     call.catch(() => ({ ok: false as const, error: "server" as const }));
-  const failed = ({ error, line }: { error: string; line?: string }) =>
+  const failed = ({ error, line }: { error: string; line?: string }) => {
+    if (error === "signedOut") {
+      // what was typed is kept in this tab, so they come back to it
+      const back = window.location.pathname + window.location.search;
+      return window.location.assign(`${ROUTES.signIn}?redirect_url=${encodeURIComponent(back)}`);
+    }
+    // the line says to choose "I'm the student": that question is asked again, also when a reload had passed it
+    if (error === "role") {
+      setSkip((old) => ({ ...old, who: false }));
+      go(at("who"));
+    }
     setBad({
       form:
         line ??
         (error === "closed" ? W.errors.closed : error === "role" ? W.errors.role : W.errors.server),
     });
+  };
   /** The reservation, made the first time something is saved (a parent's needs no email typed). */
   const reservation = async (filledBy: Who): Promise<string | null> => {
     if (id && filledBy === "parent") return id;

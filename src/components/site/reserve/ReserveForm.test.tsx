@@ -392,3 +392,39 @@ it("the second half of a double tap on the first question is not a press of Back
   fireEvent.click(screen.getByText(RESERVE.back));
   expect(nameField()).toBeNull();
 });
+
+it("a student's account that said \"I'm a parent\" can still say otherwise after a reload", async () => {
+  localStorage.setItem("karman:known", JSON.stringify({ role: "parent" }));
+  vi.mocked(saveEmail).mockResolvedValue({ ok: false, error: "role" } as never);
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: null, firstName: "", fullName: "", satDate: "" }}
+      open={null}
+    />
+  );
+  fireEvent.change(nameField(), { target: { value: "Maya" } });
+  fireEvent.submit(nameField().form!);
+  expect(await screen.findByText(RESERVE.errors.role)).toBeInTheDocument();
+  expect(screen.getByText(RESERVE.who.student)).toBeInTheDocument();
+});
+
+it("a sign-in that ran out leads to sign in, and never blames the connection", async () => {
+  vi.mocked(saveEmail).mockResolvedValue({ ok: false, error: "signedOut" } as never);
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, pathname: "/reserve", search: "?sat=x", assign });
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: "parent", firstName: "", fullName: "", satDate: "" }}
+      open={null}
+    />
+  );
+  fireEvent.change(nameField(), { target: { value: "Maya" } });
+  fireEvent.submit(nameField().form!);
+  await waitFor(() =>
+    expect(assign).toHaveBeenCalledWith("/auth/sign-in?redirect_url=%2Freserve%3Fsat%3Dx")
+  );
+  expect(screen.queryByText(RESERVE.errors.server)).toBeNull();
+  vi.unstubAllGlobals();
+});

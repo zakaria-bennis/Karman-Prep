@@ -111,6 +111,13 @@ export default function ShellBehaviour() {
       },
       { signal }
     );
+    // the choice made in another tab, at once
+    on("storage", (e) => {
+      const { key, newValue } = e as StorageEvent;
+      if (key !== "karman-site-theme" || (newValue !== "dark" && newValue !== "light")) return;
+      if (newValue !== ks.dataset.mode) setMode(newValue);
+      paintTheme();
+    });
     // Back can bring this page as it was left (the browser's page cache), with the choice it had then: read the kept
     // one again, since the page after it may have changed it
     on("pageshow", (e) => {

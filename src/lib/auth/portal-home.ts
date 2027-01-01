@@ -17,6 +17,16 @@ export function portalFor(account: { role: string | null; schoolMember: boolean 
   return PORTALS.student;
 }
 
+/** An address nothing can read, which would also stop Clerk's own form: it reads the address bar by itself. */
+export function unreadable(next: string | null | undefined): boolean {
+  if (!next) return false;
+  try {
+    return !new URL(next, "https://karmanprep.com");
+  } catch {
+    return true;
+  }
+}
+
 /** A redirect target taken from the address bar is only followed inside this site. */
 export function safeNext(next: string | null | undefined, fallback = "/portal"): string {
   if (!next) return fallback;

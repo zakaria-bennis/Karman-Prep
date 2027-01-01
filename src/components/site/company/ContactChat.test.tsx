@@ -84,7 +84,10 @@ it("a message that could not be sent is still there after a reload", async () =>
   expect(screen.getByLabelText(words["message label"])).toHaveValue("And on Sundays?");
 });
 
-it("takes a name with a picture in it, and still asks for one with no letters", () => {
+it("takes any name with a letter in it, and asks for one where there is none", () => {
+  for (const name of ["Gus 3rd", "Anna & Tom", "Anna (mom)", "Dr. O'Neil, Jr.", 'José "Pepe" Ruiz'])
+    expect(CONTACT_RULES.name(name), name).toBeUndefined();
+  expect(CONTACT_RULES.name("123")).toBe("error name");
   expect(CONTACT_RULES.name("أحمد 😀 李小龙")).toBeUndefined();
   expect(CONTACT_RULES.name("Ana 👍🏽")).toBeUndefined();
   expect(CONTACT_RULES.name("😀")).toBe("error name");

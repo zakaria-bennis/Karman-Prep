@@ -18,6 +18,9 @@ import {
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 
+/** The sign-in has run out, or was ended in another tab: the form sends them to sign in, and not to their connection. */
+const nobody = async () =>
+  (await safeAuth()).userId ? REFUSED : { ok: false as const, error: "signedOut" as const };
 const REFUSED = { ok: false as const, error: "server" as const };
 
 /** Why a step was refused, with the line for the ones the form has no words of its own for. */
@@ -30,7 +33,7 @@ const refused = (r: Extract<ReserveResult<unknown>, { ok: false }>) => ({
 /** The first step: keep the lead and tell the founder. A parent's email is their account's. */
 export async function saveEmail(input: unknown) {
   const buyer = await reservingAccount();
-  if (!buyer) return REFUSED;
+  if (!buyer) return nobody();
   const result = await startReservation(input, buyer);
   return result.ok ? { ok: true as const, id: result.value.id } : refused(result);
 }
@@ -38,7 +41,7 @@ export async function saveEmail(input: unknown) {
 /** The names step: add them to the saved reservation. */
 export async function saveNames(input: unknown) {
   const buyer = await reservingAccount();
-  if (!buyer) return REFUSED;
+  if (!buyer) return nobody();
   const result = await saveDetails(input, buyer);
   return result.ok ? { ok: true as const } : refused(result);
 }
@@ -46,8 +49,9 @@ export async function saveNames(input: unknown) {
 /** The last step: add the cohort and the way of paying, and open our payment page. */
 export async function payForSeat(input: unknown) {
   const buyer = await reservingAccount();
+  if (!buyer) return nobody();
   // each payment opened is made at Stripe: one account cannot open a stream of them
-  if (!buyer || !(await withinLimit("form", buyer.clerkId))) return REFUSED;
+  if (!(await withinLimit("form", buyer.clerkId))) return REFUSED;
   const result = await checkoutReservation(input, buyer);
   return result.ok ? { ok: true as const, url: result.value.url } : refused(result);
 }

@@ -123,6 +123,13 @@ describe("submitLead", () => {
     expect(sent.text).toContain("512 555 0142");
   });
 
+  it("takes the longest first and last name the form does", async () => {
+    const name = `${"M".repeat(30)} ${"F".repeat(30)}`;
+    expect(await submitLead("call", call({ name }))).toEqual({ ok: true });
+    const r = await submitLead("call", call({ name: "M".repeat(200) }));
+    expect(JSON.stringify(r)).not.toContain("Too big");
+  });
+
   it("gives the office the Central hour, and the caller's own beside it", async () => {
     const text = async (over: Record<string, string>) => {
       await submitLead("call", call({ slot: "2026-12-11 1:15 pm", ...over }));

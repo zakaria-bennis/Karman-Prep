@@ -160,3 +160,15 @@ it("keeps the top bar on a page so short that its footer shows from the start", 
   act(() => void document.dispatchEvent(new Event("scroll")));
   expect(ks).toHaveAttribute("data-foot");
 });
+
+it("follows the light chosen in another tab, at once", () => {
+  const ks = page();
+  act(
+    () =>
+      void window.dispatchEvent(
+        new StorageEvent("storage", { key: "karman-site-theme", newValue: "dark" })
+      )
+  );
+  expect(ks.dataset.mode).toBe("dark");
+  expect(screen.getByText("Dark mode").getAttribute("aria-checked")).toBe("true");
+});

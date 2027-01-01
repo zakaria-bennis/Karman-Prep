@@ -2,7 +2,7 @@
 // Where the cookie card asks (website sweep, 2026-12-09): the marketing pages ask; the portal screens and
 // the guided forms, where on a phone it sat over the visitor's Continue, never do.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const nav = vi.hoisted(() => ({ path: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.path }));
@@ -146,4 +146,15 @@ it("keeps what the keyboard goes to above itself, and gives the room back", () =
   expect(room()).not.toBe("");
   unmount();
   expect(room()).toBe("");
+});
+
+it("goes when it is answered in another tab", () => {
+  nav.path = "/pricing";
+  vi.stubGlobal("scrollY", 2000);
+  render(<ReplayConsentBanner show />);
+  expect(card()).not.toBeNull();
+  act(
+    () => void window.dispatchEvent(new StorageEvent("storage", { key: "karman:consent-answered" }))
+  );
+  expect(card()).toBeNull();
 });

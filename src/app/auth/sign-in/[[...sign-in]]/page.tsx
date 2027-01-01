@@ -5,7 +5,7 @@ import SitePage from "@/components/site/SitePage";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import { devBypassClerkId, safeAuth } from "@/lib/auth/dev-auth";
-import { safeNext } from "@/lib/auth/portal-home";
+import { safeNext, unreadable } from "@/lib/auth/portal-home";
 import { redirect } from "next/navigation";
 import { litFonts } from "@/components/site/home/fonts";
 
@@ -21,6 +21,7 @@ export default async function Page({
   searchParams: Promise<{ redirect_url?: string }>;
 }) {
   const { redirect_url } = await searchParams;
+  if (unreadable(redirect_url)) redirect("/auth/sign-in");
   // The local test copy is always signed in as a test account (Settings, Test accounts, changes which):
   // straight on to where they were going, or their portal.
   if (devBypassClerkId()) redirect(safeNext(redirect_url));

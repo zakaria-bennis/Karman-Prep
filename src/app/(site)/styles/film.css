@@ -283,10 +283,21 @@
 .ks .hd .menu i {
   display: none;
 }
-/* between the phone's menu and a full computer width there is no room for every link on one line */
-@media (max-width: 1080px) {
-  .ks .hd .nl-wide {
-    display: none;
+/* between the phone's menu and a full computer width every link fits on one line when they stand closer */
+@media (min-width: 961px) and (max-width: 1080px) {
+  .ks.ks.lit .hd nav {
+    gap: 2px;
+    font-size: 16px;
+  }
+  .ks.ks.lit .hd nav a {
+    padding-inline: 10px;
+  }
+  .ks.ks.lit .hd .nl::after {
+    left: 10px;
+    right: 10px;
+  }
+  .ks.ks.lit .hd .cta {
+    padding-inline: 18px;
   }
 }
 @media (max-width: 960px) {

@@ -7,7 +7,7 @@ import SitePage from "@/components/site/SitePage";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import { devBypassClerkId, safeAuth } from "@/lib/auth/dev-auth";
-import { safeNext } from "@/lib/auth/portal-home";
+import { safeNext, unreadable } from "@/lib/auth/portal-home";
 import { NEW_TEST_STUDENT, switchHref } from "@/lib/auth/test-accounts";
 import { redirect } from "next/navigation";
 import { litFonts } from "@/components/site/home/fonts";
@@ -24,6 +24,7 @@ export default async function Page({
   searchParams: Promise<{ redirect_url?: string }>;
 }) {
   const { redirect_url } = await searchParams;
+  if (unreadable(redirect_url)) redirect("/auth/sign-up");
   // On the local test copy there is no account to make: "Get started" becomes the new test student
   // and goes on as a new account would (Settings, Test accounts, switches to anyone else).
   if (devBypassClerkId())

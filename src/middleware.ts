@@ -191,9 +191,29 @@ export const karmanAuth = async (auth: ClerkMiddlewareAuth, request: NextRequest
   if (isPublicRoute(request)) {
     return NextResponse.next();
   }
+  return (await openPageSignedOut(auth, request)) ?? (await guarded(auth));
+};
+
+const guarded = async (auth: ClerkMiddlewareAuth) => {
   await auth.protect();
   return NextResponse.next();
 };
+
+/** A page still open after its sign-in ended (signed out in another tab, or run out) asks for more by itself, and
+ *  Clerk answers anything that is not a whole page with "not found": the open page turned into "This page does not
+ *  exist". It is sent to sign in instead, and back to where it was after. Nothing is let through here; an address
+ *  under /api keeps Clerk's own answer. */
+async function openPageSignedOut(auth: ClerkMiddlewareAuth, request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const action = request.headers.has("next-action");
+  const more = request.method === "GET" && request.headers.get("sec-fetch-dest") === "empty";
+  if ((!action && !more) || /^\/(api|trpc)(\/|$)/.test(pathname)) return null;
+  if ((await auth()).userId) return null;
+  const to = `${ROUTES.signIn}?redirect_url=${encodeURIComponent(pathname + search)}`;
+  return action
+    ? new NextResponse(null, { status: 401, headers: { "x-action-redirect": `${to};push` } })
+    : NextResponse.redirect(new URL(to, request.url), 307);
+}
 
 /** Real middleware — Clerk auth + maintenance gate. */
 /** Only karmanprep.com may present a Clerk session in production (Clerk's production guide:

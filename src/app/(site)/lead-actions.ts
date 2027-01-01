@@ -37,7 +37,7 @@ const email = z
   .transform((v) => v.toLowerCase());
 /** A name, tidied before the length checks. */
 const personName = (message: string) =>
-  z.string().transform(savedName).pipe(z.string().min(1, { message }).max(60));
+  z.string().transform(savedName).pipe(z.string().min(1, { message }).max(80, { message }));
 /** A hidden field people never see; anything in it means a bot filled the form. */
 const trap = z.literal("").optional();
 

@@ -44,6 +44,11 @@ export default function ClerkAll({ children, look }: { children?: ReactNode; loo
         formFieldInputPlaceholder__emailAddress: "Email address",
         formFieldInputPlaceholder__password: "Password",
         formFieldInputPlaceholder__signUpPassword: "Password",
+        // Clerk's own words name its field: "Email_address must be a valid email address."
+        unstable__errors: {
+          form_param_format_invalid__email_address:
+            "Enter an email address, like name@example.com.",
+        },
         signIn: {
           start: {
             title: "Log in to Karman",
