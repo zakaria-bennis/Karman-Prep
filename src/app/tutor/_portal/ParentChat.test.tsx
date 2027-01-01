@@ -99,3 +99,27 @@ it("says so when a message can hold no more", () => {
   type("a".repeat(4000));
   expect(screen.getByRole("status")).toHaveTextContent(/4,000 characters/);
 });
+
+it("has the words begun there still, after another chat and after a reload", async () => {
+  const { unsent } = await import("@/app/dashboard/student/_portal/chatUnsent");
+  const { drafts } = await import("@/app/dashboard/student/_portal/chatStore");
+  const again = async () => {
+    cleanup();
+    render(<ParentTalk family={family} />);
+    await act(async () => {});
+  };
+  unsent.account("tutor@x.co");
+  type("Ana did well on");
+  await again();
+  expect(box()).toHaveValue("Ana did well on");
+  // as the browser kept it
+  const kept = sessionStorage.getItem("kp-chat-unsent")!;
+  unsent.account(null);
+  sessionStorage.setItem("kp-chat-unsent", kept);
+  expect(drafts.size).toBe(0);
+  unsent.account("tutor@x.co");
+  await again();
+  expect(box()).toHaveValue("Ana did well on");
+  type("");
+  expect(sessionStorage.getItem("kp-chat-unsent")).toBeNull();
+});

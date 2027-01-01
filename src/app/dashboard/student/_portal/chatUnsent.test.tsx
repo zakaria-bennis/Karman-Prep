@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// A message that didn't send, and the page loaded again: its words are back in that chat's box, for the same
-// account only, and never for one that had arrived after all.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+// The page loaded again: a message that didn't send is there as it was, each by itself and able to be sent again,
+// and what was being typed is in its box. For the same account only, and never for one that had arrived after all.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/portal/sittings-actions", () => ({}));
 import type { Msg, Thread } from "./chatStore";
@@ -31,40 +31,71 @@ const thread = (msgs: Msg[]): Thread => ({
 const load = async (who: string | null, msgs: Msg[]) => {
   cleanup();
   vi.resetModules();
-  const { store } = await import("./chatStore");
+  const { store, drafts, useChat } = await import("./chatStore");
   const { unsent } = await import("./chatUnsent");
+  const { outgoing } = await import("./chatOutgoing");
   const { default: ChatThread } = await import("./ChatThread");
+  const again = vi.fn();
   store.set({ live: true, threads: [thread(msgs)] });
+  store.remote({ again, open: vi.fn(), typing: vi.fn(), read: vi.fn() } as never);
   unsent.account(who);
-  render(
-    <ChatThread
-      thread={thread(msgs)}
-      presence="online"
-      paused={false}
-      live
-      ready
-      peer="Classmate"
-    />
-  );
+  const Page = () => {
+    const now = useChat();
+    return (
+      <ChatThread
+        thread={now.threads[0]!}
+        presence="online"
+        paused={false}
+        live
+        ready
+        peer="Classmate"
+      />
+    );
+  };
+  await act(async () => void render(<Page />));
   const box = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
-  return { box, unsent, store };
+  return { box, unsent, store, drafts, outgoing, again };
 };
+const texts = (store: { get: () => { threads: Thread[] } }) =>
+  store.get().threads[0]!.msgs.map((m) => m.text);
 beforeEach(() => sessionStorage.clear());
 afterEach(cleanup);
 
-describe("words that didn't send", () => {
-  it("are back in the chat's box after each reload, until it is sent or cleared", async () => {
-    await load("a@x.co", [lost("See you at 5"), lost("Bring the book")]);
-    expect((await load("a@x.co", [])).box.value).toBe("See you at 5\nBring the book");
-    const { box } = await load("a@x.co", []);
-    expect(box.value).toBe("See you at 5\nBring the book");
-    fireEvent.change(box, { target: { value: "" } });
-    expect((await load("a@x.co", [])).box.value).toBe("");
+describe("messages that didn't send", () => {
+  it("are there after each reload, each by itself, and the box is free", async () => {
+    await load("a@x.co", [lost("See you at 5"), lost("Bring the book"), lost("Room 2")]);
+    for (const time of [1, 2]) {
+      const { box, store } = await load("a@x.co", []);
+      expect(texts(store), `reload ${time}`).toEqual(["See you at 5", "Bring the book", "Room 2"]);
+      expect(screen.getAllByRole("button", { name: "Send again" })).toHaveLength(3);
+      expect(box.value).toBe("");
+    }
+  });
+
+  it("go out as the same message, so one that had arrived is never there twice", async () => {
+    const first = await load("a@x.co", [lost("See you at 5")]);
+    const key = JSON.parse(sessionStorage.getItem("kp-chat-unsent")!).chats["dm-a"][0].key;
+    expect(key).toBeTruthy();
+    expect(first.outgoing.size).toBe(0);
+    const { outgoing, again, store } = await load("a@x.co", []);
+    const id = store.get().threads[0]!.msgs[0]!.id;
+    expect(outgoing.get(id)).toMatchObject({ key, body: { text: "See you at 5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send again" }));
+    expect(again).toHaveBeenCalledWith(expect.objectContaining({ id: "dm-a" }), id);
+  });
+
+  it("say so once for a photo, which the browser can't keep", async () => {
+    await load("a@x.co", [lost("", { photo: "blob:here" })]);
+    await load("a@x.co", []);
+    expect(screen.getByText("Your photo didn't send. Choose it again.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
+    await load("a@x.co", []);
+    expect(screen.queryByText(/Your photo didn't send/)).toBeNull();
   });
 
   it("are never shown to another account, nor kept under its name", async () => {
     await load("a@x.co", [lost("Private")]);
-    expect((await load("b@x.co", [])).box.value).toBe("");
+    expect(texts((await load("b@x.co", [])).store)).toEqual([]);
     expect(sessionStorage.length).toBe(0);
     // the first one's message still on the page when the next signs in
     const { unsent } = await load("a@x.co", [lost("Private")]);
@@ -82,7 +113,31 @@ describe("words that didn't send", () => {
   it("do not come back beside the same message, arrived after all", async () => {
     await load("a@x.co", [lost("Got it")]);
     const there = lost("Got it", { id: "s1", state: "sent", again: undefined, note: undefined });
-    expect((await load("a@x.co", [there])).box.value).toBe("");
+    expect(texts((await load("a@x.co", [there])).store)).toEqual(["Got it"]);
+    expect(sessionStorage.length).toBe(0);
+  });
+});
+
+describe("what is being typed", () => {
+  it("is in the box after a reload, as it was last, until it is sent or cleared", async () => {
+    const { box } = await load("a@x.co", [lost("Old")]);
+    fireEvent.change(box, { target: { value: "I got" } });
+    fireEvent.change(box, { target: { value: "I got stuck on" } });
+    const after = await load("a@x.co", []);
+    expect(after.box.value).toBe("I got stuck on");
+    expect(texts(after.store)).toEqual(["Old"]);
+    fireEvent.change(after.box, { target: { value: "" } });
+    expect((await load("a@x.co", [])).box.value).toBe("");
+  });
+
+  it("is never another account's", async () => {
+    const { box } = await load("a@x.co", []);
+    fireEvent.change(box, { target: { value: "Private" } });
+    expect((await load("b@x.co", [])).box.value).toBe("");
+    const again = await load("a@x.co", []);
+    fireEvent.change(again.box, { target: { value: "Private" } });
+    again.unsent.account("b@x.co");
+    expect(again.drafts.size).toBe(0);
     expect(sessionStorage.length).toBe(0);
   });
 });

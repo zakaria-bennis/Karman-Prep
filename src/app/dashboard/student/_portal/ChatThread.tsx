@@ -182,14 +182,14 @@ export default function ChatThread({
   const setDraft = (words: string) => {
     drafts.set(thread.id, words);
     write(words);
-    if (!words.trim()) unsent.done(thread.id);
+    unsent.keep();
   };
-  // what didn't send before the page was loaded again is back in the box, once the chat is in and can be written in
+  // after a reload: what didn't send is back in the chat, and the words begun in the box, once it can be written in
   const open = live && ready && !!thread.loaded && !thread.closed && !shut;
   useEffect(() => {
-    if (!open || drafts.get(thread.id)) return;
-    const words = unsent.back(thread);
-    if (words) setDraft(words);
+    if (!open) return;
+    unsent.back(thread);
+    if (!draft) write(drafts.get(thread.id) ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, thread.id]);
   // the box grows with its words (to five lines: chat.module.css), here where the browser can't do it itself

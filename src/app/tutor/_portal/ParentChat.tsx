@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import chat from "@/app/dashboard/student/_portal/chat.module.css";
 import { FullWords } from "@/app/dashboard/student/_portal/ChatFull";
+import { drafts } from "@/app/dashboard/student/_portal/chatStore";
+import { unsent } from "@/app/dashboard/student/_portal/chatUnsent";
 import { useChatScroll } from "@/app/dashboard/student/_portal/useChatScroll";
 import kit from "@/components/portal-kit/kit.module.css";
 import { MISSES, type TutorFamily, type TutorParentLine } from "@/lib/tutor-parent/model";
@@ -88,7 +90,18 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
   const refresh = useQuietRefresh();
   const [lines, setLines] = useState<TutorParentLine[] | null>(null);
   const [waiting, setWaiting] = useState(false);
-  const [draft, setDraft] = useState("");
+  // what is being written stays over another chat or a reload, as in every chat here
+  const mine = `parent:${familyKey(family)}`;
+  const [draft, write] = useState(() => drafts.get(mine) ?? "");
+  const setDraft = (words: string) => {
+    drafts.set(mine, words);
+    write(words);
+    unsent.keep();
+  };
+  const read = lines !== null;
+  useEffect(() => {
+    if (read) write((now) => now || (drafts.get(mine) ?? ""));
+  }, [read, mine]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** Why the last press didn't go through: it stays while the chat is read again. */
@@ -143,7 +156,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
       void press(
         () => actionWriteParent({ parentId, studentId, body }),
         // what was typed while it was on its way stays
-        () => setDraft((now) => (now.trim() === body ? "" : now))
+        () => (drafts.get(mine) ?? "").trim() === body && setDraft("")
       );
   };
 
