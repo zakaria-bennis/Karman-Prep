@@ -7,7 +7,7 @@ import { ThemeProvider } from "../../../src/components/shared/ThemeProvider";
 import { QuizShell } from "../../../src/components/learn/quiz-shell/QuizShell";
 import { modeFor, type HostKind } from "../../../src/lib/quiz/mode";
 import type { StudentQuizReview } from "../../../src/types/quiz";
-import { FIXTURE, TWO_GRAPHS, PLANE, WIDE_MATH, WIDE_WORDS, longSet } from "./questions";
+import { FIXTURE, TWO_GRAPHS, PLANE, SIGNS, WIDE_MATH, WIDE_WORDS, longSet } from "./questions";
 
 const sheet = document.createElement("style");
 sheet.textContent = `${themeStyleSheet()}\n${quizRoleStyleSheet()}`;
@@ -24,6 +24,8 @@ if (theme) {
     /* fixture only */
   }
   document.documentElement.dataset.theme = theme;
+  // as the app does (src/lib/themes/portal-mode.ts)
+  document.documentElement.dataset.kpMode = theme === "ivory" ? "light" : "dark";
 }
 
 function Host() {
@@ -33,6 +35,7 @@ function Host() {
     if (length) return longSet(length);
     const only = params.get("q");
     if (only === "wide") return WIDE_MATH;
+    if (only === "signs") return SIGNS;
     if (only === "two-graphs") return TWO_GRAPHS;
     if (only === "plane") return PLANE;
     if (only === "wide-words") return WIDE_WORDS;

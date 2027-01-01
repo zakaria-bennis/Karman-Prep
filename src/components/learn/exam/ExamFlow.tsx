@@ -32,6 +32,8 @@ const BACK = { href: "/learn/tests", label: "Exams" };
  *  the exam and the clock of that moment, so one opened before is read again before it is used. */
 const opened = new Set<string>();
 
+/** How often the break asks whether Math was started on another device. */
+const BREAK_LOOK_MS = 30_000;
 /** How long a student led back to a running exam is told why, beside its question. */
 const LED_BACK_MS = 8000;
 /** The module or the break an exam is in. */
@@ -155,7 +157,12 @@ export function ExamFlow({
         })
         .catch(() => undefined);
     document.addEventListener("visibilitychange", back);
-    return () => document.removeEventListener("visibilitychange", back);
+    // and while it lies in sight beside that device, its time running on under a break that is over
+    const timer = setInterval(back, BREAK_LOOK_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      clearInterval(timer);
+    };
   }, [resting, form]);
 
   /** Goes on to where the exam is now, through the transition when it is over. */

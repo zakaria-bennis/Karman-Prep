@@ -9,7 +9,7 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
 import { handIn, sendAnswer, type HandedIn } from "@/lib/quiz/hand-in";
-import { lateWords } from "@/lib/quiz/late-words";
+import { missedWords } from "@/lib/quiz/late-words";
 import { useElsewhere } from "@/lib/quiz/use-elsewhere";
 import { useHeldAnswer } from "@/lib/quiz/use-held-answer";
 import { usePickedKept } from "@/lib/quiz/use-picked-kept";
@@ -538,7 +538,7 @@ function TimedRun({
           title={elsewhere.view ? `${section.title} is done` : "This one is closed"}
           text={
             elsewhere.view
-              ? `You submitted ${section.title} on another page or device.${lateWords(elsewhere.lost)}`
+              ? `You submitted ${section.title} on another page or device.${missedWords(elsewhere.lost)}`
               : "You started this again on another page or device."
           }
           action={{

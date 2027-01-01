@@ -192,6 +192,16 @@ export async function completeSitting(id: string, result: ExamResult, coins: num
   return data === true;
 }
 
+/** Puts the result of a finished exam right: answers given in time reached Karman after it was scored. */
+export async function replaceResult(id: string, result: ExamResult) {
+  const { error } = await db()
+    .from("exam_sittings")
+    .update({ result, coins: result.coins })
+    .eq("id", id)
+    .not("completed_at", "is", null);
+  if (error) throw new Error("Exam result could not be saved");
+}
+
 export async function deleteSitting(id: string) {
   const { error } = await db().from("exam_sittings").delete().eq("id", id);
   if (error) throw new Error("Exam could not be reset");

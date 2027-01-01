@@ -25,7 +25,7 @@ import { EquationLine } from "./EquationLine";
 import { useFittedMath } from "./use-fitted-math";
 import { signedBars, stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
-import { readablePowers, wholeParens, withSource } from "@/lib/quiz/tidy-math";
+import { readablePowers, wholeParens, withSource, withThinSigns } from "@/lib/quiz/tidy-math";
 import { keptPieces, printedMarks, UNIT_AFTER } from "@/lib/quiz/printed-marks";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
@@ -227,11 +227,13 @@ function renderKaTeX(latex: string, displayMode: boolean): string {
     const spaced = signedBars(stretchParens(latex));
     // what is changed for the eye stays out of the hidden source
     return withSource(
-      katex.renderToString(readablePowers(displayMode ? spaced : wholeParens(spaced)), {
-        throwOnError: false,
-        displayMode,
-        output: "htmlAndMathml",
-      }),
+      withThinSigns(
+        katex.renderToString(readablePowers(displayMode ? spaced : wholeParens(spaced)), {
+          throwOnError: false,
+          displayMode,
+          output: "htmlAndMathml",
+        })
+      ),
       spaced
     );
   } catch {

@@ -208,6 +208,24 @@ export const WIDE_MATH = [
   }),
 ];
 
+/** Every sign that a question turns on, in the words, on a line of its own, in an answer and in an explanation. */
+export const SIGNS = [
+  make({
+    id: "signs",
+    question_text:
+      "If $y = 2x + k$ and $x - 3 \\le 5$, which equation must be true when $k \\ge -4$ and $z \\ne 7$?\n\n$$\\sqrt{x + 9} = \\frac{x - 1}{2}$$",
+    choices: [
+      "$y = -2x + 3^{n - 1}$",
+      "$y \\ge \\sqrt{2x + 1}$",
+      "$y \\le \\frac{3}{4} + x^{-2}$",
+      "$a_{n + 1} = \\frac{x + 5}{y = 1}$",
+    ],
+    correct: "A",
+    explanation:
+      "Put $k = 3^{n - 1}$ into $y = 2x + k$. Then $x - 3 \\le 5$ and $k \\ge -4$, so $\\sqrt{x + 9} = \\frac{x - 1}{2}$.",
+  }),
+];
+
 const two = FIGURE_SAMPLES.histograms;
 const graphs = make({
   id: "two-graphs",

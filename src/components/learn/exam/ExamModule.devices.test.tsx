@@ -94,6 +94,21 @@ describe("the same module answered on another device", () => {
     expect(onLook).toHaveBeenCalledTimes(2);
   });
 
+  it("an answer changed before any save arrived goes along with the one it replaced", async () => {
+    const onSave = vi.fn(async (_: object) => Promise.reject(new Error("offline")));
+    const { rerender } = render(at({}, async () => true, onSave as never));
+    fireEvent.click(screen.getByText("pick"));
+    await flush(1_000);
+    // answered again, as another device's later answer and then this one's own
+    rerender(at({ [QID]: given("D", 500) }, async () => true, onSave as never));
+    fireEvent.click(screen.getByText("pick"));
+    await flush(20_000);
+    const sent = onSave.mock.lastCall![0] as { questionId: string; answer: string; earlier: [] }[];
+    const one = sent.find((a) => a.questionId === QID)!;
+    expect(one.answer).toBe("B");
+    expect(one.earlier).toEqual([expect.objectContaining({ answer: "D" })]);
+  });
+
   it("handed in over there: a save goes, whose refusal tells the student", async () => {
     const onSave = vi.fn(async () => undefined);
     render(at({}, async () => false, onSave));

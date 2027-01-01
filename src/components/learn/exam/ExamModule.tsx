@@ -20,7 +20,8 @@ import { LeaveDialog } from "@/components/learn/quiz-shell/LeaveDialog";
 import { clearMarks, keepMark, keptMarks, marksSaved } from "@/lib/quiz/kept-marks";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
-import type { ModuleView } from "@/lib/exams/service";
+import { EARLIER_KEPT } from "@/lib/exams/plan";
+import type { ExamAnswerInput, ModuleView } from "@/lib/exams/service";
 import { EXIT_NOTICE } from "./exit-notice";
 import { SubmitRefused } from "./send-submit";
 import s from "./exam.module.css";
@@ -34,6 +35,8 @@ type Entry = {
   path?: ExamPath;
   /** When this answer was given, on the server's clock: with two devices the later one is kept. */
   answeredAt: string | null;
+  /** What it replaced since the last save that arrived. */
+  earlier?: ExamAnswerInput["earlier"];
 };
 
 const SAVE_EVERY_MS = 15_000;
@@ -114,6 +117,8 @@ export function ExamModule({
   const pinched = usePinched();
   const entries = useRef<Record<string, Entry>>({});
   const dirty = useRef(false);
+  /** When the answer that Karman has from this device was given, by question. */
+  const savedAt = useRef<Record<string, string | null>>({});
   // the save on its way, if any: one at a time, so a slow save never lands after a newer one
   const inFlight = useRef<Promise<boolean> | null>(null);
   const leaving = useRef(false);
@@ -236,6 +241,12 @@ export function ExamModule({
     const sent = onSave(answers).then(
       () => {
         marksSaved(attemptKey, answers);
+        for (const a of answers) {
+          savedAt.current[a.questionId] = a.answeredAt;
+          const e = entries.current[a.questionId];
+          const since = e?.earlier?.filter((x) => at(x.answeredAt) > at(a.answeredAt));
+          if (e) e.earlier = since?.length ? since : undefined;
+        }
         return true;
       },
       () => false
@@ -424,6 +435,11 @@ export function ExamModule({
           const e = entries.current[id];
           if (!e) return;
           if (e.answer !== answer) {
+            if (e.answeredAt && e.answeredAt !== savedAt.current[id])
+              e.earlier = [
+                ...(e.earlier ?? []),
+                { answer: e.answer, answeredAt: e.answeredAt },
+              ].slice(-EARLIER_KEPT);
             e.changes = Math.min(999, e.changes + 1);
             e.answeredAt = givenAfter(Date.now() - drift, e.answeredAt);
             keepAnswerTime(attemptKey, id, e.answeredAt, answer);

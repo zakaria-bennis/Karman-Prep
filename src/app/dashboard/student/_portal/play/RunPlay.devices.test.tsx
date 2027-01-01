@@ -92,7 +92,7 @@ it("handed in over there: says so, and how many answers here do not count, then 
   resume.mockResolvedValue({ ok: true, value: done });
   await pick("q2");
   expect(screen.getByRole("alert").textContent).toContain(
-    "You submitted this round on another page or device. 1 answer on this device came after that and does not count."
+    "You submitted this round on another page or device. 1 answer on this device had not been saved by then and does not count."
   );
   expect(h.onFinished).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Continue"));

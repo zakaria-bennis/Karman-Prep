@@ -35,6 +35,8 @@ export type ExamAnswerInput = {
   path?: ExamPath | null;
   /** When it was given, on the server's clock; null when never answered. */
   answeredAt?: string | null;
+  /** What this device had before it, none of it saved yet: the one that stood when the module ended counts. */
+  earlier?: { answer: string | null; answeredAt: string }[];
 };
 
 export type ModuleView = {

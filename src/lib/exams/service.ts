@@ -13,10 +13,8 @@ import {
   acceptsAnswers,
   closeModule,
   endTime,
-  finishedOn,
   hasTimeLeft,
   startsAfter,
-  minutesUsed,
   moduleOf,
   newPlan,
   routeModule2,
@@ -41,12 +39,9 @@ import { questionReader, type ReadQuestions } from "./question-reader";
 import { unservableIds, type ExamQuestion } from "./questions";
 import { MODULE_SHAPE } from "@/lib/sat-engine/blueprint";
 import { rememberSoon } from "@/lib/portal/characters-kept";
-import { dayKey } from "@/lib/student/streak";
-import { readNotes } from "@/lib/student-memory/store";
-import { heldSkills } from "./held";
-import { examHistory } from "./history";
 import { runningExam, runningWords, stillRuns } from "./running";
-import { buildResult, chooseRoute } from "./result";
+import { resultOf } from "./exam-result";
+import { chooseRoute } from "./result";
 import {
   completePicks,
   completeSitting,
@@ -60,7 +55,6 @@ import {
   readResponses,
   savePlan,
   sittingById,
-  paceNorms,
   sittingsOf,
   studentFacts,
   type ResponseRow,
@@ -88,35 +82,11 @@ async function finish(
   now: Date,
   read: ReadQuestions
 ) {
-  const answers = await gradedAnswers(sitting, plan, MODULE_ORDER, read);
-  const route = (key: "rw2" | "m2") =>
-    moduleOf(plan, key).kind === "harder" ? "harder" : "easier";
-  // the exam is dated when it ended, not when it was found to have ended
-  const ended = finishedOn(plan, now);
-  const [{ others, last }, notes, norms] = await Promise.all([
-    examHistory(sitting, ended),
-    userId ? readNotes(userId) : [],
-    paceNorms(),
-  ]);
-  const result = buildResult({
-    form: sitting.form,
-    answers,
-    routes: { reading: route("rw2"), math: route("m2") },
-    minutes: Object.fromEntries(
-      MODULE_ORDER.map((key) => [key, minutesUsed(moduleOf(plan, key))])
-    ) as Record<ModuleKey, number>,
-    previousTotal: last?.total ?? null,
-    others,
-    completedAt: ended,
-    now,
-    norms,
-  });
-  const held = heldSkills(answers, notes, last && dayKey(last.at));
-  if (held.length) result.held = held;
+  const result = await resultOf(sitting, plan, userId, now, read);
   // another tab saved its result first: that one stands, and that tab did the rest
   if (!(await completeSitting(sitting.id, result, result.coins))) return null;
   // a tutor's choice of this exam is homework: it ticks itself off here
-  await completePicks(userId, sitting.form, ended);
+  await completePicks(userId, sitting.form, new Date(result.completedAt));
   // an exam can meet a character's challenge, and the next score could undo it
   rememberSoon(sitting.studentId);
   return result;

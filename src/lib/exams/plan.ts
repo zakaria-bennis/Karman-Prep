@@ -159,6 +159,13 @@ export function ranOut(module: PlannedModule, now: Date): boolean {
   return module.endedAt ? ms(module.endedAt) === deadline.getTime() : isOverdue(module, now);
 }
 
+/** How many answers a device keeps for one question while it cannot save them. */
+export const EARLIER_KEPT = 12;
+
+/** An answer given in time still counts when it reaches Karman this long after the exam had its result: a second
+ *  device that had no connection as the exam was handed in on the first. */
+export const COUNTS_AFTER_RESULT_MS = 10 * 60_000;
+
 /** The longest the next part waits for a screen that could not send the one before it. */
 export const WAITS_FOR_SCREEN_MS = 10 * 60_000;
 

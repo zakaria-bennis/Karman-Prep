@@ -4,7 +4,7 @@
 // grades its module when it is submitted or its time runs out, and a mistake set when all of it is handed in. When the run is finished it hands the
 // finished run to the player (PlayLayer.tsx), which carries the quiz into the ending.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { lateWords } from "@/lib/quiz/late-words";
+import { missedWords } from "@/lib/quiz/late-words";
 import { hasLimit } from "@/lib/quiz/near-limit";
 import { useElsewhere } from "@/lib/quiz/use-elsewhere";
 import play from "./play.module.css";
@@ -620,7 +620,7 @@ function TimedPlay({
           <div className={`${play.wait} ${play.said}`} role="alert">
             <p>
               {elsewhere.view
-                ? `You submitted this ${set ? "set" : "round"} on another page or device.${lateWords(elsewhere.lost)}`
+                ? `You submitted this ${set ? "set" : "round"} on another page or device.${missedWords(elsewhere.lost)}`
                 : `You started this again on another page or device, so this one is closed.`}
             </p>
             <div className={play.row}>

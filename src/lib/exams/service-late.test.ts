@@ -3,7 +3,11 @@ import type { ResponseRow, SittingRecord } from "./store";
 
 // The exam's time is the server's, whatever a screen shows or sends: an old page, a submit that
 // arrives late. The store is a small one in memory. Invented ids only.
-const m = vi.hoisted(() => ({ sitting: null as unknown, rows: [] as unknown[] }));
+const m = vi.hoisted(() => ({
+  sitting: null as unknown,
+  rows: [] as unknown[],
+  replaced: vi.fn(),
+}));
 const rows = () => m.rows as ResponseRow[];
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/student-memory/store", () => ({ readNotes: async () => [] }));
@@ -30,7 +34,10 @@ vi.mock("./store", async (original) => ({
     return true;
   },
   skill72Tags: async () => new Map(),
+  studentFacts: async () => ({ userId: null, timeZone: null, accommodation: 1 }),
+  replaceResult: async (_: string, result: unknown) => m.replaced(result),
 }));
+vi.mock("./exam-result", () => ({ resultOf: async () => "made again" }));
 vi.mock("./questions", async (original) => ({
   ...(await original<object>()),
   loadExamQuestions: async () => new Map(),
@@ -60,6 +67,7 @@ const module2 = { easier: second, harder: second };
 
 beforeEach(() => {
   m.rows = [];
+  m.replaced.mockClear();
   m.sitting = {
     id: "00000000-0000-4000-8000-00000000e001",
     studentId: "student",
@@ -144,6 +152,58 @@ describe("handed in on another device", () => {
     expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("B");
     // the module the other device is in keeps its questions, its start and its time
     expect(plan().modules[1]).toEqual(next);
+  });
+
+  it("changed here after it: the one that stood when it was handed in counts", async () => {
+    await submitModule(send("A", at("15:10:00")));
+    const late = given("C", "15:10:30", "15:12:00");
+    const earlier = [
+      { answer: "D", answeredAt: at("15:10:02").toISOString() },
+      { answer: "B", answeredAt: at("15:10:20").toISOString() },
+    ];
+    earlier.unshift({ answer: "B", answeredAt: at("15:09:50").toISOString() });
+    m.rows = [];
+    await expect(
+      saveAnswers({ ...late, answers: [{ ...late.answers[0], earlier }] })
+    ).rejects.toMatchObject({ kind: "late" });
+    expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("B");
+  });
+
+  describe("the last module, scored at once", () => {
+    const over = (result: object | null) => {
+      const ended = at("17:30:00").toISOString();
+      const s = m.sitting as SittingRecord;
+      const modules = s.plan.modules.map((x) => ({ ...x, startedAt: STARTED, endedAt: ended }));
+      modules[3] = { ...modules[3], kind: "easier", questionIds: [Q1] };
+      m.sitting = { ...s, plan: { ...s.plan, modules }, result, completedAt: result && ended };
+    };
+    const late = (time: string, arrives: string) =>
+      saveAnswers({ ...given("B", time, arrives), module: "m2" });
+
+    it("an answer given before the hand-in counts, and the result is made again", async () => {
+      over({ total: 400 });
+      await expect(late("17:29:50", "17:31:00")).rejects.toMatchObject({ kind: "late" });
+      expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("B");
+      expect(m.replaced).toHaveBeenCalledExactlyOnceWith("made again");
+    });
+
+    it("waits for a hand-in that is being scored meanwhile", async () => {
+      over(null);
+      const sent = late("17:29:59", "17:30:01").catch((e: unknown) => e);
+      await vi.waitFor(() => expect(rows()).toHaveLength(1));
+      expect(m.replaced).not.toHaveBeenCalled();
+      over({ total: 400 });
+      expect(await sent).toMatchObject({ kind: "late" });
+      expect(m.replaced).toHaveBeenCalledOnce();
+    });
+
+    it("one given after it, or one that comes long after the result, changes nothing", async () => {
+      over({ total: 400 });
+      await expect(late("17:30:01", "17:31:00")).rejects.toMatchObject({ kind: "late" });
+      await expect(late("17:29:50", "17:41:00")).rejects.toMatchObject({ kind: "late" });
+      expect(rows()).toHaveLength(0);
+      expect(m.replaced).not.toHaveBeenCalled();
+    });
   });
 
   it("the next module says when this one ended", async () => {

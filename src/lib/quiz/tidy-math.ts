@@ -110,6 +110,11 @@ export function roomyRows(tex: string): string {
     .join("");
 }
 
+/** A minus before a number and the bar of an absolute value carry no class of their own in drawn math. Named here,
+ *  they get the same firm line as the other signs (globals.css, --math-line). */
+export const withThinSigns = (html: string): string =>
+  html.replace(/class="((?:mord|mopen|mclose)[^"]*)">(?=[−∣]<)/g, 'class="$1 thin-sign">');
+
 /** The drawn math with its hidden source as it is stored, without what these helpers put in for the eye. */
 export const withSource = (html: string, tex: string): string => {
   const source = tex.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
