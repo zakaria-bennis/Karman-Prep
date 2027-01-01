@@ -425,6 +425,13 @@
   line-height: 1.45;
 }
 
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 /* ---- the line to the tutor ---- */
 .book .note {
   width: 100%;
