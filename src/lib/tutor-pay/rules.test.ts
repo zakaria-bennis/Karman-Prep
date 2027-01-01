@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { payStateOf, payTotals, rateSchema } from "./rules";
 
-const rec = (payout_status: string | null, approved = false, held = false) => ({
+const rec = (
+  payout_status: string | null,
+  approved = false,
+  held = false,
+  status = "completed"
+) => ({
+  status,
   payout_status,
   pay_approved_at: approved ? "2026-12-02T10:00:00Z" : null,
   pay_held_at: held ? "2026-12-02T11:00:00Z" : null,
@@ -24,6 +30,13 @@ describe("payStateOf", () => {
     expect(payStateOf(rec("requested", true), true)).toBe("sending");
     expect(payStateOf(rec("approved", true), true)).toBe("sending");
     expect(payStateOf(rec("paid", true), true)).toBe("paid");
+  });
+
+  it("a canceled session has no pay to ask for, a missed one has, and what was paid stays paid", () => {
+    expect(payStateOf(rec("pending", false, false, "cancelled"), true)).toBe("none");
+    expect(payStateOf(rec("pending", true, false, "cancelled"), false)).toBe("none");
+    expect(payStateOf(rec("pending", true, false, "no_show"), true)).toBe("approved");
+    expect(payStateOf(rec("paid", true, false, "cancelled"), true)).toBe("paid");
   });
 
   it("with approval off, a status makes pay payable at once, but a hold still holds", () => {

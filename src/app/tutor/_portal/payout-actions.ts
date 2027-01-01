@@ -101,7 +101,7 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   const pending = await readAll((from, to) =>
     supabase
       .from("sessions")
-      .select("id, payout_amount, tutor_hours, payout_status, pay_approved_at, pay_held_at")
+      .select("id, status, payout_amount, tutor_hours, payout_status, pay_approved_at, pay_held_at")
       .eq("tutor_id", caller.id)
       .or(OWED)
       .eq("payout_status", "pending")
@@ -109,11 +109,12 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
       .range(from, to)
   );
   const needsApproval = await payNeedsApproval();
-  const eligible = pending.filter((s) => payStateOf(s, needsApproval) === "approved");
-
-  if (eligible.length === 0) {
+  const approved = pending.filter((s) => payStateOf(s, needsApproval) === "approved");
+  if (approved.length === 0) {
     throw new Error("no_eligible_sessions");
   }
+  // one whose amount was never written waits: it would be marked paid with nothing sent for it
+  const eligible = approved.filter((s) => s.payout_amount !== null);
 
   // 3. Sum
   const gross = round2(eligible.reduce((s, b) => s + Number(b.payout_amount ?? 0), 0));
@@ -161,6 +162,8 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     .eq("tutor_id", caller.id)
     .or(OWED)
     .eq("payout_status", "pending")
+    .neq("status", "cancelled")
+    .not("payout_amount", "is", null)
     // a hold the admin placed a moment ago stops this request too
     .is("pay_held_at", null);
   const { data: claimed, error: claimError } = await (

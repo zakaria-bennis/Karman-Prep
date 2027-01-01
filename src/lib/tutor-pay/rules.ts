@@ -14,7 +14,7 @@
 import { z } from "zod";
 
 export type PayState =
-  /** No pay record: a class, or a Private session held whose status has not gone out. */
+  /** No pay: a class, a Private session held whose status has not gone out, or one that was canceled. */
   | "none"
   /** Pay record made, waiting on the admin. */
   | "ready"
@@ -28,6 +28,8 @@ export type PayState =
   | "paid";
 
 export interface PayRecord {
+  /** The session's own: "no_show" is paid in full, "cancelled" is not paid. */
+  status: string;
   payout_status: string | null;
   pay_approved_at: string | null;
   pay_held_at: string | null;
@@ -36,7 +38,9 @@ export interface PayRecord {
 /**
  * Where one session's pay stands. `needsApproval` is the admin's setting (./setting.ts): when on, a
  * status makes pay "ready" and only his approval makes it "approved"; when off, a status makes it
- * "approved" at once. A hold holds either way.
+ * "approved" at once. A hold holds either way. A canceled session has no pay to ask for, and one the student
+ * missed has all of it; what has left already is said as it is. The admin's page, the tutor's page and Pay out
+ * all ask here.
  */
 export function payStateOf(s: PayRecord, needsApproval: boolean): PayState {
   switch (s.payout_status) {
@@ -46,6 +50,7 @@ export function payStateOf(s: PayRecord, needsApproval: boolean): PayState {
     case "approved":
       return "sending";
     case "pending":
+      if (s.status === "cancelled") return "none";
       if (s.pay_held_at) return "held";
       return s.pay_approved_at || !needsApproval ? "approved" : "ready";
     default:

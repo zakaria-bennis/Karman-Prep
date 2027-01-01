@@ -25,6 +25,7 @@ export async function payWaiting(now = Date.now()): Promise<PayWaiting[]> {
     scheduled_start: string;
     payout_amount: number | string | null;
   }>((from, to) =>
+    // "ready" in payStateOf (./rules.ts)
     adb()
       .from("sessions")
       .select("tutor_id, scheduled_start, payout_amount")

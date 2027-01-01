@@ -13,6 +13,7 @@ const db = vi.hoisted(() => ({
 /** A session whose status went out and whose pay the admin approved. */
 const approved = (id: string) => ({
   id,
+  status: "completed",
   payout_amount: 50,
   tutor_hours: 1,
   payout_status: "pending",
@@ -68,6 +69,7 @@ vi.mock("@/lib/supabase/server", () => ({
         c.is = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
         c.eq = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
         c.or = () => c;
+        c.neq = (k: string, v: unknown) => (u.eqs.push([`neq ${k}`, v]), c);
         c.not = (k: string, _op: string, v: unknown) => (u.eqs.push([`not ${k}`, v]), c);
         c.select = async () => ({ data: db.sessions.slice(0, db.claimed) });
         c.then = (ok: (v: unknown) => unknown) => Promise.resolve({ error: null }).then(ok);
@@ -103,6 +105,8 @@ describe("actionRequestPayout", () => {
     expect(claim.eqs).toContainEqual(["tutor_id", "t1"]);
     expect(claim.eqs).toContainEqual(["not pay_approved_at", null]);
     expect(claim.eqs).toContainEqual(["pay_held_at", null]);
+    expect(claim.eqs).toContainEqual(["neq status", "cancelled"]);
+    expect(claim.eqs).toContainEqual(["not payout_amount", null]);
   });
 
   it("with approval switched off by the admin, pays what waits but never what is on hold", async () => {

@@ -119,6 +119,28 @@ describe("what is claimed", () => {
     ]);
   });
 
+  it("is never a canceled session, and a missed one in full", async () => {
+    has([
+      session(1, { status: "cancelled" }),
+      session(2, { status: "no_show", recap_email_sent: false }),
+    ]);
+    expect(await actionPayOut("standard")).toMatchObject({
+      value: { gross_amount: 50, booking_count: 1 },
+    });
+    expect(tables.sessions.map((s) => s.payout_status)).toEqual(["pending", "paid"]);
+    expect(await actionPayOut("standard")).toEqual({ ok: false, code: "no_eligible_sessions" });
+  });
+
+  it("is never a session with no amount: it waits, and is not marked paid", async () => {
+    has([session(1, { payout_amount: null }), session(2)]);
+    expect(await actionPayOut("standard")).toMatchObject({
+      value: { gross_amount: 50, booking_count: 1 },
+    });
+    expect(tables.sessions.map((s) => s.payout_status)).toEqual(["pending", "paid"]);
+    expect(await actionPayOut("standard")).toEqual({ ok: false, code: "zero_amount" });
+    expect(stripe.transferToConnectedAccount).toHaveBeenCalledOnce();
+  });
+
   it("sends nothing when the amounts changed since they were added up", async () => {
     has(many(2), {
       refuses: (action, table) => {

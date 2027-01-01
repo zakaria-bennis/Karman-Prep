@@ -42,3 +42,16 @@ it("pay that could not be read is never shown as nothing to pay", async () => {
   has(3, { fails: (table) => table === "sessions" });
   await expect(loadTutorPay(NOW)).rejects.toBeTruthy();
 });
+
+it("a canceled session has no pay to approve, and a missed one has all of it", async () => {
+  has(3);
+  const db = h.client as ReturnType<typeof memorySupabase>["client"];
+  await db.from("sessions").update({ status: "cancelled" }).eq("id", "s0");
+  await db.from("sessions").update({ status: "no_show" }).eq("id", "s1");
+  const { tutors } = await loadTutorPay(NOW);
+  expect(tutors[0].sessions.map((s) => [s.id, s.state])).toEqual([
+    ["s1", "ready"],
+    ["s2", "ready"],
+  ]);
+  expect(await payWaiting(NOW)).toEqual([expect.objectContaining({ sessions: 2, dollars: 20 })]);
+});
