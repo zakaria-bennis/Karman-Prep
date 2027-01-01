@@ -49,3 +49,9 @@ it("passes over what is done, what is locked and what is not a set, and then off
   });
   expect(nextSet("Math", { levels }).planned).toBe(false);
 });
+
+it('a skill with answers in it, short of Bronze, is not "Not started"', () => {
+  const none = nextSet("Math", { levels: {} });
+  expect(none.fresh).toBe(true);
+  expect(nextSet("Math", { levels: {}, tried: [none.name] }).fresh).toBeUndefined();
+});
