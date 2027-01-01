@@ -71,8 +71,14 @@ export default function Pay({ onGo }: { onGo: Go }) {
   const [sent, setSent] = useState<string[]>([]);
   /** The class whose attendance is being taken. */
   const [attend, setAttend] = useState<AttendClass | null>(null);
+  /** The classes it was taken for on this page, before the next read. */
+  const [taken, setTaken] = useState<string[]>([]);
   const rows = (pay?.rows ?? []).map((r) =>
-    r.step === "ready" && sent.includes(r.id) ? { ...r, step: "sending" as const } : r
+    r.step === "ready" && sent.includes(r.id)
+      ? { ...r, step: "sending" as const }
+      : r.attend && taken.includes(r.id)
+        ? { ...r, attend: false, why: "Attendance saved" }
+        : r
   );
   const ready = payAt(rows, "ready");
   const shown = useRun(ready);
@@ -190,7 +196,10 @@ export default function Pay({ onGo }: { onGo: Go }) {
         readOnly={readOnly}
         onClose={() => setAttend(null)}
         onSaved={() => {
-          if (attend) markDone({ id: `attend ${attend.id}`, kind: "attend" });
+          if (attend) {
+            markDone({ id: `attend ${attend.id}`, kind: "attend" });
+            setTaken((was) => [...was, attend.id]);
+          }
           router.refresh();
         }}
       />

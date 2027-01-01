@@ -17,7 +17,8 @@ const row = (id: string, step: string) => ({
 vi.mock("./workshop-actions", () => ({ actionWorkshopHeld: vi.fn() }));
 vi.mock("./payout-actions", () => ({ actionPayOut: calls.payOut }));
 vi.mock("./AttendSheet", () => ({
-  AttendSheet: ({ of }: { of: { id: string } | null }) => (of ? <p>sheet of {of.id}</p> : null),
+  AttendSheet: ({ of, onSaved }: { of: { id: string } | null; onSaved: () => void }) =>
+    of ? <button onClick={onSaved}>sheet of {of.id}</button> : null,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/dashboard/student/_portal/Where", () => ({
@@ -175,4 +176,12 @@ describe("Each session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
     expect(go).toHaveBeenCalledWith({ page: "account" });
   });
+});
+
+it("says a class's attendance is saved as soon as it is, before Pay is read again", () => {
+  render(<Pay onGo={go} />);
+  fireEvent.click(screen.getByRole("button", { name: /Take attendance to be paid/ }));
+  fireEvent.click(screen.getByText("sheet of k1"));
+  expect(screen.queryByText("Take attendance to be paid")).toBeNull();
+  expect(screen.getByText("Attendance saved")).toBeInTheDocument();
 });
