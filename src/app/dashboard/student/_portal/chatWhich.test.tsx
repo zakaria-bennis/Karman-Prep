@@ -92,6 +92,20 @@ it("one begun and not yet written in is open again too", async () => {
   expect(shown()).toEqual(["user_new"]);
 });
 
+it("the names of New chat are brought into view: below a long list they open out of it", async () => {
+  const into = vi.fn();
+  Element.prototype.scrollIntoView = into;
+  await open();
+  await act(async () => store.set({ ...store.get(), peers: ["user_new"] }));
+  into.mockClear();
+  await press(/New chat/);
+  const box = screen.getByRole("button", { name: /user_new/ }).closest("div");
+  expect(into.mock.contexts).toContain(box);
+  into.mockClear();
+  await press(/New chat/);
+  expect(into.mock.contexts).not.toContain(box);
+});
+
 it("the chat chosen after the one that was asked for is the one that is open again", async () => {
   const onChoose = vi.fn();
   await open({ openWith: { id: "user_maya", name: "Maya" }, onChoose });

@@ -276,6 +276,10 @@ export default function Chat({
 
   // "New chat" is left by pressing anywhere outside it, or Escape: there is no button to close it
   const freshBox = useRef<HTMLDivElement>(null);
+  // the names open under the button, which stands at the end of the list: with many chats, out of sight
+  useEffect(() => {
+    if (starting) freshBox.current?.scrollIntoView?.({ block: "start" });
+  }, [starting]);
   useEffect(() => {
     if (!starting) return;
     const away = (e: PointerEvent) =>
