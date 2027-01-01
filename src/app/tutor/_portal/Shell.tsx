@@ -34,6 +34,7 @@ import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { useChat, type Thread } from "@/app/dashboard/student/_portal/chatStore";
+import { steppingOff } from "@/app/dashboard/student/_portal/play/backCloses";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
@@ -140,7 +141,8 @@ function Shell({ data }: { data: TutorData }) {
   const [visits, setVisits] = useState(0);
   const go = useCallback(
     function move(to: Where, after: Tour = null): void {
-      if (leave(() => move(to, after))) return;
+      // a box that has just closed is taking its step back: first that
+      if (steppingOff(() => move(to, after)) || leave(() => move(to, after))) return;
       // another page chosen in the menu leaves the tour, which Account still offers
       setTour((now) => (now === "run" ? null : now));
       if (after) setTour(after);

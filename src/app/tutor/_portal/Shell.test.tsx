@@ -164,6 +164,26 @@ it("a quick press somewhere else, and one from the keyboard, still count", () =>
   expect(press.danger).toHaveBeenCalledOnce();
 });
 
+it("a page pressed while a box that closed takes its step back is the one that stays", async () => {
+  await new Promise<void>(afterTheWayBack);
+  render(<TutorPortal data={data} />);
+  fireEvent.click(screen.getByRole("button", { name: "Open it" }), { detail: 0 });
+  // as in Chrome: it goes back from where it was asked, whatever address is written until it goes
+  const was = window.history.length;
+  const back = vi
+    .spyOn(window.history, "back")
+    .mockImplementation(
+      () => void setTimeout(() => window.history.go(was - window.history.length - 1), 50)
+    );
+  fireEvent.keyDown(window, { key: "Escape" });
+  await vi.waitFor(() => expect(back).toHaveBeenCalled(), { interval: 1 });
+  fireEvent.click(screen.getAllByRole("button", { name: "Students" })[0], { detail: 0 });
+  await act(() => new Promise<void>(afterTheWayBack));
+  expect(window.location.search).toBe("?page=students");
+  expect(screen.getByRole("heading", { name: "Students" })).toBeInTheDocument();
+  back.mockRestore();
+});
+
 it("the tour lights Students, where it is, and a double tap on Next leaves the last step open", async () => {
   // the boxes of the tests before take their own steps back first
   await new Promise<void>(afterTheWayBack);
