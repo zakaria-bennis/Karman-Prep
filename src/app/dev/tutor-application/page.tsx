@@ -1,6 +1,6 @@
 // /dev/tutor-application: the new tutor application, drawn as a working mockup (nothing here is live). It saves nothing
 // outside this browser, sends nothing and reads no database.
-//   ?at=open|you|reach|now|taught|sat|gets|clicked|why|week|files|reading|math|review|sent|later   the screen to open on,
+//   ?at=open|you|reach|teach|week|setup|why|helped|files|reading|math|review|sent|later   the screen to open on,
 //       with made-up answers for the ones before it; &filled=1 answers that screen too
 //   &stage=wait|call|booked|through|not|exam|sat|done  with at=later: the page behind the link that comes by email
 //   &name=long  a very long name      &fail=1  the first upload fails      &camera=refused|none
@@ -28,13 +28,11 @@ const AT = [
   "open",
   "you",
   "reach",
-  "now",
-  "taught",
-  "sat",
-  "gets",
-  "clicked",
-  "why",
+  "teach",
   "week",
+  "setup",
+  "why",
+  "helped",
   "files",
   "reading",
   "math",
@@ -45,40 +43,34 @@ const AT = [
 /** Made-up answers, by a made-up person. */
 const MADE: [(typeof AT)[number], Answers][] = [
   ["you", { first: "Wren", last: "Halloway", email: "wren@example.com", adult: true }],
-  ["reach", { phone: "555 010 0142", city: "Dayton, Ohio", zone: "Eastern", allowed: "Yes" }],
-  ["now", { now: "In graduate school", place: "Wright Valley University" }],
-  [
-    "taught",
-    { years: "1 to 3 years", ages: ["High school", "College"], ways: ["One-on-one", "Online"] },
-  ],
-  ["sat", { subject: "Both", format: "One-on-one", before: "Yes" }],
-  [
-    "gets",
-    {
-      gets: "I hand them the pencil and ask them to teach it back to me. Where they slow down is where we start again.",
-    },
-  ],
-  [
-    "clicked",
-    {
-      clicked:
-        "A junior kept mixing up slope and intercept. I asked her to price a taxi ride. She wrote the equation herself and laughed.",
-    },
-  ],
-  [
-    "why",
-    { why: "Because most of it is learnable, and nobody tells them that.", heard: "A friend" },
-  ],
+  ["reach", { phone: "555 010 0142", state: "Ohio", zone: "Eastern", allowed: "Yes", visa: "No" }],
+  ["teach", { subject: "Both", format: "One-on-one" }],
   [
     "week",
     {
       hours: "5 to 10",
-      times: ["Evenings", "Saturdays"],
-      starts: "Right away",
-      stays: "A year",
+      times: ["Mon Evening", "Wed Evening", "Sat Morning", "Sat Afternoon"],
+      starts: "2027-01-18",
     },
   ],
-  ["files", { score: "score-report.png", resume: "wren-halloway-resume.pdf" }],
+  ["setup", { gear: "Yes", writes: "Tablet with a pen" }],
+  [
+    "why",
+    {
+      why: "I love the quiet right before it makes sense. They stop, look at the page again, and then tell me why it works. I still remember the teacher who waited for me like that.",
+    },
+  ],
+  [
+    "helped",
+    {
+      helped:
+        "A classmate kept mixing up slope and intercept. I asked her to price a taxi ride, with a flat fee and a cost per mile. She wrote the equation herself. The next week she was explaining it to somebody else.",
+    },
+  ],
+  [
+    "files",
+    { score: "score-report.png", resume: "wren-halloway-resume.pdf", extra: "", heard: "A friend" },
+  ],
   ["reading", { reading: { url: null, seconds: 154 } }],
   ["math", { math: { url: null, seconds: 188 } }],
 ];

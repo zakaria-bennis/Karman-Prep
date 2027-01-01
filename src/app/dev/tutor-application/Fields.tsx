@@ -1,7 +1,7 @@
 "use client";
 
-// What is filled in: pills whose names rise, answers to tap, one tick, and the two files. They stand in the scene itself, with nothing
-// round them. Nothing is sent: an upload here is a short wait.
+// What is filled in: pills whose names rise, written answers, one tick, and the two files (the drop-downs are in Drop.tsx).
+// They stand in the scene itself, with nothing round them. Nothing is sent: an upload here is a short wait.
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/site/parts";
 import type { Field, FieldKey } from "./ask";
@@ -54,9 +54,10 @@ export function Typed({
           <span>{name}</span>
           <textarea
             {...asked}
-            rows={5}
+            data-small={f.optional || undefined}
+            rows={f.optional ? 2 : 5}
             maxLength={1500}
-            placeholder={W.form.hint}
+            placeholder={f.hint || undefined}
             onChange={(e) => app.set(k, e.target.value)}
           />
         </label>
@@ -80,55 +81,6 @@ export function Typed({
           onChange={(e) => app.set(k, e.target.value)}
         />
       </label>
-      <Problem app={app} k={k} />
-    </div>
-  );
-}
-
-/** Answers to tap: one of them, or as many as are true. */
-export function Taps({
-  app,
-  f,
-}: {
-  app: Application;
-  f: Extract<Field, { kind: "one" | "many" }>;
-}) {
-  const k = f.k as FieldKey;
-  const v = app.a[k];
-  const many = f.kind === "many";
-  const on = (x: string) => (many ? !!v?.includes(x) : v === x);
-  const press = (x: string) => {
-    if (!many) return app.set(k, f.optional && v === x ? "" : x);
-    const was = (v as readonly string[] | undefined) ?? [];
-    // kept in the order they are listed, whatever order they are tapped in
-    app.set(
-      k,
-      f.of.filter((o) => (o === x ? !was.includes(o) : was.includes(o)))
-    );
-  };
-  return (
-    <div className={s.field}>
-      <div
-        className={s.taps}
-        id={`ta-${k}`}
-        tabIndex={-1}
-        role="group"
-        aria-labelledby={`ta-${k}-name`}
-        aria-describedby={app.problems[k] ? `ta-${k}-msg` : undefined}
-      >
-        <p id={`ta-${k}-name`}>
-          {f.label}
-          {f.optional ? <em> ({W.form.optional})</em> : null}
-          {many ? <em> (all that fit)</em> : null}
-        </p>
-        <div data-many={f.of.length} data-wide={f.wide || undefined}>
-          {f.of.map((x) => (
-            <button key={x} type="button" aria-pressed={on(x)} onClick={() => press(x)}>
-              {x}
-            </button>
-          ))}
-        </div>
-      </div>
       <Problem app={app} k={k} />
     </div>
   );

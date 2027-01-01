@@ -11,19 +11,32 @@ import { ROUTES } from "@/components/site/routes";
 import { useStill } from "@/lib/painting/useStill";
 import { startLake, type Lake, type Way } from "./lake/engine";
 import { Letter } from "./letter";
-import { askedAt } from "./ask";
-import { Adult, Taps, Typed, Upload } from "./Fields";
+import { askedAt, type Field } from "./ask";
+import { Day, Pick } from "./Drop";
+import { Adult, Typed, Upload } from "./Fields";
 import Later from "./Later";
 import Opening from "./Opening";
 import Review from "./Review";
 import Video, { type VideoSet } from "./Video";
-import { COUNTED, dayOf, firstOf, shown, text, useApplication, type Start } from "./useApplication";
+import Week from "./Week";
+import { COUNTED, dayOf, firstOf, text, useApplication, type Start } from "./useApplication";
 import { W, type Stage } from "./words";
 import s from "./form.module.css";
 
 /** In the film: when the last words come, as the tern turns away with the letter. */
 const WORDS = 1.35;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const Answer = ({ app, f }: { app: ReturnType<typeof useApplication>; f: Field }) =>
+  f.kind === "pick" ? (
+    <Pick app={app} f={f} />
+  ) : f.kind === "week" ? (
+    <Week app={app} f={f} />
+  ) : f.kind === "date" ? (
+    <Day app={app} f={f} />
+  ) : (
+    <Typed app={app} f={f} />
+  );
 
 /** The tern's film and its numbers, fetched while the applicant looks over the application. */
 function useTern(wanted: boolean) {
@@ -111,6 +124,7 @@ export default function Application({
     const first = askedAt(at)?.fields[0];
     if (
       first &&
+      at !== "files" &&
       (first.kind === "text" || first.kind === "long") &&
       matchMedia("(hover: hover)").matches
     )
@@ -185,7 +199,9 @@ export default function Application({
       <p className={s.sr} role="status">
         {away || at === "sent" ? `${W.sent.title(name)}. ${W.sent.day}` : ""}
       </p>
-      {at === "open" && !app.back ? <Opening onStart={app.onward} /> : null}
+      {at === "open" && !app.back ? (
+        <Opening onStart={app.onward} onRight={() => lake.current?.ring(0.9, 6, 0.6)} />
+      ) : null}
       {at === "open" && !app.back ? null : (
         <StepFrame
           long={at === "review"}
@@ -206,7 +222,7 @@ export default function Application({
                 {W.back.fresh}
               </button>
             </div>
-          ) : asked || at === "files" ? (
+          ) : asked ? (
             <form
               className={s.step}
               key={at}
@@ -216,24 +232,18 @@ export default function Application({
                 next();
               }}
             >
-              <h1 data-long={at === "gets" || undefined}>
-                {asked ? asked.title(name) : W.files.title}
-              </h1>
+              <h1>{asked.title}</h1>
               <div className={s.fields}>
-                {shown(at, a).map((f) =>
-                  f.kind === "text" || f.kind === "long" ? (
-                    <Typed key={f.k} app={app} f={f} />
-                  ) : (
-                    <Taps key={f.k} app={app} f={f} />
-                  )
-                )}
-                {at === "you" ? <Adult app={app} /> : null}
                 {at === "files" ? (
                   <>
                     <Upload app={app} k="score" fail={fail} />
                     <Upload app={app} k="resume" />
                   </>
                 ) : null}
+                {asked.fields.map((f) => (
+                  <Answer key={f.k} app={app} f={f} />
+                ))}
+                {at === "you" ? <Adult app={app} /> : null}
               </div>
               <button type="submit" className="btn">
                 <span className="lb">{W.form.go}</span>

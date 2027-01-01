@@ -4,21 +4,21 @@
 // nothing is sent anywhere. A recorded video lives only as long as the page is open.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ASKED, askedAt, type AskedAt, type Field, type FieldKey, type Section } from "./ask";
+import { dateText, weekText, zoneHere } from "./lists";
 import { W } from "./words";
 
-export type At = "open" | AskedAt | "files" | "reading" | "math" | "review" | "sent" | "later";
+export type At = "open" | AskedAt | "reading" | "math" | "review" | "sent" | "later";
 /** In this order, from the name to the last look. */
 export const STEPS: readonly At[] = [
   "open",
   ...ASKED.map((x) => x.at),
-  "files",
   "reading",
   "math",
   "review",
   "sent",
 ];
 /** The bar counts these: the two videos are one, and the last look is not counted. */
-export const COUNTED: readonly At[] = [...ASKED.map((x) => x.at), "files", "reading"];
+export const COUNTED: readonly At[] = [...ASKED.map((x) => x.at), "reading"];
 
 export type Take = { url: string | null; seconds: number };
 export type Said = string | readonly string[];
@@ -33,16 +33,17 @@ export type Key = keyof Answers;
 export type Problems = Partial<Record<Key, string>>;
 const KEEP = "karman-dev-tutor-application";
 
-const LAST: Record<string, Section> = { files: "files", reading: "videos", math: "videos" };
-export const sectionOf = (at: At): Section | undefined => askedAt(at)?.section ?? LAST[at];
+export const sectionOf = (at: At): Section | undefined =>
+  askedAt(at)?.section ?? (at === "reading" || at === "math" ? "videos" : undefined);
 export const text = (v: Said | undefined) =>
   typeof v === "string" ? v.trim() : (v ?? []).join(", ");
 export const firstOf = (a: Answers) => text(a.first);
-/** The questions of a screen that are asked, given what was answered before them. */
-export const shown = (at: string, a: Answers): readonly Field[] =>
-  (askedAt(at)?.fields ?? []).filter(
-    (f) => !f.when || (a[f.when.k as FieldKey] && a[f.when.k as FieldKey] !== f.when.not)
-  );
+/** An answer as it is read back in the last look. */
+export function readBack(f: Field, a: Answers) {
+  const v = a[f.k as FieldKey];
+  if (f.kind === "week") return weekText((v as readonly string[] | undefined) ?? []);
+  return f.kind === "date" && v ? dateText(text(v)) : text(v);
+}
 
 const okEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 function wrong(f: Field, a: Answers): string {
@@ -50,9 +51,7 @@ function wrong(f: Field, a: Answers): string {
   if (!v) {
     if (f.optional) return "";
     const own = W.errors[f.k as keyof typeof W.errors];
-    return (
-      own ?? (f.kind === "many" ? W.errors.many : f.kind === "one" ? W.errors.one : W.errors.long)
-    );
+    return own ?? (f.kind === "long" ? W.errors.long : W.errors.one);
   }
   if (f.k === "email" && !okEmail(v)) return W.errors.email;
   if (f.k === "phone" && v.replace(/\D/g, "").length < 10) return W.errors.phone;
@@ -60,10 +59,13 @@ function wrong(f: Field, a: Answers): string {
 }
 /** What is missing on a screen, key by key, in the order it is seen. */
 function missing(at: At, a: Answers): [Key, string][] {
-  const found = shown(at, a).map((f): [Key, string] => [f.k as FieldKey, wrong(f, a)]);
+  const found = (askedAt(at)?.fields ?? []).map((f): [Key, string] => [
+    f.k as FieldKey,
+    wrong(f, a),
+  ]);
   if (at === "you") found.push(["adult", a.adult ? "" : W.errors.adult]);
   if (at === "files")
-    found.push(
+    found.unshift(
       ["score", a.score ? "" : W.errors.score],
       ["resume", a.resume ? "" : W.errors.resume]
     );
@@ -75,7 +77,7 @@ export function dayOf(at: At, a: Answers) {
   if (at === "sent") return 1;
   if (at === "later") return 0.74;
   let [all, got] = [0, 0];
-  for (const f of ASKED.flatMap((x) => shown(x.at, a)))
+  for (const f of ASKED.flatMap((x): readonly Field[] => x.fields))
     if (!f.optional) {
       all += 1;
       got += wrong(f, a) ? 0 : 1;
@@ -131,6 +133,12 @@ export function useApplication(start: Start) {
       /* as above */
     }
   }, [a, at, start.keep]);
+
+  // the time zone is filled in from this device, and can be changed
+  useEffect(() => {
+    const zone = at === "reach" ? zoneHere() : "";
+    if (zone) setA((was) => (was.zone ? was : { ...was, zone }));
+  }, [at]);
 
   const set = useCallback(<K extends Key>(k: K, v: Answers[K]) => {
     setA((was) => ({ ...was, [k]: v }));

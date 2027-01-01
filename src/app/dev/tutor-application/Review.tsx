@@ -1,32 +1,32 @@
 // The last look: everything they said, part by part, each with its own way back. They scroll down it, and the button is at
 // the end.
-import { ASKED, SECTIONS, type FieldKey, type Section } from "./ask";
+import { ASKED, SECTIONS, type Field, type FieldKey, type Section } from "./ask";
 import { clock } from "./Video";
-import { shown, text, type Application } from "./useApplication";
+import { readBack, text, type Application } from "./useApplication";
 import { W } from "./words";
 import s from "./form.module.css";
 
 export default function Review({ app, onSend }: { app: Application; onSend: () => void }) {
   const { a } = app;
   const rows = (part: Section): [string, string, boolean?][] => {
-    if (part === "files")
-      return [
-        [W.review.score, a.score ?? ""],
-        [W.review.resume, a.resume ?? ""],
-      ];
     if (part === "videos")
       return [
         [W.review.reading, a.reading ? clock(a.reading.seconds) : ""],
         [W.review.math, a.math ? clock(a.math.seconds) : ""],
       ];
-    const all = ASKED.filter((x) => x.section === part).flatMap((x) => shown(x.at, a));
-    return all
+    const files: [string, string][] = [
+      [W.review.score, a.score ?? ""],
+      [W.review.resume, a.resume ?? ""],
+    ];
+    const said = ASKED.filter((x) => x.section === part)
+      .flatMap((x): readonly Field[] => x.fields)
       .filter((f) => f.k !== "last")
-      .map((f) =>
+      .map((f): [string, string, boolean?] =>
         f.k === "first"
           ? [W.review.name, `${text(a.first)} ${text(a.last)}`]
-          : [f.short, text(a[f.k as FieldKey]), f.kind === "long"]
+          : [f.short, readBack(f, a), f.kind === "long" && !!a[f.k as FieldKey]]
       );
+    return part === "files" ? [...files, ...said] : said;
   };
   return (
     <div className={`${s.step} ${s.review}`}>

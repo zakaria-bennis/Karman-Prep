@@ -3,22 +3,40 @@
 Open it at `/dev/tutor-application` on the dev server. `?list=1` lists every screen. It returns 404 in production, saves
 nothing outside the browser, sends nothing and reads no database. Nothing on the live site changed.
 
-- `phone.mp4` and `laptop.mp4`: the whole way through.
+- `phone.mp4` and `laptop.mp4`: the whole way through. On the phone the board is left alone and plays by itself. On the
+  laptop the line is clicked (the pointer was added for the film).
 - `flight.mp4`: the letter and the tern, close up.
 - `phone/` and `laptop/`: every screen as a picture.
 
 ## What it is
 
-The first page is the first screen of today's `/teach`, in words and one button, with nothing below it. On the right a
-tangle of yarn comes undone and writes what a student says when it clicks: "Oh, I get it!", "Wait, that's it?",
-"One more!". It gives way under the pointer.
+The first page is one screen: a title, a short paragraph and one button. On the right is a student's work on the quiz's own
+board, with one honest mistake: the 6 kept its plus sign when it crossed the equals sign. The tutor's red pen has ringed it.
+
+| As it was written | Put right |
+| --- | --- |
+| 2x + 6 = 14 | 2x + 6 = 14 |
+| 2x = 14 + 6 | 2x = 14 − 6 |
+| 2x = 20 | 2x = 8 |
+| x = 10 | x = 4 |
+
+- Touch the ringed line: the red pen puts the minus in, and each line below is rewritten in turn.
+- Touch a right line: it gets a small green tick.
+- Touch a line that follows from the slip: the ring swells once, to say "look up there".
+- Touch nothing: after about eight seconds it plays once by itself.
+- With reduced motion the corrected work stands there. Each line is a button, read aloud as it stands.
+
+The handwriting is real pen strokes from a public collection (`public/tutor-lake/CREDITS.md`), not a font.
 
 The button opens a still lake in mist, before sunrise, that stays to the end. Each answer lets more light over the water.
 On sending, the application folds into a letter and is thrown up into the air. It tips back, slows and hangs at the
 top, and an Arctic tern that was already coming by takes it in passing, dips under it and is gone into the sunrise.
 
-The questions are in `src/app/dev/tutor-application/ask.ts`, one screen to an entry. Then the score and the resume, two
-lessons on video (reading, then math), and a last look at everything, section by section, with the button at its end.
+The questions are the ones approved on December 31 (`ROUND-4.md`), on eight short screens
+(`src/app/dev/tutor-application/ask.ts`). The drop-downs and the calendar are Karman's own (`Drop.tsx`) and work by hand, by
+keyboard and for a screen reader. The state's list has all fifty states and DC. The time zone is filled in from the device.
+Then come two lessons on video (reading, then math), and a last look at everything, section by section, with the button at
+its end.
 
 The progress bar is the onboarding's own component (`src/app/onboarding/_steps/Parts.tsx`), not a copy.
 
