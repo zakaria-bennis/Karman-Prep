@@ -79,6 +79,23 @@ for (const [name, screen] of Object.entries(SCREENS))
       await expect(page.getByRole("radio", { name: /student/i })).toBeVisible();
     });
 
+    test("a score typed and confirmed in one go is the one that is kept", async ({ page }) => {
+      await page.goto("/dev/onboarding");
+      await page.getByRole("radio", { name: /student/i }).click();
+      await page
+        .getByRole("radio", { name: /20\d\d$/ })
+        .first()
+        .click();
+      const score = page.getByRole("spinbutton");
+      await expect(score).toHaveAttribute("aria-valuenow", "1000");
+      await score.focus();
+      await page.keyboard.type("1550");
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await expect(page.getByRole("heading", { name: FINDER.score.headline })).toHaveCount(0);
+      await page.goBack();
+      await expect(score).toHaveAttribute("aria-valuenow", "1550");
+    });
+
     test("making an account says what it agrees to", async ({ page }) => {
       await page.goto("/dev/onboarding");
       await page.evaluate(
@@ -147,3 +164,44 @@ for (const [name, screen] of Object.entries(SCREENS))
       expect(writes).toHaveLength(1);
     });
   });
+
+test.describe("a small phone", () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
+
+  test("a tap made before the page's code has come is answered once it has", async ({ page }) => {
+    let arrive = () => {};
+    const code = new Promise<void>((go) => (arrive = go));
+    await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+      await code;
+      await route.fallback();
+    });
+    await page.goto("/pricing", { waitUntil: "commit" });
+    const menu = page.locator(".hd .menu");
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator("#menu")).toBeHidden();
+    arrive();
+    await expect(page.locator("#menu")).toBeVisible();
+    await expect(menu).not.toHaveAttribute("aria-busy", "true");
+  });
+
+  test("a contact message without a name says so where it can be read", async ({ page }) => {
+    await page.goto("/contact");
+    const message = page.locator("#ct-message");
+    await message.fill("Do you have a class on weekends, and can I do everything on a phone?");
+    await page.locator(".ct-box button[type=submit]").click();
+    const why = page.locator("#ct-name-msg");
+    await expect(why).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [line, bar] = [await why.boundingBox(), await page.locator(".ct-bar").boundingBox()];
+        return !!line && !!bar && line.y > 0 && line.y + line.height <= bar.y;
+      })
+      .toBe(true);
+  });
+
+  test("the light and dark button never stands on the level check's button", async ({ page }) => {
+    await page.goto("/free-practice-test");
+    await expect(page.locator("#ks")).toHaveAttribute("data-scrolling", "");
+  });
+});

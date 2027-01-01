@@ -32,9 +32,15 @@ import { accountProblem, useAccountFlow } from "./use-account-flow";
 
 const GOOD_PASSWORD = "Correct-horse-42-battery";
 const leave = vi.fn();
+const load = vi.fn();
 const flow = () =>
   renderHook(() =>
-    useAccountFlow({ after: "/onboarding?saved=1", callback: "/onboarding/sso-callback", leave })
+    useAccountFlow({
+      after: "/onboarding?saved=1",
+      callback: "/onboarding/sso-callback",
+      leave,
+      load,
+    })
   );
 /** Clerk hands finalize a way to dress the address; the stand-in leaves it as it is. */
 const finishes = (attempt: { finalize: ReturnType<typeof vi.fn> }) =>
@@ -229,6 +235,73 @@ describe("when something goes wrong", () => {
     expect(result.current.problem).toBe("offline");
     expect(result.current.stage).toBe("start");
     online.mockRestore();
+  });
+
+  it("asks for no code when the connection drops while it is being sent", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    const { result } = flow();
+    await act(() => result.current.submitEmail("maya@example.com"));
+    signUp.verifications.sendEmailCode.mockImplementation(async () => {
+      online.mockReturnValue(false);
+      return ok;
+    });
+    await act(() => result.current.submitPassword(GOOD_PASSWORD));
+    expect(result.current.stage).toBe("password");
+    expect(result.current.problem).toBe("offline");
+    expect(result.current.busy).toBeNull();
+    online.mockRestore();
+  });
+
+  describe("an answer that never comes", () => {
+    const atCode = async () => {
+      signUp.missingFields = [];
+      const { result } = flow();
+      await act(() => result.current.submitEmail("maya@example.com"));
+      vi.useFakeTimers();
+      return result;
+    };
+    const never = () => new Promise<never>(() => {});
+    afterEach(() => void vi.useRealTimers());
+
+    it("gives the form back", async () => {
+      const result = await atCode();
+      signUp.verifications.verifyEmailCode.mockImplementation(never);
+      act(() => void result.current.submitCode("123456"));
+      expect(result.current.busy).toBe("code");
+      await act(() => vi.advanceTimersByTimeAsync(20_500));
+      expect(result.current.busy).toBeNull();
+      expect(result.current.problem).toBe("offline");
+    });
+
+    it("goes on by itself when the account was made and the connection is back", async () => {
+      const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+      const result = await atCode();
+      signUp.verifications.verifyEmailCode.mockImplementation(async () => {
+        signUp.status = "complete";
+        online.mockReturnValue(false);
+        return ok;
+      });
+      signUp.finalize.mockImplementation(never);
+      act(() => void result.current.submitCode("123456"));
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(result.current.problem).toBe("offline");
+      expect(load).not.toHaveBeenCalled();
+      online.mockReturnValue(true);
+      act(() => void window.dispatchEvent(new Event("online")));
+      expect(load).toHaveBeenCalledWith("/onboarding?saved=1");
+      online.mockRestore();
+    });
+  });
+
+  it("a code that was right before its answer was lost lets them in", async () => {
+    signUp.missingFields = [];
+    const { result } = flow();
+    await act(() => result.current.submitEmail("maya@example.com"));
+    signUp.verifications.verifyEmailCode.mockResolvedValue(
+      refused("verification_already_verified")
+    );
+    await act(() => result.current.submitCode("123456"));
+    expect(load).toHaveBeenCalledWith("/onboarding?saved=1");
   });
 
   it("names Clerk's errors as our own problems", () => {

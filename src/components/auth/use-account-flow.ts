@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import { keptForm } from "@/components/site/live/kept";
+import { inLineNow } from "@/lib/auth/in-line";
 import { passwordMeetsRules } from "./password-rules";
 
 export type AccountProvider = "google" | "microsoft";
@@ -65,6 +66,10 @@ const DEV = process.env.NODE_ENV !== "production";
 /** How long a press waits for Clerk's script. On the dev server the live keys never load it (they
  *  only work on karmanprep.com), so there the wait is short and a stand-in walks the steps. */
 const LOAD_WAIT_MS = DEV ? 1500 : 8000;
+/** How long a press waits for its answer. With no connection it passes five times as fast, and waiting in line for a
+ *  busy sign-in service (lib/auth/in-line.ts) does not count. */
+const PATIENCE_MS = 20_000;
+const LOOK_MS = 500;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Clerk's own code for what went wrong. An answer from its server carries the code in a list
@@ -75,6 +80,7 @@ function clerkCode(error: unknown): string {
   return String((Array.isArray(errors) ? errors[0]?.code : undefined) ?? code ?? "");
 }
 const HAS_ACCOUNT = "form_identifier_exists";
+const VERIFIED = "verification_already_verified";
 
 /** Clerk's error code, said as one of our problems. */
 export function accountProblem(error: unknown): AccountProblem {
@@ -92,6 +98,24 @@ export function accountProblem(error: unknown): AccountProblem {
   return "other";
 }
 
+/** What `work` answers, or "lost" when none came: a connection that drops while Clerk is asked leaves it waiting for
+ *  good, and the form stood at "One moment" until a reload. */
+async function orLost<T>(work: Promise<T>): Promise<T | "lost"> {
+  let over = false;
+  const late = (async () => {
+    for (let waited = 0; waited < PATIENCE_MS && !over; ) {
+      await new Promise((r) => setTimeout(r, LOOK_MS));
+      if (!inLineNow()) waited += navigator.onLine ? LOOK_MS : 5 * LOOK_MS;
+    }
+    return "lost" as const;
+  })();
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    over = true;
+  }
+}
+
 /** A full page load, so the server reads the new session with the request. */
 const fullLoad = (url: string) => {
   window.location.href = url;
@@ -101,9 +125,12 @@ export function useAccountFlow({
   after,
   callback,
   leave = fullLoad,
+  load = fullLoad,
 }: {
   /** How the browser goes to another page (a test passes its own). */
   leave?: (url: string) => void;
+  /** The same, when the way in was cut off and only the server knows who is signed in: always a page load. */
+  load?: (url: string) => void;
   /** The path to load once signed in. */
   after: string;
   /** The page Google and Microsoft come back to. */
@@ -148,7 +175,18 @@ export function useAccountFlow({
         // with no connection Clerk answers as if all went well, and a code never sent would be asked for
         if (!navigator.cookieEnabled) setProblem("cookies");
         else if (!navigator.onLine || (!clerk.loaded && !DEV)) setProblem("offline");
-        else leaving = (await work(clerk.loaded)) === "done";
+        else {
+          const answer = await orLost(work(clerk.loaded));
+          leaving = answer === "done";
+          if (answer === "lost") {
+            const signedIn = signIn?.status === "complete" || signUp?.status === "complete";
+            leaving = signedIn && navigator.onLine;
+            // the account is there and only the way in was cut off: the page is loaded once it can be
+            if (leaving) load(after);
+            else setProblem("offline");
+            if (signedIn && !leaving) addEventListener("online", () => load(after), { once: true });
+          }
+        }
       } catch (error) {
         fail(error);
       }
@@ -156,8 +194,14 @@ export function useAccountFlow({
       working.current = false;
       setBusy(null);
     },
-    [clerk, fail]
+    [clerk, fail, signIn, signUp, load, after]
   );
+
+  /** Clerk answers a request the connection dropped under as if it had gone well. */
+  const dropped = useCallback(() => {
+    if (!navigator.onLine) setProblem("offline");
+    return !navigator.onLine;
+  }, []);
 
   /** Signed in: the page is loaded afresh at `after`, with the session in the request. */
   const enter = useCallback(
@@ -179,10 +223,11 @@ export function useAccountFlow({
     async (address: string) => {
       const { error } = await signIn.emailCode.sendCode({ emailAddress: address });
       if (error) return void fail(error);
+      if (dropped()) return;
       setReturning(true);
       setStage("code");
     },
-    [signIn, fail]
+    [signIn, fail, dropped]
   );
 
   const withProvider = useCallback(
@@ -221,16 +266,18 @@ export function useAccountFlow({
         const { error } = await signUp.create({ emailAddress: address });
         if (clerkCode(error) === HAS_ACCOUNT) return signInByCode(address);
         if (error) return void fail(error);
+        if (dropped()) return;
         if (signUp.missingFields.includes("password")) {
           setReturning(false);
           return setStage("password");
         }
         const sent = await signUp.verifications.sendEmailCode();
         if (sent.error) return void fail(sent.error);
+        if (dropped()) return;
         setReturning(false);
         setStage("code");
       }),
-    [press, fail, clerk, signUp, signInByCode, after, leave]
+    [press, fail, dropped, clerk, signUp, signInByCode, after, leave]
   );
 
   const submitPassword = useCallback(
@@ -244,9 +291,10 @@ export function useAccountFlow({
         if (error) return void fail(error);
         const sent = await signUp.verifications.sendEmailCode();
         if (sent.error) return void fail(sent.error);
+        if (dropped()) return;
         setStage("code");
       }),
-    [press, fail, signUp, signInByCode, email]
+    [press, fail, dropped, signUp, signInByCode, email]
   );
 
   const submitCode = useCallback(
@@ -260,16 +308,23 @@ export function useAccountFlow({
           const { error } = await signIn.emailCode.verifyCode({ code });
           if (error) return void fail(error);
           if (signIn.status === "complete") return enter(signIn);
+          if (dropped()) return;
           // a step this form does not have (a second factor): the sign-in page finishes it
           leave(`/auth/sign-in?redirect_url=${encodeURIComponent(after)}`);
           return "done";
         }
         const { error } = await signUp.verifications.verifyEmailCode({ code });
+        // the code was right before the connection dropped, and only its answer was lost
+        if (clerkCode(error) === VERIFIED) {
+          load(after);
+          return "done";
+        }
         if (error) return void fail(error);
         if (signUp.status === "complete") return enter(signUp);
+        if (dropped()) return;
         setProblem("other");
       }),
-    [press, fail, signIn, signUp, returning, enter, after, leave]
+    [press, fail, dropped, signIn, signUp, returning, enter, after, leave, load]
   );
 
   const sendAgain = useCallback(
@@ -280,10 +335,11 @@ export function useAccountFlow({
             ? await signIn.emailCode.sendCode({ emailAddress: email })
             : await signUp.verifications.sendEmailCode();
           if (error) return void fail(error);
+          if (dropped()) return;
         }
         setSentAgain(true);
       }),
-    [press, fail, signIn, signUp, returning, email]
+    [press, fail, dropped, signIn, signUp, returning, email]
   );
 
   // waiting for the code is kept in this tab: a phone often loads the page again after a look at the mail

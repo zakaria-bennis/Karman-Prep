@@ -42,6 +42,7 @@ export default function FaqSections({ now }: { now: Date }) {
               typing: w.typing,
               busy: w.busy,
               broke: w.broke,
+              offline: w.offline,
               note: w.note,
             }}
           />

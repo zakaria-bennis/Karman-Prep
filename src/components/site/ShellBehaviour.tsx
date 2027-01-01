@@ -307,6 +307,9 @@ export default function ShellBehaviour() {
     requestAnimationFrame(() => ks.classList.add("ready"));
 
     offs.push(startAlive(ks));
+    // everything listens now: a tap made before this code came is answered (lib/perf/early-taps.ts)
+    window.__kpAwake = true;
+    window.__kpTaps?.live();
     return () => offs.forEach((off) => off());
   }, []);
   return null;

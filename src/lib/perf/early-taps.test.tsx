@@ -179,6 +179,21 @@ it("admin keeps no taps: most of its buttons approve, send or refund at once", (
   expect(readFileSync("src/app/admin/_portal/AdminPortal.tsx", "utf8")).not.toContain("<EarlyTaps");
 });
 
+it("works on the site too, whose pages answer it once everything listens", () => {
+  document.body.innerHTML = '<div class="ks"><button type="button">Menu</button></div>';
+  button("Menu").addEventListener("click", () => pressed("menu"));
+  window.eval(EARLY_TAPS_BOOT);
+  button("Menu").click();
+  expect(pressed).not.toHaveBeenCalled();
+  expect(button("Menu")).toHaveAttribute("aria-busy", "true");
+  window.__kpTaps!.live();
+  expect(pressed.mock.calls).toEqual([["menu"]]);
+  expect(readFileSync("src/components/site/SitePage.tsx", "utf8")).toContain("EARLY_TAPS_BOOT }");
+  expect(readFileSync("src/components/site/ShellBehaviour.tsx", "utf8")).toContain(
+    "window.__kpTaps?.live()"
+  );
+});
+
 it("stays small, for it travels with every portal page", () => {
   // 1500 until it also had to notice that the page's code will never come (2026-12-28)
   expect(EARLY_TAPS_BOOT.length).toBeLessThan(3400);

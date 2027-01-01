@@ -133,6 +133,21 @@
     gap: 4px;
   }
 }
+/* a low screen scrolls: the name goes up with the questions, or their words slide over it */
+@media (max-height: 640px) {
+  .ks:has(.ob-seg) .hd {
+    position: absolute;
+  }
+}
+/* a phone on its side: the bars start where the logo ends, whatever the gutter */
+@media (min-width: 500px) and (max-width: 760px) {
+  .ks .ob-seg {
+    left: auto;
+    right: var(--gutter);
+    translate: none;
+    width: calc(100% - 2 * var(--gutter) - 164px);
+  }
+}
 .ks .ob-seg button {
   flex: none;
   width: 44px;

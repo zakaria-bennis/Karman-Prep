@@ -657,6 +657,12 @@
     gap: 10px;
   }
 }
+/* on a phone the page can be taller than the screen: the name goes up with it, or the greeting slides over it */
+@media (max-width: 759px), (max-height: 640px) {
+  .ks.lit.cb-page .hd {
+    position: absolute;
+  }
+}
 /* phones, and any screen higher than it is wide: the greeting is centered right under the header, the picture shows
    below it, and the ways in come after the picture, in reach of the thumb */
 @media (max-width: 759px), (orientation: portrait) {
@@ -684,6 +690,10 @@
   }
   .ks .cb-foot {
     margin-top: 8px;
+  }
+  /* the small print's links and the tutor's and school's are far enough apart for a thumb */
+  .ks .cb .cb-others {
+    margin-top: 6px;
   }
   .ks .cb[data-page]::before,
   .ks .cb::after {

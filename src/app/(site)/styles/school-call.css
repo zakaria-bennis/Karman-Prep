@@ -130,6 +130,12 @@
 .ks .au-call {
   scroll-margin-top: 96px;
 }
+/* on a phone the card's title stands close to its top edge, where the fade still pales it */
+@media (max-width: 699px) {
+  .ks .au-call {
+    scroll-margin-top: 156px;
+  }
+}
 /* the fade under the bar still pales words down to here */
 .ks .au-call .au-step,
 .ks .au-call .k-field {

@@ -70,6 +70,7 @@ const words = {
   typing: "Karman is typing",
   busy: "Busy",
   broke: "Broke",
+  offline: "Offline",
   note: "Automated",
 };
 const chat = () =>

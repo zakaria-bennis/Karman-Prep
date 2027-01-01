@@ -32,6 +32,26 @@ it("goes with the first real movement and comes back once the page has rested", 
   expect(away()).toBe(false);
 });
 
+it("stays away where it would lie on something to press, and only there", () => {
+  const theme = document.createElement("button");
+  theme.className = "theme";
+  const link = document.createElement("a");
+  link.href = "/practice";
+  const words = document.createElement("p");
+  ks.append(theme, link, words);
+  vi.stubGlobal("innerWidth", 320);
+  let under: Element[] = [theme, link];
+  document.elementsFromPoint = () => under;
+  scrollTo(40);
+  vi.advanceTimersByTime(REST_MS);
+  expect(away()).toBe(true);
+  under = [theme, words];
+  scrollTo(90);
+  vi.advanceTimersByTime(REST_MS);
+  expect(away()).toBe(false);
+  vi.unstubAllGlobals();
+});
+
 it("stays away through the short pauses between two flicks", () => {
   scrollTo(40);
   for (const y of [90, 140, 141]) {

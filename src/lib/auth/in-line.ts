@@ -22,6 +22,9 @@ const watch = (tell: () => void) => {
   return () => void watching.delete(tell);
 };
 
+/** A request of this visitor's is waiting its turn right now. */
+export const inLineNow = () => waiting > 0;
+
 /** How long to wait: what the service asks for when it says so, and always up to ten seconds of chance on top. */
 export function waitFor(retryAfter: string | null, chance = Math.random()): number {
   const asked = Number(retryAfter) * 1000;
@@ -61,9 +64,5 @@ export function useInLine(): boolean {
       if (window.fetch === mine) window.fetch = plain;
     };
   }, []);
-  return useSyncExternalStore(
-    watch,
-    () => waiting > 0,
-    () => false
-  );
+  return useSyncExternalStore(watch, inLineNow, () => false);
 }

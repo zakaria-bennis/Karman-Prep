@@ -19,6 +19,7 @@ export default function SendToParent({ seat, email }: { seat: string; email: str
       {state === "sent" || state === "many" ? null : (
         <button
           type="button"
+          data-now
           className="btn"
           data-busy={state === "busy" || undefined}
           aria-disabled={state === "busy" || undefined}

@@ -212,6 +212,7 @@ export default async function HomePage() {
             typing: askWords.typing,
             busy: askWords.busy,
             broke: askWords.broke,
+            offline: askWords.offline,
             note: askWords.note,
           }}
         />

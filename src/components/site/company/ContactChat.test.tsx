@@ -58,3 +58,20 @@ it("keeps the name, the email and the unsent message through a reload", async ()
   render(<ContactChat words={words} />);
   expect(typed("message label")).toBe("");
 });
+
+it("a message that could not be sent is still there after a reload", async () => {
+  sessionStorage.clear();
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  render(<ContactChat words={words} />);
+  fireEvent.change(screen.getByLabelText(words["name label"]), { target: { value: "Ana" } });
+  fireEvent.change(screen.getByLabelText(words["email label"]), {
+    target: { value: "ana@example.com" },
+  });
+  write("Do you have a weekend class?");
+  await press(1);
+  expect(screen.getByText(words["error offline"])).toBeInTheDocument();
+  cleanup();
+  online.mockRestore();
+  render(<ContactChat words={words} />);
+  expect(screen.getByLabelText(words["message label"])).toHaveValue("Do you have a weekend class?");
+});

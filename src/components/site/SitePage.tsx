@@ -6,6 +6,7 @@ import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
 import { FILE_OF } from "@/lib/valley/village/way";
+import { EARLY_TAPS_BOOT } from "@/lib/perf/early-taps";
 import { WAY_BOOT, WAY_PLACE } from "@/lib/gallery/way";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
@@ -245,6 +246,7 @@ export default function SitePage({
       suppressHydrationWarning
     >
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      <script dangerouslySetInnerHTML={{ __html: EARLY_TAPS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />

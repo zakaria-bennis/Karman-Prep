@@ -11,6 +11,8 @@ export interface AskWords {
   typing: string;
   busy: string;
   broke: string;
+  /** The same with no connection, which is nobody's fault here. */
+  offline: string;
   /** The one line under the bar: leave out personal details. */
   note: string;
 }
@@ -49,7 +51,7 @@ export async function askKarman(
   } catch {
     /* offline or the request failed: the visitor is pointed to a person */
   }
-  return `${words.broke} ${email}`;
+  return navigator.onLine ? `${words.broke} ${email}` : words.offline;
 }
 
 /** The light and dark button stands in the bottom right corner, where a phone's Send button passes. While the bar is

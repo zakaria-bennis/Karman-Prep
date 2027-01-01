@@ -191,6 +191,21 @@
   transition: none;
 }
 /* a button at work (ShellBehaviour.tsx): it cannot be pressed twice, and the orb sits after its words */
+/* a tap that came before the page's code (lib/perf/early-taps.ts): the button breathes until it is answered */
+.ks button[aria-busy="true"]:not(.btn) {
+  animation: tap-kept 0.9s ease-in-out infinite alternate;
+}
+@keyframes tap-kept {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks button[aria-busy="true"]:not(.btn) {
+    animation: none;
+    opacity: 0.6;
+  }
+}
 .ks .btn:is([data-busy], [aria-busy="true"]) {
   pointer-events: none;
   cursor: progress;

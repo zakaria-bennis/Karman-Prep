@@ -1,5 +1,6 @@
 /*
- * A tap on a button that is on screen before the page's code has come (speed, 2026-12-26: on a slow phone the
+ * A tap on a button that is on screen before the page's code has come, in a portal or on the site (SitePage.tsx,
+ * answered by ShellBehaviour.tsx). Speed, 2026-12-26: on a slow phone the
  * portal is seen after three seconds and answers after nine). The tap used to be lost. Now a few lines that travel
  * with the page keep it, the button shows the kit's own ring at once, and the moment the code is there the button is
  * pressed for the student. Only the last tap counts. Links, and a form's own button, work without code: left alone.
@@ -62,7 +63,7 @@ b.onclick=function(){location.reload()};note.appendChild(b);document.body.append
 function drop(){clearTimeout(timer);if(kept)kept.removeAttribute("aria-busy");kept=null}
 function tap(e){
 var b=e.target&&e.target.closest&&e.target.closest("button");
-if(!b||b.disabled||!b.closest(".kp-shell")||(b.type==="submit"&&b.form))return;
+if(!b||b.disabled||!b.closest(".kp-shell,.ks")||(b.type==="submit"&&b.form))return;
 drop();if(b.hasAttribute("data-now"))return;
 e.preventDefault();e.stopImmediatePropagation();
 kept=b;b.setAttribute("aria-busy","true");timer=setTimeout(drop,wait);clearTimeout(late);late=setTimeout(say,${LATE_MS})}

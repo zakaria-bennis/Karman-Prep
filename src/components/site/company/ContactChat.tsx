@@ -85,7 +85,11 @@ export default function ContactChat({ words }: { words: CopySection }) {
   const show = (found: ContactProblems) => {
     setErrors(found);
     const first = FIELDS.find((k) => found[k]);
-    if (first) document.getElementById(`ct-${first}`)?.focus();
+    if (!first) return;
+    // in the middle of the screen: the message's own bar stands over the bottom of it and would hide the field
+    const el = document.getElementById(`ct-${first}`);
+    el?.focus({ preventScroll: true });
+    if (first !== "message") el?.scrollIntoView?.({ block: "center", behavior: "instant" });
   };
 
   // the field grows with the message, up to the height contact.css allows. The conversation keeps to its latest
@@ -116,6 +120,7 @@ export default function ContactChat({ words }: { words: CopySection }) {
       ? await trySend({ id, name, email, message, company: value("company") })
       : null;
     if (result?.ok) {
+      if (typedHere.read().message === message) typedHere.keep({ message: "" });
       document.dispatchEvent(new Event(POSTED));
       return put({ state: "sent" });
     }
@@ -144,7 +149,6 @@ export default function ContactChat({ words }: { words: CopySection }) {
     const m: Message = { id: newId(), ...now, state: "sending" };
     setSent((all) => [...all, m]);
     setText("");
-    typedHere.keep({ message: "" });
     void deliver(m);
   }
 

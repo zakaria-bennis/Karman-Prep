@@ -243,6 +243,15 @@
   text-align: end;
   white-space: nowrap;
 }
+/* the narrowest phones: all three columns fit */
+@media (max-width: 374px) {
+  .ks .spc-rows :is(th, td) {
+    padding-inline: 6px;
+  }
+  .ks .spc-rows :is(td, thead th:not(:first-child)) {
+    white-space: normal;
+  }
+}
 .ks .spc-rows thead th {
   position: sticky;
   z-index: 1;

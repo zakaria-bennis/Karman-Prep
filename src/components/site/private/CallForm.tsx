@@ -181,7 +181,10 @@ export default function CallForm({
     });
   };
   useEffect(() => {
-    if (done) doneBox.current?.focus();
+    if (!done) return;
+    // the form is gone and the page much shorter: Safari was left looking at the footer
+    doneBox.current?.focus({ preventScroll: true });
+    doneBox.current?.scrollIntoView?.({ block: "center", behavior: "instant" });
   }, [done]);
 
   const timeLabel = (d: Date, h: number) =>
