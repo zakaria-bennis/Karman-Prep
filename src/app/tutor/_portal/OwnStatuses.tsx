@@ -2,8 +2,8 @@
 
 // Statuses, an outside tutor's: every session of the last two weeks whose parents have not heard yet, then
 // the ones that went out. Pressing one opens it to write or send (CodeStatus.tsx, over the student's own
-// page). A Karman tutor's are in Chat (Statuses.tsx).
-import { useState } from "react";
+// page). A letter about no session is listed with the ones that went (OwnLetter.tsx). A Karman tutor's are in Chat (Statuses.tsx).
+import { useState, type ReactNode } from "react";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
@@ -13,11 +13,12 @@ import { Chev, Empty, Head, Sheet } from "./Bits";
 import { CodeStatus } from "./CodeStatus";
 import type { Go } from "./go";
 import { Missed } from "./Missed";
+import { OwnLetter } from "./OwnLetter";
 import { AddSession } from "./OwnSession";
 import { PlanOff, planOff } from "./PlanOff";
 import { sessionWhen } from "./Statuses";
 import { Blank } from "./TeachList";
-import { Face, useStudentById, useTutor } from "./tutorData";
+import { dateLong, Face, useStudentById, useTutor } from "./tutorData";
 import { remembered } from "./statusMemory";
 import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
@@ -119,7 +120,8 @@ function When({ of }: { of: TutorSession }) {
 
 export default function OwnStatuses({ open, onGo }: { open: string | null; onGo: Go }) {
   const data = useTutor();
-  const { sessions, students, readOnly } = data;
+  const { sessions, letters = [], students, readOnly } = data;
+  const studentOf = useStudentById();
   const mounted = useMounted();
   const [add, setAdd] = useState(false);
   // none can be written or read while the plan is off, as on Homework
@@ -134,8 +136,29 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
     );
   const chosen = open ? sessions.find((x) => x.id === open) : undefined;
   if (chosen) return <One key={chosen.id} of={chosen} onGo={onGo} />;
+  const letter = open ? letters.find((x) => x.id === open) : undefined;
+  if (letter) return <OwnLetter key={letter.id} of={letter} onGo={onGo} />;
   const { write, sent } = ownStatuses(sessions, mounted ? Date.now() : 0);
-  const list = (items: TutorSession[], word: (x: TutorSession) => string) => (
+  interface Row {
+    id: string;
+    who: string;
+    when: ReactNode;
+    word: string;
+    at: string;
+  }
+  const row = (x: TutorSession, word: string): Row => ({
+    ...{ id: x.id, who: x.who, when: <When of={x} />, word, at: x.end },
+  });
+  const done = [
+    ...sent.map((x) => row(x, wentHow(x))),
+    ...letters.map(
+      (x): Row => ({
+        ...{ id: x.id, who: studentOf(x.studentId)?.name ?? "Student", at: x.at },
+        ...{ when: <span>{dateLong(x.at)}</span>, word: "Written" },
+      })
+    ),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const list = (items: Row[]) => (
     <ul className={t.rows}>
       {items.map((x) => (
         <li key={x.id}>
@@ -147,10 +170,10 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
             <Face name={x.who} />
             <span className={t.rowText}>
               <b>{x.who}</b>
-              <When of={x} />
+              {x.when}
             </span>
             <span className={t.rowEnd}>
-              <em>{word(x)}</em>
+              <em>{x.word}</em>
               <Chev />
             </span>
           </button>
@@ -162,7 +185,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
     <div className={t.page}>
       <Head title="Statuses" />
       <section className={`${glass} ${s.panel}`} aria-label="Statuses" aria-busy={!mounted}>
-        {mounted && write.length === 0 && sent.length === 0 ? (
+        {mounted && write.length === 0 && done.length === 0 ? (
           <Empty
             title="No statuses yet"
             line="After a session on your Schedule, its email to the parents is written here."
@@ -180,15 +203,15 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
                 <header>
                   <h2>To send</h2>
                 </header>
-                {list(write, () => "Ready to review")}
+                {list(write.map((x) => row(x, "Ready to review")))}
               </>
             )}
-            {sent.length > 0 && (
+            {mounted && done.length > 0 && (
               <>
                 <header>
                   <h2>Done</h2>
                 </header>
-                {list(sent, wentHow)}
+                {list(done)}
               </>
             )}
           </>

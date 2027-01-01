@@ -33,6 +33,7 @@ import { LastExam, MyNotes } from "./StudentPanels";
 import { Blank, TeachList, type TeachItem } from "./TeachList";
 import { dateLong, dayIn, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
+import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
 import s from "./student.module.css";
 import t from "./tutor.module.css";
@@ -298,6 +299,7 @@ function Open({
   statuses: boolean;
 }) {
   const data = useTutor();
+  const refresh = useQuietRefresh();
   const [assign, setAssign] = useState<string[] | null>(null);
   const [view, setView] = useState<View>(statuses ? "statuses" : "plan");
   const [add, setAdd] = useState(false);
@@ -364,7 +366,16 @@ function Open({
         <Skills v={v} />
       ) : (
         <>
-          {v.track === "code" && !data.readOnly && <CodeStatus v={v} onKept={again} />}
+          {v.track === "code" && !data.readOnly && (
+            <CodeStatus
+              v={v}
+              onKept={() => {
+                again();
+                // and the Statuses page lists it
+                refresh();
+              }}
+            />
+          )}
           <Statuses v={v} onGo={onGo} />
         </>
       )}

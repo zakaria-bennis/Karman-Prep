@@ -190,6 +190,14 @@ export interface TutorCalendar {
   } | null;
 }
 
+/** What an outside tutor wrote to parents about no session on their Schedule. */
+export interface OwnLetter {
+  id: string;
+  studentId: string;
+  at: string;
+  text: string;
+}
+
 export interface TutorData {
   kind: TutorKind;
   name: string;
@@ -199,6 +207,8 @@ export interface TutorData {
   readOnly: boolean;
   students: RosterStudent[];
   sessions: TutorSession[];
+  /** Affiliate only: the last two weeks, the newest first. */
+  letters?: OwnLetter[];
   classes: TutorClass[];
   flags: FlaggedQuestion[];
   /** Karman tutors only: students still in a class of theirs that is closed. They are on no list, and may

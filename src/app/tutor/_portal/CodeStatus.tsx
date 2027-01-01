@@ -64,15 +64,8 @@ const HOMEWORK_STAYS =
   "The homework is still set. To take it back, open this student on the Homework page.";
 const EDITS_KEPT = { ok: true, text: "Your edits are kept" };
 
-/** The hour just taught: today, starting an hour ago on the hour. */
-function justNow(now = new Date()): SessionTime {
-  const at = new Date(now.getTime() - 60 * 60_000);
-  return {
-    day: localDay(at),
-    time: `${two(at.getHours())}:00`,
-    minutes: 60,
-  };
-}
+/** About no session on the Schedule: the status says no time unless the tutor fills one in. */
+const NO_TIME: SessionTime = { day: "", time: "", minutes: 60 };
 
 /** A session on the Schedule, as this screen's own fields have it. */
 function timeOf(held: { start: string; minutes: number }): SessionTime {
@@ -155,7 +148,7 @@ export function CodeStatus({
   const key = held?.id ?? `student:${v.clerkId}`;
   const [left] = useState(() => (held ? held.draft : (remembered(key) ?? null)));
   const nextAt = v.next?.at ?? null;
-  const [at, setAt] = useState(() => (held ? timeOf(held) : justNow()));
+  const [at, setAt] = useState(() => (held ? timeOf(held) : NO_TIME));
   /** The homework ticked by the tutor, or ticked when they first changed a word; until then, what the written
    *  status names, else what fits the student's week. */
   const [picked, setPicked] = useState<string[] | null>(
@@ -196,20 +189,14 @@ export function CodeStatus({
     return picked ?? (written ? homeworkIn(written) : null) ?? work.picks;
   }, [own, picked, written, work]);
   const start = startOf(at);
-  const session = useMemo(
-    () =>
-      start && {
-        start,
-        minutes: at.minutes,
-        zone: zoneHere(),
-        taught: [],
-        homework,
-      },
-    [start, at.minutes, homework]
-  );
   const draft = useMemo(
-    () => (session ? draftCodeStatus(v, session, name) : null),
-    [v, session, name]
+    () =>
+      draftCodeStatus(
+        v,
+        { start, minutes: at.minutes, zone: zoneHere(), taught: [], homework },
+        name
+      ),
+    [v, start, at.minutes, homework, name]
   );
   const due = (own && dueIn(own, localDay(new Date()))) || dueFor(nextAt, Date.now(), zoneHere());
   const setting = JSON.stringify([[...homework].sort(), due]);
@@ -217,8 +204,7 @@ export function CodeStatus({
   /** What became of it, in words. */
   const became = useRef(HOMEWORK_SET);
   // the written one's homework sentence always names what is ticked
-  const text =
-    own ?? (written ? withHomework(written, v.first, homework, due) : (draft?.text ?? ""));
+  const text = own ?? (written ? withHomework(written, v.first, homework, due) : draft.text);
   useEffect(() => {
     if (!asking || !held) return;
     let live = true;
@@ -387,7 +373,7 @@ export function CodeStatus({
   };
 
   const send = async () => {
-    if (!draft || tooMany()) return;
+    if (tooMany()) return;
     // what is on the screen is what goes: a transcript that comes later changes nothing
     setAsking(false);
     setBusy(true);
@@ -417,7 +403,7 @@ export function CodeStatus({
   };
 
   const byHand = async (how: "copy" | "mail") => {
-    if (!draft || tooMany()) return;
+    if (tooMany()) return;
     // first, inside the press: Safari allows no copy after a wait
     const copied = how === "mail" || copyNow(text);
     setAsking(false);
@@ -527,7 +513,7 @@ export function CodeStatus({
       />
     );
 
-  const ready = !!draft && text.trim().length > 0 && !readOnly && !busy && !newer;
+  const ready = text.trim().length > 0 && !readOnly && !busy && !newer;
   const sends = !!v.code?.sends;
 
   return (

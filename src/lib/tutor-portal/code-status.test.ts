@@ -57,6 +57,14 @@ describe("an outside tutor's status", () => {
   it("waits for a real day and time", () => {
     expect(startOf({ ...at, day: "" })).toBeNull();
     expect(startOf({ ...at, time: "" })).toBeNull();
+    expect(startOf({ ...at, day: "", time: "" })).toBeNull();
+  });
+
+  it("says no time when it is about no session", () => {
+    const s = draftCodeStatus(view, { ...session([], [A]), start: null }, "Priya Shah");
+    expect(s.text).not.toContain("Session Duration");
+    expect(s.text).not.toMatch(/\d(:\d\d)? [AP]M/);
+    expect(s.text).toContain(`a practice set on ${skillTitle(A)}`);
   });
 
   it("offers homework on what was taught, never what is already set", () => {

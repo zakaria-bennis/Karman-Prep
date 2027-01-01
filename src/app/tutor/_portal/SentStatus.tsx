@@ -1,8 +1,8 @@
 "use client";
 
 // A status that has gone: its words, when they went and how. One Karman emailed can go again, to an address put right
-// (SendAgain.tsx). One copied or opened in the
-// tutor's own email may never have been sent, so it can be written on and sent after all.
+// (SendAgain.tsx). One copied or opened in the tutor's own email may never have been sent, so it can be written on and
+// sent after all.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { glass } from "@/components/portal-kit/kit";
@@ -18,6 +18,7 @@ const WENT = { karman: "Sent", mail: "Opened in your email", copy: "Copied" } as
 export function SentStatus({
   first,
   went,
+  word,
   said,
   unsent,
   again,
@@ -25,6 +26,8 @@ export function SentStatus({
 }: {
   first: string;
   went: OwnSent;
+  /** How it went, when `went` can't say. */
+  word?: string;
   /** What happened just now, when it was sent from this page. */
   said?: string;
   /** What the tutor typed on this page that did not go: another page sent it first. */
@@ -58,7 +61,7 @@ export function SentStatus({
           {onReopen ? `Your status to ${first}'s parents` : `What ${first}'s parents were told`}
         </h2>
         <small>
-          {WENT[went.how ?? "karman"]} {dateLong(went.at)}, {clock(went.at)}
+          {word ?? WENT[went.how ?? "karman"]} {dateLong(went.at)}, {clock(went.at)}
         </small>
       </header>
       {said && <Say tone="done">{said}</Say>}

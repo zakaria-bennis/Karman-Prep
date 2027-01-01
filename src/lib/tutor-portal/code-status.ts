@@ -42,8 +42,8 @@ export function homeworkFor(
 }
 
 export interface CodeSession {
-  /** ISO. */
-  start: string;
+  /** ISO; null about no session, and then the status has no line of when it was. */
+  start: string | null;
   minutes: number;
   zone: string;
   taught: readonly string[];
@@ -52,6 +52,8 @@ export interface CodeSession {
 
 /** The session as the tutor's clock has it, or null while the day or the time is not one. */
 export function startOf(at: SessionTime): string | null {
+  // some browsers read a date out of an empty day and time
+  if (!at.day || !at.time) return null;
   const start = new Date(`${at.day}T${at.time}:00`);
   return Number.isNaN(start.getTime()) ? null : start.toISOString();
 }
@@ -62,11 +64,12 @@ export function codeStatusInput(
   tutorName: string,
   now = Date.now()
 ): StatusInput {
+  const start = at.start ?? new Date(now).toISOString();
   return {
     first: v.first,
     tutorName,
-    start: at.start,
-    end: new Date(Date.parse(at.start) + at.minutes * 60_000).toISOString(),
+    start,
+    end: new Date(Date.parse(start) + at.minutes * 60_000).toISOString(),
     zone: at.zone,
     covered: at.taught.filter((t) => NAMES.has(t)),
     reviewed: 0,
@@ -84,5 +87,9 @@ export function codeStatusInput(
   };
 }
 
-export const draftCodeStatus = (...args: Parameters<typeof codeStatusInput>): Status =>
-  draftStatus(codeStatusInput(...args));
+export function draftCodeStatus(...args: Parameters<typeof codeStatusInput>): Status {
+  const draft = draftStatus(codeStatusInput(...args));
+  return args[1].start
+    ? draft
+    : { ...draft, text: draft.text.replace(/^Session Duration\n\n.*\n\n/, "") };
+}

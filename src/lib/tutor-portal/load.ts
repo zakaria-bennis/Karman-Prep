@@ -19,6 +19,8 @@ import { tutorCalendar } from "@/lib/tutor-calendar/connection";
 import { attendanceOf } from "./attendance-of";
 import { awayOf } from "./away";
 import { tourState } from "./tour-state";
+import { nameOnly } from "./name-only";
+import { ownLetters } from "./own-letters";
 import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
@@ -594,40 +596,19 @@ async function proAsksOf(roster: RosterStudent[], nowMs: number): Promise<ProAsk
   }
 }
 
-/** A student as an outside tutor whose plan is off has them (access.ts, mayTeach): the name, and nothing of their
- *  work. It is not read, so it is not sent to the page either. */
-const nameOnly = (p: Person): RosterStudent => ({
-  id: p.id,
-  clerkId: p.clerk_id,
-  name: nameOf(p),
-  first: firstNameOr(p, "Student"),
-  track: "code",
-  cohortId: null,
-  predicted: null,
-  week: 0,
-  lastActive: null,
-  flags: 0,
-  homeworkOpen: 0,
-  homeworkLate: 0,
-  homework: "off",
-  slip: null,
-  slipFrom: null,
-  away: null,
-  nextAt: null,
-  testDate: null,
-});
-
 /** An affiliate tutor: the students on their code, when they meet, the code and its seats. */
 async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const overview = await again(() => getAffiliateOverview(affiliateDeps, caller.clerkId));
   const on = overview?.access === "active";
   const ids = overview?.students.map((s) => s.student.id) ?? [];
-  const [who, own, calendar, away, tour] = await Promise.all([
+  const [who, own, calendar, away, tour, letters] = await Promise.all([
     people(ids, "id"),
     again(() => ownSessions(caller.userId, ids, nowMs)),
     tutorCalendar(caller),
     awayOf(caller.userId),
     tourState(caller.userId),
+    // none can be read while the plan is off
+    on ? ownLetters(caller.userId, ids, nowMs) : [],
   ]);
   const nextAt = new Map<string, string>();
   for (const s of own)
@@ -668,6 +649,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
       byHand: s.byHand,
       marked: false,
     })),
+    letters,
     classes: [],
     flags: on ? await openFlags(roster) : [],
     unread: [],
