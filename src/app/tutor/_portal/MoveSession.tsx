@@ -34,6 +34,11 @@ export const otherWeeks = (of: TutorSession, sessions: readonly TutorSession[]) 
       weeksBetween(of.start, x.start, zoneHere()) !== null
   );
 
+/** What was moved: this one, and how many of the weeks after it. */
+const movedLine = (to: string, moved: number) =>
+  `Moved to ${dateLong(to)}, ${clock(to)}.` +
+  (moved > 1 ? ` ${moved - 1} later ${moved === 2 ? "week" : "weeks"} moved too.` : "");
+
 /** Who has the new time, and who the tutor still has to tell. */
 export function toldLine({ student, parents }: Told, first: string): string {
   if (student && parents === "sent") return `${first} and the parents were emailed.`;
@@ -66,8 +71,13 @@ export function MoveSession({
   const [following, setFollowing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Moved: to when, who was told, and whether Zoom still says the old time. */
-  const [moved, setMoved] = useState<{ to: string; told: Told; zoomLate: boolean } | null>(null);
+  /** Moved: to when, in words, who was told, and whether Zoom still says the old time. */
+  const [moved, setMoved] = useState<{
+    to: string;
+    line: string;
+    told: Told;
+    zoomLate: boolean;
+  } | null>(null);
 
   const weekly = otherWeeks(of, sessions).some((x) => x.start > of.start);
   const to = startOf({ ...at, minutes: of.minutes });
@@ -103,16 +113,15 @@ export function MoveSession({
       return setError(r?.error ?? "The session wasn't moved. Check your connection.");
     }
     refresh();
-    say(`Moved to ${dateLong(ask.start)}, ${clock(ask.start)}.`);
-    setMoved({ to: ask.start, told: r.value.told, zoomLate: r.value.zoomLate });
+    const line = movedLine(ask.start, r.value.moved);
+    say(line);
+    setMoved({ to: ask.start, line, told: r.value.told, zoomLate: r.value.zoomLate });
   };
 
   if (moved)
     return (
       <>
-        <Say tone="done">
-          Moved to {dateLong(moved.to)}, {clock(moved.to)}.
-        </Say>
+        <Say tone="done">{moved.line}</Say>
         <p className={s.when}>{toldLine(moved.told, first)}</p>
         {moved.zoomLate && (
           <p className={s.when}>

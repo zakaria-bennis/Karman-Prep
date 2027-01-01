@@ -300,6 +300,21 @@ describe("one session on Schedule", () => {
     expect(screen.queryByText(/and the parents get an email/)).toBeNull();
   });
 
+  it.each([
+    [1, "3:00 PM.", false],
+    [2, "3:00 PM. 1 later week moved too.", true],
+    [8, "3:00 PM. 7 later weeks moved too.", true],
+  ])("says how many of the later weeks moved with it: %i in all", async (moved, end, too) => {
+    move.mockResolvedValue({ ok: true, value: { moved, told: hush, zoomLate: false } });
+    await show(session("a", "Leo", 1), session("b", "Leo", 8));
+    press("Move session");
+    if (too) fireEvent.click(screen.getByRole("switch", { name: "Move the later weeks too" }));
+    fireEvent.change(screen.getByLabelText("New time"), { target: { value: "15:00" } });
+    press("Move session");
+    const line = (await screen.findAllByText(/^Moved to/))[0].textContent!;
+    expect(line.endsWith(`, ${end}`)).toBe(true);
+  });
+
   it("counts a quarter of an hour as it is", async () => {
     render(
       <TutorProvider
