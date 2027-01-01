@@ -576,6 +576,18 @@ describe("a tutor's own students, several at once", () => {
   });
 });
 
+it("keeps the skills brought from the class page when Whole class is pressed, as a phone asks", async () => {
+  const picked = [A.id, B.id, C.id];
+  render(<Assign title="Assign" source={{ cohortId: COHORT }} start="all" picked={picked} />);
+  // on a phone the list comes first, with the class chosen
+  fireEvent.click(await screen.findByRole("button", { name: /Whole class/ }));
+  expect(pressed()).toHaveLength(3);
+  expect(screen.getByRole("button", { name: "Assign 3 skills to the class" })).toBeEnabled();
+  // someone else starts with nothing ticked
+  fireEvent.click(screen.getByRole("button", { name: /Amara Okafor/ }));
+  expect(pressed()).toHaveLength(0);
+});
+
 describe("a mistake set as homework", () => {
   const has = (all: number, skills: Record<string, number> = {}) => ({ all, skills });
   const row = () => screen.findByRole("button", { name: /^Mistake set/ });

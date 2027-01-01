@@ -152,10 +152,12 @@ export default function Assign({
   const people = whole ? students : chosen;
   const mistakeTarget = mistakesToSend(mistakes, missed.counts, people);
 
-  /** The whole class, or this student alone: the choices start over. */
+  /** The whole class, or this student alone: for someone new the choices start over. */
   const choose = (id: string) => {
-    setWho([id]);
     setDetail(true);
+    // chosen already, as on a phone that opens on the list: what was brought here or ticked stays
+    if (!sent && who.length === 1 && who[0] === id) return;
+    setWho([id]);
     setSkills([]);
     setExamOn(false);
     setExam(null);
