@@ -15,7 +15,7 @@ vi.mock("@/lib/supabase/queries/admin", () => ({
 }));
 
 import { openRecordingAction } from "./actions";
-import { removeRecordings } from "./erase";
+import { copiesOf, removeRecordings } from "./erase";
 import { recordingsHour } from "./hour";
 import { recordingViews, troubles } from "./read";
 
@@ -280,6 +280,18 @@ describe("a private session's recording", () => {
     expect(files.size).toBe(0);
     expect(zoom.deleted).toHaveLength(1);
   });
+});
+
+it("every copy of a student with more sessions than one read gives back is found, for a list of students too", async () => {
+  const ours = Array.from({ length: 300 }, (_, i) => `p${i}`);
+  t.bookings = Array.from({ length: 1100 }, (_, i) => ({ ...t.bookings[0], id: `b${i}` }));
+  t.bookings.push(...ours.map((id) => ({ ...t.bookings[0], id: `of-${id}`, student_id: id })));
+  t.session_recordings = t.bookings.map((b) => ({ id: `r-${b.id}`, booking_id: b.id, parts: [8] }));
+  h.client = memorySupabase(t, { maxIds: 200 }).client;
+  expect(await copiesOf(h.client as never, ["s1", ...ours])).toHaveLength(1400);
+  await removeRecordings(h.client as never, "s1");
+  const left = t.session_recordings.filter((r) => (r.parts as unknown[]).length);
+  expect(left.map((r) => r.booking_id)).toEqual(ours.map((id) => `of-${id}`));
 });
 
 it("a class's video is never copied, and leaves Zoom once its transcript is here", async () => {
