@@ -164,8 +164,7 @@ describe("the week's exam", () => {
 
 describe("Free's questions", () => {
   const free = (questionsLeft: number) => {
-    data = homework([piece], false);
-    data = { ...data, access: { ...data.access, questionsLeft } } as typeof data;
+    data = { ...homework([piece], false), access: { questionsLeft } };
     draw();
     return screen.getByTestId("ticker").textContent;
   };
