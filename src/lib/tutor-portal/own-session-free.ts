@@ -41,7 +41,8 @@ export function freeTime(
     for (let at = n ? FROM : from; at <= Math.max(LAST, n ? 0 : from); at += STEP) {
       const time = `${two(Math.floor(at / 60))}:${two(at % 60)}`;
       const start = new Date(`${day}T${time}:00`).toISOString();
-      if (free(start) && weekly(start, weeksFrom(start), zone).every(free)) return { day, time };
+      if (free(start) && weekly(start, weeksFrom(start), zone, time).every(free))
+        return { day, time };
     }
   }
   return first;

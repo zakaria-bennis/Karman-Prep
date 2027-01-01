@@ -227,10 +227,11 @@ export async function ownSessionClash(
 export async function addOwnSessions(
   tutor: { userId: string; name: string; zone: string },
   studentUserId: string,
-  first: { start: string; minutes: number },
+  /** `picked`: the time as the tutor picked it (own-session-days.ts). */
+  first: { start: string; minutes: number; picked?: string },
   weeks: number
 ): Promise<number | { clash: Clash } | null> {
-  const starts = weekly(first.start, weeks, tutor.zone);
+  const starts = weekly(first.start, weeks, tutor.zone, first.picked);
   const d = db();
   const { data, error } = await d.rpc("add_own_sessions", {
     p_tutor: tutor.userId,

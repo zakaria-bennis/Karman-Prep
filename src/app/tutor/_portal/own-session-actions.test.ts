@@ -113,6 +113,21 @@ describe("adding a session", () => {
     expect((await add()).ok).toBe(false);
   });
 
+  it("sets the weeks after by the hour that was picked, when the clocks skip it on the first day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-01T12:00:00Z") });
+    const night = { start: "2027-03-14T08:30:00.000Z", zone: "America/Chicago", weekly: true };
+    try {
+      await add({ ...night, picked: "02:30" });
+      expect(m.add.mock.calls[0][2]).toMatchObject({ start: night.start, picked: "02:30" });
+      m.clash.mockResolvedValue(null);
+      await actionOwnSessionFits({ add: adding({ ...night, picked: "02:30" }) });
+      expect(m.clash.mock.lastCall![1][1]).toBe("2027-03-21T07:30:00.000Z");
+    } finally {
+      vi.useRealTimers();
+    }
+    expect((await add({ picked: "soon" })).ok).toBe(false);
+  });
+
   it("answers nothing for a time that fits, and asks about every week", async () => {
     expect(await actionOwnSessionFits({ add: adding({ weekly: true }) })).toBeNull();
     expect(m.clash.mock.calls[0][1]).toHaveLength(8);
@@ -190,8 +205,10 @@ describe("moving", () => {
       expect.objectContaining({ studentUserId: "u-leo", from: start, sessionIds: [ID] })
     );
     expect(m.move.mock.calls[0][3]).toBe(false);
-    await move({ following: true });
-    expect(m.move.mock.calls[1][3]).toBe(true);
+    await move({ following: true, picked: "02:30" });
+    expect(m.move.mock.calls[1].slice(3)).toEqual([true, "02:30"]);
+    await actionOwnSessionFits({ move: moving({ following: true, picked: "02:30" }) });
+    expect(m.moveClash.mock.lastCall!.slice(3)).toEqual([true, "02:30"]);
   });
 
   it("refuses a time that has passed, is too far or is the same", async () => {

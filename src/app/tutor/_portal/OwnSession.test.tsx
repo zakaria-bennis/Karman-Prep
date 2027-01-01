@@ -336,6 +336,33 @@ describe("a weekly session on Schedule", () => {
   });
 });
 
+describe("a weekly session from the night the clocks skip its hour", () => {
+  const was = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = was;
+    vi.useRealTimers();
+  });
+  it("is sent with the hour that was picked, and says which day alone is an hour on", async () => {
+    process.env.TZ = "America/Chicago";
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-10T18:00:00Z") });
+    render(
+      <TutorProvider data={data([])}>
+        <AddSession open students={roster} onGo={vi.fn()} onClose={vi.fn()} />
+      </TutorProvider>
+    );
+    choose("Leo");
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "2027-03-14" } });
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "02:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add session" }));
+    await screen.findByText(
+      "Leo Test: 8 sessions, every Sunday from March 14, 2:30 AM. The first is at 3:30 AM: the clocks change that night."
+    );
+    expect(add).toHaveBeenCalledWith(
+      expect.objectContaining({ start: "2027-03-14T08:30:00.000Z", picked: "02:30" })
+    );
+  });
+});
+
 describe("half past midnight on the night the clocks go back", () => {
   const was = process.env.TZ;
   afterEach(() => {

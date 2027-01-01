@@ -159,6 +159,7 @@ function Fields({
     who && {
       studentClerkId: who,
       start: begins,
+      picked: at.time,
       minutes: at.minutes,
       weekly: repeat,
       zone: zoneHere(),
@@ -177,14 +178,19 @@ function Fields({
     if (!r?.ok) return setError(r?.error ?? "The session wasn't saved. Check your connection.");
     router.refresh();
     if (students.length === 1) return onAdded();
+    const row = weekly(begins, r.value, zoneHere(), at.time);
     const on = dateLong(begins);
+    const usual = clock(row[1] ?? begins);
     setSaid(
-      `${student?.name ?? "Your student"}: ${r.value > 1 ? `${r.value} sessions, every ${on.split(",")[0]} from ${on.split(", ")[1]}` : on}, ${clock(begins)}.`
+      `${student?.name ?? "Your student"}: ${r.value > 1 ? `${r.value} sessions, every ${on.split(",")[0]} from ${on.split(", ")[1]}` : on}, ${usual}.` +
+        (usual === clock(begins)
+          ? ""
+          : ` The first is at ${clock(begins)}: the clocks change that night.`)
     );
     const done = [...added, who];
     setAdded(done);
     mine.current.push(
-      ...weekly(begins, r.value, zoneHere()).map((start) => ({
+      ...row.map((start) => ({
         start,
         end: new Date(Date.parse(start) + long).toISOString(),
       }))
@@ -217,7 +223,7 @@ function Fields({
   const weeks = weeksUntil(begins ?? new Date().toISOString(), sat);
   const repeats = weeklyName(weeks, sat);
   const over = begins
-    ? weekly(begins, repeat ? weeks : 1, zoneHere()).filter(
+    ? weekly(begins, repeat ? weeks : 1, zoneHere(), at.time).filter(
         (x) => Date.parse(x) + long <= Date.now()
       ).length
     : 0;

@@ -73,6 +73,7 @@ export function MoveSession({
     sessionId: of.id,
     from: new Date(of.start).toISOString(),
     start: to,
+    picked: at.time,
     following: weekly && following,
     zone: zoneHere(),
   };

@@ -28,9 +28,15 @@ import type { Done } from "./actions";
 const DAY = 86_400_000;
 /** The clock the tutor sees: a weekly session keeps its time on it, and a reason names times by it. */
 const zone = z.string().refine(isTimeZone);
+/** The time as it was picked, "02:30": `start` stands an hour on when the clocks skip it that night. */
+const picked = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+  .optional();
 const addInput = z.object({
   studentClerkId: z.string().min(1).max(64),
   start: z.string().datetime(),
+  picked,
   minutes: z.number().int().min(15).max(240),
   weekly: z.boolean(),
   zone,
@@ -40,6 +46,7 @@ const moveInput = one.extend({
   /** When the page showed it, so a session changed on another tab is not moved from a time nobody saw. */
   from: z.string().datetime(),
   start: z.string().datetime(),
+  picked,
   /** The weeks after it too. */
   following: z.boolean(),
   zone,
@@ -53,7 +60,7 @@ const NO_TIME = "Pick a day and a time.";
 async function toAdd(raw: AddInput) {
   const parsed = addInput.safeParse(raw);
   if (!parsed.success) return NO_TIME;
-  const { studentClerkId, start, minutes, zone } = parsed.data;
+  const { studentClerkId, start, picked, minutes, zone } = parsed.data;
   const now = Date.now();
   // one already held can be added too, so its status can be written
   if (Date.parse(start) < now - 14 * DAY) return "Pick a day from the last two weeks on.";
@@ -65,14 +72,14 @@ async function toAdd(raw: AddInput) {
     : null;
   const weeks = parsed.data.weekly ? weeksUntil(start, sat?.chosen[0] ?? null) : 1;
   const tutor = { ...who.caller, zone };
-  return { tutor, studentUserId: who.studentUserId, start, minutes, weeks };
+  return { tutor, studentUserId: who.studentUserId, start, picked, minutes, weeks };
 }
 
 /** What an ask to move comes to, or why not. */
 async function toMove(raw: MoveInput) {
   const parsed = moveInput.safeParse(raw);
   if (!parsed.success) return NO_TIME;
-  const { sessionId, from, start, following, zone } = parsed.data;
+  const { sessionId, from, start, picked, following, zone } = parsed.data;
   const now = Date.now();
   const to = Date.parse(start);
   if (to <= now) return "That time has passed. Pick a later one.";
@@ -88,7 +95,7 @@ async function toMove(raw: MoveInput) {
   const clerkId = await clerkIdOf(session.studentId);
   const who = clerkId ? await codeStudent(clerkId) : "That student wasn't found.";
   if (typeof who === "string") return who;
-  return { tutor: { ...caller, zone }, session, start, following };
+  return { tutor: { ...caller, zone }, session, start, picked, following };
 }
 
 /** Why a time is taken, in the tutor's words. */
@@ -107,12 +114,12 @@ export async function actionOwnSessionFits(
   if ("move" in ask) {
     const a = await toMove(ask.move);
     if (typeof a === "string") return a;
-    const clash = await moveClash(a.tutor, a.session, a.start, a.following);
+    const clash = await moveClash(a.tutor, a.session, a.start, a.following, a.picked);
     return clash && taken(clash, a);
   }
   const a = await toAdd(ask.add);
   if (typeof a === "string") return a;
-  const starts = weekly(a.start, a.weeks, a.tutor.zone);
+  const starts = weekly(a.start, a.weeks, a.tutor.zone, a.picked);
   const clash = await ownSessionClash(a.tutor.userId, starts, a.minutes);
   return clash && taken(clash, a);
 }
@@ -121,8 +128,8 @@ export async function actionOwnSessionFits(
 export async function actionAddOwnSession(raw: AddInput): Promise<Done<number>> {
   const a = await toAdd(raw);
   if (typeof a === "string") return { ok: false, error: a };
-  const { start, minutes } = a;
-  const added = await addOwnSessions(a.tutor, a.studentUserId, { start, minutes }, a.weeks);
+  const { start, picked, minutes } = a;
+  const added = await addOwnSessions(a.tutor, a.studentUserId, { start, picked, minutes }, a.weeks);
   if (added === null) return { ok: false, error: "The session wasn't saved. Try again." };
   if (typeof added === "object") return { ok: false, error: await taken(added.clash, a) };
   calendarSoon(a.tutor.userId);
@@ -137,7 +144,7 @@ export async function actionMoveOwnSession(
 ): Promise<Done<{ moved: number; zoomLate: boolean; told: Told }>> {
   const a = await toMove(raw);
   if (typeof a === "string") return { ok: false, error: a };
-  const done = await moveOwnSessions(a.tutor, a.session, a.start, a.following);
+  const done = await moveOwnSessions(a.tutor, a.session, a.start, a.following, a.picked);
   if (done === "changed") return { ok: false, error: CHANGED };
   if (done === "failed") return { ok: false, error: "The session wasn't moved. Try again." };
   if ("clash" in done) return { ok: false, error: await taken(done.clash, a) };
