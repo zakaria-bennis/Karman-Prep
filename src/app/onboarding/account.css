@@ -129,3 +129,16 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* waiting in line behind a whole school (components/auth/InLine.tsx): under the step, on the same glass */
+.ks .ob-in-line:not(:empty) {
+  max-width: 520px;
+  margin: 14px auto 0;
+  padding: 16px 22px;
+  border-radius: 22px;
+  background: var(--glass);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: center;
+}

@@ -8,6 +8,7 @@
 // ../account.css.
 import { useEffect, useRef, useState } from "react";
 import { AgreeLine } from "@/components/auth/AgreeLine";
+import { InLine } from "@/components/auth/InLine";
 import { LAST_USED, useLastWay } from "@/components/auth/last-way";
 import "@/components/auth/last-used.css";
 import { PASSWORD_RULES } from "@/components/auth/password-rules";
@@ -297,6 +298,7 @@ export function AccountStep({
             </form>
           )}
         </div>
+        <InLine className="ob-in-line" />
       </div>
     </>
   );

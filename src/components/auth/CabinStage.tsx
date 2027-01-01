@@ -17,6 +17,7 @@ import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import { orb } from "@/components/site/live/kit";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { SignIn, SignUp } from "@clerk/nextjs";
+import { InLine } from "./InLine";
 import { AgreeLine } from "./AgreeLine";
 import { LAST_USED, useLastWay, type LastWay } from "./last-way";
 import "./last-used.css";
@@ -467,6 +468,7 @@ export default function CabinStage({
               </>
             ) : null}
           </div>
+          <InLine className="cb-in-line" />
           <button type="button" className="cb-back" onClick={() => setEmail(false)}>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M9.5 3.5L5 8l4.5 4.5" />

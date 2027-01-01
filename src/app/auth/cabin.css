@@ -557,7 +557,7 @@
   min-height: 232px;
 }
 /* it did not come (CabinStage.tsx, `late`) */
-.ks .cb .cb-late:not(:empty) {
+.ks .cb :is(.cb-late, .cb-in-line):not(:empty) {
   display: grid;
   align-self: start;
   align-content: start;
