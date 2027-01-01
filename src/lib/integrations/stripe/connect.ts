@@ -32,6 +32,8 @@ function stripe(): Stripe {
 // ──────────────────────────────────────────────────────────
 
 export interface CreateExpressAccountInput {
+  /** users.id: asked twice for one person, Stripe answers with the same account. */
+  userId: string;
   email: string;
   /** First + last name from users table — used to prefill onboarding. */
   firstName: string | null;
@@ -45,33 +47,36 @@ export interface CreateExpressAccountInput {
  *     cards), but Stripe sometimes requires it for instant payouts
  *   - instant_payouts → so the tutor can use the Instant button */
 export async function createExpressAccount(input: CreateExpressAccountInput): Promise<string> {
-  const acct = await stripe().accounts.create({
-    type: "express",
-    country: "US",
-    email: input.email,
-    capabilities: {
-      transfers: { requested: true },
-      card_payments: { requested: true },
-    },
-    business_type: "individual",
-    individual: {
+  const acct = await stripe().accounts.create(
+    {
+      type: "express",
+      country: "US",
       email: input.email,
-      ...(input.firstName ? { first_name: input.firstName } : {}),
-      ...(input.lastName ? { last_name: input.lastName } : {}),
-    },
-    settings: {
-      payouts: {
-        // Manual schedule — we control when payouts fire (vs Stripe
-        // auto-paying out daily). This lets the tutor click a button
-        // at the exact moment they want to be paid.
-        schedule: { interval: "manual" },
+      capabilities: {
+        transfers: { requested: true },
+        card_payments: { requested: true },
+      },
+      business_type: "individual",
+      individual: {
+        email: input.email,
+        ...(input.firstName ? { first_name: input.firstName } : {}),
+        ...(input.lastName ? { last_name: input.lastName } : {}),
+      },
+      settings: {
+        payouts: {
+          // Manual schedule — we control when payouts fire (vs Stripe
+          // auto-paying out daily). This lets the tutor click a button
+          // at the exact moment they want to be paid.
+          schedule: { interval: "manual" },
+        },
+      },
+      metadata: {
+        platform: "karmanprep",
+        role: "tutor",
       },
     },
-    metadata: {
-      platform: "karmanprep",
-      role: "tutor",
-    },
-  });
+    { idempotencyKey: `connect-account:${input.userId}` }
+  );
   return acct.id;
 }
 

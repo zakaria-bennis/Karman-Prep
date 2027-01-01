@@ -72,19 +72,34 @@ export async function actionStartOnboarding(): Promise<{ url: string }> {
   let accountId = caller.stripe_connect_account_id as string | null;
 
   if (!accountId) {
+    // a school's staff are their school's: Karman pays its own tutors
+    const { data: staff, error: unread } = await supabase
+      .from("school_members")
+      .select("user_id")
+      .eq("user_id", caller.id)
+      .limit(1);
+    if (unread) throw new Error(`[onboarding] school_unread: ${unread.message}`);
+    if (staff.length > 0) throw new Error("forbidden");
+
     accountId = await createExpressAccount({
+      userId: caller.id,
       email: caller.email!,
       firstName: caller.first_name,
       lastName: caller.last_name,
     });
 
-    const { error: dbErr } = await supabase
+    const { data: saved, error: dbErr } = await supabase
       .from("users")
       .update({ stripe_connect_account_id: accountId })
-      .eq("id", caller.id);
+      .eq("id", caller.id)
+      .is("stripe_connect_account_id", null)
+      .select("id");
     if (dbErr) {
       throw new Error(`[onboarding] save_account_failed: ${dbErr.message}`);
     }
+    // another press saved one first: that is the one
+    if (saved.length === 0) accountId = (await callerRow()).caller.stripe_connect_account_id;
+    if (!accountId) throw new Error("[onboarding] save_account_failed");
   }
 
   const baseUrl = await publicBaseUrl();
