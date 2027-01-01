@@ -1,8 +1,9 @@
 // Schedule's motion, made with GSAP. Every move here answers something the student did, except the
 // one arrival when the page opens. With reduced motion each of these simply lands in its last state.
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
-import { calm } from "./homeworkMotion";
+import { calm } from "./clock";
+
+export { useCount } from "./count";
 
 /** The page's parts come in once, one after another, when it opens. */
 export function arrive(root: HTMLElement) {
@@ -70,35 +71,6 @@ export function flash(row: Element | null) {
       clearProps: "transform,opacity",
     }
   );
-}
-
-/** A number that counts to its new value (hours left, a price). */
-export function useCount(value: number, places = 1) {
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
-  useEffect(() => {
-    if (calm() || from.current === value) {
-      from.current = value;
-      return setShown(value);
-    }
-    const at = { n: from.current };
-    const tween = gsap.to(at, {
-      n: value,
-      duration: 0.9,
-      ease: "power2.out",
-      onUpdate: () => setShown(at.n),
-      onComplete: () => {
-        from.current = value;
-        setShown(value);
-      },
-    });
-    return () => {
-      from.current = at.n;
-      tween.kill();
-    };
-  }, [value]);
-  const step = 10 ** places;
-  return Math.round(shown * step) / step;
 }
 
 /** The Join button, once it is open, breathes so it is the thing to press. */
