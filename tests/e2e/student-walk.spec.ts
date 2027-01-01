@@ -3,7 +3,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // The student portal as a Free student walks it, on a computer, an iPad, a phone and the smallest phone: each page
 // opens, fits the window, and nothing that is pressed or read lies under the trial line or a button beside it.
 // Every check here failed on the portal a blind tester walked on December 31, 2026. The account is the
-// invented seed student who has answered nothing (scripts/seed-dev.mjs); nothing is written.
+// invented seed student who has answered nothing (scripts/seed-dev.mjs). A new database has not welcomed them yet: the
+// welcome stands over the whole page until it is closed, so it is closed here as a student does, by its button.
 
 const STUDENT = "dev_seed_student_fresh";
 const SCREENS = [
@@ -13,7 +14,20 @@ const SCREENS = [
   { name: "smallest phone", width: 320, height: 640, touch: true },
 ] as const;
 
-const open = (page: Page, tab: string) => page.goto(`/dashboard/student?page=${tab}`);
+const bar = (page: Page) => page.getByRole("complementary").filter({ hasText: "free trial" });
+async function open(page: Page, tab: string) {
+  await page.goto(`/dashboard/student?page=${tab}`);
+  const welcome = page.getByRole("dialog", { name: /^Welcome/ });
+  // the trial line stands on every page, and waits for the welcome: one or the other is always there
+  await expect(welcome.or(bar(page)).first()).toBeVisible();
+  // pressed until it answers: a press before the page is awake is heard by nobody
+  await expect(async () => {
+    if (await welcome.isVisible())
+      await welcome.getByRole("button", { name: "Let's go" }).click({ timeout: 2000 });
+    await expect(welcome).toBeHidden({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(bar(page)).toBeVisible();
+}
 const box = async (at: Locator) => (await at.boundingBox())!;
 const apart = (
   a: { x: number; y: number; width: number; height: number },
@@ -36,11 +50,9 @@ for (const screen of SCREENS) {
       await page.route("**/*", (route) =>
         route.continue({ headers: { ...route.request().headers(), "x-dev-as": STUDENT } })
       );
-      // the welcome and the day's challenge are closed, unless a test asks for them
+      // the tour has been seen
       await page.addInitScript(() => localStorage.setItem("kp:tour-done", "1"));
     });
-
-    const bar = (page: Page) => page.getByRole("complementary").filter({ hasText: "free trial" });
 
     test("the trial line stands in two lines at most, clear of the page's name", async ({
       page,
