@@ -58,7 +58,7 @@ const show = (
   return render(<Ctx.Provider value={value}>{page}</Ctx.Provider>);
 };
 const next = () => screen.queryByRole("region", { name: "Next" });
-const week = () => within(screen.getByRole("region", { name: "This week" }));
+const week = () => within(screen.getByRole("region", { name: /’s week$/ }));
 
 describe("what is next", () => {
   it("is the session on Private and the class on the Cohort, by the tutor's first name, with a clock", () => {

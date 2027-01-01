@@ -51,7 +51,14 @@ export function ScoreNow({ child }: { child: ChildView }) {
               <i key={i} data-on={i < taken || undefined} />
             ))}
           </div>
-          <p>{taken} of 2 exams taken</p>
+          {/* Free comes with one exam, and a prediction takes two */}
+          <p>
+            {child.planId !== "free"
+              ? `${taken} of 2 exams taken`
+              : taken
+                ? "1 exam taken. A predicted score takes two."
+                : "No exam taken yet"}
+          </p>
         </div>
       </section>
     );
