@@ -118,12 +118,13 @@
   position: sticky;
   z-index: 1;
   bottom: 0;
-  background: rgb(24 26 48 / 0.94);
+  width: 100%;
+  background: linear-gradient(transparent, rgb(20 20 42 / 0.96) 46%);
   display: inline-grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 0 24px;
-  border-radius: 22px;
+  place-items: end center;
+  min-height: 78px;
+  padding: 0 24px 14px;
+  border-radius: 0 0 22px 22px;
   color: var(--soft);
   font-size: 15px;
   font-weight: 600;
