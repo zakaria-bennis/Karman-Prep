@@ -8,10 +8,23 @@ const m = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.client }));
+vi.mock("@/lib/supabase/queries/tutor", () => ({
+  fetchTutorScope: async () => ({
+    cohorts: [{ id: "class-1", name: "Tuesday", status: "active" }],
+    studentClerkIds: all.map((i) => `c${i}`),
+    tutorUserId: "t1",
+  }),
+}));
+vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
+vi.mock("@/lib/tutor-pay/setting", () => ({ payNeedsApproval: async () => false }));
+vi.mock("./findings-server", () => ({ classMembersFindings: async () => [] }));
 vi.mock("@/lib/exams/store", () => ({ formNumbers: async () => [1, 2, 3] }));
 
 import { assignPeople } from "./assign";
 import { chatMarksOf } from "./chat-marks";
+import { familiesOf } from "@/lib/tutor-parent/server";
+import { loadClassView } from "./class";
+import { loadTutorData } from "./load";
 import { finishedSets } from "./finished-sets";
 import { giveHomework } from "./give";
 
@@ -80,4 +93,64 @@ it("homework given to a full class reaches all of it, and the exam set before is
   // one has taken that exam already, and keeps the one they had
   expect(open.filter((h) => h.exam_form === 2)).toHaveLength(N - 1);
   expect(open.filter((h) => h.exam_form === 1).map((h) => h.student_user_id)).toEqual(["s249"]);
+});
+
+it("the portal opens, with everyone, their homework, their flags and every session's pay", async () => {
+  Object.assign(tables, {
+    cohorts: [{ id: "class-1", name: "Tuesday", status: "active" }],
+    flagged_questions: all.map((i) => ({
+      id: `f${i}`,
+      question_id: "q1",
+      student_id: `c${i}`,
+      flag_note: null,
+      resolved: false,
+      node_id: "n",
+      created_at: new Date(Date.parse(AT) + i * 60_000).toISOString(),
+    })),
+    sessions: Array.from({ length: 1100 }, (_, i) => ({
+      id: `p${i}`,
+      tutor_id: "t1",
+      cohort_id: null,
+      status: "completed",
+      scheduled_start: AT,
+      recap_email_sent: true,
+      payout_status: "pending",
+      payout_amount: 50,
+      tutor_hours: 1,
+      pay_held_at: null,
+      pay_approved_at: null,
+    })),
+  });
+  const data = await loadTutorData(
+    {
+      clerkId: "c_t1",
+      userId: "t1",
+      role: "tutor",
+      kind: "staff",
+      first: "Tutor",
+      name: "Tutor",
+      email: null,
+      readOnly: false,
+      zone: "America/Chicago",
+    },
+    Date.parse(AT)
+  );
+  expect(data.students).toHaveLength(N);
+  expect(data.students.every((s) => s.homeworkOpen === 1 && s.flags === 1)).toBe(true);
+  // the newest hundred, whoever they are from
+  expect(data.flags).toHaveLength(100);
+  expect(data.flags[0].id).toBe("f249");
+  expect(data.pay?.rows).toHaveLength(1100);
+  const view = await loadClassView("class-1", "t1", Date.parse(AT));
+  expect(view?.members).toHaveLength(N);
+});
+
+it("the tutor sees every parent", async () => {
+  Object.assign(tables, {
+    cohorts: [{ id: "class-1", tutor_user_id: "t1" }],
+    parent_student_links: all.map((i) => ({ parent_user_id: `p${i}`, student_user_id: `s${i}` })),
+  });
+  tables.users.push(...all.map((i) => ({ id: `p${i}`, first_name: `P${i}`, last_name: null })));
+  const list = all.map((i) => ({ id: `s${i}`, first: `S${i}`, name: `S${i}` }));
+  expect(await familiesOf("t1", list, m.client as never)).toHaveLength(N);
 });

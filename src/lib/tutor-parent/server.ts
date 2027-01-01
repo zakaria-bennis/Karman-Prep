@@ -15,7 +15,7 @@ import { tutorOf } from "@/lib/chat/extras";
 import { closedAmong } from "@/lib/chat/refunded";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
-import { allPages } from "@/lib/tutor-portal/paged";
+import { neededOf, pagesOf } from "@/lib/tutor-portal/paged";
 import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import {
   copyToSupport,
@@ -301,31 +301,28 @@ async function theirsOf(
   db: UntypedAdmin
 ): Promise<Set<string>> {
   const [seats, own, refunds] = await Promise.all([
-    db
-      .from("cohort_members")
-      .select("user_id, cohorts(tutor_user_id)")
-      .in("user_id", ids)
-      .is("left_at", null)
-      .order("joined_at", { ascending: false }),
-    db
-      .from("tutor_assignments")
-      .select("student_user_id, tutor_user_id")
-      .in("student_user_id", ids)
-      .is("ended_at", null),
+    neededOf<{ user_id: string; cohorts: One<{ tutor_user_id: string | null }> }>(ids, (some) =>
+      db
+        .from("cohort_members")
+        .select("user_id, cohorts(tutor_user_id)")
+        .in("user_id", some)
+        .is("left_at", null)
+        .order("joined_at", { ascending: false })
+    ),
+    neededOf<{ student_user_id: string; tutor_user_id: string }>(ids, (some) =>
+      db
+        .from("tutor_assignments")
+        .select("student_user_id, tutor_user_id")
+        .in("student_user_id", some)
+        .is("ended_at", null)
+    ),
     closedAmong(tutorUserId, ids),
   ]);
   const classTutor = new Map<string, string | null>();
-  for (const s of must<{ user_id: string; cohorts: One<{ tutor_user_id: string | null }> }[]>(
-    seats
-  ))
+  for (const s of seats)
     if (!classTutor.has(s.user_id))
       classTutor.set(s.user_id, pick(s.cohorts)?.tutor_user_id ?? null);
-  const ownTutor = new Map(
-    must<{ student_user_id: string; tutor_user_id: string }[]>(own).map((a) => [
-      a.student_user_id,
-      a.tutor_user_id,
-    ])
-  );
+  const ownTutor = new Map(own.map((a) => [a.student_user_id, a.tutor_user_id]));
   const theirs = new Set<string>();
   for (const id of ids) {
     const inClass = classTutor.get(id);
@@ -355,24 +352,32 @@ export async function familiesOf(
     body: string;
     read_at: string | null;
   };
+  type Link = {
+    parent_user_id: string;
+    student_user_id: string;
+    parent: One<Omit<Named, "email">>;
+  };
   const [links, theirs, rows] = await Promise.all([
-    db
-      .from("parent_student_links")
-      .select(
-        "parent_user_id, student_user_id, parent:users!parent_student_links_parent_user_id_fkey (first_name, last_name)"
-      )
-      .in("student_user_id", ids),
+    neededOf<Link>(ids, (some) =>
+      db
+        .from("parent_student_links")
+        .select(
+          "parent_user_id, student_user_id, parent:users!parent_student_links_parent_user_id_fkey (first_name, last_name)"
+        )
+        .in("student_user_id", some)
+    ),
     theirsOf(tutorUserId, ids, db),
     // all of it: a family who wrote before the others is still on the list with what they said
-    allPages<Said>(
-      (from, to) =>
+    pagesOf<Said>(
+      ids,
+      (some, from, to) =>
         db
           .from(TABLE)
           .select(
             "parent_user_id, student_user_id, author_role, kind, body, read_at, settled_at, created_at"
           )
           .eq("tutor_user_id", tutorUserId)
-          .in("student_user_id", ids)
+          .in("student_user_id", some)
           .order("created_at", { ascending: false })
           .order("id")
           .range(from, to),
@@ -389,13 +394,7 @@ export async function familiesOf(
   const firsts = new Map<string, number>();
   for (const s of students) firsts.set(s.first, (firsts.get(s.first) ?? 0) + 1);
   const by = new Map(students.map((s) => [s.id, s]));
-  return must<
-    {
-      parent_user_id: string;
-      student_user_id: string;
-      parent: One<Omit<Named, "email">>;
-    }[]
-  >(links)
+  return links
     .filter((l) => theirs.has(l.student_user_id))
     .map((l): TutorFamily => {
       const s = by.get(l.student_user_id)!;

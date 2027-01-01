@@ -25,7 +25,7 @@ import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
 import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
-import { again, allPages, chunks, dayIn, needed, rows } from "./paged";
+import { again, allPages, chunks, dayIn, needed, neededOf, pagesOf, rows } from "./paged";
 import { closedClassStudents, unreadChats } from "./unread-chats";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payoutsOf } from "./payouts";
@@ -84,55 +84,57 @@ export async function glance(
   const since7 = new Date(nowMs - 7 * DAY).toISOString();
   // each list is read a page at a time: one read stops at 1,000 rows (./paged.ts)
   const [runs, sets, sittings, homework, flags, older, answers] = await Promise.all([
-    allPages<{
+    pagesOf<{
       id: string;
       student_id: string;
       started_at: string;
       completed_at: string | null;
-    }>((from, to) =>
+    }>(clerkIds, (some, from, to) =>
       d
         .from("quiz_runs")
         .select("id, student_id, started_at, completed_at")
-        .in("student_id", clerkIds)
+        .in("student_id", some)
         .gte("started_at", since60)
         .order("id")
         .range(from, to)
     ),
     // however long ago: homework done months back is still done
     finishedSets(d, clerkIds),
-    allPages<FinishedSitting>((from, to) =>
+    pagesOf<FinishedSitting>(clerkIds, (some, from, to) =>
       d
         .from("exam_sittings")
         .select("id, student_id, form, completed_at, result")
-        .in("student_id", clerkIds)
+        .in("student_id", some)
         .not("completed_at", "is", null)
         .order("id")
         .range(from, to)
     ),
-    allPages<{
+    pagesOf<{
       student_user_id: string;
       status: string;
       due_on: string | null;
       kind: string;
       target_id: string | null;
       created_at: string;
-    }>((from, to) =>
+    }>(userIds, (some, from, to) =>
       d
         .from("tutor_homework")
         .select("student_user_id, status, due_on, kind, target_id, created_at")
-        .in("student_user_id", userIds)
+        .in("student_user_id", some)
         .neq("status", "cancelled")
         .order("created_at")
+        .order("id")
         .range(from, to)
     ),
-    allPages<{ student_id: string }>((from, to) =>
+    pagesOf<{ student_id: string }>(clerkIds, (some, from, to) =>
       d
         .from("flagged_questions")
         .select("student_id")
-        .in("student_id", clerkIds)
+        .in("student_id", some)
         .eq("resolved", false)
         .neq("node_id", "problem-report")
         .order("student_id")
+        .order("id")
         .range(from, to)
     ),
     olderTests(d, clerkIds),
@@ -238,16 +240,12 @@ export async function glance(
 
 /** These people. Throws when they cannot be read. */
 export const people = (ids: string[], by: "id" | "clerk_id") =>
-  ids.length === 0
-    ? Promise.resolve([] as Person[])
-    : needed<Person>(() =>
-        db()
-          .from("users")
-          .select(
-            "id, clerk_id, first_name, last_name, email, sat_test_date, created_at, time_zone"
-          )
-          .in(by, ids)
-      );
+  neededOf<Person>(ids, (some) =>
+    db()
+      .from("users")
+      .select("id, clerk_id, first_name, last_name, email, sat_test_date, created_at, time_zone")
+      .in(by, some)
+  );
 
 /** A Karman tutor: their classes, Private students, sessions, flags and pay. */
 async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData> {
@@ -332,7 +330,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       payNeedsApproval(),
       // the pay records (src/lib/tutor-pay/rules.ts); one still to be paid is read however old it is,
       // because Pay out sends it (payout-actions.ts)
-      rows<PaidSession>(
+      allPages<PaidSession>((at, end) =>
         d
           .from("sessions")
           .select(
@@ -341,6 +339,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
           .eq("tutor_id", caller.userId)
           .neq("payout_status", "not_eligible")
           .or(`scheduled_start.gte.${from},payout_status.eq.pending`)
+          .order("id")
+          .range(at, end)
       ),
     ]);
 
@@ -521,22 +521,31 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
 async function openFlags(roster: RosterStudent[]): Promise<FlaggedQuestion[]> {
   if (roster.length === 0) return [];
   const byClerk = new Map(roster.map((s) => [s.clerkId, s.id]));
-  const flags = await rows<{
-    id: string;
-    question_id: string;
-    student_id: string;
-    flag_note: string | null;
-    created_at: string;
-  }>(
-    db()
-      .from("flagged_questions")
-      .select("id, question_id, student_id, flag_note, created_at")
-      .in("student_id", [...byClerk.keys()])
-      .eq("resolved", false)
-      .neq("node_id", "problem-report")
-      .order("created_at", { ascending: false })
-      .limit(100)
+  // the newest hundred of each part hold the newest hundred of them all
+  const parts = await Promise.all(
+    chunks([...byClerk.keys()]).map((some) =>
+      rows<{
+        id: string;
+        question_id: string;
+        student_id: string;
+        flag_note: string | null;
+        created_at: string;
+      }>(
+        db()
+          .from("flagged_questions")
+          .select("id, question_id, student_id, flag_note, created_at")
+          .in("student_id", some)
+          .eq("resolved", false)
+          .neq("node_id", "problem-report")
+          .order("created_at", { ascending: false })
+          .limit(100)
+      )
+    )
   );
+  const flags = parts
+    .flat()
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    .slice(0, 100);
   return flags.map((f) => ({
     id: f.id,
     questionId: f.question_id,
