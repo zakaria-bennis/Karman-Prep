@@ -12,6 +12,7 @@ import { chromium } from "@playwright/test";
 const CARD = process.platform === "darwin";
 const BASE = process.env.BASE ?? "http://localhost:3372";
 const [what, ...args] = process.argv.slice(2);
+const PHOTO = what === "stills" || what === "frames";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME,
   args: CARD
@@ -63,17 +64,41 @@ async function visit(mode, size, recordVideo) {
 const bare = (page) =>
   /* hidden, not gone: the page measures its words, and without them it would be read instead of walked */
   page.addStyleTag({
-    content: ".hd,.gl-pin,.gl-pin *,.gl-leave,.theme,.kc{visibility:hidden!important}",
+    content:
+      ".hd,.gl-pin,.gl-pin *,.gl-ground,.gl-way,.gl-leave,.theme,.kc{visibility:hidden!important}",
   });
 
 /** Draws one exact moment, once everything in it has loaded. */
-async function hold(page, p, mode, seconds = p ? undefined : 0, room, photo) {
+async function hold(page, p, mode, seconds = p ? undefined : 0, photo, eye) {
   const draw = () =>
-    page.evaluate((a) => window.__walk(...a), [p, mode === "day" ? 1 : 0, seconds, room, photo]);
-  const end = Date.now() + 25_000;
-  while (!(await draw()) && Date.now() < end) await page.waitForTimeout(150);
+    page.evaluate(
+      ([at, day, s, ph, e]) =>
+        window.__walk(at, day, s ?? undefined, undefined, ph ?? undefined, e ?? undefined),
+      [p, mode === "day" ? 1 : 0, seconds, photo, eye]
+    );
+  /* without a graphics card an exhibit takes its time, and until it stands the hall shows its photograph */
+  if (PHOTO) await crisp(page, false);
+  const end = Date.now() + 240_000;
+  while (!(await draw())) {
+    if (Date.now() > end) throw new Error(`stop ${p} did not load`);
+    await page.waitForTimeout(150);
+  }
+  if (PHOTO) await crisp(page, true);
   await draw();
 }
+
+/** For a photograph: twice as many dots as it will have, however slow the computer. Not while an exhibit loads. */
+const crisp = (page, on) =>
+  page.evaluate((fine) => {
+    const { museum } = window.__walk;
+    window.__size ??= museum.size.bind(museum);
+    museum.size = (w, h) =>
+      fine ? window.__size(innerWidth * 2, innerHeight * 2) : window.__size(w, h);
+    if (fine) museum.size();
+  }, on);
+/* the plain page's pictures: square, the whole exhibit and its painting, from where a visitor stands */
+const WIDE = [1280, 960];
+const EYE = [0.09, 1.72, 4.9, 0.09, 1.55, 0, 0.31];
 
 if (what === "look" || what === "page") {
   const [out, mode, size, ...stops] = args;
@@ -90,9 +115,9 @@ if (what === "look" || what === "page") {
 
 if (what === "stills" || what === "frames") {
   const { WORKS: keys } = await import("../../../src/lib/gallery/plan.ts");
-  const shoot = async (page, name, quality, wide) => {
+  const shoot = async (page, name, quality, wide, clip) => {
     const png = `/tmp/museum-${name}.png`;
-    await page.screenshot({ path: png });
+    await page.screenshot({ path: png, clip });
     execFileSync("cwebp", [
       "-quiet",
       ...(wide ? ["-resize", String(wide), "0"] : []),
@@ -109,26 +134,28 @@ if (what === "stills" || what === "frames") {
     await bare(page);
     for (const [i, key] of keys.entries()) {
       if (!wanted(key)) continue;
-      await hold(page, i + 1, mode, 0, undefined, true);
+      await hold(page, i + 1, mode, 0, true);
       await shoot(page, `frame-${key}-${mode}`, 84, 1024);
       await shoot(page, `frame-${key}-${mode}-s`, 82, 640);
     }
     await page.context().close();
   }
   for (const mode of what === "stills" ? ["day", "dusk"] : []) {
-    let page = await visit(mode, "960x960");
+    const [w, h] = WIDE;
+    let page = await visit(mode, WIDE.join("x"));
     await bare(page);
     for (const [i, key] of keys.entries()) {
       if (!wanted(key)) continue;
-      await hold(page, i + 1, mode, undefined, [0.02, 0.98]);
-      await shoot(page, `still-${key}-${mode}`, 80);
+      await hold(page, i + 1, mode, undefined, false, EYE);
+      const clip = { x: (w - h) / 2, y: 0, width: h, height: h };
+      await shoot(page, `still-${key}-${mode}`, 80, 0, clip);
     }
     await page.context().close();
     if (args.length) continue;
     page = await visit(mode, "1600x1000");
     await bare(page);
     await hold(page, 0, mode);
-    await shoot(page, `open-${mode}`, 60);
+    await shoot(page, `open-${mode}`, 46);
     await page.context().close();
   }
 }
