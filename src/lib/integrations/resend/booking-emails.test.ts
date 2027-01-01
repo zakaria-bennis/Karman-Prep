@@ -76,6 +76,29 @@ it("writes to each parent on their own, in a parent's words, and a refused copy 
     ["two@example.invalid", "Fixture's session is booked: Sunday, November 1"],
   ]);
 });
+it("gives each reader an invite of their own, sent as what it is", async () => {
+  m.send.mockResolvedValue({ data: { id: "1" }, error: null });
+  const family = { ...base, parentEmails: ["one@example.invalid"], sequence: 4 };
+  await sendBookingReschedule({ ...family, oldStart: base.start });
+  await sendBookingCancellation({
+    ...family,
+    withinWindow: false,
+    creditForfeited: false,
+    planTier: "elite",
+  });
+  const got = m.send.mock.calls.map(([c]) => {
+    const [file] = c.attachments;
+    const ics = Buffer.from(file.content, "base64").toString().replace(/\r\n /g, "");
+    return [c.to, file.contentType, ics.match(/^ATTENDEE.*mailto:(.*)\r$/im)?.[1]];
+  });
+  const as = (method: string) => `text/calendar; charset=utf-8; method=${method}`;
+  expect(got).toEqual([
+    [base.studentEmail, as("REQUEST"), base.studentEmail],
+    ["one@example.invalid", as("REQUEST"), "one@example.invalid"],
+    [base.studentEmail, as("CANCEL"), base.studentEmail],
+    ["one@example.invalid", as("CANCEL"), "one@example.invalid"],
+  ]);
+});
 it("says what a cancellation did to a package's hours, and nothing on a plan without hours", async () => {
   m.send.mockResolvedValue({ data: { id: "1" }, error: null });
   const cancel = (planTier: "private" | "pro", creditForfeited: boolean) =>

@@ -1,17 +1,18 @@
 // ============================================================
 // .ics calendar invite builder for booking emails.
 //
-// Uses ical-generator 10.x. Stable UID per booking (cal_booking_uid)
-// so REQUEST/CANCEL with the same UID updates the same calendar
-// event in mail clients instead of creating duplicates.
+// Uses ical-generator 10.x. A session is one event in the reader's
+// calendar: the same UID for its whole life, and a higher SEQUENCE
+// for each change, or the calendar keeps the old time beside the new.
 // ============================================================
 
-import ical, { ICalCalendarMethod } from "ical-generator";
+import ical, { ICalAttendeeStatus, ICalCalendarMethod, ICalEventStatus } from "ical-generator";
 
 export interface BookingIcsInput {
-  /** Stable identifier — use cal_booking_uid so reschedules/cancels
-   *  update the existing event in the recipient's calendar. */
+  /** The booking's own id, never Cal's: Cal gives a session a new one each time it moves. */
   uid: string;
+  /** 0 as booked; higher with every change after it. */
+  sequence: number;
   studentName: string;
   tutorName: string;
   start: Date;
@@ -19,13 +20,14 @@ export interface BookingIcsInput {
   meetingUrl?: string | null;
   organizerEmail: string;
   organizerName?: string;
+  /** Whose calendar it is for. */
+  attendeeEmail: string;
 }
 
 export type IcsMethod = "REQUEST" | "CANCEL";
 
 export function buildBookingIcs(input: BookingIcsInput, method: IcsMethod): string {
   const cal = ical({
-    name: "Karman SAT Prep",
     prodId: { company: "Karman", product: "Karman Booking", language: "EN" },
   });
 
@@ -36,6 +38,8 @@ export function buildBookingIcs(input: BookingIcsInput, method: IcsMethod): stri
 
   cal.createEvent({
     id: input.uid,
+    sequence: input.sequence,
+    status: method === "CANCEL" ? ICalEventStatus.CANCELLED : ICalEventStatus.CONFIRMED,
     start: input.start,
     end: input.end,
     summary,
@@ -45,6 +49,10 @@ export function buildBookingIcs(input: BookingIcsInput, method: IcsMethod): stri
       name: input.organizerName ?? "Karman",
       email: input.organizerEmail,
     },
+    // it needs no answer: they booked it themselves
+    attendees: [
+      { email: input.attendeeEmail, status: ICalAttendeeStatus.NEEDSACTION, rsvp: false },
+    ],
   });
 
   return cal.toString();
