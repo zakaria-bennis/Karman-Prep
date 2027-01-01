@@ -92,6 +92,9 @@ interface About {
   tutorId: string;
   studentId: string;
 }
+/** How long the sender knows an email by its name: after that, the same name is a new email. */
+const KNOWN_MS = 24 * 60 * 60_000;
+
 /** An earlier press of this status that may have gone: its words, and how. */
 type Earlier = { words: Status; way: MailWay };
 
@@ -101,6 +104,7 @@ async function earlierOf(db: SupabaseClient, bookingId: string): Promise<Earlier
     .select("channels_used, error_message")
     .eq("booking_id", bookingId)
     .eq("status", "unsure")
+    .gt("sent_at", new Date(Date.now() - KNOWN_MS).toISOString())
     .order("sent_at", { ascending: false })
     .limit(1);
   const row = ((data ?? []) as { channels_used: MailWay[]; error_message: string }[])[0];
@@ -110,6 +114,13 @@ async function earlierOf(db: SupabaseClient, bookingId: string): Promise<Earlier
 /** Nothing can tell a tutor's own mailbox that a second one is the same. */
 const LOOK_FIRST =
   "We couldn't tell if it was sent. Look in your own Sent mail before you press Send again.";
+/** After a press that was refused. */
+const EARLIER_ONE: Record<MailWay, string> = {
+  email:
+    "We couldn't tell if your earlier one did. Press Send again: the parents get it only once.",
+  linked:
+    "We couldn't tell if your earlier one did. Look in your own Sent mail before you press Send again.",
+};
 
 /** A status to every parent, each their own copy. `none`: it reached nobody, and why; `unsure`: or it may have, so
  *  nothing that went with it is taken back. `words`: the ones the parents have. */
@@ -161,13 +172,12 @@ export async function mailEveryone(
     const missed = [...left, ...lost.map((x) => x.to)].map((x) => x.email);
     return { ...out, missed, error, words: now ? status : (earlier?.words ?? status) };
   }
-  const way = lost[0]?.way ?? earlier?.way;
   const { error: unkept } = await db.from("status_email_log").insert({
     booking_id: about.bookingId,
     tutor_user_id: about.tutorId,
     student_user_id: about.studentId,
     recipient_emails: inboxes.map((x) => x.email),
-    channels_used: lost.length ? [way] : [],
+    channels_used: lost.length ? [lost[0].way] : [],
     status: lost.length ? "unsure" : "failed",
     error_message: lost.length
       ? JSON.stringify({ subject: status.subject, text: status.text })
@@ -175,13 +185,16 @@ export async function mailEveryone(
     sent_at: new Date().toISOString(),
   });
   if (unkept) console.error("[status] an email that did not go was not kept:", unkept.message);
-  const none = way
-    ? { error: way === "linked" ? LOOK_FIRST : UNSURE, unsure: true }
-    : {
-        error:
-          "The email to the parents didn't go out, so nothing was sent. Press Send to try again.",
-        unsure: false,
-      };
+  const unsure = (way: MailWay) => (way === "linked" ? LOOK_FIRST : UNSURE);
+  const none = lost.length
+    ? { error: unsure(lost[0].way), unsure: true }
+    : earlier
+      ? { error: `This press didn't go out. ${EARLIER_ONE[earlier.way]}`, unsure: true }
+      : {
+          error:
+            "The email to the parents didn't go out, so nothing was sent. Press Send to try again.",
+          unsure: false,
+        };
   return { ...out, error, words: status, none };
 }
 
