@@ -16,6 +16,7 @@ import { yearOf } from "@/lib/admin/portal/year";
 import type { AdminWorkshop, WorkshopsData } from "@/lib/admin/portal/workshops";
 import { Avatar } from "../_portal/ui";
 import { Sheet, useAsk } from "../_portal/client";
+import { useDraft } from "../_portal/draft";
 import { DayTile, Follows, OpenList, OpenRow, op, usePress } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
 import { addWorkshop, callOffWorkshop, saveRecording } from "./actions";
@@ -53,9 +54,10 @@ const whichOf = (e: AdminWorkshop) => (e.id ? { id: e.id } : { key: e.key! });
 /** A Sunday keeps its key when it is saved for the first time and gets its row: it stays open then. */
 const idOf = (e: AdminWorkshop) => e.key ?? e.id!;
 
-/** One he is adding: kept here while the page is open, so closing its window loses nothing he typed. */
+/** One he is adding: kept as words, so neither closing its window nor leaving the page loses what he typed. */
 const BLANK = { title: "", day: "", time: "17:00", minutes: 60, host: "", link: "" };
 type Draft = typeof BLANK;
+const NONE = JSON.stringify(BLANK);
 
 export default function Workshops({
   ahead,
@@ -68,7 +70,8 @@ export default function Workshops({
 }) {
   const now = useClock();
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState<Draft>(BLANK);
+  const { words, change } = useDraft("workshop", NONE);
+  const draft: Draft = { ...BLANK, ...JSON.parse(words) };
   const [added, setAdded] = useState<string | null>(null);
   const next = ahead.find((e) => !e.cancelled) ?? null;
   return (
@@ -159,10 +162,10 @@ export default function Workshops({
         <Add
           hosts={hosts}
           v={draft}
-          set={(part) => setDraft((was) => ({ ...was, ...part }))}
+          set={(part) => change(JSON.stringify({ ...draft, ...part }))}
           onAdded={(m) => {
             setAdding(false);
-            setDraft(BLANK);
+            change(NONE);
             setAdded(m);
           }}
         />

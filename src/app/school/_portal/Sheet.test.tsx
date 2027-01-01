@@ -89,3 +89,22 @@ describe("a school sheet", () => {
     expect(document.documentElement.style.overflow).toBe("");
   });
 });
+
+it("comes open with its page: the browser's first draw is the server's, and it opens after", async () => {
+  const { renderToString } = await import("react-dom/server");
+  const page = (
+    <main>
+      <Sheet open title="Ana Park" onClose={() => {}}>
+        <p>Score</p>
+      </Sheet>
+    </main>
+  );
+  const container = document.createElement("div");
+  document.body.append(container);
+  container.innerHTML = renderToString(page);
+  expect(container.textContent).toBe("");
+  const unlike = vi.fn();
+  render(page, { container, hydrate: true, onRecoverableError: unlike });
+  expect(screen.getByRole("dialog", { name: "Ana Park" })).toBeTruthy();
+  expect(unlike).not.toHaveBeenCalled();
+});

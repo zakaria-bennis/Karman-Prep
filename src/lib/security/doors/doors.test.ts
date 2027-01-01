@@ -84,6 +84,7 @@ const BY_HAND: Record<string, string> = {
   "src/app/learn/catalog-quiz-actions.ts#actionCompleteCatalogPractice": "an id, checked as one",
   "src/app/portal/route.ts#GET": "reads nothing from the address",
   "src/app/studio/helper-actions.ts#actionJoinStudio": "the token must have a token's shape",
+  "src/app/api/view-as/end/route.ts#GET": "a page of this site only, read as a browser reads it",
 };
 
 const missing = (list: string[], known: Record<string, string>) =>

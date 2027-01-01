@@ -19,7 +19,10 @@ const draw = (over: Partial<Parameters<typeof Workshops>[0]> = {}) =>
   render(
     <Workshops ahead={[]} past={[]} hosts={[{ id: "t", name: "Tia West" }]} soon={0} {...over} />
   );
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  window.sessionStorage.clear();
+});
 afterEach(cleanup);
 
 it("keeps what he typed when the window closes, and starts over once it is added", async () => {
@@ -38,6 +41,16 @@ it("keeps what he typed when the window closes, and starts over once it is added
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   press("Add one");
   expect(topic().value).toBe("");
+});
+
+it("keeps what he typed when he leaves the page and comes back", () => {
+  draw();
+  press("Add one");
+  fireEvent.change(topic(), { target: { value: "Commas" } });
+  cleanup();
+  draw();
+  press("Add one");
+  expect(topic().value).toBe("Commas");
 });
 
 it("says that somebody must be picked, and offers nobody as no choice", () => {

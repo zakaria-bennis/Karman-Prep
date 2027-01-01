@@ -66,7 +66,7 @@ async function TheDays({ now }: { now: number }) {
 /** The shape of the first screen while it is read. */
 function WaitingSoon() {
   return (
-    <div className={t.today} role="status" aria-label="Loading">
+    <div className={`${t.today} ${t.todaySoon}`} role="status" aria-label="Loading">
       <div className={`${glass} ${t.side}`}>
         <span className={t.ringSoon} />
       </div>
