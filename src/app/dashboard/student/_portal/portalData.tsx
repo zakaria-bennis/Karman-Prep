@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import type { PortalData, SittingsRead } from "@/lib/portal/data";
+import { browserOf } from "./browserKeys";
 import { SKILLS, buildSkills, type Domain, type Section } from "./skills72";
 import { centralDay } from "@/lib/dates/test-day";
 import { dayStart } from "@/lib/dates/calendar-days";
@@ -28,6 +29,7 @@ export function PortalDataProvider({
   data: PortalData | null;
   children: ReactNode;
 }) {
+  browserOf(data?.viewer ?? null);
   // what an ending has just said counts at once, until the read that follows it is in
   return (
     <JustDone data={data}>{(now) => <Ctx.Provider value={now}>{children}</Ctx.Provider>}</JustDone>

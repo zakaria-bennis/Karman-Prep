@@ -6,6 +6,7 @@ import "server-only";
  * fails gives an empty answer, so one broken table never takes the whole portal down.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isErased } from "@/lib/account/erased";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type Row = Record<string, unknown>;
@@ -42,6 +43,7 @@ export function fullName(
   u: { first_name?: unknown; last_name?: unknown; email?: unknown } | null | undefined
 ): string {
   if (!u) return "Someone";
+  if (typeof u.email === "string" && isErased(u.email)) return "Deleted person";
   const n = [u.first_name, u.last_name].filter((p) => typeof p === "string" && p).join(" ");
   return n || (typeof u.email === "string" ? u.email : "Someone");
 }

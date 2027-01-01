@@ -88,6 +88,8 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** Why the last press didn't go through: it stays while the chat is read again. */
+  const [failed, setFailed] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const { parentId, studentId } = family;
 
@@ -117,13 +119,13 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
   const press = async (go: () => Promise<{ ok: boolean; error?: string }>, then?: () => void) => {
     if (busy) return;
     setBusy(true);
-    setProblem(null);
+    setFailed(null);
     const r = await go().catch(() => null);
     if (r?.ok) {
       then?.();
       await look();
       refresh();
-    } else setProblem(r?.error ?? "That didn't send. Try again in a minute.");
+    } else setFailed(r?.error ?? "That didn't send. Try again in a minute.");
     setBusy(false);
   };
   const send = () => {
@@ -131,7 +133,8 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
     if (body)
       void press(
         () => actionWriteParent({ parentId, studentId, body }),
-        () => setDraft("")
+        // what was typed while it was on its way stays
+        () => setDraft((now) => (now.trim() === body ? "" : now))
       );
   };
 
@@ -188,9 +191,9 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
         })}
         <div ref={end} />
       </div>
-      {problem && (
+      {(failed ?? problem) && (
         <p className={chat.closed} role="alert">
-          {problem}
+          {failed ?? problem}
         </p>
       )}
       {!readOnly && (

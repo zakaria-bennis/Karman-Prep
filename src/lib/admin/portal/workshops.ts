@@ -4,6 +4,7 @@ import "server-only";
  * (src/lib/workshops/weekly.ts), any extra ones he added, and the ones that are over. A coming Sunday the
  * job has not written yet is listed too, by its key, so he never waits a day to change one.
  */
+import { NOT_ERASED } from "@/lib/account/erased";
 import { weeklyWorkshops } from "@/lib/workshops/weekly";
 import { adb, DAY, fullName, rows } from "./db";
 import type { WorkshopFacts } from "./workshop-rules";
@@ -53,6 +54,7 @@ export async function hostsList(): Promise<Array<{ id: string; name: string }>> 
         .from("users")
         .select("id, first_name, last_name, email, role")
         .in("role", ["admin", "tutor"])
+        .not(...NOT_ERASED)
         .order("first_name")
     ),
     rows<{ user_id: string }>(db.from("school_members").select("user_id")),
@@ -149,12 +151,13 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
   return { ahead: list, past: ((past.data ?? []) as EventRow[]).map(drawn), hosts };
 }
 
-/** The workshops of the next two weeks that cannot run yet: no teacher, or no link. */
+/** The workshops of the next two weeks that cannot run yet: no teacher, or no link. Throws when the calendar
+ *  could not be read, so Today says so. */
 export async function workshopsToSet(
   now = Date.now()
 ): Promise<{ list: AdminWorkshop[]; hosts: WorkshopsData["hosts"] }> {
   const all = await loadWorkshops(now);
-  if (!all) return { list: [], hosts: [] };
+  if (!all) throw new Error("the workshops could not be read");
   return {
     list: all.ahead.filter(
       (w) => !w.cancelled && (!w.hostId || !w.joinUrl) && Date.parse(w.startsAt) < now + 14 * DAY

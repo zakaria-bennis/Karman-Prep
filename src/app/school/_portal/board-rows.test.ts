@@ -31,6 +31,18 @@ describe("the test-day board", () => {
   });
 });
 
+describe("a test begun before it was assigned", () => {
+  const since = "2026-11-27T10:00:00Z";
+  const state = (startedAt: string, completedAt: string | null) =>
+    testBoard([student("a", [{ startedAt, completedAt, total: null }])], since)[0].state;
+  it("is done once finished, as the homework page counts it", () =>
+    expect(state("2026-11-26T09:00:00Z", "2026-11-27T12:00:00Z")).toBe("done"));
+  it("is being worked on while it is open", () =>
+    expect(state("2026-11-27T09:00:00Z", null)).toBe("going"));
+  it("is not this work when it was left open days before", () =>
+    expect(state("2026-11-20T09:00:00Z", null)).toBe("waiting"));
+});
+
 describe("names on the board", () => {
   it("are first names, with an initial where two share one", () => {
     expect(boardNames(["Amara Osei", "Leo Park", "Leo Santos", "Cher"])).toEqual([

@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CalendarFeedLinks } from "@/lib/calendar-feed/links";
 import { getCalendarFeedLinks } from "@/app/dashboard/calendar-feed-actions";
-import { MOVES_USED } from "@/lib/bookings/rules";
+import { MOVES_USED, weeklyCap } from "@/lib/bookings/rules";
 import { Buddy } from "./HomeworkBuddy";
 import { calm, cut, two } from "./homeworkMotion";
 import { AppleCalendarLogo, GoogleCalendarLogo } from "./ScheduleLogos";
@@ -348,6 +348,7 @@ export function Hours({
       }
     );
   }, [key]);
+  const cap = weeklyCap(account.pack);
   return (
     <>
       <div className={hrs.buddy}>
@@ -358,7 +359,7 @@ export function Hours({
           <b>{hoursText(shown)}</b>
           <span>{left === 1 ? "hour left" : "hours left"}</span>
         </p>
-        <p className={hrs.fine}>{account.pack === "private-10" && <span>60 min a week</span>}</p>
+        <p className={hrs.fine}>{cap !== null && <span>Up to {cap} sessions a week</span>}</p>
       </div>
       <div
         className={hrs.cells}

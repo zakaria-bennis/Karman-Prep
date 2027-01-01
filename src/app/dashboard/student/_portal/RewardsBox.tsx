@@ -19,6 +19,8 @@ import { Coin } from "@/components/portal/Coin";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState, type CSSProperties } from "react";
 import { Dressed, type Accessory, type Outfit } from "./accessories";
+// the animals, here before any is drawn (drawnAnimal.tsx)
+import "./DressedAnimal";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./rewards.module.css";
 import box from "./rewardsBox.module.css";

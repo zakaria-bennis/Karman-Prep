@@ -8,9 +8,15 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.ready {
+.side {
   position: sticky;
   top: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.ready,
+.payouts {
   display: grid;
   gap: 12px;
   padding: 16px;
@@ -22,16 +28,20 @@
   letter-spacing: -0.02em;
 }
 
-.ready > button {
+.ready > button,
+.payouts > button {
   width: 100%;
 }
 
-.ready dl {
+.ready dl,
+.payouts dl {
   display: grid;
   margin: 0;
 }
 
-.ready dl > div {
+.ready dl > div,
+.payouts dl > div,
+.payouts li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -39,16 +49,35 @@
   min-height: 44px;
 }
 
-.ready dl > div + div {
+.ready dl > div + div,
+.payouts dl > div + div,
+.payouts li + li {
   border-top: 1px solid var(--lens-edge);
 }
 
-.ready dt {
+.payouts li {
+  min-height: 56px;
+}
+
+.payouts li > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.payouts b {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ready dt,
+.payouts dt,
+.payouts small {
   font-size: 13px;
   font-weight: 500;
 }
 
-.ready dd {
+.ready dd,
+.payouts dd {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
@@ -172,7 +201,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .ready {
+  .side {
     position: static;
   }
 

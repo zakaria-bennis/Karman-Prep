@@ -4,7 +4,7 @@
 // the opening's scroll cue, the phone menu, the painting's still button, the press feedback on links and
 // buttons, the one reveal, and the alive layer. It renders nothing.
 import { useEffect } from "react";
-import { SITE } from "@/lib/marketing/site-copy";
+import { PAUSE, PLAY } from "@/lib/marketing/site-words";
 import { startWay } from "@/lib/gallery/way";
 import { settleColors } from "@/lib/themes/sky-turn";
 import { startAlive } from "./live/alive";
@@ -113,7 +113,7 @@ export default function ShellBehaviour() {
     const motion = ks.querySelector<HTMLButtonElement>(".motion");
     if (motion) {
       const label = () => {
-        motion.textContent = motionPaused() ? SITE.play : SITE.pause;
+        motion.textContent = motionPaused() ? PLAY : PAUSE;
       };
       motion.hidden = reduce;
       label();

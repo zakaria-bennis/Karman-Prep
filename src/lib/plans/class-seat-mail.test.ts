@@ -45,6 +45,8 @@ beforeEach(() => {
     users: [
       ...["paid", "paused", "placed"].map((id) => person(id, "student")),
       person("tutor", "tutor"),
+      person("mom", "parent"),
+      person("dad", "parent"),
     ],
     cohorts: [{ id: CLASS, tier: "small_group", tutor_user_id: "tutor" }],
     cohort_members: ["paid", "paused", "placed"].map((user_id) => ({
@@ -64,15 +66,18 @@ beforeEach(() => {
     ],
     bookings: [],
     live_events: [],
-    parent_student_links: [],
+    parent_student_links: [
+      { parent_user_id: "mom", student_user_id: "paid" },
+      { parent_user_id: "dad", student_user_id: "paused" },
+    ],
     session_reminder_log: [],
     session_reminder_stops: [],
   };
   t.db = memorySupabase(tables);
 });
 
-it("the day-before reminder", async () => {
-  expect((await deps.coming(now)).map((r) => r.userId).sort()).toEqual(["paid", "placed"]);
+it("the day-before reminder, with the parents of the students in it", async () => {
+  expect((await deps.coming(now)).map((r) => r.userId).sort()).toEqual(["mom", "paid", "placed"]);
 });
 
 it("a session an admin adds: everyone has it on record, and the link is emailed to the open seats", async () => {

@@ -4,7 +4,9 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { METHODS } from "./methods";
 import {
   draftStatus,
+  dueIn,
   homeworkIn,
+  withDue,
   homeworkSentence,
   lengthWords,
   mailtoLink,
@@ -228,5 +230,23 @@ describe("the homework sentence follows the homework card", () => {
 
   it("leaves words the tutor rewrote alone", () => {
     expect(withHomework("Rewritten by hand.", "Maya", ["Probability"])).toBe("Rewritten by hand.");
+  });
+});
+
+describe("the day the homework is due", () => {
+  const says = (due: string) => `For homework, Leo was assigned a set in the portal${due}.`;
+  it.each([
+    [", due Friday, January 8"],
+    [", due January 8"],
+    [" due Jan 8"],
+    [" due on Jan. 8th"],
+    [", due January 8, 2027"],
+  ])("is read as the tutor typed it: %s", (due) => {
+    expect(dueIn(says(due), "2026-12-31")).toBe("2027-01-08");
+    expect(withDue(says(due), "2027-01-10")).toBe(says(", due Sunday, January 10"));
+  });
+  it("is not guessed from anything else", () => {
+    expect(dueIn(says(", due next week"), "2026-12-31")).toBeNull();
+    expect(dueIn(says(""), "2026-12-31")).toBeNull();
   });
 });

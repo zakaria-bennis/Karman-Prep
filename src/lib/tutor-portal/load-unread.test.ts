@@ -2,6 +2,7 @@
 // yet" or an empty Schedule. Attendance that could not be read is never asked for again, since taking it again would
 // write the absences over. And a class with no meeting of its own opens on its tutor's own link. Invented rows only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { memorySupabase } from "@/test/memory-supabase";
 import type { TutorCaller } from "./access";
 
@@ -74,7 +75,9 @@ function world(down: string | null = null, times = Infinity) {
       },
     ],
     cohorts: [{ id: "class-1", name: "Tuesday", status: "active" }],
-    cohort_members: [{ cohort_id: "class-1", user_id: "kid-1", left_at: null }],
+    cohort_members: [
+      { cohort_id: "class-1", user_id: "kid-1", left_at: null, joined_at: at(-900) },
+    ],
     sessions: [held("past", -48), held("next", 24)],
     class_attendance: [{ session_id: "past", student_user_id: "kid-1", present: false }],
     bookings: [],
@@ -221,4 +224,59 @@ it("a class with no meeting of its own opens on its tutor's link, for whoever lo
   const view = await loadClassView("class-1", "an-admin", now);
   expect(view?.sessions.map((s) => s.joinUrl)).toEqual([LINK, LINK]);
   expect(view?.sessions[0].marks).toEqual({ "kid-1": false });
+});
+
+describe("a glance at a student", () => {
+  const day = (days: number) => at(days * 24).slice(0, 10);
+  const work = (kind: string, target_id: string) => ({
+    student_user_id: "kid-1",
+    status: "assigned",
+    due_on: day(-73),
+    kind,
+    target_id,
+    created_at: at(-80 * 24),
+  });
+  const ran = (id: string, scope: string) => ({
+    id,
+    student_id: "c_kid",
+    kind: "skill",
+    scope,
+    started_at: at(-75 * 24),
+    completed_at: at(-75 * 24),
+  });
+
+  it("homework finished months ago is still done", async () => {
+    world();
+    const [a, b] = SKILLS72;
+    m.tables.tutor_homework = [a, b].map((k) => work("skill_practice", k.id));
+    m.tables.quiz_runs = [ran("r1", `set72:${a.id}`), ran("r2", `set72:${b.id}`)];
+    const [kid] = (await loadTutorData(caller("staff"), now)).students;
+    expect(kid).toMatchObject({ homeworkOpen: 0, homeworkLate: 0, homework: "none" });
+    expect(kid.slip).not.toBe("homework");
+  });
+
+  it("a student marked as away is not slipping on their class's page", async () => {
+    world();
+    expect((await loadClassView("class-1", "tutor-1", now))?.members[0].slip).toBe("quiet");
+    m.tables.tutor_student_prefs = [
+      { tutor_user_id: "tutor-1", student_user_id: "kid-1", away_until: day(9) },
+    ];
+    expect((await loadClassView("class-1", "tutor-1", now))?.members[0]).toMatchObject({
+      slip: null,
+      away: day(9),
+    });
+  });
+
+  it("a Private student who is in the class too is Private, and their missed classes still count", async () => {
+    world();
+    m.tables.bookings = [{ ...held("b1", 30), cohort_id: null, student_id: "kid-1" }];
+    m.tables.sessions = [-48, -72, -96, -120].map((h, i) => held(`past${i}`, h));
+    m.tables.class_attendance = m.tables.sessions.map((s) => ({
+      session_id: s.id,
+      student_user_id: "kid-1",
+      present: false,
+    }));
+    const [kid] = (await loadTutorData(caller("staff"), now)).students;
+    expect(kid).toMatchObject({ track: "private", cohortId: "class-1", slip: "classes" });
+  });
 });

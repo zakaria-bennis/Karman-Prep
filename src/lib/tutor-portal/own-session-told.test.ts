@@ -1,4 +1,5 @@
 // An outside tutor's move: who in the family is emailed, and what the tutor is told. Made-up people.
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 
@@ -29,17 +30,17 @@ import { tellMoved } from "./own-session-told";
 const saved = (parent_email: string | null) => {
   h.client = memorySupabase({
     tutor_affiliate_redemptions: [{ student_user_id: "s1", removed_at: null, parent_email }],
+    mail_log: [],
   }).client;
 };
 const tell = () =>
   tellMoved({
     tutor: { userId: "t1", zone: "America/Chicago", email: "priya@example.invalid" },
     studentUserId: "s1",
-    sessionId: "o1",
+    sessionIds: ["o1", "o2"],
     from: "2027-01-04T22:00:00Z",
     to: "2027-01-05T23:00:00Z",
     minutes: 60,
-    moved: 1,
     joinUrl: null,
   });
 
@@ -79,9 +80,31 @@ describe("telling the family about a move", () => {
     expect(times()).toEqual(["6:00 to 7:00 PM", "3:00 to 4:00 PM"]);
   });
 
+  it("tells the same move again when it is made again: the provider drops a name used twice", async () => {
+    await tell();
+    await tell();
+    const once = h.send.mock.calls.map((c) => (c[2] as { once: string }).once);
+    expect(once).toHaveLength(4);
+    expect(new Set(once).size).toBe(4);
+  });
+
   it("says so when no parents' address is saved", async () => {
     saved(null);
     expect(await tell()).toEqual({ student: true, parents: "none" });
+  });
+
+  it("keeps which sessions they were told of, and nothing when no email went out", async () => {
+    const kept = async () =>
+      (await (h.client as SupabaseClient).from("mail_log").select("key, user_id")).data;
+    h.send.mockResolvedValue(false);
+    await tell();
+    expect(await kept()).toEqual([]);
+    h.send.mockResolvedValue(true);
+    await tell();
+    expect(await kept()).toEqual([
+      { key: "own-moved:o1", user_id: "s1" },
+      { key: "own-moved:o2", user_id: "s1" },
+    ]);
   });
 
   it("never says someone was told who was not", async () => {

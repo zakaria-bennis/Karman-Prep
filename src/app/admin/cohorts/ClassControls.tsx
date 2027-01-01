@@ -212,7 +212,9 @@ export function PlaceSeat({
   classes: Array<{ id: string; name: string; left: number }>;
 }) {
   const { run, pending, said } = useAction();
-  const [pick, setPick] = useState(classes[0]?.id ?? "");
+  const [picked, setPick] = useState(classes[0]?.id ?? "");
+  // a class that filled up leaves the list: what is sent is always what the menu shows
+  const pick = classes.some((c) => c.id === picked) ? picked : (classes[0]?.id ?? "");
   if (!userId) return <span className="kp-quiet">No account yet</span>;
   if (classes.length === 0) return <span>No open class</span>;
   return (

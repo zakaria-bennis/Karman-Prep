@@ -202,6 +202,8 @@ export interface PayoutInput {
   metadata?: Record<string, string>;
   /** Stripe idempotency key: a retried or doubled call pays out once. */
   idempotencyKey?: string;
+  /** As for a transfer: 0 when the caller asks again by itself. */
+  maxNetworkRetries?: number;
 }
 
 /** Step 2 of a payout. Moves the connected account's Stripe
@@ -219,6 +221,9 @@ export async function createPayoutFromConnectedAccount(input: PayoutInput): Prom
     {
       stripeAccount: input.connectedAccountId,
       ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+      ...(input.maxNetworkRetries !== undefined
+        ? { maxNetworkRetries: input.maxNetworkRetries }
+        : {}),
     }
   );
   return po.id;

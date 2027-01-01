@@ -341,7 +341,16 @@ function Class({
       </div>
 
       <AttendSheet
-        of={attend && { ...attend, name: view.name, members: view.members }}
+        of={
+          attend && {
+            ...attend,
+            name: view.name,
+            // nobody who joined after it was held
+            members: view.members.filter(
+              (m) => m.id in attend.marks || Date.parse(m.joinedAt) <= Date.parse(attend.end)
+            ),
+          }
+        }
         readOnly={readOnly}
         onClose={() => setAttend(null)}
         onSaved={() => {

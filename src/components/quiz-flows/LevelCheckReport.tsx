@@ -11,6 +11,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { markStartDone } from "@/app/dashboard/student/_portal/start/startStore";
+import { usePlanFonts } from "@/components/plans/plan-fonts";
 import TrialOffer from "@/app/dashboard/student/_portal/trial/TrialOffer";
 import { useRise } from "@/components/learn/exam/ExamEnding";
 import { ExamReach } from "@/components/learn/exam/ExamReach";
@@ -77,6 +78,8 @@ export function LevelCheckReport({
   } | null>(null);
   const [size, setSize] = useState<{ days: number; exams: number } | null>(null);
   const [offer, setOffer] = useState(false);
+  // the offer is set in faces of its own
+  usePlanFonts(user.free);
   const [asked, setAsked] = useState<"sent" | "copied" | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const hasReview = run.sections.some((x) => x.questions.length > 0);

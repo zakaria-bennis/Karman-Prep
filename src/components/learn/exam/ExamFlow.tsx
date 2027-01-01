@@ -8,13 +8,7 @@ import { usePlay } from "@/app/dashboard/student/_portal/play/usePlay";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlowStage, Go } from "@/components/quiz-flows/FlowStage";
-import {
-  actionExamEndBreak,
-  actionExamSave,
-  actionExamStart,
-  actionExamState,
-  type ExamActionResult,
-} from "@/app/learn/exam-actions";
+import { actionExamSave, actionExamStart, type ExamActionResult } from "@/app/learn/exam-actions";
 import type { SittingView, StartInfo } from "@/lib/exams/service";
 import { ledBackPath } from "@/lib/exams/placement";
 import { ExamBreak } from "./ExamBreak";
@@ -25,7 +19,7 @@ import { ExamModule } from "./ExamModule";
 import { ExamStart } from "./ExamStart";
 import { browserZone } from "./format";
 import { saveOutcome } from "./save-outcome";
-import { SubmitRefused, sendSubmit } from "./send-submit";
+import { SubmitRefused, endBreak, readExam, saveLeaving, sendSubmit } from "./send-submit";
 import s from "./exam.module.css";
 
 const BACK = { href: "/learn/tests", label: "Exams" };
@@ -104,20 +98,23 @@ export function ExamFlow({
   // the review of its mistakes opens over the results. However it was left, what is still to fix is counted
   // again; if that cannot be read now, the page stays as it was
   const recount = () => {
-    actionExamState({ form }).then(
+    readExam(form).then(
       (r) => r.ok && r.value && setView(r.value),
       () => undefined
     );
   };
   const { layer, play } = usePlay(undefined, recount);
 
-  const refresh = useCallback(() => void take(() => actionExamState({ form })), [form, take]);
+  const refresh = useCallback(() => void take(() => readExam(form)), [form, take]);
 
-  // the device's clock was set during a module or the break: the server's is read again
+  // the device's clock was set during a module or the break: the server's is read again. One answered after
+  // the exam has gone on is not used: it would take the student back
+  const here = placeOf(view);
   const reread = useCallback(async () => {
-    const r = await actionExamState({ form });
-    if (r.ok && r.value) setView(r.value);
-  }, [form]);
+    const r = await readExam(form);
+    const now = r.ok ? r.value : null;
+    if (now) setView((shown) => (placeOf(shown) === here ? now : shown));
+  }, [form, here]);
 
   /** Goes on to where the exam is now, through the transition when it is over. */
   const moveTo = (next: SittingView) => {
@@ -129,7 +126,7 @@ export function ExamFlow({
   };
   /** Reads the exam again and goes on with it. True when this module is no longer the open one. */
   const isIn = async (key: string): Promise<boolean> => {
-    const again = await actionExamState({ form }).catch(() => null);
+    const again = await readExam(form).catch(() => null);
     if (!again?.ok || !again.value) return false;
     moveTo(again.value);
     return !(again.value.stage === "module" && again.value.module.key === key);
@@ -205,6 +202,9 @@ export function ExamFlow({
               console.error("[exam] autosave refused by the checks; not sent again:", res);
             }
           }}
+          onLeaving={(answers) =>
+            saveLeaving({ sittingId: view.sittingId, module: view.module.key, answers })
+          }
           onClockMoved={reread}
           onAsk={() => isIn(view.module.key)}
           onSubmit={async (answers, timeUp, signal) => {
@@ -235,7 +235,7 @@ export function ExamFlow({
             serverNow={view.serverNow}
             notice={why}
             busy={busy}
-            onResume={() => void take(() => actionExamEndBreak({ sittingId: view.sittingId }))}
+            onResume={() => void take(() => endBreak(view.sittingId))}
             onOver={refresh}
             onClockMoved={reread}
           />

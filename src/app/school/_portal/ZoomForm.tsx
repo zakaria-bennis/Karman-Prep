@@ -3,7 +3,13 @@
 // Every student of the class then has a Join button on their Homework. Taken away, the button goes too.
 import { useState } from "react";
 import { zoomLinkIn } from "@/lib/school/meeting";
-import { LENGTHS, meetingWords, nextMeeting, type Meeting } from "@/lib/school/meeting-times";
+import {
+  LENGTHS,
+  meetingWords,
+  nextMeeting,
+  onClockOf,
+  type Meeting,
+} from "@/lib/school/meeting-times";
 import list from "@/components/portal-kit/select.module.css";
 import { saveMeeting } from "../actions";
 import { Problem, useAct } from "./act";
@@ -13,11 +19,15 @@ import z from "./zoomForm.module.css";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+const myZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 export function ZoomForm({ classId, meeting }: { classId: string; meeting: Meeting | null }) {
   const act = useAct();
   const [url, setUrl] = useState(meeting?.url ?? "");
-  const [days, setDays] = useState<number[]>(meeting?.days ?? []);
-  const [at, setAt] = useState(meeting?.at ?? "16:00");
+  // a class set on another clock is shown on this one, as its students see it
+  const shown = () => meeting && onClockOf(meeting, myZone(), Date.now());
+  const [days, setDays] = useState<number[]>(() => shown()?.days ?? []);
+  const [at, setAt] = useState(() => shown()?.at ?? "16:00");
   const [minutes, setMinutes] = useState(meeting?.minutes ?? 60);
   const [said, setSaid] = useState<string | null>(null);
   const change =
@@ -27,13 +37,13 @@ export function ZoomForm({ classId, meeting }: { classId: string; meeting: Meeti
       set(value);
     };
   const save = () => {
-    const next = {
-      url,
-      days,
-      at,
-      minutes,
-      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    };
+    const was = shown();
+    // the days and the time left as they were keep the clock the class was set on
+    const same = was && was.at === at && was.days.join() === [...days].sort().join();
+    const when = same
+      ? { days: meeting!.days, at: meeting!.at, zone: meeting!.zone }
+      : { days, at, zone: myZone() };
+    const next = { url, minutes, ...when };
     act.run(
       () => saveMeeting({ classId, meeting: next }),
       (r) => {
@@ -41,7 +51,7 @@ export function ZoomForm({ classId, meeting }: { classId: string; meeting: Meeti
         // Zoom's whole invitation becomes the one link kept from it
         setUrl(zoomLinkIn(url) ?? url);
         setSaid(
-          `Saved. Next: ${meetingWords(nextMeeting({ ...next, days: [...days].sort() }, Date.now()).start, Date.now())}.`
+          `Saved. Next: ${meetingWords(nextMeeting({ ...next, days: [...next.days].sort() }, Date.now()).start, Date.now())}.`
         );
       }
     );
