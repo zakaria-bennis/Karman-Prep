@@ -20,6 +20,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
+import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   classTutorOf,
@@ -44,6 +45,8 @@ interface PublicMessage {
   message_type: ChatMessageRow["message_type"];
   parent_message_id: string | null;
   display_name: string;
+  /** The sender, as the list of people to write to names them (cohort-members); null for an anonymous message. */
+  sender: string | null;
   /** Only present for tutors / admins / parent-of-sender. */
   real_name?: string;
   /** This class's tutor wrote it, by their account and not by the name they go by. Anyone else on
@@ -55,7 +58,7 @@ interface PublicMessage {
   is_pinned: boolean;
   is_highlighted: boolean;
   /** True when the caller is the sender — drives iMessage-style
-   *  right-aligned bubble. Sender_id itself is never exposed. */
+   *  right-aligned bubble. */
   is_self: boolean;
   moderation_status: ChatMessageRow["moderation_status"];
   /** Replaces content for the viewer when the message is rejected. */
@@ -127,27 +130,21 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Resolve real names in one batch for tutors / admins / parents.
+  // Who wrote them, in one batch. Real names are for tutors, admins and parents.
   const seesRealNames = isTutor || isAdmin || isParent;
-  const nameById = new Map<string, string>();
-  if (seesRealNames) {
-    const senderIds = Array.from(new Set(rows.map((r) => r.sender_id)));
-    if (senderIds.length > 0) {
-      const supa = createAdminClient();
-      const { data: users } = await supa
-        .from("users")
-        .select("id, first_name, last_name, email")
-        .in("id", senderIds);
-      for (const u of (users ?? []) as Array<{
-        id: string;
-        first_name: string | null;
-        last_name: string | null;
-        email: string;
-      }>) {
-        const name = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
-        nameById.set(u.id, name || u.email);
-      }
-    }
+  const senders = new Map<string, { clerkId: string | null; name: string }>();
+  const senderIds = [...new Set(rows.map((r) => r.sender_id))];
+  if (senderIds.length > 0) {
+    const { data: users, error } = await createAdminClient()
+      .from("users")
+      .select("id, clerk_id, first_name, last_name, role")
+      .in("id", senderIds);
+    if (error) return NextResponse.json({ error: "Messages query failed" }, { status: 500 });
+    for (const u of users ?? [])
+      senders.set(u.id, {
+        clerkId: u.clerk_id,
+        name: fullNameOr(u, u.role === "student" ? "Student" : "Tutor"),
+      });
   }
 
   const visible = rows.filter((r) => {
@@ -179,7 +176,9 @@ export async function GET(req: NextRequest) {
       message_type: r.message_type,
       parent_message_id: r.parent_message_id,
       display_name: r.display_name_override ?? "Karman",
-      real_name: showRealName ? nameById.get(r.sender_id) : undefined,
+      // two students can go by one name. Nobody is told who an anonymous message is from
+      sender: r.is_anonymous ? null : (senders.get(r.sender_id)?.clerkId ?? null),
+      real_name: showRealName ? senders.get(r.sender_id)?.name : undefined,
       from_tutor: r.sender_id === classTutor,
       content: r.content,
       media_urls: open(r.media_urls),

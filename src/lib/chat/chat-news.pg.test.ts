@@ -41,7 +41,7 @@ create table public.chat_channels (id uuid primary key, cohort_id uuid);
 create table public.chat_messages (id uuid primary key default gen_random_uuid(), channel_id uuid, sender_id uuid,
   slack_message_ts text, content text, media_urls text[], message_type text default 'cohort_message',
   moderation_status text default 'approved', is_pinned boolean, is_highlighted boolean, rejection_message text,
-  created_at timestamptz default now());
+  created_at timestamptz default now(), human_reviewed_at timestamptz);
 create table public.direct_messages (id uuid primary key default gen_random_uuid(), sender_id uuid, recipient_id uuid,
   cohort_id uuid, content text, media_urls text[], moderation_status text default 'approved', rejection_message text,
   read_at timestamptz, created_at timestamptz default now());
@@ -183,6 +183,11 @@ describe.skipIf(!target)("the chat's news on Postgres", () => {
     expect(counts()).toBe("1|1\n0|0");
     sql(`insert into public.chat_channel_reads values ('${MAYA}', '${ROOM}', 'chat', now())`);
     expect(counts()).toBe("0|1\n0|0");
+    // written before it was read, and let through after
+    sql(
+      `update public.chat_messages set moderation_status = 'approved', human_reviewed_at = now(), created_at = now() - interval '2 hours' where content = 'c'`
+    );
+    expect(counts()).toBe("1|1\n0|0");
   });
 
   it("is the server's alone, and is undone whole", () => {
