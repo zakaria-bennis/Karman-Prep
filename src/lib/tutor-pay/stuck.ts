@@ -1,7 +1,8 @@
 // A payout that was cut short: the server stopped after the tutor pressed Pay out and before the end was
 // written down, so its sessions stay held and nobody was told. The hourly job looks for them
 // (tutor-portal/zoom-hour.ts) and tells the founder, once each. It never sends, asks or frees anything: only he can
-// see in Stripe how far the money came. Server only.
+// see in Stripe how far the money came. One whose sessions were given back sent nothing (payout-actions.ts sends only
+// what it holds): it is closed without a word, as its sessions may have gone out with another. Server only.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { alertOnce } from "@/lib/billing/alerts";
@@ -15,6 +16,7 @@ type Request = {
   id: string;
   total_amount: number | string;
   net_amount: number | string | null;
+  stripe_transfer_id: string | null;
   tutor: {
     first_name: string | null;
     last_name: string | null;
@@ -23,7 +25,7 @@ type Request = {
   } | null;
 };
 const REQUEST =
-  "id, total_amount, net_amount, tutor:users!payout_requests_tutor_user_id_fkey (first_name, last_name, email, stripe_connect_account_id)";
+  "id, total_amount, net_amount, stripe_transfer_id, tutor:users!payout_requests_tutor_user_id_fkey (first_name, last_name, email, stripe_connect_account_id)";
 
 /** How many there are now, told before or not. Never throws. */
 export async function tellStuckPayouts(now = Date.now()): Promise<number> {
@@ -60,7 +62,8 @@ export async function tellStuckPayouts(now = Date.now()): Promise<number> {
       if (error) throw error;
       return data ?? [];
     });
-    const stuck = [...open, ...rest];
+    const stuck = [...rest];
+    for (const r of open) if (!(await closed(db, r))) stuck.push(r);
     // the key the payout itself tells him with, so one he was told of then is not told again
     for (const r of stuck) await alertOnce(`payout-unclear:${r.id}`, "payout-unclear", words(r));
     return stuck.length;
@@ -68,6 +71,30 @@ export async function tellStuckPayouts(now = Date.now()): Promise<number> {
     console.error("[tutor-pay] the payouts cut short were not read", e);
     return 0;
   }
+}
+
+/** Closes one that holds no session any more and sent nothing. False when it holds one, or has a transfer. */
+async function closed(db: SupabaseClient, r: Request): Promise<boolean> {
+  if (r.stripe_transfer_id) return false;
+  const { data, error } = await db
+    .from("sessions")
+    .select("id")
+    .eq("payout_request_id", r.id)
+    .limit(1);
+  if (error) throw error;
+  if (data.length > 0) return false;
+  const { error: kept } = await db
+    .from("payout_requests")
+    .update({
+      status: "cancelled",
+      cancelled_at: new Date().toISOString(),
+      notes: "closed: it holds no session, and nothing was sent",
+    })
+    .eq("id", r.id)
+    .eq("status", "pending_approval")
+    .is("stripe_transfer_id", null);
+  if (kept) throw kept;
+  return true;
 }
 
 function words(r: Request) {

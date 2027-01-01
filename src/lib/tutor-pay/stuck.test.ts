@@ -82,3 +82,27 @@ it("does not stop the hourly job when it cannot read", async () => {
   has([request("r1")], [], { fails: (table) => table === "payout_requests" });
   expect(await tellStuckPayouts(NOW)).toBe(0);
 });
+
+it("closes one whose sessions were given back, and tells nobody: they may be paid with another by now", async () => {
+  has(
+    [request("r1"), request("r2"), request("r3", { stripe_transfer_id: "tr_1" })],
+    [{ id: "s1", payout_status: "requested", payout_request_id: "r2" }]
+  );
+  expect(await tellStuckPayouts(NOW)).toBe(2);
+  expect(tables.payout_requests.map((r) => r.status)).toEqual([
+    "cancelled",
+    "pending_approval",
+    // money may have moved
+    "pending_approval",
+  ]);
+  const said = h.send.mock.calls.map(([mail]) => /request_id (r\d)/.exec(mail.text)?.[1]);
+  expect(said).toEqual(["r2", "r3"]);
+});
+
+it("neither closes nor tells of one whose sessions could not be read", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  has([request("r1")], [], { fails: (table, columns) => table === "sessions" && columns === "id" });
+  expect(await tellStuckPayouts(NOW)).toBe(0);
+  expect(tables.payout_requests[0].status).toBe("pending_approval");
+  expect(h.send).not.toHaveBeenCalled();
+});
