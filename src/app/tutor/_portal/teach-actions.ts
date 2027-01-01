@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { MAX_SAT_DATES, saveSatDates } from "@/lib/student/sat-dates";
 import { keepProOpen } from "@/lib/student/keep-pro-open";
 import { leadsClass, mayTeach, tutorWriter, userIdOf } from "@/lib/tutor-portal/access";
+import { whyNot } from "@/lib/tutor-portal/code-student";
 import type { Done } from "./actions";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -93,7 +94,8 @@ export async function actionSaveStudentDates(
   if (!parsed.success) return { ok: false, error: "Pick dates from the list." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (!(await mayTeach(caller, parsed.data.studentClerkId))) return { ok: false, error: NOT_YOURS };
+  const no = await whyNot(caller, parsed.data.studentClerkId);
+  if (no) return { ok: false, error: no };
   const saved = await saveSatDates(
     parsed.data.studentClerkId,
     parsed.data.dates,
@@ -141,7 +143,8 @@ export async function actionSaveNote(input: z.infer<typeof noteSchema>): Promise
   if (!parsed.success) return { ok: false, error: "That note is too long." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (!(await mayTeach(caller, parsed.data.studentClerkId))) return { ok: false, error: NOT_YOURS };
+  const no = await whyNot(caller, parsed.data.studentClerkId);
+  if (no) return { ok: false, error: no };
   const student = await userIdOf(parsed.data.studentClerkId);
   if (!student) return { ok: false, error: NOT_YOURS };
   const { error } = await db().from("tutor_private_notes").upsert({

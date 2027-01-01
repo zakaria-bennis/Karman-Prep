@@ -13,13 +13,13 @@ import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
 import {
   assignable,
   leadsClass,
-  mayTeach,
   teachable,
   tutorCaller,
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
 import { assignPeople, loadAssignView } from "@/lib/tutor-portal/assign";
 import { ASSIGN_MAX, type AssignView } from "@/lib/tutor-portal/assign-view";
+import { whyNot } from "@/lib/tutor-portal/code-student";
 import { giveHomework } from "@/lib/tutor-portal/give";
 import { leftWords, PLAN_ENDED, type Given } from "@/lib/tutor-portal/give-words";
 import { examName } from "@/lib/exams/placement";
@@ -54,7 +54,8 @@ export async function actionStudentView(input: { clerkId: string }): Promise<Don
   if (!parsed.success) return { ok: false, error: "That student wasn't found." };
   const caller = await tutorCaller();
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
-  if (!(await mayTeach(caller, parsed.data.clerkId))) return { ok: false, error: NOT_YOURS };
+  const no = await whyNot(caller, parsed.data.clerkId);
+  if (no) return { ok: false, error: no };
   const view = await loadStudentView(caller, parsed.data.clerkId);
   return view ? { ok: true, value: view } : { ok: false, error: "That student wasn't found." };
 }
@@ -91,7 +92,8 @@ export async function actionAssignView(
     };
   }
   const mine = await teachable(caller, parsed.data.clerkIds);
-  if (mine.length === 0) return { ok: false, error: NOT_YOURS };
+  if (mine.length === 0)
+    return { ok: false, error: (await whyNot(caller, parsed.data.clerkIds[0])) ?? NOT_YOURS };
   return { ok: true, value: await loadAssignView(await assignPeople({ clerkIds: mine }), false) };
 }
 
@@ -133,7 +135,8 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
   const { studentClerkId, send, ...work } = parsed.data;
   const problem = workProblem(caller, work);
   if (problem) return { ok: false, error: problem };
-  if (!(await mayTeach(caller, studentClerkId))) return { ok: false, error: NOT_YOURS };
+  const no = await whyNot(caller, studentClerkId);
+  if (no) return { ok: false, error: no };
   // an affiliate tutor whose plan has lapsed keeps the roster but cannot assign
   if (caller.kind === "affiliate") {
     const rights = await resolveAffiliateManagement(affiliateDeps, {
@@ -276,7 +279,8 @@ export async function actionCancelHomework(input: { id: string }): Promise<Done>
   if (!row?.student) return { ok: false, error: "That homework wasn't found." };
   if (caller.role !== "admin" && row.assigned_by_user_id !== caller.userId)
     return { ok: false, error: "Only the tutor who set it can take it back." };
-  if (!(await mayTeach(caller, row.student.clerk_id))) return { ok: false, error: NOT_YOURS };
+  const no = await whyNot(caller, row.student.clerk_id);
+  if (no) return { ok: false, error: no };
   const { error } = await db()
     .from("tutor_homework")
     .update({ status: "cancelled", cancelled_at: new Date().toISOString() })
@@ -301,8 +305,8 @@ export async function actionAnswerFlag(input: { flagId: string }): Promise<Done>
     .eq("id", parsed.data.flagId)
     .maybeSingle();
   const studentClerk = (data as { student_id: string } | null)?.student_id;
-  if (!studentClerk || !(await mayTeach(caller, studentClerk)))
-    return { ok: false, error: NOT_YOURS };
+  const no = studentClerk ? await whyNot(caller, studentClerk) : NOT_YOURS;
+  if (no) return { ok: false, error: no };
   const { error } = await db()
     .from("flagged_questions")
     .update({ resolved: true, resolved_by: caller.clerkId, resolved_at: new Date().toISOString() })
