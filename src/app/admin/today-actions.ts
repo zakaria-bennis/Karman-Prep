@@ -103,6 +103,12 @@ const WORDS: Record<How["do"], string> = {
   task: "Followed up with",
 };
 
+/** Instead of "The tutor isn't paid." when the pay of a session that was not held had left. */
+const PAY_LEFT = {
+  leaving:
+    "The student keeps the hour. The tutor's pay is being paid out at this moment: look in Money, Tutor pay.",
+  gone: "The student keeps the hour. The tutor's pay had already gone out: settle it with them.",
+};
 /** The same for a "done", by the kind of row it was. */
 const DONE: Record<string, string> = {
   call: "Called",
@@ -195,9 +201,9 @@ async function work(id: string, how: How, admin: AdminUser): Promise<Settled> {
       return keepWhereItIs(how.askId);
     case "decide-session":
       try {
-        return (await settleSession(how.bookingId, how.as))
-          ? { ok: true }
-          : { ok: false, error: "That one is decided already." };
+        const done = await settleSession(how.bookingId, how.as);
+        if (!done) return { ok: false, error: "That one is decided already." };
+        return done === true ? { ok: true } : { ok: true, message: PAY_LEFT[done] };
       } catch (e) {
         console.error("[admin] a session was not decided:", (e as Error).message);
         return { ok: false, error: "That did not go through. Try again." };
