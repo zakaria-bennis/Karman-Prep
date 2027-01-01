@@ -17,6 +17,8 @@ import s from "./today.module.css";
 export interface AttendClass {
   id: string;
   start: string;
+  /** The class's name. */
+  who: string;
 }
 
 export function AttendSheet({
@@ -41,7 +43,7 @@ export function AttendSheet({
   return (
     <Sheet
       open={of !== null}
-      title={of ? `${dayWord(of.start)}, ${clock(of.start)}` : "Attendance"}
+      title={of ? `${of.who}, ${dayWord(of.start)}, ${clock(of.start)}` : "Attendance"}
       onClose={() => {
         if (!unsaved.current) return close();
         setAsking(true);

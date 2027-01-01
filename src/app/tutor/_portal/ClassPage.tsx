@@ -368,7 +368,7 @@ function Class({
       </div>
 
       <AttendSheet
-        of={attend}
+        of={attend && { id: attend.id, start: attend.start, who: view.name }}
         readOnly={readOnly}
         onClose={() => setAttend(null)}
         onSaved={() => {

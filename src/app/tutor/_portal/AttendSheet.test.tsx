@@ -17,6 +17,7 @@ const member = (id: string, name: string) => ({
 const OF = {
   id: "k1",
   start: new Date(2026, 11, 28, 16).toISOString(),
+  who: "Monday class",
 };
 const DAY = {
   held: true,
@@ -56,6 +57,11 @@ afterEach(async () => {
   // the sheet's own step in the browser's history is taken back a moment later
   await new Promise((r) => setTimeout(r, 30));
   vi.unstubAllGlobals();
+});
+
+it("says which class it is, and its day and hour", async () => {
+  await show();
+  expect(screen.getByRole("heading")).toHaveTextContent(/^Monday class, .+, 4:00 PM$/);
 });
 
 it("closes at once when nothing was changed", async () => {
