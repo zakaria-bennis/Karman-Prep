@@ -83,4 +83,33 @@ describe("a Private session the student missed", () => {
     await payMissed(["b1"]);
     expect(await read()).toEqual([expect.objectContaining({ payout_status: "not_eligible" })]);
   });
+
+  it("leaves no second pay behind when the booking got its session meanwhile", async () => {
+    has([booking()]);
+    const tables = { bookings, sessions, users: [{ id: "t1", hourly_rate: 40 }] };
+    h.client = memorySupabase(tables, {
+      refuses: (action, table) => {
+        if (action === "insert" && table === "sessions") bookings[0].session_id = "s1";
+        return action === "delete" && table === "sessions";
+      },
+    }).client;
+    await payMissed(["b1"]);
+    expect((await read()).filter((s) => s.payout_status === "pending")).toEqual([]);
+  });
+
+  it("is paid by the next try when the first was cut short", async () => {
+    has([booking()]);
+    let down = true;
+    const tables = { bookings, sessions, users: [{ id: "t1", hourly_rate: 40 }] };
+    h.client = memorySupabase(tables, {
+      refuses: (action, table) => down && action === "update" && table === "sessions",
+    }).client;
+    await expect(payMissed(["b1"])).rejects.toBeTruthy();
+    expect((await read()).map((s) => s.payout_status)).toEqual(["not_eligible"]);
+    down = false;
+    await payMissed(["b1"]);
+    expect(await read()).toEqual([
+      expect.objectContaining({ payout_status: "pending", payout_amount: 60 }),
+    ]);
+  });
 });

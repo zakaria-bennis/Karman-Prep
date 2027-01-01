@@ -4,7 +4,8 @@ import "server-only";
  * same sessions Money, Tutor pay calls "Ready" (./load.ts). The caller has checked the admin role.
  */
 import { adb, fullName } from "@/lib/admin/portal/db";
-import { must, peopleBy } from "@/lib/admin/portal/needs-read";
+import { peopleBy } from "@/lib/admin/portal/needs-read";
+import { readAll } from "@/lib/db/read-all";
 import { payNeedsApproval } from "./setting";
 
 export interface PayWaiting {
@@ -19,11 +20,11 @@ export interface PayWaiting {
 /** Throws when it cannot be read. */
 export async function payWaiting(now = Date.now()): Promise<PayWaiting[]> {
   if (!(await payNeedsApproval())) return [];
-  const ready = await must<{
+  const ready = await readAll<{
     tutor_id: string;
     scheduled_start: string;
     payout_amount: number | string | null;
-  }>(
+  }>((from, to) =>
     adb()
       .from("sessions")
       .select("tutor_id, scheduled_start, payout_amount")
@@ -33,7 +34,8 @@ export async function payWaiting(now = Date.now()): Promise<PayWaiting[]> {
       .neq("status", "cancelled")
       .lte("scheduled_start", new Date(now).toISOString())
       .order("scheduled_start")
-      .limit(1000)
+      .order("id")
+      .range(from, to)
   );
   const who = await peopleBy(
     "id",

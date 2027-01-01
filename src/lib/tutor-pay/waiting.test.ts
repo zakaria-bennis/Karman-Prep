@@ -1,0 +1,44 @@
+// Tutor pay that waits on the founder, when there is a lot of it and when it cannot be read. Made-up people.
+import { expect, it, vi } from "vitest";
+import { memorySupabase, type MemoryOptions } from "@/test/memory-supabase";
+
+const h = vi.hoisted(() => ({ client: null as unknown }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => h.client }));
+
+import { loadTutorPay } from "./load";
+import { payWaiting } from "./waiting";
+
+const NOW = Date.parse("2027-01-20T18:00:00Z");
+const has = (n: number, options: MemoryOptions = {}) => {
+  h.client = memorySupabase(
+    {
+      users: [{ id: "t1", role: "tutor", first_name: "Elena", last_name: null, email: null }],
+      sessions: Array.from({ length: n }, (_, i) => ({
+        id: `s${i}`,
+        tutor_id: "t1",
+        cohort_id: null,
+        scheduled_start: "2027-01-10T18:00:00Z",
+        status: "completed",
+        payout_status: "pending",
+        payout_amount: 10,
+        pay_approved_at: null,
+        pay_held_at: null,
+      })),
+      bookings: [],
+    },
+    options
+  ).client;
+};
+
+it("adds up every session that waits, past a thousand too", async () => {
+  has(1300);
+  expect(await payWaiting(NOW)).toEqual([
+    expect.objectContaining({ tutorId: "t1", sessions: 1300, dollars: 13000 }),
+  ]);
+});
+
+it("pay that could not be read is never shown as nothing to pay", async () => {
+  has(3, { fails: (table) => table === "sessions" });
+  await expect(loadTutorPay(NOW)).rejects.toBeTruthy();
+});

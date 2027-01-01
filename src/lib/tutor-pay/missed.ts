@@ -43,38 +43,42 @@ async function payOne(d: SupabaseClient, b: Booking): Promise<void> {
   const minutes =
     b.duration_minutes ?? (Date.parse(b.scheduled_end) - Date.parse(b.scheduled_start)) / 60_000;
   const pay = computePayout(minutes, (tutor as { hourly_rate: number | null } | null)?.hourly_rate);
-  const fields = {
-    status: "no_show",
-    tutor_hours: pay.paidHours,
-    payout_amount: pay.payoutAmount,
-    payout_status: "pending",
-  };
-  if (b.session_id) {
-    // two students in one session: it was missed only if neither came
-    const { data: came, error: unread } = await d
-      .from("bookings")
-      .select("id")
-      .eq("session_id", b.session_id)
-      .in("status", ["scheduled", "completed"])
-      .limit(1);
-    if (unread) throw unread;
-    if (came?.length) return;
-    const { error } = await d
-      .from("sessions")
-      .update(fields)
-      .eq("id", b.session_id)
-      .is("cohort_id", null)
-      .eq("payout_status", "not_eligible");
-    if (error) throw error;
-    return;
-  }
+  const sessionId = b.session_id ?? (await attached(d, b));
+  if (!sessionId) return;
+  // two students in one session: it was missed only if neither came
+  const { data: came, error: unread } = await d
+    .from("bookings")
+    .select("id")
+    .eq("session_id", sessionId)
+    .in("status", ["scheduled", "completed"])
+    .limit(1);
+  if (unread) throw unread;
+  if (came?.length) return;
+  const { error } = await d
+    .from("sessions")
+    .update({
+      status: "no_show",
+      tutor_hours: pay.paidHours,
+      payout_amount: pay.payoutAmount,
+      payout_status: "pending",
+    })
+    .eq("id", sessionId)
+    .is("cohort_id", null)
+    .eq("payout_status", "not_eligible");
+  if (error) throw error;
+}
+
+/** A session for a booking that has none, with no pay in it yet: one left behind when this is cut short is
+ *  never paid. Null when the booking got one meanwhile, or is not missed any more. */
+async function attached(d: SupabaseClient, b: Booking): Promise<string | null> {
   const id = crypto.randomUUID();
   const { error } = await d.from("sessions").insert({
     id,
     tutor_id: b.tutor_id,
     scheduled_start: b.scheduled_start,
     scheduled_end: b.scheduled_end,
-    ...fields,
+    status: "no_show",
+    payout_status: "not_eligible",
   });
   if (error) throw error;
   // attached only while the booking has none and is still missed: never two pay records for one session
@@ -87,4 +91,5 @@ async function payOne(d: SupabaseClient, b: Booking): Promise<void> {
     .select("id");
   if (loose || !mine?.length) await d.from("sessions").delete().eq("id", id);
   if (loose) throw loose;
+  return mine?.length ? id : null;
 }

@@ -2,9 +2,11 @@ import "server-only";
 /*
  * What the admin's Tutor pay page shows: every Karman tutor with their rate, and each one's sessions
  * of the last 120 days with where their pay stands. The caller has checked the admin role
- * (adminPage). The rules are in ./rules.ts.
+ * (adminPage). The rules are in ./rules.ts. Throws when it cannot be read, so pay that waits never reads as
+ * nothing to pay.
  */
-import { adb, fullName, rows } from "@/lib/admin/portal/db";
+import { adb, fullName } from "@/lib/admin/portal/db";
+import { must } from "@/lib/admin/portal/needs-read";
 import { readAll, readByIds } from "@/lib/db/read-all";
 import { payStateOf, payTotals, type PayState, type PayTotals } from "./rules";
 import { payNeedsApproval } from "./setting";
@@ -62,7 +64,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
   const since = new Date(now - WINDOW_DAYS * 86_400_000).toISOString();
   const [needsApproval, tutors, sessions] = await Promise.all([
     payNeedsApproval(),
-    rows<{
+    must<{
       id: string;
       first_name: string | null;
       last_name: string | null;
@@ -89,14 +91,14 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         .order("scheduled_start", { ascending: false })
         .order("id")
         .range(f, t)
-    ).catch(() => [] as SessionRow[]),
+    ),
   ]);
 
   const privateIds = sessions.filter((s) => !s.cohort_id).map((s) => s.id);
   const cohortIds = [...new Set(sessions.map((s) => s.cohort_id).filter((c): c is string => !!c))];
   const [bookings, cohorts] = await Promise.all([
     readByIds(privateIds, (part) =>
-      rows<{
+      must<{
         session_id: string;
         student: {
           first_name: string | null;
@@ -112,11 +114,9 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
           .in("session_id", part)
       )
     ),
-    cohortIds.length
-      ? rows<{ id: string; name: string }>(
-          db.from("cohorts").select("id, name").in("id", cohortIds)
-        )
-      : Promise.resolve([]),
+    readByIds(cohortIds, (part) =>
+      must<{ id: string; name: string }>(db.from("cohorts").select("id, name").in("id", part))
+    ),
   ]);
   const studentOf = new Map(bookings.map((b) => [b.session_id, fullName(b.student)]));
   const classOf = new Map(cohorts.map((c) => [c.id, c.name]));
