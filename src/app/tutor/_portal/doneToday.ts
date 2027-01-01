@@ -7,7 +7,8 @@ import type { Task } from "@/lib/tutor-portal/tasks";
 
 export interface DoneTask {
   id: string;
-  kind: Task["kind"];
+  /** "ended": a session the tutor ended before its hour was over. */
+  kind: Task["kind"] | "ended";
 }
 
 const KEY = "karman-tutor-done";

@@ -1,10 +1,26 @@
 // @vitest-environment jsdom
-// Session mode for a student who has missed nothing yet: the skills picked for the lesson are still named.
+// Session mode for a student who has missed nothing yet: the skills picked for the lesson are still named. It says
+// it is loading while the student is read, and asks before a session with time left is ended.
 // Invented names only.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const h = vi.hoisted(() => ({ plan: [] as { skill: string; why: string; covered: boolean }[] }));
+const h = vi.hoisted(() => ({
+  plan: [] as { skill: string; why: string; covered: boolean }[],
+  loading: false,
+  sessions: [] as object[],
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("./Urgent", () => ({ Urgent: () => null, Slipping: () => null }));
+vi.mock("./pause-actions", () => ({}));
+vi.mock("./teach-actions", () => ({}));
+vi.mock("./useConnections", () => ({ useConnections: () => ({ all: [] }) }));
+vi.mock("./useFindings", () => ({
+  useFindings: () => ({ students: {}, classes: {}, ready: true }),
+}));
+vi.mock("@/lib/tutor-portal/tasks", () => ({ tasksOf: () => [] }));
+vi.mock("@/app/dashboard/student/_portal/SchedulePhoto", () => ({ default: () => null }));
 vi.mock("./actions", () => ({ actionAnswerFlag: vi.fn() }));
 vi.mock("./StartZoom", () => ({ StartZoom: () => null }));
 vi.mock("./usePlan", () => ({ usePlan: () => [h.plan, vi.fn(), null] }));
@@ -17,7 +33,7 @@ vi.mock("./TeachTools", () => ({
 vi.mock("./useStudentView", () => ({
   useStudentView: () => [
     {
-      state: "ready",
+      state: h.loading ? "loading" : "ready",
       view: {
         clerkId: "c1",
         first: "Ana",
@@ -34,13 +50,33 @@ vi.mock("./useStudentView", () => ({
 }));
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
-  useTutor: () => ({ sessions: [], readOnly: false }),
+  useStudentById: () => () => ({ clerkId: "c1", first: "Ana" }),
+  useTutor: () => ({
+    kind: "staff",
+    seats: null,
+    unread: [],
+    flags: [],
+    families: [],
+    students: [{ id: "u1", clerkId: "c1", name: "Ana Test", first: "Ana" }],
+    classes: [],
+    sessions: h.sessions,
+    readOnly: false,
+  }),
 }));
 
 import SessionMode from "./SessionMode";
+import Today from "./Today";
 
 beforeEach(() => {
   h.plan = [];
+  h.loading = false;
+  h.sessions = [];
+  window.localStorage.clear();
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
 });
 afterEach(cleanup);
 
@@ -58,4 +94,60 @@ it("names what was picked for the lesson, and not what is covered", () => {
 it("says there is nothing yet when nothing was picked", () => {
   render(<SessionMode clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
   expect(screen.getByText("Nothing to go through yet")).toBeInTheDocument();
+});
+
+it("says it is loading while the student is read", () => {
+  h.loading = true;
+  render(<SessionMode clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
+  expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+});
+
+const booked = (id: string, who: string, from: number, to: number) => ({
+  id,
+  kind: "private",
+  who,
+  studentId: "u1",
+  cohortId: null,
+  start: new Date(Date.now() + from * 60_000).toISOString(),
+  end: new Date(Date.now() + to * 60_000).toISOString(),
+  minutes: to - from,
+  status: "scheduled",
+  joinUrl: null,
+});
+
+it("asks before a session with time left is ended, and Today goes on to the next", async () => {
+  h.sessions = [booked("b1", "Ana Test", -50, 9.5), booked("b2", "Ben Test", 60, 120)];
+  const go = vi.fn();
+  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  press("End session");
+  expect(go).not.toHaveBeenCalled();
+  const box = screen.getByRole("dialog", { name: "End this session?" });
+  expect(box).toHaveTextContent("10 min left.");
+  // on the question, so a second Enter ends nothing
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: "End this session?" })).toHaveFocus()
+  );
+  press("Keep going");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  press("End session");
+  fireEvent.click(screen.getAllByRole("button", { name: "End session" }).at(-1)!);
+  expect(go).toHaveBeenCalledWith({
+    page: "chat",
+    view: "statuses",
+    status: "b1",
+    reviewed: 0,
+  });
+  cleanup();
+  render(<Today onGo={vi.fn()} />);
+  expect(await screen.findByRole("region", { name: "Next: Ben Test" })).toBeInTheDocument();
+  expect(screen.queryByText("Ana Test")).toBeNull();
+});
+
+it("ends one whose hour is over at once", () => {
+  h.sessions = [booked("b1", "Ana Test", -70, -10)];
+  const go = vi.fn();
+  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  fireEvent.click(screen.getByRole("button", { name: "End session" }));
+  expect(go).toHaveBeenCalledOnce();
 });

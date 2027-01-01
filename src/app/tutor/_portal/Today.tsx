@@ -50,15 +50,18 @@ export default function Today({ onGo }: { onGo: Go }) {
   const own = data.kind === "affiliate";
   const failed = planFailed(data);
   const minute = Math.floor(now / 60_000) * 60_000;
+  const doneIds = useMemo(() => new Set(doneList.map((d) => d.id)), [doneList]);
+  /** Without those the tutor ended before their hour was over. */
+  const sessions = useMemo(
+    () => data.sessions.filter((x) => !doneIds.has(`ended ${x.id}`)),
+    [data.sessions, doneIds]
+  );
   const next = useMemo(
-    () => data.sessions.find((x) => x.status === "scheduled" && Date.parse(x.end) > minute) ?? null,
-    [data.sessions, minute]
+    () => sessions.find((x) => x.status === "scheduled" && Date.parse(x.end) > minute) ?? null,
+    [sessions, minute]
   );
   const nextStudent = next?.studentId ? find(next.studentId) : undefined;
-  const rest = useMemo(
-    () => restOfToday(data.sessions, next, minute),
-    [data.sessions, next, minute]
-  );
+  const rest = useMemo(() => restOfToday(sessions, next, minute), [sessions, next, minute]);
   const readStudents = useMemo(() => {
     const meets = rest.flatMap((x) => find(x.studentId)?.clerkId ?? []);
     const ids = [...(nextStudent ? [nextStudent.clerkId] : []), ...meets];
@@ -67,7 +70,6 @@ export default function Today({ onGo }: { onGo: Go }) {
   const readClasses = useMemo(() => (next?.cohortId ? [next.cohortId] : []), [next]);
   const found = useFindings(readStudents, readClasses);
   const connections = useConnections().all;
-  const doneIds = new Set(doneList.map((d) => d.id));
   const tasks = tasksOf(data, minute, connections).filter((x) => !doneIds.has(x.id));
 
   if (!mounted)

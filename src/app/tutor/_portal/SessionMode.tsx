@@ -5,7 +5,7 @@
 // they flagged first. The question is at the right as the quiz draws it (TeachQuestion.tsx) with its answer
 // hidden and the quiz's tools at the top right (TeachTools.tsx), over a bar like the quiz's: Back, where they are, and one button that carries the whole session:
 // Show answer, Next mistake, End session. A planned skill is marked covered once its last mistake is done.
-// Ending opens the session's status in Chat's Statuses.
+// Ending opens the session's status in Chat's Statuses; with time left it asks first, and Today goes on to the next.
 //   ?student=<clerk id>&session=<booking id>   a Private session
 //   ?student=<clerk id>&session=review          the same questions with no booking
 import { useMemo, useState } from "react";
@@ -14,11 +14,12 @@ import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
+import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { toTeach } from "@/lib/tutor-portal/brief";
 import { mistakesOf } from "@/lib/tutor-portal/steps";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { actionAnswerFlag } from "./actions";
-import { Chev, Empty, Head } from "./Bits";
+import { Chev, Empty, Head, Sheet } from "./Bits";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
 import { PlanOff, planOff } from "./PlanOff";
@@ -55,6 +56,7 @@ export default function SessionMode({
     return (
       <div className={t.page}>
         <Head title={title} back={back} />
+        <LoadingLogo />
       </div>
     );
   if (got.state === "error")
@@ -197,10 +199,19 @@ function Teach({
     if (i >= 0 && !data.readOnly && !plan[i].covered)
       save(plan.map((p, k) => (k === i ? { ...p, covered: true } : p)));
   };
-  const end = () =>
-    bookingId
-      ? onGo({ page: "chat", view: "statuses", status: bookingId, reviewed: shown.size })
-      : back.go();
+  /** Asked to end with this long left (ms), or before it began. */
+  const [early, setEarly] = useState<{ left: number; begun: boolean } | null>(null);
+  const ended = () => {
+    if (!bookingId) return back.go();
+    if (early) markDone({ id: `ended ${bookingId}`, kind: "ended" });
+    onGo({ page: "chat", view: "statuses", status: bookingId, reviewed: shown.size });
+  };
+  const end = () => {
+    const now = Date.now();
+    const left = session ? Date.parse(session.end) - now : 0;
+    if (left <= 0) return ended();
+    setEarly({ left, begun: Date.parse(session!.start) <= now });
+  };
   const answer = async (id: string) => {
     setFlagError(null);
     const r = await actionAnswerFlag({ flagId: id }).catch(() => null);
@@ -373,6 +384,23 @@ function Teach({
           </div>
         </div>
       )}
+      <Sheet open={early !== null} title="End this session?" asks onClose={() => setEarly(null)}>
+        {early && (
+          <>
+            <p style={{ fontWeight: 500 }}>
+              {!early.begun
+                ? "It hasn't started yet."
+                : `${Math.ceil(early.left / 60_000)} min left.`}
+            </p>
+            <button type="button" className={kit.go} onClick={ended}>
+              End session
+            </button>
+            <button type="button" className={kit.quiet} onClick={() => setEarly(null)}>
+              Keep going
+            </button>
+          </>
+        )}
+      </Sheet>
     </div>
   );
 }
