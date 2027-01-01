@@ -19,7 +19,8 @@
 // alerts (hourly, a dry run unless PARENT_ALERTS=on) and the message
 // assistant's catch-up (off unless MESSAGE_ASSISTANT=on; it drafts,
 // never sends), and brings outside tutors' own calendars up to date
-// (src/lib/tutor-calendar: nothing at all until one is set up).
+// (src/lib/tutor-calendar: nothing at all until one is set up). And it watches what the AI costs today, and
+// counts the active students once an hour (src/lib/ai/watch-spending.ts).
 // ============================================================
 
 import { NextResponse } from "next/server";
@@ -37,6 +38,8 @@ import { runAssistantSweepNow } from "@/lib/message-assistant/sweep-cron";
 import { sendWaiting } from "@/lib/mail/waiting";
 import { runMails } from "@/lib/mail/runs/run";
 import { runDueCalendars } from "@/lib/tutor-calendar/sync";
+import { recheckMessages } from "@/lib/moderation/recheck";
+import { watchSpending } from "@/lib/ai/watch-spending";
 import { runIntegrityJobNow } from "@/lib/integrity/job";
 
 export const runtime = "nodejs";
@@ -58,13 +61,20 @@ export const POST = withCronInstrumentation("retry-failed-emails", async (req: R
   await Promise.all([runParentAlertsNow(), runAssistantSweepNow()]);
 
   const counts = await retryFailedEmails();
+  // The chat messages the AI check gave no answer for are tried again with them (it never throws).
   // Last, and never longer than their own limit: the emails switched on in Admin, Emails (it never
   // throws and stops itself sooner), and the dishonesty results, only
   // from 07:00 to 09:00 UTC and not at all while its switch is off, and the tutors' calendars. A database call that never
   // answers stops waiting here; the emails above are already done.
   let limit: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    Promise.all([runMails(), runIntegrityJobNow(), runDueCalendars()]),
+    Promise.all([
+      runMails(),
+      runIntegrityJobNow(),
+      runDueCalendars(),
+      recheckMessages(),
+      watchSpending(),
+    ]),
     new Promise((done) => (limit = setTimeout(done, LAST_LIMIT_MS))),
   ]);
   clearTimeout(limit);

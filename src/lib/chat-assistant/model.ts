@@ -3,17 +3,16 @@
  * 9 AM Central) it answers a student in their tutor's chat: questions about Karman and how things
  * work, and questions the student sends from their bookmarks, where it explains how to solve the
  * problem. It always says it is automated, never pretends to be the tutor, and leaves for the tutor
- * whatever it should not or cannot settle. The Claude call is in ./claude.ts; this file is pure and
+ * whatever it should not or cannot settle. The call is in ./ask.ts; this file is pure and
  * unit-tested.
  */
+import { DANGER_RULE } from "@/lib/moderation/danger";
 import { z } from "zod";
+import { aiReady } from "@/lib/ai/host";
 
-/** Claude Haiku 5.5, by the founder's choice. */
-export const CHAT_ASSISTANT_MODEL = "claude-haiku-5-5";
-
-/** On only with an API key on the server. */
+/** On only with a key for its model on the server (src/lib/ai/host.ts). */
 export const chatAssistantEnabled = (env: Record<string, string | undefined>): boolean =>
-  !!env.ANTHROPIC_API_KEY?.trim();
+  aiReady(env, "after-hours");
 
 /** After hours: before 9 AM or from 9 PM, Central time. */
 export function isAfterHours(now: Date = new Date()): boolean {
@@ -59,6 +58,7 @@ export const chatAssistantOutput = z.object({
   urgent: z.boolean(),
 });
 export type ChatAssistantOutput = z.infer<typeof chatAssistantOutput>;
+export const OUTPUT_SHAPE = '{"reply":"what the student reads","needs_tutor":false,"urgent":false}';
 
 /** Sent in place of an answer when the assistant could not give one. */
 export const FALLBACK_REPLY =
@@ -92,7 +92,8 @@ WHAT YOU LEAVE FOR THE TUTOR (set needs_tutor to true)
 Anything about scheduling, missed classes or homework extensions; money, refunds or the guarantee as it applies to this student; a complaint; anything personal; anything you could not answer; and anything where you were not sure. Tell the student the tutor will see it at 9 AM.
 
 IF A STUDENT MAY BE IN DANGER OR SERIOUS DISTRESS
-(talk of self-harm or suicide, abuse, being unsafe, a medical emergency) Do not tutor. Say you are glad they said something and that you are an automated assistant, so they should reach a person now: call or text 988 (the Suicide and Crisis Lifeline, in the US) or call 911 in an emergency, and tell a trusted adult. Set urgent and needs_tutor to true.
+(talk of self-harm or suicide, abuse, being unsafe, a medical emergency) ${DANGER_RULE}
+Set urgent and needs_tutor to true.
 
 NEVER
 - Share or ask for contact details or social accounts, or suggest talking anywhere but this chat.

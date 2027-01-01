@@ -25,7 +25,7 @@ const fieldsSchema = z
 const refuse = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function POST(req: NextRequest) {
-  // Claude reads every report, so one visitor cannot send a stream of them
+  // the AI reads every report, so one visitor cannot send a stream of them
   if (!(await withinLimit("ai", clientIp(req.headers))))
     return refuse("Too many uploads. Wait a minute and try again.", 429);
   const form = await req.formData().catch(() => null);

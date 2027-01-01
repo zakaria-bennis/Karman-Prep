@@ -216,6 +216,11 @@ describe("the switch and the day's limit", () => {
     });
     // given back to the student; that it was paid for is still counted
     expect(m.rows).toEqual([expect.objectContaining({ student_id: "tried:s" })]);
+    // a refused key says "can't answer right now", in place of "try again"
+    expect(await askAboutQuestion("s", input, async () => "off")).toEqual({
+      ok: false,
+      why: "off",
+    });
     // past the day's spending it says so, in place of "try again"
     spending.room = false;
     const rests = await askAboutQuestion("s", input, async () => null);
@@ -307,7 +312,7 @@ describe("what the model is told", () => {
 
   it("gives plain words back, and nothing when the call fails", async () => {
     const said = await answerAsk("b", [], null, async () => ({ reply: "**Yes.**", urgent: false }));
-    expect(said?.reply).toBe("Yes.");
+    expect(said).toMatchObject({ reply: "Yes." });
     const broke = await answerAsk("b", [], null, async () => {
       throw new Error("down");
     });
@@ -341,7 +346,9 @@ describe("what it remembers", () => {
     expect(ask).toHaveBeenCalledWith(
       expect.any(String),
       expect.any(Array),
-      "On this skill: joins two sentences with a comma alone"
+      "On this skill: joins two sentences with a comma alone",
+      // only to take the name out of what they typed
+      expect.any(Object)
     );
   });
 

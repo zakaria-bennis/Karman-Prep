@@ -66,7 +66,7 @@ export type Msg = {
   state?: "sending" | "sent" | "read" | "blocked";
   /** Why it was stopped: contact details or a social account, or something not fit to send. */
   why?: "contact" | "content" | "answers";
-  /** What the live check said to the sender, in its own words. */
+  /** What the live check said to the sender, in its own words: why it was stopped, or that it waits. */
   note?: string;
   /** It didn't send, and can be sent again as it is (never one the check stopped). */
   again?: true;

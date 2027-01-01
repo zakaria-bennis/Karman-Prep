@@ -26,6 +26,7 @@ import { remixStore } from "@/lib/remix/store";
 import { takePaid } from "./limit";
 import { askMessages, dailyAsks, questionBrief, type AskInput } from "./model";
 import { doubted, rightThingsOn } from "./doubts";
+import { namesOf } from "@/lib/ai/who";
 import { answerAsk, type AskTutor } from "./tutor";
 
 export type AskResult =
@@ -122,7 +123,7 @@ export const tellTeam = (studentId: string) =>
     "A student wrote something in the ask bar under a practice question that may mean they are in danger.",
     "",
     `Student account: ${studentId}`,
-    "What they wrote is not stored or copied here. They were told to call or text 988, or 911 in an emergency, and to tell a trusted adult.",
+    "What they wrote is not stored or copied here. They were told to call 911 or Poison Control if they are hurt or took something, or 988, and to tell a trusted adult.",
   ]);
 
 export async function askAboutQuestion(
@@ -147,27 +148,30 @@ export async function askAboutQuestion(
     return { ok: true, reply: DANGER_REPLY, left: 0, urgent: true };
   }
 
-  const [{ skillId, userId, known }, rightThings] = await Promise.all([
+  const [{ skillId, userId, known }, rightThings, names] = await Promise.all([
     memory,
     rightThingsOn(input.remixId ?? given.sourceId),
+    namesOf(studentId),
   ]);
   const { map } = shuffleQuestion(given.snap.student, input.seed);
-  const said = await answerAsk(
+  const answered = await answerAsk(
     [
       questionBrief(given.snap, { answer: given.answer, correct: given.correct }, input.seed),
       ...rightThings.map((said) => (map ? remapLetterMentions(said, map.display) : said)),
     ].join("\n\n"),
     askMessages(input),
     known,
-    ask
+    ask,
+    names
   );
+  const said = answered === "off" ? null : answered;
   const answer =
     said ??
     (soundsInDanger(input.question) ? { reply: DANGER_REPLY, urgent: true, noticed: null } : null);
   if (!answer) {
     await taken.giveBack();
-    // past the day's spending, trying again would not help
-    return { ok: false, why: (await withinCap()) ? "error" : "off" };
+    // with a refused key, or past the day's spending, trying again would not help
+    return { ok: false, why: answered !== "off" && (await withinCap()) ? "error" : "off" };
   }
   if (answer.urgent) await tellTeam(studentId);
   const note = answer.noticed && !answer.urgent ? cleanNote(answer.noticed.note) : null;

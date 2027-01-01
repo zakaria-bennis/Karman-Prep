@@ -65,7 +65,7 @@ const ask = vi.fn(async (_: string) => ({ notes: [mix] }) as { notes: (typeof mi
 
 beforeEach(() => {
   m.on = true;
-  vi.stubEnv("ANTHROPIC_API_KEY", "k");
+  vi.stubEnv("DEEPSEEK_API_KEY", "k");
   transcripts = [row({})];
   vi.spyOn(console, "error").mockImplementation(() => {});
 });

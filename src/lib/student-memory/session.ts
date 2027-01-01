@@ -6,6 +6,7 @@
  */
 import { z } from "zod";
 import { skill72, SKILLS72 } from "@/lib/skills/ids72";
+import { hideNames, withoutDetails, type Swap } from "@/lib/ai/names";
 import { parseTranscript } from "@/lib/tutor-portal/transcript";
 import { cleanNote, type NoteKind } from "./notes";
 
@@ -16,6 +17,11 @@ export interface Person {
 export interface Room {
   tutor: Person;
   students: readonly (Person & { userId: string })[];
+}
+/** The same, where only the names are needed. */
+export interface Names {
+  tutor: Person;
+  students: readonly Person[];
 }
 
 const plain = (name: string) =>
@@ -32,7 +38,7 @@ const has = (words: readonly string[], part: string | null) => {
 
 /** Who each name on the recording is: "Tutor", "S1" and so on, or "Someone" when it cannot be told. A
  *  first name two students share is told apart only by the last name. */
-export function castOf(speakers: readonly string[], room: Room): Map<string, string> {
+export function castOf(speakers: readonly string[], room: Names): Map<string, string> {
   const out = new Map<string, string>();
   const label = (i: number) => `S${i + 1}`;
   for (const speaker of speakers) {
@@ -56,44 +62,26 @@ export function castOf(speakers: readonly string[], room: Room): Map<string, str
   return out;
 }
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /** The transcript with nobody's name in it. */
-export function withoutNames(raw: string, room: Room): string {
+export function withoutNames(raw: string, room: Names): string {
   const { turns, speakers } = parseTranscript(raw.replace(/^\[\d+:\d{2}:\d{2}\]\s/gm, ""));
   const cast = castOf(speakers, room);
-  const swaps: [string, string][] = [
+  const named = hideNames([
     ...room.students.flatMap((s, i) =>
-      [s.first, s.last].flatMap((n): [string, string][] => (n ? [[n, `S${i + 1}`]] : []))
+      [s.first, s.last].flatMap((n): Swap[] => (n ? [[n, `S${i + 1}`]] : []))
     ),
-    ...[room.tutor.first, room.tutor.last].flatMap((n): [string, string][] =>
-      n ? [[n, "Tutor"]] : []
-    ),
+    ...[room.tutor.first, room.tutor.last].flatMap((n): Swap[] => (n ? [[n, "Tutor"]] : [])),
     // a name on the recording that fits no one still goes
     ...speakers.flatMap((s) =>
-      s.split(/\s+/).map((w): [string, string] => [w.replace(/['’]s$/, ""), cast.get(s)!])
+      s.split(/\s+/).map((w): Swap => [w.replace(/['’]s$/, ""), cast.get(s)!])
     ),
-  ]
-    .map(([n, to]): [string, string] => [n.trim(), to])
-    .filter(([n]) => n.length > 1)
-    .sort((a, b) => b[0].length - a[0].length);
-  const to = new Map<string, string>();
-  for (const [n, label] of swaps) if (!to.has(n.toLowerCase())) to.set(n.toLowerCase(), label);
-  const any = to.size
-    ? new RegExp(`(?<!\\p{L})(?:${[...to.keys()].map(escape).join("|")})(?!\\p{L})`, "giu")
-    : null;
-  const clean = (text: string) => {
-    const safe = text
-      .replace(/\S+@\S+/g, "[email]")
-      .replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[link]")
-      .replace(/(?:\+?\d[\s().-]?){10,}/g, "[number]");
-    // a name is written with a capital: "will" and "mark" stay words
-    return any
-      ? safe.replace(any, (m) => (/^\p{Lu}/u.test(m) ? to.get(m.toLowerCase())! : m))
-      : safe;
-  };
+  ]);
+  const clean = (text: string) => named(withoutDetails(text));
   return turns
-    .map((t) => `${t.speaker ? cast.get(t.speaker) : "Someone"}: ${clean(t.text)}`)
+    .map(
+      (t) =>
+        `${t.speaker ? `${cast.get(t.speaker)}: ` : speakers.length ? "Someone: " : ""}${clean(t.text)}`
+    )
     .join("\n");
 }
 

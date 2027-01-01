@@ -8,7 +8,7 @@ import "server-only";
 import { postFamilyMessage, loadFamilyThread } from "@/lib/parent/messages";
 import { sessionsFor, type Child } from "@/lib/parent/server";
 import { untypedAdmin } from "@/lib/school/db";
-import type { AssistantClient } from "./claude";
+import type { AssistantClient } from "./ask";
 import {
   assistantEnabled,
   fallbackTriage,
@@ -149,7 +149,11 @@ async function familyPeople(parentUserId: string, studentUserId: string) {
         name: [s.first_name, s.last_name].filter(Boolean).join(" ") || "Student",
       }
     : null;
-  return { parentFirstName: parent?.first_name ?? null, student };
+  return {
+    parentFirstName: parent?.first_name ?? null,
+    lastNames: { parent: parent?.last_name ?? null, student: s?.last_name ?? null },
+    student,
+  };
 }
 
 export interface ReadOptions {
@@ -184,13 +188,14 @@ export async function readFamily(
   let output: AssistantOutput = fallbackTriage(thread);
   let model = "none";
   if (opts.client) {
-    const { parentFirstName, student } = await familyPeople(parentUserId, studentUserId);
+    const { parentFirstName, lastNames, student } = await familyPeople(parentUserId, studentUserId);
     const upcoming = student
       ? (await sessionsFor(supabase, student, now).catch(() => ({ upcoming: [] }))).upcoming
       : [];
     const answer = await opts.client.read({
       today: now.toISOString().slice(0, 10),
       parentFirstName,
+      lastNames,
       studentFirstName: student?.firstName ?? "the student",
       senderFirstName: opts.senderFirstName ?? null,
       upcoming: upcoming.map((s) => ({ kind: s.kind, startsAt: s.startsAt, with: s.with })),

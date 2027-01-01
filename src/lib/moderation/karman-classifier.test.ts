@@ -1,24 +1,15 @@
 // ============================================================
 // Unit tests for Karman's own check on a chat message.
-// A fake `ask` stands in for Claude, so nothing here calls the API.
+// A fake `ask` stands in for the AI, so nothing here calls the API.
 // ============================================================
 
 import { describe, expect, it, vi } from "vitest";
-import {
-  CLASSIFIER_MODEL,
-  SYSTEM_PROMPT,
-  asShown,
-  callKarmanClassifier,
-  type Ask,
-} from "./karman-classifier";
+vi.mock("server-only", () => ({}));
+import { SYSTEM_PROMPT, asShown, callKarmanClassifier, type Ask } from "./karman-classifier";
 
 const says = (answer: Awaited<ReturnType<Ask>>) => vi.fn<Ask>(async () => answer);
 
 describe("callKarmanClassifier", () => {
-  it("uses Claude Haiku", () => {
-    expect(CLASSIFIER_MODEL).toBe("claude-haiku-5-5");
-  });
-
   it("passes the trimmed words and every picture to the model", async () => {
     const ask = says({ flagged: false, category: "none", reason: "clean" });
     await callKarmanClassifier("  hi  \n", ["https://cdn.example.com/a.jpg"], ask);
@@ -80,6 +71,17 @@ describe("callKarmanClassifier", () => {
     const r = await callKarmanClassifier("", ["https://cdn.example.com/a.jpg"], says("declined"));
     expect(r.flagged).toBe(true);
     expect(r.category).toBe("sexual");
+  });
+
+  it("tells a refusal to look apart from sexual content that was found", async () => {
+    const refused = await callKarmanClassifier("x", [], says("declined"));
+    const found = await callKarmanClassifier(
+      "x",
+      [],
+      says({ flagged: true, category: "sexual", reason: "innuendo" })
+    );
+    expect(refused.declined).toBe(true);
+    expect(found.declined).toBeUndefined();
   });
 
   it("throws when the model cannot be reached, so the pipeline does not deliver", async () => {

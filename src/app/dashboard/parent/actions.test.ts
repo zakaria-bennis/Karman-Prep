@@ -56,7 +56,7 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
   isPlaceholderCustomer: () => false,
   mayCreateTestCustomer: () => false,
 }));
-vi.mock("@/lib/message-assistant/claude", () => ({ claudeAssistant: vi.fn() }));
+vi.mock("@/lib/message-assistant/ask", () => ({ karmanAssistant: vi.fn() }));
 vi.mock("@/lib/message-assistant/server", () => ({
   isAssistantOn: () => assistant.on,
   readFamily,

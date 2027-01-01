@@ -22,11 +22,10 @@ vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "",
   resend: { emails: { send: m.mail } },
 }));
-vi.mock("@/lib/ai/ledger", () => ({ withinCap: async () => true, noteClaude: async () => {} }));
-vi.mock("@anthropic-ai/sdk", () => ({
-  default: class {
-    messages = { create: m.ai };
-  },
+// as the real one: whatever goes wrong, there is no answer
+vi.mock("@/lib/ai/ask-json", () => ({
+  askText: (asked: unknown) => m.ai(asked).catch(() => null),
+  askJson: async () => null,
 }));
 vi.mock("@/lib/student-memory/read-session", () => ({ readWaiting: async () => 0 }));
 vi.mock("@/lib/student-memory/store", () => ({ taughtIn: async () => [] }));
@@ -113,7 +112,7 @@ beforeEach(async () => {
   vi.stubEnv("ZOOM_OAUTH_CLIENT_SECRET", "shh");
   vi.stubEnv("ZOOM_OAUTH_WEBHOOK_SECRET", SECRET);
   vi.stubEnv("TUTOR_SECRETS_KEY", randomBytes(32).toString("base64"));
-  vi.stubEnv("ANTHROPIC_API_KEY", "synthetic-not-a-key");
+  vi.stubEnv("DEEPSEEK_API_KEY", "synthetic-not-a-key");
   const { memorySupabase } = await import("@/test/memory-supabase");
   m.db = memorySupabase(
     {
@@ -128,14 +127,11 @@ beforeEach(async () => {
   zoom = zoomStandIn({ id: "zoom-user" });
   vi.stubGlobal("fetch", vi.fn(zoom.answer));
   m.mail.mockReset();
-  m.ai.mockReset().mockImplementation(async (ask: { messages: { content: string }[] }) => ({
-    model: "m",
-    stop_reason: "end_turn",
-    usage: { input_tokens: 1, output_tokens: 1 },
-    content: [
-      { type: "text", text: summary(/Student: (\w+)/.exec(ask.messages[0].content)?.[1] ?? "") },
-    ],
-  }));
+  m.ai
+    .mockReset()
+    .mockImplementation(async (ask: { messages: { content: string }[] }) =>
+      summary(/Student: (\w+)/.exec(ask.messages[0].content)?.[1] ?? "")
+    );
   vi.spyOn(console, "warn").mockImplementation(() => {});
   expect(await finishLink("zoom", T, "good-code", "https://karman.test")).toBe(true);
 });

@@ -4,14 +4,16 @@
 // homework, the next session, the name) is never the model's: it is ours, word for word (./status.ts).
 //
 // Its answer is used only if it keeps to the format and holds no score, percent or count that is not in the
-// facts or the notes (`holds`). Otherwise, or with no key, the draft written from the facts stands.
+// facts or the notes (`holds`). The student and the tutor leave as labels, and their names are put back.
+// Otherwise, or with no key, the draft written from the facts stands.
 import "server-only";
-import { askModel } from "./ai";
+import { askText } from "@/lib/ai/ask-json";
 import { skill72IdOfName } from "@/lib/bank/skills72";
 import { METHODS } from "./methods";
 import { draftStatus, skillTitle, wrapStatus, type Status, type StatusInput } from "./status";
 import { holds } from "./status-check";
-import { withoutTimes } from "./transcript";
+import { personOf } from "@/lib/ai/names";
+import { withoutNames } from "@/lib/student-memory/session";
 
 const STYLE = `You write the Session Summary of the status an SAT tutor emails to a student's parents after a session. You write as the tutor.
 
@@ -78,21 +80,37 @@ export function factLines(i: StatusInput, notes = true): string {
 }
 
 /** The status with its summary written by the model, or null when the plain draft should stand. */
-export async function writeStatus(i: StatusInput, notes: string | null): Promise<Status | null> {
-  const said = withoutTimes(notes?.trim() ?? "").slice(0, LONGEST);
+export async function writeStatus(
+  i: StatusInput,
+  notes: string | null,
+  ask: typeof askText = askText
+): Promise<Status | null> {
+  const tutor = personOf(i.tutorName);
+  const student = { first: i.first, last: personOf(i.name).last };
+  const raw = notes?.trim() ?? "";
+  const said = (raw && withoutNames(raw, { tutor, students: [student] })).slice(0, LONGEST);
   const facts = factLines(i, said !== "");
-  const out = await askModel({
+  const out = await ask({
     job: "status",
-    maxTokens: 6000,
-    system: STYLE,
-    user: [
-      `Facts from the portal:\n${facts}`,
-      said
-        ? `The session's notes or transcript:\n<notes>\n${said}\n</notes>`
-        : "There are no notes from the session.",
-    ].join("\n\n"),
+    effort: "high",
+    maxTokens: 16_000,
+    timeoutMs: 90_000,
+    tryMs: 60_000,
+    system: [STYLE],
+    names: { S1: [student.first, student.last], T1: [tutor.first, tutor.last] },
+    messages: [
+      {
+        role: "user",
+        content: [
+          `Facts from the portal:\n${facts}`,
+          said
+            ? `The session's notes or transcript:\n<notes>\n${said}\n</notes>`
+            : "There are no notes from the session.",
+        ].join("\n\n"),
+      },
+    ],
   });
   const summary = out?.replace(/\r/g, "").trim();
-  if (!summary || !holds(summary, `${facts}\n${said}\n${draftStatus(i).text}`)) return null;
+  if (!summary || !holds(summary, `${facts}\n${raw}\n${draftStatus(i).text}`)) return null;
   return wrapStatus(i, summary);
 }

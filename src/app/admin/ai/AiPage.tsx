@@ -8,6 +8,7 @@ import { Say, Seg } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { Panel, Pill } from "@/components/portal-kit/kit";
 import type { AiPage as Data } from "@/lib/admin/portal/ai";
+import { money, NEAR } from "@/lib/ai/day-stop";
 import { AI_PARTS, canTry, WHO_WORDS, type AiPart, type Who } from "@/lib/ai/parts";
 import { Follows, OpenList, OpenRow, op, useSwitches } from "../_portal/opens";
 import { BarChart, Empty, Figure, Figures, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
@@ -36,18 +37,25 @@ export default function AiPage({ data }: { data: Data }) {
               <Figure
                 label="Today"
                 value={dollars(cost.today)}
-                note={`Stops at ${dollars(data.cap)}`}
-                tone={cost.today >= data.cap ? "bad" : undefined}
+                note={`Stops at ${dollars(data.stop.micros)}`}
+                tone={
+                  cost.today >= data.stop.micros
+                    ? "bad"
+                    : cost.today >= data.stop.micros * NEAR
+                      ? "warn"
+                      : undefined
+                }
               />
               <Figure label="Last 30 days" value={dollars(cost.all.micros)} />
-              <Figure label="Answers" value={show(cost.all.calls)} note="In 30 days" />
+              <Figure label="Uses" value={show(cost.all.calls)} note="In 30 days" />
               <Figure
                 label="Failed"
                 value={show(cost.all.failed)}
-                note="In 30 days"
+                note={cost.blank > 0 ? `${show(cost.blank)} of them blank` : "In 30 days"}
                 tone={cost.all.failed * 20 > cost.all.calls ? "warn" : undefined}
               />
             </Figures>
+            <Say>{`Today’s stop is ${money(data.stop.micros)}. ${data.stop.why}`}</Say>
             {cost.all.micros > 0 && (
               <BarChart
                 label="What the AI cost each day, the last 30 days"
@@ -175,10 +183,18 @@ function Used({ part, data }: { part: AiPart; data: Data }) {
           <dt>Spoken questions in 30 days</dt>
           <dd>{show(data.spoken)}</dd>
         </div>
-        <div>
-          <dt>Cost</dt>
-          <dd>On Cloudflare&rsquo;s bill</dd>
-        </div>
+        {data.cost?.byJob.voice && (
+          <>
+            <div>
+              <dt>Cost</dt>
+              <dd>{dollars(data.cost.byJob.voice.micros)}</dd>
+            </div>
+            <div>
+              <dt>Each</dt>
+              <dd>{each(data.cost.byJob.voice.micros, data.spoken)}</dd>
+            </div>
+          </>
+        )}
       </dl>
     ) : null;
   const c = data.cost?.byJob[part];

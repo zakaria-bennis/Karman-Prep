@@ -19,17 +19,10 @@ import { CLOSE, evaluateQuizAnswer, isCloseAnswer, type CloseAnswer } from "@/li
 import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { aimOf } from "./aim";
 import { canRemix, type RemixSource } from "./brief";
-import { askClaude } from "./claude";
 import { askKarman } from "./karman";
 import { makeRemix, type RemixAsk } from "./make";
 import { remixReview } from "./review";
-import {
-  byKarman,
-  dailyRemixes,
-  FAILED_MOST,
-  remixesForEveryone,
-  type RemixInput,
-} from "./settings";
+import { dailyRemixes, FAILED_MOST, remixesForEveryone, type RemixInput } from "./settings";
 import { remixStore, type KeptRemix, type RemixStore } from "./store";
 
 export type RemixStart =
@@ -130,11 +123,7 @@ export async function startRemix(
     state: "write",
     write: async () => {
       try {
-        const result = await makeRemix(
-          source,
-          aim,
-          deps.ask ?? (byKarman(process.env) ? askKarman : askClaude)
-        );
+        const result = await makeRemix(source, aim, deps.ask ?? askKarman);
         if (!result) {
           await store.fail(id);
           return { state: "error" };

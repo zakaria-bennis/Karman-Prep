@@ -11,6 +11,8 @@ const ready = {
   ADMIN_NOTIFICATION_EMAIL: "founder@example.invalid",
   CRON_SECRET: "cronvalue",
   NUMBERS_KEY: "numbersvalue",
+  DEEPSEEK_API_KEY: "deepseekvalue",
+  ANTHROPIC_API_KEY: "claudevalue",
 };
 const row = (rows: ReturnType<typeof launchSetup>, label: string) =>
   rows.find((r) => r.label === label)!;
@@ -23,6 +25,11 @@ describe("launch setup", () => {
     const rows = launchSetup({ ...ready, STRIPE_SECRET_KEY: "sk_test_x", RESEND_API_KEY: "" });
     expect(row(rows, "Stripe secret key")).toMatchObject({ state: "Test mode", tone: "warn" });
     expect(row(rows, "Resend key")).toMatchObject({ state: "Missing", tone: "bad" });
+  });
+  it("asks for a key for each AI company", () => {
+    const rows = launchSetup({ ...ready, ANTHROPIC_API_KEY: "" });
+    expect(row(rows, "AI key, Claude")).toMatchObject({ state: "Missing", tone: "bad" });
+    expect(row(rows, "AI key, DeepSeek").state).toBe("Set");
   });
   it("warns when the publishable key's mode differs from the secret key's", () => {
     const rows = launchSetup({ ...ready, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_x" });

@@ -14,7 +14,13 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => h.db }));
 vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => true }));
 vi.mock("@/lib/ai/host", () => ({ aiReady: () => true }));
 vi.mock("@/lib/ai/ledger", () => ({ withinCap: async () => true }));
-vi.mock("@/lib/ai/ask-json", () => ({ askJson: h.model }));
+vi.mock("@/lib/ai/ask-json", () => ({
+  askJson: h.model,
+  askForm: async (asked: unknown) => {
+    await h.model(asked);
+    return { ok: false, why: "none" };
+  },
+}));
 vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planId: "free" }) }));
 vi.mock("@/lib/bank/skills72-read", () => ({ loadSkill72OfQuestions: async () => new Map() }));
 vi.mock("@/lib/student-memory/known", () => ({ knownOf: async () => null }));

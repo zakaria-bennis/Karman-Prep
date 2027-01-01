@@ -71,24 +71,26 @@ export type WorkResult =
 
 export type ReadWork = (question: string, picture: string) => Promise<ReadOutput | null>;
 
-const readWithKarman: ReadWork = (question, picture) =>
-  askJson({
-    job: "work",
-    schema: readOutput,
-    shape: READ_SHAPE,
-    system: [READ_SYSTEM],
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "image_url", image_url: { url: picture } },
-          { type: "text", text: `THE QUESTION\n${question}` },
-        ],
-      },
-    ],
-    maxTokens: 3000,
-    timeoutMs: 40_000,
-  });
+/** What is asked about one picture. */
+export const readCall = (question: string, picture: string) => ({
+  job: "work" as const,
+  schema: readOutput,
+  shape: READ_SHAPE,
+  system: [READ_SYSTEM],
+  messages: [
+    {
+      role: "user" as const,
+      content: [
+        { type: "image_url" as const, image_url: { url: picture } },
+        { type: "text" as const, text: `THE QUESTION\n${question}` },
+      ],
+    },
+  ],
+  maxTokens: 6000,
+  timeoutMs: 45_000,
+  tryMs: 30_000,
+});
+const readWithKarman: ReadWork = (question, picture) => askJson(readCall(question, picture));
 
 type Turned = Exclude<Top, "up">;
 type Seen = {
@@ -125,7 +127,7 @@ async function readPicture(
       "A student wrote something on a practice question that may mean they are in danger.",
       "",
       `Student account: ${studentId}`,
-      "What they wrote is not stored or copied here. They were told to call or text 988, or 911 in an emergency, and to tell a trusted adult.",
+      "What they wrote is not stored or copied here. They were told to call 911 or Poison Control if they are hurt or took something, or 988, and to tell a trusted adult.",
     ]);
     return { ...NOTHING, unread: null, urgent: DANGER_REPLY };
   }

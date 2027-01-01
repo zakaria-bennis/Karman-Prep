@@ -2,6 +2,7 @@
 // request time. Only whether each one is set (and, for keys, which Stripe or Clerk mode) is shown:
 // never a value. Listed in the order the launch checklist gives them (docs/launch-checklist.md).
 
+import { aiReady, type AiJob } from "@/lib/ai/host";
 import { keyMode } from "@/lib/integrations/key-mode";
 
 export type SetupTone = "good" | "bad" | "warn";
@@ -35,6 +36,12 @@ export function launchSetup(env: Env): SetupRow[] {
     tone: has(value) ? "good" : "bad",
     detail,
   });
+  const aiRow = (label: string, job: AiJob, detail: string): SetupRow => ({
+    label,
+    state: aiReady(env, job) ? "Set" : "Missing",
+    tone: aiReady(env, job) ? "good" : "bad",
+    detail,
+  });
   return [
     modeRow("Stripe secret key", sk, "Every payment fails without it."),
     modeRow(
@@ -61,6 +68,16 @@ export function launchSetup(env: Env): SetupRow[] {
       "Sale alert address",
       env.ADMIN_NOTIFICATION_EMAIL,
       "Where new sales and form leads are sent."
+    ),
+    aiRow(
+      "AI key, DeepSeek",
+      "message-check",
+      "Without it photos in chat wait, words go out on two checks in place of three, and the AI is off but for the tutor and Try one like it."
+    ),
+    aiRow(
+      "AI key, Claude",
+      "tutor",
+      "Without it the tutor and Try one like it are off. Nothing else answers in their place."
     ),
     setRow(
       "Cron secret",

@@ -36,7 +36,7 @@ import { paidBy } from "@/lib/parent/seats";
 import { requireParentContext, sessionsFor, type ParentContext } from "@/lib/parent/server";
 import { VIEWING_AS } from "@/lib/parent/view";
 import { untypedAdmin } from "@/lib/school/db";
-import { claudeAssistant } from "@/lib/message-assistant/claude";
+import { karmanAssistant } from "@/lib/message-assistant/ask";
 import { isAssistantOn, readFamily } from "@/lib/message-assistant/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { SUPPORT, TOO_FAST, tooFast } from "@/lib/tutor-parent/model";
@@ -335,7 +335,7 @@ export async function sendMessageAction(input: {
     after(async () => {
       try {
         if (!assistantMayRead(await parentMessagesToday(parentUserId))) return;
-        await readFamily(parentUserId, child.id, { client: claudeAssistant() });
+        await readFamily(parentUserId, child.id, { client: karmanAssistant() });
       } catch (e: unknown) {
         console.error("[assistant] read after a parent message failed", e);
       }

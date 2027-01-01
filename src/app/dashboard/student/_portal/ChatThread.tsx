@@ -372,13 +372,14 @@ export default function ChatThread({
                   )}
                 </p>
               )}
-              {mine && m === lastMine && m.state !== "blocked" && (
+              {mine && (m === lastMine || m.note) && m.state !== "blocked" && (
                 <p className={styles.receipt}>
-                  {m.state === "sending"
-                    ? "Sending"
-                    : m.state === "read" && !group
-                      ? "Read"
-                      : "Delivered"}
+                  {m.note ??
+                    (m.state === "sending"
+                      ? "Sending"
+                      : m.state === "read" && !group
+                        ? "Read"
+                        : "Delivered")}
                 </p>
               )}
             </div>

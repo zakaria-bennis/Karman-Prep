@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { logAdmin } from "@/lib/admin/portal/activity";
-import { claudeAssistant } from "@/lib/message-assistant/claude";
+import { karmanAssistant } from "@/lib/message-assistant/ask";
 import {
   discardDraft,
   isAssistantOn,
@@ -110,7 +110,7 @@ export async function redraft(input: unknown): Promise<MessageResult> {
       .eq("id", admin.userId)
       .maybeSingle();
     const { draftId } = await readFamily(v.parentId, v.studentId, {
-      client: claudeAssistant(),
+      client: karmanAssistant(),
       force: true,
       instruction: v.instruction || null,
       requestedByUserId: admin.userId,

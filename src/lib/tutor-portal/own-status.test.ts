@@ -31,7 +31,7 @@ import type { TutorCaller } from "./access";
 const tutor = { userId: "t", name: "T", zone: "America/Chicago" } as TutorCaller;
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubEnv("ANTHROPIC_API_KEY", "synthetic-not-a-key");
+  vi.stubEnv("DEEPSEEK_API_KEY", "synthetic-not-a-key");
   m.write.mockResolvedValue({ text: "Kid worked on circles." });
 });
 

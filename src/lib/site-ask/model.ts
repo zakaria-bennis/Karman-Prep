@@ -2,15 +2,11 @@
  * The question bar on the home page (founder, 2026-12-16): a parent, a student or anyone else types a
  * question, and Karman's automated assistant answers it like a text message. It answers only from
  * the same facts the after-hours assistant reads (chat-assistant/facts.ts), so a price or a date can
- * never drift from the site. The Claude call is in ./claude.ts; this file is pure and unit-tested.
+ * never drift from the site. The call is in ./ask.ts; this file is pure and unit-tested.
  */
 import { PRO_ONE_LINE, PRO_REMEDY, PRO_REQUIREMENTS } from "@/lib/pro-guarantee/words";
 import { z } from "zod";
-import { CHAT_ASSISTANT_MODEL } from "@/lib/chat-assistant/model";
 import { CONTACT, GUARANTEE, PRO_PLAN, guaranteeBandLabel } from "@/lib/marketing/offer";
-
-/** The same model as the after-hours assistant: Claude Haiku 5.5, by the founder's choice. */
-export const SITE_ASK_MODEL = CHAT_ASSISTANT_MODEL;
 
 /** The longest question, and the most earlier messages, a visitor can send. A question about Karman
  *  fits in a line or two; a pasted essay or homework set does not. */

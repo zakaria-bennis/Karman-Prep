@@ -4,8 +4,10 @@ import "server-only";
  * said look wrong. What could not be read is null, never a zero.
  */
 import { hasKey, AI_PARTS, type AiPart, type Switches } from "@/lib/ai/parts";
-import { dailyCap } from "@/lib/ai/spend";
-import type { SpendJob } from "@/lib/ai/ledger";
+import type { DayStop } from "@/lib/ai/day-stop";
+import { stopToday } from "@/lib/ai/ledger";
+import { BLANK } from "@/lib/ai/spend";
+import type { SpendJob } from "@/lib/ai/spend";
 import { readSwitches } from "@/lib/ai/switches";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { skill72 } from "@/lib/skills/ids72";
@@ -19,12 +21,14 @@ export const AI_DAYS = 30;
 
 /** Money in millionths of a dollar. */
 export type Spent = { calls: number; failed: number; micros: number };
-export type SpendRow = Spent & { day: string; job: string };
+export type SpendRow = Spent & { day: string; job: string; model?: string };
 export type AiCost = {
   /** Oldest first, one for each day whether or not anything was spent. */
   days: { day: string; micros: number }[];
   today: number;
   all: Spent;
+  /** Of the failed: the ones that held nothing but spaces. */
+  blank: number;
   byJob: Partial<Record<SpendJob, Spent>>;
 };
 
@@ -39,18 +43,21 @@ export function costOfDays(spent: readonly SpendRow[], today: string): AiCost {
   const byDay = new Map<string, number>();
   const byJob: Record<string, Spent> = {};
   let all = NONE;
+  let blank = 0;
   for (const r of spent) {
     // a bigint can arrive as text
     const one = { calls: Number(r.calls), failed: Number(r.failed), micros: Number(r.micros) };
     byDay.set(r.day, (byDay.get(r.day) ?? 0) + one.micros);
     byJob[r.job] = add(byJob[r.job] ?? NONE, one);
     all = add(all, one);
+    if (r.model?.endsWith(BLANK)) blank += one.failed;
   }
   const days = Array.from({ length: AI_DAYS }, (_, i) => addDayKey(today, i + 1 - AI_DAYS));
   return {
     days: days.map((day) => ({ day, micros: byDay.get(day) ?? 0 })),
     today: byDay.get(today) ?? 0,
     all,
+    blank,
     byJob,
   };
 }
@@ -61,8 +68,9 @@ export type AiPage = {
   /** The parts whose key is on the server. */
   ready: AiPart[];
   cost: AiCost | null;
-  cap: number;
-  /** Spoken questions; what they cost is on Cloudflare's own bill. */
+  /** Where today stops, and why it is that high. */
+  stop: DayStop;
+  /** Spoken questions. Each is heard and answered aloud, so it is two calls in the record of costs. */
   spoken: number | null;
   answers: DoubtedAnswer[] | null;
 };
@@ -71,11 +79,11 @@ export async function loadAi(now = Date.now()): Promise<AiPage> {
   const db = adb();
   const today = dayKey(now);
   const since = addDayKey(today, 1 - AI_DAYS);
-  const [switches, spent, spoken, answers] = await Promise.all([
+  const [switches, spent, spoken, answers, stop] = await Promise.all([
     readSwitches(),
     db
       .from("ai_spend")
-      .select("day, job, calls, failed, micros")
+      .select("day, job, model, calls, failed, micros")
       .gte("day", since)
       .order("day", { ascending: false })
       .limit(1000),
@@ -84,12 +92,13 @@ export async function loadAi(now = Date.now()): Promise<AiPage> {
       console.error("[admin/ai] doubted answers could not be read:", e.message);
       return null;
     }),
+    stopToday(),
   ]);
   return {
     switches,
     ready: AI_PARTS.filter((p) => hasKey(process.env, p)),
     cost: spent.error ? null : costOfDays((spent.data ?? []) as SpendRow[], today),
-    cap: dailyCap(process.env),
+    stop,
     spoken,
     answers,
   };

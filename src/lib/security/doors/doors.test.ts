@@ -75,7 +75,6 @@ const BY_HAND: Record<string, string> = {
   "src/app/api/tutor/link/[service]/start/route.ts#GET": "one of a list of services",
   "src/app/api/webhooks/cal/route.ts#POST": "Cal.com's signed body",
   "src/app/api/webhooks/clerk/route.ts#POST": "Clerk's signed body",
-  "src/app/api/webhooks/fireflies-transcript/route.ts#POST": "field by field, after its secret",
   "src/app/api/webhooks/slack/route.ts#POST": "Slack's signed body",
   "src/app/api/webhooks/stripe-connect/route.ts#POST": "Stripe's signed body",
   "src/app/api/webhooks/zoom/route.ts#POST": "Zoom's signed body",

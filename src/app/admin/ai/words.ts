@@ -1,6 +1,6 @@
 // What the founder reads about each part of the AI. Pure.
 import type { AiPart } from "@/lib/ai/parts";
-import type { SpendJob } from "@/lib/ai/ledger";
+import type { SpendJob } from "@/lib/ai/spend";
 
 /** As the student's screen names it, where it does. */
 export const PART_NAMES: Record<AiPart, string> = {
@@ -20,11 +20,13 @@ export const PART_DOES: Record<AiPart, string> = {
 
 /** The AI that has no switch here. */
 export const OTHER_JOBS: readonly [SpendJob, string][] = [
+  ["message-check", "Check on chat messages"],
   ["after-hours", "Chat at night"],
   ["site-ask", "Questions on the website"],
   ["contact", "Contact message sorting"],
   ["status", "Session statuses"],
   ["homework", "Homework picks"],
+  ["recap", "Recap drafts"],
   ["message-drafts", "Reply drafts"],
   ["score-report", "Score reports"],
 ];

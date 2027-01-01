@@ -21,6 +21,9 @@
 // anything else in the Worker runs: the copies kept there may hold an answer key, and no visitor
 // may ever be served one, whatever later serves from the cache.
 //
+// It hands the page that checks a score report its PDF engine (src/lib/score-reports/pictures.ts):
+// a Worker may not compile WebAssembly itself, so the file is imported, already compiled, here.
+//
 // Idempotent — if the patch is already applied, it's a no-op.
 //
 // It also fails the build if any source map (*.map) is left under
@@ -28,7 +31,7 @@
 // deletes the browser maps after upload (next.config.mjs).
 // ============================================================
 
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, readdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import { latin1Worker } from "./latin1-worker.mjs";
@@ -114,6 +117,12 @@ const __karmanFetch = (request, env, ctx) => {
 };
 `;
 
+export const PDF_ENGINE = "karman-pdfium.wasm";
+const PDF_FILE = path.resolve(
+    __dirname, "..", "..", "node_modules", "@embedpdf", "pdfium", "dist", "pdfium.wasm"
+);
+const PDF_IMPORT = `import __karmanPdfium from "./${PDF_ENGINE}";\nglobalThis.__karmanPdfium = __karmanPdfium;\n`;
+
 /** worker.js with the front door and the cron handler added; null when its shape is unexpected. */
 export function patchWorkerSource(src) {
     if (src.includes(PATCH_MARKER)) return src;
@@ -165,7 +174,8 @@ async function main() {
         process.exit(1);
     }
 
-    await writeFile(WORKER_PATH, patched, "utf-8");
+    await copyFile(PDF_FILE, path.join(OPEN_NEXT_DIR, PDF_ENGINE));
+    await writeFile(WORKER_PATH, PDF_IMPORT + patched, "utf-8");
     console.log("[patch-cf-worker] injected scheduled handler into " + WORKER_PATH);
 }
 

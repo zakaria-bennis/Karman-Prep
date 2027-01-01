@@ -10,18 +10,26 @@ afterEach(() => {
 });
 
 describe("who writes the remix", () => {
-  it("is Opus until Karman's own AI is chosen, and each needs its own key", () => {
-    const opus = {};
-    const karman = { QUESTION_REMIX_WRITER: "karman" };
+  it("needs the AI's key, and has a known top number a day", () => {
+    expect(remixReady({})).toBe(false);
     expect(remixReady({ ANTHROPIC_API_KEY: "k" })).toBe(true);
-    expect(remixReady(opus)).toBe(false);
-    // Karman's own AI is Claude Sonnet until AI_MODEL_REMIX moves it
-    expect(remixReady({ ...karman, ANTHROPIC_API_KEY: "k" })).toBe(true);
-    const deep = { ...karman, AI_MODEL_REMIX: "deepseek-flash" };
-    expect(remixReady({ ...deep, ANTHROPIC_API_KEY: "k" })).toBe(false);
-    expect(remixReady({ ...deep, DEEPSEEK_API_KEY: "k" })).toBe(true);
-    expect([opus, karman, deep].map(remixesForEveryone)).toEqual([100, 200, 800]);
-    expect(remixesForEveryone({ ...karman, QUESTION_REMIX_MOST: "5" })).toBe(5);
+    expect(remixReady({ DEEPSEEK_API_KEY: "k" })).toBe(false);
+    expect(remixesForEveryone({})).toBe(200);
+    expect(remixesForEveryone({ AI_MODEL_REMIX: "deepseek-flash" })).toBe(800);
+    expect(remixesForEveryone({ QUESTION_REMIX_MOST: "5" })).toBe(5);
+  });
+
+  it("says none could be had when Claude refuses the key, and asks nobody else", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("ANTHROPIC_API_KEY", "k");
+    vi.stubEnv("DEEPSEEK_API_KEY", "k");
+    const call = vi.fn<typeof fetch>(async () => new Response("{}", { status: 401 }));
+    vi.stubGlobal("fetch", call);
+    expect(await askKarman.solve({ text: "What is 3 + 4?" } as never)).toBeNull();
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(String(call.mock.calls[0][0])).toContain("api.anthropic.com");
+    const sent = JSON.parse(String(call.mock.calls[0][1]?.body));
+    expect(sent).toMatchObject({ model: "claude-sonnet-5-6", output_config: { effort: "high" } });
   });
 
   it("shows the solver the question's picture and the form to answer in, and no key", async () => {

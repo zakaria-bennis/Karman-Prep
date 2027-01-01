@@ -2,7 +2,7 @@ import "server-only";
 import type { ReviewOutcome } from "./review-words";
 /*
  * Score reports: who may upload one, keeping the PDF in the private bucket, the check, and what the
- * student and the admin each see. Server only. The rules are rules.ts; the Claude call is check.ts.
+ * student and the admin each see. Server only. The rules are rules.ts; the AI call is check.ts.
  *
  * Two ways in:
  * - the signed-in student, on the Cohort or a Private plan, or after it while its guarantee claim is
@@ -29,7 +29,8 @@ import {
   onPaidPro,
   voidStartOfReport,
 } from "@/lib/pro-guarantee/store";
-import { readReport, SCORE_REPORT_MODEL } from "./check";
+import { modelFor } from "@/lib/ai/host";
+import { readReport } from "./check";
 import {
   fileFlags,
   metadataOf,
@@ -229,7 +230,7 @@ export async function saveReport(input: {
   }
   const row = inserted.data as Row;
 
-  // the check: the file itself (metadata, text, name), then what Claude reads from the page
+  // the check: the file itself (metadata, text, name), then what the AI reads from the page
   const now = new Date();
   const file = fileFlags(facts, {
     firstName: owner.firstName,
@@ -239,7 +240,7 @@ export async function saveReport(input: {
   });
   const read =
     facts.pageCount <= READ_PAGES && (await readsToday(owner, now)) <= READS_A_DAY
-      ? await readReport(bytes, facts)
+      ? await readReport(bytes, facts, [owner.firstName, owner.lastName])
       : null;
   const flags: Flag[] = [
     ...file.flags,
@@ -252,7 +253,7 @@ export async function saveReport(input: {
       : [
           {
             code: "unread",
-            say: "Claude could not read it, so nobody has checked the scores yet.",
+            say: "It could not be read automatically, so nobody has checked the scores yet.",
           },
         ]),
   ];
@@ -269,11 +270,11 @@ export async function saveReport(input: {
       p_read_reading_writing: ok(read?.reading_writing ?? null, 200, 800),
       p_read_math: ok(read?.math ?? null, 200, 800),
       p_read_test_date: date,
-      p_read_name: read?.student_name?.slice(0, 200) ?? null,
+      p_read_name: file.extracted.name?.slice(0, 200) ?? null,
       p_verdict: verdictOf(flags),
       p_flags: flags,
       p_model_note: read?.note.slice(0, 1000) ?? null,
-      p_model: read ? SCORE_REPORT_MODEL : null,
+      p_model: read ? modelFor(process.env, "score-report") : null,
     })
     .single();
   if (checked.error) console.error("[score-report] check not saved:", checked.error.message);

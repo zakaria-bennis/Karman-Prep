@@ -128,7 +128,7 @@ export const STAGE_LABEL: Record<PdfJobStage, string> = {
   done: "Complete",
   // v1 — old daemon (historical)
   pulled: "Downloaded",
-  processing: "Claude processing",
+  processing: "Processing",
   finalizing: "Uploading CSVs",
   ingesting: "Importing into bank",
   // terminal

@@ -24,6 +24,7 @@ import {
   type InsertDirectMessageInput,
 } from "@/lib/supabase/queries/chat";
 import { DANGER_STOPPED } from "@/lib/moderation/danger";
+import { NOT_YET_CHECKED } from "@/lib/moderation/later";
 import { moderateMessage } from "@/lib/moderation/pipeline";
 import { applyConsequence, consequenceOf, getStanding } from "@/lib/chat/standing";
 import { tutorReviews } from "@/lib/chat/pause";
@@ -299,7 +300,7 @@ export async function POST(req: NextRequest) {
     moderation_status: "approved",
     keyword_flagged: false,
     ai_flagged: false,
-    ai_flag_reason: null,
+    ai_flag_reason: outcome.unchecked ? NOT_YET_CHECKED : null,
     rejection_message: null,
     client_msg_id: clientMsgId,
   });

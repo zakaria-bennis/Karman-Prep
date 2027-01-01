@@ -4,6 +4,7 @@
 // says the transcript is ready, or when the tutor opens the status before that; once a session, ever.
 // Nothing is sent from here. Server only.
 import "server-only";
+import { aiReady } from "@/lib/ai/host";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { mayTeach, type TutorCaller } from "./access";
@@ -25,7 +26,7 @@ export async function writeOwnStatus(
   if (!session) return null;
   if (session.written) return session.written;
   if (session.missed) return null;
-  if (!process.env.ANTHROPIC_API_KEY || Date.parse(session.end) > Date.now()) return null;
+  if (!aiReady(process.env, "status") || Date.parse(session.end) > Date.now()) return null;
   const transcript = await ownTranscript(tutor.userId, sessionId);
   if (!transcript) return null;
   const { data } = await db()

@@ -1,8 +1,8 @@
 import "server-only";
 /*
- * The remix written, solved blind and judged by Karman's own AI (src/lib/ai: Claude Sonnet now, DeepSeek
- * later) in place of Claude Opus (claude.ts): the same instructions, forms and checks, for less. Chosen by
- * QUESTION_REMIX_WRITER=karman (settings.ts).
+ * The remix written, solved blind and judged by Karman's own AI (src/lib/ai). Only questions of ours are sent,
+ * and nothing about a student but how hard it should be and the mistake it is for. Tests and
+ * scripts/remix/try.ts pass their own `ask`, so neither calls the API.
  */
 import { z } from "zod";
 import { askJson, type Effort } from "@/lib/ai/ask-json";

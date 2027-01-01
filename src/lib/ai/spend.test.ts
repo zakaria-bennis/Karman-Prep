@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({}) }));
-import { noteClaude, noteSpend, withinCap } from "./ledger";
-import { costOf, dailyCap } from "./spend";
+import { noteSpend, withinCap } from "./ledger";
+import { AI_JOBS, modelFor } from "./host";
+import { costOf, hearCost, sayCost } from "./spend";
 
 describe("what a call costs", () => {
   it("is each kind of token at its own price, in millionths of a dollar", () => {
@@ -11,15 +12,17 @@ describe("what a call costs", () => {
     expect(costOf("claude-sonnet-5-6", { input: 1000, cached: 2000, output: 500 })).toBe(7200);
     expect(costOf("deepseek-flash", { input: 1000, output: 500 })).toBe(900);
   });
+  it("has a price of its own for every model the site asks with no setting", () => {
+    const t = { input: 1000, output: 1000 };
+    for (const job of AI_JOBS)
+      expect(costOf(modelFor({}, job), t)).toBeLessThan(costOf("someone-new", t));
+  });
   it("counts an unknown model as the dearest", () => {
     const t = { input: 10, output: 10 };
     expect(costOf("someone-new", t)).toBe(costOf("claude-opus-5-6", t));
   });
-  it("stops at $20 a day until AI_DAILY_CAP says otherwise", () => {
-    expect(dailyCap({})).toBe(20_000_000);
-    expect(dailyCap({ AI_DAILY_CAP: "2.5" })).toBe(2_500_000);
-    expect(dailyCap({ AI_DAILY_CAP: "0" })).toBe(0);
-    for (const odd of ["lots", "-1", " "]) expect(dailyCap({ AI_DAILY_CAP: odd })).toBe(20_000_000);
+  it("is counted for the voice by the minute heard and the letter said", () => {
+    expect([hearCost(30), sayCost(500)]).toEqual([257, 15_000]);
   });
 });
 
@@ -27,10 +30,11 @@ describe("the day's record", () => {
   const NOW = Date.parse("2026-12-24T18:00:00Z");
   const day = (data: unknown, error: unknown = null) => {
     const eq = vi.fn(async () => ({ data, error }));
-    return { eq, db: () => ({ from: () => ({ select: () => ({ eq }) }) }) as never };
+    const maybeSingle = async () => ({ data: null, error: null });
+    return { eq, db: () => ({ from: () => ({ select: () => ({ eq, maybeSingle }) }) }) as never };
   };
   beforeEach(() => {
-    vi.stubEnv("AI_DAILY_CAP", "1");
+    vi.stubEnv("AI_DAY_LEAST", "1");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
   afterEach(() => vi.unstubAllEnvs());
@@ -65,9 +69,16 @@ describe("the day's record", () => {
       p_tokens_out: 3,
       p_micros: 63,
     });
-    const usage = { input_tokens: 1, output_tokens: 1 };
-    await expect(
-      noteClaude("status", { model: "m", stop_reason: null, usage })
-    ).resolves.toBeUndefined();
+    await noteSpend("tutor", "deepseek-flash", { input: 1000, output: 100 }, "blank", db, NOW);
+    expect(rpc).toHaveBeenLastCalledWith(
+      "add_ai_spend",
+      // counted apart by the model's name, at the model's own price
+      expect.objectContaining({ p_model: "deepseek-flash blank", p_failed: 1, p_micros: 420 })
+    );
+    await noteSpend("voice", "whisper", { input: 0, output: 0 }, true, db, NOW, hearCost(60));
+    expect(rpc).toHaveBeenLastCalledWith(
+      "add_ai_spend",
+      expect.objectContaining({ p_job: "voice", p_micros: 513 })
+    );
   });
 });

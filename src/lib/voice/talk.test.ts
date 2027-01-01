@@ -16,7 +16,10 @@ const m = vi.hoisted(() => ({
   tried: [] as string[],
   down: false,
   on: true,
+  room: true,
+  noteVoice: vi.fn(async () => {}),
 }));
+vi.mock("@/lib/ai/ledger", () => ({ withinCap: async () => m.room, noteVoice: m.noteVoice }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => m.on }));
 vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: vi.fn() }));
@@ -84,6 +87,7 @@ const db = {
 } as unknown as SupabaseClient;
 
 import { sayReply, talk } from "./talk";
+import { HEAR_MODEL, SAY_MODEL } from "./models";
 import { UNANSWERED_A_DAY } from "./settings";
 import { UNANSWERED, dropOldTurns, takeTurn } from "./turns";
 
@@ -126,6 +130,21 @@ describe("a spoken turn", () => {
     expect(await sayReply("s", id, speech)).toBeNull();
     expect(speech.say).toHaveBeenCalledTimes(1);
     expect(rows()[0].reply).toBeNull();
+  });
+
+  it("counts what the hearing and the speaking cost", async () => {
+    const r = await go();
+    expect(m.noteVoice).toHaveBeenLastCalledWith(HEAR_MODEL, expect.any(Number), true);
+    await sayReply("s", r.ok ? r.say! : "", speech);
+    expect(m.noteVoice).toHaveBeenLastCalledWith(SAY_MODEL, expect.any(Number), true);
+  });
+
+  it("hears nothing past the day's spending", async () => {
+    m.room = false;
+    speech.hear.mockClear();
+    expect(await go()).toEqual({ ok: false, why: "off" });
+    expect(speech.hear).not.toHaveBeenCalled();
+    m.room = true;
   });
 
   it("asks nothing and costs no minutes when nobody spoke, or nothing could be heard", async () => {

@@ -8,22 +8,32 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { untypedAdmin } from "@/lib/school/db";
 import { dayKey } from "@/lib/student/streak";
-import { claudeTokens, costOf, dailyCap, type Tokens } from "./spend";
+import { dayStop, type DayStop } from "./day-stop";
+import { BLANK, costOf, type SpendJob, type Tokens } from "./spend";
 
-/** Each part that is counted. The first seven stop at the cap. The rest are only counted: a chat that went
- *  quiet could miss a student in danger, and they have limits of their own or are a person's own click. */
-export type SpendJob =
-  | "tutor"
-  | "session"
-  | "remix"
-  | "work"
-  | "contact"
-  | "status"
-  | "homework"
-  | "after-hours"
-  | "site-ask"
-  | "message-drafts"
-  | "score-report";
+/** What today has cost so far, in millionths of a dollar. Throws when it cannot be read. */
+export async function spentToday(
+  db: () => SupabaseClient = untypedAdmin,
+  now = Date.now()
+): Promise<number> {
+  const { data, error } = await db().from("ai_spend").select("micros").eq("day", dayKey(now));
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { micros: number }[]).reduce((n, r) => n + Number(r.micros), 0);
+}
+
+/** Where today stops, by the last count of active students. It reads one small row and counts nobody, and with
+ *  no count to be read the stop is the lowest. Never throws. */
+export async function stopToday(db: () => SupabaseClient = untypedAdmin): Promise<DayStop> {
+  let students: number | null = null;
+  try {
+    const { data, error } = await db().from("ai_active_students").select("students").maybeSingle();
+    if (error) throw new Error(error.message);
+    students = (data as { students: number | null } | null)?.students ?? null;
+  } catch (error) {
+    console.error("[ai] the active students could not be read:", (error as Error).message);
+  }
+  return dayStop(process.env, students);
+}
 
 /** Whether today still has room. A record that cannot be read is no room: an AI with no cap could run up
  *  the bill. */
@@ -32,11 +42,9 @@ export async function withinCap(
   now = Date.now()
 ): Promise<boolean> {
   try {
-    const { data, error } = await db().from("ai_spend").select("micros").eq("day", dayKey(now));
-    if (error) throw new Error(error.message);
-    const spent = ((data ?? []) as { micros: number }[]).reduce((n, r) => n + Number(r.micros), 0);
-    if (spent < dailyCap(process.env)) return true;
-    console.error("[ai] the day's spending cap is reached");
+    const [spent, stop] = await Promise.all([spentToday(db, now), stopToday(db)]);
+    if (spent < stop.micros) return true;
+    console.error("[ai] the day's stop on spending is reached");
   } catch (error) {
     console.error("[ai] the day's spending could not be read:", (error as Error).message);
   }
@@ -48,20 +56,23 @@ export async function noteSpend(
   job: SpendJob,
   model: string,
   tokens: Tokens,
-  ok: boolean,
+  /** "blank": it failed with nothing but spaces. */
+  ok: boolean | "blank",
   db: () => SupabaseClient = untypedAdmin,
-  now = Date.now()
+  now = Date.now(),
+  /** What it cost, for a model that is not paid by the token (the voice). */
+  micros = costOf(model, tokens)
 ): Promise<void> {
   try {
     const { error } = await db().rpc("add_ai_spend", {
       p_day: dayKey(now),
       p_job: job,
-      p_model: model.slice(0, 80),
-      p_failed: ok ? 0 : 1,
+      p_model: `${model.slice(0, 70)}${ok === "blank" ? BLANK : ""}`,
+      p_failed: ok === true ? 0 : 1,
       p_tokens_in: tokens.input + (tokens.written ?? 0),
       p_tokens_cached: tokens.cached ?? 0,
       p_tokens_out: tokens.output,
-      p_micros: costOf(model, tokens),
+      p_micros: micros,
     });
     if (error) throw new Error(error.message);
   } catch (error) {
@@ -69,11 +80,6 @@ export async function noteSpend(
   }
 }
 
-type ClaudeReply = {
-  model: string;
-  stop_reason: string | null;
-  usage: Parameters<typeof claudeTokens>[0];
-};
-/** The same for a reply from Claude's own library. */
-export const noteClaude = (job: SpendJob, reply: ClaudeReply): Promise<void> =>
-  noteSpend(job, reply.model, claudeTokens(reply.usage), reply.stop_reason === "end_turn");
+/** The same for the voice, which Cloudflare charges by the minute and the letter. */
+export const noteVoice = (model: string, micros: number, ok: boolean): Promise<void> =>
+  noteSpend("voice", model, { input: 0, output: 0 }, ok, untypedAdmin, Date.now(), micros);

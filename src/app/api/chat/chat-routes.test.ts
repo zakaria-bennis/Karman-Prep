@@ -69,6 +69,7 @@ import { GET as me } from "./me/route";
 import { POST as presence } from "./presence/route";
 import { POST as react } from "./react/route";
 import { POST as sendToClass } from "./send/route";
+import { NOT_YET_CHECKED, WAITING } from "@/lib/moderation/later";
 import { pausedForAdmin } from "@/lib/chat/pause";
 import { pausedWords, warningWords } from "@/lib/chat/standing-words";
 import { isStudentInCohort } from "@/lib/supabase/queries/chat";
@@ -182,6 +183,34 @@ describe("a private message held for review", () => {
     t.as = "c_ana";
     expect((await markRead(post({ withClerkId: "c_maya" }))).status).toBe(200);
     expect(t.tables.direct_messages.map((m) => m.read_at !== null)).toEqual([true, false]);
+  });
+});
+
+describe("a message the AI check gave no answer for", () => {
+  const sendAs = (outcome: Record<string, unknown>) => {
+    t.as = "c_maya";
+    t.outcome = outcome;
+    return sendDm(post({ recipientId: "c_ana", content: "how do you set up 14?" }));
+  };
+
+  it("words go out, and are kept as still to be checked; the sender is told nothing of that", async () => {
+    const res = await sendAs({ decision: "approved", unchecked: true });
+    expect(t.tables.direct_messages[0]).toMatchObject({
+      moderation_status: "approved",
+      ai_flag_reason: NOT_YET_CHECKED,
+    });
+    expect(JSON.stringify(await res.json())).not.toContain(NOT_YET_CHECKED);
+    expect(await chatOf("ana", "maya")).toHaveLength(1);
+  });
+
+  it("one that waits is its sender's alone, and says so in the staff's list", async () => {
+    await sendAs({ decision: "approved_with_flag", reason: WAITING });
+    expect(t.tables.direct_messages[0]).toMatchObject({
+      moderation_status: "flagged",
+      ai_flag_reason: WAITING,
+    });
+    expect(await chatOf("maya", "ana")).toMatchObject([{ moderation_status: "flagged" }]);
+    expect(await chatOf("ana", "maya")).toEqual([]);
   });
 });
 

@@ -1,18 +1,15 @@
 /*
- * Who writes the remix, and how many a student may have in a day. Every new one costs money: about 10 to 25 cents each from Claude Opus, an estimated 5 to 13
- * from Claude Sonnet and 1 to 4 from DeepSeek (src/lib/ai runs those two). Opus writes them until QUESTION_REMIX_WRITER=karman, which waits for a
- * trial on real questions: a wrong key does more harm than the money saved. The checks are the same for both.
+ * How many remixes a student may have in a day. Karman's own AI (src/lib/ai) writes each one, solves it blind
+ * and judges it, which costs an estimated 5 to 13 cents. Before students have them it waits for a trial on
+ * real questions: a wrong key does more harm than the money saved.
  */
 import { z } from "zod";
 import { aiReady, modelFor } from "@/lib/ai/host";
 import type { PlanId } from "@/lib/plans/catalog";
 
-export const byKarman = (env: Record<string, string | undefined>): boolean =>
-  env.QUESTION_REMIX_WRITER === "karman";
-
 /** There is a key for whoever writes them. Whether it is on is the founder's switch (src/lib/ai/switches.ts). */
 export const remixReady = (env: Record<string, string | undefined>): boolean =>
-  byKarman(env) ? aiReady(env, "remix") : !!env.ANTHROPIC_API_KEY?.trim();
+  aiReady(env, "remix");
 
 /** New ones a day, a first guess until the founder says: the plans with the full ask bar, and the rest. */
 const FULL = 10;
@@ -24,16 +21,14 @@ export const FAILED_MOST = 3;
 
 /** New ones a day for all students together, so a busy day has a known top price: about $25 whoever writes.
  *  QUESTION_REMIX_MOST changes it. */
-const EVERYONE = { opus: 100, sonnet: 200, deepseek: 800 };
+const EVERYONE = { claude: 200, deepseek: 800 };
 export const remixesForEveryone = (env: Record<string, string | undefined>): number => {
   const said = Number(env.QUESTION_REMIX_MOST);
   return env.QUESTION_REMIX_MOST?.trim() && Number.isInteger(said) && said >= 0
     ? said
-    : !byKarman(env)
-      ? EVERYONE.opus
-      : modelFor(env, "remix").startsWith("claude-")
-        ? EVERYONE.sonnet
-        : EVERYONE.deepseek;
+    : modelFor(env, "remix").startsWith("claude-")
+      ? EVERYONE.claude
+      : EVERYONE.deepseek;
 };
 
 /** Writing one takes a minute or two. One still "making" after this was cut off, and is asked for afresh. */

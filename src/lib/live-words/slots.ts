@@ -64,7 +64,7 @@ const CLAIM_WORDS =
 const CLOSED_SLOTS: Record<string, string> = {
   // the line that asks visitors to keep private things out of the question box
   "13|note|-1|-1":
-    "This line asks visitors to leave out personal details, so it changes through Claude.",
+    "This line asks visitors to leave out personal details, so it changes only in the code.",
 };
 
 /**
@@ -98,22 +98,21 @@ const slotMatches = (pattern: string, slot: Slot) => {
 };
 
 export const REASONS = {
-  legal: "Legal pages change only through Claude.",
-  guarantee:
-    "The guarantee's words change only through Claude, so every one of them stays checked.",
-  claims: "Results and testimonials change only through Claude.",
+  legal: "Legal pages change only in the code.",
+  guarantee: "The guarantee's words change only in the code, so every one of them stays checked.",
+  claims: "Results and testimonials change only in the code.",
   builtOnce:
-    "This page is built once when the site is published, so its words change through Claude.",
-  notInCopy: "These words aren't in the site's word list, so they change through Claude.",
+    "This page is built once when the site is published, so its words change only in the code.",
+  notInCopy: "These words aren't in the site's word list, so they change only in the code.",
   ambiguous:
-    "These words appear in more than one place on this page, so it isn't clear which to change. Ask Claude.",
+    "These words appear in more than one place on this page, so it isn't clear which to change. They change only in the code.",
   sharedSection:
-    "These words are also on a page that is built once, so they change through Claude.",
+    "These words are also on a page that is built once, so they change only in the code.",
   filled:
-    "These words hold a price, a date or a number from the offer, so they change through Claude.",
-  token: "These words fill in a date or a name by themselves, so they change through Claude.",
-  claimWords: "These words make a guarantee or a results claim, so they change through Claude.",
-  site: "The header, menu and footer are on every page, so they change through Claude.",
+    "These words hold a price, a date or a number from the offer, so they change only in the code.",
+  token: "These words fill in a date or a name by themselves, so they change only in the code.",
+  claimWords: "These words make a guarantee or a results claim, so they change only in the code.",
+  site: "The header, menu and footer are on every page, so they change only in the code.",
   outOfDate: "These words changed since the note was made. Look at the page again and retype them.",
   founderOnly:
     "These words say what a plan includes, when, or how much, so only Zakaria can put them live.",
@@ -243,9 +242,9 @@ export function wordsLock(newText: string, written: string, current: string): st
   if (/[·•‧⋅]/.test(t)) return "No middle dots.";
   if (/[<>{}|$\\`\u0000-\u001f\u007f]| = /.test(t))
     return "Plain words only: no < > { } | $ or = signs.";
-  if (/\d/.test(t)) return "Numbers change through Claude, so every figure stays checked.";
+  if (/\d/.test(t)) return "Numbers change only in the code, so every figure stays checked.";
   if (CLAIM_WORDS.test(t))
-    return 'Words about the guarantee, refunds, prices or results, and the word "official", change through Claude.';
+    return 'Words about the guarantee, refunds, prices or results, and the word "official", change only in the code.';
   return null;
 }
 

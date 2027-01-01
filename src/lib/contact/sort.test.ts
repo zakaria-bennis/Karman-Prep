@@ -10,36 +10,20 @@ vi.mock("@/lib/ai/ledger", () => m);
 import { pairs, section } from "@/lib/marketing/site-copy";
 import { DESKS, SUBJECTS, sortMessage } from "./sort";
 
-/** Claude's streamed reply, as its library reads it. */
-const says = (text: string, stop_reason = "end_turn") => {
-  const usage = { input_tokens: 500, output_tokens: 1 };
-  const message = { id: "m", type: "message", role: "assistant", model: "claude-haiku-5-5" };
-  const events = [
-    {
-      type: "message_start",
-      message: { ...message, content: [], stop_reason: null, stop_sequence: null, usage },
-    },
-    { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
-    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
-    { type: "content_block_stop", index: 0 },
-    {
-      type: "message_delta",
-      delta: { stop_reason, stop_sequence: null },
-      usage: { output_tokens: 12 },
-    },
-    { type: "message_stop" },
-  ];
-  return new Response(
-    events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""),
-    { headers: { "content-type": "text/event-stream" } }
+/** The model's reply, as it comes. */
+const says = (content: string, finish_reason = "stop") =>
+  new Response(
+    JSON.stringify({
+      choices: [{ message: { content }, finish_reason }],
+      usage: { prompt_tokens: 500, completion_tokens: 12 },
+    })
   );
-};
 const log = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
   m.withinCap.mockReset().mockResolvedValue(true);
-  vi.stubEnv("ANTHROPIC_API_KEY", "a");
+  vi.stubEnv("DEEPSEEK_API_KEY", "d");
   vi.stubEnv("AI_MODEL", "");
   vi.stubEnv("AI_MODEL_CONTACT", "");
   vi.spyOn(console, "error").mockImplementation(log);
@@ -58,20 +42,21 @@ describe("sorting a message", () => {
     expect(await sortMessage("Hello", async () => says(JSON.stringify({ subject })))).toBe(subject);
   });
 
-  it("asks the cheapest model, with the message alone, and counts what it cost", async () => {
-    vi.stubEnv("AI_MODEL", "deepseek-flash");
+  it("sends the message alone, with no address or number in it, and counts what it cost", async () => {
     const call = vi.fn<typeof fetch>(async () => says('{"subject":"payments"}'));
-    await sortMessage("I was charged twice", call);
+    await sortMessage("I was charged twice. Call 555-123-4567 or mail me@home.test", call);
     const sent = JSON.parse(String(call.mock.calls[0][1]?.body));
-    expect(sent.model).toBe("claude-haiku-5-5");
-    expect(sent.messages).toEqual([
-      { role: "user", content: "<message>\nI was charged twice\n</message>" },
+    expect(sent).toMatchObject({ model: "deepseek-flash", reasoning_effort: "none" });
+    expect(sent.messages.slice(1)).toEqual([
+      {
+        role: "user",
+        content:
+          "<message>\nI was charged twice. Call [number] or mail [email]\n</message>\n\n(Answer with the one JSON object described above.)",
+      },
     ]);
-    // Haiku has no model to fall back to, so none is asked for
-    expect(sent).not.toHaveProperty("fallbacks");
     expect(m.noteSpend).toHaveBeenCalledWith(
       "contact",
-      "claude-haiku-5-5",
+      "deepseek-flash",
       expect.objectContaining({ input: 500, output: 12 }),
       true
     );
@@ -92,7 +77,7 @@ describe("sorting a message", () => {
 
   it("is anything when the AI refuses, breaks, has no key, or is past the day's cap", async () => {
     const good = vi.fn<typeof fetch>(async () => says('{"subject":"payments"}'));
-    expect(await sortMessage("Hi", async () => says("", "refusal"))).toBe("anything");
+    expect(await sortMessage("Hi", async () => says("", "content_filter"))).toBe("anything");
     expect(await sortMessage("Hi", async () => new Response("{}", { status: 500 }))).toBe(
       "anything"
     );
@@ -101,7 +86,7 @@ describe("sorting a message", () => {
     expect(await sortMessage("Hi", good)).toBe("anything");
     m.withinCap.mockRejectedValueOnce(new Error("database down"));
     expect(await sortMessage("Hi", good)).toBe("anything");
-    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("DEEPSEEK_API_KEY", "");
     expect(await sortMessage("Hi", good)).toBe("anything");
     expect(good).not.toHaveBeenCalled();
   });

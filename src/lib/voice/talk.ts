@@ -3,12 +3,16 @@ import "server-only";
  * One spoken turn: the student's words are written out and asked as if they had typed them (the ask bar's
  * own checks, limits and memory: question-ask/ask.ts), and the reply waits to be read out.
  */
+import { later } from "@/lib/ai/later";
+import { noteVoice, withinCap } from "@/lib/ai/ledger";
+import { hearCost, sayCost } from "@/lib/ai/spend";
 import { aiOn } from "@/lib/ai/switches";
 import { getPlan } from "@/lib/plans";
 import { askAboutQuestion, type AskResult } from "@/lib/question-ask/ask";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { MAX_ASK, type AskInput } from "@/lib/question-ask/model";
 import { speech, type Speech } from "./cloudflare";
+import { HEAR_MODEL, SAY_MODEL } from "./models";
 import {
   UNANSWERED_A_DAY,
   aloud,
@@ -43,6 +47,8 @@ export async function talk(
   deps: { speech?: Speech; ask?: typeof askAboutQuestion } = {}
 ): Promise<TalkResult> {
   if (!(await aiOn("voice", studentId))) return { ok: false, why: "off" };
+  // past the day's spending nothing would be answered, so nothing is heard either
+  if (!(await withinCap())) return { ok: false, why: "off" };
   const { speech: s = speech, ask = askAboutQuestion } = deps;
   // a plan that could not be read counts as Free
   const plan = await getPlan(studentId)
@@ -58,7 +64,9 @@ export async function talk(
     return { ok: false, why: "error" };
   }
 
-  const heard = (await s.hear(sound.wav))?.slice(0, MAX_ASK) ?? null;
+  const words = await s.hear(sound.wav);
+  later(noteVoice(HEAR_MODEL, hearCost(sound.seconds), words !== null));
+  const heard = words?.slice(0, MAX_ASK) ?? null;
   if (heard === null || NOTHING.test(heard)) {
     await turn.unanswered();
     return { ok: false, why: heard === null ? "error" : "quiet" };
@@ -82,5 +90,9 @@ export async function sayReply(
 ): Promise<ReadableStream | null> {
   if (!(await aiOn("voice", studentId))) return null;
   const reply = await takeReply(studentId, id);
-  return reply ? s.say(aloud(reply)) : null;
+  if (!reply) return null;
+  const said = aloud(reply);
+  const sound = await s.say(said);
+  later(noteVoice(SAY_MODEL, sound ? sayCost(said.length) : 0, sound !== null));
+  return sound;
 }

@@ -18,8 +18,8 @@ const msg = (over: Partial<FamilyMessage>): FamilyMessage => ({
 describe("message assistant model", () => {
   it("is on only with the flag and a key", () => {
     expect(assistantEnabled({ MESSAGE_ASSISTANT: "on" })).toBe(false);
-    expect(assistantEnabled({ ANTHROPIC_API_KEY: "k" })).toBe(false);
-    expect(assistantEnabled({ MESSAGE_ASSISTANT: "on", ANTHROPIC_API_KEY: "k" })).toBe(true);
+    expect(assistantEnabled({ DEEPSEEK_API_KEY: "k" })).toBe(false);
+    expect(assistantEnabled({ MESSAGE_ASSISTANT: "on", DEEPSEEK_API_KEY: "k" })).toBe(true);
   });
 
   it("keeps a family's words inside their message, so they can't close it early", () => {

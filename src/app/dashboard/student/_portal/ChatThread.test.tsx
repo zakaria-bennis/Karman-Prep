@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/portal/sittings-actions", () => ({}));
+import { WAITING } from "@/lib/moderation/later";
 import ChatThread from "./ChatThread";
 import { chat, meet, type Msg, type Thread } from "./chatStore";
 
@@ -25,6 +26,34 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = () => {};
 });
 afterEach(() => vi.restoreAllMocks());
+
+it("a message of their own that waits says so, under itself, and the next says Delivered", () => {
+  const mine = (id: string, over: Partial<Msg>): Msg => ({
+    id,
+    from: "me",
+    at: Date.now(),
+    text: id,
+    reactions: {},
+    state: "sent",
+    ...over,
+  });
+  const msgs = [mine("the photo", { note: WAITING }), mine("the words", {})];
+  render(
+    <ChatThread
+      thread={{ ...thread, msgs }}
+      presence="online"
+      paused={false}
+      live
+      ready
+      peer="Classmate"
+    />
+  );
+  expect(screen.getAllByText(/Waiting to be checked|Delivered/).map((p) => p.textContent)).toEqual([
+    "Waiting to be checked",
+    "Delivered",
+  ]);
+  cleanup();
+});
 
 describe("a paused student's chats", () => {
   const paused = (over: Partial<Thread>, tutorReviews = true) =>

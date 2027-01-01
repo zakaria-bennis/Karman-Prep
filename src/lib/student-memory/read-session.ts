@@ -41,16 +41,17 @@ type Row = {
 type Name = { id: string; first_name: string | null; last_name: string | null };
 
 export type ReadTranscript = (text: string) => Promise<SessionRead | null>;
-const read: ReadTranscript = (text) =>
-  askJson({
-    job: "session",
-    schema: sessionRead,
-    shape: SESSION_SHAPE,
-    system: [SESSION_SYSTEM],
-    messages: [{ role: "user", content: `<transcript>\n${text}\n</transcript>` }],
-    maxTokens: 12_000,
-    timeoutMs: 120_000,
-  });
+/** What is asked about one transcript, with its names already out. */
+export const sessionCall = (text: string) => ({
+  job: "session" as const,
+  schema: sessionRead,
+  shape: SESSION_SHAPE,
+  system: [SESSION_SYSTEM],
+  messages: [{ role: "user" as const, content: `<transcript>\n${text}\n</transcript>` }],
+  maxTokens: 16_000,
+  timeoutMs: 120_000,
+});
+const read: ReadTranscript = (text) => askJson(sessionCall(text));
 
 async function roomOf(db: SupabaseClient, row: Row): Promise<Room | null> {
   let ids = row.student_user_id ? [row.student_user_id] : [];
