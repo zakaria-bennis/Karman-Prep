@@ -5,6 +5,7 @@
  */
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withEnds } from "@/lib/attendance/ended";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   WORKSHOPS_SHOWN,
@@ -205,7 +206,12 @@ export async function loadCalendar(
       seatUnread = e;
       return false;
     }));
-  const bookingRows = allBookings.filter((b) => classOpen || b.plan_tier !== CLASS_BOOKING);
+  // one its tutor has ended is over from then, as on Schedule
+  const bookingRows = await withEnds(
+    loose,
+    allBookings.filter((b) => classOpen || b.plan_tier !== CLASS_BOOKING),
+    nowMs
+  );
   const classRows = (classes.data ?? []) as ClassRow[];
   const workshopRows = upcoming.error ? [] : ((upcoming.data ?? []) as WorkshopRow[]);
   if (upcoming.error) console.warn("[student calendar] workshops unavailable");
