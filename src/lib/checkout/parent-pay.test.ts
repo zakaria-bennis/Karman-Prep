@@ -269,7 +269,9 @@ it("sells nothing from a student's link while their school's time runs, or when 
     metadata: { userId: OWEN.clerkId },
   });
   stripe.portal.mockResolvedValue("https://billing.stripe.com/x");
-  expect(await payerPortalUrl(token, "cs_1")).toBe("https://billing.stripe.com/x");
+  expect(await payerPortalUrl(token, "cs_1", { key: keyOf("cs_1") })).toBe(
+    "https://billing.stripe.com/x"
+  );
   // the school's time is over
   db.hidden = async () => new Set();
   expect(await startParentPay(token, "month", SITE)).toMatchObject({ ok: true });
