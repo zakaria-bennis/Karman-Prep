@@ -117,8 +117,9 @@ export default function Homework({
   const failed = !!real?.failed;
   const homeName = data?.plan === "cohort" ? "Homework" : "Today";
   const matching = data?.placementPending ?? false;
+  const madeUp = planned ? planWeekOf : weekOf;
   const weekFor = (w: number) =>
-    real ? realWeek(w, real, today) : planned ? planWeekOf(w, today) : weekOf(w, today);
+    real ? realWeek(w, real, today, data?.workshops) : madeUp(w, today);
   const weekNow = real?.weekNow ?? WEEK_NOW;
   const weeks = real ? real.weeks : WEEKS;
   /** The weeks gone by that can be stepped back to; none before week 1 has come. */
@@ -365,7 +366,7 @@ export default function Homework({
       : addDays(today, ((6 - today.getDay() + 6) % 7) + 1)
     : undefined;
   // the next class from now, whatever day is being looked at
-  const next = nextLesson([...weekFor(0), ...weekFor(1)], now);
+  const next = nextLesson(Array.from({ length: 9 }, (_, w) => weekFor(w)).flat(), now);
   // what today asks for next is made ready while the student is still looking at the list
   useWarm(
     real

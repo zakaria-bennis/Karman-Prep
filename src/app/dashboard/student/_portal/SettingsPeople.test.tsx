@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   redeem: vi.fn(),
   whose: vi.fn(),
   link: { code: "" },
+  student: { planId: "pro" } as { planId: string; schedule?: { tutor: { name: string } } },
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
@@ -35,8 +36,7 @@ vi.mock("@/lib/portal/settings-actions", () => ({
 vi.mock("@/lib/portal/access-code-actions", () => ({ actionRedeemAccessCode: vi.fn() }));
 vi.mock("./SchoolClass", () => ({ SchoolClass: () => null }));
 vi.mock("./portalData", () => {
-  const student = { planId: "pro" };
-  return { usePortalData: () => student };
+  return { usePortalData: () => m.student };
 });
 
 import { People } from "./SettingsPeople";
@@ -64,6 +64,14 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
+
+it("a Private student's own tutor is named above the box for a code", async () => {
+  m.student = { planId: "private-10", schedule: { tutor: { name: "Maria O." } } };
+  show({ state: "none" }, true);
+  expect(await screen.findByText("Maria O.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Tutor code")).toBeInTheDocument();
+  m.student = { planId: "pro" };
+});
 
 describe("leaving a tutor's group", () => {
   const leave = async () => {

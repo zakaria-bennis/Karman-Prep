@@ -14,7 +14,10 @@ vi.mock("./useFreshPage", () => ({ useFreshPage: () => fresh }));
 import { ClassButton } from "./HomeworkBuddy";
 import { lessonLines, nextLesson, realWeek, type HomeworkDay } from "./homeworkData";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  fresh.mockClear();
+});
 const at = new Date(2027, 0, 2, 10).getTime();
 const day = (from: number) =>
   ({
@@ -36,9 +39,45 @@ it("days before, it is the next session and when it opens: nothing to join, and 
 
 it("at its time it is joined", () => {
   clock.now = at;
-  const { container } = render(<ClassButton day={day(0)} />);
+  const { container } = render(
+    <ClassButton day={{ ...day(0), classJoin: "https://zoom.us/j/1" }} />
+  );
   expect(screen.getByRole("button")).toHaveAccessibleName("Join session, 10:00 AM");
   expect(container.querySelector('path[d^="M5 12h13"]')).not.toBeNull();
+});
+
+it("a week away it is named with its date, so a Friday's next one is not read as today's", () => {
+  clock.now = at - 7 * 86_400_000;
+  render(<ClassButton day={day(7)} />);
+  expect(screen.getByRole("button")).toHaveAccessibleName(
+    /^Next session, Saturday, Jan 2, 10:00 AM/
+  );
+  expect(screen.getByRole("button")).toHaveTextContent("Saturday, Jan 2, 10:00 AM");
+});
+
+it("with no Zoom link it never says Join now: the reason stays, and a press looks again", () => {
+  clock.now = at;
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const { container } = render(<ClassButton day={day(0)} />);
+  const button = screen.getByRole("button");
+  expect(button).toHaveAccessibleName("No Zoom link yet, session at 10:00 AM. Look again");
+  expect(button).toHaveTextContent("No Zoom link yet");
+  expect(container.querySelector('path[d^="M5 12h13"]')).toBeNull();
+  fireEvent.click(button);
+  expect(fresh).toHaveBeenCalledTimes(1);
+  expect(button).toHaveTextContent("Ask your tutor for it");
+  expect(open).not.toHaveBeenCalled();
+  open.mockRestore();
+});
+
+it("a workshop they signed up for stands on its day; one they did not, does not", () => {
+  const start = (hour: number) => new Date(2027, 0, 1, hour).toISOString();
+  const days = realWeek(0, { work: [], classes: [] }, new Date(2027, 0, 1), [
+    { start: start(17), saved: true },
+    { start: start(19), saved: false },
+  ]);
+  expect(lessonLines(days[5])).toEqual(["Workshop at 5:00 PM"]);
+  expect(days.filter((d) => d.workshops)).toHaveLength(1);
 });
 
 it("back on the page while it is live, the page is read again: its tutor may have ended it", () => {

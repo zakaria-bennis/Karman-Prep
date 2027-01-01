@@ -290,7 +290,8 @@ function CodeBox({
 }
 
 function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () => void }) {
-  const real = usePortalData() !== null;
+  const data = usePortalData();
+  const real = data !== null;
   const asked = useSearchParams().get("code") ?? "";
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
@@ -457,6 +458,10 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
             </button>
           </div>
         </>
+      )}
+      {/* a Private student has one from Karman: an empty "Tutor code" alone read as if they had none */}
+      {data?.schedule?.tutor && (
+        <Row name={data.schedule.tutor.name} note="A code adds a tutor outside Karman." />
       )}
       {enter}
       {said && <Say tone={said.tone}>{said.text}</Say>}

@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { animalIn } from "@/components/portal/animals/AnimalArt";
 import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
-import { CLASS, beginsAt, doorShuts, endsAt, type HomeworkDay } from "./homeworkData";
+import { CLASS, beginsAt, doorShuts, endsAt, lessonDay, type HomeworkDay } from "./homeworkData";
 import { useFreshPage } from "./useFreshPage";
 import { calm, cut, two, useClock } from "./homeworkMotion";
 import styles from "./homework.module.css";
@@ -241,6 +241,8 @@ const chalk = (root: Element | null) => {
   return () => tl.kill();
 };
 
+const NO_LINK = "No Zoom link yet";
+
 export function ClassButton({ day }: { day: HomeworkDay }) {
   const now = useClock();
   const ref = useRef<HTMLButtonElement>(null);
@@ -282,8 +284,10 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
       // days before, it cannot be joined yet: a screen reader is told what it is and when it opens
       aria-label={
         live
-          ? `Join ${word}, ${day.class}`
-          : `Next ${word}, ${day.from === 0 ? "today" : day.date.toLocaleDateString("en-US", { weekday: "long" })}, ${day.class}. Opens ${CLASS.early} min before.`
+          ? link
+            ? `Join ${word}, ${day.class}`
+            : `${NO_LINK}, ${word} at ${day.class}. Look again`
+          : `Next ${word}, ${day.from === 0 ? "today" : lessonDay(day)}, ${day.class}. Opens ${CLASS.early} min before.`
       }
       onPointerEnter={() =>
         !calm() &&
@@ -293,11 +297,12 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
           { rotate: 0, duration: 0.8, ease: "elastic.out(1, 0.3)" }
         )
       }
-      // pressing it opens the class's Zoom room once the door is open; before then, or with no link
-      // yet, it says so plainly and opens nothing
+      // pressing it opens the class's Zoom room once the door is open; before then it says so plainly and opens
+      // nothing. With no link yet it never says "Join now": a press looks for the link again
       onClick={() => {
         if (live && link) window.open(link, "_blank", "noopener,noreferrer");
         setGoing(!live ? "early" : link ? "open" : "none");
+        if (live && !link) fresh();
         if (!calm())
           gsap.fromTo(
             ref.current,
@@ -314,24 +319,25 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
             : `${day.session ? "Session" : "Class"} ${now < beginsAt(day) ? "starts soon" : now < endsAt(day) ? "is live" : "may still be on"}`}
         </small>
         <b>
-          {day.from === 0 ? "Today" : day.date.toLocaleDateString("en-US", { weekday: "long" })},{" "}
-          <span>{day.class}</span>
+          {lessonDay(day)}, <span>{day.class}</span>
         </b>
         {/* read out when a press says something, never every second of the count */}
         <em aria-live={going ? "polite" : "off"} suppressHydrationWarning>
           {going === "open"
             ? "Opening Zoom"
             : going === "none"
-              ? "Link not ready yet"
+              ? "Ask your tutor for it"
               : going === "early"
                 ? `Opens ${CLASS.early} min before`
                 : live
-                  ? "Join now"
+                  ? link
+                    ? "Join now"
+                    : NO_LINK
                   : `Opens in ${countdown(beginsAt(day) - CLASS.early * MIN - now)}`}
         </em>
       </span>
       {/* the arrow says that a press leads somewhere, which it does once the door is open */}
-      {live && (
+      {live && link && (
         <svg
           className={styles.joinArrow}
           viewBox="0 0 24 24"

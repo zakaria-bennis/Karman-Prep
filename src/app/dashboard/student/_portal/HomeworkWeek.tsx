@@ -29,7 +29,12 @@ export function WeekDays({
               {l.session ? "Session" : "Class"} <b>{l.class}</b>
             </p>
           ))}
-          {!d.class && !d.work.some((work) => !work.waits) && (
+          {d.workshops?.map((time) => (
+            <p key={`w${time}`} className={styles.colClass}>
+              Workshop <b>{time}</b>
+            </p>
+          ))}
+          {!d.class && !d.workshops && !d.work.some((work) => !work.waits) && (
             <span className="sr-only">Nothing due</span>
           )}
           <ul className={styles.list}>
