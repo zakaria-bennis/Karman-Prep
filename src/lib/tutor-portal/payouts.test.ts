@@ -73,8 +73,13 @@ it("says what the sessions under it say", async () => {
     unknown: "sending",
   });
   // the session rows on the same page
-  for (const s of sessions.slice(0, 2))
-    expect(payStateOf({ ...s, pay_approved_at: null, pay_held_at: null }, false)).toBe("sending");
+  const pay = (s: { payout_status: string }) => ({
+    ...s,
+    status: "completed",
+    pay_approved_at: null,
+    pay_held_at: null,
+  });
+  for (const s of sessions.slice(0, 2)) expect(payStateOf(pay(s), false)).toBe("sending");
 });
 
 it("keeps one Stripe never answered for on its way, until the bank sends it back", async () => {
