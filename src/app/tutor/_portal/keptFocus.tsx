@@ -108,7 +108,8 @@ export function useKeptFocus() {
     };
     const isOpenBox = (x: Element) => x.isConnected && x.matches("[role='dialog']");
     shell.addEventListener("focusin", seen);
-    shell.addEventListener("focusout", leaves as EventListener);
+    // before the page hears it, and closes anything
+    shell.addEventListener("focusout", leaves as EventListener, true);
     shell.addEventListener("pointerdown", pressed);
     const watch = new MutationObserver(look);
     watch.observe(shell, {
@@ -120,7 +121,7 @@ export function useKeptFocus() {
     return () => {
       window.clearTimeout(between);
       shell.removeEventListener("focusin", seen);
-      shell.removeEventListener("focusout", leaves as EventListener);
+      shell.removeEventListener("focusout", leaves as EventListener, true);
       shell.removeEventListener("pointerdown", pressed);
       watch.disconnect();
     };
