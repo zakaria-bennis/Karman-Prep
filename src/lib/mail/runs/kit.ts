@@ -5,6 +5,7 @@ import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
 import { localMinutes } from "@/lib/parent/daily-email-schedule";
 import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import { atOnce } from "../at-once";
 import type { Mail } from "../mail";
 import type { Post } from "../post";
 
@@ -67,20 +68,6 @@ export async function pages<T>(
 
 export const slices = <T>(all: readonly T[], n = 150): T[][] =>
   Array.from({ length: Math.ceil(all.length / n) }, (_, i) => all.slice(i * n, (i + 1) * n));
-
-/** Does this for each one, a few at a time. */
-export async function atOnce<T>(
-  all: readonly T[],
-  most: number,
-  work: (one: T) => Promise<void>
-): Promise<void> {
-  const left = all.values();
-  await Promise.all(
-    Array.from({ length: Math.min(most, all.length) }, async () => {
-      for (const one of left) await work(one);
-    })
-  );
-}
 
 /** Every row about any of these ids, however many: a hundred ids to a read, as an address only holds so many.
  *  The read must have a fixed order. */

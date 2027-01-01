@@ -3,8 +3,9 @@
  * (cron.ts has the real ones). A student is claimed for the day before anything is built, so two runs at
  * once cannot write to them twice, and a day with nothing to say is not looked at again.
  */
+import { atOnce } from "@/lib/mail/at-once";
 import type { NoEmail, StudentEmail } from "./model";
-import { BATCH, isStudentTime, studentEmailOn } from "./schedule";
+import { AT_ONCE, BATCH, LIMIT_MS, isStudentTime, studentEmailOn } from "./schedule";
 
 export interface EmailStudent {
   userId: string;
@@ -39,20 +40,22 @@ export async function runStudentEmails(
   const due = (await deps.waiting(now))
     .filter((s) => s.email && isStudentTime(now, s.timeZone))
     .slice(0, BATCH);
-  for (const student of due) {
+  const until = Date.now() + LIMIT_MS;
+  await atOnce(due, AT_ONCE, async (student) => {
+    if (Date.now() > until) return;
     try {
-      if (!(await deps.claim(student, now))) continue;
+      if (!(await deps.claim(student, now))) return;
     } catch (error) {
       result.failed += 1;
       deps.log("[student-email] could not claim", { error: String(error) });
-      continue;
+      return;
     }
     try {
       const email = await deps.read(student, now);
       if (typeof email === "string") {
         await deps.mark(student, now, "skipped");
         result.skipped += 1;
-        continue;
+        return;
       }
       await deps.send(student, email);
       result.sent += 1;
@@ -62,7 +65,7 @@ export async function runStudentEmails(
       deps.log("[student-email] failed", { error: String(error) });
       await deps.mark(student, now, "failed").catch(() => undefined);
     }
-  }
+  });
   // counts only: no names, addresses or work in the log
   if (due.length) deps.log("[student-email] run", { ...result });
   return result;

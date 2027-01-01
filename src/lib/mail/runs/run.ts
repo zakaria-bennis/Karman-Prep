@@ -4,6 +4,7 @@ import "server-only";
  * sends to those not written to yet, in turns; while more wait than one run sends, it goes on two minutes later. An email that is off is not read for at all. Never throws. The ones about a
  * payment or a role go out at that moment instead (post.ts, postNow).
  */
+import { atOnce } from "../at-once";
 import { keyOf, mailsOn, markSaid, post } from "../post";
 import { isStopped } from "../stops";
 import { untypedAdmin } from "@/lib/school/db";
@@ -11,7 +12,6 @@ import { SWITCHED, type MailId } from "../switches";
 import {
   DAY,
   ago,
-  atOnce,
   later,
   rowsOf,
   type Due,

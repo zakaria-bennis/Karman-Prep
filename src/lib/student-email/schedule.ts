@@ -7,8 +7,11 @@ import { localMinutes } from "@/lib/parent/daily-email-schedule";
 
 export const SEND_AT = 16 * 60;
 const WINDOW = 2 * 60;
-/** Each one reads a whole portal, so a run takes only this many. */
-export const BATCH = 8;
+/** Each one reads a whole portal, so a run takes only this many, a few at once, and starts no more after this long.
+ *  Sixty runs fit in the window: 5,000 students in one time zone, when a portal takes under a second to read. */
+export const BATCH = 85;
+export const AT_ONCE = 5;
+export const LIMIT_MS = 15_000;
 
 export function isStudentTime(now: Date, zone: string | null): boolean {
   const local = localMinutes(now, zone ?? "");

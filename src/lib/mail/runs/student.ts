@@ -432,12 +432,18 @@ export const sundayEvening = (now: Date, zone: string | null) =>
 
 /** Whether anyone of ours has Sunday evening now, asked before all the week's practice is read. */
 export async function sundaySomewhere({ db, now }: Run): Promise<boolean> {
-  if (["America/New_York", "America/Chicago"].some((z) => sundayEvening(now, z))) return true;
-  const zones = Intl.supportedValuesOf("timeZone").filter((z) => sundayEvening(now, z));
-  return (
-    zones.length > 0 &&
-    (await rows(db.from("users").select("id").in("time_zone", zones).limit(1))).length > 0
+  const here = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles"];
+  if (here.some((z) => sundayEvening(now, z))) return true;
+  const away = await pages<{ time_zone: string }>((from, to) =>
+    db
+      .from("users")
+      .select("time_zone")
+      .not("time_zone", "is", null)
+      .not("time_zone", "in", `(${here.join(",")})`)
+      .order("id")
+      .range(from, to)
   );
+  return [...new Set(away.map((u) => u.time_zone))].some((z) => sundayEvening(now, z));
 }
 
 export const week: LateReader = async (run) => {
