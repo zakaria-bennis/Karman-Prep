@@ -10,16 +10,16 @@ import { SCORE_REPORT } from "./copy";
 import { correctionSchema, type ReportForStudent } from "./rules";
 import { correctReport, ownerOfReport, reviewReport, type ReviewOutcome } from "./store";
 
+const CHECK = "Check the scores: the two sections add up to the total.";
+const NOT_SAVED = "That didn't save. Try again in a moment.";
+
 export async function actionCorrectReport(
   input: unknown
 ): Promise<{ ok: true; report: ReportForStudent } | { ok: false; error: string }> {
   const parsed = correctionSchema.safeParse(input);
   if (!parsed.success) {
-    const ahead = parsed.error.issues.find((i) => i.path[0] === "testDate" && i.code === "custom");
-    return {
-      ok: false,
-      error: ahead?.message ?? "Check the scores: the two sections add up to the total.",
-    };
+    const scores = parsed.error.issues.some((i) => i.path[0] !== "testDate");
+    return { ok: false, error: scores ? CHECK : NOT_SAVED };
   }
   const who = await ownerOfReport(parsed.data.id, parsed.data.seat);
   if (!who.ok) return { ok: false, error: "Sign in again to make changes." };
@@ -30,7 +30,7 @@ export async function actionCorrectReport(
   if (saved.student) return { ok: false, error: SCORE_REPORT.upload.signIn.change };
   if (saved.refused)
     return { ok: false, error: "Score reports are for Cohort, Private and Pro students." };
-  return { ok: false, error: "That didn't save. Try again in a moment." };
+  return { ok: false, error: NOT_SAVED };
 }
 
 const reviewSchema = z

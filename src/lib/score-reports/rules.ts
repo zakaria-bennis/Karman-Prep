@@ -185,10 +185,8 @@ export const correctionSchema = z
     message: "The two sections add up to the total.",
     path: ["total"],
   })
-  .refine((c) => c.testDate <= centralDay(), {
-    message: "The test date can't be in the future.",
-    path: ["testDate"],
-  });
+  // a test that has not happened has no scores
+  .refine((c) => c.testDate <= centralDay(), { path: ["testDate"] });
 export type Correction = z.infer<typeof correctionSchema>;
 
 /** What the student is shown: never the verdict, the flags or the model's note. */

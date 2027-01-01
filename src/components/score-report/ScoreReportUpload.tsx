@@ -7,6 +7,7 @@
 // Used on the seat's own page (RegistrationFlight, with the seat's link) and in the portal (Entry,
 // Settings). Words: lib/score-reports/copy.ts. Styles: upload.module.css, frosted glass on glass.
 import { useState, useTransition } from "react";
+import { centralDay } from "@/lib/dates/test-day";
 import { actionCorrectReport } from "@/lib/score-reports/actions";
 import { SCORE_REPORT } from "@/lib/score-reports/copy";
 import type { ReportForStudent, ReportKind } from "@/lib/score-reports/rules";
@@ -255,7 +256,12 @@ function Fix({
       </p>
       <label>
         <span>{W.fields.date}</span>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <input
+          type="date"
+          max={centralDay()}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
       </label>
       {bad ? (
         <p className={styles.problem} role="alert">
