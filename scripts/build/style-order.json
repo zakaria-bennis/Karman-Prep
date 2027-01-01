@@ -490,7 +490,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "padding"
       ]
     },
     {
@@ -552,7 +553,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "padding"
       ],
       "not": [
         "/learn/exam/[form]",
@@ -589,7 +591,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "padding"
       ],
       "not": [
         "/learn/exam/[form]",
@@ -625,7 +628,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "padding"
       ],
       "not": [
         "/learn/exam/[form]",
@@ -657,7 +661,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "padding"
       ]
     },
     {
@@ -667,7 +672,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "padding"
       ]
     },
     {
@@ -677,7 +683,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "padding"
       ]
     },
     {
@@ -829,7 +836,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "padding"
       ]
     },
     {
@@ -922,7 +930,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "padding"
       ]
     },
     {
@@ -1337,7 +1346,8 @@
         "padding-top",
         "padding-right",
         "padding-bottom",
-        "padding-left"
+        "padding-left",
+        "padding"
       ],
       "not": [
         "/dashboard/parent",
@@ -1452,47 +1462,6 @@
       ]
     },
     {
-      "wins": ".c-xWVW_frame .c-xWVW_onSky",
-      "loses": ".-yBe-a_quiet.-yBe-a_quiet",
-      "props": [
-        "line-height",
-        "background-color",
-        "background-image",
-        "background-position-x",
-        "background-position-y",
-        "background-size",
-        "background-repeat",
-        "background-attachment",
-        "background-origin",
-        "background-clip",
-        "box-shadow"
-      ],
-      "only": [
-        "school"
-      ]
-    },
-    {
-      "wins": "@(max-width:719px) .c-xWVW_frame .c-xWVW_gear",
-      "loses": ".-yBe-a_quiet.-yBe-a_quiet",
-      "props": [
-        "padding-right",
-        "padding-left"
-      ],
-      "only": [
-        "school"
-      ]
-    },
-    {
-      "wins": ".c-xWVW_gear svg",
-      "loses": ".-yBe-a_quiet svg",
-      "props": [
-        "stroke-width"
-      ],
-      "only": [
-        "school"
-      ]
-    },
-    {
       "wins": ".TU5MIG_look",
       "loses": ".-yBe-a_panel",
       "props": [
@@ -1558,16 +1527,6 @@
       "loses": ":focus-visible",
       "props": [
         "box-shadow"
-      ],
-      "only": [
-        "school"
-      ]
-    },
-    {
-      "wins": "._9v8pWW_frame ._9v8pWW_exit",
-      "loses": ".-yBe-a_quiet.-yBe-a_quiet",
-      "props": [
-        "position"
       ],
       "only": [
         "school"
@@ -1701,43 +1660,6 @@
       "loses": ":focus-visible",
       "props": [
         "box-shadow"
-      ]
-    },
-    {
-      "wins": ".W4QMba_glass",
-      "loses": ".-yBe-a_panel",
-      "props": [
-        "padding"
-      ],
-      "not": [
-        "/dashboard/parent",
-        "/dashboard/student",
-        "/join",
-        "/join/[code]",
-        "/join/class",
-        "/join/parent/[token]",
-        "/join/pay/[token]",
-        "/join/seat",
-        "/join/student/[token]",
-        "/join/teach",
-        "/learn/exam/[form]",
-        "/onboarding/first-test",
-        "/photo",
-        "/school",
-        "/school/account",
-        "/school/billing",
-        "/school/board/[classId]",
-        "/school/board/[classId]/practice/[practiceId]",
-        "/school/classes",
-        "/school/classes/[classId]",
-        "/school/classes/[classId]/practice",
-        "/school/classes/[classId]/practice/[practiceId]",
-        "/school/homework",
-        "/school/homework/[assignmentId]",
-        "/school/no-school",
-        "/school/overview",
-        "/school/teachers",
-        "/tutor"
       ]
     },
     {
@@ -1926,13 +1848,6 @@
       ]
     },
     {
-      "wins": ".vqukeq_me",
-      "loses": ".W4QMba_glass",
-      "props": [
-        "padding"
-      ]
-    },
-    {
       "wins": ".-yBe-a_quiet.-yBe-a_quiet",
       "loses": ".UGGHAW_today .UGGHAW_pill",
       "props": [
@@ -2080,20 +1995,6 @@
       ]
     },
     {
-      "wins": ".ca5Ixq_score",
-      "loses": ".W4QMba_glass",
-      "props": [
-        "padding"
-      ]
-    },
-    {
-      "wins": "@(max-width:599px) .ca5Ixq_score",
-      "loses": ".W4QMba_glass",
-      "props": [
-        "padding"
-      ]
-    },
-    {
       "wins": ".W4QMba_glass",
       "loses": "._2vFS9a_first",
       "props": [
@@ -2135,13 +2036,6 @@
     },
     {
       "wins": ".zG4Hma_tall",
-      "loses": ".W4QMba_glass",
-      "props": [
-        "padding"
-      ]
-    },
-    {
-      "wins": ".zG4Hma_tall",
       "loses": ".Qbpn-G_main",
       "props": [
         "display",
@@ -2167,25 +2061,7 @@
       ]
     },
     {
-      "wins": ".W4QMba_glass",
-      "loses": "@(min-width:700px) .-k8_za_list",
-      "props": [
-        "padding"
-      ],
-      "not": [
-        "/learn/exam/[form]",
-        "/learn/practice/[skillId]"
-      ]
-    },
-    {
       "wins": ".LXBAvW_stats",
-      "loses": ".W4QMba_glass",
-      "props": [
-        "padding"
-      ]
-    },
-    {
-      "wins": ".LXBAvW_calendar",
       "loses": ".W4QMba_glass",
       "props": [
         "padding"
@@ -2361,17 +2237,6 @@
     },
     {
       "wins": ".W4QMba_glass",
-      "loses": "._1w0mMa_bar",
-      "props": [
-        "padding"
-      ],
-      "not": [
-        "/learn/exam/[form]",
-        "/learn/practice/[skillId]"
-      ]
-    },
-    {
-      "wins": ".W4QMba_glass",
       "loses": ".S6TfgW_summary",
       "props": [
         "padding"
@@ -2460,13 +2325,6 @@
       ]
     },
     {
-      "wins": ".vqukeq_folders",
-      "loses": ".W4QMba_glass",
-      "props": [
-        "padding"
-      ]
-    },
-    {
       "wins": ".AfG_za_asked",
       "loses": ".NvjqRq_card",
       "props": [
@@ -2513,17 +2371,6 @@
     {
       "wins": ".W4QMba_glass",
       "loses": ".K-nU2q_set",
-      "props": [
-        "padding"
-      ],
-      "not": [
-        "/learn/exam/[form]",
-        "/learn/practice/[skillId]"
-      ]
-    },
-    {
-      "wins": ".W4QMba_glass",
-      "loses": "@(min-width:700px) .K-nU2q_set",
       "props": [
         "padding"
       ],
@@ -2585,26 +2432,6 @@
       ],
       "only": [
         "join"
-      ]
-    },
-    {
-      "wins": ".SgDxFG_start",
-      "loses": ".-yBe-a_panel",
-      "props": [
-        "gap"
-      ],
-      "only": [
-        "school"
-      ]
-    },
-    {
-      "wins": "@(max-width:719px) .SgDxFG_start",
-      "loses": ".-yBe-a_panel",
-      "props": [
-        "gap"
-      ],
-      "only": [
-        "school"
       ]
     }
   ]
