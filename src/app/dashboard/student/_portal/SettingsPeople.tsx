@@ -31,7 +31,7 @@ import { SchoolClass } from "./SchoolClass";
 import { OVERDUE } from "./trial/words";
 import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
-import { useTypedEarly } from "./useTypedEarly";
+import { useTypedEarly } from "@/components/portal-kit/useTypedEarly";
 import styles from "./settings.module.css";
 
 /** A call that threw (the network): the words Settings already uses for a failed change. */

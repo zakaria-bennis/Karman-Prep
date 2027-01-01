@@ -1,0 +1,172 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// What a student opens over a page is one step: Back closes it and stays on the page. What a press shows is on the
+// screen, not behind the bottom bar. And after a quiz the page under it shows the new numbers without a refresh.
+// Each check failed in the portal the second round of blind testers walked (January 1, 2027).
+//
+// The student is this test's own, with a few days of answers to the seed's invented questions (scripts/seed-dev.mjs).
+// It writes only to CI's throwaway database: it runs only when CI is set AND that database is on this machine.
+const DB = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const LOCAL_CI =
+  !!process.env.CI && !!KEY && /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(`${DB}/`);
+const FIXTURES = [1, 2, 3, 4].map((n) => `0de00000-0000-4000-8000-${String(n).padStart(12, "0")}`);
+const DAY = 86_400_000;
+/** One of them as a set keeps it: the words the Mistake Log shows again. Invented, like the rest. */
+const asKept = (id: string, n: number) => ({
+  binding: { questionId: id, catalogSkillId: "ma-skill-linear-equations-in-one-variable" },
+  student: {
+    id,
+    question_text: `DEV FIXTURE ${n + 1}: which letter comes second?`,
+    question_type: "math_computation",
+    answer_format: "multiple_choice",
+    answer_choices: ["A", "B", "C", "D"].map((letter) => ({
+      letter,
+      choice_text: `Letter ${letter}`,
+    })),
+    subject: "math",
+    topic_cluster: "Linear equations (one variable)",
+    difficulty: "foundational",
+    difficulty_level: 1,
+    display_order: n + 1,
+  },
+  answer: { answerFormat: "multiple_choice", correctAnswer: "B", numericTolerance: null },
+  review: { explanation_text: "Dev fixture explanation. Not a real SAT question." },
+});
+
+async function write(table: string, body: unknown) {
+  const res = await fetch(`${DB}/rest/v1/${table}`, {
+    method: "POST",
+    headers: {
+      apikey: KEY!,
+      Authorization: `Bearer ${KEY}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${table}: ${res.status} ${await res.text()}`);
+  return (await res.json()) as { id: string }[];
+}
+
+/** A student of a month, with a set of four on each of the last three days, some wrong. */
+async function aStudent() {
+  const who = `e2e_steps_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const monthAgo = new Date(Date.now() - 30 * DAY).toISOString();
+  const [user] = await write("users", {
+    clerk_id: who,
+    email: `${who}@karman.local`,
+    first_name: "Step",
+    last_name: "Walker",
+    role: "student",
+    onboarding_completed_at: monthAgo,
+    goal_sat_score: 1450,
+  });
+  await write("student_settings", { user_id: user.id, welcomed_at: monthAgo });
+  for (const ago of [3, 2, 1]) {
+    const at = Date.now() - ago * DAY;
+    const time = (min: number) => new Date(at + min * 60_000).toISOString();
+    const [run] = await write("quiz_runs", {
+      student_id: who,
+      kind: "practice-set",
+      run_key: `${who}-${ago}`,
+      form: {},
+      snapshots: FIXTURES.map(asKept),
+      started_at: time(0),
+      completed_at: time(5),
+    });
+    await write(
+      "quiz_run_responses",
+      FIXTURES.map((question_id, ordinal) => ({
+        run_id: run.id,
+        ordinal,
+        section_key: "math",
+        question_id,
+        skill_id: "m-solving-linear-equations",
+        difficulty: 1,
+        student_answer: "C",
+        is_correct: ordinal % 2 === 0,
+        response_time_seconds: 60,
+        answered_at: time(ordinal + 1),
+      }))
+    );
+  }
+  return who;
+}
+
+test.skip(!LOCAL_CI, "writes to CI's own database only");
+
+for (const [name, width, height, touch] of [
+  ["computer", 1440, 900, false],
+  ["iPad", 820, 1180, true],
+  ["phone", 390, 844, true],
+] as const)
+  test.describe(name, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+    test.beforeEach(async ({ page }) => {
+      const who = await aStudent();
+      await page.route(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/, (route) =>
+        route.continue({ headers: { ...route.request().headers(), "x-dev-as": who } })
+      );
+      await page.addInitScript(() => localStorage.setItem("kp:tour-done", "1"));
+      await page.addLocatorHandler(
+        page.getByRole("dialog", { name: "Today's challenge question" }),
+        (d) => d.getByRole("button", { name: "Later" }).click()
+      );
+    });
+    const open = (page: Page, at: string) => page.goto(`/dashboard/student?page=${at}`);
+
+    test("Back closes an opened mistake and stays in the Mistake Log", async ({ page }) => {
+      await open(page, "mistakes");
+      const list = page.locator("main li button:not([aria-label^='Preview'])");
+      await list.first().click();
+      await expect(list).toHaveCount(0);
+      await page.goBack();
+      await expect(list.first()).toBeVisible();
+      await expect(page).toHaveURL(/page=mistakes/);
+    });
+
+    test("Back closes a lesson and stays on the skill", async ({ page }) => {
+      await open(page, "library&skill=m-linear-functions");
+      await page.getByRole("button", { name: /Inside the/ }).click();
+      const lesson = page.getByRole("dialog");
+      await expect(lesson).toBeVisible();
+      await page.goBack();
+      await expect(lesson).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Linear functions" }).first()).toBeVisible();
+    });
+
+    test("a picked day's work is on the screen, above the bottom bar", async ({ page }) => {
+      await open(page, "progress");
+      if (width < 1000) await page.getByText("Calendar", { exact: true }).first().click();
+      await page
+        .getByRole("button", { name: /, 4 questions/ })
+        .last()
+        .click();
+      const said = page.getByText("invested", { exact: true }).last();
+      await expect(said).toBeInViewport();
+      await expect
+        .poll(() =>
+          said.evaluate((el) => {
+            const at = el.getBoundingClientRect();
+            const top = document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2);
+            return !!top && (el.contains(top) || top.contains(el));
+          })
+        )
+        .toBe(true);
+    });
+
+    test("a name that is too long is said, not cut", async ({ page }) => {
+      await open(page, "account");
+      const first = page.getByLabel("First name");
+      if (touch) {
+        await page.getByRole("button", { name: "Profile", exact: true }).click();
+        await expect(first).toBeVisible();
+      }
+      const long = "Maximiliana".repeat(7);
+      await first.fill(long);
+      await first.press("Tab");
+      await expect(page.getByText(/Your first name is too long/)).toBeVisible();
+      await expect(first).toHaveValue(long);
+    });
+  });

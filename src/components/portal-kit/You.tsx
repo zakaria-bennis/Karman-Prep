@@ -12,6 +12,7 @@ import { openAccountWindow } from "@/lib/accountWindow";
 import { CONTACT } from "@/lib/marketing/offer";
 import { plainName } from "@/lib/marketing/lead-rules";
 import kit from "./kit.module.css";
+import { useTypedEarly } from "./useTypedEarly";
 
 type Name = { first: string; last: string };
 type Answer = ({ ok: true } & Name) | { ok: false; error: string };
@@ -88,16 +89,29 @@ export function NameFields({
       left.current = false;
     }
   };
+  const firstBox = useRef<HTMLInputElement>(null);
+  const lastBox = useRef<HTMLInputElement>(null);
+  // typed, and perhaps left already, before the page's code arrived: taken now, and saved as if left now
+  const early =
+    (key: keyof Name, set: (v: string) => void, box: typeof firstBox) => (v: string) => {
+      set(v);
+      typed.current = { ...typed.current, [key]: v };
+      if (document.activeElement !== box.current) void send();
+    };
+  useTypedEarly(firstBox, early("first", setFirst, firstBox));
+  useTypedEarly(lastBox, early("last", setLast, lastBox));
   const field = (
     label: string,
     key: keyof Name,
     value: string,
     set: (v: string) => void,
-    auto: string
+    auto: string,
+    box: typeof firstBox
   ) => (
     <label className={settings.field}>
       <span>{label}</span>
       <input
+        ref={box}
         value={value}
         autoComplete={auto}
         readOnly={locked}
@@ -114,8 +128,8 @@ export function NameFields({
   return (
     <>
       <div className={settings.twin}>
-        {field("First name", "first", first, setFirst, "given-name")}
-        {field("Last name", "last", last, setLast, "family-name")}
+        {field("First name", "first", first, setFirst, "given-name", firstBox)}
+        {field("Last name", "last", last, setLast, "family-name", lastBox)}
       </div>
       {said && <Say tone={said.tone}>{said.text}</Say>}
       {said?.again && (
