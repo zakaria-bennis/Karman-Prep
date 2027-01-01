@@ -148,6 +148,8 @@ def finish(name, pieces, films, D, many, how, scale, dark=1.0):
     for q, X in zip(pieces, films):
         V, T = q["V"], q["T"]
         A = seams(T, len(V))
+        for _ in range(q.get("thick", 0)):                 # thick cloth has no small creases
+            X = np.array([0.5 * x + 0.5 * (A @ x) for x in X], np.float32)
         T2, ids, place = lips(V, T, [r for r in rims(T) if q["seen"](r)])
         ids = np.concatenate([np.arange(len(V)), ids]).astype(int)
         J, W = q["J"][ids], q["W"][ids]

@@ -190,6 +190,10 @@ void main() {
 #endif
   vec3 v = normalize(uEyeAt - vAt), n = normalize(vN);
   if (dot(n, v) < -0.25) n = -n;
+#ifdef SOFT
+  /* in a tight fold it can face away from who sees it: it would shine white there */
+  n = normalize(n + v * max(0.0, 0.16 - dot(n, v)));
+#endif
   float ao = vTone.x, dent = vTone.y, wear = rough3(vRest * 6.0 + 2.0);
 #ifdef EYES
   /* shut, a lid lies over the eye: no dark hollow round it, only the line where it closes */

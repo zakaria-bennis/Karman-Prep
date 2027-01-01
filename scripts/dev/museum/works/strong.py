@@ -229,16 +229,17 @@ def keep(X, Y, some, D, slim):
     save_trunks(q, T2, ids, shown, part(S_, "key"))
     d = _KEPT["d"]
     J, W, T = d["J"].astype(int), d["W"], d["T"]
-    V = (d["V"] + d["D"] * slim[some][:, None, None]).astype(np.float32)
+    del X, P, N, C, dP, dN, S_
     m = _KEPT["c"].B["waist"]
     bare = sm((np.abs((d["V"] - m[:3, 3]) @ m[:3, 1] + 0.004) - 0.050) / 0.035)[:, None]          # the belt was cut on him as he was cast, and holds him so
     bare = bare * (((d["V"] - m[:3, 3]) @ m[:3, 1]) < 0)[:, None]        # and over it his chest and arms, carved for a man like him, are better than what is strung here
-    dP, dN = np.empty(V.shape, np.float32), np.empty(V.shape, np.float32)
+    dP, dN = [np.empty((len(some), len(d["V"]), 3), np.float32) for _ in range(2)]
     for i, (y, e) in enumerate(zip(Y, D[some])):
-        x = carried(e, J, W, V[i])[0] + _KEPT["spread"] @ y
-        a, b = before_bones(x[None], faces(x, T)[None], e[None], J, W, V[i], faces(V[i], T))
+        V = d["V"] + d["D"] * slim[some[i]]
+        x = carried(e, J, W, V)[0] + _KEPT["spread"] @ y
+        a, b = before_bones(x[None], faces(x, T)[None], e[None], J, W, V, faces(V, T))
         dP[i], dN[i] = a[0] * bare, b[0] * bare
-    S_, flesh_ = few(dP, dN, np.zeros(dP.shape[:2], np.float32), FLESH)
+    S_, flesh_ = few(dP, dN, np.broadcast_to(np.float32(0), dP.shape[:2]), FLESH)
     from scipy.interpolate import PchipInterpolator
     n = len(D) // 2
     times = np.arange(n) / FPS

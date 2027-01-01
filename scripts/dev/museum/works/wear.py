@@ -278,14 +278,14 @@ def few(P, N, C, k):
     """P, N, C: where every point is, which way it faces and how deep in a fold it lies, in every picture, as it is before the bones bend it, less how it was
     cast. Gives k shapes and how much of each."""
     n, m = P.shape[:2]
-    big = np.concatenate([P, N * 0.012, C[:, :, None] * 0.004], 2).reshape(n, -1).astype(np.float32)
-    w, U = np.linalg.eigh((big @ big.T).astype(float))
+    some = [slice(a, a + 4000) for a in range(0, m, 4000)]         # a part of him at a time: all of it at once fills the computer
+    big = lambda i: np.concatenate([P[:, i], N[:, i] * 0.012, C[:, i, None] * 0.004], 2).reshape(n, -1).astype(np.float32)
+    w, U = np.linalg.eigh(sum((b @ b.T).astype(float) for b in map(big, some)))
     U = U[:, ::-1][:, :k]
-    B = U.T @ big
+    B = np.concatenate([U.T @ big(i) for i in some], 1)
     size = np.maximum(np.abs(U).max(0), 1e-9)                      # the most there is of each is one: a shape is as large as it ever gets
     amount, B = U / size, B * size[:, None]
-    left = big - (amount @ B).astype(np.float32)
-    off = np.linalg.norm(left.reshape(n, m, 7)[:, :, :3], axis=2)
+    off = np.concatenate([np.linalg.norm((big(i) - (amount @ B[:, 7 * i.start:7 * i.stop]).astype(np.float32)).reshape(n, -1, 7)[:, :, :3], axis=2) for i in some], 1)
     print(f"      {k} shapes: off by {1000 * off.mean():.1f} mm, {1000 * np.quantile(off, 0.99):.1f} at worst but one in a hundred, {1000 * off.max():.0f} at worst", flush=True)
     B = B.reshape(k, m, 7) / [1, 1, 1, 0.012, 0.012, 0.012, 0.004]
     return B, amount

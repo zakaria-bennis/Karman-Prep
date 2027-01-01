@@ -52,8 +52,16 @@ const draw = (seconds) =>
     (a) => window.__walk(...a),
     [stop, mode === "day" ? 1 : 0, seconds, undefined, undefined, eye]
   );
-const end = Date.now() + 40_000;
-while (!(await draw(1)) && Date.now() < end) await page.waitForTimeout(150);
+/* until this exhibit itself stands: before that the hall shows a photograph of it */
+const here = async () => {
+  await draw(1);
+  return page.evaluate((key) => window.__walk.museum.has(key), study);
+};
+const end = Date.now() + 180_000;
+while (!(await here())) {
+  if (Date.now() > end) throw new Error(`${study} did not come`);
+  await page.waitForTimeout(150);
+}
 
 /* What stands where, picture by picture, as the page itself plays it: every shape once, and for each picture whether it
    shows, how it is moved and how its bones lie; a shape made anew each time (cloth, a stem) is written out in full. */

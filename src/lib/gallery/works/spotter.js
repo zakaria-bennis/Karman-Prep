@@ -249,8 +249,8 @@ export default async function make(stage) {
     if (w) stage.body(beard, OF.athlete, own, COUNT, d);
     return { bones: uBones.value, full: uFull.value, worn };
   });
-  /* the second one's muscles swell and his trunks hang and fold (strong.py) */
-  const gives = [soft.body, soft.trunks].map((r) => [r, new Float32Array(r.dims[1])]);
+  /* their muscles swell and their trunks hang and fold (strong.py) */
+  const gives = men.flatMap(({ worn }, w) => [soft[`body${w}`], soft[`trunks${w}`]].map((r, i) => [r, new Float32Array(r.dims[1]), worn[i].userData.gives]));
   /* the fingers between open and closed, each carried by its hand: turned once into the space he was cast in */
   const fin = rig.fin,
     nCurl = fin.dims[0],
@@ -549,10 +549,10 @@ export default async function make(stage) {
         stand(w);
         load(w);
       }
-      gives.forEach(([r, much], i) => {
+      for (const [r, much, give] of gives) {
         row(r, f, much);
-        men[1].worn[i].userData.gives(much);
-      });
+        give(much);
+      }
       chalk[0].value = mix(0.3, 0.75, smooth(all, 17.4, 18.1));
       chalk[1].value = mix(0.45, 1.0, smooth(all, 17.5, 17.7));
       dust.u.uClock.value = all;
