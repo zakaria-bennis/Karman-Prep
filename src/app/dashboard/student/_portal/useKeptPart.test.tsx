@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, expect, it } from "vitest";
 import { useKeptPart } from "./useKeptPart";
 
@@ -28,4 +29,19 @@ it("takes no other page's part for its own", () => {
   act(() => first.result.current[1]("Coins"));
   first.unmount();
   expect(open("progress").result.current[0]).toBe("Cards");
+});
+
+it("leaves the step it came from as it was when a page opens over it", () => {
+  const first = open();
+  act(() => first.result.current[1]("Coins"));
+  first.unmount();
+  let left: unknown;
+  // as the shell does: the page is drawn anew, and then its step is pushed
+  renderHook(() => {
+    useKeptPart("rewards", PARTS);
+    useEffect(() => {
+      left ??= window.history.state;
+    });
+  });
+  expect(left).toMatchObject({ kpPart: { part: "Coins" } });
 });

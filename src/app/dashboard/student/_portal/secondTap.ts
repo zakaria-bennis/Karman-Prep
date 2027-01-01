@@ -65,6 +65,9 @@ export function watchTaps(): () => void {
     const folds = control.hasAttribute("aria-expanded");
     dropSecondTap((second) => {
       if (box && !box.isConnected) return false;
+      // one step back was asked for: the next page has its own way back in the same place, and the browser takes a
+      // moment to go, in which this one still stands
+      if (name?.startsWith("Back")) return false;
       // what the first tap opened ("More" in the phone's bar, a fold), the second does not close again
       if (folds && control.isConnected) return false;
       // "Next" that has become "Done" under the finger is another button too

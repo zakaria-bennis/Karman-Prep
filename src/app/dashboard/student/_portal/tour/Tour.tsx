@@ -14,6 +14,7 @@
 // stray tap never skips a stop. A stop whose target is not on the screen is said from the middle
 // (Library, Progress) or left out (the items a phone keeps under More). No sound.
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { dropSecondTap } from "../secondTap";
 import { Karman } from "@/components/portal/karman/Karman";
 import { useStill } from "@/lib/painting/useStill";
 import { openTrialOffer, useTrialOffer } from "../trial/offerStore";
@@ -263,7 +264,15 @@ export default function Tour({
               {WORDS.skip}
             </button>
           )}
-          <button type="button" className={styles.next} onClick={next}>
+          <button
+            type="button"
+            className={styles.next}
+            onClick={() => {
+              // the next step has a "Next" in the same place: a double tap went past one unseen
+              dropSecondTap();
+              next();
+            }}
+          >
             {sells ? WORDS.trial : last ? WORDS.done : WORDS.next}
           </button>
           {/* the offer's own way out sits under its button (founder, 2026-12-21) */}

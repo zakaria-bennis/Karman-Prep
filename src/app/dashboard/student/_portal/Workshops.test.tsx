@@ -33,8 +33,16 @@ const made = (n: number, title: string, teacher: string | null = "Zaynab") =>
     "America/Chicago"
   );
 
-afterEach(() => void vi.useRealTimers());
+let device: string;
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 beforeEach(() => {
+  device = "America/Chicago";
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockImplementation(
+    () => ({ timeZone: device }) as Intl.ResolvedDateTimeFormatOptions
+  );
   // a topic of neither side alone belongs to both, and was listed twice for it
   t.workshops = [1, 2, 3, 4, 5, 6, 7].map((n) => made(n, `Pacing ${n}`));
 });
@@ -49,6 +57,12 @@ it("lists the next five, each once, with its topic, its time and its teacher", (
   expect(within(rows[0]).getByText("Jan")).toBeInTheDocument();
   expect(within(rows[0]).getByText(/^Tuesday, 5:00/)).toBeInTheDocument();
   expect(within(rows[0]).getByText("Taught by Zaynab")).toBeInTheDocument();
+});
+
+it("says its hour where the student is now, as their class does, and not where the account was made", () => {
+  device = "America/New_York";
+  render(<NextWorkshop />);
+  expect(screen.getByText(/Tuesday, January 1, 6:00/)).toBeInTheDocument();
 });
 
 it("shows the next one on Today, and one with no teacher yet without a teacher's line", () => {

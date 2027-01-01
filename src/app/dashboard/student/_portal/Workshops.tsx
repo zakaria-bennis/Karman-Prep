@@ -36,7 +36,7 @@ export type Workshop = {
   start: string;
   end: string;
   teacher: Teacher | null;
-  /** The account's time zone; null when it has none, and the student's device is asked. */
+  /** The account's time zone, or null: what the server draws by. The device's own takes over (useWhen). */
   zone: string | null;
   /** It covers a skill this student is still working on. */
   fits: boolean;
@@ -76,10 +76,11 @@ const WORKSHOPS: Workshop[] = [
 const never = () => () => {};
 const deviceZone = () => safeTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
-/** When it is, where the student is. */
+/** When it is, where the student is now: by their device, as their classes are. The zone of the account stands only
+ *  until the page is awake: a student away from home read a class in one zone and a workshop in the other. */
 export function useWhen(workshop: Workshop) {
-  const device = useSyncExternalStore(never, deviceZone, () => DEFAULT_TIME_ZONE);
-  return whenOf(workshop.start, workshop.zone ?? device);
+  const zone = useSyncExternalStore(never, deviceZone, () => workshop.zone ?? DEFAULT_TIME_ZONE);
+  return whenOf(workshop.start, zone);
 }
 
 /** Who teaches it: the tutor's photo, when the site has one, and first name. */

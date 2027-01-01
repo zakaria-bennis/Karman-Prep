@@ -161,3 +161,19 @@ it("a button that became another one under the finger does not hear the second t
   expect(done).toHaveBeenCalledTimes(1);
   off();
 });
+
+it("one way back is one step back, though the next page has its own in the same place, or this one still stands", () => {
+  const off = watchTaps();
+  const back = vi.fn();
+  const { rerender } = render(<button aria-label="Back to Skill cards" onClick={back} />);
+  const button = screen.getByRole("button");
+  fireEvent.click(button, tap(20));
+  fireEvent.click(button, tap(20, 2));
+  expect(back).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(600);
+  fireEvent.click(button, tap(20));
+  rerender(<button aria-label="Back to Rewards" onClick={back} />);
+  fireEvent.click(button, tap(20, 2));
+  expect(back).toHaveBeenCalledTimes(2);
+  off();
+});
