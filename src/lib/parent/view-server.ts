@@ -188,9 +188,11 @@ export async function loadParentView(
             // no name: they connected later (student-invites.ts, closeRequestsFor)
             !!i.label &&
             now.getTime() - Date.parse(i.createdAt) < REFUSED_LINK_MS &&
-            !ctx.children.some((c) => sameLabel(c.firstName, i.label))
+            !ctx.children.some((c) => sameLabel(c.firstName, i.label)) &&
+            // a new link for them was made since
+            !invites.some((n) => sameLabel(n.label, i.label) && n.createdAt > i.createdAt)
         )
-        .map((i) => ({ id: i.id, name: i.label })),
+        .map((i) => ({ id: i.id, name: i.label, link: true })),
     ],
     day:
       !opened || !opened.view.daily || !day

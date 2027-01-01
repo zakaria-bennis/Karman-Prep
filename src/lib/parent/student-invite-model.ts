@@ -36,8 +36,21 @@ export interface InviteRow {
   label: string | null;
 }
 
-/** What a parent types for who the link is for: a label on their own list, never shown to whoever opens it. */
+/** What a parent types for who the link is for: a label on their own list. Whoever opens the link reads its first name. */
 export const LABEL_MAX = 40;
+
+/** The longest first name an invitation shows; a longer one is cut. */
+const SHOWN_MAX = 24;
+const FIRST_NAME = /^\p{L}[\p{L}\p{M}'’\u200c\u200d-]*$/u;
+
+/** The first name an open invitation says it is for (founder, 2027-01-01: "Yes, show the first name"). One word, and
+ *  only if it is a name: an email address, a link or a note the parent typed there stays on their own list. */
+export function invitedName(label: string | null): string | null {
+  const first = (label ?? "").normalize("NFC").trim().split(/\s+/)[0];
+  if (!FIRST_NAME.test(first)) return null;
+  const letters = [...new Intl.Segmenter().segment(first)].map((l) => l.segment);
+  return letters.length > SHOWN_MAX ? `${letters.slice(0, SHOWN_MAX).join("")}…` : first;
+}
 
 /** Whether two names mean the same student on a parent's list. */
 export const sameLabel = (a: string | null | undefined, b: string | null | undefined) =>

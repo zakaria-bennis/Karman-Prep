@@ -15,8 +15,9 @@ import "server-only";
  *      (accept_student_invite in supabase/migrations/20261128120000_student_invites.sql).
  *   4. Either way they go on to the free test at a fixed address (STUDENT_INVITE_NEXT).
  *   5. The parent sees each request under the first name they typed for it, as waiting or declined,
- *      and can cancel a waiting one. The name is the parent's own label: it proves nothing and is
- *      never shown to whoever opens the link. Once a student accepts, the parent's other open
+ *      and can cancel a waiting one. The name is the parent's own label: it proves nothing. Its
+ *      first name is on the page while the link is open, for a family that mixes two links up, and
+ *      nowhere else (not in the address, the title or a preview). Once a student accepts, the parent's other open
  *      requests for that student close; a brother's or sister's stays. Either side can disconnect
  *      later.
  *
@@ -64,6 +65,7 @@ import {
   decideCreate,
   inviteStatus,
   LABEL_MAX,
+  invitedName,
   sameLabel,
   STUDENT_INVITE_LIMITS,
   type AcceptOutcome,
@@ -225,6 +227,8 @@ export type InviteView =
   | {
       state: "open";
       parent: { id: string; firstName: string; name: string; email: string | null };
+      /** The first name the parent typed for who it is for. */
+      forName: string | null;
     }
   // `parentId`: whose it was, to tell a student who is connected to them already from one who is not
   | { state: "used" | "expired" | "missing"; parentId?: string };
@@ -268,6 +272,7 @@ export async function viewStudentInvite(
       name,
       email: (p.email as string | null) ?? null,
     },
+    forName: invitedName(invite.label),
   };
 }
 

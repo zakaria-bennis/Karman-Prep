@@ -150,8 +150,12 @@ describe("who a request is for, in the parent's own word (founder, 2026-12-31)",
     expect(said.map((i) => i.label).sort()).toEqual(["Leo", null]);
   });
 
-  it("is never shown to whoever opens the link", async () => {
-    const token = await invite("mom", "Mayflower");
+  it("shows whoever opens the link its first name only, and only while it is open", async () => {
+    const token = await invite("mom", "Mayflower Doe-Smith");
+    const open = await viewStudentInvite(token, db, now);
+    expect(open).toMatchObject({ state: "open", forName: "Mayflower" });
+    expect(JSON.stringify(open)).not.toContain("Doe-Smith");
+    await declineStudentInvite(token, STUDENT, db, now);
     expect(JSON.stringify(await viewStudentInvite(token, db, now))).not.toContain("Mayflower");
   });
 });
@@ -308,6 +312,7 @@ describe("what each side sees", () => {
     expect(await viewStudentInvite(token, db, now)).toEqual({
       state: "open",
       parent: { id: "mom", firstName: "Rachel", name: "Rachel Doe", email: "mom@example.com" },
+      forName: "Maya",
     });
     await acceptStudentInvite(token, STUDENT, db, now);
     expect(await viewStudentInvite(token, db, now)).toEqual({ state: "used", parentId: "mom" });

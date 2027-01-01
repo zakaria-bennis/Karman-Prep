@@ -75,6 +75,8 @@ export default async function JoinStudentPage({
   const own = invite.state === "open" && invite.parent.id === me?.id;
   const student = me?.role === "student";
   const signedInAs = me?.email ? `You're signed in as ${me.email}.` : "";
+  const linkFor =
+    invite.state === "open" && invite.forName ? `This link is for ${invite.forName}.` : "";
   // the free test for someone new, their own portal for anyone else (after-invite.ts)
   const next = await afterInvite(clerkId);
 
@@ -131,8 +133,8 @@ export default async function JoinStudentPage({
           account, under Parent, tutor and class.
         </p>
         <p className={frame.meta}>
-          {signedInAs} If the link is for your brother or sister, they open it with their own
-          account.
+          {linkFor} {signedInAs} If the link is for your brother or sister, they open it with their
+          own account.
         </p>
         <div className={frame.actions}>
           <Link className={kit.go} href={next}>
@@ -146,6 +148,7 @@ export default async function JoinStudentPage({
     return (
       <JoinFrame title={`${invite.parent.firstName} invited you`}>
         {problem}
+        {linkFor && <p>{linkFor}</p>}
         <p>Connect your account so they can see your progress?</p>
         <p className={frame.meta}>
           The invite is from {invite.parent.name}

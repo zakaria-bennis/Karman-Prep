@@ -5,7 +5,14 @@ import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { getPlan } from "@/lib/plans/resolve";
 import { affiliateRanAt } from "@/lib/tutor-affiliate/rules";
 import { tutorPlanStoppedAt } from "@/lib/tutor-affiliate/stopped";
-import { chatPaused, requestDeclined, seatEnded, studentLeft, tutorGiven } from "../people-news";
+import {
+  chatPaused,
+  linkDeclined,
+  requestDeclined,
+  seatEnded,
+  studentLeft,
+  tutorGiven,
+} from "../people-news";
 import {
   links,
   nameOf,
@@ -396,6 +403,7 @@ export const declined: Reader = async ({ db, since }) => {
       about: `link:${l.id}`,
       parent: who.get(l.parent_user_id),
       student: l.student_label,
+      byLink: true,
     })),
     ...asked
       .filter((a) => !now.has(pair(a.claimed_by_user_id, a.student_user_id)))
@@ -406,10 +414,20 @@ export const declined: Reader = async ({ db, since }) => {
           who.get(a.student_user_id)?.first_name ??
           typed.get(`${a.claimed_by_user_id} ${a.student_user_id}`) ??
           null,
+        byLink: false,
       })),
   ];
-  return all.flatMap(({ about, parent, student }) =>
-    parent ? [to(parent, about, requestDeclined({ student, url: links.parentAccount() }))] : []
+  const url = links.parentAccount();
+  return all.flatMap(({ about, parent, student, byLink }) =>
+    parent
+      ? [
+          to(
+            parent,
+            about,
+            byLink && student ? linkDeclined({ student, url }) : requestDeclined({ student, url })
+          ),
+        ]
+      : []
   );
 };
 

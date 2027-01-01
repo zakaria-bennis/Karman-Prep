@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   decideAccept,
   decideCreate,
+  invitedName,
   inviteStatus,
   STUDENT_INVITE_LIMITS,
   STUDENT_INVITE_NEXT,
@@ -121,5 +122,30 @@ describe("decideAccept (who may say yes)", () => {
     expect(decideAccept(facts({ otherParents: STUDENT_INVITE_LIMITS.maxParents }), NOW)).toBe(
       "full"
     );
+  });
+});
+
+describe("the first name an invitation shows", () => {
+  it("is one name, as typed", () => {
+    expect(invitedName(" Lea ")).toBe("Lea");
+    expect(invitedName("Lea Haddad")).toBe("Lea");
+    for (const name of ["Zoë", "D’Angelo", "Anne-Marie", "محمد", "小明"])
+      expect(invitedName(name)).toBe(name);
+  });
+  it("is nothing without a name, or for what is not one", () => {
+    for (const typed of [
+      null,
+      "",
+      "  ",
+      "lea@example.com",
+      "evil.com/x",
+      "<b>Lea</b>",
+      "5551234",
+      "\u202eaeL",
+    ])
+      expect(invitedName(typed)).toBeNull();
+  });
+  it("is cut when very long", () => {
+    expect(invitedName("L" + "e".repeat(39))).toBe("L" + "e".repeat(23) + "…");
   });
 });

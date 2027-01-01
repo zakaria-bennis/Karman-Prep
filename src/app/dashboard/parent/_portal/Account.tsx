@@ -359,7 +359,19 @@ function Students() {
         </Row>
       ))}
       {data.refused.map((r) => (
-        <Row key={r.id} name={`${r.name ?? "Your student"} declined your request`} />
+        <Row
+          key={r.id}
+          name={
+            r.link
+              ? `The link for ${r.name} was declined`
+              : `${r.name ?? "Your student"} declined your request`
+          }
+          note={
+            r.link
+              ? `Whoever opened it said no, so it no longer works. If that wasn't ${r.name}, send a new link.`
+              : undefined
+          }
+        />
       ))}
       {waiting.map((i) => (
         <Row key={i.id} name={i.label ?? "Your student"} note={sentAt(i.createdAt)}>
