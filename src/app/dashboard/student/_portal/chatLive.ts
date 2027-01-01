@@ -16,11 +16,14 @@ import { outgoing, shownRows, type Outgoing } from "./chatOutgoing";
 import { layNewest, layOlder, pageOf, type Found, type Page } from "./chatPages";
 import { meet, newId, store, type Msg, type Remote, type Thread } from "./chatStore";
 import {
+  heldOf,
   json,
   post,
   presenceOf,
   quietly,
   shown,
+  stampOf,
+  urlOf,
   UUID,
   type ClassMessage,
   type DirectMessage,
@@ -84,10 +87,8 @@ export async function connectLive(
   };
   /** When the student last wrote to the tutor after hours: the assistant is writing back. */
   let assistantSince = 0;
-  /** Where each private chat stood when it was last fetched: its newest message, and how many are unread. The count
-   *  tells of a message let through after a review: it is older than the newest one, which stays the same. */
+  /** Where each private chat stood when it was last fetched (stampOf). */
   const stamps = new Map<string, string>();
-  const stampOf = (e?: ThreadEntry) => (e ? `${e.lastMessageAt} ${e.unreadCount}` : "");
   /** Class messages already counted, so a new one from someone else adds to the unread mark. */
   const seen = new Set<string>();
   const unread: Record<string, number> = {};
@@ -107,14 +108,6 @@ export async function connectLive(
   let loadedAt = 0;
 
   const tutorId = () => me.tutor?.clerkId ?? null;
-
-  /** The address of a chat's messages: the newest, or those before a page. */
-  const from = (thread: Pick<Thread, "kind" | "channelId" | "peerId">, before?: string | null) =>
-    (thread.channelId
-      ? `/api/chat/messages?channelId=${encodeURIComponent(thread.channelId)}&limit=80` +
-        (thread.kind === "news" ? "&only=announcements" : "")
-      : `/api/chat/dm?withUserId=${encodeURIComponent(thread.peerId ?? "")}&limit=60`) +
-    (before ? `&before=${encodeURIComponent(before)}` : "");
 
   const directShown = (id: string, peerId: string) =>
     shownRows(
@@ -173,7 +166,7 @@ export async function connectLive(
     if (!thread.peerId) return;
     const read = ++reads;
     // a failed read leaves it not loaded: the next question tries again (below)
-    const { ok, body } = await json<Found<DirectMessage>>(from(thread)).catch(() => ({
+    const { ok, body } = await json<Found<DirectMessage>>(urlOf(thread)).catch(() => ({
       ok: false,
       body: {} as Found<DirectMessage>,
     }));
@@ -201,8 +194,14 @@ export async function connectLive(
     if (now - meAt > ME_MS) {
       const again = await json<Me>("/api/chat/me").catch(() => null);
       if (again?.ok && again.body.selfUuid) {
+        const had = classes.map((c) => c.id).join();
         me = again.body;
         classes = me.classes ?? [];
+        // another class now: nothing held of the old one is laid under it, and its people are read
+        if (classes.map((c) => c.id).join() !== had) {
+          classPages.clear();
+          peersAt = 0;
+        }
         counted = true;
       }
       meAt = now;
@@ -223,7 +222,7 @@ export async function connectLive(
     const [classResults, threadsRes] = await Promise.all([
       Promise.all(
         classes.map(async (c) => {
-          const res = await json<Found<ClassMessage>>(from({ kind: "class", channelId: c.id }));
+          const res = await json<Found<ClassMessage>>(urlOf({ kind: "class", channelId: c.id }));
           if (!res.ok) return null;
           const page = pageOf(res.body);
           const all = layNewest(classPages.get(idOf("class", c.id)), page);
@@ -232,7 +231,7 @@ export async function connectLive(
           const had = all && classPages.get(idOf("news", c.id));
           if (had) return { page, all, own: null };
           const own = await json<Found<ClassMessage>>(
-            from({ kind: "news", channelId: c.id })
+            urlOf({ kind: "news", channelId: c.id })
           ).catch(() => null);
           return {
             page,
@@ -258,6 +257,7 @@ export async function connectLive(
       const classRes = classResults[at];
       const newsId = idOf("news", channel.id);
       const classId = idOf("class", channel.id);
+      const [board, talks] = heldOf(before, channel.id);
       // a read that failed keeps what was shown, rather than emptying the chat until the next poll
       const missed = !classRes;
       if (classRes) {
@@ -287,8 +287,8 @@ export async function connectLive(
           if (key === openId) readNow = true;
         }
       }
-      const latest = noNews ? [] : classShown(newsId, "news", kept(newsId)?.msgs);
-      const talk = missed ? [] : classShown(classId, "class", kept(classId)?.msgs);
+      const latest = noNews ? [] : classShown(newsId, "news", board?.msgs);
+      const talk = missed ? [] : classShown(classId, "class", talks?.msgs);
       if (openId === newsId) unread[newsId] = 0;
       if (openId === classId) unread[classId] = 0;
       threads.push(
@@ -298,8 +298,8 @@ export async function connectLive(
           name: classes.length > 1 ? `Announcements, ${channel.name}` : "Announcements",
           canPost: staff,
           channelId: channel.id,
-          loaded: !noNews || !!kept(newsId)?.loaded,
-          msgs: noNews ? (kept(newsId)?.msgs ?? []) : withLocal(latest, kept(newsId)?.msgs),
+          loaded: !noNews || !!board?.loaded,
+          msgs: noNews ? (board?.msgs ?? []) : withLocal(latest, board?.msgs),
           unread: unread[newsId] ?? 0,
           more: !!classPages.get(newsId)?.more,
         },
@@ -308,11 +308,11 @@ export async function connectLive(
           kind: "class",
           name: channel.name || "Class chat",
           channelId: channel.id,
-          loaded: !missed || !!kept(classId)?.loaded,
-          msgs: missed ? (kept(classId)?.msgs ?? []) : withLocal(talk, kept(classId)?.msgs),
+          loaded: !missed || !!talks?.loaded,
+          msgs: missed ? (talks?.msgs ?? []) : withLocal(talk, talks?.msgs),
           unread: unread[classId] ?? 0,
           more: !!classPages.get(classId)?.more,
-          typing: kept(classId)?.typing,
+          typing: talks?.typing,
         }
       );
     });
@@ -474,13 +474,13 @@ export async function connectLive(
       for (let tries = 0; tries < 5; tries++) {
         const held = pages.get(thread.id);
         if (!held?.more) return true;
-        const res = await json<Found<ClassMessage & DirectMessage>>(from(thread, held.more)).catch(
+        const res = await json<Found<ClassMessage & DirectMessage>>(urlOf(thread, held.more)).catch(
           () => null
         );
         if (!res?.ok) return false;
         const now = pages.get(thread.id) as Page<ClassMessage & DirectMessage>;
         // the chat was read anew meanwhile and begins elsewhere
-        if (now.more !== held.more) continue;
+        if (now?.more !== held.more) continue;
         const page = pageOf(res.body);
         for (const m of page.rows) seen.add(m.id);
         (pages as Map<string, Page<ClassMessage & DirectMessage>>).set(

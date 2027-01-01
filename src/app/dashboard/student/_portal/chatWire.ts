@@ -1,7 +1,7 @@
 // What the live chat's routes say, and how a message of theirs is shown (chatLive.ts).
 import { steadyLinks } from "@/lib/chat/media";
 import type { SharedQuestion } from "@/lib/chat/shared";
-import type { Msg, Reaction } from "./chatStore";
+import type { Msg, Reaction, Thread } from "./chatStore";
 
 export type Reactions = { mine: string | null; counts: Record<string, number> };
 export type Status = "pending" | "approved" | "flagged" | "rejected";
@@ -119,3 +119,25 @@ export const shown = (m: Common, from: string, read = false): Msg => ({
       : { state: read ? ("read" as const) : ("sent" as const) }
     : {}),
 });
+
+/** The address of a chat's messages: the newest, or those before a page. */
+export const urlOf = (
+  thread: Pick<Thread, "kind" | "channelId" | "peerId">,
+  before?: string | null
+) =>
+  (thread.channelId
+    ? `/api/chat/messages?channelId=${encodeURIComponent(thread.channelId)}&limit=80` +
+      (thread.kind === "news" ? "&only=announcements" : "")
+    : `/api/chat/dm?withUserId=${encodeURIComponent(thread.peerId ?? "")}&limit=60`) +
+  (before ? `&before=${encodeURIComponent(before)}` : "");
+
+/** Where a private chat stands: its newest message, and how many are unread. The count tells of a message let
+ *  through after a review: it is older than the newest one, which stays the same. */
+export const stampOf = (e?: ThreadEntry) => (e ? `${e.lastMessageAt} ${e.unreadCount}` : "");
+
+/** What the page holds of a class: its announcements and its chat. By the class, not by the chat's id: a student
+ *  moved to another class has the same two ids there. */
+export const heldOf = (threads: Thread[], channelId: string) =>
+  (["news", "class"] as const).map((kind) =>
+    threads.find((t) => t.kind === kind && t.channelId === channelId)
+  );
