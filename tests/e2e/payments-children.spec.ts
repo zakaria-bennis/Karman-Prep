@@ -1,6 +1,7 @@
 // A parent of several buys Private hours from the website: the child is always asked for, and the hours reach that
 // child only (2027-01-01: two packages went to a child nobody had picked).
 import { expect, test } from "@playwright/test";
+import { FIRST_COHORT } from "@/lib/marketing/offer";
 import {
   SIZES,
   cohortFor,
@@ -10,10 +11,18 @@ import {
   person,
   signIn,
   testDatabase,
+  type Person,
 } from "./support/payments";
 
 const db = testDatabase();
 test.skip(!db, "needs the local test database");
+
+const follow = async (parent: Person, kid: Person) => {
+  const { error } = await db!
+    .from("parent_student_links")
+    .insert({ parent_user_id: parent.id, student_user_id: kid.id });
+  expect(error).toBeNull();
+};
 
 for (const [size, look] of Object.entries(SIZES))
   test.describe(size, () => {
@@ -28,16 +37,11 @@ for (const [size, look] of Object.entries(SIZES))
       const [sofia, isabella] = [await person(db!, "Sofia"), await person(db!, "Isabella")];
       // in a Cohort class, so she can't have Private hours: only one child is left to choose
       await cohortFor(db!, sofia);
-      for (const kid of [sofia, isabella]) {
-        const { error } = await db!
-          .from("parent_student_links")
-          .insert({ parent_user_id: parent.id, student_user_id: kid.id });
-        expect(error).toBeNull();
-      }
+      for (const kid of [sofia, isabella]) await follow(parent, kid);
       await signIn(context, parent, baseURL!);
       await page.goto("/checkout/start?plan=private-10");
       await expect(page.getByText("Who are the hours for?")).toBeVisible();
-      await expect(page.getByText("Private hours aren't offered on this plan now")).toBeVisible();
+      await expect(page.getByText("Private hours aren't offered with the Cohort.")).toBeVisible();
       await expectNoSideScroll(page);
       expect(await held(db!, isabella)).toEqual([]);
       await page.getByRole("link", { name: "Choose" }).click();
@@ -46,5 +50,48 @@ for (const [size, look] of Object.entries(SIZES))
       await page.getByRole("button", { name: /^Pay \$/ }).click();
       await expect.poll(() => held(db!, isabella)).toEqual(["private-10"]);
       expect(await held(db!, sofia)).toEqual([]);
+    });
+
+    test("a second Cohort seat for the same child is never sold", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const parent = await person(db!, "Grace", "parent");
+      // one seat paid, and a second one begun for the same first name, typed another way
+      const seat = (student_first_name: string, status: string) => ({
+        ...{ filled_by: "parent", parent_email: "grace@karman.local", parent_name: "Grace" },
+        ...{ parent_phone: "+15125550143" },
+        ...{ student_first_name, status, program_id: FIRST_COHORT.id, payment_option: "full" },
+        ...{ paid_at: status === "paid" ? new Date().toISOString() : null },
+        details: { buyer: parent.clerkId },
+      });
+      const { data, error } = await db!
+        .from("seat_reservations")
+        .insert([seat("Mid", "paid"), seat(" mid", "started")])
+        .select("id, student_first_name");
+      expect(error).toBeNull();
+      await signIn(context, parent, baseURL!);
+      // Reserve opens where the unpaid one was left: how to pay. Pressed again until the page is listening
+      const choose = (then: () => Promise<void>) =>
+        expect(async () => {
+          if (!page.url().includes("/pay"))
+            await page.getByRole("radio").last().dispatchEvent("click", {}, { timeout: 2_000 });
+          await then();
+        }).toPass({ timeout: 30_000 });
+      await page.goto("/reserve");
+      await choose(() =>
+        expect(page.getByText(/Cohort seat is paid, so there's nothing to pay here/)).toBeVisible({
+          timeout: 4_000,
+        })
+      );
+      await expect(page).toHaveURL(/\/reserve$/);
+      await expectNoSideScroll(page);
+      // another child's seat is sold as before
+      const begun = data!.find((r) => r.student_first_name === " mid")!.id;
+      await db!.from("seat_reservations").update({ student_first_name: "Leo" }).eq("id", begun);
+      await page.reload();
+      await choose(() => expect(page).toHaveURL(/\/reserve\/pay/, { timeout: 8_000 }));
+      await expect(page.getByRole("button", { name: /^Pay \$/ })).toBeVisible();
     });
   });

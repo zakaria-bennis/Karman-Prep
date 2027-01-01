@@ -48,7 +48,7 @@ for (const [size, look] of Object.entries(SIZES))
       // both pages are open before anyone pays
       const [mum, dad] = [await open("Mara"), await open("Dev")];
       const told = (page: typeof mum) =>
-        page.getByText(`${PACK.hours} hours were just added for Liam`);
+        page.getByText(`${PACK.hours} hours were just added for Liam`).first();
       await expect(told(dad)).toHaveCount(0);
       const pay = (page: typeof mum) => page.getByRole("button", { name: /^Pay \$/ });
       await fillCard(mum);
@@ -60,6 +60,7 @@ for (const [size, look] of Object.entries(SIZES))
       // pressed on a page from before: nothing is charged, and the page says what happened
       await fillCard(dad);
       await pay(dad).click();
+      await expect(dad.getByRole("alert").getByText(/^Nothing was charged/)).toBeInViewport();
       await expect(told(dad)).toBeVisible();
       await expectNoSideScroll(dad);
       expect(await held(db!, kid)).toEqual([PACK.id]);

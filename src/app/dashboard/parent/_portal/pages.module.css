@@ -359,6 +359,23 @@
   font-size: 16px;
 }
 
+/* a list on a phone too, each number in line with its level: the Library's phone key is made of its own parts */
+.skillRing.skillRing > ul {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.skillRing.skillRing li > * {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 0;
+  padding: 4px 6px;
+}
+
+.skillRing.skillRing li [data-level] {
+  justify-self: start;
+}
+
 .bySection {
   display: grid;
   border-top: 1px solid var(--track);
