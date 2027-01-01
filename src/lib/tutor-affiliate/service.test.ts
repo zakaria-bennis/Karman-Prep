@@ -6,10 +6,12 @@ import {
   getAffiliateOverview,
   getStudentAffiliateStatus,
   leaveAffiliateTutor,
+  readAffiliateCode,
   redeemAffiliateCode,
   regenerateAffiliateCode,
   removeAffiliateStudent,
   resolveAffiliateManagement,
+  viewAffiliateCode,
 } from "./service";
 
 const NOW = new Date("2026-11-08T12:00:00.000Z");
@@ -238,6 +240,39 @@ describe("redeeming a tutor code", () => {
     expect((await deps.store.liveLinksForAffiliate(affiliate.id)).length).toBe(1);
     expect(grantFor(deps, student.id)?.tutorUserId).toBe(tutor.id);
     expect(deps.activeGrants.size).toBe(1);
+  });
+
+  it("says before anyone joins what a code would do, and changes nothing", async () => {
+    const { deps, tutor, affiliate } = setup();
+    const other = addOtherTutor(deps);
+    const [free, inOther, mine] = addStudents(deps, 3);
+    await join(deps, inOther.clerkId, "WXYZ-2345");
+    await join(deps, mine.clerkId);
+    const read = (who: { clerkId: string }, rawCode = "ABCD-EFGH") =>
+      readAffiliateCode(deps, { studentClerkId: who.clerkId, rawCode });
+    expect(await read(free)).toEqual({ state: "open", tutorName: "Maya R." });
+    expect(await read(mine)).toEqual({ state: "already", tutorName: "Maya R." });
+    expect(await read(inOther)).toEqual({
+      state: "elsewhere",
+      tutorName: "Maya R.",
+      currentTutorName: "Omar",
+    });
+    // the link's page knows only open and already so far
+    expect(
+      await viewAffiliateCode(deps, { studentClerkId: inOther.clerkId, rawCode: "ABCD-EFGH" })
+    ).toBeNull();
+    expect(await read(free, "ZZZZ-ZZZZ")).toMatchObject({
+      state: "refused",
+      reason: "invalid_code",
+    });
+    deps.setSubscription(tutor.id, "canceled");
+    expect(await read(free)).toMatchObject({
+      state: "refused",
+      reason: "tutor_inactive",
+      tutorName: "Maya R.",
+    });
+    expect((await deps.store.liveLinksForAffiliate(affiliate.id)).length).toBe(1);
+    expect((await deps.store.liveLinkForStudent(inOther.id))?.affiliateId).toBe(other.affiliate.id);
   });
 
   it("stays with the old tutor, and keeps Pro, when the new group fills as they switch", async () => {

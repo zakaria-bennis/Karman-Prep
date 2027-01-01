@@ -135,15 +135,43 @@ async function checkCode(
   };
 }
 
+/** Another tutor's group the student is in now, by that tutor's name. */
+async function currentTutorOf(store: AffiliateStore, link: AffiliateLink): Promise<string> {
+  const current = await store.affiliateById(link.affiliateId);
+  return current ? tutorNameFor(store, current) : "another tutor";
+}
+
+export type CodeAnswer =
+  | { state: "open" | "already"; tutorName: string }
+  | { state: "elsewhere"; tutorName: string; currentTutorName: string }
+  | ({ state: "refused" } & Refused);
+
+/** What a code would do, before anyone joins: whose group it opens, that the student is in it already or in
+ *  another tutor's (joining is then a switch, switchTutor), or why it can't be used. It changes nothing. */
+export async function readAffiliateCode(
+  deps: AffiliateDeps,
+  input: { studentClerkId: string; rawCode: string }
+): Promise<CodeAnswer> {
+  const found = await checkCode(deps, input);
+  if (found.state === "refused") return { state: "refused", ...found.result };
+  const { tutorName } = found;
+  if (found.state === "open" && found.existing)
+    return {
+      state: "elsewhere",
+      tutorName,
+      currentTutorName: await currentTutorOf(deps.store, found.existing),
+    };
+  return { state: found.state, tutorName };
+}
+
 /** What a tutor's link asks before anyone joins: whose group it is, that the student is in it
  *  already, or null when the code can't be used as it is (Settings says why). */
 export async function viewAffiliateCode(
   deps: AffiliateDeps,
   input: { studentClerkId: string; rawCode: string }
 ): Promise<{ state: "open" | "already"; tutorName: string } | null> {
-  const found = await checkCode(deps, input);
-  if (found.state === "refused" || (found.state === "open" && found.existing)) return null;
-  return { state: found.state, tutorName: found.tutorName };
+  const found = await readAffiliateCode(deps, input);
+  return found.state === "open" || found.state === "already" ? found : null;
 }
 
 /** Whether a code is this tutor's own: they opened the link they send to students. */
@@ -173,8 +201,7 @@ export async function redeemAffiliateCode(
   const { student, affiliateId, codeId, existing } = found;
 
   if (existing && !input.switchTutor) {
-    const current = await store.affiliateById(existing.affiliateId);
-    const currentTutorName = current ? await tutorNameFor(store, current) : "another tutor";
+    const currentTutorName = await currentTutorOf(store, existing);
     return { ok: false, reason: "linked_elsewhere", tutorName, currentTutorName };
   }
 
