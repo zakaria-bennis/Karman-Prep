@@ -23,7 +23,13 @@ const WHAT: Record<string, Visit["what"]> = {
 };
 export const readsEvent = (event: string): boolean => event in WHAT;
 
-type Row = { id: string; student_id: string; tutor_id: string };
+type Row = {
+  id: string;
+  student_id: string;
+  tutor_id: string;
+  scheduled_start: string;
+  scheduled_end: string;
+};
 type User = {
   id: string;
   email: string | null;
@@ -50,7 +56,7 @@ export async function keepVisit(
   const d = db();
   const { data, error } = await d
     .from("bookings")
-    .select("id, student_id, tutor_id")
+    .select("id, student_id, tutor_id, scheduled_start, scheduled_end")
     .eq("zoom_meeting_id", String(room.id))
     .neq("status", "cancelled")
     .lte("scheduled_start", new Date(at + AROUND_MS).toISOString())
@@ -70,8 +76,7 @@ export async function keepVisit(
   if (event === "meeting.ended") visits.push(...rows.map((r) => visit(r.id, "room")));
   else {
     const people = await peopleOf(d, rows);
-    const students = new Set(rows.map((r) => r.student_id));
-    const who = personOf(p!, people, students.size === 1);
+    const who = personOf(p!, people, oneAtATime(rows));
     // one student's coming says nothing of the others in a class; the tutor's, and a stranger's, is everyone's
     for (const r of rows)
       if (!who) visits.push(visit(r.id, "other"));
@@ -84,6 +89,18 @@ export async function keepVisit(
   if (unkept) throw unkept;
   return rows.length;
 }
+
+/** Never two students there at once, as in a class: one after the other, a first name alone still tells them
+ *  apart. */
+const oneAtATime = (rows: readonly Row[]) =>
+  !rows.some((a) =>
+    rows.some(
+      (b) =>
+        a.student_id !== b.student_id &&
+        Date.parse(a.scheduled_start) < Date.parse(b.scheduled_end) &&
+        Date.parse(b.scheduled_start) < Date.parse(a.scheduled_end)
+    )
+  );
 
 async function peopleOf(d: SupabaseClient, rows: readonly Row[]): Promise<Person[]> {
   const tutors = [...new Set(rows.map((r) => r.tutor_id))];

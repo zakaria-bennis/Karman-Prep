@@ -251,6 +251,34 @@ describe("a room", () => {
   });
 });
 
+describe("two students one after the other in the same room, by first name alone", () => {
+  const next = (o: Row = {}) =>
+    booking({ id: "b2", student_id: "s2", scheduled_start: at(60), scheduled_end: at(120), ...o });
+  const kept = async () =>
+    (await rows("session_visits")).map((v) => `${v.booking_id} ${v.who}`).sort();
+
+  it("are each known, and both sessions are held", async () => {
+    world([booking(), next()]);
+    await joined("Elena Ruiz", 0);
+    await joined("Wyatt", 1);
+    await joined("June", 58);
+    await left("Wyatt", 60);
+    await ended(120);
+    await decideSessions(START + 160 * 60_000);
+    expect((await rows("bookings")).map((b) => b.status)).toEqual(["completed", "completed"]);
+  });
+
+  it("are nobody we know when both have the name, or when they are there at the same time", async () => {
+    world([booking(), next()]);
+    t.users[1].first_name = "Wyatt";
+    await joined("Wyatt", 1);
+    expect(await kept()).toEqual(["b1 other", "b2 other"]);
+    world([booking(), next({ scheduled_start: at(0), scheduled_end: at(60) })]);
+    await joined("Wyatt", 1);
+    expect(await kept()).toEqual(["b1 other", "b2 other"]);
+  });
+});
+
 it("a class: each student is their own, and an unclear one does not wait on the founder", async () => {
   world([
     booking({ cohort_id: "c1", plan_tier: "group" }),
