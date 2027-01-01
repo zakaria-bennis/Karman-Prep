@@ -142,3 +142,43 @@ it("a box on its way out takes no press: the menu under it can be used at once",
     expect(box.style.pointerEvents).toBe("none");
   });
 });
+
+/** A list under a field, which closes as the keyboard leaves it. */
+function Listed() {
+  useKeptFocus();
+  const [shows, setShows] = useState(true);
+  return (
+    <div className="kp-shell">
+      <section>
+        <h2>Next lesson</h2>
+        <div onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setShows(false)}>
+          <input aria-label="Add a skill" />
+          {shows && <button>The last one found</button>}
+        </div>
+        <button>After it</button>
+      </section>
+    </div>
+  );
+}
+
+it("goes on to the next control when the list it was in closes on the way", async () => {
+  render(<Listed />);
+  const last = button("The last one found");
+  last.focus();
+  // as a browser does it: the list hears that the focus leaves and is gone before the next one has it
+  fireEvent.focusOut(last, { relatedTarget: button("After it") });
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  expect(last).not.toBeInTheDocument();
+  expect(heading("Next lesson")).not.toHaveFocus();
+  act(() => button("After it").focus());
+  await new Promise((r) => setTimeout(r, 20));
+  expect(button("After it")).toHaveFocus();
+});
+
+it("is not lost when what it was going to goes away as well", async () => {
+  render(<Listed />);
+  const last = button("The last one found");
+  last.focus();
+  fireEvent.focusOut(last, { relatedTarget: button("After it") });
+  await waitFor(() => expect(heading("Next lesson")).toHaveFocus());
+});

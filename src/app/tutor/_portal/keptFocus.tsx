@@ -36,7 +36,21 @@ export function useKeptFocus() {
     let last: Place | null = null;
     /** Where the page was left for the box that is open over it. */
     let under: Place | null = null;
+    /** On its way from one control to the next. What it leaves may close meanwhile (a list under a field), and
+     *  nothing has the focus for that moment: it is not lost, and must not be caught. */
+    let between = 0;
+    const leaves = (e: FocusEvent) => {
+      if (!e.relatedTarget) return;
+      window.clearTimeout(between);
+      // unless what it was going to went away too
+      between = window.setTimeout(() => {
+        between = 0;
+        look();
+      });
+    };
     const seen = (e: Event) => {
+      window.clearTimeout(between);
+      between = 0;
       const on = e.target as HTMLElement;
       const round: Element[] = [];
       for (let x = on.parentElement; x && shell.contains(x); x = x.parentElement) round.push(x);
@@ -56,7 +70,7 @@ export function useKeptFocus() {
       land(piece?.querySelector(HEADING));
     };
     const look = () => {
-      if (!last) return;
+      if (!last || between) return;
       const { on } = last;
       if (on.isConnected && isOff(on)) last.off = true;
       const now = document.activeElement;
@@ -66,6 +80,7 @@ export function useKeptFocus() {
     };
     const isOpenBox = (x: Element) => x.isConnected && x.matches("[role='dialog']");
     shell.addEventListener("focusin", seen);
+    shell.addEventListener("focusout", leaves as EventListener);
     shell.addEventListener("pointerdown", pressed);
     const watch = new MutationObserver(look);
     watch.observe(shell, {
@@ -75,7 +90,9 @@ export function useKeptFocus() {
       attributeFilter: ["disabled"],
     });
     return () => {
+      window.clearTimeout(between);
       shell.removeEventListener("focusin", seen);
+      shell.removeEventListener("focusout", leaves as EventListener);
       shell.removeEventListener("pointerdown", pressed);
       watch.disconnect();
     };
