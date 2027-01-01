@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -27,6 +27,8 @@ interface Draft {
   at: string;
 }
 
+/** As many as loadFamilyThread reads. */
+const SHOWN = 200;
 const part = (iso: string, o: Intl.DateTimeFormatOptions) =>
   new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", ...o });
 const dayOf = (iso: string) => part(iso, { weekday: "long", month: "short", day: "numeric" });
@@ -72,6 +74,11 @@ export default function Conversation({
   const text = typed ?? draft?.text ?? "";
   const blanks = /\[[^\]]+\]/.test(text);
   const open = messages.filter((m) => m.from === "parent" && m.status === "open").length;
+  // a long conversation opens at its newest message, and stays there when one is sent
+  const thread = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [messages.length]);
   const done = (message?: string) => {
     setSaid(message ?? null);
     router.refresh();
@@ -124,7 +131,13 @@ export default function Conversation({
         {messages.length === 0 ? (
           <Empty title="No messages yet">{linked && "Write the first one below."}</Empty>
         ) : (
-          <ol className={c.thread} aria-label="Messages">
+          /* long ones scroll inside their own box, by keyboard too */
+          <ol ref={thread} className={c.thread} data-long tabIndex={0} aria-label="Messages">
+            {messages.length >= SHOWN && (
+              <li>
+                <time>The newest {SHOWN} are shown</time>
+              </li>
+            )}
             <AnimatePresence initial={false}>
               {messages.map((m, i) => {
                 const mine = m.from === "staff";

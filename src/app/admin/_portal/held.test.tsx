@@ -58,3 +58,17 @@ it("a double press still saves: its second half, on Undo, is not meant", () => {
   wait(HOLD_MS);
   expect(save.mock.calls).toEqual([["fake", false]]);
 });
+
+it("a tab closed before it is saved asks first, and only then", () => {
+  const closing = () => {
+    const e = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  render(<Verdict />);
+  expect(closing()).toBe(false);
+  fireEvent.click(screen.getByText("Fake"));
+  expect(closing()).toBe(true);
+  wait(HOLD_MS + 100);
+  expect(closing()).toBe(false);
+});

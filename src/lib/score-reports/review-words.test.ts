@@ -17,7 +17,9 @@ describe("saidFor", () => {
   });
 
   it("tells the admin when a fake report is the start", () => {
-    expect(saidFor("fake", { ok: true, isStart: true })).toMatch(/Void it to remove it/);
+    expect(saidFor("fake", { ok: true, isStart: true })).toMatch(
+      /press Void the start on the student/
+    );
     expect(saidFor("fake", { ok: true, isStart: false })).toBe("Marked fake.");
   });
 

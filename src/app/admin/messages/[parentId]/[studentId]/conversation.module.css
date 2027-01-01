@@ -37,6 +37,18 @@
   gap: 12px;
 }
 
+.thread[data-long] {
+  max-height: max(320px, calc(100dvh - 460px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+}
+
+.thread[data-long]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 60%, transparent);
+  outline-offset: 4px;
+}
+
 .thread li {
   display: grid;
   justify-items: start;

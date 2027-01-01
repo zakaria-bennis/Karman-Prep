@@ -78,3 +78,17 @@ it("two people who never wrote are still not found", async () => {
   m.thread.mockResolvedValue([]);
   await expect(open()).rejects.toThrow("not found");
 });
+
+it("a long conversation opens at its newest message and says that older ones are not shown", async () => {
+  Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+    configurable: true,
+    get: () => 9000,
+  });
+  m.linked.mockResolvedValue(true);
+  m.thread.mockResolvedValue(
+    Array.from({ length: 200 }, (_, i) => ({ ...said, id: `m${i}`, body: `Line ${i}` }))
+  );
+  await open();
+  expect(screen.getByRole("list", { name: "Messages" }).scrollTop).toBe(9000);
+  expect(screen.getByText("The newest 200 are shown")).toBeTruthy();
+});

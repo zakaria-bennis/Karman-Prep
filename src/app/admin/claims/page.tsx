@@ -223,10 +223,14 @@ export default async function ClaimsPage({
           ) : (
             <Rows label="Pro guarantee claims">
               {proClaims.map((c) => {
-                const [word, tone] = STAGE[c.status === "refused" ? "rejected" : c.status] ?? [
-                  c.status,
-                  undefined,
-                ];
+                // approved with free Pro is saved as "paid": no money went anywhere
+                const [word, tone]: [string, Tone] =
+                  c.status === "paid" && c.remedy !== "refund"
+                    ? ["Approved", "good"]
+                    : (STAGE[c.status === "refused" ? "rejected" : c.status] ?? [
+                        c.status,
+                        undefined,
+                      ]);
                 return (
                   <Fragment key={c.id}>
                     <Row

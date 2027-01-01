@@ -2,6 +2,8 @@
 // stands. Ready waits on him; Approved is what the tutor can pay out; Paid has reached their bank.
 // Rules: src/lib/tutor-pay/rules.ts. No money moves from this page.
 import Link from "next/link";
+import { tellApart } from "@/lib/admin/portal/apart";
+import { adb, rows as read } from "@/lib/admin/portal/db";
 import { schoolStaff } from "@/lib/admin/portal/school-staff";
 import { loadTutorPay, type PaySession } from "@/lib/tutor-pay/load";
 import { PAY_WORDS, type PayState } from "@/lib/tutor-pay/rules";
@@ -81,7 +83,23 @@ export default async function TutorPay({ now }: { now: number }) {
   const rank = (p: (typeof d.tutors)[number]) => (p.totals.waiting ? 2 : p.totals.approved ? 1 : 0);
   // a school pays its own teachers: one is here only when we taught with them too
   const ours = d.tutors.filter((p) => !school.has(p.id) || p.sessions.length > 0);
-  const tutors = ours.sort((a, b) => rank(b) - rank(a));
+  const twins = ours.filter((p) => ours.some((o) => o.id !== p.id && o.name === p.name));
+  const emails = new Map(
+    twins.length
+      ? (
+          await read<{ id: string; email: string | null }>(
+            adb()
+              .from("users")
+              .select("id, email")
+              .in(
+                "id",
+                twins.slice(0, 200).map((p) => p.id)
+              )
+          )
+        ).map((u) => [u.id, u.email])
+      : []
+  );
+  const tutors = tellApart(ours, (p) => emails.get(p.id)).sort((a, b) => rank(b) - rank(a));
   return (
     <div className={ui.stack}>
       <Pane
