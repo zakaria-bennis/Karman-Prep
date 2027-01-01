@@ -26,7 +26,17 @@ import Book from "./ScheduleBook";
 import { Changes, Hours, Idle, Next, Past, SyncOffer } from "./ScheduleBits";
 import Pay from "./SchedulePay";
 import { arrive, flash, press, wave } from "./scheduleMotion";
-import { clock, doorOf, hours, skyOf, standIn, type Pack, type Session } from "./scheduleData";
+import {
+  MIN,
+  clock,
+  doorOf,
+  hours,
+  meetingOf,
+  skyOf,
+  standIn,
+  type Pack,
+  type Session,
+} from "./scheduleData";
 import { schedule, split, useReadAgain, useSchedule } from "./scheduleStore";
 import { useFreshPage } from "./useFreshPage";
 import styles from "./schedule.module.css";
@@ -60,16 +70,19 @@ const opens = (s: Session) =>
 /** Being made, or tried again after it failed. */
 const onItsWay = (s: Session) => s.recording?.state === "making" || s.recording?.state === "failed";
 
+/** The mark at a row's end: what a press opens, or that it was missed. */
+const markOf = (session: Session) =>
+  session.state === "missed"
+    ? "missed"
+    : !opens(session)
+      ? null
+      : session.state === "booked"
+        ? "more"
+        : "play";
+
 /** What stands at a row's end. */
 function End({ session }: { session: Session }) {
-  const kind =
-    session.state === "missed"
-      ? "missed"
-      : !opens(session)
-        ? null
-        : session.state === "booked"
-          ? "more"
-          : "play";
+  const kind = markOf(session);
   return (
     <span className={rows.end} data-end={kind ?? undefined} aria-hidden="true">
       {kind === "play" ? (
@@ -95,6 +108,7 @@ function Row({
   now,
   open,
   fresh,
+  marked,
   onPress,
   children,
 }: {
@@ -102,6 +116,8 @@ function Row({
   now: number;
   open: boolean;
   fresh: boolean;
+  /** Some row of the list has a mark at its end: every row keeps the room, so the lengths line up. */
+  marked: boolean;
   onPress: () => void;
   children?: React.ReactNode;
 }) {
@@ -135,7 +151,7 @@ function Row({
         </small>
       </span>
       <i>{session.minutes === 60 ? "1h" : session.minutes === 90 ? "1.5h" : "2h"}</i>
-      <End session={session} />
+      {marked && <End session={session} />}
     </>
   );
   return (
@@ -177,7 +193,8 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   }, [pack, soon, empty, full, real]);
 
   const { account: kept, sync, fresh, real: loaded } = useSchedule();
-  useReadAgain(useFreshPage());
+  const readAgain = useFreshPage();
+  useReadAgain(readAgain);
   // before the page starts (the effect above), the made-up account is drawn from this render's own
   // day: the server and the browser agree, and a page opened after midnight shows that day
   const today = useToday();
@@ -213,6 +230,21 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   }, [fresh]);
 
   const next = upcoming[0];
+  // a page left open still holds what it read long ago: it is read again when Join opens, for a session the tutor
+  // moved, canceled or gave a link since, and every minute while there is no link to join by
+  const door = loaded && next ? doorOf(next, now) : "early";
+  const begins = door === "early" || door === "over" ? null : next.id;
+  const noLink = begins !== null && !meetingOf(next);
+  useEffect(() => {
+    if (begins) readAgain();
+  }, [begins, readAgain]);
+  useEffect(() => {
+    if (!noLink) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) readAgain();
+    }, MIN);
+    return () => window.clearInterval(timer);
+  }, [noLink, readAgain]);
   const moving =
     pane.kind === "move" ? (account.sessions.find((s) => s.id === pane.id) ?? null) : null;
   const viewed = pane.kind === "past" ? account.sessions.find((s) => s.id === pane.id) : undefined;
@@ -326,6 +358,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
                 session={session}
                 now={now}
                 fresh={fresh.includes(session.id)}
+                marked={list.some(markOf)}
                 open={
                   tab === "upcoming"
                     ? openRow === session.id
