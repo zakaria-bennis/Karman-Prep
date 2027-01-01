@@ -163,6 +163,39 @@ describe("redeeming a tutor code", () => {
     expect(grantFor(deps, student.id)).toBeNull();
   });
 
+  it("ends the coming sessions when they are removed, leave or switch, and keeps the past ones", async () => {
+    const { deps, tutor } = setup();
+    const other = addOtherTutor(deps);
+    const students = addStudents(deps, 4);
+    for (const s of students) await join(deps, s.clerkId);
+    for (const studentUserId of students.map((s) => s.id))
+      for (const startsAt of ["2026-11-01T22:00:00.000Z", "2026-11-15T22:00:00.000Z"])
+        deps.store.sessions.push({
+          tutorUserId: tutor.id,
+          studentUserId,
+          startsAt,
+          canceledAt: null,
+        });
+    const on = (id: string) =>
+      deps.store.sessions.filter((x) => x.studentUserId === id && !x.canceledAt).length;
+    const [removed, left, moved, stays] = students;
+    await removeAffiliateStudent(
+      deps,
+      { actorClerkId: tutor.clerkId, studentUserId: removed.id },
+      NOW
+    );
+    await leaveAffiliateTutor(deps, { studentClerkId: left.clerkId }, NOW);
+    expect(await join(deps, moved.clerkId, "WXYZ-2345")).toMatchObject({ ok: false });
+    expect(on(moved.id)).toBe(2);
+    await redeemAffiliateCode(
+      deps,
+      { studentClerkId: moved.clerkId, rawCode: "WXYZ-2345", switchTutor: true },
+      NOW
+    );
+    expect((await deps.store.liveLinksForAffiliate(other.affiliate.id)).length).toBe(1);
+    expect([removed, left, moved, stays].map((s) => on(s.id))).toEqual([1, 1, 1, 2]);
+  });
+
   it("turns a student away when the tutor replaces the code as they join", async () => {
     const { deps } = setup();
     const [student] = addStudents(deps, 1);

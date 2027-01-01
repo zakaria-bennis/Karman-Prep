@@ -31,6 +31,15 @@ export interface MemoryAffiliateStore extends AffiliateStore {
   activeGrants: Map<string, { studentUserId: string; tutorUserId: string }>;
   links: AffiliateLink[];
   users: AffiliateUser[];
+  sessions: MemorySession[];
+}
+
+/** A tutor's own session with a student (tutor_own_sessions). */
+export interface MemorySession {
+  tutorUserId: string;
+  studentUserId: string;
+  startsAt: string;
+  canceledAt: string | null;
 }
 
 export function createMemoryAffiliateStore(): MemoryAffiliateStore {
@@ -38,6 +47,7 @@ export function createMemoryAffiliateStore(): MemoryAffiliateStore {
   const affiliates: AffiliateRecord[] = [];
   const codes: AffiliateCode[] = [];
   const links: AffiliateLink[] = [];
+  const sessions: MemorySession[] = [];
   const activeGrants: MemoryAffiliateStore["activeGrants"] = new Map();
   let nextJoinError: Error | null = null;
   let seq = 0;
@@ -46,6 +56,7 @@ export function createMemoryAffiliateStore(): MemoryAffiliateStore {
   return {
     users,
     links,
+    sessions,
     activeGrants,
     addUser(input) {
       const user: AffiliateUser = {
@@ -183,6 +194,16 @@ export function createMemoryAffiliateStore(): MemoryAffiliateStore {
       links.push(link);
       activeGrants.set(link.id, { studentUserId, tutorUserId: affiliate.tutorUserId });
       return link;
+    },
+    async cancelSessionsAhead(tutorUserId, studentUserId, at) {
+      for (const x of sessions)
+        if (
+          x.tutorUserId === tutorUserId &&
+          x.studentUserId === studentUserId &&
+          x.startsAt > at &&
+          x.canceledAt === null
+        )
+          x.canceledAt = at;
     },
     async endLink(linkId, removedBy, at) {
       const link = links.find((l) => l.id === linkId);

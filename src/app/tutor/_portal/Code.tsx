@@ -226,7 +226,7 @@ export default function Code({ onGo }: { onGo: Go }) {
           {ask === "code"
             ? "The old code stops working. Students already on it stay."
             : ask
-              ? `${ask.name} moves to the Free plan and the seat opens. Open homework from you is taken back.`
+              ? `${ask.name} moves to the Free plan and the seat opens. Open homework from you is taken back, and your coming sessions together are canceled.`
               : ""}
         </p>
         {/* said where it was pressed: the page's own line can be a long list away */}

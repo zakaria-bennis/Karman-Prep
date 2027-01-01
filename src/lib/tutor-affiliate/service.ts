@@ -52,8 +52,8 @@ async function accessFor(
   return affiliateAccess(await deps.billing.subscriptionFor(affiliate.tutorUserId));
 }
 
-/** Take back the Pro grant a link carried, then end the link. In this order, one that fails halfway is still
- *  linked and can be ended again. */
+/** Take back the Pro grant a link carried and cancel the sessions ahead, then end the link. In this order, one that
+ *  fails halfway is still linked and can be ended again. */
 async function endLinkAndGrant(
   deps: AffiliateDeps,
   link: AffiliateLink,
@@ -61,6 +61,13 @@ async function endLinkAndGrant(
   now: Date
 ): Promise<void> {
   await deps.grants.revoke({ studentUserId: link.studentUserId, redemptionId: link.id });
+  const affiliate = await deps.store.affiliateById(link.affiliateId);
+  if (affiliate)
+    await deps.store.cancelSessionsAhead(
+      affiliate.tutorUserId,
+      link.studentUserId,
+      now.toISOString()
+    );
   await deps.store.endLink(link.id, removedBy, now.toISOString());
 }
 
@@ -195,6 +202,14 @@ export async function redeemAffiliateCode(
     }
     throw error;
   }
+  if (existing)
+    try {
+      const old = await store.affiliateById(existing.affiliateId);
+      if (old) await store.cancelSessionsAhead(old.tutorUserId, student.id, now.toISOString());
+    } catch (error) {
+      // they have switched all the same, and are told so
+      console.error("[tutor plan] a former tutor's sessions were not canceled:", error);
+    }
   return { ok: true, status: existing ? "switched" : "joined", tutorName };
 }
 

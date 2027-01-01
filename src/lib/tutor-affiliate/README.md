@@ -49,7 +49,8 @@ One row in `public.tutor_homework` is one piece of work for one student:
   may assign only to their class), the way `assignHomework` calls
   `resolveAffiliateManagement` before every write.
 - Rows are never deleted; cancelling keeps history. A student who is
-  removed from a tutor's group, leaves it or switches tutor loses that tutor's open homework.
+  removed from a tutor's group, leaves it or switches tutor loses that tutor's open homework, and
+  the sessions still ahead with them are canceled for good: joining again doesn't bring them back.
 
 ## The status to the parents
 

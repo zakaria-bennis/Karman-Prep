@@ -126,6 +126,8 @@ export interface AffiliateStore {
     leavesLinkId: string | null;
     at: string;
   }): Promise<AffiliateLink>;
+  /** The sessions still ahead that this tutor put in with this student are canceled; past ones stay. */
+  cancelSessionsAhead(tutorUserId: string, studentUserId: string, at: string): Promise<void>;
   endLink(linkId: string, removedBy: LinkRemover, at: string): Promise<void>;
   markNoticeSeen(linkId: string, at: string): Promise<void>;
 }

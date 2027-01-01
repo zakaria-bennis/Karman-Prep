@@ -97,6 +97,17 @@ describe("Students with the plan off", () => {
   });
 });
 
+it("removing a student says the coming sessions go too", () => {
+  window.matchMedia ??= vi.fn(() => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+  render(<Code onGo={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Remove Ken Walker" }));
+  expect(screen.getByText(/coming sessions together are canceled/)).toBeInTheDocument();
+});
+
 describe("the way back on Code", () => {
   it.each(["canceled", "incomplete_expired"])("a plan that is %s starts again", (status) => {
     h.tutor.seats = { ...seats, status };

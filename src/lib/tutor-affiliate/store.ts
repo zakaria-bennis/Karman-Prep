@@ -260,6 +260,17 @@ export const supabaseAffiliateStore: AffiliateStore = {
     return toLink(row);
   },
 
+  async cancelSessionsAhead(tutorUserId, studentUserId, at) {
+    const { error } = await db()
+      .from("tutor_own_sessions")
+      .update({ canceled_at: at })
+      .eq("tutor_user_id", tutorUserId)
+      .eq("student_user_id", studentUserId)
+      .gt("starts_at", at)
+      .is("canceled_at", null);
+    fail(error);
+  },
+
   async endLink(linkId, removedBy, at) {
     const { error } = await db()
       .from("tutor_affiliate_redemptions")
