@@ -217,8 +217,11 @@ describe("when the way in is broken off", () => {
   });
 
   it("an empty email and a short code are asked for, with the cursor in the field", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(10_000);
     open();
+    now.mockReturnValue(11_000);
     typeEmail("");
+    now.mockRestore();
     expect(await screen.findByRole("alert")).toHaveTextContent(W.problems.noEmail);
     expect(screen.getByLabelText(W.email)).toHaveFocus();
     cleanup();
@@ -226,4 +229,14 @@ describe("when the way in is broken off", () => {
     fireEvent.click(screen.getByRole("button", { name: W.code.go }));
     expect(await screen.findByRole("alert")).toHaveTextContent(W.problems.short);
   });
+});
+
+it("a double tap on the button that opened the step is not an empty email", async () => {
+  const now = vi.spyOn(Date, "now").mockReturnValue(10_000);
+  open();
+  now.mockReturnValue(10_200);
+  fireEvent.click(screen.getByRole("button", { name: W.emailGo }));
+  now.mockRestore();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByRole("alert")).toBeNull();
 });

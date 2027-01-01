@@ -20,6 +20,7 @@ import { Progress } from "./Parts";
 import { ACCOUNT_CALLBACK, ACCOUNT_SAVED, FINDER } from "./shared";
 
 const W = FINDER.account;
+const DOUBLE_TAP_MS = 600;
 
 export function AccountStep({
   forPlan,
@@ -54,6 +55,8 @@ export function AccountStep({
   const [code, setCode] = useState("");
   const card = useRef<HTMLDivElement>(null);
   const arrived = useRef(false);
+  const opened = useRef(0);
+  useEffect(() => void (opened.current = Date.now()), []);
 
   // a new stage opens with the cursor in its field. Not on arrival: on a phone the keyboard would
   // cover Google and Microsoft before they were seen
@@ -136,6 +139,8 @@ export function AccountStep({
                 noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
+                  // the second tap of a double tap on the button that opened this step: nobody has typed yet
+                  if (!email && Date.now() - opened.current < DOUBLE_TAP_MS) return;
                   void flow.submitEmail(email);
                 }}
               >

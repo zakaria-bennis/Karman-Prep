@@ -274,8 +274,13 @@
 .ks main :where(a, button, input, select, textarea, summary, [tabindex="0"]) {
   scroll-margin-top: 96px;
 }
+/* a wheel and a row of days settle on their middle: the room above would push them off it */
+.ks main :is(.ob-wheel, .sp-days) button {
+  scroll-margin: 0;
+}
 /* a question the keyboard was taken to is a place to read from, not a control */
-.ks [tabindex="-1"]:focus {
+.ks [tabindex="-1"]:focus,
+.ks.ks.ks :is(h1, h2, h3, p, div)[tabindex="-1"]:focus-visible {
   outline: 0;
 }
 /* fields and the site's question bar are drawn with shadows, which a high-contrast screen leaves out */

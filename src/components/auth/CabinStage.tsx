@@ -11,6 +11,8 @@
 // a stand-in with the same parts and the same class names takes its place. It signs nobody in.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { cookiesKept } from "@/lib/auth/cookies";
+import { useCutOff } from "./use-cut-off";
 import { useLoopBreaker } from "./use-loop-breaker";
 import type { CountryCode } from "libphonenumber-js";
 import { useServerPass } from "@/components/portal-kit/KeptModeScript";
@@ -255,6 +257,7 @@ export default function CabinStage({
   /** Clerk's form has not come: no connection, or something blocks it. */
   const [late, setLate] = useState(false);
   const form = useRef<HTMLDivElement>(null);
+  const cut = useCutOff(form);
   const up = mode === "sign-up";
   /** An account pressed before Clerk's own buttons were there. */
   const [early, setEarly] = useState<Account | null>(null);
@@ -409,6 +412,26 @@ export default function CabinStage({
     return () => clearTimeout(wipe);
   }, [email]);
 
+  // "That email address is taken" is about the address that was sent: once another is being typed it leaves
+  useEffect(() => {
+    const root = form.current;
+    if (!root) return;
+    const typed = (e: Event) => {
+      const field = (e.target as HTMLElement).closest<HTMLElement>(
+        ".cl-formField__emailAddress, .cl-formField__identifier"
+      );
+      if (field?.querySelector(".cl-formFieldErrorText")) field.dataset.typed = "";
+    };
+    const sent = () =>
+      root.querySelectorAll<HTMLElement>("[data-typed]").forEach((el) => delete el.dataset.typed);
+    root.addEventListener("input", typed);
+    root.addEventListener("submit", sent, true);
+    return () => {
+      root.removeEventListener("input", typed);
+      root.removeEventListener("submit", sent, true);
+    };
+  }, []);
+
   // once the email field is unfolded, the cursor goes straight into it; folded away again, the focus goes
   // to the pill that opened it, since the Back button just pressed is gone
   const unfolded = useRef(false);
@@ -455,10 +478,17 @@ export default function CabinStage({
             />
           )}
           <div className="cb-late" role="status">
-            {late ? (
+            {cut ? (
+              <>
+                <p>The connection dropped while your code was being checked. Try again.</p>
+                <button type="button" className="cb-again" onClick={() => location.reload()}>
+                  Try again
+                </button>
+              </>
+            ) : late ? (
               <>
                 <p>
-                  {navigator.cookieEnabled
+                  {cookiesKept()
                     ? "This is taking longer than it should. Check your connection, then try again."
                     : "Your browser is blocking cookies, and signing in needs them. Allow them for this site, then try again."}
                 </p>
@@ -469,7 +499,13 @@ export default function CabinStage({
             ) : null}
           </div>
           <InLine className="cb-in-line" />
-          <button type="button" className="cb-back" onClick={() => setEmail(false)}>
+          <button
+            type="button"
+            className="cb-back"
+            onClick={() => {
+              if (Date.now() - pressed.current >= DOUBLE_TAP_MS) setEmail(false);
+            }}
+          >
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M9.5 3.5L5 8l4.5 4.5" />
             </svg>

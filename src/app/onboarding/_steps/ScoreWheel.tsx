@@ -132,7 +132,11 @@ export function ScoreWheel({
             key={i}
             data-near={Math.min(2, Math.abs(i - row))}
             aria-hidden={i !== row || undefined}
-            onClick={() => turnTo(i)}
+            onClick={() => {
+              turnTo(i);
+              // the cursor is the wheel's: left on this score, Enter after a typed one pressed this one again
+              wheel.current?.focus({ preventScroll: true });
+            }}
           >
             {TOP - i * 10}
           </button>

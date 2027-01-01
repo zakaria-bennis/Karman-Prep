@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import { keptForm } from "@/components/site/live/kept";
+import { cookiesKept } from "@/lib/auth/cookies";
 import { inLineNow } from "@/lib/auth/in-line";
 import { passwordMeetsRules } from "./password-rules";
 
@@ -80,6 +81,8 @@ function clerkCode(error: unknown): string {
   return String((Array.isArray(errors) ? errors[0]?.code : undefined) ?? code ?? "");
 }
 const HAS_ACCOUNT = "form_identifier_exists";
+/** Signed in already, in another tab of this browser. */
+const SIGNED_IN = "session_exists";
 
 /** Clerk's error code, said as one of our problems. */
 export function accountProblem(error: unknown): AccountProblem {
@@ -148,18 +151,27 @@ export function useAccountFlow({
   const working = useRef(false);
   /** A code was sent off and no answer came back. */
   const unanswered = useRef(false);
+  /** The page is being loaded for someone who turned out to be signed in: the button stays busy until it has. */
+  const entering = useRef(false);
 
   /** Says what went wrong. An attempt that is gone (the same email was started again in another tab) starts over
    *  from the email, which is still in its field. */
-  const fail = useCallback((error: unknown) => {
-    const what = accountProblem(error);
-    if (what === "offline") unanswered.current = true;
-    if (what === "gone") {
-      setStage("start");
-      setReturning(false);
-    }
-    setProblem(what);
-  }, []);
+  const fail = useCallback(
+    (error: unknown) => {
+      if (clerkCode(error) === SIGNED_IN) {
+        entering.current = true;
+        return load(after);
+      }
+      const what = accountProblem(error);
+      if (what === "offline") unanswered.current = true;
+      if (what === "gone") {
+        setStage("start");
+        setReturning(false);
+      }
+      setProblem(what);
+    },
+    [load, after]
+  );
 
   /** Runs one press: one at a time, and whatever goes wrong is said, never thrown at the page.
    *  `work` answers "done" when the browser is leaving, so the button stays busy until it has. */
@@ -175,7 +187,7 @@ export function useAccountFlow({
         const until = Date.now() + LOAD_WAIT_MS;
         while (!clerk.loaded && Date.now() < until) await new Promise((r) => setTimeout(r, 150));
         // with no connection Clerk answers as if all went well, and a code never sent would be asked for
-        if (!navigator.cookieEnabled) setProblem("cookies");
+        if (!cookiesKept()) setProblem("cookies");
         else if (!navigator.onLine || (!clerk.loaded && !DEV)) setProblem("offline");
         else {
           const answer = await orLost(work(clerk.loaded));
@@ -193,7 +205,7 @@ export function useAccountFlow({
       } catch (error) {
         fail(error);
       }
-      if (leaving) return;
+      if (leaving || entering.current) return;
       working.current = false;
       setBusy(null);
     },
@@ -243,10 +255,11 @@ export function useAccountFlow({
           redirectUrl: after,
           redirectCallbackUrl: callback,
         });
+        if (clerkCode(error) === SIGNED_IN) return void fail(error);
         if (error) return void setProblem("provider");
         return "done";
       }),
-    [press, signIn, after, callback]
+    [press, fail, signIn, after, callback]
   );
 
   const submitEmail = useCallback(

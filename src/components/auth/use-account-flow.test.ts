@@ -322,6 +322,29 @@ describe("when something goes wrong", () => {
     expect(accountProblem(null)).toBe("other");
   });
 
+  it("someone who signed in in another tab is let in, whichever way they press", async () => {
+    signUp.create.mockResolvedValue(refused("session_exists"));
+    signIn.sso.mockResolvedValue(refused("session_exists"));
+    const email = flow();
+    await act(() => email.result.current.submitEmail("sam@example.com"));
+    expect(load).toHaveBeenCalledWith("/onboarding?saved=1");
+    expect(email.result.current.problem).toBeNull();
+    expect(email.result.current.busy).toBe("email");
+    load.mockClear();
+    const google = flow();
+    await act(() => google.result.current.withProvider("google"));
+    expect(load).toHaveBeenCalledWith("/onboarding?saved=1");
+    expect(google.result.current.problem).toBeNull();
+  });
+
+  it("a browser that refuses cookies is told so, even one that says it takes them", async () => {
+    const jar = vi.spyOn(Document.prototype, "cookie", "get").mockReturnValue("");
+    const { result } = flow();
+    await act(() => result.current.submitEmail("sam@example.com"));
+    jar.mockRestore();
+    expect(result.current.problem).toBe("cookies");
+  });
+
   it("someone already signed in goes straight on", async () => {
     clerk.isSignedIn = true;
     const { result } = flow();

@@ -51,6 +51,7 @@ export function RecommendationStep({
   const { state, send } = useSendStudentLink(W.message);
   const sending = parent && signedIn;
   const [who, setWho] = useState("");
+  const name = useRef<HTMLInputElement>(null);
   const [sheet, setSheet] = useState<"plans" | "call" | null>(null);
   // the private plan whose call is booked, sent along with the request
   const [callFor, setCallFor] = useState("");
@@ -76,6 +77,7 @@ export function RecommendationStep({
         <label className="ob-sent ob-who">
           {W.who}
           <input
+            ref={name}
             className="ob-link"
             value={who}
             readOnly={state.kind === "ready"}
@@ -88,8 +90,12 @@ export function RecommendationStep({
       <button
         type="button"
         className="btn"
-        disabled={sending && !who.trim()}
-        onClick={() => void (sending ? send(who) : onContinue(LEVEL_CHECK))}
+        onClick={() => {
+          if (!sending) return void onContinue(LEVEL_CHECK);
+          // with no name the answer says what is missing, and the cursor is already there
+          if (!who.trim()) name.current?.focus();
+          void send(who);
+        }}
         data-busy={submitting || state.kind === "busy" || undefined}
         suppressHydrationWarning
       >

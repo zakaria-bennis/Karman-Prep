@@ -103,7 +103,10 @@ export function ClassStep({
               key={id}
               data-near={Math.min(2, Math.abs(i - row))}
               aria-hidden={i !== row || undefined}
-              onClick={() => turnTo(i)}
+              onClick={() => {
+                turnTo(i);
+                wheel.current?.focus({ preventScroll: true });
+              }}
             >
               {name}
             </button>

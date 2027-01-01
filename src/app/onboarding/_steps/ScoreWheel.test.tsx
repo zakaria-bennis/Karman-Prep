@@ -83,3 +83,11 @@ it("turns to a score that is pressed, typed, or reached with the arrow keys", ()
   for (const k of "1350") key(k);
   expect(last()).toBe(row(1350));
 });
+
+it("takes the cursor from a score that is pressed, so Enter after a typed one does not press it again", () => {
+  wheel.scrollTo = (() => {}) as unknown as typeof wheel.scrollTo;
+  const score = [...wheel.querySelectorAll("button")].find((b) => b.textContent === "1200")!;
+  score.focus();
+  act(() => score.click());
+  expect(document.activeElement).toBe(wheel);
+});

@@ -405,9 +405,35 @@
   border-radius: 8px;
   cursor: pointer;
 }
-.ks .cb .cl-formField:has([type="checkbox"]) :is(label, p, span) {
+.ks .cb .cl-formFieldRow:has([type="checkbox"]) :is(label, p, span) {
   color: var(--words);
   font-size: 15px;
   font-weight: 600;
   text-align: left;
+}
+
+/* where that line was, Clerk keeps its height open */
+.ks
+  .cb
+  .cl-signUp-start
+  .cl-formField__password
+  > div:not(:has(.cl-formFieldInput, .cl-formFieldErrorText)) {
+  display: none;
+}
+/* about the address that was sent, not the one being typed (CabinStage.tsx) */
+.ks .cb [data-typed] .cl-formFieldErrorText {
+  display: none;
+}
+/* while the code is being checked Clerk already says "Success" */
+.ks .cb .cl-otpCodeField.cl-loading > :not(.cl-otpCodeFieldInputContainer) {
+  visibility: hidden;
+}
+/* "You're offline" stands beside the logo on a phone, clear of the greeting (shared/ConnectionNotice.tsx) */
+@media (max-width: 699px), (max-height: 500px) {
+  body:has(.cb) .kp-conn.kp-conn {
+    top: calc(env(safe-area-inset-top, 0px) + 24px);
+    left: auto;
+    right: 16px;
+    transform: none;
+  }
 }
