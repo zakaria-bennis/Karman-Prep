@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pressUntil } from "./press";
 
 // A button pressed two or three times to be sure. Start: the quiz opens under the finger, and no extra press
 // may pick an answer. Submit: no extra press may go past the grade before it was seen.
@@ -60,18 +61,14 @@ test("a bookmarked question left blank does not look answered", async ({ page })
   const next = page.getByRole("button", { name: "Next", exact: true });
   const at = (n: number) => page.getByRole("button", { name: new RegExp(`Question ${n} of 3`) });
   // the first answered and bookmarked, the second only bookmarked
+  await expect(page.getByRole("radio")).toHaveCount(4);
   await page.keyboard.press("a");
   await page.keyboard.press("s");
-  await next.click();
-  await expect(at(2)).toBeVisible();
+  await pressUntil(next, at(2));
   await page.keyboard.press("s");
-  await next.click();
-  // a press that follows Next at once is taken for a double one (next-twice.spec.ts)
-  const review = page.getByRole("button", { name: "Review", exact: true });
-  await expect(async () => {
-    await review.click({ timeout: 500 });
-    await expect(review).toBeHidden({ timeout: 500 });
-  }).toPass();
+  await pressUntil(next, at(3));
+  const check = page.getByRole("heading", { name: "Check your work" });
+  await pressUntil(page.getByRole("button", { name: "Review", exact: true }), check);
   const fill = (name: string) =>
     page.getByRole("button", { name }).evaluate((el) => getComputedStyle(el).backgroundColor);
   await expect(

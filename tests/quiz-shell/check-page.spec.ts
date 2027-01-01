@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pressUntil } from "./press";
 
 // "Check your work" on a screen it is taller than: every square, the last ones too, can be scrolled to and pressed.
 
@@ -19,11 +20,7 @@ for (const { name, width, height } of SCREENS) {
       .click();
     await expect(page.getByRole("button", { name: "Question 27 of 27" })).toBeVisible();
     const heading = page.getByRole("heading", { name: "Check your work" });
-    // a press in the first moment of a question is not meant (PrimaryAction.tsx)
-    await expect(async () => {
-      await page.getByRole("button", { name: "Review", exact: true }).click({ timeout: 500 });
-      await expect(heading).toBeVisible({ timeout: 500 });
-    }).toPass();
+    await pressUntil(page.getByRole("button", { name: "Review", exact: true }), heading);
     await expect(heading).toBeInViewport({ ratio: 1 });
     const last = page.getByRole("button", { name: /^Question 27\b/ }).last();
     await last.scrollIntoViewIfNeeded();

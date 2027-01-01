@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pressUntil } from "./press";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -59,11 +60,7 @@ test("the check page offers nothing to draw with", async ({ page }) => {
   await page.getByRole("button", { name: "Question 1 of 2" }).waitFor();
   await page.keyboard.press("ArrowRight");
   const submit = page.getByRole("button", { name: "Submit section" });
-  // a press in the first moment of a question is not meant (PrimaryAction.tsx)
-  await expect(async () => {
-    await page.getByRole("button", { name: "Review", exact: true }).click({ timeout: 500 });
-    await expect(submit).toBeVisible({ timeout: 500 });
-  }).toPass();
+  await pressUntil(page.getByRole("button", { name: "Review", exact: true }), submit);
   for (const name of ["Highlight", "Pencil", "Bookmark"])
     await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
 });
