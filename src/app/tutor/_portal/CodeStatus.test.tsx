@@ -52,7 +52,12 @@ const student = (gap: string | null, held: object[] = []) =>
     code: { held, parentEmail: null, zoom: false, gap },
   }) as unknown as Props["v"];
 
-afterEach(cleanup);
+const seen = vi.fn();
+window.HTMLElement.prototype.scrollIntoView = seen;
+afterEach(() => {
+  cleanup();
+  seen.mockClear();
+});
 
 const words = () => (screen.getByRole("textbox", { name: "Status" }) as HTMLTextAreaElement).value;
 
@@ -151,7 +156,11 @@ it("once sent, shows what went and leaves no Send", async () => {
   const onKept = vi.fn();
   render(<CodeStatus v={v} onKept={onKept} />);
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  expect(await screen.findByText("Sent to dana@example.invalid.")).toBeInTheDocument();
+  const word = await screen.findByText("Sent to dana@example.invalid.");
+  // on a phone the words are screens long: what happened stands over them, and is brought into sight
+  const sent = screen.getByRole("textbox", { name: "Status" });
+  expect(word.compareDocumentPosition(sent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(seen).toHaveBeenCalledOnce();
   expect(words()).toBe("Ken did well.");
   expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
   expect(onKept).toHaveBeenCalled();
