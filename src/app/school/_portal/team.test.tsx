@@ -4,6 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { startTransition } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { settled } from "@/test/until";
 
 const calls = vi.hoisted(() => ({ invite: vi.fn(), resend: vi.fn(), hand: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -37,6 +38,7 @@ it("Add another asks for a teacher again, not the administrator invited before",
   fireEvent.change(screen.getByLabelText("Their school email"), { target: { value: "a@b.org" } });
   press("Send invite");
   await screen.findByText("Invite sent.");
+  await settled();
   expect(calls.invite).toHaveBeenCalledWith({ email: "a@b.org", role: "admin" });
   press("Add another");
   expect(screen.getByRole("button", { name: "Teacher" }).ariaPressed).toBe("true");
@@ -107,6 +109,7 @@ it("what was wrong with one address is not said of the next", async () => {
   fireEvent.change(box, { target: { value: "a@b.org" } });
   press("Send invite");
   await screen.findByRole("alert");
+  await settled();
   fireEvent.change(box, { target: { value: "c@b.org" } });
   expect(screen.queryByRole("alert")).toBeNull();
 });

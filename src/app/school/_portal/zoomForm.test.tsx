@@ -3,6 +3,7 @@
 // alone never moves the class.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { settled } from "@/test/until";
 
 const save = vi.hoisted(() => vi.fn());
 vi.mock("../actions", () => ({ saveMeeting: save }));
@@ -51,6 +52,7 @@ it("what was wrong with a link is not said of the next one", async () => {
   open();
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await screen.findByRole("alert");
+  await settled();
   fireEvent.change(screen.getByLabelText("Zoom link"), { target: { value: `${NEW}1` } });
   expect(screen.queryByRole("alert")).toBeNull();
 });
