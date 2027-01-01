@@ -2,7 +2,7 @@
 // The plan-finder's last screen and the account (OnboardingClient.tsx): a signed-out student who taps
 // "Find my score" makes the account on a step of this flow, and is never sent to the sign-up page
 // (founder, 2026-12-21). Back signed in, the flow goes on to the level check by itself.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
@@ -222,6 +222,15 @@ describe("a parent back from making the account", () => {
   it("goes on to the page they had pressed for, where they came back to the same screen", async () => {
     back("/reserve?sat=may");
     await waitFor(() => expect(went).toEqual(["/reserve?sat=may"]));
+  });
+  it("takes a private package to checkout, once the account is a parent's", async () => {
+    let done = (_: { ok: true }) => {};
+    asParent.mockReturnValueOnce(new Promise((r) => (done = r)));
+    back("/checkout/start?plan=private-10");
+    await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+    expect(went).toEqual([]);
+    done({ ok: true });
+    await waitFor(() => expect(went).toEqual(["/checkout/start?plan=private-10"]));
   });
   it("stays when that was the level check: it is the student's to take", async () => {
     back("/learn/diagnostic");

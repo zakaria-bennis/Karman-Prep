@@ -33,7 +33,10 @@ export function RecommendationStep({
   parent = false,
   signedIn = false,
   call,
+  satDate,
 }: {
+  /** The SAT they picked ("2027-08-28"): every plan's card opens on the class that ends on it. */
+  satDate?: string;
   /** "Or book a free call first" and "See every plan" open over this page, on its landscape, instead
    *  of leaving for another page in another land (founder, 2026-11-29). */
   call: CallSetup;
@@ -164,6 +167,7 @@ export function RecommendationStep({
         plans={parent ? call.plans : toStudent(call.plans)}
         owned={call.owned}
         best={recommendation.planId}
+        satDate={satDate}
         open={sheet === "plans"}
         onClose={() => sheet === "plans" && shut()}
         onPick={go}

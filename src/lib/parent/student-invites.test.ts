@@ -117,6 +117,16 @@ describe("who a request is for, in the parent's own word (founder, 2026-12-31)",
     expect(tables.student_invites.find((r) => r.accepted_at)?.student_label).toBeNull();
   });
 
+  it("keeps the parent's word for a student who has given no name yet, for the email that says yes", async () => {
+    const token = await invite("mom", "Maya");
+    const kid = tables.users.find((u) => u.id === "kid")!;
+    const before = kid.first_name;
+    kid.first_name = null;
+    expect((await acceptStudentInvite(token, STUDENT, db, now)).outcome).toBe("linked");
+    kid.first_name = before;
+    expect(tables.student_invites.find((r) => r.accepted_at)?.student_label).toBe("Maya");
+  });
+
   it("goes by the student's own name too, and closes a request waiting in their Settings", async () => {
     await invite("mom", "Maya");
     tables.parent_invites = [

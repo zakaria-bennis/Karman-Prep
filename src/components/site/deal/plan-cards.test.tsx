@@ -170,3 +170,16 @@ it("names the free days on the Pro card, but not to whoever has a plan or is in 
   expect(said({ only: "pro" })).toBe(false);
   expect(said({ owned: "pro" })).toBe(false);
 });
+
+it("opens the cohort's card on the class for the SAT already picked, and on the first one otherwise", () => {
+  const cohorts = plans.tutor.find((p) => p.cohorts)!.cohorts!;
+  const last = cohorts.at(-1)!;
+  const goes = (satDate?: string) =>
+    /href="[^"]*\?sat=([^"]+)"/.exec(
+      renderToStaticMarkup(<PlanCards {...plans} satDate={satDate} />)
+    )![1];
+  expect(cohorts.length).toBeGreaterThan(1);
+  expect(goes(last.satDate)).toBe(last.id);
+  expect(goes("not-sure")).toBe(cohorts[0].id);
+  expect(goes()).toBe(cohorts[0].id);
+});

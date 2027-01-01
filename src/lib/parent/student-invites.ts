@@ -353,8 +353,9 @@ export async function closeRequestsFor(
       same.length
         ? db.from("student_invites").update({ student_label: null }).in("id", same)
         : null,
-      // the label did its work: nothing about the student stays on the parent's old request
-      accepted
+      // the label did its work: nothing about the student stays on the parent's old request. One who gave no name
+      // of their own yet keeps it: it is all that tells two children apart in the parent's email (runs/parent.ts)
+      accepted && (student.data?.first_name as string | null | undefined)?.trim()
         ? db.from("student_invites").update({ student_label: null }).eq("id", accepted.id)
         : null,
       // a request of this parent's that waited for this student's answer in Settings

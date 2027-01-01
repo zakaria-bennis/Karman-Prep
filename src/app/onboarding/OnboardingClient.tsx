@@ -132,6 +132,8 @@ export default function OnboardingClient({
   }, [signedIn]);
 
   const [role, setRole] = useState<Role | null>(who);
+  /** The new account turning into a parent's, while it does. */
+  const becoming = useRef<Promise<void> | null>(null);
   // known from the server, or answered before in this browser: the question is skipped
   const [sure, setSure] = useState(who !== null);
   const W = role === "parent" ? FINDER_PARENT : FINDER;
@@ -190,7 +192,7 @@ export default function OnboardingClient({
       // "I'm a parent" was tapped in this tab before the account existed: the account that was just
       // made becomes the parent account now
       if (signedIn && who !== "parent" && k?.role === "parent")
-        void startParentAccountAction()
+        becoming.current = startParentAccountAction()
           .catch(() => ({ error: RESERVE.errors.server }))
           .then((r) => {
             if ("error" in r) setBad(r.error);
@@ -464,11 +466,10 @@ export default function OnboardingClient({
     } catch {
       // nothing kept, nothing to clear
     }
-    // a renewing plan belongs to the student's account, so a parent goes to their portal to add the
-    // student first; a cohort seat or a tutoring call they can take from here
-    window.location.assign(
-      role === "parent" && href.startsWith("/checkout") ? "/dashboard/parent" : href
-    );
+    // a plan goes on the student's account: checkout says so to a parent with no student connected yet, and keeps
+    // what they picked. It has to find a parent there, so the account becomes one first
+    await becoming.current;
+    window.location.assign(href);
   }
 
   // Back from making the account: go on to where the tap before sign-up was headed (never asked twice,
@@ -775,6 +776,7 @@ export default function OnboardingClient({
                 {isLast && recommendation ? (
                   <RecommendationStep
                     recommendation={recommendation}
+                    satDate={satDate}
                     onContinue={continueTo}
                     submitting={submitting || ahead.busy}
                     parent={role === "parent"}

@@ -19,6 +19,7 @@ import { Sheet } from "./Sheet";
 export function EveryPlan({
   plans,
   best,
+  satDate,
   owned = null,
   open,
   onClose,
@@ -29,6 +30,8 @@ export function EveryPlan({
   plans: PriceProps;
   /** The plan that fits, named on its card. */
   best: string;
+  /** The SAT the student is headed for, when it is known. */
+  satDate?: string;
   /** The plan the account is on: its card says so instead of offering it again. */
   owned?: string | null;
   open: boolean;
@@ -41,7 +44,9 @@ export function EveryPlan({
 }) {
   usePlanFonts(portal);
   const { headline: _headline, ...cards } = plans;
-  const body = <PlanCards {...cards} best={best} owned={owned} onPick={onPick} inSheet />;
+  const body = (
+    <PlanCards {...cards} best={best} satDate={satDate} owned={owned} onPick={onPick} inSheet />
+  );
   return (
     <Sheet open={open} onClose={onClose} title={plans.words.every} side>
       {portal ? (
