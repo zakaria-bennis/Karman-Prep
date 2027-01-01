@@ -135,11 +135,13 @@ function Fields({
   /** Who has been given a session here, and what the last one was. */
   const [added, setAdded] = useState<string[]>([]);
   const [said, setSaid] = useState<string | null>(null);
+  const news = useRef<HTMLDivElement>(null);
   const done = useRef<HTMLButtonElement>(null);
-  // added: on to who the next one is for
+  // added: on to who the next one is for, with what was added in view however low the screen is
   useEffect(() => {
     if (!said) return;
     land(whoField.current ?? done.current);
+    news.current?.scrollIntoView?.({ block: "nearest" });
     say(said);
   }, [said]);
   /** When those are, before the page is read again. */
@@ -223,7 +225,11 @@ function Fields({
     : 0;
   return (
     <div className={st.add}>
-      {said && !why && <Say tone="done">{said}</Say>}
+      {said && !why && (
+        <div ref={news}>
+          <Say tone="done">{said}</Say>
+        </div>
+      )}
       {students.length > 1 && (
         <label>
           Student

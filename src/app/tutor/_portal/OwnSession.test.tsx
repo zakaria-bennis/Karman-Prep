@@ -178,8 +178,13 @@ describe("adding sessions one after another", () => {
     expect(screen.queryByText(/passed/)).toBeNull();
   });
 
-  it("stays and says what was added with one student too, and the page reads them again", async () => {
+  it("stays and says what was added with one student too, in view, and the page reads them again", async () => {
     const [close, added] = [vi.fn(), vi.fn()];
+    /** What was brought into view. */
+    const shown = vi.fn((_: Element) => undefined);
+    Element.prototype.scrollIntoView = function (this: Element) {
+      shown(this);
+    };
     render(
       <TutorProvider data={data([])}>
         <AddSession open students={[roster[0]]} onGo={vi.fn()} onClose={close} onAdded={added} />
@@ -187,9 +192,10 @@ describe("adding sessions one after another", () => {
     );
     expect(await screen.findByText(/We don't email Leo or the parents about it/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add session" }));
-    await screen.findByText(/^Leo Test: 8 sessions, every \w+ from/);
+    const news = await screen.findByText(/^Leo Test: 8 sessions, every \w+ from/);
     expect(added).toHaveBeenCalledOnce();
     expect(close).not.toHaveBeenCalled();
+    expect(shown.mock.lastCall![0].contains(news)).toBe(true);
     expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(close).toHaveBeenCalledOnce();
