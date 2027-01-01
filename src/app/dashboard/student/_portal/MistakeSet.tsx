@@ -37,6 +37,7 @@ export function MistakeSet({
   onStart,
   onDaily,
   dailyLocked = false,
+  locked = false,
 }: {
   /** How many mistakes are still to fix. */
   left: number;
@@ -51,6 +52,8 @@ export function MistakeSet({
   onDaily?: (from: Element) => void;
   /** The free questions are used, so the Daily 10 asks for Pro, as Today says. */
   dailyLocked?: boolean;
+  /** The same for the mistake set itself: its button says Upgrade before it is pressed. */
+  locked?: boolean;
 }) {
   const all = useSkills();
   const levels = useMemo(
@@ -108,11 +111,15 @@ export function MistakeSet({
         <button
           type="button"
           className={`${kit.go} ${kit.start}`}
-          aria-label={`Start the mistake set${minutes ? `, about ${minutes} minutes` : ""}`}
+          aria-label={
+            locked
+              ? "Upgrade for the mistake set"
+              : `Start the mistake set${minutes ? `, about ${minutes} minutes` : ""}`
+          }
           onClick={(e) => onStart(e.currentTarget)}
         >
-          Start
-          {minutes && <small>{minutes} min</small>}
+          {locked ? "Upgrade" : "Start"}
+          {minutes && !locked && <small>{minutes} min</small>}
           <StartArrow />
         </button>
       </div>

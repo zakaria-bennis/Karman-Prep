@@ -55,6 +55,8 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 2px 12px;
+  /* under the trial bar's row, where it has one (trial.module.css): it lay on the way back */
+  margin-top: max(0px, calc(100dvh / var(--text-k, 1) - var(--win-h, 100dvh)));
   padding: max(16px, env(safe-area-inset-top)) var(--side) 0;
   pointer-events: none;
 }

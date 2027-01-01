@@ -337,6 +337,8 @@ export default function Homework({
   const left = all - done;
   // the day's work is done and it is late: Karman is ready for bed
   const sleepy = useLate(now) && day.from === 0 && all > 0 && left === 0;
+  /** Free's questions still to use; 0 on a plan that has no limit. */
+  const room = data?.access?.questionsLeft ?? 0;
   const leftToday =
     todaysWork.filter((w) => w.state !== "done" && !held(w, out)).length +
     (dailyLeft ? 1 : 0) +
@@ -381,13 +383,24 @@ export default function Homework({
     ? (dailyLeft ? DAILY_MINUTES : 0) + (challenge === "done" ? 0 : CHALLENGE_MINUTES)
     : 0;
   // with no piece that says how long it takes, the line is left out: it once read "About NaN minutes"
-  const minutes = mine.filter((w) => w.state !== "done").reduce((n, w) => n + minutesOf(w), daily);
+  const minutes = mine
+    .filter((w) => w.state !== "done" && w.state !== "closed")
+    .reduce((n, w) => n + minutesOf(w), daily);
   /* the streak, in the page's top corner whatever day is shown: any one task keeps it */
   const run = useStreak();
   const kept = data
     ? data.today.kept
     : dailyDone || challenge === "done" || todaysWork.some((w) => w.state === "done");
   const streak = kept && !data ? run + 1 : run;
+  const classLine = day.class ? [`${day.session ? "Session" : "Class"} at ${day.class}`] : [];
+  /** Missed this week and still open to do: Today says so, since only the day it was due showed it. */
+  const missed =
+    day.from === 0
+      ? weekFor(0)
+          .filter((d) => d.from < 0)
+          .flatMap((d) => d.work)
+          .filter((w) => w.state === "missing" && !w.waits).length
+      : 0;
   const lines =
     all === 0
       ? // nothing was ever set for this day: say so, without praise for work that never existed
@@ -395,14 +408,20 @@ export default function Homework({
         ? [UNREAD_WORDS]
         : matching
           ? [MATCHING_WORDS]
-          : ["Nothing due"]
+          : [...(missed ? [`${missed} missed this week`] : []), "Nothing due", ...classLine]
       : left === 0
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [
             // a teacher's work can wait on Today while it is due later: it is to do, not left today
-            `${left} ${day.from < 0 ? "missed" : day.from === 0 && !mine.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
+            // and a day gone by on a study plan passed what was left to the next: nothing of it was missed
+            `${left} ${day.from < 0 ? (planned ? "carried over" : "missed") : day.from === 0 && !mine.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
+            // Free's questions, told where the day starts: once only the foot of the Library said how many are left
+            ...(day.from === 0 && room
+              ? [`${room} free ${room === 1 ? "question" : "questions"} left`]
+              : []),
             ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
-            ...(day.class ? [`${day.session ? "Session" : "Class"} at ${day.class}`] : []),
+            ...(missed ? [`${missed} missed this week`] : []),
+            ...classLine,
           ];
   // on a study plan the exam waits under the day's tasks until it is due: its Start opens two hours of testing
   const examLast = planned && !!due && now < due.getTime();
@@ -621,6 +640,12 @@ export default function Homework({
                   </b>
                   <span>{d.date.getDate()}</span>
                 </button>
+                {/* the class or session is part of the week: without it its day looked free */}
+                {d.class && (
+                  <p className={styles.colClass}>
+                    {d.session ? "Session" : "Class"} <b>{d.class}</b>
+                  </p>
+                )}
                 <ul className={styles.list}>
                   {d.work
                     .filter((work) => !work.waits)
@@ -647,6 +672,7 @@ export default function Homework({
               day={day}
               planned={planned}
               behind={planned && !!check}
+              known={!failed && !matching}
               has={has}
               challenge={day.from === 0 && challenge === "card"}
               onChallenge={() => start(CHALLENGE)}

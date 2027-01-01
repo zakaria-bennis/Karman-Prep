@@ -8,6 +8,7 @@ import { knowOf } from "./knowOf";
 import { usePortalData, useSkills } from "./portalData";
 import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
+import { askForSets, useSetWord } from "./useSetWord";
 import { SECTIONS, type Section } from "./skills72";
 
 /** The design page's study plan: one set, in Math. */
@@ -24,6 +25,7 @@ export function useNextSets() {
   const skills = useSkills();
   const data = usePortalData();
   const { layer, play } = usePlay();
+  const wordOf = useSetWord();
   const of = (section: Section): NextSet =>
     nextSet(
       section,
@@ -41,6 +43,7 @@ export function useNextSets() {
     Math: of("Math"),
   };
   const start = (skill: { name: string }, from: Element) => {
+    if (wordOf(skill.name).out) return askForSets();
     const id = SKILLS72.find((s) => s.name === skill.name)?.id;
     if (!data || !id) return play({ kind: "demo", title: skill.name, questions: CIRCLES }, from);
     // the plan's own set keeps how hard the plan wants it

@@ -12,6 +12,7 @@ import lib from "../library.module.css";
 import type { Domain, Skill } from "../skills72";
 import { runFolders, type Folders } from "./motion";
 import { keepOpen, leftOpen } from "./left-open";
+import { useSetWord } from "../useSetWord";
 import { useWide } from "./useWide";
 import s from "./skillShelves.module.css";
 
@@ -40,6 +41,7 @@ function Cell({
   onStart,
   onSkill,
 }: { folder: string; skill: Skill; card: boolean } & Pick<Props, "onStart" | "onSkill">) {
+  const go = useSetWord()(skill.name);
   return (
     <li data-part="cell">
       <div className={s.cell}>
@@ -61,10 +63,10 @@ function Cell({
           <button
             type="button"
             className={`${kit.quiet} ${s.start}`}
-            aria-label={`Start ${skill.name}`}
+            aria-label={go.label}
             onClick={(e) => onStart(skill, e.currentTarget)}
           >
-            Start
+            {go.word}
           </button>
         </span>
       </div>

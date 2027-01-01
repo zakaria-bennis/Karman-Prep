@@ -9,6 +9,7 @@ import { CardPic } from "../cards/CardPic";
 import { GoButton } from "../GoButton";
 import lib from "../library.module.css";
 import type { Domain, Section, Skill } from "../skills72";
+import { useSetWord } from "../useSetWord";
 import s from "./upNext.module.css";
 
 const AFTER = 6;
@@ -29,6 +30,7 @@ export function UpNext({
   onSkill: (domain: Domain, skill: Skill) => void;
 }) {
   const start = useRef<HTMLDivElement>(null);
+  const go = useSetWord()(next.name);
   const at = new Map(domains.flatMap((d) => d.skills.map((skill) => [skill.name, { d, skill }])));
   const now = at.get(next.name);
   if (!now) return null;
@@ -51,8 +53,15 @@ export function UpNext({
         </button>
         {/* the quiz opens out of the button that was pressed */}
         <div ref={start} className={s.go}>
-          <GoButton label={`Start ${next.name}`} onDone={() => onStart(now.skill, start.current!)}>
-            Start
+          <GoButton
+            label={go.label}
+            onDone={() => {
+              onStart(now.skill, start.current!);
+              // the offer opens over the page, so nothing is on its way
+              return go.out ? false : undefined;
+            }}
+          >
+            {go.word}
           </GoButton>
         </div>
       </div>

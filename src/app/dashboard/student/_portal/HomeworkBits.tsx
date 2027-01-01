@@ -18,7 +18,7 @@ import { Clock, SceneBanner } from "./SceneBanner";
 import banner from "./sceneBanner.module.css";
 import { StartArrow } from "./StartArrow";
 import { SortIcon } from "./SortIcon";
-import { ExamDue } from "./TodayParts";
+import { ExamDue, ExamOpens as OpensOn } from "./TodayParts";
 import styles from "./homework.module.css";
 import { askUpgrade } from "./upgradeStore";
 import { usePortalData } from "./portalData";
@@ -123,6 +123,10 @@ export function Item({
             </>
           )}
         </svg>
+        {/* a lock alone did not say why: a plan's task moved on to the next day, a class's ran out of time */}
+        {work.state === "closed" && !small && (
+          <span className={styles.waits}>{task ? "Carried over" : "Closed"}</span>
+        )}
         {waits && !small && work.state !== "done" && work.state !== "closed" && (
           <span className={styles.waits}>{planned ? "Coming up" : "Not open yet"}</span>
         )}
@@ -357,6 +361,7 @@ export function ExamBanner({
             <span className={banner.short}>{short}</span>
           </h2>
           {early && <ExamDue due={due} now={now} />}
+          {!early && !held && !over && !open && <OpensOn at={opens} now={now} />}
         </>
       }
     >

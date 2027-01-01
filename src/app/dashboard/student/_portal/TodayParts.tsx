@@ -135,6 +135,22 @@ export function MoreEndless({
   );
 }
 
+/** "Opens Sunday", under the exam's name while its clock runs: the clock alone did not say what it counts to. */
+export function ExamOpens({ at, now }: { at: number; now: number }) {
+  const day = new Date(at);
+  return (
+    <p className={styles.due}>
+      <span>
+        Opens{" "}
+        {day.toLocaleDateString(
+          "en-US",
+          at - now >= 6 * 86_400_000 ? { month: "short", day: "numeric" } : { weekday: "long" }
+        )}
+      </span>
+    </p>
+  );
+}
+
 /** "Due Saturday 4d 13h", under the exam's name: the time left runs to the end of that day, since an exam taken
  *  on the day it is due is on time. */
 export function ExamDue({ due, now }: { due: Date; now: number }) {

@@ -182,7 +182,7 @@ it("offers no Daily 10 once today's is done; with Free's questions used up, Star
   portal.today.dailyDone = false;
   portal.access = { questionsLeft: 0 } as never;
   show([sitting(200, CIRCLES, "a")]);
-  await press(START);
+  await press("Upgrade for the mistake set");
   expect(askUpgrade).toHaveBeenCalledWith("questions");
   expect(play).not.toHaveBeenCalled();
 });

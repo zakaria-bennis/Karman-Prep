@@ -14,6 +14,7 @@ import { setMinutes } from "@/lib/study-plan/minutes";
 import { Chevron } from "../LibrarySign";
 import { useSkills } from "../portalData";
 import { SECTIONS, TOP, type Domain, type Section, type Skill } from "../skills72";
+import { useSetWord } from "../useSetWord";
 import { StartArrow } from "../StartArrow";
 import { useNextSets } from "../useNextSets";
 import { cardId, cardPicture, nextMetal } from "./card";
@@ -125,6 +126,7 @@ function Subject({
   const stage = useRef<HTMLDivElement>(null);
   const near = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
+  const wordOf = useSetWord();
   const ring = useRef<Ring | null>(null);
   const skills = domains.flatMap((d) => d.skills);
   const closeSkill = close ? skills.find((s) => s.name === close) : undefined;
@@ -382,10 +384,10 @@ function Subject({
               <button
                 type="button"
                 className={`${kit.go} ${kit.start}`}
-                aria-label={`Start ${skill.name}`}
+                aria-label={wordOf(skill.name).label}
                 onClick={(e) => onStart(skill, e.currentTarget)}
               >
-                Start
+                {wordOf(skill.name).word}
                 <StartArrow />
               </button>
               <button

@@ -295,7 +295,7 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
             : going === "none"
               ? "Link not ready yet"
               : going === "early"
-                ? `Opens ${CLASS.early} minutes before`
+                ? `Opens ${CLASS.early} min before`
                 : live
                   ? "Join now"
                   : countdown(when(day) - CLASS.early * MIN - now)}

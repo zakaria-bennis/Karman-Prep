@@ -4,7 +4,7 @@
 // "Nothing due" would have been. A day with truly nothing set still says "Nothing due". Invented
 // work only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 let data: unknown = null;
 vi.mock("server-only", () => ({}));
@@ -159,5 +159,41 @@ describe("the week's exam", () => {
     ]);
     draw();
     expect(screen.getByText("Exam banner")).toBeTruthy();
+  });
+});
+
+describe("Free's questions", () => {
+  const free = (questionsLeft: number) => {
+    data = homework([piece], false);
+    data = { ...data, access: { ...data.access, questionsLeft } } as typeof data;
+    draw();
+    return screen.getByTestId("ticker").textContent;
+  };
+  it("says on Today how many are left, and nothing once none are", () => {
+    expect(free(43)).toContain("43 free questions left");
+    cleanup();
+    expect(free(1)).toContain("1 free question left");
+    cleanup();
+    expect(free(0)).not.toContain("free question");
+  });
+});
+
+describe("a day with a class, or with work left behind", () => {
+  const late = { ...piece, id: "late", state: "missing" as const, from: -1 };
+  it("says on Today what was missed this week, in place of a bare Nothing due", () => {
+    data = homework([late], false);
+    draw();
+    expect(screen.getByTestId("ticker").textContent).toBe("1 missed this week|Nothing due");
+  });
+  it("says Nothing due on an empty day only when the day did load", () => {
+    data = homework([], false);
+    draw();
+    fireEvent.click(screen.getByRole("button", { name: "The day after" }));
+    expect(screen.getByText("Nothing due", { selector: "[class*=nothing]" })).toBeTruthy();
+    cleanup();
+    data = homework([], true);
+    draw();
+    fireEvent.click(screen.getByRole("button", { name: "The day after" }));
+    expect(screen.queryByText("Nothing due", { selector: "[class*=nothing]" })).toBeNull();
   });
 });

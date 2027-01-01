@@ -23,9 +23,12 @@ export function HomeworkList({
   extra,
   planned,
   behind,
+  known,
   has,
   onStart,
 }: {
+  /** The day did load, and a tutor is found: an empty one is truly empty. */
+  known: boolean;
   /** A level check left half way comes before all of it. */
   behind: boolean;
   /** How far the student got in what they left (useBegun.ts). */
@@ -75,8 +78,14 @@ export function HomeworkList({
       </ul>
     );
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
+  const nothing = known && !left.length && !done.length && !daily && !challenge;
   return (
     <>
+      {nothing && (
+        <p className={styles.nothing}>
+          {day.class ? `${day.session ? "Session" : "Class"} at ${day.class}` : "Nothing due"}
+        </p>
+      )}
       {list(ofClass)}
       {/* the challenge question leads the day, then the Daily 10. The first one left is the big card with the one
           bright Start; a level check left half way comes before both */}

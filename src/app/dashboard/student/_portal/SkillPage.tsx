@@ -32,6 +32,7 @@ import { requestOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
 import lib from "./library.module.css";
 import { Icon, Tile } from "./practice";
+import { askForSets, useSetWord } from "./useSetWord";
 import practice from "./practice.module.css";
 import { LessonFilm } from "./lesson/LessonFilm";
 import { useSkillFilm } from "./lesson/useSkillFilm";
@@ -187,14 +188,19 @@ export default function SkillPage({
   // (Free has none: known before the server's answer, so the main button never moves)
   const shut = film?.open ? film.open.watch === null : data?.planId === "free";
   const filmLeads = !learned && !!film && !shut && seen !== skillId;
+  const go = useSetWord()(skill.name);
   // the set this page is for is ready before Start
-  useWarm(real && skillId && !inClass ? [{ kind: "set", skillId, skill: skill.name }] : null);
+  useWarm(
+    real && skillId && !inClass && !go.out ? [{ kind: "set", skillId, skill: skill.name }] : null
+  );
   const start = (from: Element | null) =>
-    inClass
-      ? play({ kind: "review", classWork: inClass.id, skillId: inClass.skillId }, from)
-      : real && skillId
-        ? play({ kind: "set", skillId, skill: skill.name }, from)
-        : play({ kind: "demo", title: skill.name, questions: CIRCLES }, from);
+    go.out && !inClass
+      ? askForSets()
+      : inClass
+        ? play({ kind: "review", classWork: inClass.id, skillId: inClass.skillId }, from)
+        : real && skillId
+          ? play({ kind: "set", skillId, skill: skill.name }, from)
+          : play({ kind: "demo", title: skill.name, questions: CIRCLES }, from);
   const other = (icon: "endless" | "trial" | "review", from: Element) => {
     if (icon !== "review")
       return play(requestOf(icon, { kind: "skill", name: skill.name }, real), from);
@@ -322,7 +328,9 @@ export default function SkillPage({
           disabled={inClass?.done}
           onClick={() => start(startRef.current)}
         >
-          <span>{inClass ? (inClass.done ? "Done" : "Start") : "Start skill set"}</span>
+          <span>
+            {inClass ? (inClass.done ? "Done" : "Start") : go.out ? "Upgrade" : "Start skill set"}
+          </span>
           {!inClass?.done && <Icon name="go" size={20} />}
         </button>
       </section>
