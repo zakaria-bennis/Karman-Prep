@@ -193,13 +193,10 @@
   width: 22px;
   height: 22px;
   fill: none;
-  stroke: #0a5a43;
+  stroke: currentColor;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.ks.lit[data-mode="dark"] .pgm-sees svg {
-  stroke: #9be0c0;
 }
 /* two panels of the portal on the page's own glass: as tall as each other, and on a low laptop they give way, so
    both stay in view */
@@ -301,12 +298,8 @@
   transform: scale(0.97);
 }
 .ks .pg-switch .pg-seg button[aria-checked="true"] {
-  background: #2449b8;
-  color: #fff;
-}
-.ks.lit[data-mode="dark"] .pg-switch .pg-seg button[aria-checked="true"] {
-  background: #9db9ff;
-  color: #14162c;
+  background: var(--picked);
+  box-shadow: var(--picked-edge);
 }
 .ks .pg-switch .pg-gain {
   min-height: clamp(104px, 16svh, 138px);

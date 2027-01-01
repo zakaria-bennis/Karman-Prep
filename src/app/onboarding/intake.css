@@ -10,10 +10,10 @@
   --k-surface-raised: 255 250 243;
   --k-bronze: 138 130 124;
   --k-night: 255 250 243;
-  --k-info: 36 73 184;
-  --k-info-bright: 36 73 184;
-  --k-gold: 36 73 184;
-  --k-gold-bright: 36 73 184;
+  --k-info: 29 26 34;
+  --k-info-bright: 29 26 34;
+  --k-gold: 29 26 34;
+  --k-gold-bright: 29 26 34;
   /* The frame's measures (_steps/StepFrame.tsx). A step stays whole on the screen because each of these
      follows the height of the screen, below; no step sets its own place or size. */
   --ob-bar: 92px; /* the top bar: the logo, and the progress beside it */
@@ -92,10 +92,10 @@
   --k-surface-raised: 36 38 64;
   --k-bronze: 92 92 124;
   --k-night: 16 16 30;
-  --k-info: 157 185 255;
-  --k-info-bright: 190 208 255;
-  --k-gold: 231 207 154;
-  --k-gold-bright: 240 222 180;
+  --k-info: 232 225 212;
+  --k-info-bright: 255 250 243;
+  --k-gold: 232 225 212;
+  --k-gold-bright: 255 250 243;
 }
 .ks .ob-in {
   width: min(100%, 580px);
@@ -185,7 +185,6 @@
   position: absolute;
   inset: 0;
   border-radius: 4px;
-  background: rgb(var(--k-info));
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--t-figure) var(--bounce);

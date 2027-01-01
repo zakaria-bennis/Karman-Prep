@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 
 const WASH = { fill: "currentColor", fillOpacity: 0.13 } as const;
-const BLUE = "#4f7fc4";
+const CALM = "#a08c74";
 const ORANGE = "#e2772e";
 
 const ART = {
@@ -12,7 +12,7 @@ const ART = {
   next: (
     <>
       <path d="M11 3v1.300M11 10.300v1.900M11 17.200v3.300" />
-      <path d="M4.500 4.300h12.200l3.300 3-3.300 3H4.500Z" fill={BLUE} fillOpacity="0.62" />
+      <path d="M4.500 4.300h12.200l3.300 3-3.300 3H4.500Z" fill={CALM} fillOpacity="0.62" />
       <path d="M17 12.200H7.600l-2.600 2.500 2.600 2.500H17Z" {...WASH} />
       <path d="M7 20.500h8" />
     </>

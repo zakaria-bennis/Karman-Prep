@@ -319,7 +319,6 @@
 }
 .ks.lit .rs-pay .num {
   font-size: 22px;
-  color: var(--a);
 }
 .ks .rs-pay small {
   grid-column: 1 / -1;

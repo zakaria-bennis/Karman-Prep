@@ -413,6 +413,9 @@
   --part-a: rgba(143, 176, 255, 0.14);
   --part-b: rgba(240, 194, 92, 0.16);
 }
+.ks .pz .pz-pop {
+  --part-a: color-mix(in srgb, var(--calm) 9%, transparent);
+}
 :is(.ks, .kp-plans) .pz-x {
   position: absolute;
   right: 12px;

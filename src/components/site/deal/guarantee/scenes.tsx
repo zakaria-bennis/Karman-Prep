@@ -45,7 +45,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 const Tick = ({ x, y, r = 7, s }: { x: number; y: number; r?: number; s: number }) => (
   <g transform={`translate(${x} ${y}) scale(${r / 7})`}>
     <g className="gw-pop" style={at(s)}>
-      <circle r="7" className="gw-blue" />
+      <circle r="7" className="gw-mark" />
       <path
         d="M-3.200.300l2.300 2.400 4.200-4.900"
         fill="none"
@@ -63,7 +63,7 @@ function Report({ score, label, up }: { score: number; label?: string; up?: stri
   return (
     <>
       <rect width="84" height="104" rx="4" className="gw-sheet" />
-      <path d="M0 4a4 4 0 0 1 4-4h76a4 4 0 0 1 4 4v10H0z" className="gw-blue" />
+      <path d="M0 4a4 4 0 0 1 4-4h76a4 4 0 0 1 4 4v10H0z" className="gw-mark" />
       <text x="42" y={label ? 32 : 40} textAnchor="middle" fontSize="11.500">
         {label}
       </text>
@@ -72,7 +72,7 @@ function Report({ score, label, up }: { score: number; label?: string; up?: stri
       </text>
       {up ? (
         <g className="gw-pop" style={at(1.9)}>
-          <rect x="17" y="74" width="50" height="19" rx="9.500" className="gw-blue" />
+          <rect x="17" y="74" width="50" height="19" rx="9.500" className="gw-mark" />
           <text x="42" y="88" textAnchor="middle" fontSize="12.500" className="gw-on-text">
             {up}
           </text>
@@ -319,7 +319,7 @@ function Days({ w }: { w: SceneWords }) {
                 width="9.400"
                 height="9.400"
                 rx="2.500"
-                className="gw-pop gw-blue"
+                className="gw-pop gw-mark"
                 style={at(0.5 + i * 0.03)}
               />
             </g>
@@ -420,7 +420,7 @@ function Sat({ w, then }: { w: SceneWords; then: boolean }) {
           ))}
           <g className="gw-fade" style={at(1.6)}>
             <rect x="184" y="130" width="112" height="15" rx="5" className="gw-picked" />
-            <circle cx="193" cy="137.500" r="3.400" className="gw-blue" />
+            <circle cx="193" cy="137.500" r="3.400" className="gw-mark" />
             <path d="M202 137.500h54" className="gw-picked-line" />
           </g>
         </g>

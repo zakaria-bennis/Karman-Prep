@@ -13,6 +13,10 @@
 .ks.rl-legal .lg-hero .pg-in.pg-two {
   align-items: start;
 }
+/* nothing on these pages asks to be pressed first, so the numbers and the list marks may wear the button's yellow */
+.ks.rl-legal .co-card {
+  --a: var(--go);
+}
 .ks .lg-intro {
   display: grid;
   gap: 10px;
@@ -27,7 +31,7 @@
 .ks .legal a {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--a, var(--cobalt)) 75%, transparent);
+  text-decoration-color: color-mix(in srgb, currentColor 75%, transparent);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   overflow-wrap: anywhere;
@@ -46,7 +50,7 @@
 @media (hover: hover) and (pointer: fine) {
   .ks .lg-intro a:hover,
   .ks .legal a:hover {
-    text-decoration-color: var(--a, var(--cobalt));
+    text-decoration-color: currentColor;
   }
 }
 /* the contents: numbered entries, two columns when there are many. The card settles as the page opens and is
@@ -90,8 +94,8 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--a) 14%, transparent);
-  color: var(--a);
+  background: var(--go);
+  color: var(--on-go);
   font-size: 13px;
   font-weight: 600;
   transition:

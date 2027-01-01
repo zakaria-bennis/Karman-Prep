@@ -1,6 +1,6 @@
 /* About, FAQ and Research, in the home page's world (.lit), built on the SAT Program page's frame (program.css:
    pg-hero, pg-sect, pg-in, pg-two, pg-say, pg-close, pg-terms, pg-moves, pg-tick). Words straight on the mist,
-   rounded cream cards that turn near-black at night, cobalt actions by day and soft gold at night.
+   rounded cream cards that turn near-black at night, marks in the page's own ink.
    One rule to a line; never run Prettier on this. */
 
 /* ---------- the shared frame ---------- */
@@ -17,7 +17,7 @@
   max-width: 100%;
 }
 .ks .co-card {
-  --a: #2449b8;
+  --a: var(--calm);
   position: relative;
   min-width: 0;
   display: grid;
@@ -34,7 +34,6 @@
   min-width: 0;
 }
 .ks.lit[data-mode="dark"] .co-card {
-  --a: #e7cf9a;
   background: var(--card-night);
   color: var(--cream);
   box-shadow:
@@ -195,7 +194,6 @@
 
 /* 4. the rules: the program page's terms card, one rule to a line */
 .ks .ab-rules {
-  --a: #2f8f6b;
   width: 100%;
 }
 .ks .ab-rules ul {
@@ -204,9 +202,6 @@
 }
 .ks .ab-rules li {
   font-size: clamp(16px, 1.35vw, 18.5px);
-}
-.ks.lit[data-mode="dark"] .ab-rules {
-  --a: #7fd3ad;
 }
 
 /* ---------- FAQ: the chat (AskPage.tsx): the heading, the conversation, the message box, and the questions
@@ -339,13 +334,13 @@
   width: 20px;
   height: 20px;
   fill: none;
-  stroke: #1a75dd;
+  stroke: currentColor;
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .ks.lit[data-mode="dark"] .fa-topics button {
-  background: rgb(29 32 58 / 0.78);
+  background: rgb(30 27 44 / 0.78);
   color: var(--cream-night);
 }
 .ks.lit[data-mode="dark"] .fa-topics button[aria-pressed="true"] {
@@ -353,15 +348,12 @@
   color: #1d1a22;
 }
 .ks.lit[data-mode="dark"] .fa-list button {
-  background: rgb(29 32 58 / 0.78);
+  background: rgb(30 27 44 / 0.78);
   color: var(--cream-night);
 }
 .ks .fa :is(.fa-topics, .fa-list) button {
   -webkit-backdrop-filter: blur(20px) saturate(1.5);
   backdrop-filter: blur(20px) saturate(1.5);
-}
-.ks.lit[data-mode="dark"] .fa-list svg {
-  stroke: #6db3ff;
 }
 @media (hover: hover) and (pointer: fine) {
   .ks .fa-list button:hover:not([aria-disabled]) {

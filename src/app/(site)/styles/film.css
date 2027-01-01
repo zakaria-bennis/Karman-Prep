@@ -13,8 +13,8 @@
   --solid: #12110f;
   --on-solid: #f5f5f2; /* a chosen chip or a pressed outline button */
   --err-ink: #9c1f18;
-  --marigold: #eba21f;
-  --marigold-hi: #f5b941;
+  --marigold: var(--brand-go-light);
+  --marigold-hi: var(--brand-go-dark);
   --marigold-ink: #7a4e06; /* marigold for small words: 5.5:1 even on a panel with black film behind it (scripts/site/card-contrast.mjs) */
   --gutter: clamp(18px, 5vw, 80px);
   --max: 1320px;

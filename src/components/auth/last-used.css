@@ -7,7 +7,7 @@
   initial-value: 0deg;
 }
 .ks :is(.last-used, .cl-lastAuthenticationStrategyBadge) {
-  --light: #ffc454;
+  --light: var(--brand-go-dark);
   position: absolute;
   inset: 50% 12px auto auto;
   /* `transform`, not `translate`: Clerk lifts its own badge with it, and this takes its place */
@@ -70,7 +70,7 @@
 }
 /* pale snow behind it by day: a deeper yellow, or the light is lost */
 .ks[data-mode="light"] :is(.last-used, .cl-lastAuthenticationStrategyBadge) {
-  --light: #e8901c;
+  --light: var(--brand-go-light);
 }
 
 /* the button that carries it: its words start at the left, so the badge has the other end */
@@ -153,7 +153,7 @@
   padding-inline: 26px 12px;
 }
 .ks .ob-acct .btn .last-used {
-  --light: #ffc454;
+  --light: var(--brand-go-dark);
   background: #3b2a18;
   color: #fff4e2;
 }

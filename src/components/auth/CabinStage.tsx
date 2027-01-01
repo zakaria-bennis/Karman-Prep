@@ -18,6 +18,7 @@ import { orb } from "@/components/site/live/kit";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { SignIn, SignUp } from "@clerk/nextjs";
 import { LAST_USED, useLastWay, type LastWay } from "./last-way";
+import { BUTTON } from "@/lib/brand/button";
 import "./last-used.css";
 import PasswordHelp from "./PasswordHelp";
 import { PROVIDER_LOGO } from "./provider-logos";
@@ -38,8 +39,8 @@ const APPEARANCE = {
     socialButtonsPlacement: "top" as const,
   },
   variables: {
-    colorPrimary: "#fab444",
-    colorTextOnPrimaryBackground: "#241a10",
+    colorPrimary: BUTTON.dark,
+    colorTextOnPrimaryBackground: BUTTON.ink,
     colorBackground: "transparent",
     colorText: "#ffffff",
     colorTextSecondary: "#ffffff",

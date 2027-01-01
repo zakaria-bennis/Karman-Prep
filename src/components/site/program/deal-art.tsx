@@ -38,7 +38,7 @@ export function ClassArt() {
       </g>
       {SKIN.map((c, i) => (
         <g key={c} transform={`translate(${14.5 + i * 15.5} 46)`}>
-          <rect width="13.500" height="19" rx="2.500" fill={i % 2 ? "#d6e2f4" : "#e9dcc6"} />
+          <rect width="13.500" height="19" rx="2.500" fill={i % 2 ? "#efe6d6" : "#e9dcc6"} />
           <path d="M1.800 19c0-5 2.200-6.500 5-6.500s5 1.500 5 6.500z" fill={WEAR[i]} />
           <circle cx="6.800" cy="8" r="3.900" fill={c} />
           <path
@@ -78,7 +78,7 @@ export function TestArt() {
             cx={4 + [1, 3, 0, 2][r] * 10.5}
             cy="4"
             r="3.900"
-            fill="#2f58c4"
+            fill="#4a3528"
           />
         </g>
       ))}
@@ -111,9 +111,9 @@ export function HomeworkArt() {
   return (
     <svg viewBox="0 0 120 92" aria-hidden="true" className="pgm-art">
       <ellipse cx="60" cy="85" rx="48" ry="4.500" fill="#0c0e20" opacity="0.28" />
-      <path d="M14 14h82a5 5 0 0 1 5 5v60a5 5 0 0 1-5 5H14z" fill="#35528f" />
+      <path d="M14 14h82a5 5 0 0 1 5 5v60a5 5 0 0 1-5 5H14z" fill="#7a5a44" />
       <path d="M20 10h76v68H20z" fill="#fdf8ec" />
-      <path d="M26 26h64M26 38h64M26 50h64M26 62h64" stroke="#c9d6ea" strokeWidth="1.200" />
+      <path d="M26 26h64M26 38h64M26 50h64M26 62h64" stroke="#e6d8c3" strokeWidth="1.200" />
       <path d="M31 10v68" stroke="#e7a79a" strokeWidth="1.200" />
       {[18, 30, 42, 54, 66].map((y) => (
         <path
@@ -180,7 +180,7 @@ export function SatArt({ month, day }: { month: string; day: string }) {
         className="pgm-ring"
         d="M40 45c9-9 33-8 37 5s-9 24-22 23-22-10-19-21c1-4 5-8 11-10"
         fill="none"
-        stroke="#2f58c4"
+        stroke="#4a3528"
         strokeWidth="2.800"
         strokeLinecap="round"
         pathLength="1"
