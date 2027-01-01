@@ -147,7 +147,7 @@ function Row({
   );
 }
 
-const person = (x: RosterStudent) => ({ id: x.clerkId, name: x.first });
+const person = (x: Pick<RosterStudent, "clerkId" | "first">) => ({ id: x.clerkId, name: x.first });
 const who = (x: Task): { id: string; name: string } =>
   x.kind === "parent"
     ? { id: x.family.parentId, name: x.family.parent }

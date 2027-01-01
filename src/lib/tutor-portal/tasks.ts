@@ -26,6 +26,7 @@ import type {
   FlaggedQuestion,
   ProAsk,
   RosterStudent,
+  StudentName,
   TutorData,
   TutorSession,
   UnreadChat,
@@ -39,7 +40,7 @@ export type Task =
   | { kind: "status"; id: string; session: TutorSession; left: number }
   | { kind: ChatMark["kind"]; id: string; student: RosterStudent; mark: ChatMark }
   | { kind: "parent"; id: string; family: TutorFamily }
-  | { kind: "chat"; id: string; student: RosterStudent; chat: UnreadChat }
+  | { kind: "chat"; id: string; student: StudentName; chat: UnreadChat }
   | { kind: "flag"; id: string; student: RosterStudent; flag: FlaggedQuestion }
   | { kind: "pro"; id: string; student: RosterStudent; ask: ProAsk }
   | { kind: "homework"; id: string; students: RosterStudent[] }
@@ -69,6 +70,7 @@ export function tasksOf(
     | "classes"
     | "sessions"
     | "flags"
+    | "closed"
     | "unread"
     | "families"
     | "proAsks"
@@ -122,7 +124,7 @@ export function tasksOf(
       }))
   );
   for (const chat of data.unread) {
-    const student = by.get(chat.studentId);
+    const student = by.get(chat.studentId) ?? data.closed?.find((s) => s.id === chat.studentId);
     if (student) tasks.push({ kind: "chat", id: `chat ${student.id} ${chat.at}`, student, chat });
   }
   for (const flag of data.flags) {

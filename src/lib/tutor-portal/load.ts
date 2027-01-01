@@ -26,7 +26,7 @@ import { finishedAt } from "./homework-done";
 import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed, rows } from "./paged";
-import { unreadChats } from "./unread-chats";
+import { closedClassStudents, unreadChats } from "./unread-chats";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payoutsOf } from "./payouts";
 import { payRows, type PaidSession } from "./pay";
@@ -256,6 +256,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const from = new Date(nowMs - 98 * DAY).toISOString();
   const to = new Date(nowMs + 35 * DAY).toISOString();
   const paying = payoutsOf(d, caller.userId);
+  const inClosed = closedClassStudents(caller.userId, scope.studentClerkIds);
   const [students, members, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
       people(scope.studentClerkIds, "clerk_id"),
@@ -446,10 +447,13 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     status: c.status,
     memberIds: members.filter((m) => m.cohort_id === c.id).map((m) => m.user_id),
   }));
+  const closed = await inClosed;
   const [flags, unread, families, proAsks, chatMarks] = await Promise.all([
     openFlags(roster),
-    unreadChats(caller.userId, roster),
-    familiesOf(caller.userId, roster).catch(
+    unreadChats(caller.userId, [...roster, ...closed]),
+    familiesOf(caller.userId, [...roster, ...closed]).then(
+      // a closed class's parents are listed once they have written
+      (all) => all.filter((f) => f.at !== null || !closed.some((s) => s.id === f.studentId)),
       (e: unknown) => (console.error("[tutor portal] parents could not be read:", e), null)
     ),
     proAsksOf(roster, nowMs),
@@ -466,6 +470,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     sessions,
     classes,
     flags,
+    closed,
     unread,
     families,
     proAsks,

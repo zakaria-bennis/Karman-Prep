@@ -114,6 +114,9 @@ export interface FlaggedQuestion {
 }
 
 /** Messages from one student the tutor has not read. */
+/** Who a student is, and no more: for one who is no longer on the roster. */
+export type StudentName = Pick<RosterStudent, "id" | "clerkId" | "name" | "first">;
+
 export interface UnreadChat {
   studentId: string;
   count: number;
@@ -198,6 +201,9 @@ export interface TutorData {
   sessions: TutorSession[];
   classes: TutorClass[];
   flags: FlaggedQuestion[];
+  /** Karman tutors only: students still in a class of theirs that is closed. They are on no list, and may
+   *  still write. */
+  closed?: StudentName[];
   /** Newest first; Karman tutors only (an affiliate tutor has no Chat). */
   unread: UnreadChat[];
   /** The parents who may write to this tutor (src/lib/tutor-parent): Karman tutors only; null when they could

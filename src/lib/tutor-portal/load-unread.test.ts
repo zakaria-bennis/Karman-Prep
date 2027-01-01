@@ -32,6 +32,7 @@ vi.mock("./findings-server", () => ({ classMembersFindings: async () => [] }));
 
 import { loadClassView } from "./class";
 import { loadTutorData } from "./load";
+import { tasksOf } from "./tasks";
 
 const now = Date.now();
 const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
@@ -193,6 +194,66 @@ describe("what students wrote, on the tutor's Today", () => {
     wrote();
     expect(await said()).toMatchObject({ "kid-1": "words 1", "kid-2": "New message" });
     expect(await said()).not.toHaveProperty("kid-3");
+  });
+
+  it("a student still in a class that is closed is told of too, and so is their parent", async () => {
+    wrote();
+    m.kids = ["c_kid"];
+    const t = m.db as unknown as { tables: Record<string, Record<string, unknown>[]> };
+    t.tables.cohorts.push({ id: "class-old", tutor_user_id: "tutor-1", archived_at: at(-48) });
+    const old = (n: number) => ({ ...seat(`kid-${n}`), cohort_id: "class-old" });
+    t.tables.plan_grants.length = 0;
+    t.tables.cohort_members = [seat("kid-1"), old(2), { ...old(3), left_at: at(-50) }];
+    const parent = (n: number) => ({
+      parent_user_id: `mom-${n}`,
+      student_user_id: `kid-${n}`,
+      parent: { first_name: `Mom ${n}`, last_name: null, email: null },
+    });
+    t.tables.parent_student_links = [parent(1), parent(2)];
+    const data = await loadTutorData(caller("staff"), now);
+    expect(data.students.map((s) => s.id)).toEqual(["kid-1"]);
+    expect(data.unread.map((c) => [c.studentId, c.last])).toEqual([
+      ["kid-1", "words 1"],
+      ["kid-2", "words 2"],
+    ]);
+    const chats = tasksOf(data, now).filter((x) => x.kind === "chat");
+    expect(chats.map((x) => x.student.clerkId)).toEqual(["c_kid", "c_kid2"]);
+    // a parent of a closed class is listed once they have written
+    expect(data.families?.map((f) => f.parentId)).toEqual(["mom-1"]);
+    t.tables.tutor_parent_messages = [
+      {
+        id: "p1",
+        parent_user_id: "mom-2",
+        student_user_id: "kid-2",
+        tutor_user_id: "tutor-1",
+        author_role: "parent",
+        kind: "message",
+        body: "Thank you",
+        read_at: null,
+        settled_at: null,
+        created_at: at(-1),
+      },
+    ];
+    const again = await loadTutorData(caller("staff"), now);
+    expect(again.families?.map((f) => [f.parentId, f.unread])).toEqual([
+      ["mom-2", 1],
+      ["mom-1", 0],
+    ]);
+  });
+
+  it("one student with a great many messages does not hide another's", async () => {
+    wrote();
+    const t = m.db as unknown as { tables: Record<string, Record<string, unknown>[]> };
+    t.tables.plan_grants.length = 0;
+    const [one] = t.tables.direct_messages;
+    for (let i = 0; i < 1200; i++)
+      t.tables.direct_messages.push({ ...one, id: `m${i}`, created_at: at(-0.5) });
+    const { unread } = await loadTutorData(caller("staff"), now);
+    expect(unread.map((c) => [c.studentId, c.count])).toEqual([
+      ["kid-1", 1201],
+      ["kid-2", 1],
+      ["kid-3", 1],
+    ]);
   });
 
   it("when nothing can be checked, every message is still told of, with no words", async () => {

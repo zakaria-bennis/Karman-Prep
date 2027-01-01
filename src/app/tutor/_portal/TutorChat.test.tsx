@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import TutorChat from "./TutorChat";
 
-vi.mock("./tutorData", () => ({
-  useTutor: () => ({
-    students: [{ id: "s", clerkId: "maya_clerk", name: "Maya Chen" }],
-    classes: [],
-  }),
-}));
+const roster = {
+  students: [{ id: "s", clerkId: "maya_clerk", name: "Maya Chen" }],
+  classes: [],
+};
+const h = vi.hoisted(() => ({ data: null as unknown }));
+vi.mock("./tutorData", () => ({ useTutor: () => h.data }));
+beforeEach(() => void (h.data = roster));
 vi.mock("@/app/dashboard/student/_portal/lazyTabs", () => ({
   Chat: ({
     openWith,
@@ -49,6 +50,13 @@ afterEach(cleanup);
 describe("the tutor's Chat", () => {
   it("is not in the server's page", () => {
     expect(renderToString(<TutorChat rail onGo={onGo} />)).not.toContain("Chat lines");
+  });
+
+  it("opens on a student whose class is closed, with no other student left", () => {
+    const who = { id: "o", clerkId: "omar_clerk", name: "Omar Haddad", first: "Omar" };
+    h.data = { students: [], classes: [], closed: [who] };
+    render(<TutorChat rail with="omar_clerk" onGo={onGo} />);
+    expect(screen.getByText(/open on Omar Haddad/)).toBeInTheDocument();
   });
 
   it("asks about a pause over the chat with one of the tutor's own students, and no one else", () => {
