@@ -120,7 +120,9 @@ export default function Assign({
   const [find, setFind] = useState("");
   const [when, setWhen] = useState<When | null>(null);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  /** `at`: the skill whose press it answers, which it is said under. The button is far below. */
+  const [problem, setSaid] = useState<{ says: string; at?: string } | null>(null);
+  const setProblem = (says: string | null, at?: string) => setSaid(says ? { says, at } : null);
   const [sent, setSent] = useState<{ lines: string[] } | null>(null);
   const send = useRef<string | undefined>(undefined);
 
@@ -314,9 +316,9 @@ export default function Assign({
 
   const flip = (id: string) => {
     if (has(id))
-      return setProblem(`${student ? student.first : "Everyone chosen"} already has this.`);
+      return setProblem(`${student ? student.first : "Everyone chosen"} already has this.`, id);
     if (!skills.includes(id) && skills.length >= MAX) {
-      setProblem(`${MAX} skills at most. Take one off to add this one.`);
+      setProblem(`${MAX} skills at most. Take one off to add this one.`, id);
       return;
     }
     setProblem(null);
@@ -468,6 +470,11 @@ export default function Assign({
         </span>
         <span>{has(s.id) ? "Assigned" : end}</span>
       </button>
+      {problem?.at === s.id && (
+        <p className={t.error} role="alert">
+          {problem.says}
+        </p>
+      )}
     </li>
   );
 
@@ -650,9 +657,9 @@ export default function Assign({
               />
 
               {stuck && <p role="status">{stuck}</p>}
-              {problem && (
+              {problem && !problem.at && (
                 <p className={t.error} role="alert">
-                  {problem}
+                  {problem.says}
                 </p>
               )}
               <button

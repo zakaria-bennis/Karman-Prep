@@ -72,3 +72,14 @@ it("can still be given to several when one of them has it", async () => {
   expect(skill(A)).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Assign 1 skill to 2 students" })).toBeEnabled();
 });
+
+it("says at the skill that is pressed fourth that three is the most", async () => {
+  show([B.id, C.id, D.id]);
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Ben Test" }));
+  fireEvent.click(skill(A));
+  expect(skill(A)).toHaveAttribute("aria-pressed", "false");
+  const row = within(skill(A).closest("li")!);
+  expect(row.getByRole("alert")).toHaveTextContent("3 skills at most.");
+  fireEvent.click(skill(B));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
