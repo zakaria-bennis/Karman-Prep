@@ -118,6 +118,15 @@ export interface FlaggedQuestion {
 /** Who a student is, and no more: for one who is no longer on the roster. */
 export type StudentName = Pick<RosterStudent, "id" | "clerkId" | "name" | "first">;
 
+/** What is new to the tutor in a class's chat, or in its announcements. */
+export interface UnreadClass {
+  channelId: string;
+  kind: "class" | "news";
+  count: number;
+  /** When the newest of it was written. */
+  at: string;
+}
+
 export interface UnreadChat {
   studentId: string;
   count: number;
@@ -217,6 +226,8 @@ export interface TutorData {
   closed?: StudentName[];
   /** Newest first; Karman tutors only (an affiliate tutor has no Chat). */
   unread: UnreadChat[];
+  /** The same in the chats of their classes. */
+  unreadClasses?: UnreadClass[];
   /** The parents who may write to this tutor (src/lib/tutor-parent): Karman tutors only; null when they could
    *  not be read. */
   families?: TutorFamily[] | null;

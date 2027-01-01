@@ -228,6 +228,21 @@ describe("what students wrote, on the tutor's Today", () => {
     expect(await said()).not.toHaveProperty("kid-3");
   });
 
+  it("what is new in their class's chat is told of too, as Chat counts it", async () => {
+    wrote();
+    const t = m.db as unknown as { tables: Record<string, Record<string, unknown>[]> };
+    t.tables.chat_channels = [
+      { id: "room", cohort_id: "class-1", channel_type: "cohort_chat", display_name: "Tuesday" },
+    ];
+    const line = (sender_id: string, hours: number, message_type = "cohort_message") => ({
+      ...{ channel_id: "room", sender_id, message_type, moderation_status: "approved" },
+      ...{ created_at: at(hours), human_reviewed_at: null },
+    });
+    t.tables.chat_messages = [line("kid-1", -2), line("kid-1", -1), line("tutor-1", -0.5)];
+    const { unreadClasses } = await loadTutorData(caller("staff"), now);
+    expect(unreadClasses).toEqual([{ channelId: "room", kind: "class", count: 2, at: at(-1) }]);
+  });
+
   it("a student still in a class that is closed is told of too, and so is their parent", async () => {
     wrote();
     m.kids = ["c_kid"];

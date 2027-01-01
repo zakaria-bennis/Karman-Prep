@@ -1,10 +1,11 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { classUnread } from "@/lib/chat/extras";
 import { closedAmong } from "@/lib/chat/refunded";
 import { createAdminClient } from "@/lib/supabase/server";
 import { allPages, needed } from "./paged";
 import { firstNameOr, fullNameOr } from "./person-name";
-import type { StudentName, UnreadChat } from "./types";
+import type { StudentName, UnreadChat, UnreadClass } from "./types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -92,4 +93,48 @@ export async function unreadChats(
       });
   }
   return [...by.values()];
+}
+
+/** What is new to the tutor in the chats of their classes, counted as Chat counts it. */
+export async function unreadClasses(
+  userId: string,
+  cohortIds: readonly string[]
+): Promise<UnreadClass[]> {
+  if (cohortIds.length === 0) return [];
+  const channels = await needed<{ id: string }>(() =>
+    db()
+      .from("chat_channels")
+      .select("id")
+      .in("cohort_id", cohortIds)
+      .eq("channel_type", "cohort_chat")
+  );
+  const marks = await classUnread(
+    userId,
+    channels.map((c) => c.id)
+  );
+  const found = Object.entries(marks).flatMap(([channelId, n]) => [
+    { channelId, kind: "class" as const, count: n.chat },
+    { channelId, kind: "news" as const, count: n.announcements },
+  ]);
+  return Promise.all(
+    found
+      .filter((c) => c.count > 0)
+      .map(async (c) => {
+        const from = db()
+          .from("chat_messages")
+          .select("created_at")
+          .eq("channel_id", c.channelId)
+          .eq("moderation_status", "approved")
+          .neq("sender_id", userId);
+        const [last] = await needed<{ created_at: string }>(() =>
+          (c.kind === "news"
+            ? from.eq("message_type", "announcement")
+            : from.neq("message_type", "announcement")
+          )
+            .order("created_at", { ascending: false })
+            .limit(1)
+        );
+        return { ...c, at: last?.created_at ?? new Date(0).toISOString() };
+      })
+  );
 }

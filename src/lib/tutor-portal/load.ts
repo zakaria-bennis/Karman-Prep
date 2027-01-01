@@ -30,7 +30,7 @@ import { seesHomework } from "./homework-seen";
 import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed, neededOf, pagesOf, rows } from "./paged";
-import { closedClassStudents, unreadChats } from "./unread-chats";
+import { closedClassStudents, unreadChats, unreadClasses } from "./unread-chats";
 import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
 import { classesFrom } from "@/lib/tutor-pay/classes";
 import { onSchoolStaff } from "@/lib/tutor-pay/school-staff";
@@ -467,7 +467,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     memberIds: members.filter((m) => m.cohort_id === c.id).map((m) => m.user_id),
   }));
   const closed = await inClosed;
-  const [flags, unread, families, proAsks, chatMarks] = await Promise.all([
+  const [flags, unread, families, proAsks, chatMarks, inClasses] = await Promise.all([
     openFlags(roster),
     unreadChats(caller.userId, [...roster, ...closed]),
     familiesOf(caller.userId, [...roster, ...closed]).then(
@@ -477,6 +477,9 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     ),
     proAsksOf(roster, nowMs),
     chatMarksOf(roster),
+    unreadClasses(caller.userId, cohortIds).catch(
+      (e: unknown) => (console.error("[tutor portal] class chats could not be read:", e), [])
+    ),
   ]);
   const payouts = await paying;
   return {
@@ -491,6 +494,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     flags,
     closed,
     unread,
+    unreadClasses: inClasses,
     families,
     proAsks,
     chatMarks,

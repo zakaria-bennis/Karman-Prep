@@ -224,6 +224,21 @@ it("the count on Chat goes down as soon as a chat is read, and up again when mor
   act(() => store.set({ live: false, threads: [] }));
 });
 
+it("the count on Chat holds what is new in a class's chat, until it is read", () => {
+  const wrote = "2026-12-31T20:00:00.000Z";
+  const staff = {
+    ...{ ...data, kind: "staff", students: [] },
+    unreadClasses: [{ channelId: "room", kind: "class", count: 3, at: wrote }],
+  } as unknown as TutorData;
+  render(<TutorPortal data={staff} />);
+  expect(screen.getAllByRole("button", { name: "Chat, 3 new" })).not.toHaveLength(0);
+  const msgs = [{ id: "m1", from: "c1", at: Date.parse(wrote), text: "Hi", reactions: {} }];
+  const thread = { id: "class", kind: "class" as const, name: "March", channelId: "room", msgs };
+  act(() => store.set({ live: true, threads: [{ ...thread, unread: 0 }] }));
+  expect(screen.queryByRole("button", { name: /new$/ })).toBeNull();
+  act(() => store.set({ live: false, threads: [] }));
+});
+
 it("a page that opens has the keyboard on its name, not in the menu", () => {
   const { rerender } = render(<TutorPortal data={data} />);
   const item = screen.getAllByRole("button", { name: "Students" })[0];
