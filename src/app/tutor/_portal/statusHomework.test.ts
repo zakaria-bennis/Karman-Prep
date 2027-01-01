@@ -102,10 +102,17 @@ it("sets none for a session that has not begun, was canceled, or has its status 
   expect((await press()).ok).toBe(false);
   open({ status: "cancelled" });
   expect((await press()).ok).toBe(false);
-  open({ recap_email_sent: true });
-  expect((await press()).ok).toBe(false);
+  open({ recap_email_sent: true, recap_sent_at: at(-5) });
+  expect(await press()).toMatchObject({ ok: false, over: "sent" });
   expect(homework()).toEqual([]);
 });
+
+it("is not said to have gone while another page is still sending it", async () => {
+  open({ recap_email_sent: true, recap_sent_at: null });
+  const r = await press();
+  expect(r).toEqual({ ok: false, error: "Another page is sending this now." });
+  expect(homework()).toEqual([]);
+}, 9000);
 
 describe("a next session in the words that is no more", () => {
   const Z = tutor.zone;

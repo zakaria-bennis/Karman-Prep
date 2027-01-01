@@ -41,7 +41,7 @@ vi.mock("@/lib/supabase/server", () => ({
           table === "bookings"
             ? {
                 recap_email_sent: db.sent || (db.taken && read++ > 0),
-                recap_sent_at: db.taken ? "2026-11-28T01:05:00Z" : null,
+                recap_sent_at: db.taken || db.sent ? "2026-11-28T01:05:00Z" : null,
                 session_id: db.session,
                 status: db.status,
                 cohort_id: db.cohort,

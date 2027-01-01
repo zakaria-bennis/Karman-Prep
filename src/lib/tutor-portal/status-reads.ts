@@ -31,11 +31,13 @@ export async function wentTo(d: SupabaseClient, bookingId: string): Promise<Chan
 }
 
 export const WENT_OUT = "This session's status already went out.";
+const SENDING = "Another page is sending this now.";
 export const NOT_HELD = "This session wasn't held, so it has no status.";
 /** Why there is nothing more to send: it has gone, or its session is off. */
 export type Over = "sent" | "off";
 
-/** Why a send can't be claimed. Another page's press may still be on its way, so it is waited for a little. */
+/** Why a send can't be claimed. Another page's press may still be on its way, so it is waited for a little: until it is done it
+ *  hasn't gone. */
 export async function whyNotClaimed(
   d: SupabaseClient,
   bookingId: string
@@ -51,14 +53,14 @@ export async function whyNotClaimed(
       recap_email_sent: boolean | null;
       recap_sent_at: string | null;
     } | null;
-    if (b?.recap_sent_at && b.recap_email_sent) break;
+    if (b?.recap_sent_at && b.recap_email_sent) return { ok: false, error: WENT_OUT, over: "sent" };
     if (b?.status === "cancelled")
       return { ok: false, error: "This session was canceled, so nothing was sent.", over: "off" };
     if (b?.status === "no_show") return { ok: false, error: NOT_HELD, over: "off" };
     if (b && !b.recap_email_sent) return { ok: false, error: "That didn't send. Try again." };
     await new Promise((r) => setTimeout(r, 500));
   }
-  return { ok: false, error: WENT_OUT, over: "sent" };
+  return { ok: false, error: SENDING };
 }
 
 /** The family's clock: the parents', else the student's own, else the tutor's. */

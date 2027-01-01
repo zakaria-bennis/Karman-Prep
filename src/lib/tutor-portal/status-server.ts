@@ -466,7 +466,7 @@ export async function sendStatus(
   } | null;
   if (!st) return { ok: false, error: "That session wasn't found." };
   if (isClassBooking(st)) return { ok: false, error: "A class has no status." };
-  if (st.recap_email_sent) return { ok: false, error: WENT_OUT, over: "sent" };
+  if (st.recap_email_sent) return whyNotClaimed(d, bookingId);
   // a status makes the session payable: only for one that took place and has its pay record
   const outcome = (await outcomesOf(d, [bookingId])).get(bookingId);
   if (notTaught(shownStatus(st.status ?? "scheduled", outcome)))
