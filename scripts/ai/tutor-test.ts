@@ -154,7 +154,7 @@ async function main() {
   if (!purse) {
     const micros = asks.reduce((n, a) => n + guess(callFor(a).call, WRITES[effort]), 0);
     console.log(
-      `${run}: ${asks.length} calls, about $${(micros / 1e6).toFixed(3)} in the dear hours, half in the others. How much it writes is a guess. Nothing was asked.`
+      `${run}: ${asks.length} calls, about $${(micros / 1e6).toFixed(3)} (DeepSeek costs half that outside its busy hours). How much it writes is a guess. Nothing was asked.`
     );
     return;
   }
