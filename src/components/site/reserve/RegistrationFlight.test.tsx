@@ -61,7 +61,10 @@ describe("answers that are on the seat already", () => {
     fireEvent.submit(document.querySelector("form")!);
     await screen.findByText("Change the scores");
     fireEvent.submit(document.querySelector("form")!);
-    fireEvent.click((await screen.findAllByRole("radio"))[0]);
+    // the next question has the keyboard, and is read out
+    const asks = await screen.findAllByRole("radio");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+    fireEvent.click(asks[0]);
     fireEvent.click(await screen.findByRole("button", { name: "Saturdays" }));
     press("Continue");
     await screen.findByRole("button", { name: "Finish" });

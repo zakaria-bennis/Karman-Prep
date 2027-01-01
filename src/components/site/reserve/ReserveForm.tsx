@@ -278,12 +278,18 @@ export default function ReserveForm({
   const onKeys = (e: KeyboardEvent) => {
     walking.current = e.key.startsWith("Arrow");
     const on = e.target as HTMLInputElement;
-    if ((e.key !== "Enter" && e.key !== " ") || e.repeat || !on.checked) return;
+    if ((e.key !== "Enter" && e.key !== " ") || e.repeat || on.type !== "radio") return;
     e.preventDefault();
-    on.form?.requestSubmit();
+    if (on.checked) on.form?.requestSubmit();
+    else on.click();
   };
   const choose = (programId: string) => {
     setProgram(programId);
+    // Back from the payment page loads this address again: with the SAT of the Pricing card still in it, the class picked
+    // here was silently another one, and was paid for (2027-01-01)
+    const url = new URL(window.location.href);
+    url.searchParams.set("sat", programId);
+    window.history.replaceState(null, "", url);
     window.clearTimeout(choosing.current);
     if (walking.current) return;
     choosing.current = window.setTimeout(() => go(at("pay")), 260);
