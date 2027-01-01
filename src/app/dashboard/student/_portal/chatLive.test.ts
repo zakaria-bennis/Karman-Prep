@@ -98,7 +98,7 @@ describe("a Private student's tutor chat after one failed read (sweep, 2026-12-0
     expect(dmCalls).toBe(1);
     expect(store.get().threads.find((t) => t.id === "tutor")?.loaded).toBeFalsy();
 
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(4000);
     expect(dmCalls).toBe(2);
     expect(store.get().threads.find((t) => t.id === "tutor")?.loaded).toBe(true);
     if (typeof stop === "function") stop();
@@ -565,7 +565,7 @@ describe("what is written while a chat is open", () => {
     chat.account(`user_r_${id}`);
     const stop = await connectLive();
     const leave = chat.opened(id);
-    const poll = () => vi.advanceTimersByTimeAsync(5000);
+    const poll = () => vi.advanceTimersByTimeAsync(4000);
     return {
       told,
       leave,
