@@ -267,6 +267,24 @@ describe("sending a status", () => {
     expect(m.marked).toHaveBeenCalledTimes(2);
   });
 
+  it("goes once from two pages when it is about no session, and other words are another one", async () => {
+    await mail({ sessionId: undefined });
+    await mail({ sessionId: undefined });
+    await mail({ sessionId: undefined, text: "Leo worked on lines." });
+    const [a, b, c] = m.mail.mock.calls.map((call) => call[1]?.idempotencyKey);
+    expect(a).toMatch(/^own-status:/);
+    expect(b).toBe(a);
+    expect(c).not.toBe(a);
+  });
+
+  it("asks about the session of this very student", async () => {
+    await mail();
+    expect(m.emailed).toHaveBeenCalledWith(
+      { tutorUserId: "u-priya", studentUserId: "u-leo" },
+      SESSION
+    );
+  });
+
   it("never sends one twice", async () => {
     m.emailed.mockResolvedValue(true);
     expect(await mail()).toEqual({ ok: false, error: "This status has already been sent." });

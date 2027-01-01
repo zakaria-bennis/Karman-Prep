@@ -6,6 +6,7 @@
 // input. Its words are written elsewhere: from Zoom's transcript once (own-status.ts), else the draft. An
 // email goes only to the one address the tutor saved for this student, from Karman's sender with the
 // tutor's name on it and their address to reply to.
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
@@ -98,7 +99,10 @@ export async function actionKeepCodeStatus(raw: z.infer<typeof keepInput>): Prom
   const { sessionId: id, text: words } = parsed.data;
   // from a page left open since another one emailed it: these are not the words the parents have
   if (id) {
-    const emailed = await ownStatusEmailed(who.caller.userId, id).catch(() => null);
+    const emailed = await ownStatusEmailed(
+      { tutorUserId: who.caller.userId, studentUserId: who.studentUserId },
+      id
+    ).catch(() => null);
     if (emailed !== false) return { ok: false, error: emailed ? SENT_ALREADY : NOT_KEPT };
     if (!(await markOwnStatusSent(who.caller.userId, id, words, parsed.data.how)))
       return { ok: false, error: NOT_KEPT };
@@ -158,7 +162,10 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
   const { caller, studentUserId } = who;
   // from another tab, or a page left open
   if (parsed.data.sessionId) {
-    const emailed = await ownStatusEmailed(caller.userId, parsed.data.sessionId).catch(() => null);
+    const emailed = await ownStatusEmailed(
+      { tutorUserId: caller.userId, studentUserId },
+      parsed.data.sessionId
+    ).catch(() => null);
     if (emailed !== false) return { ok: false, error: emailed ? SENT_ALREADY : NOT_NOW };
   }
   const taken = await takeAsk(`status-sent:${caller.clerkId}`, SENT_A_DAY);
@@ -190,6 +197,9 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     .eq("student_user_id", studentUserId)
     .is("removed_at", null);
   const id = parsed.data.sessionId;
+  // about no session, the same words to the same address are the same email
+  const same = JSON.stringify([caller.userId, studentUserId, email, subject, body]);
+  const once = id ?? createHash("sha256").update(same).digest("hex");
   const sent = await resend.emails
     .send(
       {
@@ -199,8 +209,8 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
         text: body,
         ...(caller.email ? { replyTo: caller.email } : {}),
       },
-      // two pages pressing Send at once: the provider takes one for each session
-      id ? { idempotencyKey: `own-status:${id}` } : undefined
+      // two pages pressing Send at once: the provider takes one of them
+      { idempotencyKey: `own-status:${once}` }
     )
     .catch((e: unknown) => ({ data: null, error: { name: "", message: String(e) } }));
   if (!sent.data?.id) {

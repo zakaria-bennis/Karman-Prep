@@ -123,9 +123,20 @@ export async function keepOwnDraft(
 }
 
 /** Whether Karman has emailed this one already: it never goes twice. One that went, with no word of how, counts as
- *  emailed. Throws when it can't be read. */
-export async function ownStatusEmailed(tutorUserId: string, id: string): Promise<boolean> {
-  const went = (await keptStatuses(tutorUserId, [id])).get(id)?.went;
+ *  emailed. Throws when it can't be read, and when it is no session of this tutor with this student. */
+export async function ownStatusEmailed(who: Who, id: string): Promise<boolean> {
+  const [kept, theirs] = await Promise.all([
+    keptStatuses(who.tutorUserId, [id]),
+    db()
+      .from("tutor_own_sessions")
+      .select("id")
+      .eq("id", id)
+      .eq("tutor_user_id", who.tutorUserId)
+      .eq("student_user_id", who.studentUserId)
+      .maybeSingle(),
+  ]);
+  if (theirs.error || !theirs.data) throw new Error("own status: not a session with this student");
+  const went = kept.get(id)?.went;
   return !!went && went.how !== "mail" && went.how !== "copy";
 }
 
