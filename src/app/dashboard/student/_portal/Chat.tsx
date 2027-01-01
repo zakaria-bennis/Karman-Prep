@@ -194,7 +194,7 @@ export default function Chat({
   const { ready: known, who } = useClerkWho();
   useEffect(() => {
     if (!known) return;
-    chat.account(who ?? null);
+    chat.account(who);
     let stop: (() => void) | null = null;
     let gone = false;
     setFailed(false);

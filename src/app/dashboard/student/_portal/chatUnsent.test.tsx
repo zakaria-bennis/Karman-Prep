@@ -161,6 +161,21 @@ describe("a chat whose place another person has taken", () => {
   });
 });
 
+it("what was put back stays when the sign-in script comes late", async () => {
+  await load("a@x.co", [lost("Kept")]);
+  const { box, chat, store, unsent } = await load("a@x.co", []);
+  fireEvent.change(box, { target: { value: "Half a" } });
+  await act(async () => {
+    // the wait is over and it can't be told who it is, then it can
+    chat.account(undefined);
+    chat.account("user_a");
+    unsent.keep();
+  });
+  expect(texts(store)).toEqual(["Kept"]);
+  const after = await load("a@x.co", []);
+  expect(after.box.value).toBe("Half a");
+});
+
 describe("what is being typed", () => {
   it("is in the box after a reload, as it was last, until it is sent or cleared", async () => {
     const { box } = await load("a@x.co", [lost("Old")]);
