@@ -14,8 +14,11 @@ import t from "./tutor.module.css";
 
 export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
+export type Off = { clerkId: string; name: string; why: string };
+
 export function AssignWho({
   students,
+  off = [],
   group,
   whole,
   picked,
@@ -25,6 +28,8 @@ export function AssignWho({
   onNext,
 }: {
   students: readonly AssignStudent[];
+  /** Whoever no homework is set for now, with why: seen in the list, and not chosen. */
+  off?: readonly Off[];
   /** A class, which has a "Whole class" row and no ticks. */
   group: boolean;
   whole: boolean;
@@ -40,13 +45,14 @@ export function AssignWho({
   const [find, setFind] = useState("");
   const words = plainName(find);
   const found = students.filter((s) => nameHas(s.name, words));
+  const out = off.filter((s) => nameHas(s.name, words));
   const several = !group && students.length > 1;
   const every = picked.length === students.length;
   const one = picked.length === 1 ? students.find((s) => s.id === picked[0]) : undefined;
   return (
     <section className={`${t.glass} ${a.whoCard}`} aria-labelledby="assign-who">
       <h2 id="assign-who">Who</h2>
-      {students.length >= SEARCH_FROM && (
+      {students.length + off.length >= SEARCH_FROM && (
         <input
           type="search"
           className={a.find}
@@ -57,7 +63,7 @@ export function AssignWho({
           onChange={(e) => setFind(e.target.value)}
         />
       )}
-      {words && found.length === 0 && <p role="status">No student by that name.</p>}
+      {words && found.length + out.length === 0 && <p role="status">No student by that name.</p>}
       <ul className={a.who}>
         {group && !words && (
           <li>
@@ -124,6 +130,18 @@ export function AssignWho({
             <li key={s.id}>{row}</li>
           );
         })}
+        {out.map((s) => (
+          <li key={s.clerkId} className={several ? a.pick : undefined}>
+            {several && <span />}
+            <div className={a.person}>
+              <Initials name={s.name} />
+              <div>
+                <b>{s.name}</b>
+                <small>{s.why}</small>
+              </div>
+            </div>
+          </li>
+        ))}
       </ul>
       {several && picked.length > 0 && (
         <button type="button" className={`${kit.go} ${a.onward}`} onClick={onNext}>

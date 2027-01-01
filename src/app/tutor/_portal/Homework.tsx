@@ -41,6 +41,8 @@ const Lens = () => (
 
 /** No homework is set for them now. */
 const isOff = (x: RosterStudent) => x.homework === "off";
+const whyOff = (x: RosterStudent) =>
+  x.away ? `Away until ${backOn(x.away)}` : "Paused or finished";
 
 export default function Homework({ onGo }: { onGo: Go }) {
   const data = useTutor();
@@ -112,6 +114,9 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
             .map((x) => x.clerkId)
             .slice(0, ASSIGN_MAX),
         }}
+        off={students
+          .filter(isOff)
+          .map((x) => ({ clerkId: x.clerkId, name: x.name, why: whyOff(x) }))}
         start={own.start}
         onChanged={() => {
           void read();
@@ -130,8 +135,8 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
     const h = list?.get(student.clerkId);
     if (!h) return [];
     if (isOff(student)) {
-      const why = student.away ? `Away until ${backOn(student.away)}` : "Paused or finished";
-      return [{ student, items: h.items, none: false, off: without(h, now) ? why : undefined }];
+      const off = without(h, now) ? whyOff(student) : undefined;
+      return [{ student, items: h.items, none: false, off }];
     }
     if (!without(h, now)) return [{ student, items: h.items, none: false }];
     const chosen = offers[student.clerkId];

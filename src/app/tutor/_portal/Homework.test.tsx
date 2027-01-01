@@ -13,7 +13,14 @@ const h = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("./actions", () => ({ actionCancelHomework: vi.fn() }));
 vi.mock("./Assign", () => ({
-  default: ({ start }: { start?: string }) => <p>Assign to {start}</p>,
+  default: ({ start, off }: { start?: string; off: { name: string; why: string }[] }) => (
+    <>
+      <p>Assign to {start}</p>
+      {off.map((x) => (
+        <p key={x.name}>{`${x.name}: ${x.why}`}</p>
+      ))}
+    </>
+  ),
 }));
 vi.mock("./homework-actions", () => ({ actionGiveOffers: h.give }));
 vi.mock("./useQuietRefresh", () => ({ useQuietRefresh: () => () => {} }));
@@ -141,6 +148,15 @@ it("says a student with no homework is away, and offers them none", async () => 
   expect(screen.queryByRole("button", { name: /^Choose/ })).toBeNull();
   const asked = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
   expect(asked.some((url) => url.includes("offers="))).toBe(false);
+});
+
+it("hands whoever is away to Write your own, with why they are not to be chosen", async () => {
+  h.students = [student("Ada"), { ...student("Gia", "off"), away: "2099-01-05" }];
+  h.list = [with_("Ada"), with_("Gia")];
+  render(<Homework onGo={() => {}} />);
+  await title();
+  fireEvent.click(screen.getAllByRole("button", { name: "Write your own" })[0]);
+  expect(screen.getByText("Gia Test: Away until Jan 5")).toBeInTheDocument();
 });
 
 it("opens on homework still out when every student is away", async () => {

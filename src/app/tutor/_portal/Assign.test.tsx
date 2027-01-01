@@ -504,6 +504,20 @@ describe("a tutor's own students, several at once", () => {
     expect(third).not.toBe(first);
   });
 
+  it("lists and finds a student who is away, and does not let them be chosen", async () => {
+    const off = [...Array(7).keys()].map((i) => ({
+      ...{ clerkId: `c-off${i}`, name: `Gia ${i}`, why: "Away until Jan 5" },
+    }));
+    calls.view.mockResolvedValue({ ok: true, value: own({ students: [student({})] }) });
+    render(<Assign title="Write your own" source={{ clerkIds: ["c-leo"] }} off={off} />);
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Find a student" }), {
+      target: { value: "gia 3" },
+    });
+    expect(screen.queryByText("No student by that name.")).toBeNull();
+    expect(screen.getByText("Gia 3").closest("li")).toHaveTextContent("Away until Jan 5");
+    expect(screen.queryByRole("button", { name: /Gia/ })).toBeNull();
+  });
+
   it("offers no ticks to a tutor with one student, or in a class", async () => {
     calls.view.mockResolvedValue({ ok: true, value: own({ students: [student({})] }) });
     showOwn();
@@ -562,6 +576,14 @@ describe("a mistake set as homework", () => {
     fireEvent.click(await row());
     expect(await screen.findByText("Amara has no mistakes to fix")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Assign" })).toBeDisabled();
+    // beside the button that waits, what to do
+    expect(screen.getByText("Take off the mistake set and pick something else.")).toBeTruthy();
+    const detail = screen.getByRole("region", { name: "Amara" });
+    fireEvent.click(within(detail).getByRole("button", { name: new RegExp(A.name) }));
+    expect(screen.getByText("Take off the mistake set to assign the rest.")).toBeTruthy();
+    fireEvent.click(await row());
+    expect(screen.queryByText(/Take off/)).toBeNull();
+    expect(screen.getByRole("button", { name: /^Assign 1 skill/ })).toBeEnabled();
   });
 
   it("does not send what could not be counted, and counts again when asked", async () => {

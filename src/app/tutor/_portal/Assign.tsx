@@ -23,7 +23,7 @@ import {
   useMistakeCounts,
   type MistakeChoice,
 } from "./AssignMistakes";
-import { AssignWho, count } from "./AssignWho";
+import { AssignWho, count, type Off } from "./AssignWho";
 import { actionAssign, actionAssignClass, actionAssignMany, actionAssignView } from "./actions";
 import { PLAN_OFF, planOff } from "./PlanOff";
 import { clock, dateLong, dayIn, useTutor } from "./tutorData";
@@ -52,6 +52,7 @@ export default function Assign({
   title,
   back,
   source,
+  off,
   start,
   picked = [],
   onChanged,
@@ -61,6 +62,8 @@ export default function Assign({
   /** Absent when it is a page of its own (Homework). */
   back?: { label: string; go: () => void };
   source: { cohortId: string } | { clerkIds: string[] };
+  /** The tutor's others, who are set nothing now. */
+  off?: Off[];
   /** Who is chosen on arrival: a student's users.id, or "all" for the whole class. Nobody when it is left out,
    *  so work never goes to someone the tutor did not pick (Homework). */
   start?: string;
@@ -283,6 +286,15 @@ export default function Assign({
     examForm: withExam ? examForm : undefined,
     mistakes: mistakeTarget,
   };
+  /** Why the button waits, when it is a mistake set there are no mistakes for. */
+  const stuck =
+    !mistakes.on || mistakeTarget || !missed.counts
+      ? null
+      : mistakes.one && !mistakes.skill && people.some((x) => missed.counts?.[x.clerkId]?.all)
+        ? "Pick a skill for the mistake set."
+        : withExam || skills.length
+          ? "Take off the mistake set to assign the rest."
+          : "Take off the mistake set and pick something else.";
   const nothing = !withExam && !mistakeTarget && !skills.length;
   const ids = (list: readonly AssignStudent[]) => list.map((x) => x.clerkId);
   /** Everyone who can take a piece; the server answers for the rest, or for everyone when nobody can. */
@@ -420,6 +432,7 @@ export default function Assign({
       <div className={a.cols} data-detail={detail || undefined}>
         <AssignWho
           students={students}
+          off={off}
           group={!!group}
           whole={whole}
           picked={chosen.map((x) => x.id)}
@@ -615,6 +628,7 @@ export default function Assign({
                 onChange={setWhen}
               />
 
+              {stuck && <p role="status">{stuck}</p>}
               {problem && (
                 <p className={t.error} role="alert">
                   {problem}
