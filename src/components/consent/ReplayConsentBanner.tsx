@@ -37,7 +37,7 @@ import "./consent.css";
  *  the bottom (design rule 34). The guided forms are a visitor in the middle of one task, and on a
  *  phone the card sits over their Continue or their fields (the reserve welcome's seat questions,
  *  website sweep 2026-12-09), so they are not asked there either. The marketing pages ask.
- *  Without an answer nothing is recorded: Sentry replay needs a yes (sentry.client.config.ts) and
+ *  Without an answer nothing is recorded: Sentry replay is not built in and would need a yes, and
  *  so does Karman's own visit counter (src/lib/analytics/client.ts). */
 const NO_CARD = [
   // portal and quiz screens

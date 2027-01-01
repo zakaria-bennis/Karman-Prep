@@ -1,6 +1,7 @@
 // Whether two copies of the site look the same, to the pixel and to the last computed style of every element:
 //
 //   node scripts/dev/site-speed/same-look.mjs http://localhost:3401 http://localhost:3402 --pages /,/pricing
+//     [--screens student,admin | "Home,People"] [--fill cohort=<id>]   the portals, as screens.mjs lists them
 //     [--out folder] [--looks phone,laptop] [--modes dark,light] [--lanes 3] [--motion]
 //
 // Each page is opened in both, held still (reduced motion, the same clock and the same dice), scrolled through once so
@@ -11,6 +12,7 @@ import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
 import { publicPages } from "../public-pages.mjs";
+import { chosen } from "./screens.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => {
@@ -18,7 +20,11 @@ const arg = (name, fallback) => {
   return i > -1 ? args[i + 1] : fallback;
 };
 const [A, B] = args.filter((a) => a.startsWith("http"));
-const pages = arg("pages", publicPages().join(",")).split(",");
+const pages = args.includes("--screens")
+  ? chosen(arg("screens"), arg("fill", ""))
+  : arg("pages", publicPages().join(","))
+      .split(",")
+      .map((path) => ({ path, name: path }));
 const out = arg("out", "same-look");
 const motion = args.includes("--motion");
 mkdirSync(out, { recursive: true });
@@ -46,7 +52,7 @@ function styles() {
   return rows;
 }
 
-async function look(browser, base, path, size, mode) {
+async function look(browser, base, { path, as }, size, mode) {
   const context = await browser.newContext({
     viewport: { width: size[0], height: size[1] },
     colorScheme: mode,
@@ -55,10 +61,9 @@ async function look(browser, base, path, size, mode) {
     extraHTTPHeaders: { "cf-ipcountry": "US" },
   });
   await context.addCookies(
-    [
-      ["__clerk_db_jwt", "none"],
-      ["__client_uat", "0"],
-    ].map(([name, value]) => ({ name, value, url: base }))
+    [["__clerk_db_jwt", "none"], ["__client_uat", "0"], ...(as ? [["kp-dev-as", as]] : [])].map(
+      ([name, value]) => ({ name, value, url: base })
+    )
   );
   const page = await context.newPage();
   await page.route(/^https:/, (r) => r.abort());
@@ -155,27 +160,27 @@ async function differences(a, b) {
   return found;
 }
 
-const jobs = pages.flatMap((path) =>
+const jobs = pages.flatMap((screen) =>
   arg("looks", "phone,laptop")
     .split(",")
     .flatMap((size) =>
       arg("modes", "dark,light")
         .split(",")
-        .map((mode) => ({ path, size, mode }))
+        .map((mode) => ({ screen, size, mode }))
     )
 );
 let bad = 0;
 async function lane() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
   for (let job; (job = jobs.shift()); ) {
-    const name = `${job.path} ${job.size} ${job.mode}`;
+    const name = `${job.screen.area ?? ""} ${job.screen.name} ${job.size} ${job.mode}`.trim();
     try {
       // something that plays all the time is caught at another moment: they are the same if any two looks are
       const seen = [[], []];
       let a, b, found;
       for (let n = 0; n < 4 && (!found || found.length); n++) {
         const now = await Promise.all(
-          [A, B].map((base) => look(browser, base, job.path, SIZES[job.size], job.mode))
+          [A, B].map((base) => look(browser, base, job.screen, SIZES[job.size], job.mode))
         );
         now.forEach((l, k) => seen[k].push(l));
         for (const x of seen[0])

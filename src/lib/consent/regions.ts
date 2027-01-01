@@ -12,9 +12,8 @@
 //           we do not know anyone's age, so everyone there is.
 //
 // Anyone OUTSIDE this list lands on the page with no banner and
-// replay decisions are governed by the global replay-sample-rate
-// in sentry.client.config.ts. Currently that's 0 anyway, but the
-// plumbing is here so we can flip it on without re-doing the
+// nothing is replayed today: Sentry's replay is not built in. The
+// plumbing is here so it can be added without re-doing the
 // consent layer.
 // ============================================================
 
