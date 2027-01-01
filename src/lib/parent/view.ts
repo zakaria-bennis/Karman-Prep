@@ -14,7 +14,7 @@ import type { RealSchedule } from "@/lib/portal/schedule";
 import type { FamilyMessage } from "./messages-model";
 import type { GuaranteeStatus } from "./guarantee";
 import type { Standing as ProStanding } from "@/lib/pro-guarantee/rules";
-import type { PromiseStatus } from "./promise";
+import type { PromisePlan, PromiseStatus } from "./promise";
 import type { DailyEmailChoice } from "./daily-email-schedule";
 import type { InviteStatus } from "./student-invite-model";
 import type { DailyReport } from "./daily-report-build";
@@ -46,6 +46,8 @@ export interface SessionView {
   endsAt: string;
   with: string | null;
   status: string;
+  /** A missed class made up at a workshop. */
+  madeUp?: boolean;
   joinUrl: string | null;
   /** Who was there and when, by Zoom (a 1:1 session that is over). */
   came?: Times;
@@ -133,6 +135,12 @@ export interface ChildView {
    *  was sent. Null unless start is "review". */
   startWhy: "report" | "placement" | "voided" | null;
   promise: PromiseStatus | null;
+  /** A Cohort paid for after its first class: no guarantee, and its page says so (guarantee/first-class.ts). */
+  late?: true;
+  /** The plan that guarantee is of: it stays for the claim once the plan has ended. */
+  promisePlan: PromisePlan | null;
+  /** The claim the student sent, and what came of it in words. */
+  claim: { status: "submitted" | "approved" | "refused"; say: string } | null;
   /** `renewing`: a Pro plan is running, or its failed payment is being tried again. */
   billing: { status: string | null; renewing: boolean; canManage: boolean; payments: Payment[] };
   /** A child on Free: the page where this parent can start Pro for them (/join/pay). Null while their school or an

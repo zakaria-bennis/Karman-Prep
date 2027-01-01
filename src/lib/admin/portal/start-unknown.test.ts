@@ -70,3 +70,25 @@ describe("a start that cannot be read", () => {
     expect((await loadClass(CLASS))?.members[0]).toMatchObject({ start: "unknown" });
   });
 });
+
+it("counts a student's classes on the class page from the day they joined, as their own page does", async () => {
+  const day = (d: string) => `2026-${d}T23:00:00Z`;
+  Object.assign(tables, {
+    cohorts: [{ ...tables.cohorts[0], sat_date: "2026-12-05" }],
+    users: [{ ...tables.users[0], email: "kid@example.com" }],
+    cohort_members: [{ ...tables.cohort_members[0], joined_at: day("11-08") }],
+    // Zoom's list, which they are on once: two before they joined, two after
+    sessions: ["11-02", "11-04", "11-09", "11-11"].map((d, i) => ({
+      id: `s${i}`,
+      cohort_id: CLASS,
+      scheduled_start: day(d),
+      status: "completed",
+      zoom_attended_emails: i === 2 ? ["kid@example.com"] : [],
+    })),
+    // a workshop after the SAT makes up nothing
+    live_event_rsvps: [{ user_id: USER, event_id: "w1", joined_at: day("12-09") }],
+    live_events: [{ id: "w1", kind: "workshop", starts_at: day("12-09"), cancelled_at: null }],
+  });
+  const page = await loadClass(CLASS, Date.parse(day("12-20")));
+  expect(page?.members[0]).toMatchObject({ attended: 1, missed: 1, madeUp: 0 });
+});

@@ -21,6 +21,9 @@ import { syncTutorCalendar } from "@/lib/tutor-calendar/sync";
 /** Why it was not done, in words for the person who pressed. */
 export class CannotErase extends Error {}
 
+/** What is left of a guarantee claim's words and counts. A refused claim must keep a reason (the table's check). */
+export const ERASED_CLAIM = { reason: "deleted", standing: {} };
+
 const WHY: Record<string, string> = {
   not_found: "That person was not found.",
   role: "An admin cannot be deleted here.",
@@ -52,6 +55,16 @@ async function erase(db: UntypedAdmin, userId: string, check: boolean, staff: bo
   const why = WHY[error.message.match(/erase_person: (\w+)/)?.[1] ?? ""];
   if (why) throw new CannotErase(why);
   throw new Error(`erase: ${error.message}`);
+}
+
+/** A Cohort or Private guarantee claim that waits is decided first, as Pro's is (erase_person asks for that one). */
+async function claimWaiting(db: UntypedAdmin, clerkId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("guarantee_claims")
+    .select("status")
+    .eq("student_clerk_id", clerkId);
+  if (error) throw new Error(`erase claims: ${error.message}`);
+  return ((data ?? []) as { status: string }[]).some((c) => c.status === "submitted");
 }
 
 type Paid = { stripe_customer_id: string | null | undefined };
@@ -209,6 +222,7 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   if (!who) throw new CannotErase(WHY.not_found);
   const staff = STAFF.has(who.role);
   await erase(db, userId, true, staff);
+  if (await claimWaiting(db, who.clerk_id)) throw new CannotErase(WHY.claim);
   if (await onlySchoolAdmin(db, userId)) throw new CannotErase(WHY.school);
   if (await ownPlan(db, who.clerk_id)) throw new CannotErase(WHY.plan);
   if (await parentSeat(db, who.clerk_id, who.email)) throw new CannotErase(WHY.seat);
@@ -216,6 +230,12 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   const told = await whoToTell(userId);
   // first: while it has not let go, nothing of theirs is deleted yet
   if (staff) await letGoOfCalendar(db, userId);
+  // the decision on a claim stays; what was written about them goes. Before the files, which cannot come back
+  const words = await db
+    .from("guarantee_claims")
+    .update(ERASED_CLAIM)
+    .eq("student_clerk_id", who.clerk_id);
+  if (words.error) throw new Error(`erase claims: ${words.error.message}`);
   // what a tutor recorded or sent belongs to the student it was for; what they applied with is their own, and so is
   // what they had as a student before
   if (staff) await removeApplication(userId, who.email);

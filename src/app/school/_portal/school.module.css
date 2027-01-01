@@ -518,7 +518,7 @@
 .done circle + circle {
   stroke: var(--ink);
   stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--v));
+  stroke-dashoffset: calc((1 - var(--v)) * 1px); /* Firefox wants a length here */
   animation: sweep 0.7s var(--out) both;
 }
 

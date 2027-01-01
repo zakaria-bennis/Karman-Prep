@@ -8,6 +8,7 @@ import {
   figure,
   line,
   panel,
+  points,
   quote,
   sheet,
   steps,
@@ -24,6 +25,7 @@ export type Piece =
   | { figure: { label: string; value: string; note?: string } }
   | { facts: readonly (readonly [string, string])[] }
   | { steps: readonly { do: string; why?: string; href?: string }[] }
+  | { points: readonly { what: string; why?: string }[] }
   | { panel: string; kind?: "win" | "do" }
   | { quote: string; from: string }
   | { button: string; href: string };
@@ -50,6 +52,7 @@ function draw(p: Piece): string {
   if ("figure" in p) return figure(p.figure);
   if ("facts" in p) return facts(p.facts);
   if ("steps" in p) return steps(p.steps);
+  if ("points" in p) return points(p.points);
   if ("panel" in p) return panel(p.panel, p.kind ?? "win");
   if ("quote" in p) return quote(p.from, p.quote);
   return button(p.button, p.href);
@@ -69,6 +72,8 @@ function say(p: Piece): string {
     return p.steps
       .map((s, i) => [`${i + 1}. ${s.do}`, s.why, s.href].filter(Boolean).join("\n   "))
       .join("\n");
+  if ("points" in p)
+    return p.points.map((x) => [x.what, x.why].filter(Boolean).join("\n")).join("\n\n");
   if ("panel" in p) return p.panel;
   if ("quote" in p) return `${p.from}: "${p.quote}"`;
   return `${p.button}: ${p.href}`;

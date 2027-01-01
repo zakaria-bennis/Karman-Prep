@@ -86,9 +86,9 @@ describe("who is shown the advertisement in the Guarantee folder", () => {
   it("is never a covered Pro student, a school seat, or a Cohort or Private student", () => {
     expect(sellsGuarantee(who("pro", true))).toBe(false);
     expect(hasGuarantee(who("pro", true), "practice")).toBe(true);
-    for (const plan of ["pro", "school", "cohort", "private-10"] as const) {
+    for (const plan of ["pro", "school", "cohort", "private-10"] as const)
       expect(sellsGuarantee(who(plan, false))).toBe(false);
+    for (const plan of ["pro", "school"] as const)
       expect(hasGuarantee(who(plan, false), "practice")).toBe(false);
-    }
   });
 });

@@ -203,9 +203,11 @@ const countdown = (ms: number) => {
       `${t.days}d ${two(t.hours)}h ${two(t.minutes)}m`
     : `${two(t.hours)}h ${two(t.minutes)}m ${two(t.seconds)}s`;
 };
-/** A class's meeting link if it is a safe web address (https), else null. */
+/** A class's meeting link if it is a safe web address (https), or a workshop's own way in (workshopJoin,
+ *  student/calendar.ts), else null. */
 const safeLink = (url: string | null | undefined): string | null => {
   if (!url) return null;
+  if (url.startsWith("/api/workshops/")) return url;
   try {
     return new URL(url).protocol === "https:" ? url : null;
   } catch {

@@ -23,7 +23,12 @@ const db = {
     return { error: rpcError[a.p_check ? "check" : "rows"] ?? null };
   },
   from: (table: string) => ({
-    update: () => ({ eq: async () => ({ error: null }) }),
+    update: (row: object) => ({
+      eq: async () => {
+        if (table === "guarantee_claims") said.push(`${table}: ${JSON.stringify(row)}`);
+        return { error: null };
+      },
+    }),
     select: () => ({
       contains: () =>
         Object.assign(Promise.resolve({ data: named, error: null }), {
@@ -130,6 +135,7 @@ beforeEach(() => {
   }));
   photos = { user_1: [[{ name: "1.png" }]], [pictureFolder("user_1")]: [[{ name: "2.png" }]] };
   rowsOf.users = [{ clerk_id: "user_1", email: "a_b@example.com" }];
+  rowsOf.guarantee_claims = [{ status: "approved" }];
   rowsOf.scholarship_claims = [{ report_storage_driver: "r2", report_storage_key: "k" }];
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
 });
@@ -139,6 +145,8 @@ describe("erasePerson", () => {
     expect(await erasePerson("u")).toEqual({ signInGone: true });
     expect(said).toEqual([
       "check",
+      // before the files: should it be refused, nothing is lost yet
+      `guarantee_claims: {"reason":"deleted","standing":{}}`,
       "recordings: u",
       "score-reports: a.pdf",
       "claim: k",
@@ -160,6 +168,7 @@ describe("erasePerson", () => {
       "staff check",
       "calendar",
       "calendar out",
+      `guarantee_claims: {"reason":"deleted","standing":{}}`,
       "application: u theo@example.com",
       "recordings: u",
       "score-reports: a.pdf",
@@ -212,6 +221,12 @@ describe("erasePerson", () => {
   it("deletes nothing while a plan still charges, and says why", async () => {
     rpcError = { check: { message: "erase_person: plan" } };
     await expect(erasePerson("u")).rejects.toThrow(/still charges/);
+    expect(said).toEqual(["check"]);
+  });
+
+  it("deletes nothing while a guarantee claim waits", async () => {
+    rowsOf.guarantee_claims = [{ status: "submitted" }];
+    await expect(erasePerson("u")).rejects.toThrow(/claim waiting/);
     expect(said).toEqual(["check"]);
   });
 

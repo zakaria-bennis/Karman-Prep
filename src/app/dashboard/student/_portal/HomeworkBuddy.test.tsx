@@ -11,6 +11,7 @@ vi.mock("./homeworkMotion", async (actual) => ({
 }));
 const fresh = vi.hoisted(() => vi.fn());
 vi.mock("./useFreshPage", () => ({ useFreshPage: () => fresh }));
+import { workshopJoin } from "@/lib/student/calendar";
 import { ClassButton } from "./HomeworkBuddy";
 import { doorShuts, lessonLines, nextLesson, realWeek, type HomeworkDay } from "./homeworkData";
 
@@ -44,6 +45,22 @@ it("at its time it is joined", () => {
   );
   expect(screen.getByRole("button")).toHaveAccessibleName("Join session, 10:00 AM");
   expect(container.querySelector('path[d^="M5 12h13"]')).not.toBeNull();
+});
+
+it("a workshop is joined through the portal's own way in, which notes the press", () => {
+  clock.now = at;
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const way = workshopJoin("w1", "https://zoom.us/j/9");
+  render(
+    <ClassButton
+      day={{ ...day(0), session: undefined, workshop: true, classJoin: way } as HomeworkDay}
+    />
+  );
+  const button = screen.getByRole("button");
+  expect(button).toHaveAccessibleName("Join workshop, 10:00 AM");
+  fireEvent.click(button);
+  expect(open).toHaveBeenCalledWith("/api/workshops/w1/join", "_blank", "noopener,noreferrer");
+  open.mockRestore();
 });
 
 it("a week away it is named with its date, so a Friday's next one is not read as today's", () => {

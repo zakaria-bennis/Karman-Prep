@@ -128,6 +128,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     failedHooks,
     jobs,
     proClaims,
+    programClaims,
     remixes,
     workshops,
     startsToSet,
@@ -206,6 +207,12 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
         .select("*", { count: "exact", head: true })
         .eq("status", "submitted")
     ),
+    count(
+      db
+        .from("guarantee_claims")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "submitted")
+    ),
     // one row a remix: a second student's report of the same one is the same thing to look at
     unsettled(
       db
@@ -258,7 +265,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     tutorPay,
     toPlace,
     broken: add(failedEmails, failedHooks, jobs),
-    proClaims,
+    proClaims: add(proClaims, programClaims),
     remixes,
     workshops,
     answers,

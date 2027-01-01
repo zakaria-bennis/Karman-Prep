@@ -5,6 +5,7 @@
 // their own Daily 10s, exams and subscription; nothing here is typed in by the student. The
 // starting and the final score reports use the same upload as the Cohort's (ScoreReportUpload).
 // Words: src/lib/pro-guarantee/words.ts. The design page (no student) shows a stand-in.
+// A Cohort or Private student has their own: SettingsProgramGuarantee.tsx.
 // A student on Free is shown the advertisement (GuaranteeAds.tsx).
 //   ?gstate=...       the stand-in's state on the design page: none, working, ready, paid, sell
 import { useSearchParams } from "next/navigation";
@@ -20,7 +21,9 @@ import { GuaranteeAd } from "./GuaranteeAds";
 import { adStart } from "./guaranteeAdScore";
 import { GuaranteeRings } from "./GuaranteeLooks";
 import { usePortalData } from "./portalData";
-import { sellsGuarantee } from "./settingsFolders";
+import type { Plan } from "./plans";
+import { hasProgramGuarantee, sellsGuarantee } from "./settingsFolders";
+import { ProgramGuarantee } from "./SettingsProgramGuarantee";
 import { designSatDates } from "./settingsStore";
 import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -85,70 +88,95 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
   const [sent, setSent] = useState(false);
   const [busy, go] = useTransition();
   const claim = s.claim;
-  if (claim || sent) {
-    const text = !claim
-      ? W.claim.submitted
-      : claim.status === "submitted"
-        ? W.claim.submitted
-        : claim.status === "refused"
-          ? fill(W.claim.refused, { reason: claim.reason ?? "" })
-          : s.earlier
-            ? EARLIER.paid[claim.remedy ?? "pro-months"]
-            : W.claim.paid;
+  const refused = claim?.status === "refused" && !sent ? claim : null;
+  if ((claim && !refused) || sent) {
+    const text =
+      claim?.status === "paid"
+        ? s.earlier
+          ? EARLIER.paid[claim.remedy ?? "pro-months"]
+          : W.claim.paid
+        : W.claim.submitted;
     return (
       <Group title={W.claim.title}>
-        <Say tone={claim?.status === "refused" ? "problem" : "done"}>{text}</Say>
+        <Say tone="done">{text}</Say>
       </Group>
     );
   }
-  if (s.phase !== "ready") return null;
+  // a refused claim says why, and leaves both ways on: write to us, or send a better report
+  const answer = refused && (
+    <Group title={W.claim.title}>
+      <Say tone="problem">{fill(W.claim.refused, { reason: refused.reason ?? "" })}</Say>
+      <div className={styles.block}>
+        <p className={styles.note}>{W.claim.again}</p>
+      </div>
+    </Group>
+  );
+  if (s.phase !== "ready") return answer;
   const report = view.finalReport;
   const owed = report !== null && view.finalWhy === null;
   return (
-    <Group title="New score">
-      <div className={styles.block}>
-        {report?.total ? (
-          <p className={styles.note}>
-            <b>{fill(W.read, { total: report.total })}</b>
-            {report.testDate ? ` ${fill(W.readDate, { date: sayDay(report.testDate) })}` : ""}
-          </p>
-        ) : (
-          <p className={styles.note}>
-            {s.satBy ? fill(W.satByDate, { date: sayDay(s.satBy) }) : W.satBy}
-          </p>
-        )}
-        {real && <ScoreReportUpload kind="after" onReceived={freshPage} />}
-      </div>
-      {report && view.finalWhy && <Say>{W.why[view.finalWhy]}</Say>}
-      {owed && (
+    <>
+      {answer}
+      <Group title="New score">
         <div className={styles.block}>
-          <p className={styles.note}>{s.earlier ? EARLIER.owed : W.claim.owed}</p>
-          <button
-            type="button"
-            className={`${kit.go} ${styles.send}`}
-            disabled={busy}
-            onClick={() =>
-              go(async () => {
-                setProblem("");
-                if (!real) return setSent(true);
-                const r = await actionSendProClaim({ reportId: report.id }).catch(() => null);
-                if (r?.ok) {
-                  setSent(true);
-                  freshPage();
-                } else setProblem(r && !r.ok ? r.error : W.claim.errors.save);
-              })
-            }
-          >
-            {busy ? W.claim.sending : W.claim.send}
-          </button>
-          {problem && <Say tone="problem">{problem}</Say>}
+          {report?.total ? (
+            <p className={styles.note}>
+              <b>{fill(W.read, { total: report.total })}</b>
+              {report.testDate ? ` ${fill(W.readDate, { date: sayDay(report.testDate) })}` : ""}
+            </p>
+          ) : (
+            <p className={styles.note}>
+              {s.satBy ? fill(W.satByDate, { date: sayDay(s.satBy) }) : W.satBy}
+            </p>
+          )}
+          {real && <ScoreReportUpload kind="after" onReceived={() => freshPage()} />}
         </div>
-      )}
-    </Group>
+        {report && view.finalWhy && view.finalWhy !== "answered" && (
+          <Say>{W.why[view.finalWhy]}</Say>
+        )}
+        {owed && (
+          <div className={styles.block}>
+            <p className={styles.note}>{s.earlier ? EARLIER.owed : W.claim.owed}</p>
+            <button
+              type="button"
+              className={`${kit.go} ${styles.send}`}
+              disabled={busy}
+              onClick={() =>
+                go(async () => {
+                  setProblem("");
+                  if (!real) return setSent(true);
+                  const r = await actionSendProClaim({ reportId: report.id }).catch(() => null);
+                  if (r?.ok) {
+                    setSent(true);
+                    freshPage();
+                  } else setProblem(r && !r.ok ? r.error : W.claim.errors.save);
+                })
+              }
+            >
+              {busy ? W.claim.sending : refused ? W.claim.sendAgain : W.claim.send}
+            </button>
+            {problem && <Say tone="problem">{problem}</Say>}
+          </div>
+        )}
+      </Group>
+    </>
   );
 }
 
-export function Guarantee() {
+/** The folder: the Cohort's or Private's guarantee, Pro's, or both for a student who went on to Pro while the
+ *  claim of their program is still open. */
+export function Guarantee({ plan }: { plan: Plan }) {
+  const data = usePortalData();
+  if (!hasProgramGuarantee(data, plan)) return <ProGuarantee />;
+  return (
+    <>
+      <ProgramGuarantee plan={plan} />
+      {data?.proGuarantee?.covered && <ProGuarantee />}
+    </>
+  );
+}
+
+function ProGuarantee() {
   const data = usePortalData();
   const params = useSearchParams();
   const freshPage = useFreshPage();

@@ -149,7 +149,11 @@ export default function GuaranteeSections() {
                 p20: steps(claim["private steps"], SCENES.p20),
                 pro: steps(claim["pro steps"], SCENES.pro),
               },
-              notes: { group: claim.note, p20: claim.note, pro: claim["pro note"] },
+              notes: {
+                group: claim.note,
+                p20: claim.note,
+                pro: claim["pro note"],
+              },
               scene: {
                 start: START,
                 names: {

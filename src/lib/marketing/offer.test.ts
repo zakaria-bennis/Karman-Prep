@@ -25,6 +25,8 @@ describe("the tiered guarantee", () => {
     expect(GUARANTEE.noGuaranteeFrom).toBe(1460);
     expect(guaranteedGain(1460, "private")).toBeNull();
     expect(guaranteedGain(1600, "cohort")).toBeNull();
+    // one month of Pro when the score does not rise (founder, 2027-01-01)
+    expect(GUARANTEE.highStartProMonths).toBe(1);
   });
 
   it("promises less on the shared track, never more, and less as the start rises", () => {

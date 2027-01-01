@@ -6,8 +6,9 @@ import { mistakeTitle } from "@/lib/play/mistake-homework";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { StudentHomeworkItem } from "@/lib/student/homework-model";
 import type { CalendarData } from "@/components/student-portal/calendar/load";
-import { homeworkOf, sessionsOf, waitingToday, workOf } from "./homework";
 import { weekSoFar } from "@/lib/study-plan/summary";
+import { workshopJoin } from "@/lib/student/calendar";
+import { homeworkOf, sessionsOf, waitingToday, workOf, workshopOf } from "./homework";
 
 const item = (over: Partial<StudentHomeworkItem>): StudentHomeworkItem => ({
   key: "k",
@@ -226,5 +227,27 @@ describe("a cohort's week", () => {
   });
   it("is counted no more once the SAT is past", () => {
     expect(at("2026-12-26")[1]).toBeNull();
+  });
+});
+
+describe("a workshop", () => {
+  it("keeps its Join after the page is opened again, with a saved spot", () => {
+    const shown = (url: string | null) =>
+      workshopOf(
+        {
+          id: "w1",
+          title: "Transitions",
+          start: "2027-01-10T23:00:00Z",
+          end: "2027-01-10T23:59:00Z",
+          teacher: null,
+          joinUrl: workshopJoin("w1", url),
+          saved: true,
+        },
+        [],
+        null
+      ).joinUrl;
+    expect(shown("https://zoom.example/w")).toBe("/api/workshops/w1/join");
+    expect(shown("http://zoom.example/w")).toBeNull();
+    expect(shown(null)).toBeNull();
   });
 });

@@ -43,8 +43,8 @@ nothing is offered to that student, or to their parent for them, except to the s
 (founder, 2026-12-31; `src/lib/school/offers.ts`); a school license does not bring it. Free carries no guarantee either. The taught guarantee is tiered by starting score (founder,
 2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 guarantees +200 up to a
 1200 start, +160 to 1300, +120 to 1400, +60 to 1450; the Cohort and Private 10
-guarantee +160, +120, +80 and +40 for the same bands; from 1460 the guarantee is a higher score, or three
-months of Pro free. Every plan that carries it has the same three outcomes (founder, 2026-11-29, for
+guarantee +160, +120, +80 and +40 for the same bands; from 1460 the guarantee is a higher score, or one
+month of Pro free (founder, 2027-01-01). Every plan that carries it has the same three outcomes (founder, 2026-11-29, for
 Private; the Terms wording has not been re-read by the lawyer since): the target or more, nothing
 back; half the target or more, half the price back; under half, the full price back. Instead of money the
 family may take the next cohort free (Cohort) or free sessions (5 on Private 10, 10 on Private 20). A
