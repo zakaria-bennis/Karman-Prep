@@ -84,7 +84,7 @@ export async function questionOf(
 export async function readAllWords<R extends { snapshots: unknown; started_at: string }>(
   db: SupabaseClient,
   rows: readonly R[]
-): Promise<(R & { snapshots: CatalogDeliverySnapshot[] })[]> {
+): Promise<(Omit<R, "snapshots"> & { snapshots: CatalogDeliverySnapshot[] })[]> {
   const parsed = rows.map((r) => fromSaved(Array.isArray(r.snapshots) ? r.snapshots : []));
   const asked = parsed.flatMap((questions, i) =>
     questions.flatMap((question): Asked[] =>
