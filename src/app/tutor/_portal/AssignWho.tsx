@@ -5,6 +5,7 @@
 // A long list has a search over it; whoever is ticked stays ticked while it is used.
 import { useState } from "react";
 import type { AssignStudent } from "@/lib/tutor-portal/assign-view";
+import type { Findings } from "@/lib/tutor-portal/findings";
 import { nameHas, plainName } from "@/lib/tutor-portal/find-name";
 import { Initials, Tick } from "./AssignParts";
 import { SEARCH_FROM } from "./Bits";
@@ -14,11 +15,22 @@ import t from "./tutor.module.css";
 
 export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
+type Read = Readonly<Record<string, Pick<Findings, "teach"> | null>>;
+
+/** Their weakest skill, the first one the detail lists. Until their answers are read, the line is empty. */
+function spotOf(s: AssignStudent, findings?: Read): string {
+  const read = findings?.[s.clerkId];
+  const first = s.weak[0] ?? read?.teach[0];
+  if (first) return `Weakest: ${first.name}`;
+  return read || !findings ? "No weak spot yet" : "\u00a0";
+}
+
 export type Off = { clerkId: string; name: string; why: string };
 
 export function AssignWho({
   students,
   off = [],
+  findings,
   group,
   whole,
   picked,
@@ -30,6 +42,8 @@ export function AssignWho({
   students: readonly AssignStudent[];
   /** Whoever no homework is set for now, with why: seen in the list, and not chosen. */
   off?: readonly Off[];
+  /** What was read of their answers, by Clerk id; left out where nothing is read (the tour). */
+  findings?: Read;
   /** A class, which has a "Whole class" row and no ticks. */
   group: boolean;
   whole: boolean;
@@ -107,7 +121,7 @@ export function AssignWho({
               <Initials name={s.name} />
               <span>
                 <b>{s.name}</b>
-                <small>{s.weak[0] ? `Weakest: ${s.weak[0].name}` : "No weak spot yet"}</small>
+                <small>{spotOf(s, findings)}</small>
               </span>
               <span>{s.last?.total ?? ""}</span>
             </button>

@@ -151,6 +151,51 @@ describe("the Assign screen", () => {
     expect(pressed()).toHaveLength(0);
   });
 
+  it("names the weakest skill in the list as the detail does, and says none only once it has read", async () => {
+    const value = view();
+    value.students = [
+      student({ id: "u-ana", clerkId: "c-ana", name: "Ana Ruiz", first: "Ana", weak: [] }),
+      student({ id: "u-ben", clerkId: "c-ben", name: "Ben Cole", first: "Ben", weak: [] }),
+      student({ id: "u-cai", clerkId: "c-cai", name: "Cai Wong", first: "Cai", weak: [] }),
+    ];
+    calls.view.mockResolvedValue({ ok: true, value });
+    const teach = [{ id: B.id, name: B.name, says: "Missed often", missed: 3, of: 4 }];
+    let answer = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise((done) => {
+            answer = () =>
+              done(
+                Response.json({
+                  // the last one's answers could not be read
+                  students: { "c-ana": { teach }, "c-ben": { teach: [] }, "c-cai": null },
+                  classes: {},
+                })
+              );
+          })
+      )
+    );
+    try {
+      show();
+      const ana = await screen.findByRole("button", { name: /Ana Ruiz/ });
+      expect(screen.queryByText("No weak spot yet")).toBeNull();
+      await waitFor(() => expect(fetch).toHaveBeenCalled());
+      answer();
+      await waitFor(() => expect(ana).toHaveTextContent(`Weakest: ${B.name}`));
+      expect(screen.getByRole("button", { name: /Ben Cole/ })).toHaveTextContent(
+        "No weak spot yet"
+      );
+      expect(screen.getByRole("button", { name: /Cai Wong/ })).not.toHaveTextContent("weak spot");
+      fireEvent.click(ana);
+      const detail = screen.getByRole("region", { name: "Ana" });
+      expect(within(detail).getByRole("button", { name: new RegExp(`^${B.name}`) })).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("puts two letters in each circle", async () => {
     const { container } = show();
     await screen.findByRole("heading", { name: "Whole class" });

@@ -27,7 +27,7 @@ import { AssignWho, count, type Off } from "./AssignWho";
 import { actionAssign, actionAssignClass, actionAssignMany, actionAssignView } from "./actions";
 import { PLAN_OFF, planOff } from "./PlanOff";
 import { clock, dateLong, dayIn, useTutor } from "./tutorData";
-import { useFindings } from "./useFindings";
+import { FINDINGS_MAX, useFindings } from "./useFindings";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
@@ -130,6 +130,17 @@ export default function Assign({
   const read = useFindings(
     student && !demo ? [student.clerkId] : [],
     whole && cohortId && !demo ? [cohortId] : []
+  );
+  // a student with no weak spot from an exam or practice may still have skills to work on: the list says
+  // which, as the detail does, and never "none" of answers it has not read
+  const unsure = useFindings(
+    demo
+      ? []
+      : (view?.students ?? [])
+          .filter((x) => x.weak.length === 0)
+          .slice(0, FINDINGS_MAX)
+          .map((x) => x.clerkId),
+    []
   );
 
   const missed = useMistakeCounts(source, mistakes.on);
@@ -433,6 +444,7 @@ export default function Assign({
         <AssignWho
           students={students}
           off={off}
+          findings={demo ? undefined : { ...unsure.students, ...read.students }}
           group={!!group}
           whole={whole}
           picked={chosen.map((x) => x.id)}
