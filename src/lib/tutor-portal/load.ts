@@ -165,9 +165,10 @@ export async function glance(
     week.set(who, (week.get(who) ?? 0) + 1);
     if (a.answered_at > (last.get(who) ?? "")) last.set(who, a.answered_at);
   }
-  // nothing answered this week: the last practice they opened or finished
+  // nothing answered this week: the last practice they finished, or began before it. One begun this week with no
+  // answer was only opened, which is no work
   for (const r of runs) {
-    const at = r.completed_at ?? r.started_at;
+    const at = r.completed_at ?? (Date.parse(r.started_at) < nowMs - 7 * DAY ? r.started_at : "");
     if (at > (last.get(r.student_id) ?? "")) last.set(r.student_id, at);
   }
   const predicted = predictionsOf(people, older, sittings, nowMs);
