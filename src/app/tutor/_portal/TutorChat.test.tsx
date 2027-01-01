@@ -19,7 +19,9 @@ vi.mock("@/app/dashboard/student/_portal/lazyTabs", () => ({
     onChoose,
     beside,
     noteOn,
+    names,
   }: {
+    names: ReadonlyMap<string, string>;
     openWith?: { id: string; name: string } | null;
     begins: boolean;
     onChoose?: () => void;
@@ -30,6 +32,7 @@ vi.mock("@/app/dashboard/student/_portal/lazyTabs", () => ({
       <p>Chat lines at 4:00 PM{openWith ? `, open on ${openWith.name}` : ""}</p>
       <p>{beside ? `Beside: ${beside.name}` : begins ? "Begins" : "Waits"}</p>
       <button onClick={onChoose}>Choose</button>
+      <p>{[...names.values()].join(" and ")}</p>
       {noteOn("maya_clerk")}
       {noteOn("someone_else")}
     </>
@@ -72,6 +75,15 @@ describe("the tutor's Chat", () => {
     expect(screen.getAllByText(/^Pause of/).map((p) => p.textContent)).toEqual([
       "Pause of maya_clerk",
     ]);
+  });
+
+  it("tells two students apart whose names read the same there", () => {
+    const who = (id: string, name: string) => ({
+      ...{ id, clerkId: `${id}_clerk`, name, first: "Maya", cohortId: null },
+    });
+    h.data = { ...roster, students: [who("a", "Maya Chen"), who("b", "Maya Cole")] };
+    render(<TutorChat rail onGo={onGo} />);
+    expect(screen.getByText("Maya Chen and Maya Cole")).toBeInTheDocument();
   });
 
   it("is drawn in the browser", () => {

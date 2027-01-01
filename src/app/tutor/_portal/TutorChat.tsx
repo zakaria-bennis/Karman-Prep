@@ -7,7 +7,7 @@
 //   Statuses  each session's status to the parents, to review and send (Statuses.tsx)
 // The page is given a student portal context so its live chat starts; the tutor's own data is not
 // a student's, and Chat reads nothing else from it.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Trail } from "@/app/dashboard/student/_portal/MistakeLog";
 import { PortalDataProvider } from "@/app/dashboard/student/_portal/portalData";
 import { Chat } from "@/app/dashboard/student/_portal/lazyTabs";
@@ -16,6 +16,7 @@ import { chat } from "@/app/dashboard/student/_portal/chatStore";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { PortalData } from "@/lib/portal/data";
 import { Empty, Head, Seg } from "./Bits";
+import { chatNames } from "./chatNames";
 import { ChatPause } from "./ChatPause";
 import { familyKey, type Go } from "./go";
 import { ParentRows, ParentsLost, ParentTalk } from "./ParentChat";
@@ -75,6 +76,11 @@ export default function TutorChat({
   const [trail, setTrail] = useState<Trail | null>(null);
   // the design page's made-up chats never show here
   useEffect(() => chat.empty(), []);
+  // two students whose names read the same in Chat are told apart
+  const names = useMemo(
+    () => chatNames([...students, ...closed], classes),
+    [students, closed, classes]
+  );
   // a chat's times are the tutor's own ("4:00 PM", "Yesterday"), which the server cannot know, so the
   // chat is drawn once the browser has the page, as in the student portal (useMounted.ts)
   const mounted = useMounted();
@@ -152,6 +158,7 @@ export default function TutorChat({
             begins={!chatWith && !family}
             onChoose={chatWith ? chose : undefined}
             peer="Student"
+            names={names}
             above={
               families === null ? (
                 <ParentsLost />
