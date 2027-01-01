@@ -172,8 +172,10 @@ export async function advance(
   let finishedNow = false;
   if (stageOf(plan, now).stage === "done" && !sitting.completedAt) {
     const answers = early(gradedAnswers(current, plan, MODULE_ORDER, read));
-    if (await putAwayUnanswered(current)) throw new ExamError("This exam is not available", "gone");
-    const result = await finish(current, plan, userId, now, answers);
+    const { away, came } = await putAwayUnanswered(current);
+    if (away) throw new ExamError("This exam is not available", "gone");
+    const all = came ? gradedAnswers(current, plan, MODULE_ORDER, read) : answers;
+    const result = await finish(current, plan, userId, now, all);
     if (!result) return { sitting: await again(sitting.id), finishedNow: false };
     current = { ...current, result, coins: result.coins, completedAt: result.completedAt };
     finishedNow = true;

@@ -381,6 +381,26 @@ describe("an exam that ended with no answer in it", () => {
     expect(sat(99).startedAt).toBe(THURSDAY.toISOString());
   });
 
+  // given on a phone a moment before the laptop handed in: put away at once, they were lost with the whole exam
+  it("waits for answers on their way from another device, and then scores it with them", async () => {
+    vi.useFakeTimers({ now: new Date(THURSDAY) });
+    m.sittings = [running(99, THURSDAY.toISOString())];
+    const plan = sat(99).plan;
+    const ended = (at: number) => new Date(THURSDAY.getTime() - at).toISOString();
+    plan.modules.forEach((mod, i) =>
+      Object.assign(mod, { startedAt: ended(9e5), endedAt: ended(4e3 - i) })
+    );
+    m.answers = blank(sat(99));
+    const state = sittingState("student", 99, "user-1", THURSDAY);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(all()).toHaveLength(1);
+    m.answers = blank(sat(99), 4);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect((await state)?.view.stage).toBe("done");
+    expect(sat(99).completedAt).not.toBeNull();
+    vi.useRealTimers();
+  });
+
   it("with one answer, or read back short, it is scored as ever", async () => {
     for (const answers of [
       (s: SittingRecord) => blank(s, 1),
