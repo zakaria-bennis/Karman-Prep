@@ -373,6 +373,8 @@ const unsent = async ({ db, now }: Run, from: number, until: number) => {
       .from("bookings")
       .select(`${BOOKING}, status_draft`)
       .is("cohort_id", null)
+      // a class's booking from before it was kept as a class: its status is not written here
+      .not("plan_tier", "in", "(small_group,group)")
       .eq("recap_email_sent", false)
       .not("status", "in", "(cancelled,no_show)")
       .gte("scheduled_end", ago(now, until))

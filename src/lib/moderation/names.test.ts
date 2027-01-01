@@ -82,3 +82,13 @@ describe("a name when it is saved", () => {
     for (const none of [null, undefined, "", "Shit"]) expect(accountName(none)).toBeNull();
   });
 });
+
+it("a name from the sign-in account: no web address, and without the signs no name holds", () => {
+  for (const link of ["freya.com", "www.freya", "Win at prizes.xyz", "https://a.bc.com"])
+    expect(accountName(link)).toBeNull();
+  expect(accountName("Ana 🌸")).toBe("Ana");
+  expect(accountName("J.R.")).toBe("J.R.");
+  expect(accountName("O’Neil")).toBe("O'Neil");
+  expect(accountName("🌸")).toBeNull();
+  expect(accountName("  ")).toBeNull();
+});
