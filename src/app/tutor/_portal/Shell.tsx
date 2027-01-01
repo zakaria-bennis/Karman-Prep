@@ -99,7 +99,7 @@ const MENUS = {
 
 function Shell({ data }: { data: TutorData }) {
   const refresh = useQuietRefresh();
-  const [q, moveTo] = useAddress(refresh);
+  const [q, moveTo] = useAddress(useCallback(() => refresh("moved"), [refresh]));
   const onePress = useOnePress();
   useKeptFocus();
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
@@ -169,7 +169,7 @@ function Shell({ data }: { data: TutorData }) {
         return window.history.go(-steps);
       }
       again();
-      if (here) refresh();
+      if (here) refresh("moved");
       else {
         window.history.pushState(null, "", url);
         moveTo(s);

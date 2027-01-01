@@ -73,7 +73,10 @@ export default function Account({
     const fromStripe = new URLSearchParams(window.location.search).get("payouts") === "back";
     const asked = fromStripe
       ? actionRefreshAccountStatus()
-          .then(refresh, () => {})
+          .then(
+            () => refresh(),
+            () => {}
+          )
           .then(actionAccount)
       : actionAccount();
     asked.then(
