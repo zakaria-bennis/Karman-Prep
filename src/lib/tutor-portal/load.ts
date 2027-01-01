@@ -1,7 +1,6 @@
 // Everything the tutor portal shows on its first screen, read on the server for the signed-in tutor:
 // their students with a glance at each, their sessions and classes around today, open flags, pay
 // (Karman tutors) or seats (affiliate tutors). One student's full page is read by student.ts.
-import { familiesOf } from "@/lib/tutor-parent/server";
 import "server-only";
 import type { SupabaseClient as Db } from "@supabase/supabase-js";
 import { withAttendance } from "@/lib/attendance/read";
@@ -30,7 +29,7 @@ import { seesHomework } from "./homework-seen";
 import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed, neededOf, pagesOf, rows } from "./paged";
-import { closedClassStudents, unreadChats, unreadClasses } from "./unread-chats";
+import { closedClassStudents, listedFamilies, unreadChats, unreadClasses } from "./unread-chats";
 import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
 import { classesFrom } from "@/lib/tutor-pay/classes";
 import { onSchoolStaff } from "@/lib/tutor-pay/school-staff";
@@ -473,9 +472,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const [flags, unread, families, proAsks, chatMarks, inClasses] = await Promise.all([
     openFlags(roster),
     unreadChats(caller.userId, [...roster, ...closed]),
-    familiesOf(caller.userId, [...roster, ...closed]).then(
-      // a closed class's parents are listed once they have written
-      (all) => all.filter((f) => f.at !== null || !closed.some((s) => s.id === f.studentId)),
+    listedFamilies(caller.userId, roster, closed).catch(
       (e: unknown) => (console.error("[tutor portal] parents could not be read:", e), null)
     ),
     proAsksOf(roster, nowMs),

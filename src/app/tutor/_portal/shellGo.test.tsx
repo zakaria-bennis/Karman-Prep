@@ -29,6 +29,7 @@ vi.mock("next/navigation", () => {
 });
 vi.mock("@/components/portal/PortalPlace", () => ({ default: () => null }));
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
+vi.mock("./parent-actions", () => ({ actionChatNews: async () => null }));
 vi.mock("./Today", () => ({ default: () => <h1>Today</h1> }));
 vi.mock("./Students", () => ({ default: () => <h1>Students</h1> }));
 vi.mock("./Schedule", () => ({ default: () => <h1>Schedule</h1> }));

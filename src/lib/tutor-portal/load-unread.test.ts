@@ -30,6 +30,7 @@ vi.mock("@/lib/tutor-affiliate/service", () => ({ getAffiliateOverview: m.overvi
 vi.mock("@/lib/tutor-pay/setting", () => ({ payNeedsApproval: async () => false }));
 vi.mock("./findings-server", () => ({ classMembersFindings: async () => [] }));
 
+import { chatNews } from "./chat-news";
 import { loadClassView } from "./class";
 import { loadTutorData } from "./load";
 import { tasksOf } from "./tasks";
@@ -468,4 +469,50 @@ describe("a glance at a student", () => {
     const [kid] = (await loadTutorData(caller("staff"), now)).students;
     expect(kid).toMatchObject({ track: "private", cohortId: "class-1", slip: "classes" });
   });
+});
+
+it("what is new in the chats, read by itself, is what the whole portal says, and a failed read is no news", async () => {
+  world();
+  Object.assign(m.tables, {
+    users: [
+      ...m.tables.users,
+      { id: "mum-1", clerk_id: "c_mum", role: "parent", first_name: "Mum" },
+    ],
+    parent_student_links: [
+      { parent_user_id: "mum-1", student_user_id: "kid-1", parent: { first_name: "Mum" } },
+    ],
+    tutor_assignments: [{ student_user_id: "kid-1", tutor_user_id: "tutor-1", ended_at: null }],
+    tutor_parent_messages: [
+      {
+        id: "p1",
+        parent_user_id: "mum-1",
+        student_user_id: "kid-1",
+        tutor_user_id: "tutor-1",
+        author_role: "parent",
+        kind: "message",
+        body: "Is class on Thursday?",
+        read_at: null,
+        settled_at: null,
+        created_at: at(-1),
+      },
+    ],
+    direct_messages: [
+      {
+        id: "d1",
+        sender_id: "kid-1",
+        recipient_id: "tutor-1",
+        content: "Hi",
+        read_at: null,
+        moderation_status: "approved",
+        created_at: at(-1),
+      },
+    ],
+  });
+  const { unread, unreadClasses, families } = await loadTutorData(caller("staff"), now);
+  const news = await chatNews(caller("staff"));
+  expect(news).toEqual({ unread, unreadClasses, families });
+  expect(news.unread).toMatchObject([{ studentId: "kid-1", count: 1 }]);
+  expect(news.families).toMatchObject([{ last: "Is class on Thursday?", unread: 1 }]);
+  m.db = memorySupabase(m.tables, { fails: (table) => table === "tutor_parent_messages" });
+  await expect(chatNews(caller("staff"))).rejects.toBeTruthy();
 });

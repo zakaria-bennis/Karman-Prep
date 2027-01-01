@@ -5,6 +5,8 @@ import { closedAmong } from "@/lib/chat/refunded";
 import { createAdminClient } from "@/lib/supabase/server";
 import { allPages, needed } from "./paged";
 import { firstNameOr, fullNameOr } from "./person-name";
+import { familiesOf } from "@/lib/tutor-parent/server";
+import type { TutorFamily } from "@/lib/tutor-parent/model";
 import type { StudentName, UnreadChat, UnreadClass } from "./types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -46,6 +48,17 @@ export async function closedClassStudents(
   }
   return [...found.values()];
 }
+
+/** The parents listed in the tutor's Chat: every one of their students', and a closed class's once they have written. */
+export async function listedFamilies(
+  userId: string,
+  students: readonly StudentLike[],
+  closed: readonly StudentLike[]
+): Promise<TutorFamily[]> {
+  const all = await familiesOf(userId, [...students, ...closed]);
+  return all.filter((f) => f.at !== null || !closed.some((s) => s.id === f.studentId));
+}
+type StudentLike = Pick<StudentName, "id" | "first" | "name">;
 
 /** What these students have written that the tutor has not opened, one row a student. */
 export async function unreadChats(

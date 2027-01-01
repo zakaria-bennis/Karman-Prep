@@ -6,6 +6,7 @@ import { useState, type ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const at = vi.hoisted(() => ({ page: "" }));
+const news = vi.hoisted(() => vi.fn(async (): Promise<unknown> => null));
 const press = vi.hoisted(() => ({ danger: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
@@ -37,6 +38,7 @@ vi.mock("./Assign", () => ({
     <button onClick={() => (detail!.set(true), demo!.onStep("sent"))}>Assign it</button>
   ),
 }));
+vi.mock("./parent-actions", () => ({ actionChatNews: news }));
 vi.mock("./settings-actions", () => ({ actionTour: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/app/dashboard/student/_portal/More", () => ({ AccountMenu: () => null }));
 
@@ -239,6 +241,25 @@ it("the count on Chat holds what is new in a class's chat, until it is read", ()
   act(() => store.set({ live: true, threads: [{ ...thread, unread: 0 }] }));
   expect(screen.queryByRole("button", { name: /new$/ })).toBeNull();
   act(() => store.set({ live: false, threads: [] }));
+});
+
+it("the count on Chat grows while the tutor stays on Today", async () => {
+  vi.useFakeTimers();
+  const staff = { ...data, kind: "staff", students: [] } as unknown as TutorData;
+  render(<TutorPortal data={staff} />);
+  expect(screen.queryByRole("button", { name: /new$/ })).toBeNull();
+  // an announcement counts as any message does, until it is read
+  const at = "2026-12-31T20:00:00.000Z";
+  const post = { channelId: "room", kind: "news", count: 2, at };
+  news.mockResolvedValueOnce({ unread: [], unreadClasses: [post], families: [{ unread: 1 }] });
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(screen.getAllByRole("button", { name: "Chat, 3 new" })).not.toHaveLength(0);
+  const msgs = [{ id: "m1", from: "c1", at: Date.parse(at), text: "Hi", reactions: {} }];
+  const open = { id: "news", kind: "news" as const, name: "Announcements", channelId: "room" };
+  act(() => store.set({ live: true, threads: [{ ...open, msgs, unread: 0 }] }));
+  expect(screen.getAllByRole("button", { name: "Chat, 1 new" })).not.toHaveLength(0);
+  act(() => store.set({ live: false, threads: [] }));
+  vi.useRealTimers();
 });
 
 it("a page that opens has the keyboard on its name, not in the menu", () => {

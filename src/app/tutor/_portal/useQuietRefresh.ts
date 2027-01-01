@@ -22,13 +22,18 @@ const LONGEST = 30_000;
 export const Refresh = createContext<() => void>(() => {});
 export const useQuietRefresh = () => useContext(Refresh);
 
-/** The portal's data as it was last read, and the way to read it again. */
+/** Lays a part read by itself over the data it was asked for with. */
+export type Lay = (over: TutorData, part: Partial<TutorData>) => void;
+
+/** The portal's data as it was last read, the way to read it again, and the way to lay a part read by itself over it. */
 export function usePortalData(
   first: TutorData,
   /** Made-up data (src/app/dev/tutor-tour): never read again. */
   sample = false
-): [TutorData, () => void] {
+): [TutorData, () => void, Lay] {
   const [data, setData] = useState(first);
+  /** The page's own data that a part was laid over: it is as old as the page's, and newer. */
+  const [under, setUnder] = useState<TutorData | null>(null);
   const reading = useRef(false);
   const again = useRef(false);
   const owed = useRef(false);
@@ -63,5 +68,19 @@ export function usePortalData(
   }, [refresh]);
 
   // the page itself, read anew by the router, is newer than what was read here
-  return [first.now >= data.now ? first : data, refresh];
+  const shown = first.now > data.now || (first.now === data.now && under !== first) ? first : data;
+  const on = useRef(shown);
+  useEffect(() => {
+    on.current = shown;
+  }, [shown]);
+  const lay = useCallback<Lay>(
+    (over, part) => {
+      // read anew meanwhile, or about to be: that is newer than the part
+      if (on.current !== over || reading.current) return;
+      setData({ ...over, ...part });
+      setUnder(first);
+    },
+    [first]
+  );
+  return [shown, refresh, lay];
 }

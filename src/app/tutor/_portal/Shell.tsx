@@ -12,6 +12,7 @@
 // Schedule, Homework, Statuses, Code.
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { useOnePress } from "./onePress";
+import { useChatNews } from "./useChatNews";
 import { Refresh, usePortalData, useQuietRefresh } from "./useQuietRefresh";
 import { useAddress } from "./useAddress";
 import { openHere } from "@/app/dashboard/student/_portal/backSteps";
@@ -487,7 +488,8 @@ export default function TutorPortal(of: {
   /** Made-up data, never read again. */
   sample?: boolean;
 }) {
-  const [data, refresh] = usePortalData(of.data, of.sample);
+  const [data, refresh, lay] = usePortalData(of.data, of.sample);
+  useChatNews(data, lay, !of.sample && data.kind === "staff");
   return (
     <Refresh.Provider value={refresh}>
       <TutorProvider data={data}>
