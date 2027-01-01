@@ -6,6 +6,7 @@ const h = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => h.client }));
 
+import { tutorPay } from "@/lib/admin/portal/needs-owed";
 import { loadTutorPay } from "./load";
 import { payWaiting } from "./waiting";
 
@@ -18,6 +19,7 @@ const has = (n: number, options: MemoryOptions = {}) => {
         id: `s${i}`,
         tutor_id: "t1",
         cohort_id: null,
+        workshop_id: null,
         scheduled_start: "2027-01-10T18:00:00Z",
         status: "completed",
         payout_status: "pending",
@@ -54,4 +56,32 @@ it("a canceled session has no pay to approve, and a missed one has all of it", a
     ["s2", "ready"],
   ]);
   expect(await payWaiting(NOW)).toEqual([expect.objectContaining({ sessions: 2, dollars: 20 })]);
+});
+
+it("pay of someone who is not a tutor here now still waits, and is said to be theirs", async () => {
+  has(2);
+  const db = h.client as ReturnType<typeof memorySupabase>["client"];
+  for (const role of ["student", null]) {
+    await db.from("users").update({ role }).eq("id", "t1");
+    expect(await payWaiting(NOW)).toEqual([
+      expect.objectContaining({ name: "Elena", sessions: 2, dollars: 20, left: true }),
+    ]);
+    expect(await tutorPay(NOW)).toEqual([
+      expect.objectContaining({
+        detail: "2 sessions to approve, $20. Not a tutor here now",
+        page: "/admin/money?tab=pay",
+      }),
+    ]);
+    // the same as the page it opens
+    expect((await loadTutorPay(NOW)).totals.ready).toBe(20);
+  }
+});
+
+it("an admin's own Private sessions ask for nothing, and a class they taught does", async () => {
+  has(2);
+  const db = h.client as ReturnType<typeof memorySupabase>["client"];
+  await db.from("users").update({ role: "admin" }).eq("id", "t1");
+  expect(await payWaiting(NOW)).toEqual([]);
+  await db.from("sessions").update({ cohort_id: "c1" }).eq("id", "s0");
+  expect(await payWaiting(NOW)).toEqual([expect.objectContaining({ sessions: 1, left: false })]);
 });

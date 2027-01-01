@@ -36,13 +36,13 @@ const dollars = (n: number) =>
     minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
   });
 
-/** Tutors whose pay waits for his yes: they cannot pay it out before. Late after a week. */
+/** Tutors whose pay waits for his yes, one who has left too: they cannot pay it out before. Late after a week. */
 export async function tutorPay(now: number): Promise<Need[]> {
   return (await payWaiting(now)).map((t) => ({
     kind: "pay",
     id: `pay:${t.tutorId}`,
     title: t.name,
-    detail: `${t.sessions === 1 ? "1 session" : `${t.sessions} sessions`} to approve, ${dollars(t.dollars)}`,
+    detail: `${t.sessions === 1 ? "1 session" : `${t.sessions} sessions`} to approve, ${dollars(t.dollars)}${t.left ? ". Not a tutor here now" : ""}`,
     at: t.since,
     late: now - Date.parse(t.since) > 7 * DAY,
     facts: facts([["First taught", day(t.since)]]),
