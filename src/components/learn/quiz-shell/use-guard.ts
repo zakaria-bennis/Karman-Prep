@@ -23,6 +23,9 @@ function opensTools(e: KeyboardEvent): boolean {
   return key === "u" && (e.ctrlKey || (e.metaKey && e.altKey));
 }
 
+/** A pointer gone out this soon before the window changed its size went nowhere: the window did. */
+const TURN_MS = 1_000;
+
 export function useGuard({
   enabled,
   onEvent,
@@ -42,6 +45,9 @@ export function useGuard({
     // student who only turned the iPad (wave 1, 2027-01-01)
     let room = "";
     const size = () => `${window.innerWidth}x${window.innerHeight}`;
+    // Firefox says that the pointer left before it says that the window changed
+    let gone = -Infinity;
+    const resized = () => performance.now() - gone < TURN_MS && !held && show();
     const hide = () => setMasked(true);
     const show = () => {
       held = false;
@@ -54,6 +60,7 @@ export function useGuard({
       // does not blur the question (founder, 2026-11-23)
       if (e.relatedTarget || finger || (room && room !== size())) return;
       if (e.clientY <= 0 && document.hasFocus()) return;
+      gone = performance.now();
       hide();
     };
     const back = () => !held && document.hasFocus() && show();
@@ -80,6 +87,7 @@ export function useGuard({
       }
     };
     const menu = (e: MouseEvent) => e.preventDefault();
+    window.addEventListener("resize", resized);
     window.addEventListener("blur", hide);
     window.addEventListener("focus", back);
     window.addEventListener("beforeprint", hide);
@@ -95,6 +103,7 @@ export function useGuard({
     window.addEventListener("keyup", keys, true);
     document.addEventListener("contextmenu", menu);
     return () => {
+      window.removeEventListener("resize", resized);
       window.removeEventListener("blur", hide);
       window.removeEventListener("focus", back);
       window.removeEventListener("beforeprint", hide);

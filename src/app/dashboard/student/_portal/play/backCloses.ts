@@ -3,6 +3,7 @@
 // the screen it was opened from. Forward afterwards lands on the same screen again: a closed quiz stays closed.
 // One quiz is up at a time (quizUp.ts), so what is known here is known once for the page.
 import { useEffect, useRef } from "react";
+import { isOnline } from "@/lib/connection/online";
 
 export const MARK = "kpPlay";
 const marked = () => !!(window.history.state as Record<string, unknown> | null)?.[MARK];
@@ -53,6 +54,9 @@ const WAIT_MS = 1200;
 export function afterTheWayBack(then: () => void) {
   const since = Date.now();
   const look = () => {
+    // a page asked for without a connection is the browser's own "no internet" page, and the site is gone: Exit
+    // pressed offline did that (blind test, 2027-01-01). The numbers come once the connection is back.
+    if (!isOnline()) return window.addEventListener("online", look, { once: true });
     const still = up === 0 && goingBack === undefined && !leaving;
     if (still || Date.now() - since >= WAIT_MS) then();
     else setTimeout(look, 30);

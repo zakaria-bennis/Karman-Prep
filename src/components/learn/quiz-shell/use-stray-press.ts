@@ -9,6 +9,9 @@ const SAME_SPOT_PX = 48;
 
 type Burst = { at: number; x: number; y: number; inQuiz: boolean };
 let burst: Burst | null = null;
+/** When a quiz last came on screen. A slow device takes longer than a burst to draw it, and the press of a
+ *  student who is still waiting for Start to do something lands on an answer. */
+let opened = -Infinity;
 
 const inQuiz = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest("[data-quiz-shell]");
@@ -16,7 +19,7 @@ const inQuiz = (target: EventTarget | null) =>
 function pressed(e: PointerEvent) {
   const again =
     burst &&
-    e.timeStamp - burst.at < BURST_MS &&
+    (e.timeStamp - burst.at < BURST_MS || (!burst.inQuiz && e.timeStamp - opened < BURST_MS)) &&
     Math.hypot(e.clientX - burst.x, e.clientY - burst.y) < SAME_SPOT_PX;
   // what a burst began on holds for all of it
   burst = {
@@ -46,6 +49,7 @@ if (typeof window !== "undefined") window.addEventListener("pointerdown", presse
  */
 export function useStrayPress() {
   useEffect(() => {
+    opened = performance.now();
     window.addEventListener("click", clicked, true);
     return () => window.removeEventListener("click", clicked, true);
   }, []);

@@ -139,7 +139,7 @@ export function ShellTools({
             aria-pressed={s.highlighterOn}
             active={s.highlighterOn}
             // Keeps the selection: pressing a button would otherwise clear it first.
-            onPointerDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={tools.toggleHighlighter}
           />
           <BarButton

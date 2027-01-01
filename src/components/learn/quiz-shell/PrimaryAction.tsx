@@ -23,6 +23,9 @@ const SEEN_MS = 400;
 const CHECK_SEEN_MS = 700;
 /** Presses this close together (a key held down too) are one. */
 const BURST_MS = 250;
+/** When Submit section was last pressed. The next module brings a bar of its own, and a second press fell on its
+ *  Next: question 1 was passed unseen (blind test, 2027-01-01). */
+let submitted = -Infinity;
 
 export function PrimaryAction({
   place,
@@ -76,12 +79,15 @@ export function PrimaryAction({
   }, [place]);
   const next = () => {
     pressed.current = performance.now();
+    if (pressed.current - submitted < CHECK_SEEN_MS) return;
     if (pressed.current - shown.current.at >= SEEN_MS) onNext();
   };
   const submitSection = () => {
     const now = performance.now();
     const burst = now - pressed.current < BURST_MS;
     pressed.current = now;
+    submitted = now;
+    if (submitting) return;
     if (!burst && now - shown.current.at >= CHECK_SEEN_MS) onSubmitSection();
   };
   const send = (picked: string) => {
@@ -99,7 +105,7 @@ export function PrimaryAction({
         aria-disabled={submitting || fresh || undefined}
         data-busy={submitting || undefined}
         aria-busy={submitting || undefined}
-        onClick={() => !submitting && submitSection()}
+        onClick={submitSection}
       >
         Submit {unit}
         <ChevronIcon />

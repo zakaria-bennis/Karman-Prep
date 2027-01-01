@@ -115,7 +115,7 @@ export function NumericEntry({
       data-wide={wide || undefined}
       aria-label={name}
       // the box keeps the cursor: a key never takes it away
-      onPointerDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={() => type(press)}
     >
       {label}

@@ -30,6 +30,28 @@ for (const { name, width, height } of SCREENS) {
     await expect(picked(page)).toHaveCount(1);
   });
 
+  test(`Start pressed again just as a slow device shows the quiz picks no answer (${name})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/?set=instant&q=math&world=0");
+    const box = (await page.getByRole("radio").first().boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.goto("/?set=instant&q=math&world=0&gate=1");
+    await page.getByRole("button", { name: "Start skill set" }).waitFor();
+    // the quiz takes two seconds to draw after the press
+    await page.evaluate(() => {
+      document.querySelector("button")!.addEventListener("click", () => {
+        const until = performance.now() + 2_000;
+        while (performance.now() < until);
+      });
+    });
+    await page.mouse.click(x, y);
+    await page.getByRole("radio").first().waitFor();
+    await page.mouse.click(x, y);
+    await expect(picked(page)).toHaveCount(0);
+  });
+
   test(`Submit pressed three times shows the grade (${name})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/?set=instant&length=6&world=0");

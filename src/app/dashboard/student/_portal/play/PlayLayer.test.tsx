@@ -582,7 +582,7 @@ describe("under its placard", () => {
 
   it("a time trial says its level and its goal, and its clock starts on Start", async () => {
     open.mockReturnValue(run(view()));
-    begin.mockResolvedValue({ ok: true, value: { startedAt: "" } });
+    begin.mockResolvedValue({ ok: true, value: { startedAt: new Date().toISOString() } });
     render(<PlayLayer request={trial} onClose={() => {}} />);
     await act(async () => {});
     const placard = screen.getByRole("dialog", { name: "Time trial" });
@@ -604,7 +604,7 @@ describe("under its placard", () => {
   it("Start pressed before the questions are here goes on by itself when they are", async () => {
     let arrive!: (o: unknown) => void;
     open.mockReturnValue(new Promise((r) => (arrive = r)));
-    begin.mockResolvedValue({ ok: true, value: { startedAt: "" } });
+    begin.mockResolvedValue({ ok: true, value: { startedAt: new Date().toISOString() } });
     render(<PlayLayer request={trial} onClose={() => {}} />);
     await press("Start time trial");
     expect(screen.getByRole("button", { name: "One moment" })).toBeTruthy();
