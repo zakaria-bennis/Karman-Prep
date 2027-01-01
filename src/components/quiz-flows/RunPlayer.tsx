@@ -14,6 +14,7 @@ import { usePickedKept } from "@/lib/quiz/use-picked-kept";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { useQuestionTime } from "@/lib/quiz/use-question-time";
+import { useSectionClock } from "@/lib/quiz/section-clock";
 import { clearWorkspaces, sectionBegun, sectionStart } from "@/lib/quiz/workspace";
 import {
   actionFlagForTutor,
@@ -445,6 +446,11 @@ function TimedRun({
   // the level check asks before every way out; the other timed runs ask at their Exit button
   const guarded = run.kind === "diagnostic";
   const guard = useLeaveGuard(guarded, exitHref);
+  // in a tab that never saw the section its clock goes on too, never from full again
+  useSectionClock(guarded && !onBreak ? attemptKey : null, () => ({
+    given: Object.values(answers.given()),
+    seconds: section.seconds ?? 60,
+  }));
   const asking = guard.asking ? (
     <LeaveDialog
       title="Leave your level check?"
