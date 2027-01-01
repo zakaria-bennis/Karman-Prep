@@ -64,13 +64,15 @@ const sendSchema = z.object({
 });
 
 export async function actionSendStatus(input: z.infer<typeof sendSchema>): Promise<
-  Done<{
-    sent: Channel[];
-    missed: string[];
-    homework: HomeworkDone | null;
-    /** An earlier press had gone: the parents have its words, not these. */
-    earlier?: true;
-  }>
+  | Done<{
+      sent: Channel[];
+      missed: string[];
+      homework: HomeworkDone | null;
+      /** An earlier press had gone: the parents have its words, not these. */
+      earlier?: true;
+    }>
+  /** `right`: the next session in the words was no more. Nothing went, and these are the words put right. */
+  | { ok: false; error: string; right?: { text: string; due: string } }
 > {
   const parsed = sendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Write the status before sending." };
@@ -101,7 +103,8 @@ export async function actionSendStatus(input: z.infer<typeof sendSchema>): Promi
     booking,
     { subject, text },
     via,
-    homework
+    homework,
+    work?.dueOn
   );
   const missed = (teaches && res.ok && res.missed) || [];
   if (!res.ok) return res;

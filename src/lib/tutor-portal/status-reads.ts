@@ -1,5 +1,9 @@
 // Small reads behind a status (./status-server.ts): the parents, where one went, and the session that comes after it.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { livedZone } from "@/lib/mail/session-at";
+import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
+import { saysNext } from "./status";
+import { changedNext } from "./status-due";
 import type { Channel } from "./status-server";
 
 export async function parentsOf(d: SupabaseClient, studentUserId: string) {
@@ -26,24 +30,58 @@ export async function wentTo(d: SupabaseClient, bookingId: string): Promise<Chan
   return ((data ?? []) as { channels_used: Channel[] }[])[0]?.channels_used;
 }
 
-/** When the student's next session after this one starts (ISO). Until its hour is over, the session itself
- *  is the next one on the student's page: ended early, it must not be promised to the parents again. */
-export async function startOfNext(
+/** The family's clock: the parents', else the student's own, else the tutor's. */
+export function familyClock(
+  parents: readonly { time_zone: string | null }[],
+  student: string | null,
+  tutor: string
+): { family: string | null; zone: string; zoneNamed: boolean; several: boolean } {
+  const zones = [...new Set(parents.flatMap((p) => livedZone(p.time_zone) ?? []))];
+  const family = zones[0] ?? livedZone(student) ?? null;
+  const several = zones.length > 1;
+  return { family, zone: family ?? tutor, zoneNamed: !family || several, several };
+}
+
+/** The student's next Private session with this tutor, other than the one the status is about: ended early, that one
+ *  must not be promised to the parents again. Throws when it can't be read. */
+export async function nextSession(
   d: SupabaseClient,
   bookingId: string,
-  of: { studentId: string; start: string; tutorId: string },
-  next: { id: string; at: string } | null
-): Promise<string | null> {
-  if (next?.id !== bookingId) return next?.at ?? null;
-  const { data } = await d
+  of: { studentId: string; tutorId: string }
+): Promise<{ start: string; end: string } | null> {
+  const { data, error } = await d
     .from("bookings")
-    .select("scheduled_start")
+    .select("id, scheduled_start, scheduled_end")
     .eq("student_id", of.studentId)
     .eq("tutor_id", of.tutorId)
     .is("cohort_id", null)
+    .not("plan_tier", "in", CLASS_TIERS)
     .eq("status", "scheduled")
-    .gt("scheduled_start", of.start)
+    .gt("scheduled_end", new Date().toISOString())
+    .neq("id", bookingId)
     .order("scheduled_start")
     .limit(1);
-  return ((data ?? []) as { scheduled_start: string }[])[0]?.scheduled_start ?? null;
+  if (error) throw new Error("the next session could not be read");
+  const next = ((data ?? []) as { scheduled_start: string; scheduled_end: string }[])[0];
+  return next ? { start: next.scheduled_start, end: next.scheduled_end } : null;
+}
+
+/** The words to send, when the next session in them is not the one that stands now: put right, with the day their
+ *  homework is due. Null when they still hold. */
+export async function nextPutRight(
+  d: SupabaseClient,
+  bookingId: string,
+  of: { studentId: string; tutorId: string; zone: string },
+  text: string,
+  dueOn: string | undefined
+): Promise<{ text: string; due: string } | null> {
+  if (!saysNext(text)) return null;
+  const [next, parents, { data }] = await Promise.all([
+    nextSession(d, bookingId, of),
+    parentsOf(d, of.studentId),
+    d.from("users").select("time_zone").eq("id", of.studentId).maybeSingle(),
+  ]);
+  const student = (data as { time_zone: string | null } | null)?.time_zone ?? null;
+  const clock = familyClock(parents, student, of.zone);
+  return changedNext(text, next, { ...clock, tutorZone: of.zone, due: dueOn });
 }

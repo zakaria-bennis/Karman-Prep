@@ -48,7 +48,6 @@ const view = (more: object = {}) =>
     ],
     homework: [],
     exam: null,
-    next: { id: "b2", at: iso(48) },
     student: { sittings: [], days: 0 },
     ...more,
   });
@@ -64,18 +63,27 @@ const booking = (id: string, at: string, more: object = {}) => ({
   tutor_id: "u-tutor",
   student_id: "u-ana",
   cohort_id: null,
+  plan_tier: "private",
   status: "scheduled",
   scheduled_start: at,
+  scheduled_end: new Date(Date.parse(at) + H).toISOString(),
   recap_email_sent: false,
   status_pending: null,
   status_pending_at: null,
   ...more,
 });
 
+const move = (hours: number | null, id = "b2") => {
+  const row = db.tables.bookings.find((b) => b.id === id)!;
+  if (hours === null) row.status = "cancelled";
+  else Object.assign(row, { scheduled_start: iso(hours), scheduled_end: iso(hours + 1) });
+};
+let db: ReturnType<typeof memorySupabase>;
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   h.write.mockResolvedValue(null);
-  h.client = memorySupabase({
+  db = memorySupabase({
     users: [{ id: "u-ana", clerk_id: "c-ana", first_name: "Ana", time_zone: "Europe/London" }],
     bookings: [
       booking("b1", iso(-2)),
@@ -85,7 +93,8 @@ beforeEach(() => {
     session_transcripts: [],
     parent_student_links: [],
     tutor_settings: [],
-  }).client;
+  });
+  h.client = db.client;
   view();
 });
 
@@ -97,8 +106,8 @@ describe("a draft nobody edited", () => {
     // one set is assigned on another page, and the next session moves
     view({
       homework: [{ title: "Percentages", state: "ready" }],
-      next: { id: "b2", at: iso(72) },
     });
+    move(72);
     const now = await open();
     expect(now?.picks.map((p) => p.skill)).toEqual(["Verb forms"]);
     expect(now?.due).toBe("2027-01-15");
@@ -114,19 +123,42 @@ describe("a draft nobody edited", () => {
 
 describe("the tutor's own words", () => {
   it("stand, and the homework is due on the day they give", async () => {
-    const text = (await open())!.text + "\nPS: a good week.";
+    const text = ((await open())!.text + "\nPS: a good week.").replace(
+      "due Thursday, January 14",
+      "due Wednesday, January 13"
+    );
     await keepEdits("b1", { subject: "Ana Status (1/12)", text, picks: ["Percentages"] });
-    view({ next: { id: "b2", at: iso(72) } });
     const now = await open();
     expect(now?.text).toBe(text);
-    expect(now?.due).toBe("2027-01-14");
+    expect(now?.due).toBe("2027-01-13");
+    // also when the next session is moved
+    move(72);
+    expect(await open()).toMatchObject({
+      text: text.replace("for Thursday, January 14", "for Friday, January 15"),
+      due: "2027-01-13",
+    });
+  });
+
+  it("name the next session there is now, and never one that was canceled", async () => {
+    const text = (await open())!.text + "\nPS: a good week.";
+    await keepEdits("b1", { subject: "Ana Status (1/12)", text, picks: ["Percentages"] });
+    db.tables.bookings.push(booking("b3", iso(96)));
+    move(null);
+    const now = await open();
+    expect(now?.text).toBe(text.replaceAll("Thursday, January 14", "Saturday, January 16"));
+    expect(now).toMatchObject({ due: "2027-01-16", edited: true });
+    move(null, "b3");
+    const none = await open();
+    expect(none?.text).not.toMatch(/January 14|is scheduled/);
+    expect(none?.text).toMatch(/due Tuesday, January 19[^]*PS: a good week\.$/);
+    expect(none?.due).toBe("2027-01-19");
   });
 
   it("have a day that has passed put right", async () => {
     const text = (await open())!.text;
     await keepEdits("b1", { subject: "Ana Status (1/12)", text, picks: ["Percentages"] });
     vi.setSystemTime(NOW + 72 * H);
-    view({ next: { id: "b2", at: iso(96) } });
+    move(96);
     const now = await open();
     expect(now?.due).toBe("2027-01-16");
     expect(now?.text).toContain("due Saturday, January 16");
@@ -134,7 +166,7 @@ describe("the tutor's own words", () => {
 });
 
 it("a session ended before its hour is over is not promised as the next one", async () => {
-  view({ next: { id: "b1", at: iso(-0.5) } });
+  Object.assign(db.tables.bookings[0], booking("b1", iso(-0.5)));
   const now = await open(iso(-0.5));
   expect(now?.text).toContain("The next session is scheduled for Thursday, January 14");
   expect(now?.due).toBe("2027-01-14");

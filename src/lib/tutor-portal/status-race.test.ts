@@ -41,11 +41,16 @@ vi.mock("./links", () => ({
 }));
 vi.mock("./zoom", () => ({ pullZoomTranscript: async () => false }));
 vi.mock("./status-facts", () => ({ statusFacts: () => ({}) }));
+vi.mock("./status-reads", async (real) => ({
+  ...(await real<typeof import("./status-reads")>()),
+  nextSession: async () => null,
+}));
 vi.mock("./status", () => ({
   draftStatus: () => ({ subject: "Ana Status", text: "Plain." }),
   skillsNamed: () => [],
   dueIn: () => null,
   withDue: (text: string) => text,
+  asNextStands: (text: string, _: unknown, { due }: { due: string }) => ({ text, due }),
   asItStands: (text: string) => text,
 }));
 vi.mock("./student", () => ({

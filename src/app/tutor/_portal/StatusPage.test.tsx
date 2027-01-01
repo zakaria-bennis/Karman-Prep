@@ -107,6 +107,24 @@ describe("sending a status", () => {
     expect(onSent).not.toHaveBeenCalled();
   });
 
+  it("puts the words and the homework's day right when the next session had changed", async () => {
+    const error = "Nothing was sent: the next session was moved or canceled.";
+    const right = { text: "The words put right.", due: "2027-01-09" };
+    calls.send.mockResolvedValueOnce({ ok: false, error, right });
+    const { button, onSent } = await open();
+    fireEvent.click(button);
+    expect(await screen.findByText(error)).toBeInTheDocument();
+    expect(onSent).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Status")).toHaveValue(right.text);
+    expect(screen.getByText("Homework, due Jan 9")).toBeInTheDocument();
+    fireEvent.click(button);
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(calls.send.mock.calls[1][0]).toMatchObject({
+      text: right.text,
+      homework: { dueOn: right.due },
+    });
+  });
+
   it("shows the words the parents have when an earlier press had gone", async () => {
     const value = { sent: ["portal", "email"], missed: [], homework: null, earlier: true };
     calls.send.mockResolvedValue({ ok: true, value });

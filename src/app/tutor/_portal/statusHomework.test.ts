@@ -1,6 +1,6 @@
 // Send and set homework: the status goes and the homework is set, or neither, whatever refused it. Against an
 // in-memory database, so the rows written are the rows checked. Made-up people.
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 
 const h = vi.hoisted(() => ({
@@ -34,6 +34,7 @@ vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: vi
 vi.mock("@/lib/tutor-portal/start", () => ({ startLink: vi.fn() }));
 
 import { SKILLS72 } from "@/lib/skills/ids72";
+import { dayWords, timeRange } from "@/lib/tutor-portal/status";
 import { actionSendStatus } from "./status-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -42,11 +43,11 @@ const at = (min: number) => new Date(Date.now() + min * MIN).toISOString();
 const SKILLS = [SKILLS72[0].id, SKILLS72[1].id];
 const DUE = at(3 * 1440).slice(0, 10);
 const WORDS = "Session Duration\n\n7-8 PM (1 hour)\n\nSession Summary\n\nAna worked on circles.";
-const press = (text = WORDS, skillIds = SKILLS) =>
+const press = (text = WORDS, skillIds = SKILLS, dueOn = DUE) =>
   actionSendStatus({
     ...{ bookingId: ID, subject: "Ana Status (1/5)", via: ["portal", "email"] },
     text,
-    homework: { skillIds, dueOn: DUE },
+    homework: { skillIds, dueOn },
   });
 const homework = () => h.db.tables.tutor_homework;
 const told = () => h.db.tables.parent_session_notes;
@@ -104,6 +105,73 @@ it("sets none for a session that has not begun, was canceled, or has its status 
   open({ recap_email_sent: true });
   expect((await press()).ok).toBe(false);
   expect(homework()).toEqual([]);
+});
+
+describe("a next session in the words that is no more", () => {
+  const Z = tutor.zone;
+  const day = (iso: string) => dayWords(iso, Z);
+  const key = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: Z });
+  const next = (days: number, more: object = {}) => ({
+    ...{ id: `n${days}`, student_id: "u-ana", tutor_id: "u-t", cohort_id: null },
+    ...{ plan_tier: "private", status: "scheduled", recap_email_sent: false },
+    ...{ scheduled_start: at(days * 1440), scheduled_end: at(days * 1440 + 60), ...more },
+  });
+  const hours = (days: number) =>
+    `from ${timeRange(at(days * 1440), at(days * 1440 + 60), Z).replace("–", " to ")}`;
+  const letter = (days: number) =>
+    `For homework, Ana was assigned a practice set on Volume in the Karman portal, due ${day(at(days * 1440))}. The next session is scheduled for ${day(at(days * 1440))}, ${hours(days)} CST.\n\nMy own line.`;
+  const sendOf = (text: string, days: number) => press(text, SKILLS, key(at(days * 1440)));
+  const quiet = () => {
+    expect([homework(), told()]).toEqual([[], []]);
+    expect(h.mail).not.toHaveBeenCalled();
+    expect(h.db.tables.bookings[0].recap_email_sent).toBe(false);
+  };
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-05T18:00:00Z") }));
+  afterEach(() => vi.useRealTimers());
+
+  it("is never sent: the words come back with the one there is, and then they go", async () => {
+    h.db.tables.bookings.push(next(2, { status: "cancelled" }), next(5));
+    const r = await sendOf(letter(2), 2);
+    expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/Nothing was sent/) });
+    quiet();
+    const right = (r as { right: { text: string; due: string } }).right;
+    expect(right).toEqual({ text: letter(5), due: key(at(5 * 1440)) });
+    expect((await press(right.text, SKILLS, right.due)).ok).toBe(true);
+    expect(homework().map((x) => x.due_on)).toEqual([right.due, right.due]);
+  });
+
+  it("goes from the words when there is none to take its place", async () => {
+    h.db.tables.bookings.push(next(2, { status: "cancelled" }));
+    const right = (await sendOf(letter(2), 2)) as { right?: { text: string; due: string } };
+    quiet();
+    expect(right.right!.text).toMatch(/due Tuesday, January 12\.\n\nMy own line\.$/);
+    expect(right.right!.due).toBe("2027-01-12");
+  });
+
+  it("is put right when it was moved, and one that stands is sent at once", async () => {
+    h.db.tables.bookings.push(
+      next(2, { scheduled_start: at(2 * 1440 + 60), scheduled_end: at(2 * 1440 + 120) })
+    );
+    expect((await sendOf(letter(2), 2)).ok).toBe(false);
+    quiet();
+    h.db.tables.bookings[1] = next(2);
+    expect((await sendOf(letter(2), 2)).ok).toBe(true);
+  });
+
+  it("sends nothing when the next session can't be read", async () => {
+    h.db.tables.bookings.push(next(2));
+    const from = h.db.client.from.bind(h.db.client);
+    let reads = 0;
+    h.db.client.from = ((table: string) => {
+      if (table === "bookings" && ++reads === 2) throw new Error("no connection");
+      return from(table);
+    }) as never;
+    expect(await sendOf(letter(2), 2)).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/Try again/),
+    });
+    quiet();
+  });
 });
 
 it("sets none when it was canceled at the very moment of sending", async () => {

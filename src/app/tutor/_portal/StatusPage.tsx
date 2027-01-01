@@ -257,7 +257,15 @@ export default function StatusPage({
       ...(skillIds.length > 0 && { homework: { skillIds, dueOn } }),
     }).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return problem(r?.error ?? UNSURE);
+    if (!r?.ok) {
+      // the next session in the words was no more: they are put right, for the tutor to read and send
+      if (r && "right" in r && r.right) {
+        const { text, due } = r.right;
+        setText(text);
+        setDraft((was) => was && { ...was, due });
+      }
+      return problem(r?.error ?? UNSURE);
+    }
     const due = `Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`;
     if (r.value.homework) setSet(setWords(draft.first, skillIds, r.value.homework, due));
     setSent(r.value.sent);
