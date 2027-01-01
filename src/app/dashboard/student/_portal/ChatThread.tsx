@@ -133,13 +133,14 @@ function Photo({ src, onLoad }: { src: string; onLoad: () => void }) {
 
 export default function ChatThread({
   thread,
-  presence,
+  presence: theirs,
   paused,
   tutorReviews = true,
   live,
   ready,
   peer,
   matching = false,
+  twoTutors = false,
   note = null,
 }: {
   thread: Thread;
@@ -149,6 +150,8 @@ export default function ChatThread({
   peer: "Classmate" | "Student";
   /** A Private student: with their chat closed, a tutor of their own is being found. */
   matching?: boolean;
+  /** A class, and a Private tutor of their own beside it. */
+  twoTutors?: boolean;
   /** Said under the heading: the tutor portal's word on a paused student. */
   note?: ReactNode;
   /** Real messages: a private chat says so while its messages are being fetched. */
@@ -162,6 +165,7 @@ export default function ChatThread({
 }) {
   /** Paused here: nothing is written, and no message reacted to. */
   const shut = paused && thread.kind !== "tutor";
+  const presence = thread.presence ?? theirs;
   const afterHours = presence === "after";
   const flow = useRef<HTMLDivElement>(null);
   const last = thread.msgs.at(-1);
@@ -274,7 +278,9 @@ export default function ChatThread({
               : thread.kind === "class"
                 ? "Class and tutor"
                 : thread.kind === "tutor"
-                  ? "Your tutor"
+                  ? twoTutors
+                    ? `Your ${thread.id === "private-tutor" ? "Private" : "class"} tutor`
+                    : "Your tutor"
                   : peer}
           </span>
         </p>
@@ -297,9 +303,13 @@ export default function ChatThread({
           </p>
         )}
         {/* a parent can read this one chat, and the student is told so, at its very top */}
-        {thread.kind === "tutor" && !thread.closed && !thread.more && (!live || thread.loaded) && (
-          <p className={styles.note}>Your parent can read this chat.</p>
-        )}
+        {thread.kind === "tutor" &&
+          thread.parentReads !== false &&
+          !thread.closed &&
+          !thread.more &&
+          (!live || thread.loaded) && (
+            <p className={styles.note}>Your parent can read this chat.</p>
+          )}
         {live && !thread.loaded && (
           <p className={styles.note} role="status">
             {thread.notLoaded ? "Didn't load" : "Loading"}

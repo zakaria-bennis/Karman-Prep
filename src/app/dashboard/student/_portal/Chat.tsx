@@ -106,7 +106,7 @@ function Row({
             {thread.kind === "tutor" && (
               <>
                 <TutorTag />
-                {!thread.closed && <Here presence={presence} dot />}
+                {!thread.closed && <Here presence={thread.presence ?? presence} dot />}
               </>
             )}
           </b>
@@ -137,7 +137,7 @@ function Row({
 
 export default function Chat({
   rail,
-  alone,
+  alone: one,
   onTrail,
   openWith = null,
   begins = true,
@@ -168,6 +168,9 @@ export default function Chat({
   beside?: { name: string; pane: ReactNode; close: () => void } | null;
 }) {
   const { threads, presence, paused, warning, tutorReviews, inQuiz, live, peers } = useChat();
+  // a Private student may have a class as well, with its chat and its tutor: then there is a list
+  const twoTutors = threads.filter((t) => t.kind === "tutor").length > 1;
+  const alone = one && !twoTutors && !threads.some((t) => t.kind === "class");
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
   const portal = usePortalData();
   const signedIn = portal !== null;
@@ -471,6 +474,7 @@ export default function Chat({
             ready={!live || tried}
             peer={peer}
             matching={alone}
+            twoTutors={twoTutors}
             note={shown.kind === "dm" && shown.peerId ? noteOn?.(shown.peerId) : null}
           />
         </div>
