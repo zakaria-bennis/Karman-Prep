@@ -32,6 +32,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { Face, type FaceKind } from "./characters";
 import { panel } from "./panels";
 import lib from "./library.module.css";
+import { useKeptPart } from "./useKeptPart";
 import styles from "./rewards.module.css";
 import cast from "./rewardsCast.module.css";
 import { ACCESSORIES, Dressed, type Accessory, type Outfit } from "./accessories";
@@ -112,7 +113,7 @@ export default function Rewards({
   onSkill: (found: Found) => void;
 }) {
   const still = useStill();
-  const [page, setPage] = useState<(typeof PAGES)[number]>("Cards");
+  const [page, setPage] = useKeptPart("rewards", PAGES);
   /* every skill card on the whole screen (""), or one of them brought close (its skill) */
   const [cards, setCards] = useState<string | null>(null);
   useTabHome("rewards", () => setCards(null));
