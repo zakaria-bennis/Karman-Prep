@@ -35,7 +35,7 @@ declare global {
 const body = `(function () {
   var KEY = "karman:whose", CHANGED = "karman:whose-changed", ASKED = "karman:asked-by";
   // whose page this is: the first account seen on it
-  var mine, home, following;
+  var mine, home, following, going;
   var root = document.documentElement;
   function session() {
     try {
@@ -79,6 +79,9 @@ const body = `(function () {
   }
   /** The page again, as a new visit: a reload would put back into the fields what was typed there. */
   function afresh() {
+    // on its way already: asked for again, a slow line would start from nothing each time and never bring it
+    if (going) return;
+    going = true;
     // a form may save itself once more before it is gone: the page that comes finds whose that was, and drops it
     try { if (mine) { sessionStorage.setItem(KEY, mine); localStorage.setItem(KEY, mine); } } catch (e) {}
     // said on the page that comes (ClearedNotice.tsx), when something typed was on the screen
@@ -91,7 +94,11 @@ const body = `(function () {
     // and until it is there nothing shows: Safari draws the old page, its fields filled in again, for up to a second
     root.style.setProperty("visibility", "hidden", "important");
     asked((session() || {}).sid);
-    location.replace(home ? "/" : location.pathname + location.search);
+    (function go(wait) {
+      // a line that loses the request would leave the page blank for good: asked for again
+      setTimeout(go, wait, wait * 2);
+      location.replace(home ? "/" : location.pathname + location.search);
+    })(15000);
   }
   function differs(who) { return !!mine && who !== undefined && who !== mine; }
   window.karmanWhose = function (who) {

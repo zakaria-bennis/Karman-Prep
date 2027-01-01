@@ -323,3 +323,16 @@ it.each([
     expect(replace).toHaveBeenCalledTimes(2);
   }
 );
+
+it("is asked for again when the line lost the request: the page is hidden until then", () => {
+  vi.useFakeTimers();
+  const replace = opened("navigate");
+  signedOut();
+  window.karmanWhose?.(null);
+  // told again and again meanwhile, it goes on waiting for the page it asked for
+  window.karmanWhose?.(null);
+  window.karmanWhose?.(null);
+  expect(replace).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(16_000);
+  expect(replace).toHaveBeenCalledTimes(2);
+});
