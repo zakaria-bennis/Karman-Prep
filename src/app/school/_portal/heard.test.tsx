@@ -92,6 +92,9 @@ it("a class renamed leaves the keyboard on the button", async () => {
   );
   const { rerender } = render(page("Period 2"));
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  // the sheet takes the keyboard a moment after it opens: only then is the button's own focus his
+  const sheet = screen.getByRole("dialog");
+  await waitFor(() => expect(sheet.contains(document.activeElement)).toBe(true));
   const button = screen.getByRole("button", { name: "Rename" });
   fireEvent.click(button);
   expect(calls.rename).not.toHaveBeenCalled();
