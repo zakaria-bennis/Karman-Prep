@@ -55,8 +55,18 @@ it("choices that differ only by a mark say it, and others read as they are", () 
     "frost semicolon the",
     "frost comma the",
     "frost the",
-    undefined,
+    "a thaw comma then",
   ]);
   // the names of a tile that is only a mark stay
   expect(toldApart([",", ";", ""], 0)).toBe("Comma");
+});
+
+it("a mark inside a short choice is said, a period that only ends one is not", () => {
+  const all = [", so", "; so", "noon, then", "It rises.", "$3.5$"];
+  expect(all.slice(0, 4).map((_, i) => toldApart(all, i))).toEqual([
+    "comma so",
+    "semicolon so",
+    "noon comma then",
+    undefined,
+  ]);
 });

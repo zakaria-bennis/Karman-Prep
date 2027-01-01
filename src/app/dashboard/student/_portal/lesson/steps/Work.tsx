@@ -8,7 +8,7 @@ import type { WorkStep } from "@/lib/lessons/steps";
 import { Figure } from "../figures/Figure";
 import { LessonText } from "../LessonText";
 import { scattered } from "../words";
-import { HOLD, SHAKE, feel, spoken, useLater, useNumberKeys, useSprings } from "./kit";
+import { HOLD, SHAKE, feel, inWords, spoken, useLater, useNumberKeys, useSprings } from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
 
@@ -52,10 +52,20 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
       foot.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }, [n, still]);
 
+  // the keyboard goes with the work: to the first of the next line's answers, whichever was pressed
+  const group = useRef<HTMLDivElement>(null);
+  const along = useRef(false);
+  useEffect(() => {
+    if (!asks || !along.current) return;
+    along.current = false;
+    group.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [n, asks]);
+
   const pick = (c: number) => {
     if (!asks || bad !== null || out.includes(c)) return;
     if (c === 0) {
       feel(true);
+      along.current = !!group.current?.contains(document.activeElement);
       say("");
       return next();
     }
@@ -104,7 +114,14 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
         })}
       </ol>
       {asks && (
-        <div className={s.options} data-short="" role="group" aria-label="The next line" key={n}>
+        <div
+          className={s.options}
+          data-short=""
+          role="group"
+          aria-label="The next line"
+          ref={group}
+          key={n}
+        >
           {order.map((c, i) => (
             <motion.button
               key={c}
@@ -129,6 +146,10 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
           ))}
         </div>
       )}
+      {/* for who listens: the line that is done, and what the next one is */}
+      <p className="sr-only" role="status">
+        {n > 0 && asks && `Right. Next: ${inWords(now.say)}`}
+      </p>
       <div ref={foot} />
     </>
   );

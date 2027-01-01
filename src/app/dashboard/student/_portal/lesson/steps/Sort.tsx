@@ -3,9 +3,10 @@
 // Cards, one at a time, into two trays: drag the card, tap a tray, or press the left or right arrow. The
 // right tray takes it in and keeps it in sight; the wrong one hands it back.
 import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { SortStep } from "@/lib/lessons/steps";
 import { LessonText } from "../LessonText";
+import { scattered } from "../words";
 import { HOLD, feel, inWords, useLater, useSprings } from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
@@ -13,11 +14,13 @@ import s from "./steps.module.css";
 type Side = 0 | 1;
 
 /** A tray with math on it or in it, in words: its name, then the cards it holds. */
-function binWords(step: SortStep, bin: Side, n: number): string | undefined {
-  const all = [
-    step.bins[bin],
-    ...step.cards.slice(0, n).flatMap((c) => (c.bin === bin ? c.text : [])),
-  ];
+function binWords(
+  step: SortStep,
+  cards: SortStep["cards"],
+  bin: Side,
+  n: number
+): string | undefined {
+  const all = [step.bins[bin], ...cards.slice(0, n).flatMap((c) => (c.bin === bin ? c.text : []))];
   return all.some((t) => t.includes("$")) ? all.map(inWords).join(", ") : undefined;
 }
 
@@ -36,8 +39,14 @@ export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
   const [closed, setClosed] = useState(false);
   const x = useMotionValue(0);
   const tilt = useTransform(x, [-200, 200], [-7, 7]);
-  const now = step.cards[n];
-  const done = n >= step.cards.length;
+  // mixed: as written they went left, right, left, right in most lessons, and could be sorted unread
+  const cards = useMemo(
+    () =>
+      scattered(step.cards.length, step.cards.map((c) => c.text).join()).map((i) => step.cards[i]),
+    [step.cards]
+  );
+  const now = cards[n];
+  const done = n >= cards.length;
 
   const put = (side: Side) => {
     if (done || bad !== null) return;
@@ -56,7 +65,7 @@ export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
         x: b.left + b.width / 2 - (a.left + a.width / 2),
         y: b.top + b.height / 2 - (a.top + a.height / 2),
       });
-    if (n + 1 >= step.cards.length) {
+    if (n + 1 >= cards.length) {
       right();
       later(320, () => setClosed(true));
     } else say("");
@@ -163,7 +172,7 @@ export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
             ref={(el) => void (trays.current[k] = el)}
             type="button"
             className={s.bin}
-            aria-label={binWords(step, k as Side, n)}
+            aria-label={binWords(step, cards, k as Side, n)}
             data-near={toward === k || undefined}
             data-bad={bad === k || undefined}
             disabled={done}
@@ -175,7 +184,7 @@ export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
               <LessonText text={name} />
             </b>
             <ul>
-              {step.cards.slice(0, n).map(
+              {cards.slice(0, n).map(
                 (c, i) =>
                   c.bin === k && (
                     <motion.li

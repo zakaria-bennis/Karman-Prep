@@ -61,7 +61,7 @@ it("lists the next five, each once, with its topic, its time and its teacher", (
 
 it("says its hour where the student is now, as their class does, and not where the account was made", () => {
   device = "America/New_York";
-  render(<NextWorkshop />);
+  render(<NextWorkshop where="side" />);
   expect(screen.getByText(/Tuesday, January 1, 6:00/)).toBeInTheDocument();
 });
 

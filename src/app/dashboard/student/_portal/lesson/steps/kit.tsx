@@ -100,11 +100,17 @@ export function toldApart(all: readonly string[], i: number): string | undefined
   const twin = plain.some(
     (t, k) => k !== i && lettersOf(t) && lettersOf(t) === lettersOf(plain[i])
   );
-  if (!twin || all[i].includes("$")) return spoken(all[i]);
-  return MARKS.reduce((t, [mark, word]) => t.replace(mark, word), plain[i])
+  // a few words with a mark at their head or inside are an answer about the mark: ", so", "noon, then"
+  const short =
+    plain[i].trim().split(/\s+/).length <= 4 && /^[,;:.—–]|[,;:.—–]\s+\S/.test(plain[i]);
+  if ((!twin && !short) || all[i].includes("$") || SPOKEN[all[i]]) return spoken(all[i]);
+  return marksInWords(plain[i]);
+}
+/** "lunch," as "lunch comma". */
+export const marksInWords = (text: string) =>
+  MARKS.reduce((t, [mark, word]) => t.replace(mark, word), text)
     .replace(/\s+/g, " ")
     .trim();
-}
 /** A piece in words, whatever it holds. */
 export const inWords = (text: string): string => spoken(text) ?? plainOf(text);
 

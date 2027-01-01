@@ -119,7 +119,7 @@ export function Place({ step, right, wrong }: StepProps<PlaceStep>) {
         data-long={step.text.length > 150 || undefined}
         role="slider"
         tabIndex={done ? -1 : 0}
-        aria-label={`Where the ${name} goes. ${plainOf(step.text.replaceAll("^", ""))}`}
+        aria-label={`Where the ${name} goes. Arrow keys move it, Enter puts it there. ${plainOf(step.text.replaceAll("^", ""))}`}
         aria-valuemin={0}
         aria-valuemax={words.length - 2}
         aria-valuenow={over ?? 0}
