@@ -133,6 +133,23 @@ it("marks who was in the class on its day, also one who has left since, and says
   expect(day).toMatchObject({ held_by: "tutor-1", held_at: first });
 });
 
+it("leaves a day's saved marks to the class's tutor now: whoever taught it takes them once", async () => {
+  m.leads = false;
+  expect(await actionSaveAttendance({ sessionId: CLASS, missed: [EARLY] })).toMatchObject({
+    ok: true,
+  });
+  const refused = { ok: false, error: expect.stringMatching(/saved already/) };
+  expect(await actionSaveAttendance({ sessionId: CLASS, missed: [] })).toEqual(refused);
+  expect(marks()).toEqual([[EARLY, false]]);
+  // said to be held, with no marks: the same
+  tables.class_attendance.length = 0;
+  expect(await actionSaveAttendance({ sessionId: CLASS, missed: [] })).toEqual(refused);
+  expect(marks()).toEqual([]);
+  m.leads = true;
+  await actionSaveAttendance({ sessionId: CLASS, missed: [EARLY] });
+  expect(await actionSaveAttendance({ sessionId: CLASS, missed: [] })).toMatchObject({ ok: true });
+});
+
 it("takes a class with nobody in it as held only when the tutor says so", async () => {
   tables.cohort_members = [];
   expect(await actionSaveAttendance({ sessionId: CLASS, missed: [] })).toMatchObject({ ok: false });

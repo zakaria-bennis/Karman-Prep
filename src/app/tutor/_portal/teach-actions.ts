@@ -40,6 +40,9 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
   const d = db();
   const day = await classDay(caller, sessionId).catch(() => "That didn't save. Try again.");
   if (typeof day === "string") return { ok: false, error: day };
+  // whoever taught it and no longer leads the class takes it once; what is saved is the class's own tutor's to change
+  if (!day.leads && day.held)
+    return { ok: false, error: "That's saved already. Only the class's tutor now can change it." };
   const ids = day.there;
   if (missed.some((id) => !ids.includes(id)))
     return { ok: false, error: "That student isn't in this class." };
@@ -60,7 +63,9 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
         present: !missed.includes(id),
         marked_by: caller.userId,
         marked_at: now,
-      }))
+      })),
+      // marks the class's tutor made at the same moment stand
+      { ignoreDuplicates: !day.leads }
     );
     if (error) return { ok: false, error: "That didn't save. Try again." };
   }

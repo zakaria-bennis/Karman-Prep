@@ -1,6 +1,7 @@
 // One class on its day: who was in it then, and who was marked. Members are those of the class's own time, not
 // today's: whoever left since is still in it, and whoever joined after it is not. Whoever taught it may open it too,
-// when the class has another tutor since or is closed: this day only, and nothing else of the class.
+// when the class has another tutor since or is closed: this day only, nothing else of the class, and its marks only until
+// they are made.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
