@@ -24,24 +24,17 @@
 
 import { NextResponse } from "next/server";
 import {
-  deserializeEmailArgs,
   listPendingFailedEmails,
   markFailedEmailSucceeded,
   recordFailedEmailRetryOutcome,
 } from "@/lib/integrations/resend/email-queue";
-import {
-  sendBookingCancellation,
-  sendBookingConfirmation,
-  sendBookingReschedule,
-} from "@/lib/integrations/resend/booking-emails";
-import { findBookingById, updateBooking } from "@/lib/supabase/queries/bookings";
 import { withCronInstrumentation } from "@/lib/observability/cron";
 import { fromOurCron } from "@/lib/security/cron-secret";
 import { runDailyParentEmailsNow } from "@/lib/parent/daily-email-cron";
 import { runStudentEmailsNow } from "@/lib/student-email/cron";
 import { runParentAlertsNow } from "@/lib/parent/alerts-cron";
 import { runAssistantSweepNow } from "@/lib/message-assistant/sweep-cron";
-import { sendAgain } from "@/lib/mail/again";
+import { sendWaiting } from "@/lib/mail/waiting";
 import { runMails } from "@/lib/mail/runs/run";
 import { runDueCalendars } from "@/lib/tutor-calendar/sync";
 import { runIntegrityJobNow } from "@/lib/integrity/job";
@@ -78,14 +71,6 @@ export const POST = withCronInstrumentation("retry-failed-emails", async (req: R
   return NextResponse.json(counts);
 });
 
-/** Whether the session an email names is still booked at the time it gives. One canceled or moved while
- *  the email waited is not told of: the cancel or the move has an email of its own, so this one is done. */
-async function stillBookedAt(bookingId: string | null, start: Date): Promise<boolean> {
-  if (!bookingId) return true;
-  const booking = await findBookingById(bookingId);
-  return booking?.status === "scheduled" && Date.parse(booking.scheduled_start) === start.getTime();
-}
-
 async function retryFailedEmails() {
   const pending = await listPendingFailedEmails(BATCH_SIZE);
   if (pending.length === 0) return { processed: 0, succeeded: 0, failed: 0, gaveUp: 0 };
@@ -96,44 +81,7 @@ async function retryFailedEmails() {
 
   for (const row of pending) {
     try {
-      switch (row.kind) {
-        case "booking_confirmation": {
-          const args = deserializeEmailArgs(row.payload, ["start", "end"]) as unknown as Parameters<
-            typeof sendBookingConfirmation
-          >[0];
-          if (!(await stillBookedAt(row.booking_id, args.start))) break;
-          await sendBookingConfirmation(args);
-          if (row.booking_id) {
-            await updateBooking(row.booking_id, { confirmation_email_sent: true });
-          }
-          break;
-        }
-        case "booking_cancellation": {
-          const args = deserializeEmailArgs(row.payload, ["start", "end"]) as unknown as Parameters<
-            typeof sendBookingCancellation
-          >[0];
-          await sendBookingCancellation(args);
-          if (row.booking_id) {
-            await updateBooking(row.booking_id, { cancellation_email_sent: true });
-          }
-          break;
-        }
-        case "mail":
-          await sendAgain(row.payload, row.created_at);
-          break;
-        case "booking_reschedule": {
-          const args = deserializeEmailArgs(row.payload, [
-            "start",
-            "end",
-            "oldStart",
-          ]) as unknown as Parameters<typeof sendBookingReschedule>[0];
-          if (!(await stillBookedAt(row.booking_id, args.start))) break;
-          await sendBookingReschedule(args);
-          // No *_email_sent flag on bookings for reschedule — the
-          // webhook's start-time freshness check handles dedupe.
-          break;
-        }
-      }
+      await sendWaiting(row);
       await markFailedEmailSucceeded(row.id);
       succeeded += 1;
     } catch (err) {

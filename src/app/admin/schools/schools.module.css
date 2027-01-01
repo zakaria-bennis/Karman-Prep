@@ -1,0 +1,47 @@
+/* One school's window: its parts under each other, a line of glass between two of them. */
+.part {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding-top: 16px;
+  border-top: 1px solid var(--glass-edge);
+}
+
+.part > label,
+.part > form,
+.part > ul {
+  width: 100%;
+}
+
+.line {
+  display: flex;
+  gap: 8px;
+}
+
+.line > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.people {
+  display: grid;
+  gap: 4px;
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.people span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.people small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+}

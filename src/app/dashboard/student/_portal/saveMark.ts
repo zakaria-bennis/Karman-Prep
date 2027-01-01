@@ -7,13 +7,13 @@ import {
   actionRemoveTutorFlag,
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
-import type { Asked } from "./mistakeLogData";
+import type { Listed } from "./mistakeLogData";
 import type { Marked } from "./MistakeLogViews";
 
 /** The words for a mark or an outfit that did not save (Settings' Disconnect says the same). */
 export const NOT_SAVED = "That didn't work. Try again.";
 
-export function saveMark(q: Asked, was: Marked, now: Marked): Promise<boolean> {
+export function saveMark(q: Listed, was: Marked, now: Marked): Promise<boolean> {
   const questionId = q.questionId;
   if (!questionId) return Promise.resolve(true);
   const run = async () => {

@@ -21,6 +21,7 @@ import { hoursLedger } from "@/lib/bookings/rules";
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { tutorOf } from "@/lib/chat/extras";
 import { billingSource } from "./billing";
+import { hiddenFromParents } from "@/lib/school/offers";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { safeTimeZone } from "@/lib/daily-ten/day";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
@@ -95,9 +96,24 @@ export async function loadParentView(
   const me = ctx.viewer.userId;
   const failed = new Set<ParentView["failed"][number]>();
   const lost = (part: ParentView["failed"][number]) => () => failed.add(part);
+  // the children whose school's time runs: nothing is for sale for them, nor when that can't be read
+  const kids = [...new Set([...ctx.children.map((c) => c.id), ...(child ? [child.id] : [])])];
+  const hiding = quiet(hiddenFromParents(kids, now), new Set(kids), "school seats");
+  // which children may be offered Private hours: not on the Cohort now (cohort-now.ts, kept a minute
+  // per child), and their SAT date still ahead (sale-window.ts). The same checks checkout refuses
+  // with; unsure means no offer, as checkout would. Asked beside the reads below, not after them
+  const hoursRead = Promise.all(
+    ctx.children.map(async (c) => {
+      const [cohort, ends] = await Promise.all([
+        holdsCohortCached(c.clerkId).catch(() => true),
+        packageSaleEndsFor(c.clerkId).catch(() => undefined),
+      ]);
+      return hoursOffer(cohort, ends, now);
+    })
+  );
   const [opened, seats, dailyTime, zone, alerts, stopped, invites, waiting, refused, day] =
     await Promise.all([
-      child ? loadChild(ctx, child, now) : null,
+      child ? loadChild(ctx, child, now, hiding) : null,
       quiet(
         parentSeats(
           ctx.viewer,
@@ -128,18 +144,13 @@ export async function loadParentView(
         : null,
     ]);
   const childView = opened?.view ?? null;
-  // which children may be offered Private hours: not on the Cohort now (cohort-now.ts, kept a minute
-  // per child), and their SAT date still ahead (sale-window.ts). The same checks checkout refuses
-  // with; unsure means no offer, as checkout would
-  const hours = await Promise.all(
-    ctx.children.map(async (c) => {
-      const [cohort, ends] = await Promise.all([
-        holdsCohortCached(c.clerkId).catch(() => true),
-        packageSaleEndsFor(c.clerkId).catch(() => undefined),
-      ]);
-      return hoursOffer(cohort, ends, now);
-    })
-  );
+  const hidden = await hiding;
+  const hours = (await hoursRead).map((offer, i) => {
+    const c = ctx.children[i];
+    // a family with Private hours of their own still tops them up, as the student does (SettingsPlan.tsx)
+    if (!hidden.has(c.id) || (c.id === childView?.id && childView.private)) return offer;
+    return offer === "open" ? ("asked" as const) : ("closed" as const);
+  });
   return {
     parent: { firstName: ctx.viewer.firstName, email: ctx.viewer.email, isAdmin: ctx.isAdmin },
     children: ctx.children.map((c, i) => ({
@@ -177,6 +188,8 @@ export async function loadParentView(
         .filter(
           (i) =>
             i.status === "declined" &&
+            // no name: they connected later (student-invites.ts, closeRequestsFor)
+            !!i.label &&
             now.getTime() - Date.parse(i.createdAt) < REFUSED_LINK_MS &&
             !ctx.children.some((c) => sameLabel(c.firstName, i.label))
         )
@@ -204,16 +217,30 @@ const NAMES_BY_SECTION = SECTIONS.map((section) => ({
 async function loadChild(
   ctx: ParentContext,
   child: Child,
-  now: Date
+  now: Date,
+  hiding: Promise<ReadonlySet<string>>
 ): Promise<{ view: ChildView; dayOn: (day: string) => DayView } | null> {
   const db = untypedAdmin();
   const studentCtx = await studentContextFor(child.clerkId);
   if (!studentCtx) return null;
   const failed = new Set<ChildPart>();
   const lost = (part: ChildPart) => () => failed.add(part);
+  const planId = studentCtx.plan.id;
+  const guaranteed = isPromisePlan(planId);
+  // asked beside the reads below, not after them (the billing asks Stripe)
+  const officialStart = () =>
+    quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start");
+  const officialRead = guaranteed ? officialStart() : NO_START;
+  const billingRead = quiet(
+    billingOf(db, child, planId, ctx.viewer),
+    { status: null, renewing: false, canManage: false, payments: [] },
+    "billing",
+    lost("billing")
+  );
   const [data, sessions, notes, thread, letters, writesTo, chat, parents, moves, ask, paused] =
     await Promise.all([
-      loadPortalData(studentCtx),
+      // no past question: the parent is shown a day's counts, never an answer
+      loadPortalData(studentCtx, undefined, { sittings: "none" }),
       quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
       quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
       ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
@@ -248,17 +275,13 @@ async function loadChild(
   if (data.unread?.includes("progress")) failed.add("progress");
   if (data.unread?.includes("schedule")) failed.add("hours");
   if (data.proGuarantee?.workUnread) failed.add("guarantee");
-  const planId = data.planId as PlanId;
-  const guaranteed = isPromisePlan(planId);
   // after the plan too, while a claim can still be made or one was: the page and its email's button stay (as the
   // student's own folder does, settingsFolders.ts: once the claim days are over, Pro's guarantee is the one shown)
   const covered =
     guaranteed ||
     !!data.claimPlan ||
     (!!data.guaranteeStays && data.proGuarantee?.covered !== true);
-  const official = covered
-    ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
-    : NO_START;
+  const official = await (covered && !guaranteed ? officialStart() : officialRead);
   const start = covered
     ? official.unknown
       ? ("unknown" as const)
@@ -310,12 +333,8 @@ async function loadChild(
     ? await quiet(readGuarantee(child, now), null, "what the guarantee counts", lost("guarantee"))
     : null;
 
-  const billing = await quiet(
-    billingOf(db, child, planId, ctx.viewer),
-    { status: null, renewing: false, canManage: false, payments: [] },
-    "billing",
-    lost("billing")
-  );
+  const billing = await billingRead;
+  const hidden = (await hiding).has(child.id);
   const token = payToken(child.id, process.env.CRON_SECRET);
   const proficientNow = Object.values(data.skills).filter((k) => k.level === TOP_LEVEL).length;
   // a study plan's skills for the week, or what cost the most on the last exam
@@ -371,11 +390,12 @@ async function loadChild(
     promisePlan: read?.counts.plan ?? null,
     claim: read?.claim ? claimSay(read.claim) : null,
     billing,
-    // never to a family whose plan is only waiting on a payment, or when that could not be read
+    // never while their school's time runs, to a family whose plan is only waiting on a payment, or when that could not be read
     pay:
       offersPro(planId) &&
       !ctx.isAdmin &&
       token &&
+      !hidden &&
       !paused &&
       !billing.renewing &&
       !failed.has("billing")

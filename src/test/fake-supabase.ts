@@ -9,7 +9,11 @@ export interface FakeOp {
   filters: Array<[string, ...unknown[]]>;
 }
 
-export type FakeAnswer = { data?: unknown; error?: { message: string; code?: string } | null };
+export type FakeAnswer = {
+  data?: unknown;
+  count?: number;
+  error?: { message: string; code?: string } | null;
+};
 
 export function fakeSupabase(answer: (op: FakeOp) => FakeAnswer = () => ({})) {
   const ops: FakeOp[] = [];
@@ -32,10 +36,12 @@ export function fakeSupabase(answer: (op: FakeOp) => FakeAnswer = () => ({})) {
     for (const f of [
       "eq",
       "gt",
+      "lte",
       "ilike",
       "in",
       "is",
       "neq",
+      "not",
       "limit",
       "order",
       "maybeSingle",
@@ -45,7 +51,11 @@ export function fakeSupabase(answer: (op: FakeOp) => FakeAnswer = () => ({})) {
     chain.then = (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => {
       try {
         const a = answer(op);
-        return Promise.resolve({ data: a.data ?? null, error: a.error ?? null }).then(ok, bad);
+        return Promise.resolve({
+          data: a.data ?? null,
+          count: a.count ?? null,
+          error: a.error ?? null,
+        }).then(ok, bad);
       } catch (e) {
         return Promise.reject(e).then(ok, bad);
       }

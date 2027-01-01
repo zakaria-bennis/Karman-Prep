@@ -1,6 +1,6 @@
 "use client";
 // The school portal's two bad moments for a whole page, in one place so every school page says the same
-// words: a page or class that is not yours (or was closed), and a page that could not be read. Used by
+// words: a page or class that is not yours (or was closed or taken off), and a page that could not be read. Used by
 // the portal's own not-found and error pages, and by the board and the report, which sit outside the
 // portal's frame.
 import Link from "next/link";
@@ -21,7 +21,7 @@ export function NotFoundPanel() {
           </Link>
         }
       >
-        It isn&apos;t one of your classes, or it was closed.
+        It was closed or taken off, or it isn&apos;t yours.
       </Empty>
     </Panel>
   );

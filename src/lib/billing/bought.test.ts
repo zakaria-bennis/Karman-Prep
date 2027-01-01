@@ -127,6 +127,7 @@ it("knows who canceled from what the site kept, else from the calendar, else say
   const ask = (by?: string) =>
     whoCanceled(memorySupabase(t.tables).client as never, booking, { by, ...people });
   t.tables.booking_cancellation_intents = [];
+  t.tables.parent_student_links = [{ parent_user_id: "u_dana", student_user_id: "u_maya" }];
   expect(await ask()).toBeNull();
   expect(await ask("elena@example.com")).toBe("tutor");
   expect(await ask("dana@example.com")).toBe("parent");
@@ -137,6 +138,9 @@ it("knows who canceled from what the site kept, else from the calendar, else say
   expect(await ask("dana@example.com")).toBe("tutor");
   kept("u_dana");
   expect(await ask()).toBe("parent");
+  // an admin: not the tutor, though the calendar names them
+  kept("u_admin");
+  expect(await ask("elena@example.com")).toBeNull();
   // kept for the time before a move: not this session's
   kept("u_t", "2026-12-30T10:00:00Z");
   expect(await ask()).toBeNull();

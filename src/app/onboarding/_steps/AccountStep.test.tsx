@@ -5,6 +5,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ok = { error: null };
+/** A refusal the way Clerk's server gives it: one general code, and the real one in a list. */
+const refused = (code: string) => ({ error: { code: "api_response_error", errors: [{ code }] } });
 const signUp = {
   status: "missing_requirements",
   missingFields: ["password"] as string[],
@@ -19,8 +21,9 @@ const signIn = {
   finalize: vi.fn(),
   emailCode: { sendCode: vi.fn(), verifyCode: vi.fn() },
 };
+const clerk = { loaded: true, isSignedIn: false, addListener: () => () => {} };
 vi.mock("@clerk/nextjs", () => ({
-  useClerk: () => ({ loaded: true, isSignedIn: false }),
+  useClerk: () => clerk,
   useSignIn: () => ({ signIn }),
   useSignUp: () => ({ signUp }),
 }));
@@ -112,7 +115,7 @@ describe("a new email", () => {
 
 describe("an email that already has an account", () => {
   beforeEach(() => {
-    signUp.create.mockResolvedValue({ error: { code: "form_identifier_exists" } });
+    signUp.create.mockResolvedValue(refused("form_identifier_exists"));
   });
 
   it("is welcomed back and signs in right here: the sixth digit sends the code", async () => {
@@ -137,7 +140,7 @@ describe("an email that already has an account", () => {
   });
 
   it("says a wrong code in plain words, and sends a new one when asked", async () => {
-    signIn.emailCode.verifyCode.mockResolvedValue({ error: { code: "form_code_incorrect" } });
+    signIn.emailCode.verifyCode.mockResolvedValue(refused("form_code_incorrect"));
     open();
     typeEmail("maya@example.com");
     fireEvent.change(await screen.findByLabelText(W.code.field), { target: { value: "000000" } });

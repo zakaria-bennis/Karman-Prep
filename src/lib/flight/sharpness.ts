@@ -4,7 +4,8 @@
  * timed, and the next ones are drawn softer or sharper. A phone's graphics chip also has to scroll the page, at
  * up to 120 pictures a second, so a phone starts smaller and the landscape may only use a small share of each
  * moment; otherwise scrolling drags. A landscape that a page scrolls over may have a second level for while the page
- * moves (`moving`): fewer pixels and a much smaller share of each moment, each level finding its own size.
+ * moves (`moving`): fewer pixels and a much smaller share of each moment, each level finding its own size. A third is for a
+ * part of it that costs more to draw (`over`: the valley's lake): it finds its size before it is seen (fit).
  */
 
 /** Where the pixel count starts, how far it may go either way, and how long one picture may take (slower than
@@ -49,6 +50,15 @@ class Level {
     this.budget = soft ? Math.min(SOFT_PIXELS, pace.min) : pace.start;
   }
 
+  /** Draws one picture nobody sees and times it. False when it took too long: there are fewer pixels to try now. */
+  fit(picture: () => void): boolean {
+    const t0 = performance.now();
+    picture();
+    if (performance.now() - t0 <= this.pace.slowMs || this.budget <= this.pace.min) return true;
+    this.budget = Math.max(this.pace.min, this.budget * 0.7);
+    return false;
+  }
+
   /** Draws one picture, timing it now and then. */
   draw(picture: () => void, finish: () => void) {
     if (++this.pictures % this.every !== 8) return picture();
@@ -78,19 +88,30 @@ export class Sharpness {
   readonly soft: boolean;
   /** The page is moving over the landscape: a phone draws at its second level, if it has one. */
   moving = false;
+  /** The part that costs more is in sight. */
+  over = false;
+  /** Something moves that must not be held up: no picture is timed, and nothing changes its size. */
+  hold = false;
   private rest: Level;
   private onMove: Level | null;
+  private onOver: Level | null;
 
   /** A scene that costs less than a landscape may give a device more. */
-  constructor(phone: Pace = PHONE, desk: Pace = DESK, phoneMoving?: Pace) {
+  constructor(
+    phone: Pace = PHONE,
+    desk: Pace = DESK,
+    phoneMoving?: Pace,
+    over?: { phone: Pace; desk: Pace }
+  ) {
     this.small = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 700;
     this.soft = softAsked();
     this.rest = new Level(this.small ? phone : desk, this.soft);
     this.onMove = this.small && phoneMoving ? new Level(phoneMoving, this.soft) : null;
+    this.onOver = over ? new Level(this.small ? over.phone : over.desk, this.soft) : null;
   }
 
   private get level(): Level {
-    return (this.moving && this.onMove) || this.rest;
+    return (this.over && this.onOver) || (this.moving && this.onMove) || this.rest;
   }
   get budget(): number {
     return this.level.budget;
@@ -111,6 +132,13 @@ export class Sharpness {
   /** Draws one picture, timing it now and then. `finish` waits for the graphics card; gl.finish() does not wait in
    *  Safari or Chrome (measured 2026-12-29), reading a pixel back does (places/kit.ts, waitForCard). */
   draw(picture: () => void, finish: () => void) {
-    this.level.draw(picture, finish);
+    if (this.hold) picture();
+    else this.level.draw(picture, finish);
+  }
+
+  /** Finds the size for the part that costs more, one try at a time: true once it is found. `picture` waits for the
+   *  graphics card itself. */
+  fit(picture: () => void): boolean {
+    return !this.onOver || this.soft || this.onOver.fit(picture);
   }
 }

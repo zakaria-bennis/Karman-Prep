@@ -371,3 +371,11 @@
     animation: none;
   }
 }
+
+/* a press that waits a moment before it is saved, with Undo beside it */
+.held {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}

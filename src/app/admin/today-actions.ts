@@ -15,6 +15,7 @@ import { adminClaims } from "@/lib/pro-guarantee/store";
 import { actionReviewReport } from "@/lib/score-reports/actions";
 import { failedFor, saidFor } from "@/lib/score-reports/review-words";
 import { adb } from "@/lib/admin/portal/db";
+import { sendGivenUp } from "@/lib/mail/waiting";
 import { CALL_BACK } from "@/lib/marketing/school-call";
 import { keepProOpen } from "@/lib/student/keep-pro-open";
 import { decideAnswer } from "./ai/actions";
@@ -25,6 +26,8 @@ import { crmAddNote, crmSetTaskDone } from "./crm/actions";
 import { actionApproveScholarship, actionRejectScholarship } from "./scholarship/actions";
 
 export type SettleResult = { ok: true; message?: string } | { ok: false; error: string };
+/** `log` is what the log says instead, when the press did not do what its button says. */
+type Settled = (SettleResult & { ok: true; log?: string }) | (SettleResult & { ok: false });
 
 const uuid = z.string().uuid("That was not found.");
 const subject = z
@@ -46,7 +49,12 @@ const input = z.object({
       email: z.string().trim().toLowerCase().email().optional(),
       person: uuid.optional(),
     }),
-    z.object({ do: z.literal("approve"), claimId: uuid, note: z.string().max(2000) }),
+    z.object({
+      do: z.literal("approve"),
+      claimId: uuid,
+      note: z.string().max(2000),
+      report: z.string().regex(/^[0-9a-f]{64}$/, "Unknown report."),
+    }),
     z.object({ do: z.literal("reject"), claimId: uuid, reason: z.string().max(2000) }),
     z.object({
       do: z.literal("score"),
@@ -71,6 +79,7 @@ const input = z.object({
     }),
     z.object({ do: z.literal("question"), reportId: uuid }),
     z.object({ do: z.literal("remix-back"), remixId: uuid }),
+    z.object({ do: z.literal("send-again"), emailId: uuid }),
     z.object({ do: z.literal("task"), key: z.string().trim().min(3).max(320), taskId: uuid }),
   ]),
 });
@@ -90,6 +99,7 @@ const WORDS: Record<How["do"], string> = {
   answer: "Checked an AI answer",
   question: "Dealt with a reported question",
   "remix-back": "Put a remix back",
+  "send-again": "Sent again",
   task: "Followed up with",
 };
 
@@ -124,7 +134,23 @@ async function calledBack(key: string): Promise<boolean> {
   return !error;
 }
 
-async function work(id: string, how: How, admin: AdminUser): Promise<SettleResult> {
+const UNSENT = {
+  over: "That session has changed since, so nothing was sent.",
+  off: "That email is off in Emails, so nothing was sent.",
+  stopped: "They have stopped these emails since, so nothing was sent.",
+};
+/** An email the queue gave up on, once more. A no from the email service is said as it was given. */
+async function sendAgain(emailId: string): Promise<Settled> {
+  const r = await sendGivenUp(emailId);
+  if (r === "gone") return { ok: false, error: "It was already sent, or it is waiting to go." };
+  if (typeof r !== "string")
+    return { ok: false, error: `It did not go. The reason given: ${r.failed}` };
+  return r === "sent"
+    ? { ok: true, message: "Sent." }
+    : { ok: true, message: UNSENT[r], log: "Nothing was sent" };
+}
+
+async function work(id: string, how: How, admin: AdminUser): Promise<Settled> {
   switch (how.do) {
     case "done": {
       if (!subject.safeParse(id).success) return { ok: false, error: "Unknown row." };
@@ -136,7 +162,11 @@ async function work(id: string, how: How, admin: AdminUser): Promise<SettleResul
       return how.email ? crmAddNote({ key: how.email, body: how.note }) : { ok: true };
     }
     case "approve":
-      return actionApproveScholarship({ claimId: how.claimId, note: how.note });
+      return actionApproveScholarship({
+        claimId: how.claimId,
+        note: how.note,
+        report: how.report,
+      });
     case "reject":
       return actionRejectScholarship({ claimId: how.claimId, reason: how.reason });
     case "score": {
@@ -180,6 +210,8 @@ async function work(id: string, how: How, admin: AdminUser): Promise<SettleResul
       return resolveStudentReport({ reportId: how.reportId });
     case "remix-back":
       return putRemixBack({ remixId: how.remixId });
+    case "send-again":
+      return sendAgain(how.emailId);
     case "task":
       return crmSetTaskDone({ key: how.key, id: how.taskId, done: true });
   }
@@ -196,13 +228,14 @@ export async function settleNeed(raw: unknown): Promise<SettleResult> {
     throw err;
   }
   const { id, title, how } = v.data;
-  const r = await work(id, how, admin);
-  if (!r.ok) return r;
+  const done = await work(id, how, admin);
+  if (!done.ok) return done;
+  const { log, ...r } = done;
   const kept = await logAdmin(
     admin,
     how.do === "done" ? SETTLED : how.do,
     id,
-    wordsFor(id, how.do, title)
+    log ? `${log}: ${title}` : wordsFor(id, how.do, title)
   );
   // a "done" lives only in the log: if it was not kept, the row would be back on the next visit
   if (how.do === "done" && !kept)

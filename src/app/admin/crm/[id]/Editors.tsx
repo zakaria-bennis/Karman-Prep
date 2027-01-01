@@ -13,7 +13,7 @@ import { dayLabel } from "@/lib/admin/crm/format";
 import { STAGES, STAGE_HINT, STAGE_LABEL, type Stage } from "@/lib/admin/crm/types";
 import { useStill } from "@/lib/painting/useStill";
 import { Confirm } from "../../_portal/client";
-import { op, usePress } from "../../_portal/opens";
+import { op, usePress, useSwitches } from "../../_portal/opens";
 import ui from "../../_portal/admin.module.css";
 import {
   crmAddNote,
@@ -53,10 +53,11 @@ export function StagePicker({
 }) {
   const still = useStill();
   const [shown, setShown] = useState(stage);
-  const { problem, save } = useSave();
+  const { busy, problem, save } = useSave();
   useEffect(() => setShown(stage), [stage]);
   const pick = (s: Stage) => {
-    if (s === shown) return;
+    // one at a time: a stage shown and not sent would be a stage he believes he set
+    if (s === shown || busy) return;
     const before = shown;
     setShown(s);
     void save("stage", async () => {
@@ -168,17 +169,16 @@ export function FollowUps({
   const [title, setTitle] = useState("");
   const [due, setDue] = useState(today);
   // ticked here and not read again yet
-  const [ticked, setTicked] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const { at: ticked, problem: notTicked, turn } = useSwitches<boolean>({});
+  const router = useRouter();
   const { busy, problem, save } = useSave();
-  const isDone = (t: { id: string; doneAt: string | null }) => ticked.get(t.id) ?? !!t.doneAt;
-  const tick = (id: string, done: boolean) => {
-    setTicked((m) => new Map(m).set(id, done));
-    void save("tick", async () => {
+  const isDone = (t: { id: string; doneAt: string | null }) => ticked[t.id] ?? !!t.doneAt;
+  const tick = (id: string, done: boolean) =>
+    turn(id, done, async () => {
       const r = await crmSetTaskDone({ key: contactKey, id, done });
-      if (!r.ok) setTicked((m) => new Map(m).set(id, !done));
+      if (r.ok) router.refresh();
       return r;
     });
-  };
   return (
     <>
       {tasks.length > 0 && (
@@ -251,7 +251,7 @@ export function FollowUps({
           </button>
         </div>
       </form>
-      <Problem>{problem}</Problem>
+      <Problem>{notTicked ?? problem}</Problem>
     </>
   );
 }

@@ -4,7 +4,6 @@
 //     there are few answers on: after four answers, or two misses, the answers alone decide.
 //   - Without a math class (never asked, or "Another class, or none right now") the plan is the one it always was.
 // Kept with the account in student_settings.prefs, under `classes`, beside the hours and days (study-choice.ts).
-import { z } from "zod";
 import { SKILLS72, skill72, type Skill72 } from "@/lib/skills/ids72";
 import type { SkillNow } from "./read";
 
@@ -48,20 +47,25 @@ export type EnglishClass = (typeof ENGLISH_CLASSES)[number][0] | typeof NO_CLASS
 
 const idsOf = <T extends string>(list: readonly (readonly [T, string])[]) =>
   [NO_CLASS, ...list.map(([id]) => id)] as [typeof NO_CLASS, ...T[]];
-export const classesSchema = z
-  .object({
-    math: z.enum(idsOf(MATH_CLASSES)).nullable(),
-    english: z.enum(idsOf(ENGLISH_CLASSES)).nullable(),
-  })
-  .strict();
-export type Classes = z.infer<typeof classesSchema>;
+export type Classes = { math: MathClass | null; english: EnglishClass | null };
+/** The ids a saved class may have (classes-schema.ts checks what a form sends with the same ones). */
+export const MATH_IDS = idsOf(MATH_CLASSES);
+export const ENGLISH_IDS = idsOf(ENGLISH_CLASSES);
+/** `value` when it is a pair of classes we offer and nothing else, or null. Read without Zod: the sign-up questions
+ *  and the college list read it in the browser, where Zod was 45 KB of their first load (2026-12-31). */
+export function asClasses(value: unknown): Classes | null {
+  if (typeof value !== "object" || value === null || Object.keys(value).length !== 2) return null;
+  const { math, english } = value as Record<string, unknown>;
+  const ok = (ids: readonly string[], id: unknown) =>
+    id === null || (typeof id === "string" && ids.includes(id));
+  return ok(MATH_IDS, math) && ok(ENGLISH_IDS, english) ? ({ math, english } as Classes) : null;
+}
 /** The key in `prefs`. */
 export const CLASSES_KEY = "classes";
 /** The saved classes, or null for a student who was never asked. */
 export function readClasses(prefs: unknown): Classes | null {
   if (typeof prefs !== "object" || prefs === null) return null;
-  const read = classesSchema.safeParse((prefs as Record<string, unknown>)[CLASSES_KEY]);
-  return read.success ? read.data : null;
+  return asClasses((prefs as Record<string, unknown>)[CLASSES_KEY]);
 }
 
 // ---------------------------------------------------------------- which class teaches a skill

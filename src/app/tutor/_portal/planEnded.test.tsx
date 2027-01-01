@@ -43,6 +43,7 @@ vi.mock("./own-session-actions", () => ({
   actionAddOwnSession: vi.fn(),
   actionOwnSessionFits: vi.fn(async () => null),
   actionCancelOwnSession: vi.fn(),
+  actionOwnMails: vi.fn(async () => ({ ok: false, error: "" })),
 }));
 vi.mock("./NextBanner", () => ({ NextBanner: () => null }));
 vi.mock("./StartZoom", () => ({ StartZoom: () => null }));

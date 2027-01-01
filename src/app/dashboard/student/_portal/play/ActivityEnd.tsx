@@ -41,6 +41,9 @@ import { dayOf, ThenNow } from "./ThenNow";
 import p from "./endParts.module.css";
 import o from "./activityEnd.module.css";
 
+// an ending has only some of the parts its timeline moves, and a part that is not there is no fault
+gsap.config({ nullTargetWarn: false });
+
 const R = 74;
 const ROUND = 2 * Math.PI * R;
 

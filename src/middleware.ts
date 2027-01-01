@@ -103,7 +103,6 @@ const isPublicRoute = createRouteMatcher([
   "/terms",
   "/refunds",
   "/cookies",
-  "/preview/home", // the next home page, hidden for the founder to judge (2026-12-04)
   // old marketing addresses, redirected in next.config.mjs
   "/free-diagnostic",
   "/plans",
@@ -158,7 +157,6 @@ export const PAGES_WITH_ACCOUNT: readonly string[] = [ROUTES.reserve, "/reserve/
  *  listed here must not read the account (middleware-skip.test.ts checks). Exported for that test. */
 export const CLERK_SKIP_PATHS: readonly string[] = [
   ...SITE_PAGES,
-  "/preview/home", // the next home page, hidden: not in SITE_PAGES, so not in the sitemap
   "/private-tutoring/start",
   "/photo", // opened by scanning a code: no account, so no sign-in handshake on the way
   "/robots.txt",

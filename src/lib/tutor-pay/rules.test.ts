@@ -62,6 +62,9 @@ describe("rateSchema", () => {
     expect(rateSchema.safeParse(-1).success).toBe(false);
     expect(rateSchema.safeParse(501).success).toBe(false);
     expect(rateSchema.safeParse(35.555).success).toBe(false);
+    expect(rateSchema.safeParse(10.005).success).toBe(false);
+    for (let cents = 0; cents <= 50_000; cents++)
+      expect(rateSchema.safeParse(cents / 100).success, `$${cents / 100}`).toBe(true);
     expect(rateSchema.safeParse("35").success).toBe(false);
   });
 });

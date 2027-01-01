@@ -14,12 +14,15 @@ export default function TrialBar({
   cohortOpens,
   hadPlan,
   overdue,
+  sells = true,
 }: {
   cohortOpens?: { at: string | null; full?: true };
   /** They have had a plan before, so there is no free trial to offer (start-checkout.ts). */
   hadPlan?: boolean;
   /** Their Pro is off until its failed payment is paid: the way to pay it, never Pro again. */
   overdue?: boolean;
+  /** Not to a student in a school's class: they only read when their own seat opens. */
+  sells?: boolean;
 }) {
   if (overdue)
     return (
@@ -31,10 +34,14 @@ export default function TrialBar({
   const say = hadPlan ? PRO_WORDS : W;
   return (
     <aside className={styles.bar} aria-label={say.title} data-long={cohortOpens ? "" : undefined}>
-      <p>{cohortOpens ? `${seatWaitsLine(cohortOpens)} ${W.barWaiting}` : say.bar}</p>
-      <button type="button" onClick={() => openTrialOffer("bar")}>
-        {say.barGo}
-      </button>
+      <p>
+        {cohortOpens ? `${seatWaitsLine(cohortOpens)}${sells ? ` ${W.barWaiting}` : ""}` : say.bar}
+      </p>
+      {sells && (
+        <button type="button" onClick={() => openTrialOffer("bar")}>
+          {say.barGo}
+        </button>
+      )}
     </aside>
   );
 }

@@ -41,18 +41,33 @@ export default function Decide({
     <>
       {status === "started" ? null : (
         <div className={ui.actions} role="group" aria-label={`Now: ${STATUS_WORD[status]}`}>
-          {MOVES.filter((m) => m !== status).map((m) => (
-            <button
-              key={m}
-              type="button"
-              className={ui.btn}
-              data-kind={m === "call" ? "main" : undefined}
-              disabled={pending}
-              onClick={() => run(() => decideApplication({ id, status: m }))}
-            >
-              {SAY[m]}
-            </button>
-          ))}
+          {MOVES.filter((m) => m !== status).map((m) => {
+            const move = () => run(() => decideApplication({ id, status: m }));
+            // these two write to them, so they ask once more
+            if (m === "accepted" || m === "declined")
+              return (
+                <Confirm
+                  key={m}
+                  disabled={pending}
+                  sure={`${SAY[m]} and email them?`}
+                  onConfirm={move}
+                >
+                  {SAY[m]}
+                </Confirm>
+              );
+            return (
+              <button
+                key={m}
+                type="button"
+                className={ui.btn}
+                data-kind={m === "call" ? "main" : undefined}
+                disabled={pending}
+                onClick={move}
+              >
+                {SAY[m]}
+              </button>
+            );
+          })}
         </div>
       )}
       <label className={ui.field}>

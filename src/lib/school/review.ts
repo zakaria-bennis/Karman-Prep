@@ -13,7 +13,7 @@ import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-co
 import type { Sample } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { sourceOfAnswer, QUESTION_ORIGIN } from "@/lib/assembler/variant-source";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
-import { readAll } from "@/lib/db/read-all";
+import { readAll, readByIds } from "@/lib/db/read-all";
 import { scoredResult } from "@/lib/exams/scored-result";
 import type { ExamResult } from "@/lib/exams/result";
 import { sampleOf } from "@/lib/portal/mistake-sample";
@@ -70,18 +70,19 @@ const isCopy = (x: unknown): x is CatalogDeliverySnapshot =>
 
 /** The seat of each student by the account id their work is stored under. */
 async function seatsByClerk(students: readonly RosterStudent[]): Promise<Map<string, string>> {
-  const { data, error } = await untypedAdmin()
-    .from("users")
-    .select("id, clerk_id")
-    .in(
-      "id",
-      students.map((s) => s.userId)
-    );
-  if (error) throw error;
-  const seat = new Map(students.map((s) => [s.userId, s.seatId]));
-  return new Map(
-    ((data ?? []) as { id: string; clerk_id: string }[]).map((u) => [u.clerk_id, seat.get(u.id)!])
+  const users = await readByIds(
+    students.map((s) => s.userId),
+    async (part) => {
+      const { data, error } = await untypedAdmin()
+        .from("users")
+        .select("id, clerk_id")
+        .in("id", part);
+      if (error) throw error;
+      return (data ?? []) as { id: string; clerk_id: string }[];
+    }
   );
+  const seat = new Map(students.map((s) => [s.userId, s.seatId]));
+  return new Map(users.map((u) => [u.clerk_id, seat.get(u.id)!]));
 }
 
 export async function loadReview(
@@ -93,28 +94,48 @@ export async function loadReview(
   const supabase = untypedAdmin();
   const seatOf = await seatsByClerk(students);
   const runs = (
-    await readAll<RunRow>((from, to) =>
-      supabase
-        .from("quiz_runs")
-        .select("id, student_id, kind, scope, completed_at")
-        .in("student_id", [...seatOf.keys()])
-        .eq("kind", a.kind === "domain_quiz" && !isShared(a) ? "domain-quiz" : "practice-set")
-        .or(`completed_at.gte.${a.created_at},completed_at.is.null`)
-        .order("id", { ascending: true })
-        .range(from, to)
+    await readByIds([...seatOf.keys()], (part) =>
+      readAll<RunRow>((from, to) =>
+        supabase
+          .from("quiz_runs")
+          .select("id, student_id, kind, scope, completed_at")
+          .in("student_id", part)
+          .eq("kind", a.kind === "domain_quiz" && !isShared(a) ? "domain-quiz" : "practice-set")
+          .or(`completed_at.gte.${a.created_at},completed_at.is.null`)
+          .order("id", { ascending: true })
+          .range(from, to)
+      )
     )
   ).filter((r) => matches(a, finishedRuns([r])[0]));
   // the set that finished it: the first one done after it was assigned
   const first = new Map<string, RunRow>();
-  const open = new Set<string>();
+  const open: RunRow[] = [];
   for (const r of runs) {
     if (!r.completed_at) {
-      open.add(r.student_id);
+      open.push(r);
       continue;
     }
     const had = first.get(r.student_id);
     if (!had || r.completed_at < had.completed_at!) first.set(r.student_id, r);
   }
+  // a set is made ready before Start, so an open one is begun only with an answer in it
+  const answered = new Set(
+    (
+      await readByIds(
+        open.map((r) => r.id),
+        (part) =>
+          readAll<{ run_id: string }>((from, to) =>
+            supabase
+              .from("quiz_run_responses")
+              .select("run_id")
+              .in("run_id", part)
+              .order("id", { ascending: true })
+              .range(from, to)
+          )
+      )
+    ).map((r) => r.run_id)
+  );
+  const begun = new Set(open.filter((r) => answered.has(r.id)).map((r) => r.student_id));
   const ids = [...first.values()].map((r) => r.id);
   const full: FullRow[] = [];
   for (let i = 0; i < ids.length; i += 60) {
@@ -172,7 +193,7 @@ export async function loadReview(
       : new Map<string, string>();
   return {
     students: out,
-    started: [...open].filter((c) => !first.has(c)).map((c) => seatOf.get(c)!),
+    started: [...begun].filter((c) => !first.has(c)).map((c) => seatOf.get(c)!),
     questions: most.map(([id, who]) => {
       const copy = copies.get(id)!;
       const letters = [...(copy.student.answer_choices ?? [])].map((c) => String(c.letter)).sort();
@@ -205,19 +226,21 @@ export async function loadTestReview(
   const none: TestReview = { students: [], domains: [] };
   if (a.kind !== "full_length_test" || !students.length) return none;
   const seatOf = await seatsByClerk(students);
-  const rows = await readAll<{
-    student_id: string;
-    completed_at: string;
-    result: ExamResult | null;
-  }>((from, to) =>
-    untypedAdmin()
-      .from("exam_sittings")
-      .select("student_id, completed_at, result")
-      .in("student_id", [...seatOf.keys()])
-      .gte("completed_at", a.created_at)
-      .order("completed_at", { ascending: true })
-      .order("id", { ascending: true })
-      .range(from, to)
+  const rows = await readByIds([...seatOf.keys()], (part) =>
+    readAll<{
+      student_id: string;
+      completed_at: string;
+      result: ExamResult | null;
+    }>((from, to) =>
+      untypedAdmin()
+        .from("exam_sittings")
+        .select("student_id, completed_at, result")
+        .in("student_id", part)
+        .gte("completed_at", a.created_at)
+        .order("completed_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    )
   );
   const domains = new Map<string, TestReview["domains"][number]>();
   const seen = new Set<string>();

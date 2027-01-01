@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 /** Saved answers, each with its run's student and kind. The stand-in database applies the guard's
  *  own filters to them and counts what is left, so the tests read what the guard decides. */
-type Row = { student: string; kind: string; at: string };
+type Row = { student: string; kind: string; at: string; grading?: string };
 const db = vi.hoisted(() => ({ rows: [] as Row[] }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -17,6 +17,14 @@ vi.mock("@/lib/supabase/server", () => ({
       q.not = (col: string, op: string, list: string) => {
         const kinds = list.replace(/[()]/g, "").split(",");
         if (col === "quiz_runs.kind" && op === "in") keep.push((r) => !kinds.includes(r.kind));
+        return q;
+      };
+      q.or = (rule: string, o: { referencedTable: string }) => {
+        if (
+          rule === "form->>grading.is.null,form->>grading.neq.end" &&
+          o.referencedTable === "quiz_runs"
+        )
+          keep.push((r) => r.grading !== "end");
         return q;
       };
       q.gte = (col: string, v: string) => {
@@ -72,6 +80,11 @@ describe("answers counted toward the pace", () => {
 
   it("the diagnostic's sections are left out the same way", async () => {
     db.rows = answers(30, "diagnostic", 10);
+    await expect(assertAnswerPace("s1", now)).resolves.toBeUndefined();
+  });
+
+  it("a mistakes homework of twenty, handed in at once, never stops the next quiz", async () => {
+    db.rows = answers(20, "practice-set", 20).map((r) => ({ ...r, grading: "end" }));
     await expect(assertAnswerPace("s1", now)).resolves.toBeUndefined();
   });
 

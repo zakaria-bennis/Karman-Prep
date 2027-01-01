@@ -443,8 +443,9 @@ export async function unsaid(
   most = 25
 ): Promise<Person[]> {
   const out: Person[] = [];
-  for (let i = 0; i < all.length && out.length < most; i += 100) {
-    const part = all.slice(i, i + 100);
+  // the keys travel in the request's address, which has a longest length
+  for (const part of slices(all, 50)) {
+    if (out.length >= most) break;
     const keyOf = (p: Person) => `${id}:${about(p)}:${p.id}`;
     const said = new Set(
       (
@@ -536,6 +537,8 @@ export const missedSession: Reader = async ({ db, now, since }) => {
       .from("bookings")
       .select("id, student_id, tutor_id, scheduled_start")
       .eq("status", "no_show")
+      // a class's is missedClass (./sessions.ts), from the tutor's own marks
+      .is("cohort_id", null)
       .gte("scheduled_start", later(since, ago(now, DAY)))
       .lte("scheduled_start", now.toISOString())
       .limit(200)

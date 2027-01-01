@@ -688,6 +688,7 @@
   }
   /* the titles in a row, the pressed one's line under them, and the portal as a phone shows it */
   .ks .pgm-start {
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     justify-items: stretch;
   }
@@ -773,6 +774,18 @@
   }
   .ks .pgm-seat > .btn {
     width: 100%;
+  }
+}
+/* the smallest phones: the three titles still fit side by side */
+@media (max-width: 350px) {
+  .ks .pgm-pick button {
+    padding-inline: 9px;
+  }
+  .ks .pgm-pick b {
+    font-size: 16px;
+  }
+  .ks .pgm-pick span {
+    inset-inline: 9px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

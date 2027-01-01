@@ -37,6 +37,7 @@ import { sendMail } from "@/lib/mail/send";
 import { paid as paidMail } from "@/lib/mail/tutor";
 import { appUrl } from "@/lib/reserve/notify";
 import { alertOnce } from "@/lib/billing/alerts";
+import { tellPayoutFailed, tellPayoutUnclear } from "@/lib/tutor-pay/payout-told";
 import * as Sentry from "@sentry/nextjs";
 
 const APPLICATION_FEE_INSTANT = 0.025; // 2.5%
@@ -141,6 +142,8 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     throw new Error(`request_insert_failed: ${insErr?.message ?? "unknown"}`);
   }
   const requestId = requestRow.id as string;
+  const tutor =
+    [caller.first_name, caller.last_name].filter(Boolean).join(" ") || caller.email || "a tutor";
 
   // 6. Claim the sessions: only those still 'pending' move to 'requested'. A second request at the
   //    same moment claims none of them (or fewer), so it stops here and moves no money.
@@ -199,7 +202,7 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
         requestId,
         idempotencyKey: `tutor-transfer-${requestId}`,
         gross,
-        tutor: [caller.first_name, caller.last_name].filter(Boolean).join(" ") || caller.email,
+        tutor,
         connectedAccountId: caller.stripe_connect_account_id as string,
         first,
         err,
@@ -212,9 +215,8 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   //    taken by Stripe, not here: its payout API has no fee field (read 2026-12-23), so the founder
   //    sets 2.5% in Stripe's Dashboard (Connect, Platform pricing, Instant payouts). Until he does,
   //    the 2.5% stays in the tutor's Stripe balance. `net` leaves room for it.
-  let payoutId: string;
-  try {
-    payoutId = await createPayoutFromConnectedAccount({
+  const payout = () =>
+    createPayoutFromConnectedAccount({
       amount: net,
       connectedAccountId: caller.stripe_connect_account_id as string,
       method,
@@ -224,16 +226,29 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
         platform: "karmanprep",
       },
       idempotencyKey: `tutor-payout-${requestId}`,
+      // one request per try, as for the transfer
+      maxNetworkRetries: 0,
+    });
+  let payoutId: string;
+  let unclear = false;
+  try {
+    // asked again with the same key after a dropped connection, as for the transfer
+    payoutId = await payout().catch((first) => {
+      if (stripeRefused(first)) throw first;
+      unclear = true;
+      return payout();
     });
   } catch (err) {
     // The transfer already moved money to the connected account.
     // Don't roll back the bookings — the money is in their Stripe
     // balance. Mark the request as 'failed' for admin to investigate.
+    // An unclear one may be on its way to the bank: the founder looks it up before he pays anything.
+    const code = unclear ? "payout_unclear" : "payout_failed";
     await supabase
       .from("payout_requests")
       .update({
         status: "failed",
-        notes: `payout_failed: ${errMessage(err)} (transfer_id=${transferId})`,
+        notes: `${code}: ${errMessage(err)} (transfer_id=${transferId})`,
         stripe_transfer_id: transferId,
       })
       .eq("id", requestId);
@@ -241,7 +256,16 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
       .from("sessions")
       .update({ payout_status: "approved" }) // money's at Stripe but not yet in tutor's hand
       .in("id", sessionIds);
-    throw new Error(`payout_failed: ${errMessage(err)}`);
+    const tell = unclear ? tellPayoutUnclear : tellPayoutFailed;
+    await tell({
+      requestId,
+      tutor,
+      account: caller.stripe_connect_account_id as string,
+      gross,
+      net,
+      why: errMessage(err),
+    });
+    throw new Error(`${code}: ${errMessage(err)}`);
   }
 
   // 9. Mark everything paid. (Stripe webhook will also confirm
@@ -330,7 +354,7 @@ async function reportUnclearTransfer(t: {
   requestId: string;
   idempotencyKey: string;
   gross: number;
-  tutor: string | null;
+  tutor: string;
   connectedAccountId: string;
   first: unknown;
   err: unknown;
@@ -350,7 +374,7 @@ async function reportUnclearTransfer(t: {
   await alertOnce(`payout-unclear:${t.requestId}`, "payout-unclear", {
     subject: `CHECK STRIPE: a tutor payout of $${t.gross.toFixed(2)} may or may not have gone out`,
     lines: [
-      `Stripe did not answer clearly when Karman sent ${t.tutor ?? "a tutor"} $${t.gross.toFixed(2)}.`,
+      `Stripe did not answer clearly when Karman sent ${t.tutor} $${t.gross.toFixed(2)}.`,
       "The sessions stay held so they cannot be paid twice. The tutor sees the payout as sending.",
       `In Stripe, Connect: look for a transfer to ${t.connectedAccountId} with metadata request_id ${t.requestId} (idempotency key ${t.idempotencyKey}).`,
       "If it is there, the money went out: pay it out from the tutor's balance and mark the request paid.",
@@ -422,4 +446,5 @@ const REFUSALS = new Set([
   "transfer_failed",
   "transfer_unclear",
   "payout_failed",
+  "payout_unclear",
 ]);

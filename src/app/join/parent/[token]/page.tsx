@@ -54,7 +54,8 @@ export default async function JoinParentPage({
   const view =
     valid && me
       ? await viewInvite({ token }, me.id as string)
-      : { outcome: "missing" as const, studentFirstName: null };
+      : { outcome: "missing" as const, studentFirstName: null, used: false };
+  const used = view.outcome === "closed" && view.used;
   const first = view.studentFirstName ?? "your student";
 
   const portal = (
@@ -119,7 +120,7 @@ export default async function JoinParentPage({
       title={
         view.outcome === "taken"
           ? "Someone else opened this link"
-          : view.outcome === "closed"
+          : used
             ? "This link was already used"
             : "This link doesn’t work"
       }
@@ -127,7 +128,7 @@ export default async function JoinParentPage({
       <p className={frame.meta}>
         {view.outcome === "taken"
           ? "Each link is for one person. Ask your student to make a new one."
-          : view.outcome === "closed"
+          : used
             ? "If it was you, your student is already in your parent portal."
             : "It may have expired. Ask your student to make a new one from Invite a parent."}
       </p>

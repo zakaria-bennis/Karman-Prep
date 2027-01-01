@@ -10,25 +10,46 @@ describe("the test-day board", () => {
     const since = "2026-11-27T10:00:00Z";
     const rows = testBoard(
       [
-        student("a", [
-          { startedAt: "2026-11-28T09:00:00Z", completedAt: "2026-11-28T12:00:00Z", total: 1180 },
-        ]),
-        student("b", [{ startedAt: "2026-11-29T09:00:00Z", completedAt: null, total: null }]),
+        student("a", [{ startedAt: "2026-11-28T09:00:00Z", completedAt: "2026-11-28T12:00:00Z" }]),
+        student("b", [{ startedAt: "2026-11-29T09:00:00Z", completedAt: null }]),
         // an exam from before the assignment does not count
-        student("c", [
-          { startedAt: "2026-11-01T09:00:00Z", completedAt: "2026-11-01T12:00:00Z", total: 1000 },
-        ]),
+        student("c", [{ startedAt: "2026-11-01T09:00:00Z", completedAt: "2026-11-01T12:00:00Z" }]),
       ],
-      since
+      since,
+      new Date("2026-11-29T10:00:00Z")
     );
     expect(rows.map((r) => [r.seatId, r.state])).toEqual([
       ["a", "done"],
       ["b", "going"],
       ["c", "waiting"],
     ]);
-    // the board is projected to the whole class: a score never reaches it
-    expect(JSON.stringify(rows)).not.toContain("1180");
   });
+
+  it("a test left open past its longest time is not one somebody is working on", () => {
+    const rows = (now: string) =>
+      testBoard(
+        [student("a", [{ startedAt: "2026-11-29T09:00:00Z", completedAt: null }])],
+        "2026-11-27T10:00:00Z",
+        new Date(now)
+      )[0];
+    // double time: 268 minutes and the break
+    expect(rows("2026-11-29T13:30:00Z")).toMatchObject({ state: "going" });
+    expect(rows("2026-12-03T09:20:00Z")).toMatchObject({ state: "stopped", at: null });
+  });
+});
+
+describe("a test begun before it was assigned", () => {
+  const since = "2026-11-27T10:00:00Z";
+  const state = (startedAt: string, completedAt: string | null, now = "2026-11-27T11:00:00Z") =>
+    testBoard([student("a", [{ startedAt, completedAt }])], since, new Date(now))[0].state;
+  it("is done once finished, as the homework page counts it", () =>
+    expect(state("2026-11-26T09:00:00Z", "2026-11-27T12:00:00Z")).toBe("done"));
+  it("is being worked on while it is open", () =>
+    expect(state("2026-11-27T09:00:00Z", null)).toBe("going"));
+  it("is not this work once its time ran out", () =>
+    expect(state("2026-11-27T09:00:00Z", null, "2026-11-28T09:00:00Z")).toBe("waiting"));
+  it("is not this work when it was left open days before", () =>
+    expect(state("2026-11-20T09:00:00Z", null)).toBe("waiting"));
 });
 
 describe("names on the board", () => {

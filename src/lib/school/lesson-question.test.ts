@@ -42,7 +42,7 @@ const missedBy = (id: string, ...picks: number[]) =>
     math: true,
     skill: NAME,
     asked: 9,
-    missed: picks.map((picked, i) => ({ seatId: `seat-${i}`, picked })),
+    missed: picks.map((picked, i) => ({ seatId: `seat-${i}`, picked, given: "ABCD"[picked] })),
   }) as unknown as ReviewQuestion;
 const work = (id: string, over: Partial<ClassAssignment> = {}) =>
   ({
@@ -71,12 +71,22 @@ beforeEach(() => {
 });
 
 describe("a question from the class's homework", () => {
-  it("is the one many missed the same way, before one missed more but in many ways", async () => {
-    read.a1 = [missedBy("q1", 0, 0, 2, 2, 3, 3, 3), missedBy("q2", 2, 2, 2, 0)];
+  it("is the most missed, and of two missed by as many the one missed the same way", async () => {
+    read.a1 = [missedBy("q1", 0, 0, 2, 3), missedBy("q2", 2, 2, 2, 0), missedBy("q3", 2, 2, 2)];
     expect(await ask(view(work("a1")))).toMatchObject({
       question: { id: "q2" },
       assignmentId: "a1",
       same: { picked: 2, count: 3 },
+    });
+  });
+
+  it("is a typed one when that is the worst, with the answer they share", async () => {
+    const typed = missedBy("typed", -1, -1, -1, -1, -1);
+    typed.missed.forEach((m) => (m.given = "12 "));
+    read.a1 = [missedBy("q1", 2, 2, 2, 2), typed];
+    expect(await ask(view(work("a1")))).toMatchObject({
+      question: { id: "typed" },
+      same: { picked: -1, given: "12", count: 5 },
     });
   });
 

@@ -17,7 +17,8 @@
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { Loader2, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+// not lib/utils.ts, whose cn() brings a table of every Tailwind class to every page (8 KB): nothing here clashes
+import { clsx } from "clsx";
 
 export interface ConfirmOptions {
   title: string;
@@ -140,7 +141,7 @@ function DialogShell({
             onClick={onConfirm}
             disabled={pending}
             autoFocus
-            className={cn(
+            className={clsx(
               "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50",
               opts.danger
                 ? "bg-error text-ivory hover:bg-error-bright active:bg-error-bright"

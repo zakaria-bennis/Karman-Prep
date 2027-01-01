@@ -63,7 +63,7 @@ export default async function TutorTourDevPage({
     flags: [],
     unread: [],
     setup: staff ? { calendar: false, payouts: false } : null,
-    pay: staff ? { rate: null, rows: [] } : null,
+    pay: staff ? { rate: null, rows: [], payouts: [] } : null,
     seats: staff
       ? null
       : { code: "K7MX-4QPD", used: 0, limit: 10, active: true, status: "active", renews: null },

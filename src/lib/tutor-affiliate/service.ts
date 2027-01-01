@@ -51,15 +51,16 @@ async function accessFor(
   return affiliateAccess(await deps.billing.subscriptionFor(affiliate.tutorUserId));
 }
 
-/** End a link and take back the Pro grant it carried. */
+/** Take back the Pro grant a link carried, then end the link. In this order, one that fails halfway is still
+ *  linked and can be ended again. */
 async function endLinkAndGrant(
   deps: AffiliateDeps,
   link: AffiliateLink,
   removedBy: "tutor" | "student" | "admin",
   now: Date
 ): Promise<void> {
-  await deps.store.endLink(link.id, removedBy, now.toISOString());
   await deps.grants.revoke({ studentUserId: link.studentUserId, redemptionId: link.id });
+  await deps.store.endLink(link.id, removedBy, now.toISOString());
 }
 
 // ── Redeeming ─────────────────────────────────────────────────

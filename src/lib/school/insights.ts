@@ -5,7 +5,6 @@
  *
  *   weekOf      a student's last seven days: questions answered, right, days practiced, each day
  *   stuckOn     the one of the skills a student keeps missing lately (at least 4 tries, under half right)
- *   needOf      the group a student is in: stuck, not practicing, new, on track
  *   classMap    each of the skills across a class: how many students at each level
  *   suggest     the skills to assign next: the class's lowest recent accuracy, then its lowest levels
  *   weeklySeries  active students and questions per week, for the school page
@@ -115,27 +114,13 @@ export function stuckOn(
   return best;
 }
 
-export type Need = "stuck" | "idle" | "new" | "steady";
-
-/**
- * Which group a student belongs in. Stuck comes first (they are practicing and it is not working);
- * then nobody practicing for seven days, except a student who joined in the last three days ("new").
- */
-export function needOf(
-  s: { stuck: Stuck | null; lastPracticedAt: string | null; joinedAt: string },
-  now: Date
-): Need {
-  if (s.stuck) return "stuck";
-  const last = s.lastPracticedAt ? Date.parse(s.lastPracticedAt) : 0;
-  if (now.getTime() - last <= 7 * DAY) return "steady";
-  return now.getTime() - Date.parse(s.joinedAt) <= 3 * DAY ? "new" : "idle";
-}
-
 export interface SkillCell {
   id: string;
   name: string;
   /** Students at each level, Not started to Platinum. */
   counts: number[];
+  /** Students who have tried it. */
+  begun: number;
   /** 0 to 4: the class's mean level. */
   mean: number;
 }
@@ -155,15 +140,15 @@ export function classMap(students: readonly { domains: readonly Domain72Levels[]
     section: d.section,
     skills: d.skills.map((k) => {
       const counts = LEVEL_NAMES.map(() => 0);
+      let begun = 0;
       for (const s of students) {
-        const level = s.domains
-          .find((x) => x.id === d.id)
-          ?.skills.find((x) => x.id === k.id)?.level;
-        counts[level ?? 0] += 1;
+        const own = s.domains.find((x) => x.id === d.id)?.skills.find((x) => x.id === k.id);
+        counts[own?.level ?? 0] += 1;
+        if (own?.level || own?.tried) begun += 1;
       }
       const n = students.length;
       const mean = n ? counts.reduce((sum, c, level) => sum + c * level, 0) / n : 0;
-      return { id: k.id, name: k.name, counts, mean };
+      return { id: k.id, name: k.name, counts, begun, mean };
     }),
   }));
 }
@@ -177,6 +162,8 @@ export interface Suggestion {
   total: number;
   /** Students still below Silver on it. */
   below: number;
+  /** Students who have tried it. */
+  begun: number;
   /** How many students miss it, when it is the skill to teach (teach.ts lessonFor). */
   miss?: number;
 }
@@ -240,6 +227,7 @@ export function suggest(
       right: all.get(id)?.right ?? 0,
       total: all.get(id)?.total ?? 0,
       below: k.counts[0] + k.counts[1],
+      begun: k.begun,
     };
   });
 }
@@ -292,7 +280,7 @@ export function examMonths(rows: readonly { completedAt: string; total: number }
   const by = new Map<string, number[]>();
   for (const r of rows) {
     if (!Number.isFinite(r.total)) continue;
-    const m = r.completedAt.slice(0, 7);
+    const m = centralDay(r.completedAt).slice(0, 7);
     by.set(m, [...(by.get(m) ?? []), r.total]);
   }
   return [...by.entries()]

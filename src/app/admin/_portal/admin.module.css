@@ -677,6 +677,7 @@ button.row {
 }
 
 .who.who h2 {
+  overflow-wrap: anywhere;
   font-size: 24px;
   font-weight: 600;
   line-height: 1.15;
@@ -684,7 +685,8 @@ button.row {
 
 .whoMain {
   display: grid;
-  flex: 1;
+  /* a name needs this much, or the button goes under it: on a phone it lay over the name */
+  flex: 1 1 140px;
   gap: 6px;
   min-width: 0;
 }

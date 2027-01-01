@@ -1,9 +1,12 @@
 "use client";
 
-// Real or fake, for an uploaded score report (the store's own action checks the admin role).
+// Real or fake, for an uploaded score report (the store's own action checks the admin role). It waits a moment with
+// Undo beside it, because once saved it may set a guarantee's start or email the student.
 import { actionReviewReport } from "@/lib/score-reports/actions";
 import { failedFor, saidFor } from "@/lib/score-reports/review-words";
-import { Toast, useAction } from "../_portal/client";
+import { Toast, useAction, type Result } from "../_portal/client";
+import { Held, useHeld } from "../_portal/held";
+import { saveLate } from "../_portal/late";
 import ui from "../_portal/admin.module.css";
 
 export default function ReportVerdict({
@@ -14,12 +17,17 @@ export default function ReportVerdict({
   shownTotal: number | null;
 }) {
   const { run, pending, said } = useAction();
-  const decide = (verdict: "real" | "fake") =>
-    run(async () => {
-      const r = await actionReviewReport({ id, verdict, shownTotal });
-      if (!r.ok) return { ok: false, error: failedFor(r) };
-      return { ok: true, message: saidFor(verdict, r) };
-    });
+  const review = async (verdict: "real" | "fake"): Promise<Result> => {
+    const r = await actionReviewReport({ id, verdict, shownTotal });
+    if (!r.ok) return { ok: false, error: failedFor(r) };
+    return { ok: true, message: saidFor(verdict, r) };
+  };
+  const decide = (verdict: "real" | "fake", left: boolean) =>
+    left
+      ? void saveLate(review(verdict), `A score report was not marked ${verdict}.`)
+      : run(() => review(verdict));
+  const { held, hold, undo } = useHeld<"real" | "fake">(decide);
+  if (held) return <Held words={`Marked ${held}`} onUndo={undo} />;
   return (
     <span className={ui.actions}>
       <button
@@ -27,7 +35,7 @@ export default function ReportVerdict({
         className={ui.btn}
         data-kind="small"
         disabled={pending}
-        onClick={() => decide("real")}
+        onClick={() => hold("real")}
       >
         Real
       </button>
@@ -37,7 +45,7 @@ export default function ReportVerdict({
         data-kind="danger"
         style={{ minHeight: 36 }}
         disabled={pending}
-        onClick={() => decide("fake")}
+        onClick={() => hold("fake")}
       >
         Fake
       </button>

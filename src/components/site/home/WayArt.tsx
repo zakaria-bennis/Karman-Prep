@@ -4,7 +4,7 @@
 // newest four are in WayArtMore.tsx. Every label is passed in from site-copy.ts. The only numbers shown are true for
 // every student: three in a row, and the days a missed skill comes back.
 import type { CSSProperties, ReactNode } from "react";
-import { list } from "@/lib/marketing/site-copy";
+import { list } from "@/lib/marketing/site-copy-format";
 import { AfterHours, ParentPortal, TimeTrial, VideoLesson } from "./WayArtMore";
 
 export interface ArtWords {

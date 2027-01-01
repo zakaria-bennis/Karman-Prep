@@ -68,6 +68,8 @@ export type Msg = {
   why?: "contact" | "content" | "answers";
   /** What the live check said to the sender, in its own words. */
   note?: string;
+  /** It didn't send, and can be sent again as it is (never one the check stopped). */
+  again?: true;
 };
 export type ThreadKind = "news" | "class" | "tutor" | "dm";
 export type Thread = {
@@ -109,6 +111,8 @@ type State = {
   live: boolean;
   /** Who a new private chat may be begun with. */
   peers: string[];
+  /** How many messages were waiting when the portal opened, shown on the menu until Chat itself is read. */
+  first: number;
 };
 
 const MIN = 60_000;
@@ -200,6 +204,7 @@ let state: State = {
   inQuiz: false,
   live: false,
   peers: CLASSMATES,
+  first: 0,
 };
 const heard = new Set<() => void>();
 const set = (next: State) => {
@@ -217,6 +222,8 @@ export interface Remote {
     thread: Thread,
     body: { text?: string; photo?: File; question?: Shared; replyTo?: string }
   ): void;
+  /** Sends one that didn't send once more, as it was. */
+  again(thread: Thread, msg: string): void;
   /** `how` is null when the reaction is taken back. */
   react(thread: Thread, msg: string, how: Reaction | null): void;
   typing(thread: Thread): void;
@@ -238,6 +245,8 @@ export const store = {
     if (remote === mine) remote = null;
   },
 };
+/** What is being written in each chat and not sent yet, so a look at another chat, or another tab, loses nothing. */
+export const drafts = new Map<string, string>();
 export const newId = () => `m${n++}`;
 /** The three faces on the class chat: real classmates when the chat is live. */
 export const classFaces = (): string[] =>
@@ -256,7 +265,11 @@ export const useChat = () =>
 /** What is waiting: how many messages, and whether an announcement is among them. */
 export const waiting = (s: State) =>
   // in a quiz nothing is shown at all
-  s.inQuiz ? 0 : s.threads.reduce((sum, t) => sum + t.unread, 0);
+  s.inQuiz
+    ? 0
+    : s.live
+      ? s.threads.reduce((sum, t) => sum + t.unread, 0)
+      : s.first + s.threads.reduce((sum, t) => sum + t.unread, 0);
 
 /** The check, as far as this page shows it. The live one must do far more (the project's notes say
  *  what he asked for): these few patterns only show what each outcome looks like.
@@ -297,12 +310,14 @@ export const chat = {
     const before = owner;
     owner = who;
     if (before === undefined && !state.live) return;
+    drafts.clear();
     for (const id of Object.keys(people)) if (!(id in PEOPLE)) delete people[id];
     set({
       ...state,
       threads: [],
       peers: [],
       live: false,
+      first: 0,
       strikes: 0,
       warning: false,
       paused: false,
@@ -330,6 +345,11 @@ export const chat = {
     const t = state.threads.find((x) => x.id === thread);
     if (t && remote) return remote.send(t, { photo: file });
     chat.send(thread, { photo: URL.createObjectURL(file) });
+  },
+  /** "Send again", under a message that didn't send. */
+  again: (thread: string, msg: string) => {
+    const t = state.threads.find((x) => x.id === thread);
+    if (t && remote) remote.again(t, msg);
   },
   /** A chat with a classmate, begun if there is none yet. Returns its id. */
   open: (who: string) => {

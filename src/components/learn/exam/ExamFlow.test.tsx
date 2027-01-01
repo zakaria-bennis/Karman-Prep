@@ -6,7 +6,6 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { SittingView, StartInfo } from "@/lib/exams/service";
 
 const actions = vi.hoisted(() => ({
-  actionExamEndBreak: vi.fn(),
   actionExamSave: vi.fn(),
   actionExamStart: vi.fn(),
   actionExamState: vi.fn(),
@@ -22,6 +21,7 @@ vi.mock("@/app/learn/exam-actions", () => actions);
 vi.mock("./send-submit", async (real) => ({
   ...(await real<typeof import("./send-submit")>()),
   sendSubmit,
+  readExam: (form: number) => actions.actionExamState({ form }),
 }));
 const still = vi.hoisted(() => ({ on: false }));
 vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => still.on }));

@@ -280,3 +280,24 @@ it("charges only while the page may still be paid: not once hours were bought in
   expect(confirm).toHaveBeenCalledTimes(1);
   vi.unstubAllGlobals();
 });
+
+it("brings a declined card's reason into view: under the button it is past a phone's screen", async () => {
+  const { actions } = openingCheckout(async () => ({
+    type: "success",
+    actions: {
+      ...actions,
+      confirm: async () => ({ type: "error", error: { message: "Your card was declined." } }),
+    },
+  }));
+  const shown: string[] = [];
+  Element.prototype.scrollIntoView = function (this: Element) {
+    shown.push(this.textContent ?? "");
+  };
+  vi.useFakeTimers();
+  const { container } = render(<PayStage {...props} phone="5125550142" />);
+  await wait(4_000);
+  fireEvent.click(container.querySelector(".co-go")!);
+  await wait(0);
+  expect(screen.getByRole("alert")).toHaveTextContent("Your card was declined.");
+  expect(shown).toContain("Your card was declined.");
+});

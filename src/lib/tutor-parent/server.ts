@@ -149,7 +149,7 @@ export async function parentWrites(
     sentLately("family_messages", m.parentUserId, now),
     db
       .from(TABLE)
-      .select("body, created_at, support_at")
+      .select("body, created_at, support_at, kind, session_ref")
       .eq("parent_user_id", m.parentUserId)
       .eq("student_user_id", m.studentUserId)
       .eq("tutor_user_id", tutor.id)
@@ -157,9 +157,18 @@ export async function parentWrites(
       .order("created_at", { ascending: false })
       .limit(1),
   ]);
-  const [last = null] =
-    must<{ body: string; created_at: string; support_at: string | null }[]>(before);
-  if (isTwice(m.body, last, now)) return "sent";
+  const [last = null] = must<
+    {
+      body: string;
+      created_at: string;
+      support_at: string | null;
+      kind: LineKind;
+      session_ref: string | null;
+    }[]
+  >(before);
+  // the same words about another class are another message
+  const same = last?.kind === m.kind && last.session_ref === m.sessionRef;
+  if (same && isTwice(m.body, last, now)) return "sent";
   if (tooFast("parent", [...here, ...support], now)) return "too_fast";
   must(
     await db.from(TABLE).insert({

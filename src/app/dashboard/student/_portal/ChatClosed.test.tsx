@@ -10,6 +10,7 @@ import { MATCHING_WORDS } from "@/lib/portal/placement-pending";
 import Chat from "./Chat";
 import { chat } from "./chatStore";
 
+vi.mock("@/lib/portal/sittings-actions", () => ({}));
 vi.mock("./play/useClerkWho", () => ({ useClerkWho: () => ({ ready: true, who: "user_maya" }) }));
 vi.mock("./portalData", () => ({ usePortalData: () => ({}) }));
 

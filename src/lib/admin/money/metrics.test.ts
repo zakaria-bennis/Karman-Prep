@@ -45,6 +45,21 @@ function input(over: Partial<RevenueInput>): RevenueInput {
   };
 }
 
+describe("the schools' line", () => {
+  const note = (...until: string[]) => {
+    const schools = until.map((day) => ({ name: "School", until: day, seats: 1 }));
+    const { plans } = buildPeriod(input({ schools }), "30d", NOW);
+    return plans.find((p) => p.id === "schools")?.note;
+  };
+  it("names the next day to come, and says ended when there is none", () => {
+    expect(note("2026-06-30", "2027-08-31", "2027-06-30")).toBe(
+      "3 schools, the next one ends Jun 30, 2027"
+    );
+    expect(note("2026-11-12")).toContain("the next one ends");
+    expect(note("2026-05-31", "2026-06-30")).toBe("2 schools, the last one ended Jun 30, 2026");
+  });
+});
+
 describe("MRR from mixed billing intervals", () => {
   it("counts a 3-month plan at a third of its price a month", () => {
     const subs = [

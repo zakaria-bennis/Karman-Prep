@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { plainName } from "@/lib/marketing/lead-rules";
+import { NOT_ERASED } from "@/lib/account/erased";
 import { adb, fullName, rows } from "@/lib/admin/portal/db";
 
 export interface Found {
@@ -41,18 +42,21 @@ export async function findEverything(
   const db = adb();
   const words = q.split(/\s+/).filter(Boolean);
   const like = `%${q}%`;
-  const personFilter =
-    words.length > 1
-      ? `and(first_name.ilike.%${words[0]}%,last_name.ilike.%${words.slice(1).join(" ")}%),email.ilike.${like}`
-      : `first_name.ilike.${like},last_name.ilike.${like},email.ilike.${like}`;
-  const [people, schools, classes] = await Promise.all([
+  // every word is somewhere in the name or the email, in any order, as on the People page
+  let people = db
+    .from("users")
+    .select("id, first_name, last_name, email, role")
+    .not(...NOT_ERASED);
+  for (const w of words)
+    people = people.or(`first_name.ilike.%${w}%,last_name.ilike.%${w}%,email.ilike.%${w}%`);
+  const [persons, schools, classes] = await Promise.all([
     rows<{
       id: string;
       first_name: string | null;
       last_name: string | null;
       email: string | null;
       role: string;
-    }>(db.from("users").select("id, first_name, last_name, email, role").or(personFilter).limit(8)),
+    }>(people.limit(8)),
     rows<{ id: string; name: string }>(
       db.from("schools").select("id, name").ilike("name", like).limit(4)
     ),
@@ -63,7 +67,7 @@ export async function findEverything(
   return {
     ok: true,
     found: [
-      ...people.map((p) => ({
+      ...persons.map((p) => ({
         kind: "person" as const,
         id: p.id,
         title: fullName(p),

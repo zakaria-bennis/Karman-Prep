@@ -146,7 +146,9 @@ export function ClassControls({
 }) {
   const { run, pending, said } = useAction();
   const open = classes.filter((c) => c.id !== current && c.filled < c.seats);
-  const [pick, setPick] = useState(open[0]?.id ?? "");
+  const [picked, setPick] = useState(open[0]?.id ?? "");
+  // the list changes once they are placed: what is sent is always what the menu shows
+  const pick = open.some((c) => c.id === picked) ? picked : (open[0]?.id ?? "");
   return (
     <div className={ui.actions}>
       {open.length > 0 && (
@@ -202,7 +204,8 @@ export function TutorControls({
 }) {
   const { run, pending, said } = useAction();
   const others = tutors.filter((t) => t.id !== current);
-  const [pick, setPick] = useState(others[0]?.id ?? "");
+  const [picked, setPick] = useState(others[0]?.id ?? "");
+  const pick = others.some((t) => t.id === picked) ? picked : (others[0]?.id ?? "");
   if (others.length === 0)
     return current ? null : <p className={ui.note}>No tutors yet. Make someone a tutor first.</p>;
   return (

@@ -37,6 +37,7 @@ const exam = (flagged: boolean) => (
     module={moduleWith(flagged)}
     serverNow={new Date().toISOString()}
     onSave={onSave}
+    onLeaving={vi.fn()}
     onSubmit={vi.fn()}
     onAsk={vi.fn(async () => false)}
     onClockMoved={vi.fn(async () => undefined)}

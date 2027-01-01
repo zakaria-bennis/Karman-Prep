@@ -64,18 +64,21 @@ export const hasProgramGuarantee = (real: PortalData | null, plan: Plan) =>
     : plan !== "practice";
 
 /** Whether the Guarantee folder holds the advertisement (GuaranteeAds.tsx) and not a checklist: a
- *  Free student, or one on Pro from a school or a tutor, of their own, whom no guarantee covers. A school seat sees neither. */
+ *  Free student whom no guarantee covers. A student in a school's class (founder, 2026-12-30), or whose Pro comes
+ *  from an outside tutor (founder, 2026-12-31), is not sold one, and has no Guarantee folder. */
 export const sellsGuarantee = (real: PortalData | null) =>
   real !== null &&
   !real.claimPlan &&
   !real.guaranteeStays &&
   // a Pro plan waiting for its payment is not sold again: Plan and billing has the way to pay
   !real.proOverdue &&
+  !real.inSchool &&
+  !real.proFromTutor &&
   real.proGuarantee?.covered !== true &&
   (real.planId === "free" || real.planId === "practice");
 
-/** Whether the Guarantee folder shows: a student on the Cohort or Private, one the Pro guarantee covers (pro-guarantee/store.ts),
- *  and a student on Free, or on Pro from a school or a tutor, who is shown what a guarantee would do; on the design page, the
+/** Whether the Guarantee folder shows: a student on the Cohort or Private, one the Pro guarantee covers
+ *  (pro-guarantee/store.ts), and a student on Free, who is shown what a guarantee would do; on the design page, the
  *  Free and Pro menu. */
 export const hasGuarantee = (real: PortalData | null, plan: Plan) =>
   hasProgramGuarantee(real, plan) ||

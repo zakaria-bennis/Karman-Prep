@@ -1,6 +1,6 @@
 /*
- * The email the day before a 1:1 session, a class or a saved workshop: one email for all of tomorrow, in
- * the reader's own time zone. A 1:1's goes to the parents too, as its confirmation does. Pure: the
+ * The email the day before a session, a class or a saved workshop: one email for all of tomorrow, in the
+ * reader's own time zone. A session's and a class's go to the linked parents too. Pure: the
  * database and the email provider come in as `deps` (cron.ts has the real ones). Off unless
  * SESSION_REMINDERS is exactly "on".
  */
@@ -11,7 +11,7 @@ import { localMinutes } from "@/lib/parent/daily-email-schedule";
 import type { Mail } from "@/lib/mail/mail";
 
 export interface Coming {
-  /** "booking:<id>", "class:<id>" or "event:<id>": what the log knows it by. */
+  /** "booking:<id>", "own:<id>", "class:<id>" (a parent's ends in their child's id) or "event:<id>": what the log knows it by. */
   item: string;
   /** "1:1 session with Sam" */
   what: string;

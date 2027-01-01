@@ -6,7 +6,7 @@ import "server-only";
  * so an admin saw "First exam" and a predicted score for someone who had taken none.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { readAll } from "@/lib/db/read-all";
+import { readAllOf } from "@/lib/db/read-all";
 import type { ExamResult } from "@/lib/exams/result";
 import { OLDER_TEST, scoredExams, type ScoreRows, type ScoredExam } from "./predicted";
 
@@ -22,12 +22,13 @@ type Sitting = {
 
 /** The older full tests of these students, from any time: a prediction has no last date. */
 export const olderTests = (db: SupabaseClient, clerkIds: readonly string[]) =>
-  readAll<OlderTest>(
-    (from, to) =>
+  readAllOf<OlderTest>(
+    clerkIds,
+    (some, from, to, count) =>
       db
         .from("quiz_runs")
-        .select("student_id, kind, completed_at, predicted:result->predicted")
-        .in("student_id", [...clerkIds])
+        .select("student_id, kind, completed_at, predicted:result->predicted", count)
+        .in("student_id", some)
         .eq("kind", OLDER_TEST)
         .not("completed_at", "is", null)
         .order("id", { ascending: true })
@@ -46,11 +47,11 @@ export async function loadScoredExams(
   if (!clerkIds.length) return new Map();
   const [runs, sittings] = await Promise.all([
     olderTests(db, clerkIds),
-    readAll<Sitting>((from, to) =>
+    readAllOf<Sitting>(clerkIds, (some, from, to, count) =>
       db
         .from("exam_sittings")
-        .select("id, student_id, form, completed_at, result")
-        .in("student_id", [...clerkIds])
+        .select("id, student_id, form, completed_at, result", count)
+        .in("student_id", some)
         .not("completed_at", "is", null)
         .order("id", { ascending: true })
         .range(from, to)

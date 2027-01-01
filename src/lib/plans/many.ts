@@ -25,7 +25,7 @@ export async function getPlans(
     grants: async (id: string) => grants.filter((g) => g.userId === id),
     // read above for all of them; nothing here counts Free's questions
     everyGrant: undefined,
-    freeFrom: undefined,
+    freeStart: undefined,
     subscriptions: async (of: readonly string[]) =>
       subscriptions.filter((s) => of.includes(s.userId)),
   };

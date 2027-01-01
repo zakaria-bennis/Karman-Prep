@@ -96,6 +96,23 @@ export default async function PayForStudentPage({
     );
   }
 
+  if (student.school === null) throw new Error("The student's school could not be read");
+  // while their school's time runs, nothing is for sale (founder, 2026-12-31)
+  if (student.school)
+    return (
+      <JoinFrame title={`${name}’s school provides ${PRO_PLAN.name}`}>
+        <p className={frame.meta}>
+          No payment is required. For questions about this access, contact the school’s IT
+          department.
+        </p>
+        <div className={frame.actions}>
+          <Link className={kit.quiet} href="/dashboard/parent">
+            Open the parent portal
+          </Link>
+        </div>
+      </JoinFrame>
+    );
+
   if (!student.open)
     return (
       <JoinFrame title={`${name} already has a plan`}>

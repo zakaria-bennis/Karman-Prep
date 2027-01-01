@@ -110,18 +110,22 @@ export async function closedAmong(
 
   const classIds = [...new Set(students.flatMap(classesOf))];
   const classes = must(await db.from("cohorts").select("id, tutor_user_id").in("id", classIds));
-  for (const { other, student, tutor } of pairs) {
-    const at = refunds.get(clerkOf.get(student) ?? "");
-    const mine = seats.filter((m) => m.user_id === student);
-    if (at === undefined || (at !== "unread" && placedSince(mine, at))) continue;
-    if (
-      !mine.some((m) => classes?.some((c) => c.id === m.cohort_id && c.tutor_user_id === tutor)) &&
-      !(await wroteAsClassTutor(student, tutor))
-    )
-      continue;
-    if (at === "unread") unread.add(other);
-    else closed.set(other, student);
-  }
+  // each pair is decided on its own, all beside one another; kept in the order they were asked
+  const found = await Promise.all(
+    pairs.map(async ({ student, tutor }) => {
+      const at = refunds.get(clerkOf.get(student) ?? "");
+      const mine = seats.filter((m) => m.user_id === student);
+      if (at === undefined || (at !== "unread" && placedSince(mine, at))) return null;
+      const theirs =
+        mine.some((m) => classes?.some((c) => c.id === m.cohort_id && c.tutor_user_id === tutor)) ||
+        (await wroteAsClassTutor(student, tutor));
+      return theirs ? at : null;
+    })
+  );
+  pairs.forEach(({ other, student }, i) => {
+    if (found[i] === "unread") unread.add(other);
+    else if (found[i] !== null) closed.set(other, student);
+  });
   return { closed, unread };
 }
 

@@ -36,9 +36,20 @@ describe("the lines on Today", () => {
 });
 
 it("names a few and counts the rest, each once", () => {
-  expect(someOf(["Yuna", "Ruby", "Yuna", "Owen", "Finn", "Kofi"])).toBe(
+  const as = (...names: string[]) => names.map((name) => ({ id: name, name }));
+  // the same Yuna twice is one person
+  expect(someOf(as("Yuna", "Ruby", "Yuna", "Owen", "Finn", "Kofi"))).toBe(
     "Yuna, Ruby, Owen and 2 more"
   );
-  expect(someOf(["Yuna", "Ruby"])).toBe("Yuna and Ruby");
-  expect(someOf(["Yuna"])).toBe("Yuna");
+  expect(someOf(as("Yuna", "Ruby"))).toBe("Yuna and Ruby");
+  expect(someOf(as("Yuna"))).toBe("Yuna");
+  // forty students, ten first names: the line still adds up to forty
+  const forty = Array.from({ length: 40 }, (_, i) => ({ id: `s${i}`, name: `Name${i % 10}` }));
+  expect(someOf(forty)).toBe("Name0, Name1, Name2 and 37 more");
+  expect(
+    someOf([
+      { id: "a", name: "Leo" },
+      { id: "b", name: "Leo" },
+    ])
+  ).toBe("Leo and 1 more");
 });

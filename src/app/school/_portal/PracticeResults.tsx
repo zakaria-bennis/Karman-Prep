@@ -15,9 +15,16 @@ import s from "./school.module.css";
 /** How often the results are read again while the last answers come in. */
 const EVERY_MS = 10_000;
 
-/** Reads the page again, quietly, until the last answers are in (`left` ms), and once more then. */
-function useSettling(left: number) {
+/** Reads the page again, quietly, until the last answers are in (`left` ms), and once more then. Answers whether
+ *  they may still come: by this page's own clock, so a read that never arrives does not keep the class waiting. */
+function useSettling(left: number): boolean {
   const { refresh } = useRouter();
+  const [ended, setEnded] = useState(0);
+  useEffect(() => {
+    if (left <= 0) return;
+    const t = window.setTimeout(() => setEnded(left), left);
+    return () => window.clearTimeout(t);
+  }, [left]);
   const until = useRef(0);
   const on = left > 0;
   useEffect(() => {
@@ -48,6 +55,7 @@ function useSettling(left: number) {
       document.removeEventListener("visibilitychange", seen);
     };
   }, [on, refresh]);
+  return on && ended !== left;
 }
 
 export function PracticeResults({
@@ -59,6 +67,7 @@ export function PracticeResults({
   skillId,
   after,
   settles = 0,
+  going = 0,
 }: {
   classId: string;
   className: string;
@@ -70,8 +79,10 @@ export function PracticeResults({
   after: After | null;
   /** How long the last answers may still come in, in ms. */
   settles?: number;
+  /** How many were in the middle of it as it ended. */
+  going?: number;
 }) {
-  useSettling(settles);
+  const settling = useSettling(settles);
   const [order, setOrder] = useState<Order>("accuracy");
   const [view, setView] = useState<"questions" | "class">("questions");
   // the water moves once; seen, it stays where it ended
@@ -102,7 +113,7 @@ export function PracticeResults({
           classId={classId}
           practiceId={practiceId}
           skillId={skillId}
-          after={after}
+          after={{ ...after, finishing: after.finishing && settling }}
           seen={seen}
           onSeen={() => setSeen(true)}
         />
@@ -118,7 +129,13 @@ export function PracticeResults({
               />
             </>
           ) : (
-            <Empty title="Nobody answered a question" />
+            <Empty
+              title={
+                settling
+                  ? `${going} ${going === 1 ? "student is" : "students are"} still finishing`
+                  : "Nobody answered a question"
+              }
+            />
           )}
         </section>
       )}

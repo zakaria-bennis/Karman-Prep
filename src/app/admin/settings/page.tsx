@@ -5,6 +5,7 @@
 // the older question and chat tools.
 import type { Metadata } from "next";
 import { adb, rows } from "@/lib/admin/portal/db";
+import { GIVEN_UP, whoAndWhat, type GivenUp } from "@/lib/admin/portal/failed-emails";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { gradedReadyCount, gradedShown } from "@/lib/generator/switch";
 import { testerSwitchOn } from "@/lib/plans/tester";
@@ -12,7 +13,7 @@ import { loadJobs, type JobState } from "@/lib/observability/jobs";
 import { loadWaiting } from "@/lib/admin/portal/waiting";
 import { launchSetup } from "@/lib/admin/launch-setup";
 import { Chip, Empty, Figure, Figures, Fold, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
-import { AdminYou, GradedRelease, ViewAs } from "./SettingsControls";
+import { AdminYou, FailedEmails, GradedRelease, ViewAs } from "./SettingsControls";
 
 export const metadata: Metadata = { title: "Settings | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -32,6 +33,8 @@ const TOOLS: Array<[string, string, string]> = [
   ["/admin/questions/inspect", "Question inspector", "Audit findings, one question in depth"],
   ["/admin/questions/review", "Imported questions", "Questions waiting after an import"],
   ["/admin/questions/import", "Import", "Add questions from a file"],
+  ["/admin/jobs", "Uploaded files", "How far each uploaded file is"],
+  ["/admin/pdf-pipeline/jobs", "Import runs", "What each run found and kept"],
   ["/admin/curriculum", "Curriculum", "Lessons, videos and questions by node"],
 ];
 
@@ -63,10 +66,10 @@ export default async function SettingsPage() {
           .order("updated_at", { ascending: false })
           .limit(50)
       ),
-      rows<{ id: string; kind: string; last_error: string | null; given_up_at: string | null }>(
+      rows<GivenUp>(
         adb()
           .from("failed_emails")
-          .select("id, kind, last_error, given_up_at")
+          .select(GIVEN_UP)
           .not("given_up_at", "is", null)
           .is("succeeded_at", null)
           .order("given_up_at", { ascending: false })
@@ -222,21 +225,16 @@ export default async function SettingsPage() {
             tone={waiting.chatFlags ? "warn" : undefined}
           />
         </Figures>
-        {failedEmails.length + failedHooks.length > 0 && (
-          <Rows label="What failed">
-            {failedEmails.map((e) => (
-              <Row
-                key={e.id}
-                title={`Email: ${e.kind}`}
-                detail={e.last_error ?? undefined}
-                end={
-                  <>
-                    <Chip tone="bad">Failed</Chip>
-                    {when(e.given_up_at, now)}
-                  </>
-                }
-              />
-            ))}
+        <FailedEmails
+          emails={failedEmails.map((e) => ({
+            id: e.id,
+            title: whoAndWhat(e),
+            why: e.last_error,
+            at: when(e.given_up_at, now),
+          }))}
+        />
+        {failedHooks.length > 0 && (
+          <Rows label="Webhooks that failed">
             {failedHooks.map((h) => (
               <Row
                 key={h.id}

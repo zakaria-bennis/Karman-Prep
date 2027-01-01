@@ -1,9 +1,11 @@
 "use client";
 // A nudge: a short email from the teacher. One a day for each student (the database holds it to that),
-// so a student who had one says when instead of offering another.
+// so a student who had one says when instead of offering another. To everyone who has gone quiet, it asks first.
 import { useState } from "react";
+import { count } from "@/components/portal-kit/format";
 import { nudgeStudents } from "../actions";
 import { Problem, useAct } from "./act";
+import { Ask } from "./Ask";
 import { BTN, type BtnTone } from "./btn";
 
 export interface NudgeTo {
@@ -19,6 +21,7 @@ export function NudgeButton({
   label,
   hears,
   sent,
+  asks,
   tone = "quiet",
 }: NudgeTo & {
   /** Students of the teacher's other classes, nudged with the same press. */
@@ -29,6 +32,8 @@ export function NudgeButton({
   hears?: string;
   /** What it says instead when everyone had one already. */
   sent?: string;
+  /** Says how many it goes to, and waits for a yes. */
+  asks?: boolean;
   tone?: BtnTone;
 }) {
   const act = useAct();
@@ -40,29 +45,39 @@ export function NudgeButton({
         {sent}
       </button>
     );
+  const button = (press: () => void) => (
+    <button
+      type="button"
+      className={BTN[tone]}
+      data-now
+      disabled={done || !all.length}
+      aria-label={done ? undefined : hears}
+      aria-busy={act.pending || undefined}
+      onClick={press}
+    >
+      {done ? "Nudged" : label}
+    </button>
+  );
+  const send = () => nudgeStudents({ to: all, assignmentId: assignmentId ?? null });
+  if (asks) {
+    const n = all.reduce((sum, x) => sum + x.seatIds.length, 0);
+    return (
+      <Ask
+        title={`Nudge ${count(n)} ${n === 1 ? "student" : "students"}?`}
+        yes="Send the nudge"
+        no="Cancel"
+        danger={false}
+        act={send}
+        after={() => setDone(true)}
+        trigger={button}
+      >
+        Each one gets a short email from you.
+      </Ask>
+    );
+  }
   return (
     <>
-      <button
-        type="button"
-        className={BTN[tone]}
-        data-now
-        disabled={done || !all.length}
-        aria-label={done ? undefined : hears}
-        aria-busy={act.pending || undefined}
-        onClick={() =>
-          act.run(
-            async () => {
-              const got = await Promise.all(
-                all.map((x) => nudgeStudents({ ...x, assignmentId: assignmentId ?? null }))
-              );
-              return got.find((r) => !r.ok) ?? got[0];
-            },
-            (r) => setDone(r.ok)
-          )
-        }
-      >
-        {done ? "Nudged" : label}
-      </button>
+      {button(() => act.run(send, (r) => r.ok && setDone(true)))}
       <Problem of={act} />
     </>
   );

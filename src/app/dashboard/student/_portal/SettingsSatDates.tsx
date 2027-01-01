@@ -24,8 +24,8 @@ export function SatDates() {
   // how Pro follows the dates: the one move that is theirs, or how long it stays open and who can keep it going
   const [pro, setPro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // a second tap before the screen redraws still finds the first save under way
-  const inFlight = useRef(false);
+  /** The dates as last ticked, while a save is under way: a tick made meanwhile is saved right after it. */
+  const wanted = useRef<string[] | null>(null);
 
   useEffect(() => {
     if (!real) return;
@@ -47,28 +47,35 @@ export function SatDates() {
   const list = satChecklist(real ? real.satDates : designSatDates(), chosen);
 
   const tick = async (day: string) => {
-    if (inFlight.current || list.fixed.has(day)) return;
-    const was = chosen;
-    const next = list.ticked.has(day) ? was.filter((d) => d !== day) : [...was, day];
+    if (list.fixed.has(day)) return;
+    let was = chosen;
+    const now = wanted.current ?? chosen;
+    let next = now.includes(day) ? now.filter((d) => d !== day) : [...now, day];
     setSaid(null);
     setChosen(next);
     if (!real) return;
-    inFlight.current = true;
+    const saving = wanted.current !== null;
+    wanted.current = next;
+    if (saving) return;
     setBusy(true);
     try {
-      // a date on its own test day is kept by the server as it is; only dates ahead are sent
-      const dates = next.filter((d) => !list.fixed.has(d));
-      const r = await actionSaveSatDates({ dates }).catch(() => null);
-      if (!r?.ok) {
-        // the dates go back, so the list never shows a choice that was not saved
-        setChosen(was);
-        return setSaid({ tone: "problem", text: r?.error ?? "That didn't work. Try again." });
+      for (;;) {
+        // a date on its own test day is kept by the server as it is; only dates ahead are sent
+        const dates = next.filter((d) => !list.fixed.has(d));
+        const r = await actionSaveSatDates({ dates }).catch(() => null);
+        if (!r?.ok) {
+          // the dates go back, so the list never shows a choice that was not saved
+          setChosen(was);
+          return setSaid({ tone: "problem", text: r?.error ?? "That didn't work. Try again." });
+        }
+        was = r.chosen;
+        setPro(r.pro);
+        setSetting("testDate", r.next);
+        if (wanted.current === next) return setChosen(r.chosen);
+        next = wanted.current;
       }
-      setChosen(r.chosen);
-      setPro(r.pro);
-      setSetting("testDate", r.next);
     } finally {
-      inFlight.current = false;
+      wanted.current = null;
       setBusy(false);
     }
   };

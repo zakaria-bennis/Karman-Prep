@@ -9,6 +9,8 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { ACCESSORIES, Dressed, SLOTS, type Accessory, type Outfit, type Slot } from "./accessories";
+// the animals, here before any is drawn (drawnAnimal.tsx)
+import "./DressedAnimal";
 import { Face, type FaceKind } from "./characters";
 import { isUnlocked } from "./characterProgress";
 import lib from "./library.module.css";

@@ -81,6 +81,8 @@ export const parentChat: Reader = async (run) => {
         .from(table)
         .select(columns)
         .eq("author_role", author)
+        // a new status is no message, and shows on its own page
+        .neq("kind", "status")
         .is("read_at", null)
         .gte("created_at", run.since)
         .lte("created_at", ago(run.now, UNREAD_HOURS * HOUR))
@@ -96,17 +98,17 @@ export const parentChat: Reader = async (run) => {
     ),
     left<Line>("family_messages", "staff", "parent_user_id, student_user_id, created_at"),
   ]);
-  // about a student the parent is still connected to: one who was disconnected hears no more of it
-  const connected = await parentsOf(
+  const families = await parentsOf(
     run.db,
     [...fromTutor, ...fromSupport].map((m) => m.student_user_id)
   );
-  const theirs = (m: Line) =>
-    !!connected.get(m.student_user_id)?.some((p) => p.id === m.parent_user_id);
   const all = [
-    ...fromTutor.filter(theirs).map((m) => ({ ...m, by: m.author_user_id })),
-    ...fromSupport.filter(theirs).map((m) => ({ ...m, by: null })),
-  ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    ...fromTutor.map((m) => ({ ...m, by: m.author_user_id })),
+    ...fromSupport.map((m) => ({ ...m, by: null })),
+  ]
+    // one no longer connected can't open the chat
+    .filter((m) => families.get(m.student_user_id)?.some((p) => p.id === m.parent_user_id))
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const who = await people(
     run.db,
     all.flatMap((m) => [m.parent_user_id, m.by ?? m.parent_user_id])

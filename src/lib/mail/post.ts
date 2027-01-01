@@ -33,6 +33,8 @@ export interface Post {
   userId: string | null;
   to: string | null;
   mail: Mail;
+  /** Who a reply goes to, when that isn't Karman. */
+  replyTo?: string;
 }
 
 /** Sends one whose switch the caller has read. True when it went out now. One the provider refuses keeps its key
@@ -48,7 +50,15 @@ export async function post(p: Post): Promise<boolean> {
     canStop && process.env.CRON_SECRET
       ? stopLink(appUrl(), "updates", p.userId!, process.env.CRON_SECRET)
       : undefined;
-  return sendOnce({ id: p.id, key, userId: p.userId, to: p.to, mail: p.mail, stop });
+  return sendOnce({
+    id: p.id,
+    key,
+    userId: p.userId,
+    to: p.to,
+    mail: p.mail,
+    stop,
+    replyTo: p.replyTo,
+  });
 }
 
 /** For the moment something happens (a payment, a role): reads the switch, sends, and never throws. */

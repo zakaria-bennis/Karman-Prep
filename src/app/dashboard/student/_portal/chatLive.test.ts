@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chat, personOf, store } from "./chatStore";
+import { withLocal } from "./chatCopies";
 import { connectLive } from "./chatLive";
 
 const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
@@ -597,5 +598,66 @@ describe("what is written while a chat is open", () => {
     expect(store.get().threads.find((t) => t.id === "dm-user_ana")?.unread).toBe(1);
     expect(told).toEqual([]);
     end();
+  });
+});
+
+describe("a message whose answer was lost on the way back", () => {
+  it("is shown once, when the server turns out to have it", async () => {
+    vi.useFakeTimers();
+    const old = {
+      id: "11111111-1111-4111-8111-111111111111",
+      sender_id: "self-b",
+      content: "ok",
+      media_urls: [],
+      moderation_status: "approved",
+      rejection_message: null,
+      created_at: "2027-01-04T15:00:00Z",
+      parent_message_id: null,
+    };
+    const rows = [old];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/chat/me")
+          return reply({
+            selfUuid: "self-b",
+            classes: [],
+            tutor: { clerkId: "user_tutor_b", name: "Tutor B", here: true },
+          });
+        if (url === "/api/chat/dm/threads") return reply({ threads: [] });
+        if (url.startsWith("/api/chat/dm?")) return reply({ messages: rows });
+        if (url === "/api/chat/dm" && init?.method === "POST") {
+          // saved, and then the line drops. The device's clock is hours ahead of the server's
+          rows.push({ ...old, id: "22222222-2222-4222-8222-222222222222" });
+          throw new TypeError("Failed to fetch");
+        }
+        return reply({});
+      })
+    );
+    chat.account("user_b");
+    const stop = await connectLive();
+    chat.opened("tutor");
+    await vi.advanceTimersByTimeAsync(5100);
+    const msgs = () => store.get().threads.find((t) => t.id === "tutor")!.msgs;
+    expect(msgs().map((m) => m.text)).toEqual(["ok"]);
+    chat.send("tutor", { text: "ok" });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(msgs().map((m) => m.state)).toEqual(["sent", "blocked"]);
+    await vi.advanceTimersByTimeAsync(5100);
+    expect(msgs().map((m) => m.state)).toEqual(["sent", "sent"]);
+    if (typeof stop === "function") stop();
+  });
+
+  it("keeps one that never arrived", () => {
+    const here = {
+      id: "m9",
+      from: "me",
+      at: 1,
+      text: "hi",
+      reactions: {},
+      state: "blocked" as const,
+    };
+    const theirs = { id: "x", from: "them", at: 2, text: "hi", reactions: {} };
+    expect(withLocal([theirs], [here]).map((m) => m.id)).toEqual(["x", "m9"]);
   });
 });

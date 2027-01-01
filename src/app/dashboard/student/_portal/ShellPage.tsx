@@ -355,8 +355,8 @@ export const ShellPage = memo(function ShellPage({
           mounted && <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />}
         {page === "homework" && !welcome && !entering && mounted && (
           <Homework
-            // yesterday's ticks are not today's
-            key={real?.student.today}
+            // yesterday's ticks are not today's, nor is the last Challenge's, which has a day of its own
+            key={`${real?.student.today} ${real?.today.shared}`}
             examOpen={examOpen}
             tours={tours}
             onTrail={setTrail}

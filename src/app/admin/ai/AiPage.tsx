@@ -9,7 +9,7 @@ import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { Panel, Pill } from "@/components/portal-kit/kit";
 import type { AiPage as Data } from "@/lib/admin/portal/ai";
 import { AI_PARTS, canTry, WHO_WORDS, type AiPart, type Who } from "@/lib/ai/parts";
-import { Follows, OpenList, OpenRow, op, usePress } from "../_portal/opens";
+import { Follows, OpenList, OpenRow, op, useSwitches } from "../_portal/opens";
 import { BarChart, Empty, Figure, Figures, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
 import { switchAi } from "./actions";
 import AnswerBody from "./AnswerBody";
@@ -94,24 +94,20 @@ export default function AiPage({ data }: { data: Data }) {
 }
 
 function Parts({ data }: { data: Data }) {
-  const [who, setWho] = useState(data.switches);
-  const { problem, press } = usePress();
-  if (!who)
+  if (!data.switches)
     return (
       <Panel title="For students">
         <Say tone="problem">The switches didn&rsquo;t load, so they can&rsquo;t be changed.</Say>
       </Panel>
     );
-  const turn = (part: AiPart, next: Who) => {
-    const was = who[part];
-    const set = (v: Who) => setWho((all) => all && { ...all, [part]: v });
-    set(next);
-    void press(part, async () => {
-      const r = await switchAi({ part, who: next }).catch(() => null);
-      if (!r?.ok) set(was);
-      return r ?? { ok: false, error: "That did not go through. Try again." };
-    });
-  };
+  return <Switches start={data.switches} data={data} />;
+}
+
+/** Drawn only once the switches are there: what is on is kept from the first time it is drawn. */
+function Switches({ start, data }: { start: NonNullable<Data["switches"]>; data: Data }) {
+  const { at, problem, turn: put } = useSwitches<Who>(start);
+  const who = at as Record<AiPart, Who>;
+  const turn = (part: AiPart, next: Who) => put(part, next, () => switchAi({ part, who: next }));
   return (
     <Panel title="For students">
       {problem && <Say tone="problem">{problem}</Say>}

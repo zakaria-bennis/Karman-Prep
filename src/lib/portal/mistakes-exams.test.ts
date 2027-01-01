@@ -56,7 +56,8 @@ const sitting = (id: string, done: boolean, minute: number) => ({
 let tables: Record<string, Record<string, unknown>[]>;
 const read = async () =>
   (await readSittings(memorySupabase(tables).client as unknown as SupabaseClient, "student"))(
-    () => 0
+    () => 0,
+    "America/Chicago"
   );
 
 beforeEach(() => {

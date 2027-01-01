@@ -1,0 +1,169 @@
+/* The "Last used" badge (founder, 2026-12-31): inside the button, at its end, with a yellow light that runs round and
+   round the badge's edge. The light is the one on the plan's card after the level check (learn/exam/ending.module.css),
+   at its pace. Clerk draws the badge on Google and Microsoft in its own form; ours has the same look (.last-used). */
+@property --last-turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+.ks :is(.last-used, .cl-lastAuthenticationStrategyBadge) {
+  --light: #ffc454;
+  position: absolute;
+  inset: 50% 12px auto auto;
+  /* `transform`, not `translate`: Clerk lifts its own badge with it, and this takes its place */
+  transform: translateY(-50%);
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  box-shadow: none;
+  color: inherit;
+  opacity: 1;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  animation: last-turn 5s linear infinite;
+}
+/* two rings, one sharp and one soft, each a sweep of light masked down to the edge */
+.ks :is(.last-used, .cl-lastAuthenticationStrategyBadge)::before,
+.ks :is(.last-used, .cl-lastAuthenticationStrategyBadge)::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--last-turn),
+    transparent 0 52%,
+    color-mix(in srgb, var(--light) 25%, transparent) 66%,
+    var(--light) 88%,
+    #fff3cf 96%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.ks :is(.last-used, .cl-lastAuthenticationStrategyBadge)::after {
+  inset: -3px;
+  padding: 4px;
+  filter: blur(5px);
+  opacity: 0.95;
+}
+@keyframes last-turn {
+  to {
+    --last-turn: 360deg;
+  }
+}
+/* pale snow behind it by day: a deeper yellow, or the light is lost */
+.ks[data-mode="light"] :is(.last-used, .cl-lastAuthenticationStrategyBadge) {
+  --light: #e8901c;
+}
+
+/* the button that carries it: its words start at the left, so the badge has the other end */
+.ks
+  :is(.cb .cl-socialButtonsBlockButton, .cb .cb-email-pill, .ob-sso button):has(
+    :is(.last-used, .cl-lastAuthenticationStrategyBadge)
+  ) {
+  position: relative;
+  justify-content: flex-start;
+  padding-inline: 22px 12px;
+  overflow: visible;
+}
+.ks
+  .cb
+  .cl-socialButtonsBlockButton:has(:is(.last-used, .cl-lastAuthenticationStrategyBadge))
+  > span:not(.last-used, .cl-lastAuthenticationStrategyBadge) {
+  width: auto;
+  justify-content: flex-start;
+}
+@media (max-width: 399px) {
+  .ks
+    :is(.cb .cl-socialButtonsBlockButton, .cb .cb-email-pill, .ob-sso button):has(
+      :is(.last-used, .cl-lastAuthenticationStrategyBadge)
+    ) {
+    gap: 9px;
+    padding-inline: 15px 8px;
+  }
+  .ks
+    .cb
+    .cl-socialButtonsBlockButton:has(:is(.last-used, .cl-lastAuthenticationStrategyBadge))
+    > span {
+    gap: 9px;
+  }
+  .ks :is(.last-used, .cl-lastAuthenticationStrategyBadge) {
+    right: 9px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+}
+/* the smallest phones have no room beside the words: the badge goes under them */
+@media (max-width: 359px) {
+  .ks
+    :is(.cb .cl-socialButtonsBlockButton, .cb .cb-email-pill, .ob-sso button):has(
+      :is(.last-used, .cl-lastAuthenticationStrategyBadge)
+    ) {
+    justify-content: center;
+    padding-block: 14px 42px;
+  }
+  .ks
+    :is(.cb .cl-socialButtonsBlockButton, .cb .cb-email-pill, .ob-sso button)
+    :is(.last-used, .cl-lastAuthenticationStrategyBadge) {
+    inset: auto auto 10px 50%;
+    transform: translateX(-50%);
+  }
+}
+/* the account step's buttons stand in a card, so they are narrower: under the words on every phone */
+@media (max-width: 429px) {
+  .ks .ob-acct .ob-sso button:has(.last-used) {
+    justify-content: center;
+    padding-block: 14px 42px;
+  }
+  .ks .ob-acct .ob-sso button .last-used {
+    inset: auto auto 10px 50%;
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks :is(.last-used, .cl-lastAuthenticationStrategyBadge) {
+    animation: none;
+  }
+  /* the edge stays softly lit all the way round */
+  .ks :is(.last-used, .cl-lastAuthenticationStrategyBadge)::before,
+  .ks :is(.last-used, .cl-lastAuthenticationStrategyBadge)::after {
+    background: color-mix(in srgb, var(--light) 60%, transparent);
+  }
+}
+/* on the yellow button of the study plan's account step, where a yellow light alone would not show */
+.ks .ob-acct .btn:has(.last-used) {
+  justify-content: flex-start;
+  padding-inline: 26px 12px;
+}
+.ks .ob-acct .btn .last-used {
+  --light: #ffc454;
+  background: #3b2a18;
+  color: #fff4e2;
+}
+@media (max-width: 359px) {
+  .ks .ob-acct .btn:has(.last-used) {
+    justify-content: center;
+    padding-block: 14px 42px;
+  }
+  .ks .ob-acct .btn .last-used {
+    inset: auto auto 10px 50%;
+    transform: translateX(-50%);
+  }
+}

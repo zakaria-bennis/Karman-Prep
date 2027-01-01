@@ -325,6 +325,18 @@ export const missedSession = (p: {
   ],
 });
 
+/** A class they weren't in. */
+export const missedClass = (p: Parameters<typeof missedSession>[0]): Mail => ({
+  subject: `You missed ${p.today ? "today's class" : `${p.day.split(",")[0]}'s class`}`,
+  peek: `Ask ${p.tutor} what you missed.`,
+  picture: "river-night",
+  title: named(p.first, "we missed you in class"),
+  body: [
+    `Your class with ${p.tutor} was on ${p.day}. If something came up, tell ${p.tutor}, and ask what you missed.`,
+    { button: `Message ${p.tutor}`, href: p.url },
+  ],
+});
+
 export const firstClass = (p: {
   first: string | null;
   tutor: string;

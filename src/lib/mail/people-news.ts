@@ -63,7 +63,13 @@ export const requestDeclined = (p: { student: string | null; url: string }): Mai
 });
 
 /** An outside tutor or a school took them off its list, and they have no plan of their own. */
-export const seatEnded = (p: { by: string; school: boolean; url: string }): Mail => ({
+export const seatEnded = (p: {
+  by: string;
+  school: boolean;
+  /** The school closed the class: nobody was taken off by mistake. */
+  closed?: boolean;
+  url: string;
+}): Mail => ({
   subject: `${p.by} has removed you from ${p.school ? "their class" : "their student list"}`,
   peek: "Your Pro membership has ended. All your progress is saved.",
   picture: "river-night",
@@ -71,11 +77,15 @@ export const seatEnded = (p: { by: string; school: boolean; url: string }): Mail
   body: [
     // the founder's own sentences (2026-12-31)
     `${p.by} has removed you from ${p.school ? "their class" : "their student list"}. As a result, you have lost access to your Pro membership. All your progress is still saved under the same account.`,
-    `You're on ${FREE_PLAN.name} now: ${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test.`,
-    `If this was a mistake, ask ${p.school ? "your teacher for the class code" : `${p.by} for their code`} and join again. Your Pro membership comes back with it.`,
+    `Your account is now on the ${FREE_PLAN.name} plan, with ${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test.`,
+    p.closed
+      ? "For questions about your access, contact your school's IT department."
+      : p.school
+        ? "If you believe this is a mistake, contact your school's IT department."
+        : `If you believe this is a mistake, ask ${p.by} for a new code and join again. Your Pro membership is then restored.`,
     { button: "Open Karman", href: p.url },
   ],
-  foot: ASK,
+  foot: p.school ? undefined : ASK,
 });
 
 export const chatPaused = (p: { student: string; url: string }): Mail => ({

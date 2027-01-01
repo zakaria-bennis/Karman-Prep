@@ -11,7 +11,7 @@ vi.mock("./links", () => ({ zoomOpenTo: () => true }));
 vi.mock("./zoom-links", () => ({ personalZoomLinks: async () => new Map() }));
 vi.mock("./zoom", () => ({ moveZoomMeeting: h.zoom, zoomMeeting: h.made }));
 
-import { moveClash, moveOwnSessions } from "./own-session-move";
+import { cancelOwnSessions, moveClash, moveOwnSessions } from "./own-session-move";
 import { addOwnSessions, type OwnSession } from "./own-sessions";
 
 const tutor = { userId: "u-priya", zone: "UTC" };
@@ -24,6 +24,7 @@ const row = (id: string, starts_at: string, more = {}) => ({
   minutes: 60,
   join_url: null as string | null,
   canceled_at: null as string | null,
+  status_sent_at: null as string | null,
   ...more,
 });
 const of = (id: string, start: string) =>
@@ -59,6 +60,40 @@ beforeEach(() => {
   h.zoom.mockResolvedValue(true);
 });
 
+describe("canceling", () => {
+  const weeks = () => [
+    row("before", at(5)),
+    row("a", at(12)),
+    row("b", at(19)),
+    row("sent", at(26), { status_sent_at: at(26, 20) }),
+    row("other day", at(20)),
+    row("longer", at(26), { minutes: 90 }),
+    row("mia", at(26), { student_user_id: "u-mia" }),
+  ];
+
+  it("takes off one alone, or it and the same session in the weeks after, at one moment", async () => {
+    const all = weeks();
+    has(all);
+    expect(await cancelOwnSessions(tutor, of("a", at(12)), false, 1)).toEqual(["a"]);
+    has(all.map((r) => ({ ...r, canceled_at: null })));
+    expect(await cancelOwnSessions(tutor, of("a", at(12)), true, 2)).toEqual(["a", "b"]);
+  });
+
+  it("answers none when it is not this tutor's", async () => {
+    has(weeks());
+    const theirs = { ...tutor, userId: "u-omar" };
+    expect(await cancelOwnSessions(theirs, of("a", at(12)), true, 2)).toBe("changed");
+  });
+
+  it("cancels nothing when they are not as many as the tutor was shown", async () => {
+    const all = weeks();
+    has(all);
+    expect(await cancelOwnSessions(tutor, of("a", at(12)), true, 3)).toBe("changed");
+    const { data } = await (h.client as SupabaseClient).from("tutor_own_sessions").select("*");
+    expect(data!.every((r) => r.canceled_at === null)).toBe(true);
+  });
+});
+
 describe("moving", () => {
   const LINK = "https://zoom.us/j/12345678901?pwd=x";
 
@@ -73,10 +108,12 @@ describe("moving", () => {
       row("other tutor", at(12), { tutor_user_id: "u-sam" }),
     ]);
     expect(await moveOwnSessions(tutor, of("b", at(12)), at(13), false)).toMatchObject({
-      moved: 1,
+      ids: ["b"],
     });
     expect(asked.mock.calls[0][0]).toMatchObject({ p_ids: ["b"], p_to: [at(13)] });
-    expect(await moveOwnSessions(tutor, of("b", at(12)), at(13), true)).toMatchObject({ moved: 2 });
+    expect(await moveOwnSessions(tutor, of("b", at(12)), at(13), true)).toMatchObject({
+      ids: ["b", "c"],
+    });
     expect(asked.mock.calls[1][0]).toMatchObject({
       p_tutor: "u-priya",
       p_student: "u-leo",
@@ -93,13 +130,13 @@ describe("moving", () => {
     expect(h.zoom).not.toHaveBeenCalled();
     answer = { done: "moved" };
     expect(await moveOwnSessions(tutor, of("a", at(5)), at(6), false)).toEqual({
-      moved: 1,
+      ids: ["a"],
       zoomLate: false,
     });
     expect(h.zoom).toHaveBeenCalledWith("u-priya", LINK, { start: at(6), minutes: 60 });
     h.zoom.mockRejectedValue(new Error("down"));
     expect(await moveOwnSessions(tutor, of("a", at(5)), at(6), false)).toEqual({
-      moved: 1,
+      ids: ["a"],
       zoomLate: true,
     });
   });

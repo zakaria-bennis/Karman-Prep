@@ -19,6 +19,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { forgetSavedCalculator } from "@/lib/quiz/saved-calculator";
 import lib from "./library.module.css";
+import { usePastQuestions } from "./pastQuestions";
 import { useMistakeMore } from "./MistakeLogMore";
 import { SavedCalculator } from "./MistakeLogCalculator";
 import { dailyLocked } from "./nextTask";
@@ -29,13 +30,15 @@ import {
   SPANS,
   fits,
   fromReal,
+  markKey,
   missedTwice,
   missesOf,
+  onceEach,
   putRight,
   sifted,
   sittingsOf,
   toFix,
-  type Asked,
+  type Listed,
   type RealSitting,
   type Session,
   type Span,
@@ -195,14 +198,14 @@ function MistakeLog({
       ),
     [sessions, sift]
   );
-  const markOf = (q: Asked): Marked => marks[q.id] ?? q;
+  const markOf = (q: Listed): Marked => marks[markKey(q)] ?? q;
   /** What the list holds, however old. */
   const questions = useMemo(() => {
     const all =
       what === "Sessions"
         ? []
         : what === "Bookmarks"
-          ? everything.filter((q) => (marks[q.id] ?? q).bookmarked)
+          ? onceEach(everything.filter((q) => (marks[markKey(q)] ?? q).bookmarked))
           : misses.filter((q) =>
               what === "Fixed"
                 ? q.fixed
@@ -228,6 +231,14 @@ function MistakeLog({
   const more = useMistakeMore(question);
   // the list a question was opened from: the questions before and after it are its neighbors there
   const around = what === "Sessions" ? (session ? within(session, shown) : []) : listed;
+  // the words of what is on the screen, and of the questions beside the open one, are here before they are pressed
+  const near = question ? around.findIndex((q) => q.id === question.id) : 0;
+  const past = usePastQuestions(
+    what === "Sessions" || question
+      ? around.slice(Math.max(0, near - 5), near + 20)
+      : listed.slice(0, many),
+    question
+  );
   const place = question ? around.findIndex((q) => q.id === question.id) : -1;
   const step = (by: number) =>
     place >= 0 && around[place + by]
@@ -393,7 +404,8 @@ function MistakeLog({
             }}
             dailyLocked={!!portal && dailyLocked(portal)}
             onDaily={
-              portal?.today.dailyDone
+              // one in a school's class has nothing to press here once the free questions are used
+              portal?.today.dailyDone || (portal?.inSchool && dailyLocked(portal))
                 ? undefined
                 : (from) =>
                     portal && dailyLocked(portal)
@@ -413,6 +425,7 @@ function MistakeLog({
                       sifted={sifted(sift)}
                       next={longer(span, holds)}
                       last={sessions[0]}
+                      older={before !== null}
                       onSpan={(next) => change({ ...filter, span: next })}
                       onEverything={() => change({ ...filter, sift: NO_SIFT })}
                       onLast={() => {
@@ -433,6 +446,9 @@ function MistakeLog({
                       asked={listed.slice(0, many)}
                       at={begunAt}
                       current={rail ? question?.id : undefined}
+                      whole={past.whole}
+                      failed={past.failed}
+                      onRetry={past.retry}
                       sent={(q) => flags && markOf(q).flagged}
                       onOpen={(q) => pick(() => setOpenQuestion(q.id))}
                     />
@@ -468,6 +484,8 @@ function MistakeLog({
                 <QuestionView
                   student={student}
                   q={question}
+                  whole={past.whole(question)}
+                  onRetry={past.failed(question) ? () => past.retry(question) : undefined}
                   marked={markOf(question)}
                   flags={flags}
                   named={!rail}
@@ -477,12 +495,13 @@ function MistakeLog({
                     // a bookmark taken off takes its kept calculator with it
                     if (!next.bookmarked && question.questionId)
                       forgetSavedCalculator(question.questionId);
-                    const was = marks[question.id] ?? question;
-                    setMarks((m) => ({ ...m, [question.id]: next }));
+                    const key = markKey(question);
+                    const was = marks[key] ?? question;
+                    setMarks((m) => ({ ...m, [key]: next }));
                     // not saved: the mark goes back to what it was, and the page says so
                     void saveMark(question, was, next).then((kept) => {
                       if (kept) return;
-                      setMarks((m) => ({ ...m, [question.id]: was }));
+                      setMarks((m) => ({ ...m, [key]: was }));
                       say(NOT_SAVED);
                     });
                   }}

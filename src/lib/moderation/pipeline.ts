@@ -52,6 +52,7 @@
 // review).
 // ============================================================
 
+import { UNCHECKED } from "./unchecked";
 import { scanForBlocked } from "./blocklist";
 import { callKarmanClassifier, type KarmanClassifierResult } from "./karman-classifier";
 import { DANGER_STOPPED, soundsInDanger } from "./danger";
@@ -73,8 +74,7 @@ const INTEGRITY_REJECTION_MESSAGE =
 
 /** Layer 2 errored out — fail-closed. The student should try again
  *  in a few seconds; transient OpenAI hiccups are short-lived. */
-const AI_UNAVAILABLE_MESSAGE =
-  "We're having a momentary issue checking your message. Please try again in a few seconds.";
+const AI_UNAVAILABLE_MESSAGE = UNCHECKED;
 
 /** For a 14-18 school audience: any OpenAI flag at or above this
  *  category-score threshold rejects, even if the category isn't on

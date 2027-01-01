@@ -1,9 +1,7 @@
 // The newest of the ten pictures (WayArt.tsx, founder's round of 2026-12-28): the time trial, a video lesson, help
 // after hours and the parent portal. Same ink, cream and one accent as the others; how they move is in ways-more.css.
+import { WATCH } from "./fire";
 import { at, type ArtWords } from "./WayArt";
-
-/** Where the stopwatch stands in its picture: the fire is lit round the same circle (WayFire.tsx). */
-export const WATCH = { x: 100, y: 138, r: 58 };
 
 /** The three rounds: how wide the row of the same questions is in each. Drawn to be seen at once, so it narrows more
  *  than the rounds themselves do, and no number is given. */

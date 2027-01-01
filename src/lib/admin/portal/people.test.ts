@@ -1,0 +1,172 @@
+// One person's page says what the Money page says about them, and the plan they really have. Made-up people.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const t = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]> }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", async () => {
+  const { memorySupabase } = await import("@/test/memory-supabase");
+  return { createAdminClient: () => memorySupabase(t.tables).client };
+});
+vi.mock("@/lib/portal/exam-scores", () => ({ loadScoredExams: async () => new Map() }));
+
+import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
+import { ledger } from "@/lib/admin/money/ledger";
+import { loadRevenueInput } from "@/lib/admin/money/load";
+import { listPeople, loadPerson } from "./people";
+
+const NOW = Date.parse("2026-12-31T18:00:00Z");
+const MAYA = "00000000-0000-4000-8000-000000000001";
+const sub = (over: Record<string, unknown> = {}) => ({
+  id: "s1",
+  user_id: "user_maya",
+  plan_id: "pro",
+  billing_term: "month",
+  status: "active",
+  created_at: "2026-03-01T00:00:00Z",
+  canceled_at: null,
+  trial_end: null,
+  ...over,
+});
+const grant = (over: Record<string, unknown> = {}) => ({
+  id: "g1",
+  user_id: "user_maya",
+  plan_id: "cohort",
+  source: "purchase",
+  source_ref: "cs_1",
+  sponsor_user_id: null,
+  created_at: "2026-12-29T00:00:00Z",
+  starts_at: "2026-12-29T00:00:00Z",
+  expires_at: null,
+  revoked_at: null,
+  ...over,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  t.tables = {
+    users: [
+      {
+        id: MAYA,
+        clerk_id: "user_maya",
+        role: "student",
+        email: "maya@example.invalid",
+        first_name: "Maya",
+        created_at: "2026-01-01T00:00:00Z",
+      },
+    ],
+  };
+  return () => vi.useRealTimers();
+});
+/** What the Money page's ledger holds, and what her page holds. */
+const both = async () => {
+  const input = await loadRevenueInput(NOW);
+  const amounts = (list: { amount: number; at: number }[]) =>
+    list.map((c) => [c.at, c.amount]).sort();
+  return {
+    money: amounts(ledger(input.subs, input.purchases, NOW)),
+    hers: amounts((await loadPerson(MAYA))!.charges),
+  };
+};
+
+describe("her payments", () => {
+  it("stop when the plan was canceled", async () => {
+    t.tables.subscriptions = [sub({ status: "canceled", canceled_at: "2026-05-01T00:00:00Z" })];
+    const { money, hers } = await both();
+    expect(hers).toHaveLength(2);
+    expect(hers).toEqual(money);
+  });
+  it("are none for free days that ended unpaid", async () => {
+    t.tables.subscriptions = [
+      sub({
+        status: "canceled",
+        trial_end: "2026-03-08T00:00:00Z",
+        canceled_at: "2026-03-08T00:00:01Z",
+      }),
+    ];
+    const { money, hers } = await both();
+    expect(hers).toEqual([]);
+    expect(hers).toEqual(money);
+  });
+  it("are the deposit for a Cohort seat on payments", async () => {
+    t.tables.plan_grants = [grant()];
+    t.tables.seat_reservations = [
+      {
+        id: "r1",
+        stripe_checkout_session_id: "cs_1",
+        program_id: NEXT_PROGRAMS[0].id,
+        payment_option: "installments",
+        paid_at: "2026-12-28T12:00:00Z",
+      },
+    ];
+    const { money, hers } = await both();
+    expect(hers.map(([, amount]) => amount)).toEqual([MARCH_PROGRAM.depositAmount]);
+    expect(hers).toEqual(money);
+    // a seat with no checkout is named by its reservation
+    t.tables.plan_grants = [grant({ source_ref: "reservation:r1" })];
+    expect((await both()).hers).toEqual(hers);
+  });
+  it("keep a refunded sale at what came back", async () => {
+    t.tables.plan_grants = [
+      grant({ plan_id: "private-20", revoked_at: "2026-12-30T00:01:00Z", source_ref: "cs_2" }),
+    ];
+    t.tables.refunds = [
+      {
+        id: "f1",
+        user_id: MAYA,
+        amount_cents: 200000,
+        issued_at: "2026-12-30T00:00:00Z",
+        reason: null,
+      },
+    ];
+    expect((await both()).hers.map(([, amount]) => amount)).toEqual([2000]);
+  });
+});
+
+describe("the plan of a student on a tutor's code", () => {
+  const tutorPlan = (over: Record<string, unknown> = {}) =>
+    sub({
+      id: "s2",
+      user_id: "user_tutor",
+      plan_id: "tutor-affiliate",
+      created_at: "2026-12-01T00:00:00Z",
+      current_period_end: "2027-01-01T00:00:00Z",
+      ...over,
+    });
+  beforeEach(() => {
+    t.tables.plan_grants = [
+      grant({
+        plan_id: "practice",
+        source: "tutor-affiliate",
+        source_ref: "code",
+        sponsor_user_id: "user_tutor",
+      }),
+    ];
+  });
+  it("is the one the list shows, while the tutor's plan runs", async () => {
+    t.tables.subscriptions = [tutorPlan()];
+    expect((await loadPerson(MAYA))!.plan.planId).toBe("practice");
+    expect((await listPeople({})).people[0].planId).toBe("practice");
+  });
+  it("is Free once it does not", async () => {
+    t.tables.subscriptions = [
+      tutorPlan({ status: "canceled", current_period_end: "2026-12-10T00:00:00Z" }),
+    ];
+    expect((await loadPerson(MAYA))!.plan.planId).toBe("free");
+  });
+});
+
+it("the list holds everyone past a thousand, with their plans", async () => {
+  const many = Array.from({ length: 1500 }, (_, i) => String(i).padStart(5, "0"));
+  t.tables.users = many.map((n) => ({
+    id: `u${n}`,
+    clerk_id: `user_${n}`,
+    role: "student",
+    email: `${n}@example.invalid`,
+    first_name: n,
+    created_at: "2026-01-01T00:00:00Z",
+  }));
+  t.tables.subscriptions = many.map((n) => sub({ id: `s${n}`, user_id: `user_${n}` }));
+  const { people, counts } = await listPeople({ plan: "pro" });
+  expect(counts.student).toBe(1500);
+  expect(people).toHaveLength(1500);
+});

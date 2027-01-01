@@ -7,7 +7,7 @@ import "server-only";
  * that.
  */
 import { centralDay } from "@/lib/dates/test-day";
-import { SCHOOL_CALL_SOURCE, nextSchoolDay } from "@/lib/marketing/school-call";
+import { SCHOOL_CALL_SOURCE, nextSchoolDay, requestSettled } from "@/lib/marketing/school-call";
 import { adminReports } from "@/lib/score-reports/store";
 import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { listFamilies } from "@/lib/parent/messages";
@@ -66,8 +66,8 @@ async function calls(now: number): Promise<Need[]> {
     const d = l.details ?? {};
     const base = { email: l.email, phone: text(d.phone), at: l.updated_at };
     if (l.source === SCHOOL_CALL_SOURCE) {
-      // a school made from the request settles it (Schools)
-      if (d.schoolId) return [];
+      // a school made from the request, or "Not going ahead", settles it (Schools)
+      if (requestSettled(d)) return [];
       return [
         {
           ...base,
@@ -223,6 +223,7 @@ async function scholarship(): Promise<Need[]> {
         ["Check", c.check_verdict ? VERDICT[c.check_verdict] : "Not run"],
       ]),
       report: `/admin/scholarship/${c.id}/report`,
+      sha: c.report_sha256,
       page: `/admin/scholarship/${c.id}`,
       needsNote: c.check_verdict !== "pass",
     }));

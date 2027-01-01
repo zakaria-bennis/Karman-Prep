@@ -33,7 +33,10 @@ export function preloadTabs() {
       () => import("./Progress"),
       () => import("./Rewards"),
       () => import("./SkillPage"),
-      () => import("./trial/TrialOffer"),
+      () =>
+        import("./trial/TrialOffer")
+          .then(() => import("@/components/plans/plan-fonts"))
+          .then((m) => m.fetchPlanFonts()),
     ])
       load().catch(() => {});
     preloadPlay();

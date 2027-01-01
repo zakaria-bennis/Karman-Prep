@@ -18,6 +18,8 @@ import {
 } from "@/lib/admin/plans";
 import { purchaseCharges, subscriptionCharges, type Charge } from "@/lib/admin/money/ledger";
 import { lateBuyers } from "@/lib/guarantee/late-buyers";
+import { salesOf, type GrantRow, type RefundRow, type SeatRow } from "@/lib/admin/money/load";
+import { readAll } from "@/lib/db/read-all";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { examDays, predictionOf, type ScoredExam } from "@/lib/portal/predicted";
@@ -115,14 +117,15 @@ export async function listPeople(opts: {
 }): Promise<{ people: PersonRow[]; counts: Record<string, number> }> {
   const now = new Date();
   const [users, subs, grants] = await Promise.all([
-    rows<U>(
+    readAll<U>((f, t) =>
       adb()
         .from("users")
         .select("id, clerk_id, role, email, first_name, last_name, created_at")
         .not(...NOT_ERASED)
         .order("created_at", { ascending: false })
-        .limit(5000)
-    ),
+        .order("id")
+        .range(f, t)
+    ).catch(() => [] as U[]),
     loadSubscriptions(),
     loadGrants(),
   ]);
@@ -229,6 +232,35 @@ function stripeIds(
   };
 }
 
+/** The paid reservations behind a person's Cohort seats: they say how each was paid. */
+async function seatsFor(grants: readonly GrantRow[]): Promise<SeatRow[]> {
+  const refs = grants.flatMap((g) =>
+    g.source === "purchase" && g.plan_id === "cohort" && g.source_ref ? [g.source_ref] : []
+  );
+  const front = "reservation:";
+  const read = (column: string, keys: string[]) =>
+    keys.length
+      ? rows<SeatRow>(
+          adb()
+            .from("seat_reservations")
+            .select("id, stripe_checkout_session_id, program_id, payment_option, paid_at")
+            .not("paid_at", "is", null)
+            .in(column, keys)
+        )
+      : Promise.resolve([]);
+  const [byId, byCheckout] = await Promise.all([
+    read(
+      "id",
+      refs.filter((r) => r.startsWith(front)).map((r) => r.slice(front.length))
+    ),
+    read(
+      "stripe_checkout_session_id",
+      refs.filter((r) => !r.startsWith(front))
+    ),
+  ]);
+  return [...byId, ...byCheckout];
+}
+
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 /** One person, everything the founder needs on one page; null when there is no such person. */
@@ -258,8 +290,8 @@ export async function loadPerson(id: string): Promise<Person | null> {
   ] = await Promise.all([
     rows<Row>(db.from("subscriptions").select("*").eq("user_id", clerkId)),
     rows<Row>(db.from("plan_grants").select("*").in("user_id", [clerkId, id])),
-    rows<{ amount_cents: number; issued_at: string; reason: string | null }>(
-      db.from("refunds").select("amount_cents, issued_at, reason").eq("user_id", id)
+    rows<RefundRow>(
+      db.from("refunds").select("user_id, amount_cents, issued_at, reason").eq("user_id", id)
     ),
     rows<{
       hours: number;
@@ -338,9 +370,20 @@ export async function loadPerson(id: string): Promise<Person | null> {
 
   const subscriptions = subRows.map(mapSubscription);
   const grants = grantRows.map(mapGrant);
-  const plan = effectivePlan(subscriptions, grants, new Date(now));
+  // Pro from a tutor's code stands while the tutor's own plan does
+  const sponsorIds = grants.flatMap((g) => (g.sponsorUserId ? [g.sponsorUserId] : []));
+  const [sponsors, seats] = await Promise.all([
+    loadSubscriptions([...new Set(sponsorIds)]),
+    seatsFor(grantRows as unknown as GrantRow[]),
+  ]);
+  const plan = effectivePlan(
+    subscriptions,
+    grants,
+    new Date(now),
+    activeAffiliateSponsors(sponsors.rows, new Date(now))
+  );
   const charges = [
-    ...subscriptions.flatMap((s) =>
+    ...subscriptions.flatMap((s, i) =>
       subscriptionCharges(
         {
           userId: clerkId,
@@ -348,25 +391,16 @@ export async function loadPerson(id: string): Promise<Person | null> {
           term: s.billingTerm ?? "month",
           status: s.status,
           createdAt: s.createdAt ?? "",
-          canceledAt: null,
+          canceledAt: (subRows[i].canceled_at as string | null) ?? null,
+          trialEnd: s.trialEnd,
         },
         now
       )
     ),
-    ...grants
-      .filter((g) => g.source === "purchase" && g.planId)
-      .flatMap((g) =>
-        purchaseCharges(
-          {
-            userId: clerkId,
-            planId: g.planId!,
-            createdAt: g.startsAt,
-            expiresAt: g.expiresAt,
-            payment: null,
-          },
-          now
-        )
-      ),
+    // as the Money page counts them: a deposit and its payments, and a sale taken back
+    ...salesOf(grantRows as unknown as GrantRow[], seats, refunds, () => id).flatMap((p) =>
+      purchaseCharges(p, now)
+    ),
   ].sort((a, b) => b.at - a.at);
 
   // the full-length exams, as the student's own Progress counts them; the level check is not one
@@ -488,6 +522,7 @@ export async function tutorChoices(): Promise<
       .from("users")
       .select("id, first_name, last_name, email, cal_connected_at, cal_event_type_id")
       .eq("role", "tutor")
+      .not(...NOT_ERASED)
       .limit(500)
   );
   return list

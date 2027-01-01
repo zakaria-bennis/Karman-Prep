@@ -11,6 +11,7 @@ import { momentAt, sessionAt } from "@/lib/mail/session-at";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { appUrl } from "@/lib/reserve/notify";
 import { createAdminClient } from "@/lib/supabase/server";
+import { movedKey } from "./own-session-words";
 
 export interface Told {
   student: boolean;
@@ -25,15 +26,16 @@ const TOLD_A_DAY = 80;
 export async function tellMoved(m: {
   tutor: { userId: string; zone: string; email: string | null };
   studentUserId: string;
-  sessionId: string;
+  /** The session, and then the weeks after it that moved too. */
+  sessionIds: string[];
   from: string;
   to: string;
   minutes: number;
-  /** How many moved: this one, and the weeks after it. */
-  moved: number;
   joinUrl: string | null;
 }): Promise<Told> {
   const none: Told = { student: false, parents: "failed" };
+  // each press is news of its own: the same move, back and made again, is told again
+  const press = crypto.randomUUID();
   try {
     const db = createAdminClient() as unknown as SupabaseClient;
     const [people, saved] = await Promise.all([
@@ -56,7 +58,7 @@ export async function tellMoved(m: {
     const words = {
       student: people.student.first_name || fullName(people.student),
       tutor: fullName(people.tutor),
-      later: m.moved - 1,
+      later: m.sessionIds.length - 1,
       joinUrl: m.joinUrl,
       // these students have no Schedule: Today names the session
       url: `${appUrl()}/dashboard/student`,
@@ -75,7 +77,7 @@ export async function tellMoved(m: {
       };
       return sendMail(to, ownMoved({ ...words, ...when, to: who }), {
         replyTo: m.tutor.email ?? undefined,
-        once: `own-moved:${m.sessionId}:${m.from}:${m.to}:${to}`,
+        once: `own-moved:${press}:${to}`,
       }).catch((e: unknown) => {
         console.error("[tutor] a family was not told of a move:", (e as Error)?.message ?? e);
         return false;
@@ -85,6 +87,18 @@ export async function tellMoved(m: {
       student ? send(student, "student") : false,
       ...parents.map((p) => send(p, "parent")),
     ]);
+    if (mine || theirs.some(Boolean)) {
+      const { error } = await db.from("mail_log").upsert(
+        m.sessionIds.map((id) => ({
+          key: movedKey(id),
+          mail: "own-moved",
+          user_id: m.studentUserId,
+          status: "sent",
+        })),
+        { onConflict: "key", ignoreDuplicates: true }
+      );
+      if (error) console.error("[tutor] a told move was not kept:", error.message);
+    }
     return {
       student: mine,
       parents: !theirs.length ? "none" : theirs.every(Boolean) ? "sent" : "failed",

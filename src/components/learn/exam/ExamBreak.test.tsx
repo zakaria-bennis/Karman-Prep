@@ -65,3 +65,21 @@ it("the first drawing shows the same time on a server and a device whose clocks 
   expect(renderToString(page)).toBe(there);
   expect(there).toContain("10:00");
 });
+
+it("on a dropped connection Math is asked for again until it comes", async () => {
+  const onOver = vi.fn();
+  render(
+    <ExamBreak
+      endsAt={iso(NOW + 1_000)}
+      serverNow={iso(NOW)}
+      busy={false}
+      onResume={() => undefined}
+      onOver={onOver}
+      onClockMoved={async () => undefined}
+    />
+  );
+  await wait(1_250);
+  expect(onOver).toHaveBeenCalledTimes(1);
+  await wait(10_500);
+  expect(onOver).toHaveBeenCalledTimes(3);
+});

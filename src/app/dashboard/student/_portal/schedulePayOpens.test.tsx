@@ -9,7 +9,10 @@ vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn() }));
 vi.mock("@/app/dashboard/calendar-feed-actions", () => ({}));
 vi.mock("@stripe/stripe-js/pure", () => ({ loadStripe: m.loadStripe }));
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isLoaded: true, userId: "user_1" }) }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 vi.mock("gsap", () => ({ default: { to: vi.fn(), fromTo: vi.fn(), from: vi.fn(), set: vi.fn() } }));
 vi.mock("./HomeworkBuddy", () => ({ Buddy: () => null }));
 vi.mock("./homeworkMotion", async (load) => ({ ...(await load<object>()), calm: () => true }));

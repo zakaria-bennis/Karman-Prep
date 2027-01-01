@@ -86,17 +86,18 @@ export function restoreDay(raw: string | null, day: string): WordlineDay {
   }
 }
 
-export function loadDay(day: string): WordlineDay {
+/** `name`: where this student's game is kept (_portal/browserKeys.ts). */
+export function loadDay(day: string, name: (key: string) => string = String): WordlineDay {
   try {
-    return restoreDay(localStorage.getItem(KEY), day);
+    return restoreDay(localStorage.getItem(name(KEY)), day);
   } catch {
     return restoreDay(null, day);
   }
 }
 
-export function saveDay(game: WordlineDay): void {
+export function saveDay(game: WordlineDay, name: (key: string) => string = String): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(game));
+    localStorage.setItem(name(KEY), JSON.stringify(game));
   } catch {
     // storage blocked or full: the game lasts for this visit only
   }

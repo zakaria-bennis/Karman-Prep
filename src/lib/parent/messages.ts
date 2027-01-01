@@ -53,7 +53,7 @@ function toMessage(r: MessageRow): FamilyMessage {
   };
 }
 
-/** One family's conversation with the team, oldest first. */
+/** One family's conversation with the team, its last 200 messages, oldest first. */
 export async function loadFamilyThread(
   parentUserId: string,
   studentUserId: string,
@@ -66,14 +66,14 @@ export async function loadFamilyThread(
     .select(MESSAGE_COLUMNS)
     .eq("parent_user_id", parentUserId)
     .eq("student_user_id", studentUserId)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(200);
   if (error) {
     if (strict) throw error;
     console.error("[parent] messages could not be read", error.message);
     return [];
   }
-  return ((data ?? []) as MessageRow[]).map(toMessage);
+  return ((data ?? []) as MessageRow[]).map(toMessage).reverse();
 }
 
 /** Marks the team's replies as seen when the parent opens Messages. */

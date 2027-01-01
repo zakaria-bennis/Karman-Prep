@@ -3,7 +3,8 @@
 import { applicationUpload } from "@/app/(site)/teach/actions";
 import { fileProblem, plainType, type ApplyFile } from "@/lib/apply/rules";
 import type { Own } from "@/lib/apply/store";
-import { SITE } from "@/lib/marketing/site-copy";
+import { CONTACT } from "@/lib/marketing/offer";
+import { FORM_NETWORK, formServer } from "@/lib/marketing/site-words";
 
 const put = (url: string, file: Blob, type: string, step: (part: number) => void) =>
   new Promise<boolean>((done) => {
@@ -28,9 +29,9 @@ export async function sendFile(
   if (problem) return problem;
   step(0);
   const link = await applicationUpload(own, { kind, size: file.size, type }).catch(() => null);
-  if (!link) return navigator.onLine ? SITE["form error server"] : SITE["form error network"];
+  if (!link) return navigator.onLine ? formServer(CONTACT.general) : FORM_NETWORK;
   if (!link.ok) {
-    if ("fields" in link) return link.fields[kind] ?? SITE["form error server"];
+    if ("fields" in link) return link.fields[kind] ?? formServer(CONTACT.general);
     return failure(link.error);
   }
   if (await put(link.url, file, type, step)) return "";
@@ -43,4 +44,4 @@ export const failure = (error: "server" | "many" | "gone"): string =>
     ? "That was a lot of tries in a minute. Wait a moment, then try again."
     : error === "gone"
       ? "This application was already sent, or was opened in another tab. Refresh the page to start again."
-      : SITE["form error server"];
+      : formServer(CONTACT.general);

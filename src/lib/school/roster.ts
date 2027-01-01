@@ -2,13 +2,13 @@ import "server-only";
 /*
  * Everything the school portal shows about its classes, read once per page: each class's seated
  * students with their levels on the skills (the levels they see in their own portal), their last
- * seven days, the skill they are stuck on, their group, which homework they finished, their exams and
+ * seven days, the skill they are stuck on, which homework they finished, their exams and
  * the last nudge; and each class's homework with how many finished. One read of practice serves every
  * class on the page, so a student in two classes is read once. No question reaches here: what a class
  * missed on its homework, question by question, is review.ts.
  */
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
-import { readAll, readAllCounted } from "@/lib/db/read-all";
+import { readAll, readAllOf } from "@/lib/db/read-all";
 import { loadPracticeActivity, type PracticeActivity } from "@/lib/progress-glance/server";
 import type { ExamResult } from "@/lib/exams/result";
 import { predictionOf, scoredExams, type Prediction } from "@/lib/portal/predicted";
@@ -18,21 +18,23 @@ import { untypedAdmin } from "@/lib/school/db";
 import type { ClassRecord } from "./access";
 import {
   ASSIGNMENT_COLUMNS,
-  beforeTheyJoined,
   completionFor,
+  beforeTheyJoined,
+  countsFor,
   isFor,
   finishedExams,
   finishedRuns,
   type AssignmentRow,
   type FinishedPractice,
+  type Sat,
 } from "./homework";
-import { needOf, stuckOn, weekOf, type Need, type Stuck, type Week } from "./insights";
+import { stuckOn, weekOf, type Stuck, type Week } from "./insights";
+import { isNew } from "./teach";
 import { levels72, percent72, type Domain72Levels } from "./skills72";
 
 export interface ExamSitting {
   startedAt: string;
   completedAt: string | null;
-  total: number | null;
 }
 
 export interface RosterStudent {
@@ -41,17 +43,20 @@ export interface RosterStudent {
   name: string;
   firstName: string;
   joinedAt: string;
+  /** When they first came to the school: a move to another class, or out and back, does not make them new. */
+  sinceAt: string;
   domains: Domain72Levels[];
   /** 0 to 100: the way to Platinum across all the skills. */
   percent: number;
   week: Week;
   stuck: Stuck | null;
-  need: Need;
   lastPracticedAt: string | null;
   /** When each of their assignments was finished, by assignment id (null while open). An assignment
    *  sent only to others is not in it. */
   done: Record<string, string | null>;
   exams: ExamSitting[];
+  /** Every full-length exam with a score, the older tests too: what `score` is made from. */
+  scored: { at: string; total: number }[];
   /** Their predicted score, by the rule of their own Progress page. */
   score: Prediction;
   nudgedAt: string | null;
@@ -94,6 +99,8 @@ type UserRow = {
   first_name: string | null;
   last_name: string | null;
 };
+
+type OldSeat = Sat & { student_user_id: string; class_id: string };
 
 type Saved72Row = { student_id: string; skill_id: string; level: number; at_risk: boolean };
 
@@ -153,6 +160,7 @@ export async function loadClasses(
   if (!classes.length) return { classes: [], answers: new Map() };
   const supabase = untypedAdmin();
   const ids = classes.map((c) => c.id);
+  const closedAt = classes[0].closedAt;
   type SeatRow = {
     id: string;
     class_id: string;
@@ -160,24 +168,26 @@ export async function loadClasses(
     student: UserRow | UserRow[] | null;
   };
   const [seatRows, assignmentRows] = await Promise.all([
-    readAll<SeatRow>((from, to) =>
-      supabase
+    readAllOf<SeatRow>(ids, (part, from, to, count) => {
+      const seats = supabase
         .from("school_seats")
         .select(
-          "id, class_id, joined_at, student:users!school_seats_student_user_id_fkey (id, clerk_id, first_name, last_name)"
+          "id, class_id, joined_at, student:users!school_seats_student_user_id_fkey (id, clerk_id, first_name, last_name)",
+          count
         )
         .eq("school_id", schoolId)
-        .in("class_id", ids)
-        .is("removed_at", null)
+        .in("class_id", part);
+      // a closed class is read as it closed: its students left at that very moment (close_school_class)
+      return (closedAt ? seats.eq("removed_at", closedAt) : seats.is("removed_at", null))
         .order("joined_at", { ascending: true })
         .order("id", { ascending: true })
-        .range(from, to)
-    ),
-    readAll<AssignmentRow>((from, to) =>
+        .range(from, to);
+    }),
+    readAllOf<AssignmentRow>(ids, (part, from, to, count) =>
       supabase
         .from("school_assignments")
-        .select(ASSIGNMENT_COLUMNS)
-        .in("class_id", ids)
+        .select(ASSIGNMENT_COLUMNS, count)
+        .in("class_id", part)
         .is("cancelled_at", null)
         // a practice done in class has pages of its own (practice.ts)
         .is("practice_started_at", null)
@@ -193,27 +203,40 @@ export async function loadClasses(
   const people = new Map(seats.map((s) => [s.user.id, s.user]));
   const clerkIds = [...people.values()].map((u) => u.clerk_id);
   const userIds = [...people.keys()];
-  // every read pages past Supabase's 1,000-row stop (readAll), so a big class is never cut short
-  const [activity, finishedRows, runRows, examRows, olderRows, nudges, saved72] = await Promise.all(
-    [
+  const firstDue = new Map<string, AssignmentRow>();
+  for (const a of assignmentRows) if (!firstDue.has(a.class_id)) firstDue.set(a.class_id, a);
+  const fresh = [
+    ...new Set(
+      seats
+        .filter((s) => {
+          const due = firstDue.get(s.classId);
+          return isNew(s.joinedAt, now) || (!!due && beforeTheyJoined(due, s.joinedAt));
+        })
+        .map((s) => s.user.id)
+    ),
+  ];
+  // every read pages past Supabase's 1,000-row stop, and names a few dozen students at a time (readAllOf), so a big
+  // school is neither cut short nor refused
+  const [activity, finishedRows, runRows, examRows, olderRows, nudges, saved72, firstSeats] =
+    await Promise.all([
       loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
       clerkIds.length
-        ? readAll<FinishedPractice & { student_id: string }>((from, to) =>
+        ? readAllOf<FinishedPractice & { student_id: string }>(clerkIds, (some, from, to, count) =>
             supabase
               .from("catalog_practice_sessions")
-              .select("student_id, skill_id, completed_at")
-              .in("student_id", clerkIds)
+              .select("student_id, skill_id, completed_at", count)
+              .in("student_id", some)
               .not("completed_at", "is", null)
               .order("id", { ascending: true })
               .range(from, to)
           )
         : [],
       clerkIds.length
-        ? readAll<Run>((from, to) =>
+        ? readAllOf<Run>(clerkIds, (some, from, to, count) =>
             supabase
               .from("quiz_runs")
-              .select("student_id, kind, scope, completed_at")
-              .in("student_id", clerkIds)
+              .select("student_id, kind, scope, completed_at", count)
+              .in("student_id", some)
               .in("kind", ["practice-set", "domain-quiz"])
               .not("completed_at", "is", null)
               .order("id", { ascending: true })
@@ -221,11 +244,11 @@ export async function loadClasses(
           )
         : [],
       clerkIds.length
-        ? readAll<Exam>((from, to) =>
+        ? readAllOf<Exam>(clerkIds, (some, from, to, count) =>
             supabase
               .from("exam_sittings")
-              .select("id, student_id, form, started_at, completed_at, result")
-              .in("student_id", clerkIds)
+              .select("id, student_id, form, started_at, completed_at, result", count)
+              .in("student_id", some)
               .order("id", { ascending: true })
               .range(from, to)
           )
@@ -233,32 +256,49 @@ export async function loadClasses(
       // the older full tests count in the score as they do on Progress
       clerkIds.length ? olderTests(supabase, clerkIds) : [],
       userIds.length
-        ? readAll<{ student_user_id: string; created_at: string }>((from, to) =>
-            supabase
-              .from("school_nudges")
-              .select("student_user_id, created_at")
-              .eq("school_id", schoolId)
-              .in("student_user_id", userIds)
-              .gte("created_at", new Date(now.getTime() - 14 * DAY).toISOString())
-              .order("id", { ascending: true })
-              .range(from, to)
+        ? readAllOf<{ student_user_id: string; created_at: string }>(
+            userIds,
+            (some, from, to, count) =>
+              supabase
+                .from("school_nudges")
+                .select("student_user_id, created_at", count)
+                .eq("school_id", schoolId)
+                .in("student_user_id", some)
+                .gte("created_at", new Date(now.getTime() - 14 * DAY).toISOString())
+                .order("id", { ascending: true })
+                .range(from, to)
           ).catch(() => [])
         : [],
       // the skills' saved levels (student_skill72_levels), read first, as the student's portal does
       // (a row for each skill and student: the first page with the count, then the others side by side)
       clerkIds.length
-        ? readAllCounted<Saved72Row>((from, to, count) =>
+        ? readAllOf<Saved72Row>(clerkIds, (some, from, to, count) =>
             supabase
               .from("student_skill72_levels")
               .select("student_id, skill_id, level, at_risk", count)
-              .in("student_id", clerkIds)
+              .in("student_id", some)
               .order("student_id", { ascending: true })
               .order("skill_id", { ascending: true })
               .range(from, to)
           ).catch(() => [])
         : [],
-    ]
-  );
+      // a seat is a row of its own each time: for those whose seat is new, or newer than some of the class's
+      // homework, the ones they had before
+      readAllOf<OldSeat>(fresh, (some, from, to, count) =>
+        supabase
+          .from("school_seats")
+          .select("student_user_id, class_id, joined_at, removed_at", count)
+          .eq("school_id", schoolId)
+          .in("student_user_id", some)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+    ]);
+  const firstOf = new Map<string, string>();
+  for (const x of firstSeats)
+    if (x.joined_at < (firstOf.get(x.student_user_id) ?? "\uffff"))
+      firstOf.set(x.student_user_id, x.joined_at);
+  const satIn = Map.groupBy(firstSeats, (x) => `${x.class_id} ${x.student_user_id}`);
   const savedBy = savedLevelsBy(saved72);
   // the nudges table is new (20261130100000): read without it until it is applied (the catch above)
 
@@ -268,13 +308,11 @@ export async function loadClasses(
   for (const f of finishedRows) push(f.student_id, [f]);
   for (const r of runRows) push(r.student_id, finishedRuns([r]));
   const examsBy = new Map<string, ExamSitting[]>();
-  for (const e of examRows) {
-    const total = typeof e.result?.total === "number" ? e.result.total : null;
+  for (const e of examRows)
     examsBy.set(e.student_id, [
       ...(examsBy.get(e.student_id) ?? []),
-      { startedAt: e.started_at, completedAt: e.completed_at, total },
+      { startedAt: e.started_at, completedAt: e.completed_at },
     ]);
-  }
   for (const [id, list] of examsBy)
     push(
       id,
@@ -293,12 +331,26 @@ export async function loadClasses(
   const answers = new Map<string, PracticeAnswer[]>();
   const base = new Map<
     string,
-    Omit<RosterStudent, "seatId" | "joinedAt" | "done" | "need"> & { clerkId: string }
+    Omit<RosterStudent, "seatId" | "joinedAt" | "sinceAt" | "done"> & { clerkId: string }
   >();
   for (const u of people.values()) {
     const act = activity.get(u.clerk_id);
     answers.set(u.id, act?.answers ?? []);
     const domains = levels72(ownLevelsOf(act, now), savedBy.get(u.clerk_id));
+    const scored = scoredExams(
+      {
+        runs: olderRows.filter((r) => r.student_id === u.clerk_id),
+        sittings: examRows.flatMap((x) =>
+          x.student_id === u.clerk_id && x.completed_at
+            ? [{ ...x, completed_at: x.completed_at }]
+            : []
+        ),
+      },
+      undefined,
+      "school"
+    )
+      .map(({ at, total }) => ({ at, total }))
+      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
     // never the email: these names stand on a projector
     const name = [u.first_name, u.last_name].filter(Boolean).join(" ").trim() || NO_NAME;
     base.set(u.id, {
@@ -310,23 +362,14 @@ export async function loadClasses(
       percent: percent72(domains),
       week: weekOf(act?.answers ?? [], now),
       stuck: stuckOn(act?.answers ?? [], now),
-      lastPracticedAt: act?.lastPracticedAt ?? null,
+      // an answer counts as practice at once, as it does in the week, whether or not its set was finished
+      lastPracticedAt:
+        [act?.lastPracticedAt ?? "", ...(act?.answers ?? []).map((a) => a.at)].reduce((a, b) =>
+          Date.parse(b) > (Date.parse(a) || 0) ? b : a
+        ) || null,
       exams: (examsBy.get(u.clerk_id) ?? []).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
-      score: predictionOf(
-        scoredExams(
-          {
-            runs: olderRows.filter((r) => r.student_id === u.clerk_id),
-            sittings: examRows.flatMap((x) =>
-              x.student_id === u.clerk_id && x.completed_at
-                ? [{ ...x, completed_at: x.completed_at }]
-                : []
-            ),
-          },
-          undefined,
-          "school"
-        ),
-        now.getTime()
-      ),
+      scored,
+      score: predictionOf(scored, now.getTime()),
       nudgedAt: nudgedBy.get(u.id) ?? null,
     });
   }
@@ -338,20 +381,20 @@ export async function loadClasses(
       .map((s) => {
         const { clerkId, ...b } = base.get(s.user.id)!;
         const finished = finishedBy.get(clerkId) ?? [];
+        const sat = [{ joined_at: s.joinedAt }, ...(satIn.get(`${cls.id} ${s.user.id}`) ?? [])];
         const done = Object.fromEntries(
           mine
             .filter((a) => isFor(a, s.user.id))
             .map((a) => [a, completionFor(a, finished)] as const)
-            // work that was over before they joined is not theirs, unless they did it all the same
-            .filter(([a, at]) => at || !beforeTheyJoined(a, s.joinedAt))
+            .filter(([a, at]) => countsFor(a, sat, at))
             .map(([a, at]) => [a.id, at])
         );
         return {
           ...b,
           seatId: s.seatId,
           joinedAt: s.joinedAt,
+          sinceAt: firstOf.get(s.user.id) ?? s.joinedAt,
           done,
-          need: needOf({ ...b, joinedAt: s.joinedAt }, now),
         };
       });
     const assignments = mine
@@ -362,7 +405,11 @@ export async function loadClasses(
       }))
       // work sent to a few who have all left the class is nobody's now
       .filter((a) => !a.student_user_ids || a.of > 0);
-    return { cls, students: toldApart(students), assignments };
+    // told apart as they joined, then in name order, as every list and board shows them
+    const byName = toldApart(students).sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true })
+    );
+    return { cls, students: byName, assignments };
   });
   return { classes: views, answers };
 }
@@ -384,9 +431,7 @@ export async function seatCounts(schoolId: string): Promise<Map<string, number>>
 }
 
 /**
- * Distinct seated students across the school: the number the renewal bills (seat-sync.ts, billing.ts).
- * Reads every seat, past Supabase's 1,000-row stop. A failed read throws, never counts as 0, so the
- * Stripe sync is skipped rather than sent a wrong number.
+ * Distinct seated students across the school, for Billing. Reads every seat, past Supabase's 1,000-row stop.
  */
 export async function schoolStudentCount(schoolId: string): Promise<number> {
   const rows = await readAll<{ student_user_id: string }>((from, to) =>

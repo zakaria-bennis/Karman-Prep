@@ -10,6 +10,9 @@ import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/por
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { centralDay } from "@/lib/dates/test-day";
+import { isErased } from "@/lib/account/erased";
+import { endsForStudents } from "@/lib/admin/portal/outside-tutor";
+import { endsWords } from "@/lib/admin/portal/ends-words";
 import { DeletePerson } from "./DeletePerson";
 import { StartSet } from "./StartSet";
 import { StartVoid } from "./StartVoid";
@@ -80,21 +83,30 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const now = Date.now();
   const student = p.role === "student";
   const privatePlan = p.plan.planId === "private-10" || p.plan.planId === "private-20";
-  const [classes, homework, tutors] = await Promise.all([
+  const [classes, homework, tutors, ends] = await Promise.all([
     student ? openClasses() : Promise.resolve([]),
     student
       ? fetchHomeworkForStudent({ id: p.id, clerkId: p.clerkId }).catch(() => null)
       : Promise.resolve(null),
     student && (privatePlan || p.tutor) ? tutorChoices() : Promise.resolve([]),
+    p.role === "tutor" || p.role === "affiliate_tutor"
+      ? endsForStudents(p.id).then(endsWords)
+      : Promise.resolve(null),
   ]);
-  const paid = p.charges.reduce((t, c) => t + c.amount, 0);
+  const paid =
+    p.charges.reduce((t, c) => t + c.amount, 0) + p.hourPurchases.reduce((t, h) => t + h.amount, 0);
   const refunded = p.refunds.reduce((t, r) => t + r.amount, 0);
   const g = p.guarantee;
+  // the plan in force: a 12-month one ends, and so does a canceled one
+  const inForce = p.plan.subscription;
+  const planEnds = inForce?.cancelAt ?? inForce?.currentPeriodEnd ?? p.plan.grant?.expiresAt;
+  const renews =
+    !!inForce && inForce.billingTerm !== "year" && !inForce.cancelAtPeriodEnd && !inForce.cancelAt;
   const sub = p.subscriptions.find((s) => s.status === "active" || s.status === "past_due") ?? null;
   const comps = p.grants.filter((gr) => gr.source === "admin" && !gr.revokedAt);
 
   const facts = [
-    { label: "Email", value: p.email ?? "None" },
+    { label: "Email", value: isErased(p.email) ? "Deleted" : (p.email ?? "None") },
     { label: "Joined", value: day(p.createdAt) },
     ...(student
       ? [
@@ -222,10 +234,10 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   title={p.planLabel}
                   detail={SOURCE[p.plan.source] ?? p.plan.source}
                   end={
-                    sub?.currentPeriodEnd ? (
-                      <span className={ui.note}>Renews {day(sub.currentPeriodEnd)}</span>
-                    ) : p.plan.grant?.expiresAt ? (
-                      <span className={ui.note}>Ends {day(p.plan.grant.expiresAt)}</span>
+                    planEnds ? (
+                      <span className={ui.note}>
+                        {renews ? "Renews" : "Ends"} {day(planEnds)}
+                      </span>
                     ) : undefined
                   }
                 />
@@ -475,8 +487,14 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <div className={ui.stack}>
               <h3 className={ui.sub3}>Account</h3>
               <MoreControls userId={p.id} role={p.role} student={student} retakes={p.retakes} />
-              {hasFamily && p.email && (
-                <DeletePerson userId={p.id} name={p.name} email={p.email} student={student} />
+              {p.role !== "admin" && p.email && (
+                <DeletePerson
+                  userId={p.id}
+                  name={p.name}
+                  email={p.email}
+                  role={p.role}
+                  ends={ends}
+                />
               )}
             </div>
           </div>

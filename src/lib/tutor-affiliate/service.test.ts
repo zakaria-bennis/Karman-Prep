@@ -136,6 +136,21 @@ describe("redeeming a tutor code", () => {
     expect((await join(deps, students[40].clerkId)).ok).toBe(true);
   });
 
+  it("still in the group when taking back Pro fails, so leaving again works", async () => {
+    const { deps } = setup();
+    const [student] = addStudents(deps, 1);
+    await join(deps, student.clerkId);
+    const revoke = deps.grants.revoke;
+    deps.grants.revoke = async () => {
+      throw new Error("down");
+    };
+    const leave = () => leaveAffiliateTutor(deps, { studentClerkId: student.clerkId }, NOW);
+    await expect(leave()).rejects.toThrow("down");
+    deps.grants.revoke = revoke;
+    expect(await leave()).toEqual({ ok: true });
+    expect(grantFor(deps, student.id)).toBeNull();
+  });
+
   it("reports a seat race lost at the database as full", async () => {
     const { deps } = setup();
     const [student] = addStudents(deps, 1);

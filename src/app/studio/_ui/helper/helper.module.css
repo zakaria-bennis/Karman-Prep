@@ -1057,6 +1057,8 @@
 
 /* ── Invite page ───────────────────────────── */
 .joinPage {
+  /* no page is framed here, so the cookie note is this page's own and stays above it (consent.css) */
+  z-index: 1;
   position: fixed;
   overflow-y: auto;
   display: grid;

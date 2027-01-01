@@ -14,6 +14,7 @@ vi.mock("./dishonesty-actions", () => ({
 }));
 vi.mock("./own-session-actions", () => ({
   actionOwnNoShow: calls.own,
+  actionOwnMails: async () => ({ ok: false }),
   actionCancelOwnSession: vi.fn(),
 }));
 vi.mock("./status-actions", () => ({ actionStartLink: vi.fn() }));

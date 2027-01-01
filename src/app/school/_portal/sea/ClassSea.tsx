@@ -17,10 +17,13 @@ const out = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 4;
 
 export function ClassSea({
   move,
+  size,
   settled,
   onSettled,
 }: {
   move: ClassMove;
+  /** How many are in the class: a percent of few answers says that it is of few. */
+  size: number;
   /** It has been seen already: it opens where it ended. */
   settled: boolean;
   onSettled: () => void;
@@ -204,7 +207,7 @@ export function ClassSea({
       <p data-k="say" className={m.say}>
         {up === null ? (
           <>
-            <b>{of}</b> {of === 1 ? "student" : "students"} finished
+            <b>{of}</b> of {size} answered
           </>
         ) : (
           <>

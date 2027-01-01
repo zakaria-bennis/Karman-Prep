@@ -21,17 +21,14 @@ import { ZoomLink } from "./ZoomLink";
 import { useWayBack } from "./wayBack";
 import s from "./connections.module.css";
 
-const STATE: Record<
-  Exclude<Connection["health"], "soon" | "off">,
-  { word: string; mark: MarkState }
-> = {
+const STATE: Record<Exclude<Connection["health"], "off">, { word: string; mark: MarkState }> = {
   ok: { word: "Connected", mark: "on" },
   waiting: { word: "Waiting for Apple", mark: "later" },
   unsure: { word: "Couldn't check", mark: "later" },
   fix: { word: "Needs you", mark: "off" },
 };
 /** Connected, whether or not it works just now. */
-const on = (c: Connection) => c.health !== "off" && c.health !== "soon";
+const on = (c: Connection) => c.health !== "off";
 /** What connecting it brings. */
 const BRINGS: Record<Service, string> = {
   zoom: "Sends your transcripts",
@@ -132,7 +129,7 @@ export function Connections({
   );
 
   const under = (c: Connection) => {
-    if (c.health === "off" || c.health === "soon") return null;
+    if (c.health === "off") return null;
     // already disconnected by the company: what is left to do is take it off the list
     const gone = c.fix?.label === "Connect again";
     const word = c.service === "apple" ? "Turn off" : gone ? "Remove" : "Disconnect";
@@ -143,9 +140,11 @@ export function Connections({
           <p>
             {reset
               ? "The old link stops working."
-              : c.service === "apple" || c.health === "fix"
-                ? `If the Karman calendar is still in ${SERVICE_NAME[c.service]}, delete it there.`
-                : `This removes the Karman calendar from ${SERVICE_NAME[c.service]}.`}
+              : c.service === "zoom"
+                ? "Your transcripts stop, so statuses won't be written from your sessions."
+                : c.service === "apple" || c.health === "fix"
+                  ? `If the Karman calendar is still in ${SERVICE_NAME[c.service]}, delete it there.`
+                  : `This removes the Karman calendar from ${SERVICE_NAME[c.service]}.`}
           </p>
           <div className={s.acts}>
             <button
@@ -192,7 +191,10 @@ export function Connections({
                 ]
               : small("Show link", () => void apple("show")))}
           {small(word, () =>
-            c.service === "zoom" ? void off("zoom") : setAsked({ service: c.service, what: "off" })
+            // already let go by Zoom: nothing more stops
+            c.service === "zoom" && gone
+              ? void off("zoom")
+              : setAsked({ service: c.service, what: "off" })
           )}
         </div>
       </div>
@@ -225,9 +227,7 @@ export function Connections({
                 {c.account && <span>{c.account}</span>}
                 {line && <small>{line}</small>}
               </div>
-              {c.health === "soon" ? (
-                <span className={s.state}>Coming soon</span>
-              ) : c.health !== "off" ? (
+              {c.health !== "off" ? (
                 <span className={s.state}>
                   <Mark state={STATE[c.health].mark} size={20} />
                   {STATE[c.health].word}
@@ -253,7 +253,7 @@ export function Connections({
             </section>
           );
         })}
-        {/* the list could not be read: the link they paste is still here */}
+        {/* Zoom isn't offered here, or the list could not be read: the link they paste is still here */}
         {!listed && (
           <section className={s.row} aria-label="Zoom">
             <Logo of="zoom" />
@@ -263,7 +263,7 @@ export function Connections({
             <ZoomLink />
           </section>
         )}
-        {all.some((c) => c.health !== "soon") && (
+        {all.length > 0 && (
           <Row name="Setup">
             <button
               type="button"

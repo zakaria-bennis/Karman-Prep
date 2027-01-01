@@ -2,7 +2,7 @@
 // checks the screen runs as each field is left. The server runs the same checks again with Zod
 // (school-call-schema.ts). No Zod here, so the visitor's screen doesn't load it.
 import { okEmail, okPhone } from "./lead-rules";
-import { SITE } from "./site-copy";
+import { FORM_EMAIL, FORM_YOUR_NAME } from "./site-words";
 
 /** The lead source a school's call request is stored under in marketing_leads. */
 export const SCHOOL_CALL_SOURCE = "school_call" as const;
@@ -51,8 +51,8 @@ export const CALL_ERRORS = {
   role: "Pick your role at the school.",
   students: "Pick roughly how many students would use it.",
   start: "Pick when you'd like to start.",
-  name: SITE["form error your name"],
-  email: SITE["form error email"],
+  name: FORM_YOUR_NAME,
+  email: FORM_EMAIL,
   phone: "That number looks short. Add the area code, or leave it blank.",
   callTime: "Pick a time from the list, or leave it on any time.",
 } as const satisfies Record<CallField, string>;
@@ -70,6 +70,11 @@ export const CALL_RULES: Record<CallField, (v: string) => string> = {
   phone: (v) => (!v.trim() || okPhone(v) ? "" : CALL_ERRORS.phone),
   callTime: (v) => (!v || oneOf(CALL_TIMES)(v) ? "" : CALL_ERRORS.callTime),
 };
+
+/** Whether a request is dealt with: a school was made from it, or it is not going ahead. The school asking again
+ *  starts it over (keep-lead.ts puts a new request on top). */
+export const requestSettled = (details: Record<string, unknown> | null | undefined): boolean =>
+  !!(details?.schoolId || details?.notGoingAhead);
 
 /** What the follow-up made with a request is called, before the school's name. */
 export const CALL_BACK = "Call back about ";

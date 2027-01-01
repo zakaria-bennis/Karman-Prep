@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { meetingOf, meetingSchema, zoomLinkIn } from "./meeting";
-import { meetingWords, nextMeeting } from "./meeting-times";
+import { meetingWords, nextMeeting, onClockOf } from "./meeting-times";
 
 const CHICAGO = "America/Chicago";
 const LINK = "https://us02web.zoom.us/j/84031557291";
@@ -35,6 +35,23 @@ describe("the link a teacher pastes", () => {
     expect(meetingOf(m)).toEqual(m);
     expect(meetingOf({ ...m, url: "https://example.com" })).toBeNull();
     expect(meetingOf(null)).toBeNull();
+  });
+});
+
+describe("a class on another clock", () => {
+  const now = at("2026-12-30T15:00:00Z");
+  it("shows the hour it is there", () => {
+    expect(onClockOf(m, CHICAGO, now)).toEqual({ days: [1, 3], at: "16:00" });
+    expect(onClockOf(m, "America/New_York", now)).toEqual({ days: [1, 3], at: "17:00" });
+  });
+  it("moves its days when it is another day there", () => {
+    expect(onClockOf({ ...m, days: [0, 6] }, "Asia/Tokyo", now)).toEqual({
+      days: [0, 1],
+      at: "07:00",
+    });
+    expect(
+      onClockOf({ ...m, days: [0, 3], at: "00:30", zone: "America/New_York" }, CHICAGO, now)
+    ).toEqual({ days: [2, 6], at: "23:30" });
   });
 });
 

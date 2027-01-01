@@ -6,7 +6,7 @@ import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-co
 import { reviewForDisplay, shuffleQuestion, toDisplay } from "@/lib/quiz/shuffle";
 import { tidyMathText as tidyMath } from "@/lib/quiz/tidy-math";
 import type { StudentQuizReview } from "@/types/quiz";
-import type { Sample } from "@/app/dashboard/student/_portal/mistakeLogData";
+import type { Sample, Words } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { drawnFigure, type QuestionFigure } from "@/lib/figures/question-figure";
 
 /** Only the fields that hold something: hundreds of questions go to the page at once. */
@@ -47,6 +47,13 @@ export function sampleOf(snap: CatalogDeliverySnapshot, given: string, seed?: st
     choices: choices.map((c) => tidyMath(c.choice_text)),
     answer: choices.findIndex((c) => c.letter === correct),
   };
+}
+
+/** A past question as it was asked, and which choice was given: -1 for a typed answer. */
+export function wordsAsked(snap: CatalogDeliverySnapshot, given: string, seed?: string): Words {
+  const sample = sampleOf(snap, given, seed);
+  const chose = !sample.typed && sample.choices.length > 0;
+  return { picked: chose ? letterIndex(snap, given, seed) : -1, sample };
 }
 
 /** Which of `sampleOf`'s choices was given, counted from 0; -1 when none was. */

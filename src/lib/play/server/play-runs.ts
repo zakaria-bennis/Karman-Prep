@@ -8,7 +8,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank, loadAdmittedByIds, type AdmittedBank } from "@/lib/assembler/bank";
-import { FREE_QUESTIONS_MESSAGE, PlanLimitError } from "@/lib/assembler/plan-limit";
+import { PlanLimitError, usedQuestionsMessage } from "@/lib/assembler/plan-limit";
 import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { examName } from "@/lib/exams/placement";
@@ -40,6 +40,7 @@ import { mixSkills, rankMistakes } from "../mistake-set";
 import { NOTHING, HOMEWORK_BACK } from "../nothing-to-review";
 import { PART_REVIEW, WHOLE_REVIEW, scopesBefore } from "../scopes-before";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
+import { dayZoneOf } from "@/lib/student/own-day";
 import type { Level72, PlayScope } from "../types";
 import { loadLevels72 } from "./levels72";
 import type { Allowed } from "./student-id";
@@ -447,6 +448,8 @@ export async function startReview(
     findOpenRun(clerkId, "practice-set", scopesBefore(scope), mistakeSet ? "end" : undefined)
   );
   const missedRead = early(missedQuestions(clerkId));
+  // unread, the days are Central's: an order to ask in, nothing kept
+  const zoneRead = mistakeSet ? dayZoneOf(clerkId).catch(() => undefined) : undefined;
   const accessRead = early(assertQuestionsLeft(clerkId));
   const sittingRead = early(
     exam === undefined ? Promise.resolve(null) : findSitting(clerkId, exam)
@@ -479,7 +482,7 @@ export async function startReview(
   );
   const skillOf = (m: { questionId: string }) => filed.get(m.questionId)?.id;
   const picked = mistakeSet
-    ? rankMistakes(asked, skillOf, new Date()).slice(0, size + SPARE)
+    ? rankMistakes(asked, skillOf, new Date(), Math.random, await zoneRead).slice(0, size + SPARE)
     : (exam !== undefined && asked.length
         ? costliestFirst((await sittingRead)?.result, asked, skillOf)
         : asked
@@ -537,7 +540,8 @@ export async function startReview(
         heldElsewhere
       )
     : null;
-  if (askable.length && room?.size === 0) throw new PlanLimitError(FREE_QUESTIONS_MESSAGE);
+  if (askable.length && room?.size === 0)
+    throw new PlanLimitError(usedQuestionsMessage(access.questionLimit));
   const found = askable.filter((m) => !room || room.has(m.id)).slice(0, size);
   const ids = (mistakeSet ? mixSkills(found, skillOf) : found).map((m) => m.id);
   // it stays while all it asks is still to put right, it asks as many as one made now would, and the plan still

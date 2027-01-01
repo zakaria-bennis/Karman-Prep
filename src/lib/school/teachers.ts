@@ -4,6 +4,7 @@ import "server-only";
  * (school_invites) and how many classes each teaches. Read for the Teachers page and the class
  * hand-over; the writes are in src/app/school/admin-actions.ts, behind an admin check.
  */
+import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
 
 export interface Member {
@@ -45,7 +46,7 @@ export async function loadMembers(schoolId: string): Promise<Member[]> {
   const counts = new Map<string, number>();
   for (const c of (classes ?? []) as { teacher_user_id: string | null }[])
     if (c.teacher_user_id) counts.set(c.teacher_user_id, (counts.get(c.teacher_user_id) ?? 0) + 1);
-  return (
+  const members = (
     (data ?? []) as {
       user_id: string;
       role: "admin" | "teacher";
@@ -63,9 +64,20 @@ export async function loadMembers(schoolId: string): Promise<Member[]> {
       since: m.created_at,
     };
   });
+  // by name; the sort keeps the order they came in for two with the same one
+  return members.sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
-/** Open invites, newest first. Empty while the invites table is not installed. */
+/** As a list to pick from names them: with the email where two share a name, which a closed list may cut short. */
+export const toPickFrom = (
+  members: readonly Pick<Member, "userId" | "name" | "email">[]
+): { userId: string; name: string; email?: string }[] =>
+  members.map((m) =>
+    m.email && members.some((x) => x.userId !== m.userId && x.name === m.name)
+      ? { userId: m.userId, name: `${m.name} (${m.email})`, email: m.email }
+      : { userId: m.userId, name: m.name }
+  );
+
 /** Open invites, newest first; null when they could not be read (never shown as "no invites"). */
 export async function loadInvites(schoolId: string): Promise<OpenInvite[] | null> {
   const { data, error } = await untypedAdmin()
@@ -95,4 +107,37 @@ export async function isMember(schoolId: string, userId: string): Promise<boolea
     .eq("user_id", userId)
     .maybeSingle();
   return Boolean(data);
+}
+
+/** Takes someone off a school. Their classes stay, with no teacher, and an invite still open for them is closed, so
+ *  it cannot bring them back. False when something could not be written. */
+export async function takeOffSchool(schoolId: string, userId: string): Promise<boolean> {
+  const supabase = untypedAdmin();
+  const { error: classError } = await supabase
+    .from("school_classes")
+    .update({ teacher_user_id: null })
+    .eq("school_id", schoolId)
+    .eq("teacher_user_id", userId);
+  if (classError) return false;
+  const { error } = await supabase
+    .from("school_members")
+    .delete()
+    .eq("school_id", schoolId)
+    .eq("user_id", userId);
+  if (error) return false;
+  const { data: removed } = await supabase
+    .from("users")
+    .select("email")
+    .eq("id", userId)
+    .maybeSingle();
+  const email = (removed?.email as string | null | undefined) ?? null;
+  if (email)
+    await supabase
+      .from("school_invites")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("school_id", schoolId)
+      .ilike("email", exactly(email))
+      .is("accepted_at", null)
+      .is("revoked_at", null);
+  return true;
 }

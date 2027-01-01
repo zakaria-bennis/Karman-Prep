@@ -161,8 +161,7 @@ export function sampleInput(now: number, seed = 20261112): RevenueInput {
   const schools: RawSchool[] = [
     {
       name: "Sample school",
-      freeUntil: new Date(addMonths(now, 9)).toISOString().slice(0, 10),
-      billingStatus: "free_year",
+      until: new Date(addMonths(now, 9)).toISOString().slice(0, 10),
       seats: 64,
     },
   ];

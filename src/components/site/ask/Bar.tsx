@@ -2,6 +2,7 @@
 
 // The message field itself: what is typed, and the round Send button. Styles: home.css (.askbar-box).
 import type { FormEvent, RefObject } from "react";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { MAX, useClearCorner, type AskWords } from "./ask";
 
 export function Bar({
@@ -27,7 +28,7 @@ export function Bar({
     onSend();
   };
   return (
-    <form className="askbar-box" ref={box} onSubmit={send}>
+    <form {...NEEDS_CODE} className="askbar-box" ref={box} onSubmit={send}>
       <input
         ref={field}
         type="text"

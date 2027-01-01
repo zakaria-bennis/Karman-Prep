@@ -6,12 +6,13 @@
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { requireSchoolContext, visibleClasses } from "@/lib/school/access";
 import { untypedAdmin } from "@/lib/school/db";
-import { dueWords } from "@/lib/school/piece";
+import { dueWords, plainTitle } from "@/lib/school/piece";
 import { loadReview, loadTestReview } from "@/lib/school/review";
 import { loadClasses } from "@/lib/school/roster";
-import { outOf } from "@/components/portal-kit/format";
+import { count, outOf } from "@/components/portal-kit/format";
 import { Panel, Ring } from "@/components/portal-kit/kit";
 import { AssignmentTools } from "../../../_portal/AssignmentTools";
 import { BoardRefresh } from "../../../_portal/BoardRefresh";
@@ -23,12 +24,41 @@ import { Head } from "../../../_portal/bits";
 import { ON_SKY } from "../../../_portal/btn";
 import { agoIn, today } from "../../../_portal/dates";
 import { isShared } from "@/lib/school/homework";
-import { canNudge, plainTitle } from "../../../_portal/load";
+import { canNudge } from "../../../_portal/load";
 import { isUuid } from "../../../_portal/uuid";
 import h from "../../../_portal/homework.module.css";
 import s from "../../../_portal/school.module.css";
 
-export const metadata: Metadata = { title: "Homework" };
+/** Which class it is for, and its name: read once for the page and its title. */
+const assignmentRow = cache(
+  async (
+    schoolId: string,
+    assignmentId: string
+  ): Promise<{ class_id: string; title: string } | null> => {
+    if (!isUuid(assignmentId)) return null;
+    const { data, error } = await untypedAdmin()
+      .from("school_assignments")
+      .select("class_id, title")
+      .eq("id", assignmentId)
+      .eq("school_id", schoolId)
+      .is("cancelled_at", null)
+      .maybeSingle();
+    if (error) throw error;
+    return data as { class_id: string; title: string } | null;
+  }
+);
+
+/** The homework by its name, for a class this member may see. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ assignmentId: string }>;
+}): Promise<Metadata> {
+  const ctx = await requireSchoolContext();
+  const row = await assignmentRow(ctx.school.id, (await params).assignmentId);
+  const theirs = row && (await visibleClasses(ctx)).some((c) => c.id === row.class_id);
+  return { title: theirs ? plainTitle(row.title) : "Homework" };
+}
 
 export default async function AssignmentPage({
   params,
@@ -37,15 +67,7 @@ export default async function AssignmentPage({
 }) {
   const ctx = await requireSchoolContext();
   const { assignmentId } = await params;
-  if (!isUuid(assignmentId)) notFound();
-  const { data: row, error } = await untypedAdmin()
-    .from("school_assignments")
-    .select("id, class_id")
-    .eq("id", assignmentId)
-    .eq("school_id", ctx.school.id)
-    .is("cancelled_at", null)
-    .maybeSingle();
-  if (error) throw error;
+  const row = await assignmentRow(ctx.school.id, assignmentId);
   if (!row) notFound();
   const cls = (await visibleClasses(ctx)).find((c) => c.id === row.class_id);
   if (!cls) notFound();
@@ -54,17 +76,18 @@ export default async function AssignmentPage({
   const a = view.assignments.find((x) => x.id === assignmentId);
   if (!a) notFound();
 
-  const theirs = view.students.filter((p) => a.id in p.done);
+  const theirs = view.students
+    .filter((p) => a.id in p.done)
+    .sort((x, y) => x.name.localeCompare(y.name));
   const test = a.kind === "full_length_test";
   const [review, scores] = await Promise.all([loadReview(a, theirs), loadTestReview(a, theirs)]);
   const marks = new Map(review.students.map((x) => [x.seatId, x]));
   const score = new Map(scores.students.map((x) => [x.seatId, x]));
-  const begun = new Map(
+  const board = test ? testBoard(theirs, a.created_at, now) : [];
+  const begun = new Set(
     test
-      ? testBoard(theirs, a.created_at)
-          .filter((r) => r.state === "going")
-          .map((r) => [r.seatId, r.at])
-      : review.started.map((seat) => [seat, null])
+      ? board.filter((r) => r.state === "going" || r.state === "stopped").map((r) => r.seatId)
+      : review.started
   );
   const doers: Doer[] = theirs.map((p) => {
     const at = p.done[a.id];
@@ -106,7 +129,7 @@ export default async function AssignmentPage({
           </Way>
         }
       />
-      {test && begun.size > 0 && <BoardRefresh />}
+      {board.some((r) => r.state === "going") && <BoardRefresh />}
       <div className={h.one}>
         <Panel label="How many are done" className={h.side}>
           <Ring
@@ -127,7 +150,7 @@ export default async function AssignmentPage({
             <p className={h.sort}>
               {isShared(a)
                 ? "Same questions for everyone"
-                : "Personalized: each student had their own"}
+                : "Each student gets their own questions"}
             </p>
           )}
           <Way href={`/school/classes/${cls.id}`} className={h.class}>
@@ -142,12 +165,20 @@ export default async function AssignmentPage({
               label={
                 waiting.length === 1
                   ? `Nudge ${waiting[0].firstName}`
-                  : `Nudge the ${nudge.length} not done`
+                  : nudge.length < waiting.length
+                    ? `Nudge ${count(nudge.length)} more`
+                    : `Nudge the ${count(nudge.length)} not done`
               }
               sent={nudge.length ? undefined : "Nudged today"}
             />
           )}
-          <AssignmentTools assignmentId={a.id} title={plainTitle(a.title)} />
+          <AssignmentTools
+            assignmentId={a.id}
+            title={plainTitle(a.title)}
+            dueOn={a.due_on}
+            today={day}
+            lastDay={ctx.school.until.slice(0, 10)}
+          />
         </Panel>
         <Panel label="What happened" className={`${s.reach} ${h.main}`}>
           <Review doers={doers} questions={review.questions} domains={scores.domains} test={test} />

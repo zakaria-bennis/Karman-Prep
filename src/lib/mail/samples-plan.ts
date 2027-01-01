@@ -1,4 +1,5 @@
 /* The emails about a plan's own news, for samples.ts. All made up. */
+import { schoolCallAsked } from "./answers";
 import * as news from "./plan-news";
 import type { Row } from "./samples";
 import { URL } from "./samples-tutor";
@@ -78,14 +79,9 @@ export const PLAN_ROWS: Row[] = [
   [
     "tutor",
     "Schools",
-    "school-card-failed",
-    "A school's yearly payment fails",
-    "mail/plan-told.ts",
-    news.schoolCardFailed({
-      school: "Lakeside High",
-      amount: "$960",
-      retry: "January 8",
-      url: URL,
-    }),
+    "school-call",
+    "A school asks for a call",
+    "(site)/schools/school-call-actions.ts",
+    schoolCallAsked(),
   ],
 ];

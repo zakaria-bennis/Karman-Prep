@@ -14,6 +14,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -31,7 +32,9 @@ import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShel
 import { earlyLens, formsFor } from "@/components/portal-kit/navForms";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { kitRoot } from "@/components/portal-kit/kit";
+import { Told } from "./Told";
 import { useCalm } from "./useCalm";
+import { focusNear, useFocusOnArrival, useKeepFocus } from "./useKeepFocus";
 import { SchoolIcon, type SchoolIconName } from "./icons";
 import s from "./school.module.css";
 
@@ -116,6 +119,17 @@ export default function Frame({
   // Account is the bar's last cell on a phone; the rail's own picture is outside its list
   const at = account ? items.length : lit ? items.indexOf(lit) : -1;
   const router = useRouter();
+  useKeepFocus();
+  /* a page opened from the menu by keyboard takes the keyboard with it: the open rail lies over the page for as
+     long as the keyboard is in it (useHoverRail.ts) */
+  const main = useRef<HTMLElement>(null);
+  useFocusOnArrival(main);
+  const shown = useRef(path);
+  useEffect(() => {
+    if (shown.current === path) return;
+    shown.current = path;
+    if (document.activeElement?.closest("nav")) focusNear([main.current!]);
+  }, [path]);
 
   /* the lens: lit glass under the current item, carried by a spring */
   const list = useRef<HTMLUListElement>(null);
@@ -199,7 +213,12 @@ export default function Frame({
                   const here = i === at;
                   return (
                     <li key={`${form} ${item.href}`} data-item className={s.slot}>
-                      <motion.div whileTap={{ scale: still ? 1 : 0.9 }} transition={POP}>
+                      {/* said not to be a tab stop: Framer makes one of whatever can be pressed */}
+                      <motion.div
+                        tabIndex={-1}
+                        whileTap={{ scale: still ? 1 : 0.9 }}
+                        transition={POP}
+                      >
                         <Link
                           href={item.href}
                           prefetch={false}
@@ -268,17 +287,19 @@ export default function Frame({
           </Link>
         </motion.nav>
 
-        {/* the kit's root: its greens, tones and marks reach every page (sheets carry it too) */}
-        <main className={`${shell.main} ${kitRoot} ${s.main}`}>
-          <motion.div
-            key={path}
-            className={s.turn}
-            initial={still || !trail.dir ? false : SLIDE_OVER.from(trail.dir)}
-            animate={SLIDE_OVER.here}
-          >
-            <Mode.Provider value={mode}>{children}</Mode.Provider>
-          </motion.div>
-        </main>
+        <Told>
+          {/* the kit's root: its greens, tones and marks reach every page (sheets carry it too) */}
+          <main ref={main} className={`${shell.main} ${kitRoot} ${s.main}`}>
+            <motion.div
+              key={path}
+              className={s.turn}
+              initial={still || !trail.dir ? false : SLIDE_OVER.from(trail.dir)}
+              animate={SLIDE_OVER.here}
+            >
+              <Mode.Provider value={mode}>{children}</Mode.Provider>
+            </motion.div>
+          </main>
+        </Told>
       </div>
     </MotionConfig>
   );

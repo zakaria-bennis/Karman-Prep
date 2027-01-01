@@ -31,6 +31,8 @@ export interface OwnSession {
   /** The status written from Zoom's transcript, once. */
   written: string | null;
   sent: boolean;
+  /** Copied or opened in the tutor's own email, and not emailed from here. */
+  byHand: "copy" | "mail" | null;
   /** The student never came. */
   missed: boolean;
 }
@@ -51,7 +53,12 @@ const COLUMNS =
 const endOf = (r: Pick<Row, "starts_at" | "minutes">) =>
   new Date(Date.parse(r.starts_at) + r.minutes * 60_000).toISOString();
 
-const ofRow = (r: Row, link: string | null, missed = false): OwnSession => ({
+const ofRow = (
+  r: Row,
+  link: string | null,
+  missed = false,
+  byHand: OwnSession["byHand"] = null
+): OwnSession => ({
   id: r.id,
   studentId: r.student_user_id,
   start: r.starts_at,
@@ -60,6 +67,7 @@ const ofRow = (r: Row, link: string | null, missed = false): OwnSession => ({
   join: r.join_url ?? link,
   written: r.status_text,
   sent: !!r.status_sent_at,
+  byHand,
   missed,
 });
 
@@ -83,6 +91,29 @@ async function missedSessions(d: SupabaseClient, tutorUserId: string, first: str
   return new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
 }
 
+/** Those whose status the tutor took out by hand. Read apart too: until its column is in the database
+ *  (20261231163000_own_status_kept.sql) none is known to be. */
+async function sentByHand(d: SupabaseClient, tutorUserId: string, first: string) {
+  const { data } = await d
+    .from("tutor_own_sessions")
+    .select("id, status_sent_how")
+    .eq("tutor_user_id", tutorUserId)
+    .in("status_sent_how", ["copy", "mail"])
+    .gte("starts_at", first)
+    .order("starts_at", { ascending: false })
+    .limit(1000)
+    .then(
+      (r) => r,
+      () => ({ data: null })
+    );
+  return new Map(
+    ((data ?? []) as { id: string; status_sent_how: "copy" | "mail" }[]).map((r) => [
+      r.id,
+      r.status_sent_how,
+    ])
+  );
+}
+
 /** Marks a session begun and not yet reported on as missed, or (`undo`) as held after all. */
 export async function markOwnNoShow(
   tutorUserId: string,
@@ -102,7 +133,8 @@ export async function markOwnNoShow(
   return !error && (data ?? []).length > 0;
 }
 
-/** A tutor's sessions with these students, the earliest first: thirteen weeks back and five ahead. */
+/** A tutor's sessions with these students, the earliest first: thirteen weeks back, and every one ahead: one
+ *  can be set up to a year out. */
 export async function ownSessions(
   tutorUserId: string,
   studentIds: readonly string[],
@@ -111,7 +143,7 @@ export async function ownSessions(
   if (studentIds.length === 0) return [];
   const d = db();
   const first = new Date(nowMs - 91 * DAY).toISOString();
-  const [rows, missed, links] = await Promise.all([
+  const [rows, missed, byHand, links] = await Promise.all([
     // a page at a time: 35 students twice a week are more than one read holds, and the sessions still
     // ahead were the ones left out
     allPages<Row>(
@@ -123,17 +155,18 @@ export async function ownSessions(
           .in("student_user_id", [...studentIds])
           .is("canceled_at", null)
           .gte("starts_at", first)
-          .lte("starts_at", new Date(nowMs + 35 * DAY).toISOString())
+          .lte("starts_at", new Date(nowMs + 366 * DAY).toISOString())
           .order("starts_at")
           .order("id")
           .range(from, to),
       { strict: true }
     ),
     missedSessions(d, tutorUserId, first),
+    sentByHand(d, tutorUserId, first),
     personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
   ]);
   const link = links.get(tutorUserId) ?? null;
-  return rows.map((r) => ofRow(r, link, missed.has(r.id)));
+  return rows.map((r) => ofRow(r, link, missed.has(r.id), byHand.get(r.id)));
 }
 
 /** What a student has coming, as the portal reads it with the account (portal/student-rows.ts). */
@@ -235,26 +268,6 @@ export async function ownSessionById(tutorUserId: string, id: string): Promise<O
     personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
   ]);
   return data ? ofRow(data as Row, links.get(tutorUserId) ?? null) : null;
-}
-
-export async function cancelOwnSession(tutorUserId: string, id: string): Promise<boolean> {
-  const { data, error } = await db()
-    .from("tutor_own_sessions")
-    .update({ canceled_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("tutor_user_id", tutorUserId)
-    .is("canceled_at", null)
-    .select("id");
-  return !error && (data ?? []).length > 0;
-}
-
-export async function markOwnStatusSent(tutorUserId: string, id: string): Promise<void> {
-  await db()
-    .from("tutor_own_sessions")
-    .update({ status_sent_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("tutor_user_id", tutorUserId)
-    .is("status_sent_at", null);
 }
 
 /** The session's transcript: the one kept, else fetched from the tutor's Zoom now and kept. */

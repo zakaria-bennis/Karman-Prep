@@ -126,8 +126,12 @@ function ParentLocked() {
             : seat
               ? seatWaitsLine(seat)
               : given
-                ? "Not in the Pro your school or tutor gives you"
-                : "Comes with Pro, Cohort and Private"
+                ? data?.inSchool
+                  ? "Not included in your school's license"
+                  : "Not in the Pro your tutor gives you"
+                : data?.inSchool
+                  ? "Not included in the Free plan"
+                  : "Comes with Pro, Cohort and Private"
         }
       >
         {data?.proOverdue ? (
@@ -135,9 +139,11 @@ function ParentLocked() {
             {OVERDUE.go}
           </Link>
         ) : (
-          <button type="button" className={kit.go} onClick={() => askUpgrade("parent")}>
-            Upgrade
-          </button>
+          !data?.inSchool && (
+            <button type="button" className={kit.go} onClick={() => askUpgrade("parent")}>
+              Upgrade
+            </button>
+          )
         )}
       </Row>
     </Group>
@@ -438,7 +444,10 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
               type="button"
               className={kit.quiet}
               onClick={() =>
-                void dismissNoticeAction({ linkId: tutor.linkId }).then(() => onChange())
+                void dismissNoticeAction({ linkId: tutor.linkId }).then(
+                  () => onChange(),
+                  () => setSaid({ tone: "problem", text: AGAIN })
+                )
               }
             >
               Got it
@@ -502,8 +511,8 @@ export function People({ plan }: { plan?: Plan }) {
     actionPeople({})
       .then((r) => {
         if (!live) return;
+        setProblem(r.ok ? null : r.error);
         if (r.ok) setState({ tutor: r.tutor, otherPlan: r.otherPlan, classes: r.classes });
-        else setProblem(r.error);
       })
       .catch(() => live && setProblem("This didn't load. Try again in a moment."));
     return () => {

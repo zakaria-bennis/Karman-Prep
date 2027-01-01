@@ -31,11 +31,12 @@ export interface ChildLite {
   id: string;
   firstName: string;
   name: string;
-  /** Whether Private hours are offered for this student now: "open"; "sat-date" when their SAT date
+  /** Whether Private hours are offered for this student now: "open"; "asked" while their school's time runs, or
+   *  when that could not be read: never offered, only sold to a parent who came to buy them (?buy=); "sat-date" when their SAT date
    *  has passed (founder, 2026-12-08); "closed" on the Cohort (founder, 2026-12-02), on the SAT day
    *  itself and the half hour before it (no offer and no line), or when unsure.
    *  The checks checkout refuses with. */
-  hours: "open" | "sat-date" | "closed";
+  hours: "open" | "asked" | "sat-date" | "closed";
 }
 
 export interface SessionView {
@@ -142,7 +143,8 @@ export interface ChildView {
   claim: { status: "submitted" | "approved" | "refused"; say: string } | null;
   /** `renewing`: a Pro plan is running, or its failed payment is being tried again. */
   billing: { status: string | null; renewing: boolean; canManage: boolean; payments: Payment[] };
-  /** A child on Free: the page where this parent can start Pro for them (/join/pay). */
+  /** A child on Free, or on Pro from a tutor: the page where this parent can start Pro for them (/join/pay). Null
+   *  while their school's time runs (school/offers.ts). */
   pay: string | null;
   parents: { id: string; name: string; me: boolean }[];
   /** A daily report exists for this plan (Pro, Cohort, Private). */
@@ -189,7 +191,7 @@ export interface ParentView {
     label: string | null;
   }[];
   waiting: { id: string; studentFirstName: string; sentAt: string }[];
-  /** Students who said no lately, by the name the parent knows; null on an old link, which had none. */
+  /** Students who said no lately, by the name the parent knows. */
   refused: { id: string; name: string | null }[];
   /** The open child's daily report, when the Day page is asked for and the plan has one. "failed" when it
    *  could not be read. */

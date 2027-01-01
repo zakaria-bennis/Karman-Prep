@@ -1,7 +1,7 @@
 // What a visitor has already told us, kept in their browser so no later form asks it again (founder,
 // 2026-11-25: "they're not filling out the same thing twice"). The sign-up questions write it; the cohort
 // reservation and the registration after it read it and leave out the steps it answers.
-import { classesSchema, type Classes } from "@/lib/study-plan/classes";
+import { asClasses, type Classes } from "@/lib/study-plan/classes";
 
 export type KnownRole = "student" | "parent";
 export interface Known {
@@ -21,8 +21,7 @@ export interface Known {
 
 /** The classes kept in this browser, when they are ones we still offer. */
 export function knownClasses(known: Known): Classes | null {
-  const read = classesSchema.safeParse(known.classes);
-  return read.success ? read.data : null;
+  return asClasses(known.classes);
 }
 
 const KEY = "karman:known";

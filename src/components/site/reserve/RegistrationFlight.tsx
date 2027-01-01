@@ -17,6 +17,7 @@ import { StepFrame } from "@/app/onboarding/_steps/StepFrame";
 import { RESERVE_STEPS, reserveBaseAt, reserveDriftAt } from "@/app/onboarding/_steps/shared";
 import { saveStart } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { readKnown } from "@/lib/onboarding/known";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
@@ -467,6 +468,7 @@ export default function RegistrationFlight({
       <form
         key={at}
         ref={card}
+        {...NEEDS_CODE}
         className="rs-start"
         style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
         noValidate

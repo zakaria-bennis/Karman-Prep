@@ -67,6 +67,7 @@ import { monthsInWords, numberWord as w, NumberWord as W } from "./number-words"
 import { copyWithFills, parseCopy, type CopySection, type ParsedCopy } from "./site-copy-format";
 import { RESEARCH } from "./site-copy-research";
 import { TUTOR_WELCOME } from "./site-copy-tutor-welcome";
+import * as WORDS from "./site-words";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
@@ -592,7 +593,7 @@ bus alt: A student in a window seat on the bus, earbuds in, working through ques
 ## Site
 logo: Karman
 start free: Get your study plan
-portal link: Go to my portal
+portal link: ${WORDS.PORTAL_LINK}
 program link: The SAT Program
 private link: Private tutoring
 schools link: Schools
@@ -634,8 +635,8 @@ tiktok link: TikTok
 youtube link: YouTube
 sat note: SAT® is a trademark registered by the College Board, which is not affiliated with, and does not endorse, Karman Prep.
 menu: Menu
-pause: Reduce motion
-play: Resume motion
+pause: ${WORDS.PAUSE}
+play: ${WORDS.PLAY}
 dark mode: Dark mode
 intro skip: Skip
 not found title: Umm... where are we?
@@ -643,14 +644,14 @@ not found text: This page does not exist.
 not found home: Go to the home page
 error title: Something went wrong on our side
 error text: The page didn't load. Try again, or come back in a minute.
-error retry: Try again
-form sending: Sending
-form error email: That email looks incomplete. It needs an @ and a domain, like name@gmail.com.
-form error your name: Add your name, so we know who to ask for.
+error retry: ${WORDS.ERROR_RETRY}
+form sending: ${WORDS.FORM_SENDING}
+form error email: ${WORDS.FORM_EMAIL}
+form error your name: ${WORDS.FORM_YOUR_NAME}
 form error phone: Add a phone number we can reach you on, with the area code.
 form error slot: Pick a day and a time for the call.
-form error network: That didn't go through because the connection dropped. Your answers are still here.
-form error server: That didn't go through on our side. Your answers are still here. Try again in a minute, or write to ${CONTACT.general}.
+form error network: ${WORDS.FORM_NETWORK}
+form error server: ${WORDS.formServer(CONTACT.general)}
 pricing pro button: Start ${PRO.name}
 `;
 

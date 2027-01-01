@@ -36,6 +36,7 @@ import {
 import type { Heights } from "../land";
 import { LEVEL } from "../shader";
 import { WORD, makeWord, type Word } from "./letters";
+import { Rise } from "./rise";
 import {
   FLAT_VERT,
   ICE_VERT,
@@ -77,11 +78,15 @@ export interface Valley {
 
 /** One moment of the lake. */
 export interface LakeMoment {
-  /** Seconds, for what drifts, and since the last picture. 0 since the last: nothing moves. */
+  /** Seconds, for what drifts, and since the last picture. */
   time: number;
   dt: number;
-  /** True while the letters stand in the water; false sends them back under. */
-  up: boolean;
+  /** One picture that stands still: the word is up, and nothing moves. */
+  still: boolean;
+  /** Where the foot of the word is on the page, in screens from the top of the screen. */
+  foot: number;
+  /** The camera is over the lake. */
+  there: boolean;
   /** The pointer on the canvas, -1 to 1 each way with up as 1, or null when nothing points. */
   pointer: { x: number; y: number } | null;
   /** The canvas in the page's own pixels. */
@@ -91,10 +96,6 @@ export interface LakeMoment {
 /** The word's width in the valley's units, and the most of the screen it may take. */
 const WORD_WIDE = 3.2 * (WORD.width / 656);
 const WORD_SHARE = 0.88;
-/** The letters come up one after another: seconds between two, and for one. */
-const NEXT = 0.13;
-const RISE = 1.65;
-const RISEN = NEXT * 5 + RISE;
 /** The waves take this many steps a second, whatever the screen does. */
 const WAVE_HZ = 120;
 
@@ -230,7 +231,7 @@ export class Lake {
   private touches: { x: number; z: number; age: number }[] = [];
   private was: { x: number; y: number } | null = null;
   private moved = 0;
-  private risen = 0;
+  readonly rise = new Rise();
   private fit = 1;
   private blinkIn = 2.4;
   private floes: Floe[];
@@ -432,28 +433,28 @@ export class Lake {
   hide() {
     this.v.uniforms.uWord.value.w = 0;
     this.group.visible = false;
-    this.risen = 0;
+    this.rise.reset();
     this.touches = [];
     this.was = null;
   }
 
-  private letters({ time, dt, up }: LakeMoment) {
-    if (!dt) this.risen = up ? RISEN : 0;
-    else this.risen = clamp(this.risen + (up ? dt : -dt * 2.6), 0, RISEN);
-    /* their light comes on as they stand up out of the water, then breathes very slowly */
-    const lit = clamp((this.risen / RISEN - 0.35) / 0.65);
+  private letters({ time, dt, still, foot, there }: LakeMoment) {
+    const { rise } = this;
+    if (still) rise.stand();
+    else rise.step(dt, foot, there);
     const unit = this.word.group.scale.x;
     this.v.uniforms.uWord.value.set(
       this.spot.x,
       this.spot.z - WORD_AT,
       (WORD.width / 2) * unit,
-      lit * lit * (3 - 2 * lit) * (dt ? 0.96 + 0.04 * Math.sin(time * 0.7) : 1)
+      /* once it is on, it breathes very slowly */
+      rise.light * (still ? 1 : 0.96 + 0.04 * Math.sin(time * 0.7))
     );
     this.word.letters.forEach(({ part, middle }, i) => {
-      const r = clamp((this.risen - i * NEXT) / RISE);
-      const on = 1 - (1 - r) ** 3 + 0.05 * Math.sin(r * Math.PI * 2.2) * (1 - r);
+      const r = rise.letter(i);
       part.visible = r > 0;
-      part.position.y = -205 * (1 - on) + (dt ? 0.8 * Math.sin(time * 0.9 + i * 0.6) : 0);
+      part.position.y =
+        -205 * (1 - rise.height(r)) + (still ? 0 : 0.8 * Math.sin(time * 0.9 + i * 0.6));
       /* the water is troubled where a letter comes through it */
       if (dt && r > 0.02 && r < 0.9)
         this.drop(
@@ -485,7 +486,7 @@ export class Lake {
     return { x: camera.position.x + v.x * k, z: camera.position.z + v.z * k };
   }
 
-  private pointer(camera: PerspectiveCamera, { time, dt, pointer, view, up }: LakeMoment) {
+  private pointer(camera: PerspectiveCamera, { time, dt, pointer, view, there }: LakeMoment) {
     if (!dt) return;
     const { fox } = this.word;
     /* he looks at the pointer; with nothing to look at, slowly about */
@@ -500,7 +501,7 @@ export class Lake {
     /* rings run out from wherever the pointer goes, close enough together to make a wake */
     const { was } = this;
     this.was = pointer && { ...pointer };
-    if (pointer && up) {
+    if (pointer && there) {
       const gap = 64;
       const dx = was ? ((pointer.x - was.x) * view.w) / 2 : 0;
       const dy = was ? ((pointer.y - was.y) * view.h) / 2 : 0;

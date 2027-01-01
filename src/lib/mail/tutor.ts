@@ -113,6 +113,38 @@ export const applicationReceived = (p: { first: string | null; reference: string
   foot: "Something to add or correct? Reply to this email.",
 });
 
+/** He pressed Accept. The link opens a tutor account for this email only (src/lib/apply/open-account.ts). */
+export const applicationAccepted = (p: {
+  first: string | null;
+  url: string;
+  days: number;
+}): Mail => ({
+  subject: p.first
+    ? `${p.first}, we'd like you to teach with us`
+    : "We'd like you to teach with us",
+  peek: "Your application is accepted. Here is how to set up your account.",
+  picture: "clouds-day",
+  title: "We'd like you to teach with us",
+  body: [
+    "Thank you for your application and your video. The next step is your tutor account.",
+    `Sign up with this email address, the one you applied with. The link works once, for ${p.days} days.`,
+    { button: "Set up my account", href: p.url },
+  ],
+  foot: ASK,
+});
+
+/** He pressed Decline. */
+export const applicationDeclined = (p: { first: string | null }): Mail => ({
+  subject: "Your application to teach at Karman",
+  peek: "Thank you for the time you put into it.",
+  picture: "clouds-day",
+  title: p.first ? `Thank you, ${p.first}` : "Thank you for applying",
+  body: [
+    "Thank you for applying to teach at Karman, and for the time you put into your video. We've decided not to go ahead with your application.",
+    "We wish you the best with your teaching.",
+  ],
+});
+
 export const welcomeKarmanTutor = (p: { first: string; url: string }): Mail => ({
   subject: `Welcome to the team, ${p.first}`,
   peek: "Three things to connect before your first session.",
@@ -277,7 +309,7 @@ export const schoolInvite = (p: {
   picture: "lake-day",
   title: `Join ${p.school}`,
   body: [
-    `${p.from} added you as ${p.admin ? "an admin" : "a teacher"}. Karman shows you what each student misses on the SAT, so you know what to teach next.`,
+    `${p.from} added you as ${p.admin ? "an administrator" : "a teacher"}. Karman shows you what each student misses on the SAT, so you know what to teach next.`,
     "Sign in with this email address, and your classes are there.",
     { button: "Open my classes", href: p.url },
   ],

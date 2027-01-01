@@ -5,7 +5,7 @@
  *
  *   score      moved up, about the same, went down since the first exam (none before two exams)
  *   practice   days with practice, of the last seven
- *   homework   one piece of homework, done or not
+ *   homework   what is out, done or not; the last that was due when nothing is
  *   skills     the eight areas, strong to weak, by the way to Gold on their skills
  */
 import { outOf, signed } from "@/components/portal-kit/format";
@@ -52,8 +52,8 @@ export interface GlanceStudent {
   taken: number;
   /** Days with practice, of the last seven. */
   days: number;
-  /** The homework shown: handed in or not; null when it is not theirs. */
-  homework: boolean | null;
+  /** Each piece of `work` in turn: handed in or not; null when it is not theirs. */
+  homework: (boolean | null)[];
 }
 
 export interface Glance {
@@ -61,8 +61,8 @@ export interface Glance {
   /** The class's mean predicted score and its change, the same students at both ends. */
   average: { now: number; change: number } | null;
   areas: Area[];
-  /** The homework shown, and when it is due. */
-  work: { title: string; due: string } | null;
+  /** The homework shown, and when it is due, the soonest first. */
+  work: { id: string; title: string; due: string }[];
 }
 
 type Stand = { level: number; tried?: boolean };
@@ -133,20 +133,29 @@ export function averageOf(scores: readonly Prediction[]): Glance["average"] {
   return { now, change: now - mean((p) => p.first!) };
 }
 
-/** The homework the page speaks of: the class's own that is due next, else the last that was due; work
- *  sent to a few only when there is no other. */
+/** The homework the page speaks of: all that is out, the soonest due first. When nothing is, the last that was
+ *  due; work sent to a few only when there is no other. */
 export function homeworkShown<
   T extends Pick<ClassAssignment, "due_on" | "student_user_ids" | "of">,
->(assignments: readonly T[], today: string): T | null {
-  const given = assignments.filter((a) => a.of > 0);
-  const whole = given.filter((a) => !a.student_user_ids);
-  const all = [...(whole.length ? whole : given)].sort((a, b) => a.due_on.localeCompare(b.due_on));
-  return all.find((a) => a.due_on >= today) ?? all.at(-1) ?? null;
+>(assignments: readonly T[], today: string): T[] {
+  const given = assignments
+    .filter((a) => a.of > 0)
+    .sort((a, b) => a.due_on.localeCompare(b.due_on));
+  const out = given.filter((a) => a.due_on >= today);
+  if (out.length) return out;
+  const last = given.filter((a) => !a.student_user_ids).at(-1) ?? given.at(-1);
+  return last ? [last] : [];
 }
+
+/** How many of the pieces shown are a student's, and how many of those they have done. */
+export const handedIn = (x: Pick<GlanceStudent, "homework">): { done: number; of: number } => ({
+  done: x.homework.filter((d) => d).length,
+  of: x.homework.filter((d) => d !== null).length,
+});
 
 export const daysIn = (n: number): string => (n === 0 ? "None" : n === 1 ? "1 day" : `${n} days`);
 /** What stands in the place of a score that is not there yet. */
-export const examsTaken = (taken: number): string => (taken ? `${taken} exam` : "No exam");
+export const examsTaken = (taken: number): string => (taken ? "1 of 2 exams" : "No exam");
 
 /** "13 of 24 students", "All 24 students", "Both students", "1 student". */
 const people = (part: number, n: number): string =>
@@ -191,15 +200,19 @@ export function said(of: Glance, by: By): { head: string; line: string } {
       : { head: "No practice this week", line: "No one practiced in the last 7 days." };
   }
   if (by === "homework") {
-    if (!of.work)
+    if (!of.work.length)
       return { head: "No homework yet", line: "What you assign shows here with who has done it." };
-    const theirs = of.students.filter((x) => x.homework !== null);
-    const done = theirs.filter((x) => x.homework).length;
+    const theirs = of.students.map(handedIn).filter((x) => x.of > 0);
+    const done = theirs.filter((x) => x.done === x.of).length;
+    const one = of.work.length === 1;
+    const all = one ? "the homework" : "all the homework";
     return {
       head: done
-        ? `${people(done, theirs.length)} did the homework`
-        : "No one has done the homework yet",
-      line: `${of.work.title}, ${of.work.due}.`,
+        ? `${people(done, theirs.length)} did ${all}`
+        : `No one has done ${theirs.some((x) => x.done) ? all : "the homework"} yet`,
+      line: one
+        ? `${of.work[0].title}, ${of.work[0].due}.`
+        : `${of.work.length} assignments are out now.`,
     };
   }
   const count = (s: Strength) => of.areas.filter((a) => a.strength === s).length;
@@ -264,10 +277,16 @@ export function groupsOf(of: Glance, by: By): Group[] {
       ),
     homework: () =>
       cut(
-        ["Done", "Not done"],
-        (x) => (x.homework === null ? -1 : x.homework ? 0 : 1),
-        () => undefined,
-        () => 0
+        ["Done", "Some done", "Not done"],
+        (x) => {
+          const { done, of } = handedIn(x);
+          return !of ? -1 : done === of ? 0 : done ? 1 : 2;
+        },
+        (x) => {
+          const { done, of } = handedIn(x);
+          return done && done < of ? outOf(done, of) : undefined;
+        },
+        (x) => -handedIn(x).done
       ),
     skills: () =>
       (["strong", "coming", "weak", "early"] as const).map((s) => ({

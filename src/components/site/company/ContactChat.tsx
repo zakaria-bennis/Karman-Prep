@@ -14,6 +14,7 @@ import {
 import { Fox } from "@/components/portal/Fox";
 import { ROUTES } from "@/components/site/routes";
 import { CONTACT_RULES, type ContactField } from "@/lib/marketing/contact-rules";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { POSTED } from "./ContactRoom";
 import { pairs, type CopySection } from "@/lib/marketing/site-copy-format";
 
@@ -176,7 +177,7 @@ export default function ContactChat({ words }: { words: CopySection }) {
   );
 
   return (
-    <form className="ct-form" ref={form} onSubmit={send} noValidate>
+    <form {...NEEDS_CODE} className="ct-form" ref={form} onSubmit={send} noValidate>
       {/* on a real phone this is the top of the screen, as in Messages: the way back, Karman, and the phone, which
           books the free call. The drawn phone shows only Karman (contact.css) */}
       <div className="ct-top">

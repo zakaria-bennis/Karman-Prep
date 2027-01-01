@@ -8,11 +8,8 @@ import { revalidatePath } from "next/cache";
 import { tryCode } from "@/lib/security/code-tries";
 import { affiliateDeps, requireClerkId } from "@/lib/tutor-affiliate/server";
 import { dismissNoticeSchema, redeemCodeSchema } from "@/lib/tutor-affiliate/schemas";
-import {
-  leaveAffiliateTutor,
-  redeemAffiliateCode,
-  type RedeemResult,
-} from "@/lib/tutor-affiliate/service";
+import { leaveAndCancelHomework, redeemAndCancelHomework } from "@/lib/tutor-affiliate/homework";
+import type { RedeemResult } from "@/lib/tutor-affiliate/service";
 
 export async function redeemCodeAction(input: {
   code: string;
@@ -22,7 +19,7 @@ export async function redeemCodeAction(input: {
     const parsed = redeemCodeSchema.parse(input);
     const clerkId = await requireClerkId();
     const result = await tryCode(clerkId, () =>
-      redeemAffiliateCode(affiliateDeps, {
+      redeemAndCancelHomework(affiliateDeps, {
         studentClerkId: clerkId,
         rawCode: parsed.code,
         switchTutor: parsed.switchTutor,
@@ -44,7 +41,7 @@ export async function redeemCodeAction(input: {
 export async function leaveTutorAction(): Promise<{ ok: boolean }> {
   try {
     const clerkId = await requireClerkId();
-    const result = await leaveAffiliateTutor(affiliateDeps, { studentClerkId: clerkId });
+    const result = await leaveAndCancelHomework(affiliateDeps, { studentClerkId: clerkId });
     revalidatePath("/join");
     return { ok: result.ok };
   } catch (error) {

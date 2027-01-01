@@ -12,7 +12,8 @@
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
 //   You        name, ways to sign in, light or dark, support, delete, sign out (portal-kit/You.tsx)
-// A child on Free has one button the others do not: Get Pro, to the page a student's own link opens.
+// A child on Free has one button the others do not: Get Pro, to the page a student's own link opens. While a
+// child's school's time runs, nothing is for sale for them (school/offers.ts).
 import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
@@ -83,7 +84,7 @@ function WhoFor() {
   const { data } = useParent();
   const pkg = useBuy();
   // a Cohort student, or one whose SAT date has passed, is not offered Private hours
-  const open = data.children.filter((c) => c.hours === "open");
+  const open = data.children.filter((c) => c.hours === "open" || c.hours === "asked");
   if (!pkg || open.length < 2 || data.parent.isAdmin) return null;
   return (
     <Group title="Who are the hours for?">
@@ -273,7 +274,7 @@ function Plan() {
 
 /** One connected student. Disconnecting is asked once, as everywhere in Settings. */
 function Student({ id, name }: { id: string; name: string }) {
-  const { say, refresh } = useParent();
+  const { child, say, refresh } = useParent();
   const [sure, setSure] = useState(false);
   const [busy, start] = useTransition();
   const disconnect = () =>
@@ -281,7 +282,7 @@ function Student({ id, name }: { id: string; name: string }) {
       const r = await disconnectStudentAction(id).catch(failed);
       // the address no longer names the child just disconnected, so the page that follows does not
       // say they aren't connected
-      if (r.ok) {
+      if (r.ok && child?.id === id) {
         const url = new URL(window.location.href);
         url.searchParams.delete("child");
         window.history.replaceState(null, "", url);
@@ -414,7 +415,7 @@ function Parents() {
 }
 
 function Updates() {
-  const { data, child, say } = useParent();
+  const { data, child, say, refresh } = useParent();
   const [time, setTime] = useState<string>(data.settings.dailyTime ?? "off");
   // switched off and on again, it goes back to the time they had
   const [had, setHad] = useState<string>(data.settings.dailyTime ?? DEFAULT_DAILY_EMAIL_TIME);
@@ -429,7 +430,9 @@ function Updates() {
     const before = { time, zone };
     const r = await saveDailyEmailAction(next).catch(failed);
     say(r.text, r.ok);
-    if (!r.ok) {
+    // Account opened again starts from the page's data, so that must hold what was saved
+    if (r.ok) refresh();
+    else {
       setTime(before.time);
       setZone(before.zone);
     }
@@ -439,7 +442,8 @@ function Updates() {
     setAlerts(next);
     const r = await saveAlertsAction(next).catch(failed);
     say(r.text, r.ok);
-    if (!r.ok) setAlerts(before);
+    if (r.ok) refresh();
+    else setAlerts(before);
   };
   const choose = async (id: ParentChoice, on: boolean) => {
     const without = (all: readonly ParentChoice[]) => all.filter((x) => x !== id);
@@ -447,7 +451,8 @@ function Updates() {
     put(on);
     const r = await chooseMailAction({ id, on }).catch(failed);
     say(r.text, r.ok);
-    if (!r.ok) put(!on);
+    if (r.ok) refresh();
+    else put(!on);
   };
   // the choices shown would be a guess, and saving one would keep it
   if (data.failed.includes("settings"))

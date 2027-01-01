@@ -54,7 +54,7 @@ export interface Visit {
   birds: number | null;
 }
 
-export interface Foot extends LakeMoment {
+export interface Foot extends Omit<LakeMoment, "there" | "foot"> {
   down: number;
   /** Where the page keeps room for the word: how far down the screen its foot stands, 0 to 1, once the page has
    *  scrolled to its end. */
@@ -62,6 +62,8 @@ export interface Foot extends LakeMoment {
   /** How much of the page is left below, in screens. The picture moves with it, so the word keeps its place
    *  among the links. */
   left: number;
+  /** The same, as the camera has it: it follows the page a moment later. */
+  behind: number;
 }
 
 /** How near the eye a thing may come before it is cut away, in the valley's units: on the route, and indoors. */
@@ -168,6 +170,8 @@ export class ValleyScene {
   private target = new Vector3();
   private snow: Points;
   private lake: Lake | null = null;
+  /** The lake has been drawn once out of sight: it may be seen. */
+  lakeReady = false;
   private village: Village | null = null;
   /** How much of the lake has come, since it was ready. */
   private come = 0;
@@ -252,6 +256,8 @@ export class ValleyScene {
   ): Promise<ValleyScene> {
     /* smooth edges on a phone too: the footer's letters are large and plain, and their steps would show */
     const renderer = makeRenderer(canvas, small, soft, true);
+    /* asked for beside the land, so the valley never waits for a second trip */
+    const far = Village.files();
     const [heights, ...pictures] = await Promise.all([
       loadHeights(),
       picture(file("land.webp")),
@@ -260,7 +266,7 @@ export class ValleyScene {
     ]);
     const it = new ValleyScene(renderer, heights, pictures, small);
     /* the valley is whole without its village, so a village that fails to load never costs the page its valley */
-    it.village = await Village.load(it.uniforms, small).catch(() => null);
+    it.village = await Village.load(it.uniforms, small, far).catch(() => null);
     if (it.village) it.scene.add(it.village.group);
     return it;
   }
@@ -328,10 +334,10 @@ export class ValleyScene {
 
   /** Brings the camera down to the lake, moves the picture to the page's place for the word, and draws the
    *  lake's own pictures. */
-  private overLake({ down, word, left, ...m }: Foot, lean: [number, number]) {
+  private overLake({ down, word, left, behind, ...m }: Foot, lean: [number, number]) {
     const { camera, lake, target, uniforms } = this;
-    if (!lake) return camera.lookAt(target);
-    this.come = m.dt ? Math.min(1, this.come + m.dt / ARRIVE) : 1;
+    if (!lake || !this.lakeReady) return camera.lookAt(target);
+    this.come = m.still ? 1 : Math.min(1, this.come + m.dt / ARRIVE);
     const come = smooth(this.come);
     const k = smooth(down) * come;
     /* it is over the middle of the water before the word comes up */
@@ -352,10 +358,11 @@ export class ValleyScene {
     camera.up.x *= 1 - k;
     camera.lookAt(target);
     const { aspect } = camera;
-    const off = (word - footOfWord(camera.fov)) * k + heldBy(left) * come;
+    const taken = m.still ? left : lake.rise.left(left, behind);
+    const off = (word - footOfWord(camera.fov)) * k + heldBy(taken) * come;
     camera.setViewOffset(aspect, 1, 0, -off, aspect, 1);
     camera.updateMatrixWorld();
-    lake.draw(camera, { ...m, up: m.up && soon > 0.98 });
+    lake.draw(camera, { ...m, foot: word + left, there: soon > 0.98 });
   }
 
   /** Stands the camera on the way to our cabin. */
@@ -416,6 +423,22 @@ export class ValleyScene {
       renderer.autoClear = false;
     });
     renderer.autoClear = true;
+  }
+
+  /** Draws a moment over the lake that nobody sees (the next picture is drawn over it before the page is shown again), so
+   *  the graphics card has everything it needs before the word comes up. */
+  rehearse(m: Moment) {
+    this.lakeReady = true;
+    this.draw(m);
+    this.finish();
+    this.lake?.hide();
+    this.come = 0;
+    this.lakeReady = false;
+  }
+
+  /** True while the letters are on their way up or down. */
+  get rising(): boolean {
+    return !!this.lake?.rise.moving;
   }
 
   /** True when the last picture is not one to show: the canvas is lost, or a part of it could not be painted. */

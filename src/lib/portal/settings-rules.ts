@@ -8,6 +8,8 @@ import { isBillingTerm, type BillingTerm } from "@/lib/integrations/stripe/price
 import type { PlanId } from "@/lib/plans/catalog";
 import type { GrantSource } from "@/lib/plans/plan-data";
 import { centsToDollars } from "@/lib/scholarship/payout-split";
+import { schoolProDay } from "@/lib/school/ending";
+import { formatLongDate } from "@/lib/school/terms";
 import type { RedeemResult } from "@/lib/tutor-affiliate/service";
 
 // ---------------------------------------------------------------- links into Settings
@@ -108,7 +110,9 @@ export function planStateLine(state: PlanState, timeZone?: string): string | nul
       if (state.status === "past_due") return "Payment due";
       return day ? `Paid through ${day}` : "Active";
     case "school":
-      return day ? `From your school until ${day}` : "From your school";
+      return state.endsAt
+        ? `Provided by your school until ${formatLongDate(schoolProDay(state.endsAt))}`
+        : "Provided by your school";
     case "tutor-affiliate":
       return "From your tutor";
     case "tester":

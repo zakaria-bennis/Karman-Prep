@@ -13,7 +13,7 @@ vi.mock("./rate-limit", async (real) => ({
 }));
 vi.mock("@/lib/tutor-affiliate/server", () => ({
   requireClerkId: async () => "user_me",
-  affiliateDeps: {},
+  affiliateDeps: { store: { userByClerkId: async () => null } },
 }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({
   redeemAffiliateCode: m.looked,

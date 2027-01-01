@@ -7,6 +7,7 @@
 // which zone it is; the request carries the Central time and the visitor's zone.
 // If a plan's button was pressed above (PlanPicker.tsx), the plan's name goes along with the request.
 import { track } from "@/lib/analytics/client";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { submitLead } from "@/app/(site)/lead-actions";
 import { Arrow } from "@/components/site/parts";
@@ -291,7 +292,15 @@ export default function CallForm({
     );
 
   return (
-    <form className="cf" id="call" noValidate ref={form} onSubmit={onSubmit} onChange={keepAnswers}>
+    <form
+      {...NEEDS_CODE}
+      className="cf"
+      id="call"
+      noValidate
+      ref={form}
+      onSubmit={onSubmit}
+      onChange={keepAnswers}
+    >
       <div className="cf-fields">
         {FIELDS.map((k) => (
           <div className="cf-field" key={k}>

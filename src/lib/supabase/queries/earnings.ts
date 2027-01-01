@@ -87,20 +87,6 @@ export function rangeStartIso(range: TimeRange): string | null {
   }
 }
 
-export interface TutorPayoutRequestSummary {
-  id: string;
-  total_amount: number;
-  total_hours: number;
-  net_amount: number | null;
-  payout_method: string | null;
-  status: string;
-  requested_at: string;
-  approved_at: string | null;
-  paid_at: string | null;
-  cancelled_at: string | null;
-  booking_count: number | null;
-}
-
 /** Fetch the materialized-view row for one tutor. Returns a
  *  zero-filled record if the tutor has no row yet (new account
  *  with no bookings). */
@@ -277,38 +263,4 @@ function mondayOf(d: Date): Date {
   result.setHours(0, 0, 0, 0);
   result.setDate(result.getDate() - (day - 1));
   return result;
-}
-
-/** Most recent payout requests for a tutor — read-only summary
- *  rows for the dashboard's bottom section. */
-export async function fetchTutorPayoutRequests(
-  tutorUserId: string,
-  limit = 5
-): Promise<TutorPayoutRequestSummary[]> {
-  const supabase = createAdminClient();
-  const { data } = await supabase
-    .from("payout_requests")
-    .select(
-      `
-      id, total_amount, total_hours, net_amount, payout_method,
-      status, requested_at, approved_at, paid_at, cancelled_at, booking_count
-    `
-    )
-    .eq("tutor_user_id", tutorUserId)
-    .order("requested_at", { ascending: false })
-    .limit(limit);
-
-  return (data ?? []).map((row) => ({
-    id: row.id as string,
-    total_amount: Number(row.total_amount as number | string) || 0,
-    total_hours: Number(row.total_hours as number | string) || 0,
-    net_amount: row.net_amount != null ? Number(row.net_amount as number | string) : null,
-    payout_method: (row.payout_method as string | null) ?? null,
-    status: row.status as string,
-    requested_at: row.requested_at as string,
-    approved_at: (row.approved_at as string | null) ?? null,
-    paid_at: (row.paid_at as string | null) ?? null,
-    cancelled_at: (row.cancelled_at as string | null) ?? null,
-    booking_count: (row.booking_count as number | null) ?? null,
-  }));
 }

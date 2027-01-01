@@ -197,8 +197,10 @@ export default function TutorArc({
           }}
           onClick={() => pinTo(pinned.current === i % n ? null : i % n)}
         >
+          {/* "low": far down the page. React asks for any other picture with the page itself, and these eight held up
+              its styles and its buttons on a slow phone (2026-12-31) */}
           {/* eslint-disable-next-line @next/next/no-img-element -- small portrait photos */}
-          <img src={t.src} alt="" decoding="async" draggable={false} />
+          <img src={t.src} alt="" decoding="async" fetchPriority="low" draggable={false} />
         </button>
       ))}
       <p className="arc-title" data-live={live || undefined} aria-live="off">

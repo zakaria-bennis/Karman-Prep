@@ -73,7 +73,7 @@ const run = (
 
 beforeEach(() => {
   for (const k of Object.keys(tables)) delete tables[k];
-  tables.users = [1, 2, 3, 9].map((n) => ({ id: `u${n}`, clerk_id: `k${n}` }));
+  tables.users = [1, 2, 3, 4, 9].map((n) => ({ id: `u${n}`, clerk_id: `k${n}` }));
 });
 
 describe("what a class missed on its homework", () => {
@@ -84,8 +84,11 @@ describe("what a class missed on its homework", () => {
       run("again", "k1", "2026-12-03T00:00:00Z", "BB"),
       run("other", "k2", "2026-12-02T00:00:00Z", "DC"),
       run("open", "k3", null, ""),
+      run("ready", "k4", null, ""),
     ];
-    const got = await loadReview(work, [student(1), student(2), student(3)]);
+    // one answer in; the other set was only made ready, and its student has not pressed Start
+    tables.quiz_run_responses = [{ id: "r1", run_id: "open" }];
+    const got = await loadReview(work, [1, 2, 3, 4].map(student));
     expect(got.students.map((s) => [s.seatId, s.right])).toEqual([
       ["seat-1", 1],
       ["seat-2", 0],

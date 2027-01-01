@@ -1,17 +1,22 @@
 "use client";
 /*
  * The class while it practices: one list in three parts that fold, one name to a row, and a search. The
- * three headings and their counts stay in sight while the names scroll, for a class of 3 or of 60. A
+ * three headings and their counts stay in sight while the names scroll, for a class of 3 or of 60. Where the
+ * names cannot all be in sight, only the first part with anyone in it starts open, so no part looks open with
+ * its names out of sight; a press on a heading brings its names up. A
  * student who needs help raises a hand, so nothing here says who is stuck (founder, 2026-12-30).
  */
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import { clockWords, isNamed, type Place, type Placed } from "@/lib/school/practice-rules";
 import { endPractice, practiceNow } from "../practice-actions";
 import { Problem, useAct } from "./act";
+import { Ask } from "./Ask";
 import { Head } from "./bits";
 import { GO, ON_SKY } from "./btn";
+import { useTell } from "./Told";
 import p from "./practice.module.css";
 import s from "./school.module.css";
 
@@ -23,6 +28,30 @@ const PARTS: readonly { at: Place; title: string }[] = [
 
 /** How often the class is read again while the page is in view. */
 const EVERY_MS = 8_000;
+
+/** More names than this are not all in sight at once. */
+const IN_SIGHT = 8;
+
+/** Whether a part's first names can be seen: some room is left between its heading and the next one. */
+function inSight(heading: HTMLElement): boolean {
+  const list = heading.nextElementSibling!;
+  const next = list.nextElementSibling;
+  const here = heading.getBoundingClientRect();
+  const end = next
+    ? next.getBoundingClientRect().top
+    : heading.parentElement!.getBoundingClientRect().bottom;
+  return end - here.bottom >= here.height / 2;
+}
+
+/** Scrolls a part's names up to just under its heading, which stops under the headings before it. */
+function bringUp(heading: HTMLElement, nth: number) {
+  const list = heading.nextElementSibling!;
+  const box = heading.parentElement!;
+  box.scrollTop +=
+    list.getBoundingClientRect().top -
+    box.getBoundingClientRect().top -
+    (nth + 1) * heading.getBoundingClientRect().height;
+}
 
 export function PracticeWatch({
   classId,
@@ -42,6 +71,7 @@ export function PracticeWatch({
 }) {
   const router = useRouter();
   const { run, pending, problem } = useAct();
+  const tell = useTell();
   const [places, setPlaces] = useState(first);
   // the end, by this device's own clock: what is left is the server's
   const ends = useRef<number | null>(null);
@@ -77,8 +107,18 @@ export function PracticeWatch({
   }, [look]);
 
   const up = ms <= 0;
+  const end = () => endPractice({ classId, practiceId });
   const asked = find.trim();
   const found = asked ? places.filter((x) => isNamed(x.name, asked)) : places;
+  const firstAt = PARTS.find(({ at }) => places.some((x) => x.at === at))?.at;
+  const isOpen = (at: Place) => !(shut[at] ?? (places.length > IN_SIGHT && at !== firstAt));
+  const press = (heading: HTMLElement, at: Place, nth: number, open: boolean) => {
+    // open with its names out of sight: they come up, and it stays open
+    const empty = !places.some((x) => x.at === at);
+    if (open && (empty || inSight(heading))) return setShut((x) => ({ ...x, [at]: true }));
+    flushSync(() => setShut((x) => ({ ...x, [at]: false })));
+    bringUp(heading, nth);
+  };
   return (
     <div className={`${s.page} ${p.watch}`}>
       <Head
@@ -89,14 +129,30 @@ export function PracticeWatch({
             <span className={`${lib.glass} ${p.clock}`} role="timer" aria-label="Time left">
               {clockWords(ms)}
             </span>
-            <button
-              type="button"
-              className={up ? GO : ON_SKY}
-              aria-busy={pending || undefined}
-              onClick={() => run(() => endPractice({ classId, practiceId }))}
-            >
-              {up ? "Results" : "End"}
-            </button>
+            {up ? (
+              <button
+                type="button"
+                className={GO}
+                aria-busy={pending || undefined}
+                onClick={() => run(end, (r) => r.ok && tell(r.message))}
+              >
+                Results
+              </button>
+            ) : (
+              <Ask
+                title="End the practice?"
+                yes="End practice"
+                no="Keep going"
+                act={end}
+                trigger={(ask) => (
+                  <button type="button" className={ON_SKY} onClick={ask}>
+                    End
+                  </button>
+                )}
+              >
+                It ends now for the whole class.
+              </Ask>
+            )}
           </>
         }
       />
@@ -123,19 +179,20 @@ export function PracticeWatch({
           <div className={p.lists} data-lenis-prevent>
             {PARTS.map(({ at, title: name }, i) => {
               const them = found.filter((x) => x.at === at);
-              const open = asked ? them.length > 0 : !shut[at];
+              const open = asked ? them.length > 0 : isOpen(at);
               return [
                 <h2 key={at} data-at={at} style={{ "--i": i } as CSSProperties}>
                   <button
                     type="button"
                     aria-expanded={open}
-                    onClick={() => setShut((x) => ({ ...x, [at]: !x[at] }))}
+                    aria-label={`${name}, ${them.length}`}
+                    onClick={(e) => press(e.currentTarget.parentElement!, at, i, open)}
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
                     </svg>
                     {name}
-                    <b>{places.filter((x) => x.at === at).length}</b>
+                    <b>{them.length}</b>
                   </button>
                 </h2>,
                 open && (

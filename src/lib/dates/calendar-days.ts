@@ -17,6 +17,10 @@ export function dayStart(key: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/** The YYYY-MM-DD of a moment on this device's calendar: the way back from dayStart. */
+export const keyOf = (d: Date) =>
+  new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10);
+
 /** Midnight of the calendar day `n` days after `d`'s (before, for a negative `n`), on this device's
  *  calendar. */
 export function addDays(d: Date, n: number): Date {

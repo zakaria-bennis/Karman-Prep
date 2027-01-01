@@ -5,6 +5,7 @@
 // background and no words flash first. A reload that does not happen within RELOAD_SETTLE_MS (a leave
 // prompt answered "stay") gives way to the screen's words, so it never stays an empty background.
 import { useEffect, useState } from "react";
+import { reportError } from "@/lib/observability/browser-errors";
 import { RELOAD_SETTLE_MS, isSkewError, quizOnScreen, reloadPageOnce } from "./skew";
 
 export function useSkewReload(error: Error & { digest?: string }, where: string): boolean {
@@ -20,6 +21,8 @@ export function useSkewReload(error: Error & { digest?: string }, where: string)
       return () => window.clearTimeout(timer);
     }
     setReloading(false);
+    // an error a screen caught never reaches the window, where the others are heard
+    reportError(error);
     console.error(`[app] ${where} failed:`, error.digest ?? error.message);
   }, [error, seen.quiz, where]);
   return reloading;

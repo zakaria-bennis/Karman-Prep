@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 // the Guarantee advertisement names the plans in the website's lettering; no font files in a test
-vi.mock("@/components/site/display-font", () => ({ fraunces: { variable: "" } }));
+vi.mock("@/components/plans/plan-fonts", () => ({ fraunces: { variable: "" } }));
 vi.mock("server-only", () => ({}));
 // the server's own work, which a browser never loads
 vi.mock("@/lib/portal/reward-actions", () => ({}));

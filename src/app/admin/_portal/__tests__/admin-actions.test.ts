@@ -19,8 +19,11 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const told = vi.hoisted(() => vi.fn());
+const or = vi.hoisted(() => vi.fn());
 vi.mock("next/server", () => ({ after: (work: () => unknown) => void work() }));
 vi.mock("@/lib/workshops/called-off", () => ({ tellCalledOff: told }));
+const welcomed = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/mail/welcome-team", () => ({ welcomeTeam: welcomed }));
 vi.mock("@/lib/auth/admin-guard", () => {
   class AdminRequiredError extends Error {}
   return {
@@ -40,7 +43,8 @@ vi.mock("@/lib/admin/portal/db", async () => {
       const from = (t: string) => {
         const c = f.client.from(t) as Record<string, unknown>;
         // the few filters the fake does not know: record them and keep chaining
-        for (const k of ["or", "not", "gte", "lte", "neq", "range"]) c[k] = () => c;
+        for (const k of ["not", "gte", "lte", "neq", "range"]) c[k] = () => c;
+        c.or = (text: string) => (or(text), c);
         return c;
       };
       db.ops = f.ops;
@@ -253,16 +257,23 @@ describe("workshops, remixes and Today", () => {
   it("emails everyone with a spot when one is called off, and nobody when it is put back", async () => {
     told.mockClear();
     let saves = true;
+    let turned: object[] = [{ id: Q1 }];
     const far = "2999-01-03T23:00:00Z";
     db.answer = (op) =>
       op.table !== "live_events"
         ? {}
         : op.action === "update"
-          ? { error: saves ? null : { message: "down" } }
+          ? { data: turned, error: saves ? null : { message: "down" } }
           : { data: { id: Q1, title: "Commas", starts_at: far, ends_at: far } };
     expect((await callOffWorkshop({ which: { id: Q1 }, off: true })).ok).toBe(true);
     expect(told.mock.calls).toEqual([[Q1]]);
     expect((await callOffWorkshop({ which: { id: Q1 }, off: false })).ok).toBe(true);
+    // pressed twice, or in two tabs: the second finds it off already
+    turned = [];
+    expect(await callOffWorkshop({ which: { id: Q1 }, off: true })).toEqual({
+      ok: true,
+      message: "Called off already.",
+    });
     saves = false;
     expect((await callOffWorkshop({ which: { id: Q1 }, off: true })).ok).toBe(false);
     expect(told).toHaveBeenCalledTimes(1);
@@ -276,6 +287,19 @@ describe("workshops, remixes and Today", () => {
       payload: { action: "settled", subject: `call:${Q1}`, words: "Called Ava Patel" },
     });
     expect((await done(`claim:${Q1}`)).ok).toBe(false);
+  });
+});
+
+describe("the command bar", () => {
+  it("finds a person by each word, in any order", async () => {
+    const asked: string[] = [];
+    or.mockImplementation((text: string) => void asked.push(text));
+    await findEverything({ q: "patel ava" });
+    expect(asked).toEqual(
+      ["patel", "ava"].map(
+        (w) => `first_name.ilike.%${w}%,last_name.ilike.%${w}%,email.ilike.%${w}%`
+      )
+    );
   });
 });
 
@@ -558,6 +582,28 @@ describe("what the actions do for an admin", () => {
   it("setRole will not take away the admin's own role", async () => {
     const r = await setRole({ userId: "11111111-1111-4111-8111-111111111111", role: "student" });
     expect(r).toEqual({ ok: false, error: "You cannot take away your own admin role." });
+  });
+  it("setRole closes a tutor's open application when they stop being one", async () => {
+    let was = "tutor";
+    let closes = 0;
+    db.answer = (op) => {
+      if (op.table === "tutor_applications" && op.action === "update") closes += 1;
+      return op.table === "users" && op.action !== "update"
+        ? { data: { role: was, email: "dana@example.com" } }
+        : { data: [] };
+    };
+    const closed = async (role: string) => {
+      closes = 0;
+      expect((await setRole({ userId: U1, role })).ok).toBe(true);
+      return closes === 1;
+    };
+    expect(await closed("student")).toBe(true);
+    was = "student";
+    expect(await closed("parent")).toBe(false);
+    expect(welcomed).not.toHaveBeenCalled();
+    expect(await closed("tutor")).toBe(false);
+    // one made a tutor here gets their welcome, and nobody else does
+    expect(welcomed.mock.calls).toEqual([[U1]]);
   });
   it("linkFamily joins one parent and one student only", async () => {
     db.answer = (op) => (op.table === "users" ? { data: { id: U2, role: "student" } } : {});

@@ -96,3 +96,12 @@ describe("the old country, guide and state pages", () => {
       expect(await goes(kept), kept).toBeUndefined();
   });
 });
+
+describe("the addresses people type to sign in or up", () => {
+  it.each(["sign-in", "sign-up"])("/%s opens its page under /auth, for good", async (name) => {
+    const found = (await redirects()).filter((r) => getPathMatch(r.source)(`/${name}`));
+    expect(found).toEqual([
+      { source: `/${name}/:path*`, destination: `/auth/${name}/:path*`, permanent: true },
+    ]);
+  });
+});

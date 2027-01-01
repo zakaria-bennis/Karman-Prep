@@ -1,10 +1,8 @@
 import "server-only";
 /*
  * Who is told of what became of a plan, beyond the payment itself (billing.ts): the payer and the student when a
- * bank dispute pauses it, the student and their tutor when it was refunded, the payer when it was canceled, and a
- * school's admins when its card fails. Each email is behind its switch. None of them throws.
+ * bank dispute pauses it, the student and their tutor when it was refunded, and the payer when it was canceled. Each email is behind its switch. None of them throws.
  */
-import type Stripe from "stripe";
 import { money, type Buyer } from "@/lib/billing/alert-text";
 import { parentPayer } from "@/lib/checkout/parent-pay";
 import { PRO_PLAN } from "@/lib/marketing/offer";
@@ -12,14 +10,7 @@ import { settingsHref } from "@/lib/portal/settings-rules";
 import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin } from "@/lib/school/db";
 import { day, ifOn, name, userBy } from "./money-kit";
-import {
-  planBack,
-  planCanceled,
-  planClosed,
-  planPaused,
-  schoolCardFailed,
-  studentRefunded,
-} from "./plan-news";
+import { planBack, planCanceled, planClosed, planPaused, studentRefunded } from "./plan-news";
 
 import { post } from "./post";
 import { people, rows } from "./runs/kit";
@@ -165,34 +156,3 @@ async function ownTutor(studentId: string): Promise<string | null> {
   );
   return mine?.tutor_user_id ?? null;
 }
-
-/** A school's yearly payment failed: its admins are told. */
-export const schoolDeclined = (invoice: Stripe.Invoice, school: { id: string; name: string }) =>
-  ifOn(["tutor/school-card-failed"], async () => {
-    const admins = await rows<{ user_id: string }>(
-      untypedAdmin()
-        .from("school_members")
-        .select("user_id")
-        .eq("school_id", school.id)
-        .eq("role", "admin")
-    );
-    const who = await people(
-      untypedAdmin(),
-      admins.map((a) => a.user_id)
-    );
-    const retry = invoice.next_payment_attempt ? day(invoice.next_payment_attempt) : null;
-    const mail = schoolCardFailed({
-      school: school.name,
-      amount: money(invoice.amount_due),
-      retry,
-      url: `${appUrl()}/school/billing`,
-    });
-    for (const p of who.values())
-      await post({
-        id: "tutor/school-card-failed",
-        about: `invoice:${invoice.id}:${retry ? "retry" : "last"}`,
-        userId: p.id,
-        to: p.email,
-        mail,
-      });
-  });

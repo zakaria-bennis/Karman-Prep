@@ -51,10 +51,12 @@ function personColumns(): Set<string> {
 }
 
 // the newest one is the one the database runs
-const sql = readdirSync(DIR)
-  .sort()
-  .map((f) => readFileSync(DIR + f, "utf8"))
-  .findLast((s) => /create or replace function public\.erase_person\b/.test(s))!;
+const newest = (fn: string) =>
+  readdirSync(DIR)
+    .sort()
+    .map((f) => readFileSync(DIR + f, "utf8"))
+    .findLast((s) => s.includes(`create or replace function public.${fn}(`))!;
+const sql = newest("erase_person");
 const deletedBy = new Set([...sql.matchAll(/'(\w+\.\w+)'/g)].map((m) => m[1]));
 
 describe("deleting a person", () => {
@@ -66,14 +68,17 @@ describe("deleting a person", () => {
     const sorted = new Set([
       ...deletedBy,
       ...[HANDLED, KEPT, GOES_WITH].flatMap((m) => Object.keys(m)),
-      ...STAFF,
+      ...Object.keys(STAFF),
     ]);
     // a new table with a person in it: add it to erase_person in a new migration, or say here why it stays
     expect([...all].filter((c) => !sorted.has(c))).toEqual([]);
   });
 
   it("decides nothing about a column that is gone", () => {
-    const named = [...[HANDLED, KEPT, GOES_WITH].flatMap((m) => Object.keys(m)), ...STAFF];
+    const named = [
+      ...[HANDLED, KEPT, GOES_WITH].flatMap((m) => Object.keys(m)),
+      ...Object.keys(STAFF),
+    ];
     expect(named.filter((c) => !all.has(c))).toEqual([]);
   });
 
@@ -92,5 +97,23 @@ describe("deleting a person", () => {
         new RegExp(`(update|delete from) public\\.${table}\\b[^;]*\\b${column}\\b`)
       );
     }
+  });
+
+  it("a tutor who was a student before loses what a student does, by the same function", () => {
+    const theirs = newest("erase_staff");
+    expect(theirs).toMatch(/perform public\.erase_person\(p_user, p_check\)/);
+    // its refusals come before anything is deleted
+    expect(theirs.indexOf("perform public.erase_person")).toBeLessThan(
+      theirs.indexOf("foreach spot")
+    );
+  });
+
+  it("what does not stay when a tutor or a teacher goes is in their function", () => {
+    const theirs = newest("erase_staff");
+    for (const [c, why] of Object.entries(STAFF))
+      if (!why)
+        expect(theirs, c).toMatch(
+          new RegExp(`'${c.split(".")[0]}\\.|(update|delete from) public\\.${c.split(".")[0]}\\b`)
+        );
   });
 });

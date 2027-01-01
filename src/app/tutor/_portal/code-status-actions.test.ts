@@ -14,6 +14,10 @@ const m = vi.hoisted(() => ({
   giveBack: vi.fn(),
   cleared: vi.fn(),
   marked: vi.fn(),
+  draft: vi.fn(),
+  emailed: vi.fn(),
+  reopen: vi.fn(),
+  untold: vi.fn(async () => true),
 }));
 vi.mock("@/lib/integrations/resend/client", () => ({
   EMAIL_ON: true,
@@ -22,7 +26,13 @@ vi.mock("@/lib/integrations/resend/client", () => ({
 }));
 vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: m.take }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/tutor-portal/own-sessions", () => ({ markOwnStatusSent: m.marked }));
+vi.mock("@/lib/tutor-portal/own-status-kept", () => ({
+  markOwnStatusSent: m.marked,
+  keepOwnDraft: m.draft,
+  ownStatusEmailed: m.emailed,
+  reopenOwnStatus: m.reopen,
+  untold: m.untold,
+}));
 vi.mock("@/lib/tutor-portal/access", () => ({
   tutorWriter: m.writer,
   userIdOf: vi.fn(async () => "u-leo"),
@@ -49,12 +59,19 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { actionKeepCodeStatus, actionSendCodeStatus } from "./code-status-actions";
+import { SKILLS72 } from "@/lib/skills/ids72";
+import {
+  actionKeepCodeDraft,
+  actionKeepCodeStatus,
+  actionReopenCodeStatus,
+  actionSendCodeStatus,
+} from "./code-status-actions";
 
 const SESSION = "11111111-1111-4111-8111-111111111111";
+const MARK = { by: "22222222-2222-4222-8222-222222222222", n: 3 };
 
 const send = (text = "Leo worked on circles.") =>
-  actionKeepCodeStatus({ studentClerkId: "c-leo", text });
+  actionKeepCodeStatus({ studentClerkId: "c-leo", text, how: "copy" });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -70,6 +87,56 @@ beforeEach(() => {
   m.mail.mockResolvedValue({ data: { id: "msg-1" }, error: null });
   m.rights.mockResolvedValue({ allowed: true, capabilities: new Set(["assign"]) });
   m.insert.mockResolvedValue({ error: null });
+  m.draft.mockResolvedValue("kept");
+  m.reopen.mockResolvedValue(true);
+  m.marked.mockResolvedValue(true);
+  m.emailed.mockResolvedValue(false);
+});
+
+describe("keeping the changes to a status not sent yet", () => {
+  const change = (more = {}) =>
+    actionKeepCodeDraft({
+      studentClerkId: "c-leo",
+      sessionId: SESSION,
+      text: "Leo did well.",
+      homework: null,
+      mark: MARK,
+      seen: null,
+      ...more,
+    });
+
+  it("keeps them on their session, and nothing once all are taken back", async () => {
+    expect((await change()).ok).toBe(true);
+    const who = { tutorUserId: "u-priya", studentUserId: "u-leo" };
+    const words = { text: "Leo did well.", homework: null };
+    expect(m.draft).toHaveBeenCalledWith(who, SESSION, words, MARK, null);
+    m.draft.mockResolvedValue("failed");
+    expect((await change()).ok).toBe(false);
+  });
+
+  it("answers the words another page saved since, and says when it has gone", async () => {
+    const newer = { text: "Later words.", homework: null, by: "other", n: 1 };
+    m.draft.mockResolvedValueOnce({ newer });
+    expect(await change()).toEqual({ ok: true, value: { newer } });
+    const sent = { at: "2027-01-04T18:00:00Z", text: "Went.", how: "karman" };
+    m.draft.mockResolvedValueOnce({ sent });
+    expect(await change()).toEqual({ ok: true, value: { sent } });
+  });
+
+  it("keeps the words whatever is named: no skill of ours, or more than a status can set", async () => {
+    const all = SKILLS72.slice(0, 5).map((k) => k.name);
+    expect((await change({ homework: ["Anything", ...all] })).ok).toBe(true);
+    expect(m.draft.mock.calls[0][2]).toEqual({ text: "Leo did well.", homework: all });
+  });
+
+  it("refuses a student off the code and an admin only looking", async () => {
+    m.rights.mockResolvedValueOnce({ allowed: false, capabilities: new Set() });
+    expect((await change()).ok).toBe(false);
+    m.writer.mockResolvedValueOnce("You are viewing as this tutor.");
+    expect((await change()).ok).toBe(false);
+    expect(m.draft).not.toHaveBeenCalled();
+    expect((await change({ homework: [SKILLS72[0].name] })).ok).toBe(true);
+  });
 });
 
 describe("keeping a status", () => {
@@ -83,20 +150,39 @@ describe("keeping a status", () => {
   });
 
   it("marks the session it was about, and clears the lesson", async () => {
-    await actionKeepCodeStatus({ studentClerkId: "c-leo", text: "Done.", sessionId: SESSION });
-    expect(m.marked).toHaveBeenCalledWith("u-priya", SESSION);
+    await actionKeepCodeStatus({
+      studentClerkId: "c-leo",
+      text: "Done.",
+      sessionId: SESSION,
+      how: "mail",
+    });
+    expect(m.marked).toHaveBeenCalledWith("u-priya", SESSION, "Done.", "mail");
     expect(m.cleared).toHaveBeenCalledOnce();
   });
 
-  it("leaves the lesson and the session alone when it wasn't kept", async () => {
-    m.insert.mockResolvedValue({ error: { message: "no" } });
+  it("keeps no words the parents never got, from a page left open after it was emailed", async () => {
+    const about = { studentClerkId: "c-leo", text: "Other.", sessionId: SESSION } as const;
+    m.emailed.mockResolvedValueOnce(true);
+    expect(await actionKeepCodeStatus({ ...about, how: "copy" })).toEqual({
+      ok: false,
+      error: "This status has already been sent.",
+    });
+    m.emailed.mockRejectedValueOnce(new Error("down"));
+    expect((await actionKeepCodeStatus({ ...about, how: "mail" })).ok).toBe(false);
+    expect(m.marked).not.toHaveBeenCalled();
+    expect(m.insert).not.toHaveBeenCalled();
+  });
+
+  it("leaves the lesson alone when its session wasn't marked", async () => {
+    m.marked.mockResolvedValue(false);
     const r = await actionKeepCodeStatus({
       studentClerkId: "c-leo",
       text: "Done.",
       sessionId: SESSION,
+      how: "copy",
     });
     expect(r.ok).toBe(false);
-    expect(m.marked).not.toHaveBeenCalled();
+    expect(m.insert).not.toHaveBeenCalled();
     expect(m.cleared).not.toHaveBeenCalled();
   });
 
@@ -125,7 +211,68 @@ describe("keeping a status", () => {
   });
 });
 
+describe("opening one again that was copied and never sent", () => {
+  const open = () =>
+    actionReopenCodeStatus({
+      studentClerkId: "c-leo",
+      sessionId: SESSION,
+      text: "Copied.",
+      mark: MARK,
+    });
+  it("does so for the tutor's own student only, and says when it didn't", async () => {
+    expect((await open()).ok).toBe(true);
+    expect(m.reopen).toHaveBeenCalledWith(
+      { tutorUserId: "u-priya", studentUserId: "u-leo" },
+      SESSION,
+      MARK
+    );
+    m.reopen.mockResolvedValueOnce(false);
+    expect((await open()).ok).toBe(false);
+    m.reopen.mockClear();
+    m.rights.mockResolvedValue({ allowed: false, capabilities: new Set() });
+    expect((await open()).ok).toBe(false);
+    expect(m.reopen).not.toHaveBeenCalled();
+  });
+});
+
+it("takes back only the note when the words were about no session", async () => {
+  const r = await actionReopenCodeStatus({ studentClerkId: "c-leo", text: "Copied.", mark: MARK });
+  expect(r.ok).toBe(true);
+  expect(m.untold).toHaveBeenCalledWith(
+    { tutorUserId: "u-priya", studentUserId: "u-leo" },
+    "Copied."
+  );
+  expect(m.reopen).not.toHaveBeenCalled();
+});
+
 describe("sending a status", () => {
+  it("goes once for its session, whatever two pages press at once", async () => {
+    await mail();
+    expect(m.mail.mock.calls[0][1]).toEqual({ idempotencyKey: `own-status:${SESSION}` });
+    m.mail.mockResolvedValueOnce({ data: null, error: { name: "invalid_idempotent_request" } });
+    expect(await mail()).toEqual({ ok: false, error: "This status has already been sent." });
+    m.mail.mockResolvedValueOnce({ data: null, error: { name: "concurrent_idempotent_requests" } });
+    expect(await mail()).toEqual({
+      ok: false,
+      error: "Another page is sending this status now.",
+    });
+    // the one that went under other words is marked too, without them
+    expect(m.marked.mock.calls.map((c) => c[2])).toEqual(["Leo worked on circles.", null]);
+  });
+
+  it("tries again to mark one that went, and says it went either way", async () => {
+    m.marked.mockResolvedValue(false);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await mail()).ok).toBe(true);
+    expect(m.marked).toHaveBeenCalledTimes(2);
+  });
+
+  it("never sends one twice", async () => {
+    m.emailed.mockResolvedValue(true);
+    expect(await mail()).toEqual({ ok: false, error: "This status has already been sent." });
+    expect(m.mail).not.toHaveBeenCalled();
+  });
+
   const mail = (more = {}) =>
     actionSendCodeStatus({
       studentClerkId: "c-leo",
@@ -136,18 +283,27 @@ describe("sending a status", () => {
       ...more,
     });
 
+  it("sends nothing while it can't tell whether it was sent", async () => {
+    m.emailed.mockRejectedValue(new Error("down"));
+    expect((await mail()).ok).toBe(false);
+    expect(m.mail).not.toHaveBeenCalled();
+  });
+
   it("goes from Karman with the tutor's name, answers to the tutor, and is remembered", async () => {
     expect((await mail()).ok).toBe(true);
-    expect(m.mail).toHaveBeenCalledWith({
-      from: "Priya Shah via Karman <hello@karmanprep.com>",
-      to: ["parent@example.com"],
-      subject: "Leo Status (12/5)",
-      text: "Leo worked on circles.",
-      replyTo: "priya@example.com",
-    });
+    expect(m.mail).toHaveBeenCalledWith(
+      {
+        from: "Priya Shah via Karman <hello@karmanprep.com>",
+        to: ["parent@example.com"],
+        subject: "Leo Status (12/5)",
+        text: "Leo worked on circles.",
+        replyTo: "priya@example.com",
+      },
+      expect.anything()
+    );
     expect(m.update).toHaveBeenCalledWith({ parent_email: "parent@example.com" });
     expect(m.insert).toHaveBeenCalledOnce();
-    expect(m.marked).toHaveBeenCalledWith("u-priya", SESSION);
+    expect(m.marked).toHaveBeenCalledWith("u-priya", SESSION, "Leo worked on circles.", "karman");
   });
 
   it("says so when it didn't go, keeps nothing, and gives the try back", async () => {

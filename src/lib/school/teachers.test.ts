@@ -15,12 +15,13 @@ vi.mock("@/lib/school/db", () => ({
       for (const k of ["eq", "is", "gt"])
         chain[k] = (col: string, v: unknown) => (seen.filters.push([k, col, v]), chain);
       chain.order = async () => seen.answer;
+      chain.then = (ok: (v: unknown) => unknown) => ok({ data: [], error: null });
       return chain;
     },
   }),
 }));
 
-import { loadInvites } from "./teachers";
+import { loadInvites, loadMembers, toPickFrom } from "./teachers";
 
 describe("loadInvites", () => {
   it("leaves out expired invites", async () => {
@@ -38,5 +39,27 @@ describe("a failed read of invites", () => {
     expect(await loadInvites("school-1")).toBeNull();
     seen.answer = { data: [], error: null };
     expect(await loadInvites("school-1")).toEqual([]);
+  });
+});
+
+describe("the school's people", () => {
+  it("are in order of their names, whoever came or changed last", async () => {
+    const row = (id: string, first_name: string) => ({
+      user_id: id,
+      role: "teacher",
+      created_at: "2026-09-01",
+      user: { first_name, last_name: "Ode", email: `${id}@b.org` },
+    });
+    seen.answer = { data: [row("1", "Zoe"), row("2", "Ana"), row("3", "Ben")], error: null };
+    const names = (await loadMembers("school-1")).map((m) => m.name);
+    expect(names).toEqual(["Ana Ode", "Ben Ode", "Zoe Ode"]);
+  });
+  it("carry their email in a list to pick from when two share a name", () => {
+    const one = (userId: string, name: string) => ({ userId, name, email: `${userId}@b.org` });
+    expect(toPickFrom([one("1", "Ana Ode"), one("2", "Ana Ode"), one("3", "Ben Ode")])).toEqual([
+      { userId: "1", name: "Ana Ode (1@b.org)", email: "1@b.org" },
+      { userId: "2", name: "Ana Ode (2@b.org)", email: "2@b.org" },
+      { userId: "3", name: "Ben Ode" },
+    ]);
   });
 });

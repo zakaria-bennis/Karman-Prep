@@ -11,14 +11,19 @@ vi.mock("@/lib/supabase/server", async () => {
   return {
     createAdminClient: () => {
       const f = make((op) => db.answer(op));
-      db.fake = f;
+      db.fake ??= f; // the request's own; the emails read their switch with another
       return f.client;
     },
   };
 });
-// the form must never send anything: these fail the test if anything reaches them
-const mail = vi.hoisted(() => ({ send: vi.fn(), waitlist: vi.fn() }));
-vi.mock("@/lib/integrations/resend/client", () => ({ resend: { emails: { send: mail.send } } }));
+// nobody is ever added to an audience; the only emails are the founder's note and the school's own
+const mail = vi.hoisted(() => ({ send: vi.fn(), waitlist: vi.fn(), once: vi.fn() }));
+vi.mock("@/lib/mail/again", () => ({ sendOnce: mail.once }));
+vi.mock("@/lib/mail/capture", () => ({ captured: async () => false }));
+vi.mock("@/lib/integrations/resend/client", () => ({
+  FROM: "Karman",
+  resend: { emails: { send: mail.send } },
+}));
 vi.mock("@/lib/integrations/resend/emails", () => ({ addToWaitlist: mail.waitlist }));
 
 import { submitSchoolCall } from "./school-call-actions";
@@ -93,6 +98,32 @@ describe("submitSchoolCall", () => {
     expect(details).not.toHaveProperty("phone");
     expect(details).not.toHaveProperty("callTime");
     expect(on("crm_tasks", "insert")).toHaveLength(0);
+  });
+
+  it("tells the founder at once, and the school once a day while its switch is on", async () => {
+    vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "founder@example.com");
+    vi.stubEnv("RESEND_API_KEY", "test");
+    await submitSchoolCall(good);
+    expect(mail.send).toHaveBeenCalledTimes(1);
+    expect(mail.send.mock.calls[0][0]).toMatchObject({
+      to: "founder@example.com",
+      replyTo: "dana@lakeview.org",
+      subject: "A school asked for a call: Lakeview High School",
+    });
+    expect(mail.send.mock.calls[0][0].text).toContain("Phone: 512 555 0142");
+    expect(mail.once).not.toHaveBeenCalled();
+
+    db.answer = (op) =>
+      op.table === "mail_switches"
+        ? { data: [{ mail: "tutor/school-call", changed_at: "2026-11-01T00:00:00Z" }] }
+        : {};
+    await submitSchoolCall(good);
+    expect(mail.once.mock.calls[0][0]).toMatchObject({
+      id: "tutor/school-call",
+      key: "tutor/school-call:call:2026-11-13:dana@lakeview.org",
+      to: "dana@lakeview.org",
+    });
+    vi.unstubAllEnvs();
   });
 
   it("refuses what the screen refuses, field by field, and writes nothing", async () => {

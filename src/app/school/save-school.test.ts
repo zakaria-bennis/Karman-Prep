@@ -13,6 +13,7 @@ vi.mock("@/lib/school/access", () => ({
   requireSchoolContext: async () => t.ctx,
 }));
 vi.mock("@/lib/school/billing", () => ({}));
+vi.mock("@/lib/school/member-news", () => ({}));
 vi.mock("@/lib/school/email", () => ({}));
 vi.mock("@/lib/school/teachers", () => ({}));
 vi.mock("@/lib/school/db", () => ({

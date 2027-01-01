@@ -203,7 +203,7 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
   const extraTime = kept.extraTime;
   /* demo only: the exam's banner as it is once open, and the challenge's banner asked for again */
   const [examOpen, setExamOpen] = useState(false);
-  useChatPlan(plan, real !== null);
+  useChatPlan(plan, real !== null, planMenu.rail.includes("chat"));
   const [free, setFree] = useState(false);
   /* which way the next page slides: 1 going deeper, -1 coming back */
   const dir = useRef(1);
@@ -485,13 +485,21 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
         }}
       />
 
-      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && !joining && (
-        <TrialBar
-          cohortOpens={real?.cohortOpens}
-          hadPlan={real?.hadPlan}
-          overdue={real?.proOverdue}
-        />
-      )}
+      {/* a student in a school's class is sold nothing; their own payment, or their own seat, they still hear of */}
+      {(real
+        ? real.planId === "free" &&
+          !viewingAs &&
+          (!real.inSchool || real.proOverdue === true || !!real.cohortOpens)
+        : free) &&
+        !welcome &&
+        !joining && (
+          <TrialBar
+            sells={!real?.inSchool}
+            cohortOpens={real?.cohortOpens}
+            hadPlan={real?.hadPlan}
+            overdue={real?.proOverdue}
+          />
+        )}
 
       {/* two first runs to compare (founder, 2026-12-20): ?start=guide is the guided start, else the tour */}
       {guided ? (
@@ -505,7 +513,7 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
           enabled={
             tours && !firstVisit && !welcome && !entering && !quiz && !joining && !schoolWaits(real)
           }
-          showTrial={real?.planId === "free" && !real.hadPlan}
+          showTrial={real?.planId === "free" && !real.hadPlan && !real.inSchool}
           onSeen={keepToured}
         />
       )}

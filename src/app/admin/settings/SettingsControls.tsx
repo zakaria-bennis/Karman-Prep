@@ -4,11 +4,13 @@
 import { useTransition } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
+import { kit } from "@/components/portal-kit/kit";
 import { You } from "@/components/portal-kit/You";
 import { actionSetImpersonation } from "../impersonation-actions";
+import { settleNeed } from "../today-actions";
 import { setGradedRelease } from "../generated/actions";
 import { Confirm, Toast, useAction } from "../_portal/client";
-import { show } from "../_portal/ui";
+import { Chip, Row, Rows, show } from "../_portal/ui";
 import ui from "../_portal/admin.module.css";
 
 /** His release switch for graded generated questions, with the count it releases. Both ways ask for
@@ -38,6 +40,54 @@ export function GradedRelease({ on, ready }: { on: boolean; ready: number | null
       </Confirm>
       <Toast said={said} />
     </span>
+  );
+}
+
+/** The emails that never went. What a press did is said here, since the row it was on leaves the list. */
+export function FailedEmails({
+  emails,
+}: {
+  emails: { id: string; title: string; why: string | null; at: string }[];
+}) {
+  const { run, pending, said } = useAction();
+  return (
+    <>
+      {emails.length > 0 && (
+        <Rows label="Emails that failed">
+          {emails.map((e) => (
+            <Row
+              key={e.id}
+              title={e.title}
+              detail={e.why ?? undefined}
+              end={
+                <>
+                  <Chip tone="bad">Failed</Chip>
+                  {e.at}
+                  <button
+                    type="button"
+                    className={kit.quiet}
+                    disabled={pending}
+                    aria-label={`Send again. ${e.title}`}
+                    onClick={() =>
+                      run(() =>
+                        settleNeed({
+                          id: `broken:email-${e.id}`,
+                          title: e.title.slice(0, 200),
+                          how: { do: "send-again", emailId: e.id },
+                        })
+                      )
+                    }
+                  >
+                    Send again
+                  </button>
+                </>
+              }
+            />
+          ))}
+        </Rows>
+      )}
+      <Toast said={said} />
+    </>
   );
 }
 

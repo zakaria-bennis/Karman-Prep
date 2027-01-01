@@ -34,6 +34,8 @@ import lib from "./library.module.css";
 import styles from "./rewards.module.css";
 import cast from "./rewardsCast.module.css";
 import { ACCESSORIES, Dressed, type Accessory, type Outfit } from "./accessories";
+// the animals, here before any is drawn (drawnAnimal.tsx)
+import "./DressedAnimal";
 import type { Trail } from "./MistakeLog";
 import type { Found } from "./skillLink";
 import { useBackSteps } from "./backSteps";

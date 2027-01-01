@@ -32,12 +32,13 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
   const d = db();
   const { data } = await d
     .from("sessions")
-    .select("cohort_id, scheduled_start, status")
+    .select("cohort_id, scheduled_start, scheduled_end, status")
     .eq("id", sessionId)
     .maybeSingle();
   const session = data as {
     cohort_id: string | null;
     scheduled_start: string;
+    scheduled_end: string;
     status: string;
   } | null;
   if (!session?.cohort_id || !(await leadsClass(caller, session.cohort_id)))
@@ -45,29 +46,46 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
   if (session.status === "cancelled") return { ok: false, error: "This class was canceled." };
   if (Date.parse(session.scheduled_start) > Date.now())
     return { ok: false, error: "Attendance opens when the class begins." };
-  const { data: members, error: unread } = await d
-    .from("cohort_members")
-    .select("user_id, joined_at")
-    .eq("cohort_id", session.cohort_id)
-    .is("left_at", null);
-  if (unread) return { ok: false, error: "That didn't save. Try again." };
+  const [{ data: members, error: unread }, { data: marks, error: unmarked }] = await Promise.all([
+    d
+      .from("cohort_members")
+      .select("user_id, joined_at")
+      .eq("cohort_id", session.cohort_id)
+      .is("left_at", null),
+    d.from("class_attendance").select("student_user_id, marked_at").eq("session_id", sessionId),
+  ]);
+  if (unread || unmarked) return { ok: false, error: "That didn't save. Try again." };
   const seats = (members ?? []) as { user_id: string; joined_at: string | null }[];
   const ids = seats.map((m) => m.user_id);
   if (ids.length === 0) return { ok: false, error: "Nobody is in this class yet." };
   if (missed.some((id) => !ids.includes(id)))
     return { ok: false, error: "That student isn't in this class." };
-  // who joined after this class was not in it: a mark would count it for them (guarantee/seats.ts)
-  const there = seats.filter((m) => isTheirs({ joinedAt: m.joined_at }, session.scheduled_start));
+  // who joined after this class was not in it: a mark would count it for them (guarantee/seats.ts). One made already
+  // can be changed
+  const was = new Map(
+    ((marks ?? []) as { student_user_id: string; marked_at: string | null }[]).map((m) => [
+      m.student_user_id,
+      m.marked_at,
+    ])
+  );
+  const there = seats.filter(
+    (m) => was.has(m.user_id) || isTheirs({ joinedAt: m.joined_at }, session.scheduled_start)
+  );
   if (!there.length) return { ok: false, error: "Nobody had joined this class yet." };
   const now = new Date().toISOString();
   const { error } = await d.from("class_attendance").upsert(
-    there.map(({ user_id: id }) => ({
-      session_id: sessionId,
-      student_user_id: id,
-      present: !missed.includes(id),
-      marked_by: caller.userId,
-      marked_at: now,
-    }))
+    there.map(({ user_id: id, joined_at }) => {
+      // marked before the day their seat now carries: that day shows they had a seat then, so it stays
+      const before = was.get(id);
+      const kept = before && joined_at && Date.parse(before) < Date.parse(joined_at);
+      return {
+        session_id: sessionId,
+        student_user_id: id,
+        present: !missed.includes(id),
+        marked_by: caller.userId,
+        marked_at: kept ? before : now,
+      };
+    })
   );
   return error
     ? { ok: false, error: "That didn't save. Try again." }

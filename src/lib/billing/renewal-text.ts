@@ -2,6 +2,9 @@
 // canceled (alerts.ts sends them, once each). Pure.
 import { about, who, type AlertText, type Buyer } from "./alert-text";
 
+/** The line of a failed renewal that says which plan it was: how it is found again (tutor-affiliate/stopped.ts). */
+export const subscriptionLine = (id: string) => `Subscription ${id}.`;
+
 /** A Pro, tutor or school payment was declined. `retryOn`: null once Stripe stopped trying. */
 export function renewalFailedText(p: {
   what: string;
@@ -23,7 +26,7 @@ export function renewalFailedText(p: {
         : "Stripe has stopped trying. Get in touch if you want to keep them.",
       p.effect,
       ...(p.student ? [`It is for ${p.student}.`] : []),
-      `Subscription ${p.subscription}.`,
+      subscriptionLine(p.subscription),
       "",
       ...about(p.buyer),
     ],

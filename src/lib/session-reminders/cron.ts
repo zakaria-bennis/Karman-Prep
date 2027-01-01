@@ -10,6 +10,7 @@ import { stopLink } from "@/lib/email-stop/link";
 import { CLASS_BOOKING, closedClassSeats } from "@/lib/plans/class-seat";
 import { timedEnv } from "@/lib/mail/timed";
 import { sendMail } from "@/lib/mail/send";
+import { chunks } from "@/lib/tutor-portal/paged";
 import { untypedAdmin } from "@/lib/school/db";
 import {
   reminderMail,
@@ -26,6 +27,8 @@ type User = {
   first_name: string | null;
   time_zone: string | null;
 };
+/** A student, and the parents linked to them. */
+type Student = User & { parents: { parent: User | null }[] };
 type Tutor = { first_name: string | null } | null;
 type Booking = {
   id: string;
@@ -33,12 +36,21 @@ type Booking = {
   scheduled_start: string;
   session_id: string | null;
   tutor: Tutor;
-  student: (User & { parents: { parent: User | null }[] }) | null;
+  student: Student | null;
+};
+/** One an outside tutor added on their own Schedule. */
+type OwnSession = {
+  id: string;
+  tutor_user_id: string;
+  starts_at: string;
+  tutor: Tutor;
+  student: Student | null;
 };
 type Class = { id: string; cohort_id: string; scheduled_start: string; tutor: Tutor };
 type Workshop = { id: string; title: string; starts_at: string; host: Tutor };
 
 const USER = "id, clerk_id, email, first_name, time_zone";
+const STUDENT = `${USER}, parents:parent_student_links!parent_student_links_student_user_id_fkey (parent:users!parent_student_links_parent_user_id_fkey (${USER}))`;
 /** The end of tomorrow is never further off than this once a reader's afternoon has begun. */
 const AHEAD_MS = 36 * 3_600_000;
 const withTutor = (what: string, tutor: Tutor) =>
@@ -50,17 +62,53 @@ const reader = (u: User, child: User | null, coming: Coming): Reader => ({
   child: child && { id: child.id, firstName: child.first_name },
   coming,
 });
+/** The student and each of their parents. One key an item in the log: a parent of two in one class hears of both. */
+const family = (student: Student, coming: Coming, shared = false): Reader[] => [
+  reader(student, null, coming),
+  ...student.parents.flatMap((p) =>
+    p.parent
+      ? [
+          reader(p.parent, student, {
+            ...coming,
+            item: shared ? `${coming.item}:${student.id}` : coming.item,
+          }),
+        ]
+      : []
+  ),
+];
+
+/** "<tutor> <student>" for each student who is on that tutor's code today: one who left hears nothing more. */
+async function onTheirCode(
+  db: ReturnType<typeof untypedAdmin>,
+  own: readonly OwnSession[]
+): Promise<Set<string>> {
+  const students = [...new Set(own.flatMap((o) => (o.student ? [o.student.id] : [])))];
+  type Live = { student_user_id: string; tutor: { tutor_user_id: string } | null };
+  const out = new Set<string>();
+  for (const some of chunks(students, 100)) {
+    const { data, error } = await db
+      .from("tutor_affiliate_redemptions")
+      .select("student_user_id, tutor:tutor_affiliates!inner (tutor_user_id)")
+      .in("student_user_id", some)
+      .is("removed_at", null)
+      .returns<Live[]>();
+    if (error) throw error;
+    for (const r of data ?? [])
+      if (r.tutor) out.add(`${r.tutor.tutor_user_id} ${r.student_user_id}`);
+  }
+  return out;
+}
 
 export const deps: ReminderDeps = {
   async coming(now) {
     const db = untypedAdmin();
     const [from, to] = [now, new Date(now.getTime() + AHEAD_MS)].map((d) => d.toISOString());
-    const [bookings, classes, events, seen, stopped] = await Promise.all([
+    const [bookings, own, classes, events, seen, stopped] = await Promise.all([
       readAll<Booking>((a, b) =>
         db
           .from("bookings")
           .select(
-            `id, plan_tier, scheduled_start, session_id, tutor:users!bookings_tutor_id_fkey (first_name), student:users!bookings_student_id_fkey (${USER}, parents:parent_student_links!parent_student_links_student_user_id_fkey (parent:users!parent_student_links_parent_user_id_fkey (${USER})))`
+            `id, plan_tier, scheduled_start, session_id, tutor:users!bookings_tutor_id_fkey (first_name), student:users!bookings_student_id_fkey (${STUDENT})`
           )
           .eq("status", "scheduled")
           .gt("scheduled_start", from)
@@ -68,6 +116,19 @@ export const deps: ReminderDeps = {
           .order("id")
           .range(a, b)
           .returns<Booking[]>()
+      ),
+      readAll<OwnSession>((a, b) =>
+        db
+          .from("tutor_own_sessions")
+          .select(
+            `id, tutor_user_id, starts_at, tutor:users!tutor_own_sessions_tutor_user_id_fkey (first_name), student:users!tutor_own_sessions_student_user_id_fkey (${STUDENT})`
+          )
+          .is("canceled_at", null)
+          .gt("starts_at", from)
+          .lt("starts_at", to)
+          .order("id")
+          .range(a, b)
+          .returns<OwnSession[]>()
       ),
       readAll<Class>((a, b) =>
         db
@@ -107,18 +168,18 @@ export const deps: ReminderDeps = {
         db.from("session_reminder_stops").select("user_id").order("user_id").range(a, b)
       ),
     ]);
-    const [members, spots] = await Promise.all([
+    const [members, spots, onCode] = await Promise.all([
       classes.length
-        ? readAll<{ cohort_id: string; user: User | null }>((a, b) =>
+        ? readAll<{ cohort_id: string; user: Student | null }>((a, b) =>
             db
               .from("cohort_members")
-              .select(`cohort_id, user:users!cohort_members_user_id_fkey (${USER})`)
+              .select(`cohort_id, user:users!cohort_members_user_id_fkey (${STUDENT})`)
               .in("cohort_id", [...new Set(classes.map((c) => c.cohort_id))])
               .is("left_at", null)
               .order("cohort_id")
               .order("user_id")
               .range(a, b)
-              .returns<{ cohort_id: string; user: User | null }[]>()
+              .returns<{ cohort_id: string; user: Student | null }[]>()
           )
         : [],
       events.length
@@ -136,6 +197,7 @@ export const deps: ReminderDeps = {
               .returns<{ event_id: string; user: User | null }[]>()
           )
         : [],
+      own.length ? onTheirCode(db, own) : new Set<string>(),
     ]);
     // a class is reminded of while it is open to the student (plans/class-seat.ts)
     const closed = await closedClassSeats([
@@ -157,21 +219,29 @@ export const deps: ReminderDeps = {
           what: withTutor(oneToOne ? "1:1 session" : "Group session", b.tutor),
           startsAt: b.scheduled_start,
         };
-        return [
-          reader(student, null, coming),
-          ...student.parents.flatMap((p) => (p.parent ? [reader(p.parent, student, coming)] : [])),
-        ];
+        return family(student, coming);
       }),
+      ...own.flatMap((o) =>
+        o.student && onCode.has(`${o.tutor_user_id} ${o.student.id}`)
+          ? family(o.student, {
+              item: `own:${o.id}`,
+              what: withTutor("Session", o.tutor),
+              startsAt: o.starts_at,
+            })
+          : []
+      ),
       ...classes.flatMap((c) =>
         members.flatMap((m) =>
           m.user && !closed.has(m.user.clerk_id) && m.cohort_id === c.cohort_id
-            ? [
-                reader(m.user, null, {
+            ? family(
+                m.user,
+                {
                   item: `class:${c.id}`,
                   what: withTutor("Live class", c.tutor),
                   startsAt: c.scheduled_start,
-                }),
-              ]
+                },
+                true
+              )
             : []
         )
       ),

@@ -191,6 +191,30 @@ describe("Schedule by plan", () => {
     expect(screen.queryByText("Hours")).toBeNull();
   });
 
+  it("Back from a Pro child returns to the Schedule that was open, in one step", async () => {
+    const nora = view([NORA, THEO], NORA, PRIVATE);
+    const theo = view([NORA, THEO], THEO, {});
+    const page = () => document.querySelector('[aria-current="page"]')?.textContent;
+    window.history.replaceState(null, "", "/dashboard/parent?child=nora&page=schedule");
+    const { rerender } = render(<Portal data={nora} asked="schedule" />);
+    // the router's own step, then the child's page
+    window.history.pushState(null, "", "/dashboard/parent?child=theo&page=schedule");
+    const steps = window.history.length;
+    rerender(<Portal data={theo} asked="schedule" />);
+    expect(page()).toContain("Home");
+    expect(window.location.search).toBe("?child=theo");
+    expect(window.history.length).toBe(steps);
+    await act(async () => {
+      window.history.back();
+      await new Promise((r) => window.addEventListener("popstate", r, { once: true }));
+    });
+    // Theo is still drawn: the address is left alone until Nora's page has come
+    expect(window.location.search).toBe("?child=nora&page=schedule");
+    rerender(<Portal data={nora} asked="schedule" />);
+    expect(page()).toContain("Schedule");
+    expect(window.location.search).toBe("?child=nora&page=schedule");
+  });
+
   it("changing to a Pro child on Schedule brings Home, and Schedule is never drawn for them", () => {
     const { rerender } = render(
       <Portal data={view([NORA, THEO], NORA, PRIVATE)} asked="schedule" />

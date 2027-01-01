@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 export default async function OnboardingQuestionnairePage() {
   const { userId } = await safeAuth();
-  if (!userId) redirect("/auth/sign-in");
+  if (!userId) redirect("/auth/sign-in?redirect_url=/onboarding/questionnaire");
 
   const sub = await getActiveSubscription(userId);
   if (!sub) {

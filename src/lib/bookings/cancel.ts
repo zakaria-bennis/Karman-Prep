@@ -8,11 +8,17 @@ import "server-only";
  * itself, and could record a lost credit the site had decided not to take (a tutor's late cancel, or
  * the free late pass). So the decision is written down before Cal is told
  * (booking_cancellation_intents), and the webhook reads it (decidedCancel).
+ *
+ * The email goes out from here too, so nobody waits on Cal's message to hear of it: whichever is first
+ * sends it, once (./emails.ts), and one that cannot go out is reported (./email-or-report.ts).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cancelBooking, CalAdapterError } from "@/lib/integrations/cal";
 import { updateBooking, type BookingRow } from "@/lib/supabase/queries/bookings";
 import { releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
+import { roleOn } from "./canceled-by";
+import { emailCanceled } from "./emails";
+import { emailOrReport } from "./email-or-report";
 import { recordChange } from "./state";
 
 /** How long a decision stands while Cal is told. Past it, a cancel Cal reports was made on Cal. */
@@ -33,10 +39,13 @@ export async function carryOutCancel(
     late: boolean;
     usesPass: boolean;
     reason?: string;
+    /** The student's own page, when it was they who pressed: for one whose time zone is not saved. */
+    timeZone?: string | null;
   },
   now = Date.now()
 ): Promise<Cancelled> {
   const { booking } = c;
+  let timeZone = c.timeZone ?? null;
   if (booking.cal_booking_uid) {
     // no cancel made here ever costs the credit: the pass and the refusals are the rules' price
     const { error } = await db.from("booking_cancellation_intents").upsert({
@@ -50,7 +59,9 @@ export async function carryOutCancel(
     });
     if (error) throw new Error(`a cancel's decision could not be kept: ${error.message}`);
     try {
-      await cancelBooking(booking.cal_booking_uid, c.reason);
+      const cal = await cancelBooking(booking.cal_booking_uid, c.reason);
+      // where it was booked from
+      timeZone ??= cal?.attendees?.[0]?.timeZone ?? null;
     } catch (err) {
       if (!alreadyGone(err)) return { ok: false, calendar: err };
       console.warn(`[bookings] ${booking.id} was already canceled on Cal: marking it here`);
@@ -83,6 +94,14 @@ export async function carryOutCancel(
     toStart: null,
     byUserId: c.by,
   });
+  const by = await roleOn(db, booking, c.by);
+  await emailOrReport(booking, "canceled", (people) =>
+    emailCanceled({ ...booking, ...updated }, people, timeZone, {
+      late: c.late,
+      forfeit: false,
+      by,
+    })
+  );
   return { ok: true, booking: updated };
 }
 

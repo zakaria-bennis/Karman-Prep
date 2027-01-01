@@ -18,7 +18,7 @@
 //   days        Past 100 days, then Past 200 days, then Past year, as the student goes on: a grid of
 //               squares. Streaks, and the best weekday.
 // Every mark is the Library's one green. Every figure is a stand-in (progressBreakdowns.ts).
-import { examName } from "@/lib/exams/placement";
+import { examName, maybeExamName } from "@/lib/exams/placement";
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { CardMark } from "./cards/CardMark";
 import { ringOf } from "@/components/portal-kit/levels";
@@ -372,7 +372,8 @@ export default function Details({
               // a plain row until each exam's breakdown page exists (FOR-FOUNDER 16): it had a
               // button's role, a chevron and a hover, and did nothing when pressed
               <tr key={row.number}>
-                <th scope="row">{examName(row.number)}</th>
+                {/* a real exam is named by its own form, never by how many came before it */}
+                <th scope="row">{real ? maybeExamName(row.form) : examName(row.number)}</th>
                 <td className={styles.examDate}>
                   {dateOf(student, row.day).toLocaleDateString("en-US", {
                     month: "long",

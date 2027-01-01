@@ -1,12 +1,15 @@
 "use client";
 // The 10-minute break between Reading and Writing and Math. The student may come back early; when the
 // break runs out, Math starts on its own (the clock never waits), as on the real test.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Karman } from "@/components/portal/karman/Karman";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { useClockWatch } from "@/lib/quiz/server-clock";
 import { clock } from "./format";
 import s from "./exam.module.css";
+
+/** The break is over and Math has not come: how long before it is asked for again. */
+const ASK_AGAIN_MS = 5_000;
 
 export function ExamBreak({
   endsAt,
@@ -33,14 +36,20 @@ export function ExamBreak({
   // from the two moments the server sent, so the first drawing is the same there and here
   const [left, setLeft] = useState(() => Date.parse(endsAt) - Date.parse(serverNow));
 
+  const working = useRef(busy);
   useEffect(() => {
+    working.current = busy;
+  }, [busy]);
+
+  useEffect(() => {
+    let asked = 0;
     const timer = setInterval(() => {
       const remaining = end - Date.now();
       setLeft(remaining);
-      if (remaining <= 0) {
-        clearInterval(timer);
-        onOver();
-      }
+      // asked again until Math is here: on a dropped connection its clock is running already
+      if (remaining > 0 || working.current || Date.now() - asked < ASK_AGAIN_MS) return;
+      asked = Date.now();
+      onOver();
     }, 250);
     return () => clearInterval(timer);
   }, [end, onOver]);

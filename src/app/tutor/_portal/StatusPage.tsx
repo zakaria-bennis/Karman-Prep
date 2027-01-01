@@ -39,6 +39,8 @@ const ID_OF = new Map(SKILLS72.map((k) => [k.name, k.id]));
 /** Skills offered as homework before "Show more", and the most set at once. */
 const SHOW = 3;
 const MOST = 3;
+/** Edits on their way to being kept, by session: a draft opened again is read after them. */
+const onTheirWay = new Map<string, Promise<void>>();
 
 export default function StatusPage({
   bookingId,
@@ -113,7 +115,9 @@ export default function StatusPage({
         return "failed";
       };
       if (!how) setError(null);
-      return askDraft({ bookingId, reviewed, fresh })
+      const ask = () => askDraft({ bookingId, reviewed, fresh });
+      const kept = onTheirWay.get(bookingId);
+      return (kept ? kept.then(ask) : ask())
         .then((r): Rewritten => {
           if (mine !== newest.current || gone.current) return "kept";
           if (!r.ok) return failed(r.error);
@@ -126,7 +130,7 @@ export default function StatusPage({
           setDraft(d);
           setText(d.text);
           setPicks(d.picks.map((p) => p.skill));
-          if (d.alreadySent) setSent(["portal"]);
+          if (d.alreadySent) setSent(d.sentTo ?? ["portal"]);
           setMissed(d.missed ?? []);
           setUnsure(d.missed === null);
           if (fresh) return d.edited ? "kept" : d.notes && !d.polished ? "failed" : "written";
@@ -145,19 +149,29 @@ export default function StatusPage({
   );
   useEffect(() => void load(), [load]);
 
+  /** Keeps an edit still waiting for its second. */
+  const waiting = useRef<(() => void) | null>(null);
+  // leaving the page keeps it at once
+  useEffect(() => () => void (!gone.current && waiting.current?.()), []);
   // keep the tutor's edits a second after they stop typing
   useEffect(() => {
+    waiting.current = null;
     const words = `${subject}\n${text}`;
     if (!draft || sent || readOnly || words === keptWords.current) return;
-    const id = window.setTimeout(() => {
-      actionKeepStatus({ bookingId, subject, text, picks }).then(
+    const keep = () => {
+      waiting.current = null;
+      const going = actionKeepStatus({ bookingId, subject, text, picks }).then(
         (r) => {
           if (r.ok) keptWords.current = words;
           setUnkept(r.ok ? null : r.error);
         },
         () => setUnkept("Your edits weren't kept. Check the connection.")
       );
-    }, 1000);
+      onTheirWay.set(bookingId, going);
+      void going.finally(() => onTheirWay.get(bookingId) === going && onTheirWay.delete(bookingId));
+    };
+    waiting.current = keep;
+    const id = window.setTimeout(keep, 1000);
     return () => window.clearTimeout(id);
   }, [subject, text, picks, draft, sent, readOnly, bookingId]);
 

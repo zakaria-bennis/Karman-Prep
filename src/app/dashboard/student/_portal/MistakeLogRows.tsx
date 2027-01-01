@@ -3,8 +3,9 @@
 // question is, should be by default"). A row names the skill, the domain, and when and where it was missed; never
 // the question's words, which looked messy. Pressing a row opens the mistake (MistakeLog.tsx).
 // Preview shows the question and its choices beside the row it belongs to: under a mouse or a key's focus, or on a
-// tap. It never says which choice is right, covers its own row, or moves the list.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+// tap. It never says which choice is right, covers its own row, or moves the list. One whose question could not be
+// read says so there, with a way to try again.
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import MathText from "@/components/learn/MathText";
 import { MathFractions } from "@/components/learn/math-fractions-context";
@@ -12,7 +13,8 @@ import QuestionTable from "@/components/learn/QuestionTable";
 import FigureChoices from "@/components/learn/figures/FigureChoices";
 import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import lib from "./library.module.css";
-import { MODES, wordsOf, type Asked, type Session } from "./mistakeLogData";
+import { MODES, wordsOf, type Asked, type Listed, type Session } from "./mistakeLogData";
+import DidntLoad from "./DidntLoad";
 import { useDrawnChoices } from "./MistakeLogFigure";
 import log from "./mistakeLog.module.css";
 import styles from "./mistakeLogRows.module.css";
@@ -31,7 +33,7 @@ function byDay<T extends { day: number }>(rows: readonly T[]): { day: number; ro
   return groups;
 }
 
-const activityOf = (q: Asked) => (q.mode === "skill" ? MODES.skill : q.sessionName);
+const activityOf = (q: Listed) => (q.mode === "skill" ? MODES.skill : q.sessionName);
 
 export function MistakeRows({
   student,
@@ -39,19 +41,27 @@ export function MistakeRows({
   at,
   current,
   sent,
+  whole,
+  failed,
+  onRetry,
   onOpen,
 }: {
   student: Student;
-  asked: readonly Asked[];
+  asked: readonly Listed[];
   /** When a sitting was begun. */
   at: ReadonlyMap<string, number>;
   /** The question that is open beside the list. */
   current?: string;
   /** Whether it was sent to the tutor. */
-  sent: (q: Asked) => boolean;
-  onOpen: (q: Asked) => void;
+  sent: (q: Listed) => boolean;
+  /** With its question's words, once they are here (pastQuestions.ts). */
+  whole: (q: Listed) => Asked | null;
+  /** They could not be read, and a way to read them again. */
+  failed: (q: Listed) => boolean;
+  onRetry: (q: Listed) => void;
+  onOpen: (q: Listed) => void;
 }) {
-  const [peek, setPeek] = useState<{ q: Asked; row: HTMLElement } | null>(null);
+  const [peek, setPeek] = useState<{ q: Listed; row: HTMLElement; again?: boolean } | null>(null);
   // the way from the button into the panel crosses a sliver of the row: it stays open that long
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stay = () => clearTimeout(leaving.current);
@@ -60,10 +70,18 @@ export function MistakeRows({
     leaving.current = setTimeout(() => setPeek(null), 140);
   };
   useEffect(() => () => clearTimeout(leaving.current), []);
-  const show = (q: Asked, button: HTMLElement) => {
+  const show = (q: Listed, button: HTMLElement) => {
     stay();
     setPeek({ q, row: button.closest("li")! });
   };
+  const retry = (at: NonNullable<typeof peek>) => {
+    stay();
+    // it stays open while they are read again
+    setPeek({ ...at, again: true });
+    onRetry(at.q);
+  };
+  const peeked = peek && whole(peek.q);
+  const unread = peek && !peeked && (failed(peek.q) || !!peek.again);
   return (
     <>
       {byDay(asked).map((group) => (
@@ -102,7 +120,8 @@ export function MistakeRows({
                   onClick={(e) => {
                     // under a mouse it is open already
                     const mouse = (e.nativeEvent as PointerEvent).pointerType === "mouse";
-                    if (!mouse && peek?.q.id === q.id) setPeek(null);
+                    if (peek?.q.id === q.id && failed(q)) retry(peek);
+                    else if (!mouse && peek?.q.id === q.id) setPeek(null);
                     else show(q, e.currentTarget);
                   }}
                 >
@@ -114,10 +133,10 @@ export function MistakeRows({
           </ul>
         </div>
       ))}
-      {peek && (
+      {peek && (peeked || unread) && (
         <Preview
           key={peek.q.id}
-          q={peek.q}
+          skill={peek.q.found.skill.name}
           row={peek.row}
           onStay={stay}
           onLeave={leave}
@@ -125,30 +144,39 @@ export function MistakeRows({
             stay();
             setPeek(null);
           }}
-        />
+        >
+          {peeked ? (
+            <PreviewBody q={peeked} />
+          ) : (
+            // a press here must not take the focus from the row's own button, which would close this
+            <div onMouseDown={(e) => e.preventDefault()}>
+              <DidntLoad inline waiting={!failed(peek.q)} onRetry={() => retry(peek)} />
+            </div>
+          )}
+        </Preview>
       )}
     </>
   );
 }
 
 const GAP = 4;
-/** The question and its choices as they were asked, and nothing about the answer. */
+/** The panel beside a row. */
 function Preview({
-  q,
+  skill,
   row,
   onStay,
   onLeave,
   onClose,
+  children,
 }: {
-  q: Asked;
+  skill: string;
   row: HTMLElement;
   onStay: () => void;
   onLeave: () => void;
   onClose: () => void;
+  children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  const drawn = useDrawnChoices(q.sample.figure);
-  const math = q.found.section === "Math";
   const close = useRef(onClose);
   useEffect(() => void (close.current = onClose));
 
@@ -210,61 +238,64 @@ function Preview({
     <div
       ref={panel}
       role="group"
-      aria-label={`Preview of ${q.found.skill.name}`}
+      aria-label={`Preview of ${skill}`}
       className={`figure-glass ${lib.library} ${log.mistakes} ${styles.panel}`}
       data-popover
       onPointerEnter={onStay}
       onPointerLeave={(e) => e.pointerType === "mouse" && onLeave()}
     >
-      <div>
-        <MathFractions.Provider value={math}>
-          {q.sample.figure && <FigureSlot q={q.sample.figure} calculator={false} still />}
-          <div className={styles.words}>
-            <MathText
-              text={wordsOf(q.sample)}
-              serializedFunctionLines={math}
-              equationLines={math}
-            />
-          </div>
-          {drawn.grid ? (
-            <FigureChoices
-              choices={drawn.choices}
-              selected={null}
-              submitted={false}
-              serializedFunctionLines={q.sample.figure?.subject === "math"}
-            />
-          ) : (
-            q.sample.choices.length > 0 && (
-              <ol
-                className={styles.choices}
-                data-short={q.sample.choices.every((c) => c.length < 22) || undefined}
-              >
-                {q.sample.choices.map((choice, i) => {
-                  const table = drawn.choices[i]?.choice_table_data;
-                  return (
-                    <li key={i}>
-                      <i>{"ABCD"[i]}</i>
-                      {table ? (
-                        <QuestionTable
-                          data={table}
-                          ariaLabel={`Choice ${"ABCD"[i]} table`}
-                          className="my-1 w-auto max-w-full shadow-none"
-                        />
-                      ) : (
-                        <span>
-                          <MathText text={choice} serializedFunctionLines={math} />
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            )
-          )}
-        </MathFractions.Provider>
-      </div>
+      <div>{children}</div>
     </div>,
     document.querySelector(".kp-shell") ?? document.body
+  );
+}
+
+/** The question and its choices as they were asked, and nothing about the answer. */
+function PreviewBody({ q }: { q: Asked }) {
+  const drawn = useDrawnChoices(q.sample.figure);
+  const math = q.found.section === "Math";
+  return (
+    <MathFractions.Provider value={math}>
+      {q.sample.figure && <FigureSlot q={q.sample.figure} calculator={false} still />}
+      <div className={styles.words}>
+        <MathText text={wordsOf(q.sample)} serializedFunctionLines={math} equationLines={math} />
+      </div>
+      {drawn.grid ? (
+        <FigureChoices
+          choices={drawn.choices}
+          selected={null}
+          submitted={false}
+          serializedFunctionLines={q.sample.figure?.subject === "math"}
+        />
+      ) : (
+        q.sample.choices.length > 0 && (
+          <ol
+            className={styles.choices}
+            data-short={q.sample.choices.every((c) => c.length < 22) || undefined}
+          >
+            {q.sample.choices.map((choice, i) => {
+              const table = drawn.choices[i]?.choice_table_data;
+              return (
+                <li key={i}>
+                  <i>{"ABCD"[i]}</i>
+                  {table ? (
+                    <QuestionTable
+                      data={table}
+                      ariaLabel={`Choice ${"ABCD"[i]} table`}
+                      className="my-1 w-auto max-w-full shadow-none"
+                    />
+                  ) : (
+                    <span>
+                      <MathText text={choice} serializedFunctionLines={math} />
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )
+      )}
+    </MathFractions.Provider>
   );
 }
 

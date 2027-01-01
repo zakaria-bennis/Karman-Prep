@@ -10,6 +10,8 @@ import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { CoinBurst } from "@/components/quiz-flows/CoinBurst";
 import type { Feeling } from "@/components/portal/karman/Karman";
 import { prefersStill } from "@/lib/painting/motion";
+// the animals, here before one cheers (drawnAnimal.tsx)
+import "../DressedAnimal";
 import { Buddy } from "../HomeworkBuddy";
 import lib from "../library.module.css";
 import shell from "../shell.module.css";

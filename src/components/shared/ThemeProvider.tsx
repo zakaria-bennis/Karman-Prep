@@ -3,13 +3,21 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { saveModePreference, saveThemePreference } from "@/app/appearance/actions";
 import { useWho } from "@/lib/auth/who";
-import { MotionConfig } from "framer-motion";
+import { MotionConfigContext } from "framer-motion";
 import { applyTheme, findTheme, SITE_THEMES, type SiteTheme } from "@/lib/themes/palettes";
 import { DEVICE_LIGHT_THEME } from "@/lib/themes/device-mode";
 import { isAppPath, keepMode, keptMode } from "@/lib/themes/portal-mode";
 
 /** What the switch says when this device kept a choice but the account did not. */
 const SYNC_FAILED = "Saved on this device. Account sync failed; choose it again to retry.";
+
+/** What <MotionConfig reducedMotion="user"> says to every animated piece below it. Said through its context, because
+ *  the component itself brings a third of framer-motion to pages that animate nothing with it (2026-12-31). */
+const MOTION = {
+  transformPagePoint: <P,>(p: P) => p,
+  isStatic: false,
+  reducedMotion: "user" as const,
+};
 
 interface ThemeCtx {
   theme: string;
@@ -193,7 +201,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   };
   return (
     <Ctx.Provider value={{ theme: palette.id, palette, setTheme, toggleMode, saving, notice }}>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <MotionConfigContext.Provider value={MOTION}>{children}</MotionConfigContext.Provider>
     </Ctx.Provider>
   );
 }

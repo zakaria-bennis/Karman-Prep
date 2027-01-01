@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { today } from "@/app/school/_portal/dates";
 import type { AssignmentRow } from "./homework";
 
 vi.mock("server-only", () => ({}));
@@ -7,6 +8,7 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 const {
   SCHOOL_EXAM_LIMIT,
   beforeTheyJoined,
+  countsFor,
   completionFor,
   finishedExams,
   finishedRuns,
@@ -15,21 +17,10 @@ const {
   isFor,
 } = await import("./homework");
 const { PLAN_ENTITLEMENTS } = await import("@/lib/plans/catalog");
-const {
-  JOIN_CODE_PATTERN,
-  freeYearLeft,
-  makeJoinCode,
-  normalizeJoinCode,
-  trialEndFor,
-  yearlyCost,
-} = await import("./terms");
+const { JOIN_CODE_PATTERN, makeJoinCode, normalizeJoinCode, standingOf, timeLeft } =
+  await import("./terms");
 
 describe("school terms", () => {
-  it("states the plan the founder set", () => {
-    expect(yearlyCost(120)).toBe(960);
-    expect(yearlyCost(-3)).toBe(0);
-  });
-
   it("makes six-character codes without look-alikes", () => {
     for (let i = 0; i < 200; i += 1) expect(makeJoinCode()).toMatch(JOIN_CODE_PATTERN);
     expect(makeJoinCode(() => new Uint8Array([0, 1, 2, 3, 4, 31]))).toBe("ABCDE9");
@@ -151,30 +142,38 @@ describe("school homework", () => {
   });
 });
 
-describe("renewal trial end", () => {
-  it("waits for the free year to end, or bills now when it is close", () => {
-    const now = new Date("2026-11-08T12:00:00Z");
-    expect(trialEndFor("2027-08-31", now)).toBe(Date.parse("2027-08-31T00:00:00Z") / 1000);
-    expect(trialEndFor("2026-11-09", now)).toBeUndefined();
+describe("where a school stands", () => {
+  const on = (over: Partial<Parameters<typeof standingOf>[0]> = {}) =>
+    standingOf({ until: "2027-08-31", paidAt: null, closedAt: null, ...over }, "2027-08-31");
+  it("is free or paid through its last day, then over, and closed whatever the day", () => {
+    expect(on()).toBe("free");
+    expect(on({ paidAt: "2026-09-01T00:00:00Z" })).toBe("paid");
+    expect(on({ until: "2027-08-30", paidAt: "2026-09-01T00:00:00Z" })).toBe("over");
+    expect(on({ closedAt: "2027-01-01T00:00:00Z" })).toBe("closed");
   });
 });
 
-describe("free year left", () => {
+describe("the time left", () => {
   it("counts whole days to the end date and their share of a year", () => {
-    const left = freeYearLeft("2027-08-31", new Date("2026-11-12T22:00:00Z"));
+    const left = timeLeft("2027-08-31", "2026-11-12");
     expect(left.days).toBe(292);
     expect(left.share).toBeCloseTo(292 / 365);
   });
 
+  it("loses no day in the evening, when it is tomorrow in London already", () => {
+    const evening = new Date("2026-11-13T02:30:00Z"); // 8:30 pm Central, November 12
+    expect(timeLeft("2026-11-20", today(evening)).days).toBe(8);
+  });
+
   it("never goes below zero once the year has ended", () => {
-    expect(freeYearLeft("2026-01-01", new Date("2026-11-12T12:00:00Z"))).toEqual({
+    expect(timeLeft("2026-01-01", "2026-11-12")).toEqual({
       days: 0,
       share: 0,
     });
   });
 
   it("caps the share at a full ring", () => {
-    expect(freeYearLeft("2028-06-01", new Date("2026-11-12T12:00:00Z")).share).toBe(1);
+    expect(timeLeft("2028-06-01", "2026-11-12").share).toBe(1);
   });
 });
 
@@ -199,6 +198,18 @@ describe("work a class shares", () => {
     const own = { ...shared, question_ids: null };
     expect(completionFor(own, done("set72:m-linear-functions"))).toBe("2026-12-02T10:00:00Z");
     expect(completionFor(own, done("class:a1"))).toBeNull();
+  });
+
+  it("counts a student it was set to, not one moved here who did the same for another class", () => {
+    const moved = "2026-12-20T15:00:00Z";
+    const did = "2026-12-05T10:00:00Z";
+    const own = { ...shared, question_ids: null };
+    expect(countsFor(own, [{ joined_at: moved }], did)).toBe(false);
+    expect(countsFor(own, [{ joined_at: moved }], null)).toBe(false);
+    // the class's own questions: only a student who was given them can have done them
+    expect(countsFor(shared, [{ joined_at: moved }], did)).toBe(true);
+    // still out when they came
+    expect(countsFor(own, [{ joined_at: "2026-12-09T15:00:00Z" }], null)).toBe(true);
   });
 
   it("was never a new student's when it was due before they joined (Central days)", () => {

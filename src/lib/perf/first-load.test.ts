@@ -128,3 +128,28 @@ it("the student portal opens without the code of what is not on its first screen
   const early = [...seen.keys()].filter((f) => LATER.some((rule) => rule.test(f)));
   expect(early.map((f) => chain(seen, f))).toEqual([]);
 });
+
+/* Every word of the website (35 KB), its whole error page and Zod came with pages that show none of them:
+   45 to 65 KB more on each, and a tap on a slow phone was answered up to 1.8 s later (measured 2026-12-31). The
+   few words a page's own code says are in lib/marketing/site-words.ts. */
+it("the website's own code brings none of the site's words, nor what opens later", () => {
+  for (const entry of [
+    "components/site/ShellBehaviour.tsx",
+    "components/site/SiteValley.tsx",
+    "components/site/parts.tsx",
+    "components/site/home/WayArt.tsx",
+    "components/site/audience/SchoolCallForm.tsx",
+    "components/site/teach/ApplyForm.tsx",
+    "app/(site)/error.tsx",
+    "components/site/reserve/PayStage.tsx",
+    "components/site/company/Gallery.tsx",
+    "app/onboarding/OnboardingClient.tsx",
+  ]) {
+    const seen = brought(entry);
+    expect(seen.size).toBeGreaterThan(1);
+    const early = [...seen.keys()].filter((f) =>
+      [/\/marketing\/site-copy\.ts/, /^zod/, /^three/, /FailedPage/].some((rule) => rule.test(f))
+    );
+    expect(early.map((f) => chain(seen, f))).toEqual([]);
+  }
+});

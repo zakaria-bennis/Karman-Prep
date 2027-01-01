@@ -27,7 +27,7 @@ export function Join({
   // a row on a phone keeps its room for the name
   const add = banner ? "Add Zoom link" : "Add link";
   const zoom = useConnections().all.find((c) => c.service === "zoom")?.health;
-  const makes = of.kind === "private" && !!zoom && zoom !== "off" && zoom !== "soon";
+  const makes = of.kind === "private" && !!zoom && zoom !== "off";
   if (!of.joinUrl && !makes)
     return (
       <button

@@ -256,7 +256,10 @@ export async function rejectClaim(
     },
     { status: ["submitted", "approved"], payoutStatus: ["none"] }
   );
-  if (!row) throw new ScholarshipError("Only a claim that hasn't been paid can be rejected.");
+  if (!row)
+    throw new ScholarshipError(
+      "This can't be rejected now: a refund was already tried, or it was decided already."
+    );
   await addEvent(claimId, "rejected", adminUserId, { reason });
   return row;
 }
@@ -273,7 +276,10 @@ export async function reopenClaim(claimId: string, adminUserId: string): Promise
     },
     { status: ["approved", "rejected"], payoutStatus: ["none"] }
   );
-  if (!row) throw new ScholarshipError("Only an unpaid decision can be undone.");
+  if (!row)
+    throw new ScholarshipError(
+      "This can't be undone now: a refund was already tried, or it was undone already."
+    );
   await addEvent(claimId, "reopened", adminUserId);
   return row;
 }

@@ -3,9 +3,11 @@
 // A school's "book a call" request from /schools (founder, 2026-11-12). Checked again with Zod, stored in
 // `marketing_leads` under the school_call source with its answers, and given a CRM contact (tagged
 // "school", with a follow-up due the next weekday, well inside the three business days the thank-you
-// promises) so it shows in /admin/crm. Nothing is sent: no email, no audience, no message of any kind.
-// Someone at Karman reads it in the admin and writes back.
+// promises) so it shows in /admin/crm. The founder gets an email at once, and the school gets one that says we
+// have it, while its switch is on. Nobody is added to an audience.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { schoolCallAsked } from "@/lib/mail/answers";
+import { postNow } from "@/lib/mail/post";
 import { keepLead } from "@/lib/marketing/keep-lead";
 import {
   CALL_BACK,
@@ -13,7 +15,8 @@ import {
   nextSchoolDay,
   SCHOOL_CALL_SOURCE,
 } from "@/lib/marketing/school-call";
-import { schoolCallSchema } from "@/lib/marketing/school-call-schema";
+import { schoolCallSchema, type SchoolCall } from "@/lib/marketing/school-call-schema";
+import { appUrl, later, tellFounder } from "@/lib/reserve/notify";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -70,7 +73,36 @@ export async function submitSchoolCall(input: Record<string, string>): Promise<S
   } catch (error) {
     console.error("[school-call] CRM contact not updated:", (error as Error).message);
   }
+  await later(() => tellBoth(d, now));
   return { ok: true };
+}
+
+/** The founder's note answers straight to the school. The school's says nothing it typed, and goes once a day. */
+async function tellBoth(d: SchoolCall, now: Date): Promise<void> {
+  await Promise.all([
+    tellFounder(
+      `A school asked for a call: ${d.school}`,
+      [
+        `${d.name}, ${d.role}`,
+        `Email: ${d.email}`,
+        `Phone: ${d.phone || "not given"}`,
+        `Best time: ${d.callTime || "any time"}`,
+        `Students: ${d.students}`,
+        `Starting: ${d.start}`,
+        "",
+        "They were told we write back within three business days. Reply to this email to answer them.",
+        `${appUrl()}/admin/schools`,
+      ],
+      d.email
+    ),
+    postNow({
+      id: "tutor/school-call",
+      about: `call:${now.toISOString().slice(0, 10)}`,
+      userId: null,
+      to: d.email,
+      mail: schoolCallAsked(),
+    }),
+  ]);
 }
 
 /** The contact's crm_contacts row, a "school" tag, and one open follow-up to call back. */

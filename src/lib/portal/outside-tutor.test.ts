@@ -136,6 +136,20 @@ describe("Homework for an outside tutor's student", () => {
   });
 });
 
+describe("where their Pro comes from", () => {
+  it("is known only for one on the tutor's code with no better plan", async () => {
+    expect((await open(student("practice"))).data.proFromTutor).toBe(true);
+    for (const own of ["pro", "free"] as const)
+      expect((await open(student(own, { code: false }))).data.proFromTutor).toBeUndefined();
+    // on the code, with a Pro of their own beside it
+    expect((await open(student("pro"))).data.proFromTutor).toBeUndefined();
+    // a school's Pro is not a tutor's
+    const school = await open(taughtStudent("school", now));
+    expect(school.data.planId).toBe("practice");
+    expect(school.data.proFromTutor).toBeUndefined();
+  });
+});
+
 describe("everyone else", () => {
   it.each(["pro", "free"] as const)("%s with no tutor is as before", async (plan) => {
     const { ctx, data, menu } = await open(memoryStudent({ nowMs: now, plan }));
@@ -186,9 +200,9 @@ describe("a school class's student has the daily plan, with the homework on top 
     expect(data.homework?.plan).toBeUndefined();
   });
   it("hears of the school's end on the school's Pro alone", async () => {
-    const ending = (own: Own, billing_status = "free_year") => {
+    const ending = (own: Own, closed_at: string | null = null) => {
       const tables = school(own);
-      const terms = { id: "s1", free_until: addDayKey(today, 20), billing_status };
+      const terms = { id: "s1", free_until: addDayKey(today, 20), closed_at };
       return open({
         ...tables,
         schools: [terms],
@@ -196,8 +210,11 @@ describe("a school class's student has the daily plan, with the homework on top 
       });
     };
     const day = addDayKey(today, 20);
-    expect((await ending("practice")).data.schoolEnding).toEqual({ day, key: `${day}:month` });
+    expect((await ending("practice")).data.schoolEnding).toEqual({
+      day,
+      key: `${day}:month`,
+    });
     expect((await ending("pro")).data.schoolEnding).toBeNull();
-    expect((await ending("practice", "active")).data.schoolEnding).toBeNull();
+    expect((await ending("practice", "2026-12-01T00:00:00Z")).data.schoolEnding).toBeNull();
   });
 });

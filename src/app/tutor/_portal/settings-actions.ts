@@ -27,11 +27,12 @@ export type TutorLinks = {
 export async function actionTutorLinks(): Promise<Done<TutorLinks>> {
   const caller = await tutorCaller();
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
-  const { data } = await db()
+  const { data, error } = await db()
     .from("tutor_settings")
     .select("zoom_link, fireflies_key_enc, mail_provider, mail_address")
     .eq("tutor_user_id", caller.userId)
     .maybeSingle();
+  if (error) return { ok: false, error: "Your links didn't load. Try again." };
   const s = data as {
     zoom_link: string | null;
     fireflies_key_enc: string | null;

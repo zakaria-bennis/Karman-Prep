@@ -31,6 +31,7 @@ import {
   type WordlineDay,
 } from "@/lib/vocabulary/wordline";
 import lib from "./library.module.css";
+import { ownKey } from "./browserKeys";
 import { buzz } from "./buzz";
 import styles from "./wordline.module.css";
 
@@ -102,7 +103,7 @@ export function WordlinePage() {
       const day = localDay(new Date());
       if (day === shown) return;
       shown = day;
-      setGame(loadDay(day));
+      setGame(loadDay(day, ownKey));
       setDraft("");
       setNote("");
     };
@@ -125,7 +126,7 @@ export function WordlinePage() {
     setGame((g) => {
       if (!g) return g;
       const next = { ...g, ...change };
-      saveDay(next);
+      saveDay(next, ownKey);
       return next;
     });
   }, []);

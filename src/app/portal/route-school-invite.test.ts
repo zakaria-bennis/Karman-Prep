@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase/queries/admin", () => ({
 }));
 
 type Row = Record<string, unknown>;
-const db = vi.hoisted(() => ({ tables: {} as Record<string, Row[]> }));
+const db = vi.hoisted(() => ({ tables: {} as Record<string, Row[]>, dropped: 0 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -29,7 +29,11 @@ vi.mock("@/lib/supabase/server", () => ({
       const rows = () => (db.tables[table] ?? []).filter((r) => tests.every((t) => t(r)));
       q.maybeSingle = async () => ({ data: rows()[0] ?? null, error: null });
       q.then = (ok: (v: unknown) => unknown) =>
-        Promise.resolve({ count: rows().length, error: null }).then(ok);
+        Promise.resolve(
+          table === "school_members" && db.dropped-- > 0
+            ? { count: null, error: { message: "fetch failed" } }
+            : { count: rows().length, error: null }
+        ).then(ok);
       return q;
     },
   }),
@@ -62,6 +66,7 @@ const invite = (extra: Row = {}): Row => ({
 });
 
 beforeEach(() => {
+  db.dropped = 0;
   db.tables = {
     users: [user()],
     school_members: [],
@@ -119,6 +124,12 @@ describe("an established account keeps its own portal", () => {
 describe("a member", () => {
   it("goes to the school portal", async () => {
     db.tables.school_members = [{ user_id: "u1" }];
+    expect(await where()).toBe("/school");
+  });
+
+  it("goes there too when the first read of it is dropped", async () => {
+    db.tables.school_members = [{ user_id: "u1" }];
+    db.dropped = 1;
     expect(await where()).toBe("/school");
   });
 });

@@ -8,6 +8,7 @@ import { connectLive } from "./chatLive";
 import { chat } from "./chatStore";
 import { CLERK_WAIT_MS, forgetClerkWait } from "./play/useClerkWho";
 
+vi.mock("@/lib/portal/sittings-actions", () => ({}));
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isLoaded: false, userId: undefined }) }));
 vi.mock("./chatLive", () => ({ connectLive: vi.fn(async () => () => {}) }));
 vi.mock("./portalData", () => ({ usePortalData: () => ({}) }));

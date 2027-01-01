@@ -15,7 +15,9 @@ import {
   type ApplyField,
 } from "@/lib/apply/rules";
 import type { Own } from "@/lib/apply/store";
-import { SITE } from "@/lib/marketing/site-copy";
+import { CONTACT } from "@/lib/marketing/offer";
+import { ERROR_RETRY, FORM_NETWORK, FORM_SENDING, formServer } from "@/lib/marketing/site-words";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { busy } from "../live/kit";
 import { Arrow, Icon } from "../parts";
@@ -142,11 +144,11 @@ export default function ApplyForm({
   async function press(work: () => Promise<void>) {
     const button = ref.current?.querySelector<HTMLButtonElement>('button[type="submit"]');
     sending.current = true;
-    if (button) busy(button, true, SITE["form sending"]);
+    if (button) busy(button, true, FORM_SENDING);
     try {
       await work();
     } catch {
-      setBanner(navigator.onLine ? SITE["form error server"] : SITE["form error network"]);
+      setBanner(navigator.onLine ? formServer(CONTACT.general) : FORM_NETWORK);
     } finally {
       if (button) busy(button, false);
       sending.current = false;
@@ -256,6 +258,7 @@ export default function ApplyForm({
         ))}
       </span>
       <form
+        {...NEEDS_CODE}
         className="k-form"
         noValidate
         ref={ref}
@@ -440,7 +443,7 @@ export default function ApplyForm({
               <Icon name="alert" />
               <span>{banner}</span>
               <button type="button" onClick={() => ref.current?.requestSubmit()}>
-                {SITE["error retry"]}
+                {ERROR_RETRY}
               </button>
             </div>
           ) : null}

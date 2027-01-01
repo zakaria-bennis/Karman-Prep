@@ -3,6 +3,8 @@ import "server-only";
 import { tutorOf } from "@/lib/chat/extras";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { getPlan } from "@/lib/plans/resolve";
+import { affiliateRanAt } from "@/lib/tutor-affiliate/rules";
+import { tutorPlanStoppedAt } from "@/lib/tutor-affiliate/stopped";
 import { chatPaused, requestDeclined, seatEnded, studentLeft, tutorGiven } from "../people-news";
 import {
   links,
@@ -157,6 +159,8 @@ export const tutorLost: Reader = async (run) => {
   for (const l of open) {
     const [s, t] = [them.get(l.user_id), them.get(l.cohort!.tutor_user_id!)];
     if (!s || !t) continue;
+    // moved to another class of the same tutor's, or now theirs in Private: still their student
+    if ((await tutorOf(s.id, { strict: true }))?.tutorUuid === t.id) continue;
     const mail = studentLeft({
       student: nameOf(s, "A student"),
       className: l.cohort!.name,
@@ -167,13 +171,85 @@ export const tutorLost: Reader = async (run) => {
   return out;
 };
 
+/** Whether what gave these students Pro still did when they were taken off: a tutor's plan that ran, a school's
+ *  time that was not over. One already on Free loses nothing. */
+async function givenPro(db: Run["db"], tutors: readonly string[], students: readonly string[]) {
+  const [plans, grants] = await Promise.all([
+    rows<{
+      user_id: string;
+      stripe_subscription_id: string;
+      status: string;
+      current_period_end: string | null;
+      created_at: string | null;
+      trial_end: string | null;
+      canceled_at: string | null;
+    }>(
+      db
+        .from("subscriptions")
+        .select(
+          "user_id, stripe_subscription_id, status, current_period_end, created_at, trial_end, canceled_at"
+        )
+        .eq("plan_id", "tutor-affiliate")
+        .in("user_id", tutors)
+    ),
+    rows<{ user_id: string; source_ref: string; expires_at: string | null }>(
+      db
+        .from("plan_grants")
+        .select("user_id, source_ref, expires_at")
+        .eq("source", "school")
+        .in("user_id", students)
+    ),
+  ]);
+  const paid = await Promise.all(
+    plans.map(async (s) => ({
+      ...s,
+      stopped_at: await tutorPlanStoppedAt({
+        id: s.stripe_subscription_id,
+        status: s.status,
+        createdAt: s.created_at,
+        trialEnd: s.trial_end,
+      }),
+    }))
+  );
+  return {
+    tutor: (tutor: string | undefined, at: string) =>
+      paid.some(
+        (s) =>
+          s.user_id === tutor &&
+          affiliateRanAt(
+            {
+              status: s.status,
+              currentPeriodEnd: s.current_period_end,
+              createdAt: s.created_at,
+              trialEnd: s.trial_end,
+              canceledAt: s.canceled_at,
+              stoppedAt: s.stopped_at,
+            },
+            at
+          )
+      ),
+    school: (student: string | undefined, school: string, at: string) =>
+      grants.some(
+        (g) =>
+          g.user_id === student &&
+          g.source_ref === school &&
+          (!g.expires_at || Date.parse(g.expires_at) > Date.parse(at))
+      ),
+  };
+}
+
 /** A student whose tutor or school took them off, with nothing of their own to go on with. */
 export const seatEnds: Reader = async ({ db, since }) => {
   const [codes, seats] = await Promise.all([
-    rows<{ id: string; student_user_id: string; group: { tutor_user_id: string } | null }>(
+    rows<{
+      id: string;
+      student_user_id: string;
+      removed_at: string;
+      group: { tutor_user_id: string } | null;
+    }>(
       db
         .from("tutor_affiliate_redemptions")
-        .select("id, student_user_id, group:tutor_affiliates (tutor_user_id)")
+        .select("id, student_user_id, removed_at, group:tutor_affiliates (tutor_user_id)")
         .gte("removed_at", since)
         // one who left by themselves knows
         .neq("removed_by", "student")
@@ -183,11 +259,16 @@ export const seatEnds: Reader = async ({ db, since }) => {
       id: string;
       student_user_id: string;
       removed_by_user_id: string | null;
+      removed_at: string;
+      school_id: string;
+      class: { archived_at: string | null } | null;
       school: { name: string } | null;
     }>(
       db
         .from("school_seats")
-        .select("id, student_user_id, removed_by_user_id, school:schools (name)")
+        .select(
+          "id, student_user_id, removed_by_user_id, removed_at, school_id, class:school_classes!school_seats_class_id_fkey (archived_at), school:schools (name)"
+        )
         .gte("removed_at", since)
         .limit(300)
     ),
@@ -196,12 +277,20 @@ export const seatEnds: Reader = async ({ db, since }) => {
     ...codes.flatMap((c) => [c.student_user_id, c.group?.tutor_user_id ?? c.student_user_id]),
     ...seats.map((s) => s.student_user_id),
   ]);
+  const clerk = (id: string | undefined) => who.get(id ?? "")?.clerk_id;
+  const had = await givenPro(
+    db,
+    codes.flatMap((c) => clerk(c.group?.tutor_user_id) ?? []),
+    seats.flatMap((s) => clerk(s.student_user_id) ?? [])
+  );
   const gone = [
     ...codes.map((c) => ({
       about: `code:${c.id}`,
       student: who.get(c.student_user_id),
       by: nameOf(who.get(c.group?.tutor_user_id ?? ""), "Your tutor"),
       school: false,
+      closed: false,
+      pro: had.tutor(clerk(c.group?.tutor_user_id), c.removed_at),
     })),
     // one who left by themselves, or took another class's code, knows
     ...seats
@@ -211,13 +300,15 @@ export const seatEnds: Reader = async ({ db, since }) => {
         student: who.get(s.student_user_id),
         by: s.school?.name ?? "Your school",
         school: true,
+        closed: !!s.class?.archived_at,
+        pro: had.school(clerk(s.student_user_id), s.school_id, s.removed_at),
       })),
   ];
   const out: Due[] = [];
-  for (const { about, student, by, school } of gone) {
+  for (const { about, student, by, school, closed, pro } of gone) {
     // one with a plan of their own, or moved to another class, lost nothing
-    if (!student || (await getPlan(student.clerk_id)).planId !== "free") continue;
-    out.push(to(student, about, seatEnded({ by, school, url: links.student() })));
+    if (!student || !pro || (await getPlan(student.clerk_id)).planId !== "free") continue;
+    out.push(to(student, about, seatEnded({ by, school, closed, url: links.student() })));
   }
   return out;
 };

@@ -18,7 +18,7 @@ import { CardMark } from "./cards/CardMark";
 import lib from "./library.module.css";
 import type { Found } from "./progressBreakdowns";
 import { dateOf, type Student } from "./progressData";
-import { MODES, wordsOf, type Asked, type Session } from "./mistakeLogData";
+import { isWhole, MODES, wordsOf, type Asked, type Listed, type Session } from "./mistakeLogData";
 import calc from "./mistakeLogCalculator.module.css";
 import styles from "./mistakeLog.module.css";
 import { clock, minSecWords, timeOfDay } from "./progressStats";
@@ -38,6 +38,7 @@ import { StagedFigure } from "@/components/learn/quiz-shell/explain/StagedFigure
 import { ChoiceGuide, useRuledOut } from "@/components/learn/quiz-shell/explain/ChoiceGuide";
 import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "./MistakeLogFigure";
+import DidntLoad from "./DidntLoad";
 import { questionOf } from "./mistakeExplained";
 import { useGenerated } from "./play/useGenerated";
 import { Check, Fixed } from "./FixedMark";
@@ -139,7 +140,7 @@ export function QuestionRow({
   flags,
   onOpen,
 }: {
-  q: Asked;
+  q: Listed;
   name: string;
   small?: string;
   marked: Marked;
@@ -187,7 +188,7 @@ export const within = (session: Session, shown: Within) =>
 
 /** One small square for each question, in the order they were asked: green correct, red missed.
  *  Pressing one opens that question. */
-function Strip({ asked, onOpen }: { asked: Asked[]; onOpen: (q: Asked) => void }) {
+function Strip({ asked, onOpen }: { asked: Listed[]; onOpen: (q: Listed) => void }) {
   return (
     <p className={styles.strip}>
       {asked.map((q) => (
@@ -220,7 +221,7 @@ export function SessionOverview({
   /** Goes on to the sitting's questions: all of them, or only the missed. */
   onQuestions: (shown: Within) => void;
   /** Opens one question, from its square. */
-  onOpen: (q: Asked) => void;
+  onOpen: (q: Listed) => void;
   onSkill: (found: Found) => void;
 }) {
   const many = session.asked.length;
@@ -352,10 +353,10 @@ export function SessionQuestions({
   session: Session;
   shown: Within;
   onShown: (shown: Within) => void;
-  markOf: (q: Asked) => Marked;
+  markOf: (q: Listed) => Marked;
   flags: boolean;
   ways: Ways;
-  onOpen: (q: Asked) => void;
+  onOpen: (q: Listed) => void;
 }) {
   const still = useStill();
   return (
@@ -430,6 +431,8 @@ function PastChoice({
 export function QuestionView({
   student,
   q,
+  whole = isWhole(q) ? q : null,
+  onRetry,
   marked,
   flags,
   named,
@@ -442,7 +445,11 @@ export function QuestionView({
   after,
 }: {
   student: Student;
-  q: Asked;
+  q: Listed;
+  /** It with its question's words: null until they are here (pastQuestions.ts). */
+  whole?: Asked | null;
+  /** Reads them again when they were not read. */
+  onRetry?: () => void;
   marked: Marked;
   flags: boolean;
   /** Whether the page's own title already names this question (a phone): it is not said twice. */
@@ -459,6 +466,104 @@ export function QuestionView({
   after?: ReactNode;
 }) {
   const made = useGenerated(q.questionId ?? "");
+  return (
+    <>
+      {ways.back && <BackIn back={ways.back} />}
+      <header className={styles.qhead}>
+        <div className={styles.head}>
+          {!named && <h2>Question {q.number}</h2>}
+          <p className={styles.when}>
+            {q.mode === "skill" ? MODES.skill : q.sessionName}, {dayName(student, q.day)}
+            {/* admins only: a question the generator made (checked on the server) */}
+            {q.questionId && made[q.questionId] && <GeneratedMark questionId={q.questionId} />}
+          </p>
+        </div>
+        <div className={styles.tools}>
+          <span ref={calculator} className={calc.calc} />
+          {flags && (
+            <button
+              type="button"
+              className={styles.tool}
+              aria-label="Send to tutor"
+              title={marked.flagged ? "Sent to your tutor" : "Send to tutor"}
+              aria-pressed={marked.flagged}
+              onClick={() => {
+                // a flag keeps the question as a bookmark too
+                onMark(
+                  marked.flagged
+                    ? { ...marked, flagged: false }
+                    : { bookmarked: true, flagged: true }
+                );
+              }}
+            >
+              <Hand size={20} />
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.tool}
+            aria-label="Bookmark"
+            title="Bookmark"
+            aria-pressed={marked.bookmarked}
+            onClick={() => {
+              onMark(
+                marked.bookmarked
+                  ? { bookmarked: false, flagged: false }
+                  : { ...marked, bookmarked: true }
+              );
+            }}
+          >
+            <Bookmark size={20} />
+          </button>
+          <button
+            type="button"
+            className={styles.tool}
+            aria-label="Question before"
+            disabled={!onStep.before}
+            onClick={onStep.before}
+          >
+            <Chevron back />
+          </button>
+          <button
+            type="button"
+            className={styles.tool}
+            aria-label="Question after"
+            disabled={!onStep.after}
+            onClick={onStep.after}
+          >
+            <Chevron />
+          </button>
+          {ways.close && <Close close={ways.close} />}
+        </div>
+      </header>
+      <p className={styles.verdict} data-right={q.right}>
+        <Mark right={q.right} />
+        <b>{q.right ? "Correct" : "Missed"}</b>
+        <span>{minSecWords(q.seconds)}</span>
+        {q.fixed && (
+          <span className={styles.since}>
+            <Check />
+            <Fixed />
+          </span>
+        )}
+      </p>
+      <button type="button" className={styles.skill} onClick={() => onSkill(q.found)}>
+        {q.found.skill.name}
+        <Chevron />
+      </button>
+      {whole ? (
+        <QuestionBody q={whole} ask={ask} after={after} />
+      ) : onRetry ? (
+        <DidntLoad inline onRetry={onRetry} />
+      ) : (
+        <div aria-busy="true" />
+      )}
+    </>
+  );
+}
+
+/** The question itself, the answers and the explanation. */
+function QuestionBody({ q, ask, after }: { q: Asked; ask?: AskAbout; after?: ReactNode }) {
   const { sample } = q;
   // the math was right and only the typing cost the point (answer-box.ts)
   const typedNote = sample.typed && gradedNote(sample.typed.given, sample.typed.correct, q.right);
@@ -472,89 +577,6 @@ export function QuestionView({
   return (
     <MathFractions.Provider value={math}>
       <ExplainedProvider value={explained}>
-        {ways.back && <BackIn back={ways.back} />}
-        <header className={styles.qhead}>
-          <div className={styles.head}>
-            {!named && <h2>Question {q.number}</h2>}
-            <p className={styles.when}>
-              {q.mode === "skill" ? MODES.skill : q.sessionName}, {dayName(student, q.day)}
-              {/* admins only: a question the generator made (checked on the server) */}
-              {q.questionId && made[q.questionId] && <GeneratedMark questionId={q.questionId} />}
-            </p>
-          </div>
-          <div className={styles.tools}>
-            <span ref={calculator} className={calc.calc} />
-            {flags && (
-              <button
-                type="button"
-                className={styles.tool}
-                aria-label="Send to tutor"
-                title={marked.flagged ? "Sent to your tutor" : "Send to tutor"}
-                aria-pressed={marked.flagged}
-                onClick={() => {
-                  // a flag keeps the question as a bookmark too
-                  onMark(
-                    marked.flagged
-                      ? { ...marked, flagged: false }
-                      : { bookmarked: true, flagged: true }
-                  );
-                }}
-              >
-                <Hand size={20} />
-              </button>
-            )}
-            <button
-              type="button"
-              className={styles.tool}
-              aria-label="Bookmark"
-              title="Bookmark"
-              aria-pressed={marked.bookmarked}
-              onClick={() => {
-                onMark(
-                  marked.bookmarked
-                    ? { bookmarked: false, flagged: false }
-                    : { ...marked, bookmarked: true }
-                );
-              }}
-            >
-              <Bookmark size={20} />
-            </button>
-            <button
-              type="button"
-              className={styles.tool}
-              aria-label="Question before"
-              disabled={!onStep.before}
-              onClick={onStep.before}
-            >
-              <Chevron back />
-            </button>
-            <button
-              type="button"
-              className={styles.tool}
-              aria-label="Question after"
-              disabled={!onStep.after}
-              onClick={onStep.after}
-            >
-              <Chevron />
-            </button>
-            {ways.close && <Close close={ways.close} />}
-          </div>
-        </header>
-        <p className={styles.verdict} data-right={q.right}>
-          <Mark right={q.right} />
-          <b>{q.right ? "Correct" : "Missed"}</b>
-          <span>{minSecWords(q.seconds)}</span>
-          {q.fixed && (
-            <span className={styles.since}>
-              <Check />
-              <Fixed />
-            </span>
-          )}
-        </p>
-        <button type="button" className={styles.skill} onClick={() => onSkill(q.found)}>
-          {q.found.skill.name}
-          <Chevron />
-        </button>
         {/* the question and its choices are one pane to the explanation, which lights both */}
         <div className={styles.lit} data-ink-pane="">
           <div>

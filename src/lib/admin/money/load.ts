@@ -14,7 +14,7 @@ import { NOT_ERASED } from "@/lib/account/erased";
 import { COHORT_PAYMENT_OPTIONS } from "@/lib/integrations/stripe/cohort-installments";
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
-import { ReadFailed, readAll } from "@/lib/db/read-all";
+import { ReadFailed, readAll, readByIds } from "@/lib/db/read-all";
 import { REAL_SIGN_IN, readMadeUp } from "./made-up";
 import { ONE_TIME_PLANS, isOneTimePlan } from "./economics";
 import type { RawPurchase, RawRefund, RawSub } from "./ledger";
@@ -31,7 +31,7 @@ type SubRow = {
   canceled_at: string | null;
   trial_end: string | null;
 };
-type GrantRow = {
+export type GrantRow = {
   user_id: string;
   plan_id: string;
   source: string;
@@ -40,14 +40,14 @@ type GrantRow = {
   expires_at: string | null;
   revoked_at: string | null;
 };
-type SeatRow = {
+export type SeatRow = {
   id: string;
   stripe_checkout_session_id: string | null;
   program_id: string | null;
   payment_option: string | null;
   paid_at: string | null;
 };
-type RefundRow = {
+export type RefundRow = {
   user_id: string | null;
   amount_cents: number;
   issued_at: string;
@@ -60,7 +60,7 @@ type BookingRow = {
   duration_minutes: number | null;
   scheduled_start: string;
 };
-type SchoolRow = { id: string; name: string; free_until: string; billing_status: string };
+type SchoolRow = { id: string; name: string; free_until: string; closed_at: string | null };
 
 type UserRow = {
   id: string;
@@ -105,6 +105,45 @@ export function refundedFor(
       ? nameless[0].amount_cents
       : null;
   return cents === null ? null : Math.min(cents, ONE_TIME_PLANS[g.plan_id].price * 100);
+}
+
+/**
+ * The sales among a list of grants, each as it was paid. `idOf` gives an account's own id for the sign-in id
+ * on a grant; the refunds table holds the first, the grants the second.
+ */
+export function salesOf(
+  grants: readonly GrantRow[],
+  paidSeats: readonly SeatRow[],
+  refunds: readonly RefundRow[],
+  idOf: (signIn: string) => string | null
+): RawPurchase[] {
+  // a seat's grant names its checkout, or the reservation when it had none (reserve/service.ts)
+  const seatOf = new Map(
+    paidSeats.flatMap((s) => [
+      [`reservation:${s.id}`, s] as const,
+      ...(s.stripe_checkout_session_id ? [[s.stripe_checkout_session_id, s] as const] : []),
+    ])
+  );
+  const optionOf = (s: SeatRow | undefined) =>
+    COHORT_PAYMENT_OPTIONS.find((o) => o === s?.payment_option) ?? null;
+  return grants
+    .filter((g) => g.source === "purchase")
+    .flatMap((g) => {
+      const seat = g.plan_id === "cohort" && g.source_ref ? seatOf.get(g.source_ref) : undefined;
+      const sale = {
+        userId: g.user_id,
+        planId: g.plan_id,
+        // the day it was paid: a student may take up the seat, and its plan, days later
+        createdAt: seat?.paid_at ?? g.created_at,
+        expiresAt: g.revoked_at ?? g.expires_at,
+        payment: optionOf(seat),
+        programId: seat?.program_id ?? null,
+      };
+      if (!g.revoked_at) return [sale];
+      // taken back with no refund near: a Cohort paused for a failed installment, not a refunded sale
+      const refundedCents = refundedFor(g, idOf(g.user_id), refunds);
+      return refundedCents === null ? [] : [{ ...sale, refundedCents }];
+    });
 }
 
 export async function loadRevenueInput(now: number): Promise<RevenueInput> {
@@ -175,11 +214,7 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
       .order("captured_at", { ascending: false })
       .limit(400),
     readAll<SchoolRow>((f, t) =>
-      schoolDb
-        .from("schools")
-        .select("id, name, free_until, billing_status")
-        .order("id")
-        .range(f, t)
+      schoolDb.from("schools").select("id, name, free_until, closed_at").order("id").range(f, t)
     ),
     readAll<{ school_id: string }>((f, t) =>
       schoolDb
@@ -211,19 +246,23 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
   // Names: past-due subscribers (for the dunning list), tutors and booked students.
   const pastDue = subRows.filter((s) => s.status === "past_due").map((s) => s.user_id);
   const userIds = [...new Set(bookingRows.flatMap((b) => [b.tutor_id, b.student_id]))];
-  const [byClerkRes, byIdRes] = await Promise.all([
-    pastDue.length
-      ? db
+  const named = (column: "clerk_id" | "id", keys: string[]) =>
+    readByIds<UserRow>(keys, (part) =>
+      readAll<UserRow>((f, t) =>
+        db
           .from("users")
           .select("id, clerk_id, first_name, last_name, email")
-          .in("clerk_id", pastDue)
-      : Promise.resolve({ data: [] }),
-    userIds.length
-      ? db.from("users").select("id, clerk_id, first_name, last_name, email").in("id", userIds)
-      : Promise.resolve({ data: [] }),
+          .in(column, part)
+          .order("id")
+          .range(f, t)
+      )
+    );
+  const [byClerkRows, byIdRows] = await Promise.all([
+    named("clerk_id", pastDue),
+    named("id", userIds),
   ]);
-  const byClerk = new Map(((byClerkRes.data ?? []) as UserRow[]).map((u) => [u.clerk_id, u]));
-  const byId = new Map(((byIdRes.data ?? []) as UserRow[]).map((u) => [u.id, u]));
+  const byClerk = new Map(byClerkRows.map((u) => [u.clerk_id, u]));
+  const byId = new Map(byIdRows.map((u) => [u.id, u]));
 
   const subs: RawSub[] = subRows.map((s) => ({
     userId: s.user_id,
@@ -238,33 +277,7 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
   }));
 
   const idOf = new Map(students.map((s) => [s.clerk_id, s.id]));
-  // a seat's grant names its checkout, or the reservation when it had none (reserve/service.ts)
-  const seatOf = new Map(
-    paidSeats.flatMap((s) => [
-      [`reservation:${s.id}`, s] as const,
-      ...(s.stripe_checkout_session_id ? [[s.stripe_checkout_session_id, s] as const] : []),
-    ])
-  );
-  const optionOf = (s: SeatRow | undefined) =>
-    COHORT_PAYMENT_OPTIONS.find((o) => o === s?.payment_option) ?? null;
-  const purchases: RawPurchase[] = realGrants
-    .filter((g) => g.source === "purchase")
-    .flatMap((g) => {
-      const seat = g.plan_id === "cohort" && g.source_ref ? seatOf.get(g.source_ref) : undefined;
-      const sale = {
-        userId: g.user_id,
-        planId: g.plan_id,
-        // the day it was paid: a student may take up the seat, and its plan, days later
-        createdAt: seat?.paid_at ?? g.created_at,
-        expiresAt: g.revoked_at ?? g.expires_at,
-        payment: optionOf(seat),
-        programId: seat?.program_id ?? null,
-      };
-      if (!g.revoked_at) return [sale];
-      // taken back with no refund near: a Cohort paused for a failed installment, not a refunded sale
-      const refundedCents = refundedFor(g, idOf.get(g.user_id) ?? null, refundRows);
-      return refundedCents === null ? [] : [{ ...sale, refundedCents }];
-    });
+  const purchases = salesOf(realGrants, paidSeats, refundRows, (c) => idOf.get(c) ?? null);
 
   const refunds: RawRefund[] = refundRows.map((r) => ({
     amountCents: r.amount_cents ?? 0,
@@ -286,11 +299,10 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
     seatsBySchool.set(s.school_id, (seatsBySchool.get(s.school_id) ?? 0) + 1);
   }
   const schools: RawSchool[] = schoolRows
-    .filter((s) => s.billing_status !== "canceled")
+    .filter((s) => !s.closed_at)
     .map((s) => ({
       name: s.name,
-      freeUntil: s.free_until,
-      billingStatus: s.billing_status,
+      until: s.free_until,
       seats: seatsBySchool.get(s.id) ?? 0,
     }));
 

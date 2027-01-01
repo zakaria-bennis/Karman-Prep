@@ -1,8 +1,7 @@
 // ============================================================
 // What the Stripe webhook does with a payment beyond recording it (founder, 2026-11-29): tells the
-// founder about each sale, pauses and resumes the Cohort plan around its installments, takes a plan
-// back on a full refund or a failed bank payment, and keeps a school seat's Pro to the
-// school's own dates. The decisions are the pure rules in rules.ts; this file reads Stripe and the
+// founder about each sale, pauses and resumes the Cohort plan around its installments, and takes a plan
+// back on a full refund or a failed bank payment. The decisions are the pure rules in rules.ts; this file reads Stripe and the
 // database around them. Every handler is safe to run twice: writes are conditional updates, and each
 // alert is sent once per key (alerts.ts). Server only.
 // ============================================================
@@ -31,13 +30,7 @@ import {
 } from "./alert-text";
 import { alertOnce, buyerOf } from "./alerts";
 import { buyerWhat, emailBuyerBankFailed, payAgainUrl } from "./buyer-email";
-import {
-  bankFailureRule,
-  installmentRule,
-  refundRule,
-  schoolSeatEndsAt,
-  type PaidFor,
-} from "./rules";
+import { bankFailureRule, installmentRule, refundRule, type PaidFor } from "./rules";
 
 const idOf = (x: string | { id: string } | null | undefined) =>
   typeof x === "string" ? x : (x?.id ?? null);
@@ -580,67 +573,4 @@ export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
       paused: ended ? buyerWhat(planId) : null,
     },
   });
-}
-
-// ---------- schools ----------
-
-/** schools.billing_status for a renewal subscription's Stripe status. */
-export function schoolBillingStatus(status: Stripe.Subscription.Status): string {
-  if (status === "trialing") return "renewal_set";
-  if (status === "active" || status === "past_due") return status;
-  return "canceled";
-}
-
-/** A school's renewal subscription changed: its status is kept on the school, and every seat's
- *  Pro is set to end when the school's paid time does (schoolSeatEndsAt). */
-export async function onSchoolSubscription(sent: Stripe.Subscription): Promise<boolean> {
-  const schoolId = sent.metadata?.school_id;
-  if (!schoolId) return false;
-  // the renewal as it is now, not as this event saw it: events arrive out of order
-  const sub = await stripe.subscriptions.retrieve(sent.id);
-  // the school tables are not in the generated types yet (as in src/lib/school); loaded only here,
-  // as src/lib/reserve does, since it is marked server-only
-  const { untypedAdmin } = await import("@/lib/school/db");
-  const db = untypedAdmin();
-  const { data: school, error } = await db
-    .from("schools")
-    .select("id, free_until, stripe_subscription_id")
-    .eq("id", schoolId)
-    .maybeSingle();
-  if (error) throw error;
-  if (!school) return true;
-  // an earlier renewal that ended says nothing about the one the school has now
-  const status = schoolBillingStatus(sub.status);
-  if (status === "canceled" && school.stripe_subscription_id !== sub.id) return true;
-  const periodEnd = sub.items?.data?.[0]?.current_period_end;
-  const endsAt = schoolSeatEndsAt({
-    freeUntil: school.free_until as string,
-    renewal: {
-      status: sub.status,
-      currentPeriodEnd: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
-    },
-  });
-  const { error: schoolError } = await db
-    .from("schools")
-    .update({
-      billing_status: status,
-      stripe_subscription_id: sub.id,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", schoolId);
-  if (schoolError) throw schoolError;
-  const now = new Date().toISOString();
-  const seats = (expires_at: string) =>
-    db
-      .from("plan_grants")
-      .update({ expires_at })
-      .eq("source", "school")
-      .eq("source_ref", schoolId)
-      .is("revoked_at", null);
-  // time already over ends now, never back at the free year's end: a student's Free questions count from
-  // the day their school's time really ended (plans/free-start.ts). One that had ended keeps its day.
-  const over = Date.parse(endsAt) <= Date.parse(now);
-  const { error: grantError } = await (over ? seats(now).gt("expires_at", now) : seats(endsAt));
-  if (grantError) throw grantError;
-  return true;
 }

@@ -92,8 +92,11 @@ export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () =>
     };
   }, [paid]);
 
+  const picked = useRef(false);
   const pick = (next: string | null) => {
-    if (saving) return;
+    // one pick at a time: a second within the moment below was saved over the first
+    if (saving || picked.current) return;
+    picked.current = true;
     setProblem(null);
     setUnsure(next === null);
     setDay(next);
@@ -111,6 +114,7 @@ export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () =>
       const saved = await actionSaveTest({ testType: "sat", testDate: day }).catch(() => null);
       if (!saved || !saved.ok) {
         setSaving(false);
+        picked.current = false;
         setProblem(saved && !saved.ok ? saved.error : "That didn't save. Try again in a moment.");
         return;
       }

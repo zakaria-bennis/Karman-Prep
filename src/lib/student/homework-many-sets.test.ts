@@ -6,6 +6,7 @@ const db = vi.hoisted(() => ({ tables: {} as Record<string, object[]> }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/homework", () => ({
   SEAT_COLUMNS: "id",
+  inOpenSchool: () => true,
   listSchoolHomeworkForStudent: async () => [],
 }));
 vi.mock("@/lib/supabase/server", () => ({

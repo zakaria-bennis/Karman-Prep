@@ -27,9 +27,11 @@ export function rankMistakes<T extends Mistake>(
   mistakes: readonly T[],
   skillOf: SkillOf<T>,
   now: Date,
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  /** The student's own time zone: "yesterday" is theirs. */
+  zone?: string
 ): T[] {
-  const today = dayKey(now);
+  const today = dayKey(now, zone);
   const yesterday = addDayKey(today, -1);
   const nameOf = (m: T) => skillOf(m) ?? m.questionId;
   const onSkill = new Map<string, number>();
@@ -38,7 +40,7 @@ export function rankMistakes<T extends Mistake>(
     Math.min(TIMES_COUNTED, m.times ?? 1) *
     (1 + Math.min(MISTAKES_COUNTED, onSkill.get(nameOf(m)) ?? 1) / MISTAKES_COUNTED);
   const age = (m: T) => {
-    const day = dayKey(m.at);
+    const day = dayKey(m.at, zone);
     return day < yesterday ? 0 : day === yesterday ? 1 : 2;
   };
   const taken = new Map<string, number>();

@@ -71,7 +71,6 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
   site("refunds", "Refunds", "/refunds", "/refunds"),
   site("cookies", "Cookies", "/cookies", "/cookies"),
   site("missing", "Page not found", "/this-page-does-not-exist", "/[...missing]"),
-  site("preview-home", "Next home page (preview)", "/preview/home", "/preview/home"),
   {
     id: "site.coming-soon",
     area: "site",
@@ -167,6 +166,15 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     file: "src/app/join/parent/[token]/page.tsx",
     as: "parent",
     hint: "Needs a real parent invite: type it in the address bar",
+  },
+  {
+    id: "start.join-teach",
+    area: "start",
+    title: "Open a tutor account",
+    path: "/join/teach",
+    file: "src/app/join/teach/page.tsx",
+    as: "student",
+    hint: "Opens an account only for someone whose application was accepted",
   },
   {
     id: "start.join-seat",

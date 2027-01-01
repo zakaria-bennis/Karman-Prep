@@ -40,9 +40,20 @@ export function useAction() {
   return { run, pending, said, clear: () => setSaid(null) };
 }
 
+/** The portal's root. What rises over the page is drawn there, not inside the pane that opened it: a pane is
+ *  frosted glass, and a frosted ancestor both pins a fixed child to itself and stacks it under the panes that
+ *  follow, which hid the form (found on the admin walk, 2026-12-01). */
+function useRoot() {
+  const [root, setRoot] = useState<Element | null>(null);
+  useEffect(() => setRoot(document.querySelector("[data-admin-root]") ?? document.body), []);
+  return root;
+}
+
 export function Toast({ said }: { said: { ok: boolean; text: string } | null }) {
   const still = useStill();
-  return (
+  const root = useRoot();
+  if (!root) return null;
+  return createPortal(
     <AnimatePresence>
       {said && (
         <motion.div
@@ -57,7 +68,8 @@ export function Toast({ said }: { said: { ok: boolean; text: string } | null }) 
           {said.text}
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    root
   );
 }
 
@@ -112,11 +124,7 @@ export function Sheet({
   children: ReactNode;
 }) {
   const still = useStill();
-  // The sheet is drawn at the portal's root, not inside the pane that opened it: a pane is frosted
-  // glass, and a frosted ancestor both pins a fixed child to itself and stacks it under the panes
-  // that follow, which hid the form (found on the admin walk, 2026-12-01).
-  const [root, setRoot] = useState<Element | null>(null);
-  useEffect(() => setRoot(document.querySelector("[data-admin-root]") ?? document.body), []);
+  const root = useRoot();
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && close();

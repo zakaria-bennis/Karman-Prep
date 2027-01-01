@@ -8,14 +8,7 @@ import type { TutorCalendar } from "@/lib/tutor-portal/types";
 import { zoomOpenTo } from "@/lib/tutor-portal/links";
 import { checkZoom } from "@/lib/tutor-portal/zoom-check";
 import { offeredCalendars, PROVIDERS } from "@/lib/tutor-calendar/sign-in";
-import {
-  appleHealth,
-  calendarHealth,
-  soon,
-  zoomHealth,
-  type Connection,
-  type ZoomKept,
-} from "./health";
+import { appleHealth, calendarHealth, zoomHealth, type Connection, type ZoomKept } from "./health";
 
 type Who = Pick<TutorCaller, "userId" | "kind" | "role">;
 
@@ -42,7 +35,8 @@ export async function connectionsOf(caller: Who): Promise<Connection[] | null> {
     if (zoom.error || apple.error) return null;
     const link = apple.data as { fetched_at: string | null; fetched_by: string | null } | null;
     return [
-      zoomOpenTo(caller.kind) ? zoomHealth(zoom.data as ZoomKept | null) : soon("zoom"),
+      // what can't be connected on this site yet isn't in the list (founder, 2026-12-30)
+      ...(zoomOpenTo(caller.kind) ? [zoomHealth(zoom.data as ZoomKept | null)] : []),
       ...calendarsOf(caller, calendar),
       // an admin has no calendar of sessions behind the link
       ...(caller.role === "admin"
@@ -62,7 +56,7 @@ function calendarsOf(caller: Who, calendar: TutorCalendar | null): Connection[] 
   const offered = offeredCalendars();
   // set up here, but it could not be read: nothing is said of it
   if (offered.length > 0 && !calendar) return [];
-  return PROVIDERS.map((p) => (offered.includes(p) ? calendarHealth(p, null) : soon(p)));
+  return PROVIDERS.filter((p) => offered.includes(p)).map((p) => calendarHealth(p, null));
 }
 
 /** Asks Zoom, Google or Microsoft now, unless they were asked less than `olderThanMs` ago, then reads again. */

@@ -19,6 +19,9 @@ import { OPEN, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion"
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import t from "./tutor.module.css";
 
+/** A list of students this long has a search over it: a shorter one is read at a glance. */
+export const SEARCH_FROM = 8;
+
 /** The page's name, and what sits at the end of its line. With `back`, a way back above it. */
 export function Head({
   title,

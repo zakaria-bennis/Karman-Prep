@@ -1,5 +1,5 @@
-// /admin/schools: schools that asked for a call, the schools on file with their seats and billing,
-// and making a school from a request (its admin gets the school's portal).
+// /admin/schools: schools that asked for a call, made into a school or turned down, and the schools on file,
+// each with its last day, whether it is paid, and who runs it (ManageSchool.tsx).
 import type { Metadata } from "next";
 import { loadSchoolRequests, loadSchoolsOnFile } from "@/lib/admin/school-requests";
 import { adb, rows } from "@/lib/admin/portal/db";
@@ -12,25 +12,27 @@ import {
   Pane,
   Row,
   Rows,
+  Sub,
   show,
   ui,
   when,
   type Tone,
 } from "../_portal/ui";
 import { formatPhone } from "@/lib/marketing/lead-rules";
-import { formatLongDate } from "@/lib/school/terms";
+import { formatLongDate, type Standing } from "@/lib/school/terms";
+import { ManageSchool, SettleRequest } from "./ManageSchool";
 import { NewSchool } from "./NewSchool";
-import { oneYearOut } from "./schemas";
+import { ScrollHere } from "./ScrollHere";
+import { nextLastDay, sameLastDay } from "./schemas";
 
 export const metadata: Metadata = { title: "Schools | Karman admin" };
 export const dynamic = "force-dynamic";
 
-const BILLING: Record<string, [string, Tone]> = {
-  free_year: ["Free year", undefined],
-  renewal_set: ["Renews", "good"],
-  active: ["Paying", "good"],
-  past_due: ["Past due", "bad"],
-  canceled: ["Canceled", "bad"],
+const STANDING: Record<Standing, [string, Tone]> = {
+  free: ["Free", undefined],
+  paid: ["Paid", "good"],
+  over: ["Ended", "bad"],
+  closed: ["Closed", undefined],
 };
 
 export default async function SchoolsPage({
@@ -50,15 +52,15 @@ export default async function SchoolsPage({
     ),
     rows<{ school_id: string }>(adb().from("school_classes").select("school_id")),
   ]);
-  const open = requests.rows.filter((r) => !r.schoolId);
+  const open = requests.rows.filter((r) => !r.schoolId && !r.notGoingAhead);
+  const turnedDown = requests.rows.filter((r) => !r.schoolId && r.notGoingAhead);
   const list = schools.rows ?? [];
   const seatsOf = (id: string) => seats.filter((s) => s.school_id === id).length;
   const classesOf = (id: string) => classes.filter((c) => c.school_id === id).length;
-  const defaultEnd = oneYearOut(new Date(now));
 
   return (
     <div className={ui.stack}>
-      <Pane title="Schools" action={<NewSchool defaultEnd={defaultEnd} />}>
+      <Pane title="Schools" action={<NewSchool />}>
         <Figures n={4}>
           <Figure
             label="Requests"
@@ -95,15 +97,27 @@ export default async function SchoolsPage({
                 end={
                   <>
                     <span className={ui.note}>{when(r.sentAt, now)}</span>
-                    <NewSchool
-                      defaultEnd={defaultEnd}
-                      request={{ id: r.id, school: r.school, email: r.email }}
-                    />
+                    <SettleRequest id={r.id} goingAhead={false} />
+                    <NewSchool request={{ id: r.id, school: r.school, email: r.email }} />
                   </>
                 }
               />
             ))}
           </Rows>
+        )}
+        {turnedDown.length > 0 && (
+          <Sub summary="Not going ahead" end={show(turnedDown.length)}>
+            <Rows label="Requests not going ahead">
+              {turnedDown.map((r) => (
+                <Row
+                  key={r.id}
+                  title={r.school}
+                  detail={[r.name, r.email].filter(Boolean).join(", ")}
+                  end={<SettleRequest id={r.id} goingAhead />}
+                />
+              ))}
+            </Rows>
+          </Sub>
         )}
       </Pane>
 
@@ -113,23 +127,38 @@ export default async function SchoolsPage({
         ) : (
           <Rows label="Schools on file">
             {list.map((s) => {
-              const [word, tone] = BILLING[s.billingStatus] ?? [s.billingStatus, undefined];
+              const [word, tone] = STANDING[s.standing];
               return (
                 <Row
                   key={s.id}
                   title={s.name}
                   detail={[
-                    s.admins.join(", ") || "No admin yet",
+                    s.admins.map((a) => a.email).join(", ") ||
+                      (s.invited.length
+                        ? `${s.invited[0].email} (invited)`
+                        : "No administrator yet"),
                     seatsOf(s.id) === 1 ? "1 seat" : `${seatsOf(s.id)} seats`,
                     classesOf(s.id) === 1 ? "1 class" : `${classesOf(s.id)} classes`,
-                    s.freeUntil ? `free until ${formatLongDate(s.freeUntil)}` : null,
+                    s.standing === "closed"
+                      ? null
+                      : `${{ free: "free until", paid: "paid until", over: "license ended" }[s.standing]} ${formatLongDate(s.until)}`,
                   ]
                     .filter(Boolean)
                     .join(", ")}
                   end={
                     <>
-                      {focus === s.id && <Chip tone="good">New</Chip>}
+                      {/* opened from the search */}
+                      {focus === s.id && (
+                        <ScrollHere>
+                          <Chip tone="good">Found</Chip>
+                        </ScrollHere>
+                      )}
                       <Chip tone={tone}>{word}</Chip>
+                      <ManageSchool
+                        school={s}
+                        paidDay={nextLastDay(s.until, new Date(now))}
+                        sameDay={sameLastDay(s.until, new Date(now))}
+                      />
                     </>
                   }
                 />

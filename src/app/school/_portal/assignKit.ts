@@ -31,6 +31,8 @@ export interface AssignKit {
   classes: AssignClass[];
   /** A few words about full-length tests (the seat's exam limit), or null. */
   examNote: string | null;
+  /** The school's last day (YYYY-MM-DD). */
+  lastDay: string;
 }
 
 /** What a button opens the sheet on; anything left out is the sheet's own first choice. */

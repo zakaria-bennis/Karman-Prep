@@ -33,6 +33,7 @@ import { useWarm } from "./play/warm";
 import { usePlay } from "./play/usePlay";
 import type { Section } from "./skills72";
 import { useStill } from "@/lib/painting/useStill";
+import { useLockedWord } from "./lockedWord";
 
 const LOOP =
   "M8 8.300c-2.300 0-4 1.700-4 3.700s1.700 3.700 4 3.700c3.700 0 4.300-7.400 8-7.400 2.300 0 4 1.700 4 3.700s-1.700 3.700-4 3.700c-3.700 0-4.300-7.400-8-7.400z";
@@ -388,10 +389,10 @@ const TASKS = [
   },
 ] as const;
 
-/** Free's questions, said plainly at the top of Today: how many of the 50 are left, as a count and
+/** Free's questions, said plainly at the top of Today: how many are left, as a count and
  *  a thin band. Pressing it opens the Upgrade sheet; once none are left it says so. */
-function FreeLeft({ left }: { left: number }) {
-  const total = FREE_PLAN.questionLimit;
+function FreeLeft({ left, total }: { left: number; total: number }) {
+  const word = useLockedWord();
   return (
     <button
       type="button"
@@ -410,7 +411,7 @@ function FreeLeft({ left }: { left: number }) {
           </>
         )}
       </span>
-      <em>Upgrade</em>
+      <em>{word}</em>
       <i aria-hidden="true">
         <i style={{ width: `${Math.round((left / total) * 100)}%` }} />
       </i>
@@ -423,15 +424,18 @@ export function Today() {
   /* a signed-in student's own day: what is already done, and Start plays it over the page */
   const real = usePortalData();
   const streak = useStreak();
-  const [done, setDone] = useState<Record<string, boolean>>(() =>
-    real
-      ? { daily: real.today.dailyDone, challenge: real.today.challengeDone }
-      : ({} as Record<string, boolean>)
-  );
+  // done here, on the day it was done: the account's copy follows, and a new day starts clean
+  const dayOf = (key: string) =>
+    (key === "daily" ? real?.today.own?.day : real?.today.shared) ?? "";
+  const [here, setHere] = useState<Record<string, string>>({});
+  const done: Record<string, boolean> = {
+    daily: !!real?.today.dailyDone || here.daily === dayOf("daily"),
+    challenge: !!real?.today.challengeDone || here.challenge === dayOf("challenge"),
+  };
   const playingKey = useRef<string | null>(null);
   const { layer, play } = usePlay(undefined, (finished) => {
     const key = playingKey.current;
-    if (finished && key) setDone((d) => ({ ...d, [key]: true }));
+    if (finished && key) setHere((d) => ({ ...d, [key]: dayOf(key) }));
   });
   const playTask = (key: string) => {
     playingKey.current = key;
@@ -450,7 +454,12 @@ export function Today() {
           </StreakLine>
         </p>
       </div>
-      {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}
+      {real?.access.questionsLeft != null && (
+        <FreeLeft
+          left={real.access.questionsLeft}
+          total={real.access.questionLimit ?? FREE_PLAN.questionLimit}
+        />
+      )}
       <ul>
         {TASKS.map((task) => (
           <li key={task.key} className={styles.task} data-done={done[task.key] || undefined}>
@@ -472,7 +481,7 @@ export function Today() {
                   // the stand-in page only marks it done, and Upgrade is a sheet over the page:
                   // both stay here (false), so the button is ready again at once
                   if (!real) {
-                    setDone((d) => ({ ...d, [task.key]: true }));
+                    setHere((d) => ({ ...d, [task.key]: dayOf(task.key) }));
                     return false;
                   }
                   // half done, it is finished whatever the plan has left
@@ -540,6 +549,7 @@ export function Modes({
         <h2>More practice</h2>
         {/* a Pro student opens the workshops coming up from here */}
         {showWorkshops &&
+          !(lockedWorkshops && real?.inSchool) &&
           (lockedWorkshops ? (
             <button
               type="button"

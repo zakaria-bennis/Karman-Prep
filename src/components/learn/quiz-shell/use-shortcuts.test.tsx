@@ -45,6 +45,27 @@ describe("quiz keyboard shortcuts", () => {
     expect(calculator).toHaveBeenCalledTimes(1);
   });
 
+  it("Enter sends from the box of a typed answer, and once graded the arrows turn the page there", () => {
+    const submit = vi.fn();
+    const next = vi.fn();
+    renderHook(() => useShortcuts({ submit, next }));
+    const box = document.createElement("input");
+    box.id = ANSWER_BOX_ID;
+    document.body.append(box);
+    box.focus();
+    const key = (init: KeyboardEventInit) =>
+      box.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+    key({ key: "ArrowRight" });
+    expect(next).not.toHaveBeenCalled();
+    key({ key: "Enter" });
+    key({ key: "Enter", repeat: true });
+    expect(submit).toHaveBeenCalledTimes(1);
+    box.readOnly = true;
+    key({ key: "ArrowRight" });
+    expect(next).toHaveBeenCalledTimes(1);
+    box.remove();
+  });
+
   it("the arrows go back and on", () => {
     const back = vi.fn();
     const next = vi.fn();

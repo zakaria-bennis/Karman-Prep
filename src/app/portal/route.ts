@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { AccountReadError } from "@/lib/auth/account-read";
 import { portalFor } from "@/lib/auth/portal-home";
+import { twice } from "@/lib/db/twice";
 import { INVITE_COOKIE, rememberedInvitePath } from "@/lib/parent/invite-resume";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -40,11 +41,16 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
   let schoolMember = false;
   if (user?.id) {
-    const { count } = await db
-      .from("school_members")
-      .select("school_id", { count: "exact", head: true })
-      .eq("user_id", user.id);
-    schoolMember = (count ?? 0) > 0;
+    // read once more when it fails: a dropped read would send a teacher to the student portal
+    const members = await twice(async () => {
+      const { count, error } = await db
+        .from("school_members")
+        .select("school_id", { count: "exact", head: true })
+        .eq("user_id", user.id);
+      if (error) throw error;
+      return count ?? 0;
+    }).catch(() => 0);
+    schoolMember = members > 0;
   }
   // A teacher invited to a school becomes a member the first time they open /school, which checks the
   // invite against their verified email (src/lib/school/access.ts). Until then an open, unexpired
@@ -60,7 +66,7 @@ export async function GET(request: NextRequest) {
     !["parent", "tutor", "affiliate_tutor"].includes(user.role)
   ) {
     const head = { count: "exact" as const, head: true };
-    const [invites, grants, subs] = await Promise.all([
+    const [invites, taken, grants, subs] = await Promise.all([
       db
         .from("school_invites")
         .select("id", head)
@@ -68,9 +74,12 @@ export async function GET(request: NextRequest) {
         .is("accepted_at", null)
         .is("revoked_at", null)
         .gt("expires_at", new Date().toISOString()),
+      db.from("school_invites").select("id", head).eq("accepted_user_id", user.id),
       db.from("plan_grants").select("user_id", head).eq("user_id", clerkId).is("revoked_at", null),
       db.from("subscriptions").select("user_id", head).eq("user_id", clerkId),
     ]);
+    // one who took up an invite and was taken off the school since: /school says so (school/no-school)
+    if (taken.count) return to("/school");
     schoolMember =
       !invites.error &&
       !grants.error &&

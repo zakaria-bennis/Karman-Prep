@@ -13,6 +13,7 @@ import { clock } from "@/app/dashboard/student/_portal/progressStats";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { DayBars, Meter, glass, kit } from "@/components/portal-kit/kit";
 import { attentionOf } from "./attention";
+import { useChildNow } from "./bits";
 import { useChild, useParent } from "./context";
 import { StateMark } from "./figures";
 import { NextBanner } from "./NextBanner";
@@ -97,7 +98,7 @@ function Week() {
 }
 
 export function Home() {
-  const child = useChild();
+  const child = useChildNow();
   const next = child.upcoming[0];
   // only a plan with sessions can be missing one
   const unread = (child.private || child.guaranteed) && child.failed.includes("sessions");

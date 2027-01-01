@@ -3,9 +3,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+const held = vi.hoisted(() => ({ student: null as unknown }));
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "" }) }));
 vi.mock("@/lib/checkout/parent-pay", () => ({
-  payStudent: async () => null,
+  payStudent: async () => held.student,
   parentPaid: vi.fn(),
   paidPath: vi.fn(),
 }));
@@ -28,4 +29,19 @@ it("offers the parent portal and the home page when the link is not good", async
   const to = (name: RegExp) => screen.getByRole("link", { name }).getAttribute("href");
   expect(to(/parent portal/i)).toBe("/dashboard/parent");
   expect(to(/home page/i)).toBe("/");
+});
+
+it("says a student has Pro from their school, and sells nothing", async () => {
+  const open = (school: boolean | null) => {
+    held.student = { id: "s", clerkId: "c", firstName: "Maya", open: true, school, trialDays: 7 };
+    return PayForStudentPage({
+      params: Promise.resolve({ token: "t" }),
+      searchParams: Promise.resolve({}),
+    });
+  };
+  render(await open(true));
+  expect(screen.getByText("Maya’s school provides Pro")).toBeInTheDocument();
+  expect(screen.getByText(/^No payment is required\./)).toBeInTheDocument();
+  expect(screen.queryByRole("button")).toBeNull();
+  await expect(open(null)).rejects.toThrow("could not be read");
 });

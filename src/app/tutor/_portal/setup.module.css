@@ -92,12 +92,6 @@
   font-size: 17px;
 }
 
-.picks.picks small {
-  margin-left: auto;
-  font-size: 14px;
-  font-weight: 600;
-}
-
 .foot {
   display: flex;
   flex-wrap: wrap;

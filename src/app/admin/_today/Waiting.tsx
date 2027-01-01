@@ -64,6 +64,14 @@ export default function Waiting({
   const router = useRouter();
   // what he settled here, by the row's id, with the words for it
   const [gone, setGone] = useState<ReadonlyMap<string, string>>(new Map());
+  // read again without a row he settled: the same trouble tomorrow is a new row, not a settled one
+  useEffect(() => {
+    const here = new Set(needs.list.map((n) => n.id));
+    setGone((s) => {
+      const kept = [...s].filter(([id]) => here.has(id));
+      return kept.length === s.size ? s : new Map(kept);
+    });
+  }, [needs]);
   const [said, setSaid] = useState<Gone | null>(null);
   const [wide, setWide] = useState<ReadonlySet<NeedKind>>(new Set());
   const [whole, setWhole] = useState(false);
@@ -196,15 +204,18 @@ export default function Waiting({
                     onClick={() => {
                       const id = said.undo!;
                       setSaid(null);
-                      void unsettleNeed({ id }).then((r) => {
-                        if (!r.ok) return setSaid({ said: r.error });
-                        setGone((s) => {
-                          const back = new Map(s);
-                          back.delete(id);
-                          return back;
-                        });
-                        router.refresh();
-                      });
+                      void unsettleNeed({ id }).then(
+                        (r) => {
+                          if (!r.ok) return setSaid({ said: r.error, undo: id });
+                          setGone((s) => {
+                            const back = new Map(s);
+                            back.delete(id);
+                            return back;
+                          });
+                          router.refresh();
+                        },
+                        () => setSaid({ said: "That did not go through. Try again.", undo: id })
+                      );
                     }}
                   >
                     Undo

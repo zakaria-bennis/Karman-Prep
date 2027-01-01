@@ -13,11 +13,12 @@ import { codeStudent } from "@/lib/tutor-portal/code-student";
 import { calendarSoon } from "@/lib/tutor-calendar/connection";
 import { clashLine, type Clash } from "@/lib/tutor-portal/own-session-clash";
 import { weekly, weeksUntil } from "@/lib/tutor-portal/own-session-days";
-import { moveClash, moveOwnSessions } from "@/lib/tutor-portal/own-session-move";
+import { ownMailsFor } from "@/lib/tutor-portal/own-session-mails";
+import { cancelOwnSessions, moveClash, moveOwnSessions } from "@/lib/tutor-portal/own-session-move";
 import { tellMoved, type Told } from "@/lib/tutor-portal/own-session-told";
+import type { OwnMails } from "@/lib/tutor-portal/own-session-words";
 import {
   addOwnSessions,
-  cancelOwnSession,
   markOwnNoShow,
   ownSessionById,
   ownSessionClash,
@@ -145,26 +146,59 @@ export async function actionMoveOwnSession(
   const told = await tellMoved({
     tutor: a.tutor,
     studentUserId: a.session.studentId,
-    sessionId: a.session.id,
+    sessionIds: done.ids,
     from: a.session.start,
     to: a.start,
     minutes: a.session.minutes,
-    moved: done.moved,
     joinUrl: a.session.join,
   });
   revalidatePath("/tutor");
-  return { ok: true, value: { ...done, told } };
+  return { ok: true, value: { moved: done.ids.length, zoomLate: done.zoomLate, told } };
 }
 
-export async function actionCancelOwnSession(raw: z.infer<typeof one>): Promise<Done> {
-  const parsed = one.safeParse(raw);
+/** Whether a student's family is emailed when a session of theirs is added, canceled or marked missed. */
+export async function actionOwnMails(raw: { studentClerkId: string }): Promise<Done<OwnMails>> {
+  const parsed = addInput.pick({ studentClerkId: true }).safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "That student wasn't found." };
+  const who = await codeStudent(parsed.data.studentClerkId);
+  if (typeof who === "string") return { ok: false, error: who };
+  const mails = await ownMailsFor(who.studentUserId).catch(() => null);
+  return mails ? { ok: true, value: mails } : { ok: false, error: "That couldn't be read." };
+}
+
+const cancelInput = one.extend({
+  /** When the page showed it, and how many it said would go: nothing nobody saw is canceled. */
+  from: z.string().datetime(),
+  count: z.number().int().min(1).max(200),
+  /** The weeks after it too, by the tutor's own clock. */
+  following: z.boolean(),
+  zone,
+});
+
+/** Cancels a session, or it and the same session in the weeks after. Answers which are off the Schedule. */
+export async function actionCancelOwnSession(
+  raw: z.infer<typeof cancelInput>
+): Promise<Done<string[]>> {
+  const parsed = cancelInput.safeParse(raw);
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (!parsed.success || !(await cancelOwnSession(caller.userId, parsed.data.sessionId)))
-    return { ok: false, error: "That session wasn't found." };
+  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
+  const { sessionId, from, count, following, zone } = parsed.data;
+  const session = await ownSessionById(caller.userId, sessionId);
+  if (!session) return { ok: false, error: "That session wasn't found." };
+  if (Date.parse(session.start) !== Date.parse(from)) return { ok: false, error: CHANGED };
+  // the weeks after one already held would take others that were held, and still owe a status
+  if (following && Date.parse(session.start) <= Date.now())
+    return {
+      ok: false,
+      error: "This session has already started. Cancel the later weeks from the next one.",
+    };
+  const off = await cancelOwnSessions({ ...caller, zone }, session, following, count);
+  if (off === "changed") return { ok: false, error: CHANGED };
+  if (off === "failed") return { ok: false, error: "That didn't cancel. Try again." };
   calendarSoon(caller.userId);
   revalidatePath("/tutor");
-  return { ok: true, value: undefined };
+  return { ok: true, value: off };
 }
 
 const missedInput = one.extend({ undo: z.boolean() });

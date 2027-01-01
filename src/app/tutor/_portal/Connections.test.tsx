@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   appleHealth,
   calendarHealth,
-  soon,
   zoomHealth,
   type Connection,
   type ZoomKept,
@@ -129,7 +128,7 @@ it("connects, and gives an admin only viewing nothing to press", () => {
   expect(screen.getByRole("button", { name: "Turn on" })).toBeDisabled();
 });
 
-it("disconnects a calendar after saying what goes, and Zoom at once", async () => {
+it("disconnects a calendar and Zoom only after saying what goes", async () => {
   show([zoomHealth(kept), calendarHealth("google", linked)]);
   fireEvent.click(within(row("Google Calendar")).getByRole("button", { name: "Disconnect" }));
   expect(m.off).not.toHaveBeenCalled();
@@ -137,6 +136,9 @@ it("disconnects a calendar after saying what goes, and Zoom at once", async () =
   fireEvent.click(within(row("Google Calendar")).getByRole("button", { name: "Disconnect" }));
   await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1));
   expect(m.off).toHaveBeenCalledWith({ provider: "google" });
+  fireEvent.click(within(row("Zoom")).getByRole("button", { name: "Disconnect" }));
+  expect(m.unlink).not.toHaveBeenCalled();
+  expect(screen.getByText(/Your transcripts stop/)).toBeTruthy();
   fireEvent.click(within(row("Zoom")).getByRole("button", { name: "Disconnect" }));
   await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(2));
   expect(m.unlink).toHaveBeenCalledWith({ service: "zoom" });
@@ -199,13 +201,10 @@ it("says how long ago in words", () => {
   ]);
 });
 
-it("says Coming soon where one can't be connected yet, and opens the setup", () => {
-  show([soon("zoom"), soon("google"), soon("microsoft"), appleHealth(null)]);
-  for (const name of ["Zoom", "Google Calendar", "Outlook"]) {
-    expect(row(name).textContent).toMatch(/Coming soon$/);
-    expect(within(row(name)).queryByRole("link")).toBeNull();
-    expect(within(row(name)).queryByRole("button")).toBeNull();
-  }
+it("leaves out what can't be connected yet, and opens the setup", () => {
+  show([appleHealth(null)]);
+  expect(screen.queryByText(/Coming soon/)).toBeNull();
+  expect(screen.queryByText("Google Calendar")).toBeNull();
   expect(screen.getByRole("button", { name: "Turn on" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();
   press("See steps");

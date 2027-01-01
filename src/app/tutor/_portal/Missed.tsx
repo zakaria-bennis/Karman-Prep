@@ -7,18 +7,19 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { markDone, unmarkDone } from "./doneToday";
+import { Hears } from "./Hears";
 import { actionOwnNoShow } from "./own-session-actions";
 import s from "./schedule.module.css";
 
 export function Missed({
   of,
-  first,
+  student,
   onSaved,
   onKeep,
   onDone,
 }: {
   of: Pick<TutorSession, "id" | "status">;
-  first: string;
+  student: { clerkId: string; first: string };
   /** Marked missed, or (false) as held after all. */
   onSaved: (missed: boolean) => void;
   /** Left as it was. */
@@ -45,11 +46,17 @@ export function Missed({
 
   return (
     <>
-      <p className={s.when} role={missed ? "status" : undefined}>
-        {missed
-          ? `${first} missed this one. No status is asked for.`
-          : "The session is marked as missed, and no status is asked for."}
-      </p>
+      {missed ? (
+        <p className={s.when} role="status">
+          {student.first} missed this one. No status is asked for.
+        </p>
+      ) : (
+        <Hears
+          student={student}
+          what="missed"
+          before="The session is marked as missed, and no status is asked for."
+        />
+      )}
       {error && <Say tone="problem">{error}</Say>}
       <div className={s.ends}>
         <button

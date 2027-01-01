@@ -18,7 +18,6 @@ import {
   TesterSwitchOffError,
   type PlanDataSource,
   type PlanGrant,
-  type SubscriptionRecord,
 } from "./resolve";
 import { TESTER_PLAN_IDS, isTesterPlan, testerSwitchOn, type TesterPlanId } from "./tester";
 import { NOW, at, STUDENT, TUTOR, sub, grant, fakeSource, planOf } from "./resolve.fake";
@@ -229,44 +228,6 @@ describe("getUsage", () => {
     const plan = await getPlan(STUDENT, source, NOW);
     expect(canAccess(plan, "question:new", usage)).toBe(false);
     expect(canAccess(plan, "question:new", { ...usage, questionsAnswered: 49 })).toBe(true);
-  });
-});
-
-describe("the day Free counts from, once a school's time has ended", () => {
-  const DAY = "2020-01-01T00:00:00.000Z";
-  const school = (over: Partial<PlanGrant> = {}): PlanGrant => ({
-    id: "00000000-0000-4000-8000-0000000000aa",
-    userId: STUDENT,
-    planId: "practice",
-    source: "school",
-    sourceRef: "a-school",
-    sponsorUserId: null,
-    startsAt: "2019-01-01T00:00:00.000Z",
-    expiresAt: DAY,
-    revokedAt: null,
-    createdAt: "2019-01-01T00:00:00.000Z",
-    ...over,
-  });
-  const asked = async (grants: PlanGrant[], subscriptions: SubscriptionRecord[] = []) => {
-    const freeFrom = vi.fn(async () => DAY as string | null);
-    const { source } = fakeSource({ subscriptions });
-    const plan = await getPlan(
-      STUDENT,
-      { ...source, everyGrant: async () => grants, freeFrom },
-      NOW
-    );
-    return { from: plan.freeFrom, times: freeFrom.mock.calls.length };
-  };
-
-  it("is asked for on Free after a school's seat, a given up one too", async () => {
-    expect(await asked([school()])).toEqual({ from: DAY, times: 1 });
-    expect(await asked([school({ revokedAt: DAY })])).toEqual({ from: DAY, times: 1 });
-  });
-  it("is asked for no one else: never in a school, still in it, or on a plan of their own", async () => {
-    const none = { from: undefined, times: 0 };
-    expect(await asked([])).toEqual(none);
-    expect(await asked([school({ expiresAt: null })])).toEqual(none);
-    expect(await asked([school()], [sub(STUDENT, "pro")])).toEqual(none);
   });
 });
 

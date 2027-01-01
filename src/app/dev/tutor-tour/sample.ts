@@ -213,7 +213,16 @@ export function sampleStudent(now: number, after: boolean): StudentView {
       sends: true,
       zoom: false,
       gap: null,
-      held: [{ id: last.id, start: last.start, minutes: 60, written: null, sent: !after }],
+      held: [
+        {
+          id: last.id,
+          start: last.start,
+          minutes: 60,
+          written: null,
+          draft: null,
+          went: after ? null : { at: last.start, text: null, how: "karman" },
+        },
+      ],
     },
   };
 }

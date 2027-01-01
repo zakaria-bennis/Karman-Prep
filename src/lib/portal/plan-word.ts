@@ -3,6 +3,7 @@
  * each put away with a press. Pure, safe on the client and the server.
  */
 import { centralDay } from "@/lib/dates/test-day";
+import { schoolProDay } from "@/lib/school/ending";
 
 /** Which one the student has put away, among their saved choices (student_settings.prefs). */
 export const PLAN_END_SEEN = "planEndSeen";
@@ -14,12 +15,16 @@ export const SAID_FOR_DAYS = 60;
 export interface EndedPlan {
   planId: "pro" | "cohort" | "school" | "tutor";
   at: string;
+  /** Their seat in a school's class was taken back: they were removed, or the class or the school closed. */
+  left?: true;
 }
 
 export interface PlanEndWord {
   planId: EndedPlan["planId"];
   /** YYYY-MM-DD, Central. */
   day: string;
+  /** See EndedPlan. */
+  left?: true;
   /** What putting it away keeps. */
   key: string;
 }
@@ -32,14 +37,15 @@ export function planEndToSay(
   if (!ended) return null;
   const at = Date.parse(ended.at);
   if (!(at <= now) || now - at > SAID_FOR_DAYS * 864e5) return null;
-  const day = centralDay(at);
+  const day = ended.planId === "school" ? schoolProDay(ended.at) : centralDay(at);
   const key = `${ended.planId}:${day}`;
-  return seen === key ? null : { planId: ended.planId, day, key };
+  if (seen === key) return null;
+  return { planId: ended.planId, day, ...(ended.left ? { left: ended.left } : {}), key };
 }
 
 /** What the page is told of the student's plan beside its name and a seat's days (seatFacts). */
 export const planFacts = (
-  ctx: { hadPlan?: true; proOverdue?: true; ended?: EndedPlan },
+  ctx: { hadPlan?: true; proOverdue?: true; proFromTutor?: true; ended?: EndedPlan },
   now: number,
   seen: unknown
 ) => {
@@ -47,6 +53,7 @@ export const planFacts = (
   return {
     ...(ctx.hadPlan ? { hadPlan: ctx.hadPlan } : {}),
     ...(ctx.proOverdue ? { proOverdue: ctx.proOverdue } : {}),
+    ...(ctx.proFromTutor ? { proFromTutor: ctx.proFromTutor } : {}),
     ...(planEnd ? { planEnd } : {}),
   };
 };

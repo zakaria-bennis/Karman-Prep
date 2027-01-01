@@ -13,6 +13,7 @@ import {
   PRO_TERMS,
   QUESTION_BANK,
   FREE_PLAN,
+  SCHOOL_PLAN,
   formatPrice,
   type ProTerm,
 } from "@/lib/marketing/offer";
@@ -48,6 +49,11 @@ export function offersPro(planId: PlanId): boolean {
   return planId === "free" || planId === "practice" || planId === "school";
 }
 
+/** Whether the portal may sell to this student. One in a school's class is never sold anything, also once the
+ *  school's time is over and they are on Free (founder, 2026-12-30). */
+export const sellsPro = (real: { planId: PlanId; inSchool?: boolean }): boolean =>
+  !real.inSchool && offersPro(real.planId);
+
 /** Whether this feature is locked for the student, and so opens the Upgrade sheet. */
 export function isLocked(what: Locked, planId: PlanId, access: Access): boolean {
   switch (what) {
@@ -74,11 +80,16 @@ const given = (planId: PlanId) => planId === "practice" || planId === "school";
 
 /** The sheet's heading and, where it adds something, one line under it, for each reason. The exam
  *  line depends on the plan the student is on. */
-export function upgradeWords(what: Locked, planId: PlanId): { title: string; say: string } {
+export function upgradeWords(
+  what: Locked,
+  planId: PlanId,
+  /** The free questions this student had. */
+  limit: number = FREE_PLAN.questionLimit
+): { title: string; say: string } {
   switch (what) {
     case "questions":
       return {
-        title: `That's your ${FREE_PLAN.questionLimit} free questions`,
+        title: `That's your ${limit} free questions`,
         say: "Keep your streak going with Pro.",
       };
     case "exam":
@@ -115,6 +126,37 @@ export function upgradeWords(what: Locked, planId: PlanId): { title: string; say
     case "plan":
       return { title: "Upgrade", say: "" };
   }
+}
+
+/** What a locked thing says to a student in a school's class: what it is, and nothing to buy. */
+export function schoolWords(
+  what: Locked | "days",
+  planId: PlanId,
+  limit: number = SCHOOL_PLAN.newQuestions
+): { title: string; say: string } {
+  const over = planId === "free";
+  const title: Record<Locked | "days", string> = {
+    // a task of the study plan after Free's first days (HomeworkBits.tsx)
+    days: "The rest of your study plan is not included in the Free plan",
+    questions: `You have used your ${limit} free questions`,
+    exam: over
+      ? "This exam is not included in the Free plan"
+      : `Your school's license includes ${QUESTION_BANK.proTests} full-length exams`,
+    hardest: "The hardest questions are not included in the Free plan",
+    score: "Your predicted score is not included in the Free plan",
+    workshops: "Workshops are not included in your school's license",
+    parent: "A parent portal is not included in your school's license",
+    video: over
+      ? "Video lessons are not included in the Free plan"
+      : "Video lessons are not included in your school's license",
+    plan: "Your school's license",
+  };
+  return {
+    title: title[what],
+    say: over
+      ? "Your school's Karman license has ended, and your account is on the Free plan. For questions about your access, contact your school's IT department."
+      : "For questions about your access, contact your school's IT department.",
+  };
 }
 
 /** What the exam list and the server say when an exam is beyond the student's plan. */

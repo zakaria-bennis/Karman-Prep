@@ -430,7 +430,7 @@
 .ks .gs-list circle + circle {
   stroke: var(--pill);
   stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--share));
+  stroke-dashoffset: calc((1 - var(--share)) * 1px); /* Firefox wants a length here */
 }
 .ks .gs-list span {
   font-size: 16px;

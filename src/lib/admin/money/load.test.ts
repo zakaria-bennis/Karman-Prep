@@ -279,6 +279,21 @@ describe("made-up accounts", () => {
     expect(db.saved[0].active_students).toBe(1);
   });
 
+  it.each(["subscriptions", "plan_grants"])(
+    "saves no monthly revenue when %s could not be read",
+    async (table) => {
+      db.failing = table;
+      expect((await takeRevenueSnapshot(client() as never)).ok).toBe(false);
+      expect(db.saved).toEqual([]);
+    }
+  );
+
+  it("saves the monthly revenue of more than a thousand plans", async () => {
+    db.tables.subscriptions = Array.from({ length: 1200 }, (_, i) => sub(`user_${i}`));
+    expect((await takeRevenueSnapshot(client() as never)).ok).toBe(true);
+    expect(db.saved[0].active_students).toBe(1200);
+  });
+
   it("stop the saved monthly revenue when they cannot be told apart", async () => {
     db.failing = "users";
     expect((await takeRevenueSnapshot(client() as never)).ok).toBe(false);

@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   effectivePlan,
-  groupSchools,
   isGrantLive,
   isMissingTable,
   mapGrant,
   mapSubscription,
   planFilterOf,
-  schoolRenewal,
   type GrantInfo,
 } from "./plans";
 
@@ -116,53 +114,6 @@ describe("effectivePlan", () => {
   it("files both private packages under private", () => {
     const plan = effectivePlan([], [grant({ planId: "private-20", source: "purchase" })], NOW);
     expect(planFilterOf(plan)).toBe("private");
-  });
-});
-
-describe("school renewals", () => {
-  it("renews one year after the pilot starts", () => {
-    expect(schoolRenewal("2026-09-01T00:00:00Z", NOW)).toMatchObject({
-      renewsAt: "2027-09-01T00:00:00.000Z",
-      status: "pilot",
-    });
-  });
-
-  it("is due within 30 days and lapsed after the date", () => {
-    expect(schoolRenewal("2025-11-20T00:00:00Z", NOW).status).toBe("due");
-    expect(schoolRenewal("2025-11-01T00:00:00Z", NOW).status).toBe("lapsed");
-  });
-
-  it("groups seats by school and counts unrevoked students", () => {
-    const schools = groupSchools(
-      [
-        grant({
-          source: "school",
-          sourceRef: "lincoln",
-          userId: "a",
-          startsAt: "2026-09-01T00:00:00Z",
-        }),
-        grant({
-          source: "school",
-          sourceRef: "lincoln",
-          userId: "b",
-          startsAt: "2026-08-15T00:00:00Z",
-        }),
-        grant({
-          source: "school",
-          sourceRef: "lincoln",
-          userId: "c",
-          revokedAt: "2026-10-01T00:00:00Z",
-        }),
-        grant({ source: "admin", userId: "d" }),
-      ],
-      NOW
-    );
-    expect(schools).toHaveLength(1);
-    expect(schools[0]).toMatchObject({
-      ref: "lincoln",
-      studentIds: ["a", "b"],
-      pilotStart: "2026-08-15T00:00:00Z",
-    });
   });
 });
 

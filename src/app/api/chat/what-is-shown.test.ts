@@ -11,6 +11,8 @@ const t = vi.hoisted(() => ({
   mails: 0,
   after: [] as Promise<unknown>[],
   outcome: { decision: "approved" } as Record<string, unknown>,
+  slackDown: false,
+  posts: 0,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", async (real) => ({
@@ -23,7 +25,11 @@ vi.mock("@clerk/nextjs/server", () => ({
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: t.as }) }));
 vi.mock("@/lib/security/rate-limit", () => ({ withinLimit: async () => true }));
 vi.mock("@/lib/integrations/slack", () => ({
-  postMessage: async () => ({ ts: String(Math.random()) }),
+  postMessage: async () => {
+    t.posts++;
+    if (t.slackDown) throw new Error("no Slack");
+    return { ts: String(Math.random()) };
+  },
   SlackAdapterError: class extends Error {},
 }));
 vi.mock("@/lib/integrations/resend/client", () => ({
@@ -83,6 +89,8 @@ beforeEach(() => {
     mails: 0,
     after: [],
     outcome: { decision: "approved" },
+    slackDown: false,
+    posts: 0,
   });
   t.as = "c_maya";
   t.firstName = "maya";
@@ -117,6 +125,7 @@ beforeEach(() => {
     chat_standing: [],
     channel_mutes: [],
     parent_student_links: [],
+    question_ask_log: [],
   };
 });
 const post = (b: unknown) =>
@@ -192,6 +201,22 @@ const file = (bytes: number[]) => {
   return { headers: new Headers(), formData: async () => form } as unknown as NextRequest;
 };
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+it("a class message Slack did not take is kept, and the team is told once a day", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  t.slackDown = true;
+  const say = (content: string) =>
+    send(post({ channelId: ROOM, messageType: "cohort_message", content }));
+  expect((await say("Hello all")).status).toBe(201);
+  await Promise.all(t.after);
+  expect([t.posts, t.mails]).toEqual([2, 1]);
+  expect(t.tables.chat_messages).toMatchObject([
+    { content: "Hello all", moderation_status: "approved" },
+  ]);
+  expect((await say("Anyone here?")).status).toBe(201);
+  await Promise.all(t.after);
+  expect(t.mails).toBe(1);
+});
+
 it("a moving picture is refused, and nothing is stored", async () => {
   const actl = [0, 0, 0, 8, 0x61, 0x63, 0x54, 0x4c, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0];
   expect((await upload(file([...PNG, ...actl]))).status).toBe(400);

@@ -22,6 +22,7 @@ import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
 import { Facts } from "./Facts";
 import { MoveBody } from "./MoveBody";
+import { ScoreBody } from "./ScoreBody";
 import { SessionBody } from "./SessionBody";
 import { RenewalBody, TaskBody, TermBody } from "./DatedBody";
 import { OwedBody } from "./OwedBody";
@@ -301,7 +302,7 @@ function ClaimBody({ need, onGone }: { need: Of<"claim">; onGone: Done }) {
               aria-busy={busy === "approve" || undefined}
               onClick={() =>
                 settle(
-                  { do: "approve", claimId: need.claimId, note },
+                  { do: "approve", claimId: need.claimId, note, report: need.sha },
                   "Approved. The refund is next, on their claim."
                 )
               }
@@ -350,44 +351,6 @@ function ProBody({ need }: { need: Of<"pro"> }) {
           This claim didn&rsquo;t load. <Link href={need.page}>Open it in Claims</Link>.
         </Say>
       )}
-    </>
-  );
-}
-
-function ScoreBody({ need, onGone }: { need: Of<"score">; onGone: Done }) {
-  const { busy, problem, settle } = useSettle(need, onGone);
-  const judge = (verdict: "real" | "fake") =>
-    settle(
-      { do: "score", reportId: need.reportId, verdict, shownTotal: need.total },
-      `Marked ${verdict}.`
-    );
-  return (
-    <>
-      <Facts facts={need.facts} />
-      <div className={op.buttons}>
-        <button
-          type="button"
-          className={kit.go}
-          disabled={busy !== null}
-          onClick={() => judge("real")}
-        >
-          It&rsquo;s real
-        </button>
-        <button
-          type="button"
-          className={kit.quiet}
-          disabled={busy !== null}
-          onClick={() => judge("fake")}
-        >
-          It&rsquo;s fake
-        </button>
-        {need.link && (
-          <a className={kit.quiet} href={need.link} target="_blank" rel="noreferrer">
-            See the report
-          </a>
-        )}
-      </div>
-      <Problem>{problem}</Problem>
     </>
   );
 }
@@ -631,9 +594,21 @@ function BrokenBody({ need, onGone }: { need: Of<"broken">; onGone: Done }) {
         {need.said}
       </p>
       <div className={op.buttons}>
+        {need.emailId && (
+          <button
+            type="button"
+            className={kit.go}
+            disabled={busy !== null}
+            aria-busy={busy === "send-again" || undefined}
+            onClick={() => settle({ do: "send-again", emailId: need.emailId }, "Sent.")}
+          >
+            Send again
+          </button>
+        )}
         <button
           type="button"
-          className={kit.go}
+          className={need.emailId ? kit.quiet : kit.go}
+          disabled={busy !== null}
           aria-busy={busy === "done" || undefined}
           onClick={() => settle({ do: "done" }, "Taken off the list.", true)}
         >

@@ -27,7 +27,8 @@ import { Changes, Hours, Idle, Next, Past, SyncOffer } from "./ScheduleBits";
 import Pay from "./SchedulePay";
 import { arrive, flash, press, wave } from "./scheduleMotion";
 import { clock, doorOf, hours, skyOf, standIn, type Pack, type Session } from "./scheduleData";
-import { schedule, split, useSchedule } from "./scheduleStore";
+import { schedule, split, useReadAgain, useSchedule } from "./scheduleStore";
+import { useFreshPage } from "./useFreshPage";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
 import rows from "./scheduleList.module.css";
@@ -176,6 +177,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   }, [pack, soon, empty, full, real]);
 
   const { account: kept, sync, fresh, real: loaded } = useSchedule();
+  useReadAgain(useFreshPage());
   // before the page starts (the effect above), the made-up account is drawn from this render's own
   // day: the server and the browser agree, and a page opened after midnight shows that day
   const today = useToday();

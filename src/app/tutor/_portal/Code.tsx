@@ -14,6 +14,7 @@ import {
   regenerateCodeAction,
   removeStudentAction,
 } from "../affiliate-actions";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Meter, glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -27,6 +28,9 @@ import t from "./tutor.module.css";
 
 /** The tutor plan's checkout, as on /for-tutors. */
 const START = `${ROUTES.checkout}?plan=${TUTOR_AFFILIATE_PLAN.id}`;
+
+/** The plan is over for good: Stripe's billing page can't start it again, its checkout can. */
+const OVER = new Set(["canceled", "incomplete_expired"]);
 
 const joinLink = (code: string) => `${window.location.origin}/join/${encodeURIComponent(code)}`;
 
@@ -49,6 +53,7 @@ function planLine({ status, active, renews, ends }: AffiliateSeats): string {
 export default function Code({ onGo }: { onGo: Go }) {
   const { seats, students, readOnly } = useTutor();
   const router = useRouter();
+  const mounted = useMounted();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,13 +95,16 @@ export default function Code({ onGo }: { onGo: Go }) {
 
   const plan = seats.unread
     ? "This didn't load. Check the connection and try again."
-    : planLine(seats);
+    : // the day is the reader's own, which the server can't know: it shows once the page is open
+      mounted || !(seats.renews ?? seats.ends)
+      ? planLine(seats)
+      : "\u00a0";
 
   return (
     <div className={t.page}>
       <Head title="Code" />
       <div className={p.pay}>
-        <section className={`${glass} ${p.ready}`} aria-labelledby="code">
+        <section className={`${glass} ${p.ready} ${p.side}`} aria-labelledby="code">
           <h2 id="code">Your code</h2>
           {seats.code ? (
             <>
@@ -142,8 +150,8 @@ export default function Code({ onGo }: { onGo: Go }) {
           {/* nothing to press while the plan is unknown: a paying tutor must never be offered it */}
           {!readOnly &&
             !seats.unread &&
-            (!seats.status ? (
-              // no plan yet: the plan's own checkout, the same link as /for-tutors
+            (!seats.status || OVER.has(seats.status) ? (
+              // no plan yet, or one that ended: the plan's own checkout, the same link as /for-tutors
               <a className={kit.go} href={START}>
                 Start the tutor plan
               </a>

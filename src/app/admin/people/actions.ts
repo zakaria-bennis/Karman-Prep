@@ -6,12 +6,12 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { notProven, provenEmail } from "@/lib/auth/proven-email";
 import { adb } from "@/lib/admin/portal/db";
 import { tellPlaced } from "@/lib/classes/tell";
 import { classTutorChatClosed } from "@/lib/chat/refunded";
-import { welcomeKarmanTutor } from "@/lib/mail/tutor";
-import { postNow } from "@/lib/mail/post";
-import { appUrl, later } from "@/lib/reserve/notify";
+import { welcomeTeam } from "@/lib/mail/welcome-team";
+import { later } from "@/lib/reserve/notify";
 import { exactly } from "@/lib/db/exact-email";
 import { effectivePlan, mapGrant, mapSubscription } from "@/lib/admin/plans";
 import type { Row } from "@/lib/admin/portal/db";
@@ -115,8 +115,12 @@ export async function linkFamily(input: unknown): Promise<PersonActionResult> {
   return run(linkSchema, input, async ({ userId, email }: z.infer<typeof linkSchema>) => {
     const db = adb();
     const [{ data: me }, { data: other }] = await Promise.all([
-      db.from("users").select("id, role").eq("id", userId).maybeSingle(),
-      db.from("users").select("id, role, first_name").ilike("email", exactly(email)).maybeSingle(),
+      db.from("users").select("id, role, email, clerk_id").eq("id", userId).maybeSingle(),
+      db
+        .from("users")
+        .select("id, role, first_name, clerk_id")
+        .ilike("email", exactly(email))
+        .maybeSingle(),
     ]);
     if (!me) throw new Refused("That person was not found.");
     if (!other) throw new Refused("Nobody has an account with that email yet.");
@@ -127,6 +131,12 @@ export async function linkFamily(input: unknown): Promise<PersonActionResult> {
           ? { parent_user_id: other.id, student_user_id: me.id }
           : null;
     if (!pair) throw new Refused("A link joins one parent and one student.");
+    // a parent reads a child's work from here on: both are who their email says
+    for (const [who, address] of [
+      [other.clerk_id, email],
+      [me.clerk_id, me.email],
+    ] as const)
+      if (!(await provenEmail(who, address))) throw new Refused(notProven(address));
     const { error } = await db.from("parent_student_links").insert(pair);
     if (error && error.code !== "23505") throw new Error(error.message);
     return error ? "Already linked." : "Linked.";
@@ -172,23 +182,28 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
       const left = (classes.data?.length ?? 0) + (students.data?.length ?? 0);
       if (left) throw new Refused("Give their classes and students to another tutor first.");
     }
+    if (role !== "tutor") {
+      // the link in their acceptance email is for a first account: a role changed here is the later word
+      const { data: me, error: unread } = await adb()
+        .from("users")
+        .select("role, email")
+        .eq("id", userId)
+        .maybeSingle();
+      if (unread) throw new Error(unread.message);
+      if (me?.role === "tutor" && me.email) {
+        const { error: kept } = await adb()
+          .from("tutor_applications")
+          .update({ account_opened_at: new Date().toISOString() })
+          .eq("status", "accepted")
+          .is("account_opened_at", null)
+          .ilike("email", exactly(me.email));
+        if (kept) throw new Error(kept.message);
+      }
+    }
     const { error } = await adb().from("users").update({ role }).eq("id", userId);
     if (error) throw new Error(error.message);
     if (role === "tutor") later(() => welcomeTeam(userId));
     return "Role changed.";
-  });
-}
-
-/** Their first email as one of Karman's tutors: once, and only while its switch is on. */
-async function welcomeTeam(userId: string) {
-  const { data } = await adb().from("users").select("email, first_name").eq("id", userId).single();
-  if (!data) return;
-  await postNow({
-    id: "tutor/welcome-team",
-    about: "role",
-    userId,
-    to: data.email,
-    mail: welcomeKarmanTutor({ first: data.first_name ?? "tutor", url: `${appUrl()}/tutor` }),
   });
 }
 

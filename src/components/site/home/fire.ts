@@ -3,6 +3,10 @@
 // which is what makes a flame look like one. It is solved on a coarse grid (stable fluids, Stam 1999), so a phone does
 // it in a few thousandths of a second, and stretched smoothly over the picture. Pure: no page and no clock in here.
 
+/** Where the stopwatch stands in its picture (WayArtMore.tsx, in units of the drawing): the fire is lit round the
+ *  same circle. Here, so the page brings the fire to the browser without the ten drawings. */
+export const WATCH = { x: 100, y: 138, r: 58 };
+
 /** Cells across and down. */
 export const W = 104;
 export const H = 110;

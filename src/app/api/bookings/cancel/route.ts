@@ -16,9 +16,8 @@
 // A tutor's cancel never costs the student: the hours always go back.
 // Every allowed cancel returns the session's token, if it holds one.
 //
-// Email is NOT sent here — fired by the Cal webhook handler when Cal
-// echoes BOOKING_CANCELLED back; it reads this row's window and credit
-// flags, so the email matches what was decided here.
+// The email goes out from here (src/lib/bookings/cancel.ts), or from
+// Cal's message about the same cancel, whichever is first, and once.
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
@@ -32,6 +31,7 @@ import {
 } from "@/lib/supabase/queries/bookings";
 import { carryOutCancel } from "@/lib/bookings/cancel";
 import { clerkIdOf, isParentOf } from "@/lib/bookings/family";
+import { isTimeZone } from "@/lib/parent/daily-email-schedule";
 import { checkCancel, isPack, type Pack } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, takeLock, type BookingLock } from "@/lib/bookings/state";
 import { already, calSays, refuse, say, SAY, shownBooking } from "../replies";
@@ -104,6 +104,7 @@ export async function POST(req: NextRequest) {
       late: verdict.late,
       usesPass: pack !== null && verdict.usesPass,
       reason: body.reason,
+      timeZone: byStudent && isTimeZone(body.timeZone) ? body.timeZone : null,
     });
     if (!done.ok) {
       console.error("[api/bookings/cancel] cal error:", String(done.calendar));

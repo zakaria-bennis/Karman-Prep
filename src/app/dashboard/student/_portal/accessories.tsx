@@ -4,17 +4,13 @@
 // few points measured on each face (accessoryKit.tsx), or made as solids for the heads themselves
 // (components/portal/animals), so each sits properly on all sixteen characters. A character wears one thing in each place.
 // Every one on every face can be seen on one sheet at /dev/shell/sheet.
-import { useMemo, type ReactNode } from "react";
-import { AnimalArt } from "@/components/portal/animals/AnimalArt";
-import { ANIMALS, SOLIDS } from "@/components/portal/animals/animals";
-import type { Animal, Solids } from "@/components/portal/animals/kinds";
 import { HATS } from "@/components/portal/animals/brims";
 import { Fox } from "@/components/portal/Fox";
 import { Karman, type Feeling } from "@/components/portal/karman/Karman";
-import { HEAD } from "./accessoryHead";
-import { FITS, type Kind, type Slot } from "./accessoryKit";
-import { EYES, NECK, SIDE } from "./accessoryRest";
+import { FITS, type Slot } from "./accessoryKit";
+import { KINDS, kindOf } from "./accessoryList";
 import type { FaceKind } from "./characters";
+import { DrawnAnimal } from "./drawnAnimal";
 
 export type { Slot };
 export const SLOTS: Record<Slot, string> = {
@@ -24,14 +20,12 @@ export const SLOTS: Record<Slot, string> = {
   side: "Side",
 };
 
-const KINDS: Kind[] = [...HEAD, ...EYES, ...NECK, ...SIDE];
 export type Accessory = { id: string; name: string; slot: Slot };
 export const ACCESSORIES: Accessory[] = KINDS.map((kind, i) => ({
   id: String(i),
   name: kind.name,
   slot: kind.slot,
 }));
-const byId = new Map(ACCESSORIES.map((a, i) => [a.id, KINDS[i]]));
 
 /** What is worn: one thing, or none, in each place. */
 export type Outfit = Partial<Record<Slot, string>>;
@@ -47,33 +41,6 @@ export type Acting = {
   /** Its width on a phone. */
   narrow?: number;
 };
-/** An animal with its own way of moving (components/portal/animals). What is not made for its head yet is a flat drawing,
- *  held where the head is. */
-function DressedAnimal({
-  animal,
-  face,
-  outfit: { head, eyes, neck, side },
-  ...acting
-}: { animal: Animal; face: FaceKind; outfit: Outfit; size: number } & Acting) {
-  const { solids, flats, round } = useMemo(() => {
-    const solids: Solids = {};
-    const flats: Partial<Record<Slot, ReactNode>> = {};
-    let round = false;
-    for (const id of [head, eyes, neck, side]) {
-      const kind = id === undefined ? undefined : byId.get(id);
-      if (!kind) continue;
-      const solid = SOLIDS[kind.name];
-      if (solid) solids[kind.slot] = solid;
-      else {
-        flats[kind.slot] = kind.draw?.(FITS[face]);
-        round ||= !!animal.round?.includes(kind.name);
-      }
-    }
-    return { solids, flats, round };
-  }, [animal, face, head, eyes, neck, side]);
-  return <AnimalArt animal={animal} solids={solids} flats={flats} round={round} {...acting} />;
-}
-
 /** A character with what it is wearing. */
 export function Dressed({
   face,
@@ -84,20 +51,17 @@ export function Dressed({
   wait,
   narrow,
 }: { face: FaceKind; outfit: Outfit; size: number } & Acting) {
+  const rest = { outfit, size, narrow, feeling, start, wait };
   if (face !== "fox")
     return (
-      <DressedAnimal
-        animal={ANIMALS[face]}
+      <DrawnAnimal
         face={face}
-        outfit={outfit}
-        size={size}
-        narrow={narrow}
-        feeling={feeling}
-        start={start}
-        wait={wait}
+        {...rest}
+        // Karman stands in for one that did not load
+        instead={<Dressed face="fox" {...rest} />}
       />
     );
-  const worn = ORDER.flatMap((slot) => byId.get(outfit[slot] ?? "") ?? []);
+  const worn = ORDER.flatMap((slot) => kindOf(outfit[slot] ?? "") ?? []);
   const hat = worn.map(({ name }) => HATS[name]).find(Boolean);
   const flat = worn.flatMap(({ name, draw }) => (draw ? <g key={name}>{draw(FITS.fox)}</g> : []));
   if (feeling)

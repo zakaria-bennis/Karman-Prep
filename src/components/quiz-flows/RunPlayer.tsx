@@ -2,7 +2,7 @@
 // Drives the shared quiz screen (QuizShell) for every quiz flow: the Daily 10, practice sets and
 // Domain quizzes grade each answer; the diagnostic grades each timed section.
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LeaveDialog } from "@/components/learn/quiz-shell/LeaveDialog";
 import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
@@ -12,7 +12,7 @@ import { handIn, type HandedIn } from "@/lib/quiz/hand-in";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { useQuestionTime } from "@/lib/quiz/use-question-time";
-import { clearWorkspaces, sectionStart } from "@/lib/quiz/workspace";
+import { clearWorkspaces, sectionBegun, sectionStart } from "@/lib/quiz/workspace";
 import {
   actionFlagForTutor,
   actionRemoveTutorFlag,
@@ -419,7 +419,12 @@ function TimedRun({
   }, [answers]);
   const startedAt = useRef(Date.now());
   const student = useStudentState(section.questions.map((q) => q.id).join(","));
-  const onBreak = section.breakBefore && breakDone !== section.key && sectionIndex > 0;
+  // a section already begun (a reload, or answered on another device) opens on its question: its clock runs
+  const begun = section.breakBefore && section.questions.some((q) => run.picked?.[q.id]?.answer);
+  useLayoutEffect(() => {
+    if (sectionBegun(attemptKey)) setBreakDone(section.key);
+  }, [attemptKey, section.key]);
+  const onBreak = section.breakBefore && !begun && breakDone !== section.key && sectionIndex > 0;
   // the level check asks before every way out; the other timed runs ask at their Exit button
   const guarded = run.kind === "diagnostic";
   const guard = useLeaveGuard(guarded, exitHref);

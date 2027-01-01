@@ -9,6 +9,8 @@ import {
   assignHomework,
   cancelHomework,
   homeworkTarget,
+  leaveAndCancelHomework,
+  redeemAndCancelHomework,
   removeStudentAndCancelHomework,
 } from "./homework";
 
@@ -148,5 +150,32 @@ describe("cancelling and removal", () => {
     await expect(
       removeAffiliateStudent(deps, { actorClerkId: "tutor_maya", studentUserId: student.id }, NOW)
     ).rejects.toThrow("not in your group");
+  });
+  it("goes when the student leaves or switches tutor, and stays when a switch is refused", async () => {
+    const { deps, student, homework } = await setup();
+    const open = async () =>
+      (await homework.listForStudent(student.id)).filter((i) => i.status === "assigned").length;
+    const other = deps.store.addUser({ clerkId: "tutor_ben", role: "affiliate_tutor" });
+    deps.store.addCode(deps.store.addAffiliate({ tutorUserId: other.id }).id, "BCDE-FGHJ");
+    const use = (switchTutor: boolean) =>
+      redeemAndCancelHomework(
+        deps,
+        { studentClerkId: student.clerkId, rawCode: "BCDE-FGHJ", switchTutor },
+        NOW
+      );
+    await assignHomework(deps, assignment(), NOW);
+    expect(await use(true)).toMatchObject({ ok: false, reason: "tutor_inactive" });
+    expect(await open()).toBe(1);
+    deps.setSubscription(other.id, "active");
+    expect(await use(false)).toMatchObject({ ok: false, reason: "linked_elsewhere" });
+    expect(await open()).toBe(1);
+    expect(await use(true)).toMatchObject({ ok: true, status: "switched" });
+    expect(await open()).toBe(0);
+
+    await assignHomework(deps, assignment({ actorClerkId: "tutor_ben" }), NOW);
+    expect(await leaveAndCancelHomework(deps, { studentClerkId: student.clerkId }, NOW)).toEqual({
+      ok: true,
+    });
+    expect(await open()).toBe(0);
   });
 });

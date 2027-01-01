@@ -1,14 +1,16 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   send: vi.fn(),
-  again: vi.fn(async () => {}),
+  again: vi.fn(async () => true),
   success: vi.fn(),
   retry: vi.fn(),
   booking: vi.fn(),
   kind: "booking_confirmation",
   /** The session as it is now. */
-  now: { status: "scheduled", scheduled_start: "2026-11-01T10:00:00+00:00" },
+  now: { status: "scheduled", scheduled_start: "2099-11-01T10:00:00+00:00" },
 }));
+// the session is still to come: one that has begun is not written about any more
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "fixture@example.invalid",
   resend: { emails: { send: m.send } },
@@ -35,9 +37,9 @@ vi.mock("@/lib/integrations/resend/email-queue", () => ({
   recordFailedEmailRetryOutcome: m.retry,
   deserializeEmailArgs: (args: Record<string, unknown>) => ({
     ...args,
-    start: new Date("2026-11-01T10:00:00Z"),
-    end: new Date("2026-11-01T11:00:00Z"),
-    oldStart: new Date("2026-10-30T10:00:00Z"),
+    start: new Date("2099-11-01T10:00:00Z"),
+    end: new Date("2099-11-01T11:00:00Z"),
+    oldStart: new Date("2099-10-30T10:00:00Z"),
   }),
 }));
 vi.mock("@/lib/supabase/queries/bookings", () => ({
@@ -64,7 +66,7 @@ const request = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   m.kind = "booking_confirmation";
-  m.now = { status: "scheduled", scheduled_start: "2026-11-01T10:00:00+00:00" };
+  m.now = { status: "scheduled", scheduled_start: "2099-11-01T10:00:00+00:00" };
   vi.stubEnv("CRON_SECRET", "synthetic-secret");
   vi.stubEnv("RESEND_API_KEY", "made-up");
   m.success.mockResolvedValue(undefined);
@@ -97,7 +99,7 @@ it.each(["booking_confirmation", "booking_reschedule"])(
     const scheduled_start = m.now.scheduled_start;
     for (const now of [
       { status: "cancelled", scheduled_start },
-      { status: "scheduled", scheduled_start: "2026-11-02T10:00:00+00:00" },
+      { status: "scheduled", scheduled_start: "2099-11-02T10:00:00+00:00" },
     ]) {
       m.now = now;
       await POST(request());
@@ -107,6 +109,16 @@ it.each(["booking_confirmation", "booking_reschedule"])(
     expect(m.success).toHaveBeenCalledTimes(2);
   }
 );
+it("one about a session that has begun is dropped", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2099-11-01T10:05:00Z") });
+  try {
+    await POST(request());
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(m.send).not.toHaveBeenCalled();
+  expect(m.success).toHaveBeenCalledWith("fixture-email");
+});
 it("a waiting reschedule still true is sent", async () => {
   m.kind = "booking_reschedule";
   m.send.mockResolvedValue({ data: { id: "accepted-fixture" }, error: null });

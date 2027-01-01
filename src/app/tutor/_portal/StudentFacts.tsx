@@ -152,16 +152,20 @@ function SatDays({
 
 export function StudentFacts({
   v,
+  sat,
+  onSat,
   onGo,
   onAdd,
 }: {
   v: StudentView;
+  /** The SAT dates they hold now. */
+  sat: string[];
+  onSat: (chosen: string[]) => void;
   onGo: Go;
   /** Opens Add a session: an outside tutor's only. */
   onAdd: () => void;
 }) {
   const { readOnly } = useTutor();
-  const [sat, setSat] = useState(v.sat.chosen);
   const [open, setOpen] = useState(false);
   const now = Date.now();
   const next = sat[0] ? `${sat[0]}T12:00:00` : null;
@@ -242,7 +246,7 @@ export function StudentFacts({
           <p>{v.last ? "Nothing booked since" : `${v.first} books it on your calendar.`}</p>
         )}
       </Fact>
-      <SatSheet v={v} held={sat} open={open} onClose={() => setOpen(false)} onSaved={setSat} />
+      <SatSheet v={v} held={sat} open={open} onClose={() => setOpen(false)} onSaved={onSat} />
     </section>
   );
 }

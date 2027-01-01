@@ -23,16 +23,17 @@ export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () =>
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, start] = useTransition();
-  /** What the words in the box were written about. */
+  /** Whom and what the words in the box were written about. */
   const about = useRef("");
+  const childId = child?.id;
   useEffect(() => {
     if (!ask) return;
     setError(null);
     // words left unsent wait for the same ask, and never show under another
-    const now = `${ask.kind} ${ask.sessionId ?? ""}`;
+    const now = `${childId} ${ask.kind} ${ask.sessionId ?? ""}`;
     if (about.current !== now) setBody("");
     about.current = now;
-  }, [ask]);
+  }, [ask, childId]);
 
   if (!child) return null;
   const session = ask?.sessionId ? child.upcoming.find((s) => s.id === ask.sessionId) : undefined;

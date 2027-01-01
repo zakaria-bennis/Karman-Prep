@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   ask: vi.fn(async (): Promise<unknown> => null),
   paused: vi.fn(async () => false),
+  invites: vi.fn(async (): Promise<unknown> => {
+    throw new Error("no database in this test");
+  }),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/cohort-now", () => ({ holdsCohortCached: vi.fn(async () => false) }));
@@ -14,6 +17,10 @@ vi.mock("@/lib/chat/extras", () => ({
     if (how?.strict) throw new Error("no database in this test");
     return null;
   }),
+}));
+vi.mock("./student-invites", async (real) => ({
+  ...(await real<typeof import("./student-invites")>()),
+  listStudentInvites: m.invites,
 }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
 vi.mock("@/lib/billing-portal/stripe", () => ({
@@ -141,7 +148,10 @@ describe("a Cohort purchase in the parent view", () => {
         }
       ) as never
     );
-    vi.mocked(studentContextFor).mockResolvedValue({ userId: "kid" } as never);
+    vi.mocked(studentContextFor).mockResolvedValue({
+      userId: "kid",
+      plan: { id: plan.planId },
+    } as never);
     vi.mocked(loadPortalData).mockResolvedValue({
       planId: plan.planId,
       testDate: sat,
@@ -182,6 +192,20 @@ describe("a Cohort purchase in the parent view", () => {
       ])
     );
     expect(view.failed).toEqual(expect.arrayContaining(["settings", "seats"]));
+  });
+
+  it("shows a request they said no to by its name, and not one whose name went when they connected", async () => {
+    const no = { status: "declined", createdAt: new Date().toISOString() };
+    m.invites.mockResolvedValueOnce([
+      { ...no, id: "1", label: "Leo" },
+      { ...no, id: "2", label: null },
+    ]);
+    expect((await viewWithSat("2027-03-06")).refused).toEqual([{ id: "1", name: "Leo" }]);
+  });
+
+  it("leaves the student's past questions unread: a parent's page never shows them", async () => {
+    await viewWithSat("2027-03-06");
+    expect(vi.mocked(loadPortalData).mock.lastCall?.[2]).toEqual({ sittings: "none" });
   });
 
   it("tells the parent when Pro will stop before the new SAT date, and only then", async () => {

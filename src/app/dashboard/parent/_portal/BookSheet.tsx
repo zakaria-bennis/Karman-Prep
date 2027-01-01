@@ -19,7 +19,12 @@ import {
   type Account,
   type Session,
 } from "@/app/dashboard/student/_portal/scheduleData";
-import { noCalendar, schedule, useSchedule } from "@/app/dashboard/student/_portal/scheduleStore";
+import {
+  noCalendar,
+  schedule,
+  useReadAgain,
+  useSchedule,
+} from "@/app/dashboard/student/_portal/scheduleStore";
 import sky from "@/app/dashboard/student/_portal/schedule.module.css";
 import { MOVES_USED } from "@/lib/bookings/rules";
 import { kit } from "@/components/portal-kit/kit";
@@ -126,13 +131,6 @@ function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void })
   useEffect(() => {
     if (booking) schedule.load(booking, id);
   }, [booking, id]);
-  // the store says its sentences in the student's portal; here they are the parent's own small note
-  const said = useSaid();
-  useEffect(() => {
-    if (!said) return;
-    say(said.text, false);
-    unsay();
-  }, [said, say]);
 
   const tutor = child.tutor?.split(" ")[0] ?? SUPPORT;
   // their sessions could not be read just now
@@ -185,6 +183,16 @@ function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void })
 }
 
 export function BookSheet({ ask, onClose }: { ask: BookingAsk | null; onClose: () => void }) {
+  const { say, refresh } = useParent();
+  // a change whose answer was lost, the sheet closed meanwhile or not: the page's sessions are read again
+  useReadAgain(refresh);
+  // the store says its sentences in the student's portal; here they are the parent's own small note
+  const said = useSaid();
+  useEffect(() => {
+    if (!said) return;
+    say(said.text, false);
+    unsay();
+  }, [said, say]);
   return (
     <Placard
       open={ask !== null}

@@ -4,6 +4,7 @@
 // ============================================================
 
 import { STILL_BOOT } from "@/lib/flight/carry";
+import { EARLY_FORMS_BOOT } from "@/lib/perf/early-forms";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import ClerkWhere from "@/components/auth/ClerkWhere";
@@ -168,6 +169,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: portalModeBootScript() }} />
         {/* the last picture of the landscape, for a page that carries it on (lib/flight/carry.ts) */}
         <script dangerouslySetInnerHTML={{ __html: STILL_BOOT }} />
+        {/* a form sent before the page's code has come keeps what was typed (lib/perf/early-forms.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_FORMS_BOOT }} />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${plexSerif.variable} ${plexSans.variable} ${plexMono.variable} ${atkinson.variable} ${figureSerif.variable} antialiased`}

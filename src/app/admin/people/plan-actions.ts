@@ -11,6 +11,7 @@ import { dropTermChange } from "@/lib/portal/next-term";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { centralMoment } from "@/lib/admin/portal/workshop-rules";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { BILLING_TERMS, findStripePrice } from "@/lib/integrations/stripe/prices";
 import { isStripeTestKey } from "@/lib/scholarship/payout";
@@ -58,7 +59,9 @@ export async function actionCompPlan(input: unknown): Promise<PlanActionResult> 
   if (!v.success) return invalid(v.error);
   return run(async (admin) => {
     const { userId, planId, endsOn, reason } = v.data;
-    const expiresAt = endsOn ? `${endsOn}T23:59:59.000Z` : null;
+    // through the end of that day where the founder is
+    const ends = endsOn ? centralMoment(endsOn, "23:59") : null;
+    const expiresAt = ends === null ? null : new Date(ends + 59_000).toISOString();
     if (expiresAt && Date.parse(expiresAt) <= Date.now()) {
       throw new PlanActionError("Pick an end date in the future, or leave it empty.");
     }

@@ -22,6 +22,7 @@ import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
 import { clampLevel72, standingOf } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
+import { isOnSkill } from "@/lib/skills/named-in";
 import { nextMetal } from "./cards/card";
 import { CardPic } from "./cards/CardPic";
 import { CIRCLES } from "./play/demo-questions";
@@ -114,7 +115,7 @@ function useSkillFacts(name: string) {
   const mistakes = failed ? undefined : soon?.mistakes;
   const mine = lastSetOn(name, sittings);
   const work = real.homework?.work.find(
-    (w) => w.state !== "done" && w.from >= 0 && w.name.includes(name)
+    (w) => w.state !== "done" && w.from >= 0 && isOnSkill(w.name, name)
   );
   return {
     waiting: soon === null,

@@ -35,7 +35,16 @@ const person = (name: string) => ({
   first_name: name,
   time_zone: "America/Los_Angeles",
 });
-const [maya, leo, parent, sam] = ["Maya", "Leo", "Pat", "Sam"].map(person);
+const [maya, leo, parent, sam, priya, ken, gone] = [
+  "Maya",
+  "Leo",
+  "Pat",
+  "Sam",
+  "Priya",
+  "Ken",
+  "Gone",
+].map(person);
+const everyone = [maya, leo, parent, sam, priya, ken, gone];
 const cohort = crypto.randomUUID();
 const event = crypto.randomUUID();
 const off = crypto.randomUUID();
@@ -59,8 +68,28 @@ describe.skipIf(!local)("session reminders on the local database", () => {
   beforeAll(async () => {
     vi.stubEnv("SESSION_REMINDERS", "on");
     vi.stubEnv("CRON_SECRET", "local-test");
-    await put("users", [maya, leo, parent, sam]);
-    await put("parent_student_links", { parent_user_id: parent.id, student_user_id: maya.id });
+    await put("users", everyone);
+    await put("parent_student_links", [
+      { parent_user_id: parent.id, student_user_id: maya.id },
+      { parent_user_id: parent.id, student_user_id: leo.id },
+      { parent_user_id: parent.id, student_user_id: ken.id },
+    ]);
+    // Priya is an outside tutor: Ken is on her code, and Gone was
+    const ids = { id: crypto.randomUUID(), code: crypto.randomUUID() };
+    await put("tutor_affiliates", { id: ids.id, tutor_user_id: priya.id });
+    await put("tutor_affiliate_codes", {
+      id: ids.code,
+      affiliate_id: ids.id,
+      code: `TEST-${ids.code.slice(0, 4).toUpperCase().replace(/[01]/g, "2")}`,
+    });
+    const on = { affiliate_id: ids.id, code_id: ids.code };
+    await put("tutor_affiliate_redemptions", { ...on, student_user_id: ken.id });
+    const own = { tutor_user_id: priya.id, starts_at: at(22), minutes: 60 };
+    await put("tutor_own_sessions", [
+      { ...own, student_user_id: ken.id },
+      { ...own, student_user_id: ken.id, starts_at: at(20), canceled_at: at(0) },
+      { ...own, student_user_id: gone.id },
+    ]);
     const booking = { student_id: maya.id, tutor_id: sam.id, plan_tier: "private" };
     await put("bookings", [
       { ...booking, scheduled_start: at(24), scheduled_end: at(25), status: "scheduled" },
@@ -103,23 +132,29 @@ describe.skipIf(!local)("session reminders on the local database", () => {
       .delete()
       .in(
         "id",
-        [maya, leo, parent, sam].map((u) => u.id)
+        everyone.map((u) => u.id)
       );
   });
 
   it("one email each, the day before, and never a second", async () => {
     const first = await run();
-    expect(first.result).toEqual({ on: true, sent: 3, failed: 0 });
+    expect(first.result).toEqual({ on: true, sent: 6, failed: 0 });
     expect(first.mail).toEqual([
+      ["Ken@example.invalid", "Tomorrow at 2:00 PM: Session with Priya"],
       ["Leo@example.invalid", "Tomorrow: 2 sessions, first at 1:00 PM"],
       ["Maya@example.invalid", "Tomorrow at 4:00 PM: 1:1 session with Sam"],
+      ["Pat@example.invalid", "Ken, tomorrow at 2:00 PM: Session with Priya"],
+      ["Pat@example.invalid", "Leo, tomorrow at 3:00 PM: Live class with Sam"],
       ["Pat@example.invalid", "Maya, tomorrow at 4:00 PM: 1:1 session with Sam"],
     ]);
     const { data } = await db()
       .from("session_reminder_log")
       .select("status")
-      .in("user_id", [maya.id, leo.id, parent.id]);
-    expect(data).toEqual(Array(4).fill({ status: "sent" }));
+      .in(
+        "user_id",
+        everyone.map((u) => u.id)
+      );
+    expect(data).toEqual(Array(7).fill({ status: "sent" }));
     expect((await run()).mail).toEqual([]);
   });
 

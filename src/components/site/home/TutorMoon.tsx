@@ -93,7 +93,7 @@ export default function TutorMoon({
             aria-hidden="true"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- small portrait photos */}
-            <img src={t.src} alt="" decoding="async" draggable={false} />
+            <img src={t.src} alt="" decoding="async" fetchPriority="low" draggable={false} />
           </div>
         ))}
         <i className="mo-fog" />

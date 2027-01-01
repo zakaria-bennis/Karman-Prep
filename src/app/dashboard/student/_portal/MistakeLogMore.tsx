@@ -7,13 +7,13 @@ import { useAskAbout, type AskAbout } from "@/components/learn/quiz-shell/explai
 import { askFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { RemixButton } from "@/components/learn/remix/RemixButton";
 import { useRemixOn } from "@/components/learn/remix/remix-on";
-import type { Asked } from "./mistakeLogData";
+import type { Listed } from "./mistakeLogData";
 import { usePlay } from "./play/usePlay";
 
 /** The run a past answer was given in: its id in the log is "r:<run>:<place>" (lib/portal/mistakes.ts). */
 export const runOf = (id: string): string | null => /^r:([0-9a-f-]{36}):\d+$/.exec(id)?.[1] ?? null;
 
-export function useMistakeMore(q: Asked | null | undefined): {
+export function useMistakeMore(q: Listed | null | undefined): {
   ask?: AskAbout;
   after?: ReactNode;
   /** Opens an activity over the portal: a mistake set (MistakeSet.tsx). */

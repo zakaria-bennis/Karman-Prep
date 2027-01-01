@@ -55,6 +55,15 @@ describe("the switches", () => {
   });
 });
 
+it("shows what each switch is once a later read brings them, after one that failed", () => {
+  const { rerender } = render(<AiPage data={sampleAi("failed")} />);
+  rerender(<AiPage data={sampleAi()} />);
+  open(/^Ask about this question/);
+  expect(
+    within(seg("Ask about this question")).getByRole("radio", { checked: true })
+  ).toHaveTextContent("Everyone");
+});
+
 describe("an answer marked wrong", () => {
   it("shows what went wrong and stays, then leaves once it is decided", async () => {
     m.settle.mockResolvedValueOnce({ ok: false, error: "Say what is right first." });

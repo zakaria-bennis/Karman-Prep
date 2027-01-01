@@ -1,5 +1,5 @@
-// Moving an outside tutor's own sessions: one, or it and the same session in the weeks after, every one of them
-// or none (move_own_sessions in the database). Server only; the caller has been checked
+// Moving and canceling an outside tutor's own sessions: one, or it and the same session in the weeks after, every one
+// of them or none (a move by move_own_sessions in the database). Server only; the caller has been checked
 // (own-session-actions.ts).
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -20,7 +20,8 @@ async function fromHere(tutorUserId: string, of: OwnSession, following: boolean)
     .select("id, starts_at, join_url")
     .eq("tutor_user_id", tutorUserId)
     .eq("student_user_id", of.studentId)
-    .is("canceled_at", null);
+    .is("canceled_at", null)
+    .is("status_sent_at", null);
   const { data, error } = await (following
     ? mine.eq("minutes", of.minutes).gte("starts_at", of.start).order("starts_at").limit(200)
     : mine.eq("id", of.id));
@@ -45,6 +46,34 @@ type Tutor = { userId: string; zone: string };
 const movesOf = async (tutor: Tutor, of: OwnSession, to: string, following: boolean) =>
   movedRow(await fromHere(tutor.userId, of, following), of.start, to, tutor.zone);
 
+/** Cancels this session, or it and the weeks after it. Answers which are off. "changed": they aren't as many as the
+ *  tutor was shown, so none was. */
+export async function cancelOwnSessions(
+  tutor: Tutor,
+  of: OwnSession,
+  following: boolean,
+  shown: number
+): Promise<string[] | "changed" | "failed"> {
+  const row = await movesOf(tutor, of, of.start, following).catch(() => null);
+  if (!row) return "failed";
+  if (row.length === 0 || row.length !== shown) return "changed";
+  const { data, error } = await db()
+    .from("tutor_own_sessions")
+    // one moment for them all: the family gets one email about it (mail/runs/sessions.ts)
+    .update({ canceled_at: new Date().toISOString() })
+    .in(
+      "id",
+      row.map((r) => r.of.id)
+    )
+    .eq("tutor_user_id", tutor.userId)
+    .is("canceled_at", null)
+    .is("status_sent_at", null)
+    .select("id");
+  if (error) return "failed";
+  const off = ((data ?? []) as { id: string }[]).map((r) => r.id);
+  return off.length ? off : "changed";
+}
+
 /** What the move would run into, before it is asked for. */
 export async function moveClash(
   tutor: Tutor,
@@ -66,7 +95,7 @@ export async function moveOwnSessions(
   of: OwnSession,
   to: string,
   following: boolean
-): Promise<{ moved: number; zoomLate: boolean } | { clash: Clash } | "changed" | "failed"> {
+): Promise<{ ids: string[]; zoomLate: boolean } | { clash: Clash } | "changed" | "failed"> {
   const moves = await movesOf(tutor, of, to, following).catch(() => null);
   if (!moves) return "failed";
   if (moves.length === 0) return "changed";
@@ -89,5 +118,5 @@ export async function moveOwnSessions(
     !(await moveZoomMeeting(tutor.userId, link, { start: to, minutes: of.minutes }).catch(
       () => false
     ));
-  return { moved: moves.length, zoomLate };
+  return { ids: moves.map((m) => m.of.id), zoomLate };
 }

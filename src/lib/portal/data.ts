@@ -59,13 +59,15 @@ export interface PortalData {
   hadPlan?: true;
   /** Their own Pro is off until its failed payment is paid. */
   proOverdue?: true;
+  /** Their Pro comes from an outside tutor's code: nothing in Settings, Guarantee is sold to them. */
+  proFromTutor?: true;
   /** A plan of theirs ended, and they have not put the word away (plan-word.ts). */
   planEnd?: PlanEndWord;
   /** That Cohort had no guarantee, or it could not be read (plan-facts.ts). */
   noGuarantee?: true;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
-   *  with no limit) and the hardest level open. */
-  access: { questionsLeft: number | null; maxDifficulty: number };
+   *  with no limit), how many that plan holds, and the hardest level open. */
+  access: { questionsLeft: number | null; questionLimit: number | null; maxDifficulty: number };
   firstName: string | null;
   email: string | null;
   /** First and last name, as the menu shows it. */

@@ -171,6 +171,14 @@ export const PORTAL_PAGES: readonly StudioPage[] = [
     from: "/school/classes",
   },
   {
+    id: "school.no-school",
+    area: "school",
+    title: "No school here",
+    path: "/school/no-school",
+    file: "src/app/school/no-school/page.tsx",
+    as: "teacher",
+  },
+  {
     id: "school.billing",
     area: "school",
     title: "School billing",

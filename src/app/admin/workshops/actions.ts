@@ -173,13 +173,29 @@ export async function addWorkshop(input: unknown): Promise<WorkshopResult> {
 
 const offInput = z.object({ which, off: z.boolean() });
 
+/** Off or on; false when it was that already. */
+async function turn(id: string, off: boolean): Promise<boolean> {
+  const now = new Date().toISOString();
+  const q = adb()
+    .from("live_events")
+    .update({ cancelled_at: off ? now : null, updated_at: now })
+    .eq("id", id);
+  const { data, error } = await (
+    off ? q.is("cancelled_at", null) : q.not("cancelled_at", "is", null)
+  ).select("id");
+  if (error) throw new Error(error.message);
+  return !!data?.length;
+}
+
 /** Calls one off (it leaves every student's calendar, and those who saved a spot are emailed) or puts it back.
  *  The sign-ups are kept. */
 export async function callOffWorkshop(input: unknown): Promise<WorkshopResult> {
   return run(offInput, input, async (v, admin) => {
     const w = await find(v.which);
     if (Date.parse(w.ends_at) <= Date.now()) throw new Refused("That one is already over.");
-    await change(w.id, { cancelled_at: v.off ? new Date().toISOString() : null });
+    if (!(await turn(w.id, v.off)))
+      // pressed twice, or in another tab: it is so already, and nobody is told again
+      return v.off ? "Called off already." : "On the calendar already.";
     await logAdmin(
       admin,
       v.off ? "workshop called off" : "workshop put back",

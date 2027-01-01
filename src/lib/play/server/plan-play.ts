@@ -14,6 +14,8 @@ import { answerCoins, coinsFor, RIGHT_LABEL, type CoinActivity } from "@/lib/coi
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { halfAnswered } from "@/lib/student/time-trial";
 import { skill72 } from "@/lib/skills/ids72";
+import { dayZoneOf } from "@/lib/student/own-day";
+import { dayKey } from "@/lib/student/streak";
 import { startAnswerReads } from "@/lib/student/skill-levels-server";
 import { DAILY_TOP_LEVEL, dailyMoves, SET_SIZE, setAnswersOf, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult } from "../types";
@@ -85,6 +87,7 @@ export async function planPlay(
       schedule,
       best,
       firstTries,
+      ownDay,
     ] = read;
     if (!ok) console.error("[play] finish without a level change: levels unread", run.id);
     const skillOf = (r: RunResponse) => skillIn(play, filed, r);
@@ -180,7 +183,8 @@ export async function planPlay(
         // a mistake left blank says nothing about its skill
         .filter((a) => !run.form.blank?.includes(a.questionId))
         .map((a) => ({ skillId: a.skillId, ok: a.ok || a.rescued })),
-      play.mode === "daily" && run.scope ? run.scope : challengeDayKey(new Date())
+      // the student's own day: in the evening out west it is already tomorrow in Central
+      play.mode === "daily" && run.scope ? run.scope : ownDay
     );
     if (play.mode === "endless") {
       out.endless = {
@@ -289,5 +293,12 @@ function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
         answers.practice
       )
     ),
+    // a Daily 10 carries its day; unread, Central's
+    play.mode === "daily" && run.scope
+      ? run.scope
+      : dayZoneOf(clerkId).then(
+          (zone) => dayKey(new Date(), zone),
+          () => challengeDayKey(new Date())
+        ),
   ]);
 }

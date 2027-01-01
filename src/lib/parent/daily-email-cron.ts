@@ -128,7 +128,7 @@ const deps: DailyEmailDeps = {
       to: link.parentEmail ?? "",
       subject: dailySubject(email),
       // the day the email describes, so a link opened the next morning still shows that day
-      html: dailyHtml(email, { day: `${home}&page=day&day=${day}`, home, stop }),
+      html: dailyHtml(email, { day: `${home}&page=day&day=${day}`, stop }),
       day,
     };
   },

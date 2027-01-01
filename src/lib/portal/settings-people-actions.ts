@@ -25,17 +25,18 @@ export interface PeopleState {
   classes: { name: string; school: string | null }[];
 }
 
+type School = { name: string; closed_at: string | null };
 type SeatRow = {
   class:
     | {
         name: string;
         archived_at: string | null;
-        school: { name: string } | { name: string }[] | null;
+        school: School | School[] | null;
       }
     | {
         name: string;
         archived_at: string | null;
-        school: { name: string } | { name: string }[] | null;
+        school: School | School[] | null;
       }[]
     | null;
 };
@@ -56,15 +57,18 @@ export async function actionPeople(
       portalDb()
         .from("school_seats")
         .select(
-          "class:school_classes!school_seats_class_id_fkey (name, archived_at, school:schools!school_classes_school_id_fkey (name))"
+          "class:school_classes!school_seats_class_id_fkey (name, archived_at, school:schools!school_classes_school_id_fkey (name, closed_at))"
         )
         .eq("student_user_id", who.student.id)
         .is("removed_at", null),
     ]);
+    // not read is not "in no class"
+    if (seats.error) throw new Error(seats.error.message);
     const classes = ((seats.data ?? []) as SeatRow[]).flatMap((row) => {
       const cls = one(row.class);
-      if (!cls || cls.archived_at) return [];
-      return [{ name: cls.name, school: one(cls.school)?.name ?? null }];
+      const school = one(cls?.school ?? null);
+      if (!cls || cls.archived_at || school?.closed_at) return [];
+      return [{ name: cls.name, school: school?.name ?? null }];
     });
     const otherPlan = plan.sources.some((s) => s.kind !== "tutor-affiliate");
     return { ok: true, tutor, otherPlan, classes };
@@ -88,7 +92,11 @@ export async function actionJoinClass(input: unknown): Promise<JoinClassResult> 
   // a teacher is never shown an email in place of a name
   if (!who.student.firstName?.trim()) {
     if (!parsed.data.name)
-      return { ok: false, error: "Type your name first, so your teacher knows who you are." };
+      return {
+        ok: false,
+        nameless: true,
+        error: "Type your name first, so your teacher knows who you are.",
+      };
     const named = await actionSaveName(parsed.data.name);
     if (!named.ok) return named;
   }

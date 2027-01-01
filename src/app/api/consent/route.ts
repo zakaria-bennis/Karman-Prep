@@ -45,8 +45,8 @@ export async function POST(req: Request) {
   }
 
   const c = await cookies();
-  // NOT httpOnly: sentry.client.config.ts reads this cookie at init
-  // time via document.cookie to gate replay sampling. The value
+  // NOT httpOnly: the browser's own code reads this cookie
+  // via document.cookie before it may record anything. The value
   // ("yes" / "no") isn't a secret and exposing it to JS doesn't
   // weaken any auth surface.
   const kept = {

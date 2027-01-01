@@ -13,8 +13,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useLoopBreaker } from "./use-loop-breaker";
 import type { CountryCode } from "libphonenumber-js";
+import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import { orb } from "@/components/site/live/kit";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { SignIn, SignUp } from "@clerk/nextjs";
+import { LAST_USED, useLastWay, type LastWay } from "./last-way";
+import "./last-used.css";
 import PasswordHelp from "./PasswordHelp";
 import { PROVIDER_LOGO } from "./provider-logos";
 
@@ -63,11 +67,14 @@ type Account = (typeof ACCOUNTS)[number];
 function Accounts({
   early,
   pressed,
+  last,
   onPress,
 }: {
   /** They stand in for Clerk's own, which are on their way. */
   early?: boolean;
   pressed?: Account | null;
+  /** The one used last time: first in the list and with its badge, as Clerk's own form has it. */
+  last?: LastWay | null;
   onPress?: (k: Account) => void;
 }) {
   return (
@@ -77,6 +84,7 @@ function Accounts({
           <button
             type="button"
             key={k}
+            style={last === k.toLowerCase() ? { order: -9 } : undefined}
             className={`cl-socialButtonsBlockButton cl-socialButtonsBlockButton__${k.toLowerCase()}`}
             data-early={early || undefined}
             aria-busy={pressed === k || undefined}
@@ -90,6 +98,7 @@ function Accounts({
               )}
             </span>
             <span className="cl-socialButtonsBlockButtonText">Continue with {k}</span>
+            {last === k.toLowerCase() ? <span className="last-used">{LAST_USED}</span> : null}
           </button>
         ))}
       </div>
@@ -104,15 +113,15 @@ function Accounts({
 
 /** Dev server only: Clerk's first step as it looks with Google and Microsoft switched on, built from Clerk's own
  *  class names, for judging the design. */
-function StandIn({ mode }: { mode: "sign-in" | "sign-up" }) {
+function StandIn({ mode, last }: { mode: "sign-in" | "sign-up"; last: LastWay | null }) {
   const step = mode === "sign-in" ? "cl-signIn-start" : "cl-signUp-start";
   return (
     <div className="cl-rootBox">
       <div className={`cl-cardBox ${step}`}>
         <div className={`cl-card ${step}`}>
           <div className="cl-main">
-            <Accounts />
-            <form className="cl-form" onSubmit={(e) => e.preventDefault()}>
+            <Accounts last={last} />
+            <form {...NEEDS_CODE} className="cl-form" onSubmit={(e) => e.preventDefault()}>
               <div className="cl-formField">
                 <label className="cl-formFieldLabel" htmlFor="standin-email">
                   Email address
@@ -231,6 +240,7 @@ export default function CabinStage({
   others?: ReactNode;
 }) {
   useLoopBreaker(next);
+  const last = useLastWay();
   /** The visitor chose email, so Clerk's email field is unfolded. */
   const [email, setEmail] = useState(false);
   /** Dev server only: Clerk's form has not appeared, so the stand-in shows. */
@@ -242,6 +252,9 @@ export default function CabinStage({
   /** An account pressed before Clerk's own buttons were there. */
   const [early, setEarly] = useState<Account | null>(null);
 
+  /** The server's drawing, and React's first one over it in the browser: the two must be the same. */
+  const serverPass = useServerPass();
+
   const path = usePathname() ?? "";
   // The ways in are there from the first paint, in their places: Clerk's script takes a second or so, and the
   // greeting used to jump up when its buttons came (2026-12-28). Only on the first step.
@@ -249,7 +262,7 @@ export default function CabinStage({
     path.replace(/\/$/, "") === `/auth/${mode}` ? (
       <div className={`cl-rootBox ${up ? "cl-signUp-start" : "cl-signIn-start"}`}>
         <div className="cl-main">
-          <Accounts early pressed={early} onPress={setEarly} />
+          <Accounts early pressed={early} last={last} onPress={setEarly} />
         </div>
       </div>
     ) : undefined;
@@ -409,8 +422,14 @@ export default function CabinStage({
       <div className="cb-in">
         <Typed pool={greetings} />
         <div className="cb-form" ref={form}>
-          {standIn ? (
-            <StandIn mode={mode} />
+          {/* Clerk's form draws a box more once Clerk is ready, and on a second visit Clerk (kept by the
+              browser) can be ready before React has taken this page over. The page then differed from the
+              server's and React drew all of it again (error 418, found 2026-12-30). So its form waits for
+              React; the ways in stand in its place meanwhile, as they do while Clerk loads. */}
+          {serverPass ? (
+            soon
+          ) : standIn ? (
+            <StandIn mode={mode} last={last} />
           ) : up ? (
             <SignUp
               routing="path"
@@ -447,6 +466,7 @@ export default function CabinStage({
           <button type="button" className="cb-email-pill" onClick={() => setEmail(true)}>
             {MAIL}
             Continue with email
+            {last === "email" ? <span className="last-used">{LAST_USED}</span> : null}
           </button>
           {up ? <PasswordHelp within={form} /> : null}
         </div>

@@ -26,7 +26,9 @@ export function joined(
 ): readonly RealSitting[] {
   const have = new Set(newer.map((s) => s.id));
   return [...newer, ...older.filter((s) => !have.has(s.id))].sort(
-    (a, b) => b.day - a.day || b.at - a.at
+    // by the moment it was begun: an hour shown can come round twice when the clocks change
+    (a, b) =>
+      a.began && b.began ? Date.parse(b.began) - Date.parse(a.began) : b.day - a.day || b.at - a.at
   );
 }
 

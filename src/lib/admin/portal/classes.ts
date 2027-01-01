@@ -3,6 +3,7 @@ import "server-only";
  * Classes (cohorts): seats, students placed by score, attendance from the tutor's marks or the live
  * classes' Zoom records, and who is at risk on the guarantee (CLASSES_MAY_MISS in offer.ts).
  */
+import { NOT_ERASED } from "@/lib/account/erased";
 import { centralDay } from "@/lib/dates/test-day";
 import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
@@ -301,6 +302,7 @@ export async function tutorsList(): Promise<Array<{ id: string; name: string }>>
         .from("users")
         .select("id, first_name, last_name, email")
         .in("role", ["tutor", "admin"])
+        .not(...NOT_ERASED)
         .order("first_name")
     )
   ).map((t) => ({ id: t.id, name: fullName(t) }));

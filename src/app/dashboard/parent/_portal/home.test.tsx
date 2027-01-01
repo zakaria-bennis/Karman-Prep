@@ -3,7 +3,7 @@
 // A parent's Home and Progress, each with its own job (founder, 2026-12-30): Home says what is next, where the
 // score is now and how this week goes; Progress says how far the score has come. A part that could not be read
 // says so and never reads as "nothing".
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -24,6 +24,7 @@ import type { ChildView } from "@/lib/parent/view";
 import { Ctx, type ParentPortal } from "./context";
 import { Home } from "./Home";
 import { Progress } from "./Progress";
+import { Schedule } from "./Schedule";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -89,6 +90,46 @@ describe("what is next", () => {
     show("private", { upcoming: [session] });
     expect(within(next()!).getByRole("link", { name: "Join" })).toBeTruthy();
     expect(within(next()!).queryByRole("timer")).toBeNull();
+  });
+
+  it("goes to the one after when a session ends while the page is open", () => {
+    vi.useFakeTimers();
+    try {
+      const from = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+      const base = sampleView("private", undefined).child!.upcoming[0];
+      const at = (id: string, start: number, by: string) => ({
+        ...{ ...base, id, with: by, joinUrl: "https://zoom.us/j/1" },
+        ...{ startsAt: from(start), endsAt: from(start + 60) },
+      });
+      show("private", { upcoming: [at("a", -59, "Elena"), at("b", 600, "Omar")] });
+      expect(next()!.textContent).toMatch(/Elena/);
+      act(() => void vi.advanceTimersByTime(2 * 60_000));
+      expect(next()!.textContent).toMatch(/Omar/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("brings Join on Schedule at its time, in the place of Move and Cancel", () => {
+    vi.useFakeTimers();
+    try {
+      const from = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+      const base = sampleView("private", undefined).child!.upcoming[0];
+      const session = {
+        ...base,
+        startsAt: from(11),
+        endsAt: from(71),
+        joinUrl: "https://zoom.us/j/1",
+      };
+      show("private", { upcoming: [session] }, <Schedule />);
+      expect(screen.queryByRole("link", { name: "Join now" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+      act(() => void vi.advanceTimersByTime(2 * 60_000));
+      expect(screen.getByRole("link", { name: "Join now" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is nothing on Pro, and says so when the sessions could not be read", () => {

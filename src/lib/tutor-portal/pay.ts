@@ -18,6 +18,8 @@ export type PayStep =
   | "held"
   /** On its way through Stripe. */
   | "sending"
+  /** In the tutor's Stripe balance: the bank did not take it. */
+  | "stopped"
   | "paid"
   /** No pay record: a class, or a session that was closed before there were any. */
   | "none";
@@ -28,6 +30,7 @@ export const PAY_STEP_WORDS: Record<PayStep, string> = {
   ready: "Ready",
   held: "On hold",
   sending: "On its way",
+  stopped: "Not in your bank",
   paid: "Paid",
   none: "Not in pay yet",
 };
@@ -54,6 +57,8 @@ export interface PaidSession extends PayRecord {
   duration_minutes: number | null;
   tutor_hours: number | string | null;
   payout_amount: number | string | null;
+  /** The payout it went into (./payouts.ts). */
+  payout_request_id?: string | null;
   recap_email_sent: boolean | null;
 }
 
@@ -77,8 +82,16 @@ export function payRows(
   records: readonly PaidSession[],
   rate: number | null,
   needsApproval: boolean,
-  now: number
+  now: number,
+  /** Null when they couldn't be read. */
+  payouts: readonly Pick<Payout, "id" | "state">[] | null = []
 ): PayRow[] {
+  // "approved" is only ever a payout that reached Stripe and not the bank (payout-actions.ts); one Stripe was
+  // unclear about may still arrive, so it is on its way
+  const stopped = (r: PaidSession) =>
+    r.payout_status === "approved" &&
+    !!payouts &&
+    !payouts.some((p) => p.id === r.payout_request_id && p.state === "sending");
   const out: PayRow[] = [];
   const names = new Map<string, string[]>();
   for (const t of taught)
@@ -103,7 +116,7 @@ export function payRows(
           ? computePayout(r.duration_minutes, rate).paidHours
           : Number(r.tutor_hours),
       amount: r.payout_amount === null ? null : Number(r.payout_amount),
-      step: state === "paid" ? "paid" : STEP[state],
+      step: state === "paid" ? "paid" : stopped(r) ? "stopped" : STEP[state],
       missed,
     });
   }
@@ -134,6 +147,28 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 /** Dollars at one step. */
 export const payAt = (rows: readonly PayRow[], step: PayStep) =>
   cents(rows.reduce((n, r) => (r.step === step ? n + (r.amount ?? 0) : n), 0));
+
+/** Money sent, or on its way, to the tutor's bank. */
+export interface Payout {
+  id: string;
+  /** When it was paid; until then, when it was asked for. */
+  at: string;
+  amount: number;
+  sessions: number;
+  /** "failed": no money moved, and its sessions can be asked for again. */
+  state: "paid" | "sending" | "stopped" | "failed";
+}
+
+/** What was paid in each year, the newest first, by the calendar of whoever is reading. */
+export function payoutYears(all: readonly Payout[]): { year: number; amount: number }[] {
+  const by = new Map<number, number>();
+  for (const p of all)
+    if (p.state === "paid") {
+      const year = new Date(p.at).getFullYear();
+      by.set(year, cents((by.get(year) ?? 0) + p.amount));
+    }
+  return [...by].map(([year, amount]) => ({ year, amount })).sort((a, b) => b.year - a.year);
+}
 
 export interface PayMonth {
   /** The month's name, "December". */

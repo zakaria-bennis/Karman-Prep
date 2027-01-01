@@ -44,7 +44,7 @@ const STUDENTS: GlanceStudent[] = CLASS.map(([name, score, taken, days, homework
   score: score && { now: score[0], change: score[1] },
   taken,
   days,
-  homework,
+  homework: [homework],
 }));
 const scored = STUDENTS.flatMap((s) => (s.score ? [s.score] : []));
 const mean = (of: (s: { now: number; change: number }) => number) =>
@@ -67,7 +67,7 @@ const GLANCE: Glance = {
   areas: AREAS.map(
     ([name, share, strength]): Area => ({ id: name, name, share, strength, skills: [] })
   ),
-  work: { title: "Linear functions", due: "due tomorrow" },
+  work: [{ id: "sample", title: "Linear functions", due: "due tomorrow" }],
 };
 
 const ASKED: [By, string][] = [

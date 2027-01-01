@@ -228,6 +228,7 @@ export async function POST(req: NextRequest) {
     recipientUuid,
     content: checkedText,
     mediaUrls: pictures,
+    sendKey: body.sendKey,
   });
 
   if (outcome.decision === "rejected") {

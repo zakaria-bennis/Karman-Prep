@@ -54,16 +54,16 @@ is $99 a month, $199 every 3 months, or $399 for 12 months (one payment that
 does not renew). The Practice and Pro prices in this document are the 8
 November ones.
 
-| Plan            | Price                                  | What it includes                                                                                                               |
-| --------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Free            | $0                                     | 100 questions in total, plus one free full-length test.                                                                        |
-| Practice        | $39 a month, or $89 for 3 months       | The core question pool, with written explanations.                                                                             |
-| Pro             | $69 a month, or $149 for 3 months      | Every question, including the hard mastery pool.                                                                               |
-| 9-week Cohort   | $995                                   | At most 6 students. 18 sessions, twice a week, 60 minutes each. Score bands 1000 to 1200, 1200 to 1400, 1400 to 1600. No 1:1s. |
-| Private 10      | $1,495                                 | 10 hours of 1:1 tutoring.                                                                                                      |
-| Private 20      | $2,495                                 | 20 hours of 1:1 tutoring.                                                                                                      |
-| Schools         | $8 per student a year, first year free | Each student gets Practice-plan access of their own. It is not a shared pool.                                                  |
-| Tutor affiliate | $199 a month per tutor                 | Up to 40 students on one code get Practice free while the tutor subscribes; the tutor gets admin rights over them.             |
+| Plan            | Price                             | What it includes                                                                                                               |
+| --------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Free            | $0                                | 100 questions in total, plus one free full-length test.                                                                        |
+| Practice        | $39 a month, or $89 for 3 months  | The core question pool, with written explanations.                                                                             |
+| Pro             | $69 a month, or $149 for 3 months | Every question, including the hard mastery pool.                                                                               |
+| 9-week Cohort   | $995                              | At most 6 students. 18 sessions, twice a week, 60 minutes each. Score bands 1000 to 1200, 1200 to 1400, 1400 to 1600. No 1:1s. |
+| Private 10      | $1,495                            | 10 hours of 1:1 tutoring.                                                                                                      |
+| Private 20      | $2,495                            | 20 hours of 1:1 tutoring.                                                                                                      |
+| Schools         | $8 per student a year             | Each student gets Practice-plan access of their own. It is not a shared pool.                                                  |
+| Tutor affiliate | $199 a month per tutor            | Up to 40 students on one code get Practice free while the tutor subscribes; the tutor gets admin rights over them.             |
 
 - **Cohort payment:** $995 in full, or a $95 refundable deposit and three
   payments of $300 ($95 + 3 × $300 = $995). The deposit is part of the price.
@@ -97,7 +97,7 @@ The Cohort, Private 10 and Private 20 carry it. Full terms in
 | Free plan, Practice and Pro                                     | At launch                              |
 | 9-week Cohort                                                   | First cohort January 4, 2027           |
 | Private 1:1 (Private 10 / 20)                                   | At launch                              |
-| School licenses                                                 | At launch (first year free)            |
+| School licenses                                                 | At launch                              |
 | Tutor affiliate plan                                            | At launch                              |
 | Free monthly practice test (own questions)                      | First: Dec 12, 2026                    |
 | 35-question diagnostic                                          | Live                                   |
@@ -144,7 +144,7 @@ The Cohort, Private 10 and Private 20 carry it. Full terms in
   **Private 20 at $2,495** → $124.75 per hour → ~$89 per working hour.
 - **Practice ($39) and Pro ($69):** software margins; the cost is content
   (questions and written explanations) and acquisition.
-- **Schools:** free in year one to win adoption; $8 per student a year after.
+- **Schools:** $8 per student a year, by invoice.
 - **Tutor affiliate:** $199 a month for up to 40 Practice seats (about $5 a
   seat at full use), sold to tutors who bring their own students.
 - **Target:** ~$400k annual profit by 2029, from tutor-delivered cohorts and
