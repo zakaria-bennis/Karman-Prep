@@ -406,6 +406,9 @@ export function PlayLayer({
   };
   useLimitOffer(phase, portal, upgrade);
 
+  /** When the ending's next step was pressed. */
+  const wentOn = useRef(-1_000);
+
   /** The skill to work on after this one, in its section. */
   const nextSkill = (r: PlayRequest) => {
     const here = r.kind === "set" ? skill72(r.skillId) : undefined;
@@ -646,6 +649,10 @@ export function PlayLayer({
               ...step,
               go: () => {
                 // this one closes first, so its row is checked off as the next one opens
+                // (pressed twice, the second press closed the one just opened)
+                const now = performance.now();
+                if (now - wentOn.current < 1_000) return;
+                wentOn.current = now;
                 leaveStepBehind();
                 close();
                 step.go();

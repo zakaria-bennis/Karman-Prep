@@ -554,6 +554,21 @@ describe("leaving a set, and the plan's limit", () => {
     expect(onProgress).toHaveBeenLastCalledWith(2, 2);
   });
 
+  it("Endless, on the last free question: it is graded, and no question comes that could not count", async () => {
+    const scope = "endless:section:Math";
+    const more = set({ scope, reviews: { q1: review("q1", true), q2: review("q2", true) } });
+    runs.answer.mockResolvedValue({
+      ok: true,
+      value: { review: review("q2", true), view: more, usedUp: "No more." },
+    });
+    const h = handlers();
+    render(<RunPlay view={set({ scope })} seed="s" {...h} />);
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(h.onError).not.toHaveBeenCalled();
+    await act(async () => shell.props.onFinish());
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more. Your run is saved.", true);
+  });
+
   it("out of free questions in Endless: says so as the limit, and that the run is saved", async () => {
     runs.answer.mockResolvedValue({ ok: false, error: "No more.", limit: true });
     const h = handlers();

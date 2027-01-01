@@ -203,7 +203,12 @@ it("leads on from an ending: closes this one, then opens the next, as the page o
   );
   await act(async () => {});
   await press("finish");
-  await press("next Percentages");
+  // pressed twice: the second press used to close what the first had opened
+  const button = screen.getByRole("button", { name: "next Percentages" });
+  await act(async () => {
+    button.click();
+    button.click();
+  });
   expect(order).toEqual(["closed", "next"]);
   cleanup();
   // started from the Library: the account knows the day

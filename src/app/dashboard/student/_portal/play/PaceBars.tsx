@@ -15,6 +15,7 @@ type Props = {
 export function PaceBars({ answers, trial }: Props) {
   const longest = Math.max(1, trial.testPace, ...answers.map((a) => a.seconds ?? 0));
   const share = (seconds: number) => `${(seconds / longest) * 100}%`;
+  const missed = answers.flatMap((a, i) => (a.ok ? [] : [i + 1]));
   return (
     <div className={o.pacing} aria-label="Seconds a question">
       <div className={o.plot}>
@@ -34,6 +35,7 @@ export function PaceBars({ answers, trial }: Props) {
         {formatClock(trial.usedSeconds)} of {formatClock(trial.limitSeconds)},{" "}
         {Math.round(trial.accuracy * 100)}% right. Line: the SAT&rsquo;s pace
       </small>
+      {missed.length > 0 && <p className="sr-only">Missed: {missed.join(", ")}</p>}
     </div>
   );
 }

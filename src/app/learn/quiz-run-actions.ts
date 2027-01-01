@@ -11,7 +11,8 @@ import {
   startPracticeSet,
   submitSection,
 } from "@/lib/assembler/runs";
-import { PlanLimitError } from "@/lib/assembler/plan-gate";
+import { loadQuizAccess, PlanLimitError } from "@/lib/assembler/plan-gate";
+import { FREE_QUESTIONS_MESSAGE } from "@/lib/assembler/plan-limit";
 import { hintSchema, takeHint } from "@/lib/assembler/run-hints";
 import type { RunView } from "@/lib/assembler/run-types";
 import { trackServer } from "@/lib/analytics/server";
@@ -105,11 +106,26 @@ export async function actionResumeRun(input: { runId: string }) {
   });
 }
 
+/** An endless run always has one more question. When the answer just saved was the plan's last, that one can never be
+ *  counted: this says so, and the quiz offers the way on in its place (blind test, 2027-01-01: a student worked
+ *  it out, and its answer was thrown away). */
+async function usedUp(
+  id: string,
+  graded: Awaited<ReturnType<typeof answerQuestion>>
+): Promise<string | undefined> {
+  if (!("view" in graded) || graded.view.completedAt) return undefined;
+  if (!graded.view.scope?.startsWith("endless:")) return undefined;
+  // not read: the next answer is refused, as before
+  const access = await loadQuizAccess(id).catch(() => null);
+  return access?.questionsLeft === 0 ? FREE_QUESTIONS_MESSAGE : undefined;
+}
+
 export async function actionAnswerRunQuestion(input: z.input<typeof answerSchema>) {
   return wrap(async () => {
     // faster than a person can read and answer: the next answer waits out the minute
     const { id, allowed } = await starting("answer");
-    return answerQuestion(id, answerSchema.parse(input), allowed);
+    const graded = await answerQuestion(id, answerSchema.parse(input), allowed);
+    return { ...graded, usedUp: await usedUp(id, graded) };
   });
 }
 

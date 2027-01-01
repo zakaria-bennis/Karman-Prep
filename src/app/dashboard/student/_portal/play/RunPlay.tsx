@@ -125,6 +125,8 @@ function InstantPlay({
   const [spent, setSpent] = useState(0);
   const chances = Math.max(0, secondChances - spent);
   const busy = useRef(false);
+  /** Said by the server once an endless run has used the plan's last question. */
+  const usedUp = useRef<string | undefined>(undefined);
   const unsent = useUnsent(shown.id);
   const held = useHeldAnswer();
   const hints = useRunHints(shown.id);
@@ -185,6 +187,7 @@ function InstantPlay({
       if (isClose(graded)) return "close";
       setExtra((old) => ({ ...old, [questionId]: graded.review }));
       setAfter(graded.view);
+      usedUp.current = graded.usedUp;
       keepFeedback(shown.id, questionId);
     } catch {
       missed(at);
@@ -227,6 +230,8 @@ function InstantPlay({
       }
       // a practice in class ran out of time on this question: it was the last (classPractice.ts)
       if (practiceOver(shown.scope)) return onExit();
+      // the plan's last question was this one: the next could not be counted, so it is not shown
+      if (usedUp.current) return onError(`${usedUp.current} Your run is saved.`, true);
       setShown(after);
       setAfter(null);
       setReviewIndex(null);
