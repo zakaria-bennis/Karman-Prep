@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QUESTION_BANK } from "@/lib/marketing/offer";
-import type { Access } from "./service";
+import type { Access } from "./list-types";
 import type { FormItems } from "./plan";
 
 // The placement exam comes first and is never out of reach: it opens any day, on every plan, even

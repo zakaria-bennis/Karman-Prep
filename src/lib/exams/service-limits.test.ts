@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QUESTION_BANK } from "@/lib/marketing/offer";
-import type { Access } from "./service";
+import type { Access } from "./list-types";
 import type { SittingRecord } from "./store";
 
 // The exam service reads the database through ./store; these tests feed it directly.
