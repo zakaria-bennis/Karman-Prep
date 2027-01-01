@@ -2,6 +2,7 @@
 // students on the private copy, each with their own answers. Some press twice, some send again because no answer
 // came. Then the database is read: every exam closed, every answer there once and under its own student, the
 // coins given once. Needs the private copy and the site on SITE (development, which knows x-dev-as).
+// OPEN=1 only makes the students and leaves them at the last part (database-stops.mjs).
 //   node scripts/load/exam-together.mjs <people> <seconds they come in> <a finished exam's student> [form]
 import { execFileSync } from "node:child_process";
 const SITE = process.env.SITE ?? "http://127.0.0.1:3400";
@@ -45,6 +46,10 @@ sql(`${clear}
     from public.exam_sittings t join public.exam_sittings s on s.student_id = '${from}' and s.form = ${form}
     join public.exam_responses r on r.sitting_id = s.id and r.module <> 'm2'
    where t.student_id like 'dev\\_together\\_%';`);
+if (process.env.OPEN) {
+  console.log(`${people} students have the exam's last part open`);
+  process.exit(0);
+}
 const sittings = JSON.parse(
   sql(`select jsonb_agg(jsonb_build_object('who', student_id, 'id', id, 'n', split_part(student_id, '_', 3)::int,
     'asks', (select m -> 'questionIds' from jsonb_array_elements(plan -> 'modules') m where m ->> 'key' = 'm2')))
