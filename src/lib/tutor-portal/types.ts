@@ -67,6 +67,8 @@ export interface TutorSession {
   status: string;
   /** The parents' status went out (a class has none). */
   noteSent: boolean;
+  /** Past its end, its tutor has ended it: Join goes (attendance/closed.ts). */
+  closed?: boolean;
   /** An outside tutor's status they copied, or opened in their own email. */
   byHand?: "copy" | "mail" | null;
   /** Attendance was taken (a class). */

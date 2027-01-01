@@ -7,8 +7,9 @@ import { runsOver } from "@/lib/bookings/join-window";
 
 const MIN = 60_000;
 
-/** `ask` answers whether it was ended, and null when that is not known. It must be the same function at each draw. */
-export function useRunningOver<T extends { id: string }>(
+/** `closed`: what the page was given with the session; until `ask` answers, one not known to be over is still held.
+ *  `ask` answers whether it was ended, and null when that is not known. It must be the same function at each draw. */
+export function useRunningOver<T extends { id: string; closed?: boolean }>(
   sessions: readonly T[],
   endOf: (of: T) => number,
   now: number,
@@ -17,8 +18,6 @@ export function useRunningOver<T extends { id: string }>(
   const over = sessions.filter((s) => runsOver(endOf(s), now));
   const ids = over.map((s) => s.id).join(" ");
   const [ended, setEnded] = useState<Record<string, boolean>>({});
-  /** Over already when the page opened: not shown until it is known to go on, so Join never comes and goes. */
-  const [before] = useState(() => new Set(over.map((s) => s.id)));
   const live = useMemo(() => over, [ids]); // eslint-disable-line react-hooks/exhaustive-deps -- by who they are
   useEffect(() => {
     if (!live.length) return;
@@ -27,7 +26,9 @@ export function useRunningOver<T extends { id: string }>(
       live.forEach((s) =>
         ask(s)
           .catch(() => null)
-          .then((is) => here && setEnded((was) => ({ ...was, [s.id]: was[s.id] || !!is })))
+          .then(
+            (is) => here && is !== null && setEnded((was) => ({ ...was, [s.id]: was[s.id] || is }))
+          )
       );
     look();
     const timer = window.setInterval(
@@ -39,5 +40,5 @@ export function useRunningOver<T extends { id: string }>(
       window.clearInterval(timer);
     };
   }, [live, ask]);
-  return over.filter((s) => ended[s.id] === false || (!(s.id in ended) && !before.has(s.id)));
+  return over.filter((s) => !(ended[s.id] ?? s.closed));
 }

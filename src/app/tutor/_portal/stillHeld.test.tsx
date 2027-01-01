@@ -59,8 +59,8 @@ const open = async (minute: number, sessions: TutorSession[]) => {
   await settle(0);
 };
 const ways = () =>
-  screen
-    .queryAllByRole("button", { name: /^Join/ })
+  [/* a class's is a link */ "button", "link"]
+    .flatMap((role) => screen.queryAllByRole(role, { name: /^Join/ }))
     .map((b) => b.getAttribute("aria-label") ?? b.textContent);
 
 beforeEach(() => {
@@ -103,6 +103,32 @@ describe("Today", () => {
     expect(ways()).toHaveLength(1);
     act(() => markDone({ id: `ended ${ID}2`, kind: "ended" }));
     expect(ways()).toHaveLength(0);
+  });
+
+  it("has Join from the first drawing of a page opened after the end, before anything more is known", async () => {
+    h.ended.mockReturnValue(new Promise(() => {}));
+    const kinds = [
+      session(1, 0, "Ada"),
+      session(4, 0, "Tuesday", { kind: "class", cohortId: `${ID}9`, studentId: null }),
+      session(5, 0, "Ben", { kind: "own" }),
+    ];
+    for (const one of kinds) {
+      await open(65, [one]);
+      expect(ways()).toEqual([`Join Meeting, ${one.who}`]);
+      await settle(11);
+      expect(ways()).toEqual([]);
+      cleanup();
+    }
+    // the page says it is over, and no Join comes
+    await open(65, [session(1, 0, "Ada", { closed: true })]);
+    expect(ways()).toEqual([]);
+  });
+
+  it("keeps what the page said when it can't be asked", async () => {
+    h.ended.mockResolvedValue(null);
+    await open(65, [session(1, 0, "Ada", { closed: true })]);
+    await settle(2);
+    expect(ways()).toEqual([]);
   });
 
   it("reaches the next one too, which takes the banner as it begins", async () => {

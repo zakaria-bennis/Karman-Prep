@@ -122,7 +122,7 @@ function Class({
     useMemo(
       () =>
         view.sessions.map((x) => ({
-          ...{ id: x.id, start: x.start, end: x.end, joinUrl: x.joinUrl },
+          ...{ id: x.id, start: x.start, end: x.end, closed: x.closed, joinUrl: x.joinUrl },
           ...{ kind: "class" as const, cohortId: view.id, status: "scheduled", noteSent: false },
         })),
       [view]

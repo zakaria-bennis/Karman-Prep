@@ -67,6 +67,8 @@ export interface Session {
   note?: string;
   state: SessionState;
   joined?: boolean;
+  /** Past its end, its tutor has ended it: Join goes. */
+  closed?: boolean;
   /** The meeting's address (a Zoom link). The tutor's and the admin's portals will set it; when
    *  it is there, Join opens it. */
   joinUrl?: string;

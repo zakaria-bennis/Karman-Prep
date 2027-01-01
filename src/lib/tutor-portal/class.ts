@@ -2,6 +2,7 @@
 // done it, what the class still misses and who, and a glance at each student. The caller has checked leadsClass first.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withClosed } from "@/lib/attendance/closed";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
@@ -43,6 +44,8 @@ export interface ClassView {
     end: string;
     status: string;
     joinUrl: string | null;
+    /** Past its end, its tutor has closed the room. */
+    closed?: boolean;
     /** Somebody said it was held. */
     held: boolean;
     /** users.id to present (true) or absent (false); unmarked students are missing. */
@@ -189,10 +192,20 @@ export async function loadClassView(
       joinedAt: members.find((m) => m.user_id === r.id)!.joined_at,
       needs: needs.find((n) => n.clerkId === r.clerkId)?.findings?.teach[0] ?? null,
     })),
-    sessions: sessions.map((s) => ({
+    sessions: (
+      await withClosed(
+        d,
+        sessions.map((s) => ({
+          ...{ ...s, kind: "class", cohortId },
+          ...{ start: s.scheduled_start, end: s.scheduled_end },
+        })),
+        nowMs
+      )
+    ).map((s) => ({
       id: s.id,
-      start: s.scheduled_start,
-      end: s.scheduled_end,
+      start: s.start,
+      end: s.end,
+      closed: s.closed,
       status: s.status,
       joinUrl: s.zoom_join_url ?? links.get(s.tutor_id ?? "") ?? null,
       held: !!s.held_at,

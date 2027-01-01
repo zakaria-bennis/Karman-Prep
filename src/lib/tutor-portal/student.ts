@@ -3,7 +3,9 @@
 // tutor's own sessions, notes and homework with them. The caller has checked mayTeach first.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withClosed } from "@/lib/attendance/closed";
 import { withAttendance } from "@/lib/attendance/read";
+import { runsOver } from "@/lib/bookings/join-window";
 import { notTaught } from "@/lib/attendance/rules";
 import { withoutRegistrant } from "@/lib/integrations/zoom/url";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -293,7 +295,27 @@ export async function loadStudentView(
   );
   const past = held.filter((h) => Date.parse(h.end) <= nowMs);
   const last = past.at(-1) ?? null;
-  const next = held.find((h) => Date.parse(h.end) > nowMs && h.status === "scheduled") ?? null;
+  const coming = held.find((h) => Date.parse(h.end) > nowMs && h.status === "scheduled") ?? null;
+  // one that runs past its end is still the one to join, until its tutor ends it or the next has begun
+  const [late] = (
+    await withClosed(
+      d,
+      held
+        .filter(
+          (h) =>
+            runsOver(Date.parse(h.end), nowMs) &&
+            h.status === "scheduled" &&
+            (lessons !== null || !h.sent)
+        )
+        .map((h) => ({
+          ...h,
+          kind: own ? "own" : lessons ? "class" : "private",
+          cohortId: lessons ? membership : null,
+        })),
+      nowMs
+    )
+  ).filter((h) => !h.closed);
+  const next = late && !(coming && Date.parse(coming.start) <= nowMs) ? late : coming;
   const ahead = own?.find((s) => !s.missed && Date.parse(s.start) > nowMs);
   // one its tutor ended, with the time it was booked for not past
   const ended = held.find(

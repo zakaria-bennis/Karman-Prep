@@ -73,3 +73,28 @@ it("says which session was ended early, until the time it was booked to", async 
   expect(await view(now)).toMatchObject({ ended: "today", next: { id: "later" } });
   expect((await view(now + 3_600_000)).ended).toBeUndefined();
 });
+
+it("one that runs past its end stays the one to join, until its tutor ends it or the next begins", async () => {
+  const booking = (id: string, start: string, end: string) => ({
+    ...{ id, student_id: "kid", tutor_id: "other", cohort_id: null, plan_tier: "private" },
+    ...{ status: "scheduled", scheduled_start: start, scheduled_end: end, recap_email_sent: false },
+  });
+  const open = async (at: string, next: string, left = false) => {
+    m.db = memorySupabase({
+      users: [{ id: "kid", clerk_id: "c_kid", role: "student", first_name: "Kid" }],
+      bookings: [
+        booking("late", "2027-01-05T20:00:00Z", "2027-01-05T21:00:00Z"),
+        booking("next", next, "2027-01-12T22:00:00Z"),
+      ],
+      session_visits: left
+        ? [{ booking_id: "late", who: "room", what: "out", at: "2027-01-05T21:01:00Z" }]
+        : [],
+    });
+    return (await loadStudentView(caller("other"), "c_kid", Date.parse(at)))?.next?.id;
+  };
+  const week = "2027-01-12T20:00:00Z";
+  expect(await open("2027-01-05T21:05:00Z", week)).toBe("late");
+  expect(await open("2027-01-05T21:16:00Z", week)).toBe("next");
+  expect(await open("2027-01-05T21:05:00Z", week, true)).toBe("next");
+  expect(await open("2027-01-05T21:05:00Z", "2027-01-05T21:00:00Z")).toBe("next");
+});

@@ -47,7 +47,8 @@ import hrs from "./scheduleHours.module.css";
 import rows from "./scheduleList.module.css";
 
 const NONE: Session[] = [];
-const askEnded = (s: Session) => sessionEnded(s.id);
+/** An outside tutor's has no record of its room: it stands its fifteen minutes. */
+const askEnded = async (s: Session) => (s.outside ? false : sessionEnded(s.id));
 
 type Pane = { kind: "book" } | { kind: "move"; id: string } | { kind: "past"; id: string };
 
@@ -220,12 +221,13 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
      one is never drawn */
   const waiting = real !== null && !loaded;
   const { upcoming: booked, past: gone } = split(account, now);
-  const upcoming = [...booked, ...(real?.outside ?? NONE).filter((s) => now < endOf(s))].sort(
+  const outside = real?.outside ?? NONE;
+  const upcoming = [...booked, ...outside.filter((s) => now < endOf(s))].sort(
     (a, b) => a.start - b.start
   );
   // past its end and maybe still being held: its card and its Join stay, and it is behind once they go
   const late = useRunningOver(
-    loaded ? gone.filter((s) => s.state === "done") : NONE,
+    loaded ? [...gone.filter((s) => s.state === "done"), ...outside] : NONE,
     endOf,
     now,
     askEnded

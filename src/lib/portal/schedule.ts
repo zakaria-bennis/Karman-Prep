@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CalendarData } from "@/components/student-portal/calendar/load";
 import type { StudentContext } from "@/lib/student/context";
 import type { Account, Session } from "@/app/dashboard/student/_portal/scheduleData";
+import { withClosed } from "@/lib/attendance/closed";
 import { recordingViews } from "@/lib/recordings/read";
 import type { RecordingView } from "@/lib/recordings/rules";
 import { isPack } from "@/lib/bookings/rules";
@@ -81,22 +82,32 @@ export async function loadSchedule(
   );
   const t = calendar.tutor;
   // each session's own tutor: after a change of tutor, a session still booked with the earlier one is in their room
-  const [links, recordings] = await Promise.all([
+  const [links, recordings, ends] = await Promise.all([
     personalZoomLinks(
       db,
       mine.bookings.map((b) => b.tutor_id)
     ),
     recordingViews(db, mine.bookings, nowMs),
+    withClosed(
+      db,
+      mine.bookings.map((b) => ({
+        ...{ id: b.id, kind: "private", cohortId: null },
+        ...{ start: b.scheduled_start, end: b.scheduled_end },
+      })),
+      nowMs
+    ),
   ]);
+  const closed = new Set(ends.flatMap((s) => (s.closed ? [s.id] : [])));
   const account: Account = {
     pack,
     bought: mine.bought,
     bonusMinutes: 0,
     latePass: mine.latePass,
     moves: mine.moves,
-    sessions: mine.bookings.map((b) =>
-      sessionOf(b, nowMs, links.get(b.tutor_id), recordings.get(b.id))
-    ),
+    sessions: mine.bookings.map((b) => ({
+      ...sessionOf(b, nowMs, links.get(b.tutor_id), recordings.get(b.id)),
+      ...(closed.has(b.id) ? { closed: true } : {}),
+    })),
   };
   return {
     account,

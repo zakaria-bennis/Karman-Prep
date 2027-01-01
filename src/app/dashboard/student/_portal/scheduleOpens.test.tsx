@@ -180,15 +180,29 @@ describe("past its end", () => {
     expect(joins()).toBe(0);
   });
 
-  it("a page opened after the end shows Join only when it is known to go on", async () => {
-    h.ended.mockResolvedValue(true);
-    h.real = page(room(1));
-    await at(65);
-    expect(joins()).toBe(0);
-    cleanup();
-    h.ended.mockResolvedValue(false);
+  it("a page opened after the end has Join at once, unless it was told that it is over", async () => {
+    h.ended.mockReturnValue(new Promise(() => {}));
+    const late = page(room(1));
+    h.real = late;
     await at(65);
     expect(joins()).toBe(1);
+    cleanup();
+    h.real = { ...late, account: { ...late.account } };
+    Object.assign(late.account.sessions[0], { closed: true });
+    await at(65);
+    expect(joins()).toBe(0);
+  });
+
+  it("an outside tutor's keeps its Join for the fifteen minutes too", async () => {
+    const own = { start: START, minutes: 60, focus: [], state: "booked", outside: "Joan" };
+    const none = page();
+    none.account.sessions = [];
+    h.real = { ...none, outside: [{ ...own, id: "o1", joinUrl: room(9) }] };
+    await at(65);
+    expect(joins()).toBe(1);
+    expect(h.ended).not.toHaveBeenCalledWith("o1");
+    await settle(11);
+    expect(joins()).toBe(0);
   });
 
   it("the next one is reached beside it, as its own Join opens", async () => {

@@ -3,6 +3,7 @@ import "server-only";
    already said what became of it.
    Only for Join (bookings/join-window.ts): nothing is decided here. */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { runsOver } from "@/lib/bookings/join-window";
 import { endedByTutor } from "./ended";
 import { visitsOf } from "./read";
 import { roomClosed } from "./rules";
@@ -38,5 +39,26 @@ export async function closedForGood(
   return roomClosed(
     rows.flatMap((r) => visits.get(r.id) ?? []),
     rows[0].scheduled_start
+  );
+}
+
+/** The sessions as a page is given them: one past its end that may still be held says whether it is over for good
+ *  (`closed`), so that Join is right from the first drawing. One that could not be told is not. An outside tutor's own
+ *  has no record of its room. */
+export async function withClosed<
+  T extends { id: string; kind: string; cohortId: string | null; start: string; end: string },
+>(d: SupabaseClient, sessions: readonly T[], now: number): Promise<(T & { closed?: boolean })[]> {
+  return Promise.all(
+    sessions.map(async (s) =>
+      s.kind === "own" || !runsOver(Date.parse(s.end), now)
+        ? s
+        : {
+            ...s,
+            closed: await closedForGood(
+              d,
+              s.cohortId ? { cohort: s.cohortId, start: s.start } : { booking: s.id }
+            ).catch(() => false),
+          }
+    )
   );
 }

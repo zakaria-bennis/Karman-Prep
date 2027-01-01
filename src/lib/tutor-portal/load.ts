@@ -1,8 +1,8 @@
-// Everything the tutor portal shows on its first screen, read on the server for the signed-in tutor:
-// their students with a glance at each, their sessions and classes around today, open flags, pay
-// (Karman tutors) or seats (affiliate tutors). One student's full page is read by student.ts.
+// The tutor portal's first screen, read on the server for the signed-in tutor: their students with a glance at each,
+// sessions and classes around today, open flags, pay (Karman tutors) or seats (affiliate tutors). One student: student.ts.
 import "server-only";
 import type { SupabaseClient as Db } from "@supabase/supabase-js";
+import { withClosed } from "@/lib/attendance/closed";
 import { withAttendance } from "@/lib/attendance/read";
 import { recordingViews } from "@/lib/recordings/read";
 import { asksOf } from "@/lib/bookings/move-asks";
@@ -502,7 +502,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     isAdmin: caller.role === "admin",
     readOnly: caller.readOnly,
     students: roster,
-    sessions,
+    sessions: await withClosed(d, sessions, nowMs),
     classes,
     flags,
     closed,
