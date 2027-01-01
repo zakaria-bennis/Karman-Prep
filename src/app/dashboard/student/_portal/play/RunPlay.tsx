@@ -4,7 +4,7 @@
 // grades its module when it is submitted or its time runs out, and a mistake set when all of it is handed in. When the run is finished it hands the
 // finished run to the player (PlayLayer.tsx), which carries the quiz into the ending.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
+import { ANSWERED_ELSEWHERE, NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
@@ -82,9 +82,14 @@ export type RunPlayProps = {
   /** How many of its questions are answered (activities graded one at a time). */
   onProgress?(answered: number, total: number): void;
   onExit(): void;
+  /** An answer still on its way when the student left has arrived. */
+  onLate?(): void;
   /** `limit`: the plan's questions are used up, so trying again would only fail again. */
   onError(text: string, limit?: boolean): void;
 };
+
+/** How long Exit waits for an answer on its way. */
+const EXIT_WAITS_MS = 4_000;
 
 export function RunPlay(props: RunPlayProps) {
   return props.view.grading === "instant" ? <InstantPlay {...props} /> : <TimedPlay {...props} />;
@@ -98,6 +103,7 @@ function InstantPlay({
   onFinishing,
   onProgress,
   onExit,
+  onLate,
   onError,
 }: RunPlayProps) {
   const [shown, setShown] = useState(view);
@@ -166,7 +172,8 @@ function InstantPlay({
       });
       // nothing was refused: the same answer may go through, so the question stays
       if (!saved.ok && saved.passing) return missed(at, saved.error);
-      held.heard();
+      const kept = saved.ok && !isClose(saved.value) ? saved.value.review.studentAnswer : undefined;
+      held.heard(questionId, answer, kept);
       if (!saved.ok)
         return onError(
           // an endless run left at the limit is still open: it goes on from here on Pro
@@ -189,6 +196,28 @@ function InstantPlay({
   useEffect(() => {
     latest.current = submit;
   });
+
+  // the answer on its way: a student who leaves meanwhile finds it counted
+  const sending = useRef<Promise<unknown> | null>(null);
+  const send = (questionId: string, answer: string) => {
+    const sent = submit(questionId, answer);
+    sending.current = sent.finally(() => (sending.current = null));
+    return sent;
+  };
+  const [exiting, setExiting] = useState(false);
+  async function exit() {
+    if (sending.current) {
+      setExiting(true);
+      await within(sending.current, EXIT_WAITS_MS, null);
+    }
+    onExit();
+  }
+  const late = useRef(onLate);
+  useEffect(() => {
+    late.current = onLate;
+  });
+  // left by the browser's Back, or after the longest wait: the page under it reads again once it is in
+  useEffect(() => () => void sending.current?.then(() => late.current?.()), []);
 
   async function next() {
     if (after) {
@@ -230,7 +259,14 @@ function InstantPlay({
       attemptKey={shown.id}
       startedAtMs={unsent.startedAtMs}
       clockHeldAt={unsent.clockHeldAt}
-      feedback={<QuizAlert text={unsent.textAt(index)} tries={unsent.tries} />}
+      feedback={
+        <QuizAlert
+          text={
+            unsent.textAt(index) ?? (held.answeredElsewhere(onScreen) ? ANSWERED_ELSEWHERE : null)
+          }
+          tries={unsent.tries}
+        />
+      }
       onSignals={(signals: NoteSignals) => void actionNoteAnswerSignals(signals)}
       index={index}
       section={daily ? "Daily 10" : endless ? "Endless" : shown.title}
@@ -278,9 +314,10 @@ function InstantPlay({
       }}
       onSelectAnswer={pickKept}
       sentId={held.id}
-      onSubmit={(id, answer) => submit(id, answer)}
+      onSubmit={send}
       onFinish={() => void next()}
-      onExit={onExit}
+      exiting={exiting}
+      onExit={() => void exit()}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
       onRemoveTutorFlag={(id) => actionRemoveTutorFlag({ questionId: id })}
       onFlagForTutor={(id, note) =>

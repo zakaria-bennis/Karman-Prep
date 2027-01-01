@@ -26,7 +26,13 @@ import {
   type PlannedModule,
   type SittingPlan,
 } from "./plan";
-import { ExamError, type Access, type ExamAnswerInput, type SittingView } from "./sitting-views";
+import {
+  ExamError,
+  type Access,
+  type ExamAnswerInput,
+  type ModuleView,
+  type SittingView,
+} from "./sitting-views";
 import { rowsFor, saveOpen } from "./answers";
 import { gradedAnswers, gradeModule } from "./grading";
 import { keepLate } from "./keep-late";

@@ -47,7 +47,7 @@ import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { RemixPlay } from "@/components/learn/remix/RemixPlay";
 import { LocalPlay } from "./LocalPlay";
 import { openActivity, reopenActivity, reopenRun, type Opened, type Opening } from "./openActivity";
-import { forget, putBack, remember, type Kept } from "./resume";
+import { forget, forgetLocal, putBack, remember, type Kept } from "./resume";
 import { bankStrategy } from "./strategy-coins";
 import { leaveStepBehind, useBackCloses } from "./backCloses";
 import { placardOf, PlacardOver, type PlacardOf } from "./Placard";
@@ -319,6 +319,7 @@ export function PlayLayer({
   );
 
   const finish = (opened: Opened, end: EndView) => {
+    if (opened.kind === "local" && opened.key) forgetLocal(opened.key);
     setCard(quiz.current?.querySelector<HTMLElement>("[data-quiz-shell]") ?? null);
     // the first task finished today keeps the streak: its ending says so, whatever it was
     const did = end.answered ?? end.total;
@@ -483,6 +484,7 @@ export function PlayLayer({
           });
         }}
         onExit={close}
+        onLate={freshPage}
         onError={(text, limit) => {
           if (request.kind === "trial" || request.kind === "review") failed.current = opened;
           error(text, limit);

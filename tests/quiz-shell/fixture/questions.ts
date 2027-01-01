@@ -216,7 +216,7 @@ const graphs = make({
 });
 /** Two graphs side by side, laid out at the width they get. */
 export const TWO_GRAPHS = [
-  { ...graphs, q: { ...graphs.q, figure_kind: "spec" as const, figure_spec: two.spec } },
+  { ...graphs, q: { ...graphs.q, figure_kind: "chart" as const, figure_spec: two.spec } },
 ];
 
 /** A longer set of simple items for navigator and progress tests. */

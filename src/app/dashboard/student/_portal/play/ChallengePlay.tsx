@@ -4,7 +4,7 @@
 // server as they are answered (actionAnswerChallenge); when the day's last open one is answered the
 // multiplier moves and the coins are banked, and the player carries the quiz into the ending.
 import { useEffect, useRef, useState } from "react";
-import { QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
+import { ANSWERED_ELSEWHERE, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
@@ -38,10 +38,18 @@ export function ChallengePlay({
   onExit(): void;
   onError(text: string): void;
 }) {
-  const playing = today.questions.filter((q) => today.open.includes(q.subject));
+  // one answered on an earlier visit today stands in its place, graded, and the other comes after it
+  const [reviews, setReviews] = useState(() => earlier(today));
+  const playing = today.questions.filter(
+    (q) => today.open.includes(q.subject) || today.answered[q.subject]
+  );
   const questions = playing.map((q) => q.question);
-  const [index, setIndex] = useState(0);
-  const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>({});
+  const [index, setIndex] = useState(() =>
+    Math.max(
+      0,
+      playing.findIndex((q) => !today.answered[q.subject])
+    )
+  );
   const [done, setDone] = useState<ChallengeDone | null>(null);
   const busy = useRef(false);
   useReadyEnd(index >= questions.length - 1);
@@ -89,7 +97,8 @@ export function ChallengePlay({
         answer,
         activeMs,
       });
-      held.heard();
+      const kept = r.ok && !isClose(r.value) ? r.value.review.studentAnswer : undefined;
+      held.heard(id, answer, kept);
       if (!r.ok) return onError(r.error);
       shownAt.current.away += unsent.through();
       waiting.current = null;
@@ -118,9 +127,16 @@ export function ChallengePlay({
       attemptKey={attemptKey}
       startedAtMs={unsent.startedAtMs}
       clockHeldAt={unsent.clockHeldAt}
-      feedback={<QuizAlert text={unsent.textAt(index)} tries={unsent.tries} />}
+      feedback={
+        <QuizAlert
+          text={
+            unsent.textAt(index) ??
+            (held.answeredElsewhere(questions[index]?.id) ? ANSWERED_ELSEWHERE : null)
+          }
+          tries={unsent.tries}
+        />
+      }
       index={index}
-      number={today.questions.indexOf(playing[index]) + 1}
       section="Challenge"
       reviews={reviews}
       hasCalculator={questions[index]?.subject === "math"}
@@ -135,7 +151,7 @@ export function ChallengePlay({
       onFinish={() => {
         // today's answers from an earlier visit too, so the ending shows each question in the
         // letters the student saw (the seed is theirs for good) and Review holds both
-        const all = { ...earlier(today), ...reviews };
+        const all = reviews;
         const every = today.questions.map((q) => q.question);
         onFinished({
           // the day's own count, not only what was answered since it was last opened

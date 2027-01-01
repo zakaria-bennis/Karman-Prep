@@ -301,6 +301,15 @@
     lose 2.4s 1.4s ease;
 }
 
+.hearts svg[data-still] path {
+  animation: none;
+}
+
+.hearts svg[data-lost] path {
+  fill: none;
+  opacity: 0.45;
+}
+
 @keyframes pop {
   from {
     transform: scale(0);

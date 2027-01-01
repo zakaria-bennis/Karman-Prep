@@ -87,7 +87,8 @@ export function LocalPlay({
   section: string;
   topic: string;
   seed?: string;
-  /** Kept for this tab (a strategy quiz, play/resume.ts): its answers and place survive a reload.
+  /** Kept on this device (a strategy quiz, play/resume.ts): its answers and place are there again after
+   *  Exit, Back or a reload, until it is finished.
    *  Without one (a made-up play) nothing is kept. */
   playKey?: string;
   /** Which were right, and the letter chosen for each (null when skipped), first to last. */
@@ -104,7 +105,7 @@ export function LocalPlay({
     [made, key, topic]
   );
   const [kept] = useState(() =>
-    playKey ? loadLocal(playKey) : { answers: {} as Record<string, string>, index: 0 }
+    playKey ? loadLocal(playKey) : { answers: {} as Record<string, string>, index: 0, sitting: key }
   );
   const [index, setIndex] = useState(() => Math.min(kept.index, Math.max(0, made.length - 1)));
   const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>(() => {
@@ -119,8 +120,8 @@ export function LocalPlay({
     if (!playKey) return;
     const answers: Record<string, string> = {};
     for (const [id, r] of Object.entries(reviews)) answers[id] = r.studentAnswer as string;
-    saveLocal(playKey, { answers, index });
-  }, [playKey, reviews, index]);
+    saveLocal(playKey, { answers, index, sitting: kept.sitting });
+  }, [playKey, reviews, index, kept.sitting]);
   const answered = Object.keys(reviews).length;
   useReadyEnd(made.length - answered <= 1);
   const tell = useRef(onProgress);
@@ -133,7 +134,7 @@ export function LocalPlay({
       mode={modeFor("skill", { hasTutor: false })}
       questions={questions}
       total={questions.length}
-      attemptKey={`local-${key}`}
+      attemptKey={`local-${kept.sitting}`}
       index={index}
       section={section}
       topic={topic}

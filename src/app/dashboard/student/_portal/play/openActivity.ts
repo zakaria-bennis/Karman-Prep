@@ -122,7 +122,7 @@ export async function openActivity(
         kind: "local",
         questions: request.questions,
         title: request.skill,
-        key: Math.random().toString(16).slice(2, 10).padEnd(8, "0"),
+        key: request.keep,
       };
     case "demo":
       return { kind: "local", questions: request.questions, title: request.title };

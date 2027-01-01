@@ -4,6 +4,10 @@ import { useEffect, useRef } from "react";
 
 export const NOT_SENT = "We could not reach Karman. Check your connection and try again.";
 
+/** The same question was answered on another page or device first: that answer was graded and is the one shown. */
+export const ANSWERED_ELSEWHERE =
+  "You already answered this question on another page or device. That first answer counts.";
+
 /** On a phone the choices often fill more than the screen, so the message brings itself into sight: when it
  *  appears, and again each time the same send fails (`tries`). */
 export function QuizAlert({ text, tries }: { text: string | null; tries?: number }) {

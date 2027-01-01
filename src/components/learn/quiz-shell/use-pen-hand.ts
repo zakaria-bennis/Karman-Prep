@@ -30,7 +30,7 @@ export function usePenHand(routing: RefObject<RoutingState>) {
         pens.add(e.pointerId);
         for (const touch of down.values()) touch.hand = true;
       }
-      const palm = Math.max(e.width, e.height) > PALM_MIN_CONTACT_PX && routing.current.penSeen;
+      const palm = Math.max(e.width, e.height) > PALM_MIN_CONTACT_PX && !!routing.current?.penSeen;
       const resting = pens.size > 0 || e.timeStamp - penAt < HAND_MS || palm;
       down.set(e.pointerId, {
         x: e.clientX,
@@ -52,7 +52,7 @@ export function usePenHand(routing: RefObject<RoutingState>) {
         penAt = e.timeStamp;
       }
       if (!at) return;
-      if (at.hand || (at.dragged && routing.current.highlighting))
+      if (at.hand || (at.dragged && routing.current?.highlighting))
         stopUntil = e.timeStamp + CLICK_MS;
     };
     const onClick = (e: MouseEvent) => {
@@ -60,7 +60,7 @@ export function usePenHand(routing: RefObject<RoutingState>) {
       if (!e.isTrusted || !e.detail || e.timeStamp > stopUntil) return;
       if (!(e.target as Element | null)?.closest?.("[data-quiz-shell]")) return;
       // the highlight's own pane, and the tools, are pressed
-      if (routing.current.highlighting && !(e.target as Element).closest("[data-ink-choice]"))
+      if (routing.current?.highlighting && !(e.target as Element).closest("[data-ink-choice]"))
         return;
       e.preventDefault();
       e.stopPropagation();

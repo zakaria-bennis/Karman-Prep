@@ -6,7 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 type ShellProps = {
   clockHeldAt?: number;
-  number?: number;
+  index: number;
+  total: number;
   reviews: object;
   feedback: ReactElement<{ text: string | null }>;
   onSubmit(id: string, answer: string): Promise<unknown>;
@@ -22,7 +23,7 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
 const answer = vi.hoisted(() => vi.fn());
 
 import { playNet } from "@/test/play-net";
-import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
+import { ANSWERED_ELSEWHERE, NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { ChallengePlay } from "./ChallengePlay";
 
 const NOW = Date.parse("2026-12-08T18:00:00Z");
@@ -80,7 +81,9 @@ it("counts both of the day's questions when one was answered before it was opene
     <ChallengePlay today={reopened} onFinished={onFinished} onExit={vi.fn()} onError={vi.fn()} />
   );
   // it is the day's second question, whichever is answered first
-  expect(shell.props.number).toBe(2);
+  expect([shell.props.index, shell.props.total]).toEqual([1, 2]);
+  // and Back shows the first one as it was graded
+  expect(shell.props.reviews).toEqual({ q0: { isCorrect: true } });
   answer.mockResolvedValue({ ok: true, value: { review: { isCorrect: false }, done: null } });
   await act(async () => void (await shell.props.onSubmit("q1", "A")));
   act(() => shell.props.onFinish());
@@ -88,4 +91,12 @@ it("counts both of the day's questions when one was answered before it was opene
     { ok: true, skill: "Reading and Writing" },
     { ok: false, skill: "Math" },
   ]);
+});
+
+it("says so when the question had its answer from another device", async () => {
+  render(<ChallengePlay today={today} onFinished={vi.fn()} onExit={vi.fn()} onError={vi.fn()} />);
+  const review = { isCorrect: false, studentAnswer: "B" };
+  answer.mockResolvedValue({ ok: true, value: { review, done: null } });
+  await act(async () => void (await shell.props.onSubmit("q1", "A")));
+  expect(shell.props.feedback.props.text).toBe(ANSWERED_ELSEWHERE);
 });

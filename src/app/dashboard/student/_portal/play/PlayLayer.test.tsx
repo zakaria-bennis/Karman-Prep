@@ -425,7 +425,13 @@ it("a time trial is a finished task from half its questions answered", () => {
 });
 
 describe("a strategy quiz's coins", () => {
-  const quiz: PlayRequest = { kind: "strategy", skillId: "k", skill: "K", questions: [] };
+  const quiz: PlayRequest = {
+    kind: "strategy",
+    skillId: "k",
+    skill: "K",
+    questions: [],
+    keep: "abcd1234",
+  };
   const paid = { ok: true, value: { coins: 12, lines: [], walletBefore: 5, multiplier: 1 } };
   const play = async () => {
     render(<PlayLayer request={quiz} starting={opened("its quiz")} onClose={() => {}} />);
@@ -616,12 +622,19 @@ describe("under its placard", () => {
   });
 
   it("one left half done waits for Start too: the placard never leaves by itself", async () => {
-    const half = { trial: undefined, grading: "instant", reviews: { q1: {} } };
+    const half = {
+      trial: undefined,
+      grading: "instant",
+      answered: 2,
+      reviews: { q1: { isCorrect: false }, q2: { isCorrect: true } },
+    };
     open.mockReturnValue(run(view(half)));
     render(<PlayLayer request={{ kind: "endless", scope: math }} onClose={() => {}} />);
     await act(async () => {});
     expect(screen.queryByText("playing run")).toBeNull();
-    await press("Start endless");
+    // its hearts are the ones it has left
+    expect(screen.getByRole("img", { name: "Two hearts left" })).toBeTruthy();
+    await press("Keep going");
     expect(screen.getByText("playing run")).toBeTruthy();
   });
 

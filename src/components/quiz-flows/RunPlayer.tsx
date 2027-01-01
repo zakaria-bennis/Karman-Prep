@@ -4,7 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LeaveDialog } from "@/components/learn/quiz-shell/LeaveDialog";
-import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
+import { ANSWERED_ELSEWHERE, NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
@@ -298,7 +298,7 @@ function InstantRun({
         held.missed(questionId, answer, () => void latest.current(questionId, answer));
         return;
       }
-      held.heard();
+      held.heard(questionId, answer, isClose(saved) ? undefined : saved.review.studentAnswer);
       if (isClose(saved)) return "close" as const;
       setExtra((old) => ({ ...old, [questionId]: saved.review }));
       setAfter({ view: saved.view, change: saved.change });
@@ -377,7 +377,9 @@ function InstantRun({
       }
       feedback={
         // No news during a quiz: nothing about levels is said until it is over (founder, 2026-11-17).
-        <QuizAlert text={error} />
+        <QuizAlert
+          text={error ?? (held.answeredElsewhere(questions[index]?.id) ? ANSWERED_ELSEWHERE : null)}
+        />
       }
     />
   );

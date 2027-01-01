@@ -5,14 +5,17 @@
 // a skill with none yet says so. Start opens the quiz over the page; its ending's Done goes back.
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import kit from "@/components/portal-kit/kit.module.css";
 import { prefersStill } from "@/lib/painting/motion";
 import { strategyNameFor, strategyQuizFor, type StrategyQuestion } from "@/lib/lessons";
 import { skill72 } from "@/lib/skills/ids72";
 import { Compass } from "./Compass";
+import { ResumeIfKept } from "./ResumeIfKept";
+import { loadLocal, strategyKey } from "./resume";
 import { usePlay } from "./usePlay";
+import { usePlayViewer } from "./playViewer";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { hasEarlierPage } from "@/lib/navigation/earlier-page";
 import s from "./strategy.module.css";
@@ -24,7 +27,15 @@ export function StrategyStart({ skillId }: { skillId: string }) {
   const [name, setName] = useState<string | null>(null);
   const start = useRef<HTMLButtonElement>(null);
   const page = useRef<HTMLDivElement>(null);
-  const { layer, play } = usePlay();
+  const { layer, play } = usePlay(undefined, () => setLeft((n) => n + 1));
+  const viewer = usePlayViewer();
+  // read again each time the quiz is closed: left half way, it goes on where it was
+  const [left, setLeft] = useState(0);
+  const keep = quiz?.length ? strategyKey(viewer, skillId, quiz) : null;
+  const begun = useMemo(
+    () => !!keep && left >= 0 && Object.keys(loadLocal(keep).answers).length > 0,
+    [keep, left]
+  );
 
   useEffect(() => {
     let live = true;
@@ -88,6 +99,7 @@ export function StrategyStart({ skillId }: { skillId: string }) {
                     kind: "strategy",
                     skillId,
                     skill: skill?.name ?? "Strategy",
+                    keep: keep!,
                     questions: quiz.map((q) => ({
                       text: q.text,
                       passage: q.passage,
@@ -101,12 +113,13 @@ export function StrategyStart({ skillId }: { skillId: string }) {
                 )
               }
             >
-              Start
+              {begun ? "Keep going" : "Start"}
             </button>
           </>
         )}
       </section>
       {layer}
+      <ResumeIfKept onClosed={() => setLeft((n) => n + 1)} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ type Held = { id: string; answer: string };
 export function useHeldAnswer() {
   const held = useRef<Held | null>(null);
   const [id, setId] = useState<string | null>(null);
+  const [other, setOther] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const again = useRef<(() => void) | null>(null);
 
@@ -43,8 +44,11 @@ export function useHeldAnswer() {
       clearTimeout(timer.current);
       timer.current = setTimeout(go, SEND_AGAIN_MS);
     },
-    /** Karman has said what became of it. */
-    heard() {
+    /** The question had another answer before this one came, given on another page or device. */
+    answeredElsewhere: (question: string | undefined) => !!question && other === question,
+    /** Karman has said what became of it: `kept` is the answer it graded. */
+    heard(question: string, sent: string, kept?: string) {
+      if (kept !== undefined && kept.trim() !== sent.trim()) setOther(question);
       held.current = null;
       again.current = null;
       clearTimeout(timer.current);

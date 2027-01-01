@@ -22,6 +22,9 @@ type ShellProps = {
   rescued?: Record<string, true>;
   rescue?: { left: number; onUse(id: string): Promise<boolean> };
   onFinish(why?: "time"): void;
+  onExit(): void;
+  exiting?: boolean;
+  sentId?: string | null;
   onNavigate(i: number): void;
   onSubmit?(id: string, answer: string): Promise<void>;
   onSelectAnswer?(id: string, answer: string | null): void;
@@ -58,7 +61,7 @@ vi.mock("@/app/learn/play-actions", () => ({ actionUseSecondChance: runs.chance 
 vi.mock("./useGenerated", () => ({ takeNew: () => [], useGenerated: () => ({}) }));
 
 const { RunPlay } = await import("./RunPlay");
-const { NOT_SENT } = await import("@/components/learn/quiz-shell/QuizAlert");
+const { ANSWERED_ELSEWHERE, NOT_SENT } = await import("@/components/learn/quiz-shell/QuizAlert");
 const { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS } = await import("@/lib/quiz/hand-in");
 
 const net = playNet({ answer: runs.answer, section: runs.submit });
@@ -361,7 +364,7 @@ describe("a time trial's answers (reliability A10)", () => {
     expect(net).toHaveBeenCalledOnce();
     const [url, init] = net.mock.calls[0];
     expect(url).toBe("/api/play/answers");
-    expect(JSON.parse(init.body as string)).toMatchObject({
+    expect(JSON.parse(init!.body as string)).toMatchObject({
       runId,
       answers: [{ questionId: "q1", answer: "B" }],
     });
@@ -680,5 +683,39 @@ describe("a mistake set", () => {
     });
     act(() => shell.props.onNavigate(1));
     expect(shell.props.hasCalculator).toBe(false);
+  });
+});
+
+describe("an answer and another page, or Exit", () => {
+  const graded = (studentAnswer: string) => ({
+    ok: true,
+    value: { review: { ...(review("q2", true) as object), studentAnswer }, done: false },
+  });
+  const open = (h = handlers()) => {
+    render(<RunPlay view={set({ current: 1 })} seed="s" {...h} />);
+    return h;
+  };
+
+  it("says so when another page or device had answered it first, and only then", async () => {
+    open();
+    runs.answer.mockResolvedValue(graded("27"));
+    await act(async () => shell.props.onSubmit!("q2", "31"));
+    expect(shell.props.feedback!.props.text).toBe(ANSWERED_ELSEWHERE);
+    cleanup();
+    open();
+    await act(async () => shell.props.onSubmit!("q2", "27"));
+    expect(shell.props.feedback!.props.text).toBeNull();
+  });
+
+  it("Exit waits for an answer on its way, so the count behind it has it", async () => {
+    const h = open();
+    let arrive = (_: unknown) => {};
+    runs.answer.mockReturnValue(new Promise((done) => (arrive = done)));
+    await act(async () => void shell.props.onSubmit!("q2", "A"));
+    await act(async () => shell.props.onExit());
+    expect(shell.props.exiting).toBe(true);
+    expect(h.onExit).not.toHaveBeenCalled();
+    await act(async () => arrive(graded("A")));
+    expect(h.onExit).toHaveBeenCalledOnce();
   });
 });

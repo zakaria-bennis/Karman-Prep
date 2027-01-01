@@ -65,7 +65,8 @@ export type PlayRequest =
     }
   | { kind: "trial"; scope: TrialScope }
   | { kind: "challenge"; noWorld?: boolean }
-  | { kind: "strategy"; skillId: string; skill: string; questions: LocalQuestion[] }
+  /** `keep`: what its answers are kept under until it is finished (resume.ts, strategyKey). */
+  | { kind: "strategy"; skillId: string; skill: string; questions: LocalQuestion[]; keep: string }
   /** A new question like one that was missed (src/lib/remix), from the Mistake Log. */
   | { kind: "remix"; remixId: string }
   /** The design page (no student signed in): made-up questions, a made-up ending. */
