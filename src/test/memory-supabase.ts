@@ -584,6 +584,10 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
           }
           const dot = part.indexOf(".");
           const rest = part.slice(dot + 1);
+          if (rest.startsWith("not.")) {
+            const other = one(`${part.slice(0, dot)}.${rest.slice(4)}`);
+            return (at) => !other(at);
+          }
           const op = rest.slice(0, rest.indexOf("."));
           const said = rest.slice(op.length + 1);
           const words: Record<string, unknown> = { null: null, true: true, false: false };

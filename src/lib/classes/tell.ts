@@ -14,6 +14,7 @@ import {
   dayOf,
   links,
   nameOf,
+  pages,
   parentsOf,
   people,
   rows,
@@ -24,6 +25,8 @@ import { momentAt, sessionAt } from "@/lib/mail/session-at";
 import { closedClassSeats } from "@/lib/plans/class-seat";
 
 const SOURCE = "class-email";
+/** The hourly look begins nothing new after this long: Cloudflare ends the job at 15 minutes. */
+const LIMIT_MS = 10 * 60_000;
 
 export interface Reader {
   to: Person;
@@ -71,17 +74,34 @@ export async function readersOf(
   };
 }
 
-/** One email to each reader, once for `about`. How many went out now. */
+/** The keys that begin so and are claimed already. Read for a whole class at once: the hourly look would
+ *  otherwise ask for every one of its readers again, each hour. */
+async function toldOf(front: string): Promise<Set<string>> {
+  const told = await pages<{ external_event_id: string }>((from, to) =>
+    adb()
+      .from("webhook_events")
+      .select("external_event_id")
+      .eq("source", SOURCE)
+      .like("external_event_id", `${front}:%`)
+      .order("external_event_id")
+      .range(from, to)
+  );
+  return new Set(told.map((t) => t.external_event_id));
+}
+
+/** One email to each reader, once for `about`. How many went out now. `told`: keys known to be claimed. */
 export async function tellEach(
   about: string,
   kind: string,
   readers: readonly Reader[],
-  words: (r: Reader) => Mail
+  words: (r: Reader) => Mail,
+  told: ReadonlySet<string> = new Set()
 ): Promise<number> {
   let sent = 0;
   for (const r of readers) {
     if (!r.to.email) continue;
     const key = `${kind}:${about}:${r.child ? `${r.child.id}:` : ""}${r.to.id}`;
+    if (told.has(key)) continue;
     if (!(await claimOnce(key, kind, undefined, SOURCE))) continue;
     const ok = await sendMail(r.to.email, words(r), { once: key }).catch((e) => {
       console.error("[classes] an email was not sent", e);
@@ -129,7 +149,9 @@ export async function tellClassDay(id: string): Promise<number> {
     const off = d?.status === "cancelled";
     const at = off ? d.called_off_at : d?.moved_at;
     if (!d || !at || Date.parse(d.scheduled_end) <= Date.now()) return 0;
-    const [{ tutor, readers }, next] = await Promise.all([
+    const [about, kind] = [`${d.id}:${at}`, off ? "class-off" : "class-moved"];
+    const [told, { tutor, readers }, next] = await Promise.all([
+      toldOf(`${kind}:${about}`),
       readersOf(d.cohort_id, d.tutor_id, at),
       rows<{ scheduled_start: string }>(
         db
@@ -142,19 +164,25 @@ export async function tellClassDay(id: string): Promise<number> {
           .limit(1)
       ),
     ]);
-    return await tellEach(`${d.id}:${at}`, off ? "class-off" : "class-moved", readers, (r) => {
-      const zone = r.to.time_zone;
-      const p = {
-        student: r.child ? nameOf(r.child) : null,
-        tutor: r.isTutor ? null : nameOf(tutor, "your tutor"),
-        className: d.cohort?.name ?? "Your class",
-        session: sessionAt(new Date(d.scheduled_start), new Date(d.scheduled_end), zone),
-        url: calendarOf(r),
-      };
-      return off
-        ? classOff({ ...p, next: next[0] ? dayOf(next[0].scheduled_start, zone) : null })
-        : classMoved({ ...p, was: momentAt(new Date(d.moved_from ?? at), zone) });
-    });
+    return await tellEach(
+      about,
+      kind,
+      readers,
+      (r) => {
+        const zone = r.to.time_zone;
+        const p = {
+          student: r.child ? nameOf(r.child) : null,
+          tutor: r.isTutor ? null : nameOf(tutor, "your tutor"),
+          className: d.cohort?.name ?? "Your class",
+          session: sessionAt(new Date(d.scheduled_start), new Date(d.scheduled_end), zone),
+          url: calendarOf(r),
+        };
+        return off
+          ? classOff({ ...p, next: next[0] ? dayOf(next[0].scheduled_start, zone) : null })
+          : classMoved({ ...p, was: momentAt(new Date(d.moved_from ?? at), zone) });
+      },
+      told
+    );
   } catch (e) {
     console.error("[classes] the class was not told", e);
     return 0;
@@ -189,34 +217,60 @@ type Seat = {
 const SEAT =
   "user_id, joined_at, cohort:cohorts!cohort_members_cohort_id_fkey (id, name, tutor_user_id)";
 
-/** A student who was placed in a class, and their parents. Once for each time they are placed. */
-export async function tellPlaced(cohortId: string, userId: string): Promise<number> {
+/** Students who were placed in a class, and their parents. Once for each time they are placed. The class and
+ *  its people are read once for them all. */
+async function tellSeats(seats: readonly Seat[], until = Infinity): Promise<number> {
+  const c = seats[0]?.cohort;
+  if (!c) return 0;
   try {
-    const [m] = await rows<Seat>(
-      adb()
-        .from("cohort_members")
-        .select(SEAT)
-        .eq("cohort_id", cohortId)
-        .eq("user_id", userId)
-        .is("left_at", null)
+    const last = seats.reduce(
+      (a, m) => (Date.parse(m.joined_at) > Date.parse(a) ? m.joined_at : a),
+      seats[0].joined_at
     );
-    const c = m?.cohort;
-    if (!c) return 0;
-    const [{ tutor, readers }, days] = await Promise.all([
-      readersOf(c.id, c.tutor_user_id, m.joined_at),
+    const [told, { tutor, readers }, days] = await Promise.all([
+      toldOf(`class-placed:${c.id}`),
+      readersOf(c.id, c.tutor_user_id, last),
       daysOf(c.id),
     ]);
-    const mine = readers.filter((r) => !r.isTutor && (r.child ?? r.to).id === userId);
-    return await tellEach(`${c.id}:${m.joined_at}`, "class-placed", mine, (r) =>
-      classPlaced({
-        first: r.to.first_name?.trim() || null,
-        student: r.child ? nameOf(r.child) : null,
-        tutor: nameOf(tutor, "your tutor"),
-        className: c.name,
-        session: days.next(r.to.time_zone),
-        days: days.count,
-        url: calendarOf(r),
-      })
+    let sent = 0;
+    for (const m of seats) {
+      if (Date.now() >= until) break;
+      const mine = readers.filter((r) => !r.isTutor && (r.child ?? r.to).id === m.user_id);
+      sent += await tellEach(
+        `${c.id}:${m.joined_at}`,
+        "class-placed",
+        mine,
+        (r) =>
+          classPlaced({
+            first: r.to.first_name?.trim() || null,
+            student: r.child ? nameOf(r.child) : null,
+            tutor: nameOf(tutor, "your tutor"),
+            className: c.name,
+            session: days.next(r.to.time_zone),
+            days: days.count,
+            url: calendarOf(r),
+          }),
+        told
+      );
+    }
+    return sent;
+  } catch (e) {
+    console.error("[classes] a placed student was not told", e);
+    return 0;
+  }
+}
+
+export async function tellPlaced(cohortId: string, userId: string): Promise<number> {
+  try {
+    return await tellSeats(
+      await rows<Seat>(
+        adb()
+          .from("cohort_members")
+          .select(SEAT)
+          .eq("cohort_id", cohortId)
+          .eq("user_id", userId)
+          .is("left_at", null)
+      )
     );
   } catch (e) {
     console.error("[classes] a placed student was not told", e);
@@ -227,28 +281,46 @@ export async function tellPlaced(cohortId: string, userId: string): Promise<numb
 /** Every change to a day still ahead, and everyone placed in the last day: who was not told yet is told. Never
  *  throws. */
 export async function tellAllClassNews(): Promise<number> {
+  const until = Date.now() + LIMIT_MS;
   try {
     const db = adb();
-    const placed = await rows<{ cohort_id: string; user_id: string }>(
-      db
-        .from("cohort_members")
-        .select("cohort_id, user_id")
-        .is("left_at", null)
-        .gt("joined_at", ago(new Date(), DAY))
-        .limit(200)
-    );
-    const changed = await rows<{ id: string }>(
-      db
-        .from("sessions")
-        .select("id")
-        .not("cohort_id", "is", null)
-        .or("moved_at.not.is.null,called_off_at.not.is.null")
-        .gt("scheduled_end", new Date().toISOString())
-        .limit(200)
-    );
+    const now = new Date();
+    const [placed, changed] = await Promise.all([
+      // who was placed longest ago first: they are the first this stops looking at
+      pages<Seat>((from, to) =>
+        db
+          .from("cohort_members")
+          .select(SEAT)
+          .is("left_at", null)
+          .gt("joined_at", ago(now, DAY))
+          .order("joined_at")
+          .order("user_id")
+          .range(from, to)
+      ),
+      pages<{ id: string }>((from, to) =>
+        db
+          .from("sessions")
+          .select("id")
+          .not("cohort_id", "is", null)
+          .or("moved_at.not.is.null,called_off_at.not.is.null")
+          .gt("scheduled_end", now.toISOString())
+          .order("scheduled_start")
+          .order("id")
+          .range(from, to)
+      ),
+    ]);
+    const classes = new Map<string, Seat[]>();
+    for (const m of placed)
+      if (m.cohort) classes.set(m.cohort.id, [...(classes.get(m.cohort.id) ?? []), m]);
     let sent = 0;
-    for (const { id } of changed) sent += await tellClassDay(id);
-    for (const m of placed) sent += await tellPlaced(m.cohort_id, m.user_id);
+    for (const { id } of changed) {
+      if (Date.now() >= until) break;
+      sent += await tellClassDay(id);
+    }
+    for (const seats of classes.values()) {
+      if (Date.now() >= until) break;
+      sent += await tellSeats(seats, until);
+    }
     return sent;
   } catch (e) {
     console.error("[classes] the changed days were not read", e);
