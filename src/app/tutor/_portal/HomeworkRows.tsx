@@ -88,7 +88,7 @@ function Row({
                   ? "Choosing"
                   : wait === "unread"
                     ? "Couldn't be chosen"
-                    : "No work or session to choose from yet"}
+                    : "Nothing to choose from yet"}
           </span>
           {rest.length > 0 && (
             <button
