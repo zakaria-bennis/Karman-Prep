@@ -86,6 +86,7 @@ export function ZoomLink() {
           <button
             type="submit"
             className={kit.quiet}
+            aria-label="Save your meeting link"
             disabled={readOnly || busy || kept === null || next === kept}
           >
             Save

@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { Stamped } from "./AssignParts";
 import { Said } from "./keptFocus";
 import { TeachList } from "./TeachList";
-import { Slipping } from "./Urgent";
+import { Slipping, Urgent } from "./Urgent";
 
 afterEach(cleanup);
 
@@ -102,4 +102,34 @@ it("brings the word that homework was assigned into sight", () => {
   } finally {
     Element.prototype.scrollIntoView = real;
   }
+});
+
+it("tells one class's attendance from another's by the day", () => {
+  const session = (id: string, day: number) => ({
+    id,
+    who: "Saturday class",
+    start: new Date(2026, 11, day, 16).toISOString(),
+  });
+  render(
+    <Urgent
+      tasks={
+        [25, 28].map((day) => ({
+          id: `a${day}`,
+          kind: "attend",
+          session: session(`k${day}`, day),
+        })) as never
+      }
+      bright
+      now={new Date(2026, 11, 31, 12).getTime()}
+      busy={null}
+      problem={null}
+      onDo={vi.fn()}
+      onPage={vi.fn()}
+      hold={vi.fn()}
+    />
+  );
+  for (const day of ["Dec 25", "Dec 28"])
+    expect(
+      screen.getByRole("button", { name: `Take: Attendance, Saturday class, ${day}` })
+    ).toBeInTheDocument();
 });

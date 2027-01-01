@@ -45,11 +45,16 @@ const Down = () => (
   </svg>
 );
 
+/** The names over the columns are only seen, so each row says its own. */
 const Cells = ({ of }: { of: HomeworkItem }) => (
   <>
-    <span className={s.due}>{day(of.dueOn)}</span>
+    <span className={s.due}>
+      <span className="sr-only">Due </span>
+      {day(of.dueOn)}
+    </span>
     <span className={s.score} data-none={!of.score || undefined}>
-      {of.score ?? "–"}
+      <span className="sr-only">{of.score ? "Score " : "No score"}</span>
+      {of.score ?? <span aria-hidden="true">–</span>}
     </span>
     <span className={s.state} data-state={of.state}>
       {STATE[of.state]}
@@ -109,7 +114,12 @@ function Row({
           !wait &&
           !off &&
           onChoose && (
-            <button type="button" className={s.choose} onClick={() => onChoose(student.id)}>
+            <button
+              type="button"
+              className={s.choose}
+              aria-label={`Choose homework for ${student.name}`}
+              onClick={() => onChoose(student.id)}
+            >
               Choose
             </button>
           )

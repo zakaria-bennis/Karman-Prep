@@ -32,6 +32,9 @@ const satDay = (iso: string) =>
     day: "numeric",
   });
 
+/** A column's name, which stands over the list and is only seen, said with what is under it. */
+const Of = ({ column }: { column: string }) => <span className="sr-only">{column}: </span>;
+
 function Row({
   student,
   next,
@@ -64,17 +67,24 @@ function Row({
           </i>
         </small>
       </span>
-      <span className={s.score}>{student.predicted ?? ""}</span>
+      <span className={s.score}>
+        <Of column="Predicted" />
+        {student.predicted ?? <span className="sr-only">None yet</span>}
+      </span>
       <span className={s.cell} data-wide>
+        <Of column="SAT" />
         {student.testDate ? satDay(student.testDate) : "No date"}
       </span>
       <span className={s.cell}>
+        <Of column="Homework" />
         {late > 0 ? `${late} late` : open > 0 ? `${open} open` : "None"}
       </span>
       <span className={s.cell}>
+        <Of column="This week" />
         {student.week} {student.week === 1 ? "question" : "questions"}
       </span>
       <span className={s.cell} data-wide>
+        <Of column="Next session" />
         {!mounted ? "" : next ? `${dayWord(next)}, ${clock(next)}` : "None"}
       </span>
       <span className={s.end}>

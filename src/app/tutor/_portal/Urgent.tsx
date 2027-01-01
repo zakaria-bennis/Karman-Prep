@@ -135,7 +135,8 @@ function Row({
             type="button"
             className={first ? kit.go : kit.quiet}
             disabled={busy}
-            aria-label={`${word}: ${name}`}
+            // several classes, or one student's two sessions, are told apart by their line
+            aria-label={`${word}: ${name}${["attend", "status"].includes(task.kind) ? `, ${line}` : ""}`}
             data-now={["pro", "warned"].includes(task.kind) || undefined}
             onClick={onDo}
           >

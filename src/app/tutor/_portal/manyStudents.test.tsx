@@ -103,6 +103,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("a row says what its columns are, and that no score is predicted yet", () => {
+  render(<Students onGo={() => {}} />);
+  expect(screen.getByRole("button", { name: /Ada Test/ })).toHaveTextContent(
+    /Predicted: None yetSAT: No dateHomework: 2 openThis week: 0 questionsNext session: None/
+  );
+});
+
 describe("Students", () => {
   it("finds a student by name, and says so when there is none", () => {
     render(<Students onGo={() => {}} />);

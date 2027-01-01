@@ -90,6 +90,9 @@ it("says how many have none, gives them what is shown, and then says all have it
   expect(h.give.mock.calls[0][0].offers).toMatchObject([
     { clerkId: "c-Ada", sets: [{ skillId: "m-percentages" }] },
   ]);
+  // each row says what its columns are
+  const row = screen.getByText("Cy Test").closest("li")!;
+  expect(row).toHaveTextContent(/Due \w+, Jan 2No score/);
   expect(screen.queryByText(SUB)).toBeNull();
   expect(screen.queryByRole("button", { name: "Assign all" })).toBeNull();
   expect(screen.getByText("Cy Test")).toBeInTheDocument();
@@ -110,7 +113,7 @@ it("names who was not given theirs, and offers nothing made up for one with noth
     "Not assigned to Ada Test. Try again."
   );
   expect(h.give.mock.calls[0][0].offers).toHaveLength(1);
-  fireEvent.click(screen.getByRole("button", { name: "Choose" }));
+  fireEvent.click(screen.getByRole("button", { name: "Choose homework for Ben Test" }));
   await waitFor(() => expect(screen.getByText("Assign to u-Ben")).toBeInTheDocument());
 });
 
@@ -135,7 +138,7 @@ it("says a student with no homework is away, and offers them none", async () => 
   render(<Homework onGo={() => {}} />);
   expect(await title()).toHaveTextContent(/^2 students have homework$/);
   expect(screen.getByText("Away until Jan 5")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Choose" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Choose/ })).toBeNull();
   const asked = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
   expect(asked.some((url) => url.includes("offers="))).toBe(false);
 });

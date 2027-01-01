@@ -28,7 +28,7 @@ it("takes the link out of a pasted invitation and saves it", async () => {
     "Join Zoom Meeting\nhttps://us02web.zoom.us/j/12345678901?pwd=a.1\nMeeting ID: 123 4567 8901";
   fireEvent.paste(field(), { clipboardData: { getData: () => text } });
   expect(field().value).toBe("https://us02web.zoom.us/j/12345678901?pwd=a.1");
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save your meeting link" }));
   expect(await screen.findByText("Saved. Your students join here.")).toBeTruthy();
   expect(save).toHaveBeenCalledWith({ link: "https://us02web.zoom.us/j/12345678901?pwd=a.1" });
 });
@@ -37,7 +37,7 @@ it("says what is wrong with an address that opens no meeting", async () => {
   await open();
   for (const value of ["https://zoom.us", "https://meet.google.com/abc-defg-hij"]) {
     fireEvent.change(field(), { target: { value } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save your meeting link" }));
     expect(screen.getByText(/isn't a Zoom meeting link/)).toBeTruthy();
   }
   expect(save).not.toHaveBeenCalled();
