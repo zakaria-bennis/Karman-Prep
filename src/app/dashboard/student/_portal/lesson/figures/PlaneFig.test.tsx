@@ -41,3 +41,12 @@ describe("the graphs' labels", () => {
     });
   });
 });
+
+it("an equation with no clear spot stands under the picture", async () => {
+  const { default: lesson } = await import("@/lib/lessons/skills/m-graphs-of-quadratics");
+  const { container } = render(<PlaneFig fig={lesson.figure as never} />);
+  const words = [...container.querySelectorAll("text")].find((t) =>
+    t.textContent?.startsWith("y = (x")
+  )!;
+  expect(Number(words.getAttribute("y"))).toBeGreaterThan(240);
+});

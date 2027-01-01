@@ -302,6 +302,7 @@ export function PlaneFig({ fig, clear = false }: { fig: PlaneFigure; clear?: boo
   // the x-axis's name goes under its numbers when the axis runs along the bottom, clear of every line
   const under = !!fig.xLabel && !clear && ay > H - PAD - 4;
   const nameX = under ? H + 12 : Math.min(ay - 6, H - PAD - 4);
+  let foot = under ? H + 16 : H;
   if (waiting.length) {
     const wide = (text: string | number) => 2 * halfOf(String(text)) * (12 / 14);
     const words: Box[] = [
@@ -314,14 +315,20 @@ export function PlaneFig({ fig, clear = false }: { fig: PlaneFigure; clear?: boo
     if (fig.xLabel) words.push([W - PAD - wide(fig.xLabel), nameX - 10, W - PAD, nameX + 3]);
     if (fig.yLabel) words.push([ax + 6, PAD, ax + 6 + wide(fig.yLabel), PAD + 13]);
     const edge: Box = [2, PAD - 2, W - 2, H - 2];
-    for (const p of placeLabels(waiting, { strokes, dots, words, axes: { x: ax, y: ay }, edge }))
-      note(p.k, p.at[0], p.at[1] + 5, "middle", waiting.find((w) => w.k === p.k)!.t);
+    for (const p of placeLabels(waiting, { strokes, dots, words, axes: { x: ax, y: ay }, edge })) {
+      const l = waiting.find((w) => w.k === p.k)!;
+      // an equation that fits nowhere in the picture stands under it, in its line's color
+      if (p.crossed && l.along && l.text.includes("=")) {
+        foot += 18;
+        note(p.k, W / 2, foot - 4, "middle", l.t);
+      } else note(p.k, p.at[0], p.at[1] + 5, "middle", l.t);
+    }
   }
 
   return (
     <svg
       className={s.fig}
-      viewBox={`0 0 ${W} ${under ? H + 16 : H}`}
+      viewBox={`0 0 ${W} ${foot}`}
       role="img"
       aria-label="A graph on the coordinate plane"
     >

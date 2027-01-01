@@ -24,6 +24,10 @@
 .bar .spans {
   display: flex;
   flex: 1;
+  /* larger text on a small phone: the spans slide, and the buttons beside them stay in the bar */
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   justify-content: space-between;
   max-width: 480px;
 }

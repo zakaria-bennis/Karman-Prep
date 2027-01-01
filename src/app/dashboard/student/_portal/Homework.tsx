@@ -411,7 +411,12 @@ export default function Homework({
         ? [UNREAD_WORDS]
         : matching
           ? [MATCHING_WORDS]
-          : [...(missed ? [`${missed} missed this week`] : []), "Nothing due", ...classLine]
+          : [
+              ...(missed ? [`${missed} missed this week`] : []),
+              // the two lines take turns: beside missed work, "Nothing due" alone would deny it
+              missed ? "Nothing due today" : "Nothing due",
+              ...classLine,
+            ]
       : left === 0
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [

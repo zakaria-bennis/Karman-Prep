@@ -204,7 +204,10 @@ function Preview({
       const at = row.getBoundingClientRect();
       const pad = 12;
       const high = window.innerHeight;
-      const under = high - at.bottom - GAP - pad;
+      // on a phone it ends over the bar, which lay under it with its corners out
+      const bar = document.querySelector('nav[aria-label="Portal"]')?.getBoundingClientRect();
+      const floor = bar && bar.width > bar.height && bar.top > high / 2 ? bar.top : high;
+      const under = floor - at.bottom - GAP - pad;
       const over = at.top - GAP - pad;
       el.style.maxHeight = "";
       const wants = el.scrollHeight;

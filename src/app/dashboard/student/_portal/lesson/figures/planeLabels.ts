@@ -17,6 +17,8 @@ export interface Placed {
   k: number;
   /** The middle of the words. */
   at: P;
+  /** No clear spot was left: a line or an axis number runs through the words. */
+  crossed: boolean;
 }
 
 export interface Busy {
@@ -30,6 +32,8 @@ export interface Busy {
   edge: Box;
 }
 
+/** What one line through the words costs at the least (costOf below). */
+const CROSSED = 75;
 const SIZE = 14;
 const HALF_H = SIZE * 0.42;
 const NARROW = /[ ,.:;()'|\-−/1iIjlt]/;
@@ -110,7 +114,7 @@ export function placeLabels(labels: PlaneLabel[], drawn: Busy): Placed[] {
   for (const l of first) {
     const hw = halfOf(l.text);
     const spots = l.dot
-      ? around(l.dot, hw, 7)
+      ? [...around(l.dot, hw, 7), ...around(l.dot, hw, 5)]
       : // from the far end of the line back to its start: the end is where the eye leaves it
         [...(l.along ?? [])].reverse().flatMap((p) => around(p, hw, 4));
     let best: P | null = null;
@@ -121,7 +125,7 @@ export function placeLabels(labels: PlaneLabel[], drawn: Busy): Placed[] {
     });
     if (!best) continue;
     placed.push(boxAt(best, hw, 1));
-    out.push({ k: l.k, at: best });
+    out.push({ k: l.k, at: best, crossed: least > CROSSED });
   }
   return out;
 }

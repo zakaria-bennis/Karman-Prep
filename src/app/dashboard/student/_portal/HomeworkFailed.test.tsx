@@ -184,7 +184,7 @@ describe("a day with a class, or with work left behind", () => {
   it("says on Today what was missed this week, in place of a bare Nothing due", () => {
     data = homework([late], false);
     draw();
-    expect(screen.getByTestId("ticker").textContent).toBe("1 missed this week|Nothing due");
+    expect(screen.getByTestId("ticker").textContent).toBe("1 missed this week|Nothing due today");
     cleanup();
     // it was never open, so it was not missed
     data = homework([{ ...late, href: null }], false);
