@@ -1,4 +1,5 @@
--- Undo 20270101120000_class_pay.sql. Publish the code from before it first. Class pay already made stays on its
+-- Undo 20270101120000_class_pay.sql. Undo the later ones first, the newest first: 20270101124000, 20270101123000,
+-- 20270101122000, 20270101121000. They read what this one takes away. Publish the code from before it first. Class pay already made stays on its
 -- sessions. What is lost for good: the old rates and roles, and who said a class was held.
 --
 -- Write this down before you run it:
