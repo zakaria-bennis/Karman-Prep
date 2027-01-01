@@ -35,4 +35,10 @@ describe("a quiz in between does not change how a page looks", () => {
     expect(rules).toHaveLength(1);
     expect(rules[0]).toMatch(/^\.row a\.join/);
   });
+
+  it("the end of a set keeps its own ring and room, beside the day's page whose pieces it wears", () => {
+    const end = css("play/activityEnd.module.css");
+    expect(end).toMatch(/^\.fill\.fill \{\s*stroke: var\(--ring\)/m);
+    expect(end).toMatch(/^\.main\.main \{\s*gap: 14px/m);
+  });
 });
