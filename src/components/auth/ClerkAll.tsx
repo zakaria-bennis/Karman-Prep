@@ -33,12 +33,12 @@ function TellWho() {
   }, [isLoaded, isSignedIn, user, clerk]);
   useEffect(() => forgetWho, []);
   // Sign out was pressed on a page that was left before it had ended: ended here (lib/auth/sign-out.ts)
-  const { sessionId: session } = useAuth();
+  const { sessionId: session, userId } = useAuth();
   useEffect(() => {
     if (!isLoaded || window.karmanLeaves) return;
     if (isLeaving(session)) void signOutFully(clerk, AFTER_SIGN_OUT, () => {});
-    else signedOutNow();
-  }, [isLoaded, session, clerk]);
+    else signedOutNow(userId ?? null);
+  }, [isLoaded, session, userId, clerk]);
   return null;
 }
 

@@ -33,7 +33,8 @@ declare global {
 const body = `(function () {
   var KEY = "karman:whose", CHANGED = "karman:whose-changed";
   // whose page this is: the first account seen on it
-  var mine, home;
+  var mine, home, following;
+  var root = document.documentElement;
   function session() {
     try {
       if (!${SESSION_COOKIE}.test(document.cookie)) return null;
@@ -75,12 +76,13 @@ const body = `(function () {
     try { if (mine) { sessionStorage.setItem(KEY, mine); localStorage.setItem(KEY, mine); } } catch (e) {}
     // said on the page that comes (ClearedNotice.tsx), when something typed was on the screen
     try {
-      if (!home && [].some.call(document.querySelectorAll("input,textarea"), function (f) {
-        return f.value && /^(text|email|tel|search|textarea)$/.test(f.type) && f.getClientRects().length;
+      if (!home && !${PRIVATE}.test(location.pathname) && [].some.call(document.querySelectorAll("input,textarea"), function (f) {
+        // not the words typed into Clerk's own window to delete the account
+        return f.value && !f.closest(".cl-modalBackdrop") && /^(text|email|tel|search|textarea)$/.test(f.type) && f.getClientRects().length;
       })) sessionStorage.setItem("${CLEARED}", "1");
     } catch (e) {}
     // and until it is there nothing shows: Safari draws the old page, its fields filled in again, for up to a second
-    document.documentElement.style.setProperty("visibility", "hidden", "important");
+    root.style.setProperty("visibility", "hidden", "important");
     location.replace(home ? "/" : location.pathname + location.search);
   }
   function differs(who) { return !!mine && who !== undefined && who !== mine; }
@@ -102,6 +104,7 @@ const body = `(function () {
     var held = settle("sessionStorage", ${JSON.stringify(IN_TAB)}, who);
     // Clerk says it on a page that is open: what is on the screen goes too, but never from the page whose own button
     // signs out, which goes somewhere of its own
+    if (mine === "?" && who) mine = who;
     if (differs(who) && !window.karmanLeaves) afresh();
     mine = mine || who || undefined;
     return held;
@@ -110,17 +113,20 @@ const body = `(function () {
   if (noted("${LEAVING}", here)) {
     // Back was pressed, or the connection was lost, before the sign-out had ended: nothing shows until it has
     // (ClerkAll.tsx ends it). Should that never come, the page is there again and says who is signed in
-    document.documentElement.dataset.leaving = "now";
+    root.dataset.leaving = "now";
     setTimeout(function () {
       if (window.karmanLeaves) return;
       try { localStorage.removeItem("${LEAVING}"); } catch (e) {}
-      delete document.documentElement.dataset.leaving;
+      delete root.dataset.leaving;
+      look(0);
     }, 30000);
   } else if (noted("${OVER}", here) && ${PRIVATE}.test(location.pathname)) {
     home = true;
     return afresh();
   }
   window.karmanWhose();
+  // drawn for the account that is leaving: loaded afresh once it has, never just shown
+  if (root.dataset.leaving === "now") mine = (here && here.sub) || "?";
   // gone back to, in a tab where the account has changed: the browser fills the fields in again by itself, with what
   // the one before typed
   try {
@@ -133,11 +139,42 @@ const body = `(function () {
   var asking;
   function look(tries) {
     clearTimeout(asking);
-    if (!mine || window.karmanLeaves) return;
-    if (differs(asCookie())) return afresh();
+    if (window.karmanLeaves || root.dataset.leaving !== undefined) return;
+    // somebody signed in in another tab: what was typed here is theirs from now on, and goes with them
+    if (!mine) window.karmanWhose();
+    else if (differs(asCookie())) return afresh();
     if (tries) asking = setTimeout(look, 250, tries - 1);
   }
-  addEventListener("storage", function (e) { if (e.key === KEY && e.newValue !== mine) look(12); });
+  // Sign out was pressed in another tab: this one is covered with it, and is loaded afresh once the session has ended.
+  // That tab may be closed by now, or cut off: after a while this one is loaded all the same, and the page that comes
+  // ends it
+  function follow(sid) {
+    var online = 0;
+    following = true;
+    (function wait() {
+      if (!following) return;
+      root.dataset.leaving = navigator.onLine ? "" : "offline";
+      var s = session();
+      if (s === null || (s && s.sid !== sid) || (navigator.onLine && (online += 1) > 10)) return afresh();
+      setTimeout(wait, 500);
+    })();
+  }
+  addEventListener("storage", function (e) {
+    if (window.karmanLeaves) return;
+    if (e.key === "${LEAVING}") {
+      var s = session();
+      if (e.newValue && s && s.sid === e.newValue && !following) {
+        mine = mine || s.sub;
+        follow(s.sid);
+      } else if (!e.newValue && root.dataset.leaving !== undefined) {
+        // ended, or given up
+        following = false;
+        if (differs(asCookie())) return afresh();
+        delete root.dataset.leaving;
+        look(12);
+      }
+    } else if (e.key === KEY && e.newValue !== mine) look(12);
+  });
   // a tab the browser had put to sleep was told nothing
   document.addEventListener("visibilitychange", function () { if (!document.hidden) look(0); });
 })();`;

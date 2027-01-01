@@ -194,6 +194,79 @@ it("a page opened before the sign-out had ended shows nothing, and what was type
   expect(document.documentElement.dataset.leaving).toBeUndefined();
 });
 
+/** Another tab notes the sign-out, or takes the note away, and this one hears of it. */
+const tab = (session: string | null) => {
+  if (session) localStorage.setItem("karman:leaving", session);
+  else localStorage.removeItem("karman:leaving");
+  window.dispatchEvent(
+    new StorageEvent("storage", { key: "karman:leaving", newValue: session, oldValue: null })
+  );
+};
+const covered = () => document.documentElement.dataset.leaving;
+
+it("a tab is covered as soon as Sign out is pressed in another, and loaded afresh once it has ended", () => {
+  vi.useFakeTimers();
+  const replace = opened("navigate");
+  tab("sess_user_a");
+  expect(covered()).toBe("");
+  signedOut();
+  vi.advanceTimersByTime(600);
+  expect(replace).toHaveBeenCalledWith("/contact");
+});
+
+it("says so without a connection, and is loaded to end it by itself once there is one", () => {
+  vi.useFakeTimers();
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  const replace = opened("navigate");
+  tab("sess_user_a");
+  vi.advanceTimersByTime(60_000);
+  expect(covered()).toBe("offline");
+  expect(replace).not.toHaveBeenCalled();
+  // the tab it was pressed in is closed
+  online.mockReturnValue(true);
+  vi.advanceTimersByTime(7_000);
+  expect(replace).toHaveBeenCalledTimes(1);
+});
+
+it("is there again when the sign-out is given up, and is not touched by another session's", () => {
+  vi.useFakeTimers();
+  const replace = opened("navigate");
+  tab("sess_user_b");
+  expect(covered()).toBeUndefined();
+  tab("sess_user_a");
+  tab(null);
+  expect(covered()).toBeUndefined();
+  vi.advanceTimersByTime(20_000);
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it("a page drawn while the sign-out went on is loaded afresh after it, never just shown", () => {
+  localStorage.setItem("karman:leaving", "sess_user_a");
+  const replace = opened("navigate");
+  expect(covered()).toBe("now");
+  expect(replace).not.toHaveBeenCalled();
+  signedIn("user_b");
+  tab(null);
+  expect(replace).toHaveBeenCalled();
+});
+
+it("what was typed before somebody signed in in another tab goes as they sign out", () => {
+  const replace = vi.fn();
+  vi.stubGlobal("location", { replace, pathname: "/contact", search: "" });
+  signedOut();
+  load();
+  type();
+  signedIn("user_a");
+  window.dispatchEvent(new StorageEvent("storage", { key: "karman:whose", newValue: "user_a" }));
+  expect(left()).toBe(3);
+  expect(replace).not.toHaveBeenCalled();
+  signedOut();
+  said();
+  expect(replace).toHaveBeenCalled();
+  load();
+  expect(left()).toBe(0);
+});
+
 it("a deleted account's own page goes home, once, though its cookie lives on", () => {
   signedIn("user_a");
   const replace = vi.fn();

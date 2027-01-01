@@ -158,7 +158,10 @@ export default async function JoinStudentPage({
           They will see your practice, scores, sessions and plan. They won&rsquo;t see your answers.
           You can disconnect any time in your account, under Parent, tutor and class.
         </p>
-        <p className={frame.meta}>{signedInAs}</p>
+        <p className={frame.meta}>
+          {signedInAs} Each link is for one person. If this one is for your brother or sister, leave
+          it for them: whoever answers first uses it up.
+        </p>
         <div className={frame.actions}>
           <form action={acceptStudentInviteAction}>
             <input type="hidden" name="token" value={token} />
@@ -182,9 +185,8 @@ export default async function JoinStudentPage({
       </JoinFrame>
     );
   // a second link for the same child closes as they connect by the first: nothing is left to ask for
-  const used =
-    invite.state === "used" ||
-    Boolean(invite.parentId && me && (await isLinkedFamily(invite.parentId, me.id)));
+  const linked = Boolean(invite.parentId && me && (await isLinkedFamily(invite.parentId, me.id)));
+  const used = invite.state === "used" || linked;
   return (
     <JoinFrame
       title={
@@ -197,7 +199,9 @@ export default async function JoinStudentPage({
     >
       <p className={frame.meta}>
         {used
-          ? "Each link works once. If you already connected, you’re all set."
+          ? linked
+            ? "You’re connected already, so you’re all set."
+            : "Each link works once, and somebody said yes or no to this one. To connect, ask your parent to send a new one."
           : "Ask your parent to send a new one."}
       </p>
       <div className={frame.actions}>

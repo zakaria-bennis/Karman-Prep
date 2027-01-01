@@ -34,10 +34,14 @@ export const isLeaving = (session: string | null | undefined): boolean => {
   }
 };
 
-/** The session that was left has ended: nothing is waiting any more, and the page shows. */
-export function signedOutNow() {
+/** The session that was left has ended: nothing is waiting any more. A page covered meanwhile was drawn for the one who
+ *  left, and is loaded afresh (whose.ts) before anything of it shows. */
+export function signedOutNow(account: string | null) {
   note(null);
-  delete document.documentElement.dataset.leaving;
+  const root = document.documentElement;
+  if (root.dataset.leaving === undefined) return;
+  window.karmanWhose?.(account);
+  delete root.dataset.leaving;
 }
 
 let stop: (() => void) | null = null;

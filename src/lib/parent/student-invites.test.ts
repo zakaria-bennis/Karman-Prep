@@ -171,8 +171,10 @@ describe("the student says yes", () => {
     const token = await invite();
     await acceptStudentInvite(token, STUDENT, db, now);
     expect((await acceptStudentInvite(token, OTHER_KID, db, now)).outcome).toBe("closed");
-    expect((await acceptStudentInvite(token, STUDENT, db, now)).outcome).toBe("closed");
     expect(linked("mom", "kid-2")).toBe(false);
+    // pressed twice by the one it was for: they are connected, and hear nothing else
+    expect((await acceptStudentInvite(token, STUDENT, db, now)).outcome).toBe("linked");
+    expect(tables.parent_student_links).toHaveLength(1);
   });
 
   it("opened by a child who is connected already, it still waits for the brother", async () => {
@@ -308,7 +310,7 @@ describe("what each side sees", () => {
       parent: { id: "mom", firstName: "Rachel", name: "Rachel Doe", email: "mom@example.com" },
     });
     await acceptStudentInvite(token, STUDENT, db, now);
-    expect(await viewStudentInvite(token, db, now)).toEqual({ state: "used" });
+    expect(await viewStudentInvite(token, db, now)).toEqual({ state: "used", parentId: "mom" });
   });
 
   it("the parent sees each link's state, and a student's name only once connected", async () => {

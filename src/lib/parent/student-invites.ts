@@ -251,7 +251,7 @@ export async function viewStudentInvite(
   const status = inviteStatus(invite, now);
   if (status === "expired" || status === "cancelled")
     return { state: "expired", parentId: invite.parentUserId };
-  if (status !== "waiting") return { state: "used" };
+  if (status !== "waiting") return { state: "used", parentId: invite.parentUserId };
   const { data: p, error } = await db
     .from("users")
     .select("id, first_name, last_name, email, role")
@@ -293,18 +293,22 @@ export async function acceptStudentInvite(
     parentRole = (p?.role as string | null) ?? null;
     otherParents = count ?? 0;
   }
+  // connected already, by this link pressed twice or by another: that stands. An open one was for a brother or sister
+  // and waits for them: taken here it gave this child the other one's name
+  const connected = async () => {
+    if (!invite || student.role !== "student") return false;
+    const { data: had, error: unread } = await db
+      .from("parent_student_links")
+      .select("parent_user_id")
+      .eq("parent_user_id", invite.parentUserId)
+      .eq("student_user_id", student.id)
+      .maybeSingle();
+    if (unread) throw unread;
+    return Boolean(had);
+  };
+  if (await connected()) return { outcome: "linked", parentUserId: invite!.parentUserId };
   const first = decideAccept({ invite, student, parentRole, otherParents }, now);
   if (first !== "linked") return { outcome: first };
-  // connected already: the link was for a brother or sister, and waits for them. Taken here it gave this child the
-  // other one's name
-  const { data: had, error: unread } = await db
-    .from("parent_student_links")
-    .select("parent_user_id")
-    .eq("parent_user_id", invite!.parentUserId)
-    .eq("student_user_id", student.id)
-    .maybeSingle();
-  if (unread) throw unread;
-  if (had) return { outcome: "linked", parentUserId: invite!.parentUserId };
   const { data, error } = await db.rpc("accept_student_invite", {
     p_token_hash: await hashInviteToken(token),
     p_student_user_id: student.id,
@@ -315,6 +319,9 @@ export async function acceptStudentInvite(
     | { outcome: AcceptOutcome; linked_parent_id: string | null }
     | undefined;
   if (!row) throw new Error("accept_student_invite returned nothing");
+  // two presses at the same moment: the other one connected them
+  if (row.outcome === "closed" && (await connected()))
+    return { outcome: "linked", parentUserId: invite!.parentUserId };
   if (row.outcome === "linked" && invite) {
     await closeRequestsFor(
       { parentUserId: invite.parentUserId, studentUserId: student.id },
