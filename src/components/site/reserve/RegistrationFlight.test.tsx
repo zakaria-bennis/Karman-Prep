@@ -76,6 +76,7 @@ describe("answers that are on the seat already", () => {
     save.mockResolvedValueOnce({ ok: false, error: "student" });
     press("Finish");
     await screen.findByText(/That didn't save/);
+    await waitFor(() => screen.getByRole("button", { name: "Finish" }));
     press("Finish");
     await last();
   });
