@@ -109,13 +109,15 @@ it("counts a piece as long as the Library, the plan and the emails do", () => {
   expect(day.map((t) => t.minutes)).toEqual([5, 15, 10, 15]);
 });
 
-it("a tutor's homework that opens a skill is known by that skill's half done set", () => {
+it("a skill a tutor set starts its set, and is known by that set when half done", () => {
   const given = {
     ...plan[1],
     task: undefined,
     href: "/dashboard/student?page=library&skill=m-percentages",
   };
-  expect(startOf(given, true)).toBeNull();
+  expect(startOf(given, true)).toMatchObject({ kind: "set", skillId: "m-percentages" });
   expect(keyOf(startOf(given, true))).toBe("set:m-percentages");
+  // done, its link leads to what it gave
+  expect(startOf({ ...given, state: "done" }, true)).toBeNull();
   expect(startOf({ ...given, href: "/learn/tests" }, true)).toBeNull();
 });
