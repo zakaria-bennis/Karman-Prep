@@ -321,6 +321,8 @@ a.row:active {
   overflow-y: auto;
   overscroll-behavior: contain;
   display: grid;
+  /* as wide as the sheet, and no wider for one long name */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 12px;
   padding: 8px 16px 16px;

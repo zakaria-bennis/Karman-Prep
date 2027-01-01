@@ -207,7 +207,8 @@ export function Sheet({
       const first = all[0];
       const last = all[all.length - 1];
       const at = document.activeElement;
-      if (e.shiftKey && (at === first || !box.current.contains(at))) {
+      const before = at === first || at === box.current.querySelector("h2");
+      if (e.shiftKey && (before || !box.current.contains(at))) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && (at === last || !box.current.contains(at))) {
@@ -225,10 +226,12 @@ export function Sheet({
     const touch = window.matchMedia("(pointer: coarse)").matches;
     requestAnimationFrame(() =>
       land(
-        // what the sheet itself starts on, or the first field, or the first button
+        // what the sheet itself starts on, or the first field, or the first button; while it is still read and
+        // has none, its name
         box.current?.querySelector("[data-start]") ??
           (touch ? null : box.current?.querySelector("textarea, input")) ??
-          box.current?.querySelector("button:not([aria-label='Close'])")
+          box.current?.querySelector("button:not([aria-label='Close'])") ??
+          box.current?.querySelector("h2")
       )
     );
     return () => {

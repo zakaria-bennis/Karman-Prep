@@ -182,3 +182,14 @@ it("is not lost when what it was going to goes away as well", async () => {
   fireEvent.focusOut(last, { relatedTarget: button("After it") });
   await waitFor(() => expect(heading("Next lesson")).toHaveFocus());
 });
+
+it("starts on a box's name while the box has nothing else yet, and stays inside", async () => {
+  render(
+    <Sheet open title="Attendance" onClose={() => {}}>
+      <p role="status">Opening</p>
+    </Sheet>
+  );
+  await waitFor(() => expect(heading("Attendance")).toHaveFocus());
+  fireEvent.keyDown(heading("Attendance"), { key: "Tab", shiftKey: true });
+  expect(button("Close")).toHaveFocus();
+});
