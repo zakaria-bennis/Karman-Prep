@@ -81,13 +81,23 @@ describe("an ask to move a session", () => {
 
   it("can be taken back while Karman has not answered", async () => {
     data.current.sessions = [session({ to, kept: false })];
-    calls.back.mockResolvedValue({ ok: true });
+    calls.back.mockResolvedValue({ ok: true, value: "back" });
     await openIt();
     expect(screen.getByText(/You asked Karman to move it/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Take it back" }));
     await waitFor(() => expect(screen.queryByText(/You asked Karman/)).toBeNull());
-    expect(calls.back).toHaveBeenCalledWith({ bookingId: "b1" });
+    expect(calls.back).toHaveBeenCalledWith({ bookingId: "b1", to });
     expect(screen.getByRole("button", { name: "Ask to move" })).toBeInTheDocument();
+  });
+
+  it("says so when it was taken back in another window, and asks nothing more", async () => {
+    data.current.sessions = [session({ to, kept: false })];
+    calls.back.mockResolvedValue({ ok: true, value: "already" });
+    await openIt();
+    fireEvent.click(screen.getByRole("button", { name: "Take it back" }));
+    expect(await screen.findByText("You already took this back.")).toBeInTheDocument();
+    expect(screen.queryByText(/You asked Karman/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Take it back" })).toBeNull();
   });
 
   it("says why when Karman answered first, and reads the page again", async () => {

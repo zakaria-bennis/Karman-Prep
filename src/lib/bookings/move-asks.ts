@@ -109,9 +109,13 @@ export async function askToMove(a: {
   return true;
 }
 
-/** The ask leaves his list: the tutor no longer wants it. False once he has answered, null when it could
+/** The ask leaves his list: the tutor no longer wants it. `to` is the time the page shows for it. Null when it could
  *  not be taken back. */
-export async function takeBackAsk(bookingId: string, tutorId: string): Promise<boolean | null> {
+export async function takeBackAsk(
+  bookingId: string,
+  tutorId: string,
+  to: string
+): Promise<"back" | "already" | "answered" | null> {
   const { data, error } = await db()
     .from("session_move_asks")
     .delete()
@@ -123,7 +127,20 @@ export async function takeBackAsk(bookingId: string, tutorId: string): Promise<b
     console.error("[bookings] an ask to move was not taken back:", error.message);
     return null;
   }
-  return !!data?.length;
+  if (data?.length) return "back";
+  // one he answered is kept, and one taken back in another window is gone
+  const answered = await db()
+    .from("session_move_asks")
+    .select("id")
+    .eq("booking_id", bookingId)
+    .eq("tutor_id", tutorId)
+    .eq("to_start", new Date(to).toISOString())
+    .limit(1);
+  if (answered.error) {
+    console.error("[bookings] an ask to move was not read:", answered.error.message);
+    return null;
+  }
+  return answered.data.length ? "answered" : "already";
 }
 
 export interface WaitingAsk {

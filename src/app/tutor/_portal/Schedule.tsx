@@ -384,14 +384,15 @@ function Session({
     onCanceled(gone);
   };
 
-  const takeBack = async () => {
+  const takeBack = async (to: string) => {
     setBusy(true);
     setError(null);
-    const r = await actionTakeBackAsk({ bookingId: of.id }).catch(() => null);
+    const r = await actionTakeBackAsk({ bookingId: of.id, to }).catch(() => null);
     setBusy(false);
     if (r) refresh();
     if (!r?.ok) return setError(r?.error ?? "That wasn't taken back. Check the connection.");
     setAsked(undefined);
+    if (r.value === "already") setError("You already took this back.");
   };
 
   if (missing)
@@ -574,7 +575,7 @@ function Session({
             type="button"
             className={kit.quiet}
             disabled={busy}
-            onClick={() => void takeBack()}
+            onClick={() => void takeBack(asked.to)}
           >
             Take it back
           </button>

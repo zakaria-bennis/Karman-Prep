@@ -156,15 +156,20 @@ export async function actionAskToMove(input: z.infer<typeof askSchema>): Promise
   return { ok: true, value: undefined };
 }
 
-export async function actionTakeBackAsk(input: z.infer<typeof cancelSchema>): Promise<Done> {
-  const parsed = cancelSchema.safeParse(input);
+const takeBackSchema = cancelSchema.extend({ to: z.string().datetime({ offset: true }) });
+
+/** The value is "already" when it was taken back before, in another window. */
+export async function actionTakeBackAsk(
+  input: z.infer<typeof takeBackSchema>
+): Promise<Done<"back" | "already">> {
+  const parsed = takeBackSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "That session wasn't found." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const back = await takeBackAsk(parsed.data.bookingId, caller.userId);
+  const back = await takeBackAsk(parsed.data.bookingId, caller.userId, parsed.data.to);
   if (back === null) return { ok: false, error: "That wasn't taken back. Try again in a minute." };
   revalidatePath("/tutor");
-  return back
-    ? { ok: true, value: undefined }
-    : { ok: false, error: "Karman answered this already. Close it and open it again." };
+  return back === "answered"
+    ? { ok: false, error: "Karman answered this already. Close it and open it again." }
+    : { ok: true, value: back };
 }

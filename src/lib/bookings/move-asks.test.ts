@@ -74,8 +74,10 @@ describe("taking an ask back", () => {
   it("leaves nothing for the founder to move, and the tutor can ask again", async () => {
     await ask();
     const [id] = await idOf();
-    expect(await takeBackAsk("b1", "someone else")).toBe(false);
-    expect(await takeBackAsk("b1", "t1")).toBe(true);
+    expect(await takeBackAsk("b1", "someone else", to)).toBe("already");
+    expect(await takeBackAsk("b1", "t1", to)).toBe("back");
+    // pressed again in another window
+    expect(await takeBackAsk("b1", "t1", to)).toBe("already");
     expect((await mine()).size).toBe(0);
     expect((await moveAsAsked(id, to, "admin")).ok).toBe(false);
     expect(h.move).not.toHaveBeenCalled();
@@ -86,7 +88,7 @@ describe("taking an ask back", () => {
     await ask();
     const [id] = await idOf();
     await keepWhereItIs(id);
-    expect(await takeBackAsk("b1", "t1")).toBe(false);
+    expect(await takeBackAsk("b1", "t1", to)).toBe("answered");
     expect((await mine()).get("b1")).toEqual({ to, kept: true });
   });
 });
