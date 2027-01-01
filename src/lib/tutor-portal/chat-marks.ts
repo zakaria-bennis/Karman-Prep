@@ -4,6 +4,7 @@ import "server-only";
 // begins is in src/lib/chat/standing.ts.
 import { noTableYet, type PauseReason } from "@/lib/chat/standing";
 import { createAdminClient } from "@/lib/supabase/server";
+import { chunks } from "./paged";
 import type { ChatMark, RosterStudent } from "./types";
 
 type Row = {
@@ -33,17 +34,21 @@ const markOf = (r: Row): ChatMark[] =>
 export async function chatMarksOf(roster: readonly RosterStudent[]): Promise<ChatMark[]> {
   if (roster.length === 0) return [];
   try {
-    const { data, error } = await createAdminClient()
-      .from("chat_standing")
-      .select("user_id, integrity_strikes, paused_at, paused_reason, reviewed_at, updated_at")
-      .in(
-        "user_id",
-        roster.map((s) => s.id)
-      )
-      .order("updated_at");
-    if (noTableYet(error)) return [];
-    if (error) throw error;
-    return ((data ?? []) as Row[]).flatMap(markOf);
+    const parts = await Promise.all(
+      chunks(roster.map((s) => s.id)).map(async (some) => {
+        const { data, error } = await createAdminClient()
+          .from("chat_standing")
+          .select("user_id, integrity_strikes, paused_at, paused_reason, reviewed_at, updated_at")
+          .in("user_id", some);
+        if (noTableYet(error)) return [];
+        if (error) throw error;
+        return (data ?? []) as Row[];
+      })
+    );
+    return parts
+      .flat()
+      .sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at))
+      .flatMap(markOf);
   } catch (e) {
     console.error("[tutor portal] the chat warnings and pauses could not be read:", e);
     return [];

@@ -6,6 +6,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readByIds } from "@/lib/db/read-all";
 import { examName, examOrder, isPlacement } from "@/lib/exams/placement";
 import { examsOnPlan } from "@/lib/exams/plan-exams";
 import { formNumbers } from "@/lib/exams/store";
@@ -44,6 +45,11 @@ function rowId(parts: readonly (string | number | null)[]): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+const read = <T>({ data, error }: { data: unknown; error: unknown }): T[] => {
+  if (error) throw error;
+  return (data ?? []) as T[];
+};
+
 /** Who cannot take this exam, and why. Null when it could not be read: nothing is assigned then, rather than
  *  an exam already taken. A class takes its exam together, whatever each one's plan. */
 async function examLeft(
@@ -53,14 +59,17 @@ async function examLeft(
 ): Promise<Left[] | null> {
   const [forms, sat, limits] = await Promise.all([
     formNumbers().then(examOrder),
-    db()
-      .from("exam_sittings")
-      .select("student_id, form")
-      .eq("form", form)
-      .in(
-        "student_id",
-        to.map((p) => p.clerkId)
-      ),
+    readByIds(
+      to.map((p) => p.clerkId),
+      async (some) =>
+        read<{ student_id: string }>(
+          await db()
+            .from("exam_sittings")
+            .select("student_id, form")
+            .eq("form", form)
+            .in("student_id", some)
+        )
+    ).catch(() => null),
     Promise.all(
       to.map((p) =>
         together
@@ -72,8 +81,8 @@ async function examLeft(
       )
     ),
   ]);
-  if (sat.error) return null;
-  const took = new Set(((sat.data ?? []) as { student_id: string }[]).map((x) => x.student_id));
+  if (!sat) return null;
+  const took = new Set(sat.map((x) => x.student_id));
   return to.flatMap(({ clerkId }, i) => {
     const why = cannotAssign({
       form,
@@ -98,21 +107,22 @@ async function alreadyOpen(
 ): Promise<Set<string> | null> {
   const asked = rows.filter((r) => r.exam_form === null);
   if (!asked.length) return new Set();
-  const { data, error } = await db()
-    .from("tutor_homework")
-    .select("id, student_user_id, kind, target_id, exam_form, title, due_on, created_at")
-    .in(
-      "student_user_id",
-      to.map((p) => p.id)
-    )
-    .eq("due_on", asked[0].due_on)
-    .eq("status", "assigned");
-  if (error) return null;
+  const due = await readByIds(
+    to.map((p) => p.id),
+    async (some) =>
+      read<Row & { created_at: string }>(
+        await db()
+          .from("tutor_homework")
+          .select("id, student_user_id, kind, target_id, exam_form, title, due_on, created_at")
+          .in("student_user_id", some)
+          .eq("due_on", asked[0].due_on)
+          .eq("status", "assigned")
+      )
+  ).catch(() => null);
+  if (!due) return null;
   const wanted = new Set(asked.map(same));
   const ours = new Set(rows.map((r) => r.id));
-  const open = ((data ?? []) as (Row & { created_at: string })[]).filter(
-    (h) => wanted.has(same(h)) && !ours.has(h.id)
-  );
+  const open = due.filter((h) => wanted.has(same(h)) && !ours.has(h.id));
   if (!open.length) return new Set();
   // a skill's homework is finished by its set, not by a mark on the row: finished work can be set again
   const clerkOf = new Map(to.map((p) => [p.id, p.clerkId]));
@@ -204,22 +214,33 @@ async function karmanExamLeft(to: readonly GiveTo[]): Promise<Left[] | null> {
 
 /** Takes back the exam chosen before, so a student has one chosen exam at a time. */
 async function takeBackOlder(students: readonly string[], keep: ReadonlySet<string>) {
-  const { data, error } = await db()
-    .from("tutor_homework")
-    .select("id")
-    .in("student_user_id", [...students])
-    .eq("status", "assigned")
-    .not("exam_form", "is", null);
-  if (error) return false;
-  const older = ((data ?? []) as { id: string }[]).map((h) => h.id).filter((id) => !keep.has(id));
-  if (!older.length) return true;
   const now = new Date().toISOString();
-  const { error: kept } = await db()
-    .from("tutor_homework")
-    .update({ status: "cancelled", cancelled_at: now, updated_at: now })
-    .in("id", older)
-    .eq("status", "assigned");
-  return !kept;
+  try {
+    const open = await readByIds(students, async (some) =>
+      read<{ id: string }>(
+        await db()
+          .from("tutor_homework")
+          .select("id")
+          .in("student_user_id", some)
+          .eq("status", "assigned")
+          .not("exam_form", "is", null)
+      )
+    );
+    await readByIds(
+      open.map((h) => h.id).filter((id) => !keep.has(id)),
+      async (some) =>
+        read(
+          await db()
+            .from("tutor_homework")
+            .update({ status: "cancelled", cancelled_at: now, updated_at: now })
+            .in("id", some)
+            .eq("status", "assigned")
+        )
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Null when it was not saved. */

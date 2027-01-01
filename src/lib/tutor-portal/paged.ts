@@ -37,6 +37,32 @@ export async function allPages<T>(
   return out;
 }
 
+/** allPages for the rows of a long list of people (or anything named by id), the parts of `chunks` side by side.
+ *  Each part comes in the page's own order; nobody's rows are split between two. */
+export const pagesOf = async <T>(
+  ids: readonly string[],
+  page: (
+    some: string[],
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: unknown; error: unknown }>,
+  options?: { max?: number; strict?: boolean }
+): Promise<T[]> =>
+  (
+    await Promise.all(
+      chunks([...new Set(ids)]).map((some) =>
+        allPages<T>((from, to) => page(some, from, to), options)
+      )
+    )
+  ).flat();
+
+/** needed, the same way. */
+export const neededOf = async <T>(
+  ids: readonly string[],
+  read: (some: string[]) => PromiseLike<{ data: unknown; error: unknown }>
+): Promise<T[]> =>
+  (await Promise.all(chunks([...new Set(ids)]).map((some) => needed<T>(() => read(some))))).flat();
+
 export async function needed<T>(
   read: () => PromiseLike<{ data: unknown; error: unknown }>
 ): Promise<T[]> {

@@ -15,7 +15,7 @@ import { examsOf, weakestOf } from "./assign-read";
 import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
 import { ASSIGN_MAX, groupOf, weakSpots, type AssignStudent, type AssignView } from "./assign-view";
-import { allPages } from "./paged";
+import { allPages, neededOf } from "./paged";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -54,15 +54,11 @@ export async function assignPeople(
     d.from("cohort_members").select("user_id").eq("cohort_id", by.cohortId).is("left_at", null)
   );
   if (members.length === 0) return [];
-  return rows<AssignPerson>(
-    d
-      .from("users")
-      .select(columns)
-      .in(
-        "id",
-        members.map((m) => m.user_id)
-      )
-  );
+  // all of the class or nobody: a part left out would be left without the homework
+  return neededOf<AssignPerson>(
+    members.map((m) => m.user_id),
+    (some) => d.from("users").select(columns).in("id", some)
+  ).catch(() => []);
 }
 
 export async function loadAssignView(

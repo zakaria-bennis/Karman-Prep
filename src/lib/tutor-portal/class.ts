@@ -12,7 +12,7 @@ import { classFindings, names, type ClassFinding, type SkillFinding } from "./fi
 import { classMembersFindings } from "./findings-server";
 import { finishedAt } from "./homework-done";
 import { glance, people } from "./load";
-import { allPages, needed } from "./paged";
+import { needed, pagesOf } from "./paged";
 import type { RosterStudent } from "./types";
 import { personalZoomLinks } from "./zoom-links";
 
@@ -136,14 +136,17 @@ export async function loadClassView(
     needs.map((n) => ({ first: n.first, teach: n.findings?.teach ?? [] }))
   );
   const [exams, work] = await Promise.all([
-    allPages<{ student_id: string; completed_at: string; result: ExamResult | null }>((from, to) =>
-      d
-        .from("exam_sittings")
-        .select("student_id, completed_at, result")
-        .in("student_id", clerkIds)
-        .not("completed_at", "is", null)
-        .order("completed_at", { ascending: false })
-        .range(from, to)
+    pagesOf<{ student_id: string; completed_at: string; result: ExamResult | null }>(
+      clerkIds,
+      (some, from, to) =>
+        d
+          .from("exam_sittings")
+          .select("student_id, completed_at, result")
+          .in("student_id", some)
+          .not("completed_at", "is", null)
+          .order("completed_at", { ascending: false })
+          .order("id")
+          .range(from, to)
     ),
     classWork(roster, nowMs),
   ]);
@@ -207,7 +210,7 @@ async function classWork(roster: RosterStudent[], nowMs: number): Promise<ClassW
   const d = db();
   const since = new Date(nowMs - WORK_DAYS * 86_400_000).toISOString();
   const [set, runs] = await Promise.all([
-    allPages<{
+    pagesOf<{
       student_user_id: string;
       title: string;
       kind: string;
@@ -215,31 +218,30 @@ async function classWork(roster: RosterStudent[], nowMs: number): Promise<ClassW
       due_on: string | null;
       status: string;
       created_at: string;
-    }>((from, to) =>
-      d
-        .from("tutor_homework")
-        .select("student_user_id, title, kind, target_id, due_on, status, created_at")
-        .in(
-          "student_user_id",
-          roster.map((r) => r.id)
-        )
-        .neq("status", "cancelled")
-        .gte("created_at", since)
-        .order("created_at", { ascending: false })
-        .range(from, to)
-    ),
-    allPages<{ student_id: string; scope: string | null; completed_at: string | null }>(
-      (from, to) =>
+    }>(
+      roster.map((r) => r.id),
+      (some, from, to) =>
+        d
+          .from("tutor_homework")
+          .select("student_user_id, title, kind, target_id, due_on, status, created_at")
+          .in("student_user_id", some)
+          .neq("status", "cancelled")
+          .gte("created_at", since)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to)
+    ).then((all) => all.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))),
+    pagesOf<{ student_id: string; scope: string | null; completed_at: string | null }>(
+      roster.map((r) => r.clerkId),
+      (some, from, to) =>
         d
           .from("quiz_runs")
           .select("student_id, scope, completed_at")
-          .in(
-            "student_id",
-            roster.map((r) => r.clerkId)
-          )
+          .in("student_id", some)
           .like("scope", "set72:%")
           .gte("completed_at", since)
           .order("completed_at")
+          .order("id")
           .range(from, to)
     ),
   ]);
