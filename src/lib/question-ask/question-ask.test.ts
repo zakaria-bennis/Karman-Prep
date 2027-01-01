@@ -312,7 +312,7 @@ describe("what the model is told", () => {
 
   it("gives plain words back, and nothing when the call fails", async () => {
     const said = await answerAsk("b", [], null, async () => ({ reply: "**Yes.**", urgent: false }));
-    expect(said?.reply).toBe("Yes.");
+    expect(said).toMatchObject({ reply: "Yes." });
     const broke = await answerAsk("b", [], null, async () => {
       throw new Error("down");
     });
