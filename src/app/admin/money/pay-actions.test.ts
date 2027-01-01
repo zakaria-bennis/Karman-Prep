@@ -171,6 +171,8 @@ describe("approving", () => {
     expect(has(op, "eq", "tutor_id", T1)).toBe(true);
     expect(has(op, "is", "pay_held_at", null)).toBe(true);
     expect(has(op, "eq", "payout_status", "pending")).toBe(true);
+    // a canceled one has no pay, so it is neither approved nor counted
+    expect(has(op, "neq", "status", "cancelled")).toBe(true);
   });
 });
 

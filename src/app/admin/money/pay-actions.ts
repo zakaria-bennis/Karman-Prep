@@ -75,6 +75,7 @@ const waiting = (q: ReturnType<ReturnType<typeof adb>["from"]>, admin: AdminUser
       pay_approved_by_user_id: admin.userId,
     })
     .eq("payout_status", "pending")
+    .neq("status", "cancelled")
     .is("pay_approved_at", null)
     .is("pay_held_at", null);
 
