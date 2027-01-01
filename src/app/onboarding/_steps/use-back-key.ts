@@ -10,6 +10,9 @@ import { useEffect, useRef } from "react";
 const MARK = "karmanFinder";
 const marked = () => Boolean((window.history.state as Record<string, unknown> | null)?.[MARK]);
 
+/** Closes what stands open over the page. */
+let over: (() => void) | null = null;
+
 export function useBackKey({
   ready,
   depth,
@@ -37,6 +40,11 @@ export function useBackKey({
     const popped = () => {
       // forward onto our entry again: it is held once more, and the page stays as it is
       if (!held.current) return void (held.current = marked());
+      // our entry is put back for the next press
+      if (over) {
+        window.history.pushState({ [MARK]: true }, "");
+        return over();
+      }
       held.current = false;
       if (now.current.depth === 0) window.history.back();
       else now.current.onBack();
@@ -54,13 +62,7 @@ export function useBackCloses(open: boolean, close: () => void) {
   });
   useEffect(() => {
     if (!open) return;
-    // ahead of the flow's own listener (capture), whose entry is put back for the next press
-    const popped = (e: PopStateEvent) => {
-      e.stopImmediatePropagation();
-      window.history.pushState({ [MARK]: true }, "");
-      shut.current();
-    };
-    window.addEventListener("popstate", popped, true);
-    return () => window.removeEventListener("popstate", popped, true);
+    over = () => shut.current();
+    return () => void (over = null);
   }, [open]);
 }

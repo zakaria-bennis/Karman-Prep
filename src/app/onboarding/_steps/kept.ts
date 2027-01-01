@@ -18,6 +18,8 @@ export interface Kept {
   prior: PriorPrepResult | null;
   classes?: Classes;
   told?: StepName[];
+  /** The account that was already made a parent's by these answers. */
+  parentOf?: string | null;
 }
 
 const DEVICE = `${KEEP}:for:`;
@@ -34,6 +36,11 @@ export function keep(account: string | null, answers: Kept): void {
   sessionStorage.setItem(KEEP, text);
   if (account) localStorage.setItem(mine(account), text);
 }
+
+/** What is left of a parent's questions once "I'm the student" has put the account right, here or on another device: it
+ *  would go on about "your student", and make the account a parent's again. */
+export const leftBehind = (k: Kept | null, account: string | null, isParent: boolean) =>
+  !!account && !isParent && k?.role === "parent" && k.parentOf === account;
 
 /** The questions are done: nothing opens them again where they were left. */
 export function forgetOnDevice(): void {

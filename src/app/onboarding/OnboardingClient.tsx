@@ -50,7 +50,7 @@ import {
   type StepName,
 } from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
-import { forgetKept, forgetOnDevice, keep, readKept } from "./_steps/kept";
+import { forgetKept, forgetOnDevice, keep, readKept, leftBehind } from "./_steps/kept";
 import { codeWait } from "@/components/auth/use-account-flow";
 import { takeOver } from "@/lib/onboarding/from-page";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
@@ -135,6 +135,8 @@ export default function OnboardingClient({
   /** The new account turning into a parent's, while it does; and whether it is one. */
   const becoming = useRef<Promise<void> | null>(null);
   const isParent = useRef(parentAccount);
+  /** The same, for what is kept: these answers have made the account a parent's. */
+  const [given, setGiven] = useState(parentAccount);
   // known from the server, or answered before in this browser: the question is skipped
   const [sure, setSure] = useState(who !== null);
   const W = role === "parent" ? FINDER_PARENT : FINDER;
@@ -185,7 +187,8 @@ export default function OnboardingClient({
         sessionStorage.removeItem(READY);
       }
       if (signedIn && who !== "parent" && sessionStorage.getItem(READY)) setMade(true);
-      const k = readKept(me);
+      const kept = readKept(me);
+      const k = leftBehind(kept, me, parentAccount || who === "parent") ? null : kept;
       // Who this is: the account says, when there is one. Before an account exists, what this browser
       // was told. (A signed-in account never takes it from the browser: on a shared family computer
       // that would turn a student's new account into a parent's.)
@@ -197,7 +200,7 @@ export default function OnboardingClient({
           .catch(() => ({ error: RESERVE.errors.server }))
           .then((r) => {
             if ("error" in r) setBad(r.error);
-            else isParent.current = true;
+            else setGiven((isParent.current = true));
           });
       if (before) {
         setRole(before);
@@ -234,7 +237,7 @@ export default function OnboardingClient({
       // a private window may refuse storage: the plan-finder still works, it just starts fresh
     }
     setReady(true);
-  }, [who, signedIn, me]);
+  }, [who, signedIn, me, parentAccount]);
   useEffect(() => {
     if (!ready) return;
     try {
@@ -242,6 +245,7 @@ export default function OnboardingClient({
         ...{ step, role, satDate, score, noScore, goal, hours, study, miss, prior },
         classes,
         told,
+        parentOf: given ? me : null,
       });
     } catch {
       // see above
@@ -271,6 +275,7 @@ export default function OnboardingClient({
     prior,
     told,
     classes,
+    given,
   ]);
 
   // each step is measured (never what was answered)
@@ -377,7 +382,7 @@ export default function OnboardingClient({
         });
         return;
       }
-      isParent.current = who === "parent";
+      setGiven((isParent.current = who === "parent"));
       move(to);
     });
   /** A tapped choice: it shows as picked for a moment, then the flow moves on. */

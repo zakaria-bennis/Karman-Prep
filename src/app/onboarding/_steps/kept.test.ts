@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it } from "vitest";
-import { forgetKept, forgetOnDevice, keep, readKept, type Kept } from "./kept";
+import { forgetKept, forgetOnDevice, keep, leftBehind, readKept, type Kept } from "./kept";
 
 const answers = { step: 3, role: "student", score: "1210" } as Kept;
 /** A closed tab: what it kept is gone, the device's own is not. */
@@ -30,4 +30,14 @@ it("finished, nothing is left", () => {
   expect(readKept("user_1")).toEqual(answers); // this tab, until its next page has opened
   forgetKept();
   expect(readKept("user_1")).toBeNull();
+});
+
+it("a parent's questions are left behind once the account is a student's again", () => {
+  const k = { ...answers, role: "parent", parentOf: "user_1" } as Kept;
+  expect(leftBehind(k, "user_1", false)).toBe(true);
+  // still a parent's; another account; "I'm a parent" said before there was an account; a student's own
+  expect(leftBehind(k, "user_1", true)).toBe(false);
+  expect(leftBehind(k, "user_2", false)).toBe(false);
+  expect(leftBehind({ ...k, parentOf: null }, "user_1", false)).toBe(false);
+  expect(leftBehind({ ...k, role: "student" }, "user_1", false)).toBe(false);
 });

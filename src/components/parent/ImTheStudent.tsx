@@ -2,6 +2,7 @@
 
 /* For a student who tapped "I'm a parent" by mistake: their new account becomes a student's (back-to-student.ts). */
 import { useState, useTransition } from "react";
+import { forgetKept } from "@/app/onboarding/_steps/kept";
 import { startStudentAccountAction } from "@/app/onboarding/parent-action";
 
 export function ImTheStudent({ next, className }: { next: string; className: string }) {
@@ -20,6 +21,11 @@ export function ImTheStudent({ next, className }: { next: string; className: str
               error: "That didn't go through. Try again in a minute.",
             }));
             if ("error" in r) return setProblem(r.error);
+            try {
+              forgetKept();
+            } catch {
+              // storage refused: nothing was kept
+            }
             window.location.assign(next);
           })
         }

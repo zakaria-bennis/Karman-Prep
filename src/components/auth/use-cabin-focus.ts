@@ -40,7 +40,7 @@ export function useCabinFocus(form: RefObject<HTMLElement | null>): string {
     /** What stood there as it was sent again: Clerk says the same words a second time to nobody. */
     let before = "";
     let busy = false;
-    const wrong = () => root.querySelector(WRONG)?.textContent?.trim() ?? "";
+    const wrong = () => [...root.querySelectorAll(WRONG)].find(shown)?.textContent?.trim() ?? "";
     const ask = () => {
       before = wrong();
       busy = false;
