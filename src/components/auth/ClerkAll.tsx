@@ -48,6 +48,7 @@ export default function ClerkAll({ children, look }: { children?: ReactNode; loo
         unstable__errors: {
           form_param_format_invalid__email_address:
             "Enter an email address, like name@example.com.",
+          form_identifier_exists__email_address: "This email has an account. Sign in instead.",
         },
         signIn: {
           start: {

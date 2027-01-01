@@ -4,6 +4,7 @@
 // be very simple, just starting your placement exam"). It comes in where the account step was, in the same
 // frame, with no page loaded in between; while it is read, the account is finished and the level check is
 // made ready (components/level-check/ahead.ts), so its button opens the first question.
+import { useRef } from "react";
 import { useLevelCheckAhead } from "@/components/level-check/ahead";
 import { useWho } from "@/lib/auth/who";
 import { okScore } from "@/lib/marketing/lead-rules";
@@ -15,7 +16,7 @@ import { FINDER, GO_NEXT, KEEP, NOT_SURE, READY } from "./shared";
 const W = FINDER.ready;
 
 /** The new account becomes a student's, and keeps the SAT date and the goal given before it existed. */
-async function finishAccount(account: string | undefined) {
+async function finishAccount(account: () => string | undefined) {
   let kept: Kept | null = null;
   try {
     // saved already, before the page was loaded again
@@ -39,7 +40,8 @@ async function finishAccount(account: string | undefined) {
     sessionStorage.setItem(READY, "1");
     sessionStorage.removeItem(GO_NEXT);
     // left before the first question, the answers open again for this account, in any tab; the press lets them go
-    if (account) keep(account, kept);
+    const id = account();
+    if (id) keep(id, kept);
     sessionStorage.removeItem(KEEP);
   } catch {
     // nothing kept, nothing to clear
@@ -48,7 +50,10 @@ async function finishAccount(account: string | undefined) {
 
 export function ReadyStep() {
   const { user } = useWho();
-  const { go, busy } = useLevelCheckAhead(true, () => finishAccount(user?.id));
+  // right after Google or Microsoft the account is known to the page only a moment later
+  const id = useRef(user?.id);
+  id.current = user?.id;
+  const { go, busy } = useLevelCheckAhead(true, () => finishAccount(() => id.current));
   return (
     <>
       <Guide say={W.say} />

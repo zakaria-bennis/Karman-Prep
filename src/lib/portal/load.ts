@@ -616,7 +616,7 @@ export async function loadPortalData(
   const bookedUnread =
     (ctx.placedInClass || (plan !== "practice" && ctx.showCalendar)) &&
     (!calendar || calendar.unread.booked);
-  const begun = begunOf(await early.open, ownDay.day);
+  const begun = begunOf(await early.open, ownDay.day, !exams.length);
   // the class's homework took over from the plan: what they did on it stays
   const ownPieces =
     plan === "cohort" && !ctx.ownPlan ? ownDone(account, runs, begun, nowMs, zone) : [];

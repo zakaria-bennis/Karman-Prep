@@ -226,7 +226,8 @@ export type InviteView =
       state: "open";
       parent: { id: string; firstName: string; name: string; email: string | null };
     }
-  | { state: "used" | "expired" | "missing" };
+  // `parentId`: whose it was, to tell a student who is connected to them already from one who is not
+  | { state: "used" | "expired" | "missing"; parentId?: string };
 
 async function findByToken(token: string, db: Db): Promise<InviteRow | null> {
   if (!INVITE_TOKEN_PATTERN.test(token)) return null;
@@ -248,7 +249,8 @@ export async function viewStudentInvite(
   const invite = await findByToken(token, db);
   if (!invite) return { state: "missing" };
   const status = inviteStatus(invite, now);
-  if (status === "expired" || status === "cancelled") return { state: "expired" };
+  if (status === "expired" || status === "cancelled")
+    return { state: "expired", parentId: invite.parentUserId };
   if (status !== "waiting") return { state: "used" };
   const { data: p, error } = await db
     .from("users")

@@ -73,6 +73,8 @@ const PATIENCE_MS = 20_000;
 const LOOK_MS = 500;
 /** How long Google's or Microsoft's page may take to open. */
 const LEAVE_MS = 15_000;
+/** How long a fresh attempt may take to be handed out, after one was let go. */
+const FRESH_MS = 2_000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Clerk's own code for what went wrong. An answer from its server carries the code in a list
@@ -142,6 +144,8 @@ export function useAccountFlow({
 }): AccountFlow {
   const clerk = useClerk();
   const { signIn } = useSignIn();
+  const latest = useRef(signIn);
+  latest.current = signIn;
   const { signUp } = useSignUp();
   const [stage, setStage] = useState<AccountStage>("start");
   const [returning, setReturning] = useState(false);
@@ -254,8 +258,11 @@ export function useAccountFlow({
         // the last way in, canceled at Google or Microsoft, is still held: Clerk would carry on with that one, which
         // opens nothing and says nothing
         await signIn.reset();
+        // letting it go makes a new one, which this hook is handed a moment later: the one above is the old one still
+        for (let waited = 0; latest.current.id && waited < FRESH_MS; waited += 20)
+          await new Promise((r) => setTimeout(r, 20));
         // one call for both: with no account yet, the return page turns the sign-in into a sign-up
-        const { error } = await signIn.sso({
+        const { error } = await latest.current.sso({
           strategy: `oauth_${provider}`,
           redirectUrl: after,
           redirectCallbackUrl: callback,

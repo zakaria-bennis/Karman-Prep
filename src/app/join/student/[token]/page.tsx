@@ -21,7 +21,7 @@ import {
   STUDENT_INVITE_NEXT,
   studentInvitePath,
 } from "@/lib/parent/student-invite-model";
-import { viewStudentInvite } from "@/lib/parent/student-invites";
+import { viewStudentInvite, type InviteView } from "@/lib/parent/student-invites";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { acceptStudentInviteAction, declineStudentInviteAction } from "./actions";
@@ -37,7 +37,7 @@ export const dynamic = "force-dynamic";
 const ERRORS: Record<string, string> = {
   closed: "This link was already used. Each link works once.",
   expired: "This link has expired. Ask your parent to send a new one.",
-  full: `Your account already has ${STUDENT_INVITE_LIMITS.maxParents} parents connected. Disconnect one in Settings first.`,
+  full: `Your account already has ${STUDENT_INVITE_LIMITS.maxParents} parents connected. Disconnect one in your account first, under Parent, tutor and class.`,
   missing: "This link doesn't work. Ask your parent to send a new one.",
   account: "Your account isn't ready yet. Wait a moment and try again.",
 };
@@ -68,7 +68,7 @@ export default async function JoinStudentPage({
       .select("id, role, first_name, email")
       .eq("clerk_id", clerkId)
       .maybeSingle(),
-    valid ? viewStudentInvite(token, supabase) : Promise.resolve({ state: "missing" as const }),
+    valid ? viewStudentInvite(token, supabase) : Promise.resolve<InviteView>({ state: "missing" }),
   ]);
   const own = invite.state === "open" && invite.parent.id === me?.id;
   const student = me?.role === "student";
@@ -117,8 +117,8 @@ export default async function JoinStudentPage({
       <JoinFrame title={`You and ${invite.parent.firstName} are already connected`}>
         {problem}
         <p className={frame.meta}>
-          {invite.parent.name} can already see your progress. You can disconnect any time in
-          Settings.
+          {invite.parent.name} can already see your progress. You can disconnect any time in your
+          account, under Parent, tutor and class.
         </p>
         <div className={frame.actions}>
           {/* spends the link, and changes nothing else */}
@@ -142,7 +142,7 @@ export default async function JoinStudentPage({
         </p>
         <p className={frame.meta}>
           They will see your practice, scores, sessions and plan. They won&rsquo;t see your answers.
-          You can disconnect any time in Settings.
+          You can disconnect any time in your account, under Parent, tutor and class.
         </p>
         <div className={frame.actions}>
           <form action={acceptStudentInviteAction}>
@@ -163,10 +163,14 @@ export default async function JoinStudentPage({
         )}
       </JoinFrame>
     );
+  // a second link for the same child closes as they connect by the first: nothing is left to ask for
+  const used =
+    invite.state === "used" ||
+    Boolean(invite.parentId && me && (await isLinkedFamily(invite.parentId, me.id)));
   return (
     <JoinFrame
       title={
-        invite.state === "used"
+        used
           ? "This link was already used"
           : invite.state === "expired"
             ? "This link has expired"
@@ -174,7 +178,7 @@ export default async function JoinStudentPage({
       }
     >
       <p className={frame.meta}>
-        {invite.state === "used"
+        {used
           ? "Each link works once. If you already connected, you’re all set."
           : "Ask your parent to send a new one."}
       </p>

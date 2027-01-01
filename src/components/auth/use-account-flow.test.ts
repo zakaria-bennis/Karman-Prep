@@ -27,9 +27,10 @@ const signIn = {
   finalize: vi.fn(),
   emailCode: { sendCode: vi.fn(), verifyCode: vi.fn() },
 };
+const now: { signIn: object } = { signIn };
 vi.mock("@clerk/nextjs", () => ({
   useClerk: () => clerk,
-  useSignIn: () => ({ signIn }),
+  useSignIn: () => ({ signIn: now.signIn }),
   useSignUp: () => ({ signUp }),
 }));
 
@@ -219,6 +220,22 @@ describe("Google and Microsoft", () => {
     expect(signIn.reset.mock.invocationCallOrder[0]).toBeLessThan(
       signIn.sso.mock.invocationCallOrder[0]
     );
+  });
+
+  it("go out with the fresh one Clerk hands over, never with the one let go", async () => {
+    const old = { ...signIn, id: "sia_old", sso: vi.fn() };
+    now.signIn = old;
+    signIn.reset.mockImplementationOnce(async () => {
+      setTimeout(() => (now.signIn = signIn), 60);
+      return ok;
+    });
+    const { result, rerender } = flow();
+    const pressed = result.current.withProvider("google");
+    await vi.waitFor(() => expect(now.signIn).toBe(signIn));
+    rerender();
+    await act(() => pressed);
+    expect(old.sso).not.toHaveBeenCalled();
+    expect(signIn.sso).toHaveBeenCalledTimes(1);
   });
 
   it("give the form back when the browser never left", async () => {
