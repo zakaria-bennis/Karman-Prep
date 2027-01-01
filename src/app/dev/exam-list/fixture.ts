@@ -1,7 +1,7 @@
 // A made-up student's exams for /dev/exam-list. Every score and date is invented.
 import { PLACEMENT_FORM, examLevel, formOfShown, shownNumber } from "@/lib/exams/placement";
 import type { ExamsPage } from "@/lib/exams/left-to-fix";
-import type { ExamListItem } from "@/lib/exams/service";
+import type { ExamListItem } from "@/lib/exams/list-types";
 import { EXAMS_PER_WEEK, dayKey, holdWords, type StartHold } from "@/lib/exams/start-rule";
 
 export const EXAM_LIST_STATES = [
