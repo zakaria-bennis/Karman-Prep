@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 // Which chat is open beside the list. The class chat must never stand where a private one was: an answer meant for
 // one person would go to everybody.
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Chat from "./Chat";
 import { connectLive } from "./chatLive";
 import { chat, store, type Thread } from "./chatStore";
 
 vi.mock("@/lib/portal/sittings-actions", () => ({}));
-vi.mock("./play/useClerkWho", () => ({ useClerkWho: () => ({ ready: true, who: "user_dana" }) }));
+const signed = vi.hoisted(() => ({ who: "user_dana" as string | undefined }));
+vi.mock("./play/useClerkWho", () => ({
+  useClerkWho: () => ({ ready: true, who: signed.who }),
+}));
 vi.mock("./portalData", () => ({ usePortalData: () => ({}) }));
 vi.mock("./chatLive", () => ({ connectLive: vi.fn(async () => () => {}) }));
 
@@ -160,4 +163,22 @@ it("the chat asked for is there at once when it is known, and says it is on its 
   expect(shown()).toEqual([]);
   expect(screen.getByRole("status")).toHaveTextContent("Loading");
   vi.mocked(connectLive).mockImplementation(async () => () => {});
+});
+
+it("stays with the person, when a class's tutor takes the place their Private one had", async () => {
+  const tutor = (id: string, name: string): Thread => ({
+    ...dm(`user_${name}`, name),
+    id,
+    kind: "tutor",
+  });
+  await open();
+  await arrive([tutor("tutor", "Sam")]);
+  await press(/Sam/);
+  const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
+  fireEvent.change(box(), { target: { value: "Dear Sam" } });
+  await arrive([room, tutor("tutor", "Dana"), tutor("private-tutor", "Sam")]);
+  expect(shown()).toEqual(["Sam"]);
+  expect(box()).toHaveValue("Dear Sam");
+  await press(/Dana/);
+  expect(box()).toHaveValue("");
 });

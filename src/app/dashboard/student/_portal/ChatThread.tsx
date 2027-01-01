@@ -20,6 +20,7 @@ import {
 } from "./chatStore";
 import styles from "./chat.module.css";
 import { FullWords } from "./ChatFull";
+import { openKey } from "./chatOpen";
 import { unsent } from "./chatUnsent";
 import { useChatKeys } from "./useChatKeys";
 import { useChatScroll } from "./useChatScroll";
@@ -178,9 +179,10 @@ export default function ChatThread({
   const last = thread.msgs.at(-1);
   const [picked, setPicked] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [draft, write] = useState(() => drafts.get(thread.id) ?? "");
+  const key = openKey(thread);
+  const [draft, write] = useState(() => drafts.get(key) ?? "");
   const setDraft = (words: string) => {
-    drafts.set(thread.id, words);
+    drafts.set(key, words);
     write(words);
     unsent.keep();
   };
@@ -189,9 +191,9 @@ export default function ChatThread({
   useEffect(() => {
     if (!open) return;
     unsent.back(thread);
-    if (!draft) write(drafts.get(thread.id) ?? "");
+    if (!draft) write(drafts.get(key) ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, thread.id]);
+  }, [open, key]);
   // the box grows with its words (to five lines: chat.module.css), here where the browser can't do it itself
   const field = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {

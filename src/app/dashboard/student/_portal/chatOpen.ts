@@ -5,9 +5,10 @@ import type { Thread } from "./chatStore";
 
 const KEY = "kp:chat-open";
 
-/** A chat's own name, the same after a reload: by its class, or by the person. */
+/** A chat's own name: by its class, or by the person. Its id is only its place ("tutor"), where another person can
+ *  come to stand, so what is kept of a chat is kept under this. */
 export const openKey = (t: Thread) =>
-  t.channelId ? `${t.kind}:${t.channelId}` : (t.peerId ?? t.id);
+  t.channelId ? `${t.kind}:${t.channelId}` : (t.peerId ?? t.with ?? t.id);
 
 /** null when none has been open; "" when the browser doesn't say. */
 export function lastOpen(): string | null {

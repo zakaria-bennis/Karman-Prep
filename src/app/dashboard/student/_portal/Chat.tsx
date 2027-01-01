@@ -217,13 +217,18 @@ export default function Chat({
   }, [known, who, attempt]);
   // what didn't send is kept through a reload, for this account only (the server's word of who it is comes first:
   // it is there without the sign-in script)
-  const account = portal?.email ?? who;
+  const account = portal?.viewer ?? who;
   useEffect(() => {
     if (!known) return;
     unsent.account(account);
     unsent.keep();
   }, [known, account, all]);
+  /** The chat that is open, by openKey: its place in the list may become another person's. */
   const [openId, setOpenId] = useState<string | null>(null);
+  const openPerson = (id: string) => {
+    chat.open(id);
+    setOpenId(id);
+  };
   const [starting, setStarting] = useState(false);
   // asked to open one person's chat: once the live chats are in, so an existing chat is found
   // rather than a second begun
@@ -234,17 +239,17 @@ export default function Chat({
     if (!wanted || !tried) return;
     // a chat begun here takes the roster's name, not the raw id, when Chat has not met the person
     if (wantedName && !personOf(wanted)) meet(wanted, wantedName);
-    setOpenId(chat.open(wanted));
+    openPerson(wanted);
   }, [wanted, wantedName, tried]);
   // with room the chat that was open last is open again, after a reload or another page
   const [last] = useState(lastOpen);
   const back = rail && !alone && !openId && !wanted && !beside ? last : null;
-  const again = back ? threads.find((t) => openKey(t) === back)?.id : undefined;
+  const again = back && threads.some((t) => openKey(t) === back) ? back : undefined;
   // one begun and not yet written in is not in the list
   const fresh = back && !again && tried && peers.includes(back) ? back : null;
   useEffect(() => {
     if (again) setOpenId(again);
-    else if (fresh) setOpenId(chat.open(fresh));
+    else if (fresh) openPerson(fresh);
   }, [again, fresh]);
   // where none has been open, the class chat to begin with
   // (a tutor of several classes has several, and one with only Private students none: then the first chat)
@@ -253,10 +258,10 @@ export default function Chat({
   if (!chosen && (wanted || beside || !begins)) setChosen(true);
   const first = threads.find((t) => t.kind === "class") ?? threads[0];
   // (one that is no longer there counts as none: a page drawn before the real chats came had opened a sample one)
-  const there = threads.find((t) => t.id === openId);
+  const there = threads.find((t) => openKey(t) === openId);
   const begin = rail && !alone && !there && !chosen ? first : undefined;
   // kept: another chat that comes to the top of the list does not take its place
-  const beginId = begin?.id;
+  const beginId = begin && openKey(begin);
   useEffect(() => {
     if (beginId) setOpenId(beginId);
   }, [beginId]);
@@ -386,7 +391,7 @@ export default function Chat({
                 open={rail && shown?.id === t.id}
                 presence={presence}
                 onOpen={() => {
-                  setOpenId(t.id);
+                  setOpenId(openKey(t));
                   setChosen(true);
                   onChoose?.();
                   setPresses((n) => n + 1);
@@ -421,7 +426,7 @@ export default function Chat({
                         type="button"
                         className={styles.item}
                         onClick={() => {
-                          setOpenId(chat.open(id));
+                          openPerson(id);
                           setChosen(true);
                           onChoose?.();
                           setPresses((n) => n + 1);
@@ -474,7 +479,7 @@ export default function Chat({
       {shown && (
         <div ref={pane} className={`${lib.glass} ${styles.pane}`}>
           <ChatThread
-            key={shown.id}
+            key={openKey(shown)}
             thread={shown}
             presence={presence}
             paused={paused}

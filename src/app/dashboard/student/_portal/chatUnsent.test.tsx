@@ -28,15 +28,15 @@ const thread = (msgs: Msg[]): Thread => ({
   msgs,
 });
 /** The page as it is when it has just been loaded. */
-const load = async (who: string | null, msgs: Msg[]) => {
+const load = async (who: string | null, msgs: Msg[], more: Partial<Thread> = {}) => {
   cleanup();
   vi.resetModules();
-  const { store, drafts, useChat } = await import("./chatStore");
+  const { chat, store, drafts, useChat } = await import("./chatStore");
   const { unsent } = await import("./chatUnsent");
   const { outgoing } = await import("./chatOutgoing");
   const { default: ChatThread } = await import("./ChatThread");
   const again = vi.fn();
-  store.set({ live: true, threads: [thread(msgs)] });
+  store.set({ live: true, threads: [{ ...thread(msgs), ...more }] });
   store.remote({ again, open: vi.fn(), typing: vi.fn(), read: vi.fn() } as never);
   unsent.account(who);
   const Page = () => {
@@ -54,7 +54,7 @@ const load = async (who: string | null, msgs: Msg[]) => {
   };
   await act(async () => void render(<Page />));
   const box = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
-  return { box, unsent, store, drafts, outgoing, again };
+  return { box, unsent, chat, store, drafts, outgoing, again };
 };
 const texts = (store: { get: () => { threads: Thread[] } }) =>
   store.get().threads[0]!.msgs.map((m) => m.text);
@@ -74,7 +74,7 @@ describe("messages that didn't send", () => {
 
   it("go out as the same message, so one that had arrived is never there twice", async () => {
     const first = await load("a@x.co", [lost("See you at 5")]);
-    const key = JSON.parse(sessionStorage.getItem("kp-chat-unsent")!).chats["dm-a"][0].key;
+    const key = JSON.parse(sessionStorage.getItem("kp-chat-unsent")!).chats.a[0].key;
     expect(key).toBeTruthy();
     expect(first.outgoing.size).toBe(0);
     const { outgoing, again, store } = await load("a@x.co", []);
@@ -115,6 +115,49 @@ describe("messages that didn't send", () => {
     const there = lost("Got it", { id: "s1", state: "sent", again: undefined, note: undefined });
     expect(texts((await load("a@x.co", [there])).store)).toEqual(["Got it"]);
     expect(sessionStorage.length).toBe(0);
+  });
+});
+
+describe("a chat whose place another person has taken", () => {
+  const sam = { id: "tutor", kind: "tutor", name: "Sam", with: "sam", peerId: "sam" } as const;
+  const dana = { ...sam, name: "Dana", with: "dana", peerId: "dana" };
+
+  it("gives the new one nothing that was meant for the one before", async () => {
+    const { box } = await load("a@x.co", [lost("Only for Sam")], sam);
+    fireEvent.change(box, { target: { value: "Dear Sam" } });
+    const now = await load("a@x.co", [], dana);
+    expect(texts(now.store)).toEqual([]);
+    expect(now.box.value).toBe("");
+    // and the one it was meant for has it, in the place they have now
+    const moved = await load("a@x.co", [], { ...sam, id: "private-tutor" });
+    expect(texts(moved.store)).toEqual(["Only for Sam"]);
+    expect(moved.box.value).toBe("Dear Sam");
+  });
+
+  it("nor another class what was meant for the one before", async () => {
+    const room = { id: "class", kind: "class", peerId: undefined } as const;
+    await load("a@x.co", [lost("Old class")], { ...room, channelId: "c1" });
+    const now = await load("a@x.co", [], { ...room, channelId: "c2" });
+    expect(texts(now.store)).toEqual([]);
+  });
+
+  it("also while the page stays open", async () => {
+    const mine = lost("Only for Sam");
+    const { store, unsent } = await load("a@x.co", [mine], sam);
+    unsent.keep();
+    await act(async () => {
+      store.set({
+        threads: [
+          // the live chat may have carried it along
+          { ...thread([mine]), ...dana },
+          { ...thread([]), ...sam, id: "private-tutor" },
+        ],
+      });
+      unsent.keep();
+    });
+    const [first, own] = store.get().threads;
+    expect(first!.msgs).toEqual([]);
+    expect(own!.msgs.map((m) => m.text)).toEqual(["Only for Sam"]);
   });
 });
 

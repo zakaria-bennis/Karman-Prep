@@ -260,7 +260,7 @@ export const store = {
     if (remote === mine) remote = null;
   },
 };
-/** What is being written in each chat and not sent yet, so a look at another chat, or another tab, loses nothing. */
+/** What is being written in each chat (by openKey, chatOpen.ts) and not sent yet, so a look at another chat, or another tab, loses nothing. */
 export const drafts = new Map<string, string>();
 export const newId = () => `m${n++}`;
 /** The three faces on the class chat: real classmates when the chat is live. */

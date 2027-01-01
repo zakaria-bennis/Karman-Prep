@@ -18,7 +18,7 @@ type Sent = {
 };
 const sent = new Map<string, Sent>();
 /** An id the server gave; one made here is short. */
-const SERVERS = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+export const SERVERS = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 /** The server's messages taken for the copy of one sent here, by the server's id. */
 const taken = new Map<string, { by: string; stopped: boolean }>();
 
