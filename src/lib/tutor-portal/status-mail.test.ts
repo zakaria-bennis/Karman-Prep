@@ -83,7 +83,10 @@ it("is refused for a parent who has it, for a stranger, and for one no longer co
 });
 
 it("waits again when it fails again", async () => {
-  send.mockResolvedValueOnce({ data: null, error: { message: "rate limited" } });
+  send.mockResolvedValueOnce({
+    data: null,
+    error: { name: "rate_limit_exceeded", message: "rate limited" },
+  });
   expect((await again()).ok).toBe(false);
   expect(tables.status_email_log[0]).toMatchObject({
     status: "missed",

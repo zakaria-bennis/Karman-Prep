@@ -36,6 +36,12 @@ const WHERE: Record<Channel, string> = {
 };
 const SECTION = new Map(SKILLS72.map((k) => [k.name, k.section as string]));
 const ID_OF = new Map(SKILLS72.map((k) => [k.name, k.id]));
+/** The answer never came back: the status may have gone. */
+const UNSURE =
+  "We couldn't tell if it was sent. Check the connection and press Send again: the parents get it only once.";
+const UNSURE_ONE =
+  "We couldn't tell if that email went. Check the connection and press it again: they get it only once.";
+const EARLIER = "Your earlier press had gone out. These are the words the parents have.";
 /** Skills offered as homework before "Show more", and the most set at once. */
 const SHOW = 3;
 const MOST = 3;
@@ -251,11 +257,16 @@ export default function StatusPage({
       ...(skillIds.length > 0 && { homework: { skillIds, dueOn } }),
     }).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
+    if (!r?.ok) return problem(r?.error ?? UNSURE);
     const due = `Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`;
     if (r.value.homework) setSet(setWords(draft.first, skillIds, r.value.homework, due));
-    gone.current = true;
     setSent(r.value.sent);
+    // the words the parents have are read back
+    if (r.value.earlier) {
+      setSaid({ tone: "done", text: EARLIER });
+      await load();
+    }
+    gone.current = true;
     setMissed(r.value.missed);
     setTold(true);
     markDone({ id: `status ${bookingId}`, kind: "status" });
@@ -267,7 +278,7 @@ export default function StatusPage({
     setSaid(null);
     const r = await actionSendMissed({ bookingId, email }).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
+    if (!r?.ok) return problem(r?.error ?? UNSURE_ONE);
     setMissed((was) => was.filter((e) => e !== email));
     setSaid({ tone: "done", text: `Sent to ${email}.` });
   };

@@ -63,9 +63,15 @@ const sendSchema = z.object({
   homework: withHomework,
 });
 
-export async function actionSendStatus(
-  input: z.infer<typeof sendSchema>
-): Promise<Done<{ sent: Channel[]; missed: string[]; homework: HomeworkDone | null }>> {
+export async function actionSendStatus(input: z.infer<typeof sendSchema>): Promise<
+  Done<{
+    sent: Channel[];
+    missed: string[];
+    homework: HomeworkDone | null;
+    /** An earlier press had gone: the parents have its words, not these. */
+    earlier?: true;
+  }>
+> {
   const parsed = sendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Write the status before sending." };
   const caller = await tutorWriter();
@@ -83,7 +89,12 @@ export async function actionSendStatus(
   const via = parsed.data.via.map((way) => (way === "linked" && !teaches ? "email" : way));
   const work = parsed.data.homework;
   const clerkId = (work && (await clerkIdOf(booking.studentId))) ?? "";
-  const homework = homeworkWith(caller.userId, { id: booking.studentId, clerkId }, work);
+  const homework = homeworkWith(
+    caller.userId,
+    { id: booking.studentId, clerkId },
+    work,
+    parsed.data.bookingId
+  );
   const res = await sendStatus(
     caller,
     parsed.data.bookingId,
@@ -93,7 +104,9 @@ export async function actionSendStatus(
     homework
   );
   const missed = (teaches && res.ok && res.missed) || [];
-  return res.ok ? { ok: true, value: { sent: res.sent, missed, homework: homework.done() } } : res;
+  if (!res.ok) return res;
+  const { sent, earlier } = res;
+  return { ok: true, value: { sent, missed, homework: homework.done(), earlier } };
 }
 
 const againSchema = z.object({ bookingId, email: z.string().email().max(254) });

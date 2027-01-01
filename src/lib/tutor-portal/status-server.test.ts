@@ -289,7 +289,10 @@ describe("sendStatus", () => {
   });
 
   it("sends nothing and hands the claim back when the email fails", async () => {
-    mail.send.mockResolvedValue({ data: null, error: { message: "rate limited" } });
+    mail.send.mockResolvedValue({
+      data: null,
+      error: { name: "rate_limit_exceeded", message: "rate limited" },
+    });
     const r = await sendStatus(caller, "b1", booking, status, ["portal", "chat", "email"]);
     expect(r).toEqual({
       ok: false,
@@ -307,7 +310,10 @@ describe("sendStatus", () => {
       parent: { ...parent, id: `p${i + 1}`, email },
     }));
     mail.send.mockResolvedValueOnce({ data: { id: "msg-1" }, error: null });
-    mail.send.mockResolvedValueOnce({ data: null, error: { message: "rate limited" } });
+    mail.send.mockResolvedValueOnce({
+      data: null,
+      error: { name: "rate_limit_exceeded", message: "rate limited" },
+    });
     expect(await sendStatus(caller, "b1", booking, status, ["portal", "email"])).toEqual({
       ok: true,
       sent: ["portal", "email"],
@@ -342,10 +348,11 @@ describe("sendStatus", () => {
     db.parents = db.parents.slice(0, 1);
   });
 
-  it("treats a thrown email error the same way", async () => {
+  it("says it can't tell when the answer is lost twice, and hands the claim back", async () => {
     mail.send.mockRejectedValue(new Error("network down"));
     const r = await sendStatus(caller, "b1", booking, status, ["portal", "email"]);
-    expect(r.ok).toBe(false);
+    expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/couldn't tell/) });
+    expect(mail.send).toHaveBeenCalledTimes(2);
     expect(tables()).not.toContain("parent_session_notes");
     expect(db.updates.at(-1)).toEqual({ table: "bookings", row: { recap_email_sent: false } });
   });

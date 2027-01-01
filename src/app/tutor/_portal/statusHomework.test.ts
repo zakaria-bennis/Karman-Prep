@@ -41,11 +41,12 @@ const MIN = 60_000;
 const at = (min: number) => new Date(Date.now() + min * MIN).toISOString();
 const SKILLS = [SKILLS72[0].id, SKILLS72[1].id];
 const DUE = at(3 * 1440).slice(0, 10);
-const press = () =>
+const WORDS = "Session Duration\n\n7-8 PM (1 hour)\n\nSession Summary\n\nAna worked on circles.";
+const press = (text = WORDS, skillIds = SKILLS) =>
   actionSendStatus({
     ...{ bookingId: ID, subject: "Ana Status (1/5)", via: ["portal", "email"] },
-    text: "Session Duration\n\n7-8 PM (1 hour)\n\nSession Summary\n\nAna worked on circles.",
-    homework: { skillIds: SKILLS, dueOn: DUE },
+    text,
+    homework: { skillIds, dueOn: DUE },
   });
 const homework = () => h.db.tables.tutor_homework;
 const told = () => h.db.tables.parent_session_notes;
@@ -120,7 +121,7 @@ it("sets none when it was canceled at the very moment of sending", async () => {
 });
 
 it("takes it back when the parents' email did not go, and sets it once when the next press does", async () => {
-  h.mail.mockResolvedValue({ data: null, error: { name: "", message: "down" } });
+  h.mail.mockResolvedValue({ data: null, error: { name: "rate_limit_exceeded", message: "" } });
   expect((await press()).ok).toBe(false);
   expect(homework()).toEqual([]);
   expect(told()).toEqual([]);
@@ -135,7 +136,7 @@ it("leaves homework they had before when it takes its own back", async () => {
     ...{ exam_form: null, title: "x", due_on: DUE, status: "assigned", created_at: at(-999) },
   };
   homework().push(had);
-  h.mail.mockResolvedValue({ data: null, error: { name: "", message: "down" } });
+  h.mail.mockResolvedValue({ data: null, error: { name: "rate_limit_exceeded", message: "" } });
   await press();
   expect(homework().map((r) => r.id)).toEqual(["old"]);
 });
@@ -156,4 +157,85 @@ it("is sent and set once from two presses", async () => {
   expect(both.filter((r) => r.ok)).toHaveLength(1);
   expect(homework()).toHaveLength(2);
   expect(told()).toHaveLength(1);
+});
+
+/** A provider that takes each name once. `lose`: answers that never come back; `down`: and nothing reached it. */
+const provider = ({ lose = 0, down = 0 }) => {
+  const names = new Map<string, string>();
+  const no = (name: string) => ({ data: null, error: { name, message: "" } });
+  const at = { lose, down, refuse: false, names };
+  h.mail.mockImplementation(
+    async ({ text }: { text: string }, { idempotencyKey: key }: { idempotencyKey: string }) => {
+      if (at.refuse) return no("rate_limit_exceeded");
+      if (at.down-- > 0) throw new Error("socket hang up");
+      const had = names.get(key);
+      if (had !== undefined && had !== text) return no("invalid_idempotent_request");
+      names.set(key, text);
+      if (at.lose-- > 0) throw new Error("socket hang up");
+      return { data: { id: "m1" }, error: null };
+    }
+  );
+  return at;
+};
+const OTHER = `${WORDS} She did well.`;
+const pay = () => h.db.tables.sessions[0].payout_status;
+const marked = () => h.db.tables.bookings[0].recap_email_sent;
+
+it("asks once more when the answer was lost, and is sent and paid once", async () => {
+  const { names } = provider({ lose: 1 });
+  expect((await press()).ok).toBe(true);
+  expect([names.size, homework().length, pay(), marked()]).toEqual([1, 2, "pending", true]);
+});
+
+it("keeps its homework when it may have gone, and other words bring no second email", async () => {
+  const { names } = provider({ lose: 2 });
+  const first = await press();
+  const then = [homework().length, told().length, pay(), marked()];
+  // the next press learns that it had gone: it counts as sent, in the words the parents have
+  const next = await press(OTHER, [SKILLS72[2].id]);
+  expect([...names.values()]).toEqual([WORDS]);
+  expect(first).toMatchObject({ ok: false, error: expect.stringMatching(/couldn't tell/) });
+  expect(then).toEqual([2, 0, "not_eligible", false]);
+  expect(next).toMatchObject({ ok: true, value: { earlier: true, homework: null } });
+  expect(homework().map((r) => r.target_id)).toEqual(SKILLS);
+  expect([told().length, pay(), marked()]).toEqual([1, "pending", true]);
+  expect(JSON.stringify([told(), h.db.tables.bookings])).not.toContain("She did well");
+  expect((await press(OTHER)).ok).toBe(false);
+  expect(told()).toHaveLength(1);
+});
+
+it("sends the same words again once, and the new words when the first never went", async () => {
+  const same = provider({ lose: 2 });
+  await press();
+  expect((await press()).ok).toBe(true);
+  expect([same.names.size, homework().length, told().length, pay()]).toEqual([1, 2, 1, "pending"]);
+  open();
+  const { names } = provider({ down: 2 });
+  await press();
+  expect((await press(OTHER)).ok).toBe(true);
+  expect([...names.values()]).toEqual([OTHER]);
+  expect([homework().length, pay(), marked()]).toEqual([2, "pending", true]);
+});
+
+it("still keeps that homework when the next press is refused", async () => {
+  const mail = provider({ lose: 2 });
+  await press();
+  mail.refuse = true;
+  expect(await press()).toMatchObject({ ok: false, error: expect.stringMatching(/couldn't tell/) });
+  expect([homework().length, pay(), marked()]).toEqual([2, "not_eligible", false]);
+});
+
+it("counts as sent when one parent has it, and keeps the one it may not have reached", async () => {
+  const sam = { id: "u-q", email: "sam@example.com", time_zone: null };
+  h.db.tables.users.push({ ...sam, clerk_id: "c-q", first_name: "Sam" });
+  h.db.tables.parent_student_links.push({
+    ...{ student_user_id: "u-ana", parent_user_id: "u-q", parent: sam },
+  });
+  h.mail
+    .mockResolvedValueOnce({ data: { id: "m1" }, error: null })
+    .mockRejectedValue(new Error("socket hang up"));
+  expect((await press()).ok).toBe(true);
+  const kept = h.db.tables.status_email_log.find((r) => r.status === "missed");
+  expect(kept).toMatchObject({ recipient_emails: ["sam@example.com"] });
+  expect([homework().length, pay(), marked()]).toEqual([2, "pending", true]);
 });

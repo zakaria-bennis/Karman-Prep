@@ -99,6 +99,26 @@ describe("which session it is about", () => {
 });
 
 describe("sending a status", () => {
+  it("says it can't tell when the answer never came back", async () => {
+    calls.send.mockRejectedValue(new Error("offline"));
+    const { button, onSent } = await open();
+    fireEvent.click(button);
+    expect(await screen.findByText(/We couldn't tell if it was sent/)).toBeInTheDocument();
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it("shows the words the parents have when an earlier press had gone", async () => {
+    const value = { sent: ["portal", "email"], missed: [], homework: null, earlier: true };
+    calls.send.mockResolvedValue({ ok: true, value });
+    const { button, onSent } = await open();
+    const sent = { ...DRAFT, text: "The words that went.", alreadySent: true, missed: [] };
+    calls.draft.mockResolvedValue({ ok: true, value: sent });
+    fireEvent.click(button);
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(screen.getByText(/Your earlier press had gone out/)).toBeInTheDocument();
+    expect(document.body.innerHTML).toContain("The words that went.");
+  });
+
   it("sends the ticked homework with it", async () => {
     const { button, onSent } = await open();
     fireEvent.click(button);

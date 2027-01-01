@@ -57,15 +57,7 @@ import {
 import { writeStatus } from "./status-ai";
 import { firstNameOr } from "./person-name";
 import { statusFacts } from "./status-facts";
-import {
-  inboxesOf,
-  keepMissed,
-  mailMissed,
-  mailStatus,
-  missedEmails,
-  type Inbox,
-  type MailWay,
-} from "./status-mail";
+import { inboxesOf, mailEveryone, mailMissed, missedEmails } from "./status-mail";
 import { dueFor } from "./tasks";
 import { keepAsNote } from "./status-note";
 import { parentsOf, startOfNext, wentTo } from "./status-reads";
@@ -453,11 +445,13 @@ export async function sendStatus(
   caller: TutorCaller,
   bookingId: string,
   booking: Booking,
-  status: Status,
+  asked: Status,
   via: readonly Channel[],
   /** Set with it: both go, or neither. */
   homework?: Homework
-): Promise<{ ok: true; sent: Channel[]; missed?: string[] } | { ok: false; error: string }> {
+): Promise<
+  { ok: true; sent: Channel[]; missed?: string[]; earlier?: true } | { ok: false; error: string }
+> {
   const d = db();
   const { data: state } = await d
     .from("bookings")
@@ -491,8 +485,8 @@ export async function sendStatus(
     .select("id");
   if ((claim ?? []).length === 0)
     return { ok: false, error: "This session was canceled, or its status already went out." };
-  const release = async (error: string) => {
-    await homework?.undo();
+  const release = async (error: string, mayHaveGone = false) => {
+    if (!mayHaveGone) await homework?.undo();
     await d.from("bookings").update({ recap_email_sent: false }).eq("id", bookingId);
     return { ok: false as const, error };
   };
@@ -530,63 +524,27 @@ export async function sendStatus(
     // the session's own tutor's rate, even when an admin sends it for them
     d.from("users").select("hourly_rate").eq("id", tutorId).maybeSingle(),
   ]);
-  const body = `${status.subject}\n\n${status.text}`;
   // email first: if the parents' email was asked for and can't go out, nothing goes out, the send
   // is handed back, and the tutor can press Send again. A failed email never counts as sent.
   const inboxes = inboxesOf(parents);
-  const to = inboxes.map((x) => x.email);
-  const ways: MailWay[] = [
-    ...(via.includes("linked") ? (["linked"] as const) : []),
-    ...(via.includes("email") && EMAIL_ON ? (["email"] as const) : []),
-  ];
-  const wantsEmail = to.length > 0 && ways.length > 0;
-  let emailStatus = "skipped";
-  let messageId: string | null = null;
-  let emailError: string | null = null;
-  const mailed: Channel[] = [];
-  // each parent gets their own email; `left` are the ones it has not gone to yet
-  let left = inboxes;
-  for (const way of ways) {
-    const missed: Inbox[] = [];
-    for (const inbox of left) {
-      const went = await mailStatus(d, caller, bookingId, inbox, status, way);
-      if (went.ok) messageId ??= went.id;
-      else {
-        emailError = went.error;
-        missed.push(inbox);
-      }
-    }
-    if (missed.length < left.length) {
-      mailed.push(way);
-      emailStatus = "sent";
-    }
-    left = missed;
-  }
-  // it went to one parent, so it stays sent: the others are kept, each to be sent again by itself
-  const missed = mailed.length > 0 ? left.map((x) => x.email) : [];
-  if (missed.length > 0)
-    await keepMissed(
-      d,
-      { bookingId, tutorId: caller.userId, studentId: booking.studentId },
-      left,
-      ways[ways.length - 1],
-      emailError
-    );
-  if (wantsEmail && mailed.length === 0) {
-    await d.from("status_email_log").insert({
-      booking_id: bookingId,
-      tutor_user_id: caller.userId,
-      student_user_id: booking.studentId,
-      recipient_emails: to,
-      channels_used: [],
-      status: "failed",
-      error_message: emailError,
-      sent_at: now,
-    });
-    return release(
-      "The email to the parents didn't go out, so nothing was sent. Press Send to try again."
-    );
-  }
+  const went = await mailEveryone(
+    d,
+    caller,
+    { bookingId, tutorId: caller.userId, studentId: booking.studentId },
+    inboxes,
+    asked,
+    [
+      ...(via.includes("linked") ? (["linked"] as const) : []),
+      ...(via.includes("email") && EMAIL_ON ? (["email"] as const) : []),
+    ]
+  );
+  // it may have gone: its homework stays, and only the send is handed back
+  if (went.none) return release(went.none.error, went.none.unsure);
+  const { mailed, missed, words: status } = went;
+  // an earlier press had gone: the parents have those words, and this one's homework is not in them
+  const earlier = status !== asked;
+  if (earlier) await homework?.undo();
+  const body = `${status.subject}\n\n${status.text}`;
 
   // portal: the parent portal's notes and the daily email's tutor note
   const { error } = await d
@@ -680,11 +638,11 @@ export async function sendStatus(
     booking_id: bookingId,
     tutor_user_id: caller.userId,
     student_user_id: booking.studentId,
-    recipient_emails: to.filter((a) => !missed.includes(a)),
+    recipient_emails: inboxes.map((x) => x.email).filter((a) => !missed.includes(a)),
     channels_used: sent,
-    status: emailStatus,
-    resend_message_id: messageId,
-    error_message: emailError,
+    status: mailed.length > 0 ? "sent" : "skipped",
+    resend_message_id: went.id,
+    error_message: went.error,
     sent_at: now,
   });
   if (bookingError || sessionError)
@@ -692,5 +650,8 @@ export async function sendStatus(
       ok: false,
       error: "The status went out, but the session wasn't marked for pay. Tell Karman.",
     };
-  return { ok: true, sent, ...(missed.length > 0 ? { missed } : {}) };
+  return {
+    ...{ ok: true, sent, ...(missed.length > 0 && { missed }) },
+    ...(earlier && { earlier }),
+  };
 }
