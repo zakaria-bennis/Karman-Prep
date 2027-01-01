@@ -110,7 +110,7 @@ describe.runIf(local)("in the same second", () => {
 
   it("a payment message that comes twenty times is taken up once", async () => {
     undo.push(() => db.from("webhook_events").delete().eq("external_event_id", mark));
-    const said = await all(() =>
+    const said = await all(async () =>
       db
         .from("webhook_events")
         .insert({ source: "stripe", external_event_id: mark, event_type: "x", raw_payload: {} })
