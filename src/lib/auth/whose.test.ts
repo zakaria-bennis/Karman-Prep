@@ -114,6 +114,10 @@ it("an open page is asked for again once its account is gone: what is on the scr
   signedOut();
   window.karmanWhose?.(null);
   expect(replace).toHaveBeenCalledWith("/contact");
+  // a form that saved itself once more on the way out: the page that comes drops it
+  type();
+  load();
+  expect(left()).toBe(0);
 });
 
 it("waits for the cookie when another tab says so first", () => {

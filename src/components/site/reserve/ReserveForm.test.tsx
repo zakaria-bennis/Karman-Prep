@@ -15,7 +15,7 @@ vi.mock("@/app/(site)/reserve/actions", () => ({
 vi.mock("@/lib/analytics/client", () => ({ track: m.track }));
 vi.mock("./RolePictures", () => ({ ParentPicture: () => null, StudentPicture: () => null }));
 
-import ReserveForm from "./ReserveForm";
+import ReserveForm, { type ReserveOpen } from "./ReserveForm";
 import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { openPrograms } from "@/lib/reserve/programs";
@@ -444,7 +444,7 @@ it("a sign-in that ran out leads to sign in, and never blames the connection", a
 });
 
 describe("whose name is where", () => {
-  const form = (me: object, o: typeof open | null) =>
+  const form = (me: object, o: ReserveOpen | null) =>
     render(
       <ReserveForm
         programs={openPrograms(NOW)}

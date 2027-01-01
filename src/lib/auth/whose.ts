@@ -56,6 +56,8 @@ const body = `(function () {
   }
   /** The page again, as a new visit: a reload would put back into the fields what was typed there. */
   function afresh() {
+    // a form may save itself once more before it is gone: the page that comes finds whose that was, and drops it
+    try { if (mine) { sessionStorage.setItem(KEY, mine); localStorage.setItem(KEY, mine); } } catch (e) {}
     location.replace(location.pathname + location.search);
   }
   function differs(who) { return !!mine && who !== undefined && who !== mine; }
