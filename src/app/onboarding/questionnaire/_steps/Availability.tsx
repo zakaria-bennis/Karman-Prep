@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Label, COMMON_TZ } from "./shared";
+import { Label } from "./shared";
 
 const DAYS = [
   "monday",
@@ -19,8 +19,6 @@ export function AvailabilityStep(props: {
   setAvailableDays: (v: string[]) => void;
   availableTimes: string[];
   setAvailableTimes: (v: string[]) => void;
-  timeZone: string;
-  setTimeZone: (v: string) => void;
 }) {
   function toggleDay(d: string) {
     props.setAvailableDays(
@@ -87,26 +85,6 @@ export function AvailabilityStep(props: {
             );
           })}
         </div>
-      </div>
-
-      <div>
-        <Label>Your time zone</Label>
-        <select
-          value={props.timeZone}
-          onChange={(e) => props.setTimeZone(e.target.value)}
-          className="w-full rounded-lg border border-ivory/10 bg-surface/[0.03] px-3 py-2 text-sm text-ivory focus:border-info/40 focus:outline-none"
-        >
-          {COMMON_TZ.map((tz) => (
-            <option key={tz} value={tz} className="bg-surface">
-              {tz}
-            </option>
-          ))}
-          {!COMMON_TZ.includes(props.timeZone) && (
-            <option value={props.timeZone} className="bg-surface">
-              {props.timeZone}
-            </option>
-          )}
-        </select>
       </div>
     </div>
   );

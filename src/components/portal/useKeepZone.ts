@@ -1,31 +1,41 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { keepZoneAction } from "@/lib/portal/keep-zone";
 
-/** The account learns which time zone its owner is in, once in each browser. `who` is whose portal it is, null on
- *  a design page. */
+/** The account follows the time zone of the device its owner is on: asked of the browser when a portal opens and when
+ *  it is come back to, and sent only when it is not the one kept. `who` is whose portal it is, null on a design page. */
 export function useKeepZone(
   who: string | null | undefined,
-  keep: (zone: string) => Promise<{ ok: boolean }>
+  kept: string | null | undefined,
+  onMoved?: (zone: string) => void
 ) {
+  const told = useRef(kept);
+  const moved = useRef(onMoved);
+  useEffect(() => {
+    moved.current = onMoved;
+  });
   useEffect(() => {
     if (!who) return;
-    const key = `karman-zone:${who}`;
-    try {
-      if (localStorage.getItem(key)) return;
+    const look = () => {
+      if (document.visibilityState !== "visible") return;
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      keep(zone).then(
-        (r) => r.ok && localStorage.setItem(key, zone),
-        () => undefined
+      if (!zone || zone === told.current) return;
+      const before = told.current;
+      told.current = zone;
+      keepZoneAction(zone).then(
+        (r) => r.ok && moved.current?.(zone),
+        // not reached: the next look tries again
+        () => (told.current = before)
       );
-    } catch {
-      /* storage blocked: the next visit tries again */
-    }
-  }, [who, keep]);
+    };
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [who]);
 }
 
 /** For a portal's page: draws nothing. */
-export function KeepZone({ who }: { who: string }) {
-  useKeepZone(who, keepZoneAction);
+export function KeepZone({ who, kept }: { who: string; kept: string | null }) {
+  useKeepZone(who, kept);
   return null;
 }
