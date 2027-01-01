@@ -338,7 +338,8 @@ export async function finishTimeTrial(
 async function recordRound(run: RunRecord, trial: TrialRoundResult) {
   const db = createAdminClient() as unknown as SupabaseClient;
   const now = new Date().toISOString();
-  // A tutor-assigned trial in this section that is open now counts as done with this round.
+  // A tutor-assigned trial in this section that is open now counts as done with this round, unless it is one that
+  // checks nothing off (student/time-trial.ts, counted).
   const { data: assigned } = await db
     .from("student_assignments")
     .select("id")
@@ -350,7 +351,8 @@ async function recordRound(run: RunRecord, trial: TrialRoundResult) {
     .lte("unlocked_at", now)
     .order("scheduled_for", { ascending: true })
     .limit(1);
-  const assignmentId = (assigned?.[0]?.id as string | undefined) ?? null;
+  const assignmentId =
+    trial.counted === false ? null : ((assigned?.[0]?.id as string | undefined) ?? null);
   // time_trial_runs keeps "goal" as the tightest pace the trials aim for (0.8x), so its
   // next_target >= goal check holds for every round.
   const { error } = await db.from("time_trial_runs").insert({

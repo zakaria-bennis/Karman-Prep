@@ -132,6 +132,14 @@ describe("a mistake set given as homework", { timeout: 30_000 }, () => {
     expect(await start()).toMatchObject({ ok: false, error: expect.stringMatching(/^All fixed/) });
   });
 
+  it("is not done half: with questions left empty it stays open, for everyone who reads it", async () => {
+    const view = await opened();
+    begin(view, 3);
+    await expect(handIn(view, {})).rejects.toThrow("17 questions are left.");
+    expect(homework()).toMatchObject({ status: "assigned", completed_at: null });
+    expect((await opened()).id).toBe(view.id);
+  });
+
   it("asks what there is: one mistake is a set of one", async () => {
     mistakes(1);
     const view = await opened();

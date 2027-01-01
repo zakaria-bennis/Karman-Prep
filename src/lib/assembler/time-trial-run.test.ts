@@ -485,6 +485,11 @@ describe("finishTimeTrial", () => {
     expect((await finishTimeTrial(finished(), rows, 600)).result?.trial?.counted).toBe(true);
     const four = rows.map((r, i) => (i === 4 ? { ...r, studentAnswer: "" } : r));
     expect(trialRoundOf(finished(), four, 600)?.counted).toBe(false);
+    // and with fewer than half, a tutor's trial stays open (founder, 2026-12-31)
+    m.assigned = [{ id: "33333333-3333-4333-8333-333333333333" }];
+    await finishTimeTrial(finished(), four, 853);
+    expect(m.updates.find((u) => u.table === "student_assignments")).toBeFalsy();
+    expect(m.inserts.find((i) => i.table === "time_trial_runs")!.row.assignment_id).toBeNull();
   });
 
   it("scores what was answered at time-up and keeps the pace", async () => {

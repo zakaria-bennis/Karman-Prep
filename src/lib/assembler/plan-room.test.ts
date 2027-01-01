@@ -153,6 +153,9 @@ describe("a time trial handed in", { timeout: 60_000 }, () => {
     const ids = view.sections[0].questions.map((q) => q.id);
     answeredBefore(47);
     const answered = ids.slice(-4);
+    // its time ran out with the rest still empty
+    const run = db.tables.quiz_runs.find((r) => r.id === view.id)!;
+    run.started_at = new Date(Date.now() - 2 * 3_600_000).toISOString();
     const done = await handIn(view, answered);
     expect(done.ok).toBe(true);
     const after = (done as { value: RunView }).value;
