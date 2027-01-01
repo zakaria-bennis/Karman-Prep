@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { consumeTokenForBooking, releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
 import { payMissed } from "@/lib/tutor-pay/missed";
+import { allPages } from "@/lib/tutor-portal/paged";
 import { visitsOf } from "./read";
 import { judge, timesOf, WHY, type Outcome, type Times, type Why } from "./rules";
 
@@ -38,16 +39,19 @@ export async function decideSessions(now = Date.now()): Promise<number> {
   let done = 0;
   try {
     const d = db();
-    const { data, error } = await d
-      .from("bookings")
-      .select(COLUMNS)
-      .in("status", ["scheduled", "completed", "no_show"])
-      .gte("scheduled_end", new Date(now - BACK_MS).toISOString())
-      .lte("scheduled_end", new Date(now - SETTLE_MS).toISOString())
-      .order("scheduled_end", { ascending: false })
-      .limit(1000);
-    if (error) throw new Error(error.message);
-    const all = (data ?? []) as Booking[];
+    const all = await allPages<Booking>(
+      (from, to) =>
+        d
+          .from("bookings")
+          .select(COLUMNS)
+          .in("status", ["scheduled", "completed", "no_show"])
+          .gte("scheduled_end", new Date(now - BACK_MS).toISOString())
+          .lte("scheduled_end", new Date(now - SETTLE_MS).toISOString())
+          .order("scheduled_end", { ascending: false })
+          .order("id")
+          .range(from, to),
+      { strict: true }
+    );
     const decided = await decidedOf(
       d,
       all.map((b) => b.id)

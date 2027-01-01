@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const t = vi.hoisted(() => ({
   event: {} as Record<string, unknown>,
+  saved: [] as { user_id: string }[],
   claimed: new Set<string>(),
   send: vi.fn(async (_to: string, _mail: { subject: string }) => true),
 }));
@@ -17,6 +18,8 @@ vi.mock("@/lib/admin/portal/db", () => ({
     from: (table: string) => {
       let next = false;
       let list = false;
+      let ids: string[] = [];
+      let [from, to] = [0, 999];
       const data = () =>
         table === "live_events"
           ? list
@@ -25,18 +28,16 @@ vi.mock("@/lib/admin/portal/db", () => ({
               ? { starts_at: "2027-01-17T21:00:00Z" }
               : t.event
           : table === "users"
-            ? [
-                { id: "a", email: "a@example.com" },
-                { id: "b", email: "b@example.com" },
-                { id: "c", email: null },
-              ]
-            : [{ user_id: "a" }, { user_id: "b" }, { user_id: "c" }];
+            ? ids.map((id) => ({ id, email: id === "c" ? null : `${id}@example.com` }))
+            : t.saved.slice(from, to + 1);
       const q = {
         then: (ok: (v: unknown) => unknown) => ok({ data: data(), error: null }),
         is: () => ((next = true), q),
         not: () => ((list = true), q),
+        in: (_: string, of: string[]) => ((ids = of), q),
+        range: (a: number, b: number) => (([from, to] = [a, b]), q),
       } as Record<string, unknown>;
-      for (const step of ["select", "eq", "neq", "gt", "order", "limit", "in", "maybeSingle"])
+      for (const step of ["select", "eq", "neq", "gt", "order", "limit", "maybeSingle"])
         q[step] = () => q;
       return q;
     },
@@ -47,6 +48,7 @@ import { tellAllCalledOff, tellCalledOff } from "./called-off";
 beforeEach(() => {
   t.send.mockClear();
   t.claimed.clear();
+  t.saved = ["a", "b", "c"].map((user_id) => ({ user_id }));
   t.event = { title: "Hard math", starts_at: "2027-01-10T21:00:00Z", cancelled_at: "2027-01-08" };
 });
 
@@ -58,6 +60,11 @@ it("tells each student who saved a spot once, with the next date", async () => {
     subject: "Hard math is called off",
     peek: "The next one is Sunday, January 17.",
   });
+});
+
+it("tells everyone when more saved a spot than one read of the database gives", async () => {
+  t.saved = Array.from({ length: 1001 }, (_, i) => ({ user_id: `u${i}` }));
+  expect(await tellCalledOff("e1")).toBe(1001);
 });
 
 it("tries a refused email again, and only that one", async () => {

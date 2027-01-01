@@ -18,8 +18,9 @@ vi.mock("@/lib/supabase/server", () => ({
       const keep = (f: (r: Row) => boolean) => ((rows = rows.filter(f)), q);
       Object.assign(q, {
         ...Object.fromEntries(
-          ["select", "gte", "lte", "order", "limit", "range", "not", "or"].map((m) => [m, same])
+          ["select", "gte", "lte", "order", "limit", "not", "or"].map((m) => [m, same])
         ),
+        range: (a: number, b: number) => ((rows = rows.slice(a, b + 1)), q),
         update: (r: Row) => (world.notes.push(r), q),
         eq: (k: string, v: unknown) => keep((r) => k.includes(".") || r[k] === v),
         neq: (k: string, v: unknown) => keep((r) => r[k] !== v),
@@ -27,7 +28,7 @@ vi.mock("@/lib/supabase/server", () => ({
         in: (k: string, v: unknown[]) => keep((r) => v.includes(r[k])),
         maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
         then: (ok: (v: unknown) => unknown) =>
-          Promise.resolve({ data: rows, error: null }).then(ok),
+          Promise.resolve({ data: rows.slice(0, 1000), error: null }).then(ok),
       });
       return q;
     },
@@ -143,4 +144,15 @@ describe("a tutor's calendar link", () => {
     expect(readerOf("curl/8.7")).toBe("other");
     expect(readerOf(null)).toBe("other");
   });
+});
+
+it("gives a tutor every session, past the thousand one read of the database gives", async () => {
+  world.tables.bookings = Array.from({ length: 1001 }, (_, i) => ({
+    ...held,
+    id: `b${i}`,
+    tutor_id: "sam",
+    cohort_id: null,
+    student: { first_name: "Maya" },
+  }));
+  expect(events(await feed(staff)).filter((e) => e === "SAT with Maya")).toHaveLength(1001);
 });

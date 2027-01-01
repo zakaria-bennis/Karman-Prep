@@ -279,6 +279,14 @@ describe("two students one after the other in the same room, by first name alone
   });
 });
 
+it("more sessions in a week than one read of the database gives: every one is decided", async () => {
+  const many = Array.from({ length: 1001 }, (_, i) =>
+    booking({ id: `b${i}`, status: "completed", zoom_meeting_id: null })
+  );
+  world(many);
+  expect(await decideSessions(LATER)).toBe(1001);
+});
+
 it("a class: each student is their own, and an unclear one does not wait on the founder", async () => {
   world([
     booking({ cohort_id: "c1", plan_tier: "group" }),
