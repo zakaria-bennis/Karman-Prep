@@ -1,7 +1,7 @@
 // What the live chat's routes say, and how a message of theirs is shown (chatLive.ts).
 import { steadyLinks } from "@/lib/chat/media";
 import type { SharedQuestion } from "@/lib/chat/shared";
-import type { Msg, Reaction } from "./chatStore";
+import type { Msg, Reaction, Thread } from "./chatStore";
 
 export type Reactions = { mine: string | null; counts: Record<string, number> };
 export type Status = "pending" | "approved" | "flagged" | "rejected";
@@ -119,3 +119,14 @@ export const shown = (m: Common, from: string, read = false): Msg => ({
       : { state: read ? ("read" as const) : ("sent" as const) }
     : {}),
 });
+
+/** The address of a chat's messages: the newest, or those before a page. */
+export const urlOf = (
+  thread: Pick<Thread, "kind" | "channelId" | "peerId">,
+  before?: string | null
+) =>
+  (thread.channelId
+    ? `/api/chat/messages?channelId=${encodeURIComponent(thread.channelId)}&limit=80` +
+      (thread.kind === "news" ? "&only=announcements" : "")
+    : `/api/chat/dm?withUserId=${encodeURIComponent(thread.peerId ?? "")}&limit=60`) +
+  (before ? `&before=${encodeURIComponent(before)}` : "");
