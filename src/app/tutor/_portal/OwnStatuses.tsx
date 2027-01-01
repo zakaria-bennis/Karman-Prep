@@ -129,7 +129,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
         <li key={x.id}>
           <button
             type="button"
-            className={t.row}
+            className={`${t.row} ${st.mine}`}
             onClick={() => onGo({ page: "statuses", status: x.id })}
           >
             <Face name={x.who} />
@@ -138,7 +138,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
               <When of={x} />
             </span>
             <span className={t.rowEnd}>
-              {word(x)}
+              <em>{word(x)}</em>
               <Chev />
             </span>
           </button>
