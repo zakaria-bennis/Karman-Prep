@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 // The second of two quick taps is not a tap on what the first one brought under the finger.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { watchBoxes } from "./secondTap";
 import { openTrialOffer, closeTrialOffer, useTrialOffer } from "./trial/offerStore";
 
 const tap = (at: number, detail = 1) => ({ clientX: at, clientY: at, detail });
@@ -47,4 +49,30 @@ it("hears a tap elsewhere, a later one, and a key", () => {
   fireEvent.click(screen.getByText("Upgrade"), tap(0, 0));
   fireEvent.click(screen.getByText("veil"), tap(0, 0));
   expect(screen.getByText("Upgrade")).toBeInTheDocument();
+});
+
+it("any window that a tap takes away has no second tap, and one that stays hears both", () => {
+  const off = watchBoxes();
+  function Asked() {
+    const [up, setUp] = useState(true);
+    const [n, setN] = useState(0);
+    if (!up) return <button onClick={below}>Challenge</button>;
+    return (
+      <div role="dialog" aria-modal="true">
+        <button onClick={() => setN(n + 1)}>More {n}</button>
+        <button onClick={() => setUp(false)}>Not now</button>
+      </div>
+    );
+  }
+  render(<Asked />);
+  fireEvent.click(screen.getByText("More 0"), tap(100));
+  fireEvent.click(screen.getByText("More 1"), tap(100, 2));
+  expect(screen.getByText("More 2")).toBeInTheDocument();
+  vi.advanceTimersByTime(600);
+  fireEvent.click(screen.getByText("Not now"), tap(200));
+  fireEvent.click(screen.getByText("Challenge"), tap(201, 2));
+  expect(below).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Challenge"), tap(201));
+  expect(below).toHaveBeenCalledTimes(1);
+  off();
 });

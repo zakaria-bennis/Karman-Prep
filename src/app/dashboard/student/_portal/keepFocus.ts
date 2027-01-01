@@ -2,6 +2,7 @@
 // buttons nobody could see under the blur, and a press that drew the page anew took the pressed button away, so the
 // focus fell on nothing and the next Tab started somewhere else.
 import { useEffect, type RefObject } from "react";
+import { watchBoxes } from "./secondTap";
 
 const REACH =
   'a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])';
@@ -106,6 +107,7 @@ export function useKeepFocus(shell: RefObject<HTMLElement | null>, place: string
       document.removeEventListener("pointerdown", pressed, true);
     };
   }, []);
+  useEffect(watchBoxes, []);
   useEffect(() => {
     // after the page that came has taken the focus itself, if it does (a skill come back to, a window's button)
     const later = setTimeout(() => {
