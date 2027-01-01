@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MathText from "@/components/learn/MathText";
 import { searchBank, skillLabel } from "@/lib/admin/bank";
-import { sayStem } from "@/lib/admin/say-stem";
+import { spoken } from "@/lib/school/say-math";
 import { adminPage } from "@/lib/admin/portal/guard";
 import {
   TARGET_LEVEL,
@@ -165,7 +165,7 @@ export default async function BankPage({
               <Row
                 key={h.id}
                 href={`/admin/bank/${h.id}`}
-                say={h.stem ? sayStem(h.stem) : undefined}
+                say={h.stem ? spoken(h.stem) : undefined}
                 title={
                   h.stem ? (
                     <span className={t.stem}>
