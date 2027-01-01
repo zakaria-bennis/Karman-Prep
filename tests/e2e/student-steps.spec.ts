@@ -131,6 +131,14 @@ for (const [name, width, height, touch] of [
       await expect(page).toHaveURL(/page=mistakes/);
     });
 
+    test("the tour takes the keyboard as it opens, and its window has a name", async ({ page }) => {
+      await page.addInitScript(() => localStorage.removeItem("kp:tour-done"));
+      await open(page, "progress");
+      const tour = page.getByRole("dialog");
+      await expect(tour).toBeFocused();
+      await expect(tour).toHaveAccessibleName(/\S/);
+    });
+
     test("Back closes a lesson and stays on the skill", async ({ page }) => {
       await open(page, "library&skill=m-linear-functions");
       await page.getByRole("button", { name: /Inside the/ }).click();

@@ -133,23 +133,19 @@ test("the keyboard has a place after the challenge is sent away, and the tab say
   await expect(page).toHaveTitle(/^(Today|Homework|Library) \| Karman$/);
 });
 
-// the tour opens for a student of their own, never on the design page
-test("the tour takes the keyboard as it opens, and its window has a name", async ({ page }) => {
-  await page.route("**/*", (route) =>
-    route.continue({ headers: { ...route.request().headers(), "x-dev-as": STUDENT } })
-  );
-  await noChallenge(page);
-  await page.addInitScript(() => localStorage.removeItem("kp:tour-done"));
-  await open(page, "progress");
-  const tour = page.getByRole("dialog");
-  await expect(tour).toBeFocused();
-  await expect(tour).toHaveAccessibleName(/\S/);
-});
-
+// they close only on a phone and an iPad: a computer shows every skill (folders/SkillShelves.tsx)
 test("closed shelves of skills have their names on one line", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await noChallenge(page);
   await page.goto(shell("plan=practice&page=library&subject=math"));
+  await page
+    .getByRole("region", { name: "Domains", exact: true })
+    .getByRole("button")
+    .first()
+    .click();
   const shelves = page.getByRole("region", { name: "Skills", exact: true });
+  await expect(shelves).toBeVisible();
+  await expect(shelves.locator("button[aria-expanded]").first()).toBeVisible();
   for (const open of await shelves.getByRole("button", { expanded: true }).all())
     await open.click();
   await expect(shelves.getByRole("button", { expanded: true })).toHaveCount(0);
