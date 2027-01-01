@@ -31,7 +31,7 @@ export async function modelChoice(
     maxTokens: 2000,
     effort: "low",
     // the writing has the most of what a tutor waits
-    timeoutMs: until ? 6_000 : 25_000,
+    timeoutMs: until ? 10_000 : 25_000,
     until,
     system: [
       `Choose up to three homework practice sets for ${first}, an SAT student, after a tutoring session.`,

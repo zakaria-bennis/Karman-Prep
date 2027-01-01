@@ -19,7 +19,7 @@ it.each([
   );
   const late = vi.fn();
   ask().catch(late);
-  await vi.advanceTimersByTimeAsync(44_999);
+  await vi.advanceTimersByTimeAsync(74_999);
   expect(late).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1);
   expect(late).toHaveBeenCalled();

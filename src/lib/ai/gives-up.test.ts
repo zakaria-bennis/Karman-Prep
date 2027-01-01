@@ -82,7 +82,7 @@ it.each([
     await modelChoice(picks, "Maya", "We did circles.", until);
     await write(until);
   };
-  expect(await lasts(draft)).toBeLessThanOrEqual(20);
+  expect(await lasts(draft)).toBeLessThanOrEqual(60);
   expect(fetched).toHaveBeenCalled();
   // nobody waits for the hourly job's
   expect(await lasts(() => write())).toBeLessThanOrEqual(60);

@@ -21,7 +21,7 @@ vi.mock("./links", () => ({
 }));
 vi.mock("./zoom", () => ({ pullZoomTranscript: async () => false }));
 vi.mock("./status-ai", () => ({ writeStatus: h.write }));
-vi.mock("./ai", () => ({ askModel: h.choose, DRAFT_MS: 20_000 }));
+vi.mock("./ai", () => ({ askModel: h.choose, DRAFT_MS: 60_000 }));
 vi.mock("@/lib/student-memory/store", () => ({ taughtIn: async () => [] }));
 vi.mock("./student", () => ({
   loadStudentView: async () => ({

@@ -33,7 +33,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/integrations/resend/client", () => ({ EMAIL_ON: false, FROM: "", resend: {} }));
 vi.mock("@/lib/student-memory/store", () => ({ taughtIn: async () => [] }));
 vi.mock("./access", () => ({ tutorById: vi.fn(), mayTeach: async () => true }));
-vi.mock("./ai", () => ({ askModel: vi.fn(), DRAFT_MS: 20_000 }));
+vi.mock("./ai", () => ({ askModel: vi.fn(), DRAFT_MS: 60_000 }));
 vi.mock("./links", () => ({
   linkReady: () => false,
   zoomOpenTo: () => true,

@@ -22,7 +22,7 @@ vi.mock("./access", () => ({ tutorById: vi.fn(), mayTeach: async () => true }));
 vi.mock("./student", () => ({ loadStudentView: h.view }));
 vi.mock("./zoom", () => ({ pullZoomTranscript: h.zoom }));
 vi.mock("./status-ai", () => ({ writeStatus: h.write }));
-vi.mock("./ai", () => ({ askModel: async () => null, DRAFT_MS: 20_000 }));
+vi.mock("./ai", () => ({ askModel: async () => null, DRAFT_MS: 60_000 }));
 vi.mock("@/lib/student-memory/store", () => ({ taughtIn: async () => [] }));
 vi.mock("./status-facts", () => ({
   statusFacts: () => ({
@@ -197,12 +197,12 @@ it("says how long it really was when the tutor ended it early, also in a draft w
   expect(await lasted()).toBe("8:30–9:15 PM (45 minutes)");
 });
 
-it("opens without Zoom's answer when that doesn't come, and gives the writing twenty seconds in all", async () => {
+it("opens without Zoom's answer when that doesn't come, and gives the draft a minute in all", async () => {
   vi.useFakeTimers({ now: NOW });
   h.write.mockClear();
   h.zoom.mockReturnValue(new Promise(() => {}));
   const opened = open();
   await vi.advanceTimersByTimeAsync(6_000);
   expect(await opened).toMatchObject({ polished: false });
-  expect(h.write.mock.calls[0][2]).toBe(NOW + 20_000);
+  expect(h.write.mock.calls[0][2]).toBe(NOW + 60_000);
 });

@@ -11,7 +11,7 @@ const MODEL = "claude-opus-5-5";
 
 /** The longest a tutor waits for a draft, everything asked for it together: after it the plain one stands, and
  *  the hourly job (zoom-catch-up.ts), for which nobody waits, writes the AI's. */
-export const DRAFT_MS = 20_000;
+export const DRAFT_MS = 60_000;
 
 export async function askModel(input: {
   /** What it is for, in the day's record of costs. */
