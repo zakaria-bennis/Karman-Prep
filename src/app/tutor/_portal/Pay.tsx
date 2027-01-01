@@ -5,7 +5,7 @@
 // owed says so and opens it. Payouts are set up in Account.
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { calm } from "@/app/dashboard/student/_portal/clock";
+import { calm } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { glass } from "@/components/portal-kit/kit";

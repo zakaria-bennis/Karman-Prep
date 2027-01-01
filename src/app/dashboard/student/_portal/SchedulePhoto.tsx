@@ -14,7 +14,7 @@
 // With motion turned off it shows the picture still. Without a graphics card the picture is shown
 // plain behind.
 import { useEffect, useRef } from "react";
-import { calm } from "./clock";
+import { calm } from "./homeworkMotion";
 
 export type Life =
   | "ducks"

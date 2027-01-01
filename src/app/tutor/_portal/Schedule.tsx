@@ -7,6 +7,7 @@
 // their calendar, and the tutor asks Karman to move one (AskMove.tsx); an outside tutor adds and moves their own here (OwnSession.tsx, MoveSession.tsx). On a phone the days stack, and an
 // empty day is left out.
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
@@ -26,7 +27,6 @@ import { Recording } from "@/app/dashboard/student/_portal/Recording";
 import { Came } from "./Came";
 import { Hears } from "./Hears";
 import { Missed, When } from "./Missed";
-import { arrive } from "./motion";
 import { MoveSession, otherWeeks } from "./MoveSession";
 import { PlanOff, planOff } from "./PlanOff";
 import { AddSession, JoinNext } from "./OwnSession";

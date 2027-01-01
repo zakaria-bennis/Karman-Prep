@@ -48,7 +48,6 @@ import Today from "./Today";
 import Students from "./Students";
 import StudentPage from "./StudentPage";
 import SessionMode from "./SessionMode";
-import { preloadLater } from "./preload";
 import ClassPage from "./ClassPage";
 import Schedule from "./Schedule";
 import Homework from "./Homework";
@@ -99,7 +98,6 @@ function Shell({ data }: { data: TutorData }) {
   const refresh = useQuietRefresh();
   const onePress = useOnePress();
   useKeptFocus();
-  useEffect(preloadLater, []);
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
   const path = usePathname() || "/tutor";
   const still = useStill();

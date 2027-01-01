@@ -5,7 +5,7 @@
 // session with the button to join it (OwnSession.tsx; an outside tutor sets their own).
 import { useEffect, useState, type ReactNode } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
-import { useCount } from "@/app/dashboard/student/_portal/count";
+import { useCount } from "@/app/dashboard/student/_portal/scheduleMotion";
 import { dayName, satChecklist } from "@/app/dashboard/student/_portal/settingsStore";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";

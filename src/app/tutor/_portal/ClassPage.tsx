@@ -19,7 +19,7 @@ import { actionClassView } from "./actions";
 import type { Go } from "./go";
 import { land } from "./keptFocus";
 import { Blank, TeachList } from "./TeachList";
-import { useClock } from "@/app/dashboard/student/_portal/clock";
+import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { useStillHeld } from "./useStillHeld";
 import { DOOR_MS, Face, clock, dayIn, dayWord, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";

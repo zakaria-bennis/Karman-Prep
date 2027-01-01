@@ -8,7 +8,7 @@
 //                  src/lib/tutor-portal/tasks.ts), and students who are slipping
 // On a phone, Most urgent stands above Sessions.
 import { useMemo, useRef, useState } from "react";
-import { useClock } from "@/app/dashboard/student/_portal/clock";
+import { finish, useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
@@ -17,7 +17,6 @@ import type { TutorSession } from "@/lib/tutor-portal/types";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head } from "./Bits";
 import { markDone, useDoneToday } from "./doneToday";
-import { finish } from "./motion";
 import { familyKey, type Go } from "./go";
 import { Join } from "./Join";
 import { NextBanner, type Lesson } from "./NextBanner";
