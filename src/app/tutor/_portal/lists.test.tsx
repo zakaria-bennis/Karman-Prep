@@ -2,7 +2,7 @@
 // Small things on the tutor's lists: a skill is added from the keyboard, a slipping student who never practiced
 // reads as a sentence, and the word that homework was assigned comes into sight. Invented names only.
 import { afterEach, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
@@ -122,6 +122,33 @@ it("older classes without attendance are one line, which opens each to be taken"
   fireEvent.click(screen.getByRole("button", { name: "Open: Attendance for 3 classes" }));
   fireEvent.click(screen.getByRole("button", { name: "Take: Attendance, Saturday class, Dec 7" }));
   expect(onDo).toHaveBeenCalledWith(owed[1]);
+});
+
+it("goes on to the first row Show all brings", async () => {
+  const tasks = [20, 21, 22, 23, 24, 25, 26].map((day) => ({
+    id: `a${day}`,
+    kind: "attend",
+    session: { id: `k${day}`, who: "Class", start: new Date(2026, 11, day, 16).toISOString() },
+  }));
+  render(
+    <Urgent
+      {...{ tasks: tasks as never, bright: true, busy: null, problem: null, onDo: vi.fn() }}
+      now={new Date(2026, 11, 31, 12).getTime()}
+      onPage={vi.fn()}
+      hold={vi.fn()}
+    />
+  );
+  const all = screen.getByRole("button", { name: "Show all 7" });
+  all.focus();
+  fireEvent.click(all);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Take: Attendance, Class, Dec 25" })).toHaveFocus()
+  );
+  const fewer = screen.getByRole("button", { name: "Show fewer" });
+  fewer.focus();
+  fireEvent.click(fewer);
+  await new Promise((r) => setTimeout(r, 40));
+  expect(fewer).toHaveFocus();
 });
 
 it("tells one class's attendance from another's by the day", () => {

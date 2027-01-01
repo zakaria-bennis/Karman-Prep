@@ -7,6 +7,7 @@
 //                  the portal itself (Shell.tsx), so it holds for every page and every box.
 //   land           puts it somewhere on purpose: a page's name when the page opens, the first new row of a list
 //   useComeTo      the same for a piece of the page that was out of view
+//   toNewRows      the same for the rows "Show all" brings
 //   say            tells a screen reader what just happened, where the page shows it by the change itself
 import { useEffect, useState, type RefObject } from "react";
 
@@ -32,6 +33,17 @@ export function useComeTo(piece: RefObject<HTMLElement | null>) {
       piece.current?.scrollIntoView?.({ block: "start" });
   }, [went, piece]);
   return () => setWent((n) => n + 1);
+}
+
+/** "Show all", which stands after its list: on to the first row it brings. Called as it is pressed. */
+export function toNewRows({ currentTarget }: { currentTarget: HTMLElement }) {
+  const round = currentTarget.parentElement;
+  const rows = () => [...(round?.querySelectorAll("li") ?? [])];
+  const had = new Set(rows());
+  requestAnimationFrame(() => {
+    const row = rows().find((x) => !had.has(x));
+    land(row?.querySelector("button:not(:disabled), a[href]"));
+  });
 }
 
 /** What the keyboard was on, and every piece of the page round it, from the inside out. */

@@ -11,6 +11,7 @@ import { useChatScroll } from "@/app/dashboard/student/_portal/useChatScroll";
 import kit from "@/components/portal-kit/kit.module.css";
 import { MISSES, type TutorFamily, type TutorParentLine } from "@/lib/tutor-parent/model";
 import { familyKey } from "./go";
+import { toNewRows } from "./keptFocus";
 import { actionParentChat, actionSettleParent, actionWriteParent } from "./parent-actions";
 import { Face, clock, dayAt, dayWord, useTutor } from "./tutorData";
 import { useQuietRefresh } from "./useQuietRefresh";
@@ -71,7 +72,10 @@ export function ParentRows({
           type="button"
           className={`${kit.quiet} ${s.more}`}
           aria-expanded={all}
-          onClick={() => setAll(!all)}
+          onClick={(e) => {
+            if (!all) toNewRows(e);
+            setAll(!all);
+          }}
         >
           {all ? "Show fewer" : `Show all ${families.length}`}
         </button>

@@ -12,6 +12,7 @@ import type { Task } from "@/lib/tutor-portal/tasks";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { SHOWN, linesOf, someOf, type Kind } from "@/lib/tutor-portal/urgent";
 import { Chev } from "./Bits";
+import { toNewRows } from "./keptFocus";
 import { TaskIcon } from "./TaskIcon";
 import { Face, ago, dayIn } from "./tutorData";
 import s from "./today.module.css";
@@ -282,7 +283,8 @@ export function Urgent({
           type="button"
           className={s.showAll}
           aria-expanded={all}
-          onClick={() => {
+          onClick={(e) => {
+            if (!all) toNewRows(e);
             setAll(!all);
             setOpen(null);
           }}

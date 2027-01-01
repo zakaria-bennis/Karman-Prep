@@ -21,6 +21,7 @@ import { Empty, Head } from "./Bits";
 import type { Go } from "./go";
 import { actionGiveOffers } from "./homework-actions";
 import { Folder, HomeworkSheet, Rows, type Line } from "./HomeworkRows";
+import { toNewRows } from "./keptFocus";
 import { PlanOff, planOff } from "./PlanOff";
 import { useTutor } from "./tutorData";
 import { useHomework, without } from "./useHomework";
@@ -350,7 +351,10 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
               type="button"
               className={s.every}
               aria-expanded={everyone}
-              onClick={() => setEveryone(!everyone)}
+              onClick={(e) => {
+                if (!everyone) toNewRows(e);
+                setEveryone(!everyone);
+              }}
             >
               {everyone ? "Show fewer" : `Show all ${all.length} students`}
             </button>

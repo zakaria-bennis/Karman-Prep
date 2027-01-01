@@ -16,6 +16,7 @@ import { Tick } from "./AssignParts";
 import { count } from "./AssignWho";
 import { actionMistakeCounts } from "./actions";
 import { Seg } from "./Bits";
+import { toNewRows } from "./keptFocus";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
@@ -182,7 +183,11 @@ export function AssignMistakes({
             </ul>
           )}
           {one && !all && skills.length > listed.length && (
-            <button type="button" className={kit.quiet} onClick={() => setAll(true)}>
+            <button
+              type="button"
+              className={kit.quiet}
+              onClick={(e) => (toNewRows(e), setAll(true))}
+            >
               Show all skills
             </button>
           )}
