@@ -7,7 +7,7 @@ screen: the full test or the level check. He took out the hard question to try f
 
 - Free opens one full-length test, the placement exam, once. 98 questions (90 scored), 2 hours 14 minutes and a
   10-minute break. Module 2 adapts. Calculator and reference sheet in Math.
-- It cannot be paused: the clock runs on. It is built from harder questions, so never "the same difficulty as the SAT".
+- It cannot be paused: the clock runs on.
 - After it: total, two section scores, eight domains, the skills that cost the most points, colleges beside the score.
 - Not there today: going back over each question, and booking a results call from the report. Do not claim them.
 - Each card leads to sign-up, then opens its own test (`/onboarding/first-test?test=full` or `?test=short`).
