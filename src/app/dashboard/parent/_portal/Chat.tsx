@@ -338,12 +338,11 @@ export function Chat() {
     student: child.tutor ? `${child.firstName} and ${child.tutor}` : "Tutor chat",
   };
 
-  // back on this tab after a while away: what came in meanwhile
-  useEffect(() => {
-    const back = () => document.visibilityState === "visible" && refresh();
-    document.addEventListener("visibilitychange", back);
-    return () => document.removeEventListener("visibilitychange", back);
-  }, [refresh]);
+  /** Another conversation opens with what came in meanwhile. */
+  const open = (v: View) => {
+    setView(v);
+    if (v !== shown) refresh();
+  };
 
   return (
     <div
@@ -354,7 +353,7 @@ export function Chat() {
       <div className={styles.chatTop}>
         <div className={`${lib.filter} ${styles.views}`} role="group" aria-label="Write to">
           {talks.map((v) => (
-            <button key={v} type="button" aria-pressed={shown === v} onClick={() => setView(v)}>
+            <button key={v} type="button" aria-pressed={shown === v} onClick={() => open(v)}>
               {shown === v && (
                 <motion.span
                   layoutId="kp-parent-chat"
@@ -381,7 +380,7 @@ export function Chat() {
                 type="button"
                 className={kit.quiet}
                 aria-pressed={shown === v}
-                onClick={() => setView(v)}
+                onClick={() => open(v)}
               >
                 {names[v]}
               </button>

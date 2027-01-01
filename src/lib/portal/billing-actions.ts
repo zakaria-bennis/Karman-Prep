@@ -33,7 +33,7 @@
  * database only, never sent to Stripe, and refused in production.
  */
 import { ENDS_WITH_COHORT } from "@/lib/checkout/renewing";
-import { seatEndsYear } from "@/lib/checkout/pro-until-cohort";
+import { seatEndsYear, syncProWithCohort } from "@/lib/checkout/pro-until-cohort";
 import { getPlan } from "@/lib/plans";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
@@ -346,6 +346,9 @@ export async function actionKeepPlan(
           : { cancel_at_period_end: false }),
       });
       await saveCancelState(row, sub);
+      // a plan kept while a Cohort seat waits still ends the day the seat opens. Only the next visit to the student's
+      // portal set that again, and until then the payer read that the plan goes on (2027-01-01)
+      await syncProWithCohort(row.user_id);
       renews = iso(sub.items?.data?.[0]?.current_period_end) ?? renews;
     }
     const { data: open } = await portalDb()

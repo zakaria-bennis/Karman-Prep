@@ -159,6 +159,16 @@ export function OwnBilling({
       .catch(() => null);
   };
 
+  /** A new length was refused: canceled on another device, most likely. The plan is read again, and what stood under
+   *  the last press goes: a red line and a green "Done" were on the page together (2027-01-01). */
+  const notChanged = async () => {
+    setSaid(null);
+    const r = real ? await actionBillingDetails(as).catch(() => null) : null;
+    if (!r?.ok || !r.view) return;
+    setView(r.view);
+    if (r.view.endsOn && !view.endsOn) setSaid({ tone: "problem", text: WORDS.lengthEnded });
+  };
+
   /** The plan as the server has it now; what the page worked out itself when that cannot be read. */
   const fresh = async (worked: BillingView) => {
     const r = real ? await actionBillingDetails(as).catch(() => null) : null;
@@ -194,7 +204,8 @@ export function OwnBilling({
             ? { status: "active", dueCents: null, dueInvoice: null, paidThrough: ends }
             : {}),
       };
-      setView(view.nextTerm ? await fresh(worked) : worked);
+      // its length may have changed on another device: Keep must name the plan that is kept
+      setView(r.ended || unpaidYear ? worked : await fresh(worked));
       back();
       setSaid({
         tone: "done",
@@ -344,6 +355,8 @@ export function OwnBilling({
               </p>
               {view.stays ? (
                 <p>{WORDS.stays(!!child, view.stays)}</p>
+              ) : view.cohortEndsOn && view.renewsOn ? (
+                <p>{WORDS.gap(!!child, dayOf(view.cohortEndsOn))}</p>
               ) : (
                 view.planId === "pro" && !view.cohortEndsOn && <p>{WORDS.sadGuarantee}</p>
               )}
@@ -416,8 +429,10 @@ export function OwnBilling({
               view={view}
               child={child}
               real={real}
-              onChanged={(nextTerm) => {
-                setView({ ...view, nextTerm });
+              onRefused={() => void notChanged()}
+              onChanged={async (nextTerm) => {
+                // in the free days the plan itself has changed by now, not only what comes next
+                setView(await fresh({ ...view, nextTerm }));
                 setSaid({
                   tone: "done",
                   text: nextTerm ? WORDS.doneLength(day) : WORDS.doneLengthKept,

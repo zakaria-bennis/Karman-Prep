@@ -211,7 +211,7 @@ export default function Portal({
   }, [note]);
   // after something sent or saved: the page stays as it is, never dimmed
   const refresh = useCallback(() => quietly(() => router.refresh()), [router]);
-  useFresh(data, child?.upcoming ?? NONE, refresh);
+  useFresh(data, child?.upcoming ?? NONE, refresh, page === "chat");
   // an old link to a child no longer connected: said once, and the address names the child shown
   useEffect(() => {
     if (!gone) return;
@@ -359,12 +359,13 @@ export default function Portal({
                         ) : (
                           <Icon name={item as ParentIcon} />
                         )}
+                        {/* in the icon's box: on the row it lay under the closed rail's edge (2027-01-01) */}
+                        {item === "chat" && unread > 0 && (
+                          <i className={shell.badge} aria-hidden="true">
+                            {unread > 9 ? "9+" : unread}
+                          </i>
+                        )}
                       </motion.span>
-                      {item === "chat" && unread > 0 && (
-                        <i className={shell.badge} aria-hidden="true">
-                          {unread}
-                        </i>
-                      )}
                       <span className={shell.word} data-word>
                         {LABEL[item]}
                       </span>

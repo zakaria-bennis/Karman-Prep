@@ -35,6 +35,8 @@ import {
 import { paidBy } from "@/lib/parent/seats";
 import { requireParentContext, sessionsFor, type ParentContext } from "@/lib/parent/server";
 import { VIEWING_AS } from "@/lib/parent/view";
+import type { SeatReceipt } from "@/lib/parent/view";
+import { seatReceipts } from "@/lib/reserve/seat-receipts";
 import { untypedAdmin } from "@/lib/school/db";
 import { claudeAssistant } from "@/lib/message-assistant/claude";
 import { isAssistantOn, readFamily } from "@/lib/message-assistant/server";
@@ -113,17 +115,10 @@ export async function openSeatBillingAction(id: string): Promise<Result> {
   const ctx = await requireParentContext();
   const refused = viewingAs(ctx);
   if (refused) return refused;
-  const parsed = z.string().uuid().safeParse(id);
-  if (!parsed.success) return { ok: false, text: NOT_PAYER };
-  const { data } = await untypedAdmin()
-    .from("seat_reservations")
-    .select("stripe_customer_id, details")
-    .eq("id", parsed.data)
-    .in("status", ["paid", "placed"])
-    .maybeSingle();
-  if (!data || !paidBy(data, ctx.viewer.clerkId)) return { ok: false, text: NOT_PAYER };
+  const customer = await seatCustomer(id, ctx.viewer.clerkId);
+  if (!customer) return { ok: false, text: NOT_PAYER };
   try {
-    const url = await customerPortalUrl(data.stripe_customer_id as string, "/dashboard/parent", {
+    const url = await customerPortalUrl(customer, "/dashboard/parent", {
       cancel: true,
     });
     return { ok: true, text: "Opening Stripe", url };
@@ -131,6 +126,34 @@ export async function openSeatBillingAction(id: string): Promise<Result> {
     console.error("[parent] seat billing portal failed", error);
     return { ok: false, text: "Stripe couldn't open billing. Try again in a minute." };
   }
+}
+
+/** What was paid for a seat, to the account that paid for it. */
+export async function seatReceiptsAction(
+  id: string
+): Promise<{ ok: true; receipts: SeatReceipt[] } | { ok: false }> {
+  const ctx = await requireParentContext();
+  if (viewingAs(ctx)) return { ok: false };
+  try {
+    const customer = await seatCustomer(id, ctx.viewer.clerkId);
+    return customer ? { ok: true, receipts: await seatReceipts(customer) } : { ok: false };
+  } catch (error) {
+    console.error("[parent] the seat's receipts were not read", error);
+    return { ok: false };
+  }
+}
+
+/** The seat's own Stripe customer, for the account that paid for it; null for anyone else. */
+async function seatCustomer(id: string, clerkId: string): Promise<string | null> {
+  const parsed = z.string().uuid().safeParse(id);
+  if (!parsed.success) return null;
+  const { data } = await untypedAdmin()
+    .from("seat_reservations")
+    .select("stripe_customer_id, details")
+    .eq("id", parsed.data)
+    .in("status", ["paid", "placed"])
+    .maybeSingle();
+  return data && paidBy(data, clerkId) ? (data.stripe_customer_id as string) : null;
 }
 
 const linkCode = z

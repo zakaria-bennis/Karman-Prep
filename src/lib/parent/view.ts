@@ -159,6 +159,14 @@ export interface ChildView {
   failed: ChildPart[];
 }
 
+/** A payment for a Cohort seat. */
+export interface SeatReceipt {
+  id: string;
+  at: string;
+  cents: number;
+  url: string | null;
+}
+
 /** A part of the child's view that is read on its own and may fail on its own. */
 export type ChildPart =
   | "letters"

@@ -66,6 +66,8 @@ export const WORDS = {
     `The new length starts at your next payment, on ${day}. Nothing is charged today.`,
   lengthSave: "Save",
   doneLength: (day: string) => `Done. The new length starts on ${day}.`,
+  /** Canceled on another device while the length was picked here. */
+  lengthEnded: "This plan was canceled on another page, so its length didn't change.",
   doneLengthKept: "Done. Your plan stays as it is.",
 
   cancelRow: "Cancel plan",
@@ -82,6 +84,9 @@ export const WORDS = {
   /** Pro from a school, a tutor or a code, which this plan's end leaves as it is. */
   stays: (parent: boolean, { from, until }: NonNullable<BillingView["stays"]>) =>
     `${from === "other" ? "The other Pro on" : "The Pro from"} ${parent ? "their" : "your"} ${from === "other" ? "account" : from} stays on${until ? ` until ${dayOf(until)}` : ""}.`,
+  /** Canceled while a Cohort seat waits: the days between the two. */
+  gap: (parent: boolean, opens: string) =>
+    `${parent ? "Their" : "Your"} Cohort opens on ${opens}. There is no Pro between the two days.`,
   /** The guarantee asks for its days of Pro in a row. */
   sadGuarantee: `The score guarantee needs ${PRO_GUARANTEE.windowDays} days of Pro in a row. It ends if Pro stops before that.`,
   why: "Why are you leaving?",
@@ -128,7 +133,7 @@ export const WORDS = {
   trouble: "Your card and receipts didn't load. Try again in a moment.",
   pastDue:
     "Your last payment didn't go through. Your plan is paused until you change your card and pay.",
-  noReceipts: "No receipts yet.",
+  noReceipts: "No receipts for this plan yet.",
   failed: "That didn't go through, and your plan hasn't changed. Try again.",
 } as const;
 

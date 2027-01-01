@@ -3,12 +3,9 @@
 // Settings, Plan: a student who paid for their own Cohort seat sees what is still to come and opens the card it is
 // taken from. Nothing for anyone else (seat-payment-actions.ts).
 import { useEffect, useState, useTransition } from "react";
-import {
-  actionSeatBilling,
-  actionSeatPayments,
-  type SeatReceipt,
-} from "@/lib/portal/seat-payment-actions";
-import { CANCEL_SEAT } from "@/lib/reserve/later-words";
+import type { SeatReceipt } from "@/lib/parent/view";
+import { actionSeatBilling, actionSeatPayments } from "@/lib/portal/seat-payment-actions";
+import { cancelSeat } from "@/lib/reserve/later-words";
 import kit from "@/components/portal-kit/kit.module.css";
 import { dayOf, money } from "./words";
 import { Group, Row, Say } from "../settingsControls";
@@ -32,7 +29,7 @@ export function SeatPayments() {
       {seat && (
         <Row
           name={seat.toCome ? "Card for the Cohort payments" : "Paid"}
-          note={seat.toCome ? `${seat.toCome} ${CANCEL_SEAT}` : undefined}
+          note={[seat.toCome, cancelSeat(!!seat.toCome)].filter(Boolean).join(" ")}
         >
           <button
             type="button"

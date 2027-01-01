@@ -33,6 +33,7 @@ import { PRO_PLAN } from "@/lib/marketing/offer";
 import { givenProLine, proBesideSeatLine } from "@/lib/checkout/deposit-line";
 import { connectedStudents } from "@/lib/checkout/for-student";
 import type { UntypedAdmin } from "@/lib/school/db";
+import { closeOthersHours } from "@/lib/checkout/family-hours";
 import { hoursJustAdded } from "@/lib/checkout/hours-twice";
 import { justAddedLine } from "@/lib/checkout/package-words";
 import { tutorOf } from "@/lib/chat/extras";
@@ -176,7 +177,8 @@ export async function stillPayable(
   if (ends && ends !== told) return false;
   if (found.session.mode === "payment" && (await hoursJustAdded(student)).length > purchases)
     return false;
-  return !other || (await closeOther(userId, other));
+  if (other && !(await closeOther(userId, other))) return false;
+  return found.session.mode !== "payment" || closeOthersHours(student, userId);
 }
 
 /** Closes the page's other checkout before this one is paid: a card here and a one-tap button on another device in the

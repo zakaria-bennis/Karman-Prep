@@ -63,6 +63,15 @@ describe("the tutor chat a parent reads", () => {
         created_at: "b",
       },
       {
+        id: "1b",
+        sender_id: "s",
+        content: "my notes",
+        media_urls: ["y.jpg"],
+        question: null,
+        from_assistant: false,
+        created_at: "ab",
+      },
+      {
         id: "1",
         sender_id: "s",
         content: null,
@@ -84,6 +93,7 @@ describe("the tutor chat a parent reads", () => {
     const lines = chatLines(rows, "s", "David");
     expect(lines.map((l) => [l.id, l.text, l.extra, l.mine, l.who])).toEqual([
       ["1", null, "photo", true, ""],
+      ["1b", "Photo: my notes", "photo", true, ""],
       ["2", "Shared a question: see this", "question", true, ""],
       ["3", "Nice", null, false, "David"],
     ]);

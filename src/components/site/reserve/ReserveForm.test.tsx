@@ -121,7 +121,7 @@ describe("the choices from a keyboard", () => {
     arrowTo(program()[0], program()[1]);
     await wait(350);
     expect(program()[1].checked).toBe(true); // still the same question
-    fireEvent.submit(program()[1].form!); // Enter
+    fireEvent.keyDown(program()[1], { key: "Enter" });
     expect(screen.getByRole("heading").textContent).toBe(RESERVE.pay.headline);
     expect(screen.getByText(/The June 5 SAT\. Classes start the week of April 5\./)).toBeTruthy();
   });

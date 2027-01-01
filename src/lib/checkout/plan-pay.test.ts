@@ -42,6 +42,7 @@ vi.mock("@/lib/checkout/for-student", () => ({
   connectedStudents: async () => [{ id: "kid", clerkId: "user_kid" }],
 }));
 vi.mock("@/lib/chat/extras", () => ({ tutorOf: async () => null }));
+vi.mock("@/lib/checkout/family-hours", () => ({ closeOthersHours: async () => true }));
 vi.mock("@/lib/checkout/hours-twice", () => ({ hoursJustAdded: async () => [] }));
 vi.mock("@/lib/billing/given-back", () => ({ moneyWentBack: async () => false }));
 vi.mock("@/lib/integrations/stripe/client", () => client);

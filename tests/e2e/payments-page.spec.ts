@@ -108,6 +108,36 @@ for (const [size, look] of Object.entries(SIZES))
       for (const page of devices) await page.context().close();
     });
 
+    test("a parent and the child who pay for the same hours at the same moment pay once", async ({
+      browser,
+      baseURL,
+    }) => {
+      const kid = await person(db!, "Cal");
+      const parent = await person(db!, "June", "parent");
+      await follow(parent, kid);
+      const open = async (who: typeof kid) => {
+        const context = await browser.newContext({ ...look, baseURL });
+        await signIn(context, who, baseURL!);
+        const page = await context.newPage();
+        await page.goto(`/checkout/start?plan=${PACK.id}`);
+        await fillCard(page);
+        return page;
+      };
+      const pages = [await open(parent), await open(kid)];
+      const pay = (page: (typeof pages)[0]) => page.getByRole("button", { name: /^Pay \$/ });
+      for (const page of pages) await expect(pay(page)).toBeEnabled();
+      await Promise.all(pages.map((page) => pay(page).click()));
+      // each is answered: paid, or told that nothing was taken
+      const answer = (page: (typeof pages)[0]) =>
+        page
+          .getByText(`You paid ${formatPrice(PACK.price)} for`)
+          .or(page.getByText(/nothing was charged|weren't charged/i))
+          .first();
+      for (const page of pages) await expect(answer(page)).toBeVisible({ timeout: 30_000 });
+      expect((await held(db!, kid)).length).toBeLessThanOrEqual(1);
+      for (const page of pages) await page.context().close();
+    });
+
     test("a new account that never said whose it is, is asked, and a parent stays a parent", async ({
       page,
       context,

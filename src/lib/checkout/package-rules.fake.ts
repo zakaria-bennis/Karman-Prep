@@ -19,6 +19,7 @@ export const m = {
     plan_id: string;
     status: string;
     billing_term?: string;
+    stripe_customer_id?: string;
     cancel_at?: string | null;
   }[],
   /** cohort_deposits: seats that open two weeks before their first class */
@@ -49,6 +50,8 @@ export const m = {
   listed: [] as { id: string; status: string; created: number; metadata: Record<string, string> }[],
   list: vi.fn(),
   sessionRetrieve: vi.fn(),
+  /** Who the plan's Stripe customer belongs to. */
+  payer: "user_1",
   planIds: [] as string[],
   planFails: false,
   hours: [] as { user_id: string; hours: number }[],
@@ -135,6 +138,7 @@ export const stripeModule = () => ({
   stripe: {
     subscriptions: { retrieve: m.retrieve, cancel: m.cancel, update: m.update, list: m.list },
     checkout: { sessions: { retrieve: m.sessionRetrieve } },
+    customers: { retrieve: async () => ({ metadata: { userId: m.payer } }) },
     paymentIntents: {
       retrieve: async () => ({
         description: m.piDescription,

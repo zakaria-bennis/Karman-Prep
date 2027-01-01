@@ -11,7 +11,15 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
 }));
-vi.mock("../actions", () => ({ sendMessageAction: vi.fn(), markReadAction: vi.fn() }));
+vi.mock("../actions", () => ({
+  sendMessageAction: vi.fn(),
+  markReadAction: vi.fn(),
+  openSeatBillingAction: vi.fn(),
+  seatReceiptsAction: async () => ({
+    ok: true,
+    receipts: [{ id: "ch_1", at: "2027-01-01T18:00:00Z", cents: 99500, url: "https://x.y/r" }],
+  }),
+}));
 vi.mock("@/app/dashboard/parent/invite-actions", () => ({ makeStudentInviteAction: vi.fn() }));
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "", variable: "", style: { fontFamily: "" } }),
@@ -226,13 +234,30 @@ describe("a paid seat's link", () => {
     const name = data.children[0].firstName;
     render(
       <Ctx.Provider value={value}>
-        <SeatLink seat={{ ...seat, name, toCome: "3 payments to come." }} />
+        <SeatLink seat={{ ...seat, name, toCome: "3 payments to come.", billingId: "seat_1" }} />
       </Ctx.Provider>
     );
     expect(screen.getByText(/The deposit is paid\. 3 payments to come\./)).toBeInTheDocument();
     expect(screen.getByText(/put the seat on their account/)).toBeInTheDocument();
     expect(screen.getByText(/^To cancel the seat, email /)).toBeInTheDocument();
     expect(screen.queryByText(/connect you/)).toBeNull();
+  });
+
+  it("shows the parent who paid what was paid, with a receipt, and how to cancel", async () => {
+    const draw = (billingId: string | null) =>
+      render(
+        <Ctx.Provider value={value}>
+          <SeatLink seat={{ ...seat, billingId }} />
+        </Ctx.Provider>
+      );
+    const { unmount } = draw("seat_1");
+    expect(await screen.findByText("Paid $995")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Receipt" })).toHaveAttribute("href", "https://x.y/r");
+    expect(screen.getByText(/^To cancel the seat, email [^ ]+$/)).toBeInTheDocument();
+    unmount();
+    // the other parent on the seat did not pay
+    draw(null);
+    expect(screen.queryByText(/Paid \$|To cancel/)).toBeNull();
   });
 });
 

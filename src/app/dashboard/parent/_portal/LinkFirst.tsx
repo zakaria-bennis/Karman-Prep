@@ -7,7 +7,7 @@
 // has been asked (paying connects nobody; the student says yes in their Settings), and billing for
 // the parent who paid. The linking rules and their abuse limits are in src/lib/parent
 // (student-invites.ts, invites.ts).
-import { CANCEL_SEAT } from "@/lib/reserve/later-words";
+import { cancelSeat } from "@/lib/reserve/later-words";
 import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";
@@ -19,6 +19,7 @@ import { kit } from "@/components/portal-kit/kit";
 import type { ParentView } from "@/lib/parent/view";
 import { Piece } from "./bits";
 import { useParent } from "./context";
+import { SeatReceipts } from "./SeatReceipts";
 import { SendLink } from "./SendLink";
 import { StillPaying } from "./StillPaying";
 import styles from "./styles";
@@ -142,10 +143,11 @@ export function SeatLink({ seat }: { seat: Seat }) {
         <p className={styles.lead}>
           {seat.asked
             ? `${paid} Waiting for ${who} to connect you. Karman asks them when they open it, and they tap Connect.`
-            : `${paid} ${name ?? "Your student"} hasn't connected you. Send them a link below when they're ready.`}
+            : `${paid} ${name ?? "Your student"} isn't connected to you. Send them a link below when they're ready.`}
         </p>
+        {seat.billingId && <SeatReceipts id={seat.billingId} />}
         {seat.billingId && <SeatBilling id={seat.billingId} />}
-        {seat.toCome && <p className={styles.small}>{CANCEL_SEAT}</p>}
+        {seat.billingId && <p className={styles.small}>{cancelSeat(!!seat.toCome)}</p>}
       </Piece>
     );
   return (
@@ -191,8 +193,9 @@ export function SeatLink({ seat }: { seat: Seat }) {
           onFocus={(e) => e.currentTarget.select()}
         />
       )}
+      {seat.billingId && <SeatReceipts id={seat.billingId} />}
       {seat.billingId && <SeatBilling id={seat.billingId} />}
-      {seat.toCome && <p className={styles.small}>{CANCEL_SEAT}</p>}
+      {seat.billingId && <p className={styles.small}>{cancelSeat(!!seat.toCome)}</p>}
     </Piece>
   );
 }

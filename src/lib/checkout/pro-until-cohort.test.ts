@@ -154,12 +154,14 @@ describe("said before paying", () => {
     expect(
       await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now })
     ).toBe(
-      `${day} Pay in full and it opens one month before. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded.`
+      `${day} Pay in full and it opens one month before. The deposit is refunded in full if you cancel before the first class. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded.`
     );
     m.subs = [];
     expect(
       await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now })
-    ).toBe(`${day} Pay in full and it opens one month before.`);
+    ).toBe(
+      `${day} Pay in full and it opens one month before. The deposit is refunded in full if you cancel before the first class.`
+    );
   });
 
   it("a parent hears the same conditional words whatever the student's plans", async () => {
@@ -173,7 +175,7 @@ describe("said before paying", () => {
       now,
     });
     expect(line).toBe(
-      "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before. If Ava already has a Pro plan, it stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded."
+      "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before. The deposit is refunded in full if you cancel before the first class. If Ava already has a Pro plan, it stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded. All this counts once Ava opens the seat's link. Until then the plan goes on and is billed as usual."
     );
   });
 
@@ -208,7 +210,7 @@ describe("said before paying", () => {
     expect(
       await seatOpensLine({ full: false, startDay: MAY.startDate, student: null, now: near })
     ).toBe(
-      "Everything in Pro opens on February 15, two weeks before the first class. Pay in full and it opens right away."
+      "Everything in Pro opens on February 15, two weeks before the first class. Pay in full and it opens right away. The deposit is refunded in full if you cancel before the first class."
     );
   });
 

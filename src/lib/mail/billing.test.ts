@@ -9,6 +9,8 @@ const t = vi.hoisted(() => ({
   plan: "free",
   payer: null as { email: string; manageUrl: string } | null,
   paid: 1,
+  /** Who paid for the student's newest purchase. */
+  bought: {} as Record<string, string>,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("./post", () => ({ mailsOn: async () => t.on, post: t.post }));
@@ -17,7 +19,10 @@ vi.mock("@/lib/school/db", async () => {
   return { untypedAdmin: () => fakeSupabase((op) => ({ data: t.rows[op.table] ?? null })).client };
 });
 vi.mock("@/lib/integrations/stripe/client", () => ({
-  stripe: { invoices: { list: async () => ({ data: Array(t.paid).fill({}) }) } },
+  stripe: {
+    invoices: { list: async () => ({ data: Array(t.paid).fill({}) }) },
+    checkout: { sessions: { retrieve: async () => ({ metadata: t.bought }) } },
+  },
 }));
 vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: async () => t.payer }));
 vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planId: t.plan }) }));
@@ -124,6 +129,20 @@ describe("a plan that ended", () => {
     t.plan = "cohort";
     await planEnded({ user_id: "clerk_1", plan_id: "pro" }, "sub_1");
     expect(t.post).not.toHaveBeenCalled();
+  });
+  it("tells a parent whose plan the student's own purchase ended, and not one who bought it", async () => {
+    t.on.set("parent/plan-ended", new Date());
+    t.plan = "private-10";
+    t.payer = { email: "dana@example.com", manageUrl: "https://x.y/manage" };
+    t.rows.plan_grants = { source_ref: "cs_test_1" };
+    t.bought = { userId: "clerk_1", buyerId: "clerk_parent" };
+    await planEnded({ user_id: "clerk_1", plan_id: "pro" }, "sub_1");
+    expect(t.post).not.toHaveBeenCalled();
+    t.bought = { userId: "clerk_1" };
+    await planEnded({ user_id: "clerk_1", plan_id: "pro" }, "sub_1");
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]).toMatchObject({ id: "parent/plan-ended", to: "dana@example.com" });
+    expect(sent()[0].text).toContain("Maya bought Private 10, which includes everything in Pro");
   });
 });
 

@@ -7,7 +7,9 @@
  */
 import { customerPortalUrl } from "@/lib/billing-portal/stripe";
 import { paidBy } from "@/lib/parent/seats";
+import type { SeatReceipt } from "@/lib/parent/view";
 import { stillToCome } from "@/lib/reserve/later-words";
+import { seatReceipts } from "@/lib/reserve/seat-receipts";
 import { untypedAdmin } from "@/lib/school/db";
 import { ownStudent, viewedStudent, type Failure } from "./own-student";
 
@@ -31,22 +33,6 @@ async function ownSeat(clerkId: string): Promise<Seat | null> {
   return ((data ?? []) as Seat[]).find((s) => paidBy(s, clerkId)) ?? null;
 }
 
-export type SeatReceipt = { id: string; at: string; cents: number; url: string | null };
-
-/** What the seat's card paid, newest first. Stripe's own page lists invoices only, and a deposit has none. */
-async function receiptsOf(customer: string): Promise<SeatReceipt[]> {
-  const { stripe } = await import("@/lib/integrations/stripe/client");
-  const { data } = await stripe.charges.list({ customer, limit: 24 });
-  return data
-    .filter((c) => c.paid)
-    .map((c) => ({
-      id: c.id,
-      at: new Date(c.created * 1000).toISOString(),
-      cents: c.amount,
-      url: c.receipt_url ?? null,
-    }));
-}
-
 /** Null for a student with no seat of their own to pay for. `toCome`: null once nothing more is taken. */
 export async function actionSeatPayments(): Promise<
   { ok: true; seat: { toCome: string | null; receipts: SeatReceipt[] } | null } | Failure
@@ -60,7 +46,7 @@ export async function actionSeatPayments(): Promise<
       ok: true,
       seat: seat && {
         toCome: later ? stillToCome(seat.paid_at, seat.program_id) : null,
-        receipts: await receiptsOf(seat.stripe_customer_id!),
+        receipts: await seatReceipts(seat.stripe_customer_id!),
       },
     };
   } catch (e) {

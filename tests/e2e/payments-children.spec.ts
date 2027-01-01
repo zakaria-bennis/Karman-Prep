@@ -1,7 +1,7 @@
 // A parent of several buys Private hours from the website: the child is always asked for, and the hours reach that
 // child only (2027-01-01: two packages went to a child nobody had picked).
 import { expect, test } from "@playwright/test";
-import { FIRST_COHORT, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
+import { FIRST_COHORT, MARCH_PROGRAM, PRIVATE_PACKAGES, formatPrice } from "@/lib/marketing/offer";
 import {
   SIZES,
   cohortFor,
@@ -120,8 +120,19 @@ for (const [size, look] of Object.entries(SIZES))
       const begun = data!.find((r) => r.student_first_name === " mid")!.id;
       await db!.from("seat_reservations").update({ student_first_name: "Leo" }).eq("id", begun);
       await page.reload();
-      await choose(() => expect(page).toHaveURL(/\/reserve\/pay/, { timeout: 8_000 }));
-      await expect(page.getByRole("button", { name: /^Pay \$/ })).toBeVisible();
+      // and the deposit can be taken from a keyboard: the arrow picks it, Enter goes on (2027-01-01: it did nothing)
+      await expect(async () => {
+        if (!page.url().includes("/pay")) {
+          await page.getByRole("radio").first().focus({ timeout: 2_000 });
+          await page.keyboard.press("ArrowDown");
+          await expect(page.getByRole("radio").last()).toBeChecked({ timeout: 1_000 });
+          await page.keyboard.press("Enter");
+        }
+        await expect(page).toHaveURL(/\/reserve\/pay/, { timeout: 8_000 });
+      }).toPass({ timeout: 30_000 });
+      await expect(
+        page.getByRole("button", { name: `Pay ${formatPrice(MARCH_PROGRAM.depositAmount)}` })
+      ).toBeVisible();
     });
   });
 

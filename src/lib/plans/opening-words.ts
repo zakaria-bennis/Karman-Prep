@@ -11,9 +11,12 @@ const before = (seat: SeatWaits) => (seat.full ? FULL_OPENS : DEPOSIT_OPENS).bef
 export const opensWhen = (seat: SeatWaits, words: string = before(seat)) =>
   seat.at ? `on ${openingDay(seat.at)}, ${words}` : words;
 
+/** What becomes of the deposit, as the Refunds page has it. */
+export const DEPOSIT_BACK = "The deposit is refunded in full if you cancel before the first class.";
+
 /** Before paying for the seat. `fullNow`: paid in full, it would open today. */
 export const seatPayWords = (seat: SeatWaits, fullNow = false) =>
-  `Everything in Pro opens ${opensWhen(seat)}.${seat.full ? "" : ` Pay in full and it opens ${fullNow ? "right away" : "one month before"}.`}`;
+  `Everything in Pro opens ${opensWhen(seat)}.${seat.full ? "" : ` Pay in full and it opens ${fullNow ? "right away" : "one month before"}. ${DEPOSIT_BACK}`}`;
 
 /** Said to the student, in their portal: the bar on the Free plan, and Settings' plan. */
 export const seatWaitsLine = (seat: SeatWaits) =>
@@ -37,13 +40,18 @@ export const YEAR_UNPAID = `unpaid ${YEAR_PRO}`;
 const yearBilled =
   "Its one payment is taken when the free trial ends, for the days left until then only. To pay nothing for it, cancel it before the trial ends.";
 
+/** A seat a parent paid for is on the student's account, and ends their plan, only once its link is opened (2027-01-01: said
+ *  after paying only). */
+const linkFirst = (student: string) =>
+  ` All this counts once ${student} opens the seat's link. Until then the plan goes on and is billed as usual.`;
+
 /** A Pro plan that goes on until the seat opens, said before the seat is paid. */
 export const staysUntilLine = (names: readonly string[], student: string | null) =>
-  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. ${names.every((n) => n === YEAR_UNPAID) ? `${yearBilled} ` : names.every((n) => n === YEAR_PRO) ? "" : `${billed(names.length > 1)} `}${kept}`;
+  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. ${names.every((n) => n === YEAR_UNPAID) ? `${yearBilled} ` : names.every((n) => n === YEAR_PRO) ? "" : `${billed(names.length > 1)} `}${kept}${student ? linkFirst(student) : ""}`;
 
 /** The same for a parent, when the student's plans cannot be named. */
 export const ifStaysUntilLine = (firstName: string | null) =>
-  `If ${firstName?.trim() || "your student"} already has a Pro plan, it stays on until then and ends that day. ${billed()} ${kept}`;
+  `If ${firstName?.trim() || "your student"} already has a Pro plan, it stays on until then and ends that day. ${billed()} ${kept}${linkFirst(firstName?.trim() || "your student")}`;
 
 /** Before paying for Pro while a Cohort seat waits to open: what becomes of the plan that day. */
 export const proUntilCohortLine = (seat: SeatWaits, student: string | null, year: boolean) => {

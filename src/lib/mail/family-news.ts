@@ -49,13 +49,21 @@ export const proStarted = (p: { student: string; plan: string; url: string }): M
   foot: "Keep this email: its button opens the plan whenever you need it.",
 });
 
-export const proEnded = (p: { student: string; plan: string; url: string }): Mail => ({
+export const proEnded = (p: {
+  student: string;
+  plan: string;
+  /** The plan the student bought, which has everything in the one that ended. */
+  instead?: string | null;
+  url: string;
+}): Mail => ({
   subject: `${p.student}'s ${p.plan} has ended`,
   peek: "Nothing more is charged. Their work is saved.",
   picture: "river-night",
   title: `${p.student}'s ${p.plan} has ended`,
   body: [
-    `Nothing more is charged. ${p.student} is on the free plan now, and everything they did is saved.`,
+    p.instead
+      ? `Nothing more is charged for it. ${p.student} bought ${p.instead}, which includes everything in ${p.plan}, so your plan ended. Everything they did is saved.`
+      : `Nothing more is charged. ${p.student} is on the free plan now, and everything they did is saved.`,
     { button: "Open the plan", href: p.url },
   ],
   foot: "Something we should have done better? Reply and tell us.",

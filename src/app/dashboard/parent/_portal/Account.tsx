@@ -37,7 +37,7 @@ import {
   timeZoneLabel,
 } from "@/lib/parent/daily-email-schedule";
 import { Said } from "./Said";
-import { CANCEL_SEAT } from "@/lib/reserve/later-words";
+import { cancelSeat } from "@/lib/reserve/later-words";
 import { childWaitsLine } from "@/lib/plans/opening-words";
 import { MAX_PARENTS, childLabels } from "@/lib/parent/view";
 import {
@@ -57,6 +57,7 @@ import { SendLink } from "./SendLink";
 import { AskStudent } from "./AskStudent";
 import { dateOf, timeOf } from "./bits";
 import { useParent } from "./context";
+import { dayOf as longDay } from "@/app/dashboard/student/_portal/billing/words";
 import { OwnBilling } from "@/app/dashboard/student/_portal/billing/OwnBilling";
 import styles from "./styles";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
@@ -241,7 +242,7 @@ function Plan() {
         />
       )}
       {b.toCome && !child.paused && (
-        <Row name="Cohort payments" note={`${b.toCome} ${CANCEL_SEAT}`} />
+        <Row name="Cohort payments" note={`${b.toCome} ${cancelSeat(true)}`} />
       )}
       {/* the seat's own card: the Pro plan's rows above, or another payer's, never open it */}
       {b.seatId && (b.toCome || child.paused) && (own || !b.canManage) && (
@@ -383,7 +384,7 @@ function Student({ id, name }: { id: string; name: string }) {
           <Say>
             You stop seeing {name}&rsquo;s practice until you connect again.{" "}
             {pays
-              ? `You pay for their ${PRO_PLAN.name}, and it goes on until you cancel it. You find it here, under "Plans you pay for".`
+              ? `You pay for their ${PRO_PLAN.name}, and it ${child.billing.endsAt ? `ends on ${longDay(child.billing.endsAt)}` : "goes on until you cancel it"}. You find it here, under "Plans you pay for".`
               : "A plan you pay for goes on until you cancel it."}{" "}
             Receipts here come back when you connect again. Each was emailed to you too.
           </Say>

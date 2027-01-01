@@ -10,9 +10,11 @@ const rules = vi.hoisted(() => ({ ends: null as string | null }));
 const twice = vi.hoisted(() => ({
   added: vi.fn(async (): Promise<{ hours: number; at: number }[]> => []),
 }));
+const others = vi.hoisted(() => ({ close: vi.fn(async () => true) }));
 const family = vi.hoisted(() => ({ connected: true }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => client);
+vi.mock("@/lib/checkout/family-hours", () => ({ closeOthersHours: others.close }));
 vi.mock("@/lib/checkout/hours-twice", () => ({ hoursJustAdded: twice.added }));
 vi.mock("@/lib/checkout/for-student", () => ({
   connectedStudents: async () => (family.connected ? [{ id: "kid", clerkId: "kid_1" }] : []),
@@ -59,7 +61,10 @@ const session = (over: Record<string, unknown> = {}) => ({
   customer: { id: "cus_1", email: "pat@example.com", phone: null },
   ...over,
 });
-beforeEach(() => void vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  others.close.mockResolvedValue(true);
+});
 
 describe("two people buying hours for one student", () => {
   const pack = () =>
@@ -131,5 +136,12 @@ describe("two people buying hours for one student", () => {
     expect(await stillPayable("user_1", ID, 0, null)).toBe(false);
     expect(await stillPayable("user_1", ID, 0, rules.ends)).toBe(true);
     rules.ends = null;
+  });
+  it("closes the pages of everyone else who could pay for the same student, and stops when one just paid", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    expect(await stillPayable("user_1", ID, 0, null)).toBe(true);
+    expect(others.close).toHaveBeenCalledWith("kid_1", "user_1");
+    others.close.mockResolvedValue(false);
+    expect(await stillPayable("user_1", ID, 0, null)).toBe(false);
   });
 });

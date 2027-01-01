@@ -61,7 +61,7 @@ const IF_AVA =
 describe("a seat held with the deposit (founder, 2026-12-28)", () => {
   const deposit = { payment_option: "installments", program_id: "undecided" };
   const OPENS =
-    "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before.";
+    "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before. The deposit is refunded in full if you cancel before the first class.";
 
   it("a student hears when it opens, and that their own plan stays on until then", async () => {
     const own = seat({ ...deposit, filled_by: "student", details: { buyer: "user_kid" } });
@@ -75,7 +75,7 @@ describe("a seat held with the deposit (founder, 2026-12-28)", () => {
   it("a parent hears the same day, and the conditional line when no plan can be named", async () => {
     s.children = [];
     expect(await seatEndsLine(seat(deposit))).toBe(
-      `${OPENS} If Ava already has a Pro plan, it stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded.`
+      `${OPENS} If Ava already has a Pro plan, it stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded. All this counts once Ava opens the seat's link. Until then the plan goes on and is billed as usual.`
     );
   });
 });

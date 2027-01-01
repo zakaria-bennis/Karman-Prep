@@ -177,6 +177,15 @@ describe("said before paying", () => {
     );
   });
 
+  it("tells a student that the plan is the one their parent pays for", async () => {
+    m.subs = [{ ...pro(), stripe_customer_id: "cus_parent" }];
+    m.payer = "user_parent";
+    expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(
+      "The Pro plan your parent pays for ends once this is paid, so it isn't billed again. The Cohort includes everything in it. Any time left on it isn't refunded."
+    );
+    m.payer = STUDENT;
+  });
+
   it("names Pro once when an old Practice subscription bills beside it", async () => {
     m.subs = [pro(), { ...pro("sub_practice"), plan_id: "practice" }];
     expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(

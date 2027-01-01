@@ -580,12 +580,15 @@ export function chatLines(rows: readonly unknown[], studentUserId: string, tutor
     .map((r): ChatLine => {
       const mine = r.sender_id === studentUserId;
       const words = r.content?.trim() || null;
+      const photo = !!r.media_urls?.length;
+      // what came with the words is named beside them: a photo with words looked like words alone (2027-01-01)
+      const named = r.question ? "Shared a question" : photo ? "Photo" : null;
       return {
         id: r.id,
         mine,
         who: mine ? "" : r.from_assistant ? "Karman assistant" : tutor,
-        text: r.question && words ? `Shared a question: ${words}` : words,
-        extra: r.question ? "question" : r.media_urls?.length && !words ? "photo" : null,
+        text: named && words ? `${named}: ${words}` : words,
+        extra: r.question ? "question" : photo ? "photo" : null,
         at: r.created_at,
       };
     })

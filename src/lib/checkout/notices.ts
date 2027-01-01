@@ -48,7 +48,7 @@ export const CHECKOUT_NOTICES = {
   "parent-pays": `Your parent pays for your ${PRO_PLAN.name}, so nothing was bought. Ask them to change it.`,
   /** The page to pay for a student's hours, left open while the parent disconnected from them. */
   "not-connected":
-    "You aren't connected to this student now, so no hours can be bought for them. Connect first.",
+    "You aren't connected to this student now, so no hours were bought and nothing was charged. Connect first.",
   /** The link to pay for a class, opened again by a student who already bought a Cohort seat. */
   "cohort-bought": "You already have a Cohort seat, so you don't need to buy another one.",
   /** A Cohort seat paid for a moment ago, before Stripe's message about it arrived (cohort-twice.ts). */
