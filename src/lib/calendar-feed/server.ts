@@ -229,19 +229,29 @@ interface TaughtRow extends Omit<FeedBookingRow, "tutor_name"> {
   tutor: unknown;
 }
 
-/** What a tutor or a school set them, by its day, as Homework lists it. Posts of a class and practice with an hour
- *  are read on their own. */
-async function setWork(student: StudentProfile, now: Date, window: Window): Promise<FeedDueRow[]> {
+const idOf = (key: string) => key.slice(key.indexOf(":") + 1);
+
+/** What a tutor or a school set them and is still to do, by its day, as Homework lists it. Posts of a class and
+ *  practice with an hour are read on their own; `done`: the ids of what is finished, that practice too. */
+async function setWork(
+  student: StudentProfile,
+  now: Date,
+  window: Window
+): Promise<{ due: FeedDueRow[]; done: Set<string> }> {
   const { items, failed } = await loadStudentHomework(
     { userId: student.id, clerkId: student.clerk_id },
     { withResults: false, nowMs: now.getTime() }
   );
   if (failed) throw new Error("the student's homework could not be read");
-  return items.flatMap((item) =>
-    item.dueOn && item.dueOn >= window.from.slice(0, 10) && item.dueOn <= window.to.slice(0, 10)
+  const done = new Set(items.flatMap((i) => (i.state === "done" ? [idOf(i.key)] : [])));
+  const due = items.flatMap((item) =>
+    item.state !== "done" &&
+    item.dueOn &&
+    item.dueOn >= window.from.slice(0, 10) &&
+    item.dueOn <= window.to.slice(0, 10)
       ? [
           {
-            id: item.key.slice(item.key.indexOf(":") + 1),
+            id: idOf(item.key),
             title: item.title,
             body: item.note,
             due_at: null,
@@ -252,6 +262,7 @@ async function setWork(student: StudentProfile, now: Date, window: Window): Prom
         ]
       : []
   );
+  return { due, done };
 }
 
 async function loadStudentRows(
@@ -354,12 +365,14 @@ async function loadStudentRows(
     taught.map((row) => row.tutor_id)
   );
 
-  const practiceRows = (practice.data ?? []) as {
-    id: string;
-    title: string;
-    catalog_skill_id: string;
-    due_at: string;
-  }[];
+  const practiceRows = (
+    (practice.data ?? []) as {
+      id: string;
+      title: string;
+      catalog_skill_id: string;
+      due_at: string;
+    }[]
+  ).filter((row) => !work.done.has(row.id));
 
   const { timeZone, named: zoneNamed } = zoneFor(student.time_zone);
   return {
@@ -381,7 +394,7 @@ async function loadStudentRows(
       ...workshops,
       ...outside,
     ],
-    homework: [...homework, ...work],
+    homework: [...homework, ...work.due],
     practice: practiceRows.map((row) => ({
       id: row.id,
       title: row.title,

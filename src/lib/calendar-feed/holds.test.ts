@@ -61,7 +61,7 @@ it("a class's student finds the class with a way in, and each piece of homework 
   expect(ics).toContain("SUMMARY:Karman small-group class with Tutor");
   expect(ics).toContain(`LOCATION:${ROOM}`);
   expect(ics).not.toContain("class-off");
-  const given = tables.tutor_homework.filter((w) => w.status !== "cancelled");
+  const given = tables.tutor_homework.filter((w) => w.status === "assigned");
   expect(given.length).toBeGreaterThan(0);
   for (const work of given) {
     const [event] = ics.split("BEGIN:VEVENT").filter((e) => e.includes(`UID:homework-${work.id}-`));
@@ -72,8 +72,32 @@ it("a class's student finds the class with a way in, and each piece of homework 
   expect(ics).not.toContain(off.id as string);
 });
 
+it("finished homework is off the calendar, and what is left stays", async () => {
+  const tables = inClass();
+  const [practice] = tables.catalog_assignments;
+  const [first, ...rest] = tables.tutor_homework.filter((w) => w.status === "assigned");
+  const before = await feed(tables);
+  expect(before).toContain(`UID:homework-${first.id}-`);
+  expect(before).toContain(`UID:practice-${practice.id}-`);
+  first.status = "completed";
+  tables.catalog_practice_sessions = [
+    {
+      ...{ id: "p1", student_id: MADE_UP.clerkId, skill_id: practice.catalog_skill_id },
+      ...{ assignment_id: practice.id, started_at: iso(-2), completed_at: iso(-1) },
+    },
+  ];
+  const ics = await feed(tables);
+  expect(ics).not.toContain(first.id as string);
+  expect(ics).not.toContain(`UID:practice-${practice.id}-`);
+  for (const work of rest) expect(ics).toContain(`UID:homework-${work.id}-`);
+});
+
 it("a school's student finds the work of their class", async () => {
-  const tables = taughtStudent("school", now) as Tables;
+  // none of it finished yet
+  const tables = {
+    ...(taughtStudent("school", now) as Tables),
+    ...{ exam_sittings: [], quiz_runs: [] },
+  } as Tables;
   const ics = await feed(tables);
   for (const work of tables.school_assignments) expect(ics).toContain(`UID:homework-${work.id}-`);
 });
