@@ -12,13 +12,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { dismissNoticeAction, leaveTutorAction, redeemCodeAction } from "@/app/join/actions";
 import { actionPeople, type PeopleState } from "@/lib/portal/settings-people-actions";
 import {
-  actionAnswerParentClaim,
   actionConnectedParents,
   actionDisconnectParent,
-  actionParentClaims,
   actionParentInviteLink,
 } from "@/lib/portal/settings-actions";
-import type { StudentClaim } from "@/lib/parent/invites";
+import { ParentWaits } from "./ParentWaits";
 import { redeemMessage, settingsHref } from "@/lib/portal/settings-rules";
 import { actionRedeemAccessCode } from "@/lib/portal/access-code-actions";
 import { actionWhoseCode } from "@/lib/student/tutor-code-actions";
@@ -147,10 +145,8 @@ function ParentLocked() {
 }
 
 /** Invite a parent: a fresh link and code, sent from the student's own email. The code shows only
- *  right after it is made (the database keeps a hash). An adult who opens the invite, or a parent on
- *  the student's paid seat, waits here for the student's yes, with their name and email shown,
- *  before they can see anything. */
-function Parent({ onChange }: { onChange: () => void }) {
+ *  right after it is made (the database keeps a hash). */
+function Parent({ onMade }: { onMade: () => void }) {
   const real = usePortalData() !== null;
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -158,20 +154,6 @@ function Parent({ onChange }: { onChange: () => void }) {
   /** The invite made here: its link and code. Kept so Copy link gives the one that was sent, since a new one
    *  cancels it. */
   const [made, setMade] = useState<{ link: string; code: string } | null>(null);
-  const [claims, setClaims] = useState<StudentClaim[]>([]);
-  const [round, setRound] = useState(0);
-  useEffect(() => {
-    if (!real) return;
-    let live = true;
-    // a failed read is said: a parent waiting for a yes must not look like nobody asked
-    const unread = () => live && setSaid({ tone: "problem", text: LOAD });
-    actionParentClaims()
-      .then((r) => (r.ok ? live && setClaims(r.claims) : unread()))
-      .catch(unread);
-    return () => {
-      live = false;
-    };
-  }, [real, round]);
   const ok = /^\S+@\S+\.\S+$/.test(email.trim());
   const make = async () => {
     setSaid(null);
@@ -184,7 +166,7 @@ function Parent({ onChange }: { onChange: () => void }) {
     }
     const invite = { link: r.link, code: r.code };
     setMade(invite);
-    setRound((n) => n + 1);
+    onMade();
     return invite;
   };
   const copy = async () => {
@@ -214,51 +196,8 @@ function Parent({ onChange }: { onChange: () => void }) {
       text: "Your email app opens with the invite. If it doesn't, press Copy link and send it yourself. When your parent opens it, come back here to confirm them.",
     });
   };
-  const answer = async (claim: StudentClaim, yes: boolean) => {
-    if (busy) return;
-    setBusy(true);
-    const r = await actionAnswerParentClaim({
-      inviteId: claim.inviteId,
-      answer: yes ? "yes" : "no",
-    }).catch(() => null);
-    setBusy(false);
-    if (!r || !r.ok)
-      return setSaid({ tone: "problem", text: r?.error ?? "That didn't work. Try again." });
-    const name = claim.name;
-    setSaid({
-      tone: "done",
-      text: yes ? `${name} can now see your progress.` : `${name} wasn't connected.`,
-    });
-    setMade(null);
-    setRound((n) => n + 1);
-    onChange();
-  };
   return (
     <Group title="Invite a parent">
-      {claims.map((claim) => (
-        <div key={claim.inviteId}>
-          <Row name={`${claim.name} wants to connect`} note={claim.email ?? undefined} />
-          <Say>Connect so they can see your progress? Only say yes if you know them.</Say>
-          <div className={styles.pair}>
-            <button
-              type="button"
-              className={kit.quiet}
-              disabled={busy}
-              onClick={() => void answer(claim, false)}
-            >
-              Don&rsquo;t connect
-            </button>
-            <button
-              type="button"
-              className={kit.go}
-              disabled={busy}
-              onClick={() => void answer(claim, true)}
-            >
-              Connect
-            </button>
-          </div>
-        </div>
-      ))}
       <form className={styles.inline} onSubmit={(e) => void send(e)}>
         <label className={styles.field}>
           <span>Parent&rsquo;s email</span>
@@ -551,6 +490,9 @@ export function People({ plan }: { plan?: Plan }) {
   const [state, setState] = useState<PeopleState | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [round, setRound] = useState(0);
+  /** An invite made, or a parent answered: who waits is read again. The link that was answered is used up. */
+  const [invites, setInvites] = useState(0);
+  const [answers, setAnswers] = useState(0);
   useEffect(() => {
     if (!real) return;
     let live = true;
@@ -573,7 +515,18 @@ export function People({ plan }: { plan?: Plan }) {
   return (
     <>
       <Parents round={round} />
-      {parents ? <Parent onChange={changed} /> : <ParentLocked />}
+      <ParentWaits
+        round={invites + answers}
+        onAnswer={() => {
+          setAnswers((n) => n + 1);
+          changed();
+        }}
+      />
+      {parents ? (
+        <Parent key={answers} onMade={() => setInvites((n) => n + 1)} />
+      ) : (
+        <ParentLocked />
+      )}
       {problem && <Say tone="problem">{problem}</Say>}
       {(!real || state) && (
         <>
