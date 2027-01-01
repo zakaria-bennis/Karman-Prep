@@ -15,6 +15,7 @@ import { cookiesKept } from "@/lib/auth/cookies";
 import { useCabinFocus } from "./use-cabin-focus";
 import { useCutOff } from "./use-cut-off";
 import { useLoopBreaker } from "./use-loop-breaker";
+import { useRefused } from "./use-refused";
 import type { CountryCode } from "libphonenumber-js";
 import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import { orb } from "@/components/site/live/kit";
@@ -263,9 +264,8 @@ export default function CabinStage({
   /** Said before anything is typed: without cookies Clerk only answers "No sign in attempt was found." */
   const [noCookies, setNoCookies] = useState(false);
   useEffect(() => setNoCookies(!cookiesKept()), []);
-  /** Why Clerk refused the password, until it is changed. */
-  const [refused, setRefused] = useState("");
   const form = useRef<HTMLDivElement>(null);
+  const refused = useRefused(form);
   const cut = useCutOff(form);
   const alert = useCabinFocus(form);
   const up = mode === "sign-up";
@@ -463,55 +463,6 @@ export default function CabinStage({
     return () => {
       root.removeEventListener("input", typed);
       root.removeEventListener("submit", sent, true);
-    };
-  }, []);
-
-  // a password found in a leak: Clerk says so, and a tenth of a second later takes it away for "meets all the
-  // requirements". It stays until the password is changed
-  useEffect(() => {
-    const root = form.current;
-    if (!root) return;
-    const at = ".cl-signUp-start .cl-formField__password";
-    /** Why the password before this one was refused. */
-    let old = "";
-    const keep = new MutationObserver(() => {
-      const field = root.querySelector<HTMLElement>(at);
-      // Clerk ties its "meets all the requirements" to the field again: a screen reader hears why it was refused
-      const input = field?.dataset.refused && field.querySelector("input");
-      if (input && input.getAttribute("aria-describedby") !== "cb-refused")
-        input.setAttribute("aria-describedby", "cb-refused");
-      const said = field?.querySelector(".cl-formFieldErrorText")?.textContent;
-      if (!said) old = "";
-      // the rules' own sentence comes late, about a password already changed: the list beside it says that. And
-      // what was said about the last password still stands in Clerk's field while the next is typed
-      if (!field || !said || said === old || /must contain/i.test(said)) return;
-      if (field.dataset.refused === said) return;
-      field.dataset.refused = said;
-      setRefused(said);
-      requestAnimationFrame(() => field.scrollIntoView?.({ block: "nearest" }));
-    });
-    const typed = (e: Event) => {
-      const field = (e.target as HTMLElement).closest<HTMLElement>(at);
-      if (!field?.dataset.refused) return;
-      old = field.dataset.refused;
-      delete field.dataset.refused;
-      setRefused("");
-      field.querySelector("input")?.removeAttribute("aria-describedby");
-    };
-    keep.observe(root, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributeFilter: ["aria-describedby"],
-    });
-    // sent again, and refused again for the same reason
-    const again = () => void (old = "");
-    root.addEventListener("input", typed);
-    root.addEventListener("submit", again, true);
-    return () => {
-      keep.disconnect();
-      root.removeEventListener("input", typed);
-      root.removeEventListener("submit", again, true);
     };
   }, []);
 
