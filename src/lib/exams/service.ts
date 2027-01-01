@@ -12,6 +12,7 @@ import {
   MODULE_INFO,
   MODULE_ORDER,
   SECTION_TITLE,
+  SENT_LATE_SECONDS,
   acceptsAnswers,
   closeModule,
   endTime,
@@ -27,7 +28,7 @@ import {
   type PlannedModule,
   type SittingPlan,
 } from "./plan";
-import { rowsFor, saveOpen } from "./answers";
+import { rowsFor, saveOpen, submittedRows } from "./answers";
 import { gradedAnswers, gradeModule } from "./grading";
 import { leftToFix } from "./left-to-fix";
 import { questionReader, type ReadQuestions } from "./question-reader";
@@ -669,8 +670,8 @@ export async function submitModule(input: {
   const read = questionReader();
   const last = input.module === "m2";
   early(read(last ? sitting.plan.modules.flatMap((m) => m.questionIds) : part.questionIds));
-  const latest = acceptsAnswers(part, input.now) ? rowsFor(part, input.answers, input.now) : [];
-  if (latest.length) await saveOpen(sitting, part, latest, input.now);
+  const latest = submittedRows(part, input.answers, input.now);
+  if (latest.length) await saveOpen(sitting, part, latest, input.now, SENT_LATE_SECONDS);
   // read again: if another tab closed this module meanwhile, advance does not grade it again, so
   // that grading stands and nothing is laid over it
   const fresh = (await sittingById(sitting.id)) ?? sitting;

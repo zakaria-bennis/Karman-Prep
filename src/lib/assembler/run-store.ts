@@ -365,6 +365,8 @@ async function writeResponses(
       { onConflict: "run_id,question_id", ignoreDuplicates: true }
     );
   const { data, error } = returning ? await write.select(RESPONSE_COLUMNS) : await write;
+  // the same answer sent twice in one moment: the other request's has taken its place in the order, and is kept
+  if (error?.code === "23505" && returning) return [];
   if (error) throw new Error("Answer could not be saved");
   return returning ? toResponses(data) : [];
 }

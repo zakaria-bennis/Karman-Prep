@@ -8,20 +8,12 @@
 import { z } from "zod";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { awardForAnswer } from "@/lib/quiz/points";
-import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { NOT_STARTED, applyAnswer, effective } from "@/lib/levels/rules";
 import { loadStoredLevels, saveLevels, skillStateOf } from "@/lib/levels/server";
 import { creditOf, subSkillOfItem } from "@/lib/subskills/map";
 import { getSubSkill, subSkillTitle, subSkillsOfSkill } from "@/lib/subskills/taxonomy";
 import { targetDifficulty } from "@/lib/daily-ten/select";
-import type { QuizQuestionWithChoices } from "@/types/quiz";
-import {
-  catalogSkill,
-  loadAdmittedBank,
-  loadAdmittedByIds,
-  questionFamily,
-  skillsInDomain,
-} from "./bank";
+import { catalogSkill, loadAdmittedBank, loadAdmittedByIds, skillsInDomain } from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { inHandInTurn } from "./hand-in-turn";
 import { assertAnswerPace, assertTrialPace } from "./pace-guard";
@@ -401,6 +393,15 @@ export async function resumeRun(clerkId: string, runId: string): Promise<RunView
   return current.form.adaptive ? serveNext(current, responses) : openView(current, responses);
 }
 
+/** The page after an answer that was saved before. The last one, after a finish that failed: finished now. Sent
+ *  twice in one moment: its next question, which the other request may not have saved yet, is the same one here
+ *  (an endless run makes its own, so there the page asks again). */
+async function viewOfSaved(run: RunRecord, responses: RunResponse[]): Promise<RunView> {
+  const now = await finishIfDue(run, responses);
+  const over = now.completedAt || isDue(now, responses) || now.form.play?.mode === "endless";
+  return over ? viewAfterFinish(now, responses) : serveNext(now, responses);
+}
+
 export const answerSchema = z
   .object({
     runId: z.string().uuid(),
@@ -443,8 +444,7 @@ export async function answerQuestion(
     return {
       review: reviewOf(snap, existing),
       change: null,
-      // the last answer sent again after a finish that failed: finished now
-      view: await viewAfterFinish(await finishIfDue(run, responses), responses),
+      view: await viewOfSaved(run, responses),
     };
   const ids = sectionQuestionIds(run, 0);
   const next = ids.find((id) => !responses.some((r) => r.questionId === id));
