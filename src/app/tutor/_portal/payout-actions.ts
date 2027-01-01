@@ -22,6 +22,7 @@
 // ============================================================
 
 import { payStateOf } from "@/lib/tutor-pay/rules";
+import { onSchoolStaff } from "@/lib/tutor-pay/school-staff";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -83,6 +84,7 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   if (callerError) throw callerError;
   if (!caller) throw new Error("user_not_found");
   if (caller.role !== "tutor" && caller.role !== "admin") throw new Error("forbidden");
+  if (await onSchoolStaff(caller.id)) throw new Error("forbidden");
   if (!caller.stripe_connect_account_id) throw new Error("not_onboarded");
   if (!caller.stripe_payouts_enabled) throw new Error("payouts_not_enabled");
 

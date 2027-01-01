@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   role: "tutor",
+  school: [] as { user_id: string }[],
   claimed: 2,
   updates: [] as { table: string; row: Record<string, unknown>; eqs: [string, unknown][] }[],
   sessions: [] as Record<string, unknown>[],
@@ -20,6 +21,7 @@ const approved = (id: string) => ({
   pay_approved_at: "2026-12-01T09:00:00Z" as string | null,
   pay_held_at: null as string | null,
 });
+vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/tutor-pay/setting", () => ({ payNeedsApproval: async () => db.needsApproval }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "tutor_clerk" }) }));
@@ -43,6 +45,7 @@ vi.mock("@/lib/supabase/server", () => ({
     rpc: async () => ({}),
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
+      if (table === "school_members") chain.limit = async () => ({ data: db.school, error: null });
       const self = () => chain;
       for (const k of ["select", "eq", "in", "or", "order", "range"]) chain[k] = vi.fn(self);
       chain.maybeSingle = async () => ({
@@ -86,12 +89,20 @@ beforeEach(() => {
   db.claimed = 2;
   db.updates = [];
   db.role = "tutor";
+  db.school = [];
   db.sessions = [approved("s1"), approved("s2")];
   db.needsApproval = true;
   vi.clearAllMocks();
 });
 
 describe("actionRequestPayout", () => {
+  it("pays nothing to a school's staff, whose school pays them, whatever account they have", async () => {
+    db.school = [{ user_id: "t1" }];
+    await expect(actionRequestPayout("standard")).rejects.toThrow("forbidden");
+    expect(stripe.transferToConnectedAccount).not.toHaveBeenCalled();
+    expect(db.updates).toEqual([]);
+  });
+
   it("pays out only what the admin approved, never pay that waits or is on hold", async () => {
     db.sessions = [
       approved("s1"),

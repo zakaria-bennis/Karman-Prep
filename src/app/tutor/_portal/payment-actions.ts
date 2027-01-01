@@ -18,7 +18,7 @@ import { revalidatePath } from "next/cache";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { VIEWING, viewingAs } from "@/lib/tutor-portal/viewing";
 import { headers } from "next/headers";
-import { untypedAdmin } from "@/lib/school/db";
+import { onSchoolStaff } from "@/lib/tutor-pay/school-staff";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   createExpressAccount,
@@ -70,18 +70,10 @@ export async function actionStartOnboarding(): Promise<{ url: string }> {
   // in the Sentry UI.
   const { caller, supabase } = await callerRow();
 
+  if (await onSchoolStaff(caller.id)) throw new Error("forbidden");
   let accountId = caller.stripe_connect_account_id as string | null;
 
   if (!accountId) {
-    // a school's staff are their school's: Karman pays its own tutors
-    const { data: staff, error: unread } = await untypedAdmin()
-      .from("school_members")
-      .select("user_id")
-      .eq("user_id", caller.id)
-      .limit(1);
-    if (unread) throw new Error(`[onboarding] school_unread: ${unread.message}`);
-    if (staff.length > 0) throw new Error("forbidden");
-
     accountId = await createExpressAccount({
       userId: caller.id,
       email: caller.email!,
