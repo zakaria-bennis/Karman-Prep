@@ -54,6 +54,8 @@ const NO_CARD = [
   "/onboarding",
   "/reserve",
   "/call",
+  // one screen with its message box at the foot, where the card would lie
+  "/contact",
   "/private-tutoring/start",
   "/auth",
   "/join",

@@ -35,3 +35,26 @@ it("sends one message for twenty fast presses, and the next one after it", async
   await press(2);
   expect(sendContact).toHaveBeenCalledTimes(2);
 });
+
+it("keeps the name, the email and the unsent message through a reload", async () => {
+  sessionStorage.clear();
+  const typed = (label: string) =>
+    (screen.getByLabelText(words[label]) as HTMLInputElement | HTMLTextAreaElement).value;
+  render(<ContactChat words={words} />);
+  fireEvent.change(screen.getByLabelText(words["name label"]), { target: { value: "Ana" } });
+  fireEvent.change(screen.getByLabelText(words["email label"]), {
+    target: { value: "ana@example.com" },
+  });
+  write("Half a mess");
+  cleanup();
+  render(<ContactChat words={words} />);
+  expect([typed("name label"), typed("email label"), typed("message label")]).toEqual([
+    "Ana",
+    "ana@example.com",
+    "Half a mess",
+  ]);
+  await press(1);
+  cleanup();
+  render(<ContactChat words={words} />);
+  expect(typed("message label")).toBe("");
+});

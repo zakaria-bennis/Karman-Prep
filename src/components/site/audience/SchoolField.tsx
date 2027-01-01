@@ -7,14 +7,17 @@ import { findSchools, type SchoolName } from "@/lib/marketing/school-names";
 
 export default function SchoolField({
   id,
+  start = "",
   onSettled,
   ...input
 }: {
   id: string;
+  /** What it opens with: the name typed before a reload. */
+  start?: string;
   /** The answer, whenever it changes and when the field is left. */
   onSettled: (value: string, left: boolean) => void;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "value" | "onChange" | "onBlur">) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(start);
   const [found, setFound] = useState<SchoolName[]>([]);
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(-1);

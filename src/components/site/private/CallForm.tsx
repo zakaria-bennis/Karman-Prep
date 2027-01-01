@@ -14,6 +14,7 @@ import { Arrow } from "@/components/site/parts";
 import { okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { tidyName } from "@/lib/marketing/typed-name";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
+import { keptForm } from "../live/kept";
 import FoxCheer, { Confetti } from "./FoxCheer";
 import SlotPicker, {
   dayKey,
@@ -81,34 +82,13 @@ const FIELDS: Field[] = ["first", "last", "email", "phone"];
 
 /** What is typed and picked, kept in this tab until it is sent, so a reload does not empty the form (the same
  *  way as the application to teach, ApplyForm.tsx). */
-const KEEP = "karman-call";
 interface Kept {
-  answers?: Partial<Record<Field, string>>;
+  answers: Partial<Record<Field, string>>;
   /** The day picked (dayKey) and its Central hour. */
-  day?: string;
-  hour?: number | null;
+  day: string;
+  hour: number | null;
 }
-const kept = (): Kept => {
-  try {
-    return (JSON.parse(sessionStorage.getItem(KEEP) ?? "null") as Kept | null) ?? {};
-  } catch {
-    return {};
-  }
-};
-const keep = (more: Kept) => {
-  try {
-    sessionStorage.setItem(KEEP, JSON.stringify({ ...kept(), ...more }));
-  } catch {
-    /* storage refused: the answers simply aren't kept */
-  }
-};
-const forget = () => {
-  try {
-    sessionStorage.removeItem(KEEP);
-  } catch {
-    /* nothing was kept */
-  }
-};
+const typed = keptForm<Kept>("karman-call");
 
 /** The moment a Central-Time hour on a date happens, daylight saving included. */
 function centralInstant(d: Date, h: number): Date {
@@ -181,7 +161,7 @@ export default function CallForm({
   }, []);
   // what they had typed and picked before a reload, put back
   useEffect(() => {
-    const was = kept();
+    const was = typed.read();
     for (const k of FIELDS) {
       const field = form.current?.elements.namedItem(k) as HTMLInputElement | null;
       if (field && was.answers?.[k]) field.value = was.answers[k];
@@ -195,8 +175,10 @@ export default function CallForm({
   }, []);
   const keepAnswers = () => {
     if (!form.current) return;
-    const typed = new FormData(form.current);
-    keep({ answers: Object.fromEntries(FIELDS.map((k) => [k, String(typed.get(k) ?? "")])) });
+    const now = new FormData(form.current);
+    typed.keep({
+      answers: Object.fromEntries(FIELDS.map((k) => [k, String(now.get(k) ?? "")])),
+    });
   };
   useEffect(() => {
     if (done) doneBox.current?.focus();
@@ -275,7 +257,7 @@ export default function CallForm({
       return setBanner(w.errors[result.error]);
     }
     track("form_step", { form: "call", step: "book", kind: "next" });
-    forget();
+    typed.forget();
     setDone(true);
   }
 
@@ -363,11 +345,11 @@ export default function CallForm({
           onDay={(d) => {
             setDay(d);
             setHour(null);
-            keep({ day: dayKey(d), hour: null });
+            typed.keep({ day: dayKey(d), hour: null });
           }}
           onHour={(h) => {
             setHour(h);
-            keep({ day: dayKey(day), hour: h });
+            typed.keep({ day: dayKey(day), hour: h });
             setErrors((e) => ({ ...e, slot: "" }));
           }}
           w={w}

@@ -14,6 +14,7 @@ import {
 import { Fox } from "@/components/portal/Fox";
 import { ROUTES } from "@/components/site/routes";
 import { CONTACT_RULES, type ContactField } from "@/lib/marketing/contact-rules";
+import { keptForm } from "@/components/site/live/kept";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { POSTED } from "./ContactRoom";
 import { pairs, type CopySection } from "@/lib/marketing/site-copy-format";
@@ -29,6 +30,9 @@ interface Message {
   state: "sending" | "sent" | "failed";
   why?: string;
 }
+
+/** Name, email and the message not sent yet, kept in this tab so a reload does not empty them. */
+const typedHere = keptForm<Record<ContactField, string>>("karman-contact");
 
 /** In the order they are asked. */
 const FIELDS = ["name", "email", "message"] as const;
@@ -62,6 +66,14 @@ export default function ContactChat({ words }: { words: CopySection }) {
   const [time, setTime] = useState("");
   useEffect(() => {
     setTime(new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
+  }, []);
+  useEffect(() => {
+    const was = typedHere.read();
+    for (const k of ["name", "email"] as const) {
+      const el = form.current?.elements.namedItem(k) as HTMLInputElement | null;
+      if (el && was[k]) el.value = was[k];
+    }
+    if (was.message) setText(was.message);
   }, []);
   const [errors, setErrors] = useState<ContactProblems>({});
   const [sent, setSent] = useState<Message[]>([]);
@@ -132,6 +144,7 @@ export default function ContactChat({ words }: { words: CopySection }) {
     const m: Message = { id: newId(), ...now, state: "sending" };
     setSent((all) => [...all, m]);
     setText("");
+    typedHere.keep({ message: "" });
     void deliver(m);
   }
 
@@ -169,7 +182,10 @@ export default function ContactChat({ words }: { words: CopySection }) {
           spellCheck={false}
           maxLength={k === "email" ? 254 : 60}
           placeholder={words[`${k} hint`]}
-          onChange={(e) => recheck(k, e.target.value)}
+          onChange={(e) => {
+            typedHere.keep({ [k]: e.target.value });
+            recheck(k, e.target.value);
+          }}
           onBlur={(e) => {
             const v = e.target.value;
             if (v.trim()) setErrors((all) => ({ ...all, [k]: CONTACT_RULES[k](v) }));
@@ -277,6 +293,7 @@ export default function ContactChat({ words }: { words: CopySection }) {
             onKeyDown={onKey}
             onChange={(e) => {
               setText(e.target.value);
+              typedHere.keep({ message: e.target.value });
               recheck("message", e.target.value);
             }}
           />

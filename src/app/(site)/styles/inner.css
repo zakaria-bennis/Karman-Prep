@@ -669,6 +669,8 @@
 }
 .ks .k-pair {
   display: grid;
+  /* each at its own height: a message under one never stretches the other */
+  align-items: start;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }

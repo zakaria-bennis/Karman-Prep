@@ -2,7 +2,7 @@
 // checks the screen runs as each field is left. The server runs the same checks again with Zod
 // (school-call-schema.ts). No Zod here, so the visitor's screen doesn't load it.
 import { okEmail, okPhone } from "./lead-rules";
-import { FORM_EMAIL, FORM_YOUR_NAME } from "./site-words";
+import { FORM_YOUR_NAME } from "./site-words";
 
 /** The lead source a school's call request is stored under in marketing_leads. */
 export const SCHOOL_CALL_SOURCE = "school_call" as const;
@@ -52,7 +52,8 @@ export const CALL_ERRORS = {
   students: "Pick roughly how many students would use it.",
   start: "Pick when you'd like to start.",
   name: FORM_YOUR_NAME,
-  email: FORM_EMAIL,
+  email:
+    "That email looks incomplete. It needs an @ and your school's domain, like name@school.org.",
   phone: "That number looks short. Add the area code, or leave it blank.",
   callTime: "Pick a time from the list, or leave it on any time.",
 } as const satisfies Record<CallField, string>;
