@@ -92,7 +92,7 @@
   box-shadow:
     var(--lens-shade),
     inset 0 0 0 2px var(--ink);
-  font-weight: 600;
+  /* no heavier: a long name grew into its own frame */
 }
 
 .wardrobe .thing:active {

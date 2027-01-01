@@ -42,6 +42,7 @@ import {
   type RealSitting,
   type Session,
   type Span,
+  numbered,
 } from "./mistakeLogData";
 import { NOT_SAVED, saveMark } from "./saveMark";
 import styles from "./mistakeLog.module.css";
@@ -252,7 +253,7 @@ function MistakeLog({
   const back = useMemo<Trail | null>(() => {
     if (question)
       return {
-        name: `Question ${question.number}`,
+        name: numbered(question),
         back: session ? "Questions" : "Mistake Log",
         go: () => setOpenQuestion(null),
       };
@@ -502,7 +503,7 @@ function MistakeLog({
           <motion.section
             key="open"
             className={`figure-glass ${lib.glass} ${styles.reading}`}
-            aria-label={question ? `Question ${question.number}` : (session?.name ?? "Open")}
+            aria-label={question ? numbered(question) : (session?.name ?? "Open")}
             initial={still || !rail ? false : { x: 72, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={

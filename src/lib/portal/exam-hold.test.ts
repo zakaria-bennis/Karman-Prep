@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/student/account", () => ({ accountRow: async () => ({ time_zone: m.zone }) }));
 
 import { PLACEMENT_FORM } from "@/lib/exams/placement";
-import { examOpensAt } from "./exam-hold";
+import { examOpensAt, examRunning } from "./exam-hold";
 
 const NOW = Date.parse("2026-12-22T18:00:00Z");
 const sat = (form: number, started_at: string, open = false) => ({
@@ -48,5 +48,14 @@ describe("the next exam on Today", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const failed = Promise.reject(new Error("no database"));
     expect(await examOpensAt("user_invented", failed, NOW)).toBeNull();
+  });
+});
+
+describe("the exam that is open", () => {
+  it("is the one not handed in, and none when the read failed", async () => {
+    const all = [...three, sat(13, "2026-12-22T17:00:00Z", true)];
+    expect(await examRunning(Promise.resolve(all))).toBe(13);
+    expect(await examRunning(Promise.resolve(three))).toBeNull();
+    expect(await examRunning(Promise.reject(new Error("no")))).toBeNull();
   });
 });

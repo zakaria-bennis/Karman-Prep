@@ -164,7 +164,7 @@ function Waiting({
           <p>
             <b>{answered}</b> of {BEFORE_EXAM} questions before your first exam
           </p>
-          <GoButton onDone={daily.start}>Start Daily 10</GoButton>
+          <GoButton onDone={daily.start}>{daily.word}</GoButton>
           <button
             type="button"
             className={styles.sooner}

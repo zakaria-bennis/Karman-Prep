@@ -234,6 +234,7 @@
     --win-h: calc(100dvh / var(--text-k, 1) - 58px);
     padding-top: 58px;
     --under-bar: 58px;
+    --name-with-bar: 0;
   }
 
   /* two lines of the longer sentence */

@@ -18,7 +18,7 @@ import { useDailyTen } from "./useDailyTen";
 
 function Progress() {
   const daily = useDailyTen();
-  return <button onClick={daily.start}>Start Daily 10</button>;
+  return <button onClick={daily.start}>{daily.word}</button>;
 }
 const student = (begun: object) => ({
   planId: "free",
@@ -47,4 +47,10 @@ it.each([
   render(<Page />);
   fireEvent.click(screen.getByRole("button", { name: /^(Start|Keep going with) Daily 10$/ }));
   expect(play).toHaveBeenCalledOnce();
+});
+
+it("is not called a start once today's is done", () => {
+  data = { ...student({}), today: { dailyDone: true, challengeDone: true, kept: true } };
+  render(<Progress />);
+  expect(screen.getByRole("button").textContent).toBe("See today\u2019s Daily 10");
 });

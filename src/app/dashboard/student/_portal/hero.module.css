@@ -164,6 +164,8 @@
 @media (max-width: 699px) and (orientation: portrait) and (max-height: 700px) {
   .heading {
     top: calc(12px + var(--under-bar, 0px));
+    /* no room for both here: the trial's bar takes the name's place, and the menu says where this is */
+    opacity: var(--name-with-bar, 1);
     font-size: 26px;
   }
 

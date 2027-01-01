@@ -49,6 +49,8 @@ export interface RealHomework {
   examOpensOn: string | null;
   /** The week's three exams are used: when the next one opens (exam-hold.ts). */
   examOpens?: ExamOpens | null;
+  /** The exam (its stored form) that is started and not handed in: its clock runs (exam-hold.ts). */
+  examRuns?: number | null;
   /** The student's own study plan (src/lib/study-plan): no tutor sets this work. The day the next
    *  full-length exam is due (YYYY-MM-DD), which one it is (its stored form; null when it is not known
    *  or every exam is taken), and the names of the week's focus skills. */

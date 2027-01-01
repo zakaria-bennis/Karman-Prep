@@ -44,7 +44,7 @@ export default function ProgressStart({ free }: { free: boolean }) {
         <Tile name="daily" />
         <h2>Start here</h2>
         <p className={styles.big}>Daily 10</p>
-        <GoButton onDone={daily.start}>Start Daily 10</GoButton>
+        <GoButton onDone={daily.start}>{daily.word}</GoButton>
       </section>
       <section className={`${lib.glass} ${styles.path}`} aria-label="Coming up">
         <h2>Coming up</h2>

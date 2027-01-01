@@ -25,5 +25,5 @@ it("says Upgrade when the free questions are used, whatever was begun", () => {
 
 it("with nothing to fix, a Daily 10 half done goes on too", () => {
   draw({ left: 0, onDaily: () => {}, dailyBegun: true });
-  expect(screen.getByRole("button", { name: "Keep going with the Daily 10" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Keep going with Daily 10" })).toBeVisible();
 });

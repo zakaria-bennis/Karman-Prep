@@ -91,6 +91,40 @@ function dayMarks(student: Student, from: number): { day: number; label: string 
 
 /** Round numbers to mark up the side, in steps that suit the range shown (1, 2 or 5 times a power of
  *  ten), never finer than `finest` and never outside `least` to `most`. */
+/** The end and the side of the goal's line where the graph runs through none of the goal's words; null when it
+ *  runs through all four. */
+export function goalSpot(
+  points: readonly { day: number; value: number }[],
+  goal: { value: number; label: string },
+  plot: {
+    x: (day: number) => number;
+    y: (value: number) => number;
+    left: number;
+    right: number;
+    floor: number;
+  }
+): { start: boolean; below: boolean } | null {
+  const wide = goal.label.length * 7.4 + 8;
+  const line = plot.y(goal.value);
+  for (const start of [true, false])
+    for (const below of [false, true]) {
+      if (below && line + 24 >= plot.floor) continue;
+      const [x0, x1] = start ? [plot.left, plot.left + wide] : [plot.right - wide, plot.right];
+      const [y0, y1] = below ? [line + 3, line + 22] : [line - 20, line - 3];
+      const through = points.slice(1).some((p, i) => {
+        const a = [plot.x(points[i].day), plot.y(points[i].value)];
+        const b = [plot.x(p.day), plot.y(p.value)];
+        if (b[0] < x0 || a[0] > x1) return false;
+        const at = (x: number) =>
+          b[0] === a[0] ? a[1] : a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+        const [p0, p1] = [at(Math.max(x0, a[0])), at(Math.min(x1, b[0]))];
+        return Math.min(p0, p1) < y1 && Math.max(p0, p1) > y0;
+      });
+      if (!through) return { start, below };
+    }
+  return null;
+}
+
 export function niceMarks(
   values: number[],
   { least = -Infinity, most = Infinity, finest = 1 } = {}
@@ -201,10 +235,14 @@ export function Graph({
   // where the goal's name goes: the end of the graph where the line is farther from the goal, and
   // the side of the goal line away from the line there (but never down among the dates)
   const ends = [points[0].value, points[points.length - 1].value];
-  const goalAtStart = goal
-    ? Math.abs(ends[0] - goal.value) > Math.abs(ends[1] - goal.value)
-    : false;
-  const goalBelow = goal ? y(ends[goalAtStart ? 0 : 1]) < y(goal.value) : false;
+  const spot =
+    goal && goalSpot(points, goal, { x, y, left: pad.left, right: width - pad.right, floor });
+  const goalAtStart = spot
+    ? spot.start
+    : goal
+      ? Math.abs(ends[0] - goal.value) > Math.abs(ends[1] - goal.value)
+      : false;
+  const goalBelow = spot ? spot.below : goal ? y(ends[goalAtStart ? 0 : 1]) < y(goal.value) : false;
   // an exam's score stands over its point. The first, at the graph's left edge, is moved in to fit, and
   // over a line that climbs from there it would lie on the line: it goes under the point, or, down among
   // the dates, is left out

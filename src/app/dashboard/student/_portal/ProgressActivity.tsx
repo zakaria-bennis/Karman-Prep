@@ -118,6 +118,7 @@ export function Stats({
   const book = useMemo(() => ledger(student, logs), [student, logs]);
   const period = spanFor(wanted, student.days);
   const to = student.days;
+  const last = student.exams.at(-1);
   const from = period.days === Infinity ? 0 : Math.max(0, to - period.days);
   return (
     <section
@@ -157,8 +158,18 @@ export function Stats({
                 <span className={styles.tick} data-way={way}>
                   {period.days === Infinity ? "" : moved === 0 ? "no change" : stat.moved(moved)}
                 </span>
-                {/* a count of exams has no line worth drawing: its place is kept, empty */}
-                {key !== "exams" && (
+                {/* a count of exams has no line worth drawing: the last one's day stands there */}
+                {key === "exams" ? (
+                  last && (
+                    <span className={styles.lastExam}>
+                      Last one{" "}
+                      {dateOf(student, last.day).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                  )
+                ) : (
                   <Spark
                     values={thin(series.slice(start, to + 1))}
                     way={way === "flat" ? "up" : way}

@@ -58,10 +58,11 @@ import { Say } from "./settingsControls";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
 import { usePlay } from "./play/usePlay";
 import { ClassWaits, LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
+import { examNames, nothingDue, tookOne } from "./todayWords";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { maybeExamName, PLACEMENT_FORM, shownNumber } from "@/lib/exams/placement";
+import { shownNumber } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
 import { MATCHING_WORDS } from "@/lib/portal/placement-pending";
 import { useBegun } from "./useBegun";
@@ -411,21 +412,14 @@ export default function Homework({
         ? [UNREAD_WORDS]
         : matching
           ? [MATCHING_WORDS]
-          : [
-              ...(missed ? [`${missed} missed this week`] : []),
-              // the two lines take turns: beside missed work, "Nothing due" alone would deny it
-              missed ? "Nothing due today" : "Nothing due",
-              ...classLine,
-            ]
+          : [...nothingDue(missed), ...classLine]
       : left === 0
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [
             // a teacher's work can wait on Today while it is due later: it is to do, not left today
             // and a day gone by on a study plan passed what was left to the next: nothing of it was missed
-            // a taught student's count is their homework alone, and says so: the Challenge and the Daily 10 stand in
-            // the same list
+            // a taught student's count is their homework alone, and says so: the same list holds the Daily 10
             `${left} ${planned ? "" : left === 1 ? "assignment " : "assignments "}${day.from < 0 ? (planned ? "carried over" : "missed") : day.from === 0 && !mine.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
-            // Free's questions, told where the day starts: once only the foot of the Library said how many are left
             ...(day.from === 0 && room
               ? [`${room} free ${room === 1 ? "question" : "questions"} left`]
               : []),
@@ -438,24 +432,22 @@ export default function Homework({
   // on a study plan the exam waits under the day's tasks until it is due: its Start opens two hours of testing
   const examLast = planned && !!due && now < due.getTime();
   // a real week's exam is done once they finished one in it; a past week without one has no banner
-  const took = data?.student.exams.some(({ day: d, form }) => {
-    const ago = d - data.student.days;
-    return form !== PLACEMENT_FORM && ago >= days[0].from && ago <= days[6].from;
-  });
+  const took = tookOne(data?.student, days[0].from, days[6].from);
   // Free holds one full-length exam: once it is taken, with no plan to put the next in, Start led to "See Pro"
   const none = !planned && data?.planId === "free" && data.student.exams.length > 0;
-  const exam = due !== null && !none && (planned || !real || took || week >= 0) && (
+  // one that is running comes before whatever the plan says: its clock does not wait
+  const runs = day.from === 0 ? (real?.examRuns ?? null) : null;
+  const shownExam = runs ?? real?.plan?.examForm;
+  const exam = (runs !== null ||
+    (due !== null && !none && (planned || !real || took || week >= 0))) && (
     <ExamBanner
+      running={runs !== null}
       opens={planned && !real?.examOpensOn ? 0 : examOpens}
       closes={planned ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()}
-      name={
-        planned || real
-          ? [maybeExamName(real?.plan?.examForm), maybeExamName(real?.plan?.examForm, true)]
-          : [`Full-length exam ${weekNow + week}`, `Exam ${weekNow + week}`]
-      }
+      name={examNames(planned || real ? shownExam : weekNow + week, !planned && !real)}
       open={examOpen}
-      due={due}
-      number={planned || real ? shownNumber(real?.plan?.examForm ?? 1) : weekNow + week}
+      due={due ?? undefined}
+      number={planned || real ? shownNumber(shownExam ?? 1) : weekNow + week}
       hold={real?.examOpens}
       character={whole}
     />

@@ -18,7 +18,7 @@ import { Clock, SceneBanner } from "./SceneBanner";
 import banner from "./sceneBanner.module.css";
 import { StartArrow } from "./StartArrow";
 import { SortIcon } from "./SortIcon";
-import { ExamDue, ExamOpens as OpensOn } from "./TodayParts";
+import { ExamDue, ExamOpens as OpensOn, ExamRuns } from "./TodayParts";
 import styles from "./homework.module.css";
 import { askUpgrade } from "./upgradeStore";
 import { usePortalData } from "./portalData";
@@ -299,8 +299,11 @@ export function ExamBanner({
   scene = sceneOf(number, SCENES),
   hold,
   character,
+  running = false,
 }: {
   character: boolean;
+  /** Started and not handed in: its clock runs, and the one thing to do is to go back to it. */
+  running?: boolean;
   /** On a study plan: the day it is due. It can be started before then too. */
   due?: Date;
   /** The week's three exams are used: when the next one opens, whatever else says it may start. */
@@ -321,11 +324,11 @@ export function ExamBanner({
   const now = useClock();
   const { face, outfit } = useEquipped();
   const real = usePortalData() !== null;
-  const early = due !== undefined && now < due.getTime();
+  const early = !running && due !== undefined && now < due.getTime();
   const holdAt = hold ? Date.parse(hold.at) : 0;
-  const held = !forced && now < holdAt && opens <= holdAt;
-  const open = !early && !held && (forced || (now >= opens && now < closes));
-  const over = !forced && now >= closes;
+  const held = !running && !forced && now < holdAt && opens <= holdAt;
+  const open = !early && !held && (forced || running || (now >= opens && now < closes));
+  const over = !running && !forced && now >= closes;
   const start = useRef<HTMLButtonElement>(null);
   // the button pops up when the exam opens
   useEffect(() => {
@@ -362,6 +365,7 @@ export function ExamBanner({
             <span className={banner.long}>{name}</span>
             <span className={banner.short}>{short}</span>
           </h2>
+          {running && <ExamRuns />}
           {early && <ExamDue due={due} now={now} />}
           {!early && !held && !over && !open && <OpensOn at={opens} now={now} />}
         </>
@@ -391,7 +395,7 @@ export function ExamBanner({
               if (real) window.location.assign(FULL_LENGTH_TESTS.path);
             }}
           >
-            Start exam
+            {running ? "Back to the exam" : "Start exam"}
           </button>
         </div>
       ) : (

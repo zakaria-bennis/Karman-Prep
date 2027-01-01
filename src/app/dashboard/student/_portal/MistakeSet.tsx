@@ -89,7 +89,7 @@ export function MistakeSet({
                 "Upgrade"
               ) : (
                 <>
-                  {dailyBegun ? "Keep going with the Daily 10" : "Start Daily 10"}
+                  {dailyBegun ? "Keep going with Daily 10" : "Start Daily 10"}
                   <StartArrow />
                 </>
               )}

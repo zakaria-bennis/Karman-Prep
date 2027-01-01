@@ -1162,7 +1162,9 @@
      on the page moves */
   .main {
     gap: 16px;
-    max-width: 1680px;
+    /* past this it stands in the middle; at 1680 a 1920 window had a hole at its right */
+    max-width: 1920px;
+    margin-inline: auto;
     padding: 0 16px 16px calc(12px + 72px + 16px);
   }
 

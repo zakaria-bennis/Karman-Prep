@@ -210,6 +210,19 @@ export function lastSetOn(skill: string, sittings: readonly RealSitting[]): Real
   return null;
 }
 
+/** A full-length exam numbers its questions in each module: its 69th is module 1's 15th in Math. The answer's name
+ *  holds the module and the place (lib/portal/mistakes.ts). */
+const examPlace = (id: string): Pick<Listed, "place"> => {
+  const at = id.startsWith("e:") ? Number(id.slice(id.lastIndexOf(":") + 1)) : NaN;
+  return Number.isInteger(at)
+    ? { place: { module: Math.floor(at / 100) % 2 ? 2 : 1, number: (at % 100) + 1 } }
+    : {};
+};
+
+/** What a question is called: "Question 15, module 1" in an exam, "Question 3" anywhere else. */
+export const numbered = (q: Pick<Listed, "number" | "place">): string =>
+  q.place ? `Question ${q.place.number}, module ${q.place.module}` : `Question ${q.number}`;
+
 /** A real student's sittings, newest first, in the page's own shape. `skills` are the student's own
  *  (useSkills), so each skill shows their real level, not the design page's stand-in. `mistakes`: whether a
  *  miss is fixed comes from there, since the review that fixed it may not be among these sittings. */
@@ -241,6 +254,7 @@ export function fromReal(
             {
               ...q,
               number: i + 1,
+              ...examPlace(q.id),
               day: s.day,
               mode: s.mode,
               session: s.id,

@@ -38,3 +38,11 @@ export async function examOpensAt(
     return null;
   }
 }
+
+/** The form of the exam that is open now, or null. One left to run out was handed in before the sittings were
+ *  read (student-rows.ts), so an open one's clock runs. */
+export const examRunning = async (sittings: StudentRows["sittings"]): Promise<number | null> =>
+  sittings.then(
+    (all) => all.find((s) => s.completed_at === null)?.form ?? null,
+    () => null
+  );

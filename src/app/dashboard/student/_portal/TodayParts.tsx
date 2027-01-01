@@ -151,6 +151,13 @@ export function ExamOpens({ at, now }: { at: number; now: number }) {
   );
 }
 
+/** Under the name of an exam that is started and not handed in. */
+export const ExamRuns = () => (
+  <p className={styles.due}>
+    <span>Started. Its clock is running.</span>
+  </p>
+);
+
 /** "Due Saturday 4d 13h", under the exam's name: the time left runs to the end of that day, since an exam taken
  *  on the day it is due is on time. */
 export function ExamDue({ due, now }: { due: Date; now: number }) {

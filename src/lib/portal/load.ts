@@ -40,7 +40,7 @@ import { besideClass, hasStudyPlan, ownDone, planAnswers, withSetWork } from "./
 import { endingToSay, ENDING_SEEN } from "@/lib/school/ending";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
-import { examOpensAt } from "./exam-hold";
+import { examOpensAt, examRunning } from "./exam-hold";
 import { givenBy } from "./given-work";
 import { lastReinforce } from "./last-reinforce";
 import { homeworkOf, homeworkReads, sessionsOf, withPlacementDue, workshopOf } from "./homework";
@@ -628,6 +628,7 @@ export async function loadPortalData(
     ),
     failed: bookedUnread || setWork.failed,
     examOpens: await examOpensAt(ctx.clerkId, rows.sittings, nowMs),
+    examRuns: await examRunning(rows.sittings),
     classes: [...setWork.classes, ...sessionsOf(ownSessions, ownDay.day, zone)].sort(
       (a, b) => a.at - b.at
     ),
