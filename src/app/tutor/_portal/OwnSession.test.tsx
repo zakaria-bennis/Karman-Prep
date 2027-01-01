@@ -84,7 +84,33 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const choose = (who: string) =>
+  fireEvent.change(screen.getByLabelText("Student"), { target: { value: `c-${who}` } });
+
 describe("adding sessions one after another", () => {
+  it("starts on who it is for, with nobody chosen, and goes back there once one is added", async () => {
+    // tomorrow at seven is taken: the time after the one added is not offered again
+    const on = (h: number) => new Date(new Date().setHours(h, 0, 0, 0) + DAY).toISOString();
+    render(
+      <TutorProvider data={data([{ ...session("seven", "Mia", 1), start: on(19), end: on(20) }])}>
+        <AddSession open students={roster} onGo={vi.fn()} onClose={vi.fn()} />
+      </TutorProvider>
+    );
+    const who = screen.getByLabelText("Student") as HTMLSelectElement;
+    await waitFor(() => expect(who).toHaveFocus());
+    expect(who.value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Add session" }));
+    expect(screen.getByText("Pick a student.")).toBeTruthy();
+    expect(add).not.toHaveBeenCalled();
+    choose("Leo");
+    const press = screen.getByRole("button", { name: "Add session" });
+    press.focus();
+    fireEvent.click(press);
+    await screen.findByText(/^Leo Test: 8 sessions/);
+    expect(who).toHaveFocus();
+    expect((screen.getByLabelText("Starts") as HTMLInputElement).value).toBe("20:00");
+  });
+
   it("says what was added, and goes on to the next student with nothing ahead, right after it", async () => {
     const close = vi.fn();
     render(
@@ -92,6 +118,7 @@ describe("adding sessions one after another", () => {
         <AddSession open students={roster} onGo={vi.fn()} onClose={close} />
       </TutorProvider>
     );
+    choose("Leo");
     fireEvent.click(screen.getByRole("button", { name: "Add session" }));
     await screen.findByText(/^Leo Test: 8 sessions, every \w+ from \w+ \d+, 6:00 PM\.$/);
     expect(close).not.toHaveBeenCalled();
@@ -173,6 +200,7 @@ it("names no SAT for a weekly session begun after it, and a refusal stands alone
       <AddSession open students={two} onGo={vi.fn()} onClose={vi.fn()} />
     </TutorProvider>
   );
+  choose("Leo");
   expect(screen.getByRole("switch", { name: "Every week until the SAT" })).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Day"), { target: { value: sat(30) } });
   expect(screen.getByRole("switch", { name: "Every week for 8 weeks" })).toBeTruthy();

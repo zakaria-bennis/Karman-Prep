@@ -7,10 +7,11 @@
 //                tutor teaches at already is refused, with the reason, as soon as it is picked (useFits.ts).
 //                It opens on the first time that is free (own-session-free.ts). A day that has passed is added
 //                once unless the tutor asks for every week, and says that a status comes with it.
-//                With several students it stays open, on the next one with nothing ahead, right after the last.
+//                With several students it starts on who it is for, and nobody is chosen, so it is never set for
+//                the wrong one. It stays open, on the next one with nothing ahead, right after the last.
 //                With the tutor's plan off it opens on that instead, before anything is filled in.
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -21,6 +22,7 @@ import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { Sheet } from "./Bits";
 import type { Go } from "./go";
 import { Hears } from "./Hears";
+import { land, say } from "./keptFocus";
 import { atOf } from "./NewTime";
 import { actionAddOwnSession } from "./own-session-actions";
 import { PlanOff, planOff } from "./PlanOff";
@@ -71,7 +73,7 @@ export function AddSession({
 }: {
   open: boolean;
   students: readonly RosterStudent[];
-  /** Who is chosen on arrival (clerk id); with one student given, no choice is shown. */
+  /** Who is chosen on arrival (clerk id), else nobody; with one student given, no choice is shown. */
   start?: string;
   onGo: Go;
   onClose: () => void;
@@ -118,7 +120,7 @@ function Fields({
 }) {
   const router = useRouter();
   const { sessions } = useTutor();
-  const [who, setWho] = useState(start ?? students[0]?.clerkId ?? "");
+  const [who, setWho] = useState(start ?? (students.length === 1 ? students[0].clerkId : ""));
   /** Every week, or once, when the tutor has said which. */
   const [every, setEvery] = useState<boolean | null>(null);
   /** The first time free every week for this student, from `after` on. */
@@ -132,12 +134,20 @@ function Fields({
     const weeksFrom = (from: string) => (every === false ? 1 : weeksUntil(from, sat));
     return { ...freeTime(taken, { after, minutes, weeksFrom, zone: zoneHere() }), minutes };
   };
-  const [at, setAt] = useState(() => free(60, who, sessions));
+  const [opening] = useState(() => free(60, who, sessions));
+  const [at, setAt] = useState(opening);
+  const whoField = useRef<HTMLSelectElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Who has been given a session here, and what the last one was. */
   const [added, setAdded] = useState<string[]>([]);
   const [said, setSaid] = useState<string | null>(null);
+  // added: on to who the next one is for
+  useEffect(() => {
+    if (!said) return;
+    land(whoField.current);
+    say(said);
+  }, [said]);
   /** When those are, before the page is read again. */
   const mine = useRef<{ start: string; end: string }[]>([]);
   const student = students.find((x) => x.clerkId === who);
@@ -155,6 +165,10 @@ function Fields({
     };
   const taken = useFits(ask ? { add: ask } : null);
   const save = async () => {
+    if (!who) {
+      land(whoField.current);
+      return setError("Pick a student.");
+    }
     if (!ask) return setError("Pick a day and a time.");
     setBusy(true);
     setError(null);
@@ -214,12 +228,22 @@ function Fields({
         <label>
           Student
           <select
+            ref={whoField}
+            data-start
             value={who}
             onChange={(e) => {
               setError(null);
               setWho(e.target.value);
+              // the time it opened on has to be free in every week until this one's SAT
+              if (!who && at === opening)
+                setAt(free(at.minutes, e.target.value, sessions, { day: at.day, time: at.time }));
             }}
           >
+            {!who && (
+              <option value="" disabled>
+                Choose a student
+              </option>
+            )}
             {students.map((x) => (
               <option key={x.clerkId} value={x.clerkId}>
                 {x.name}
