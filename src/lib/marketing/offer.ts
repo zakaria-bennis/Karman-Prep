@@ -332,8 +332,9 @@ export const SCHOOL_PLAN = {
   id: "school",
   name: "Schools",
   pricePerStudentPerYear: 8,
-  /** The first year costs nothing. */
-  firstYearFree: true,
+  /** New questions on Free for each student, each time their school's time ends (founder, 2026-12-31: "50 each time"). Change it
+   *  here and every limit and sentence follows. */
+  newQuestions: FREE_QUESTIONS,
   studentPlan: "practice",
   includes: [
     "Pro for every student, on an account of their own",

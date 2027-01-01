@@ -23,7 +23,7 @@ access rules are in `src/lib/plans/` (see its README); Stripe test prices are cr
 | `cohort` | 9-week Cohort | $995 | At most 6 students. 18 sessions, twice a week, 60 minutes each. Score bands 1000 to 1200, 1200 to 1400, 1400 to 1600. No 1:1s. Includes Pro on the platform. | Yes |
 | `private-10` | Private 10 | $1,495 | 10 hours of 1:1 tutoring. Includes Pro on the platform. | Yes |
 | `private-20` | Private 20 | $2,495 | 20 hours of 1:1 tutoring. Includes Pro on the platform. | Yes |
-| `school` | Schools | $8 per student a year, first year free | Each student gets Practice-plan access of their own. It is not a shared pool. | No |
+| `school` | Schools | $8 per student a year | Each student gets Practice-plan access of their own. It is not a shared pool. | No |
 | `tutor-affiliate` | Tutor affiliate | $199 a month per tutor | One code. Up to 50 students who redeem it get Practice free while the tutor's subscription is active. The tutor gets admin rights over them: progress, assigning work, the roster, removing a student. The tutor gets Pro for themselves. | No |
 
 ## Rules that go with the prices
@@ -63,7 +63,7 @@ access rules are in `src/lib/plans/` (see its README); Stripe test prices are cr
 ## What changed from 30 October
 
 - Platform ($29) and Plus ($49) are replaced by Practice ($39 / $89 for 3 months) and Pro ($69 / $149).
-- School licenses drop from $10 to $8 per student a year, with the first year free.
+- School licenses drop from $10 to $8 per student a year.
 - The cohort is now one price ($995) with 60-minute classes and score bands; no founding/later prices.
 - Private 10 now carries the guarantee too.
 - The tutor affiliate plan is new.

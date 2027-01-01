@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({ tables: {} as Record<string, object[]>, count: vi.
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/homework", () => ({
   SEAT_COLUMNS: "id",
+  inOpenSchool: () => true,
   listSchoolHomeworkForStudent: async () => [],
 }));
 vi.mock("@/lib/play/server/mistake-homework", () => ({ countMistakes: m.count }));

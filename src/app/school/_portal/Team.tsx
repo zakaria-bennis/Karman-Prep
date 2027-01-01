@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { count } from "@/components/portal-kit/format";
 import {
   changeRole,
   handClass,
@@ -20,6 +21,7 @@ import { GO, QUIET } from "./btn";
 import Sheet from "./Sheet";
 import { Tray } from "./Tray";
 import { useCalm } from "./useCalm";
+import { useTell } from "./Told";
 import { Way } from "./Way";
 import p from "./people.module.css";
 import s from "./school.module.css";
@@ -32,18 +34,22 @@ export interface TeamMember {
   role: "admin" | "teacher";
   you: boolean;
   classes: { id: string; name: string; students: number }[];
+  /** How many people that is: a student in two of the classes is one. */
+  students: number;
 }
 
-const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+const many = (n: number, one: string, more = `${one}s`) => `${count(n)} ${n === 1 ? one : more}`;
 
 export function Team({ members }: { members: TeamMember[] }) {
   const still = useCalm();
   const [open, setOpen] = useState<string | null>(null);
+  /** Two with the same name are told apart by their email, in the list and in what is asked of one. */
+  const twin = (m: TeamMember) =>
+    members.some((x) => x.userId !== m.userId && x.name === m.name) && !!m.email;
   return (
     <ul className={p.list}>
       {members.map((m) => {
         const on = open === m.userId;
-        const students = m.classes.reduce((n, c) => n + c.students, 0);
         return (
           <li key={m.userId} data-open={on || undefined} className={p.one}>
             <button
@@ -56,14 +62,20 @@ export function Team({ members }: { members: TeamMember[] }) {
               <span className={s.rowText}>
                 <b>
                   {m.name}
-                  {m.you && <span className={s.aside}>You</span>}
+                  {m.you && (
+                    <>
+                      {" "}
+                      <span className={s.aside}>You</span>
+                    </>
+                  )}
                 </b>
                 <small>
                   {[
-                    m.role === "admin" ? "Admin" : null,
+                    twin(m) && m.email,
+                    m.role === "admin" ? "Administrator" : null,
                     m.classes.length
-                      ? `${many(m.classes.length, "class", "classes")}, ${many(students, "student")}`
-                      : "no classes yet",
+                      ? `${many(m.classes.length, "class", "classes")}, ${many(m.students, "student")}`
+                      : "no classes",
                   ]
                     .filter(Boolean)
                     .join(", ")
@@ -82,7 +94,7 @@ export function Team({ members }: { members: TeamMember[] }) {
                   transition={still ? STILL : OPEN}
                 >
                   <div className={p.open}>
-                    {m.email && <p className={s.says}>{m.email}</p>}
+                    {m.email && <p className={`${s.says} ${p.email}`}>{m.email}</p>}
                     {m.classes.length > 0 && (
                       <ul className={p.work}>
                         {m.classes.map((c) => (
@@ -95,7 +107,7 @@ export function Team({ members }: { members: TeamMember[] }) {
                         ))}
                       </ul>
                     )}
-                    {!m.you && <MemberTools m={m} onGone={() => setOpen(null)} />}
+                    {!m.you && <MemberTools m={m} twin={twin(m)} onGone={() => setOpen(null)} />}
                   </div>
                 </motion.div>
               )}
@@ -107,31 +119,44 @@ export function Team({ members }: { members: TeamMember[] }) {
   );
 }
 
-function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
-  const first = m.name.split(" ")[0];
+function MemberTools({
+  m,
+  twin,
+  onGone,
+}: {
+  m: TeamMember;
+  /** Another has the same name. */
+  twin: boolean;
+  onGone: () => void;
+}) {
+  const who = twin ? `${m.name} (${m.email})` : m.name;
   const admin = m.role === "admin";
   return (
     <div className={p.does}>
       <Ask
-        title={admin ? `Make ${first} a teacher?` : `Make ${first} an admin?`}
-        yes={admin ? "Make teacher" : "Make admin"}
+        title={
+          admin
+            ? `Change ${m.name}’s role to teacher?`
+            : `Change ${m.name}’s role to administrator?`
+        }
+        yes={admin ? "Make teacher" : "Make administrator"}
         no="Cancel"
         danger={false}
         act={() => changeRole({ userId: m.userId, role: admin ? "teacher" : "admin" })}
         trigger={(ask) => (
           <button type="button" className={QUIET} onClick={ask}>
-            {admin ? "Make teacher" : "Make admin"}
+            {admin ? "Make teacher" : "Make administrator"}
           </button>
         )}
       >
         {admin
-          ? `${first} will see only their own classes, and no billing.`
-          : `${first} will see every class, the teachers and billing.`}
+          ? `${who} will have access to their own classes only, and not to billing.`
+          : `${who} will have access to every class, the teachers and billing.`}
       </Ask>
       <Ask
-        title={`Remove ${first}?`}
+        title={`Remove ${m.name}’s access?`}
         yes="Remove"
-        no={`Keep ${first}`}
+        no={`Keep ${m.name}`}
         act={() => removeMember({ userId: m.userId })}
         after={onGone}
         trigger={(ask) => (
@@ -140,9 +165,9 @@ function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
           </button>
         )}
       >
-        {first} can no longer open your school.
+        {who} will no longer have access to your school.
         {m.classes.length > 0 &&
-          ` ${m.classes.length === 1 ? "Their class keeps its students and waits" : `Their ${m.classes.length} classes keep their students and wait`} for a new teacher.`}
+          ` ${m.classes.length === 1 ? "Their class keeps its students and needs" : `Their ${m.classes.length} classes keep their students and need`} a new teacher.`}
       </Ask>
     </div>
   );
@@ -150,7 +175,7 @@ function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
 
 const ROLES = [
   { id: "teacher", label: "Teacher" },
-  { id: "admin", label: "Admin" },
+  { id: "admin", label: "Administrator" },
 ] as const;
 
 export function AddTeacher() {
@@ -214,14 +239,17 @@ export function AddTeacher() {
                 maxLength={254}
                 placeholder="teacher@school.org"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  act.clear();
+                }}
               />
             </label>
             <Tray label="Role" id="add-role" options={ROLES} value={role} onChange={setRole} />
             <p className={s.says}>
               {role === "teacher"
-                ? "Sees and runs their own classes."
-                : "Sees every class, the teachers and billing."}
+                ? "Has access to their own classes."
+                : "Has access to every class, the teachers and billing."}
             </p>
             <Problem of={act} />
             <button
@@ -239,7 +267,7 @@ export function AddTeacher() {
   );
 }
 
-/** A class with no teacher: pick one here and it is theirs. */
+/** A class with no teacher: pick one here and hand it over. */
 export function HandOn({
   classId,
   name,
@@ -247,9 +275,12 @@ export function HandOn({
 }: {
   classId: string;
   name: string;
-  teachers: { userId: string; name: string }[];
+  teachers: { userId: string; name: string; email?: string }[];
 }) {
   const act = useAct();
+  const tell = useTell();
+  const [to, setTo] = useState("");
+  const email = teachers.find((t) => t.userId === to)?.email;
   return (
     <li className={p.hand}>
       <Way href={`/school/classes/${classId}`} className={p.handName}>
@@ -258,12 +289,11 @@ export function HandOn({
       <select
         className={`${s.input} ${list.select}`}
         aria-label={`Teacher for ${name}`}
-        value=""
-        aria-busy={act.pending || undefined}
-        onChange={(e) => act.run(() => handClass({ classId, teacherUserId: e.target.value }))}
+        value={to}
+        onChange={(e) => setTo(e.target.value)}
       >
         <option value="" disabled>
-          {act.pending ? "Handing over" : "Pick a teacher"}
+          Pick a teacher
         </option>
         {teachers.map((t) => (
           <option key={t.userId} value={t.userId}>
@@ -271,6 +301,22 @@ export function HandOn({
           </option>
         ))}
       </select>
+      {to && (
+        <button
+          type="button"
+          className={QUIET}
+          aria-busy={act.pending || undefined}
+          onClick={() =>
+            act.run(
+              () => handClass({ classId, teacherUserId: to, from: null }),
+              (r) => r.ok && tell(r.message)
+            )
+          }
+        >
+          Hand over
+        </button>
+      )}
+      {email && <small className={p.whole}>{email}</small>}
       <Problem of={act} />
     </li>
   );
@@ -286,7 +332,7 @@ export function Invited({ id, email, line }: { id: string; email: string; line: 
         <small role="status">{said ?? line}</small>
         <Problem of={act} />
       </span>
-      {!said && (
+      <span className={p.both}>
         <button
           type="button"
           className={s.minor}
@@ -301,19 +347,19 @@ export function Invited({ id, email, line }: { id: string; email: string; line: 
         >
           Send again
         </button>
-      )}
-      <Ask
-        title="Cancel this invite?"
-        yes="Cancel invite"
-        act={() => revokeInvite({ inviteId: id })}
-        trigger={(ask) => (
-          <button type="button" className={s.minor} aria-label={`Cancel ${email}`} onClick={ask}>
-            Cancel
-          </button>
-        )}
-      >
-        {email} can no longer join your school with it. You can invite them again.
-      </Ask>
+        <Ask
+          title="Cancel this invite?"
+          yes="Cancel invite"
+          act={() => revokeInvite({ inviteId: id })}
+          trigger={(ask) => (
+            <button type="button" className={s.minor} aria-label={`Cancel ${email}`} onClick={ask}>
+              Cancel
+            </button>
+          )}
+        >
+          {email} will not be able to join your school with it. You can send a new invite later.
+        </Ask>
+      </span>
     </li>
   );
 }

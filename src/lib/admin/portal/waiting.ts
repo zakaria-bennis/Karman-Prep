@@ -4,7 +4,7 @@ import "server-only";
  * the same counts. Only things he must act on are counted (founder, in the brief: "alerts that tell
  * him only what needs him"). A count that cannot be read is null and shows as a dash.
  */
-import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import { SCHOOL_CALL_SOURCE, requestSettled } from "@/lib/marketing/school-call";
 import { pausedForAdmin } from "@/lib/chat/pause";
 import { jobsInTrouble } from "@/lib/observability/jobs";
 import { payWaiting } from "@/lib/tutor-pay/waiting";
@@ -29,7 +29,7 @@ export interface Waiting {
   reports: number | null;
   /** Chat messages and direct messages held for a look, and paused students with no tutor to review them. */
   chatFlags: number | null;
-  /** School call requests with no school made from them. */
+  /** School call requests with no school made from them, and not turned down. */
   schoolRequests: number | null;
   /** Private call requests and cohort applications he has not marked done. */
   newLeads: number | null;
@@ -252,7 +252,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     startsToSet,
     reports,
     chatFlags: add(add(chat, dms), paused),
-    schoolRequests: schoolRows.filter((r) => !r.details?.schoolId).length,
+    schoolRequests: schoolRows.filter((r) => !requestSettled(r.details)).length,
     newLeads,
     noTutor,
     tutorPay,
