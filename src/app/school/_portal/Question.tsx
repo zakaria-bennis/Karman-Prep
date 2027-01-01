@@ -11,6 +11,7 @@ import { ExplanationBody } from "@/components/learn/quiz-shell/ExplanationBody";
 import { ExplanationFigure } from "@/components/learn/quiz-shell/ExplanationFigure";
 import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "@/app/dashboard/student/_portal/MistakeLogFigure";
+import { wordsOf } from "@/app/dashboard/student/_portal/mistakeLogData";
 import type { ReviewQuestion } from "@/lib/school/review";
 import type { AnswerLetter } from "@/types/quiz";
 import r from "./review.module.css";
@@ -64,7 +65,7 @@ export function Question({
       <div className={`figure-glass ${r.body}`}>
         {sample.figure && <FigureSlot q={sample.figure} calculator={false} />}
         <div className={r.prompt}>
-          <MathText text={sample.prompt} serializedFunctionLines={math} equationLines={math} />
+          <MathText text={wordsOf(sample)} serializedFunctionLines={math} equationLines={math} />
         </div>
         {sample.typed ? (
           <ol className={r.choices}>

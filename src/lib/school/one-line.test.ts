@@ -47,7 +47,7 @@ it("is cut at a word, never inside an equation", () => {
 
 it("tells reading questions apart by how their passage begins, for they all ask the same", () => {
   const ask = "Which choice completes the text?";
-  expect(rowLine({ prompt: ask, above: { passage: "The museum opened." } }, false)).toBe(
+  expect(rowLine({ prompt: ask, above: { passage: "The <i>museum</i> opened." } }, false)).toBe(
     "The museum opened."
   );
   expect(rowLine({ prompt: `Ferns grow slowly.\n\n${ask}` }, false)).toMatch(/^Ferns grow/);

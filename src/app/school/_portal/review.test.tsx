@@ -126,3 +126,11 @@ it("names each student whole: a classmate may share the first name", () => {
   const row = screen.getByText("Three").closest("li")!;
   expect(row.textContent).toContain("Ana Park, Ana Ode, Ben Ray");
 });
+
+it("shows the text a question is about, also when it is kept apart from the question", () => {
+  const above = { passage_a: "Ferns grow slowly.", passage_b: "Ferns grow fast." };
+  show([question("q1", { prompt: "How would they disagree?", above })]);
+  fireEvent.click(screen.getByRole("button", { name: /missed this/ }));
+  for (const words of [/Text 1/, /Ferns grow fast/, /How would they disagree/])
+    expect(screen.getAllByText(words).length).toBeGreaterThan(0);
+});
