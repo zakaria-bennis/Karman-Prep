@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   thread: vi.fn(),
   triage: vi.fn(async () => new Map()),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => {} }),
   notFound: () => {
