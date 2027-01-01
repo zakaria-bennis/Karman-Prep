@@ -139,7 +139,6 @@ const session = (id: string, kind: SessionView["kind"], start: string): SessionV
   endsAt: new Date(Date.parse(start) + MS_HOUR).toISOString(),
   with: "Elena",
   status: "scheduled",
-  joinUrl: null,
 });
 
 /** What each taught plan adds. */

@@ -90,7 +90,7 @@ const at = (kind: "1:1" | "Class", days: number) => ({
   kind,
   startsAt: new Date(Date.now() + days * 86_400_000).toISOString(),
   endsAt: new Date(Date.now() + days * 86_400_000 + 3_600_000).toISOString(),
-  ...{ with: "Elena", status: "scheduled", joinUrl: null },
+  ...{ with: "Elena", status: "scheduled" },
 });
 const names = () => screen.queryByRole("tablist", { name: "Your students" });
 

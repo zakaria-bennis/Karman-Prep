@@ -1,5 +1,5 @@
-// Only the student joins a private session on Zoom (founder, 2026-12-31): everything a parent is sent about one is
-// searched here for a Zoom address. A class's link and the student's own copies stay as they were. Invented people.
+// Only the student joins a session or a class on Zoom (founder, 2026-12-31): everything a parent is sent about one
+// is searched here for a Zoom address. The student's own copies keep theirs. Invented people.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MADE_UP } from "@/test/memory-student";
 import { taughtStudent } from "@/test/memory-student-taught";
@@ -22,7 +22,7 @@ const now = Date.now();
 const iso = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
 const MUM = "00000000-0000-4000-8000-0000000000aa";
 const [HERS, THEIRS] = ["P".repeat(43), "S".repeat(43)];
-const ZOOM = /zoom\.us|join on|join:/i;
+const LINK = /zoom|join|example\.com\/class/i;
 let bookings: Record<string, unknown>[];
 
 beforeEach(() => {
@@ -55,26 +55,25 @@ beforeEach(() => {
   });
 });
 
-describe("a private session, for a parent", () => {
-  it("has no link in the portal, while it runs too; a class keeps its own", async () => {
+describe("a session or a class, for a parent", () => {
+  it("has its time and no link in the portal, while it runs too", async () => {
     const child = {
       ...{ id: MADE_UP.userId, clerkId: MADE_UP.clerkId },
       ...{ firstName: "Ada", name: "Ada" },
     };
     const { upcoming } = await sessionsFor(untypedAdmin(), child, new Date(now));
-    const [own, lesson] = ["own", "class"].map((id) => upcoming.find((s) => s.id === id)!);
-    expect(own.startsAt).toBe(bookings[0].scheduled_start);
-    expect(JSON.stringify(own)).not.toMatch(ZOOM);
-    expect(lesson.joinUrl).toBe("https://zoom.us/j/2");
+    expect(upcoming.map((u) => u.id)).toEqual(expect.arrayContaining(["own", "class"]));
+    expect(upcoming.map((u) => u.startsAt)).toContain(bookings[0].scheduled_start);
+    // the class meetings themselves (the sessions table) carry a link of their own
+    expect(upcoming.some((u) => u.kind === "Cohort class")).toBe(true);
+    expect(JSON.stringify(upcoming)).not.toMatch(LINK);
   });
 
   it("is in the calendar they subscribe to with its time, their own portal and no link", async () => {
     const all = (await buildFeedForToken(HERS, "https://k.test"))!.replace(/\r\n /g, "");
-    const events = all.split("BEGIN:VEVENT");
-    const own = events.find((e) => e.includes("session-own"))!;
-    expect(own).toContain(`/dashboard/parent?child=${MADE_UP.userId}`);
-    expect(own).not.toMatch(ZOOM);
-    expect(all).toContain("zoom.us/j/2");
+    for (const id of ["session-own", "session-class"]) expect(all).toContain(id);
+    expect(all).toContain(`/dashboard/parent?child=${MADE_UP.userId}`);
+    expect(all).not.toMatch(LINK);
     expect(await buildFeedForToken(THEIRS, "https://k.test")).toContain("zoom.us/j/1");
   });
 
@@ -96,15 +95,16 @@ describe("a private session, for a parent", () => {
     expect(sent("mum@example.invalid")).toHaveLength(3);
     for (const said of sent("mum@example.invalid")) {
       expect(said).toContain("BEGIN:VEVENT");
-      expect(said).not.toMatch(ZOOM);
+      expect(said).not.toMatch(LINK);
     }
     // the student's own are as they were
     expect(sent(people.student.email)).toHaveLength(3);
     for (const said of sent(people.student.email)) expect(said).toContain("zoom.us/j/1");
 
-    // and a class's invite keeps its link for both
+    // a class's too
     state.send.mockClear();
     await emailBooked(bookings[1] as unknown as BookingRow, people, null);
-    expect(sent("mum@example.invalid")[0]).toContain("zoom.us/j/2");
+    expect(sent("mum@example.invalid")[0]).not.toMatch(LINK);
+    expect(sent(people.student.email)[0]).toContain("zoom.us/j/2");
   });
 });

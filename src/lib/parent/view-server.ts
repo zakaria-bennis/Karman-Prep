@@ -314,7 +314,6 @@ async function loadChild(
     endsAt: x.endsAt,
     with: x.with,
     status: x.status,
-    joinUrl: x.joinUrl,
     recording: x.recording,
     came: x.came,
   });

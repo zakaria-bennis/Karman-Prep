@@ -25,10 +25,8 @@ interface BaseCtx {
   tutorName: string;
   start: Date;
   end: Date;
+  /** The student's alone: in no parent's email or invite (founder, 2026-12-31). */
   meetingUrl?: string | null;
-  /** A live class: its link is in a parent's calendar invite too. A 1:1 session's is only ever in the
-   *  student's own email and invite (founder, 2026-12-31). */
-  isClass?: boolean;
   /** The student's time zone, "America/New_York"; null when it is not known. */
   timeZone: string | null;
 }
@@ -63,12 +61,11 @@ async function sendAll(
       },
     ];
   };
-  const link = ctx.meetingUrl ?? null;
   // switched off is not sent: it stays in the queue
-  if (!(await sendMail(ctx.studentEmail, mine, { attachments: invite(link) })))
+  if (!(await sendMail(ctx.studentEmail, mine, { attachments: invite(ctx.meetingUrl ?? null) })))
     throw new Error("email is off");
   const parents = new Set(ctx.parentEmails.filter((e) => e && e !== ctx.studentEmail));
-  const attachments = invite(ctx.isClass ? link : null);
+  const attachments = invite(null);
   for (const to of parents) {
     await sendMail(to, theirs(whenFor(ctx, ctx.parentZones?.[to], ctx.timeZone)), {
       attachments,

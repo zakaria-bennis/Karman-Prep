@@ -14,7 +14,6 @@ import {
   serializeEmailArgs,
   type FailedEmailKind,
 } from "@/lib/integrations/resend/email-queue";
-import { CLASS_BOOKING } from "@/lib/plans/class-seat";
 import type { BookingRow } from "@/lib/supabase/queries/bookings";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { CanceledBy } from "./canceled-by";
@@ -99,7 +98,6 @@ const argsFor = (booking: BookingRow, people: BookingPeople, timeZone: string | 
   start: new Date(booking.scheduled_start),
   end: new Date(booking.scheduled_end),
   meetingUrl: booking.zoom_join_url,
-  isClass: booking.plan_tier === CLASS_BOOKING,
   timeZone: people.student.time_zone ?? timeZone,
 });
 

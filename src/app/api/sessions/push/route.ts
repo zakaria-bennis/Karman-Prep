@@ -230,7 +230,6 @@ export async function POST(req: NextRequest) {
           start,
           end,
           meetingUrl: body.zoomJoinUrl,
-          isClass: true,
           timeZone: student.time_zone ?? body.timeZone ?? null,
         });
         return true;

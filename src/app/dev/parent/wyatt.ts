@@ -176,7 +176,6 @@ export function wyattView(asked: string | undefined): ParentView {
     endsAt: new Date(Date.parse(at6(day)) + HOUR).toISOString(),
     with: "Elena",
     status: day < today ? "completed" : "scheduled",
-    joinUrl: null,
   });
   const held = CLASSES.map(classOf).filter((c) => Date.parse(c.endsAt) < now);
   const next = CLASSES.map(classOf).filter((c) => Date.parse(c.endsAt) >= now);
