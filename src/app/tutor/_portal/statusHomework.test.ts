@@ -294,6 +294,19 @@ it("sends the same words again once, and the new words when the first never went
   expect([homework().length, pay(), marked()]).toEqual([2, "pending", true]);
 });
 
+it("claims no words for the email when two presses with other words were lost", async () => {
+  const mail = provider({ lose: 2 });
+  await press();
+  mail.down = 2;
+  await press(OTHER);
+  const r = await press(`${WORDS} Last words.`);
+  expect([...mail.names.values()]).toEqual([WORDS]);
+  expect(r).toMatchObject({ ok: true, value: { earlier: "unsure" } });
+  // the portal has the words on the screen, and neither lost press is given as what was sent
+  expect(told().map((x) => x.body)).toEqual([expect.stringContaining("Last words.")]);
+  expect([pay(), marked()]).toEqual(["pending", true]);
+});
+
 it("still keeps that homework when the next press is refused", async () => {
   const mail = provider({ lose: 2 });
   await press();

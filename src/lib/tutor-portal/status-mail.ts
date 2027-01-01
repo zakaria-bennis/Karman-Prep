@@ -95,8 +95,8 @@ interface About {
 /** How long the sender knows an email by its name: after that, the same name is a new email. */
 const KNOWN_MS = 24 * 60 * 60_000;
 
-/** An earlier press of this status that may have gone: its words, and how. */
-type Earlier = { words: Status; way: MailWay };
+/** Earlier presses of this status that may have gone: how, and the words if all of them had the same. */
+type Earlier = { words: Status | null; way: MailWay };
 
 async function earlierOf(db: SupabaseClient, bookingId: string): Promise<Earlier | null> {
   const { data } = await db
@@ -105,10 +105,15 @@ async function earlierOf(db: SupabaseClient, bookingId: string): Promise<Earlier
     .eq("booking_id", bookingId)
     .eq("status", "unsure")
     .gt("sent_at", new Date(Date.now() - KNOWN_MS).toISOString())
-    .order("sent_at", { ascending: false })
-    .limit(1);
-  const row = ((data ?? []) as { channels_used: MailWay[]; error_message: string }[])[0];
-  return row ? { words: JSON.parse(row.error_message) as Status, way: row.channels_used[0] } : null;
+    .order("sent_at", { ascending: false });
+  const rows = (data ?? []) as { channels_used: MailWay[]; error_message: string }[];
+  if (!rows.length) return null;
+  const karmans = rows.filter((r) => r.channels_used[0] === "email");
+  const words = new Set(karmans.map((r) => r.error_message));
+  return {
+    words: words.size === 1 ? (JSON.parse([...words][0]) as Status) : null,
+    way: karmans.length ? "email" : "linked",
+  };
 }
 
 /** Nothing can tell a tutor's own mailbox that a second one is the same. */
@@ -123,7 +128,8 @@ const EARLIER_ONE: Record<MailWay, string> = {
 };
 
 /** A status to every parent, each their own copy. `none`: it reached nobody, and why; `unsure`: or it may have, so
- *  nothing that went with it is taken back. `words`: the ones the parents have. */
+ *  nothing that went with it is taken back. `words`: the ones the parents have by email. Null: an
+ *  earlier press's, and it can't be told which. */
 export async function mailEveryone(
   db: SupabaseClient,
   caller: TutorCaller,
@@ -136,7 +142,7 @@ export async function mailEveryone(
   missed: string[];
   id: string | null;
   error: string | null;
-  words: Status;
+  words: Status | null;
   none?: { error: string; unsure: boolean };
 }> {
   const out = { mailed: [] as MailWay[], missed: [] as string[], id: null as string | null };
@@ -170,7 +176,7 @@ export async function mailEveryone(
     await keepMissed(db, about, left, ways[ways.length - 1], error);
     for (const { to, way } of lost) await keepMissed(db, about, [to], way, error);
     const missed = [...left, ...lost.map((x) => x.to)].map((x) => x.email);
-    return { ...out, missed, error, words: now ? status : (earlier?.words ?? status) };
+    return { ...out, missed, error, words: now ? status : (earlier?.words ?? null) };
   }
   const { error: unkept } = await db.from("status_email_log").insert({
     booking_id: about.bookingId,

@@ -447,7 +447,7 @@ export async function sendStatus(
   /** The day it is set for. */
   dueOn?: string
 ): Promise<
-  | { ok: true; sent: Channel[]; missed?: string[]; earlier?: true }
+  | { ok: true; sent: Channel[]; missed?: string[]; earlier?: true | "unsure" }
   | { ok: false; error: string; right?: { text: string; due: string }; over?: Over }
 > {
   const d = db();
@@ -542,10 +542,12 @@ export async function sendStatus(
   );
   // it may have gone: its homework stays, and only the send is handed back
   if (went.none) return release(went.none.error, went.none.unsure);
-  const { mailed, missed, words: status } = went;
-  // an earlier press had gone: the parents have those words, and this one's homework is not in them
-  const earlier = status !== asked;
-  if (earlier) await homework?.undo();
+  const { mailed, missed } = went;
+  // an earlier press had gone: the parents have those words, and this one's homework is not in them. When it can't be
+  // told which words they are, the parents get these on the portal
+  const status = went.words ?? asked;
+  const earlier = went.words === null ? ("unsure" as const) : status !== asked;
+  if (earlier === true) await homework?.undo();
   const body = `${status.subject}\n\n${status.text}`;
 
   // portal: the parent portal's notes and the daily email's tutor note

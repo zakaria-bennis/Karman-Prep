@@ -31,7 +31,8 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       const self = () => chain;
-      for (const k of ["select", "neq", "order", "limit", "or", "not"]) chain[k] = vi.fn(self);
+      for (const k of ["select", "neq", "gt", "order", "limit", "or", "not"])
+        chain[k] = vi.fn(self);
       chain.eq = vi.fn((...a: unknown[]) => (db.eqs.push([table, ...a]), chain));
       chain.is = vi.fn((...a: unknown[]) => (db.guards.push([table, ...a]), chain));
       chain.delete = () => (db.deletes.push(table), chain);

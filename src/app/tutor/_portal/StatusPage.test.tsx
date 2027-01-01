@@ -180,6 +180,16 @@ describe("sending a status", () => {
     expect(document.body.innerHTML).toContain("The words that went.");
   });
 
+  it("claims no words for the email when it can't be told which press went", async () => {
+    const value = { sent: ["portal", "email"], missed: [], homework: null, earlier: "unsure" };
+    calls.send.mockResolvedValue({ ok: true, value });
+    const { button, onSent } = await open();
+    fireEvent.click(button);
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(screen.getByText(/maybe in other words/)).toBeInTheDocument();
+    expect(screen.queryByText(/the words the parents have/)).toBeNull();
+  });
+
   it("sends the ticked homework with it", async () => {
     const { button, onSent } = await open();
     fireEvent.click(button);

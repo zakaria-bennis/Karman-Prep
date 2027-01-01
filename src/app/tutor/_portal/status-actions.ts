@@ -69,8 +69,8 @@ export async function actionSendStatus(input: z.infer<typeof sendSchema>): Promi
       sent: Channel[];
       missed: string[];
       homework: HomeworkDone | null;
-      /** An earlier press had gone: the parents have its words, not these. */
-      earlier?: true;
+      /** An earlier press had gone: the parents have its words, not these. "unsure": it can't be told which words. */
+      earlier?: true | "unsure";
     }>
   /** `right`: the next session in the words was no more. Nothing went, and these are the words put right.
    *  `over`: it has gone already, or its session is off: there is nothing more to send. */

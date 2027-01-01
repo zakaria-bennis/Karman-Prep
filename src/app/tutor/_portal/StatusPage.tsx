@@ -42,6 +42,8 @@ const UNSURE =
 const UNSURE_ONE =
   "We couldn't tell if that email went. Check the connection and press it again: they get it only once.";
 const EARLIER = "Your earlier press had gone out. These are the words the parents have.";
+const EARLIER_UNSURE =
+  "The email had gone out from an earlier press, maybe in other words. The portal has these words.";
 const ELSEWHERE = "It had gone out already. These are the words the parents have.";
 /** Skills offered as homework before "Show more", and the most set at once. */
 const SHOW = 3;
@@ -289,7 +291,7 @@ export default function StatusPage({
     setSent(r.value.sent);
     // the words the parents have are read back
     if (r.value.earlier) {
-      setSaid({ tone: "done", text: EARLIER });
+      setSaid({ tone: "done", text: r.value.earlier === true ? EARLIER : EARLIER_UNSURE });
       await load();
     }
     gone.current = true;
