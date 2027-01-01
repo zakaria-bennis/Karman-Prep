@@ -259,6 +259,36 @@ for (const [name, width, height, touch] of [
       await handIn(page.getByRole("heading", { name: "All 4 fixed" }));
     });
 
+    test("a link pressed right as a window closes is followed: the portal never pulls the student back", async ({
+      page,
+    }) => {
+      await open(page, "progress");
+      await page
+        .getByRole("button", { name: /Upgrade|free trial/i })
+        .first()
+        .click();
+      const shut = page.getByRole("dialog").getByRole("button", { name: "Not now" });
+      await expect(shut).toBeVisible();
+      // the next page takes its time, as on a phone: a move still on its way is what was dropped
+      await page.route(/\/learn\/strategy\/.*_rsc=/, async (route) => {
+        await new Promise((r) => setTimeout(r, 1500));
+        await route.continue({ headers: { ...route.request().headers(), "x-dev-as": who } });
+      });
+      // both within the same moment, as no finger on a test machine can
+      await shut.evaluate((el: HTMLElement) => {
+        el.click();
+        setTimeout(() => {
+          const { router } = (window as unknown as { next: { router: { push(to: string): void } } })
+            .next;
+          router.push("/learn/strategy/m-linear-functions");
+        });
+      });
+      await expect(page).toHaveURL(/\/learn\/strategy\/m-linear-functions/);
+      await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(/page=progress/);
+    });
+
     test("a name that is too long is said, not cut", async ({ page }) => {
       await open(page, "account");
       const first = page.getByLabel("First name");
