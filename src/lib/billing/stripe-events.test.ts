@@ -114,7 +114,6 @@ import {
   onBankPaymentFailed,
   onInstallmentInvoice,
   onRefund,
-  onSchoolSubscription,
   planLabel,
 } from "./stripe-events";
 import type Stripe from "stripe";
@@ -537,69 +536,5 @@ describe("a bank payment that failed", () => {
       what: "Private 10",
       paused: null,
     });
-  });
-});
-
-describe("a school's renewal", () => {
-  const made = (status: string, id = "sub_school") =>
-    as<Stripe.Subscription>({
-      id,
-      status,
-      metadata: { school_id: "school_1" },
-      items: { data: [{ current_period_end: Date.parse("2028-08-31T00:00:00Z") / 1000 }] },
-    });
-
-  /** An event, and what Stripe says of the same renewal now (the same, unless told otherwise). */
-  const sub = (status: string, now = status, id = "sub_school") => {
-    stripe.subscriptions.retrieve.mockResolvedValueOnce(made(now, id));
-    return made(status, id);
-  };
-
-  it("a late event about a renewal that is paid since changes nothing back", async () => {
-    await onSchoolSubscription(sub("canceled", "active"));
-    expect(db.writes.find((w) => w.table === "schools")?.values.billing_status).toBe("active");
-  });
-
-  it("an earlier renewal that ended never cuts off the one the school has now", async () => {
-    expect(await onSchoolSubscription(sub("canceled", "canceled", "sub_before"))).toBe(true);
-    expect(db.writes).toEqual([]);
-    // a new one, after the last was canceled, is the school's from now on
-    await onSchoolSubscription(sub("active", "active", "sub_next"));
-    expect(db.writes.find((w) => w.table === "schools")?.values).toMatchObject({
-      billing_status: "active",
-      stripe_subscription_id: "sub_next",
-    });
-  });
-
-  it("carries every seat to the end of the paid year", async () => {
-    expect(await onSchoolSubscription(sub("active"))).toBe(true);
-    const seats = db.writes.find((w) => w.table === "plan_grants");
-    expect(seats?.values).toEqual({ expires_at: "2028-08-31T00:00:00.000Z" });
-    expect(db.writes.find((w) => w.table === "schools")?.values.billing_status).toBe("active");
-  });
-
-  it("ends every seat with the free year once the renewal is cancelled", async () => {
-    await onSchoolSubscription(sub("canceled"));
-    expect(db.writes.find((w) => w.table === "plan_grants")?.values).toEqual({
-      expires_at: "2027-09-01T12:00:00.000Z",
-    });
-  });
-
-  it("ends them now, never earlier, when the free year is long over", async () => {
-    vi.setSystemTime(new Date("2028-10-01T00:00:00.000Z"));
-    try {
-      await onSchoolSubscription(sub("canceled"));
-    } finally {
-      vi.useRealTimers();
-    }
-    expect(db.writes.find((w) => w.table === "plan_grants")?.values).toEqual({
-      expires_at: "2028-10-01T00:00:00.000Z",
-    });
-  });
-
-  it("leaves a student's own subscription to the usual code", async () => {
-    expect(await onSchoolSubscription(as({ id: "sub_pro", metadata: { userId: "u" } }))).toBe(
-      false
-    );
   });
 });

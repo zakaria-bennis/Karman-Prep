@@ -74,6 +74,26 @@ it("keeps the page as it was under the ending, right as the player leaves, and t
   expect(says()).toEqual({ ...OLD, streak: 4, best: 9 });
 });
 
+it("the day stays the day it was, and Today's own list has the Challenge as done", () => {
+  const today = {
+    dailyDone: false,
+    challengeDone: false,
+    kept: false,
+    own: "o",
+    shared: "2026-12-31",
+  };
+  const data = read({ today, homework: { dailyDone: false, challengeDone: false } });
+  const List = () => <p role="note">{JSON.stringify(usePortalData()!.homework)}</p>;
+  const shown = render(portal(data, <Player end={challenge} reviews={{}} />));
+  shown.rerender(portal(data, <List />));
+  // dropped, the page took it for another day and threw away the Daily 10 that "Next" had just opened
+  expect(says()).toMatchObject({ own: "o", shared: "2026-12-31", challengeDone: true });
+  expect(JSON.parse(screen.getByRole("note").textContent!)).toEqual({
+    dailyDone: false,
+    challengeDone: true,
+  });
+});
+
 it("changes nothing when the player is left before an ending", () => {
   const data = read();
   const shown = render(portal(data, <Player end={null} reviews={{}} />));

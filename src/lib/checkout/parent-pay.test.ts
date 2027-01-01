@@ -8,6 +8,7 @@ const db = vi.hoisted(() => ({
   subs: [] as { status: string }[],
   subsError: null as null | { message: string },
   planId: "free",
+  hidden: async (): Promise<Set<string>> => new Set(),
 }));
 const stripe = vi.hoisted(() => ({
   create: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
   customerPortalUrl: stripe.portal,
   isPlaceholderCustomer: (id: string) => id.startsWith("cus_dev"),
 }));
+vi.mock("@/lib/school/offers", () => ({ hiddenFromParents: () => db.hidden() }));
 vi.mock("./plan-pay", () => ({ confirmPlanPaid: stripe.confirm }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -58,6 +60,7 @@ beforeEach(() => {
   db.subs = [];
   db.subsError = null;
   db.planId = "free";
+  db.hidden = async () => new Set();
   stripe.create.mockResolvedValue({ url: "https://checkout.stripe.com/c/1" });
 });
 
@@ -156,4 +159,25 @@ describe("who hears before the first payment", () => {
     expect(await parentPayer(student, plan, SITE)).toBeNull();
     expect(await parentPayer(student, { ...plan, customerId: "cus_dev_1" }, SITE)).toBeNull();
   });
+});
+
+it("sells nothing from a student's link while their school's time runs, or when that can't be read", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  db.planId = "practice";
+  db.hidden = async () => new Set([OWEN.id]);
+  expect(await payStudent(token)).toMatchObject({ school: true });
+  expect(await startParentPay(token, "month", SITE)).toEqual({ ok: false, reason: "has-plan" });
+  db.hidden = async () => Promise.reject(new Error("down"));
+  await expect(startParentPay(token, "month", SITE)).rejects.toThrow("could not be read");
+  expect(stripe.create).not.toHaveBeenCalled();
+  // whoever has paid still opens their card and cancels
+  stripe.retrieveSession.mockResolvedValue({
+    ...{ status: "complete", customer: "cus_1" },
+    metadata: { userId: OWEN.clerkId },
+  });
+  stripe.portal.mockResolvedValue("https://billing.stripe.com/x");
+  expect(await payerPortalUrl(token, "cs_1")).toBe("https://billing.stripe.com/x");
+  // the school's time is over
+  db.hidden = async () => new Set();
+  expect(await startParentPay(token, "month", SITE)).toMatchObject({ ok: true });
 });

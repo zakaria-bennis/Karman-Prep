@@ -1,117 +1,62 @@
 /*
- * Billing: what will this cost, and when. The free year as the kit's ring (it empties as the year runs
- * out) beside the yearly bill for the seats really used, and the one button. Before each renewal the
- * seat count is brought up to date in Stripe (src/lib/school/seat-sync.ts), so the bill follows the
- * students the school has. Admins only.
+ * Billing: until when, and how to renew. The school's time as the kit's ring (it empties as the days run
+ * out) beside its students. A school pays by an invoice Karman sends, and the founder marks it paid with a
+ * new last day (admin/schools): nothing is paid here, so there is no price and one way to reach us.
+ * Admins only.
  */
 import type { Metadata } from "next";
 import { count } from "@/components/portal-kit/format";
 import { Panel, Ring } from "@/components/portal-kit/kit";
+import { CONTACT } from "@/lib/marketing/offer";
 import { requireSchoolAdmin } from "@/lib/school/access";
-import { SCHOOL_PLAN } from "@/lib/marketing/offer";
 import { schoolStudentCount } from "@/lib/school/roster";
-import { syncSeatQuantity, type SeatSync } from "@/lib/school/seat-sync";
-import { formatLongDate, freeYearLeft, renewalIsSet, yearlyBill } from "@/lib/school/terms";
-import { confirmRenewal } from "../../admin-actions";
-import { BillingButton } from "../../_portal/BillingButtons";
+import { formatLongDate, timeLeft } from "@/lib/school/terms";
 import { Head } from "../../_portal/bits";
+import { GO, QUIET } from "../../_portal/btn";
+import { today } from "../../_portal/dates";
 import s from "../../_portal/school.module.css";
 import v from "../../_portal/overview.module.css";
 
 export const metadata: Metadata = { title: "Billing" };
 
-export default async function BillingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ renewal?: string }>;
-}) {
-  let ctx = await requireSchoolAdmin();
-  const { renewal } = await searchParams;
-  let justSet = false;
-  if (renewal && !renewalIsSet(ctx.school.billingStatus)) {
-    justSet = await confirmRenewal(renewal).catch((e: unknown) => {
-      console.error("[school] renewal confirm failed", e);
-      return false;
-    });
-    if (justSet) ctx = await requireSchoolAdmin();
-  }
-  const seats = await schoolStudentCount(ctx.school.id);
-  let sync: SeatSync | { state: "error" } = { state: "none" };
-  if (ctx.school.stripeSubscriptionId) {
-    sync = await syncSeatQuantity(ctx.school.id).catch((e: unknown) => {
-      console.error("[school] seat sync failed", e);
-      return { state: "error" as const };
-    });
-  }
-  const freeUntil = formatLongDate(ctx.school.freeUntil);
-  const { days, share } = freeYearLeft(ctx.school.freeUntil);
-  const set = renewalIsSet(ctx.school.billingStatus);
-  // the price is agreed with each school: nothing is quoted, or asked for, before its first renewal
-  const agreed = ctx.school.billingStatus !== "free_year";
-  const price = SCHOOL_PLAN.pricePerStudentPerYear;
-  const bill = yearlyBill(seats);
-  const renewsOn =
-    sync.state === "synced" && sync.renewsAt ? formatLongDate(sync.renewsAt) : freeUntil;
+export default async function BillingPage() {
+  const { school } = await requireSchoolAdmin();
+  const now = new Date();
+  const seats = await schoolStudentCount(school.id);
+  const { days, share } = timeLeft(school.until, today(now));
+  const over = school.until.slice(0, 10) < today(now);
+  const left = `${days === 1 ? "day" : "days"} left`;
 
   return (
     <div className={s.page}>
       <Head title="Billing" back={{ href: "/school/overview", label: "School" }} />
       <Panel label="Billing" className={v.bill}>
-        <Ring
-          value={share}
-          label={days ? `${count(days)} days of the free year left` : "The free year has ended"}
-        >
+        <Ring value={share} label={`${count(days)} ${left}`}>
           <b>{count(days)}</b>
-          free {days === 1 ? "day" : "days"} left
+          {left}
         </Ring>
         <div className={v.sum}>
-          {agreed ? (
-            <p className={v.total}>
-              ${count(bill.dollars)}
-              <small> {bill.per}</small>
-            </p>
-          ) : (
-            <p className={v.total}>
-              {count(seats)}
-              <small> {seats === 1 ? "student" : "students"}</small>
-            </p>
-          )}
-          <p className={s.says}>
-            {agreed && seats > 0 && (
-              <>
-                {count(seats)} {seats === 1 ? "student" : "students"} at ${price} each.{" "}
-              </>
-            )}
-            {set
-              ? `Next charge ${renewsOn}.`
-              : days
-                ? `Nothing to pay before ${freeUntil}. We'll agree on the price with your school before then.`
-                : `The free year ended ${freeUntil}.${agreed ? "" : " Write to us and we'll agree on what comes next."}`}
+          <p className={v.total}>
+            <small>{over ? "License ended" : school.paid ? "Paid until" : "License until"}</small>{" "}
+            {formatLongDate(school.until)}
           </p>
-          {justSet && (
-            <p className={s.says} role="status">
-              Renewal is set.
-            </p>
-          )}
-          {renewal && !set && (
-            <p className={s.problem} role="alert">
-              Stripe hasn&apos;t confirmed the renewal yet. Reload this page in a minute.
-            </p>
-          )}
-          {sync.state === "error" && (
-            <p className={s.problem} role="alert">
-              We couldn&apos;t reach Stripe just now. Your seats are counted again before renewal.
-            </p>
-          )}
-          {agreed && <BillingButton set={set} />}
+          <p className={s.says}>
+            {count(seats)} student {seats === 1 ? "account is" : "accounts are"} in your classes.{" "}
+            {over
+              ? "To renew the license, contact Karman billing. We will send an invoice."
+              : school.paid
+                ? "We will send the next invoice before that day."
+                : "To plan the time after that day, contact Karman billing."}
+          </p>
+          <a
+            className={over ? GO : QUIET}
+            href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent(school.name)}`}
+          >
+            Email billing
+          </a>
+          {/* the button opens an email app, and a school's computer may have none */}
+          <p className={s.says}>{CONTACT.billing}</p>
         </div>
-        {agreed && (
-          <ul className={v.how}>
-            <li>You pay for the students in your classes, counted again before each renewal.</li>
-            <li>Add a student during the year and they are free until the renewal.</li>
-            <li>Remove a student and the next bill leaves them out.</li>
-          </ul>
-        )}
       </Panel>
     </div>
   );

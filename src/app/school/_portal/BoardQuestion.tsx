@@ -5,6 +5,7 @@
  * missed it.
  */
 import { useState } from "react";
+import { wordsOf } from "@/app/dashboard/student/_portal/mistakeLogData";
 import type { ReviewQuestion } from "@/lib/school/review";
 import { Question } from "./Question";
 import { GO } from "./btn";
@@ -22,7 +23,7 @@ export function BoardQuestion({ name, q }: { name: string; q: ReviewQuestion }) 
       </header>
       <div
         className={b.teach}
-        data-long={q.sample.prompt.length + q.sample.choices.join("").length > LONG || undefined}
+        data-long={wordsOf(q.sample).length + q.sample.choices.join("").length > LONG || undefined}
       >
         <Question q={q} asking={!shown} board />
         <button type="button" className={GO} aria-pressed={shown} onClick={() => setShown(!shown)}>
