@@ -3,22 +3,23 @@
 // a busy machine needs for a window's closing alone. Here the test's own limit is the only clock.
 import { getConfig, screen } from "@testing-library/react";
 
+/** The very moment it is so. For a page drawn without testing-library. */
+export const seen = (yes: () => boolean): Promise<void> =>
+  new Promise((done) => {
+    const look = () => {
+      if (!yes()) return;
+      page.disconnect();
+      document.removeEventListener("focusin", look);
+      done();
+    };
+    const page = new MutationObserver(look);
+    page.observe(document, { subtree: true, childList: true, attributes: true });
+    document.addEventListener("focusin", look);
+    look();
+  });
+
 export const until = (yes: () => boolean): Promise<unknown> =>
-  getConfig().asyncWrapper(
-    () =>
-      new Promise<void>((done) => {
-        const look = () => {
-          if (!yes()) return;
-          page.disconnect();
-          document.removeEventListener("focusin", look);
-          done();
-        };
-        const page = new MutationObserver(look);
-        page.observe(document, { subtree: true, childList: true, attributes: true });
-        document.addEventListener("focusin", look);
-        look();
-      })
-  );
+  getConfig().asyncWrapper(() => seen(yes));
 
 /** The window on top has closed: its leaving has ended, and it is off the page. */
 export function sheetGone() {
