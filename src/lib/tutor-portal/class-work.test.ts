@@ -49,6 +49,7 @@ const work = async () => (await loadClassView("k", "t", NOW))!.work;
 it("is one row for a skill some had already for another day, due when most have it", async () => {
   homework = [
     set("a", "2027-01-16"),
+    set("b", "2027-01-16"),
     set("a", "2027-01-17"),
     set("b", "2027-01-17"),
     set("c", "2027-01-17", "completed"),
