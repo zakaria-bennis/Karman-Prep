@@ -203,12 +203,17 @@ def second():
     k(22.12, **both(ball=(0.235, 0.022, 0.105), foot_r=(25, 0, 0), knee=(0.52, 0, 1)))
     low = dict(hips_r=(0, 23, 0), waist_r=(0, 2, 0), chest_r=(0, -9, 0), neck_r=(0, -10, 0), head_r=(0, -5, 0))
     k(22.20, hips=(0, 0.44, -0.150), a=116, rack=1, **low, **both(elbow=(0.30, -0.25, 1)), jaw=12)
-    k(22.36, hips=(0, 0.385, -0.165), shake=0.6)
-    k(22.62, hips=(0, 0.415, -0.160), **low, shake=0.7)
-    k(23.10, hips=(0, 0.60, -0.165), hips_r=(0, 29, 0), waist_r=(0, 3, 0), chest_r=(0, -9, 0), shake=1.1, jaw=16, neck_r=(0, -14, 0), head_r=(0, -9, 0))
-    k(23.45, hips=(0, 0.71, -0.130), hips_r=(0, 25, 0), shake=1.0)
-    k(24.05, hips=(0, 0.945, -0.035), hips_r=(0, 0, 0), waist_r=(0, 0, 0), chest_r=(0, -7, 0), neck_r=(0, -5, 0), head_r=(0, -4, 0), shake=0.25, jaw=9)
-    k(24.70, hips=(0, 0.950, -0.030), hips_r=(0, -1, 0), waist_r=(0, 0, 0), chest_r=(0, -8, 0), neck_r=(0, -5, 0), head_r=(0, -4, 0), shake=0.12, jaw=5)
+    k(22.40, hips=(0, 0.385, -0.165), shake=0.3)
+    # he is tired. Out of the bottom it goes well; then the hips come up quicker than the bar, and it stands still. The knees give a little
+    # inward, he pushes them out again, and only then does it go on: slowly, slowly, and quicker near the top
+    k(22.66, hips=(0, 0.425, -0.165), **low, shake=0.4)
+    k(23.00, hips=(0, 0.575, -0.175), hips_r=(0, 28, 0), waist_r=(0, 3, 0), chest_r=(0, -7, 0), neck_r=(0, -12, 0), head_r=(0, -8, 0), shake=0.7, jaw=15, l_knee=(0.50, 0, 1), r_knee=(-0.50, 0, 1))
+    k(23.28, hips=(0.006, 0.598, -0.178), hips_r=(0, 31, 1.0), jaw=17, shake=1.0, l_knee=(0.37, 0, 1), r_knee=(-0.42, 0, 1))
+    k(23.52, hips=(0.010, 0.592, -0.176), hips_r=(0, 32, 1.6), waist_r=(0, 4, 0), chest_r=(0, -6, 0), neck_r=(0, -15, 0), head_r=(0, -10, 0), shake=1.1, l_knee=(0.40, 0, 1), r_knee=(-0.44, 0, 1))
+    k(23.82, hips=(0.004, 0.650, -0.165), hips_r=(0, 27, 0.8), shake=1.0, l_knee=(0.54, 0, 1), r_knee=(-0.54, 0, 1), jaw=17)
+    k(24.14, hips=(0, 0.775, -0.110), hips_r=(0, 17, 0), waist_r=(0, 2, 0), chest_r=(0, -7, 0), shake=0.7)
+    k(24.44, hips=(0, 0.935, -0.040), hips_r=(0, 2, 0), waist_r=(0, 0, 0), chest_r=(0, -7, 0), neck_r=(0, -5, 0), head_r=(0, -4, 0), shake=0.25, jaw=9)
+    k(24.68, hips=(0, 0.950, -0.030), hips_r=(0, -1, 0), waist_r=(0, 0, 0), chest_r=(0, -8, 0), neck_r=(0, -5, 0), head_r=(0, -4, 0), shake=0.12, jaw=5)
     # the jerk: dip, drive, and under it
     wide_ = both(ball=(0.235, 0.022, 0.105), foot_r=(25, 0, 0), knee=(0.52, 0, 1))
     k(24.86, **wide_, rack=1, over=0)
@@ -255,8 +260,13 @@ def second():
 
 # ---------------------------------------------------------------- from the keys to a pose
 def quiver(t, s):
-    """How a tired muscle shakes: fast, uneven."""
-    return math.sin(t * 57.0 + s) * 0.5 + math.sin(t * 83.0 + s * 2.3) * 0.35 + math.sin(t * 31.0 + s * 4.1) * 0.4
+    """How a tired muscle shakes: fast, uneven, and very small. It is seen in the head and the ends of the bar, not in the legs."""
+    return math.sin(t * 47.0 + s) * 0.5 + math.sin(t * 31.0 + s * 4.1) * 0.4
+
+
+def sway(t, s):
+    """And how a tired body sways under it: slowly, a finger's width."""
+    return math.sin(t * 9.3 + s) * 0.6 + math.sin(t * 5.9 + s * 2.7) * 0.4
 
 
 def round_bar(a):
@@ -290,8 +300,8 @@ class Lifter:
         if t > END and self.who == "b":          # he trembles, then he holds it still
             s = s * (0.15 + 0.85 * (0.5 + 0.5 * math.cos(u)) ** 2)
         for j, n in enumerate(("hips_r", "chest_r", "head_r")):
-            p[n] = p[n] + s * np.array([0.5 * quiver(t, j), 0.7 * quiver(t, j + 7), 0.6 * quiver(t, j + 3)])
-        p["hips"] = p["hips"] + s * 0.0032 * np.array([quiver(t, 11), quiver(t, 13), quiver(t, 17)])
+            p[n] = p[n] + s * (0.4 + 0.3 * j) * np.array([0.25 * quiver(t, j) + 0.5 * sway(t, j), 0.35 * quiver(t, j + 7) + 0.4 * sway(t, j + 7), 0.3 * quiver(t, j + 3) + 0.5 * sway(t, j + 3)])
+        p["hips"] = p["hips"] + s * np.array([0.0040 * sway(t, 11), 0.0006 * quiver(t, 13), 0.0030 * sway(t, 17)])
         by, bz, roll = p["by"], 0.13, 0.0
         if self.who == "b" and by > r + 0.01:
             by += 0.0030 * s * quiver(t, 21)
@@ -305,6 +315,8 @@ class Lifter:
             p["hips"], bz = self.roped(t, p, by, low)
         elif p["grip"] > 0 and p["rack"] < 1 and p["over"] <= 0:
             bz = max(self.clear(t, p, by), REST * self.lying(t, by)) if by < 0.95 else 0.17
+        if p["rack"] > 0:
+            self.balance(p, p["rack"] * (1 - clip(p["over"] * 3)))
         bar = np.array([0.0, by, bz])
         B = stand({**p, **{s_ + "_hand": np.array([sx * WIDE, 1.2, 0.3]) for s_, sx in (("l", 1), ("r", -1))}})
         racked = on(B["chest"], (0, 0.300, 0.134))
@@ -335,6 +347,20 @@ class Lifter:
                 p[s_ + "_hand_R"] = Rf
         p["bar"], p["r"] = bar, r
         return p
+
+    def balance(self, p, k):
+        """A bar on the shoulders is over the middle of his feet, or he falls: he sits further back and holds his chest up until it is."""
+        way = {s_ + "_hand": np.array([sx * WIDE, 1.2, 0.3]) for s_, sx in (("l", 1), ("r", -1))}
+        hips, lean = p["hips"], p["hips_r"]
+        for _ in range(4):
+            B = stand({**p, **way, "hips": hips, "hips_r": lean})
+            foot = np.mean([on(B[s_ + "_foot"], (0, -0.065, z)) for s_ in "lr" for z in (-0.055, 0.200)], 0)
+            bar = on(B["chest"], (0, 0.300, 0.134))
+            off = k * (bar[2] - foot[2] - 0.010)
+            lean = lean - [0, 0.62 * math.degrees(off / (bar[1] - hips[1])), 0]
+            hips = hips - [0, 0, 0.38 * off]
+            k = 1.0 if k > 0.999 else 0.0
+        p["hips"], p["hips_r"] = hips, lean
 
     def lying(self, t, by):
         """1 while the great plates lie on the ground, and less as they leave it: the bar is then where the plates are, not where his shins are."""

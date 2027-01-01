@@ -419,12 +419,6 @@ def on_the_bat(s, sh, C, c, u, d, soft, lone):
     return w, y, z, square(pole, w - sh)
 
 
-def square(pole, line):
-    """The way an elbow or a knee goes, square to the line it bends out of: or the two halves of a limb would be turned against each other."""
-    line = norm(line)
-    return norm(pole - (pole * line).sum(-1, keepdims=True) * line)
-
-
 def _hand(u, d, n, c, sx, ro, ti):
     y = (d * np.cos(ro) + n * np.sin(ro)) * np.cos(ti) + u * np.sin(ti)
     x = norm(sx * (u - (u * y).sum(-1, keepdims=True) * y))

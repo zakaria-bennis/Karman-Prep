@@ -46,7 +46,7 @@ const FINE = {
   "robin-rock": 3,
   "spotter-rock": 1.8,
   "spotter-body": 0.9,
-  "spotter-trunks": 2.2,
+  "spotter-trunks": 0.6,
   "spotter-belt": 1.6,
   "spotter-beard": 1.0,
   "spotter-hand": 0.5,
@@ -123,6 +123,27 @@ function film(name, head, part) {
   return save(name, h, blobs);
 }
 
+/** How a thing gives as it moves (wear.py): moments of cloth (key), of which a phone needs all; or a few shapes (soft), the first ones the largest. Eight bits are plenty, and a small shape
+ *  needs fewer: nothing finer than FEEL is kept (three of place, three of which way it faces, one of how deep in a fold). */
+const FEEL = [0.0003, 0.0003, 0.0003, 0.024, 0.024, 0.024, 0.03];
+const SOFT = { "": 32, "-s": 10 };
+const GIVES = /^(soft|key)\d/;
+function soft(n, a, size) {
+  const most = Array.from({ length: size }, (_, c) => {
+    let m = 1e-9;
+    for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(a[i * size + c]));
+    return +Math.max(m, FEEL[c] * 127).toPrecision(6);
+  });
+  const out = new Uint8Array(n * size);
+  for (let c = 0; c < size; c++)
+    for (let i = 0, last = 0; i < n; i++) {
+      const v = Math.round((a[i * size + c] / most[c]) * 127) + 128;
+      out[c * n + i] = v - last;
+      last = v;
+    }
+  return [out, most];
+}
+
 /** Fewer faces: the shades painted on it and the way it faces count as well as its shape. */
 function simpler(raw, n, most, bends) {
   /* a dragon is cast straight and lives bent: judged straight, one long face from end to end of its tail would do */
@@ -131,18 +152,33 @@ function simpler(raw, n, most, bends) {
         (v, i, a) => v + (i % 3 === 2 ? 0 : 0.1 * Math.sin(6 * a[i - (i % 3) + 2] + (i % 3) * 1.57))
       )
     : raw.position.a;
-  const near = new Float32Array(n * 7);
+  /* and where it folds as it moves, however smooth it was cast */
+  const folds = Object.keys(raw)
+    .filter((k) => GIVES.test(k))
+    .slice(0, 8);
+  const wide = 7 + 3 * folds.length;
+  const near = new Float32Array(n * wide);
   for (let i = 0; i < n; i++) {
-    near.set(raw.normal.a.subarray(i * 3, i * 3 + 3), i * 7);
-    for (let k = 0; k < 4; k++) near[i * 7 + 3 + k] = raw.tone.a[i * 4 + k] / 255;
+    near.set(raw.normal.a.subarray(i * 3, i * 3 + 3), i * wide);
+    for (let k = 0; k < 4; k++) near[i * wide + 3 + k] = raw.tone.a[i * 4 + k] / 255;
+    folds.forEach((f, j) => near.set(raw[f].a.subarray(i * 7, i * 7 + 3), i * wide + 7 + 3 * j));
   }
-  const weight = [0.004, 0.004, 0.004, 0.012, 0.012, 0.012, 0.012];
+  const weight = [
+    0.004,
+    0.004,
+    0.004,
+    0.012,
+    0.012,
+    0.012,
+    0.012,
+    ...folds.flatMap(() => [1, 1, 1]),
+  ];
   const [found] = Simple.simplifyWithAttributes(
     raw.index.a,
     at,
     3,
     near,
-    7,
+    wide,
     weight.map((x) => (most > 0.0007 ? x * 0.5 : x)),
     null,
     Math.min(1200, raw.index.a.length),
@@ -192,6 +228,10 @@ function shape(name, { index, n, parts }) {
       const f = Array.from({ length: n }, (_, i) => folded(...a.subarray(i * 3, i * 3 + 3)));
       for (const c of [0, 1]) blobs.push(steps(n, (i) => f[i][c]));
       h.parts.push([k, "oct", 3]);
+    } else if (GIVES.test(k)) {
+      const [out, most] = soft(n, a, size);
+      blobs.push(out);
+      h.parts.push([k, "i1", size, most]);
     } else {
       const r = range(a, size);
       for (let c = 0; c < size; c++)
@@ -221,6 +261,8 @@ for (const file of readdirSync(from).sort()) {
     const { a, size } = raw.position ?? raw.at;
     const n = a.length / size;
     for (const way of ["", "-s"]) {
+      for (const k of Object.keys(raw))
+        if (k.startsWith("soft") && +k.slice(4) >= SOFT[way]) delete raw[k];
       const it = raw.index
         ? simpler(raw, n, OFF[way] * (FINE[name] ?? 1), /^(dragon|toy)$/.test(name))
         : { index: null, n, parts: raw };

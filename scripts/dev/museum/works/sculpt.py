@@ -305,17 +305,27 @@ ARM, FORE, THIGH, SHIN = 0.285, 0.255, 0.42, 0.42
 
 
 def bend(a, to, l1, l2, pole):
-    """Where the elbow or knee goes, and where the end lands."""
+    """Where the elbow or knee goes, and where the end lands. No limb is pulled straighter than straight, and none folds past 150 degrees: closer than
+    that the lower half would point back at the upper one, and turn inside out."""
     to = np.asarray(to, float)
     d = to - a
     L = np.linalg.norm(d)
-    m = min(L, (l1 + l2) * 0.995)
+    m = min(max(L, math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * math.cos(math.radians(30)))), (l1 + l2) * 0.995)
     to = a + d / L * m
     x = (l1 * l1 - l2 * l2 + m * m) / (2 * m)
     h = math.sqrt(max(l1 * l1 - x * x, 0))
     u = d / L
     p = np.asarray(pole, float) - (np.asarray(pole, float) @ u) * u
     return a + u * x + unit(p) * h, to
+
+
+def square(pole, line):
+    """The way an elbow or a knee points, square to the line from the top of the limb to its end. With the plain pole the two halves of a limb are
+    turned against each other, and a thigh that sinks past level turns half round about itself, skin and all."""
+    line = np.asarray(line, float)
+    line = line / np.maximum(np.linalg.norm(line, axis=-1, keepdims=True), 1e-9)
+    out = np.asarray(pole, float) - (np.asarray(pole, float) * line).sum(-1, keepdims=True) * line
+    return out / np.maximum(np.linalg.norm(out, axis=-1, keepdims=True), 1e-9)
 
 
 def stand(p):
@@ -334,7 +344,7 @@ def stand(p):
     for s, sx in (("l", 1), ("r", -1)):
         sh = (ch @ np.array([sx * 0.172, 0.295 + p.get(s + "_lift", 0), p.get(s + "_fwd", 0), 1]))[:3]
         el, wr = bend(sh, p[s + "_hand"], ARM, FORE, T @ np.array(p[s + "_elbow"], float))
-        front = T @ np.array(p[s + "_elbow"], float)
+        front = square(T @ np.array(p[s + "_elbow"], float), wr - sh)
         B[s + "_arm"] = along(sh, el, front)
         B[s + "_fore"] = along(el, wr, front)
         hy = T @ np.array(p[s + "_hand_y"], float) if s + "_hand_y" in p else wr - el
@@ -343,7 +353,7 @@ def stand(p):
         hip = (pel @ np.array([sx * 0.088, -0.02, 0, 1]))[:3]
         kn, an = bend(hip, p[s + "_foot"], THIGH, SHIN, T @ np.array(p.get(s + "_knee", (0, 0, 1)), float))
         # thighs and shins run down: y points up them, so the front stays the front
-        kf = T @ np.array(p.get(s + "_knee", (0, 0, 1)), float)
+        kf = square(T @ np.array(p.get(s + "_knee", (0, 0, 1)), float), an - hip)
         m = along(kn, hip, kf)
         B[s + "_thigh"] = frame(hip, m[:3, :3])
         m = along(an, kn, kf)
@@ -352,25 +362,42 @@ def stand(p):
     return B
 
 
+def sole(at, y, h):
+    """What a shoe stands on, cut to the foot: round at the heel and the toe, narrow under the arch. at: middles and half widths, x z r, from the heel on."""
+    at = np.array(at, np.float32)
+
+    def d(p):
+        f = np.full(p.shape[:-1], 1e3, np.float32)
+        q = p[..., [0, 2]]
+        for a, b in zip(at, at[1:]):
+            ab = b[:2] - a[:2]
+            t = np.clip((q - a[:2]) @ ab / (ab @ ab), 0, 1)
+            f = np.minimum(f, np.linalg.norm(q - a[:2] - t[..., None] * ab, axis=-1) - a[2] - t * (b[2] - a[2]))
+        e = np.stack([f, np.abs(p[..., 1] - y) - h], -1) + 0.005
+        return np.linalg.norm(np.maximum(e, 0), axis=-1) + np.minimum(e.max(-1), 0) - 0.005
+
+    lo, hi = (at[:, :2] - at[:, 2:]).min(0), (at[:, :2] + at[:, 2:]).max(0)
+    return d, v3(lo[0], y - h, lo[1]), v3(hi[0], y + h, hi[1])
+
+
+def level(shape, top):
+    """A shape that ends flat at that height."""
+    d, lo, hi = shape
+    return lambda p: np.maximum(d(p), p[..., 1] - top), lo, np.minimum(hi, v3(9, top, 9))
+
+
 def boot(c, s):
-    """A rubber boot to the middle of the shin, with a rim, and room in it."""
-    c.add(cone((0, -SHIN + 0.235, 0.0), (0, -SHIN + 0.06, 0.0), 0.076, 0.060, folds=(0.010, 4, 61 + ord(s), 0.7)), s + "_shin", 0.006)
-    c.add(cone((0, -SHIN + 0.246, 0.0), (0, -SHIN + 0.232, 0.0), 0.083, 0.083), s + "_shin", 0.004)
+    """A rubber boot to the middle of the shin, straight and open at the top, with a rim."""
+    top = -SHIN + 0.250
+    c.add(level(cone((0, top, 0.0), (0, -SHIN + 0.06, 0.0), 0.073, 0.058, folds=(0.009, 4, 61 + ord(s), 0.75)), top), s + "_shin", 0.006)
+    c.add(level(cone((0, top, 0.0), (0, top - 0.016, 0.0), 0.0785, 0.0785), top), s + "_shin", 0.003)
     f = s + "_foot"
-    c.add(cone((0, 0.09, -0.004), (0, -0.02, -0.004), 0.058, 0.054), f, 0.02)
-    c.add(egg((0, -0.016, 0.082), (0.052, 0.050, 0.112)), f, 0.025)
-    c.add(egg((0, -0.018, -0.018), (0.048, 0.056, 0.056)), f, 0.02)
-    c.add(brick((0, -0.064, 0.062), (0.052, 0.016, 0.138), 0.014), f, 0.004)
-    c.add(brick((0, -0.060, -0.045), (0.044, 0.020, 0.034), 0.010), f, 0.004)
-
-
-def overalls(c):
-    """A bib with a pocket, and two straps that go over the shoulders and cross at the back."""
-    c.add(brick((0, 0.165, 0.128), (0.094, 0.098, 0.016), 0.010), "chest", 0.012)
-    c.add(brick((0, 0.150, 0.146), (0.052, 0.040, 0.006), 0.004), "chest", 0.003)
-    for sx in (-1, 1):
-        c.add(path([(sx * 0.075, 0.245, 0.142), (sx * 0.092, 0.318, 0.108), (sx * 0.096, 0.374, 0.030), (sx * 0.086, 0.366, -0.060), (sx * 0.050, 0.290, -0.134), (0, 0.200, -0.152), (-sx * 0.050, 0.090, -0.150)], 0.0165), "chest", 0.005)
-        c.add(egg((sx * 0.075, 0.243, 0.150), (0.017, 0.017, 0.010)), "chest", 0.003)
+    c.add(cone((0, 0.09, -0.004), (0, -0.02, -0.004), 0.058, 0.052), f, 0.02)
+    c.add(egg((0, -0.018, 0.080), (0.050, 0.050, 0.108)), f, 0.03)
+    c.add(egg((0, -0.024, -0.016), (0.046, 0.056, 0.054)), f, 0.02)
+    c.add(egg((0, -0.042, 0.108), (0.049, 0.032, 0.079)), f, 0.02)
+    c.add(sole([(0, -0.022, 0.044), (0, 0.045, 0.043), (0, 0.108, 0.052), (0, 0.146, 0.042)], -0.065, 0.015), f, 0.006)
+    c.add(sole([(0, -0.030, 0.038), (0, -0.008, 0.040)], -0.070, 0.010), f, 0.003)
 
 
 def hat(c, how):
@@ -434,86 +461,6 @@ def face(c, rng, garden=None, locks=True):
         c.add(path([q + n * 0.002, mid, tip], 0.0135, 0.0045), H, 0.003)
 
 
-def student(B, l="grip", r="grip", pack=False, seed=1, hair="short", garden=None):
-    """Hoodie, jeans, sneakers, pressed out of clay over the bones. garden: "wide" or "narrow", a gardener in overalls, boots and that hat."""
-    c = Clay(B)
-    rng = np.random.default_rng(seed)
-    # hips and jeans
-    c.add(egg((0, 0.0, -0.005), (0.158, 0.125, 0.122)), "pelvis", 0.03)
-    c.add(egg((0.07, -0.05, -0.05), (0.085, 0.09, 0.085)), "pelvis", 0.03).add(egg((-0.07, -0.05, -0.05), (0.085, 0.09, 0.085)), "pelvis", 0.03)
-    for s in "lr":
-        c.add(cone((0, 0.0, 0), (0, -THIGH, 0), 0.098, 0.080, folds=(0.018, 5, 3 + ord(s) + seed, 0.05, 0.95)), s + "_thigh", 0.035)
-        c.add(cone((0, 0.0, 0), (0, -SHIN + 0.055, 0), 0.080, 0.074, folds=(0.019, 5, 9 + ord(s) + seed, 0.02, 0.95)), s + "_shin", 0.03)
-        if garden:
-            boot(c, s)
-            continue
-        c.add(cone((-0.0, -SHIN + 0.062, 0.0), (0, -SHIN + 0.050, 0), 0.082, 0.084), s + "_shin", 0.008)
-        # sneaker
-        c.add(cone((0, 0.05, -0.005), (0, -0.02, -0.005), 0.040, 0.043), s + "_foot", 0.02)
-        c.add(egg((0, -0.022, 0.075), (0.043, 0.044, 0.112)), s + "_foot", 0.02)
-        c.add(egg((0, -0.016, -0.018), (0.041, 0.058, 0.052)), s + "_foot", 0.02)
-        c.add(egg((0, 0.018, 0.045), (0.028, 0.028, 0.048)), s + "_foot", 0.012)
-        c.add(brick((0, -0.064, 0.060), (0.046, 0.016, 0.135), 0.014), s + "_foot", 0.004)
-        for i in range(4):
-            z, y = 0.052 + 0.022 * i, 0.036 - 0.0095 * i
-            c.add(cone((-0.024, y - 0.006, z), (0.024, y - 0.006, z + 0.006), 0.0062, 0.0062), s + "_foot", 0.004)
-    # hoodie
-    c.add(cone((0, -0.03, 0.0), (0, 0.17, 0.0), 0.176, 0.170, 0.80, folds=(0.024, 4, 21 + seed, 0.1, 0.5)), "chest", 0.03)
-    c.add(egg((0, 0.19, -0.002), (0.190, 0.190, 0.145)), "chest", 0.05)
-    c.add(cone((-0.135, 0.295, -0.008), (0.135, 0.295, -0.008), 0.068, 0.068), "chest", 0.05)
-    c.add(cone((0, 0.045, 0.0), (0, 0.080, 0.0), 0.172, 0.176, 0.80), "pelvis", 0.010)
-    if garden:
-        overalls(c)
-    else:
-        c.add(egg((0, 0.045, 0.105), (0.115, 0.062, 0.035)), "chest", 0.012)
-    ring = [(0.10 * math.sin(a), 0.350 + 0.035 * -math.cos(a) * 0.9 + 0.012, 0.092 * math.cos(a) - 0.012) for a in np.linspace(0, 2 * math.pi, 15)]
-    c.add(path(ring, 0.022 if garden else 0.036), "chest", 0.012)
-    if not garden:
-        c.add(egg((0, 0.315, -0.150), (0.145, 0.120, 0.075)), "chest", 0.02)
-        c.add(egg((0, 0.392, -0.125), (0.092, 0.050, 0.050)), "chest", 0.012, cut=True)
-    for sx in (-1, 1) if not garden else ():
-        c.add(path([(sx * 0.028, 0.318, 0.104), (sx * 0.036, 0.26, 0.137), (sx * 0.033, 0.20, 0.146)], 0.0075), "chest", 0.004)
-        c.add(egg((sx * 0.033, 0.193, 0.146), (0.010, 0.014, 0.010)), "chest", 0.004)
-    face(c, rng, garden)
-    if garden:
-        hat(c, garden)
-    # arms
-    for s, sx, how in (("l", 1, l), ("r", -1, r)):
-        c.add(cone((0, 0, 0), (0, ARM, 0), 0.076, 0.066, folds=(0.018, 5, 31 + ord(s) + seed, 0.1, 0.95)), s + "_arm", 0.04)
-        c.add(cone((0, 0, 0), (0, 0.10, 0), 0.066, 0.062, folds=(0.016, 3, 41 + ord(s) + seed, 0.8)), s + "_fore", 0.03)
-        c.add(cone((0, 0.100, 0), (0, 0.116, 0), 0.060, 0.057), s + "_fore", 0.008)
-        c.add(cone((0, 0.08, 0), (0, FORE, 0), 0.041, 0.026, 0.88), s + "_fore", 0.012)
-        h = s + "_hand"
-        c.add(cone((0, -0.03, 0), (0, 0.03, 0), 0.026, 0.028, 0.75), h, 0.014)
-        c.add(brick((0, 0.050, 0), (0.040, 0.046, 0.0145), 0.0135), h, 0.012)
-        # the thumb's side: x is positive for one hand and negative for the other
-        tx = sx
-        c.add(egg((tx * 0.026, 0.032, -0.012), (0.018, 0.030, 0.014)), h, 0.012)
-        for i in range(4):
-            x = tx * (0.029 - 0.0195 * i)
-            long = (0.92, 1.0, 0.95, 0.78)[i]
-            if how == "grip":
-                pts = [(x, 0.090, 0.002), (x, 0.090 + 0.026 * long, -0.014), (x, 0.088 + 0.012 * long, -0.046), (x, 0.066, -0.047)]
-            elif how == "flat":
-                pts = [(x, 0.090, 0.0), (x * 1.12, 0.090 + 0.04 * long, -0.002), (x * 1.2, 0.090 + 0.068 * long, -0.006), (x * 1.25, 0.090 + 0.09 * long, -0.012)]
-            else:  # cupped, to scoop
-                pts = [(x, 0.090, 0.0), (x * 1.05, 0.090 + 0.036 * long, -0.010), (x * 1.05, 0.090 + 0.058 * long, -0.028), (x, 0.090 + 0.068 * long, -0.048)]
-            c.add(path(pts, 0.0105, 0.0085), h, 0.006)
-        if how == "grip":
-            th = [(tx * 0.034, 0.022, -0.008), (tx * 0.046, 0.052, -0.030), (tx * 0.026, 0.074, -0.056)]
-        else:
-            th = [(tx * 0.034, 0.022, -0.004), (tx * 0.058, 0.050, -0.014), (tx * 0.066, 0.082, -0.022)]
-        c.add(path(th, 0.0125, 0.0095), h, 0.008)
-    if pack:
-        c.add(brick((0, 0.150, -0.205), (0.125, 0.185, 0.072), 0.050), "chest", 0.010)
-        c.add(brick((0, 0.085, -0.285), (0.098, 0.090, 0.030), 0.026), "chest", 0.008)
-        c.add(path([(-0.10, 0.165, -0.316), (0.10, 0.165, -0.316)], 0.005), "chest", 0.004)
-        c.add(path([(-0.02, 0.33, -0.21), (-0.015, 0.372, -0.215), (0.015, 0.372, -0.215), (0.02, 0.33, -0.21)], 0.009), "chest", 0.004)
-        for sx in (-1, 1):
-            c.add(path([(sx * 0.085, 0.31, -0.16), (sx * 0.105, 0.374, -0.04), (sx * 0.108, 0.345, 0.075), (sx * 0.122, 0.22, 0.137), (sx * 0.150, 0.08, 0.10), (sx * 0.150, 0.03, -0.06), (sx * 0.115, 0.03, -0.15)], 0.0165), "chest", 0.006)
-    return c
-
-
 def cast(name, clay, size, scale, at, rough=0.0016, seed=5):
     """Presses the student into a mesh in the scene's own meters."""
     def hand(F, P):  # the thumb marks of someone who worked the clay
@@ -527,14 +474,6 @@ def cast(name, clay, size, scale, at, rough=0.0016, seed=5):
     j, w = clay.weights(V.astype(np.float32), BONES)
     # what is metal and what cloth or skin: 1 on skin, for a brighter polish
     save(name, V * scale + at, N, T, ao, cav, j, w)
-
-
-def moves(poses, bind, scale, at):
-    """For every frame and bone, how far it is from where it was cast: 3 rows of 4, in the scene's meters."""
-    S = np.diag([scale] * 3 + [1.0])
-    S[:3, 3] = at
-    Si, Bi = np.linalg.inv(S), {b: np.linalg.inv(bind[b]) for b in BONES}
-    return np.array([[(S @ B[b] @ Bi[b] @ Si)[:3] for b in BONES] for B in poses], np.float32)
 
 
 def write(name, **arrays):
@@ -588,52 +527,3 @@ def whole(F, thin=0):
         big = np.argmax(np.bincount(L.ravel())[1:]) + 1
         F = np.where((L > 0) & (L != big), 0.004, F)
     return F.astype(np.float32)
-
-
-# ---------------------------------------------------------------- the book, and holding it
-PAGE_W, PAGE_H, OPEN = 0.185, 0.255, 14      # one page, and how far each side lifts from flat (degrees)
-
-
-def lifted(sx):
-    """Turns one side of the book so that its outer edge comes toward the reader."""
-    a = math.radians(OPEN) * sx
-    return np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
-
-
-def book():
-    """An open book. Its pages look to +z, the top of the page is +y."""
-    c = Clay({"all": np.eye(4), "l": frame([0, 0, 0], lifted(-1)), "r": frame([0, 0, 0], lifted(1))})
-    for s, sx in (("l", -1), ("r", 1)):
-        c.add(brick((sx * (PAGE_W / 2 + 0.006), 0, -0.020), (PAGE_W / 2 + 0.006, PAGE_H / 2 + 0.008, 0.0045), 0.003), s, 0.004)
-        c.add(brick((sx * (PAGE_W / 2 + 0.001), 0, -0.007), (PAGE_W / 2 - 0.001, PAGE_H / 2, 0.0095), 0.003), s, 0.0005)
-    c.add(cone((0, -PAGE_H / 2 - 0.004, -0.018), (0, PAGE_H / 2 + 0.004, -0.018), 0.012, 0.012), k=0.006)
-    save("book", *skin(*c.field(0.0033)))
-
-
-def reads(t, lean=0.0, long=10.0):
-    """The arms, head and book of someone who reads the same page again. Adds to a pose; gives the book's place too."""
-    w = 2 * math.pi * t / long
-    line = (t * 3 / long * 2) % 1                       # the eyes go along a line, then snap back to the next
-    look = (line * 2 - 1) if line < 0.86 else (0.72 - (line - 0.86) / 0.14 * 1.72)
-    n, y = unit([0, 0.70, -0.71]), unit([0, 0.71, 0.70])
-    m = np.array([0, 1.13 + 0.006 * math.sin(w), 0.37 + lean]) 
-    arms = {}
-    for s, sx in (("l", 1), ("r", -1)):
-        q = m + v3(sx * 0.118, 0, 0) - y * 0.120 - n * 0.016
-        d = unit(y * 0.95 - v3(sx * 0.12, 0, 0) + n * 0.02)
-        arms[s + "_hand"], arms[s + "_hand_y"], arms[s + "_hand_z"], arms[s + "_elbow"] = q - d * 0.045, d, -n, (sx * 0.75, -0.9, -0.1)
-    # the page's right is the reader's right: x of the book runs to the figure's own right side
-    x = np.cross(y, n)
-    B = np.eye(4)
-    B[:3, 0], B[:3, 1], B[:3, 2], B[:3, 3] = x, y, n, m
-    arms.update(neck_r=(2 * look, 14, 0), head_r=(5 * look, 17 + 1.2 * math.sin(w), 0))
-    return arms, B
-
-
-def shelf(B, turn, scale, at):
-    """The book's place in the scene."""
-    S = np.diag([scale] * 3 + [1.0])
-    S[:3, 3] = at
-    R = np.eye(4)
-    R[:3, :3] = rot(turn)
-    return S @ R @ B

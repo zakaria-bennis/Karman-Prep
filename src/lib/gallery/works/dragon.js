@@ -21,10 +21,24 @@ MADE.tome = { defines: { TOME: "" }, base: V(0.2, 0.045, 0.028), rough: [0.5, 0.
 MADE.marker = { defines: { PEN: "" }, base: V(1.0, 0.78, 0.01), deep: V(0.03, 0.03, 0.035), rough: [0.25, 0.4], bump: 0, grain: 60 };
 
 export default async function make(stage) {
-  const [rock, scales, skin, oakS, oakW, a, b, plateA, plateB, shieldA, tome, sword, marker, run] = await Promise.all([
-    ...["knight-rock", "dragon", "dragon-wings", "toy", "toy-wings", "knight-a", "knight-b", "plate-a", "plate-b", "shield-a", "tome", "sword", "marker"].map(
-      stage.shape
-    ),
+  const [rock, scales, skin, oakS, oakW, a, aWorn, b, bWorn, plateA, plateB, shieldA, tome, sword, marker, run] = await Promise.all([
+    ...[
+      "knight-rock",
+      "dragon",
+      "dragon-wings",
+      "toy",
+      "toy-wings",
+      "knight-a",
+      "knight-a-worn",
+      "knight-b",
+      "knight-b-worn",
+      "plate-a",
+      "plate-b",
+      "shield-a",
+      "tome",
+      "sword",
+      "marker",
+    ].map(stage.shape),
     stage.film("knight-film"),
   ]);
   const { shared } = stage,
@@ -55,11 +69,25 @@ export default async function make(stage) {
     his = { ...spark, ...coal },
     CHAR = { CHAR: "" };
   const who = [
-    [a, "bronze", run.trained],
-    [plateA, "steel", run.trained],
-    [b, "bronze", run.reader, coal],
-    [plateB, "bright", run.reader, his],
-  ].map(([g, k, t, own]) => [stage.body(g, k, own ?? {}, 16, own ? CHAR : {}), t]);
+    stage.person(
+      [
+        [a, "bronze"],
+        [aWorn, "bronze"],
+        [plateA, "steel"],
+      ],
+      run.trained,
+      run.soft_a
+    ),
+    stage.person(
+      [
+        [b, "bronze", coal, CHAR],
+        [bWorn, "bronze", coal, CHAR],
+        [plateB, "bright", his, CHAR],
+      ],
+      run.reader,
+      run.soft_b
+    ),
+  ];
   const marks = { value: 0 };
   const held = [
     [shieldA, "steel", run.shield_a],
@@ -378,7 +406,7 @@ export default async function make(stage) {
         f = now * FPS;
       for (const m of great) row(run.great, f, m.userData.bones);
       for (const m of toy) row(run.small, f, m.userData.bones);
-      for (const [m, track] of who) row(track, f, m.userData.bones);
+      for (const w of who) w(f);
       for (const [m, track] of held) {
         row(track, f, q);
         m.material.uniforms.uMove.value.set(...q, 0, 0, 0, 1);

@@ -174,8 +174,10 @@ function sun(stage, geometry, R) {
 }
 
 export default async function make(stage) {
-  const [ground, a, b, cover, leaves, spine, ball, run, pages] = await Promise.all([
-    ...["book-ground", "book-again", "book-recall", "book-cover", "book-leaves", "book-spine", "book-sun"].map(stage.shape),
+  const [ground, a, aWorn, b, bWorn, cover, leaves, spine, ball, run, pages] = await Promise.all([
+    ...["book-ground", "book-again", "book-again-worn", "book-recall", "book-recall-worn", "book-cover", "book-leaves", "book-spine", "book-sun"].map(
+      stage.shape
+    ),
     stage.film("book-film"),
     stage.picture("book-pages.jpg"),
   ]);
@@ -211,9 +213,23 @@ export default async function make(stage) {
   sky.renderOrder = -4;
   stage.group.add(sky);
   const who = [
-    [a, run.again],
-    [b, run.recall],
-  ].map(([g, t]) => [stage.body(g, "bronze"), t]);
+    stage.person(
+      [
+        [a, "bronze"],
+        [aWorn, "bronze"],
+      ],
+      run.again,
+      run.soft_again
+    ),
+    stage.person(
+      [
+        [b, "bronze"],
+        [bWorn, "bronze"],
+      ],
+      run.recall,
+      run.soft_recall
+    ),
+  ];
   const wrap = [
     [run.cloth_a, "scarlet"],
     [run.cloth_b, "silk"],
@@ -447,7 +463,7 @@ export default async function make(stage) {
         f = at * FPS,
         dt = Math.min(0.1, Math.max(0.004, all - before));
       before = all;
-      for (const [m, track] of who) row(track, f, m.userData.bones);
+      for (const w of who) w(f);
       for (const w of wrap) w(f, at);
       const flash = flare(all),
         breathe = 1 + 0.025 * Math.sin(all * 1.7) + 0.015 * Math.sin(all * 4.1);

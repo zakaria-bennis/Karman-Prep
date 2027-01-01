@@ -2,6 +2,7 @@
 in the air, climbs them, and ends sitting on the moon."""
 import sys
 from sculpt import *
+from student import bare, bind, dressed, packed
 from PIL import Image
 from scipy.interpolate import PchipInterpolator
 
@@ -461,8 +462,9 @@ def calm(who, times):
     return P, soft
 
 
-def play(P, O_, times, bind, B_):
-    """Bones for every moment. The figure is cast at 0 in its bind pose, and carried from there."""
+def play(P, O_, times, B_, name, make, scale):
+    """Bones for every moment, and the clothes that go with them (student.py). The figure is cast at 0 in its bind pose, and carried from there."""
+    from student import played
     out, miss = [], []
     for t, p, O, B in zip(times, P, O_, B_):
         for s in "lr":
@@ -476,23 +478,12 @@ def play(P, O_, times, bind, B_):
     print("sharpest change of pace, mm a frame:", [(round(float(jerk[i, k]), 1), round(float(times[i + 1]), 2), names[k]) for i, k in zip(*np.unravel_index(np.argsort(-jerk.ravel())[:24], jerk.shape))], "fastest", round(float(np.linalg.norm(np.diff(at, axis=0), axis=-1).max()), 1), flush=True)
     a, b = int(round((len(times) - 3) - LOOP * FPS)), len(times) - 3
     print("seam of the last loop, mm:", round(float(np.linalg.norm(at[a] - at[b], axis=-1).max()), 2), flush=True)
-    return moves(out, bind, S, v3(0, 0, 0))
-
-
-def bind():
-    """How they are cast: standing, arms a little out, knees soft."""
-    p = dict(turn=0, hips=v3(0, 0, 0), hips_r=(0, 0, 0))
-    for s, sx in (("l", 1), ("r", -1)):
-        p[s + "_hand"], p[s + "_elbow"] = v3(sx * 0.42, 0.14, 0.18), (sx * 0.8, -0.4, -0.6)
-        p[s + "_hand_y"], p[s + "_hand_z"] = (sx * 0.45, -0.6, 0.5), (sx * 0.6, 0.6, 0.0)
-        p[s + "_foot"], p[s + "_foot_r"], p[s + "_knee"] = v3(sx * 0.13, -0.79, 0.02), (sx * 6, 0, 0), (sx * 0.15, 0.1, 1)
-    return stand(p)
+    return played(name, make, B_, O_, times, scale, times[a])
 
 
 def film():
     from scarf import scarf
     from concurrent.futures import ProcessPoolExecutor
-    b = bind()
     c, l = Climb(), leaper()
     l.LOOK = c.sit0 - 0.4
     l.__init__(S, FLOOR)
@@ -500,13 +491,13 @@ def film():
     times = np.arange(int((end + LOOP) * FPS) + 3) / FPS
     print("steps land", np.round(c.land[[0, 5, STEPS - 1]], 2), "there", round(c.joy, 2), "sits", round(c.sit0, 2), "end", round(end, 2), "the jumper is down at", round(l.end, 2), flush=True)
     with ProcessPoolExecutor(2) as pool:
-        (cm, cs), (lm, ls) = pool.map(acted, ("c", "l"), (times, times), (b, b), (c.sit0 - 0.4,) * 2)
+        (cm, cw, cs), (lm, lw, ls) = pool.map(acted, ("c", "l"), (times, times), (c.sit0 - 0.4,) * 2)
     # how near the hands come to the moon, and when
-    write("moon-film", climber=cm, leaper=lm, cloth_c=cs, cloth_l=ls, steps=np.concatenate([AT, YAW[:, None]], 1), land=c.land[:STEPS], foot=c.T, seat=np.array([SEAT]), end=np.array([end, LOOP]), joy=np.array([c.joy, c.sit0]),
+    write("moon-film", climber=cm, leaper=lm, soft_climber=cw, soft_leaper=lw, cloth_c=cs, cloth_l=ls, steps=np.concatenate([AT, YAW[:, None]], 1), land=c.land[:STEPS], foot=c.T, seat=np.array([SEAT]), end=np.array([end, LOOP]), joy=np.array([c.joy, c.sit0]),
           slip=np.array([c.SLIPS, *[c.slip(t) for t in times]]), hits=np.array(l.hits), near=np.load(os.path.join(OUT, "near-l.npy")), moonfeet=np.array([c.foot(j, 1 if j % 2 else -1)[0] for j in range(STEPS, len(c.T))]))
 
 
-def acted(kind, times, b, look):
+def acted(kind, times, look):
     from clear import clear
     from scarf import scarf
     from leap import Leap
@@ -531,7 +522,7 @@ def acted(kind, times, b, look):
         breeze = lambda t: np.array([1.7, 0.40, 0.55]) * (0.7 + 0.9 * float(seg(t, 8, 18)))
     cloth = scarf(list(zip(B, O)), S, FLOOR, 1 / FPS, LOOP, breeze, pack=kind == "c", seed=3 + (kind == "l"))
     np.save(os.path.join(OUT, f"near-{kind}.npy"), np.array(getattr(who, "near", [(0, 0, 0, 0)]), float))
-    return play(P, O, times, b, B), cloth
+    return (*play(P, O, times, B, "moon-" + ("climber" if kind == "c" else "leaper"), packed if kind == "c" else dressed, S), cloth)
 
 
 if __name__ == "__main__":
@@ -559,6 +550,5 @@ if __name__ == "__main__":
     if "film" in what:
         film()
     if "bodies" in what:
-        b = bind()
-        cast("moon-leaper", student(b, "flat", "flat", seed=6), 0.0072, S, v3(0, 0, 0), 0.001)
-        cast("moon-climber", student(b, "flat", "flat", pack=True, seed=3), 0.0072, S, v3(0, 0, 0), 0.001)
+        bare("moon-leaper", bind(), S, seed=6)
+        bare("moon-climber", bind(), S, seed=3, pack=True)

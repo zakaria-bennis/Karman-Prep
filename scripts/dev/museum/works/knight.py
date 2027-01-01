@@ -5,6 +5,7 @@ run.sh knight.py [ground] [things] [bodies] [film] [sheet]"""
 import sys
 from sculpt import *
 from drakes import *
+from student import ALL, STRONG, Cast, armed, bare, bind, field_at, flesh
 from clear import clear
 from leap import Leap, Poses
 
@@ -325,11 +326,6 @@ class Reader(Knight):
         self.hits += [(ROAR + 0.36, *self.place(Q, ys, (0, 0.02, -0.05)), 0.8), (ROAR + 0.75, *self.place(Q, ys, (0, 0.02, 0.4)), 0.3)]
 
 
-def bind():
-    from moon import bind as b
-    return b()
-
-
 def acted(kind, times):
     import moon
     from scarf import scarf
@@ -355,7 +351,7 @@ def acted(kind, times):
                     v = v if n == "r_hand" else Y.T @ v
                     p[n] = np.asarray(p[n], float) * (1 - w) + v * w
     B = [stand(p) for p in P]
-    M = moon.play(P, O, times, bind(), B)
+    M, much = moon.play(P, O, times, B, "knight-" + kind, armed, S)
     sc.WIDE, sc.FAT = 0.30, 0.022
     mine = FIRE if kind == "a" else SCORCH
     gust = lambda t: 0.5 + 2.4 * max(smooth((t - ROAR) / 0.1) * smooth((ROAR + 0.8 - t) / 0.3), smooth((t - mine[0]) / 0.2) * smooth((mine[1] - t) / 0.3), 0.8 * smooth((t - OUTSIDE) / 0.3) * smooth((OVER - 0.4 - t) / 0.5)) + 0.35 * smooth((t - OVER) / 0.5) * smooth((BOW2 - 0.8 - t) / 0.8) * (1 + math.sin(7.85 * t))
@@ -367,7 +363,7 @@ def acted(kind, times):
     if kind == "a":                                                  # from here on it stands by itself
         i = int(round((PLANT + 0.10) * FPS))
         R[i:] = R[i]
-    return M, cloth, hand("l"), R, who.hits
+    return M, much, cloth, hand("l"), R, who.hits
 
 
 def drakes(kind, times):
@@ -392,8 +388,8 @@ def one(job):
 
 def near():
     f = film_()
-    B, t = bind(), np.arange(len(f["great"])) / FPS
-    J = {n: i for i, n in enumerate(BONES)}
+    B, t = Cast(bind(), STRONG).B, np.arange(len(f["great"])) / FPS
+    J = {n: i for i, n in enumerate(ALL)}
     foot = lambda who, b, o=(0, 0, 0): np.einsum("tij,j->ti", f[who][:, J[b]].reshape(-1, 3, 4)[:, :, :3], (B[b][:3, 3] + np.array(o)) * S) + f[who][:, J[b]].reshape(-1, 3, 4)[:, :, 3]
     small = f["spine_w"].reshape(-1, NL, 3)
     big = f["spine"].reshape(-1, NL, 3)
@@ -429,40 +425,63 @@ def film():
     t = times_()
     with ProcessPoolExecutor(4) as pool:
         a, b, g, w = pool.map(one, [(k, t) for k in ("a", "b", "g", "w")])
-    write("knight-film", trained=a[0], reader=b[0], marks=np.array([[k + along] for k, along, _, _ in map(marked, t)]), cloth_a=a[1], cloth_b=b[1], shield_a=a[2], sword=a[3], tome=b[2], marker=b[3], great=g[0], small=w[0], head=g[1], head_w=w[1], spine=g[2], spine_w=w[2], hits=np.array(sorted(a[4] + b[4])), end=np.array([END, LOOP]), size=np.array([S, FLOOR]),
+    write("knight-film", trained=a[0], reader=b[0], marks=np.array([[k + along] for k, along, _, _ in map(marked, t)]), soft_a=a[1], soft_b=b[1], cloth_a=a[2], cloth_b=b[2], shield_a=a[3], sword=a[4], tome=b[3], marker=b[4], great=g[0], small=w[0], head=g[1], head_w=w[1], spine=g[2], spine_w=w[2], hits=np.array(sorted(a[5] + b[5])), end=np.array([END, LOOP]), size=np.array([S, FLOOR]),
           beats=np.array([TURNS, SEEN, OUTSIDE, OVER, ROAR, *SCORCH, BITE2, TAIL2, *FIRE, BOW2]), eye0=np.array([*EYE0, DEEP]), first=np.array([*BITE, TAIL[1], TAIL[2], *PUFF, BOW]))
 
 
 # ---------------------------------------------------------------- what they wear and carry
 def plates(B, best):
     """Armor over the bones. `best`: not a scratch on it."""
-    c = Clay(B)
-    c.add(egg((0, 0.185, 0.012), (0.196, 0.185, 0.158)), "chest", 0.02)
-    c.add(cone((0, 0.02, 0.0), (0, 0.12, 0.004), 0.180, 0.188, 0.88), "chest", 0.03)
-    c.add(cone((0, -0.030, 0.0), (0, 0.020, 0.0), 0.182, 0.180, 0.88), "chest", 0.012)
-    c.add(path([(0, 0.30, 0.150), (0, 0.20, 0.178), (0, 0.08, 0.160)], 0.010, 0.006), "chest", 0.03)
+    him = Cast(B, STRONG)
+    c, body = Clay(him.B), flesh(him.B, STRONG, him.B)
+
+    def fits(bone, lo, hi, off=0.0200):
+        """What covers this much of him, a finger off his body."""
+        M = him.B[bone]
+
+        def piece(p):
+            q = p.reshape(-1, 3).astype(float)
+            e = np.maximum(lo - q, q - hi).max(1)
+            d = np.full(len(q), 0.09)
+            i = np.flatnonzero(e < 0.02)
+            # beaten out of one sheet: it goes straight over what is hollow under it
+            d[i] = np.mean([field_at(body, (q[i] + [x, y, 0]) @ M[:3, :3].T + M[:3, 3], 0.09) for x, y in ((0, 0), (0, 0), (0.02, 0), (-0.02, 0), (0, 0.03), (0, -0.03))], 0)
+            return np.maximum(d - off, e).reshape(p.shape[:-1]).astype(np.float32)
+        c.add((piece, np.array(lo) - 0.01, np.array(hi) + 0.01), bone, 0.010)
+
+    fits("chest", v3(-0.165, -0.03, -0.2), v3(0.165, 0.335, 0.2))
+    fits("pelvis", v3(-0.2, -0.10, -0.2), v3(0.2, 0.06, 0.2))
+    for s, sx in (("l", 1), ("r", -1)):
+        fits(s + "_arm", v3(-0.1, 0.0, -0.1), v3(0.1, 0.125, 0.1))
+        fits(s + "_fore", v3(-0.09, 0.045, -0.09), v3(0.09, 0.225, 0.09), 0.0230)
+        fits(s + "_thigh", v3(-0.10 if sx > 0 else -0.14, -0.36, -0.13), v3(0.14 if sx > 0 else 0.10, -0.10, 0.13))
+        fits(s + "_shin", v3(-0.1, -SHIN + 0.055, -0.1), v3(0.1, -0.075, 0.1), 0.0165)
+    c.add(egg((0, 0.190, 0.004), (0.182, 0.180, 0.142)), "chest", 0.02)
+    c.add(cone((0, 0.02, 0.0), (0, 0.12, 0.002), 0.165, 0.175, 0.86), "chest", 0.03)
+    c.add(cone((0, -0.030, 0.0), (0, 0.020, 0.0), 0.169, 0.165, 0.88), "chest", 0.012)
+    c.add(path([(0, 0.30, 0.118), (0, 0.20, 0.146), (0, 0.08, 0.136)], 0.010, 0.006), "chest", 0.03)
     ring = [(0.092 * math.sin(a), 0.362 - 0.018 * math.cos(a), 0.088 * math.cos(a) - 0.004) for a in np.linspace(0, 2 * math.pi, 17)]
     c.add(path(ring, 0.017), "chest", 0.014)
-    c.add(cone((0, 0.036, 0.0), (0, 0.058, 0.0), 0.176, 0.176, 0.84), "pelvis", 0.008)
-    for i, (y0, r) in enumerate(((0.030, 0.178), (-0.010, 0.190), (-0.050, 0.200))):
+    c.add(cone((0, 0.030, 0.0), (0, 0.062, 0.0), 0.171, 0.170, 0.88), "pelvis", 0.008)
+    for i, (y0, r) in enumerate(((0.030, 0.168), (-0.010, 0.180), (-0.050, 0.190))):
         c.add(cone((0, y0, 0), (0, y0 - 0.030, 0), r - 0.012, r, 0.86), "pelvis", 0.005)
     for s, sx in (("l", 1), ("r", -1)):
-        c.add(egg((0, 0.018, 0), (0.108, 0.082, 0.106)), s + "_arm", 0.006)
-        c.add(cone((0, 0.060, 0), (0, 0.082, 0), 0.100, 0.096), s + "_arm", 0.005)
-        c.add(cone((0, 0.100, 0), (0, 0.120, 0), 0.091, 0.086), s + "_arm", 0.005)
-        c.add(egg((0, 0.0, 0), (0.080, 0.072, 0.080)), s + "_fore", 0.006)
-        c.add(cone((0, 0.055, 0), (0, 0.215, 0), 0.075, 0.058), s + "_fore", 0.008)
-        c.add(cone((0, 0.190, 0), (0, 0.240, 0), 0.048, 0.064), s + "_fore", 0.005)
-        c.add(cone((0, -0.10, 0.006), (0, -0.35, 0.006), 0.114, 0.098), s + "_thigh", 0.008)
-        c.add(egg((0, 0.0, 0.014), (0.094, 0.090, 0.098)), s + "_shin", 0.006)
-        c.add(egg((sx * 0.060, 0.0, 0.0), (0.030, 0.052, 0.050)), s + "_shin", 0.008)
-        c.add(cone((0, -0.075, -0.004), (0, -SHIN + 0.062, -0.002), 0.095, 0.078), s + "_shin", 0.008)
+        c.add(egg((0, 0.018, 0), (0.088, 0.078, 0.088)), s + "_arm", 0.006)
+        c.add(cone((0, 0.060, 0), (0, 0.082, 0), 0.080, 0.077), s + "_arm", 0.005)
+        c.add(cone((0, 0.100, 0), (0, 0.120, 0), 0.073, 0.070), s + "_arm", 0.005)
+        c.add(egg((0, 0.0, 0), (0.064, 0.062, 0.064)), s + "_fore", 0.006)
+        c.add(cone((0, 0.055, 0), (0, 0.215, 0), 0.060, 0.047), s + "_fore", 0.008)
+        c.add(cone((0, 0.190, 0), (0, 0.240, 0), 0.043, 0.056), s + "_fore", 0.005)
+        c.add(cone((0, -0.10, 0.006), (0, -0.35, 0.006), 0.101, 0.084), s + "_thigh", 0.008)
+        c.add(egg((0, 0.0, 0.012), (0.078, 0.082, 0.082)), s + "_shin", 0.006)
+        c.add(egg((sx * 0.052, 0.0, 0.0), (0.028, 0.046, 0.044)), s + "_shin", 0.008)
+        c.add(cone((0, -0.075, -0.004), (0, -SHIN + 0.062, -0.002), 0.077, 0.063), s + "_shin", 0.008)
         for i in range(5):
             z = 0.018 + 0.030 * i
-            c.add(cone((0, -0.024 - 0.006 * i, z), (0, -0.034 - 0.006 * i, z + 0.024), 0.064 - 0.002 * i, 0.061 - 0.003 * i, 0.90), s + "_foot", 0.004)
-        c.add(egg((0, -0.034, 0.158), (0.046, 0.032, 0.048)), s + "_foot", 0.010)
-        c.add(egg((0, -0.020, -0.022), (0.062, 0.070, 0.062)), s + "_foot", 0.012)
-        c.add(brick((0, -0.066, 0.060), (0.050, 0.014, 0.130), 0.012), s + "_foot", 0.005)
+            c.add(cone((0, -0.024 - 0.006 * i, z), (0, -0.034 - 0.006 * i, z + 0.024), 0.054 - 0.002 * i, 0.051 - 0.003 * i, 0.90), s + "_foot", 0.004)
+        c.add(egg((0, -0.036, 0.150), (0.040, 0.029, 0.042)), s + "_foot", 0.010)
+        c.add(egg((0, -0.018, -0.020), (0.052, 0.066, 0.056)), s + "_foot", 0.012)
+        c.add(sole([(0, -0.030, 0.042), (0, 0.040, 0.040), (0, 0.110, 0.046), (0, 0.150, 0.034)], -0.066, 0.014), s + "_foot", 0.008)
     # an open helmet: the face can be seen
     H = "head"
     c.add(egg((0, 0.140, -0.014), (0.114, 0.128, 0.130)), H, 0.012)
@@ -486,36 +505,18 @@ def plates(B, best):
         c.add(egg((0.194, 0.108, 0.184), (0.020, 0.020, 0.020)), "pelvis", 0.004)
     else:
         # knocks it has taken
-        for b, o, r in (("chest", (0.10, 0.22, 0.190), 0.052), ("chest", (-0.06, 0.13, 0.205), 0.042), ("chest", (-0.13, 0.27, 0.150), 0.038), ("head", (0.062, 0.232, 0.062), 0.032), ("head", (-0.085, 0.215, 0.0), 0.028), ("l_arm", (0.10, 0.03, 0.05), 0.034), ("r_arm", (-0.10, 0.02, 0.05), 0.036), ("l_thigh", (0.03, -0.2, 0.125), 0.034), ("r_shin", (-0.01, -0.19, 0.098), 0.030)):
+        for b, o, r in (("chest", (0.10, 0.22, 0.160), 0.050), ("chest", (-0.06, 0.13, 0.180), 0.042), ("chest", (-0.13, 0.27, 0.120), 0.036), ("head", (0.062, 0.232, 0.062), 0.032), ("head", (-0.085, 0.215, 0.0), 0.028), ("l_arm", (0.085, 0.03, 0.042), 0.030), ("r_arm", (-0.085, 0.02, 0.042), 0.032), ("l_thigh", (0.03, -0.2, 0.112), 0.032), ("r_shin", (-0.01, -0.19, 0.082), 0.028)):
             c.add(egg(o, (r, r, r)), b, 0.014, cut=True)
         c.add(egg((0, 0.258, -0.030), (0.0, 0.0, 0.0)), H, 0.004)
     c.parts = [p for p in c.parts if not (p[1][2] - p[1][1] < 1e-4).any()]
     return c
 
 
-def under(body, armor):
-    """What the armor hides lies a little deeper, so that it can never come through where a body bends."""
-    from scipy.spatial import cKDTree
-    m, p = load(body), load(armor)
-    V, N = m["position"].astype(float) / S, m["normal"].astype(float)
-    q, i = cKDTree(p["position"] / S).query(V, k=8, workers=4)
-    way = (p["position"][i] / S - V[:, None]) * N[:, None]
-    hid = ((q < 0.060) & (way.sum(-1) > -0.030) & ((p["normal"][i] * N[:, None]).sum(-1) > 0.2)).mean(1)
-    # as deep as it needs to be 12 mm under the plate, and evenly so
-    out = np.where(hid > 0.3, np.clip(0.014 - np.median(way.sum(-1), 1), 0, 0.034) * hid, 0)
-    near = cKDTree(V)
-    d, k = near.query(V, k=24, workers=4)
-    for _ in range(4):
-        out = out[k].mean(1)
-    save(body, (V - N * out[:, None]) * S, N, m["index"], m["tone"][:, 0] / 255, m["tone"][:, 1] / 255, m["bones"], m["weights"] / 255)
-
-
 def bodies():
     b = bind()
     for who, palms, seed in (("a", ("grip", "grip"), 6), ("b", ("flat", "grip"), 11)):
         cast("plate-" + who, plates(b, who == "b"), 0.0056, S, v3(0, 0, 0), 0.0012 * (who == "a"))
-        cast("knight-" + who, student(b, *palms, seed=seed), 0.0070, S, v3(0, 0, 0), 0.001)
-        under("knight-" + who, "plate-" + who)
+        bare("knight-" + who, b, S, *palms, seed=seed, armor=True)
 
 
 def things():

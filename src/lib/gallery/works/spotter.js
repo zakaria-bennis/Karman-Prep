@@ -183,10 +183,11 @@ function chips(n, chance) {
 
 export default async function make(stage) {
   const { shape, film } = stage;
-  const [body, trunks, belt, beard, hand, upper, fore, computer, glass, rock, plate, run, rig] = await Promise.all([
+  const [body, trunks, belt, beard, hand, upper, fore, computer, glass, rock, plate, run, rig, soft] = await Promise.all([
     ...["body", "trunks", "belt", "beard", "hand", "arm", "fore", "stand", "screen", "rock", "plate"].map((k) => shape(`spotter-${k}`)),
     film("spotter-film"),
     film("spotter-rig"),
+    film("spotter-gives"),
   ]);
   const { shared } = stage,
     [END, LOOP, FADE, JERK, SLIP, S, G, OFF] = rig.end.a,
@@ -243,12 +244,13 @@ export default async function make(stage) {
       uFull = { value: new Float32Array(COUNT) },
       own = { uBones, uFull, uChalk: chalk[w], uHair: { value: 1 } },
       d = { SLIM: "" };
-    stage.body(body, skin, own, COUNT, d);
-    stage.body(trunks, cloth, own, COUNT, d);
+    const worn = [stage.body(body, skin, own, COUNT, d), stage.body(trunks, cloth, own, COUNT, d)];
     stage.body(belt, OF.leather, own, COUNT, d);
     if (w) stage.body(beard, OF.athlete, own, COUNT, d);
-    return { bones: uBones.value, full: uFull.value };
+    return { bones: uBones.value, full: uFull.value, worn };
   });
+  /* their muscles swell and their trunks hang and fold (strong.py) */
+  const gives = men.flatMap(({ worn }, w) => [soft[`body${w}`], soft[`trunks${w}`]].map((r, i) => [r, new Float32Array(r.dims[1]), worn[i].userData.gives]));
   /* the fingers between open and closed, each carried by its hand: turned once into the space he was cast in */
   const fin = rig.fin,
     nCurl = fin.dims[0],
@@ -546,6 +548,10 @@ export default async function make(stage) {
       for (const w of [0, 1]) {
         stand(w);
         load(w);
+      }
+      for (const [r, much, give] of gives) {
+        row(r, f, much);
+        give(much);
       }
       chalk[0].value = mix(0.3, 0.75, smooth(all, 17.4, 18.1));
       chalk[1].value = mix(0.45, 1.0, smooth(all, 17.5, 17.7));

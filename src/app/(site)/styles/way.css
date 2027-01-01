@@ -86,8 +86,8 @@
 
 /* ---------- out: the hall's own words and buttons go first ---------- */
 .ks[data-way="rise"] :is(.hd, .theme, .gl-leave),
-.ks[data-way="rise"] .gl[data-walk] .gl-pin {
-  opacity: 0;
+.ks[data-way="rise"] .gl[data-walk] :is(.gl-pin, .gl-ground) {
+  opacity: 0 !important;
   pointer-events: none;
   transition: opacity 0.14s ease;
 }

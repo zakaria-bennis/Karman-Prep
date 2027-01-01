@@ -2,6 +2,7 @@
 goes away, comes back; and what he grew gives him an apple.     water.py [ground] [can] [apple] [film] [bodies]"""
 import sys
 from sculpt import *
+from student import bare, bind, gardener
 from clear import clear
 from leap import Leap, Poses, UP, put, smooth
 from scipy.interpolate import PchipInterpolator
@@ -508,11 +509,6 @@ class Again(Gardener):
         self.then(k.done())
 
 
-def bind():
-    from moon import bind as b
-    return b()
-
-
 def on_rock(P, O):
     """The rock is not flat: a sole stands on the highest of what is under it."""
     tops = np.load(os.path.join(OUT, "water-tops.npz"))
@@ -548,17 +544,17 @@ def acted(kind, times):
     at, wrist, there, two = (np.array(k) for k in zip(*held))
     P = clear(P, [(who.BARHAND, at, np.array([CR, CR, CR, 0.03, 0.03]), there, wrist, 0.0)], two, free, "gardener " + kind, int(LOOP * FPS))
     B = [stand(p) for p in P]
-    M = moon.play(P, O, times, bind(), B)
+    M, much = moon.play(P, O, times, B, "water-" + ("once" if kind == "a" else "again"), gardener, S)
     # the hands were laid on the can; where an arm is too short or late, the can comes to the hands
-    want, off, much = [], [], []
+    want, off, held_ = [], [], []
     for i, t in enumerate(times):
         m, R, a, b = who.where(float(t))
         g = who.grips(m, R)
         hands = (who.BARHAND, "l" if who.BARHAND == "r" else "r")
         gap = [B[i][s + "_hand"][:3, 3] + O[i] / S - [0, FLOOR / S, 0] - w[0] for s, w in zip(hands, g)]
         want.append((m, R, gap, (a, b)))
-        off.append((gap[0] * a + gap[1] * b * 0.35) / max(a + 0.35 * b, 1e-6)), much.append(min(1, max(a, b)))
-    off = np.array(off) * np.array(much)[:, None]
+        off.append((gap[0] * a + gap[1] * b * 0.35) / max(a + 0.35 * b, 1e-6)), held_.append(min(1, max(a, b)))
+    off = np.array(off) * np.array(held_)[:, None]
     can_, slack = [], []
     for i, t in enumerate(times):
         m, R, gap, w = want[i]
@@ -567,7 +563,7 @@ def acted(kind, times):
     print(kind, "can moved to the hands by at most, mm (life size)", round(float(np.linalg.norm(off, axis=1).max()) * 1000), "hands off it by over 30:", len([g for g in slack if g[0] > 30]), sorted(slack)[::-1][:5], flush=True)
     if kind == "b":
         who.hits += [(t, *(O[int(t * FPS)] * [1, 0, 1] + [0, FLOOR + 0.01, 0]), 0.12) for t in who.steps]
-    return M, np.array(can_, np.float32), who.hits, given(times, B, O) if kind == "b" else None
+    return M, much, np.array(can_, np.float32), who.hits, given(times, B, O) if kind == "b" else None
 
 
 def given(times, B, O):
@@ -607,8 +603,8 @@ def film():
     from concurrent.futures import ProcessPoolExecutor
     times = np.arange(int((END + LOOP) * FPS) + 3) / FPS
     with ProcessPoolExecutor(2) as pool:
-        (am, ac, ah, _), (bm, bc, bh, fruit) = pool.map(acted, ("a", "b"), (times, times))
-    write("water-film", once=am, again=bm, can_a=ac, can_b=bc, end=np.array([END, LOOP]), hits=np.array(sorted(ah + bh)), seeds=np.stack([SEED_A, SEED_B]),
+        (am, aw, ac, ah, _), (bm, bw, bc, bh, fruit) = pool.map(acted, ("a", "b"), (times, times))
+    write("water-film", once=am, again=bm, soft_once=aw, soft_again=bw, can_a=ac, can_b=bc, end=np.array([END, LOOP]), hits=np.array(sorted(ah + bh)), seeds=np.stack([SEED_A, SEED_B]),
           apple=fruit, eaten=np.array([FALLS, CATCH, BITE]), pours=np.array(POURS), beats=np.array([DUMP, DRY, DROOP, LETGO, LETGO2, SIT]), pieces=np.load(os.path.join(OUT, "water-pieces.npy")), size=np.array([S, FLOOR]))
 
 
@@ -623,6 +619,5 @@ if __name__ == "__main__":
     if "apple" in what:
         apple()
     if "bodies" in what:
-        b = bind()
-        cast("water-once", student(b, "grip", "grip", seed=6, garden="wide"), 0.0066, S, v3(0, 0, 0), 0.001)
-        cast("water-again", student(b, "cup", "grip", seed=3, garden="narrow"), 0.0066, S, v3(0, 0, 0), 0.001)
+        bare("water-once", bind(), S, "grip", "grip", seed=6, garden="wide")
+        bare("water-again", bind(), S, "cup", "grip", seed=3, garden="narrow")

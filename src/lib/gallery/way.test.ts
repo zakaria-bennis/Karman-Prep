@@ -48,6 +48,7 @@ describe("the way into the museum and back", () => {
     ac = new AbortController();
     sessionStorage.clear();
     localStorage.clear();
+    sessionStorage.setItem("karman:valley-soft", "1"); // no graphics card here
     fall.mockClear();
     dispose.mockClear();
     lifted.mockClear();

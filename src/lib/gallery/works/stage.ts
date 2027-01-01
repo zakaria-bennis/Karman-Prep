@@ -30,9 +30,9 @@ import {
 import { CAST, HALO_FRAG, HALO_VERT, MOTE_FRAG, MOTE_VERT, VERT } from "./form";
 import { BEHIND, MIDDLE, OPENING, emerge, swell, window_, type Framed } from "../emerge";
 import { canvasShape } from "../still";
-import { MADE, V, type Made, type Reel } from "./kit";
+import { MADE, V, row, type Made, type Reel } from "./kit";
 import { FRAG } from "./paint";
-import { film, shape } from "./shapes";
+import { film, gives, shape, type Soft } from "./shapes";
 
 type Uniforms = Record<string, IUniform>;
 /** What of a sculpture's light the hall has to know too (paint.ts): its glow, the painting's light, where it stands. */
@@ -244,7 +244,8 @@ export class Stage {
     return g;
   }
 
-  /** Something with bones: twelve numbers each, in `userData.bones`. */
+  /** Something with bones: twelve numbers each, in `userData.bones`. If it gives as it moves, `userData.gives` takes how
+   *  much there is of each of its shapes. */
   body(
     geometry: BufferGeometry,
     kind: string | Made,
@@ -253,12 +254,44 @@ export class Stage {
     defines: Record<string, unknown> = {}
   ) {
     const bones = { value: new Float32Array(count * 12) };
+    const soft = geometry.userData.soft as Soft | undefined;
+    const much = { value: new Float32Array((soft?.once ?? 0) * 8) };
+    const pick = { value: new Int32Array(soft?.once ?? 0) };
     const m = this.put(geometry, kind, {
-      own: { uBones: bones, ...own },
-      defines: { SKIN: "", BONES: count * 3, ...defines },
+      own: {
+        uBones: bones,
+        ...(soft && {
+          tSoft: { value: soft.picture },
+          uSoft: much,
+          uPick: pick,
+          uRows: { value: soft.picture.image.height / soft.many / 2 },
+        }),
+        ...own,
+      },
+      defines: { SKIN: "", BONES: count * 3, ...(soft && { SOFT: soft.once }), ...defines },
     });
     m.userData.bones = bones.value;
+    m.userData.gives = (each: ArrayLike<number>) => gives(soft!, each, pick.value, much.value);
     return m;
+  }
+
+  /** Someone dressed: what is hard of them, and the clothes they wear through a film. Gives what puts them into picture `f` of it. */
+  person(
+    parts: [BufferGeometry, string | Made, Uniforms?, Record<string, unknown>?][],
+    bones: Reel,
+    soft: Reel
+  ) {
+    const all = parts.map(
+      ([g, kind, own, defines]) => this.body(g, kind, own, bones.dims[1], defines).userData
+    );
+    const worn = all.filter((_, i) => parts[i][0].userData.soft);
+    const much = new Float32Array(soft.row);
+    return (f: number) => {
+      row(bones, f, all[0].bones);
+      for (const m of all.slice(1)) m.bones.set(all[0].bones);
+      row(soft, f, much);
+      for (const m of worn) m.gives(much);
+    };
   }
 
   /** A soft shine round something bright. */

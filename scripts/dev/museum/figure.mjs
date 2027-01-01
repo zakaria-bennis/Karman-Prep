@@ -52,8 +52,16 @@ const draw = (seconds) =>
     (a) => window.__walk(...a),
     [stop, mode === "day" ? 1 : 0, seconds, undefined, undefined, eye]
   );
-const end = Date.now() + 40_000;
-while (!(await draw(1)) && Date.now() < end) await page.waitForTimeout(150);
+/* until this exhibit itself stands: before that the hall shows a photograph of it */
+const here = async () => {
+  await draw(1);
+  return page.evaluate((key) => window.__walk.museum.has(key), study);
+};
+const end = Date.now() + 180_000;
+while (!(await here())) {
+  if (Date.now() > end) throw new Error(`${study} did not come`);
+  await page.waitForTimeout(150);
+}
 
 /* What stands where, picture by picture, as the page itself plays it: every shape once, and for each picture whether it
    shows, how it is moved and how its bones lie; a shape made anew each time (cloth, a stem) is written out in full. */
@@ -116,6 +124,9 @@ if (what === "told") {
           });
         if (heart) Object.assign(part, { heart: text(plain(heart)), tone: text(plain(tone)) });
         if (slim) part.slim = text(plain(slim));
+        /* how it gives as it moves (shapes.ts, Soft): its few shapes; how much of each comes with the film */
+        if (u.uSoft)
+          Object.assign(part, { soft: text(u.tSoft.value.image.data), rows: u.uRows.value });
         return part;
       });
       const kept = all.map(() => ({
@@ -124,6 +135,8 @@ if (what === "told") {
         bones: [],
         grow: [],
         full: [],
+        much: [],
+        pick: [],
         position: [],
       }));
       for (let f = 0; f < count; f++) {
@@ -136,6 +149,10 @@ if (what === "told") {
           if (u.uBones) for (const v of u.uBones.value) k.bones.push(v);
           if (u.uGrow) k.grow.push(u.uGrow.value);
           if (u.uFull) for (const v of u.uFull.value) k.full.push(v);
+          if (u.uSoft) {
+            for (const v of u.uSoft.value) k.much.push(v);
+            k.pick.push(...u.uPick.value);
+          }
           if (parts[i].anew)
             for (const v of m.geometry.attributes.position.array) k.position.push(v);
         });

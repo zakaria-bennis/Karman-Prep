@@ -50,6 +50,9 @@ uniform float uTrail, uDim;
 #ifdef SOAKED
 uniform vec4 uSoak[2]; /* where on the rock water lies, how far, how much */
 #endif
+#ifdef TRIM
+uniform vec4 uTrim[8]; /* batter.py, trim() */
+#endif
 uniform float uGone, uDay, uRaw, uTime, uBump, uGrain, uScale, uWater, uEmber;
 uniform vec3 uEyeAt, uLamp, uBase, uDeep, uSpec;
 uniform vec2 uRough;
@@ -187,6 +190,10 @@ void main() {
 #endif
   vec3 v = normalize(uEyeAt - vAt), n = normalize(vN);
   if (dot(n, v) < -0.25) n = -n;
+#ifdef SOFT
+  /* in a tight fold it can face away from who sees it: it would shine white there */
+  n = normalize(n + v * max(0.0, 0.16 - dot(n, v)));
+#endif
   float ao = vTone.x, dent = vTone.y, wear = rough3(vRest * 6.0 + 2.0);
 #ifdef EYES
   /* shut, a lid lies over the eye: no dark hollow round it, only the line where it closes */
@@ -392,7 +399,27 @@ void main() {
 #ifdef ROBE
   /* heavy wool, dark down in its folds; its hems and its rope are gold thread */
   base *= mix(0.30, 1.12, smoothstep(0.10, 0.90, dent * 0.6 + ao * 0.5)) * (0.86 + 0.28 * rough3(vRest * vec3(160.0, 60.0, 160.0)));
-  { float gold_ = smoothstep(0.30, 0.70, vTone.z), thread_ = 0.55 + 0.45 * sin((vRest.x + vRest.y + vRest.z) * 1500.0);
+  { float gold_ = smoothstep(0.30, 0.70, vTone.z);
+#ifdef TRIM
+    /* a light weave: every fold it falls into shows, and the ridge of it catches the light */
+#if TRIM == 1
+    base *= mix(0.42, 1.16, smoothstep(0.36, 0.80, dent));
+#else
+    base *= mix(vec3(0.80, 0.77, 0.73), vec3(1.04), smoothstep(0.30, 0.75, dent)); /* white cloth is never black in its folds */
+#endif
+    /* the batter's: a hem of gold at his sleeves and his neck, a band round each sock, a stripe down each leg; in meters, from where he was cast */
+    vec4 c_ = vec4(abs(vRest.x), vRest.yz, 1.0); float g_;
+#if TRIM == 1
+    float down_ = dot(uTrim[0], c_), shin_ = dot(uTrim[1], c_), up_ = dot(uTrim[6], c_), z_ = dot(uTrim[7], c_);
+    float neck_ = max(length(vec2(c_.x / 0.78, z_ + 0.012)) - 0.125, (0.354 - 0.38 * z_ + 3.6 * c_.x * c_.x - up_) * 0.9);
+    g_ = max(min(0.012 - neck_, min(up_ - 0.18, 0.12 - down_)), max(min(up_ + 0.2, min(down_ - 0.212, c_.x - 0.23)), min(-0.2 - up_, 0.024 - abs(shin_ + 0.270))));
+#else
+    float low_ = smoothstep(0.02, -0.02, dot(uTrim[1], c_)), z_ = mix(dot(uTrim[2], c_), dot(uTrim[3], c_), low_), x_ = mix(dot(uTrim[4], c_), dot(uTrim[5], c_), low_);
+    g_ = min(0.0085 - abs(z_ + 0.004), x_ - 0.02);
+#endif
+    gold_ = clamp(0.5 + g_ / max(fwidth(g_), 0.0006), 0.0, 1.0);
+#endif
+    float thread_ = 0.55 + 0.45 * sin((vRest.x + vRest.y + vRest.z) * 1500.0);
     base = mix(base, vec3(0.88, 0.55, 0.17) * mix(0.55, 1.0, dent) * mix(0.8, 1.05, thread_), gold_); metal = 0.80 * gold_; r = mix(r, 0.40, gold_); soft *= 1.0 - gold_; }
 #endif
 #ifdef WOOD

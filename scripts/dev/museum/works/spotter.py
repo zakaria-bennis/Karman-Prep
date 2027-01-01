@@ -179,7 +179,7 @@ def acted():
             for n_ in KEPT:
                 out["rot"].append(Q(R3(B[n_]) @ R3(b0[n_]).T))
                 out["at"].append(B[n_][:3, 3] * S + AT[w])
-            out["full"].append(flexed(B, p["slim"]))
+            out["full"].append(flexed(B, p["slim"]) if w == "a" else [p["slim"]] * 9)       # the muscles of the other are real ones: strong.py
             out["curl"].append([p["l_curl"], p["r_curl"]])
         for p, R, u in great(t, bars, bend):
             out["great"].append([*p, *Q(R), u])

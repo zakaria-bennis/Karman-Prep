@@ -11,6 +11,7 @@ import { ROUTES } from "@/components/site/routes";
 import { GALLERY_BOOT } from "@/lib/gallery/boot";
 import { WORKS, type WorkKey } from "@/lib/gallery/plan";
 import { section } from "@/lib/marketing/site-copy";
+import AskFirst, { type First } from "@/components/site/AskFirst";
 import Gallery from "./Gallery";
 import { Close } from "./parts";
 
@@ -35,6 +36,11 @@ export const weekly = (line: string) =>
 
 const WEEK = ["every day", "every week", "along the way"] as const;
 
+/** The photograph that stands until the hall does (gallery.css). Read as a plain page, there is none. */
+const FIRST: readonly First[] = [
+  { src: "/gallery/open", on: "(prefers-reduced-motion: no-preference)" },
+];
+
 export default function ResearchSections() {
   const open = section(81);
   const f = section(82);
@@ -42,6 +48,7 @@ export default function ResearchSections() {
   const week = section(84);
   return (
     <>
+      <AskFirst pictures={FIRST} names={["day", "dusk"]} />
       <section className="gl" id="top" suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: GALLERY_BOOT }} />
         <Gallery

@@ -84,6 +84,7 @@
   white-space: nowrap;
 }
 .ks .gl-stage,
+.ks .gl-ground,
 .ks .gl-way {
   display: none;
 }
@@ -338,7 +339,33 @@ html:has(.ks .gl[data-walk]) {
   .ks .gl[data-walk] li .gl-src {
     font-size: clamp(14px, 1.35svh, 16px);
   }
+  /* longer than their place, they scroll under the finger; sideways it has the hall (Gallery.tsx) */
+  .ks .gl[data-walk] li .gl-say[data-long] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
+    scrollbar-width: none;
+    padding-bottom: 34px;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+  }
+  .ks .gl[data-walk] li .gl-say[data-long][data-past] {
+    --fade: linear-gradient(transparent, #000 26px, #000 calc(100% - 40px), transparent);
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
+  }
   .ks .gl[data-walk] li .gl-pin::before {
+    content: none;
+  }
+  /* one ground for the words of all the works: it stays while the exhibits go by above it */
+  .ks .gl[data-walk] .gl-ground {
+    position: fixed;
+    z-index: 1;
+    inset: 0;
+    height: 100lvh;
+    display: block;
+    opacity: 0;
+    pointer-events: none;
     background: linear-gradient(
       rgb(var(--gl-veil) / 0) calc(var(--split, 45%) - 34px),
       rgb(var(--gl-veil) / 0.93) calc(var(--split, 45%) + 8px),
