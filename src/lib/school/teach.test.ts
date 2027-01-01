@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
+import { weekOf } from "./insights";
 import {
   isQuiet,
   lessonBar,
@@ -42,11 +43,13 @@ describe("the skill to teach", () => {
   });
 
   it("counts a miss as the portal does: four tries in two weeks, under half right", () => {
-    for (const own of [
-      answers(LINEAR, "FFF", 2), // three tries
-      answers(LINEAR, "TTFF", 2), // half right
-    ])
-      expect(lessonFor(many(6, own), NOW)).toEqual({ state: "calm" });
+    // half right
+    expect(lessonFor(many(6, answers(LINEAR, "TTFF", 2)), NOW)).toEqual({ state: "calm" });
+    // three tries each say nothing yet: not that no lesson fits
+    expect(lessonFor(many(6, answers(LINEAR, "FFF", 2)), NOW)).toEqual({
+      state: "early",
+      practiced: 6,
+    });
     // older than two weeks: nobody practiced as far as this week can tell
     expect(lessonFor(many(6, answers(LINEAR, "FFFF", 15)), NOW)).toEqual({
       state: "early",
@@ -108,10 +111,19 @@ describe("a student who is slipping", () => {
 describe("a quiet student", () => {
   it("has not practiced for a week, and did not just join", () => {
     const joinedAt = daysAgo(40);
-    expect(isQuiet({ lastPracticedAt: daysAgo(8), joinedAt }, NOW)).toBe(true);
-    expect(isQuiet({ lastPracticedAt: daysAgo(2), joinedAt }, NOW)).toBe(false);
-    expect(isQuiet({ lastPracticedAt: null, joinedAt }, NOW)).toBe(true);
-    expect(isQuiet({ lastPracticedAt: null, joinedAt: daysAgo(1) }, NOW)).toBe(false);
+    const quiet = (own: PracticeAnswer[], joined = joinedAt) =>
+      isQuiet({ week: weekOf(own, NOW), sinceAt: joined }, NOW);
+    expect(quiet(answers(LINEAR, "T", 8))).toBe(true);
+    expect(quiet(answers(LINEAR, "T", 2))).toBe(false);
+    expect(quiet([])).toBe(true);
+    expect(quiet([], daysAgo(1))).toBe(false);
+  });
+  it("is one the class pages do not count as practicing this week", () => {
+    // the evening seven days ago: under 168 hours, and not one of the seven days that end today
+    const own = answers(LINEAR, "T", 6.8);
+    const week = weekOf(own, NOW);
+    expect(week.answered).toBe(0);
+    expect(isQuiet({ week, sinceAt: daysAgo(40) }, NOW)).toBe(true);
   });
 });
 

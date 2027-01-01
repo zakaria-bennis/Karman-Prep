@@ -3,24 +3,28 @@
 import { useState } from "react";
 import { moveStudent } from "../actions";
 import { Problem, useAct } from "./act";
-import Sheet from "./Sheet";
+import Sheet, { useJustOpened } from "./Sheet";
+import { useTell } from "./Told";
 import s from "./school.module.css";
 
 export function MoveStudent({
   seatId,
-  firstName,
+  name,
   from,
   to,
   after,
 }: {
   seatId: string;
-  firstName: string;
+  /** All of it: two students of a class can share a first name. */
+  name: string;
   from: string;
   to: readonly { id: string; name: string }[];
   after: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const act = useAct();
+  const tell = useTell();
+  const justOpened = useJustOpened(open);
   return (
     <>
       <button type="button" className={s.minor} onClick={() => (act.clear(), setOpen(true))}>
@@ -29,12 +33,12 @@ export function MoveStudent({
       <Sheet
         open={open}
         onClose={() => !act.pending && setOpen(false)}
-        title={`Move ${firstName}`}
+        title={`Move ${name}`}
         small
+        foot={act.problem && <Problem of={act} />}
       >
         <p className={s.says}>
-          {firstName} leaves {from} and its homework, and keeps all their own work. Pick the new
-          class.
+          {name} leaves {from} and its homework, and keeps all their own work. Pick the new class.
         </p>
         <div className={s.chips}>
           {to.map((c) => (
@@ -44,12 +48,14 @@ export function MoveStudent({
               className={s.chip}
               disabled={act.pending}
               onClick={() =>
+                !justOpened() &&
                 act.run(
                   () => moveStudent({ seatId, toClassId: c.id }),
                   (r) => {
                     if (!r.ok) return;
                     setOpen(false);
                     after();
+                    tell(r.message);
                   }
                 )
               }
@@ -58,7 +64,6 @@ export function MoveStudent({
             </button>
           ))}
         </div>
-        <Problem of={act} />
       </Sheet>
     </>
   );

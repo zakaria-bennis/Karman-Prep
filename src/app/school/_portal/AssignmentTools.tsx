@@ -8,6 +8,7 @@ import { Problem, useAct } from "./act";
 import { Ask } from "./Ask";
 import { GO } from "./btn";
 import Sheet from "./Sheet";
+import { useTell } from "./Told";
 import h from "./homework.module.css";
 import s from "./school.module.css";
 
@@ -27,6 +28,7 @@ export function AssignmentTools({
   const [open, setOpen] = useState(false);
   const [due, setDue] = useState(dueOn);
   const act = useAct();
+  const tell = useTell();
   const ask = () => {
     act.clear();
     setDue(dueOn);
@@ -44,7 +46,11 @@ export function AssignmentTools({
             e.preventDefault();
             act.run(
               () => changeDue({ assignmentId, dueOn: due }),
-              (r) => r.ok && setOpen(false)
+              (r) => {
+                if (!r.ok) return;
+                setOpen(false);
+                tell(r.message);
+              }
             );
           }}
         >

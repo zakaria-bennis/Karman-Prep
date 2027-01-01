@@ -18,6 +18,7 @@ import { formatLongDate } from "@/lib/school/terms";
 import { PrintBar } from "../../_portal/PrintBar";
 import { classLevel } from "../../_portal/classLevel";
 import { ago, short, today } from "../../_portal/dates";
+import { plainTitle } from "../../_portal/load";
 import { isUuid } from "../../_portal/uuid";
 import r from "../../_portal/report.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -128,59 +129,59 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
           </section>
         )}
 
-        <section>
-          <h2>Students</h2>
-          <div className={r.scroll}>
-            <table className={r.table}>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  {!end && (
-                    <>
-                      <th>Last practiced</th>
-                      <th>This week</th>
-                      <th>Right</th>
-                      <th>Skills at Silver or above</th>
-                    </>
-                  )}
-                  <th>Homework finished</th>
-                  <th>Last full-length</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((p) => {
-                  const strong = p.domains.reduce(
-                    (x, d) => x + d.skills.filter((k) => k.level >= 2).length,
-                    0
-                  );
-                  const last = [...p.exams]
-                    .reverse()
-                    .find((e) => inTime(e.completedAt) && e.total !== null);
-                  return (
-                    <tr key={p.seatId}>
-                      <td>{p.name}</td>
-                      {!end && (
-                        <>
-                          <td>{ago(p.lastPracticedAt, now)}</td>
-                          <td>{count(p.week.answered)}</td>
-                          <td>{p.week.answered ? pct(p.week.right / p.week.answered) : ""}</td>
-                          <td>{outOf(strong, SKILLS72.length)}</td>
-                        </>
-                      )}
-                      <td>
-                        {outOf(
-                          Object.values(p.done).filter(inTime).length,
-                          Object.keys(p.done).length
+        {n > 0 && (
+          <section>
+            <h2>Students</h2>
+            <div className={r.scroll}>
+              <table className={r.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    {!end && (
+                      <>
+                        <th scope="col">Last practiced</th>
+                        <th scope="col">This week</th>
+                        <th scope="col">Right</th>
+                        <th scope="col">Skills at Silver or above</th>
+                      </>
+                    )}
+                    <th scope="col">Homework finished</th>
+                    <th scope="col">Last full-length</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {students.map((p) => {
+                    const strong = p.domains.reduce(
+                      (x, d) => x + d.skills.filter((k) => k.level >= 2).length,
+                      0
+                    );
+                    const last = p.scored.filter((e) => inTime(e.at)).at(-1);
+                    return (
+                      <tr key={p.seatId}>
+                        <th scope="row">{p.name}</th>
+                        {!end && (
+                          <>
+                            <td>{ago(p.lastPracticedAt, now)}</td>
+                            <td>{count(p.week.answered)}</td>
+                            <td>{p.week.answered ? pct(p.week.right / p.week.answered) : ""}</td>
+                            <td>{outOf(strong, SKILLS72.length)}</td>
+                          </>
                         )}
-                      </td>
-                      <td>{last?.total ?? ""}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                        <td>
+                          {outOf(
+                            Object.values(p.done).filter(inTime).length,
+                            Object.keys(p.done).length
+                          )}
+                        </td>
+                        <td>{last?.total ?? ""}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
         {assignments.length > 0 && (
           <section>
@@ -189,15 +190,15 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
               <table className={r.table}>
                 <thead>
                   <tr>
-                    <th>Work</th>
-                    <th>Due</th>
-                    <th>Finished</th>
+                    <th scope="col">Work</th>
+                    <th scope="col">Due</th>
+                    <th scope="col">Finished</th>
                   </tr>
                 </thead>
                 <tbody>
                   {assignments.map((a) => (
                     <tr key={a.id}>
-                      <td>{a.title}</td>
+                      <th scope="row">{plainTitle(a.title)}</th>
                       <td>{short(a.due_on)}</td>
                       <td>{outOf(a.done, a.of)}</td>
                     </tr>

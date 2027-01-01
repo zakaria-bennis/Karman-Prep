@@ -4,6 +4,7 @@
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
 import { sharesOf } from "@/lib/school/insights";
 import { dueWords } from "@/lib/school/piece";
@@ -26,7 +27,23 @@ import { today } from "../../../../../_portal/dates";
 import { plainTitle, suggestionsFor } from "../../../../../_portal/load";
 import { isUuid } from "../../../../../_portal/uuid";
 
-export const metadata: Metadata = { title: "Practice" };
+/** The practice of a class this member may see: read once for the page and its title. */
+const practiceFor = cache(async (classId: string, practiceId: string) => {
+  if (!isUuid(classId) || !isUuid(practiceId)) return null;
+  const cls = await classForMember(await requireSchoolContext(), classId);
+  const p = cls && (await practiceOf(cls.id, practiceId));
+  return p ? { cls, p } : null;
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ classId: string; practiceId: string }>;
+}): Promise<Metadata> {
+  const { classId, practiceId } = await params;
+  const found = await practiceFor(classId, practiceId);
+  return { title: found ? plainTitle(found.p.title) : "Practice" };
+}
 export const dynamic = "force-dynamic";
 
 export default async function OnePracticePage({
@@ -36,10 +53,9 @@ export default async function OnePracticePage({
 }) {
   const ctx = await requireSchoolContext();
   const { classId, practiceId } = await params;
-  if (!isUuid(classId) || !isUuid(practiceId)) notFound();
-  const cls = await classForMember(ctx, classId);
-  const p = cls && (await practiceOf(cls.id, practiceId));
-  if (!cls || !p) notFound();
+  const found = await practiceFor(classId, practiceId);
+  if (!found) notFound();
+  const { cls, p } = found;
   const now = Date.now();
   const about = {
     classId: cls.id,

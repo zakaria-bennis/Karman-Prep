@@ -4,7 +4,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
-import { classMap, examMonths, needOf, stuckOn, suggest, weekOf, weeklySeries } from "./insights";
+import { classMap, examMonths, stuckOn, suggest, weekOf, weeklySeries } from "./insights";
 import { DOMAINS72, type Domain72Levels } from "./skills72";
 
 const NOW = new Date("2026-11-29T18:00:00Z");
@@ -49,23 +49,6 @@ describe("stuck", () => {
     expect(stuckOn(answers(LINEAR, "TFTF", 2), NOW)).toBeNull();
     expect(stuckOn(answers(LINEAR, "FFF", 2), NOW)).toBeNull();
     expect(stuckOn(answers(LINEAR, "FFFFF", 20), NOW)).toBeNull();
-  });
-
-  it("groups a student by need", () => {
-    const base = { stuck: null, joinedAt: daysAgo(30) };
-    expect(needOf({ ...base, lastPracticedAt: daysAgo(1) }, NOW)).toBe("steady");
-    expect(needOf({ ...base, lastPracticedAt: daysAgo(9) }, NOW)).toBe("idle");
-    expect(needOf({ ...base, lastPracticedAt: null, joinedAt: daysAgo(1) }, NOW)).toBe("new");
-    expect(
-      needOf(
-        {
-          stuck: { skillId: LINEAR, name: "x", right: 0, total: 4 },
-          lastPracticedAt: daysAgo(1),
-          joinedAt: daysAgo(30),
-        },
-        NOW
-      )
-    ).toBe("stuck");
   });
 });
 

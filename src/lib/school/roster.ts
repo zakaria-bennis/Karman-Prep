@@ -2,7 +2,7 @@ import "server-only";
 /*
  * Everything the school portal shows about its classes, read once per page: each class's seated
  * students with their levels on the skills (the levels they see in their own portal), their last
- * seven days, the skill they are stuck on, their group, which homework they finished, their exams and
+ * seven days, the skill they are stuck on, which homework they finished, their exams and
  * the last nudge; and each class's homework with how many finished. One read of practice serves every
  * class on the page, so a student in two classes is read once. No question reaches here: what a class
  * missed on its homework, question by question, is review.ts.
@@ -18,21 +18,21 @@ import { untypedAdmin } from "@/lib/school/db";
 import type { ClassRecord } from "./access";
 import {
   ASSIGNMENT_COLUMNS,
-  beforeTheyJoined,
   completionFor,
+  countsFor,
   isFor,
   finishedExams,
   finishedRuns,
   type AssignmentRow,
   type FinishedPractice,
 } from "./homework";
-import { needOf, stuckOn, weekOf, type Need, type Stuck, type Week } from "./insights";
+import { stuckOn, weekOf, type Stuck, type Week } from "./insights";
+import { isNew } from "./teach";
 import { levels72, percent72, type Domain72Levels } from "./skills72";
 
 export interface ExamSitting {
   startedAt: string;
   completedAt: string | null;
-  total: number | null;
 }
 
 export interface RosterStudent {
@@ -41,17 +41,20 @@ export interface RosterStudent {
   name: string;
   firstName: string;
   joinedAt: string;
+  /** When they first came to the school: a move to another class, or out and back, does not make them new. */
+  sinceAt: string;
   domains: Domain72Levels[];
   /** 0 to 100: the way to Platinum across all the skills. */
   percent: number;
   week: Week;
   stuck: Stuck | null;
-  need: Need;
   lastPracticedAt: string | null;
   /** When each of their assignments was finished, by assignment id (null while open). An assignment
    *  sent only to others is not in it. */
   done: Record<string, string | null>;
   exams: ExamSitting[];
+  /** Every full-length exam with a score, the older tests too: what `score` is made from. */
+  scored: { at: string; total: number }[];
   /** Their predicted score, by the rule of their own Progress page. */
   score: Prediction;
   nudgedAt: string | null;
@@ -196,10 +199,11 @@ export async function loadClasses(
   const people = new Map(seats.map((s) => [s.user.id, s.user]));
   const clerkIds = [...people.values()].map((u) => u.clerk_id);
   const userIds = [...people.keys()];
+  const fresh = [...new Set(seats.filter((s) => isNew(s.joinedAt, now)).map((s) => s.user.id))];
   // every read pages past Supabase's 1,000-row stop, and names a few dozen students at a time (readAllOf), so a big
   // school is neither cut short nor refused
-  const [activity, finishedRows, runRows, examRows, olderRows, nudges, saved72] = await Promise.all(
-    [
+  const [activity, finishedRows, runRows, examRows, olderRows, nudges, saved72, firstSeats] =
+    await Promise.all([
       loadPracticeActivity(clerkIds, new Date(now.getTime() - 7 * DAY), supabase),
       clerkIds.length
         ? readAllOf<FinishedPractice & { student_id: string }>(clerkIds, (some, from, to, count) =>
@@ -263,8 +267,21 @@ export async function loadClasses(
               .range(from, to)
           ).catch(() => [])
         : [],
-    ]
-  );
+      // a seat is a row of its own each time: for those whose seat is new, the ones they had before
+      readAllOf<{ student_user_id: string; joined_at: string }>(fresh, (some, from, to, count) =>
+        supabase
+          .from("school_seats")
+          .select("student_user_id, joined_at", count)
+          .eq("school_id", schoolId)
+          .in("student_user_id", some)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+    ]);
+  const firstOf = new Map<string, string>();
+  for (const x of firstSeats)
+    if (x.joined_at < (firstOf.get(x.student_user_id) ?? "\uffff"))
+      firstOf.set(x.student_user_id, x.joined_at);
   const savedBy = savedLevelsBy(saved72);
   // the nudges table is new (20261130100000): read without it until it is applied (the catch above)
 
@@ -274,13 +291,11 @@ export async function loadClasses(
   for (const f of finishedRows) push(f.student_id, [f]);
   for (const r of runRows) push(r.student_id, finishedRuns([r]));
   const examsBy = new Map<string, ExamSitting[]>();
-  for (const e of examRows) {
-    const total = typeof e.result?.total === "number" ? e.result.total : null;
+  for (const e of examRows)
     examsBy.set(e.student_id, [
       ...(examsBy.get(e.student_id) ?? []),
-      { startedAt: e.started_at, completedAt: e.completed_at, total },
+      { startedAt: e.started_at, completedAt: e.completed_at },
     ]);
-  }
   for (const [id, list] of examsBy)
     push(
       id,
@@ -299,12 +314,26 @@ export async function loadClasses(
   const answers = new Map<string, PracticeAnswer[]>();
   const base = new Map<
     string,
-    Omit<RosterStudent, "seatId" | "joinedAt" | "done" | "need"> & { clerkId: string }
+    Omit<RosterStudent, "seatId" | "joinedAt" | "sinceAt" | "done"> & { clerkId: string }
   >();
   for (const u of people.values()) {
     const act = activity.get(u.clerk_id);
     answers.set(u.id, act?.answers ?? []);
     const domains = levels72(ownLevelsOf(act, now), savedBy.get(u.clerk_id));
+    const scored = scoredExams(
+      {
+        runs: olderRows.filter((r) => r.student_id === u.clerk_id),
+        sittings: examRows.flatMap((x) =>
+          x.student_id === u.clerk_id && x.completed_at
+            ? [{ ...x, completed_at: x.completed_at }]
+            : []
+        ),
+      },
+      undefined,
+      "school"
+    )
+      .map(({ at, total }) => ({ at, total }))
+      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
     // never the email: these names stand on a projector
     const name = [u.first_name, u.last_name].filter(Boolean).join(" ").trim() || NO_NAME;
     base.set(u.id, {
@@ -318,21 +347,8 @@ export async function loadClasses(
       stuck: stuckOn(act?.answers ?? [], now),
       lastPracticedAt: act?.lastPracticedAt ?? null,
       exams: (examsBy.get(u.clerk_id) ?? []).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
-      score: predictionOf(
-        scoredExams(
-          {
-            runs: olderRows.filter((r) => r.student_id === u.clerk_id),
-            sittings: examRows.flatMap((x) =>
-              x.student_id === u.clerk_id && x.completed_at
-                ? [{ ...x, completed_at: x.completed_at }]
-                : []
-            ),
-          },
-          undefined,
-          "school"
-        ),
-        now.getTime()
-      ),
+      scored,
+      score: predictionOf(scored, now.getTime()),
       nudgedAt: nudgedBy.get(u.id) ?? null,
     });
   }
@@ -348,16 +364,15 @@ export async function loadClasses(
           mine
             .filter((a) => isFor(a, s.user.id))
             .map((a) => [a, completionFor(a, finished)] as const)
-            // work that was over before they joined is not theirs, unless they did it all the same
-            .filter(([a, at]) => at || !beforeTheyJoined(a, s.joinedAt))
+            .filter(([a, at]) => countsFor(a, s.joinedAt, at))
             .map(([a, at]) => [a.id, at])
         );
         return {
           ...b,
           seatId: s.seatId,
           joinedAt: s.joinedAt,
+          sinceAt: firstOf.get(s.user.id) ?? s.joinedAt,
           done,
-          need: needOf({ ...b, joinedAt: s.joinedAt }, now),
         };
       });
     const assignments = mine

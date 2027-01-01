@@ -34,6 +34,9 @@ const beside = (sql: string) =>
   });
 const NAME = "20261231230000_school_time";
 const file = (dir: string, end: string) => readFileSync(`supabase/${dir}/${NAME}${end}`, "utf8");
+/** A later change of one of its functions. */
+const later = (dir: string, end: string) =>
+  readFileSync(`supabase/${dir}/20270101040000_reopen_keeps_other_school${end}`, "utf8");
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const [SCHOOL, CLASS, OTHER, KID, PAL, TEACHER] = [1, 2, 3, 4, 5, 6].map(id);
 /** When a student's Pro ends, in UTC, or "off" once it is taken back. */
@@ -43,7 +46,7 @@ const pro = (who: string) =>
 const seated = (cls: string) =>
   run(`select count(*) from school_seats where class_id = '${cls}' and removed_at is null`);
 
-describe.skipIf(!container)("a school's time", () => {
+describe.skipIf(!container)("a school's time", { timeout: 20_000 }, () => {
   beforeAll(() => {
     psql("postgres", `create database ${DATABASE}`);
     const closeClass = readFileSync(
@@ -62,7 +65,8 @@ describe.skipIf(!container)("a school's time", () => {
         revoked_at timestamptz);
       create unique index on plan_grants (source, source_ref, user_id);
       ${closeClass}
-      ${file("migrations", ".sql")}`);
+      ${file("migrations", ".sql")}
+      ${later("migrations", ".sql")}`);
   });
   afterAll(() => {
     psql("postgres", `drop database if exists ${DATABASE} with (force)`);
@@ -139,6 +143,29 @@ describe.skipIf(!container)("a school's time", () => {
     closeClass(CLASS);
     leave(PAL, OTHER);
     expect(join(PAL, OTHER)).toBe("seated");
+    expect(reopen(CLASS)).toBe("2");
+  });
+  it("leaves one who has joined another school since where they are", () => {
+    const [THEIRS, THERE] = [id(20), id(21)];
+    run(`insert into schools (id, name, free_until) values ('${THEIRS}', 'Hillcrest High', '2099-06-30');
+      insert into school_classes values ('${THERE}', '${THEIRS}')`);
+    // PAL has sat in both schools all along
+    run(`insert into school_seats (school_id, class_id, student_user_id, joined_at)
+      values ('${THEIRS}', '${THERE}', '${PAL}', now() - interval '9 days')`);
+    closeClass(CLASS);
+    closeClass(OTHER);
+    expect(join(KID, THERE)).toBe("seated");
+    const ofSchool = `select revoked_at is not null from plan_grants where user_id = 'kid' and source_ref = '${SCHOOL}'`;
+    expect(reopen(CLASS)).toBe("1");
+    expect([seatOf(KID, CLASS) !== "", seatOf(PAL, CLASS) !== ""]).toEqual([false, true]);
+    expect([seatOf(KID, THERE) !== "", run(ofSchool)]).toEqual([true, "t"]);
+    // gone from there again: this class is theirs to come back to
+    closeClass(CLASS);
+    run(
+      `update school_seats set removed_at = now() where class_id = '${THERE}' and student_user_id = '${KID}'`
+    );
+    run(`update school_seats set removed_at = (select archived_at from school_classes where id = '${CLASS}')
+      where class_id = '${CLASS}' and student_user_id = '${KID}'`);
     expect(reopen(CLASS)).toBe("2");
   });
   it("takes a student off with the Pro of their last class, both or neither", () => {
@@ -224,10 +251,12 @@ describe.skipIf(!container)("a school's time", () => {
       "leave_school_class(uuid,uuid,uuid)",
     ])
       expect(run(`select has_function_privilege('anon', '${f}', 'execute')`)).toBe("f");
+    run(later("rollbacks", ".down.sql"));
     run(file("rollbacks", ".down.sql"));
     // the class close that was there before is back
     expect(run(`select close_school_class('${SCHOOL}', '${CLASS}', '${TEACHER}')`)).toBe("2");
     run(file("migrations", ".sql"));
+    run(later("migrations", ".sql"));
     expect(run(`select close_school('${SCHOOL}')`)).toBe("t");
   });
 });

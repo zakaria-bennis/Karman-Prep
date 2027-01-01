@@ -14,7 +14,7 @@ import { Seats } from "../../_portal/Seats";
 import { Way } from "../../_portal/Way";
 import { Done, Head } from "../../_portal/bits";
 import { today } from "../../_portal/dates";
-import { loadMine, pieceOf, teachersFor } from "../../_portal/load";
+import { isOver, loadMine, pieceOf, teachersFor } from "../../_portal/load";
 import c from "../../_portal/classes.module.css";
 import s from "../../_portal/school.module.css";
 
@@ -30,13 +30,17 @@ export default async function ClassesPage() {
     teachersFor(ctx),
   ]);
   const past = <ClosedClasses classes={closed} readOnly={ctx.readOnly} />;
+  const over = isOver(ctx, now);
   const admin = ctx.role === "admin";
   if (!read.classes.length)
     return (
       <div className={s.page}>
         <Head title="Classes" />
         <Panel label="Classes" className={s.hollow}>
-          <Empty title="No classes yet" action={<NewClass label="New class" teachers={teachers} />}>
+          <Empty
+            title={closed.length ? "No open classes" : "No classes yet"}
+            action={<NewClass label="New class" teachers={teachers} />}
+          >
             Make one for each period. Each gets its own code.
           </Empty>
         </Panel>
@@ -75,7 +79,7 @@ export default async function ClassesPage() {
                     label={`${outOf(went, n)} practiced this week`}
                   />
                 ) : (
-                  <span className={c.code}>{cls.joinCode}</span>
+                  !over && <span className={c.code}>{cls.joinCode}</span>
                 )}
                 <span className={c.foot}>
                   {n > 0 ? (

@@ -7,12 +7,13 @@ import type { Metadata } from "next";
 import { requireSchoolAdmin } from "@/lib/school/access";
 import { examMonths, weeklySeries } from "@/lib/school/insights";
 import { timeLeft } from "@/lib/school/terms";
-import { loadInvites, loadMembers } from "@/lib/school/teachers";
+import { loadInvites, loadMembers, toPickFrom } from "@/lib/school/teachers";
 import { count, outOf } from "@/components/portal-kit/format";
 import { DayBars, Empty, Panel, Ring, Stat, glass } from "@/components/portal-kit/kit";
 import { SchoolTime } from "../../_portal/SchoolTime";
 import { NewClass } from "../../_portal/NewClass";
 import { Way } from "../../_portal/Way";
+import { QUIET } from "../../_portal/btn";
 import { Chevron, Done, Head, Who, shareTone } from "../../_portal/bits";
 import { short, today } from "../../_portal/dates";
 import { loadMine } from "../../_portal/load";
@@ -21,6 +22,11 @@ import s from "../../_portal/school.module.css";
 import v from "../../_portal/overview.module.css";
 
 export const metadata: Metadata = { title: "School" };
+
+/** The teachers' faces in their card: one line of them, with how many more. */
+const FACES = 5;
+/** The classes a phone and a tablet show here (.few in overview.module.css): the cards under them stay near. */
+const FEW = 6;
 
 const MONTH = (m: string) =>
   new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
@@ -40,15 +46,10 @@ export default async function OverviewPage() {
   const active = all.filter((x) => x.week.answered > 0).length;
   const weeks = weeklySeries([...read.answers.values()], now, 8);
   const latest = examMonths(
-    all.flatMap((x) =>
-      x.exams
-        .filter((e) => e.completedAt && e.total !== null)
-        .map((e) => ({ completedAt: e.completedAt!, total: e.total! }))
-    )
+    all.flatMap((x) => x.scored.map((e) => ({ completedAt: e.at, total: e.total })))
   ).at(-1);
   const share = all.length ? active / all.length : 0;
   const { days } = timeLeft(ctx.school.until, today(now));
-  const over = ctx.school.until.slice(0, 10) < today(now);
   const noTeacher = read.classes.filter((c) => !c.cls.teacherUserId).length;
 
   return (
@@ -65,8 +66,8 @@ export default async function OverviewPage() {
                 tone={shareTone(share)}
               >
                 <b>
-                  {active}
-                  <small> of {all.length}</small>
+                  {count(active)}
+                  <small> of {count(all.length)}</small>
                 </b>
                 this week
               </Ring>
@@ -82,6 +83,7 @@ export default async function OverviewPage() {
                         ? ""
                         : short(w.start),
                   value: w.active,
+                  say: w.active ? count(w.active) : undefined,
                 }))}
               />
               {latest && (
@@ -99,20 +101,22 @@ export default async function OverviewPage() {
         <Panel
           title="Classes"
           action={
-            read.classes.length ? <span className={s.count}>{read.classes.length}</span> : undefined
+            read.classes.length ? (
+              <span className={s.count}>{count(read.classes.length)}</span>
+            ) : undefined
           }
           className={s.reach}
         >
           {read.classes.length ? (
             <div className={s.scroll}>
-              <ul className={p.list}>
+              <ul className={`${p.list} ${v.few}`}>
                 {read.classes.map(({ cls, students }) => {
                   const n = students.length;
                   const went = students.filter((x) => x.week.answered > 0).length;
                   return (
                     <li key={cls.id}>
                       <Way href={`/school/classes/${cls.id}`} className={p.row}>
-                        <Done done={went} of={n} />
+                        <Done done={went} of={n} did="practiced" />
                         <span className={s.rowText}>
                           <b>{cls.name}</b>
                           <small data-late={!cls.teacherName || undefined}>
@@ -126,11 +130,16 @@ export default async function OverviewPage() {
                   );
                 })}
               </ul>
+              {read.classes.length > FEW && (
+                <Way href="/school/classes" className={`${QUIET} ${v.all}`}>
+                  See all
+                </Way>
+              )}
             </div>
           ) : (
             <Empty
               title="No classes yet"
-              action={<NewClass label="New class" teachers={members} />}
+              action={<NewClass label="New class" teachers={toPickFrom(members)} />}
             >
               Teachers make their own, or make one here.
             </Empty>
@@ -144,15 +153,17 @@ export default async function OverviewPage() {
               <Chevron />
             </span>
             <span className={v.faces}>
-              {members.slice(0, 6).map((m) => (
+              {members.slice(0, FACES).map((m) => (
                 <Who key={m.userId} name={m.name} />
               ))}
-              {members.length > 6 && <span className={s.count}>+{members.length - 6}</span>}
+              {members.length > FACES && (
+                <span className={s.count}>+{count(members.length - FACES)}</span>
+              )}
             </span>
             <span className={v.line}>
               {[
-                `${members.length} ${members.length === 1 ? "person" : "people"}`,
-                invites?.length ? `${invites.length} invited` : null,
+                `${count(members.length)} ${members.length === 1 ? "person" : "people"}`,
+                invites?.length ? `${count(invites.length)} invited` : null,
                 noTeacher
                   ? `${noTeacher} ${noTeacher === 1 ? "class needs" : "classes need"} a teacher`
                   : null,
@@ -167,10 +178,7 @@ export default async function OverviewPage() {
               <Chevron />
             </span>
             <span className={v.big}>{count(days)}</span>
-            <span className={v.line}>
-              {ctx.school.paid || over ? "" : "free "}
-              {days === 1 ? "day" : "days"} left
-            </span>
+            <span className={v.line}>{days === 1 ? "day" : "days"} left</span>
           </Way>
         </div>
       </div>

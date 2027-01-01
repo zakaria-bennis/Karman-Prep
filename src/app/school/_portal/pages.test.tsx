@@ -1,0 +1,260 @@
+// The school's pages where there is little to show, or a lot: a class that was closed, a report of nobody, a
+// school of thousands, and one skill and one question said with what their numbers count.
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, expect, it, vi } from "vitest";
+import type { ClassRecord } from "@/lib/school/access";
+
+const t = vi.hoisted(() => ({
+  open: [] as unknown[],
+  closed: [] as unknown[],
+  n: 0,
+  students: null as unknown[] | null,
+  until: "2099-08-31",
+  practice: null as unknown,
+  row: null as unknown,
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/school/access", () => {
+  const ctx = async () => ({
+    school: { id: "s", name: "Lakeside High", until: t.until, paid: true },
+    role: "admin",
+    readOnly: false,
+  });
+  return {
+    requireSchoolContext: ctx,
+    requireSchoolAdmin: ctx,
+    visibleClasses: async () => t.open,
+    closedClasses: async () => t.closed,
+    classForMember: async (_: unknown, id: string) =>
+      (t.open as { id: string }[]).find((c) => c.id === id) ?? null,
+  };
+});
+vi.mock("@/lib/school/roster", () => ({
+  loadClasses: async (_s: string, classes: ClassRecord[]) => ({
+    answers: new Map(),
+    classes: classes.map((cls) => ({
+      cls,
+      assignments: [],
+      students:
+        t.students ??
+        Array.from({ length: t.n }, (_, i) => ({
+          userId: `u${i}`,
+          week: { answered: 1, right: 1, days: 1 },
+          scored: [],
+        })),
+    })),
+  }),
+}));
+vi.mock("@/lib/school/db", () => ({
+  untypedAdmin: () => ({
+    from: () => {
+      const q: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "is"]) q[m] = () => q;
+      q.maybeSingle = async () => ({ data: t.row, error: null });
+      return q;
+    },
+  }),
+}));
+vi.mock("@/lib/school/practice", () => ({
+  openPractice: async () => t.practice,
+  practiceOf: async () => t.practice,
+}));
+vi.mock("@/lib/school/teachers", async (actual) => ({
+  ...(await actual<typeof import("@/lib/school/teachers")>()),
+  loadMembers: async () =>
+    Array.from({ length: 48 }, (_, i) => ({ userId: `t${i}`, name: `Teacher ${i}` })),
+  loadInvites: async () => [],
+}));
+vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/school",
+  useSearchParams: () => new URLSearchParams(),
+  notFound: () => {
+    throw new Error("not found");
+  },
+}));
+
+import ClassPage, { generateMetadata as classTitle } from "../(portal)/classes/[classId]/page";
+import { generateMetadata as practiceTitle } from "../(portal)/classes/[classId]/practice/[practiceId]/page";
+import { generateMetadata as homeworkTitle } from "../(portal)/homework/[assignmentId]/page";
+import OverviewPage from "../(portal)/overview/page";
+import TodayPage from "../(portal)/page";
+import ReportPage from "../report/[classId]/page";
+import { why } from "./load";
+import { Teach } from "./Teach";
+
+const ID = "11111111-1111-4111-8111-111111111111";
+const PIECE = "22222222-2222-4222-8222-222222222222";
+const cls = {
+  id: ID,
+  name: "Period 2",
+  joinCode: "LKV3PQ",
+  teacherName: null,
+  teacherUserId: "t1",
+};
+/** A student as the roster has one who did nothing yet. */
+const ana = {
+  seatId: "s1",
+  userId: "u1",
+  name: "Ana Park",
+  firstName: "Ana",
+  domains: [],
+  week: { answered: 0, right: 0, days: 0 },
+  lastPracticedAt: null,
+  nudgedAt: null,
+  sinceAt: "2026-09-01T00:00:00Z",
+  stuck: null,
+  done: {},
+  exams: [],
+  scored: [] as { at: string; total: number }[],
+  score: { now: null, first: null, taken: 0 },
+};
+const params = Promise.resolve({ classId: ID });
+/** The words of a page, its tags a space. */
+const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+beforeEach(() => {
+  t.open = [];
+  t.closed = [{ ...cls, closedAt: "2026-12-20T18:00:00Z" }];
+  t.n = 0;
+  t.students = null;
+  t.until = "2099-08-31";
+  t.practice = null;
+  t.row = null;
+});
+
+it("a school whose only class is closed is not told to make its first", async () => {
+  expect(words(renderToStaticMarkup(await TodayPage()))).toContain("No open classes");
+  t.closed = [];
+  expect(words(renderToStaticMarkup(await TodayPage()))).toContain("Make your first class");
+});
+
+it("a closed class's address has its results and the way to open it again", async () => {
+  const page = () => ClassPage({ params, searchParams: Promise.resolve({}) });
+  const said = words(renderToStaticMarkup(await page()));
+  for (const x of ["Period 2", "Closed Dec 20", "See results", "Open again"])
+    expect(said).toContain(x);
+  t.closed = [];
+  await expect(page()).rejects.toThrow("not found");
+});
+
+it("the report of a class with nobody in it has no table of them", async () => {
+  expect(renderToStaticMarkup(await ReportPage({ params }))).not.toContain("<table");
+});
+
+it("the report has the last full-length score of each student who has one", async () => {
+  t.open = [cls];
+  t.students = [
+    {
+      ...ana,
+      // both from the older full tests
+      scored: [
+        { at: "2026-10-10T00:00:00Z", total: 1100 },
+        { at: "2026-11-10T00:00:00Z", total: 1260 },
+      ],
+    },
+  ];
+  const html = renderToStaticMarkup(await ReportPage({ params }));
+  expect(html).toContain("<td>1260</td>");
+  expect(html).not.toContain("1100");
+  // a name heads its row
+  expect(html).toContain('<th scope="row">Ana Park</th>');
+});
+
+it("the school's card shows one line of faces, and thousands have their comma", async () => {
+  t.open = [cls];
+  t.n = 1824;
+  const said = words(renderToStaticMarkup(await OverviewPage()));
+  expect(said).toContain("1,824 of 1,824");
+  expect(said).not.toMatch(/\b1824\b/);
+  expect(said).toContain("+43");
+});
+
+it("a class's ring is said as its line is: practiced, and a long list has its own page", async () => {
+  t.open = Array.from({ length: 7 }, (_, i) => ({ ...cls, id: `${ID}${i}`, name: `Period ${i}` }));
+  t.n = 2;
+  const html = renderToStaticMarkup(await OverviewPage());
+  expect(html).toContain('aria-label="2 of 2 practiced"');
+  expect(words(html)).toContain("See all");
+  t.open = t.open.slice(0, 6);
+  expect(words(renderToStaticMarkup(await OverviewPage()))).not.toContain("See all");
+});
+
+it("each page of one class, one homework or one practice is titled by its name", async () => {
+  t.closed = [{ ...cls, id: PIECE, name: "Period 9" }];
+  t.open = [cls];
+  expect(await classTitle({ params })).toEqual({ title: "Period 2" });
+  expect(await classTitle({ params: Promise.resolve({ classId: PIECE }) })).toEqual({
+    title: "Period 9",
+  });
+  const homework = () => homeworkTitle({ params: Promise.resolve({ assignmentId: PIECE }) });
+  expect(await homework()).toEqual({ title: "Homework" });
+  t.row = { class_id: ID, title: "Domain quiz: Algebra" };
+  expect(await homework()).toEqual({ title: "Area quiz: Algebra" });
+  // another teacher's: its name is not told
+  t.row = { class_id: PIECE, title: "Practice: Ratios" };
+  expect(await homework()).toEqual({ title: "Homework" });
+  t.practice = { title: "Practice: Ratios" };
+  const at = Promise.resolve({ classId: ID, practiceId: PIECE });
+  expect(await practiceTitle({ params: at })).toEqual({ title: "Ratios" });
+});
+
+it("the class page says when a practice is on", async () => {
+  t.open = [cls];
+  t.students = [ana];
+  const page = async () =>
+    words(renderToStaticMarkup(await ClassPage({ params, searchParams: Promise.resolve({}) })));
+  expect(await page()).toContain("Practice in class");
+  t.practice = { practice_started_at: new Date().toISOString(), practice_minutes: 15 };
+  expect(await page()).toContain("Practice is on");
+});
+
+it("once the school's license is over, its code is not given out and nobody is told to start", async () => {
+  t.open = [cls];
+  const empty = () => ClassPage({ params, searchParams: Promise.resolve({}) });
+  expect(words(renderToStaticMarkup(await empty()))).toContain("LKV3PQ");
+  t.until = "2026-06-30";
+  for (const page of [empty, TodayPage]) {
+    const said = words(renderToStaticMarkup(await page()));
+    expect(said).not.toContain("LKV3PQ");
+    expect(said).toContain("license has ended, so new students cannot join");
+  }
+  t.students = [ana];
+  const today = words(renderToStaticMarkup(await TodayPage()));
+  expect(today).toContain("No practice yet");
+  expect(today).not.toContain("ready to start");
+});
+
+it("says what each number of the lesson counts", () => {
+  const missed = Array.from({ length: 6 }, (_, i) => ({ seatId: `${i}`, picked: 2, given: "" }));
+  const html = renderToStaticMarkup(
+    <Teach
+      first="c"
+      classes={[
+        {
+          id: "c",
+          name: "Period 2",
+          students: 12,
+          fresh: false,
+          lesson: { state: "teach", skillId: "m-ratios", name: "Ratios", miss: 4 },
+          found: {
+            question: { missed },
+            same: { picked: 2, count: 5 },
+            assignmentId: "a",
+          } as never,
+          out: null,
+        },
+      ]}
+    />
+  );
+  expect(words(html)).toContain("4 of 12 students get most of these wrong.");
+  expect(words(html)).toContain(
+    "6 students missed one homework question, and 5 of them picked the same wrong answer."
+  );
+});
+
+it("a skill few have tried is not one they are still learning", () => {
+  const skill = { skillId: "x", name: "x", domain: "", right: 0, total: 0, below: 35 };
+  expect(why({ ...skill, begun: 2 }, 35)).toBe("2 of 35 have tried it");
+  expect(why({ ...skill, begun: 20 }, 35)).toBe("35 of 35 still learning it");
+});

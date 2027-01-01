@@ -75,7 +75,14 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
     return fail("We couldn't save the invite. Try again.");
   }
   // asked again, on purpose or not: the invite they have starts its days over, and its email goes out
-  return sendInvite(ctx, email, saved);
+  const r = await sendInvite(ctx, email, saved);
+  // one they had already may change its role, or keep a wider one than was asked for now
+  return saved.again
+    ? {
+        ...r,
+        message: `${email} already had an invite. It is for ${saved.role === "admin" ? "an administrator" : "a teacher"}. ${r.message}`,
+      }
+    : r;
 }
 
 /** Who an email about a change says made it. */
@@ -143,6 +150,28 @@ export async function revokeInvite(input: { inviteId: string }): Promise<Result>
   return { ok: true, message: "Invite canceled." };
 }
 
+/**
+ * Two administrators who take each other's place away in the same moment would leave the school with none.
+ * Whoever finishes last sees it, and keeps their own place.
+ */
+async function keepAnAdmin(ctx: SchoolContext): Promise<void> {
+  const db = untypedAdmin();
+  const { data, error } = await db
+    .from("school_members")
+    .select("user_id")
+    .eq("school_id", ctx.school.id)
+    .eq("role", "admin")
+    .limit(1);
+  if (error || data?.length) return;
+  const { error: unkept } = await db
+    .from("school_members")
+    .upsert(
+      { school_id: ctx.school.id, user_id: ctx.viewer.userId, role: "admin" },
+      { onConflict: "school_id,user_id" }
+    );
+  if (unkept) console.error("[school] no administrator left:", unkept.message);
+}
+
 export async function removeMember(input: { userId: string }): Promise<Result> {
   const ctx = await adminContext();
   if (typeof ctx === "string") return fail(ctx);
@@ -152,6 +181,7 @@ export async function removeMember(input: { userId: string }): Promise<Result> {
   if (!(await isMember(ctx.school.id, id.data))) return fail("That person was not found.");
   if (!(await takeOffSchool(ctx.school.id, id.data)))
     return fail("Their access could not be removed. Try again.");
+  await keepAnAdmin(ctx);
   await tellRemoved(id.data, { from: nameOf(ctx), school: ctx.school });
   refresh();
   return { ok: true, message: "Access removed. Their classes need a new teacher." };
@@ -173,6 +203,7 @@ export async function changeRole(input: z.input<typeof roleSchema>): Promise<Res
     .eq("user_id", parsed.data.userId)
     .select("user_id");
   if (error || !data?.length) return fail("That person was not found.");
+  await keepAnAdmin(ctx);
   await tellRole(parsed.data.userId, {
     from: nameOf(ctx),
     school: ctx.school,

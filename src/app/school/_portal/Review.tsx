@@ -7,13 +7,17 @@
  */
 import { AnimatePresence, motion } from "framer-motion";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import MathText from "@/components/learn/MathText";
+import { splitMathText } from "@/components/learn/math-segments";
+import { plainMath } from "@/lib/calculator-transfer/describe";
 import { MathFractions } from "@/components/learn/math-fractions-context";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { count, outOf, pct } from "@/components/portal-kit/format";
 import { Empty, Meter } from "@/components/portal-kit/kit";
 import type { ReviewQuestion, TestReview } from "@/lib/school/review";
 import { Chevron, Who } from "./bits";
+import { holdTop } from "./holdTop";
 import { Question } from "./Question";
 import { Tray } from "./Tray";
 import { useCalm } from "./useCalm";
@@ -55,13 +59,15 @@ export function Review({
   const known = new Set(questions.map((q) => q.id));
   const nameOf = new Map(doers.map((d) => [d.seatId, d.firstName]));
   const goTo = (id: string) => {
-    setShown("missed");
-    setOpen(id);
-    // after the list is drawn, its question is brought into view
-    window.setTimeout(
-      () => box.current?.querySelector(`[data-q="${id}"]`)?.scrollIntoView({ block: "nearest" }),
-      320
-    );
+    // the square goes with its list: the keyboard goes on from the question it opened
+    flushSync(() => {
+      setShown("missed");
+      setOpen(id);
+    });
+    const question = box.current?.querySelector(`[data-q="${id}"]`);
+    question?.querySelector("button")?.focus({ preventScroll: true });
+    // once it is open, it is brought into view
+    window.setTimeout(() => question?.scrollIntoView({ block: "nearest" }), 320);
   };
 
   return (
@@ -72,7 +78,7 @@ export function Review({
         options={[
           {
             id: "missed",
-            label: test ? "Domains" : "Missed",
+            label: test ? "Domains" : "Missed questions",
             count: test ? undefined : questions.length,
           },
           { id: "done", label: "Done", count: done.length },
@@ -106,7 +112,7 @@ export function Review({
                     ))}
                 </ul>
               ) : (
-                <Empty title="No scores yet">The class by Domain, once someone finishes.</Empty>
+                <Empty title="No scores yet">The class by area, once someone finishes.</Empty>
               )}
             </>
           )}
@@ -123,7 +129,11 @@ export function Review({
                           type="button"
                           className={r.question}
                           aria-expanded={on}
-                          onClick={() => setOpen(on ? null : q.id)}
+                          aria-label={heard(q)}
+                          onClick={(e) => {
+                            if (open && !on) holdTop(e.currentTarget);
+                            setOpen(on ? null : q.id);
+                          }}
                         >
                           <span className={r.many}>
                             <b>{q.missed.length}</b>
@@ -255,6 +265,18 @@ export function Review({
     </>
   );
 }
+
+/** A closed row read out: how many missed it, its skill and what it asks, its math written out. */
+const heard = (q: ReviewQuestion): string =>
+  [
+    `${outOf(q.missed.length, q.asked)} missed this`,
+    q.skill,
+    splitMathText(asked(q.sample.prompt), false, true, true)
+      .map((x) => (x.kind === "text" ? x.value : plainMath(x.latex)))
+      .join(""),
+  ]
+    .filter(Boolean)
+    .join(". ");
 
 /** What a question asks, for its closed row: its last paragraph (the line the student answers) as one
  *  run of words, an equation on a line of its own included. */

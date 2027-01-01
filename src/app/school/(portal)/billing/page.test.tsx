@@ -18,10 +18,10 @@ const page = async (now: Partial<typeof m> = {}) => {
 };
 
 it.each([
-  ["free", {}, "Free until"],
+  ["not invoiced yet", {}, "License until"],
   ["paid", { paid: true }, "Paid until"],
   ["over", { until: "2026-08-31", paid: true }, "License ended"],
-  ["over, once free", { until: "2026-08-31" }, "days left"],
+  ["over, never invoiced", { until: "2026-08-31" }, "days left"],
 ])(
   "a school whose time is %s reads its day, no price, and can write to us",
   async (_, now, words) => {
@@ -30,6 +30,7 @@ it.each([
     expect(html).toContain("12 student accounts are in your classes");
     expect(html).toContain('href="mailto:billing@karmanprep.com?subject=Lakeside%20High"');
     expect(html).not.toMatch(/\$\d|Stripe|renewal/);
-    expect(html.includes("free days left")).toBe(words === "Free until");
+    // what a school pays, or does not yet, is between it and us
+    expect(html).not.toMatch(/\bfree\b|no payment/i);
   }
 );

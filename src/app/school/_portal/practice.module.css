@@ -90,6 +90,7 @@
 }
 .class {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: 12px;
   max-height: calc(100dvh - 104px);
@@ -103,7 +104,7 @@
   padding: 0 16px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--ink) 7%, transparent);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
 }
 .find:focus-within {
   box-shadow: inset 0 0 0 2px var(--ink);
@@ -163,6 +164,14 @@
   height: var(--row);
   margin: 0;
   background: var(--bar);
+}
+/* names that go on under a heading fade into it */
+.lists ul + h2::before {
+  content: "";
+  position: absolute;
+  inset: -22px 0 100%;
+  background: linear-gradient(transparent, var(--bar));
+  pointer-events: none;
 }
 .lists h2 button {
   display: flex;

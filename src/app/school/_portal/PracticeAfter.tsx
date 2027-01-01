@@ -5,6 +5,7 @@
  */
 import type { CSSProperties } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
+import { pct } from "@/components/portal-kit/format";
 import type { ClassMove } from "@/lib/school/practice-rules";
 import { assignRest } from "../practice-actions";
 import { toneOf } from "./PracticeRows";
@@ -78,17 +79,20 @@ export function PracticeAfter({
             <ol data-lenis-prevent>
               {again.length > 0 && (
                 <li>
-                  <span className={a.tiles}>
-                    {again.map((q) => (
-                      <i
-                        key={q.no}
-                        style={{ "--tone": toneOf(q.share) } as CSSProperties}
-                        aria-label={`Question ${q.no}`}
-                        role="img"
-                      >
-                        {q.no}
-                      </i>
-                    ))}
+                  <span className={a.skill}>
+                    {again.length === 1 ? "Most missed question" : "Most missed questions"}
+                    <span className={a.tiles}>
+                      {again.map((q) => (
+                        <i
+                          key={q.no}
+                          style={{ "--tone": toneOf(q.share) } as CSSProperties}
+                          aria-label={`Question ${q.no}, ${pct(q.share)} right`}
+                          role="img"
+                        >
+                          {q.no}
+                        </i>
+                      ))}
+                    </span>
                   </span>
                   <Way className={GO} href={`${start}?skill=${skillId}&again=${practiceId}`}>
                     Try again

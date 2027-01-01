@@ -6,6 +6,7 @@ import "server-only";
  */
 import { clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { verifiedPrimaryEmail } from "@/lib/auth/account-email";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { AccountReadError, readAccount } from "@/lib/auth/account-read";
@@ -57,8 +58,11 @@ export interface ClassRecord {
   closedAt?: string;
 }
 
-/** The signed-in school member and their school, or null when they are not one. */
-export async function loadSchoolContext(): Promise<SchoolContext | null> {
+/** The signed-in school member and their school, or null when they are not one. Read once for a page, its frame
+ *  and its title. */
+export const loadSchoolContext = cache(readContext);
+
+async function readContext(): Promise<SchoolContext | null> {
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) return null;
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
@@ -78,7 +82,7 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
   );
   if (!user) {
     // someone invited who has never had an account: this is the first page they open
-    if (!isImpersonating && (await ensureUserRow(clerkId))) return loadSchoolContext();
+    if (!isImpersonating && (await ensureUserRow(clerkId))) return readContext();
     return null;
   }
   const { data: memberships, error: membershipError } = await supabase
@@ -107,7 +111,7 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
     // an open invite to this person's verified email becomes a membership the first time they open
     // the portal; never while an admin is only viewing as them
     if (!isImpersonating && (await acceptInvite(user.id as string, await verifiedEmailOf(clerkId))))
-      return loadSchoolContext();
+      return readContext();
     return null;
   }
   const s = open.school;
@@ -234,7 +238,9 @@ export async function requireSchoolAdmin(): Promise<SchoolContext> {
 }
 
 /** The classes this member may see: all of the school's for an admin, their own for a teacher. */
-export const visibleClasses = (ctx: SchoolContext): Promise<ClassRecord[]> => classesOf(ctx, false);
+export const visibleClasses = cache(
+  (ctx: SchoolContext): Promise<ClassRecord[]> => classesOf(ctx, false)
+);
 
 /** The closed ones among them, the last to close first: their results can be read, and they can be opened again. */
 export const closedClasses = async (ctx: SchoolContext): Promise<ClassRecord[]> =>

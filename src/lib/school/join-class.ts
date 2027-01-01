@@ -33,6 +33,14 @@ export async function joinSchoolClass(
   }
   if (!cls || cls.archived_at)
     return { ok: false, error: "No class has that code. Check it with your teacher." };
+  // read before it is written: a code typed again says so, and is not a second welcome. Not read, they are welcomed
+  const { data: had } = await supabase
+    .from("school_seats")
+    .select("id")
+    .eq("class_id", cls.id)
+    .eq("student_user_id", student.id)
+    .is("removed_at", null)
+    .limit(1);
   // the seat and its Pro are written in one step, under a lock on the school and the class, so a join and a close
   // at the same moment leave no seat in a closed class and no Pro in a closed school (join_school_class)
   const { data: seated, error } = await supabase.rpc("join_school_class", {
@@ -50,5 +58,6 @@ export async function joinSchoolClass(
   const school = (Array.isArray(cls.school) ? cls.school[0] : cls.school) as {
     name?: string;
   } | null;
-  return { ok: true, joined: `${cls.name as string}${school?.name ? ` at ${school.name}` : ""}` };
+  const joined = `${cls.name as string}${school?.name ? ` at ${school.name}` : ""}`;
+  return had?.length ? { ok: false, error: `You're already in ${joined}.` } : { ok: true, joined };
 }

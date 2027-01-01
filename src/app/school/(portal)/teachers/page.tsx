@@ -5,7 +5,8 @@
  */
 import type { Metadata } from "next";
 import { requireSchoolAdmin } from "@/lib/school/access";
-import { loadInvites, loadMembers } from "@/lib/school/teachers";
+import { loadInvites, loadMembers, toPickFrom } from "@/lib/school/teachers";
+import { count } from "@/components/portal-kit/format";
 import { Empty, Panel } from "@/components/portal-kit/kit";
 import { AddTeacher, HandOn, Invited, RetryButton, Team } from "../../_portal/Team";
 import { Head } from "../../_portal/bits";
@@ -36,7 +37,7 @@ export default async function TeachersPage() {
       <div className={h.two} data-one={!waits || undefined}>
         <Panel
           title="People"
-          action={<span className={s.count}>{members.length}</span>}
+          action={<span className={s.count}>{count(members.length)}</span>}
           className={s.reach}
         >
           <div className={s.scroll}>
@@ -68,7 +69,7 @@ export default async function TeachersPage() {
                       key={c.cls.id}
                       classId={c.cls.id}
                       name={c.cls.name}
-                      teachers={members.map((m) => ({ userId: m.userId, name: m.name }))}
+                      teachers={toPickFrom(members)}
                     />
                   ))}
                 </ul>

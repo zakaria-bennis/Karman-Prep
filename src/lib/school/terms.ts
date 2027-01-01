@@ -12,6 +12,9 @@ export function formatLongDate(isoDate: string): string {
   });
 }
 
+/** Letters in a class's name. */
+export const CLASS_NAME_MAX = 80;
+
 /** Join codes: six letters and digits without look-alikes (no I, O, 0 or 1). */
 export const JOIN_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const JOIN_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -42,6 +45,9 @@ export function timeLeft(until: string, today: string): { days: number; share: n
   return { days, share: Math.min(1, days / 365) };
 }
 
+/** Whether its last day is behind it: the last day itself is still theirs. */
+export const timeIsOver = (until: string, today: string): boolean => until.slice(0, 10) < today;
+
 /** Where a school stands today: in its free time, paid for, past its last day, or closed by the founder. */
 export type Standing = "free" | "paid" | "over" | "closed";
 export function standingOf(
@@ -49,6 +55,6 @@ export function standingOf(
   today: string
 ): Standing {
   if (school.closedAt) return "closed";
-  if (school.until.slice(0, 10) < today) return "over";
+  if (timeIsOver(school.until, today)) return "over";
   return school.paidAt ? "paid" : "free";
 }

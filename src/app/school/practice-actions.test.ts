@@ -14,6 +14,7 @@ function query(table: string) {
   let act = () => null as unknown;
   let write: Row | null = null;
   let made: Row | null = null;
+  let refused: Error | null = null;
   const and = (f: (r: Row) => boolean) => {
     const was = test;
     test = (r) => was(r) && f(r);
@@ -23,7 +24,7 @@ function query(table: string) {
   const answer = () => {
     act();
     if (write) for (const r of rows()) Object.assign(r, write);
-    return { data: made ? [made] : rows(), error: null as unknown };
+    return { data: made ? [made] : rows(), error: refused as unknown };
   };
   const q: Record<string, unknown> = {
     select: () => q,
@@ -47,8 +48,18 @@ function query(table: string) {
           throw Object.assign(new Error("duplicate"), { code: "23505" });
         };
       } else {
-        made = { ...v, id: NEW, created_at: new Date().toISOString() };
-        (tables[table] ??= []).push(made);
+        const first = !tables[table]?.some((r) => r.id === NEW);
+        const row: Row = {
+          id: first ? NEW : crypto.randomUUID(),
+          created_at: new Date().toISOString(),
+          ...v,
+        };
+        if (tables[table]?.some((r) => r.id === row.id))
+          refused = Object.assign(new Error("duplicate"), { code: "23505" });
+        else {
+          made = row;
+          (tables[table] ??= []).push(made);
+        }
       }
       return q;
     },
@@ -214,6 +225,30 @@ it("sends a finished practice to those who did not finish it, once", async () =>
   expect(tables.school_assignments[1].practice_started_at).toBeUndefined();
   expect(await assignRest(ask)).toMatchObject({ ok: true });
   expect(tables.school_assignments).toHaveLength(2);
+});
+
+it("sends the rest once when it is pressed twice at the same moment, and again after it was taken off", async () => {
+  tables.school_assignments = [practice(40, { practice_ended_at: ago(20) })];
+  tables.school_seats = [
+    {
+      id: "seat-a",
+      class_id: CLASS,
+      removed_at: null,
+      student_user_id: "user-a",
+      student: { clerk_id: "clerk-a", first_name: "a", last_name: null },
+    },
+  ];
+  const ask = { classId: CLASS, practiceId: OPEN };
+  const both = await Promise.all([assignRest(ask), assignRest(ask)]);
+  expect(both.map((r) => r.ok)).toEqual([true, true]);
+  expect(tables.school_assignments).toHaveLength(2);
+  // taken off is marked, not deleted: the next press brings the same homework back
+  tables.school_assignments[1].cancelled_at = ago(1);
+  tables.school_assignments[1].due_on = "2026-01-01";
+  expect((await assignRest(ask)).ok).toBe(true);
+  expect(tables.school_assignments).toHaveLength(2);
+  expect(tables.school_assignments[1].cancelled_at).toBeNull();
+  expect(tables.school_assignments[1].due_on).not.toBe("2026-01-01");
 });
 
 it("does not send the rest of one still going, or of a class that is not theirs", async () => {

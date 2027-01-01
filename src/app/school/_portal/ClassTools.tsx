@@ -3,12 +3,15 @@
 // code, and closing it. What cannot be taken back asks first (Ask.tsx).
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { count } from "@/components/portal-kit/format";
 import { archiveClass, newJoinCode, renameClass } from "../actions";
 import { handClass } from "../admin-actions";
 import { Problem, useAct } from "./act";
 import { Ask } from "./Ask";
 import { ON_SKY, QUIET } from "./btn";
+import { ClassNameInput } from "./ClassNameInput";
 import Sheet from "./Sheet";
+import { useTell } from "./Told";
 import { ZoomForm } from "./ZoomForm";
 import s from "./school.module.css";
 import type { Meeting } from "@/lib/school/meeting-times";
@@ -35,7 +38,24 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-export function JoinCard({ classId, code, link }: { classId: string; code: string; link: string }) {
+export function JoinCard({
+  classId,
+  code,
+  link,
+  over,
+}: {
+  classId: string;
+  code: string;
+  link: string;
+  /** The school's time has ended: the code lets nobody in (join_school_class). */
+  over: boolean;
+}) {
+  if (over)
+    return (
+      <p className={s.says}>
+        Your school&apos;s Karman license has ended, so new students cannot join this class.
+      </p>
+    );
   return (
     <div className={s.join}>
       <p className={s.code} aria-label={`Join code ${code.split("").join(" ")}`}>
@@ -56,25 +76,22 @@ export function JoinCard({ classId, code, link }: { classId: string; code: strin
 
 function NameForm({ classId, name }: { classId: string; name: string }) {
   const act = useAct();
+  const tell = useTell();
   const [value, setValue] = useState(name);
   return (
     <form
       className={s.field}
       onSubmit={(e) => {
         e.preventDefault();
-        act.run(() => renameClass({ classId, name: value }));
+        act.run(
+          () => renameClass({ classId, name: value }),
+          (r) => r.ok && tell(r.message)
+        );
       }}
     >
       <label htmlFor="class-name">Name</label>
       <span className={s.inline}>
-        <input
-          id="class-name"
-          className={s.input}
-          value={value}
-          maxLength={80}
-          required
-          onChange={(e) => setValue(e.target.value)}
-        />
+        <ClassNameInput id="class-name" value={value} onValue={setValue} />
         <button
           type="submit"
           className={QUIET}
@@ -99,26 +116,45 @@ function TeacherPick({
   teachers: { userId: string; name: string }[];
 }) {
   const act = useAct();
+  const tell = useTell();
+  const [value, setValue] = useState(teacherUserId ?? "");
   return (
-    <label className={s.field}>
-      <span>Teacher</span>
-      <select
-        className={`${s.input} ${list.select}`}
-        value={teacherUserId ?? ""}
-        disabled={act.pending}
-        onChange={(e) =>
-          act.run(() => handClass({ classId, teacherUserId: e.target.value || null }))
-        }
-      >
-        <option value="">No teacher</option>
-        {teachers.map((t) => (
-          <option key={t.userId} value={t.userId}>
-            {t.name}
-          </option>
-        ))}
-      </select>
+    <form
+      className={s.field}
+      onSubmit={(e) => {
+        e.preventDefault();
+        act.run(
+          () => handClass({ classId, teacherUserId: value || null }),
+          (r) => r.ok && tell(r.message)
+        );
+      }}
+    >
+      <label htmlFor="class-teacher">Teacher</label>
+      <span className={s.inline}>
+        <select
+          id="class-teacher"
+          className={`${s.input} ${list.select}`}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        >
+          <option value="">No teacher</option>
+          {teachers.map((t) => (
+            <option key={t.userId} value={t.userId}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="submit"
+          className={QUIET}
+          disabled={value === (teacherUserId ?? "")}
+          aria-busy={act.pending || undefined}
+        >
+          Change teacher
+        </button>
+      </span>
       <Problem of={act} />
-    </label>
+    </form>
   );
 }
 
@@ -132,6 +168,7 @@ export function ClassSheet({
   teachers,
   students,
   meeting,
+  over,
 }: {
   classId: string;
   name: string;
@@ -143,6 +180,7 @@ export function ClassSheet({
   /** How many sit in it: closing it lets them all go. */
   students: number;
   meeting: Meeting | null;
+  over: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -157,30 +195,37 @@ export function ClassSheet({
         <span>Settings</span>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Class settings">
-        <JoinCard classId={classId} code={code} link={link} />
+        <JoinCard classId={classId} code={code} link={link} over={over} />
         <NameForm key={name} classId={classId} name={name} />
         <ZoomForm classId={classId} meeting={meeting} />
         {teachers && (
-          <TeacherPick classId={classId} teacherUserId={teacherUserId} teachers={teachers} />
+          <TeacherPick
+            key={teacherUserId}
+            classId={classId}
+            teacherUserId={teacherUserId}
+            teachers={teachers}
+          />
         )}
         <div className={s.rare}>
           <a className={s.minor} href={`/school/report/${classId}`}>
             Print a report
           </a>
-          <Ask
-            title="Make a new code?"
-            yes="Make a new code"
-            no={`Keep ${code}`}
-            danger={false}
-            act={() => newJoinCode({ classId })}
-            trigger={(ask) => (
-              <button type="button" className={s.minor} onClick={ask}>
-                New code
-              </button>
-            )}
-          >
-            {code} and its link stop working at once. Students already in the class stay in it.
-          </Ask>
+          {!over && (
+            <Ask
+              title="Make a new code?"
+              yes="Make a new code"
+              no={`Keep ${code}`}
+              danger={false}
+              act={() => newJoinCode({ classId })}
+              trigger={(ask) => (
+                <button type="button" className={s.minor} onClick={ask}>
+                  New code
+                </button>
+              )}
+            >
+              {code} and its link stop working at once. Students already in the class stay in it.
+            </Ask>
+          )}
           <Ask
             title={`Close ${name}?`}
             yes="Close class"
@@ -193,7 +238,7 @@ export function ClassSheet({
             )}
           >
             {students > 0 &&
-              `${students === 1 ? "Its student is" : `Its ${students} students are`} removed from the class and its homework. Pro access ends for each student who is in no other class at your school. Their scores and progress stay in their accounts. `}
+              `${students === 1 ? "Its student is" : `Its ${count(students)} students are`} removed from the class and its homework. Pro access ends for each student who is in no other class at your school. Their scores and progress stay in their accounts. `}
             The class code stops working. The results stay in Classes, where you can reopen the
             class.
           </Ask>

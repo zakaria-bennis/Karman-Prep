@@ -16,6 +16,23 @@
   width: 100%;
 }
 
+/* a big school's classes: on a desktop they scroll in their panel; on a phone and a tablet the first six stand
+   here (FEW in overview/page.tsx) and the rest are one press away, so Teachers and Billing stay near */
+.school .all {
+  display: none;
+}
+
+@media not ((min-width: 960px) and (hover: hover)) {
+  .few > li:nth-child(n + 7) {
+    display: none;
+  }
+
+  .school .all {
+    display: flex;
+    margin-top: 8px;
+  }
+}
+
 .stack {
   display: grid;
   align-content: start;

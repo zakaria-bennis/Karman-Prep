@@ -13,6 +13,7 @@ const db = vi.hoisted(() => ({
   } as Record<string, unknown> | null,
   unread: null as { message: string } | null,
   seat: { data: "seated" as unknown, error: null as { message: string } | null },
+  had: [] as { id: string }[],
   calls: [] as { name: string; args: unknown }[],
 }));
 vi.mock("./db", () => ({
@@ -21,6 +22,8 @@ vi.mock("./db", () => ({
       const q: Record<string, unknown> = {};
       q.select = () => q;
       q.eq = () => q;
+      q.is = () => q;
+      q.limit = async () => ({ data: db.had, error: null });
       q.maybeSingle = async () =>
         db.unread ? { data: null, error: db.unread } : { data: db.cls, error: null };
       return q;
@@ -42,6 +45,7 @@ beforeEach(() => {
   db.unread = null;
   db.seat = { data: "seated", error: null };
   db.calls.length = 0;
+  db.had = [];
 });
 
 describe("joining a class", () => {
@@ -56,6 +60,15 @@ describe("joining a class", () => {
         args: { p_class_id: "c1", p_student_id: "u1", p_plan_id: "practice" },
       },
     ]);
+  });
+
+  it("says so to one who already sits there, and still sees to their Pro", async () => {
+    db.had = [{ id: "seat" }];
+    expect(await joinSchoolClass(STUDENT, "LKV3PQ")).toEqual({
+      ok: false,
+      error: "You're already in Period 3 at Lakeview.",
+    });
+    expect(db.calls).toHaveLength(1);
   });
 
   it("a class that could not be read is not a wrong code", async () => {
