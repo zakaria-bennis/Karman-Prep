@@ -242,11 +242,10 @@ async function handleAccountUpdated(event: Stripe.Event, supabase: Supabase) {
 // ──────────────────────────────────────────────────────────
 // payout.paid → mark payout_requests as paid
 // ──────────────────────────────────────────────────────────
-/** The request a payout is for, by the id kept with it. A payout Stripe never clearly answered for
- *  (payout-actions.ts) has none kept: its request is the failed one the payout itself names. */
+/** The request a payout is for, by the id kept with it. With none kept it is the one the payout itself names:
+ *  Stripe never clearly answered for it (payout-actions.ts), or its news came before the id was written down. */
 async function requestOf(payout: Stripe.Payout, supabase: Supabase) {
-  const cols =
-    "id, status, notes, stripe_payout_id, tutor_user_id, session_ids, total_amount, net_amount";
+  const cols = "id, status, notes, stripe_payout_id, tutor_user_id, total_amount, net_amount";
   const { data, error } = await supabase
     .from("payout_requests")
     .select(cols)
@@ -259,7 +258,7 @@ async function requestOf(payout: Stripe.Payout, supabase: Supabase) {
     .from("payout_requests")
     .select(cols)
     .eq("id", named)
-    .eq("status", "failed")
+    .neq("status", "cancelled")
     .is("stripe_payout_id", null)
     .maybeSingle();
   if (unclearErr) throw new Error(`payout_requests select failed: ${unclearErr.message}`);
@@ -288,14 +287,12 @@ async function handlePayoutPaid(event: Stripe.Event, supabase: Supabase) {
       .eq("id", req.id);
     if (updErr) throw new Error(`payout_requests update failed: ${updErr.message}`);
   }
-  const sessionIds = (req.session_ids as string[]) ?? [];
-  if (sessionIds.length > 0) {
-    const { error: sessErr } = await supabase
-      .from("sessions")
-      .update({ payout_status: "paid" })
-      .in("id", sessionIds);
-    if (sessErr) throw new Error(`sessions update failed: ${sessErr.message}`);
-  }
+  // found by the request that holds them: an address takes no more than about 200 ids
+  const { error: sessErr } = await supabase
+    .from("sessions")
+    .update({ payout_status: "paid" })
+    .eq("payout_request_id", req.id);
+  if (sessErr) throw new Error(`sessions update failed: ${sessErr.message}`);
 
   try {
     await supabase.rpc("refresh_tutor_earnings_summary");
@@ -325,14 +322,12 @@ async function handlePayoutFailed(event: Stripe.Event, supabase: Supabase) {
     .eq("id", req.id);
   if (updErr) throw new Error(`payout_requests update failed: ${updErr.message}`);
 
-  const sessionIds = (req.session_ids as string[]) ?? [];
-  if (sessionIds.length > 0) {
-    const { error: sessErr } = await supabase
-      .from("sessions")
-      .update({ payout_status: "approved" }) // money's at Stripe, not yet in tutor's hand
-      .in("id", sessionIds);
-    if (sessErr) throw new Error(`sessions update failed: ${sessErr.message}`);
-  }
+  // found by the request that holds them: an address takes no more than about 200 ids
+  const { error: sessErr } = await supabase
+    .from("sessions")
+    .update({ payout_status: "approved" }) // money's at Stripe, not yet in tutor's hand
+    .eq("payout_request_id", req.id);
+  if (sessErr) throw new Error(`sessions update failed: ${sessErr.message}`);
 
   const { data: tutor, error: tutorErr } = await supabase
     .from("users")
