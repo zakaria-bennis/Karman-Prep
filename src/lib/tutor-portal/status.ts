@@ -26,11 +26,9 @@ import type { StatusFacts } from "./status-facts";
 export interface StatusInput {
   first: string;
   tutorName: string;
-  /** The session (ISO). */
+  /** The session (ISO). Its end is when the tutor ended it, if that was clearly before the one it was booked for. */
   start: string;
   end: string;
-  /** The tutor ended it clearly before its end: how long it was booked for is not how long it was. */
-  short?: boolean;
   /** The family's time zone (IANA). */
   zone: string;
   /** Named beside the times: the family's own is not known, or its parents live in two. */
@@ -97,7 +95,7 @@ export function timeRange(start: string, end: string, zone: string, named = fals
 const fromTo = (...of: Parameters<typeof timeRange>) =>
   `from ${timeRange(...of).replace("–", " to ")}`;
 
-/** "From 7 PM", for a session ended clearly before its time. */
+/** "From 7 PM", for a session ended before the time it was booked to start. */
 function fromWords(start: string, zone: string, named = false): string {
   const a = parts(start, zone);
   return `From ${clock(a)} ${a.ampm}${named ? ` ${a.zoneName}` : ""}`;
@@ -107,7 +105,7 @@ function fromWords(start: string, zone: string, named = false): string {
 export function lengthWords(start: string, end: string): string {
   const min = Math.round((Date.parse(end) - Date.parse(start)) / 60_000);
   if (min % 60 === 0) return `${min / 60} ${min === 60 ? "hour" : "hours"}`;
-  return `${min} minutes`;
+  return `${min} ${min === 1 ? "minute" : "minutes"}`;
 }
 
 /** "Saturday, December 5" */
@@ -285,12 +283,21 @@ export function withDue(text: string, due: string): string {
   return text.replace(HOMEWORK, (said) => said.replace(DUE, () => `, due ${dueWords(due)}`));
 }
 
-/** A draft nobody has edited, with its Next Steps as they stand now: the homework, its day, the next session. */
-export const withNextSteps = (text: string, i: StatusInput): string =>
-  text.replace(
-    /(^|\n)Next Steps\n\n[\s\S]*?(?=\n\nBest regards,)/,
-    (_, before: string) => `${before}Next Steps\n\n${nextSteps(i)}`
-  );
+/** When the session was, and how long. */
+const duration = (i: StatusInput): string =>
+  Date.parse(i.end) > Date.parse(i.start)
+    ? `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`
+    : fromWords(i.start, i.zone, i.zoneNamed);
+
+/** A draft nobody has edited, with what may have changed since as it stands now: when the session ended, and its Next
+ *  Steps (the homework, its day, the next session). */
+export const asItStands = (text: string, i: StatusInput): string =>
+  text
+    .replace(/^Session Duration\n\n[^\n]+/, () => `Session Duration\n\n${duration(i)}`)
+    .replace(
+      /(^|\n)Next Steps\n\n[\s\S]*?(?=\n\nBest regards,)/,
+      (_, before: string) => `${before}Next Steps\n\n${nextSteps(i)}`
+    );
 
 /** What is improving, what is left, and what it is for. */
 function outlook(i: StatusInput): string {
@@ -333,9 +340,7 @@ function nextSteps(i: StatusInput): string {
 export function wrapStatus(i: StatusInput, summary: string): Status {
   const text = [
     "Session Duration",
-    i.short
-      ? fromWords(i.start, i.zone, i.zoneNamed)
-      : `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`,
+    duration(i),
     // with nothing known there is no summary, and no heading over nothing
     summary && `Session Summary\n\n${summary}`,
     "Next Steps",

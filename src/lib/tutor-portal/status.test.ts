@@ -100,8 +100,8 @@ describe("draftStatus", () => {
     expect(lines.slice(-2)).toEqual(["Best regards,", "Dana Reyes"]);
   });
 
-  it("says when it began and no length, once the tutor ended it clearly early", () => {
-    expect(draftStatus({ ...base, short: true }).text.split("\n")[2]).toBe("From 7 PM");
+  it("gives no end and no length to one ended before the time it was to start", () => {
+    expect(draftStatus({ ...base, end: base.start }).text.split("\n")[2]).toBe("From 7 PM");
   });
 
   it("runs to his length: four full paragraphs, about two hundred words", () => {

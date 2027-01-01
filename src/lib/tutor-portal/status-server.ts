@@ -34,7 +34,7 @@ import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { livedZone, zoneFor } from "@/lib/mail/session-at";
 import { taughtIn } from "@/lib/student-memory/store";
 import { holdUnheld } from "@/lib/tutor-pay/hold";
-import { cutShort } from "@/lib/attendance/ended";
+import { endedEarly } from "@/lib/attendance/ended";
 import { outcomesOf } from "@/lib/attendance/read";
 import { begun, notTaught, shownStatus } from "@/lib/attendance/rules";
 import type { Homework } from "@/app/tutor/_portal/homework-with";
@@ -50,7 +50,7 @@ import {
   dueIn,
   skillsNamed,
   withDue,
-  withNextSteps,
+  asItStands,
   type Status,
   type StatusInput,
 } from "./status";
@@ -253,8 +253,7 @@ export async function buildStatusDraft(
     first,
     tutorName: caller.name,
     start: booking.start,
-    end: booking.end,
-    short: await cutShort(d, bookingId, booking),
+    end: (await endedEarly(d, bookingId, booking)) ?? booking.end,
     zone,
     zoneNamed: !family || zones.length > 1,
     covered,
@@ -276,11 +275,7 @@ export async function buildStatusDraft(
   const draft = draftStatus(input);
   // one the tutor has not edited follows the homework and the next session as they are now
   const again =
-    reuse && !sent
-      ? own
-        ? withDue(reuse.text, due)
-        : withNextSteps(reuse.text, input)
-      : undefined;
+    reuse && !sent ? (own ? withDue(reuse.text, due) : asItStands(reuse.text, input)) : undefined;
   const written = turn === "yes" ? await writeStatus(input, transcript) : null;
   // the tutor's words, or the AI's earlier ones: a plain draft never takes their place
   if (

@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 type Row = Record<string, unknown>;
 const db = vi.hoisted(() => ({ booking: {} as Row }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/attendance/ended", () => ({ cutShort: async () => false }));
+vi.mock("@/lib/attendance/ended", () => ({ endedEarly: async () => null }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -46,7 +46,7 @@ vi.mock("./status", () => ({
   skillsNamed: () => [],
   dueIn: () => null,
   withDue: (text: string) => text,
-  withNextSteps: (text: string) => text,
+  asItStands: (text: string) => text,
 }));
 vi.mock("./student", () => ({
   loadStudentView: async () => ({

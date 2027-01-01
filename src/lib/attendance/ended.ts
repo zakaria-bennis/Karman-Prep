@@ -65,17 +65,16 @@ export const endedByTutor = async (
 /** A session ended this long before its end was shorter than it was booked. */
 const CLEARLY = 5 * 60_000;
 
-/** Whether its tutor ended it clearly before its end, asked for the status to the parents. */
-export async function cutShort(
+/** When its tutor ended it, to the minute, if that was clearly before its end: for the status to the parents. */
+export async function endedEarly(
   db: SupabaseClient,
   id: string,
   { start, end }: { start: string; end: string }
-): Promise<boolean> {
+): Promise<string | null> {
   const ended = (await endsOf(db, [id])).get(id);
-  return (
-    ofNow({ scheduled_start: start, scheduled_end: end }, ended) &&
-    Date.parse(ended) < Date.parse(end) - CLEARLY
-  );
+  if (!ofNow({ scheduled_start: start, scheduled_end: end }, ended)) return null;
+  const at = Date.parse(ended);
+  return at < Date.parse(end) - CLEARLY ? new Date(at - (at % 60_000)).toISOString() : null;
 }
 
 /** Kept as ended now. False when it was not. */

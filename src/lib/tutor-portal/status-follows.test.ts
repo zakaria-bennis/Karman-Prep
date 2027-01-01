@@ -143,3 +143,18 @@ it("a session ended before its hour is over is not promised as the next one", as
 it("says which time zone its times are told in, and when its session was", async () => {
   expect(await open()).toMatchObject({ familyZone: "Europe/London", start: iso(-2) });
 });
+
+it("says how long it really was when the tutor ended it early, also in a draft written before", async () => {
+  const ends: Record<string, unknown>[] = [];
+  const db = h.client as ReturnType<typeof memorySupabase>["client"];
+  const from = db.from.bind(db);
+  const kept = memorySupabase({ session_ends: ends }).client;
+  db.from = ((t: string) => (t === "session_ends" ? kept.from(t) : from(t))) as never;
+  const lasted = async () => (await open())!.text.split("\n")[2];
+  expect(await lasted()).toBe("8:30–9:30 PM (1 hour)");
+  ends.push({ booking_id: "b1", ended_at: new Date(NOW - 1.5 * H + 40_000).toISOString() });
+  expect(await lasted()).toBe("8:30–9 PM (30 minutes)");
+  // opened again, and ended later
+  ends[0].ended_at = iso(-1.25);
+  expect(await lasted()).toBe("8:30–9:15 PM (45 minutes)");
+});
