@@ -7,7 +7,7 @@
 //   - One glass of sand takes a minute and a half. Then the clock turns over and starts again.
 // It only runs while it is on screen, and stands still, half run, when motion is reduced.
 import { useEffect, useRef } from "react";
-import { prefersStill } from "@/lib/painting/motion";
+import { useStill } from "@/lib/painting/useStill";
 import a from "./plan-art.module.css";
 
 const W = 100;
@@ -73,11 +73,11 @@ interface Grain {
 
 export function SandClock() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const still = useStill();
   useEffect(() => {
     const el = ref.current;
     const ctx = el?.getContext("2d");
     if (!el || !ctx) return;
-    const still = prefersStill();
     const glass = glassPath();
     const grains: Grain[] = [];
     let frame = 0;
@@ -259,6 +259,6 @@ export function SandClock() {
     }
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [still]);
   return <canvas ref={ref} className={a.sandClock} aria-hidden="true" />;
 }

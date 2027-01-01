@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Karman's feelings (founder, 2026-12-25): sixteen of them, one fox. Each starts and ends at the face he has everywhere,
-// his ears never come off his head, and a student who asked for less motion sees the feeling held still.
+// his ears never come off his head, and for a student who asked for less motion he rests, eyes open.
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -103,14 +103,27 @@ describe("on the screen", () => {
     expect(drawn(container, "head").getAttribute("transform")).not.toBe(RESTING.head.transform);
   });
 
-  it.each(["still", "pinched"] as const)("%s, he holds the feeling without moving", (why) => {
-    now[why] = true;
-    const { container } = render(<Karman feeling="amazed" size={100} />);
-    expect(frames).toHaveLength(0);
-    expect(drawn(container, "mouth").getAttribute("d")).toBe(
-      face(poseAt("amazed", ACTS.amazed.held)).mouth.d
-    );
-  });
+  it.each(["still", "pinched"] as const)(
+    "%s in the middle of a blink, or anywhere else, he rests at once with his eyes open",
+    (why) => {
+      const { container, rerender } = render(<Karman feeling="glad" size={100} />);
+      const look = () => container.querySelector("svg")!.innerHTML;
+      const rest = look();
+      const shut = ACTS.glad.blinks[0];
+      for (const moment of [0.4, shut + 0.06, shut + 0.11, ACTS.glad.held]) {
+        run(0.3 + moment); // he waits a quarter of a second first
+        expect(look(), `at ${moment}`).not.toBe(rest);
+        now[why] = true;
+        rerender(<Karman feeling="glad" size={100} />);
+        expect(look()).toBe(rest);
+        expect(frames).toHaveLength(0);
+        // and with motion back he does it from the start
+        now[why] = false;
+        rerender(<Karman feeling="glad" size={100} />);
+        expect(frames.length).toBeGreaterThan(0);
+      }
+    }
+  );
 
   it("what he wears moves with his head", () => {
     const { container } = render(

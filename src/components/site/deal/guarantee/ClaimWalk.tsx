@@ -3,9 +3,10 @@
 // How to claim it, step by step (founder, 2026-12-27: "almost in an infographic-style animation"; 2026-12-28: people
 // in place of the fox, one calm pace on every plan, quiet backgrounds). The Cohort, Private and Pro each have their
 // own steps, and each step its own picture of the student, a parent or the tutor doing it.
-//   On a computer one large picture stands beside the steps. It goes through them once when they come on screen, every
-// step as long as the others, and the pointer or a press on a step shows that one and plays it again. On a phone every
-// step has its own picture, played as it is read. With less motion the pictures are drawn finished.
+//   On a computer one large picture stands beside the steps. It starts by itself as soon as it is in view and goes
+// through the steps once, every step as long as the others; the pointer or a press on a step shows that one and plays it
+// again. On a phone every step has its own picture, played as it comes into view. Scrolled away from and back to, it
+// plays again. With less motion the pictures are drawn finished.
 // Styles: guarantee-walk.css.
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useStill } from "@/lib/painting/useStill";
@@ -27,8 +28,12 @@ export interface WalkWords {
   ends: Record<Plan, number>;
 }
 
-/** How long each step has its turn: its picture plays in under four seconds, and the rest is for reading. */
-const TURN_MS = 6500;
+/** How long each step has its turn: its picture plays in under three seconds, and the rest is for reading. */
+const TURN_MS = 3400;
+/** How much of a picture is on the screen when it starts. */
+const IN_VIEW = 0.4;
+/** Where every step has a picture of its own (guarantee-walk.css). */
+const STACKED = "(max-width: 900px)";
 
 export function ClaimWalk({ words: w }: { words: WalkWords }) {
   const { plan } = useChoice();
@@ -57,49 +62,57 @@ function Walk({ plan, steps, scene }: { plan: Plan; steps: Step[]; scene: SceneW
   const [plays, setPlays] = useState<number[]>(() => steps.map(() => 0));
   /** It goes on by itself until someone chooses a step. */
   const [alone, setAlone] = useState(true);
+  /** It is on the screen; away from it, no step has its turn. */
+  const [seen, setSeen] = useState(false);
   const now = useRef(-1);
 
-  const go = useCallback((to: number) => {
-    if (now.current === to) return;
+  const go = useCallback((to: number, again = false) => {
+    if (now.current === to && !again) return;
     now.current = to;
     setHere(to);
     setPlays((was) => was.map((n, i) => (i === to ? n + 1 : n)));
   }, []);
 
-  // the first step once the row is on screen; on a phone, whichever step crosses the middle
+  // a picture plays once it is in view, and again after it has been off the screen: on a computer the one picture goes
+  // from the first step, or stays with the step somebody chose; on a phone each plays its own
+  const chosen = useRef(false);
   useEffect(() => {
     const list = box.current;
     if (!list) return;
-    const stacked = window.matchMedia("(max-width: 900px)").matches;
-    const cards = [...list.children];
+    const stacked = window.matchMedia(STACKED).matches;
+    const pictures = [...list.querySelectorAll(".gw-pic")].slice(0, stacked ? undefined : 1);
+    const playing = new Set<number>();
     const watch = new IntersectionObserver(
-      (seen) => {
-        for (const e of seen)
-          if (e.isIntersecting) {
-            if (stacked) go(cards.indexOf(e.target));
-            else {
-              go(0);
-              watch.disconnect();
-            }
+      (entries) => {
+        for (const e of entries) {
+          const i = pictures.indexOf(e.target);
+          if (!e.isIntersecting) {
+            playing.delete(i);
+            if (!stacked) setSeen(false);
+          } else if (e.intersectionRatio >= IN_VIEW - 0.01 && !playing.has(i)) {
+            playing.add(i);
+            go(chosen.current ? now.current : i, true);
+            setSeen(true);
           }
+        }
       },
-      stacked ? { rootMargin: "-38% 0px -46%" } : { threshold: 0.35 }
+      { threshold: [0, IN_VIEW] }
     );
-    if (stacked) cards.forEach((c) => watch.observe(c));
-    else watch.observe(list);
+    pictures.forEach((p) => watch.observe(p));
     if (stacked) setAlone(false);
     return () => watch.disconnect();
   }, [go]);
 
   // once through, then it stays with the last step
   useEffect(() => {
-    if (!alone || still || here < 0 || here >= steps.length - 1) return;
+    if (!alone || !seen || still || here < 0 || here >= steps.length - 1) return;
     const t = window.setTimeout(() => go(here + 1), TURN_MS);
     return () => window.clearTimeout(t);
-  }, [alone, still, here, steps, go]);
+  }, [alone, seen, still, here, steps, go]);
 
   const call = (i: number) => {
     setAlone(false);
+    chosen.current = !window.matchMedia(STACKED).matches;
     go(i);
   };
   // the pointer must move and then rest on a step: crossing the list plays nothing, and neither does a still

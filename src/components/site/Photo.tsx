@@ -9,6 +9,7 @@
 // real Karman screen (scripts/site/device-photos.mjs; founder's choice, 8 November).
 import { useEffect, useRef, useState } from "react";
 import { section } from "@/lib/marketing/site-copy";
+import { useStill } from "@/lib/painting/useStill";
 
 export type PhotoKey =
   | "program"
@@ -34,6 +35,7 @@ export default function Photo({
 }) {
   const copy = section(90);
   const img = useRef<HTMLImageElement>(null);
+  const still = useStill();
   const vid = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<"" | "ready" | "missing">("");
   useEffect(() => {
@@ -43,14 +45,18 @@ export default function Photo({
   // the clip loads and plays only while it's near the screen (autoPlay would fetch it with the page)
   useEffect(() => {
     const v = vid.current;
-    if (!v || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!v || still) return;
     const io = new IntersectionObserver(
       ([e]) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause()),
       { rootMargin: "200px 0px" }
     );
     io.observe(v);
-    return () => io.disconnect();
-  }, []);
+    return () => {
+      io.disconnect();
+      // less motion: the still photo under it is all there is (photos.css)
+      v.pause();
+    };
+  }, [still]);
   const hero = /ph-hero/.test(className) && !/only-wide/.test(className);
   return (
     <figure
