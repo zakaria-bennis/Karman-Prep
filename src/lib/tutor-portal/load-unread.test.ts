@@ -293,6 +293,7 @@ describe("an outside tutor", () => {
     m.tables.tutor_homework = [
       {
         student_user_id: "kid-1",
+        assigned_by_user_id: "tutor-1",
         status: "assigned",
         due_on: at(-72).slice(0, 10),
         kind: "skill_practice",
