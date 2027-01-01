@@ -3,6 +3,7 @@
  * portals and the quiz (lib/places/<name>/scene.ts). The brief for making one is
  * prototypes/PLACES-BRIEF-2026-12-23.md.
  */
+import { PRETENDED } from "./card";
 import {
   ClampToEdgeWrapping,
   NoColorSpace,
@@ -77,7 +78,7 @@ export function imitation(renderer: WebGLRenderer): boolean {
   const gl = renderer.getContext();
   const names = gl.getExtension("WEBGL_debug_renderer_info");
   const name = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  return new RegExp(PRETENDED, "i").test(name);
 }
 
 const one = new Uint8Array(4);
