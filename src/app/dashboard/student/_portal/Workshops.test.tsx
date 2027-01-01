@@ -151,7 +151,11 @@ it("a press the moment it opens joins, and never gives up the spot", () => {
   fireEvent.click(screen.getByRole("button", { name: "You're in" }));
   expect(opened.mock.calls[0][0]).toBe("https://zoom.example/w");
   expect(spot).not.toHaveBeenCalled();
-  expect(screen.getByRole("link", { name: "Join" })).toBeInTheDocument();
+  const join = screen.getByRole("link", { name: "Join" });
+  // the second tap of a double tap opens no second tab, later a press does (fireEvent answers false when it was held)
+  expect(fireEvent.click(join)).toBe(false);
+  vi.setSystemTime(Date.parse("2999-01-01T22:30:09Z"));
+  expect(fireEvent.click(join)).toBe(true);
 });
 
 it.each([

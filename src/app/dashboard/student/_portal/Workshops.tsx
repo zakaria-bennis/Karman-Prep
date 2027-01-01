@@ -26,6 +26,7 @@ import {
   type Teacher,
 } from "@/lib/student/calendar";
 import { useStill } from "@/lib/painting/useStill";
+import { joinOnce, openMeeting } from "./openMeeting";
 import { useFreshPage } from "./useFreshPage";
 
 export type Workshop = {
@@ -124,7 +125,7 @@ export function useSpot(workshop: Workshop) {
     const link = linkAt(Date.now());
     if (link) {
       setNow(Date.now());
-      window.open(link, "_blank", "noopener,noreferrer");
+      openMeeting(link);
       return;
     }
     setIn(!inIt);
@@ -188,7 +189,13 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
         {inIt === null ? (
           <SpotUnread className={styles.join} />
         ) : join ? (
-          <a className={styles.join} href={join} target="_blank" rel="noopener noreferrer">
+          <a
+            className={styles.join}
+            href={join}
+            onClick={joinOnce}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Join
           </a>
         ) : (

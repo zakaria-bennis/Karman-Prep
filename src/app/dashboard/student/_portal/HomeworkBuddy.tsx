@@ -16,6 +16,7 @@ import { animalIn } from "@/components/portal/animals/AnimalArt";
 import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
 import { CLASS, beginsAt, doorShuts, endsAt, lessonDay, type HomeworkDay } from "./homeworkData";
+import { openMeeting } from "./openMeeting";
 import { useFreshPage } from "./useFreshPage";
 import { calm, cut, two, useClock } from "./homeworkMotion";
 import styles from "./homework.module.css";
@@ -300,7 +301,7 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
       // pressing it opens the class's Zoom room once the door is open; before then it says so plainly and opens
       // nothing. With no link yet it never says "Join now": a press looks for the link again
       onClick={() => {
-        if (live && link) window.open(link, "_blank", "noopener,noreferrer");
+        if (live && link) openMeeting(link);
         setGoing(!live ? "early" : link ? "open" : "none");
         if (live && !link) fresh();
         if (!calm())

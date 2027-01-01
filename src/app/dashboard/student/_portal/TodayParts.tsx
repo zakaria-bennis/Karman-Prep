@@ -2,6 +2,7 @@
 // What Today has that a class's Homework does not (founder, 2026-12-22): the next workshop, with its
 // Register button, when the exam is due, and the way back to a level check
 // left half way.
+import { joinOnce } from "./openMeeting";
 import kit from "@/components/portal-kit/kit.module.css";
 import lib from "./library.module.css";
 import styles from "./todayParts.module.css";
@@ -62,7 +63,13 @@ function Spot({ workshop }: { workshop: Workshop }) {
       {inIt === null ? (
         <SpotUnread className={kit.quiet} />
       ) : join ? (
-        <a className={kit.go} href={join} target="_blank" rel="noopener noreferrer">
+        <a
+          className={kit.go}
+          href={join}
+          onClick={joinOnce}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Join
         </a>
       ) : (

@@ -70,6 +70,23 @@ it("with no Zoom link it never says Join now: the reason stays, and a press look
   open.mockRestore();
 });
 
+it("a double tap opens Zoom once; a press later opens it again", () => {
+  clock.now = at;
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const time = vi.spyOn(Date, "now").mockReturnValue(at);
+  render(<ClassButton day={{ ...day(0), classJoin: "https://zoom.us/j/1" }} />);
+  const button = screen.getByRole("button");
+  fireEvent.click(button);
+  time.mockReturnValue(at + 300);
+  fireEvent.click(button);
+  expect(open).toHaveBeenCalledTimes(1);
+  time.mockReturnValue(at + 4000);
+  fireEvent.click(button);
+  expect(open).toHaveBeenCalledTimes(2);
+  time.mockRestore();
+  open.mockRestore();
+});
+
 it("a workshop they signed up for stands on its day; one they did not, does not", () => {
   const start = (hour: number) => new Date(2027, 0, 1, hour).toISOString();
   const days = realWeek(0, { work: [], classes: [] }, new Date(2027, 0, 1), [
