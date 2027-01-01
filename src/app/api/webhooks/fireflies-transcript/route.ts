@@ -36,6 +36,8 @@ import {
   parseZoomMeetingId,
 } from "@/lib/integrations/fireflies/client";
 import {
+  LONGEST_SESSION_MS,
+  mayBeEarlier,
   pickBookingByTime,
   TRANSCRIPT_TIME_WINDOW_MS,
 } from "@/lib/integrations/fireflies/match-booking";
@@ -249,6 +251,7 @@ async function processWebhook(webhookEventId: string, externalId: string, supaba
   const booking = await findMatchingBooking(supabase, {
     zoomMeetingId: zoomId,
     transcriptDateMs: transcript.date,
+    minutes: transcript.duration ?? 0,
     attended: (transcript.meeting_attendees ?? []).map((a) => a.email ?? ""),
   });
 
@@ -300,13 +303,22 @@ async function processWebhook(webhookEventId: string, externalId: string, supaba
 
   const { error: notSaved } = await supabase
     .from("bookings")
+    .update(baseUpdate)
+    .eq("id", booking.id);
+  if (notSaved) throw new Error(`transcript not saved: ${notSaved.message}`);
+  // a status that went out keeps its words: those are the ones the tutor approved, and a parent whose email
+  // failed is sent them again
+  const { data: waiting, error: notDrafted } = await supabase
+    .from("bookings")
     .update({
-      ...baseUpdate,
       status_draft: (draft ?? { error: draftError }) as unknown as Json,
       status_draft_created_at: new Date().toISOString(),
     })
-    .eq("id", booking.id);
-  if (notSaved) throw new Error(`transcript not saved: ${notSaved.message}`);
+    .eq("id", booking.id)
+    .or("recap_email_sent.is.null,recap_email_sent.eq.false")
+    .select("id");
+  if (notDrafted) throw new Error(`draft not saved: ${notDrafted.message}`);
+  if (!waiting?.length) return;
 
   // ── Notify the tutor ────────────────────────────────────
   await supabase.from("notifications").insert({
@@ -355,24 +367,33 @@ const BOOKING_SELECT = `
  *  The recording's own time decides, for a tutor may use one Zoom room for everyone. Within half an hour of it:
  *   1. a session in the room that was recorded: its own, or with none noted, its tutor's personal one;
  *   2. without one, a session that has no room noted, when its student is named among those who attended.
+ *  An earlier session in that room that was still going on when the recording began may be the one recorded, for
+ *  a recording can be stopped and started again: then it is not certain either.
  *  Canceled and missed sessions have no recording. Two that could both be it: `ambiguous_time_match`, kept on
  *  webhook_events for the admin to settle. */
 async function findMatchingBooking(
   supabase: Supabase,
-  args: { zoomMeetingId: string | null; transcriptDateMs: number | null; attended: string[] }
+  args: {
+    zoomMeetingId: string | null;
+    transcriptDateMs: number | null;
+    minutes: number;
+    attended: string[];
+  }
 ): Promise<BookingMatch | null> {
   const { zoomMeetingId: room, transcriptDateMs: at } = args;
   if (!at) return null;
-  const held = () =>
+  const near = at - TRANSCRIPT_TIME_WINDOW_MS;
+  const held = (since = near) =>
     supabase
       .from("bookings")
       .select(BOOKING_SELECT)
-      .gte("scheduled_start", new Date(at - TRANSCRIPT_TIME_WINDOW_MS).toISOString())
+      .gte("scheduled_start", new Date(since).toISOString())
       .lte("scheduled_start", new Date(at + TRANSCRIPT_TIME_WINDOW_MS).toISOString())
       .in("status", ["scheduled", "completed"])
       .order("scheduled_start", { ascending: true })
       .limit(50);
-  const noRoom = () => held().is("zoom_meeting_id", null).is("zoom_join_url", null);
+  const noRoom = (since?: number) =>
+    held(since).is("zoom_meeting_id", null).is("zoom_join_url", null);
   // a read that failed is tried again, and is never "no session"
   const read = async (query: ReturnType<typeof held>) => {
     const { data, error } = await query;
@@ -381,16 +402,29 @@ async function findMatchingBooking(
   };
 
   if (room) {
+    const since = at - LONGEST_SESSION_MS;
     const [byId, byLink, inTheirs] = await Promise.all([
-      read(held().eq("zoom_meeting_id", room)),
-      read(held().ilike("zoom_join_url", `%/${room}%`)),
+      read(held(since).eq("zoom_meeting_id", room)),
+      read(held(since).ilike("zoom_join_url", `%/${room}%`)),
       tutorsOf(supabase, room).then((tutors) =>
-        tutors.length ? read(noRoom().in("tutor_id", tutors)) : []
+        tutors.length ? read(noRoom(since).in("tutor_id", tutors)) : []
       ),
     ]);
     const linked = byLink.filter((b) => parseZoomMeetingId(b.zoom_join_url) === room);
-    const found = pickOne([...byId, ...linked, ...inTheirs], at);
-    if (found) return found;
+    const all = [...byId, ...linked, ...inTheirs];
+    const found = pickOne(
+      all.filter((b) => Date.parse(b.scheduled_start) >= near),
+      at
+    );
+    if (found) {
+      const earlier = all.find(
+        (b) =>
+          Date.parse(b.scheduled_start) < near &&
+          mayBeEarlier(endOf(b), Date.parse(found.scheduled_start), at, args.minutes)
+      );
+      if (earlier) throw notCertain([earlier.id, found.id]);
+      return found;
+    }
   }
 
   const emails = args.attended.map((e) => e.trim().toLowerCase()).filter(Boolean);
@@ -401,6 +435,14 @@ async function findMatchingBooking(
     at
   );
 }
+
+const notCertain = (ids: string[]) =>
+  new Error(
+    `ambiguous_time_match (${ids.length} bookings could be it, admin must resolve manually): ${ids.join(", ")}`
+  );
+
+const endOf = (b: BookingMatch) =>
+  Date.parse(b.scheduled_start) + (b.duration_minutes ?? 60) * 60_000;
 
 /** The tutors whose personal Zoom link (Account) is this room: a session with no meeting of its own is held there. */
 async function tutorsOf(supabase: Supabase, room: string): Promise<string[]> {
@@ -429,12 +471,7 @@ function pickOne(found: BookingMatch[], at: number): BookingMatch | null {
     })),
     at
   );
-  if (decision.kind === "ambiguous")
-    throw new Error(
-      `ambiguous_time_match (${decision.candidateIds.length} bookings within ±${
-        TRANSCRIPT_TIME_WINDOW_MS / 60_000
-      }min, admin must resolve manually): ${decision.candidateIds.join(", ")}`
-    );
+  if (decision.kind === "ambiguous") throw notCertain(decision.candidateIds);
   return decision.kind === "match" ? found.find((b) => b.id === decision.id)! : null;
 }
 
