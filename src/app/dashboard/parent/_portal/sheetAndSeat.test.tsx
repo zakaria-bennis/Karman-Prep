@@ -59,8 +59,8 @@ describe("the parent's message sheet", () => {
     opener.focus();
     rerender(page({ kind: "message" }));
     const words = screen.getByRole("textbox");
-    const cancel = screen.getByRole("button", { name: "Cancel" });
-    // with nothing written Send is off, so Cancel is the last
+    const cancel = screen.getByRole("button", { name: "Close" });
+    // with nothing written Send is off, so Close is the last
     cancel.focus();
     fireEvent.keyDown(window, { key: "Tab" });
     expect(document.activeElement).toBe(words);

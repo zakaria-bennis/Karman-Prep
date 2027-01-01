@@ -177,7 +177,7 @@ describe("own billing page", () => {
     expect(await screen.findByText("Done. Your plan ends on January 4, 2027.")).toBeTruthy();
     expect(m.cancel).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Keep my plan" }));
-    expect(await screen.findByText("Kept. Your plan renews on January 4, 2027.")).toBeTruthy();
+    expect(await screen.findByText("Kept. Your next payment is on January 4, 2027.")).toBeTruthy();
     expect(m.keep).toHaveBeenCalledTimes(1);
   });
 
@@ -289,7 +289,7 @@ describe("own billing page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
     await screen.findByText("Done. Your plan ends on January 4, 2027.");
     fireEvent.click(screen.getByRole("button", { name: "Keep my plan" }));
-    await screen.findByText("Kept. Your plan renews on January 4, 2027.");
+    await screen.findByText("Kept. Your next payment is on January 4, 2027.");
     expect(m.details).toHaveBeenCalledWith({ child });
     expect(m.cancel).toHaveBeenCalledWith({ reason: "test_done", child });
     expect(m.keep).toHaveBeenCalledWith({ child });

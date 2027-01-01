@@ -52,7 +52,7 @@ export function StillPaying({ home = false }: { home?: boolean }) {
               p.at
                 ? p.ends
                   ? `Ends ${day(p.at)}`
-                  : `Next payment ${p.amount ? `${p.amount} on ` : ""}${day(p.at)}`
+                  : `Next payment ${p.amount ? `${p.amount} on ` : ""}${day(p.at)}${p.until ? `. Ends ${day(p.until)}` : ""}`
                 : undefined
             }
           >

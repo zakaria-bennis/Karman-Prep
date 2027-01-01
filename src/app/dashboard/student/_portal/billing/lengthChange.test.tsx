@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // A new length beside another device: a plan canceled there is read again, and no old "Done" stays beside the refusal.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { BillingView } from "@/lib/portal/billing-model";
 import { WORDS, dayOf } from "./words";
@@ -32,7 +32,8 @@ it("starts at the plan's own length for a keyboard, and a refusal shows the plan
   const quarter = () => screen.getByRole("radio", { name: /every 3 months/ });
   reads(VIEW);
   m.change.mockResolvedValueOnce({ ok: true });
-  render(<OwnBilling real dark={false} fallback={null} />);
+  const changed = vi.fn();
+  render(<OwnBilling real dark={false} fallback={null} onPlanChanged={changed} />);
   await press(WORDS.lengthChange);
   expect(document.activeElement).toBe(screen.getByRole("radio", { checked: true }));
   fireEvent.click(quarter());
@@ -40,6 +41,8 @@ it("starts at the plan's own length for a keyboard, and a refusal shows the plan
   await press(WORDS.lengthSave);
   const done = WORDS.doneLength(dayOf(VIEW.renewsOn!));
   await screen.findByText(done);
+  // the rest of the page hears of it (the warning before disconnecting names the plan's end)
+  expect(changed).toHaveBeenCalledTimes(1);
 
   m.change.mockResolvedValueOnce({ ok: false, error: "made up" });
   await press(WORDS.lengthChange);
@@ -48,5 +51,13 @@ it("starts at the plan's own length for a keyboard, and a refusal shows the plan
   await press(WORDS.lengthSave);
   await screen.findByText(WORDS.lengthEnded);
   expect(screen.queryByText(done)).toBeNull();
+  expect(changed).toHaveBeenCalledTimes(2);
   expect(screen.getByText("Plan ends")).toBeTruthy();
+});
+
+it("names the sum of a last payment that a Cohort seat cuts short", async () => {
+  cleanup();
+  reads({ ...VIEW, nextCents: 3714, cohortEndsOn: "2027-02-15T12:00:00Z" });
+  render(<OwnBilling real dark={false} fallback={null} />);
+  await screen.findByText(`$37.14 on ${dayOf(VIEW.renewsOn!)}`);
 });

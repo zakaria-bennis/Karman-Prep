@@ -32,6 +32,8 @@
  * Development seeds carry placeholder ids ("sub_dev...", "cus_dev..."): those are changed in the
  * database only, never sent to Stripe, and refused in production.
  */
+import { nextCents } from "@/lib/billing/next-payment";
+import { PRO_TERMS } from "@/lib/marketing/offer";
 import { ENDS_WITH_COHORT } from "@/lib/checkout/renewing";
 import { seatEndsYear, syncProWithCohort } from "@/lib/checkout/pro-until-cohort";
 import { getPlan } from "@/lib/plans";
@@ -193,9 +195,13 @@ export async function actionBillingDetails(
     const next = sub ? nextTermOf(sub, row.billing_term) : null;
     const card = sub ? await cardOnFile(row, sub).catch(failed("card")) : null;
     const now = await standing(row, sub);
+    // three rounds of testers read "covers only the days left" and no sum
+    const cents = sub && now.cohort_ends_at && !endsAt(now) ? await nextCents(sub.id) : null;
+    const full = PRO_TERMS.find((t) => t.term === now.billing_term)?.price;
     return {
       ok: true,
       view: billingView(now, {
+        nextCents: cents && full && cents < full * 100 ? cents : null,
         card,
         receipts: receipts ?? [],
         trouble,

@@ -92,7 +92,7 @@ export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () =>
           )}
           <div className={styles.sheetRow}>
             <button type="button" className={kit.quiet} onClick={onClose}>
-              Cancel
+              Close
             </button>
             <button
               type="submit"

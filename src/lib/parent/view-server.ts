@@ -9,7 +9,7 @@ import "server-only";
 import { PARENT_CHOICE_IDS } from "@/lib/mail/parent-choices";
 import { isStopped, stoppedBy } from "@/lib/mail/stops";
 import { holdsCohortCached } from "@/lib/checkout/cohort-now";
-import { packageSaleEndsFor } from "@/lib/checkout/package-rules";
+import { endedLine, packageSaleEndsFor, replacesRenewing } from "@/lib/checkout/package-rules";
 import { hoursOffer } from "@/lib/checkout/sale-window";
 import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
@@ -20,7 +20,7 @@ import type { PlanId } from "@/lib/plans/catalog";
 import { hoursLedger } from "@/lib/bookings/rules";
 import { PRIVATE_PACKAGES, PRO_GUARANTEE } from "@/lib/marketing/offer";
 import { tutorOf } from "@/lib/chat/extras";
-import { billingSource } from "./billing";
+import { billingSource, paymentName } from "./billing";
 import { planHeldLine } from "./plan-held";
 import { hiddenFromParents } from "@/lib/school/offers";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
@@ -596,11 +596,6 @@ export function chatLines(rows: readonly unknown[], studentUserId: string, tutor
     .reverse();
 }
 
-const PLAN_LABEL: Record<string, string> = {
-  subscription: "Plan",
-  invoice: "Plan",
-};
-
 /** The plan's state and, for the parent who paid and nobody else, the payments with their receipts,
  *  read live from Stripe (src/lib/parent/billing.ts). */
 async function billingOf(
@@ -609,8 +604,8 @@ async function billingOf(
   planId: PlanId,
   viewer: ParentContext["viewer"]
 ): Promise<ChildView["billing"]> {
-  const { status, renewing, customerId, payer, paid, toCome, seatId, endsAt, classWords } =
-    await billingSource(db, child.clerkId, viewer);
+  const source = await billingSource(db, child.clerkId, viewer);
+  const { status, renewing, customerId, payer, paid, toCome, seatId, endsAt, classWords } = source;
   let payments: Payment[] = [];
   if (paid.length && process.env.STRIPE_SECRET_KEY) {
     const { stripe } = await import("@/lib/integrations/stripe/client");
@@ -626,8 +621,7 @@ async function billingOf(
             id: c.id,
             at: new Date(c.created * 1000).toISOString(),
             cents: c.amount,
-            label:
-              c.description || PLAN_LABEL[String(c.metadata?.kind ?? "")] || PLAN_NAMES[planId],
+            label: paymentName(c.description, customer === source.proCustomer ? "pro" : planId),
             receiptUrl: c.receipt_url ?? null,
             refunded: c.refunded,
             ...(renewing && customer === customerId ? { pro: true } : {}),
@@ -643,18 +637,23 @@ async function billingOf(
       packageReceipts(db, child.clerkId, viewer.clerkId).catch(() => []),
       new Promise<[]>((done) => setTimeout(() => done([]), 5000)),
     ]);
-    const seen = new Set(payments.map((p) => p.id));
-    payments = [...payments, ...extra.filter((p) => !seen.has(p.id))].sort((a, b) =>
+    // the package's own name wins over the customer's: one parent pays for both on one
+    const packs = new Set(extra.map((p) => p.id));
+    payments = [...payments.filter((p) => !packs.has(p.id)), ...extra].sort((a, b) =>
       b.at.localeCompare(a.at)
     );
   }
+  // the one who paid for Pro reads what became of it when the student bought what replaces it themself
+  const replaced = !!source.proCustomer && !renewing && replacesRenewing(planId);
   return {
     status,
     renewing,
+    ...(replaced ? { ended: endedLine(["Pro"], child.name.split(" ")[0], planId)! } : {}),
     canManage: payer,
     payments,
     endsAt,
     ...(classWords ? { classWords } : {}),
+    ...(source.paysSeat ? { paysSeat: true as const } : {}),
     ...(toCome ? { toCome } : {}),
     ...(seatId ? { seatId } : {}),
   };

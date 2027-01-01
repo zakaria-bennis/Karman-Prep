@@ -299,7 +299,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
             {/* a renewing plan's receipts are on its own billing page above; a plan paid once
               shows its receipts here, or a way to ask for one */}
             {!state.renewing && !state.receipts?.length && (
-              <Row name="Receipts" note="Emailed when you paid">
+              <Row name="Receipts" note="Emailed to the person who paid">
                 <a
                   className={kit.quiet}
                   href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent("A copy of my receipt")}`}

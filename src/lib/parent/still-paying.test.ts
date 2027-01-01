@@ -113,3 +113,28 @@ it("names the price of the new length when a change waits for the next payment",
   stripeSub.metadata = { term: "quarter" };
   expect(await nextPaymentOf("sub_1", 199)).toBe("$150");
 });
+
+it("names the day a waiting Cohort seat ends the plan beside the payment before it", async () => {
+  const plan = {
+    ...{ id: "s1", user_id: "kid", plan_id: "pro", status: "trialing", billing_term: "year" },
+    ...{ stripe_subscription_id: "sub_1", current_period_end: "2027-01-04T00:00:00Z" },
+    ...{ cancel_at: "2027-02-15T00:00:00Z", cancel_at_period_end: false },
+  };
+  const rows: Record<string, unknown[]> = {
+    subscriptions: [plan],
+    users: [{ clerk_id: "kid", first_name: "Layla" }],
+  };
+  const client = {
+    from: (table: string) => {
+      const q: Record<string, unknown> = {
+        then: (done: (r: unknown) => unknown) => done({ data: rows[table], error: null }),
+      };
+      for (const step of ["select", "in"]) q[step] = () => q;
+      return q;
+    },
+  };
+  const next = async () => "$45.91";
+  expect(await stillPaying(me, [], client as never, async () => ["cus_1"], next)).toMatchObject([
+    { at: "2027-01-04T00:00:00Z", ends: false, until: "2027-02-15T00:00:00Z", amount: "$45.91" },
+  ]);
+});

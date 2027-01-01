@@ -66,7 +66,7 @@ describe("a seat held with the deposit (founder, 2026-12-28)", () => {
   it("a student hears when it opens, and that their own plan stays on until then", async () => {
     const own = seat({ ...deposit, filled_by: "student", details: { buyer: "user_kid" } });
     expect(await seatEndsLine(own)).toBe(
-      `${OPENS} Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded.`
+      `${OPENS} Your Pro plan stays on until the Cohort opens and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded.`
     );
     s.none = true;
     expect(await seatEndsLine(own)).toBe(OPENS);
@@ -75,7 +75,7 @@ describe("a seat held with the deposit (founder, 2026-12-28)", () => {
   it("a parent hears the same day, and the conditional line when no plan can be named", async () => {
     s.children = [];
     expect(await seatEndsLine(seat(deposit))).toBe(
-      `${OPENS} If Ava already has a Pro plan, it stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded. All this counts once Ava opens the seat's link. Until then the plan goes on and is billed as usual.`
+      `${OPENS} If Ava already has a Pro plan, it stays on until the Cohort opens and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded. All this counts once Ava opens the seat's link. Until then the plan goes on and is billed as usual.`
     );
   });
 });
@@ -85,7 +85,7 @@ describe("a seat paid in full, more than a month before class (founder, 2026-12-
     const full = { payment_option: "full", program_id: "undecided" };
     const own = seat({ ...full, filled_by: "student", details: { buyer: "user_kid" } });
     expect(await seatEndsLine(own)).toBe(
-      "Everything in Pro opens one month before the first class. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded."
+      "Everything in Pro opens one month before the first class. Your Pro plan stays on until the Cohort opens and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded."
     );
   });
 });

@@ -74,8 +74,9 @@ export const WORDS = {
   cancel: "Cancel",
 
   sadTitle: "We're sad to see you go",
-  sadLine: (day: string, name?: string) =>
-    `If you cancel, ${name ? `${name}'s` : "your"} plan stays on until ${day}, and you won't be charged for it again.`,
+  /** `free`: in the free days nothing was charged yet. */
+  sadLine: (day: string, name?: string, free = false) =>
+    `If you cancel, ${name ? `${name}'s` : "your"} plan stays on until ${day}, and you won't be charged for it${free ? "" : " again"}.`,
   /** A plan whose last payment failed: it is off until that is paid, and the payment is still owed. */
   sadLineOwing: (day: string, cents: number) =>
     `Your plan is paused, because your last payment of ${money(cents)} didn't go through. It is still owed for the time until ${day}. You won't be charged for any time after that.`,
@@ -105,7 +106,7 @@ export const WORDS = {
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
   doneEnded: "Done. Your plan has ended.",
   doneKeep: (day: string, once = false) =>
-    `Kept. ${once ? "Your one payment is" : "Your plan renews"} on ${day}.`,
+    `Kept. ${once ? "Your one payment is" : "Your next payment is"} on ${day}.`,
 
   saveCard: "Save card",
   saveAndPay: (amount: string) => `Save and pay ${amount} now`,

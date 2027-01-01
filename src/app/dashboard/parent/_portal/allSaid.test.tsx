@@ -58,6 +58,36 @@ it.each([true, false])("names the address for a bill (the family pays: %s)", (ca
   expect(screen.getByRole("link", { name: CONTACT.billing })).toBeTruthy();
 });
 
+it("with nobody connected, still shows a paid seat and the address for a bill", () => {
+  const seat = {
+    ...{ name: "Max", path: null, asked: false, billingId: null, toCome: null, deposit: false },
+    classWords: "For the May 1 SAT.",
+  };
+  const portal = {
+    ...{ data: { ...base, children: [], child: null, seats: [seat] }, child: null },
+    ...{ rail: true, still: true, dark: true, setDark: () => {}, go: () => {}, ask: () => {} },
+    ...{ say: () => {}, refresh: () => {} },
+  } as unknown as ParentPortal;
+  render(
+    <Ctx.Provider value={portal}>
+      <Account />
+    </Ctx.Provider>
+  );
+  expect(screen.getByText("Max's seat")).toBeTruthy();
+  expect(screen.getByRole("link", { name: CONTACT.billing })).toBeTruthy();
+});
+
+it("tells the one who paid for Pro what became of it, and how to cancel a seat paid in full", () => {
+  const ended = "Ava's Pro plan has ended, so it isn't billed again.";
+  const billing = { ...base.child!.billing, canManage: true, renewing: false };
+  show(<Account />, {
+    billing: { ...billing, ended, paysSeat: true },
+    cohortOpens: { at: "2027-02-01T12:00:00Z", full: true },
+  });
+  expect(screen.getByText(ended)).toBeTruthy();
+  expect(screen.getByText(/To cancel the seat, email/)).toBeTruthy();
+});
+
 it("says every rule of the Pro guarantee, and opens the guarantee's own terms", () => {
   const pro = { phase: "no-start", start: null, target: null, items: [], claim: null };
   show(<Guarantee />, { guarantee: null, promise: null, pro } as unknown as Partial<ChildView>);

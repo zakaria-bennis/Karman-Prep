@@ -14,6 +14,7 @@ import {
   staysUntilLine,
 } from "@/lib/plans/opening-words";
 import { seatToClaim } from "./cohort-now";
+import { billedByAnother } from "./billed-plans";
 import { billedPlanNames } from "./package-rules";
 
 /** Before a seat is paid, in full or with the deposit. `student`: whose plan it is, when known; `name`: their first name when a
@@ -44,7 +45,11 @@ export async function seatOpensLine(input: {
   const until = opening.at ? new Date(opening.at) : undefined;
   const names = input.student ? await billedPlanNames(input.student, until).catch(() => []) : [];
   const plan = names.length
-    ? staysUntilLine(names, input.name ?? null)
+    ? staysUntilLine(
+        names,
+        input.name ?? null,
+        !input.name && (await billedByAnother(input.student!).catch(() => false))
+      )
     : input.unsure
       ? ifStaysUntilLine(input.name ?? null)
       : null;

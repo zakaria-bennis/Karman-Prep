@@ -154,7 +154,7 @@ describe("said before paying", () => {
     expect(
       await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now })
     ).toBe(
-      `${day} Pay in full and it opens one month before. The deposit is refunded in full if you cancel before the first class. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded.`
+      `${day} Pay in full and it opens one month before. The deposit is refunded in full if you cancel before the first class. Your Pro plan stays on until the Cohort opens and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded.`
     );
     m.subs = [];
     expect(
@@ -175,7 +175,7 @@ describe("said before paying", () => {
       now,
     });
     expect(line).toBe(
-      "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before. The deposit is refunded in full if you cancel before the first class. If Ava already has a Pro plan, it stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded. All this counts once Ava opens the seat's link. Until then the plan goes on and is billed as usual."
+      "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before. The deposit is refunded in full if you cancel before the first class. If Ava already has a Pro plan, it stays on until the Cohort opens and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded. All this counts once Ava opens the seat's link. Until then the plan goes on and is billed as usual."
     );
   });
 
@@ -190,7 +190,7 @@ describe("said before paying", () => {
     expect(
       await seatOpensLine({ full: true, startDay: MAY.startDate, student: STUDENT, now })
     ).toBe(
-      "Everything in Pro opens on February 1, one month before the first class. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded."
+      "Everything in Pro opens on February 1, one month before the first class. Your Pro plan stays on until the Cohort opens and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded."
     );
   });
 
@@ -218,7 +218,7 @@ describe("said before paying", () => {
     m.subs = [{ ...pro(), billing_term: "year" }];
     const line = await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT });
     expect(line).toContain(
-      "Your 12-month Pro plan stays on until then and ends that day. Time already paid for after that day isn't refunded."
+      "Your 12-month Pro plan stays on until the Cohort opens and ends that day. Time already paid for after that day isn't refunded."
     );
     expect(line).not.toContain("billed as usual");
     // in its free days the one payment is still ahead: said before the seat is paid (2027-01-01)
@@ -226,6 +226,13 @@ describe("said before paying", () => {
     expect(
       await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT })
     ).toContain("Its one payment is taken when the free trial ends, for the days left");
+    // the parent pays for it: the student cannot cancel it, and is sent to them
+    Object.assign(m.subs[0], { stripe_customer_id: "cus_parent" });
+    m.payer = "user_parent";
+    const theirs = await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT });
+    expect(theirs).toContain("The unpaid 12-month Pro plan your parent pays for stays on");
+    expect(theirs).toContain("To pay nothing for it, ask them to cancel it before");
+    m.payer = STUDENT;
     // one canceled already ends before the seat opens: nothing is said of it
     Object.assign(m.subs[0], { cancel_at_period_end: true, current_period_end: PAID_AT });
     expect(

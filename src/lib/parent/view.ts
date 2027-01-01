@@ -144,6 +144,10 @@ export interface ChildView {
     toCome?: string;
     /** "For the May 1 SAT. Classes start the week of March 1." A paid seat not in a class yet. */
     classWords?: string;
+    /** What became of the Pro plan this parent paid for, once a package or a seat took its place. */
+    ended?: string;
+    /** This parent paid for the Cohort seat. */
+    paysSeat?: true;
     /** The seat those payments are for, whose card is its own. */
     seatId?: string;
     /** The last day of a plan that was canceled or never renews. */

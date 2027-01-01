@@ -125,6 +125,9 @@ export interface BillingView {
   nextTerm?: BillingTerm;
   /** The next payment, while the plan renews. */
   renewsOn: string | null;
+  /** What that payment will be, in cents, when it is less than the price: a Cohort seat ends the plan before the time it
+   *  would pay for is over. */
+  nextCents?: number;
   /** The last day of paid time, once the plan is set to end. */
   endsOn: string | null;
   /** The day a waiting Cohort seat opens and ends this plan. It may still renew before then; its payer
@@ -194,6 +197,7 @@ export function billingView(
     payer?: boolean;
     nextTerm?: BillingTerm | null;
     stays?: BillingView["stays"];
+    nextCents?: number | null;
   }
 ): BillingView {
   const ends = endsAt(row);
@@ -205,6 +209,7 @@ export function billingView(
     status: row.status,
     ...(stripeSide.nextTerm && !ends ? { nextTerm: stripeSide.nextTerm } : {}),
     renewsOn: ends ? null : row.current_period_end,
+    ...(stripeSide.nextCents && !ends ? { nextCents: stripeSide.nextCents } : {}),
     endsOn: ends,
     ...(row.cohort_ends_at ? { cohortEndsOn: row.cohort_ends_at } : {}),
     ...(stripeSide.stays ? { stays: stripeSide.stays } : {}),

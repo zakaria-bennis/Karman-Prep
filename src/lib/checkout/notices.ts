@@ -43,7 +43,7 @@ export const CHECKOUT_NOTICES = {
   /** Pro asked for by a student whose plan has all of it: the Cohort, a Private package or a gift. */
   "has-pro": "Your plan already includes everything in Pro, so you don't need to buy it.",
   /** Pro bought again by a student who pays for it, on or paused: nothing was charged. */
-  "own-pro": `You already have a ${PRO_PLAN.name} plan, so nothing was bought. You can change it here. If you canceled it, press "Keep my plan" first.`,
+  "own-pro": `You already have a ${PRO_PLAN.name} plan, so nothing was bought. It is on this page. If you canceled it, press "Keep my plan" first.`,
   /** The same, when a parent pays for it: only they can change it. */
   "parent-pays": `Your parent pays for your ${PRO_PLAN.name}, so nothing was bought. Ask them to change it.`,
   /** The page to pay for a student's hours, left open while the parent disconnected from them. */

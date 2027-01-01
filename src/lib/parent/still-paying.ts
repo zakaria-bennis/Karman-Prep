@@ -18,6 +18,8 @@ export interface StillPaying {
   /** The next payment, or the last day when the plan already ends. */
   at: string | null;
   ends: boolean;
+  /** The day a waiting Cohort seat ends a plan that still has a payment before it. */
+  until: string | null;
   /** What the next payment will be; null when none comes. */
   amount: string | null;
 }
@@ -109,6 +111,7 @@ export async function stillPaying(
         planId: r.plan_id,
         at: ends ? last : r.current_period_end,
         ends,
+        until: ends ? null : last,
         amount:
           ends || !price || !r.stripe_subscription_id
             ? null

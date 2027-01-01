@@ -9,6 +9,8 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planIds: ["free"], ...m.plan }) }));
 vi.mock("./cohort-now", () => ({ seatToClaim: async () => m.seat }));
+vi.mock("server-only", () => ({}));
+vi.mock("./billed-plans", () => ({ billedByAnother: async () => false }));
 vi.mock("./package-rules", () => ({ billedPlanNames: async () => [] }));
 import { proBesideSeatLine } from "./deposit-line";
 

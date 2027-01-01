@@ -71,6 +71,7 @@ export function OwnBilling({
   dark,
   fallback,
   extra,
+  onPlanChanged,
 }: {
   /** The connected student whose plan it is, in the parent portal; unset on the student's own. */
   child?: string;
@@ -82,6 +83,8 @@ export function OwnBilling({
   fallback: ReactNode;
   /** The way on that belongs to the sentence above the page (a class not running): on the Plan card, as on `fallback`. */
   extra?: ReactNode;
+  /** The plan was canceled, kept or changed here: what the rest of the page says about it is read again. */
+  onPlanChanged?: () => void;
 }) {
   const still = useStill();
   const [view, setView] = useState<BillingView | null>(real ? null : STAND_IN);
@@ -125,6 +128,15 @@ export function OwnBilling({
       live = false;
     };
   }, [real, child]);
+
+  // "it ends on January 4" stood in the warning before disconnecting, after the plan had been kept (2027-01-01)
+  const told = useRef<string | null>(null);
+  const now = view && [view.status, view.endsOn, view.renewsOn, view.nextTerm].join(" ");
+  useEffect(() => {
+    if (!now) return;
+    if (told.current && told.current !== now) onPlanChanged?.();
+    told.current = now;
+  }, [now, onPlanChanged]);
 
   if (!view)
     return (
@@ -300,7 +312,14 @@ export function OwnBilling({
     ) : view.paidThrough ? (
       <Row name={WORDS.paidThrough} value={dayOf(view.paidThrough)} />
     ) : (
-      <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
+      <Row
+        name={WORDS.next}
+        value={
+          view.renewsOn
+            ? `${view.nextCents ? `${money(view.nextCents)} on ` : ""}${dayOf(view.renewsOn)}`
+            : undefined
+        }
+      />
     );
   // set to end by the family, so it can be kept
   const ending = view.paidThrough || unpaidYear || view.cohortEndsOn ? null : view.endsOn;
@@ -351,7 +370,7 @@ export function OwnBilling({
                   ? WORDS.sadLineUnpaid
                   : view.dueCents
                     ? WORDS.sadLineOwing(day, view.dueCents)
-                    : WORDS.sadLine(day, name)}
+                    : WORDS.sadLine(day, name, view.status === "trialing")}
               </p>
               {view.stays ? (
                 <p>{WORDS.stays(!!child, view.stays)}</p>

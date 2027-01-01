@@ -125,8 +125,15 @@ function WhoFor() {
 const money = (cents: number) =>
   `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
+// whoever pays needs it as much as a family that pays nothing yet
+const help = (
+  <p className={styles.small}>
+    Billing: <a href={`mailto:${CONTACT.billing}`}>{CONTACT.billing}</a>
+  </p>
+);
+
 function Plan() {
-  const { child, say, data, dark } = useParent();
+  const { child, say, data, dark, refresh } = useParent();
   const search = useSearchParams();
   // the length picked on Pricing goes along to the page that takes the payment
   const picked = billingTermSchema.safeParse(search.get("term")).data;
@@ -162,12 +169,6 @@ function Plan() {
         ))}
       </ul>
     );
-  // whoever pays needs it as much as a family that pays nothing yet
-  const help = (
-    <p className={styles.small}>
-      Billing: <a href={`mailto:${CONTACT.billing}`}>{CONTACT.billing}</a>
-    </p>
-  );
   const billing = child.failed.includes("billing") ? (
     <Say tone="problem">{UNREAD_WORDS}</Say>
   ) : (
@@ -236,6 +237,7 @@ function Plan() {
             b.classWords,
             `${childWaitsLine(child.cohortOpens)}.`,
             "Its Guarantee page opens here then too.",
+            b.paysSeat && !b.toCome && cancelSeat(false),
           ]
             .filter(Boolean)
             .join(" ")}
@@ -284,6 +286,7 @@ function Plan() {
         {child.planHeld && <p className={styles.small}>{child.planHeld}</p>}
         {pausedLine}
         {extras}
+        {b.ended && <p className={styles.small}>{b.ended}</p>}
         {billing}
         {b.renewing && !b.canManage && (
           <p className={styles.small}>
@@ -302,6 +305,7 @@ function Plan() {
         name={child.firstName}
         real
         dark={dark}
+        onPlanChanged={refresh}
         fallback={
           <Group title="Plan">
             {planRow}
@@ -386,6 +390,8 @@ function Student({ id, name }: { id: string; name: string }) {
             {pays
               ? `You pay for their ${PRO_PLAN.name}, and it ${child.billing.endsAt ? `ends on ${longDay(child.billing.endsAt)}` : "goes on until you cancel it"}. You find it here, under "Plans you pay for".`
               : "A plan you pay for goes on until you cancel it."}{" "}
+            {child?.id === id && child.billing.toCome ? "The Cohort payments go on too. " : ""}
+            {child?.id === id && child.hours ? "Private hours stay theirs to use. " : ""}
             Receipts here come back when you connect again. Each was emailed to you too.
           </Say>
           <button type="button" className={kit.quiet} onClick={keep}>
@@ -490,10 +496,10 @@ function Parents() {
           {child.parents.map((p) => (
             <Row key={p.id} name={p.me ? `${p.name} (you)` : p.name} />
           ))}
-          {room && (
+          {/* on Free the student has no parent portal to invite anyone to */}
+          {room && child.planId !== "free" && (
             <Row name="Another parent" note={`${child.firstName} invites them in Account`}>
-              {/* on Free the student has no parent portal to invite anyone to */}
-              {child.planId !== "free" && <AskStudent name={child.firstName} />}
+              <AskStudent name={child.firstName} />
             </Row>
           )}
         </>
@@ -666,9 +672,11 @@ export function Account() {
     <div className={`${lib.library} ${settings.settings} ${styles.account}`}>
       <div className={styles.accountCol}>
         <Said />
-        {/* a paid seat whose student is not connected: with no student at all, Home shows it */}
+        {/* a paid seat whose student is not connected: on Home too, while there is no student at all */}
         <WhoFor />
-        {child && data.seats.map((s, i) => <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />)}
+        {data.seats.map((s, i) => (
+          <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />
+        ))}
         {data.failed.includes("seats") && (
           <Group title="Seats">
             <Say tone="problem">{UNREAD_WORDS}</Say>
@@ -676,6 +684,7 @@ export function Account() {
         )}
         {child && <Plan />}
         <StillPaying />
+        {!child && <Group title="Plan">{help}</Group>}
         <Updates />
       </div>
       <div className={styles.accountCol}>

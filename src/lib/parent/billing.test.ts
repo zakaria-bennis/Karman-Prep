@@ -12,7 +12,7 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
 }));
 
 import type { UntypedAdmin } from "@/lib/school/db";
-import { billingSource } from "./billing";
+import { billingSource, paymentName } from "./billing";
 
 type Rows = Record<string, unknown>[];
 /** `failing` could not be read. A database that answers each table with the rows given, whatever is asked of it. */
@@ -58,6 +58,8 @@ describe("billingSource", () => {
       seatId: null,
       endsAt: null,
       classWords: null,
+      paysSeat: false,
+      proCustomer: "cus_live",
     });
   });
 
@@ -80,6 +82,8 @@ describe("billingSource", () => {
       seatId: null,
       endsAt: null,
       classWords: null,
+      paysSeat: false,
+      proCustomer: "cus_1",
     });
     expect(payerOf).toHaveBeenCalledWith("cus_1", PAT);
   });
@@ -100,6 +104,8 @@ describe("billingSource", () => {
       seatId: null,
       endsAt: null,
       classWords: null,
+      paysSeat: true,
+      proCustomer: null,
     });
     expect(payerOf).not.toHaveBeenCalled();
   });
@@ -241,6 +247,8 @@ describe("billingSource", () => {
       seatId: null,
       endsAt: null,
       classWords: null,
+      paysSeat: false,
+      proCustomer: null,
     });
   });
 
@@ -254,4 +262,20 @@ describe("billingSource", () => {
     const got = await billingSource(client, "kid", PAT, vi.fn());
     expect(got.placeholder && got.payer).toBe(true);
   });
+});
+
+it("a payment for Pro is called Pro, also once hours or a seat took its place", async () => {
+  expect(paymentName(null, "pro")).toBe("Pro");
+  expect(paymentName("Subscription creation", "pro")).toBe("Pro");
+  expect(paymentName("Karman Cohort, deposit", "cohort")).toBe("Karman Cohort, deposit");
+  const { client } = db({
+    subscriptions: [{ status: "canceled", stripe_customer_id: "cus_1" }],
+    seat_reservations: [
+      { status: "paid", stripe_customer_id: "cus_seat", details: { buyer: "pat" } },
+    ],
+  });
+  // the seat comes first now, and the ended plan's customer is still known for what it is, to its payer only
+  const mine = await billingSource(client, "kid", PAT, async () => true);
+  expect(mine).toMatchObject({ customerId: "cus_seat", proCustomer: "cus_1", renewing: false });
+  expect((await billingSource(client, "kid", SAM, async () => false)).proCustomer).toBeNull();
 });

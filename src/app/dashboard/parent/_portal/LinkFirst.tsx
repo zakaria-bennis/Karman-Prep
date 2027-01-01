@@ -127,7 +127,8 @@ export function SeatLink({ seat }: { seat: Seat }) {
   const who = name ?? "your student";
   const { data, child } = useParent();
   // known for the child on the page only
-  const hasPro = !!child?.billing.renewing && sameStudent(child.firstName, name);
+  const here = !!child && sameStudent(child.firstName, name);
+  const goesOn = here ? child.billing.renewing : true;
   // the seat is not on an account yet, even where a student of that name is connected
   const connected = data.children.some((c) => sameStudent(c.firstName, name));
   const paid = [
@@ -155,7 +156,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
       <p className={styles.lead}>{paid}</p>
       <p className={styles.lead}>
         {connected
-          ? `Send ${who} their link. They open it to put the seat on their account.${hasPro ? ` Until they do, their ${PRO_PLAN.name} goes on and is billed as usual.` : ""}`
+          ? `Send ${who} their link. They open it to put the seat on their account.${goesOn ? ` Until they do, ${here ? `their ${PRO_PLAN.name}` : `a ${PRO_PLAN.name} plan they have`} goes on and is billed as usual.` : ""}`
           : `Send ${who} their link. Once they have an account and connect you, this page fills in.`}
       </p>
       <button

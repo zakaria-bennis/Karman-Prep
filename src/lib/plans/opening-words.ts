@@ -37,8 +37,8 @@ const kept = "Time already paid for after that day isn't refunded.";
 
 /** The same plan while its one payment is still ahead: named, or a family reads "already paid" and $399 is taken. */
 export const YEAR_UNPAID = `unpaid ${YEAR_PRO}`;
-const yearBilled =
-  "Its one payment is taken when the free trial ends, for the days left until then only. To pay nothing for it, cancel it before the trial ends.";
+const yearBilled = (parents: boolean) =>
+  `Its one payment is taken when the free trial ends, for the days left until the Cohort opens only. To pay nothing for it, ${parents ? "ask them to cancel it" : "cancel it"} before the trial ends.`;
 
 /** A seat a parent paid for is on the student's account, and ends their plan, only once its link is opened (2027-01-01: said
  *  after paying only). */
@@ -46,12 +46,17 @@ const linkFirst = (student: string) =>
   ` All this counts once ${student} opens the seat's link. Until then the plan goes on and is billed as usual.`;
 
 /** A Pro plan that goes on until the seat opens, said before the seat is paid. */
-export const staysUntilLine = (names: readonly string[], student: string | null) =>
-  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. ${names.every((n) => n === YEAR_UNPAID) ? `${yearBilled} ` : names.every((n) => n === YEAR_PRO) ? "" : `${billed(names.length > 1)} `}${kept}${student ? linkFirst(student) : ""}`;
+export const staysUntilLine = (
+  names: readonly string[],
+  student: string | null,
+  /** Said to a student whose parent pays for the plan: only they can cancel it. */
+  parents = false
+) =>
+  `${student ? `${student}'s` : parents ? "The" : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans" : "plan"}${parents ? " your parent pays for" : ""} ${names.length > 1 ? "stay on until the Cohort opens and end" : "stays on until the Cohort opens and ends"} that day. ${names.every((n) => n === YEAR_UNPAID) ? `${yearBilled(parents)} ` : names.every((n) => n === YEAR_PRO) ? "" : `${billed(names.length > 1)} `}${kept}${student ? linkFirst(student) : ""}`;
 
 /** The same for a parent, when the student's plans cannot be named. */
 export const ifStaysUntilLine = (firstName: string | null) =>
-  `If ${firstName?.trim() || "your student"} already has a Pro plan, it stays on until then and ends that day. ${billed()} ${kept}${linkFirst(firstName?.trim() || "your student")}`;
+  `If ${firstName?.trim() || "your student"} already has a Pro plan, it stays on until the Cohort opens and ends that day. ${billed()} ${kept}${linkFirst(firstName?.trim() || "your student")}`;
 
 /** Before paying for Pro while a Cohort seat waits to open: what becomes of the plan that day. */
 export const proUntilCohortLine = (seat: SeatWaits, student: string | null, year: boolean) => {

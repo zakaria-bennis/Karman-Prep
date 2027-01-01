@@ -20,8 +20,18 @@ import {
   pickStripeCustomer,
   pickSubscription,
 } from "@/lib/billing/subscription-pick";
+import type { PlanId } from "@/lib/plans/catalog";
+import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { stillToCome } from "@/lib/reserve/later-words";
 import { classWords, paidBy } from "./seats";
+
+/** Stripe's own words on a payment of a renewing plan ("Subscription creation"): nobody's name for what was bought. */
+const STRIPES_WORDS = /^(subscription (creation|update|cycle)|payment for invoice)/i;
+
+/** What a payment is called on the parent's Account. `bought`: the plan it was for when Stripe has no words of ours. Never
+ *  the plan the student has now: $199 for Pro read "Private 10" once the student bought hours (2027-01-01). */
+export const paymentName = (description: string | null, bought: PlanId) =>
+  description && !STRIPES_WORDS.test(description) ? description : PLAN_NAMES[bought];
 
 export interface BillingSource {
   /** The renewing plan's state ("active", "past_due", ...); null when there is none, or when the plan is a
@@ -39,10 +49,15 @@ export interface BillingSource {
   paid: string[];
   /** The Cohort payments still to come after the deposit, for the parent who paid it. */
   toCome: string | null;
+  /** The viewer paid for a seat that stands. */
+  paysSeat: boolean;
   /** Which class a paid seat is for, and when it starts. */
   classWords: string | null;
   /** The seat those payments are for: its card is not the Pro plan's, and is changed by itself. */
   seatId: string | null;
+  /** The viewer's Stripe customer for the Pro plan, running or ended: a payment there without words of its own is Pro's,
+   *  whatever plan the student has now. */
+  proCustomer: string | null;
   /** The last day of a renewing plan that was canceled or never renews; null while it goes on. */
   endsAt: string | null;
 }
@@ -119,12 +134,14 @@ export async function billingSource(
   const inClass = held.find((s) => s.status === "paid");
   const more = {
     toCome,
+    paysSeat: held.some((s) => s.status !== "cancelled" && paidBy(s, viewer.clerkId)),
     seatId: owed?.id ?? null,
     endsAt,
     classWords: inClass ? classWords(inClass.program_id ?? null) : null,
   };
 
-  const paidPlan = paysPlan && planCustomer && !placeholder ? [planCustomer] : [];
+  const proCustomer = paysPlan && !placeholder ? planCustomer : null;
+  const paidPlan = proCustomer ? [proCustomer] : [];
   const paidSeats = held.filter((s) => paidBy(s, viewer.clerkId)).map((s) => s.stripe_customer_id!);
   if (seatFirst)
     return {
@@ -134,6 +151,7 @@ export async function billingSource(
       placeholder: false,
       payer: paidBy(seat, viewer.clerkId),
       paid: [...new Set([...paidSeats, ...paidPlan])],
+      proCustomer,
       ...more,
     };
   return {
@@ -143,6 +161,7 @@ export async function billingSource(
     placeholder,
     payer: paysPlan,
     paid: [...new Set([...paidPlan, ...paidSeats])],
+    proCustomer,
     ...more,
   };
 }

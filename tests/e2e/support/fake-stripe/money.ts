@@ -273,8 +273,21 @@ export function endPlan(sub: Obj, reason = "cancellation_requested") {
 }
 
 /** What the plan's next payment will be. */
-export const nextDue = (sub: Obj): number =>
-  Math.round(itemOf(sub).price.unit_amount * (1 - (sub.off_first ?? 0) / 100));
+export const nextDue = (sub: Obj, from: number = itemOf(sub).current_period_end): number => {
+  const { price } = itemOf(sub);
+  const whole = price.unit_amount * (1 - (sub.off_first ?? 0) / 100);
+  // an end inside the next period shortens it, and its payment (docs.stripe.com/billing/subscriptions/cancel)
+  const to = periodAfter(from, price);
+  const left =
+    sub.cancel_at && sub.cancel_at > from ? Math.min(1, (sub.cancel_at - from) / (to - from)) : 1;
+  return Math.round(whole * left);
+};
+
+/** The period that starts now, cut short by an end that falls inside it. */
+const startsNow = (sub: Obj) => {
+  const to = periodAfter(now(), itemOf(sub).price);
+  holdsNew(sub, now(), sub.cancel_at && sub.cancel_at > now() ? Math.min(to, sub.cancel_at) : to);
+};
 
 /** The end of the time paid for arrives: the plan ends, or its next payment is taken. */
 export function renew(sub: Obj, o: { refuse?: boolean; last?: boolean } = {}) {
@@ -290,11 +303,11 @@ export function renew(sub: Obj, o: { refuse?: boolean; last?: boolean } = {}) {
     itemOf(sub).price = shown(get(next.items[0].price)!);
     Object.assign(sub.metadata, next.metadata ?? {});
   }
-  holdsNew(sub, now(), periodAfter(now(), itemOf(sub).price));
+  startsNow(sub);
   if (sub.pause_collection) return tell("customer.subscription.updated", sub, was);
   const pm = get(sub.default_payment_method)!;
   if (o.refuse !== undefined) pm.made_to_fail = o.refuse;
-  const { invoice, ok } = bill(sub, nextDue(sub), "subscription_cycle", o.last);
+  const { invoice, ok } = bill(sub, nextDue(sub, now()), "subscription_cycle", o.last);
   sub.off_first = 0;
   sub.status = ok ? "active" : "past_due";
   sub.trial_end = sub.trial_end && sub.trial_end > now() ? now() : sub.trial_end;
@@ -315,8 +328,8 @@ export function retryInvoice(invoice: Obj, o: { refuse?: boolean; last?: boolean
 export function endFreeDays(sub: Obj, metadata: Obj) {
   const was = { status: sub.status, trial_end: sub.trial_end };
   Object.assign(sub, { trial_end: now(), metadata: { ...sub.metadata, ...metadata } });
-  holdsNew(sub, now(), periodAfter(now(), itemOf(sub).price));
-  const { invoice, ok } = bill(sub, nextDue(sub), "subscription_update");
+  startsNow(sub);
+  const { invoice, ok } = bill(sub, nextDue(sub, now()), "subscription_update");
   sub.off_first = 0;
   sub.status = ok ? "active" : "past_due";
   tell("customer.subscription.updated", sub, was);
