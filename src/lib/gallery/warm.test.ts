@@ -1,5 +1,5 @@
 import { Object3D, PerspectiveCamera, type WebGLRenderer } from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Warmer, oneByOne } from "./warm";
 
 /** A graphics card, with one program for every material, that is through with a picture when told so. */

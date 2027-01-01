@@ -52,13 +52,14 @@ import {
   smooth,
   type Pose,
   type WorkKey,
+  SKY,
+  type Hour,
 } from "./plan";
 import { OFF, canvasShape, still } from "./still";
 import { Warmer, oneByOne } from "./warm";
 import { MAKERS } from "./works";
 import { SEEN, Stage, dark, type Exhibit } from "./works/stage";
 
-export type Hour = "day" | "dusk";
 type Uniforms = Record<string, IUniform>;
 
 const HALL = ["wall", "ceiling", "floor", "far", "plain"] as const;
@@ -73,12 +74,6 @@ const BACK = 0.9;
 const UP = new Vector3(0, 1, 0);
 /** An exhibit with all that flies about it, and the same in the floor. */
 const ROOM = [1.7, -1.7].map((y) => new Sphere(new Vector3(0, y, 0.9), 2.5));
-
-/** What is seen through the open roof, by the hour. */
-const SKY: Record<Hour, [number, number, number]> = {
-  day: [1.6, 1.75, 1.9],
-  dusk: [0.05, 0.08, 0.17],
-};
 
 /** One moment of the walk. */
 export interface Moment {
