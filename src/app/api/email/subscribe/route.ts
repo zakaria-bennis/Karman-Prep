@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { addToWaitlist } from "@/lib/integrations/resend/emails";
 import { createAdminClient } from "@/lib/supabase/server";
+import { FORM_A_DAY, connectionRoomToday } from "@/lib/security/day-limit";
 import { clientIp, withinLimit } from "@/lib/security/rate-limit";
 import { emailSubscribeBodySchema } from "../schemas";
 
@@ -18,9 +19,15 @@ const SUPABASE_CONFIGURED = Boolean(
 );
 
 export async function POST(req: NextRequest) {
-  if (!(await withinLimit("form", clientIp(req.headers))))
+  const address = clientIp(req.headers);
+  if (!(await withinLimit("form", address)))
     return NextResponse.json(
       { error: "Too many requests. Try again in a minute." },
+      { status: 429 }
+    );
+  if (!(await connectionRoomToday("subscribe", address, FORM_A_DAY)))
+    return NextResponse.json(
+      { error: "We can't take more sign-ups from your connection today. Try again tomorrow." },
       { status: 429 }
     );
   try {

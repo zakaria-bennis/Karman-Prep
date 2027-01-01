@@ -652,6 +652,7 @@ form error phone: Add a phone number we can reach you on, with the area code.
 form error slot: Pick a day and a time for the call.
 form error network: ${WORDS.FORM_NETWORK}
 form error server: ${WORDS.formServer(CONTACT.general)}
+form error many: ${WORDS.formMany(CONTACT.general)}
 pricing pro button: Start ${PRO.name}
 `;
 

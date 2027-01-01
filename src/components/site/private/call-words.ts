@@ -35,6 +35,7 @@ export function callWords(): CallWords {
       email: SITE["form error email"],
       slot: SITE["form error slot"],
       server: SITE["form error server"],
+      many: SITE["form error many"],
       network: SITE["form error network"],
     },
   };

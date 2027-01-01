@@ -38,7 +38,7 @@ export interface CallWords extends SlotWords {
   done: string;
   /** The one way on after a booked call: back to the site. */
   home: string;
-  errors: Record<Field | "slot" | "server" | "network", string>;
+  errors: Record<Field | "slot" | "server" | "many" | "network", string>;
 }
 
 const OK: Record<Field, (v: string) => boolean> = {
@@ -256,7 +256,7 @@ export default function CallForm({
         const { name, ...rest } = result.fields as Record<string, string>;
         return setErrors(name ? { ...rest, first: name } : rest);
       }
-      return setBanner(w.errors.server);
+      return setBanner(w.errors[result.error]);
     }
     track("form_step", { form: "call", step: "book", kind: "next" });
     forget();

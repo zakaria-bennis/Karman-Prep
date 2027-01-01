@@ -220,6 +220,7 @@ describe("the call form", () => {
       email: "An email",
       slot: "Pick a time",
       server: "Something went wrong",
+      many: "Too many today",
       network: "You are offline",
     },
   };

@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ upsert: vi.fn(), error: null as null | { message: string } }));
 const mail = vi.hoisted(() => ({ send: vi.fn(), waitlist: vi.fn() }));
+const day = vi.hoisted(() => ({ room: true }));
+vi.mock("@/lib/security/day-limit", () => ({
+  FORM_A_DAY: 300,
+  connectionRoomToday: async () => day.room,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -48,6 +53,13 @@ const call = (over: Record<string, string> = {}) => ({
 });
 
 describe("submitLead", () => {
+  it("keeps nothing and says so once the day's requests from a connection are used", async () => {
+    day.room = false;
+    expect(await submitLead("call", call())).toEqual({ ok: false, error: "many" });
+    day.room = true;
+    expect(db.upsert).not.toHaveBeenCalled();
+  });
+
   it("records a free-call request with its answers, under private tutoring", async () => {
     const r = await submitLead("call", call());
     expect(r).toEqual({ ok: true });

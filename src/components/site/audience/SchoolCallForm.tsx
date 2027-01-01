@@ -26,7 +26,13 @@ import {
   type CallField,
 } from "@/lib/marketing/school-call";
 import { CONTACT } from "@/lib/marketing/offer";
-import { ERROR_RETRY, FORM_NETWORK, FORM_SENDING, formServer } from "@/lib/marketing/site-words";
+import {
+  ERROR_RETRY,
+  FORM_NETWORK,
+  FORM_SENDING,
+  formMany,
+  formServer,
+} from "@/lib/marketing/site-words";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { busy } from "../live/kit";
@@ -128,7 +134,7 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
         else focus(bad);
         return;
       }
-      return setBanner(formServer(CONTACT.general));
+      return setBanner((result.error === "many" ? formMany : formServer)(CONTACT.general));
     }
     setDone({ name: (data.name ?? "").split(" ")[0] ?? "", email: data.email ?? "" });
   }

@@ -68,6 +68,9 @@ describe("the free-call form", () => {
     send.mockResolvedValueOnce({ ok: false, error: "server" });
     await press();
     expect(sessionStorage.getItem("karman-call")).toContain("maya@example.com");
+    send.mockResolvedValueOnce({ ok: false, error: "many" });
+    await press();
+    expect(screen.getByRole("alert").textContent).toMatch(/Try again tomorrow/);
     send.mockResolvedValueOnce({ ok: true });
     await press();
     expect(send).toHaveBeenLastCalledWith("call", expect.objectContaining({ name: "Maya O'Neil" }));

@@ -20,13 +20,14 @@ import {
 } from "@/lib/marketing/lead-rules";
 import { CALL_MINUTES, PRIVATE_PACKAGES, type LeadSource } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
+import { FORM_A_DAY, connectionRoomToday } from "@/lib/security/day-limit";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type LeadResult =
   | { ok: true }
   | { ok: false; fields: Partial<Record<string, string>> }
-  | { ok: false; error: "server" };
+  | { ok: false; error: "server" | "many" };
 
 const email = z
   .string()
@@ -84,7 +85,10 @@ export async function submitLead(
     return { ok: false, fields };
   }
   // each request is saved and emailed to the founder: one visitor cannot send a stream of them
-  if (!(await withinLimit("form", await actionIp()))) return { ok: false, error: "server" };
+  const address = await actionIp();
+  if (!(await withinLimit("form", address))) return { ok: false, error: "server" };
+  if (!(await connectionRoomToday("call", address, FORM_A_DAY)))
+    return { ok: false, error: "many" };
   const data = parsed.data as Record<string, string | undefined>;
   const source: LeadSource = "private";
   const details = Object.fromEntries(
