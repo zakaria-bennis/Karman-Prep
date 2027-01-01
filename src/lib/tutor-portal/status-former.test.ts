@@ -78,6 +78,9 @@ it("holds the session and its transcript, and nothing set, booked or saved since
   expect(d.subject).toBe("Ana Status (12/20)");
   expect(d.notes?.body).toContain("circle equations");
   expect(d.text).not.toMatch(/Verb Forms|Percentages|12\/30|December 30|March/);
+  // they have no next session with the student to promise
+  expect(d.text).not.toMatch(/next session/i);
+  expect(d.text).toMatch(/Next Steps\n\nFor homework, Ana [^\n]+\n\nBest regards,\nDaniel Reed$/);
   expect(d).toMatchObject({ picks: [], others: [], open: 0, overdue: 0, to: [] });
   expect(JSON.stringify(h.write.mock.calls)).not.toMatch(/Verb Forms|Percentages|2026-12-30/);
 });
@@ -91,5 +94,6 @@ it("is written from the whole record by the tutor they have now", async () => {
   h.teaches = true;
   const d = await draft();
   expect(d.text).toMatch(/Verb Forms/);
+  expect(d.text).toContain("In our next session, we will");
   expect(d).toMatchObject({ open: 1, to: ["parent@example.com"], can: { linked: "google" } });
 });

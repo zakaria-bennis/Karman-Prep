@@ -268,6 +268,7 @@ export async function buildStatusDraft(
     facts: statusFacts(view),
     homework: picks.map((p) => p.skill),
     due,
+    former: !teaches,
     next: next
       ? {
           start: next,

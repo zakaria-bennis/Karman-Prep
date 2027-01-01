@@ -48,6 +48,8 @@ export interface StatusInput {
   due: string | null;
   /** The next session (ISO), if booked. */
   next: { start: string; end: string } | null;
+  /** The student is another tutor's now: no next session with this one is promised. */
+  former?: boolean;
 }
 
 export interface Status {
@@ -302,6 +304,7 @@ function nextSteps(i: StatusInput): string {
   const out = [homeworkSentence(i.first, i.homework, i.due)];
   const open = i.facts.open.filter((o) => !i.homework.includes(o));
   if (open.length > 0) out.push(`The earlier homework on ${titles(open)} is still open.`);
+  if (i.former) return out.join(" ");
   const then = i.facts.weak.map((w) => w.skill).filter((s) => !i.covered.includes(s))[0];
   out.push(
     `In our next session, we will go over any missed questions from the homework${then ? ` and continue with ${skillTitle(then)}` : ""}.`
