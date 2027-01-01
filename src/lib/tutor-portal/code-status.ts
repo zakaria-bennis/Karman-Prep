@@ -58,6 +58,15 @@ export function startOf(at: SessionTime): string | null {
   return Number.isNaN(start.getTime()) ? null : start.toISOString();
 }
 
+/** What stands in the way of sending a status about this time, or null. `asked`: it is about a session on the Schedule,
+ *  so it needs its day; a letter about none gives one only if the tutor does. */
+export function timeProblem(at: SessionTime, asked: boolean, now = Date.now()): string | null {
+  const start = startOf(at);
+  if (start) return Date.parse(start) > now ? NOT_YET : null;
+  return asked || at.day || at.time ? "Add the day and time of the session first." : null;
+}
+export const NOT_YET = "That day and time are still to come. Put in when the session was.";
+
 /** The student's next session with this tutor, as the status tells of it. */
 export const nextOf = (v: Pick<StudentView, "next">, minutes = 60): StatusInput["next"] =>
   v.next && {

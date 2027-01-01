@@ -30,7 +30,8 @@ import {
   SENT_A_DAY,
   subjectOf,
 } from "@/lib/tutor-portal/own-status-mail";
-import { ownSessions } from "@/lib/tutor-portal/own-sessions";
+import { NOT_YET } from "@/lib/tutor-portal/code-status";
+import { correctOwnTime, ownSessions } from "@/lib/tutor-portal/own-sessions";
 import { saysNext } from "@/lib/tutor-portal/status";
 import { changedNext, NEXT_CHANGED } from "@/lib/tutor-portal/status-due";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -43,7 +44,10 @@ const text = z.string().trim().min(1).max(3800);
 /** The session it is about, when it is one on their Schedule. */
 const sessionId = z.string().uuid().optional();
 const how = z.enum(["mail", "copy"]);
-const keepInput = z.object({ studentClerkId, text, sessionId, how });
+/** When it was, as the letter says: a session on the Schedule is put right to it, and one that is not has it alone. */
+const start = z.string().datetime().optional().catch(undefined);
+const minutes = z.number().int().min(15).max(240).optional().catch(undefined);
+const keepInput = z.object({ studentClerkId, text, sessionId, how, start, minutes });
 const SKILLS = new Set(SKILLS72.map((k) => k.name));
 /** The open page that saves a draft, and its how-manieth save. */
 const mark = z.object({ by: z.string().uuid(), n: z.number().int().min(0) });
@@ -67,8 +71,7 @@ const sendInput = z.object({
   studentClerkId,
   text,
   sessionId,
-  /** When it was, for one that is not on their Schedule. */
-  start: z.string().datetime().optional().catch(undefined),
+  ...{ start, minutes },
   zone: z.string().refine(isTimeZone).optional().catch(undefined),
   email: z.string().trim().toLowerCase().email().max(254),
   /** What the email names, set with it. */
@@ -85,6 +88,18 @@ const UNSURE = "We couldn't tell if it was sent. Press Send again: the parents g
 const MISSED =
   "This session is marked as missed, so nothing was sent. If they did come, press They did come first.";
 const NOT_KEPT = "It wasn't kept here. The copy you have is fine.";
+const NO_TIME = "The session's day and time weren't saved, so nothing was sent. Try again.";
+
+/** Why the status can't go with the time it gives, or null once the Schedule says the same. */
+async function timeStands(
+  tutorUserId: string,
+  of: { sessionId?: string; start?: string; minutes?: number }
+): Promise<string | null> {
+  if (of.start && Date.parse(of.start) > Date.now()) return NOT_YET;
+  if (!of.sessionId || !of.start || !of.minutes) return null;
+  const was = { start: of.start, minutes: of.minutes };
+  return (await correctOwnTime(tutorUserId, of.sessionId, was)) ? null : NO_TIME;
+}
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 /** Kept once, however many ways it went out: the parents' page and their daily report show every note. Other words for
@@ -128,6 +143,7 @@ export async function actionKeepCodeStatus(raw: z.infer<typeof keepInput>): Prom
     const emailed = await ownStatusEmailed(of, id).catch(() => null);
     if (emailed === "missed") return { ok: false, error: MISSED };
     if (emailed !== false) return { ok: false, error: emailed ? SENT_ALREADY : NOT_KEPT };
+    if (await timeStands(who.caller.userId, parsed.data)) return { ok: false, error: NOT_KEPT };
     if (!(await markOwnStatusSent(who.caller.userId, id, words, parsed.data.how)))
       return { ok: false, error: NOT_KEPT };
   }
@@ -217,6 +233,11 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     return { ok: false, error: refused };
   }
   const id = parsed.data.sessionId;
+  const wrong = await timeStands(caller.userId, parsed.data);
+  if (wrong) {
+    await taken.giveBack();
+    return { ok: false, error: wrong };
+  }
   const subject = await subjectOf(who, parsed.data);
   // about no session, the same words to the same address are the same email
   const once = id ?? rowId([caller.userId, studentUserId, email, subject, body]);

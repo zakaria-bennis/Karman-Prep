@@ -274,6 +274,28 @@ export async function ownSessionById(tutorUserId: string, id: string): Promise<O
   return data ? ofRow(data as Row, links.get(tutorUserId) ?? null) : null;
 }
 
+/** The tutor put right when a session was, in its status to the parents: the Schedule says the same. Not once its status
+ *  was emailed. False when it could not be saved. */
+export async function correctOwnTime(
+  tutorUserId: string,
+  id: string,
+  was: { start: string; minutes: number }
+): Promise<boolean> {
+  const session = await ownSessionById(tutorUserId, id).catch(() => null);
+  if (!session) return false;
+  const minute = (iso: string) => Math.floor(Date.parse(iso) / 60_000);
+  if (minute(session.start) === minute(was.start) && session.minutes === was.minutes) return true;
+  const { data, error } = await db()
+    .from("tutor_own_sessions")
+    .update({ starts_at: was.start, minutes: was.minutes })
+    .eq("id", id)
+    .eq("tutor_user_id", tutorUserId)
+    .is("canceled_at", null)
+    .or("status_sent_how.is.null,status_sent_how.neq.karman")
+    .select("id");
+  return !error && !!data?.length;
+}
+
 /** The session's transcript: the one kept, else fetched from the tutor's Zoom now and kept. */
 export async function ownTranscript(tutorUserId: string, id: string): Promise<string | null> {
   const d = db();

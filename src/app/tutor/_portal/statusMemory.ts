@@ -1,5 +1,6 @@
 // What the tutor last did to a status on this page. The student's page is read once, so leaving Statuses and coming
 // back would show the words as they were then; and a save may still be on its way. Kept while the page is open.
+import type { SessionTime } from "@/lib/tutor-portal/code-status";
 import type { DraftMark, OwnDraft, OwnSent, StudentView } from "@/lib/tutor-portal/types";
 
 type Held = NonNullable<StudentView["code"]>["held"][number];
@@ -17,6 +18,8 @@ interface Kept {
   unsent?: string;
   /** Homework was set from here as it went. */
   set?: boolean;
+  /** When the session was, as put right here. */
+  at?: SessionTime;
   /** When it was opened again as never sent. */
   reopened?: number;
 }

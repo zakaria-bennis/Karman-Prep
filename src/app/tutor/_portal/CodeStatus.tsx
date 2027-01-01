@@ -18,9 +18,10 @@ import {
   MOST_HOMEWORK,
   nextOf,
   startOf,
+  timeProblem,
   type SessionTime,
 } from "@/lib/tutor-portal/code-status";
-import { dueIn, homeworkIn, mailtoLink, withHomework } from "@/lib/tutor-portal/status";
+import { dueIn, homeworkIn, mailtoLink, withHomework, withTime } from "@/lib/tutor-portal/status";
 import { ownWords } from "@/lib/tutor-portal/status-due";
 import { dueFor } from "@/lib/tutor-portal/tasks";
 import { whyNone } from "@/lib/tutor-portal/no-transcript";
@@ -120,7 +121,7 @@ export function CodeStatus({
   const key = held?.id ?? `student:${v.clerkId}`;
   const [left] = useState(() => (held ? held.draft : (remembered(key) ?? null)));
   const nextAt = v.next?.at ?? null;
-  const [at, setAt] = useState(() => (held ? timeOf(held) : NO_TIME));
+  const [at, setAt] = useState(() => remembered(key)?.at ?? (held ? timeOf(held) : NO_TIME));
   /** The homework ticked by the tutor, or ticked when they first changed a word; until then, what the written
    *  status names, else what fits the student's week. */
   const [picked, setPicked] = useState<string[] | null>(
@@ -175,9 +176,17 @@ export function CodeStatus({
   const isSet = set === setting;
   /** What became of it, in words. */
   const became = useRef(HOMEWORK_SET);
+  /** The words with the session's time as it is put in here. */
+  const timed = (words: string, of = at) => {
+    const from = startOf(of);
+    const end = from && new Date(Date.parse(from) + of.minutes * 60_000).toISOString();
+    return end ? withTime(words, { start: from, end, zone: zoneHere() }) : words;
+  };
+  const wrongTime = timeProblem(at, !!held);
+  const moved = !!held && JSON.stringify(at) !== JSON.stringify(timeOf(held));
   // the written one's homework sentence always names what is ticked
-  const text =
-    own ?? (written ? withHomework(upToDate(written, v), v.first, homework, due) : draft.text);
+  const base = written && withHomework(upToDate(written, v), v.first, homework, due);
+  const text = own ?? (base ? (moved ? timed(base) : base) : draft.text);
   useEffect(() => {
     if (!asking || !held) return;
     let live = true;
@@ -335,6 +344,7 @@ export function CodeStatus({
       homework: null,
       saved: true,
       set: homework.length > 0,
+      at: undefined,
       ...(held ? { went: sent, reopened: undefined } : {}),
     });
     setSaid({ tone: "done", text: said });
@@ -349,6 +359,7 @@ export function CodeStatus({
     return true;
   };
 
+  const when = { start: start ?? undefined, minutes: at.minutes };
   const send = async () => {
     if (tooMany()) return;
     // what is on the screen is what goes: a transcript that comes later changes nothing
@@ -362,7 +373,7 @@ export function CodeStatus({
         email,
         text,
         sessionId: held?.id,
-        start: start ?? undefined,
+        ...when,
         zone: zoneHere(),
         // set with the email, or neither goes
         ...(skillIds.length > 0 && !isSet && { homework: { skillIds, dueOn: due } }),
@@ -413,6 +424,7 @@ export function CodeStatus({
         text,
         sessionId: held?.id,
         how,
+        ...when,
       }).catch(() => null);
       const did = `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework()}`;
       if (kept?.ok) gone(how, did);
@@ -506,7 +518,7 @@ export function CodeStatus({
       />
     );
 
-  const ready = text.trim().length > 0 && !readOnly && !busy && !newer;
+  const ready = text.trim().length > 0 && !readOnly && !busy && !newer && !wrongTime;
   const sends = !!v.code?.sends;
 
   return (
@@ -592,6 +604,11 @@ export function CodeStatus({
             {said && <Say tone={said.tone}>{said.text}</Say>}
             {kept && !kept.ok && <Say tone="problem">{kept.text}</Say>}
             {still && <Say tone="done">{HOMEWORK_STAYS}</Say>}
+            {wrongTime && !readOnly && (
+              <p className={`${s.quiet} ${st.line}`} role="status">
+                {wrongTime}
+              </p>
+            )}
             {sends && ready && !EMAIL.test(email.trim()) && (
               <p className={`${s.quiet} ${st.line}`} role="status">
                 {email.trim() ? "Check" : "Add"} the parents&apos; email to send this.
@@ -626,7 +643,15 @@ export function CodeStatus({
           </div>
         </div>
         <div>
-          <SessionTimes at={at} onChange={setAt} />
+          <SessionTimes
+            at={at}
+            onChange={(now) => {
+              setAt(now);
+              remember(key, { at: now });
+              // the letter tells the same time, whoever wrote its words
+              setOwn((was) => was && timed(was, now));
+            }}
+          />
           {(work.offered.length > 0 || homework.length > 0) && (
             <div className={st.part}>
               <h3>Homework to set, due {dayIn(`${due}T12:00:00`)}</h3>

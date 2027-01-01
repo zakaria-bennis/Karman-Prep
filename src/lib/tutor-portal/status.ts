@@ -352,10 +352,14 @@ export function asNextStands(
 }
 
 /** When the session was, and how long. */
-const duration = (i: StatusInput): string =>
+const duration = (i: Pick<StatusInput, "start" | "end"> & Zoned): string =>
   barely(i.start, i.end)
     ? fromWords(i.start, i.zone, i.zoneNamed)
     : `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`;
+
+/** The status with its line of when the session was, if it has one, telling this time. */
+export const withTime = (text: string, i: Parameters<typeof duration>[0]): string =>
+  text.replace(/^Session Duration\n\n[^\n]+/, () => `Session Duration\n\n${duration(i)}`);
 
 /** The status gives no length, as its session was ended right after it began. */
 export const noLength = (text: string): boolean => /^Session Duration\n\nFrom /.test(text);
@@ -363,12 +367,10 @@ export const noLength = (text: string): boolean => /^Session Duration\n\nFrom /.
 /** A draft nobody has edited, with what may have changed since as it stands now: when the session ended, and its Next
  *  Steps (the homework, its day, the next session). */
 export const asItStands = (text: string, i: StatusInput): string =>
-  text
-    .replace(/^Session Duration\n\n[^\n]+/, () => `Session Duration\n\n${duration(i)}`)
-    .replace(
-      /(^|\n)Next Steps\n\n[\s\S]*?(?=\n\nBest regards,)/,
-      (_, before: string) => `${before}Next Steps\n\n${nextSteps(i)}`
-    );
+  withTime(text, i).replace(
+    /(^|\n)Next Steps\n\n[\s\S]*?(?=\n\nBest regards,)/,
+    (_, before: string) => `${before}Next Steps\n\n${nextSteps(i)}`
+  );
 
 /** What is improving, what is left, and what it is for. */
 function outlook(i: StatusInput): string {
