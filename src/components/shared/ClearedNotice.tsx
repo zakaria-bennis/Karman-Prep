@@ -19,6 +19,8 @@ export function ClearedNotice() {
       try {
         if (!sessionStorage.getItem(CLEARED)) return;
         sessionStorage.removeItem(CLEARED);
+        // the sign-out ended on the home page: "this form" is not on it
+        if (location.pathname === "/") return;
       } catch {
         return;
       }
