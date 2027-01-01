@@ -7,7 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const ok = { error: null };
 /** A refusal the way Clerk's server gives it: one general code, and the real one in a list. */
 const refused = (code: string) => ({ error: { code: "api_response_error", errors: [{ code }] } });
-const clerk = { loaded: true, isSignedIn: false };
+const clerk = {
+  loaded: true,
+  isSignedIn: false,
+  client: { reload: vi.fn(), signedInSessions: [] as object[] },
+};
 const signUp = {
   status: "missing_requirements",
   missingFields: ["password"] as string[],
@@ -55,6 +59,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   clerk.loaded = true;
   clerk.isSignedIn = false;
+  clerk.client.signedInSessions = [];
   signUp.status = "missing_requirements";
   signUp.missingFields = ["password"];
   signIn.status = "needs_first_factor";
@@ -293,14 +298,16 @@ describe("when something goes wrong", () => {
     });
   });
 
-  it("a code that was right before its answer was lost lets them in", async () => {
+  it("a code that was right, and only its answer lost, lets them in on the next press", async () => {
     signUp.missingFields = [];
     const { result } = flow();
     await act(() => result.current.submitEmail("maya@example.com"));
-    signUp.verifications.verifyEmailCode.mockResolvedValue(
-      refused("verification_already_verified")
-    );
+    signUp.verifications.verifyEmailCode.mockRejectedValue(new TypeError("Failed to fetch"));
     await act(() => result.current.submitCode("123456"));
+    expect(result.current.problem).toBe("offline");
+    clerk.client.signedInSessions = [{}];
+    await act(() => result.current.submitCode("123456"));
+    expect(signUp.verifications.verifyEmailCode).toHaveBeenCalledTimes(1);
     expect(load).toHaveBeenCalledWith("/onboarding?saved=1");
   });
 

@@ -80,7 +80,6 @@ function clerkCode(error: unknown): string {
   return String((Array.isArray(errors) ? errors[0]?.code : undefined) ?? code ?? "");
 }
 const HAS_ACCOUNT = "form_identifier_exists";
-const VERIFIED = "verification_already_verified";
 
 /** Clerk's error code, said as one of our problems. */
 export function accountProblem(error: unknown): AccountProblem {
@@ -147,11 +146,14 @@ export function useAccountFlow({
   const [sentAgain, setSentAgain] = useState(false);
   // a second press while the first is still being answered does nothing
   const working = useRef(false);
+  /** A code was sent off and no answer came back. */
+  const unanswered = useRef(false);
 
   /** Says what went wrong. An attempt that is gone (the same email was started again in another tab) starts over
    *  from the email, which is still in its field. */
   const fail = useCallback((error: unknown) => {
     const what = accountProblem(error);
+    if (what === "offline") unanswered.current = true;
     if (what === "gone") {
       setStage("start");
       setReturning(false);
@@ -184,6 +186,7 @@ export function useAccountFlow({
             // the account is there and only the way in was cut off: the page is loaded once it can be
             if (leaving) load(after);
             else setProblem("offline");
+            unanswered.current = what === "code";
             if (signedIn && !leaving) addEventListener("online", () => load(after), { once: true });
           }
         }
@@ -300,6 +303,16 @@ export function useAccountFlow({
   const submitCode = useCallback(
     (typed: string) =>
       press("code", async (loaded) => {
+        // the last try's answer never came: the code may have been right, and works only once
+        if (unanswered.current) {
+          await clerk.client?.reload();
+          if (dropped()) return;
+          unanswered.current = false;
+          if (clerk.client?.signedInSessions.length) {
+            load(after);
+            return "done";
+          }
+        }
         const code = typed.replace(/\D/g, "");
         if (code.length < 6) return void setProblem("short");
         // the dev stand-in makes no account: any code but 424242 plays a wrong one
@@ -308,23 +321,18 @@ export function useAccountFlow({
           const { error } = await signIn.emailCode.verifyCode({ code });
           if (error) return void fail(error);
           if (signIn.status === "complete") return enter(signIn);
-          if (dropped()) return;
+          if (dropped()) return void (unanswered.current = true);
           // a step this form does not have (a second factor): the sign-in page finishes it
           leave(`/auth/sign-in?redirect_url=${encodeURIComponent(after)}`);
           return "done";
         }
         const { error } = await signUp.verifications.verifyEmailCode({ code });
-        // the code was right before the connection dropped, and only its answer was lost
-        if (clerkCode(error) === VERIFIED) {
-          load(after);
-          return "done";
-        }
         if (error) return void fail(error);
         if (signUp.status === "complete") return enter(signUp);
-        if (dropped()) return;
+        if (dropped()) return void (unanswered.current = true);
         setProblem("other");
       }),
-    [press, fail, dropped, signIn, signUp, returning, enter, after, leave, load]
+    [press, fail, dropped, clerk, signIn, signUp, returning, enter, after, leave, load]
   );
 
   const sendAgain = useCallback(
