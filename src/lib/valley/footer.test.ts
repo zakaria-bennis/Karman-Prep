@@ -44,7 +44,11 @@ const scene = vi.hoisted(() => ({
       return false;
     });
   },
-  through: () => Promise.resolve(),
+  /** How long the graphics card takes with what it was given. */
+  behind: 0,
+  through() {
+    return new Promise<void>((go) => (this.behind ? setTimeout(go, this.behind) : go()));
+  },
   blank: () => false,
   dispose() {},
   addLake() {
@@ -165,6 +169,14 @@ it("makes the lake ready a piece at a time, before anyone sees it, and never in 
   const times = scene.held.filter((h) => h.what === "piece").map((h) => h.at);
   for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(16);
   expect(lake).toHaveBeenCalledWith(true);
+});
+
+it("does not keep a slow card waiting for one piece after another", async () => {
+  scene.behind = 400;
+  await run(6000);
+  const times = scene.held.filter((h) => h.what === "piece").map((h) => h.at);
+  expect(times).toHaveLength(5);
+  expect(new Set(times).size).toBe(2);
 });
 
 it("finds how sharp the lake may be before it is seen", async () => {

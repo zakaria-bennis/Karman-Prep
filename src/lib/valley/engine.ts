@@ -118,6 +118,7 @@ const LAKE_QUIET_MS = 1500;
 const TRIES = 11;
 /** Between two pieces of making it ready, and between two tries: the page has the card to itself meanwhile. */
 const PIECE_MS = 16;
+const SLOW_MS = 250;
 const TRY_MS = 60;
 
 export class Flight {
@@ -447,12 +448,17 @@ export class Flight {
     if (!scene) return false;
     /** What the visitor sees, over whatever the step left on the canvas. */
     const again = () => this.shown.p >= 0 && this.draw(this.shown.p, this.night, this.time);
-    for (const piece of scene.pieces()) {
+    const pieces = scene.pieces();
+    /* one at a time; a slow card, whose every picture takes long, gets several together, or the word is late */
+    for (let many = 1; pieces.length; ) {
+      const t0 = performance.now();
       const now = await this.calm(PIECE_MS);
       if (now === "no") return false;
+      const some = pieces.splice(0, many);
       if (now === "skip") continue;
-      if (piece()) again();
+      if (some.filter((piece) => piece()).length) again();
       await scene.through();
+      if (performance.now() - t0 > SLOW_MS && performance.now() - this.scrolled > SLOW_MS) many = 8;
     }
     const whole = () => {
       const foot = this.foot(1, this.time, 0, true);
