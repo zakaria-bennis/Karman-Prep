@@ -333,8 +333,8 @@ export class ValleyScene {
 
   /** Everything the graphics card meets for the first time over the lake, one small piece at a time: it builds what draws a
    *  thing only when that is first drawn, and all of it at once stopped the page for a quarter of a second (founder's
-   *  Mac, 2026-12-31). Each piece may spoil what is on the canvas: draw the picture again right after it. */
-  pieces(): (() => void)[] {
+   *  Mac, 2026-12-31). True from a piece that spoiled what is on the canvas: draw the picture again right after it. */
+  pieces(): (() => boolean)[] {
     const { renderer, scene, camera, sheet, lake } = this;
     if (!lake) return [];
     const small = (part: Object3D, target: WebGLRenderTarget | null) => () => {
@@ -345,6 +345,7 @@ export class ValleyScene {
       renderer.render(part, camera);
       renderer.setRenderTarget(null);
       Object.assign(part, { visible, frustumCulled });
+      return !target;
     };
     const parts = (root: Object3D) => {
       const all: Object3D[] = [];
@@ -352,10 +353,10 @@ export class ValleyScene {
       return all;
     };
     return [
-      ...lake.textures().map((t) => () => renderer.initTexture(t)),
+      ...lake.textures().map((t) => () => (renderer.initTexture(t), false)),
       ...parts(scene).map((part) => small(part, sheet.target)),
       ...parts(lake.letters).map((part) => small(part, null)),
-      () => sheet.lay(renderer),
+      () => (sheet.lay(renderer), true),
     ];
   }
 

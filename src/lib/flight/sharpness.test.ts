@@ -36,7 +36,8 @@ describe("the size for the lake", () => {
     const sharp = make();
     sharp.over = true;
     expect(sharp.fit(() => vi.advanceTimersByTime(1), false)).toBe(true);
-    expect(sharp.fit(() => vi.advanceTimersByTime(40), false)).toBe(false);
+    for (let n = 0; n < 2; n++)
+      expect(sharp.fit(() => vi.advanceTimersByTime(40), false)).toBe(false);
     expect(sharp.budget).toBeLessThan(DESK.start);
   });
   it("goes back to the last size that was quick enough", () => {
@@ -45,8 +46,25 @@ describe("the size for the lake", () => {
     sharp.over = true;
     const takes = (ms: number) => sharp.fit(() => vi.advanceTimersByTime(ms));
     expect(takes(5)).toBe(false);
+    expect(takes(30)).toBe(false);
     expect(takes(30)).toBe(true);
     expect(sharp.budget).toBeCloseTo(DESK.start);
+  });
+  it("lets one slow try pass, since the card may only have woken up", () => {
+    const sharp = make();
+    sharp.over = true;
+    expect(sharp.fit(() => vi.advanceTimersByTime(60))).toBe(false);
+    expect(sharp.budget).toBe(DESK.start);
+  });
+  it("does not grow past where it began while it is watched", () => {
+    const sharp = make();
+    sharp.over = true;
+    for (let i = 0; i < 24 * 40; i++)
+      sharp.draw(
+        () => vi.advanceTimersByTime(1),
+        () => {}
+      );
+    expect(sharp.budget).toBe(DESK.start);
   });
   it("gets smaller on a weak card, and never smaller than the least", () => {
     expect(found(20).ms).toBeLessThanOrEqual(DESK.slowMs);

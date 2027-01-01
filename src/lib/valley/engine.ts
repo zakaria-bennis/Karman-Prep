@@ -451,8 +451,7 @@ export class Flight {
       const now = await this.calm(PIECE_MS);
       if (now === "no") return false;
       if (now === "skip") continue;
-      piece();
-      again();
+      if (piece()) again();
       await scene.through();
     }
     const whole = () => {

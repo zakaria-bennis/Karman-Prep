@@ -41,6 +41,7 @@ const scene = vi.hoisted(() => ({
   pieces() {
     return Array.from({ length: 5 }, () => () => {
       this.held.push({ at: performance.now(), what: "piece" });
+      return false;
     });
   },
   through: () => Promise.resolve(),

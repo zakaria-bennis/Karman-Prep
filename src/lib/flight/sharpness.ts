@@ -35,6 +35,7 @@ export function softAsked(): boolean {
 
 class Level {
   budget: number;
+  readonly start: number;
   /* a timed picture waits for the graphics card, a small hitch: every 24 pictures while the budget is finding
      its level, every 120 once six timings in a row changed nothing (speed pass, 2026-12-03) */
   private every = 24;
@@ -48,9 +49,12 @@ class Level {
     soft: boolean
   ) {
     this.budget = soft ? Math.min(SOFT_PIXELS, pace.min) : pace.start;
+    this.start = this.budget;
   }
 
   private grew = false;
+  /** One slow try has been let pass: the first may be slow only because the card has just woken up. */
+  private woken = false;
   /** Draws one picture nobody sees and times it. True when this is the right number of pixels; if not, the next try has
    *  fewer, or more if it may `grow`. */
   fit(picture: () => void, grow: boolean): boolean {
@@ -59,7 +63,9 @@ class Level {
     const ms = performance.now() - t0;
     const { min, max, slowMs, fastMs } = this.pace;
     if (ms > slowMs && this.budget > min) {
-      const { grew } = this;
+      const { grew, woken } = this;
+      this.woken = true;
+      if (!woken) return false;
       this.budget = grew ? this.budget / 1.25 : Math.max(min, this.budget * 0.7);
       return grew;
     }
@@ -69,22 +75,22 @@ class Level {
     return false;
   }
 
-  /** Draws one picture, timing it now and then. */
-  draw(picture: () => void, finish: () => void, onWay = false) {
+  /** Draws one picture, timing it now and then. It takes more pixels up to `most`. */
+  draw(picture: () => void, finish: () => void, most = this.pace.max) {
     if (++this.pictures % this.every !== 8) return picture();
     const t0 = performance.now();
     picture();
     finish();
     const ms = performance.now() - t0;
-    const { min, max, slowMs, fastMs } = this.pace;
+    const { min, slowMs, fastMs } = this.pace;
     this.slow = ms > slowMs ? this.slow + 1 : 0;
     this.fast = ms < fastMs ? this.fast + 1 : 0;
     const before = this.budget;
     if (this.slow >= 2 && this.budget > min) {
       this.budget = Math.max(min, this.budget * 0.7);
       this.slow = 0;
-    } else if (this.fast >= 4 && this.budget < max && !onWay) {
-      this.budget = Math.min(max, this.budget * 1.25);
+    } else if (this.fast >= 4 && this.budget < most) {
+      this.budget = Math.min(most, this.budget * 1.25);
       this.fast = 0;
     }
     this.steady = this.budget === before && !this.slow ? this.steady + 1 : 0;
@@ -154,7 +160,10 @@ export class Sharpness {
    *  Safari or Chrome (measured 2026-12-29), reading a pixel back does (places/kit.ts, waitForCard). */
   draw(picture: () => void, finish: () => void) {
     if (this.hold) picture();
-    else this.level.draw(picture, finish, this.onWay && this.level === this.rest);
+    else if (this.level === this.onOver)
+      /* it has found its size out of sight (fit): while it is watched it only goes back up to where it began */
+      this.level.draw(picture, finish, this.onOver.start);
+    else this.level.draw(picture, finish, this.onWay && this.level === this.rest ? 0 : undefined);
   }
 
   /** Finds the size for the part that costs more, one try at a time: true once it is found. `picture` waits for the
