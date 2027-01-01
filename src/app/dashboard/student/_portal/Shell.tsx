@@ -203,7 +203,7 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
   const extraTime = kept.extraTime;
   /* demo only: the exam's banner as it is once open, and the challenge's banner asked for again */
   const [examOpen, setExamOpen] = useState(false);
-  useChatPlan(plan, real !== null, planMenu.rail.includes("chat"));
+  useChatPlan(plan, real !== null, planMenu.rail.includes("chat"), page);
   const [free, setFree] = useState(false);
   /* which way the next page slides: 1 going deeper, -1 coming back */
   const dir = useRef(1);

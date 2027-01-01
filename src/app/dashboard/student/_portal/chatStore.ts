@@ -113,8 +113,10 @@ type State = {
   live: boolean;
   /** Who a new private chat may be begun with. */
   peers: string[];
-  /** How many messages were waiting when the portal opened, shown on the menu until Chat itself is read. */
+  /** How many messages were waiting when last counted outside Chat, shown on the menu until Chat itself is read. */
   first: number;
+  /** `first` was counted after Chat was left: it is newer than the marks of the chats held here. */
+  away: boolean;
 };
 
 const MIN = 60_000;
@@ -207,6 +209,7 @@ let state: State = {
   live: false,
   peers: CLASSMATES,
   first: 0,
+  away: false,
 };
 const heard = new Set<() => void>();
 const set = (next: State) => {
@@ -239,7 +242,11 @@ let remote: Remote | null = null;
 /** For chatLive.ts: the store's own hands. */
 export const store = {
   get: () => state,
-  set: (patch: Partial<State>) => set({ ...state, ...patch }),
+  // chats just read are newer than any count
+  set: (patch: Partial<State>) =>
+    set({ ...state, ...(patch.threads ? { away: false } : {}), ...patch }),
+  /** Chat is open and keeps itself fresh. */
+  connected: () => remote !== null,
   change,
   remote: (next: Remote) => {
     remote = next;
@@ -271,9 +278,11 @@ export const waiting = (s: State) =>
   // in a quiz nothing is shown at all
   s.inQuiz
     ? 0
-    : s.live
-      ? s.threads.reduce((sum, t) => sum + t.unread, 0)
-      : s.first + s.threads.reduce((sum, t) => sum + t.unread, 0);
+    : s.live && s.away
+      ? s.first
+      : s.live
+        ? s.threads.reduce((sum, t) => sum + t.unread, 0)
+        : s.first + s.threads.reduce((sum, t) => sum + t.unread, 0);
 
 /** The check, as far as this page shows it. The live one must do far more (the project's notes say
  *  what he asked for): these few patterns only show what each outcome looks like.
@@ -322,6 +331,7 @@ export const chat = {
       peers: [],
       live: false,
       first: 0,
+      away: false,
       strikes: 0,
       warning: false,
       paused: false,
@@ -448,7 +458,7 @@ export const chat = {
       const off = t.kind === "tutor" && state.presence === "after";
       const who = off ? "assistant" : (t.with ?? (body.question ? "tutor" : "priya"));
       const says = off
-        ? "I am Karman's assistant, not a person. Here is a first step: write down what the question gives you and what it asks for. Your tutor will see this at 9 AM and follow up."
+        ? "I am Karman's assistant, not a person. Here is a first step: write down what the question gives you and what it asks for. Your tutor will see this when they are back and follow up."
         : body.question
           ? "Good one to bring. Tell me the step where it stops making sense and we will start there."
           : t.kind === "tutor"
