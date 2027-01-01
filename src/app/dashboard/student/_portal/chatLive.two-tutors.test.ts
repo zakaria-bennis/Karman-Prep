@@ -42,6 +42,8 @@ it("the Private tutor has a tutor's chat to begin in, with where they are", asyn
       presence: "online",
     },
   ]);
+  // a parent can read both, the Private one's from the day the class ends: nothing takes the line that says so away
+  expect(threads[1]).not.toHaveProperty("parentReads");
   expect(presence).toBe("offline");
   expect(person?.role).toBe("tutor");
 });

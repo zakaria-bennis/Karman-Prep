@@ -315,12 +315,9 @@ export default function ChatThread({
         )}
         {/* a parent can read a chat with a tutor, and the student is told so, at its very top. Also with a Private tutor
             beside a class: their page shows that one from the day the class ends, what was written before included */}
-        {thread.kind === "tutor" &&
-          !thread.closed &&
-          !thread.more &&
-          (!live || thread.loaded) && (
-            <p className={styles.note}>Your parent can read this chat.</p>
-          )}
+        {thread.kind === "tutor" && !thread.closed && !thread.more && (!live || thread.loaded) && (
+          <p className={styles.note}>Your parent can read this chat.</p>
+        )}
         {live && !thread.loaded && (
           <p className={styles.note} role="status">
             {thread.notLoaded ? "Didn't load" : "Loading"}
