@@ -17,8 +17,6 @@ import {
   PRO_PLAN,
   PRO_TRIAL,
   TUTOR_AFFILIATE_PLAN as TA,
-  TERMS_EFFECTIVE,
-  TUTOR_CODE_NO_TRIAL,
   TUTOR_TRIAL,
 } from "@/lib/marketing/offer";
 
@@ -35,8 +33,7 @@ const halfOf = (price: number) =>
   `$${(price / 2).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
 /** The day these words last changed. Change it with them. */
-// last changed on the same day as the Terms: give it its own date once one changes without the other
-const UPDATED = TERMS_EFFECTIVE;
+const UPDATED = "December 28, 2026";
 
 /** The parts of the page, for the contents card (each is a section's heading below). */
 const CONTENTS: LegalPart[] = [
@@ -74,8 +71,7 @@ export default function RefundsPage() {
             not renew. The time you have already paid for is not refunded. Your first{" "}
             {PRO_PLAN.name} plan starts with a {PRO_TRIAL.days}-day free trial. Cancel before it
             ends and you pay nothing. Each card or payment account gets one free {PRO_PLAN.name}{" "}
-            trial. If yours already had one, your first payment is taken on the first day.{" "}
-            {TUTOR_CODE_NO_TRIAL}
+            trial. If yours already had one, your first payment is taken on the first day.
           </p>
           <p>
             {PRO_PLAN.name} carries a score guarantee. {PRO_REMEDY}{" "}

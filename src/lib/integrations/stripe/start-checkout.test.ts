@@ -267,15 +267,16 @@ describe("the tutor plan", () => {
     });
   });
 
-  it("gives a first Pro its free days, but not after an ended plan, nor over a tutor's Pro", async () => {
+  it("starts a first Pro plan with the free days, and a returning one without", async () => {
     db.me = { id: "u1", role: "student" };
-    const days = () => client.createPlanPaySession.mock.lastCall?.[0].trialDays;
-    const bought = () => startCheckout("user_1", PRO).then(days);
-    expect(await bought()).toBe(PRO_TRIAL.days);
-    getPlan.mockResolvedValueOnce({ planId: "practice", sources: [{ kind: "tutor-affiliate" }] });
-    expect(await bought()).toBeUndefined();
+    expect((await startCheckout("user_1", { plan: "pro", term: "quarter" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+      trialDays: PRO_TRIAL.days,
+    });
+    client.createPlanPaySession.mockClear();
     db.subs = [{ stripe_customer_id: "cus_9", status: "canceled" }];
-    expect(await bought()).toBeUndefined();
+    expect((await startCheckout("user_1", { plan: "pro", term: "quarter" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("trialDays");
   });
 
   it("a second tab gets the checkout already open, not another one (reliability B3)", async () => {

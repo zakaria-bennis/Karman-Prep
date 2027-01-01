@@ -42,7 +42,6 @@ import {
   packageSaleEndsFor,
 } from "@/lib/checkout/package-rules";
 import { getPlan } from "@/lib/plans";
-import { proFreeDays } from "@/lib/plans/plan-data";
 import { offersPro } from "@/lib/portal/locks";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import { seatOpensLine } from "@/lib/checkout/deposit-line";
@@ -53,7 +52,7 @@ import { ownHoursFirst } from "@/lib/reserve/hours-first";
 import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
-import { PRO_PLAN, TUTOR_TRIAL } from "@/lib/marketing/offer";
+import { PRO_PLAN, PRO_TRIAL, TUTOR_TRIAL } from "@/lib/marketing/offer";
 
 type CohortRow = {
   status: string | null;
@@ -314,8 +313,11 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
 
   // Pro already comes with the Cohort, Private and a gift of Pro (as in checkout/parent-pay.ts). Read
   // from what was paid or given, never the testing switch's pick
-  const has = spec.planId === PRO_PLAN.id ? await getPlan(userId, undefined, undefined, {}) : null;
-  if (has && !offersPro(has.planId)) return refuse("has-pro", studentBack);
+  if (
+    spec.planId === PRO_PLAN.id &&
+    !offersPro((await getPlan(userId, undefined, undefined, {})).planId)
+  )
+    return refuse("has-pro", studentBack);
 
   // the customer an earlier plan was billed to, when it is this account's own: one a parent paid for
   // (checkout/parent-pay.ts) is the parent's customer, and their card is never offered to the student
@@ -332,11 +334,11 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // A student's renewing plan is paid on our own page, like a cohort seat (founder, 2026-11-26), not
   // on Stripe's, and so is a private package bought without a call (founder, 2026-11-28). The
   // address is a path on this site.
-  // free days once, on an account's first plan: one that held a plan before pays today, and so does a
-  // student whose Pro comes from an outside tutor's code (proFreeDays); a tutor's own free days are for a first tutor plan, whatever they held as a student
+  // free days once, on an account's first plan: one that held a plan before pays
+  // today; a tutor's own free days are for a first tutor plan, whatever they held as a student
   const trialDays =
-    plan === PRO_PLAN.id
-      ? proFreeDays(has, !!subs?.length)
+    plan === PRO_PLAN.id && !subs?.length
+      ? PRO_TRIAL.days
       : forTutors && !subs?.some((s) => s.plan_id === plan)
         ? TUTOR_TRIAL.days
         : 0;

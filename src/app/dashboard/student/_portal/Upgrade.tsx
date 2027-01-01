@@ -72,7 +72,7 @@ export default function Upgrade() {
             why={words}
             note={giver !== null}
             hadPlan={real?.hadPlan}
-            fromTutor={real?.proFromTutor}
+            askParent={gives === null}
             cohortOpens={real?.cohortOpens}
             onClose={() => {
               closeUpgrade();

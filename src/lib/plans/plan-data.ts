@@ -2,7 +2,7 @@
 // Kept apart from resolve.ts so the Supabase adapter can share them without a cycle.
 
 import type { EndedPlan } from "@/lib/portal/plan-word";
-import { PRO_TRIAL, type PlanId } from "@/lib/marketing/offer";
+import type { PlanId } from "@/lib/marketing/offer";
 import type { PlanAccess } from "./access";
 import type { SatDateMove } from "./access-date";
 import type { GrantPlanId, PlanEntitlements } from "./catalog";
@@ -137,13 +137,6 @@ export interface ResolvedPlan extends PlanAccess {
  *  runs (resolve.ts), and a plan of the student's own comes before it. */
 export const proFromTutor = (plan: Pick<ResolvedPlan, "planId" | "sources"> | null): boolean =>
   plan?.planId === "practice" && !!plan.sources?.some((s) => s.kind === "tutor-affiliate");
-
-/** The free days on a student's own Pro: once, with their first plan, and none while an outside tutor's code gives them
- *  Pro (founder, 2026-12-31: "No free days"). Off the code, or once the tutor's plan stops, the usual rule is back. */
-export const proFreeDays = (
-  plan: Pick<ResolvedPlan, "planId" | "sources"> | null,
-  hadPlan: boolean
-): number => (hadPlan || proFromTutor(plan) ? 0 : PRO_TRIAL.days);
 
 export interface GrantResult {
   grant: PlanGrant;

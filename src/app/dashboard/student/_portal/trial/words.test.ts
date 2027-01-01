@@ -8,8 +8,6 @@ import {
   chargeDay,
   chargeLine,
   payLine,
-  renewDay,
-  todayLine,
   trialSteps,
 } from "./words";
 
@@ -50,21 +48,6 @@ describe("the free-trial offer's words", () => {
     expect(payLine("year")).toContain("today, for 12 months. It doesn't renew.");
     const all = [...Object.values(PRO_WORDS), payLine("month"), payLine("quarter")].join(" ");
     expect(all).not.toMatch(/trial|free|\$0/i);
-  });
-
-  it("names the day it renews to a student whose tutor gives them Pro, and no free day", () => {
-    const price = formatPrice(PRO_PLAN.threeMonths);
-    expect(payLine("quarter", NOW)).toBe(
-      `${price} today, then ${price} every 3 months, starting March 20. Cancel any time.`
-    );
-    const page = (["month", "quarter", "year"] as const).map((t) => todayLine(t, NOW));
-    expect(page).toEqual([
-      "You pay today. The plan renews on January 20, then every month.",
-      "You pay today. The plan renews on March 20, then every 3 months.",
-      "You pay once, today, for 12 months. It doesn't renew.",
-    ]);
-    // a month without the day: its last one, as Stripe counts
-    expect(renewDay(1, new Date("2027-01-31T18:00:00Z"), "UTC")).toBe("February 28");
   });
 
   it("never mentions a card where the trial is offered", () => {

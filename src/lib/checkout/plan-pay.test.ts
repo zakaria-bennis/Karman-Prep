@@ -12,10 +12,7 @@ const client = vi.hoisted(() => ({
   },
   createPlanPaySession: vi.fn(),
 }));
-const grants = vi.hoisted(() => ({
-  recordPurchaseGrant: vi.fn(async () => ({})),
-  getPlan: vi.fn(async (): Promise<unknown> => ({ planId: "free", sources: [] })),
-}));
+const grants = vi.hoisted(() => ({ recordPurchaseGrant: vi.fn(async () => ({})) }));
 /** Who is on the Cohort; which renewing plans a paid package ends (and the order it happens in). */
 const rules = vi.hoisted(() => ({
   cohort: new Set<string>(),
@@ -146,20 +143,6 @@ describe("Pro for 12 months", () => {
 });
 
 describe("the plan payment page", () => {
-  it("is paid today over an outside tutor's Pro, and one opened before with free days is not kept", async () => {
-    const tutors = { planId: "practice", sources: [{ kind: "tutor-affiliate" }] };
-    const free = session({ metadata: { ...session().metadata, trial: "3" } });
-    grants.getPlan.mockResolvedValueOnce(tutors);
-    expect(await planPayment("user_1", ID, APP)).toMatchObject({ trialDays: 0, overTutors: true });
-    client.stripe.checkout.sessions.retrieve.mockResolvedValue(free);
-    grants.getPlan.mockResolvedValueOnce(tutors);
-    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "gone" });
-    // off the code, or the tutor's plan stopped: the free days as sold
-    const page = await planPayment("user_1", ID, APP);
-    expect(page).toMatchObject({ state: "open", trialDays: 3 });
-    expect(page).not.toHaveProperty("overTutors");
-  });
-
   it("opens the buyer's own checkout, with a second one for the one-tap buttons", async () => {
     expect(await planPayment("user_1", ID, APP)).toMatchObject({
       state: "open",

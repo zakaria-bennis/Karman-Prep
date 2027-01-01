@@ -20,7 +20,6 @@ import {
   ONE_TRIAL,
   TRIAL_WORDS,
   startedLine,
-  todayLine,
   trialSteps,
 } from "@/app/dashboard/student/_portal/trial/words";
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
@@ -137,9 +136,7 @@ export default async function PlanPayPage({
             phone={pay.phone}
             promo
             notice={retry === "bank" ? RESERVE.payPage.bankFailed : undefined}
-            info={[pay.ends, pay.overTutors && term ? todayLine(term, now, zone) : null]
-              .filter(Boolean)
-              .join(" ")}
+            info={pay.ends}
             trial={
               trialOn && term
                 ? {
