@@ -63,7 +63,7 @@ import { PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
 import { bringAhead } from "./bringAhead";
 import { useEntryAsk } from "./entryAsk";
-import { useQuizUp } from "./play/quizUp";
+import { useCameForClass, useQuizUp } from "./play/quizUp";
 import { schoolWaits } from "./homeworkStart";
 import { ShellOverlays } from "./ShellOverlays";
 import StartGuide from "./start/StartGuide";
@@ -400,8 +400,13 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as the page opened
   }, [tours]);
   const quiz = useQuizUp();
+  const forClass = useCameForClass();
   /* a school teacher started a practice: its skill's page comes up (classPractice.ts) */
-  useFollowPractice(real?.inSchool === true && !viewingAs, welcome || entering, openSkill);
+  useFollowPractice(
+    real?.inSchool === true && !viewingAs,
+    (welcome || entering) && !forClass,
+    openSkill
+  );
   const pageArea = (
     <ShellPage
       page={page}

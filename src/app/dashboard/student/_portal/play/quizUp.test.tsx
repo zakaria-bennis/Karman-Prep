@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Nothing opens by itself for a student who came for a class that is on or about to begin; once it is over, it does.
+// Nothing opens by itself for a student who came for a class that is on or about to begin, nor when it ends.
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({ classes: [] as { at: number; ends: number }[] }));
 vi.mock("../portalData", () => ({
   usePortalData: () => ({ viewer: null, homework: { classes: m.classes } }),
 }));
-import { useQuizUp } from "./quizUp";
+import { useQuizOn, useQuizUp } from "./quizUp";
 
 const MIN = 60_000;
 beforeEach(() => vi.useFakeTimers());
@@ -25,5 +25,7 @@ it.each([
   const { result } = renderHook(() => useQuizUp(false));
   expect(result.current).toBe(holds);
   act(() => vi.advanceTimersByTime(90 * MIN));
-  expect(result.current).toBe(false);
+  expect(result.current).toBe(holds);
+  // what the class itself brings up does not wait
+  expect(renderHook(() => useQuizOn(false)).result.current).toBe(false);
 });

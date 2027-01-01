@@ -30,6 +30,7 @@ import { LABEL, labelOf, type Menu, type Page, type Plan } from "./plans";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, SkillPage } from "./lazyTabs";
 import { useRailNow } from "./useShellEffects";
 import { useMounted } from "./useMounted";
+import { useCameForClass } from "./play/quizUp";
 import { TabSkeleton } from "./TabSkeleton";
 import { TabWait } from "./LazyWait";
 import { SLIDE_OVER } from "./shellMotion";
@@ -128,6 +129,8 @@ export const ShellPage = memo(function ShellPage({
   const real = usePortalData();
   const realOrStandIn = useStudent(student);
   const mounted = useMounted();
+  // the boxes of a first visit wait for the class they came for, and the page does not wait for the boxes
+  const forClass = useCameForClass();
   /* The skill the server drew, when the address names one (skillLink.ts). It stands without the panels below: they
      would take its place again until its code has come. */
   const [arrived] = useState(mounted ? null : (skill?.name ?? null));
@@ -215,7 +218,7 @@ export const ShellPage = memo(function ShellPage({
           </button>
         )}
       </div>
-      {!welcome && !entering && <StreakSaverAsk tours={tours} />}
+      {!forClass && !welcome && !entering && <StreakSaverAsk tours={tours} />}
       {page === "library" && !section && (
         <LibraryHero
           onPick={(to, inFolders) => {
@@ -322,7 +325,7 @@ export const ShellPage = memo(function ShellPage({
         {!unread &&
           !mounted &&
           ["progress", "chat", "homework", "mistakes"].includes(page) &&
-          !welcome && <TabSkeleton tab={page} />}
+          (forClass || !welcome) && <TabSkeleton tab={page} />}
         {/* Progress: choosing a number slides its own page in, the same way a skill does */}
         {page === "progress" && mounted && !unread && (
           <AnimatePresence mode="wait" initial={false} custom={dir.current}>
@@ -353,7 +356,7 @@ export const ShellPage = memo(function ShellPage({
         {page === "chat" &&
           (menu.rail.includes("chat") || real?.refundedChat === "closed") &&
           mounted && <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />}
-        {page === "homework" && !welcome && !entering && mounted && (
+        {page === "homework" && (forClass || (!welcome && !entering)) && mounted && (
           <Homework
             // yesterday's ticks are not today's, nor is the last Challenge's, which has a day of its own
             key={`${real?.student.today} ${real?.today.shared}`}
