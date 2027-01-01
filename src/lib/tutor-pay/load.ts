@@ -9,6 +9,7 @@ import { adb, fullName } from "@/lib/admin/portal/db";
 import { must } from "@/lib/admin/portal/needs-read";
 import { readAll, readByIds } from "@/lib/db/read-all";
 import { payStateOf, payTotals, type PayState, type PayTotals } from "./rules";
+import { unpaidClasses, type UnpaidClass } from "./classes";
 import { payNeedsApproval } from "./setting";
 
 const WINDOW_DAYS = 120;
@@ -41,6 +42,8 @@ export interface TutorPay {
   /** The admin's setting: pay waits for his approval. */
   needsApproval: boolean;
   tutors: PayTutor[];
+  /** Classes that are over and have no pay, and why. Null when they could not be read. */
+  unpaid: UnpaidClass[] | null;
   totals: PayTotals;
 }
 
@@ -62,7 +65,7 @@ const num = (v: number | string | null) => (v === null ? null : Number(v));
 export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
   const db = adb();
   const since = new Date(now - WINDOW_DAYS * 86_400_000).toISOString();
-  const [needsApproval, tutors, sessions] = await Promise.all([
+  const [needsApproval, tutors, sessions, unpaid] = await Promise.all([
     payNeedsApproval(),
     must<{
       id: string;
@@ -91,6 +94,10 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         .order("id")
         .range(f, t)
     ),
+    unpaidClasses(since, now).catch((e: unknown) => {
+      console.error("[tutor-pay] the classes without pay were not read:", e);
+      return null;
+    }),
   ]);
 
   const privateIds = sessions.filter((s) => !s.cohort_id).map((s) => s.id);
@@ -135,8 +142,8 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         state: payStateOf(s, needsApproval),
         missed: s.status === "no_show",
       }))
-      // only sessions with a pay record: a class, or a Private session whose status has not gone
-      // out, has nothing to approve or pay
+      // only sessions with a pay record: a Private session whose status has not gone out has nothing to approve
+      // or pay, and the classes that have none are said for themselves (`unpaid`)
       .filter((s) => s.state !== "none");
     return {
       id: t.id,
@@ -149,5 +156,5 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
   });
   // the ones with pay waiting on him first, then by name
   out.sort((a, b) => b.totals.waiting - a.totals.waiting || a.name.localeCompare(b.name));
-  return { needsApproval, tutors: out, totals: payTotals(out.flatMap((t) => t.sessions)) };
+  return { needsApproval, tutors: out, unpaid, totals: payTotals(out.flatMap((t) => t.sessions)) };
 }

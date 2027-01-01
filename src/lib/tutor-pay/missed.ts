@@ -1,7 +1,7 @@
 // Pay for a Private session the student didn't come to: the tutor's rate for its whole length (founder,
 // 2026-12-30). A missed session has no status, so its pay record is made when Zoom's record
 // shows it was missed (attendance/decide.ts), and says so itself (sessions.status "no_show"), which is what lets Pay out send it. From there it is paid like any other: his approval, a
-// hold, and so on. A class is never paid here. Server only.
+// hold, and so on. A class is paid in ./classes.ts, never here. Server only.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayout } from "@/lib/payouts/compute-amount";

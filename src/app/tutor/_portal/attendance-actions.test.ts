@@ -81,3 +81,27 @@ it("keeps what another page saved since the sheet opened, but for whoever was ch
   await actionSaveAttendance({ sessionId: CLASS, missed: [LATE], changed: [EARLY] });
   expect(marks().filter(([id, present]) => id === EARLY && present)).not.toHaveLength(0);
 });
+
+it("pays the class when its attendance is saved after it, and not while it runs", async () => {
+  const [day] = tables.sessions;
+  Object.assign(day, {
+    tutor_id: "tutor-1",
+    payout_status: "not_eligible",
+    duration_minutes: 60,
+    scheduled_end: at(1),
+  });
+  tables.cohorts = [{ id: "c", name: "March", tier: "small_group" }];
+  tables.users = [{ id: "tutor-1", role: "tutor", hourly_rate: 40 }];
+  tables.tutor_pay_settings = [{ id: true, classes_from: at(-72) }];
+  await actionSaveAttendance({ sessionId: CLASS, missed: [EARLY] });
+  expect(day.payout_status).toBe("not_eligible");
+  day.scheduled_end = at(-47);
+  await actionSaveAttendance({ sessionId: CLASS, missed: [EARLY] });
+  await actionSaveAttendance({ sessionId: CLASS, missed: [] });
+  expect(day).toMatchObject({ payout_status: "pending", payout_amount: 40, tutor_hours: 1 });
+});
+
+it("keeps the attendance when the pay can't be made", async () => {
+  expect(await actionSaveAttendance({ sessionId: CLASS, missed: [] })).toMatchObject({ ok: true });
+  expect(marks()).toEqual([[EARLY, true]]);
+});

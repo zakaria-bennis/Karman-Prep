@@ -9,6 +9,7 @@ import { LARGEST_CLASS } from "@/lib/scheduling/tiers";
 import { createAdminClient } from "@/lib/supabase/server";
 import { MAX_SAT_DATES, saveSatDates } from "@/lib/student/sat-dates";
 import { keepProOpen } from "@/lib/student/keep-pro-open";
+import { payClasses } from "@/lib/tutor-pay/classes";
 import { leadsClass, mayTeach, tutorWriter, userIdOf } from "@/lib/tutor-portal/access";
 import { whyNot } from "@/lib/tutor-portal/code-student";
 import type { Done } from "./actions";
@@ -82,9 +83,13 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
       marked_at: now,
     }))
   );
-  return error
-    ? { ok: false, error: "That didn't save. Try again." }
-    : { ok: true, value: undefined };
+  if (error) return { ok: false, error: "That didn't save. Try again." };
+  // a class that is over is paid now; the hourly job pays one marked before its end, or when this fails
+  if (Date.parse(session.scheduled_end) <= Date.now())
+    await payClasses([sessionId]).catch((e: unknown) =>
+      console.error("[tutor portal] the class's pay waits for the hourly job:", e)
+    );
+  return { ok: true, value: undefined };
 }
 
 const datesSchema = z.object({

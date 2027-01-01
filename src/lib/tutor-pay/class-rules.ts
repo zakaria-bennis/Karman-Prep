@@ -1,0 +1,74 @@
+// Whether a class is paid, and why not (founder, 2027-01-01: "One hour of class is paid like one hour of private
+// tutoring"). Pure, tested. A class was held when its tutor took the attendance, whoever came, also nobody: Zoom's
+// record is kept for Private sessions only. ./classes.ts makes the pay; the admin's page and the tutor's page
+// say why there is none.
+
+export interface ClassFacts {
+  /** The sessions row's own. */
+  status: string;
+  start: string;
+  end: string;
+  /** Somebody took its attendance. */
+  marked: boolean;
+  /** The role of whoever taught it. */
+  role: string | null;
+  /** On a school's staff: the school pays them. */
+  school?: boolean;
+  /** The rate of the class's day. Null when none was ever set. */
+  rate: number | null;
+  /** Classes that begin from here on are paid. Null when it could not be read: then none is. */
+  from: string | null;
+}
+
+export type NoClassPay =
+  | "called_off"
+  | "before"
+  | "unmarked"
+  | "admin"
+  | "not_ours"
+  | "no_rate"
+  | "unread";
+
+/** For the admin. */
+export const NO_CLASS_PAY: Record<NoClassPay, string> = {
+  called_off: "Called off",
+  before: "Held before class pay began",
+  unmarked: "No attendance taken",
+  admin: "Taught by an admin",
+  not_ours: "Not taught by a Karman tutor",
+  no_rate: "The tutor has no rate",
+  unread: "Could not be read",
+};
+
+/** "pay", why not, or null while it is not over. */
+export function classPayOf(c: ClassFacts, now: number): "pay" | NoClassPay | null {
+  if (Date.parse(c.end) > now) return null;
+  if (c.status === "cancelled") return "called_off";
+  if (!c.from) return "unread";
+  if (Date.parse(c.start) < Date.parse(c.from)) return "before";
+  if (c.role === "admin") return "admin";
+  if (c.role !== "tutor" || c.school) return "not_ours";
+  if (!c.marked) return "unmarked";
+  return c.rate === null ? "no_rate" : "pay";
+}
+
+/** A rate before one of its changes. */
+export interface RateChange {
+  was: number | string | null;
+  changed_at: string;
+}
+
+/** A tutor's rate at a moment. With none set then, the first one set after it, so a class that waited for a rate is
+ *  paid once there is one. */
+export function rateAt(
+  now: number | string | null,
+  changes: readonly RateChange[],
+  at: string
+): number | null {
+  const then = changes
+    .filter((c) => Date.parse(c.changed_at) > Date.parse(at))
+    .sort((a, b) => Date.parse(a.changed_at) - Date.parse(b.changed_at))
+    .map((c) => c.was);
+  const rate = [...then, now].find((r) => r !== null);
+  return rate === undefined || rate === null ? null : Number(rate);
+}

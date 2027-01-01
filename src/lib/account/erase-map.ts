@@ -91,6 +91,7 @@ export const STAFF: Record<string, string | null> = {
   "parent_session_notes.tutor_user_id": RECORD,
   "payout_requests.approved_by_user_id": PAID,
   "payout_requests.tutor_user_id": PAID,
+  "tutor_rate_changes.tutor_user_id": PAID,
   "payout_requests.zelle_recipient_email": PAID,
   "payout_requests.zelle_recipient_phone": PAID,
   "pdf_processing_jobs.uploaded_by_user_id": OURS,

@@ -5,7 +5,7 @@
 //
 // actionRequestPayout(method) — the only one the tutor calls.
 //   1. Auth + Stripe-onboarded check
-//   2. Find all eligible bookings (recap_email_sent=true,
+//   2. Find all eligible sessions (OWED below,
 //      payout_status='pending')
 //   3. Sum gross amount + tutor_hours
 //   4. Apply 2.5% application fee for instant; 0% for standard
@@ -383,8 +383,9 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
 // ──────────────────────────────────────────────────────────
 // Helpers
 // ──────────────────────────────────────────────────────────
-/** A session with pay: its status went out, or the student didn't come (src/lib/tutor-pay/missed.ts). */
-const OWED = "recap_email_sent.eq.true,status.eq.no_show";
+/** A session with pay: its status went out, the student didn't come (src/lib/tutor-pay/missed.ts), or it is a class
+ *  that was held (classes.ts there). */
+const OWED = "recap_email_sent.eq.true,status.eq.no_show,cohort_id.not.is.null";
 
 /** A write that must not be lost, tried once more when it fails. Null when it was kept, or what went wrong. */
 async function notKept(
