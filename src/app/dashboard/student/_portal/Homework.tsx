@@ -542,7 +542,7 @@ export default function Homework({
           {!planned && <HomeworkReinforce />}
 
           {/* the next class: a button with a clock counting down to it; on a study plan, the workshop */}
-          {next && (!planned || !!real || next.session) ? (
+          {next && !(planned && next.workshop) && (!planned || !!real || next.session) ? (
             <ClassButton day={next} />
           ) : (
             planned && <NextWorkshop where="side" />

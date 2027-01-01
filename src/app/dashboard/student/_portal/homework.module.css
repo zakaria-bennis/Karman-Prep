@@ -223,6 +223,11 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* a sentence, not a count: it may take two lines */
+.classButton em[data-words] {
+  white-space: normal;
+}
+
 .board {
   flex: none;
   fill: none;

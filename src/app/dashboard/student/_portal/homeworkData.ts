@@ -19,6 +19,7 @@
 // What is mine: the names of the work, how much there is, and the class days and time.
 import { addDays, daysBetween } from "@/lib/dates/calendar-days";
 import type { RealHomework } from "@/lib/portal/homework";
+import { JOIN_EARLY_MINUTES } from "@/lib/student/calendar";
 import type { HomeworkOpens } from "@/lib/student/homework-model";
 
 export const KINDS = { rw: "Reading and Writing", math: "Math", mixed: "Mixed" } as const;
@@ -77,7 +78,10 @@ export type Work = {
   };
 };
 /** One live class or session of a day. */
-type Lesson = Pick<HomeworkDay, "class" | "classAt" | "classEnds" | "classJoin" | "session">;
+type Lesson = Pick<
+  HomeworkDay,
+  "class" | "classAt" | "classEnds" | "classJoin" | "session" | "workshop"
+>;
 export type HomeworkDay = {
   date: Date;
   /** Days from today: 0 today, less than 0 past. */
@@ -91,10 +95,10 @@ export type HomeworkDay = {
   classJoin?: string | null;
   /** It is a session one to one, not a class: how long it is, in minutes. */
   session?: number;
+  /** It is a workshop they signed up for. */
+  workshop?: true;
   /** What else is held that day, after it. */
   later?: Lesson[];
-  /** The workshops they signed up for that day, by their times. */
-  workshops?: string[];
   work: Work[];
 };
 
@@ -102,11 +106,14 @@ export type HomeworkDay = {
 export const lessonsOf = (day: HomeworkDay): HomeworkDay[] =>
   day.class ? [day, ...(day.later ?? []).map((l) => ({ ...day, ...l }))] : [];
 
+export const lessonWord = (l: Pick<HomeworkDay, "session" | "workshop">) =>
+  l.workshop ? "Workshop" : l.session ? "Session" : "Class";
 /** "Class at 7:00 PM", "Session at 4:00 PM", "Workshop at 5:00 PM": a line for each. */
-export const lessonLines = (day: HomeworkDay) => [
-  ...lessonsOf(day).map((l) => `${l.session ? "Session" : "Class"} at ${l.class}`),
-  ...(day.workshops ?? []).map((time) => `Workshop at ${time}`),
-];
+export const lessonLines = (day: HomeworkDay) =>
+  lessonsOf(day).map((l) => `${lessonWord(l)} at ${l.class}`);
+/** How many minutes before it begins its door opens: a workshop's with its Join in the Library (student/calendar.ts). */
+export const doorEarly = (l: Pick<HomeworkDay, "workshop">) =>
+  l.workshop ? JOIN_EARLY_MINUTES : CLASS.early;
 
 /** When a class or session begins and ends. Its real end: every class counted as 90 minutes, and an hour's class said
  *  "Join now" half an hour after it was over (found 2027-01-01). */
@@ -116,7 +123,8 @@ export const endsAt = (l: HomeworkDay) =>
   l.classEnds ?? beginsAt(l) + (l.session ?? CLASS.minutes) * 60_000;
 /** A class can run over, so its way back in stays a little. A session's is on Schedule, which knows when its tutor
  *  ended it. */
-export const doorShuts = (l: HomeworkDay) => endsAt(l) + (l.session ? 0 : CLASS.late * 60_000);
+export const doorShuts = (l: HomeworkDay) =>
+  endsAt(l) + (l.session || l.workshop ? 0 : CLASS.late * 60_000);
 
 /** Its day, as the next one is named: "Friday" alone, a week away, was read as today's on a Friday. */
 export const lessonDay = ({ from, date }: Pick<HomeworkDay, "from" | "date">) =>
@@ -328,7 +336,12 @@ export function realWeek(
   },
   /** Today, from midnight (useToday). */
   today: Date,
-  signedUp: readonly { start: string; saved: boolean | null }[] = []
+  signedUp: readonly {
+    start: string;
+    end: string;
+    saved: boolean | null;
+    joinUrl: string | null;
+  }[] = []
 ): HomeworkDay[] {
   const sunday = addDays(today, week * 7 - today.getDay());
   return Array.from({ length: 7 }, (_, i) => {
@@ -336,7 +349,7 @@ export function realWeek(
     const from = daysBetween(today, date);
     // a session one to one is on the student's own clock, as on Schedule; a class keeps to Central, as it is run
     // every one of the day: with the first alone, a second session had no way in from Home
-    const [first, ...later] = real.classes
+    const classes = real.classes
       .filter((c) => (c.minutes ? daysBetween(today, new Date(c.at)) === from : c.from === from))
       .map(
         (c): Lesson => ({
@@ -348,15 +361,22 @@ export function realWeek(
         })
       );
     const workshops = signedUp
-      .map((w) => ({ ...w, at: new Date(w.start) }))
-      .filter((w) => w.saved && daysBetween(today, w.at) === from)
-      .map((w) => clock(w.at));
+      .filter((w) => w.saved && daysBetween(today, new Date(w.start)) === from)
+      .map(
+        (w): Lesson => ({
+          class: clock(new Date(w.start)),
+          classAt: Date.parse(w.start),
+          classEnds: Date.parse(w.end),
+          classJoin: w.joinUrl,
+          workshop: true,
+        })
+      );
+    const [first, ...later] = [...classes, ...workshops].sort((a, b) => a.classAt! - b.classAt!);
     return {
       date,
       from,
       ...first,
       ...(later.length ? { later } : {}),
-      ...(workshops.length ? { workshops } : {}),
       work: real.work.filter((w) => w.from === from).map(({ from: _from, ...w }) => w),
     };
   });

@@ -15,7 +15,15 @@ import { useEffect, useRef, useState } from "react";
 import { animalIn } from "@/components/portal/animals/AnimalArt";
 import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
-import { CLASS, beginsAt, doorShuts, endsAt, lessonDay, type HomeworkDay } from "./homeworkData";
+import {
+  beginsAt,
+  doorEarly,
+  doorShuts,
+  endsAt,
+  lessonDay,
+  lessonWord,
+  type HomeworkDay,
+} from "./homeworkData";
 import { openMeeting } from "./openMeeting";
 import { useFreshPage } from "./useFreshPage";
 import { calm, cut, two, useClock } from "./homeworkMotion";
@@ -207,7 +215,7 @@ const safeLink = (url: string | null | undefined): string | null => {
 
 /** Whether the class's door is open: from a little before it begins until it is over. */
 const doorOpen = (day: HomeworkDay, now: number) =>
-  now >= beginsAt(day) - CLASS.early * MIN && now < doorShuts(day);
+  now >= beginsAt(day) - doorEarly(day) * MIN && now < doorShuts(day);
 
 function Board() {
   return (
@@ -243,13 +251,15 @@ const chalk = (root: Element | null) => {
 };
 
 const NO_LINK = "No Zoom link yet";
+/** Who adds it: a workshop's is ours. */
+const askFor = (day: HomeworkDay) => (day.workshop ? "Look again soon." : "Ask your tutor.");
 
 export function ClassButton({ day }: { day: HomeworkDay }) {
   const now = useClock();
   const ref = useRef<HTMLButtonElement>(null);
   const [going, setGoing] = useState<false | "open" | "early" | "none">(false);
   const live = doorOpen(day, now);
-  const word = day.session ? "session" : "class";
+  const word = lessonWord(day).toLowerCase();
   const link = safeLink(day.classJoin);
   useEffect(() => chalk(ref.current), []);
   // back from the session itself: its tutor may have ended it, and "Join now" stood until its planned end
@@ -288,7 +298,7 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
           ? link
             ? `Join ${word}, ${day.class}`
             : `${NO_LINK}, ${word} at ${day.class}. Look again`
-          : `Next ${word}, ${day.from === 0 ? "today" : lessonDay(day)}, ${day.class}. Opens ${CLASS.early} min before.`
+          : `Next ${word}, ${day.from === 0 ? "today" : lessonDay(day)}, ${day.class}. Opens ${doorEarly(day)} min before.`
       }
       onPointerEnter={() =>
         !calm() &&
@@ -317,24 +327,28 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
         <small>
           {!live
             ? `Next ${word}`
-            : `${day.session ? "Session" : "Class"} ${now < beginsAt(day) ? "starts soon" : now < endsAt(day) ? "is live" : "may still be on"}`}
+            : `${lessonWord(day)} ${now < beginsAt(day) ? "starts soon" : now < endsAt(day) ? "is live" : "may still be on"}`}
         </small>
         <b>
           {lessonDay(day)}, <span>{day.class}</span>
         </b>
         {/* read out when a press says something, never every second of the count */}
-        <em aria-live={going ? "polite" : "off"} suppressHydrationWarning>
+        <em
+          aria-live={going ? "polite" : "off"}
+          data-words={(live && !link) || undefined}
+          suppressHydrationWarning
+        >
           {going === "open"
             ? "Opening Zoom"
             : going === "none"
-              ? "Ask your tutor for it"
+              ? `Still no link. ${askFor(day)}`
               : going === "early"
-                ? `Opens ${CLASS.early} min before`
+                ? `Opens ${doorEarly(day)} min before`
                 : live
                   ? link
                     ? "Join now"
-                    : NO_LINK
-                  : `Opens in ${countdown(beginsAt(day) - CLASS.early * MIN - now)}`}
+                    : `${NO_LINK}. ${askFor(day)}`
+                  : `Opens in ${countdown(beginsAt(day) - doorEarly(day) * MIN - now)}`}
         </em>
       </span>
       {/* the arrow says that a press leads somewhere, which it does once the door is open */}

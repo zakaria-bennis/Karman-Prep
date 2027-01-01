@@ -461,7 +461,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
       )}
       {/* a Private student has one from Karman: an empty "Tutor code" alone read as if they had none */}
       {data?.schedule?.tutor && (
-        <Row name={data.schedule.tutor.name} note="A code adds a tutor outside Karman." />
+        <Row name={data.schedule.tutor.name} note="Your Karman tutor." />
       )}
       {enter}
       {said && <Say tone={said.tone}>{said.text}</Say>}

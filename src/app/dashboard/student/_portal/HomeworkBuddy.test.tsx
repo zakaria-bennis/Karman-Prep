@@ -12,7 +12,7 @@ vi.mock("./homeworkMotion", async (actual) => ({
 const fresh = vi.hoisted(() => vi.fn());
 vi.mock("./useFreshPage", () => ({ useFreshPage: () => fresh }));
 import { ClassButton } from "./HomeworkBuddy";
-import { lessonLines, nextLesson, realWeek, type HomeworkDay } from "./homeworkData";
+import { doorShuts, lessonLines, nextLesson, realWeek, type HomeworkDay } from "./homeworkData";
 
 afterEach(() => {
   cleanup();
@@ -61,11 +61,11 @@ it("with no Zoom link it never says Join now: the reason stays, and a press look
   const { container } = render(<ClassButton day={day(0)} />);
   const button = screen.getByRole("button");
   expect(button).toHaveAccessibleName("No Zoom link yet, session at 10:00 AM. Look again");
-  expect(button).toHaveTextContent("No Zoom link yet");
+  expect(button).toHaveTextContent("No Zoom link yet. Ask your tutor.");
   expect(container.querySelector('path[d^="M5 12h13"]')).toBeNull();
   fireEvent.click(button);
   expect(fresh).toHaveBeenCalledTimes(1);
-  expect(button).toHaveTextContent("Ask your tutor for it");
+  expect(button).toHaveTextContent("Still no link. Ask your tutor.");
   expect(open).not.toHaveBeenCalled();
   open.mockRestore();
 });
@@ -88,13 +88,34 @@ it("a double tap opens Zoom once; a press later opens it again", () => {
 });
 
 it("a workshop they signed up for stands on its day; one they did not, does not", () => {
-  const start = (hour: number) => new Date(2027, 0, 1, hour).toISOString();
-  const days = realWeek(0, { work: [], classes: [] }, new Date(2027, 0, 1), [
-    { start: start(17), saved: true },
-    { start: start(19), saved: false },
-  ]);
-  expect(lessonLines(days[5])).toEqual(["Workshop at 5:00 PM"]);
-  expect(days.filter((d) => d.workshops)).toHaveLength(1);
+  const at5 = (hour: number) => new Date(2027, 0, 1, hour).toISOString();
+  const spot = (hour: number, saved: boolean) => ({
+    start: at5(hour),
+    end: at5(hour + 1),
+    saved,
+    joinUrl: "https://zoom.us/j/7",
+  });
+  const classes = [
+    { from: 0, time: "7:00 PM", at: Date.parse(at5(19)) },
+    { from: 4, time: "7:00 PM", at: new Date(2027, 0, 5, 19).getTime() },
+  ];
+  const week = (spots: ReturnType<typeof spot>[], held = classes) =>
+    realWeek(0, { work: [], classes: held }, new Date(2027, 0, 1), spots);
+  const days = week([spot(17, true), spot(20, false)]);
+  expect(lessonLines(days[5])).toEqual(["Workshop at 5:00 PM", "Class at 7:00 PM CT"]);
+  expect(days.filter((d) => d.workshop)).toHaveLength(1);
+
+  // and the card that says what is next says it, with its own half hour before and its own end
+  const only = week([spot(17, true)], [])[5];
+  clock.now = Date.parse(at5(17)) - 31 * 60_000;
+  const { unmount } = render(<ClassButton day={only} />);
+  expect(screen.getByText("Next workshop")).toBeInTheDocument();
+  unmount();
+  clock.now = Date.parse(at5(17)) - 29 * 60_000;
+  render(<ClassButton day={only} />);
+  expect(screen.getByText("Workshop starts soon")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Join workshop, 5:00 PM" })).toBeInTheDocument();
+  expect(doorShuts(only)).toBe(Date.parse(at5(18)));
 });
 
 it("back on the page while it is live, the page is read again: its tutor may have ended it", () => {
