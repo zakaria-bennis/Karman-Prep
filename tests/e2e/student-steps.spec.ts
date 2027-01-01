@@ -183,6 +183,8 @@ for (const [name, width, height, touch] of [
         .click();
       const offer = page.getByRole("dialog");
       await expect(offer).toBeVisible();
+      // the way out is on the screen, too
+      await expect(offer.getByRole("button", { name: "Not now" })).toBeInViewport({ ratio: 1 });
       await page.goBack();
       await expect(offer).toHaveCount(0);
       await expect(page).toHaveURL(/page=progress/);
@@ -238,7 +240,10 @@ for (const [name, width, height, touch] of [
         await page.setViewportSize({ width: 320, height: 568 });
         await open(page, "library&skill=rw-inferring-from-findings");
         await page.getByRole("button", { name: /Add the facts up/ }).click();
-        const answer = page.getByRole("dialog").getByRole("button", { name: /It follows/ });
+        const lesson = page.getByRole("dialog");
+        await lesson.getByRole("button", { name: /heavy rain/ }).click();
+        await lesson.getByRole("button", { name: "Next" }).click();
+        const answer = lesson.getByRole("button", { name: /It follows/ });
         await expect(answer).toBeInViewport({ ratio: 1 });
         await expect
           .poll(() =>

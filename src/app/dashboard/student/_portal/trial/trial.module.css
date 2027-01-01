@@ -54,7 +54,7 @@
 }
 /* the card, its two lines and Not now share one screen's height: on a phone or a short window
    the card keeps its first four facts (the Pricing page lists them all) */
-@media (max-width: 640px), (max-height: 880px) {
+@media (max-width: 640px), (max-height: 960px) {
   .card :global(.pz-list li:nth-child(n + 5)) {
     display: none;
   }
@@ -114,11 +114,16 @@
 }
 
 .later[type] {
+  /* the way out is on the screen from the start, over a card taller than a phone */
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  background: rgb(24 26 48 / 0.94);
   display: inline-grid;
   place-items: center;
   min-height: 44px;
-  padding: 0 18px;
-  border-radius: 12px;
+  padding: 0 24px;
+  border-radius: 22px;
   color: var(--soft);
   font-size: 15px;
   font-weight: 600;

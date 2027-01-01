@@ -329,11 +329,9 @@ describe("Today", () => {
       await screen.findByRole("button", { name: /for example Turn over/ }, { timeout: 4000 })
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Prefixes" })).toBeNull();
-    // one a second: two in one moment are a double press, and one answer
     const got = (at: number) => {
-      const button = screen.getByRole("button", { name: "Got it" });
-      const click = Object.defineProperty(createEvent.click(button), "timeStamp", { value: at });
-      fireEvent(button, click);
+      const on = screen.getByRole("button", { name: "Got it" });
+      fireEvent(on, Object.defineProperty(createEvent.click(on), "timeStamp", { value: at }));
     };
     for (let i = 0; i < 19; i++) got(1000 + i * 1000);
     expect(opened).not.toHaveBeenCalled();
