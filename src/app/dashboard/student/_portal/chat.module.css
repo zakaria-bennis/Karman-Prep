@@ -946,7 +946,8 @@
 @media (min-width: 960px) and (hover: hover) {
   .chat {
     grid-template-columns: 340px minmax(0, 1fr);
-    height: calc(var(--win-h, 100dvh) - 88px);
+    /* the heading above and the edge below: a page with more in its heading says so */
+    height: calc(var(--win-h, 100dvh) - var(--chat-around, 88px));
     min-height: 420px;
   }
 
@@ -994,6 +995,20 @@
 
   .chat .field {
     max-height: 66px;
+  }
+}
+
+/* where the bottom bar is the slim one (shell.module.css), the messages have what it leaves, and the page no more
+   under it than that */
+@media (max-height: 480px) and (orientation: landscape) and (hover: none),
+  (max-height: 480px) and (orientation: landscape) and (max-width: 959px) {
+  .chat[data-open] .pane,
+  .chat[data-alone] .pane {
+    height: calc(var(--win-h, 100dvh) - 128px - max(12px, env(safe-area-inset-bottom, 0px)));
+  }
+
+  :global(.kp-shell):has(.pane .thread) > main {
+    padding-bottom: 70px;
   }
 }
 

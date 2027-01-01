@@ -143,7 +143,7 @@ export default function TutorChat({
       </div>
     );
   return (
-    <div className={t.page}>
+    <div className={`${t.page} ${t.chats}`}>
       <Head
         title={trail?.name ?? "Chat"}
         back={trail ? { label: trail.back, go: trail.go } : undefined}

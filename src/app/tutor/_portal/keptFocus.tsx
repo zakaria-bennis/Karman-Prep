@@ -139,7 +139,8 @@ export function Said() {
     return () => void (hears = null);
   }, []);
   return (
-    <p className="sr-only" role="status">
+    // at the top: after the page it would make every page a pixel taller than the window
+    <p className="sr-only" style={{ top: 0 }} role="status">
       <span key={said.n}>{said.words}</span>
     </p>
   );
