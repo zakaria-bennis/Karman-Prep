@@ -120,8 +120,14 @@ export default async function TutorPay({ now }: { now: number }) {
                   <ApproveAll tutorId={tutor.id} count={tutor.totals.waiting} />
                 )}
               </div>
-              {!tutor.bank && (
-                <p className={ui.note}>No bank set up yet, so this tutor cannot pay out.</p>
+              {tutor.school ? (
+                <p className={ui.note}>
+                  On a school&apos;s staff, so the site doesn&apos;t pay them.
+                </p>
+              ) : (
+                !tutor.bank && (
+                  <p className={ui.note}>No bank set up yet, so this tutor cannot pay out.</p>
+                )
               )}
               {tutor.sessions.length === 0 ? (
                 <Empty title="No pay yet">

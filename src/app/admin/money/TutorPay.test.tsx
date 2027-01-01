@@ -3,12 +3,12 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ unpaid: [] as unknown[] | null }));
+const h = vi.hoisted(() => ({ unpaid: [] as unknown[] | null, tutors: [] as unknown[] }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/tutor-pay/load", () => ({
   loadTutorPay: async () => ({
     needsApproval: true,
-    tutors: [],
+    tutors: h.tutors,
     unpaid: h.unpaid,
     totals: { ready: 0, approved: 0, held: 0, sending: 0, paid: 0, waiting: 0 },
   }),
@@ -39,6 +39,18 @@ it("lists a class with no pay, and why", async () => {
   expect(screen.getByText("March")).toBeInTheDocument();
   expect(screen.getByText("No attendance taken")).toBeInTheDocument();
   expect(screen.queryByText(/Classes are not in pay yet/)).toBeNull();
+});
+
+it("says beside a tutor on a school's staff that the site doesn't pay them", async () => {
+  const totals = { ready: 0, approved: 40, held: 0, sending: 0, paid: 0, waiting: 0 };
+  const one = { id: "a", name: "Ana", rate: 40, bank: false, school: true, totals, sessions: [] };
+  h.unpaid = [];
+  h.tutors = [one, { ...one, id: "b", name: "Ben", school: false }];
+  await page();
+  expect(screen.getAllByText("On a school's staff, so the site doesn't pay them.")).toHaveLength(1);
+  // the bank is not what stops them
+  expect(screen.getAllByText(/No bank set up yet/)).toHaveLength(1);
+  h.tutors = [];
 });
 
 it("says so when they could not be read, and nothing when there are none", async () => {
