@@ -2,7 +2,7 @@
 // The week on Homework (Homework.tsx): a column for each day, with its class or session and its work. Pressing a day's
 // name goes to that day.
 import { Item } from "./HomeworkBits";
-import type { HomeworkDay } from "./homeworkData";
+import { lessonsOf, type HomeworkDay } from "./homeworkData";
 import styles from "./homework.module.css";
 
 export function WeekDays({
@@ -24,11 +24,11 @@ export function WeekDays({
             <span>{d.date.getDate()}</span>
           </button>
           {/* the class or session is part of the week: without it its day looked free */}
-          {d.class && (
-            <p className={styles.colClass}>
-              {d.session ? "Session" : "Class"} <b>{d.class}</b>
+          {lessonsOf(d).map((l) => (
+            <p key={l.classAt ?? 0} className={styles.colClass}>
+              {l.session ? "Session" : "Class"} <b>{l.class}</b>
             </p>
-          )}
+          ))}
           {!d.class && !d.work.some((work) => !work.waits) && (
             <span className="sr-only">Nothing due</span>
           )}

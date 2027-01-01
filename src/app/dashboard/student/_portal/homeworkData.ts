@@ -76,6 +76,8 @@ export type Work = {
     finishes?: true;
   };
 };
+/** One live class or session of a day. */
+type Lesson = Pick<HomeworkDay, "class" | "classAt" | "classJoin" | "session">;
 export type HomeworkDay = {
   date: Date;
   /** Days from today: 0 today, less than 0 past. */
@@ -88,8 +90,29 @@ export type HomeworkDay = {
   classJoin?: string | null;
   /** It is a session one to one, not a class: how long it is, in minutes. */
   session?: number;
+  /** What else is held that day, after it. */
+  later?: Lesson[];
   work: Work[];
 };
+
+/** Every class and session of a day, in order. */
+export const lessonsOf = (day: HomeworkDay): HomeworkDay[] =>
+  day.class ? [day, ...(day.later ?? []).map((l) => ({ ...day, ...l }))] : [];
+
+/** "Class at 7:00 PM", "Session at 4:00 PM": a line for each. */
+export const lessonLines = (day: HomeworkDay) =>
+  lessonsOf(day).map((l) => `${l.session ? "Session" : "Class"} at ${l.class}`);
+
+/** The next class or session from now that is not over. */
+export const nextLesson = (days: readonly HomeworkDay[], now: number) =>
+  days
+    .flatMap(lessonsOf)
+    .find(
+      (l) =>
+        (l.classAt
+          ? l.classAt + (l.session ?? CLASS.minutes) * 60_000
+          : new Date(l.date).setHours(20, 30, 0, 0)) > now
+    );
 
 /** How many pieces a week's days gone by left missed, of those that could be opened (the design page's always could). */
 export const missedOf = (days: readonly HomeworkDay[], real: boolean) =>
@@ -281,18 +304,24 @@ export function realWeek(
     const date = addDays(sunday, i);
     const from = daysBetween(today, date);
     // a session one to one is on the student's own clock, as on Schedule; a class keeps to Central, as it is run
-    const lesson = real.classes.find((c) =>
-      c.minutes ? daysBetween(today, new Date(c.at)) === from : c.from === from
-    );
+    // every one of the day: with the first alone, a second session had no way in from Home
+    const [first, ...later] = real.classes
+      .filter((c) => (c.minutes ? daysBetween(today, new Date(c.at)) === from : c.from === from))
+      .map(
+        (c): Lesson => ({
+          class: c.minutes
+            ? new Date(c.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+            : classTime(c.time, c.at),
+          classAt: c.at,
+          classJoin: c.joinUrl ?? null,
+          session: c.minutes,
+        })
+      );
     return {
       date,
       from,
-      class: lesson?.minutes
-        ? new Date(lesson.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-        : lesson && classTime(lesson.time, lesson.at),
-      classAt: lesson?.at,
-      classJoin: lesson?.joinUrl ?? null,
-      session: lesson?.minutes,
+      ...first,
+      ...(later.length ? { later } : {}),
       work: real.work.filter((w) => w.from === from).map(({ from: _from, ...w }) => w),
     };
   });

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useStill } from "@/lib/painting/useStill";
 import { DailyTen, Item } from "./HomeworkBits";
 import { ChallengeCard } from "./HomeworkChallenge";
-import type { HomeworkDay, Work } from "./homeworkData";
+import { lessonLines, type HomeworkDay, type Work } from "./homeworkData";
 import { startOf, DAILY } from "./homeworkStart";
 import { asksOut, held, laterExam } from "./nextTask";
 import { usePortalData } from "./portalData";
@@ -82,11 +82,7 @@ export function HomeworkList({
   const nothing = known && !left.length && !done.length && !daily && !challenge;
   return (
     <>
-      {nothing && (
-        <p className={styles.nothing}>
-          {day.class ? `${day.session ? "Session" : "Class"} at ${day.class}` : "Nothing due"}
-        </p>
-      )}
+      {nothing && <p className={styles.nothing}>{lessonLines(day).join(", ") || "Nothing due"}</p>}
       {list(ofClass)}
       {/* the challenge question leads the day, then the Daily 10. The first one left is the big card with the one
           bright Start; a level check left half way comes before both */}

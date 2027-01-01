@@ -40,12 +40,13 @@ import { arrive, finish, useClock, useLate } from "./homeworkMotion";
 import { FromClass } from "./ClassMeetings";
 import { useScreenClear } from "./tour/tourStore";
 import {
-  CLASS,
   WEEK_NOW,
   WEEKS,
   dayName,
   emptyWeek,
+  lessonLines,
   missedOf,
+  nextLesson,
   notOpenYet,
   realWeek,
   planWeekOf,
@@ -363,13 +364,7 @@ export default function Homework({
       : addDays(today, ((6 - today.getDay() + 6) % 7) + 1)
     : undefined;
   // the next class from now, whatever day is being looked at
-  const next = [...weekFor(0), ...weekFor(1)].find(
-    (d) =>
-      d.class &&
-      (d.classAt
-        ? d.classAt + (d.session ?? CLASS.minutes) * 60_000
-        : new Date(d.date).setHours(20, 30, 0, 0)) > now
-  );
+  const next = nextLesson([...weekFor(0), ...weekFor(1)], now);
   // what today asks for next is made ready while the student is still looking at the list
   useWarm(
     real
@@ -406,7 +401,7 @@ export default function Homework({
     ? data.today.kept
     : dailyDone || challenge === "done" || todaysWork.some((w) => w.state === "done");
   const streak = kept && !data ? run + 1 : run;
-  const classLine = day.class ? [`${day.session ? "Session" : "Class"} at ${day.class}`] : [];
+  const classLine = lessonLines(day);
   /** Missed this week and still open to do: Today says so, since only the day it was due showed it. */
   const missed = day.from === 0 ? missedOf(weekFor(0), !!real) : 0;
   const lines =

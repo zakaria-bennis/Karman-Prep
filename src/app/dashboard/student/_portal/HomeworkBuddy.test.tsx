@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The next class or session: what a screen reader hears before its door is open, and once it is.
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 const clock = vi.hoisted(() => ({ now: 0 }));
@@ -9,8 +9,10 @@ vi.mock("./homeworkMotion", async (actual) => ({
   useClock: () => clock.now,
   calm: () => true,
 }));
+const fresh = vi.hoisted(() => vi.fn());
+vi.mock("./useFreshPage", () => ({ useFreshPage: () => fresh }));
 import { ClassButton } from "./HomeworkBuddy";
-import type { HomeworkDay } from "./homeworkData";
+import { lessonLines, nextLesson, realWeek, type HomeworkDay } from "./homeworkData";
 
 afterEach(cleanup);
 const at = new Date(2027, 0, 2, 10).getTime();
@@ -37,4 +39,36 @@ it("at its time it is joined", () => {
   const { container } = render(<ClassButton day={day(0)} />);
   expect(screen.getByRole("button")).toHaveAccessibleName("Join session, 10:00 AM");
   expect(container.querySelector('path[d^="M5 12h13"]')).not.toBeNull();
+});
+
+it("back on the page while it is live, the page is read again: its tutor may have ended it", () => {
+  clock.now = at - 2 * 86_400_000;
+  render(<ClassButton day={day(2)} />);
+  fireEvent(document, new Event("visibilitychange"));
+  expect(fresh).not.toHaveBeenCalled();
+  cleanup();
+  clock.now = at;
+  render(<ClassButton day={day(0)} />);
+  fireEvent(document, new Event("visibilitychange"));
+  expect(fresh).toHaveBeenCalledTimes(1);
+});
+
+it("a second session on one day is next once the first is over", () => {
+  const today = new Date(2027, 0, 2);
+  const session = (hour: number, joinUrl: string, from = 0) => ({
+    from,
+    time: "",
+    at: new Date(2027, 0, 2 + from, hour).getTime(),
+    joinUrl,
+    minutes: 60,
+  });
+  const classes = [session(10, "one"), session(16, "two"), session(10, "tomorrow", 1)];
+  const days = [0, 1].flatMap((w) => realWeek(w, { work: [], classes }, today));
+  const joins = (hour: number) =>
+    nextLesson(days, new Date(2027, 0, 2, hour, 30).getTime())?.classJoin;
+  expect([joins(9), joins(11), joins(17)]).toEqual(["one", "two", "tomorrow"]);
+  expect(lessonLines(days.find((d) => d.from === 0)!)).toEqual([
+    "Session at 10:00 AM",
+    "Session at 4:00 PM",
+  ]);
 });

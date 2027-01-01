@@ -16,6 +16,7 @@ import { animalIn } from "@/components/portal/animals/AnimalArt";
 import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
 import { CLASS, type HomeworkDay } from "./homeworkData";
+import { useFreshPage } from "./useFreshPage";
 import { calm, cut, two, useClock } from "./homeworkMotion";
 import styles from "./homework.module.css";
 
@@ -248,6 +249,16 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
   const word = day.session ? "session" : "class";
   const link = safeLink(day.classJoin);
   useEffect(() => chalk(ref.current), []);
+  // back from the session itself: its tutor may have ended it, and "Join now" stood until its planned end
+  const fresh = useFreshPage();
+  useEffect(() => {
+    if (!live || !day.classAt) return;
+    const look = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) fresh();
+    };
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [live, day.classAt, fresh]);
   useEffect(() => {
     if (!going) return;
     const timer = window.setTimeout(() => setGoing(false), 3600);

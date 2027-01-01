@@ -202,8 +202,9 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Chicago",
 });
 
+/** Never none: no minutes means a class (homeworkData.ts), and one ended at once would stand as a long one. */
 const minutesOf = ({ start, end }: { start: string; end: string }) =>
-  Math.round((Date.parse(end) - Date.parse(start)) / 60_000);
+  Math.max(1, Math.round((Date.parse(end) - Date.parse(start)) / 60_000));
 
 /** An outside tutor's sessions with this student, as Homework shows them (tutor_own_sessions). */
 export const sessionsOf = (
