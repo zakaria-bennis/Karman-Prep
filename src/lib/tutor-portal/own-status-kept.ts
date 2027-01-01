@@ -224,3 +224,52 @@ export async function untold(who: Who, text: string): Promise<boolean> {
     .eq("id", (note as { id: string }).id);
   return !gone.error;
 }
+
+/** One that went from Karman: about a session, or a letter about none, which is kept as the parents' note alone. */
+export interface GoneStatus {
+  kind: "session" | "letter";
+  id: string;
+  at: string;
+  text: string;
+}
+
+/** The status as it went out, or null when there is none such. Throws when it can't be read. */
+export async function goneStatus(
+  who: Who,
+  which: { sessionId: string } | { text: string }
+): Promise<GoneStatus | null> {
+  if ("sessionId" in which) {
+    if ((await ownStatusEmailed(who, which.sessionId)) !== true) return null;
+    const went = (await keptStatuses(who.tutorUserId, [which.sessionId])).get(
+      which.sessionId
+    )?.went;
+    return went?.text
+      ? { kind: "session", id: which.sessionId, at: went.at, text: went.text }
+      : null;
+  }
+  const { data, error } = await db()
+    .from("parent_session_notes")
+    .select("id, body, created_at")
+    .eq("tutor_user_id", who.tutorUserId)
+    .eq("student_user_id", who.studentUserId)
+    .eq("body", which.text)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`own status: ${error.message}`);
+  const note = data as { id: string; body: string; created_at: string } | null;
+  return note && { kind: "letter", id: note.id, at: note.created_at, text: note.body };
+}
+
+/** It went again just now: that is when the parents got it. */
+export async function sentAgain(who: Who, went: GoneStatus, at: string): Promise<boolean> {
+  const { error } = await (
+    went.kind === "session"
+      ? db().from("tutor_own_sessions").update({ status_sent_at: at })
+      : db().from("parent_session_notes").update({ created_at: at })
+  )
+    .eq("id", went.id)
+    .eq("tutor_user_id", who.tutorUserId)
+    .eq("student_user_id", who.studentUserId);
+  return !error;
+}
