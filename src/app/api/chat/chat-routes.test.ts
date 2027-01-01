@@ -186,6 +186,22 @@ describe("a private message held for review", () => {
   });
 });
 
+describe("the assistant's answer, written under the tutor's account", () => {
+  it("is not the tutor's own in the list, and the student's message stays unread", async () => {
+    t.tables.direct_messages = [
+      dm(1, "omar", "own", { cohort_id: null }),
+      dm(2, "own", "omar", { cohort_id: null, from_assistant: true }),
+    ];
+    const line = { lastMessagePreview: "message 2", lastFromMe: false, lastFromAssistant: true };
+    expect(await listOf("own")).toMatchObject([{ ...line, unreadCount: 1 }]);
+    expect(await listOf("omar")).toMatchObject([line]);
+    t.tables.direct_messages.push(dm(3, "own", "omar", { cohort_id: null }));
+    const [now] = await listOf("own");
+    expect(now).toMatchObject({ lastFromMe: true });
+    expect(now).not.toHaveProperty("lastFromAssistant");
+  });
+});
+
 describe("a picture in a private message", () => {
   const send = async (over: Record<string, unknown>) => {
     t.as = "c_maya";

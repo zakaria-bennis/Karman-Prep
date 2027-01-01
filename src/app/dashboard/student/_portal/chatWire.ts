@@ -35,6 +35,8 @@ export type ThreadEntry = {
   lastMessagePreview: string | null;
   /** Absent from an older server: then the last line is taken as the other person's. */
   lastFromMe?: boolean;
+  /** The assistant answered last, for the tutor. */
+  lastFromAssistant?: boolean;
   lastMessageAt: string;
   unreadCount: number;
   notLoaded?: boolean;

@@ -44,7 +44,7 @@ create table public.chat_messages (id uuid primary key default gen_random_uuid()
   created_at timestamptz default now(), human_reviewed_at timestamptz);
 create table public.direct_messages (id uuid primary key default gen_random_uuid(), sender_id uuid, recipient_id uuid,
   cohort_id uuid, content text, media_urls text[], moderation_status text default 'approved', rejection_message text,
-  read_at timestamptz, created_at timestamptz default now());
+  read_at timestamptz, created_at timestamptz default now(), from_assistant boolean not null default false);
 create table public.chat_presence (user_id uuid primary key, seen_at timestamptz, typing_in text, typing_at timestamptz);
 create table public.chat_reactions (message_kind text, message_id uuid, user_id uuid, reaction text);
 create table public.chat_standing (user_id uuid primary key, paused_at timestamptz);
@@ -149,6 +149,15 @@ describe.skipIf(!target)("the chat's news on Postgres", () => {
     const rows = threads(TUTOR).split("\n");
     expect(rows).toHaveLength(40);
     expect(new Set(rows.map((r) => r.replace(/^k\d+/, "")))).toEqual(new Set(["|message 30|f|30"]));
+  });
+
+  it("says when the assistant wrote last, under the tutor's account, and the student's stays unread", () => {
+    sql(`${dm(OMAR, TUTOR)}
+      insert into public.direct_messages (sender_id, recipient_id, content, from_assistant, created_at)
+      values ('${TUTOR}', '${OMAR}', 'automated', true, now() + interval '1 second');`);
+    const last = (who: string) =>
+      sql(`select content, from_me, from_assistant, unread from public.chat_threads('${who}')`);
+    expect([last(TUTOR), last(OMAR)]).toEqual(["automated|t|t|1", "automated|f|t|1"]);
   });
 
   it("leaves out what the person may not know of", () => {

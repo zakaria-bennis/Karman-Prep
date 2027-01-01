@@ -67,6 +67,7 @@ export const chatRpcs = (tables: Tables): Record<string, (args: Args) => unknown
           content: last.content,
           has_photo: !!(last.media_urls as unknown[] | null)?.length,
           from_me: last.sender_id === me,
+          from_assistant: last.from_assistant === true,
           moderation_status: last.moderation_status,
           created_at: last.created_at,
           unread: known.filter((m) => m.other === other && m.sender_id === other && !m.read_at)

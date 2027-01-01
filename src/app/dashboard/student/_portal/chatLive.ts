@@ -342,7 +342,7 @@ export async function connectLive(
             ? [
                 {
                   id: `last-${id}`,
-                  from: entry.lastFromMe ? "me" : peerId,
+                  from: entry.lastFromAssistant ? "assistant" : entry.lastFromMe ? "me" : peerId,
                   at: new Date(entry.lastMessageAt).getTime(),
                   text: entry.lastMessagePreview,
                   reactions: {},
