@@ -1,8 +1,10 @@
 // The email the day before a session: who gets it, when, once each, and only when switched on. Invented
 // people.
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawMail } from "@/lib/mail/mail";
 import {
+  LIMIT_MS,
+  MOST,
   reminderMail,
   reminderSubject,
   remindersDue,
@@ -118,7 +120,7 @@ describe("a run", () => {
   it("reads nothing at all until it is switched on", async () => {
     expect(["true", "ON", "1", ""].some((v) => remindersOn({ SESSION_REMINDERS: v }))).toBe(false);
     const d = made();
-    expect(await runReminders(d, NOW, {})).toEqual({ on: false, sent: 0, failed: 0 });
+    expect(await runReminders(d, NOW, {})).toEqual({ on: false, sent: 0, failed: 0, left: 0 });
     expect(d.coming).not.toHaveBeenCalled();
   });
 
@@ -148,5 +150,64 @@ describe("a run", () => {
     const d = made({ markSent: vi.fn(async () => Promise.reject(new Error("down"))) });
     expect(await runReminders(d, NOW, ON)).toMatchObject({ sent: 2, failed: 0 });
     expect(d.release).not.toHaveBeenCalled();
+  });
+
+  describe("on a busy evening", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const crowd = (n: number, over: Partial<Reader> = {}) =>
+      Array.from({ length: n }, (_, i) => maya({ userId: `s${i}`, ...over }));
+    const hourly = async (d: ReminderDeps) => {
+      const run = runReminders(d, NOW, ON);
+      await vi.advanceTimersByTimeAsync(LIMIT_MS + 60_000);
+      return run;
+    };
+
+    it("everyone gets theirs in the hour, once each, not only the first 150", async () => {
+      const d = made({ coming: vi.fn(async () => crowd(1000)) });
+      expect(await hourly(d)).toMatchObject({ sent: 1000, left: 0 });
+      const to = vi.mocked(d.send).mock.calls.map(([r]) => (r as Reminder).userId);
+      expect(new Set(to).size).toBe(1000);
+    });
+
+    it("no more than five begin in a second, so the email provider takes them all", async () => {
+      const at: number[] = [];
+      const d = made({
+        coming: vi.fn(async () => crowd(40)),
+        send: vi.fn(async () => void at.push(Date.now())),
+      });
+      await hourly(d);
+      const most = Math.max(...at.map((t) => at.filter((x) => x >= t && x < t + 1000).length));
+      expect([at.length, most]).toEqual([40, 5]);
+    });
+
+    it("stops in time when each one is slow, and says how many were left for the next hour", async () => {
+      const d = made({
+        coming: vi.fn(async () => crowd(2000)),
+        send: vi.fn(() => new Promise<void>((go) => setTimeout(go, 10_000))),
+      });
+      const got = await hourly(d);
+      expect(got.sent).toBe((LIMIT_MS / 10_000) * 5);
+      expect(got.left).toBe(2000 - got.sent);
+      expect(d.log).toHaveBeenLastCalledWith("[session-reminders] run", got);
+    });
+
+    it("stays under the calls one job may make", async () => {
+      const d = made({ coming: vi.fn(async () => crowd(MOST + 100)) });
+      expect(await hourly(d)).toMatchObject({ sent: MOST, left: 100 });
+    });
+
+    it("whose evening ends first goes first", async () => {
+      // 7:10 pm in New York, where the next hour is too late
+      const east = crowd(3, { timeZone: "America/New_York" }).map((r) => ({
+        ...r,
+        userId: `east-${r.userId}`,
+        coming: { ...session, startsAt: "2027-01-13T20:00:00Z" },
+      }));
+      const d = made({ coming: vi.fn(async () => [...crowd(3), ...east]) });
+      await hourly(d);
+      const to = vi.mocked(d.send).mock.calls.map(([r]) => (r as Reminder).userId);
+      expect(to.slice(0, 3).every((id) => id.startsWith("east"))).toBe(true);
+    });
   });
 });

@@ -5,7 +5,7 @@ import "server-only";
  * Never throws.
  */
 import { appUrl } from "@/lib/billing-portal/stripe";
-import { readAll } from "@/lib/db/read-all";
+import { readAll, readByIds } from "@/lib/db/read-all";
 import { stopLink } from "@/lib/email-stop/link";
 import { CLASS_BOOKING, closedClassSeats } from "@/lib/plans/class-seat";
 import { timedEnv } from "@/lib/mail/timed";
@@ -169,19 +169,20 @@ export const deps: ReminderDeps = {
       ),
     ]);
     const [members, spots, onCode] = await Promise.all([
-      classes.length
-        ? readAll<{ cohort_id: string; user: Student | null }>((a, b) =>
-            db
-              .from("cohort_members")
-              .select(`cohort_id, user:users!cohort_members_user_id_fkey (${STUDENT})`)
-              .in("cohort_id", [...new Set(classes.map((c) => c.cohort_id))])
-              .is("left_at", null)
-              .order("cohort_id")
-              .order("user_id")
-              .range(a, b)
-              .returns<{ cohort_id: string; user: Student | null }[]>()
-          )
-        : [],
+      // a hundred classes at a time: one read cannot name more than about 200
+      readByIds([...new Set(classes.map((c) => c.cohort_id))], (some) =>
+        readAll<{ cohort_id: string; user: Student | null }>((a, b) =>
+          db
+            .from("cohort_members")
+            .select(`cohort_id, user:users!cohort_members_user_id_fkey (${STUDENT})`)
+            .in("cohort_id", some)
+            .is("left_at", null)
+            .order("cohort_id")
+            .order("user_id")
+            .range(a, b)
+            .returns<{ cohort_id: string; user: Student | null }[]>()
+        )
+      ),
       events.length
         ? readAll<{ event_id: string; user: User | null }>((a, b) =>
             db

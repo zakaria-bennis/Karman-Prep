@@ -46,6 +46,8 @@ const [maya, leo, parent, sam, priya, ken, gone] = [
 ].map(person);
 const everyone = [maya, leo, parent, sam, priya, ken, gone];
 const cohort = crypto.randomUUID();
+/** More classes on one day than one read can name. */
+const others = Array.from({ length: 230 }, () => crypto.randomUUID());
 const event = crypto.randomUUID();
 const off = crypto.randomUUID();
 
@@ -96,21 +98,27 @@ describe.skipIf(!local)("session reminders on the local database", () => {
       { ...booking, scheduled_start: at(20), scheduled_end: at(21), status: "cancelled" },
     ]);
     const { data } = await db().from("sat_dates").select("test_date").limit(1).single();
-    await put("cohorts", {
-      id: cohort,
-      name: TAG,
-      tier: "group",
-      sat_date: (data as { test_date: string }).test_date,
-      tutor_user_id: sam.id,
-      max_size: 9,
-    });
+    await put(
+      "cohorts",
+      [cohort, ...others].map((id) => ({
+        id,
+        name: TAG,
+        tier: "group",
+        sat_date: (data as { test_date: string }).test_date,
+        tutor_user_id: sam.id,
+        max_size: 9,
+      }))
+    );
     await put("cohort_members", { cohort_id: cohort, user_id: leo.id });
-    await put("sessions", {
-      tutor_id: sam.id,
-      cohort_id: cohort,
-      scheduled_start: at(23),
-      scheduled_end: at(24),
-    });
+    await put(
+      "sessions",
+      [cohort, ...others].map((cohort_id) => ({
+        tutor_id: sam.id,
+        cohort_id,
+        scheduled_start: at(23),
+        scheduled_end: at(24),
+      }))
+    );
     const workshop = { kind: "workshop", starts_at: at(21), ends_at: at(22) };
     await put("live_events", [
       { ...workshop, id: event, title: "Commas" },
@@ -124,9 +132,9 @@ describe.skipIf(!local)("session reminders on the local database", () => {
   afterAll(async () => {
     vi.unstubAllEnvs();
     await db().from("live_events").delete().in("id", [event, off]);
-    await db().from("sessions").delete().eq("cohort_id", cohort);
+    await db().from("sessions").delete().eq("tutor_id", sam.id);
     await db().from("bookings").delete().eq("student_id", maya.id);
-    await db().from("cohorts").delete().eq("id", cohort);
+    await db().from("cohorts").delete().eq("tutor_user_id", sam.id);
     await db()
       .from("users")
       .delete()
@@ -138,7 +146,7 @@ describe.skipIf(!local)("session reminders on the local database", () => {
 
   it("one email each, the day before, and never a second", async () => {
     const first = await run();
-    expect(first.result).toEqual({ on: true, sent: 6, failed: 0 });
+    expect(first.result).toEqual({ on: true, sent: 6, failed: 0, left: 0 });
     expect(first.mail).toEqual([
       ["Ken@example.invalid", "Tomorrow at 2:00 PM: Session with Priya"],
       ["Leo@example.invalid", "Tomorrow: 2 sessions, first at 1:00 PM"],
