@@ -17,12 +17,13 @@ it.each([
   ["an hour away", 60, false],
   ["about to begin", 10, true],
   ["on", -20, true],
-  ["over", -61, false],
+  ["just over, and maybe running on", -65, true],
+  ["over", -76, false],
 ])("a class %s", (_, minutes, holds) => {
   const at = Date.now() + minutes * MIN;
   m.classes = [{ at, ends: at + 60 * MIN }];
   const { result } = renderHook(() => useQuizUp(false));
   expect(result.current).toBe(holds);
-  act(() => vi.advanceTimersByTime(70 * MIN));
+  act(() => vi.advanceTimersByTime(90 * MIN));
   expect(result.current).toBe(false);
 });

@@ -38,8 +38,8 @@ const subscribe = (l: () => void) => {
   };
 };
 
-/** From this long before a class or session, nothing opens by itself. */
-const BEFORE_CLASS_MS = 15 * 60_000;
+/** From this long before a class or session until as long after it, which can run over, nothing opens by itself. */
+const AROUND_CLASS_MS = 15 * 60_000;
 /** Whether the student came for a class or session that is on or about to begin: four boxes stood before Join for
  *  someone who was late (found 2027-01-01). Asked as the page opens, so a box already being read is not taken away; once
  *  it is over they come. */
@@ -50,7 +50,9 @@ function useClassOn(): boolean {
     return Math.max(
       0,
       ...(classes ?? []).flatMap(({ at, ends }) =>
-        ends && now >= at - BEFORE_CLASS_MS && now < ends ? [ends] : []
+        ends && now >= at - AROUND_CLASS_MS && now < ends + AROUND_CLASS_MS
+          ? [ends + AROUND_CLASS_MS]
+          : []
       )
     );
   });
