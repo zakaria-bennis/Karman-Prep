@@ -6,7 +6,6 @@
 import gsap from "gsap";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import type { CalendarFeedLinks } from "@/lib/calendar-feed/links";
 import { getCalendarFeedLinks } from "@/app/dashboard/calendar-feed-actions";
 import { MOVES_USED, weeklyCap } from "@/lib/bookings/rules";
@@ -191,7 +190,8 @@ export function Next({
   // whether it was missed is read from Zoom's record (lib/attendance), never this page's.
   const real = isReal();
   const raw = doorOf(session, now);
-  const door = real && raw === "closed" ? "open" : raw;
+  // Joined, it stays too: a call that drops is joined again.
+  const door = real && (raw === "closed" || raw === "in") ? "open" : raw;
   // a real session with no meeting to open: Join would open nothing and say they are in it
   const noLink = real && door === "open" && !meetingOf(session);
   const join = useRef<HTMLButtonElement>(null);
@@ -219,12 +219,13 @@ export function Next({
           </p>
         )}
         <div className={styles.acts}>
-          {door === "in" ? (
+          {session.joined && !noLink && (
             <p className={styles.live}>
               <i aria-hidden="true" />
               In session until {clock(endOf(session))}
             </p>
-          ) : noLink ? (
+          )}
+          {door === "in" ? null : noLink ? (
             <>
               <button type="button" className={styles.join} onClick={onChat}>
                 Message {tutorFirst()}
@@ -282,27 +283,29 @@ export function Idle({ now, sky }: { now: number; sky?: Sky }) {
   );
 }
 
-type Kind = "used" | "half" | "left";
+type Kind = "used" | "booked" | "half" | "left";
 /** The most squares drawn: beyond this the rest is said as a number. */
 const MOST = 50;
 
-/** A square for every hour of the package, never one split in two: what is spent (used or booked), then a last half
+/** A square for every hour of the package, never one split in two: what is used, what is booked, then a last half
  *  hour as one dim square, then the free hours. */
-export function squares(left: number, spent: number): Kind[] {
+export function squares(left: number, booked: number, used: number): Kind[] {
   const halves = (n: number) => Math.round(n * 2);
   const free = Math.floor(halves(left) / 2);
   const half = halves(left) % 2;
-  const all = Math.ceil((halves(left) + halves(spent)) / 2);
+  const spent = Math.ceil((halves(left) + halves(booked) + halves(used)) / 2) - free - half;
+  const held = Math.min(spent, Math.ceil(halves(booked) / 2));
   return [
-    ...Array<Kind>(all - free - half).fill("used"),
+    ...Array<Kind>(spent - held).fill("used"),
+    ...Array<Kind>(held).fill("booked"),
     ...Array<Kind>(half).fill("half"),
     ...Array<Kind>(free).fill("left"),
   ];
 }
 
 /** The hours: the student's own character, the number left, and a square for every hour (green
- *  and glowing is free to book, a dim hazy green is the last half hour, clear is used or booked: a
- *  booked hour is out of the number beside them too). The squares fit themselves to as many as fifty. A square that changes pops; hours just bought land
+ *  and glowing is free to book, a dim hazy green is the last half hour, blue is booked and clear is
+ *  used: a booked hour is out of the number beside them too). The squares fit themselves to as many as fifty. A square that changes pops; hours just bought land
  *  one after another. */
 export function Hours({
   left,
@@ -320,7 +323,7 @@ export function Hours({
   onBuy: () => void;
 }) {
   const shown = useCount(left);
-  const units = squares(left, used + booked);
+  const units = squares(left, booked, used);
   const drawn = units.slice(0, MOST);
   const key = drawn.map((kind) => kind[0]).join("");
   const cells = useRef<HTMLDivElement>(null);
@@ -423,54 +426,52 @@ export function Past({
   );
 }
 
-/** Offered once, on first opening: keep sessions in the family's own calendar. On a wide screen it
- *  is a small banner that slides in at the top right; on a phone it is the first thing on the page.
- *  Declined, the choice lives in Settings, which adds them the same way. */
+/** Offered once, on first opening: keep sessions in the family's own calendar. It is the first thing on the
+ *  page (on a wide screen one low line), in the page's own flow: it lies over nothing. Declined, the choice
+ *  lives in Settings, which adds them the same way. */
 export function SyncOffer({ sync }: { sync: Sync }) {
   const el = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState<"apple" | "google" | null>(null);
-  const [wide, setWide] = useState<boolean | null>(null);
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 960px)");
-    const read = () => setWide(media.matches);
-    read();
-    media.addEventListener("change", read);
-    return () => media.removeEventListener("change", read);
-  }, []);
-  // nothing is synced for a real student yet, so the offer is not made to them (calendar feeds
-  // are being wired in Settings)
-  // a real student's own calendar link; without it there is nothing to offer
+  // a real student's own calendar link. The offer stands in its place while the link is read, so nothing under it
+  // moves when it comes; only one that could not be read takes the offer away
   const real = isReal();
-  const [links, setLinks] = useState<CalendarFeedLinks | null>(null);
+  const [links, setLinks] = useState<CalendarFeedLinks | "failed" | null>(null);
   const asks = real && sync === "ask";
   useEffect(() => {
     if (!asks) return;
     let live = true;
     getCalendarFeedLinks().then(
       (l) => live && setLinks(l),
-      () => undefined
+      () => live && setLinks("failed")
     );
     return () => {
       live = false;
     };
   }, [asks]);
-  const showing = (!real || !!links) && (sync === "ask" || said !== null) && wide !== null;
+  const showing = links !== "failed" && (sync === "ask" || said !== null);
+  const opening = real && links === null;
   useEffect(() => {
     if (!showing || !el.current || calm()) return;
-    gsap.fromTo(el.current, wide ? { x: 60, opacity: 0 } : { y: -12, opacity: 0 }, {
-      x: 0,
-      y: 0,
-      opacity: 1,
-      duration: 0.6,
-      ease: "expo.out",
-      clearProps: "transform,opacity",
-    });
-  }, [showing, wide]);
+    gsap.fromTo(
+      el.current,
+      { y: -12, opacity: 0 },
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.6,
+        ease: "expo.out",
+        clearProps: "transform,opacity",
+      }
+    );
+  }, [showing]);
   if (!showing) return null;
   const away = (then: () => void) => {
     if (!el.current || calm()) return then();
     gsap.to(el.current, {
-      ...(wide ? { x: 80 } : { height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: -12 }),
+      height: 0,
+      paddingTop: 0,
+      paddingBottom: 0,
+      marginBottom: -12,
       opacity: 0,
       // an exit on the out curve, quickly (DESIGN.md 11)
       duration: 0.22,
@@ -486,8 +487,8 @@ export function SyncOffer({ sync }: { sync: Sync }) {
     setSaid(choice);
     window.setTimeout(() => away(() => schedule.sync(choice)), 1700);
   };
-  const body = (
-    <div className={styles.sync} ref={el} data-float={wide || undefined}>
+  return (
+    <div className={styles.sync} ref={el}>
       {said ? (
         <p role="status">
           {said === "apple" ? <AppleCalendarLogo size={22} /> : <GoogleCalendarLogo size={22} />}
@@ -496,11 +497,11 @@ export function SyncOffer({ sync }: { sync: Sync }) {
       ) : (
         <>
           <b>Add sessions to your calendar</b>
-          <button type="button" onClick={() => answer("apple")}>
+          <button type="button" disabled={opening} onClick={() => answer("apple")}>
             <AppleCalendarLogo size={22} />
             Apple Calendar
           </button>
-          <button type="button" onClick={() => answer("google")}>
+          <button type="button" disabled={opening} onClick={() => answer("google")}>
             <GoogleCalendarLogo size={22} />
             Google Calendar
           </button>
@@ -511,6 +512,4 @@ export function SyncOffer({ sync }: { sync: Sync }) {
       )}
     </div>
   );
-  const shell = wide ? document.querySelector(".kp-shell") : null;
-  return shell ? createPortal(body, shell) : body;
 }

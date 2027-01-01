@@ -76,12 +76,17 @@
   --s: 20px;
 }
 
-/* an hour used or booked: clear glass */
+/* an hour used: clear glass */
 .cells i {
   width: 100%;
   aspect-ratio: 1;
   border-radius: 28%;
   background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+/* an hour booked: the blue of Move, without the glow of one still free */
+.cells i[data-kind="booked"] {
+  background: var(--held);
 }
 
 .cells i[data-kind="left"] {
