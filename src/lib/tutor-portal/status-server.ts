@@ -521,7 +521,6 @@ export async function sendStatus(
     d.from("users").select("hourly_rate").eq("id", tutorId).maybeSingle(),
   ]);
   const body = `${status.subject}\n\n${status.text}`;
-
   // email first: if the parents' email was asked for and can't go out, nothing goes out, the send
   // is handed back, and the tutor can press Send again. A failed email never counts as sent.
   const inboxes = inboxesOf(parents);
