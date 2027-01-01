@@ -29,7 +29,11 @@ export function ExamIntro({
     } catch {
       // storage is off (a private window): say it once per visit
     }
-    if (!seen && sheet.current && !sheet.current.open) sheet.current.showModal();
+    if (!seen && sheet.current && !sheet.current.open) {
+      sheet.current.showModal();
+      // opening puts the focus on "Got it", at the foot: on a small phone that scrolled the heading away
+      sheet.current.scrollTop = 0;
+    }
   }, []);
 
   const remember = () => {

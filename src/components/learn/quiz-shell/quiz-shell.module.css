@@ -416,6 +416,10 @@
   min-height: 60px;
   gap: 4px;
 }
+/* the words give way on a narrow phone, never the arrows */
+.compact .bottomBar svg {
+  flex: none;
+}
 
 /* A springy press on every button: it squeezes on press and overshoots a touch on release.
    CSS transitions pick up from wherever they are, so a quick second tap is never queued. */

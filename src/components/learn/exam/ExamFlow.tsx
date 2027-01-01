@@ -271,7 +271,11 @@ export function ExamFlow({
             onStart={() => void take(() => actionExamStart({ form, timeZone: browserZone() }))}
           />
         )}
-        {error && view && <p className={`${s.pane} ${s.narrow} ${s.error}`}>{error}</p>}
+        {error && view && (
+          <div className={`${s.pane} ${s.narrow} ${s.error}`} role="alert">
+            {error}
+          </div>
+        )}
       </FlowStage>
     </>
   );
