@@ -22,6 +22,7 @@ vi.mock("@/lib/exams/store", () => ({ formNumbers: async () => [1, 2] }));
 vi.mock("@/lib/student/sat-dates", () => ({ readSatDates: async () => null }));
 vi.mock("./own-sessions", () => ({ ownSessions: async () => [], zoomFor: vi.fn() }));
 
+import { SKILLS72 } from "@/lib/skills/ids72";
 import type { TutorCaller } from "./access";
 import { loadAssignView } from "./assign";
 import { loadHomeworkList } from "./homework-list-server";
@@ -84,4 +85,16 @@ it("where homework is set", async () => {
     (await loadAssignView(c, [leo], false)).students[0].open.map((h) => h.title).sort();
   expect(await titles(priya)).toEqual(THEIRS);
   expect(await titles(dana)).toEqual(ALL);
+});
+
+it("says which skill a piece is, so it is not set twice", async () => {
+  const id = SKILLS72[3].id;
+  const set = { ...work("priya"), kind: "skill_practice", target_id: id };
+  const exam = { ...work("leo"), kind: "full_length_test", exam_form: 1 };
+  m.client = memorySupabase({ users: [leo], tutor_homework: [set, exam] }).client;
+  const [{ open }] = (await loadAssignView(priya, [leo], false)).students;
+  expect(open.map((h) => [h.id, h.skillId])).toEqual([
+    ["h-leo", undefined],
+    ["h-priya", id],
+  ]);
 });

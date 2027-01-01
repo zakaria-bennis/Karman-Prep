@@ -10,12 +10,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { examName } from "@/lib/exams/placement";
 import { dayAhead, keyOf } from "@/lib/dates/calendar-days";
-import type { AssignSkill, AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
+import type {
+  AssignGroup,
+  AssignSkill,
+  AssignStudent,
+  AssignView,
+} from "@/lib/tutor-portal/assign-view";
 import { names } from "@/lib/tutor-portal/names";
 import { awayWords } from "@/lib/tutor-portal/rules";
 import { leftLines, shares, type Given, type Got } from "@/lib/tutor-portal/give-words";
 import { Empty, Head, Seg } from "./Bits";
-import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
+import { ExamPicker, Facts, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
 import { countFor } from "@/lib/play/mistake-homework";
 import {
   AssignMistakes,
@@ -46,6 +51,18 @@ const SECTION = new Map(SKILLS72.map((s) => [s.id, s.section as string]));
 
 /** "Tuesday, December 22, 7:00 PM": the day and the hour, as the tutor's own clock reads them. */
 export const whenLong = (iso: string) => `${dateLong(iso)}, ${clock(iso)}`;
+
+/** A class's numbers: its latest exam, or how many they are. */
+const facts = ({ lastForm, average, finished }: AssignGroup, of: number) =>
+  lastForm !== null
+    ? ([
+        [average ?? "None", `${examName(lastForm, true)} average`],
+        [`${finished} of ${of}`, `finished ${examName(lastForm, true)}`],
+      ] as const)
+    : ([
+        [average ?? "None", "Exams taken"],
+        [of, "Students"],
+      ] as const);
 
 /** Names one press of Assign, so a press that arrives twice is given once. A browser without it goes without. */
 const newSend = () => globalThis.crypto?.randomUUID?.();
@@ -95,7 +112,7 @@ export default function Assign({
   // on a phone the list and the detail are two steps
   const [own, setOwn] = useState(!!start && start !== ALL);
   const { on: detail, set: setDetail } = kept ?? { on: own, set: setOwn };
-  const [skills, setSkills] = useState<string[]>(picked.slice(0, MAX));
+  const [picks, setSkills] = useState<string[]>(picked.slice(0, MAX));
   const [examOn, setExamOn] = useState(false);
   const [exam, setExam] = useState<number | null>(null);
   const [mistakes, setMistakes] = useState<MistakeChoice>(NO_MISTAKES);
@@ -152,6 +169,11 @@ export default function Assign({
   const missed = useMistakeCounts(source, mistakes.on);
   const people = whole ? students : chosen;
   const mistakeTarget = mistakesToSend(mistakes, missed.counts, people);
+
+  /** Everyone chosen has this skill to do already: it is not ticked again. */
+  const has = (id: string) =>
+    people.length > 0 && people.every((x) => x.open.some((h) => h.skillId === id));
+  const skills = picks.filter((id) => !has(id));
 
   /** The whole class, or this student alone: for someone new the choices start over. */
   const choose = (id: string) => {
@@ -285,12 +307,14 @@ export default function Assign({
     : [];
 
   // a skill found by name stays in view once ticked, after the search is cleared
-  const extra = skills
+  const extra = picks
     .filter((id) => ![...weak, ...also, ...found].some((x) => x.id === id))
     .map((id) => SKILLS72.find((s) => s.id === id))
     .filter((s) => !!s);
 
   const flip = (id: string) => {
+    if (has(id))
+      return setProblem(`${student ? student.first : "Everyone chosen"} already has this.`);
     if (!skills.includes(id) && skills.length >= MAX) {
       setProblem(`${MAX} skills at most. Take one off to add this one.`);
       return;
@@ -298,7 +322,7 @@ export default function Assign({
     setProblem(null);
     if (!skills.includes(id)) demo?.onStep("tick");
     else if (skills.length === 1) demo?.onStep("off");
-    setSkills((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+    setSkills(skills.includes(id) ? skills.filter((x) => x !== id) : [...skills, id]);
   };
 
   const withExam = examOn && examForm !== null;
@@ -442,7 +466,7 @@ export default function Assign({
             {s.why ?? why.get(s.id) ?? s.domain ?? SKILLS72.find((x) => x.id === s.id)?.domain}
           </small>
         </span>
-        {end ? <span>{end}</span> : <span />}
+        <span>{has(s.id) ? "Assigned" : end}</span>
       </button>
     </li>
   );
@@ -506,53 +530,26 @@ export default function Assign({
                 </p>
               )}
 
-              <div className={a.facts} hidden={many}>
-                {whole && group ? (
-                  <>
-                    <div className={a.fact}>
-                      <b>{group.average ?? "None"}</b>
-                      <span>
-                        {group.lastForm !== null
-                          ? `${examName(group.lastForm, true)} average`
-                          : "Exams taken"}
-                      </span>
-                    </div>
-                    <div className={a.fact}>
-                      <b>
-                        {group.lastForm !== null
-                          ? `${group.finished} of ${view.students.length}`
-                          : view.students.length}
-                      </b>
-                      <span>
-                        {group.lastForm !== null
-                          ? `finished ${examName(group.lastForm, true)}`
-                          : "Students"}
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className={a.fact}>
-                      <b>{student?.last?.total ?? "None"}</b>
-                      <span>
-                        {student?.last
-                          ? student.last.form !== null
-                            ? examName(student.last.form, true)
-                            : "Latest exam"
-                          : "Exams taken"}
-                      </span>
-                    </div>
-                    <div className={a.fact}>
-                      <b>{student?.start ?? "None"}</b>
-                      <span>Start score</span>
-                    </div>
-                  </>
-                )}
-                <div className={a.fact}>
-                  <b>{nextAt ? whenLong(nextAt) : "Not scheduled"}</b>
-                  <span>{nextName}</span>
-                </div>
-              </div>
+              {!many && (
+                <Facts
+                  of={[
+                    ...(whole && group
+                      ? facts(group, view.students.length)
+                      : [
+                          [
+                            student?.last?.total ?? "None",
+                            student?.last
+                              ? student.last.form !== null
+                                ? examName(student.last.form, true)
+                                : "Latest exam"
+                              : "Exams taken",
+                          ] as const,
+                          [student?.start ?? "None", "Start score"] as const,
+                        ]),
+                    [nextAt ? whenLong(nextAt) : "Not scheduled", nextName],
+                  ]}
+                />
+              )}
 
               {student && student.open.length > 0 && (
                 <div className={a.part}>

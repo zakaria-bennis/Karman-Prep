@@ -11,6 +11,7 @@ import { examsOnPlan } from "@/lib/exams/plan-exams";
 import { formNumbers } from "@/lib/exams/store";
 import { nextExam, tutorPick } from "@/lib/exams/tutor-pick";
 import { loadOfficialStarts } from "@/lib/guarantee/official-start";
+import { currentSkillId } from "@/lib/skills/ids72";
 import type { TutorCaller } from "./access";
 import { examsOf, weakestOf } from "./assign-read";
 import { finishedSets } from "./finished-sets";
@@ -136,7 +137,11 @@ export async function loadAssignView(
       ),
       open: mine
         .filter((h) => !finishedAt(h, myRuns))
-        .map((h) => ({ id: h.id, title: h.title, dueOn: h.due_on })),
+        .map((h) => ({
+          ...{ id: h.id, title: h.title, dueOn: h.due_on },
+          ...(h.kind === "skill_practice" &&
+            h.target_id && { skillId: currentSkillId(h.target_id) }),
+        })),
     };
   });
   return { forms, students, group: group ? groupOf(students, forms) : null };

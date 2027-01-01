@@ -156,10 +156,6 @@
   font-weight: 600;
 }
 
-.facts[hidden] {
-  display: none;
-}
-
 .facts {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);

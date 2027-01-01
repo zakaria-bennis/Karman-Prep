@@ -11,6 +11,18 @@ import { Sheet, byArrow } from "./Bits";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 
+/** Numbers in a row, each over what it is. */
+export const Facts = ({ of }: { of: readonly (readonly [string | number, string])[] }) => (
+  <div className={a.facts}>
+    {of.map(([value, name]) => (
+      <div key={name} className={a.fact}>
+        <b>{value}</b>
+        <span>{name}</span>
+      </div>
+    ))}
+  </div>
+);
+
 /**
  * Two letters in a circle, centered by their ink and not by their box (founder, 2026-12-19: "letters
  * are not optically centered in circles... very important"). A letter's box leaves room for accents

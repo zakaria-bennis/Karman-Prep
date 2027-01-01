@@ -29,7 +29,13 @@ export interface AssignStudent {
   /** The exam they take next: the tutor's open choice, or the usual order. */
   next: number | null;
   /** Work this tutor (or another) set that is still open. */
-  open: { id: string; title: string; dueOn: string | null }[];
+  open: {
+    id: string;
+    title: string;
+    dueOn: string | null;
+    /** The skill it is, when it is one. */
+    skillId?: string;
+  }[];
 }
 
 export interface AssignGroup {
