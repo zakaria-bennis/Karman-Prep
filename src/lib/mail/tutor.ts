@@ -91,34 +91,124 @@ export const tutorPlanEnded = (p: { students: number; url: string }): Mail => ({
 
 // ---------- Karman's own tutors ----------
 
-/** To someone who applied to teach (/teach). Promises only what happens: a person looks. */
-export const applicationReceived = (p: { first: string | null; reference: string }): Mail => ({
-  subject: "We have your application",
-  peek: "Your resume and your video both arrived.",
+// Somebody who applied to teach (/teach), from the link to a laptop to the last word. Nobody is named, and nothing is
+// said of a video, a card or a round that was not.
+
+type Applicant = { first: string | null };
+const thanks = (first: string | null, rest = "") =>
+  first ? `Thank you, ${first}` : `Thank you${rest}`;
+const LIVE = "Live with the founder";
+
+/** They asked for it, to go on at a laptop. */
+export const applicationLink = (p: Applicant & { url: string; days: number }): Mail => ({
+  subject: "Your application to teach at Karman",
+  peek: "Open it on your laptop and continue where you left off.",
   picture: "clouds-day",
-  title: p.first ? `Thanks, ${p.first}` : "Thanks for applying",
+  title: "Continue on your laptop",
   body: [
-    "Your application to teach at Karman is in, with your resume and your video.",
-    {
-      steps: [
-        {
-          do: "We watch you teach",
-          why: "A person at Karman reads your application and watches your video.",
-        },
-        { do: "We talk", why: "If it looks like a fit, we email you to set up a call." },
-      ],
-    },
+    "Open this link on your laptop. Everything you've filled in comes with it.",
+    { button: "Continue my application", href: p.url },
+    `It works on one device, for ${p.days} days or until you send your application. Keep it to yourself.`,
+  ],
+  foot: "You didn't ask for this? You can ignore it.",
+});
+
+export const applicationReceived = (
+  p: Applicant & { lessons: number; hear: string; reference: string; url: string }
+): Mail => ({
+  subject: "We have your application",
+  peek: `You'll hear from us by ${p.hear}.`,
+  picture: "clouds-day",
+  title: thanks(p.first, " for applying"),
+  body: [
+    `Your application to teach at Karman arrived${
+      p.lessons ? `, with your resume and ${p.lessons === 1 ? "your lesson" : "both lessons"}` : ""
+    }. We read every application with care, and you'll hear from us by ${p.hear}.`,
+    { button: "See where it stands", href: p.url },
     { figure: { label: "Your reference", value: p.reference } },
   ],
   foot: "Something to add or correct? Reply to this email.",
 });
 
-/** He pressed Accept. The link opens a tutor account for this email only (src/lib/apply/open-account.ts). */
-export const applicationAccepted = (p: {
-  first: string | null;
-  url: string;
-  days: number;
-}): Mail => ({
+/** Round two, or round three: they choose one of the times. */
+export const applicationInvite = (
+  p: Applicant & { round: "call" | "exam"; thanks: string; url: string }
+): Mail =>
+  p.round === "call"
+    ? {
+        subject: "We'd love to see you teach",
+        peek: "Choose a time for your teaching call.",
+        picture: "lake-day",
+        title: p.first ? `We'd love to see you teach, ${p.first}` : "We'd love to see you teach",
+        body: [
+          "Thank you for your application. The next round is a teaching call over video, live with the founder. You'll teach, and we'll talk about your experience.",
+          { button: "Choose a time", href: p.url },
+        ],
+        foot: "None of the times work? Reply to this email.",
+      }
+    : {
+        subject: "The next round is a full-length SAT",
+        peek: "Choose a time that works for you.",
+        picture: "lake-day",
+        title: "The next round is a full-length SAT",
+        body: [
+          `You take it live with the founder. Afterward we'll send you ${p.thanks} to thank you for your time.`,
+          "We don't share exam scores. We'll tell you our decision.",
+          { button: "Choose a time", href: p.url },
+        ],
+        foot: "None of the times work? Reply to this email.",
+      };
+
+export const applicationBooked = (
+  p: Applicant & { round: "call" | "exam"; day: string; time: string; join: string; url: string }
+): Mail => ({
+  subject: `${p.round === "call" ? "Your teaching call" : "Your exam"}: ${p.day}`,
+  peek: `${p.time}. The link to join is inside.`,
+  picture: "lake-day",
+  title: p.round === "call" ? "Your teaching call is booked" : "Your exam is booked",
+  body: [
+    { session: { day: p.day, time: p.time, who: LIVE } },
+    { button: "Join", href: p.join },
+    p.round === "call"
+      ? "Be somewhere quiet, on a computer with a camera and a microphone."
+      : "Be somewhere quiet, on a computer with a camera and a microphone, with scratch paper beside you. We don't share exam scores. We'll tell you our decision.",
+  ],
+  foot: "Need another time? Reply to this email.",
+});
+
+/** They go on. `card`: the gift card, when it has been sent. */
+export const applicationThrough = (p: Applicant & { card: string | null }): Mail => ({
+  subject: "Your teaching call",
+  peek: "We really enjoyed our time with you.",
+  picture: "clouds-day",
+  title: p.first
+    ? `We really enjoyed our time with you, ${p.first}`
+    : "We really enjoyed our time with you",
+  body: [
+    "We'd like to go on to the next round with you. We'll reach out very shortly with the details.",
+    p.card &&
+      `We've also sent you a ${p.card} gift card, in an email of its own, as a small thank-you for your time.`,
+  ],
+  foot: ASK,
+});
+
+/** The exam is over. What it came to is never told. */
+export const applicationDone = (p: Applicant & { by: string }): Mail => ({
+  subject: "Thank you for taking the exam",
+  peek: `You'll have our decision by ${p.by}.`,
+  picture: "clouds-day",
+  title: p.first
+    ? `Thank you for giving us your day, ${p.first}`
+    : "Thank you for giving us your day",
+  body: [
+    `We'll email you our decision by ${p.by}. We don't share exam scores, so the decision is what you'll hear from us.`,
+  ],
+  foot: ASK,
+});
+
+/** All three rounds are over, and he pressed Accept. The link opens a tutor account for this email only
+ *  (src/lib/apply/open-account.ts). */
+export const applicationAccepted = (p: Applicant & { url: string; days: number }): Mail => ({
   subject: p.first
     ? `${p.first}, we'd like you to teach with us`
     : "We'd like you to teach with us",
@@ -126,21 +216,23 @@ export const applicationAccepted = (p: {
   picture: "clouds-day",
   title: "We'd like you to teach with us",
   body: [
-    "Thank you for your application and your video. The next step is your tutor account.",
+    "Thank you for your lessons, your teaching call and your exam. The next step is your tutor account.",
     `Sign up with this email address, the one you applied with. The link works once, for ${p.days} days.`,
     { button: "Set up my account", href: p.url },
   ],
   foot: ASK,
 });
 
-/** He pressed Decline. */
-export const applicationDeclined = (p: { first: string | null }): Mail => ({
+/** He pressed Decline, in any round. `met`: they gave a teaching call, or more. */
+export const applicationDeclined = (p: Applicant & { met: boolean }): Mail => ({
   subject: "Your application to teach at Karman",
   peek: "Thank you for the time you put into it.",
   picture: "clouds-day",
-  title: p.first ? `Thank you, ${p.first}` : "Thank you for applying",
+  title: thanks(p.first, " for applying"),
   body: [
-    "Thank you for applying to teach at Karman, and for the time you put into your video. We've decided not to go ahead with your application.",
+    p.met
+      ? "Thank you for applying to teach at Karman, and for the time you spent with us. We've decided not to go on to the next round together. We know how much work you put into this, and it was good to meet you."
+      : "Thank you for applying to teach at Karman. We've decided not to go on to the next round together. We know how much work you put into your application, and we're grateful for it.",
     "We wish you the best with your teaching.",
   ],
 });

@@ -6,7 +6,7 @@ import "server-only";
 // stopped half way is finished by the next one.
 import { clerkClient } from "@clerk/nextjs/server";
 import { pictureFolders } from "@/lib/chat/own-picture";
-import { removeFilesOfTutor } from "@/lib/apply/store";
+import { applicationsOf, remove as removeApplicationRow } from "@/lib/apply/store";
 import { readAll } from "@/lib/db/read-all";
 import { removeRecordings } from "@/lib/recordings/erase";
 import { getPrivateFileStore, type StorageDriver } from "@/lib/scholarship/storage";
@@ -166,7 +166,7 @@ async function photosStillSent(db: UntypedAdmin, userId: string): Promise<Set<st
 
 async function removeApplication(userId: string, email: string) {
   try {
-    await removeFilesOfTutor(userId, email);
+    for (const id of await applicationsOf(userId, email)) await removeApplicationRow(id);
   } catch (e) {
     console.error("[erase] application", e instanceof Error ? e.message : "");
     throw new CannotErase(
@@ -217,8 +217,8 @@ export async function erasePerson(userId: string): Promise<{ signInGone: boolean
   // first: while it has not let go, nothing of theirs is deleted yet
   if (staff) await letGoOfCalendar(db, userId);
   // what a tutor recorded or sent belongs to the student it was for; what they applied with is their own, and so is
-  // what they had as a student before
-  if (staff) await removeApplication(userId, who.email);
+  // what they had as a student before. Somebody can apply without ever becoming a tutor
+  await removeApplication(userId, who.email);
   await removeFiles(db, userId, who.clerk_id);
   if (!staff) await removePhotos(db, who.clerk_id);
   await erase(db, userId, false, staff);

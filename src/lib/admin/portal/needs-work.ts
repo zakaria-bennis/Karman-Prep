@@ -4,6 +4,7 @@ import "server-only";
  * what broke, and who is new. All but the chat have no "settled" of their own in their tables.
  */
 import { outcomesOf } from "@/lib/attendance/read";
+import { stageOf, type Standing } from "@/lib/apply/rules";
 import { troubles } from "@/lib/recordings/read";
 import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import { questionOf } from "@/lib/chat/extras";
@@ -281,36 +282,57 @@ export async function newPeople(now: number, seen: string | undefined): Promise<
   ];
 }
 
-/** People who sent an application to teach and have no answer yet. One leaves when he decides on it. */
-export async function applications(): Promise<Need[]> {
-  const sent = await must<{
-    id: string;
-    name: string;
-    email: string;
-    occupation: string | null;
-    subjects: string | null;
-    sat_score: number | null;
-    submitted_at: string;
-  }>(
+/** People who applied to teach and wait for him: a new application, a round that is over, and one whose time has passed
+ *  with nothing said about it. One leaves when he takes the next step. */
+export async function applications(now = Date.now()): Promise<Need[]> {
+  const sent = await must<
+    Standing & { id: string; name: string; email: string; submitted_at: string } & Record<
+        "country" | "state" | "hours",
+        string | null
+      >
+  >(
     adb()
       .from("tutor_applications")
-      .select("id, name, email, occupation, subjects, sat_score, submitted_at")
-      .eq("status", "new")
+      .select(
+        "id, name, email, status, country, state, hours, submitted_at, call_at, call_held_at, through_at, exam_at, exam_held_at"
+      )
+      .in("status", ["new", "call", "exam"])
       .order("submitted_at", { ascending: false })
       .limit(100)
   );
-  return sent.map((a) => ({
-    kind: "apply",
-    id: `apply:${a.id}`,
-    title: a.name,
-    detail: "Applied to teach, with a video",
-    at: a.submitted_at,
-    facts: facts([
-      ["Now", a.occupation],
-      ["Wants to teach", a.subjects],
-      ["SAT score", a.sat_score],
-    ]),
-    email: a.email,
-    page: `/admin/applications/${a.id}`,
-  }));
+  return sent.flatMap((a) => {
+    const stage = stageOf(a);
+    const over = (at: string | null) => !!at && Date.parse(at) < now;
+    const [detail, at] =
+      stage === "wait"
+        ? ["Applied to teach", a.submitted_at]
+        : stage === "booked" && over(a.call_at)
+          ? ["Their teaching call was due. Say how it went", a.call_at!]
+          : stage === "met"
+            ? ["Their teaching call is over. Do they go on?", a.call_held_at!]
+            : stage === "through"
+              ? ["Goes on. Ask them to the exam", a.through_at!]
+              : stage === "sat" && over(a.exam_at)
+                ? ["Their exam was due. Say that it is over", a.exam_at!]
+                : stage === "done"
+                  ? ["Their exam is over. Decide", a.exam_held_at!]
+                  : [];
+    return detail && at
+      ? [
+          {
+            kind: "apply" as const,
+            id: `apply:${a.id}`,
+            title: a.name,
+            detail,
+            at,
+            facts: facts([
+              ["Teaches from", [a.state, a.country].filter(Boolean).join(", ") || null],
+              ["Hours a week", a.hours],
+            ]),
+            email: a.email,
+            page: `/admin/applications/${a.id}`,
+          },
+        ]
+      : [];
+  });
 }

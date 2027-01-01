@@ -24,6 +24,7 @@ import { fromOurCron } from "@/lib/security/cron-secret";
 import { takeRevenueSnapshot } from "@/lib/admin/money/snapshot";
 import { rollPassedSatDates } from "@/lib/student/sat-dates";
 import { dropOldQuestions } from "@/lib/site-ask/limit";
+import { dropOldApplications } from "@/lib/apply/clear";
 import { dropOldAsks } from "@/lib/question-ask/limit";
 import { dropOldCodes } from "@/lib/quiz/check-work/by-phone";
 import { dropOldDoubts } from "@/lib/question-ask/doubts";
@@ -106,6 +107,13 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
     await dropOldTurns(supabase as unknown as SupabaseClient);
   } catch (err) {
     console.error("[sync-sat-dates] deleting old spoken turns threw:", err);
+  }
+
+  // and for applications to teach: the ones never sent, and the files of those decided (src/lib/apply/clear.ts)
+  try {
+    await dropOldApplications();
+  } catch (err) {
+    console.error("[sync-sat-dates] deleting old applications threw:", err);
   }
 
   // and for answers a student said looked wrong (src/lib/question-ask/doubts.ts)

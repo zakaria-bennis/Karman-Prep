@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nameSchema } from "@/lib/portal/settings-schemas";
 import { inviteSchema } from "@/lib/page-studio/schemas";
 import { detailsSchema } from "@/lib/reserve/schemas";
-import { aboutSchema } from "@/lib/apply/schema";
+import { answersSchema } from "@/lib/apply/schema";
 import { searchTokens, tokenFilter } from "@/lib/admin/students";
 import { matchesQuery } from "@/lib/admin/plans";
 import { cleanName, okName, savedName, slotInWindow } from "./lead-rules";
@@ -76,8 +76,7 @@ describe("an apostrophe or a hyphen in a name, however it was typed", () => {
       email: "dana@lakeview.org",
     };
     expect(schoolCallSchema.parse(school).name).toBe(plain);
-    const about = { name: typed, email: "dana@example.org", phone: "", adult: "yes" };
-    expect(aboutSchema.parse(about).name).toBe(plain);
+    expect(answersSchema.parse({ first: typed }).first).toBe(plain);
     expect(nameSchema.parse({ first: typed, last: typed })).toEqual({ first: plain, last: plain });
     expect(inviteSchema.parse({ firstName: typed })).toEqual({ firstName: plain });
   });

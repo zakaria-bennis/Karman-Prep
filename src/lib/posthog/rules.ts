@@ -5,7 +5,8 @@
 //   NEXT_PUBLIC_POSTHOG_PORTALS   "on": the student, parent, tutor and school portals: only when the founder says so
 //   NEXT_PUBLIC_POSTHOG_SCHOOLS   "on": the school portal, and students who come through a school: the same
 // A visitor must have pressed Allow all, and a Do Not Track or Global Privacy Control signal still means no.
-// A question is never watched: not in a quiz, not in an exam, whatever the switches say. Clicks and replays
+// A question is never watched: not in a quiz, not in an exam, not while somebody applies to teach, whatever the
+// switches say. Clicks and replays
 // come only from pages that are the same for everyone (SAME_FOR_ALL). Anywhere a person answers something,
 // sign-up above all, only the page and the name of the step are told: never an answer, a score or a click.
 //
@@ -42,7 +43,7 @@ export interface Visitor {
 /** May PostHog run on this screen, for this visitor? */
 export function mayWatch(on: Switches, v: Visitor): boolean {
   if (!on.key || v.choice !== "yes" || v.signal) return false;
-  if (v.question || under(v.path, ["/learn"])) return false;
+  if (v.question || under(v.path, ["/learn", "/teach"])) return false;
   const surface = surfaceOf(v.path);
   if (surface === "ours") return false;
   if (surface === "portal" ? !on.portals : !on.site) return false;

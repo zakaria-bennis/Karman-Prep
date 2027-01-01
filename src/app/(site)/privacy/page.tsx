@@ -2,6 +2,7 @@
 // Privacy Policy page
 // ============================================================
 
+import { FILES_DAYS, UNSENT_DAYS } from "@/lib/apply/rules";
 import { POSTHOG, onPublicPages } from "@/lib/posthog/rules";
 import SitePage from "@/components/site/SitePage";
 import LegalFrame from "@/components/site/company/LegalFrame";
@@ -66,7 +67,7 @@ const SECTIONS = [
           "Email address for marketing communications (only with your explicit consent)",
           "Support messages sent to Karman",
           "A parent's email address typed in by a student's own tutor, used only to send that parent the tutor's updates after a session",
-          "If you apply to teach at Karman: your name, email, phone if you give it, your answers, your resume and your video. They are kept in private storage that only Karman's admins can open, and used only to decide on your application.",
+          "If you apply to teach at Karman: your name, email and phone, your answers, your resume, your SAT score report, and the two videos of you teaching, which show your face and your voice. They are kept in private storage that only Karman's admins can open, and used only to decide on your application.",
           "When tutoring sessions are held and, if the tutor has connected Zoom, the transcript of the session, used to write the update to the parents",
         ],
       },
@@ -193,7 +194,7 @@ const SECTIONS = [
         : []),
       "We do not keep voice recordings or pictures of handwriting after we answer you. Our AI providers may hold them for a limited time.",
       "Our records of families and schools are kept while you are a customer or in touch with us.",
-      "An application to teach, with its resume and video, is kept until we delete it. Ask us at any time and we delete it.",
+      `The videos, score report and resume of an application to teach are deleted ${FILES_DAYS} days after we decide on it. An application you never send is deleted ${UNSENT_DAYS} days after your last change. Ask us at any time and we delete everything sooner.`,
       "You may request earlier deletion at any time. See Your Rights below.",
     ],
   },

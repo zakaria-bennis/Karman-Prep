@@ -1,5 +1,8 @@
 # The new tutor application: a working drawing
 
+The real page is being built at `/teach` from this drawing (`src/components/site/teach`, `src/lib/apply`), and the drawing's
+own address is gone. What is built and what is left stands in the pull request. Below is the drawing as it was approved.
+
 Open it at `/dev/tutor-application` on the dev server. `?list=1` lists every screen. It returns 404 in production, saves
 nothing outside the browser, sends nothing and reads no database. Nothing on the live site changed.
 

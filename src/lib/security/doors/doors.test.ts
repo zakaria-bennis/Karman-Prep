@@ -16,9 +16,29 @@ const OPEN: Record<string, string> = {
   "src/app/(site)/lead-actions.ts#submitLead": "public form, limited by address",
   "src/app/(site)/schools/school-call-actions.ts#submitSchoolCall":
     "public form, limited by address",
-  "src/app/(site)/teach/actions.ts#startApplication": "public form, limited by address",
-  "src/app/(site)/teach/actions.ts#applicationUpload": "the application's own signed token",
-  "src/app/(site)/teach/actions.ts#sendApplication": "the application's own signed token",
+  "src/app/(site)/teach/actions.ts#beginApplication":
+    "public form, limited by address and by email",
+  "src/app/(site)/teach/actions.ts#saveAnswers":
+    "the application's own key, in this browser's cookie",
+  "src/app/(site)/teach/actions.ts#placeFile":
+    "the application's own key, in this browser's cookie",
+  "src/app/(site)/teach/actions.ts#askQuestion":
+    "the application's own key, in this browser's cookie",
+  "src/app/(site)/teach/actions.ts#stopLesson":
+    "the application's own key, in this browser's cookie",
+  "src/app/(site)/teach/actions.ts#wholeFile":
+    "the application's own key, in this browser's cookie",
+  "src/app/(site)/teach/actions.ts#newLink": "the application's own key, in this browser's cookie",
+  "src/app/(site)/teach/actions.ts#turnLinkOff":
+    "the application's own key, in this browser's cookie",
+  "src/app/(site)/teach/actions.ts#mailLink": "the application's own key, in this browser's cookie",
+  "src/app/(site)/teach/actions.ts#sendApplication":
+    "the application's own key, in this browser's cookie",
+  "src/app/(site)/teach/actions.ts#startOver":
+    "the application's own key, in this browser's cookie",
+  "src/app/(site)/teach/actions.ts#takeLink": "the application's private link",
+  "src/app/(site)/teach/next/actions.ts#whereIStand": "the application's own sealed link",
+  "src/app/(site)/teach/next/actions.ts#bookTime": "the application's own sealed link",
   "src/app/(site)/reserve/actions.ts#seatPaid": "the reservation's id with its Stripe session's",
   "src/app/api/admin/pdf-pipeline/dispatch/route.ts#POST": "retired: always refuses",
   "src/app/api/admin/pdf-pipeline/init-upload/route.ts#POST": "retired: always refuses",

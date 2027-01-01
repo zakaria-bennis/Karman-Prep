@@ -70,7 +70,7 @@ export const GOES_WITH: Record<string, string> = {
 
 /** Columns that hold a tutor's, a teacher's or our own id, and an application to teach. They stay when a student or a
  *  parent is deleted. When a tutor or a teacher is (erase_staff), the ones named here stay too, and why; the function
- *  sees to the rest. An application's two files go just before it does (removeFilesOfTutor, src/lib/apply/store.ts). */
+ *  sees to the rest. An application goes with its files, whoever the account belongs to (erase.ts). */
 const RECORD = "an id, on a student's own record";
 const PAID = "the record of what they were paid";
 const OURS = "an id of ours, not a tutor's or a teacher's";
@@ -105,6 +105,8 @@ export const STAFF: Record<string, string | null> = {
   "status_email_log.tutor_user_id": RECORD,
   "tutor_applications.account_user_id": null,
   "tutor_applications.email": null,
+  "tutor_applications.first_name": null,
+  "tutor_applications.last_name": null,
   "tutor_applications.phone": null,
   "tutor_affiliates.tutor_user_id": "an id; the code stops and the students leave",
   "tutor_assignments.tutor_user_id": RECORD,
