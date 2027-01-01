@@ -4,7 +4,7 @@
 // includes, the guarantee, then the free days and the price. The one button stays in reach at the foot of
 // the screen on every page length, and submits a plain form, so it works before the page's scripts do.
 import { motion } from "framer-motion";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import {
   ONE_TRIAL,
@@ -187,7 +187,19 @@ export default function PayOffer({
           </p>
         </section>
 
-        <form id="pay" action={pay} className={`${glass} ${styles.bar}`}>
+        <form
+          id="pay"
+          action={pay}
+          // sent by hand once the page is live: React empties a form it has sent, and after an answer that said no the
+          // length went back to the first one while the page still showed the one picked (2027-01-01)
+          onSubmit={(e) => {
+            e.preventDefault();
+            const sent = new FormData(e.currentTarget);
+            sent.set("term", term);
+            startTransition(() => pay(sent));
+          }}
+          className={`${glass} ${styles.bar}`}
+        >
           <input type="hidden" name="token" value={token} />
           <p>
             <b>{free ? "$0" : formatPrice(pick.due)}</b> {TRIAL_WORDS.today}

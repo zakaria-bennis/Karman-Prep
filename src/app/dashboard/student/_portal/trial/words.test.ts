@@ -88,6 +88,11 @@ describe("the free-trial offer's words", () => {
       ...trialSteps("quarter", NOW, "America/Chicago", true).map((s) => s.what),
     ].join(" ");
     expect(said.match(/unless the Cohort opens first/g)).toHaveLength(3);
+    // Stripe takes that last payment for the days left only
+    expect(said).toContain("Then up to $99 on January 4");
+    expect(said).toContain("Your first payment, up to $199.");
+    expect(startedLine("quarter", NOW, true)).toContain("up to {first}");
+    expect(afterLine("year", "January 4", true)).toContain("Then $399 once");
     expect(said).not.toContain("until you cancel");
   });
 

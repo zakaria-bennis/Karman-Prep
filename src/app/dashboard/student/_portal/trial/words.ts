@@ -49,6 +49,9 @@ export function payLine(term: ProTerm): string {
  *  often before a second payment is due. */
 const endOf = (seat: boolean) => (seat ? "unless the Cohort opens first" : "until you cancel");
 
+/** A plan a waiting seat ends is charged, the last time, only for the days until then: often the first payment. */
+const upTo = (seat: boolean) => (seat ? "up to " : "");
+
 /** "month", "3 months": how often a renewing plan is paid. */
 const everyOf = (months: number) => (months === 1 ? "month" : `${months} months`);
 
@@ -92,14 +95,14 @@ export function afterLine(term: ProTerm, day: string | null, seat = false): stri
   if (!t.renews)
     return day ? `Then ${price} once on ${day}. It doesn't renew.` : "It doesn't renew.";
   const every = `every ${everyOf(t.months)} ${endOf(seat)}`;
-  return day ? `Then ${price} on ${day}, and ${every}.` : `Then ${price} ${every}.`;
+  return day ? `Then ${upTo(seat)}${price} on ${day}, and ${every}.` : `Then ${price} ${every}.`;
 }
 
 /** On the screen after the payment page, once the free days have begun. {first}: the first payment, less any code.
  *  Its day is a mark the browser fills in (dates/reader-day.ts). */
-export function startedLine(term: ProTerm, now: Date): string {
+export function startedLine(term: ProTerm, now: Date, seat = false): string {
   const once = PRO_TERMS.find((x) => x.term === term)?.renews === false;
-  return `Nothing was charged today. Your ${once ? "one" : "first"} payment is {first} on ${trialEndMark(now)}.`;
+  return `Nothing was charged today. Your ${once ? "one" : "first"} payment is ${upTo(seat && !once)}{first} on ${trialEndMark(now)}.`;
 }
 
 /** One free trial per card or payment account (src/lib/billing/one-trial.ts), on the payment page. */
@@ -141,7 +144,7 @@ function stepsOf(
     },
     {
       when: day(end),
-      what: `Your ${t.renews ? "first" : "one"} payment, ${first ?? formatPrice(t.price)}${
+      what: `Your ${t.renews ? "first" : "one"} payment, ${upTo(seat && t.renews)}${first ?? formatPrice(t.price)}${
         t.renews
           ? `. Then ${formatPrice(t.price)} every ${everyOf(t.months)} ${endOf(seat)}`
           : ` for ${t.months} months. It doesn't renew`

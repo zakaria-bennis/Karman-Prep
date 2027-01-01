@@ -11,6 +11,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {}, CARD_METHODS: [
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("./portalData", () => ({ usePortalData: () => ({ real: true }) }));
 vi.mock("@/lib/portal/settings-plan-actions", () => plan);
+vi.mock("./billing/SeatPayments", () => ({ SeatPayments: () => null }));
 vi.mock("./SettingsTester", () => ({ TesterSwitch: () => null }));
 vi.mock("./SettingsTestAccounts", () => ({ TestAccounts: () => null }));
 vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn() }));

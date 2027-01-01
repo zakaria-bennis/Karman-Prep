@@ -2,7 +2,7 @@
 // first class with the deposit (founder, 2026-12-28), and one month before it when paid in full (founder,
 // 2026-12-30). Its day is null while the class has none (cohort-opening.ts, SeatWaits). One place, so the payment page, the emails
 // and the portals say the same. Pure, safe on the client.
-import { DEPOSIT_OPENS, FULL_OPENS } from "@/lib/marketing/offer";
+import { DEPOSIT_OPENS, FULL_OPENS, PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import { openingDay, type SeatWaits } from "./cohort-opening";
 
 const before = (seat: SeatWaits) => (seat.full ? FULL_OPENS : DEPOSIT_OPENS).before;
@@ -22,24 +22,30 @@ export const seatWaitsLine = (seat: SeatWaits) =>
 /** Said to a parent, beside their student's plan. */
 export const childWaitsLine = (seat: SeatWaits) => `Everything in Pro opens ${opensWhen(seat)}`;
 
-/** Paying for the seat stops no bill before it opens, and a trial becomes a paid plan meanwhile. */
+/** "12-month Pro": a plan paid once, named so that a family knows which time it loses. */
+export const YEAR_PRO = `${PRO_TERMS.find((t) => !t.renews)!.months}-month ${PRO_PLAN.name}`;
+
+/** Paying for the seat stops no bill before it opens, and a trial becomes a paid plan meanwhile. Stripe takes the
+ *  last of them for the days left only. */
 const billed = (many = false) =>
-  `${many ? "They're" : "It's"} billed as usual until then, including when a free trial ends.`;
+  `${many ? "They're" : "It's"} billed as usual until then, including when a free trial ends. The last payment before then covers only the days left.`;
+
+const kept = "Time already paid for after that day isn't refunded.";
 
 /** A Pro plan that goes on until the seat opens, said before the seat is paid. */
 export const staysUntilLine = (names: readonly string[], student: string | null) =>
-  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. ${billed(names.length > 1)} Any time left on ${names.length > 1 ? "them" : "it"} isn't refunded.`;
+  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. ${names.every((n) => n === YEAR_PRO) ? "" : `${billed(names.length > 1)} `}${kept}`;
 
 /** The same for a parent, when the student's plans cannot be named. */
 export const ifStaysUntilLine = (firstName: string | null) =>
-  `If ${firstName?.trim() || "your student"} already has a Pro plan, it stays on until then and ends that day. ${billed()} Any time left on it isn't refunded.`;
+  `If ${firstName?.trim() || "your student"} already has a Pro plan, it stays on until then and ends that day. ${billed()} ${kept}`;
 
 /** Before paying for Pro while a Cohort seat waits to open: what becomes of the plan that day. */
 export const proUntilCohortLine = (seat: SeatWaits, student: string | null, year: boolean) => {
   const opens = `${student ? `${student}'s` : "Your"} Cohort opens ${opensWhen(seat)}, and it includes everything in Pro.`;
   return year
     ? `${opens} This plan is one payment and keeps running for its 12 months.`
-    : `${opens} This plan ends that day, so it isn't billed again. Any time left on it isn't refunded.`;
+    : `${opens} This plan ends that day. The last payment before then covers only the days left. ${kept}`;
 };
 
 /** The same for a paid seat whose day to open has come, and whose link the student has not opened yet. */

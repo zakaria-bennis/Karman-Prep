@@ -40,6 +40,7 @@ import type { PlanId } from "@/lib/plans/catalog";
 import { packageSaleEnds } from "./sale-window";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
+import { YEAR_PRO } from "@/lib/plans/opening-words";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { notAtStripe } from "@/lib/billing/rules";
 import { stripeKeyMode } from "@/lib/integrations/key-mode";
@@ -163,14 +164,14 @@ export function endedLine(
 export async function billedPlanNames(studentClerkId: string): Promise<string[]> {
   const { data, error } = await db()
     .from("subscriptions")
-    .select("plan_id, status")
+    .select("plan_id, status, billing_term")
     .eq("user_id", studentClerkId);
   if (error) throw new Error(`subscriptions could not be read: ${error.message}`);
   return [
     ...new Set(
-      ((data ?? []) as { plan_id: string; status: string }[])
+      ((data ?? []) as { plan_id: string; status: string; billing_term?: string | null }[])
         .filter((r) => BILLING.includes(r.status) && REPLACED.has(r.plan_id))
-        .map((r) => nameOf(r.plan_id))
+        .map((r) => (r.billing_term === "year" ? YEAR_PRO : nameOf(r.plan_id)))
     ),
   ];
 }

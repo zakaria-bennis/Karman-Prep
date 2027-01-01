@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // What a paying parent could not find (payment tests, 2027-01-01): the address for a bill, which left once the
 // family paid, and the Pro guarantee's own rules: no target from a high start, what ends it, and its own terms.
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -54,7 +54,7 @@ const show = (page: React.ReactNode, over: Partial<ChildView> = {}) => {
 };
 
 it.each([true, false])("names the address for a bill (the family pays: %s)", (canManage) => {
-  show(<Account />, { billing: { ...base.child.billing, canManage } });
+  show(<Account />, { billing: { ...base.child!.billing, canManage } });
   expect(screen.getByRole("link", { name: CONTACT.billing })).toBeTruthy();
 });
 
@@ -64,6 +64,20 @@ it("says every rule of the Pro guarantee, and opens the guarantee's own terms", 
   expect(document.body.textContent).toContain(PRO_WORDS.parentPhase["no-target"]);
   expect(screen.getByText(PRO_ENDS)).toBeTruthy();
   expect(screen.getByText("Terms").closest("a")?.getAttribute("href")).toBe("/terms#pro-guarantee");
+});
+
+it("before disconnecting, says that the family pays for a plan that goes on, and where to find it", () => {
+  const ask = (renewing: boolean) => {
+    show(<Account />, { billing: { ...base.child!.billing, canManage: true, renewing } });
+    fireEvent.click(screen.getByRole("button", { name: /^Disconnect/ }));
+  };
+  ask(true);
+  expect(
+    screen.getByText(/You pay for their Pro, and it goes on until you cancel it/)
+  ).toBeTruthy();
+  cleanup();
+  ask(false);
+  expect(screen.queryByText(/You pay for their Pro/)).toBeNull();
 });
 
 it("says what opens on the day, which is Pro and not the class", () => {

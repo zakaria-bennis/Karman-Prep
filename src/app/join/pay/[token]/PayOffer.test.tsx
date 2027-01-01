@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 // What the parent reads before paying: what the student has already, and a guarantee only where it can be met.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "" }) }));
-vi.mock("./actions", () => ({ startPayAction: vi.fn() }));
+const start = vi.hoisted(() =>
+  vi.fn(async (_was: unknown, _form: FormData) => ({ say: "Try again" }))
+);
+vi.mock("./actions", () => ({ startPayAction: start }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 import PayOffer, { type OfferProps } from "./PayOffer";
@@ -43,4 +46,19 @@ it("shows no guarantee on a plan a waiting seat ends before its days are done; t
   expect(screen.queryByText("Up to +100 points")).toBeNull();
   fireEvent.click(screen.getByLabelText("12 months"));
   expect(screen.getByText("Up to +100 points")).toBeTruthy();
+});
+
+it("keeps the length that was picked after an answer that said no", async () => {
+  show({});
+  fireEvent.click(screen.getByLabelText("12 months"));
+  for (const press of [1, 2]) {
+    fireEvent.click(screen.getByRole("button", { name: /free trial/ }));
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(press));
+    expect(await screen.findByText("Try again")).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /free trial/ })).toHaveProperty("disabled", false)
+    );
+    expect(start.mock.calls[press - 1][1].get("term")).toBe("year");
+    expect((screen.getByLabelText("12 months") as HTMLInputElement).checked).toBe(true);
+  }
 });

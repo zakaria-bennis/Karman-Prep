@@ -18,7 +18,7 @@ import { childProUntilLine } from "@/lib/plans/keep-pro-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import type { PlanId } from "@/lib/plans/catalog";
 import { hoursLedger } from "@/lib/bookings/rules";
-import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
+import { PRIVATE_PACKAGES, PRO_GUARANTEE } from "@/lib/marketing/offer";
 import { tutorOf } from "@/lib/chat/extras";
 import { billingSource } from "./billing";
 import { planHeldLine } from "./plan-held";
@@ -205,6 +205,18 @@ const NAMES_BY_SECTION = SECTIONS.map((section) => ({
   section,
   names: SKILLS[section].flatMap((d) => d.skills.map((k) => k.name)),
 }));
+
+/** A waiting Cohort seat ends this Pro plan before the days its guarantee needs: shown, it offered what this family
+ *  cannot reach (payment tests, 2027-01-01). One already begun is always shown. */
+export const seatEndsGuarantee = (
+  endsAt: string | null | undefined,
+  data: { cohortOpens?: unknown; proGuarantee?: { standing: { phase: string } } | null },
+  now = Date.now()
+) =>
+  !!data.cohortOpens &&
+  !!endsAt &&
+  data.proGuarantee?.standing.phase === "no-start" &&
+  Date.parse(endsAt) - now < PRO_GUARANTEE.windowDays * 86_400_000;
 
 /** The open child, and their work on any day of their record (the Day page's). */
 async function loadChild(
@@ -411,7 +423,7 @@ async function loadChild(
     letters,
     thread,
     guarantee: guaranteeFor(planId, official.start?.score ?? null, scoreOf(s).now),
-    pro: data.proGuarantee?.standing ?? null,
+    pro: seatEndsGuarantee(billing.endsAt, data) ? null : (data.proGuarantee?.standing ?? null),
     start,
     startWhy: start === "review" ? official.reviewWhy : null,
     promise,

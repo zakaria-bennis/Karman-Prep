@@ -18,7 +18,7 @@ vi.mock("./cohort-now", () => ({
 }));
 
 import { givenProLine, proBesideSeatLine, seatOpensLine } from "./deposit-line";
-import { freeProOf, sweepDeposits, syncProWithCohort } from "./pro-until-cohort";
+import { freeProOf, seatEndsYear, sweepDeposits, syncProWithCohort } from "./pro-until-cohort";
 import { STUDENT, m, pro, resetFake } from "./package-rules.fake";
 import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
 
@@ -154,7 +154,7 @@ describe("said before paying", () => {
     expect(
       await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT, now })
     ).toBe(
-      `${day} Pay in full and it opens one month before. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. Any time left on it isn't refunded.`
+      `${day} Pay in full and it opens one month before. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded.`
     );
     m.subs = [];
     expect(
@@ -173,7 +173,7 @@ describe("said before paying", () => {
       now,
     });
     expect(line).toBe(
-      "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before. If Ava already has a Pro plan, it stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. Any time left on it isn't refunded."
+      "Everything in Pro opens two weeks before the first class. Pay in full and it opens one month before. If Ava already has a Pro plan, it stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded."
     );
   });
 
@@ -188,7 +188,7 @@ describe("said before paying", () => {
     expect(
       await seatOpensLine({ full: true, startDay: MAY.startDate, student: STUDENT, now })
     ).toBe(
-      "Everything in Pro opens on February 1, one month before the first class. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. Any time left on it isn't refunded."
+      "Everything in Pro opens on February 1, one month before the first class. Your Pro plan stays on until then and ends that day. It's billed as usual until then, including when a free trial ends. The last payment before then covers only the days left. Time already paid for after that day isn't refunded."
     );
   });
 
@@ -212,9 +212,21 @@ describe("said before paying", () => {
     );
   });
 
+  it("names the 12 months, which are one payment, and the day the seat ends them", async () => {
+    m.subs = [{ ...pro(), billing_term: "year" }];
+    const line = await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT });
+    expect(line).toContain(
+      "Your 12-month Pro plan stays on until then and ends that day. Time already paid for after that day isn't refunded."
+    );
+    expect(line).not.toContain("billed as usual");
+    expect(await seatEndsYear(STUDENT, Date.parse(PAID_AT) - 1)).toBe(AT);
+    // begun after the deposit, they run on
+    expect(await seatEndsYear(STUDENT, Date.parse(PAID_AT) + 1)).toBeNull();
+  });
+
   it("Pro bought while the seat waits: the day it ends, or that 12 months keep running", async () => {
     expect(await proBesideSeatLine(STUDENT, "month")).toBe(
-      "Your Cohort opens on February 15, two weeks before the first class, and it includes everything in Pro. This plan ends that day, so it isn't billed again. Any time left on it isn't refunded."
+      "Your Cohort opens on February 15, two weeks before the first class, and it includes everything in Pro. This plan ends that day. The last payment before then covers only the days left. Time already paid for after that day isn't refunded."
     );
     expect(await proBesideSeatLine(STUDENT, "year", "Ava")).toContain(
       "keeps running for its 12 months"

@@ -33,6 +33,7 @@
  * database only, never sent to Stripe, and refused in production.
  */
 import { ENDS_WITH_COHORT } from "@/lib/checkout/renewing";
+import { seatEndsYear } from "@/lib/checkout/pro-until-cohort";
 import { getPlan } from "@/lib/plans";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
@@ -146,6 +147,14 @@ async function staysOf(row: Row): Promise<BillingView["stays"]> {
   return given && { from: GIVEN_BY[given.kind], until: given.endsAt };
 }
 
+/** The plan as it stands, with the day a waiting Cohort seat ends a 12-month one. */
+async function standing(row: Row, sub: Stripe.Subscription | null) {
+  const now = sub ? stateOf(row, sub) : row;
+  if (!sub || now.cohort_ends_at || !yearPlanRunning(now)) return now;
+  const at = await seatEndsYear(row.user_id, sub.created * 1000).catch(() => null);
+  return at ? { ...now, cohort_ends_at: at } : now;
+}
+
 /** The plan, its price, the next payment or the last day, the card and the receipts. Null when the
  *  student has no renewing plan (Free, a school's, a one-time purchase). */
 export async function actionBillingDetails(
@@ -162,7 +171,7 @@ export async function actionBillingDetails(
     // someone else pays: the plan and its dates, never their card, receipts or amounts
     if (!(await pays(row, who.viewer))) {
       const sub = isDev(row.stripe_subscription_id) ? null : await liveSub(row).catch(() => null);
-      const now = sub ? stateOf(row, sub) : row;
+      const now = await standing(row, sub);
       return {
         ok: true,
         view: billingView(now, { card: null, receipts: [], payer: false, stays }),
@@ -183,7 +192,7 @@ export async function actionBillingDetails(
     ]);
     const next = sub ? nextTermOf(sub, row.billing_term) : null;
     const card = sub ? await cardOnFile(row, sub).catch(failed("card")) : null;
-    const now = sub ? stateOf(row, sub) : row;
+    const now = await standing(row, sub);
     return {
       ok: true,
       view: billingView(now, {

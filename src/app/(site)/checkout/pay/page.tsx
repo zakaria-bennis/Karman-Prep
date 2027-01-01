@@ -138,7 +138,7 @@ export default async function PlanPayPage({
     },
     what: plan.what,
     amount,
-    note: trialOn && term ? startedLine(term, now) : plan.note,
+    note: trialOn && term ? startedLine(term, now, seat) : plan.note,
     // a parent's account opens the parent portal, where the student is
     next:
       "hours" in pay && pay.hours?.back

@@ -313,6 +313,8 @@ function Student({ id, name }: { id: string; name: string }) {
   const { child, say, refresh } = useParent();
   const [sure, setSure] = useState(false);
   const [busy, start] = useTransition();
+  // known for the child on the page only
+  const pays = child?.id === id && child.billing.canManage && child.billing.renewing;
   const asked = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   // the question opens under a phone's bar: it is brought to the middle, with the safe answer in hand
@@ -363,8 +365,10 @@ function Student({ id, name }: { id: string; name: string }) {
           onKeyDown={(e) => e.key === "Escape" && !busy && keep()}
         >
           <Say>
-            You stop seeing {name}&rsquo;s practice until you connect again. A plan you pay for goes
-            on until you cancel it.
+            You stop seeing {name}&rsquo;s practice until you connect again.{" "}
+            {pays
+              ? `You pay for their ${PRO_PLAN.name}, and it goes on until you cancel it. You find it here, under "Plans you pay for".`
+              : "A plan you pay for goes on until you cancel it."}
           </Say>
           <button type="button" className={kit.quiet} onClick={keep}>
             Keep
