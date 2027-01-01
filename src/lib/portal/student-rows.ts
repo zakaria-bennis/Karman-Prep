@@ -25,6 +25,7 @@ import {
   type ExamRow,
   type QuizRow,
 } from "@/lib/study-plan/answers";
+import type { MoveRun } from "@/lib/skills/moves";
 import type { Focus, StoredDay } from "@/lib/study-plan/engine";
 import type { PlanRunRow } from "@/lib/study-plan/store";
 import { OWN_SESSION_COLUMNS, type OwnSessionRow } from "@/lib/tutor-portal/own-sessions";
@@ -33,6 +34,8 @@ import { quiet } from "./safe-reads";
 
 /** A quiz, finished or not. Of its large form and result, only the few values the portal needs. */
 export type RunRow = PlanRunRow & {
+  /** The levels a Daily 10 or domain quiz moved (`moved` is a skill set's one). */
+  moves?: MoveRun["moves"];
   id: string;
   kind: string;
   run_key: string;
@@ -58,7 +61,7 @@ const RUN_COLUMNS = [
   "rescued:form->play->>rescued, rescue_counted:result->play->>rescued",
   "mode:form->play->>mode, skill:form->play->>skillId",
   "scope_skill:form->play->scope->>skillId, skills:form->play->scope->skillIds",
-  "trial:result->trial, moved:result->play->level, tested:result->tested72",
+  "trial:result->trial, moved:result->play->level, moves:result->play->moves, tested:result->tested72",
 ].join(", ");
 
 /** A finished full-length exam. */

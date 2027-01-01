@@ -111,7 +111,7 @@ async function main() {
     sets: [],
     bursts: [],
     testDate: null,
-    proficientAt: () => 0,
+    moves: [],
     proficientNow: 0,
   };
   const examsOf = (own: Set<string>) =>

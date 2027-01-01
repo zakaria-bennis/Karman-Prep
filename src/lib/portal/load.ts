@@ -7,7 +7,6 @@ import { after } from "next/server";
 import { placementPending, seatFacts } from "./placement-pending";
 import { PLAN_END_SEEN, planFacts } from "./plan-word";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { SkillLevel } from "@/components/portal/skill-levels";
 import type { StudentAccount, StudentContext } from "@/lib/student/context";
 import { showsCalendar } from "@/lib/student/plan-gate";
 import { loadCalendar } from "@/components/student-portal/calendar/load";
@@ -15,7 +14,6 @@ import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { DAILY_TENS_MOST, daysOfDailyTens, doneToday } from "@/lib/student/daily-ten";
 import {
   LEVEL_RUN_KINDS,
-  levelsBySubSkill,
   loadStoredLevels,
   practiceAnswersOf,
   runAnswersOf,
@@ -67,7 +65,7 @@ import {
   examAnswersCounted,
   quizAnswersCounted,
 } from "./progress-counted";
-import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
+import { bridgedQuestions } from "./skill-bridge";
 import { readStored72Read } from "@/lib/play/server/levels72";
 import { atRisk72, level72, tried72 } from "@/lib/skills/level72";
 import { ownLevels } from "@/lib/skills/own-levels";
@@ -83,11 +81,6 @@ const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) 
 
 /** Each skill by its name, to its id (saved levels are kept by id). */
 const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
-
-/** Platinum skills on a past day, from the answers up to then (no saved level says when it was
- *  reached); today's count is read from the levels shown (`proficientNow`). */
-const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
-  SKILLS72.filter((s) => bridgedLevel(s.id, levels) === TOP_LEVEL).length;
 
 /** How long the page waits for a run's unpaid coins to be banked before it reads the balance. */
 export const PAY_WAIT_MS = 1500;
@@ -533,7 +526,11 @@ export async function loadPortalData(
     ],
     bursts: trials.map((t) => t.started_at),
     testDate: ctx.testDate,
-    proficientAt: (so, atMs) => proficientOf(levelsBySubSkill(so as readonly SkillAnswer[], atMs)),
+    moves: runs.map((r) => ({
+      completed_at: r.completed_at,
+      level: r.moved ?? null,
+      moves: r.moves ?? null,
+    })),
     proficientNow: Object.values(skills).filter((s) => s.level === TOP_LEVEL).length,
   });
 
