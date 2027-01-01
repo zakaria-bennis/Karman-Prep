@@ -81,6 +81,30 @@ const SPOKEN: Record<string, string> = {
  *  of only math was silent. Undefined when it reads well as it stands. */
 export const spoken = (text: string): string | undefined =>
   SPOKEN[text] ?? mathInWords(text.replace(/\*\*|<\/?[a-z]+>/g, "")) ?? undefined;
+const MARKS: [RegExp, string][] = [
+  [/,/g, " comma"],
+  [/;/g, " semicolon"],
+  [/:/g, " colon"],
+  [/\./g, " period"],
+  [/\?/g, " question mark"],
+  [/\s*[—–]\s*/g, " dash "],
+  [/\(/g, "open parenthesis "],
+  [/\)/g, " close parenthesis"],
+  [/['’]/g, " apostrophe "],
+];
+const lettersOf = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+/** One of several answers by its name. Two that differ only by a mark sound the same to who listens, so these say it:
+ *  "frost semicolon the". Undefined when it reads well as it stands. */
+export function toldApart(all: readonly string[], i: number): string | undefined {
+  const plain = all.map(plainOf);
+  const twin = plain.some(
+    (t, k) => k !== i && lettersOf(t) && lettersOf(t) === lettersOf(plain[i])
+  );
+  if (!twin || all[i].includes("$")) return spoken(all[i]);
+  return MARKS.reduce((t, [mark, word]) => t.replace(mark, word), plain[i])
+    .replace(/\s+/g, " ")
+    .trim();
+}
 /** A piece in words, whatever it holds. */
 export const inWords = (text: string): string => spoken(text) ?? plainOf(text);
 
@@ -96,8 +120,11 @@ export function Tile({
   onPick,
   target,
   children,
+  said,
 }: {
   text: Rich;
+  /** Its name, where its text alone would not tell it from the others. */
+  said?: string;
   /** Shared with the piece it turns into, so it flies there. */
   id: string;
   /** It is somewhere else now: only its place is drawn. */
@@ -130,7 +157,7 @@ export function Tile({
           data-spent={spent || undefined}
           data-tile={number}
           disabled={disabled || spent}
-          aria-label={spoken(text)}
+          aria-label={said ?? spoken(text)}
           drag={!disabled && !spent && !!target}
           dragSnapToOrigin
           dragElastic={0.18}

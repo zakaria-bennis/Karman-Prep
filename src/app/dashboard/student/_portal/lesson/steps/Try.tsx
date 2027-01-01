@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TryStep } from "@/lib/lessons/steps";
 import { Figure } from "../figures/Figure";
 import { LessonText } from "../LessonText";
-import { SHAKE, feel, spoken, useNumberKeys, useSprings } from "./kit";
+import { SHAKE, feel, toldApart, useNumberKeys, useSprings } from "./kit";
 import s from "./steps.module.css";
 
 const LETTERS = ["A", "B", "C", "D"];
@@ -48,34 +48,37 @@ export function Try({ q, onPick }: { q: TryStep["q"]; onPick(ok: boolean): void 
           <LessonText text={q.text} />
         </p>
         <ul className={s.letters} aria-label="Answer choices">
-          {q.choices.map((c, i) => (
-            <li key={i}>
-              <motion.button
-                type="button"
-                className={s.letter}
-                aria-label={
-                  spoken(c) &&
-                  `${LETTERS[i]} ${spoken(c)}${!done ? "" : i === q.right ? ", right answer" : i === picked ? ", not right" : ""}`
-                }
-                data-state={
-                  !done ? undefined : i === q.right ? "right" : i === picked ? "wrong" : "out"
-                }
-                disabled={done}
-                onClick={() => pick(i)}
-                whileTap={still ? undefined : { scale: 0.985 }}
-                animate={picked === i && i !== q.right && !still ? SHAKE : { x: 0 }}
-                transition={picked === i ? shake : pop}
-              >
-                <i>{LETTERS[i]}</i>
-                <LessonText text={c} display />
-                {done && (i === q.right || i === picked) && (
-                  <span className="sr-only">
-                    {i === q.right ? ", right answer" : ", not right"}
-                  </span>
-                )}
-              </motion.button>
-            </li>
-          ))}
+          {q.choices.map((c, i) => {
+            const said = toldApart(q.choices, i);
+            return (
+              <li key={i}>
+                <motion.button
+                  type="button"
+                  className={s.letter}
+                  aria-label={
+                    said &&
+                    `${LETTERS[i]} ${said}${!done ? "" : i === q.right ? ", right answer" : i === picked ? ", not right" : ""}`
+                  }
+                  data-state={
+                    !done ? undefined : i === q.right ? "right" : i === picked ? "wrong" : "out"
+                  }
+                  disabled={done}
+                  onClick={() => pick(i)}
+                  whileTap={still ? undefined : { scale: 0.985 }}
+                  animate={picked === i && i !== q.right && !still ? SHAKE : { x: 0 }}
+                  transition={picked === i ? shake : pop}
+                >
+                  <i>{LETTERS[i]}</i>
+                  <LessonText text={c} display />
+                  {done && (i === q.right || i === picked) && (
+                    <span className="sr-only">
+                      {i === q.right ? ", right answer" : ", not right"}
+                    </span>
+                  )}
+                </motion.button>
+              </li>
+            );
+          })}
         </ul>
         {/* there before it has words, or a screen reader says nothing */}
         <div role="status">

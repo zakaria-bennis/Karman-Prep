@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ChooseStep, FillStep } from "@/lib/lessons/steps";
 import { Choose } from "./Choose";
 import { Fill } from "./Fill";
+import { toldApart } from "./kit";
 
 afterEach(cleanup);
 
@@ -45,4 +46,17 @@ it("says the math of an answer: a button's name leaves it out", () => {
   expect(screen.getByRole("button", { name: "3 over 4" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "No change" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "minus 2 x feet" })).toBeTruthy();
+});
+
+it("choices that differ only by a mark say it, and others read as they are", () => {
+  const all = ["frost. The", "frost; the", "frost, the", "frost the", "a thaw, then"];
+  expect(all.map((_, i) => toldApart(all, i))).toEqual([
+    "frost period The",
+    "frost semicolon the",
+    "frost comma the",
+    "frost the",
+    undefined,
+  ]);
+  // the names of a tile that is only a mark stay
+  expect(toldApart([",", ";", ""], 0)).toBe("Comma");
 });

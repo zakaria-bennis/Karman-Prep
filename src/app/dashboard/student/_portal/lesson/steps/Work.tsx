@@ -7,7 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { WorkStep } from "@/lib/lessons/steps";
 import { Figure } from "../figures/Figure";
 import { LessonText } from "../LessonText";
-import { mixed } from "../words";
+import { scattered } from "../words";
 import { HOLD, SHAKE, feel, spoken, useLater, useNumberKeys, useSprings } from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
@@ -32,7 +32,7 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
     const line = step.lines[n];
     return line?.wrong ? [line.show, ...line.wrong] : [];
   }, [step.lines, n]);
-  const order = useMemo(() => mixed(choices.length, choices.join()), [choices]);
+  const order = useMemo(() => scattered(choices.length, choices.join()), [choices]);
 
   const next = () => {
     setOut([]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cased, mixed, piecesOf, placesOf, plainOf, wordsOf, type Word } from "./words";
+import { cased, mixed, scattered, piecesOf, placesOf, plainOf, wordsOf, type Word } from "./words";
 
 const say = (w: Word) => plainOf(w.runs.map((r) => r.value).join(""));
 
@@ -55,4 +55,12 @@ describe("a lesson's text as words", () => {
         expect(order.some((v, i) => v !== i)).toBe(true);
       }
   });
+});
+
+it("puts the right one of two choices first as often as second", () => {
+  const first = Array.from({ length: 200 }, (_, i) => scattered(2, `line ${i},wrong ${i}`)[0]);
+  const n = first.filter((at) => at === 0).length;
+  // it was second every time: a student only had to press the second button (found 2027-01-01)
+  expect(n).toBeGreaterThan(70);
+  expect(n).toBeLessThan(130);
 });

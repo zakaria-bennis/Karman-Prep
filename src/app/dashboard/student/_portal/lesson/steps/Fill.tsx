@@ -8,7 +8,18 @@ import { useId, useMemo, useRef, useState } from "react";
 import type { FillStep } from "@/lib/lessons/steps";
 import { cased, wordsOf, type Word } from "../words";
 import { LessonText, Runs } from "../LessonText";
-import { Face, HOLD, SHAKE, Tile, feel, isMark, useLater, useNumberKeys, useSprings } from "./kit";
+import {
+  Face,
+  HOLD,
+  SHAKE,
+  Tile,
+  feel,
+  isMark,
+  toldApart,
+  useLater,
+  useNumberKeys,
+  useSprings,
+} from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
 
@@ -103,6 +114,7 @@ export function Fill({ step, right, wrong, say }: StepProps<FillStep>) {
           <Tile
             key={i}
             text={t}
+            said={toldApart(step.tiles, i)}
             id={`${id}${i}`}
             away={at === i && t !== ""}
             spent={spent.includes(i)}
