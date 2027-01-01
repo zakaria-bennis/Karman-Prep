@@ -63,6 +63,7 @@ const SUB =
   "Assign them their personalized homework based off of their study plan and session content.";
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/tutor?page=homework");
   h.offers = { "c-Ada": [{ id: "m-percentages", name: "Percentages" }], "c-Ben": [] };
   vi.stubGlobal(
     "fetch",

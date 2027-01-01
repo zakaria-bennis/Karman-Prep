@@ -25,6 +25,7 @@ import { PlanOff, planOff } from "./PlanOff";
 import { useTutor } from "./tutorData";
 import { useHomework, without } from "./useHomework";
 import { useQuietRefresh } from "./useQuietRefresh";
+import { useAssignOpen } from "./useAssignOpen";
 import s from "./homework.module.css";
 import t from "./tutor.module.css";
 
@@ -96,7 +97,8 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const [sheet, setSheet] = useState<string | null>(null);
   /** The Assign screen, with this student ticked. */
-  const [own, setOwn] = useState<{ start?: string } | null>(null);
+  const assigning = useAssignOpen<{ start?: string }>("homework", {});
+  const own = assigning.asked;
   const [busy, setBusy] = useState(false);
   const pressed = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -107,7 +109,8 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
     return (
       <Assign
         title="Write your own"
-        back={{ label: "Homework", go: () => setOwn(null) }}
+        back={{ label: "Homework", go: assigning.close }}
+        detail={assigning.detail}
         source={{
           clerkIds: [...may]
             .sort((a, b) => Number(b.id === own.start) - Number(a.id === own.start))
@@ -226,7 +229,7 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
   };
 
   const write = !data.readOnly && may.length > 0 && (
-    <button type="button" className={`${kit.quiet} ${s.own}`} onClick={() => setOwn({})}>
+    <button type="button" className={`${kit.quiet} ${s.own}`} onClick={() => assigning.open({})}>
       Write your own
     </button>
   );
@@ -341,7 +344,7 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
           <Rows
             lines={shown}
             onStudent={setSheet}
-            onChoose={data.readOnly ? undefined : (id) => setOwn({ start: id })}
+            onChoose={data.readOnly ? undefined : (id) => assigning.open({ start: id }, true)}
           />
           {!words && none.length > 0 && first.length < all.length && (
             <button

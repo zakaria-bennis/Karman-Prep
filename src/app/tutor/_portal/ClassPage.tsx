@@ -23,6 +23,7 @@ import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { useStillHeld } from "./useStillHeld";
 import { DOOR_MS, Face, clock, dayIn, dayWord, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
+import { useAssignOpen } from "./useAssignOpen";
 import s from "./student.module.css";
 import c from "./class.module.css";
 import t from "./tutor.module.css";
@@ -106,7 +107,7 @@ function Class({
   onGo: Go;
 }) {
   const { readOnly } = useTutor();
-  const [assign, setAssign] = useState<string[] | null>(null);
+  const { asked: assign, ...assigning } = useAssignOpen<string[]>("class", []);
   const [attend, setAttend] = useState<Held | null>(null);
   const [all, setAll] = useState(false);
   const now = useClock();
@@ -133,7 +134,8 @@ function Class({
     return (
       <Assign
         title="Assign"
-        back={{ label: view.name, go: () => setAssign(null) }}
+        back={{ label: view.name, go: assigning.close }}
+        detail={assigning.detail}
         source={{ cohortId: view.id }}
         start="all"
         picked={assign}
@@ -246,7 +248,7 @@ function Class({
               <button
                 type="button"
                 className={toMark || door ? kit.quiet : kit.go}
-                onClick={() => setAssign(planned)}
+                onClick={() => assigning.open(planned)}
               >
                 Set as homework
               </button>
@@ -256,7 +258,7 @@ function Class({
             <header>
               <h2 id="chw">Homework</h2>
               {!readOnly && size > 0 && (
-                <button type="button" className={kit.quiet} onClick={() => setAssign([])}>
+                <button type="button" className={kit.quiet} onClick={() => assigning.open([])}>
                   Assign
                 </button>
               )}

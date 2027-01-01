@@ -28,6 +28,7 @@ import { actionAssign, actionAssignClass, actionAssignMany, actionAssignView } f
 import { PLAN_OFF, planOff } from "./PlanOff";
 import { clock, dateLong, dayIn, useTutor } from "./tutorData";
 import { FINDINGS_MAX, useFindings } from "./useFindings";
+import type { Detail } from "./useAssignOpen";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
@@ -57,6 +58,7 @@ export default function Assign({
   picked = [],
   onChanged,
   demo,
+  detail: kept,
 }: {
   title: string;
   /** Absent when it is a page of its own (Homework). */
@@ -78,6 +80,8 @@ export default function Assign({
     /** "off": nothing is ticked any more. */
     onStep: (step: "who" | "tick" | "off" | "sent") => void;
   };
+  /** Kept by the page it opens on, where the browser's Back steps through it (useAssignOpen.ts). */
+  detail?: Detail;
 }) {
   const tutor = useTutor();
   const cohortId = "cohortId" in source ? source.cohortId : null;
@@ -88,7 +92,8 @@ export default function Assign({
   // "all" is a whole class; otherwise the students ticked
   const [who, setWho] = useState<string[]>(start ? [start] : []);
   // on a phone the list and the detail are two steps
-  const [detail, setDetail] = useState(!!start && start !== ALL);
+  const [own, setOwn] = useState(!!start && start !== ALL);
+  const { on: detail, set: setDetail } = kept ?? { on: own, set: setOwn };
   const [skills, setSkills] = useState<string[]>(picked.slice(0, MAX));
   const [examOn, setExamOn] = useState(false);
   const [exam, setExam] = useState<number | null>(null);

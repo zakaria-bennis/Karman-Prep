@@ -90,8 +90,13 @@ const tap = (el: Element, x = 100, y = 200) => {
   Object.defineProperty(press, "timeStamp", { value: clock });
   fireEvent(el, press);
 };
+/** The address moves, and the router hears of it. */
+const address = (search: string) => {
+  at.page = search;
+  window.history.replaceState(null, "", `/tutor?${search}`);
+};
 beforeEach(() => {
-  at.page = "";
+  address("");
   clock = 1000;
   window.scrollTo = vi.fn() as never;
   window.ResizeObserver = class {
@@ -155,7 +160,7 @@ it("a quick press somewhere else, and one from the keyboard, still count", () =>
 });
 
 it("the tour lights Students, where it is, and a double tap on Next leaves the last step open", () => {
-  at.page = "page=account";
+  address("page=account");
   render(<TutorPortal data={{ ...data, tour: "offered" } as TutorData} />);
   const lit = () => [
     ...new Set(
@@ -223,7 +228,7 @@ it("a page that opens has the keyboard on its name, not in the menu", () => {
   const { rerender } = render(<TutorPortal data={data} />);
   const item = screen.getAllByRole("button", { name: "Students" })[0];
   item.focus();
-  at.page = "page=students";
+  address("page=students");
   rerender(<TutorPortal data={{ ...data }} />);
   expect(screen.getByRole("heading", { name: "Students" })).toHaveFocus();
   // pressed again where it already is

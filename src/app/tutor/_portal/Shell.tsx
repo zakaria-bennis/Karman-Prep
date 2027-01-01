@@ -13,8 +13,10 @@
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { useOnePress } from "./onePress";
 import { useQuietRefresh } from "./useQuietRefresh";
+import { useAddress } from "./useAddress";
+import { openHere } from "@/app/dashboard/student/_portal/backSteps";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Suspense,
   useCallback,
@@ -94,8 +96,8 @@ const MENUS = {
 >;
 
 function Shell({ data }: { data: TutorData }) {
-  const q = useSearchParams();
   const refresh = useQuietRefresh();
+  const [q, moveTo] = useAddress(refresh);
   const onePress = useOnePress();
   useKeptFocus();
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
@@ -133,11 +135,8 @@ function Shell({ data }: { data: TutorData }) {
   /** Every move is a new address, so Back in the browser steps back through the portal. */
   /** Pressing Homework opens it afresh: from Assign, which it opens in its own place, it leads back. */
   const [visits, setVisits] = useState(0);
-  /** Pressed to, and still to be read afresh. */
-  const stale = useRef(false);
   const go = useCallback(
     (to: Where) => {
-      if (to.page === "homework") setVisits((n) => n + 1);
       // another page chosen in the menu leaves the tour, which Account still offers
       setTour((now) => (now === "run" ? null : now));
       const next = new URLSearchParams();
@@ -155,22 +154,25 @@ function Shell({ data }: { data: TutorData }) {
       const s = next.toString();
       const url = s ? `${path}?${s}` : path;
       // the page opens at the press, from what is already here, and is read afresh once it is on the screen
-      // (below): a read asked for with the new address held the page back until the server had answered
-      if (url === `${window.location.pathname}${window.location.search}`) refresh();
+      // (useAddress.ts): a read asked for with the new address held the page back until the server had answered
+      const here = url === `${window.location.pathname}${window.location.search}`;
+      const again = () => to.page === "homework" && setVisits((n) => n + 1);
+      // what it opened are steps of its own (useAssignOpen.ts): it goes back over them
+      const steps = here ? openHere("homework").length : 0;
+      if (steps) {
+        window.addEventListener("popstate", again, { once: true });
+        return window.history.go(-steps);
+      }
+      again();
+      if (here) refresh();
       else {
-        stale.current = true;
         window.history.pushState(null, "", url);
+        moveTo(s);
       }
       window.scrollTo({ top: 0 });
     },
-    [refresh, q, menu.home, path]
+    [refresh, moveTo, q, menu.home, path]
   );
-  const address = q.toString();
-  useEffect(() => {
-    if (!stale.current) return;
-    stale.current = false;
-    refresh();
-  }, [address, refresh]);
 
   // a chat read on this page loses its mark at once: the live chat holds its newest message, and none unread
   const chats = useChat();

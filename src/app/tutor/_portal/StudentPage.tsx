@@ -35,6 +35,7 @@ import { dateLong, dayIn, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
 import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
+import { useAssignOpen } from "./useAssignOpen";
 import s from "./student.module.css";
 import t from "./tutor.module.css";
 
@@ -300,7 +301,7 @@ function Open({
 }) {
   const data = useTutor();
   const refresh = useQuietRefresh();
-  const [assign, setAssign] = useState<string[] | null>(null);
+  const { asked: assign, ...assigning } = useAssignOpen<string[]>("student", []);
   const [view, setView] = useState<View>(statuses ? "statuses" : "plan");
   const [add, setAdd] = useState(false);
   const plan = usePlan(v.plan, { studentClerkId: v.clerkId });
@@ -314,7 +315,8 @@ function Open({
     return (
       <Assign
         title="Assign"
-        back={{ label: v.name, go: () => setAssign(null) }}
+        back={{ label: v.name, go: assigning.close }}
+        detail={assigning.detail}
         source={
           v.cohortId
             ? { cohortId: v.cohortId }
@@ -358,7 +360,7 @@ function Open({
           note={note}
           onNote={setNote}
           onGo={onGo}
-          onAssign={setAssign}
+          onAssign={(skills) => assigning.open(skills, true)}
           onStatus={() => setView("statuses")}
           onChanged={again}
         />
