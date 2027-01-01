@@ -1,6 +1,7 @@
 // What a tutor has to do now, the most pressing first (Today). Pure, so it is unit-tested
 // (tasks.test.ts).
 //   attend    a class began and nobody was marked
+//   owed      the others Pay waits for attendance on, an older class or one this tutor leads no longer
 //   status    a session ended and the parents have not heard (a Karman tutor has 24 hours, NOTE_HOURS;
 //             an outside tutor's own sessions have no deadline)
 //   paused    a student's chats with other students are paused, until the tutor has reviewed them
@@ -32,10 +33,10 @@ import type {
 } from "./types";
 
 const DAY = 86_400_000;
-/** A class older than this is left alone: it is no longer today's work. */
+/** A class older than this is asked for only when its pay waits for it. */
 const LOOK_BACK = 7 * DAY;
 export type Task =
-  | { kind: "attend"; id: string; session: TutorSession }
+  | { kind: "attend" | "owed"; id: string; session: Pick<TutorSession, "id" | "who" | "start"> }
   | { kind: "status"; id: string; session: TutorSession; left: number }
   | { kind: ChatMark["kind"]; id: string; student: RosterStudent; mark: ChatMark }
   | { kind: "parent"; id: string; family: TutorFamily }
@@ -76,7 +77,8 @@ export function tasksOf(
     | "chatMarks"
     | "setup"
     | "readOnly"
-  >,
+  > &
+    Partial<Pick<TutorData, "pay">>,
   now: number,
   connections: readonly Connection[] = []
 ): Task[] {
@@ -92,6 +94,14 @@ export function tasksOf(
       (data.classes.find((c) => c.id === s.cohortId)?.memberIds.length ?? 0) > 0
     )
       tasks.push({ kind: "attend", id: `attend ${s.id}`, session: s });
+  // the newest first, as on Pay
+  for (const r of data.pay?.rows ?? [])
+    if (r.attend && !tasks.some((x) => x.id === `attend ${r.id}`))
+      tasks.push({
+        kind: "owed",
+        id: `attend ${r.id}`,
+        session: { id: r.id, who: r.who, start: r.start },
+      });
   tasks.push(
     ...data.sessions
       .flatMap((s): Extract<Task, { kind: "status" }>[] => {

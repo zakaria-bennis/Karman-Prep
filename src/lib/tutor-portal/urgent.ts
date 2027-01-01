@@ -5,9 +5,15 @@ import type { Task } from "./tasks";
 /** The most lines before "Show all". */
 export const SHOWN = 5;
 /** How many of a kind stand on their own before the rest share a line. The others are one line from two up. */
-const ALONE: Partial<Record<Task["kind"], number>> = { status: 2, parent: 2, chat: 2, flag: 0 };
+const ALONE: Partial<Record<Task["kind"], number>> = {
+  owed: 0,
+  status: 2,
+  parent: 2,
+  chat: 2,
+  flag: 0,
+};
 
-export type Kind = "status" | "parent" | "chat" | "flag";
+export type Kind = "owed" | "status" | "parent" | "chat" | "flag";
 export type Line =
   | { id: string; task: Task; group?: undefined; tasks?: undefined }
   | { id: string; group: Kind; tasks: Task[]; task?: undefined };

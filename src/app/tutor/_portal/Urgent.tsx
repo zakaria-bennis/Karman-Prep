@@ -20,6 +20,7 @@ import s from "./today.module.css";
 function wordsOf(task: Task, now: number): { name: string; line?: string } {
   switch (task.kind) {
     case "attend":
+    case "owed":
       return { name: "Attendance", line: `${task.session.who}, ${dayIn(task.session.start, now)}` };
     case "status":
       return {
@@ -70,6 +71,7 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
 
 const DO: Record<Task["kind"], string> = {
   attend: "Take",
+  owed: "Take",
   status: "Review",
   paused: "Open",
   warned: "Got it",
@@ -104,7 +106,7 @@ function Row({
   const word = task.kind === "fix" ? task.of.fix!.label : DO[task.kind];
   return (
     <li data-in>
-      <div ref={hold} className={s.task} data-task={task.kind}>
+      <div ref={hold} className={s.task} data-task={task.kind === "owed" ? "attend" : task.kind}>
         <TaskIcon
           kind={
             task.kind === "setup"
@@ -113,7 +115,9 @@ function Row({
                 ? task.of.service === "zoom"
                   ? "zoom"
                   : "calendar"
-                : task.kind
+                : task.kind === "owed"
+                  ? "attend"
+                  : task.kind
           }
         />
         <span>
@@ -136,7 +140,7 @@ function Row({
             className={first ? kit.go : kit.quiet}
             disabled={busy}
             // several classes, or one student's two sessions, are told apart by their line
-            aria-label={`${word}: ${name}${["attend", "status"].includes(task.kind) ? `, ${line}` : ""}`}
+            aria-label={`${word}: ${name}${["attend", "owed", "status"].includes(task.kind) ? `, ${line}` : ""}`}
             data-now={["pro", "warned"].includes(task.kind) || undefined}
             onClick={onDo}
           >
@@ -159,7 +163,13 @@ const who = (x: Task): { id: string; name: string } =>
         : { id: "", name: "" };
 
 /** A line that stands for many. */
-function groupWords(kind: Kind, tasks: Task[]): { name: string; line: string } {
+function groupWords(kind: Kind, tasks: Task[], now: number): { name: string; line: string } {
+  if (kind === "owed") {
+    const days = tasks.flatMap((x) =>
+      x.kind === "owed" ? { id: x.id, name: dayIn(x.session.start, now) } : []
+    );
+    return { name: `Attendance for ${tasks.length} classes`, line: someOf(days) };
+  }
   const people = someOf(tasks.map(who));
   switch (kind) {
     case "status":
@@ -173,6 +183,7 @@ function groupWords(kind: Kind, tasks: Task[]): { name: string; line: string } {
   }
 }
 const GROUP_DO: Record<Kind, string> = {
+  owed: "Open",
   status: "Review",
   parent: "Open",
   chat: "Open",
@@ -223,14 +234,14 @@ export function Urgent({
           ? tasks.map((task, i) => row(task, bright && i === 0))
           : shown.map((l, i) => {
               if (l.task) return row(l.task, bright && i === 0);
-              const { name, line } = groupWords(l.group, l.tasks);
-              const here = l.group === "flag";
+              const { name, line } = groupWords(l.group, l.tasks, doing.now);
+              const here = l.group === "flag" || l.group === "owed";
               const on = here && open === l.group;
               const word = on ? "Close" : GROUP_DO[l.group];
               return (
                 <li key={l.id} data-in>
-                  <div className={s.task} data-task={l.group}>
-                    <TaskIcon kind={l.group} />
+                  <div className={s.task} data-task={l.group === "owed" ? "attend" : l.group}>
+                    <TaskIcon kind={l.group === "owed" ? "attend" : l.group} />
                     <span>
                       <b>{name}</b>
                       <small>{line}</small>

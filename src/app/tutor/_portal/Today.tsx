@@ -130,6 +130,7 @@ export default function Today({ onGo }: { onGo: Go }) {
   const start = (task: Task) => {
     switch (task.kind) {
       case "attend":
+      case "owed":
         return setAttend(task.session);
       case "status":
         return onGo(
@@ -274,7 +275,7 @@ export default function Today({ onGo }: { onGo: Go }) {
         readOnly={data.readOnly}
         onClose={() => setAttend(null)}
         onSaved={() => {
-          const task = tasks.find((x) => x.kind === "attend" && x.session.id === attend?.id);
+          const task = tasks.find((x) => x.id === `attend ${attend?.id}`);
           if (task) complete(task);
         }}
       />

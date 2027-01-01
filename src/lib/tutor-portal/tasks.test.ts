@@ -73,6 +73,31 @@ describe("today's tasks", () => {
     expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["attend past"]);
   });
 
+  it("asks once for every class whose pay waits for its attendance, however old", () => {
+    const row = (id: string, hours: number, attend = true) => ({
+      ...{ id, bookingId: null, who: "Saturday", start: at(hours), hours: 1, amount: null },
+      ...{ step: "none" as const, missed: false, attend },
+    });
+    const data = {
+      ...empty,
+      classes: [{ id: "k", name: "Saturday", memberIds: ["ada"], status: "active" }],
+      sessions: [
+        session("past", -20, { kind: "class", cohortId: "k" }),
+        session("old", -300, { kind: "class", cohortId: "k" }),
+      ],
+      pay: {
+        rate: 50,
+        payouts: null,
+        rows: [row("past", -20), row("old", -300), row("older", -900), row("taken", -950, false)],
+      },
+    };
+    expect(tasksOf(data, NOW).map((t) => [t.kind, t.id])).toEqual([
+      ["attend", "attend past"],
+      ["owed", "attend old"],
+      ["owed", "attend older"],
+    ]);
+  });
+
   it("asks for the status owed soonest first, and never for a session nobody came to", () => {
     const data = {
       ...empty,

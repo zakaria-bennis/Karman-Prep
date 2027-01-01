@@ -104,6 +104,27 @@ it("brings the word that homework was assigned into sight", () => {
   }
 });
 
+it("older classes without attendance are one line, which opens each to be taken", () => {
+  const onDo = vi.fn();
+  const owed = [3, 7, 10].map((day) => ({
+    id: `attend k${day}`,
+    kind: "owed",
+    session: { id: `k${day}`, who: "Saturday class", start: new Date(2026, 11, day, 16) },
+  }));
+  render(
+    <Urgent
+      {...{ tasks: owed as never, bright: true, busy: null, problem: null, onDo }}
+      now={new Date(2026, 11, 31, 12).getTime()}
+      onPage={vi.fn()}
+      hold={vi.fn()}
+    />
+  );
+  expect(screen.getByText("Dec 3, Dec 7 and Dec 10")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Open: Attendance for 3 classes" }));
+  fireEvent.click(screen.getByRole("button", { name: "Take: Attendance, Saturday class, Dec 7" }));
+  expect(onDo).toHaveBeenCalledWith(owed[1]);
+});
+
 it("tells one class's attendance from another's by the day", () => {
   const session = (id: string, day: number) => ({
     id,
