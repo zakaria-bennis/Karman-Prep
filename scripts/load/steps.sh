@@ -6,6 +6,9 @@ DB=${DB:-supabase_db_karman-student}
 export JSON_OUT=$3/results.jsonl
 for size in $4; do
   ./size.sh ${size%%:*} $([ "$size" != "${size#*:}" ] && echo steady)
+  # a container that was started again can have another address
+  TARGET=http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' ${REST:-supabase_rest_karman-student}):3000
+  export TARGET
   # what the last step did is not the next one's burden; and the memory fills again as it is used
   LABEL=warm JSON_OUT= node crowd.mjs "$2" "$3" 100 25 > /dev/null
   for people in $5; do

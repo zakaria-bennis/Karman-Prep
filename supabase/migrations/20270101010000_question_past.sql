@@ -9,8 +9,8 @@
 --   * question_past keeps a question as it was before a change to what was asked: its words, choices,
 --     figures or key. A change to the explanation alone is not kept: older sets then show the new one.
 --   * questions_as_asked(ids, times) gives each question as it was at that time.
---   * run_with_question(run, student, question) is a run, its answers and the words of the question
---     being answered.
+--   * run_with_question(run, student, question) is all an answer waits for: the run, its answers, the
+--     words of the question being answered, and what the answer is checked against.
 --   * answered_cards(run) is the short form of a run's answered questions, for the Mistake Log's list.
 --
 -- The code that was live before this migration works on it unchanged: no column, row or function it uses
@@ -30,15 +30,17 @@ grant select, insert, delete on table public.question_past to service_role;
 comment on table public.question_past is
   'A question as it was before its words, choices, figures or key changed, for the quizzes that had asked it (questions_as_asked). Written only by triggers.';
 
--- What a quiz needs of a question, with its choices: the fields src/lib/assembler/run-cards.ts reads.
+-- What a quiz needs of a question, with its choices: the fields src/lib/assembler/run-cards.ts reads. These
+-- three are plpgsql for one reason: its plans are kept, a "language sql" function is planned at every call.
 create or replace function public.question_body(q public.quiz_questions)
 returns jsonb
-language sql
+language plpgsql
 stable
 security invoker
 set search_path = ''
 as $$
-  select jsonb_build_object(
+begin
+  return jsonb_build_object(
     'id', q.id, 'node_id', q.node_id, 'question_text', q.question_text,
     'question_type', q.question_type, 'difficulty', q.difficulty,
     'difficulty_level', q.difficulty_level, 'answer_format', q.answer_format, 'hint', q.hint,
@@ -70,6 +72,7 @@ as $$
       where c.question_id = q.id
     ), '[]'::jsonb)
   );
+end;
 $$;
 
 -- Keeps the question as it is before the change now being made; only the first change in a transaction
@@ -141,12 +144,13 @@ for each row execute function public.keep_question_past();
 -- Question p_ids[i] as it was at p_times[i], in the order asked. One that is nowhere is left out.
 create or replace function public.questions_as_asked(p_ids uuid[], p_times timestamptz[])
 returns jsonb
-language sql
+language plpgsql
 stable
 security invoker
 set search_path = ''
 as $$
-  select coalesce(
+begin
+  return (select coalesce(
     jsonb_agg(jsonb_build_object('n', w.n, 'question', w.body) order by w.n), '[]'::jsonb)
   from (
     select a.n, coalesce(
@@ -156,24 +160,54 @@ as $$
     ) as body
     from unnest(p_ids, p_times) with ordinality as a(id, at, n)
   ) w
-  where w.body is not null;
+  where w.body is not null);
+end;
 $$;
 
--- A student's run, its answers so far and one of its questions' words, in the one read an answer waits for.
+-- All an answer waits for, in one read: the student's run, its answers so far, the words of the question being
+-- answered, their saved levels, how many answers they saved in the last minute, quarter of an hour and hour (the
+-- pace guard; what is handed in all at once is not counted: src/lib/assembler/pace-guard.ts), and, for a run that
+-- picks its next question as it goes, when they last answered each question it may ask.
 create or replace function public.run_with_question(p_run uuid, p_student text, p_question uuid)
 returns jsonb
-language sql
+language plpgsql
 stable
 security invoker
 set search_path = ''
 as $$
-  select to_jsonb(r) || jsonb_build_object('question',
+declare
+  r public.quiz_runs;
+begin
+  select * into r from public.quiz_runs q where q.id = p_run and q.student_id = p_student;
+  if not found then return null; end if;
+  return to_jsonb(r) || jsonb_build_object(
+    'question',
     public.questions_as_asked(array[p_question], array[r.started_at]) -> 0 -> 'question',
     'answers', (
       select coalesce(jsonb_agg(to_jsonb(a) order by a.ordinal), '[]'::jsonb)
-      from public.quiz_run_responses a where a.run_id = r.id))
-  from public.quiz_runs r
-  where r.id = p_run and r.student_id = p_student;
+      from public.quiz_run_responses a where a.run_id = r.id),
+    'levels', (
+      select coalesce(jsonb_agg(jsonb_build_object('skill_id', l.skill_id, 'level', l.level, 'run', l.run,
+        'answered', l.answered, 'last_practiced_at', l.last_practiced_at)), '[]'::jsonb)
+      from public.student_skill_levels l where l.student_id = p_student),
+    'pace', (
+      select jsonb_build_array(
+        count(*) filter (where a.answered_at >= now() - interval '1 minute'),
+        count(*) filter (where a.answered_at >= now() - interval '15 minutes'),
+        count(*))
+      from public.quiz_run_responses a join public.quiz_runs o on o.id = a.run_id
+      where a.student_id = p_student and a.answered_at >= now() - interval '1 hour'
+        and o.kind not in ('time-trial', 'diagnostic') and o.form ->> 'grading' is distinct from 'end'),
+    'seen', case when r.form ? 'adaptive' and r.completed_at is null then (
+      select coalesce(jsonb_object_agg(s.question_id, s.at), '{}'::jsonb)
+      from (
+        select a.question_id, max(a.answered_at) as at
+        from public.quiz_run_responses a
+        where a.student_id = p_student and a.question_id in (
+          select coalesce(e.x ->> 'q', e.x -> 'student' ->> 'id')::uuid
+          from jsonb_array_elements(r.snapshots) as e(x))
+        group by a.question_id) s) end);
+end;
 $$;
 
 -- A run's answered questions, short: a card as it is saved, and as much of an older set's full copy.
@@ -209,5 +243,10 @@ grant execute on function public.question_body(public.quiz_questions) to service
 grant execute on function public.questions_as_asked(uuid[], timestamptz[]) to service_role;
 grant execute on function public.run_with_question(uuid, text, uuid) to service_role;
 grant execute on function public.answered_cards(public.quiz_runs) to service_role;
+
+-- The older practice sessions are read by student in the order of their ids. With no such index the database walked
+-- everyone's sessions to find one student's, at each opening of Today and each start.
+create index if not exists catalog_practice_sessions_student_id_idx
+  on public.catalog_practice_sessions (student_id, id);
 
 notify pgrst, 'reload schema';

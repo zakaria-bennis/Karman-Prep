@@ -107,8 +107,8 @@ export async function actionResumeRun(input: { runId: string }) {
 
 export async function actionAnswerRunQuestion(input: z.input<typeof answerSchema>) {
   return wrap(async () => {
-    // faster than a person can read and answer: the next answer waits out the minute
-    const { id, allowed } = await starting("answer");
+    // its pace is checked with the run it belongs to (answerQuestion)
+    const { id, allowed } = await starting("none");
     return answerQuestion(id, answerSchema.parse(input), allowed);
   });
 }

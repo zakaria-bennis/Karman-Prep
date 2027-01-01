@@ -47,6 +47,15 @@ MIX["evening-new"] = MIX.evening.map((part) =>
     : part
 );
 
+// "only:set-answer": everyone does that one thing, to see what it costs
+if (mixName.startsWith("only:")) {
+  const name = mixName.slice(5);
+  const part = Object.values(MIX)
+    .flat()
+    .find((p) => p.does[name]);
+  MIX[mixName] = [{ share: 100, role: part.role, every: 10, does: { [name]: 1 } }];
+}
+
 // the local stack's own well-known secret, for a key of the kind the server uses
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 const unsigned = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ role: "service_role", exp: 2_000_000_000 })}`;
@@ -284,6 +293,7 @@ const result = {
       .slice(0, 8)
   ),
   // processors in use on average (1 = one whole processor), memory now
+  msEach: Math.round((after.processor - before.processor) / Math.max(1, all.length)),
   processors: +((after.processor - before.processor) / (after.at - before.at)).toFixed(2),
   memoryMb: Math.round(Number(group("memory/docker/memory.usage_in_bytes")) / 1e6),
   generatorLate: Math.round(Math.max(0, ...late)),
@@ -295,7 +305,7 @@ if (process.env.JSON_OUT)
   );
 const { all: a } = result;
 console.log(
-  `${process.env.LABEL ?? ""} ${N} people: ${result.requestsASecond} req/s, ${result.mbASecond} MB/s; action middle ${a.middle}, slowest 5% ${a.slow5}, slowest 1% ${a.slow1} ms; ${a.failed} of ${a.times} failed; processors ${result.processors}, memory ${result.memoryMb} MB; generator late ${result.generatorLate} ms`
+  `${process.env.LABEL ?? ""} ${N} people: ${result.requestsASecond} req/s, ${result.mbASecond} MB/s; action middle ${a.middle}, slowest 5% ${a.slow5}, slowest 1% ${a.slow1} ms; ${a.failed} of ${a.times} failed; processors ${result.processors} (${result.msEach} ms a thing), memory ${result.memoryMb} MB; generator late ${result.generatorLate} ms`
 );
 if (process.env.ALL) console.table(result.actions);
 if (Object.keys(result.bad).length) console.log(result.bad);
