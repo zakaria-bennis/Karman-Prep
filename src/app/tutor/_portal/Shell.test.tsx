@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // A double tap opens a box and presses nothing in it, and does not close it again. The tour lights the page it
 // is on in the menu, and its last step is not skipped by a double tap.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -81,10 +81,17 @@ const data = {
   tour: "done",
 } as unknown as TutorData;
 
-const tap = (el: Element, x = 100, y = 200) =>
-  fireEvent.click(el, { detail: 1, clientX: x, clientY: y });
+/** When the finger comes down (ms), which is what the browser stamps on the press. */
+let clock = 0;
+const wait = (ms = 1000) => void (clock += ms);
+const tap = (el: Element, x = 100, y = 200) => {
+  const press = createEvent.click(el, { detail: 1, clientX: x, clientY: y });
+  Object.defineProperty(press, "timeStamp", { value: clock });
+  fireEvent(el, press);
+};
 beforeEach(() => {
   at.page = "";
+  clock = 1000;
   window.scrollTo = vi.fn() as never;
   window.ResizeObserver = class {
     observe() {}
@@ -119,13 +126,23 @@ it("the second tap neither closes the box nor presses what came up in it", () =>
   expect(screen.queryByRole("button", { name: "Yes, cancel" })).toBeNull();
 
   // a moment later it is a press like any other, and its own second tap goes nowhere
-  vi.setSystemTime(Date.now() + 1000);
+  wait();
   tap(screen.getByRole("button", { name: "Cancel session" }));
   tap(screen.getByRole("button", { name: "Yes, cancel" }));
   expect(press.danger).not.toHaveBeenCalled();
-  vi.setSystemTime(Date.now() + 1000);
+  wait();
   tap(screen.getByRole("button", { name: "Yes, cancel" }));
   expect(press.danger).toHaveBeenCalledOnce();
+});
+
+it("a double tap is one on a slow phone too, where the box takes a second to draw", () => {
+  render(<TutorPortal data={data} />);
+  tap(screen.getByRole("button", { name: "Open it" }));
+  // the second tap came at once, and is only heard after the drawing
+  vi.setSystemTime(Date.now() + 1000);
+  wait(120);
+  tap(screen.getByRole("button", { name: "Cancel session" }));
+  expect(screen.queryByRole("button", { name: "Yes, cancel" })).toBeNull();
 });
 
 it("a quick press somewhere else, and one from the keyboard, still count", () => {
@@ -144,7 +161,6 @@ it("the tour lights Students, where it is, and a double tap on Next leaves the l
       [...document.querySelectorAll("nav [aria-current=page]")].map((x) => x.textContent?.trim())
     ),
   ];
-  const wait = () => vi.setSystemTime(Date.now() + 1000);
   tap(screen.getByRole("button", { name: "Take the tour" }));
   expect(lit()).toEqual(["Students"]);
   wait();

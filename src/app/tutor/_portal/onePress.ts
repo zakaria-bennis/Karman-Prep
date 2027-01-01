@@ -18,7 +18,8 @@ export function useOnePress() {
     const target = e.target as Element;
     const on = target.closest("button, a, label, input, select, textarea, summary") ?? target;
     const was = last.current;
-    const at = Date.now();
+    // when the finger came down, not when it is heard: on a slow phone the box is drawn in between
+    const at = e.timeStamp;
     const again =
       was &&
       at - was.at < SOON &&
