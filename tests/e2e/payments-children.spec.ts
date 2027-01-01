@@ -2,6 +2,7 @@
 // child only (2027-01-01: two packages went to a child nobody had picked).
 import { expect, test } from "@playwright/test";
 import { FIRST_COHORT, MARCH_PROGRAM, PRIVATE_PACKAGES, formatPrice } from "@/lib/marketing/offer";
+import { openPrograms } from "@/lib/reserve/programs";
 import {
   SIZES,
   cohortFor,
@@ -133,6 +134,40 @@ for (const [size, look] of Object.entries(SIZES))
       await expect(
         page.getByRole("button", { name: `Pay ${formatPrice(MARCH_PROGRAM.depositAmount)}` })
       ).toBeVisible();
+    });
+
+    // the Pricing card's SAT came back in the address, and a family could pay for another class (2027-01-01)
+    test("Back from the payment page keeps the class picked in the form", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const parent = await person(db!, "Peter", "parent");
+      const [pricing, picked] = openPrograms(new Date());
+      const { error } = await db!.from("seat_reservations").insert({
+        ...{ filled_by: "parent", parent_email: "peter@karman.local", parent_name: "Peter" },
+        ...{ parent_phone: "+15125550144", student_first_name: "Tom", status: "started" },
+        ...{ program_id: pricing.id, details: { buyer: parent.clerkId } },
+      });
+      expect(error).toBeNull();
+      await signIn(context, parent, baseURL!);
+      await page.goto(`/reserve?sat=${pricing.id}`);
+      const chosen = page.getByText(`The ${picked.sat} SAT. Classes start`);
+      await expect(async () => {
+        if (!(await chosen.isVisible())) {
+          const change = page.getByRole("button", { name: "Change" });
+          if (await change.isVisible()) await change.click({ timeout: 2_000 });
+          const sat = page.getByRole("radio").nth(1);
+          await sat.dispatchEvent("click", {}, { timeout: 2_000 });
+        }
+        await expect(chosen).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
+      await page.getByRole("radio").first().dispatchEvent("click");
+      await expect(page).toHaveURL(/\/reserve\/pay/);
+      await expect(page.getByText(`for the ${picked.sat} SAT`).first()).toBeVisible();
+      await page.goBack();
+      await expect(chosen).toBeVisible();
+      await expectNoSideScroll(page);
     });
   });
 
