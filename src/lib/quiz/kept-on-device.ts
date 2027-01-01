@@ -8,7 +8,11 @@ import type { TimedAnswer } from "./answer-times";
 const PREFIX = "karman-kept-answers:";
 const KEEP_MS = 4 * 24 * 60 * 60_000;
 
-type Kept = { saved: number; answers: Record<string, TimedAnswer> };
+/** An answer, and what the student had there before it: should the set have ended between the two, that one counts. */
+export type KeptAnswer = TimedAnswer & { earlier?: TimedAnswer[] };
+type Kept = { saved: number; answers: Record<string, KeptAnswer> };
+/** How many answers before it are kept for one question. */
+const EARLIER = 12;
 
 function read(key: string): Kept | null {
   try {
@@ -20,14 +24,19 @@ function read(key: string): Kept | null {
 }
 
 /** What this device holds of a set: each answer, and when it was given (null when not known). */
-export const keptOnDevice = (attemptKey: string): Record<string, TimedAnswer> =>
+export const keptOnDevice = (attemptKey: string): Record<string, KeptAnswer> =>
   read(PREFIX + attemptKey)?.answers ?? {};
 
 /** Keeps one answer, or that it was cleared. */
 export function keepOnDevice(attemptKey: string, questionId: string, answer: TimedAnswer) {
   try {
     forgetOld();
-    const answers = { ...keptOnDevice(attemptKey), [questionId]: answer };
+    const kept = keptOnDevice(attemptKey);
+    const before = kept[questionId];
+    const earlier = [...(before?.earlier ?? [])];
+    if (before?.at) earlier.push({ answer: before.answer, at: before.at });
+    const now = earlier.length ? { ...answer, earlier: earlier.slice(-EARLIER) } : answer;
+    const answers = { ...kept, [questionId]: now };
     localStorage.setItem(PREFIX + attemptKey, JSON.stringify({ saved: Date.now(), answers }));
   } catch {
     /* Without storage the tab's own memory and the server's copy are what there is. */

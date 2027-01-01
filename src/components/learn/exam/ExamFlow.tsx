@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FlowStage, Go } from "@/components/quiz-flows/FlowStage";
 import { actionExamSave, actionExamStart, type ExamActionResult } from "@/app/learn/exam-actions";
 import type { ExamAnswerInput, SittingView, StartInfo } from "@/lib/exams/service";
+import { forgetOnDevice } from "@/lib/quiz/kept-on-device";
 import { lateWords } from "@/lib/quiz/late-words";
 import { ledBackPath } from "@/lib/exams/placement";
 import { ExamBreak } from "./ExamBreak";
@@ -34,6 +35,8 @@ const opened = new Set<string>();
 
 /** How often the break asks whether Math was started on another device. */
 const BREAK_LOOK_MS = 30_000;
+/** Answers another device still had as this one handed the exam in change its result: it is read once more. */
+const RESULT_LOOK_MS = 25_000;
 /** How long a student led back to a running exam is told why, beside its question. */
 const LED_BACK_MS = 8000;
 /** The module or the break an exam is in. */
@@ -122,6 +125,8 @@ export function ExamFlow({
   /** The server takes no more answers for the module on screen: on to where the exam is now. */
   const moveOn = (from: Extract<SittingView, { stage: "module" }>, sent: ExamAnswerInput[]) =>
     void take(async () => {
+      // heard with the save that was refused: not sent, and said, once more at the next visit
+      forgetOnDevice(`${from.sittingId}:${from.module.key}`);
       const r = await readExam(form);
       const now = r.ok ? r.value : null;
       // before its time was up, so not by its clock
@@ -165,6 +170,21 @@ export function ExamFlow({
     };
   }, [resting, form]);
 
+  // the result as it stands once the other device was heard, and not the first one for good
+  const justEnded = here === "done" && initial?.stage !== "done";
+  const look = useRef(recount);
+  useEffect(() => void (look.current = recount));
+  useEffect(() => {
+    if (!justEnded) return;
+    const again = () => !document.hidden && look.current();
+    const timer = setTimeout(again, RESULT_LOOK_MS);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, [justEnded]);
+
   /** Goes on to where the exam is now, through the transition when it is over. */
   const moveTo = (next: SittingView) => {
     const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
@@ -186,7 +206,10 @@ export function ExamFlow({
     const again = opened.has(page) && initial?.stage !== "done";
     if (initial && leftoverOf(initial).length) {
       setOld(true);
-      void sendLeftover(initial).then(refresh);
+      void sendLeftover(initial).then((late) => {
+        setElsewhere(late);
+        refresh();
+      });
     } else if (again) refresh();
     opened.add(page);
     if (!ledBack) return;
@@ -335,7 +358,7 @@ export function ExamFlow({
             result={view.result}
             student={student}
             left={view.left}
-            justEnded={initial?.stage !== "done"}
+            justEnded={justEnded}
             onFix={(from) => play({ kind: "review", exam: view.form }, from)}
           />
         )}

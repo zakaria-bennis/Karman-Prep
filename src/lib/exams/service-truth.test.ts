@@ -40,6 +40,7 @@ vi.mock("./store", async (original) => ({
   skill72Tags: async () => new Map(),
   readResponses: async () => [],
   writeResponses: async () => undefined,
+  writeMarks: async () => undefined,
   saveOpenAnswers: async () => ({ state: "saved", saved: 0 }),
   sittingsOf: async () => [...all()].sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
   sittingById: async (id: string) => all().find((s) => s.id === id) ?? null,

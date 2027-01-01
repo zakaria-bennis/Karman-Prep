@@ -247,6 +247,21 @@ export async function writeResponses(sittingId: string, rows: readonly ResponseR
   if (error) throw new Error("Exam answers could not be saved");
 }
 
+/** Marks answers right or wrong and leaves the answers themselves alone. A question without a row gets an empty one. */
+export async function writeMarks(sittingId: string, rows: readonly ResponseRow[]) {
+  if (!rows.length) return;
+  const { error } = await db()
+    .from("exam_responses")
+    .upsert(
+      rows.map(({ module, position, question_id, is_correct, trial }) => ({
+        ...{ sitting_id: sittingId, module, position, question_id, is_correct, trial },
+        updated_at: new Date().toISOString(),
+      })),
+      { onConflict: "sitting_id,question_id" }
+    );
+  if (error) throw new Error("Exam answers could not be saved");
+}
+
 export type AnswerSave = { state: "saved" | "late" | "missing"; saved: number };
 
 /**

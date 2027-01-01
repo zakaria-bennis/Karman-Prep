@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 type ShellProps = {
   answers?: Record<string, string | null>;
   onCheck(): void;
+  onFinish(why: "time"): void;
   onSelectAnswer(id: string, answer: string | null): void;
 };
 const shell = vi.hoisted(() => ({ props: null as unknown as ShellProps }));
@@ -131,4 +132,25 @@ it("is drawn over the quiz, and over all that is open in it", () => {
   const css = readFileSync("src/app/dashboard/student/_portal/play/play.module.css", "utf8");
   const over = +/\.over \{[^}]*z-index: (\d+)/.exec(css)![1];
   expect(over).toBeGreaterThan(Math.max(...shell));
+});
+
+// The time ran out with no connection, and the other device had closed the round: three answers were gone, unsaid
+it("time over without a connection: says how many answers here do not count, then shows the result", async () => {
+  const h = handlers();
+  render(<RunPlay view={trial()} seed="s" {...h} />);
+  save.mockRejectedValue(new TypeError("Failed to fetch"));
+  await pick("q1");
+  const blank = { studentAnswer: null };
+  const done = trial({
+    completedAt: new Date().toISOString(),
+    reviews: { q1: blank, q2: blank },
+  });
+  save.mockImplementation(async () => Response.json({ ok: true, value: done }));
+  await act(async () => shell.props.onFinish("time"));
+  expect(screen.getByRole("alert").textContent).toContain(
+    "Time ran out. 1 answer on this device had not been saved by then and does not count."
+  );
+  expect(h.onFinished).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Continue"));
+  expect(h.onFinished).toHaveBeenCalledExactlyOnceWith(done);
 });

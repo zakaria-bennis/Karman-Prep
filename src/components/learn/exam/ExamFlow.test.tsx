@@ -381,3 +381,24 @@ describe("a module handed in on another device while it is open here", () => {
     expect(screen.getByText(`module rw2 read at ${LATER}`)).toBeTruthy();
   });
 });
+
+// the other device's last answers were heard after the result was made: the first score stood there for good
+it("reads the result once more a moment after the exam ended, and never for one that is only looked at", async () => {
+  vi.useFakeTimers();
+  still.on = true;
+  const done = { ...moduleAt(LATER), stage: "done" } as unknown as SittingView;
+  const page = show(moduleAt(OPENED));
+  sendSubmit.mockResolvedValue({ ok: true, value: done });
+  await act(async () => void (await submit.run()));
+  expect(screen.getByText("ending")).toBeTruthy();
+  actions.actionExamState.mockResolvedValue({ ok: true, value: done });
+  await act(async () => void (await vi.advanceTimersByTimeAsync(30_000)));
+  expect(actions.actionExamState).toHaveBeenCalledOnce();
+  page.unmount();
+  n += 1;
+  show({ ...done, sittingId: `sitting-${n}` } as SittingView);
+  await act(async () => void (await vi.advanceTimersByTimeAsync(60_000)));
+  expect(actions.actionExamState).toHaveBeenCalledOnce();
+  still.on = false;
+  vi.useRealTimers();
+});

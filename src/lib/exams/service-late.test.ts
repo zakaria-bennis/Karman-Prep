@@ -25,6 +25,13 @@ vi.mock("./store", async (original) => ({
     const ids = written.map((r) => r.question_id);
     m.rows = [...rows().filter((r) => !ids.includes(r.question_id)), ...written];
   },
+  writeMarks: async (_: string, marked: ResponseRow[]) => {
+    for (const { question_id: id, is_correct } of marked) {
+      const row = rows().find((r) => r.question_id === id);
+      if (row) row.is_correct = is_correct;
+      else m.rows.push({ question_id: id, answer: null, is_correct });
+    }
+  },
   saveOpenAnswers: async (input: { rows: ResponseRow[] }) => {
     m.rows = [...input.rows];
     return { state: "saved", saved: input.rows.length };

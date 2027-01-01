@@ -27,8 +27,10 @@ const QUESTIONS = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].size,
  *  (founder, 2026-11-28: "it just slams and stops"). `landed` turns true at that moment. Not `play`ed, it is there at once. */
 export function useRise(target: number, play = true) {
   const [state, setState] = useState({ value: play ? 400 : target, landed: false, rising: play });
+  // it climbs once: a result put right later (answers of a second device) only changes its number
+  const climbed = useRef(false);
   useEffect(() => {
-    if (!play || prefersStill()) {
+    if (!play || climbed.current || prefersStill()) {
       setState({ value: target, landed: false, rising: false });
       return;
     }
@@ -46,6 +48,7 @@ export function useRise(target: number, play = true) {
         });
         frame = requestAnimationFrame(step);
       } else {
+        climbed.current = true;
         setState({ value: target, landed: true, rising: false });
       }
     };

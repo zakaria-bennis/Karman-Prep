@@ -517,10 +517,12 @@ function TimedPlay({
     answers,
     handingIn: () => busy.current || over.current,
   });
+  // the time ran out while this device had no connection, and the round was closed without its last answers
+  const [dropped, setDropped] = useState<{ view: RunView; lost: number } | null>(null);
   const goOn = () => {
     clearWorkspaces(attemptKey);
     answers.forget();
-    const now = elsewhere?.view;
+    const now = dropped?.view ?? elsewhere?.view;
     if (!now) return onExit();
     if (now.completedAt) onFinished(now);
     else onFinishing(now);
@@ -555,6 +557,7 @@ function TimedPlay({
     busy.current = true;
     setSending(true);
     setMissed(false);
+    const unsaved = answers.unsent() > 0;
     try {
       const done = await handIn(() => handed.current ?? round, {
         timeUp: () => over.current,
@@ -565,6 +568,12 @@ function TimedPlay({
       clearWorkspaces(attemptKey);
       answers.forget();
       if (!onScreen.current) return;
+      const mine = Object.entries((handed.current ?? round).answers);
+      const theirs = done.value.reviews;
+      const lost = unsaved
+        ? mine.filter(([id, a]) => a && theirs[id] && theirs[id].studentAnswer !== a).length
+        : 0;
+      if (lost) return setDropped({ view: done.value, lost });
       if (done.value.completedAt) onFinished(done.value);
       else onFinishing(done.value);
     } catch {
@@ -620,21 +629,23 @@ function TimedPlay({
   );
   return (
     <>
-      <div inert={!!elsewhere || undefined} style={{ display: "contents" }}>
+      <div inert={!!(elsewhere || dropped) || undefined} style={{ display: "contents" }}>
         {quiz}
       </div>
-      {elsewhere && (
+      {(elsewhere || dropped) && (
         <div className={play.over}>
           <div className={play.veil} aria-hidden="true" />
           <div className={`${play.wait} ${play.said}`} role="alert">
             <p>
-              {elsewhere.view
-                ? `You submitted this ${set ? "set" : "round"} on another page or device.${missedWords(elsewhere.lost)}`
-                : `You started this again on another page or device, so this one is closed.`}
+              {dropped
+                ? `Time ran out.${missedWords(dropped.lost)}`
+                : elsewhere?.view
+                  ? `You submitted this ${set ? "set" : "round"} on another page or device.${missedWords(elsewhere.lost)}`
+                  : `You started this again on another page or device, so this one is closed.`}
             </p>
             <div className={play.row}>
               <button type="button" className={play.go} onClick={goOn} autoFocus>
-                {elsewhere.view ? "Continue" : "Close"}
+                {dropped || elsewhere?.view ? "Continue" : "Close"}
               </button>
             </div>
           </div>

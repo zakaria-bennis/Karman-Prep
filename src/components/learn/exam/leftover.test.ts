@@ -36,7 +36,18 @@ it("keeps them while nobody answers", async () => {
   expect(keptOnDevice("sit:rw1")).toEqual({ q1: { answer: "C", at: AT } });
 });
 
-it("leaves the open module to its own screen, and a finished exam alone", () => {
+it("leaves the open module to its own screen, and sends to an exam that has its result", () => {
   expect(leftoverOf(view("rw1"))).toEqual([]);
-  expect(leftoverOf({ stage: "done", sittingId: "sit" } as unknown as SittingView)).toEqual([]);
+  const done = { stage: "done", sittingId: "sit" } as unknown as SittingView;
+  expect(leftoverOf(done).map((l) => l.module)).toEqual(["rw1"]);
+});
+
+it("sends what an answer changed after the hand-in replaced, and says how many do not count", async () => {
+  keepAnswerTime("sit:rw1", "q1", "2027-01-04T15:20:00.000Z", "D");
+  const handed = { ...view("rw2"), ended: { rw1: "2027-01-04T15:15:00.000Z" } } as SittingView;
+  expect(await sendLeftover(handed)).toEqual({ title: "Section 1, Module 1", lost: 1 });
+  const [sent] = JSON.parse(answer.mock.calls[0][1].body).answers;
+  expect(sent).toMatchObject({ answer: "D", earlier: [{ answer: "C", answeredAt: AT }] });
+  // told once
+  expect(leftoverOf(handed)).toEqual([]);
 });
