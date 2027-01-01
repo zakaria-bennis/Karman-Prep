@@ -18,6 +18,7 @@ import { PageBar } from "@/components/portal-kit/PageBar";
 import { useBackCloses } from "@/app/dashboard/student/_portal/play/backCloses";
 import { OPEN, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
+import { land } from "./keptFocus";
 import t from "./tutor.module.css";
 
 /** A list of students this long has a search over it: a shorter one is read at a glance. */
@@ -86,6 +87,26 @@ export function Empty({
   );
 }
 
+/** A group of radios is one Tab stop, and the arrow keys move the choice and the focus: to the one before or
+ *  after, round the ends, past any that can't be chosen. */
+export function byArrow(e: ReactKeyboardEvent<HTMLElement>) {
+  const step =
+    e.key === "ArrowRight" || e.key === "ArrowDown"
+      ? 1
+      : e.key === "ArrowLeft" || e.key === "ArrowUp"
+        ? -1
+        : 0;
+  const all = [
+    ...e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=radio]:not(:disabled)"),
+  ];
+  const at = all.indexOf(e.target as HTMLButtonElement);
+  if (!step || at < 0) return;
+  e.preventDefault();
+  const next = all[(at + step + all.length) % all.length];
+  next.click();
+  next.focus();
+}
+
 /** One sliding choice: the chosen one sits on a lens that glides between them. */
 export function Seg<T extends string>({
   label,
@@ -100,25 +121,8 @@ export function Seg<T extends string>({
 }) {
   const still = useStill();
   const group = useId();
-  // a radio group: one Tab stop (the chosen one), and the arrow keys move the choice and the focus
-  const move = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const step =
-      e.key === "ArrowRight" || e.key === "ArrowDown"
-        ? 1
-        : e.key === "ArrowLeft" || e.key === "ArrowUp"
-          ? -1
-          : 0;
-    if (!step) return;
-    e.preventDefault();
-    const at = options.findIndex((o) => o.id === value);
-    const next = options[(at + step + options.length) % options.length];
-    onChange(next.id);
-    e.currentTarget
-      .querySelectorAll<HTMLButtonElement>("[role=radio]")
-      [options.indexOf(next)]?.focus();
-  };
   return (
-    <div className={t.seg} role="radiogroup" aria-label={label} onKeyDown={move}>
+    <div className={t.seg} role="radiogroup" aria-label={label} onKeyDown={byArrow}>
       {options.map((o) => (
         <button
           key={o.id}
@@ -162,11 +166,15 @@ export function Sheet({
   open,
   title,
   wide,
+  asks,
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
+  /** It asks before something that can't be taken back: the keyboard starts on the question, so a second Enter
+   *  answers nothing. */
+  asks?: boolean;
   /** Room for a picture beside a list. */
   wide?: boolean;
   /** Answers "stay" when it asked something first: then Back can be pressed again. */
@@ -216,10 +224,12 @@ export function Sheet({
     // first button there; with a mouse and keyboard, typing can start at once
     const touch = window.matchMedia("(pointer: coarse)").matches;
     requestAnimationFrame(() =>
-      (
-        (touch ? null : box.current?.querySelector<HTMLElement>("textarea, input")) ??
-        box.current?.querySelector<HTMLElement>("button:not([aria-label='Close'])")
-      )?.focus({ preventScroll: true })
+      land(
+        // what the sheet itself starts on, or the first field, or the first button
+        box.current?.querySelector("[data-start]") ??
+          (touch ? null : box.current?.querySelector("textarea, input")) ??
+          box.current?.querySelector("button:not([aria-label='Close'])")
+      )
     );
     return () => {
       window.removeEventListener("keydown", key);
@@ -253,7 +263,7 @@ export function Sheet({
               transition={still ? STILL : OPEN}
             >
               <div className={t.sheetHead}>
-                <h2>{title}</h2>
+                <h2 data-start={asks || undefined}>{title}</h2>
                 <button type="button" className={t.x} aria-label="Close" onClick={onClose}>
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                     <path

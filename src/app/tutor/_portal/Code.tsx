@@ -242,6 +242,7 @@ export default function Code({ onGo }: { onGo: Go }) {
       <Sheet
         open={ask !== null}
         title={ask === "code" ? "Make a new code?" : "Remove this student?"}
+        asks
         onClose={close}
       >
         <p style={{ fontWeight: 500 }}>

@@ -7,7 +7,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { examLevel, examName, LEVEL_NAME, shownNumber } from "@/lib/exams/placement";
 import { initials } from "@/lib/tutor-portal/assign-view";
-import { Sheet } from "./Bits";
+import { Sheet, byArrow } from "./Bits";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 
@@ -125,9 +125,12 @@ export function ExamPicker({
   useEffect(() => {
     if (open) setPick(value);
   }, [open, value]);
+  const isOff = (form: number) => taken.includes(form) || locked.includes(form);
+  /** The one Tab stop: the one picked, or the first that can be. */
+  const stop = pick !== null && !isOff(pick) ? pick : forms.find((form) => !isOff(form));
   return (
     <Sheet open={open} title="Exam" onClose={onClose}>
-      <div className={a.exams} role="radiogroup" aria-label="Exam">
+      <div className={a.exams} role="radiogroup" aria-label="Exam" onKeyDown={byArrow}>
         {forms.map((form) => {
           const off = taken.includes(form) ? "Taken" : locked.includes(form) ? "Not on plan" : null;
           const level = examLevel(form);
@@ -137,6 +140,8 @@ export function ExamPicker({
               type="button"
               role="radio"
               aria-checked={pick === form}
+              tabIndex={form === stop ? 0 : -1}
+              data-start={form === stop || undefined}
               aria-label={`${examName(form, true)}, ${off ?? (level ? LEVEL_NAME[level] : "")}`}
               disabled={off !== null}
               className={a.exam}

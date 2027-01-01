@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Share link on Code always says what came of it: copied, or that it can't be and here is the link.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -10,7 +10,7 @@ vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
   useTutor: () => ({
     readOnly: false,
-    students: [],
+    students: [{ id: "u1", clerkId: "c1", name: "Ana Test", first: "Ana" }],
     seats: { code: "AB12", active: true, status: "active", used: 0, limit: 40 },
   }),
 }));
@@ -69,4 +69,13 @@ it("says nothing once a share sheet was used or closed, and never that it copied
   press();
   await new Promise((r) => setTimeout(r, 20));
   expect(screen.queryByText("Link copied")).toBeNull();
+});
+
+it("asking to remove a student starts on the question, so a second Enter removes nobody", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  render(<Code onGo={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Remove Ana Test" }));
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: "Remove this student?" })).toHaveFocus()
+  );
 });
