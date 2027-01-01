@@ -223,6 +223,38 @@ describe("the Assign screen", () => {
     expect(pressed()).toHaveLength(0);
   });
 
+  it("the exams are one Tab stop: it opens on the one chosen, and the arrows move it", async () => {
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    const exam = (name: string) => screen.getByRole("radio", { name });
+    await waitFor(() => expect(exam("Exam 4, Easy")).toHaveFocus());
+    expect(
+      screen.getAllByRole("radio", { name: /^Exam/ }).filter((x) => x.tabIndex === 0)
+    ).toHaveLength(1);
+    fireEvent.keyDown(exam("Exam 4, Easy"), { key: "ArrowRight" });
+    expect(exam("Exam 5, Easy")).toHaveFocus();
+    expect(exam("Exam 5, Easy")).toBeChecked();
+    // back past the three already taken, round to the last
+    fireEvent.keyDown(exam("Exam 5, Easy"), { key: "ArrowLeft" });
+    fireEvent.keyDown(exam("Exam 4, Easy"), { key: "ArrowLeft" });
+    expect(exam("Exam 20, Hard")).toBeChecked();
+  });
+
+  it("says how many miss each skill, also one the last exam did not show", async () => {
+    vi.stubGlobal("fetch", async () => ({
+      ok: true,
+      json: async () => ({
+        students: {},
+        classes: { [COHORT]: [{ id: C.id, name: C.name, section: C.section, who: ["Leo"] }] },
+      }),
+    }));
+    show();
+    expect(
+      await screen.findByRole("button", { name: new RegExp(`${C.name}.*1 student`) })
+    ).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
   it("sends one student their skills and exam together", async () => {
     show("u-leo");
     const detail = await screen.findByRole("region", { name: "Leo" });

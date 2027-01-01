@@ -239,11 +239,13 @@ export default function Assign({
         id: f.id,
         name: f.name,
         why: names(f.who),
+        end: count(f.who.length, "student"),
       }))
     : (student ? (read.students[student.clerkId]?.teach ?? []) : []).map((f) => ({
         id: f.id,
         name: f.name,
         why: `${f.says}, ${f.missed} of ${f.of} missed`,
+        end: undefined,
       }));
   const why = new Map(hard.map((f) => [f.id, f.why]));
   const also = hard
@@ -531,7 +533,7 @@ export default function Assign({
                   {weak.map((s) =>
                     skillRow(s, s.students !== null ? count(s.students, "student") : undefined)
                   )}
-                  {also.map((s) => skillRow(s))}
+                  {also.map((s) => skillRow(s, s.end))}
                   {extra.map((s) => skillRow(s!))}
                 </ul>
                 <input
