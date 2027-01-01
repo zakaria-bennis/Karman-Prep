@@ -456,7 +456,16 @@ export function Today() {
       {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}
       <ul>
         {TASKS.map((task) => (
-          <li key={task.key} className={styles.task} data-done={done[task.key] || undefined}>
+          <li
+            key={task.key}
+            className={styles.task}
+            data-done={done[task.key] || undefined}
+            // reached with the keyboard, marked here: asked of the style sheet (:has) it cost every frame on a phone
+            onFocus={(e) => {
+              if (e.target.matches(":focus-visible")) e.currentTarget.dataset.key = "";
+            }}
+            onBlur={(e) => delete e.currentTarget.dataset.key}
+          >
             {done[task.key] ? (
               <span className={styles.tile} data-done>
                 <Icon name="check" size={48} />

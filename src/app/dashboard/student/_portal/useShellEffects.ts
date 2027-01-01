@@ -17,7 +17,7 @@ export function useMode(dark: boolean, keep = true, ready = true) {
     document.documentElement.setAttribute("data-kp-mode", dark ? "dark" : "light");
     document.documentElement.setAttribute("data-kp-look", "lit");
     matchPalette(dark);
-    if (keep) keepMode(dark);
+    if (keep) keepMode(dark, true);
   }, [dark, keep, ready]);
 }
 

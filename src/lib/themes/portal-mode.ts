@@ -39,11 +39,16 @@ export function keptMode(path: string): "dark" | "light" | null {
   return app ? "dark" : null;
 }
 
-/** Keeps a portal's choice in this browser for the screens outside the portal, and for the website. */
-export function keepMode(dark: boolean) {
+/** Keeps a portal's choice in this browser for the screens outside the portal, and for the website.
+ *  `opened`: no switch was pressed, a portal only opened in this look. Dark is how it opens for somebody who never
+ *  chose, so that alone does not turn the website dark. */
+export function keepMode(dark: boolean, opened = false) {
   try {
-    localStorage.setItem(MODE_KEY, dark ? "dark" : "light");
-    localStorage.setItem(SITE_KEY, dark ? "dark" : "light");
+    const now = dark ? "dark" : "light";
+    const was = localStorage.getItem(MODE_KEY);
+    localStorage.setItem(MODE_KEY, now);
+    if (opened && dark && was !== "light" && localStorage.getItem(SITE_KEY) === null) return;
+    localStorage.setItem(SITE_KEY, now);
   } catch {
     /* a private window may not keep it: those screens are then dark */
   }

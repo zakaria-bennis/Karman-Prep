@@ -96,7 +96,7 @@ export default function Settings({
         <span aria-hidden="true">
           <Me />
         </span>
-        <b>{s.name || "Your name"}</b>
+        <b>{s.name || (real ? "No name yet" : "Your name")}</b>
         <small>{real ? PLAN_NAMES[real.planId] : PLANS[props.plan].name}</small>
       </section>
       {unsavedSay}
