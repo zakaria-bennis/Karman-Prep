@@ -1,6 +1,6 @@
 // A question's words in a row: the equation its sentence speaks of is there, apart from the sentence.
 import { expect, it } from "vitest";
-import { askedOf, heardOf, oneLine } from "./one-line";
+import { askedOf, heardOf, oneLine, rowLine } from "./one-line";
 import { spoken } from "./say-math";
 
 it("keeps the equation a closed row's sentence speaks of", () => {
@@ -43,4 +43,13 @@ it("is cut at a word, never inside an equation", () => {
   expect(oneLine(long, { most: 30 })).toBe("word word word word word…");
   expect(oneLine(long, { most: 37 })).toBe("word word word word word $a + b = c$…");
   expect(oneLine("short", { most: 30 })).toBe("short");
+});
+
+it("tells reading questions apart by how their passage begins, for they all ask the same", () => {
+  const ask = "Which choice completes the text?";
+  expect(rowLine({ prompt: ask, above: { passage: "The museum opened." } }, false)).toBe(
+    "The museum opened."
+  );
+  expect(rowLine({ prompt: `Ferns grow slowly.\n\n${ask}` }, false)).toMatch(/^Ferns grow/);
+  expect(rowLine({ prompt: "A bus leaves.\n\nWhat is $x$?" }, true)).toBe("What is $x$?");
 });

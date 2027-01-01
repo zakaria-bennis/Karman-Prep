@@ -177,6 +177,7 @@ export default async function AssignmentPage({
             title={plainTitle(a.title)}
             dueOn={a.due_on}
             today={day}
+            lastDay={ctx.school.until.slice(0, 10)}
           />
         </Panel>
         <Panel label="What happened" className={`${s.reach} ${h.main}`}>

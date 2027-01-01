@@ -17,7 +17,7 @@ import type { ReviewQuestion, TestReview } from "@/lib/school/review";
 import { Chevron, Who } from "./bits";
 import { holdTop } from "./holdTop";
 import { Question } from "./Question";
-import { askedOf, heardOf } from "@/lib/school/one-line";
+import { heardOf, rowLine } from "@/lib/school/one-line";
 import { spoken } from "@/lib/school/say-math";
 import { Tray } from "./Tray";
 import { useCalm } from "./useCalm";
@@ -144,7 +144,7 @@ export function Review({
                             {q.skill && <small>{q.skill}</small>}
                             <MathFractions.Provider value={false}>
                               <span>
-                                <MathText text={askedOf(q.sample.prompt, q.math)} />
+                                <MathText text={rowLine(q.sample, q.math)} />
                               </span>
                             </MathFractions.Provider>
                           </span>
@@ -267,7 +267,7 @@ const heard = (q: ReviewQuestion): string =>
   [
     `${outOf(q.missed.length, q.asked)} missed this`,
     q.skill,
-    spoken(heardOf(askedOf(q.sample.prompt, q.math))),
+    spoken(heardOf(rowLine(q.sample, q.math))),
   ]
     .filter(Boolean)
     .join(". ");

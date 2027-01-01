@@ -30,6 +30,7 @@ import {
   type SeatRow,
 } from "@/lib/school/homework";
 import { target72 } from "@/lib/school/skills72";
+import { skill72 } from "@/lib/skills/ids72";
 import { keptFor } from "@/lib/cache/kept";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAll } from "@/lib/db/read-all";
@@ -130,6 +131,16 @@ function domainOpens(domainId: string | null): Pick<StudentHomeworkItem, "href" 
     href: null,
     opens: { kind: "domain", domainId: domain.id, name: `${domain.label} quiz`, section },
   };
+}
+/** A school's own questions on a skill: its set starts at once, as the same work given to a whole class does. */
+function setOpens(target: string | null): Pick<StudentHomeworkItem, "href" | "opens"> | null {
+  const skill = skill72(target72(target ?? "") ?? "");
+  return skill
+    ? {
+        href: null,
+        opens: { kind: "set", skillId: skill.id, name: skill.name, section: skill.section },
+      }
+    : null;
 }
 const SECTION_OF = { math: "Math", reading: "Reading and Writing" } as const;
 
@@ -505,7 +516,9 @@ export async function loadStudentHomework(
           }
         : s.kind === "domain_quiz" && !done
           ? domainOpens(s.targetId)
-          : { href: s.href }),
+          : ((s.kind === "skill_practice" && !done ? setOpens(s.targetId) : null) ?? {
+              href: s.href,
+            })),
       note: null,
       from: s.className,
       completedAt: s.completedAt,

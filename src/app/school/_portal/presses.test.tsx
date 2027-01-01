@@ -136,7 +136,13 @@ it("a move and a new date are said at the foot of the page", async () => {
         ]}
         after={() => {}}
       />
-      <AssignmentTools assignmentId="a" title="Ratios" dueOn="2027-01-08" today="2027-01-01" />
+      <AssignmentTools
+        assignmentId="a"
+        title="Ratios"
+        dueOn="2027-01-08"
+        today="2027-01-01"
+        lastDay="2027-06-30"
+      />
     </Told>
   );
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
@@ -151,6 +157,11 @@ it("a move and a new date are said at the foot of the page", async () => {
   // a day that is past is not sent, and the button says why
   fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2026-12-30" } });
   expect(screen.getByRole("button", { name: "Pick a later day" })).toBeDisabled();
+  // a day after the school's last one is said before it is saved
+  const late = /after your school's last day/;
+  expect(screen.queryByText(late)).toBeNull();
+  fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2027-08-15" } });
+  expect(screen.getByText(late)).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2027-01-09" } });
   press("Save");
   await waitFor(() => expect(told()).toBe("Saved."));

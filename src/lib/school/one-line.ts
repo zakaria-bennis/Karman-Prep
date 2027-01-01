@@ -68,5 +68,14 @@ export function askedOf(prompt: string, math: boolean): string {
   return oneLine(parts.slice(from).join("\n"), { math });
 }
 
+/** A past question's row. Reading questions all ask much the same thing, so theirs is how the passage begins. */
+export const rowLine = (
+  q: { prompt: string; above?: { passage?: string; passage_a?: string } },
+  math: boolean
+): string =>
+  math
+    ? askedOf(q.prompt, math)
+    : oneLine(q.above?.passage || q.above?.passage_a || q.prompt, { most: 260 });
+
 /** The same line for a screen reader, which hears no gap. */
 export const heardOf = (line: string): string => line.replaceAll(GAP, ". ");

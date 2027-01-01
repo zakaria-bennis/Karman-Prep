@@ -3,6 +3,7 @@
 // teacher has said so twice.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { dayWords } from "@/lib/school/piece";
 import { cancelAssignment, changeDue } from "../actions";
 import { Problem, useAct } from "./act";
 import { Ask } from "./Ask";
@@ -17,12 +18,15 @@ export function AssignmentTools({
   title,
   dueOn,
   today,
+  lastDay,
 }: {
   assignmentId: string;
   title: string;
   /** YYYY-MM-DD */
   dueOn: string;
   today: string;
+  /** The school's last day. */
+  lastDay: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -67,6 +71,11 @@ export function AssignmentTools({
               onChange={(e) => setDue(e.target.value)}
             />
           </label>
+          {due > lastDay && lastDay >= today && (
+            <p className={s.says} role="status">
+              That is after your school&apos;s last day, {dayWords(lastDay, today)}.
+            </p>
+          )}
           <Problem of={act} />
           <button
             type="submit"

@@ -415,8 +415,8 @@ export async function cancelAssignment(input: { assignmentId: string }): Promise
   return { ok: true, message: `${plainTitle(a.title)} is off ${a.cls.name}'s Homework.` };
 }
 
-/** Moved, removed or let go with their class since the page was read. */
-const NOT_HERE = "This student is no longer in this class. Reload the page.";
+/** Moved, removed, or given to another teacher with their class since the page was read. */
+const NOT_HERE = "This student is not in one of your classes now. Reload the page.";
 
 /** An active seat, with its student, in a class this member may manage. */
 async function seatFor(ctx: Awaited<ReturnType<typeof requireSchoolContext>>, seatId: string) {
