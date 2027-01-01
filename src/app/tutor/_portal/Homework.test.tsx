@@ -115,7 +115,8 @@ it("names who was not given theirs, and offers nothing made up for one with noth
   });
   render(<Homework onGo={() => {}} />);
   expect(await title()).toHaveTextContent("2 Students Are Not Assigned Homework");
-  await screen.findByText("Nothing to choose from yet");
+  // beside Choose, which opens everything there is to choose from
+  await screen.findByText("No homework yet");
   fireEvent.click(screen.getByRole("button", { name: "Assign to 1 student" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Not assigned to Ada Test. Try again."
