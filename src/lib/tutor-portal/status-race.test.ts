@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 type Row = Record<string, unknown>;
 const db = vi.hoisted(() => ({ booking: {} as Row }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/attendance/ended", () => ({ cutShort: async () => false }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {

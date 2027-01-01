@@ -29,6 +29,8 @@ export interface StatusInput {
   /** The session (ISO). */
   start: string;
   end: string;
+  /** The tutor ended it clearly before its end: how long it was booked for is not how long it was. */
+  short?: boolean;
   /** The family's time zone (IANA). */
   zone: string;
   /** Named beside the times: the family's own is not known, or its parents live in two. */
@@ -89,6 +91,12 @@ export function timeRange(start: string, end: string, zone: string, named = fals
   const b = parts(end, zone);
   const from = a.ampm === b.ampm ? clock(a) : `${clock(a)} ${a.ampm}`;
   return `${from}–${clock(b)} ${b.ampm}${named ? ` ${a.zoneName}` : ""}`;
+}
+
+/** "From 7 PM", for a session ended clearly before its time. */
+function fromWords(start: string, zone: string, named = false): string {
+  const a = parts(start, zone);
+  return `From ${clock(a)} ${a.ampm}${named ? ` ${a.zoneName}` : ""}`;
 }
 
 /** "1 hour", "90 minutes", "2 hours". */
@@ -320,7 +328,9 @@ function nextSteps(i: StatusInput): string {
 export function wrapStatus(i: StatusInput, summary: string): Status {
   const text = [
     "Session Duration",
-    `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`,
+    i.short
+      ? fromWords(i.start, i.zone, i.zoneNamed)
+      : `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`,
     // with nothing known there is no summary, and no heading over nothing
     summary && `Session Summary\n\n${summary}`,
     "Next Steps",

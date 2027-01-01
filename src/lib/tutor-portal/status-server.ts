@@ -34,6 +34,7 @@ import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { livedZone, zoneFor } from "@/lib/mail/session-at";
 import { taughtIn } from "@/lib/student-memory/store";
 import { holdUnheld } from "@/lib/tutor-pay/hold";
+import { cutShort } from "@/lib/attendance/ended";
 import { outcomesOf } from "@/lib/attendance/read";
 import { begun, notTaught, shownStatus } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -259,6 +260,7 @@ export async function buildStatusDraft(
     tutorName: caller.name,
     start: booking.start,
     end: booking.end,
+    short: await cutShort(d, bookingId, booking),
     zone,
     zoneNamed: !family || zones.length > 1,
     covered,

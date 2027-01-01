@@ -126,3 +126,16 @@ it("doesn't count the one written for them once the transcript comes", async () 
   expect((await build({ again: true }))!.text).toBe("Written.");
   expect(h.take).not.toHaveBeenCalled();
 });
+
+it("claims the booked hour only when the tutor did not end it clearly early", async () => {
+  h.take.mockResolvedValue({ ok: false, why: "limit" });
+  const ends = (min: number) =>
+    (h.db.tables.session_ends = [
+      { booking_id: "b1", ended_at: new Date(NOW - 120 * 60_000 + min * 60_000).toISOString() },
+    ]);
+  expect((await build())!.text).toContain("(1 hour)");
+  ends(57);
+  expect((await build())!.text).toContain("(1 hour)");
+  ends(5);
+  expect((await build())!.text).not.toContain("hour)");
+});

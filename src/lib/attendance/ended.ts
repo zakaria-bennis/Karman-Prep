@@ -62,6 +62,22 @@ export const endedByTutor = async (
   b: { id: string; scheduled_start: string }
 ) => ofNow({ ...b, scheduled_end: "" }, (await endsOf(db, [b.id])).get(b.id));
 
+/** A session ended this long before its end was shorter than it was booked. */
+const CLEARLY = 5 * 60_000;
+
+/** Whether its tutor ended it clearly before its end, asked for the status to the parents. */
+export async function cutShort(
+  db: SupabaseClient,
+  id: string,
+  { start, end }: { start: string; end: string }
+): Promise<boolean> {
+  const ended = (await endsOf(db, [id])).get(id);
+  return (
+    ofNow({ scheduled_start: start, scheduled_end: end }, ended) &&
+    Date.parse(ended) < Date.parse(end) - CLEARLY
+  );
+}
+
 /** Kept as ended now. False when it was not. */
 export async function endSession(db: SupabaseClient, bookingId: string): Promise<boolean> {
   const { error } = await db
