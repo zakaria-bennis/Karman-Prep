@@ -208,11 +208,11 @@ for (const [name, width, height, touch] of [
       await expect(left).toBeInViewport({ ratio: 1 });
       for (const n of [2, 3, 4]) {
         await page.getByRole("button", { name: `Question ${n}, unanswered` }).click();
-        await page.getByRole("button", { name: /Letter B/ }).click();
+        await page.getByRole("radio", { name: /Letter B/ }).click();
         while (!(await submit.isVisible())) await on.or(submit).click();
       }
       await submit.click();
-      await expect(page.getByText(/4 of 4|4\/4/).first()).toBeVisible();
+      await expect(page.getByRole("heading", { name: "All 4 fixed" })).toBeVisible();
     });
 
     test("a name that is too long is said, not cut", async ({ page }) => {
