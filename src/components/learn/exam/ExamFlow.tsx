@@ -245,6 +245,7 @@ export function ExamFlow({
             result={view.result}
             student={student}
             left={view.left}
+            justEnded={initial?.stage !== "done"}
             onFix={(from) => play({ kind: "review", exam: view.form }, from)}
           />
         )}

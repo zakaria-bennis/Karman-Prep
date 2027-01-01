@@ -24,11 +24,11 @@ const REVEAL_MS = 2600;
 const QUESTIONS = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].size, 0);
 
 /** The score flicks upward from 400, faster as it goes, and stops dead on the real number
- *  (founder, 2026-11-28: "it just slams and stops"). `landed` turns true at that moment. */
-export function useRise(target: number) {
-  const [state, setState] = useState({ value: 400, landed: false, rising: true });
+ *  (founder, 2026-11-28: "it just slams and stops"). `landed` turns true at that moment. Not `play`ed, it is there at once. */
+export function useRise(target: number, play = true) {
+  const [state, setState] = useState({ value: play ? 400 : target, landed: false, rising: play });
   useEffect(() => {
-    if (prefersStill()) {
+    if (!play || prefersStill()) {
       setState({ value: target, landed: false, rising: false });
       return;
     }
@@ -51,7 +51,7 @@ export function useRise(target: number) {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [target]);
+  }, [target, play]);
   return state;
 }
 
@@ -92,15 +92,18 @@ export function ExamEnding({
   result,
   student,
   left,
+  justEnded,
   onFix,
 }: {
   result: ExamResult;
   student: ExamStudent;
   /** How many of its missed questions are still to put right; null when that could not be read. */
   left: number | null;
+  /** The exam ended on this page. Opened again later the score stands there, with no wrong numbers on the way. */
+  justEnded: boolean;
   onFix: (from: Element) => void;
 }) {
-  const { value: shown, landed, rising } = useRise(result.total);
+  const { value: shown, landed, rising } = useRise(result.total, justEnded);
   // trial questions are asked and never scored, so the two sections count fewer than were asked
   const counted = [result.reading, result.math]
     .flatMap((part) => part.domains)
