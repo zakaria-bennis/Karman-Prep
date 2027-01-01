@@ -240,7 +240,7 @@ export default function PrivacyPage() {
         title="Privacy Policy"
         intro={
           <p>
-            Updated December 2026. Questions:{" "}
+            Updated January 2027. Questions:{" "}
             <a href="mailto:privacy@karmanprep.com">privacy@karmanprep.com</a>
           </p>
         }
