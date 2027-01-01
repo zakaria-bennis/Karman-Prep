@@ -28,18 +28,23 @@ const answer = async (page: Page) => {
   await expect(button(page, /^(Next|Finish)$/).first()).toBeEnabled();
 };
 const on = (page: Page) => button(page, /^(Next|Finish)$/).first();
+const over = (page: Page) => button(page, /^Exit$/);
+const asked = async (page: Page) =>
+  (await over(page).isVisible()) ? page.getByRole("radio").first().innerText() : "over";
+/** To the next question. A press right after another, where the button has just changed, is a double tap to the portal
+ *  and is dropped (secondTap.ts), so it is pressed until the question changes. */
+const goOn = async (page: Page) => {
+  const said = await asked(page);
+  await expect(async () => {
+    if ((await asked(page)) === said) await on(page).click({ timeout: 1000 });
+    await expect.poll(() => asked(page), { timeout: 1500 }).not.toBe(said);
+  }).toPass({ timeout: 20_000 });
+};
 /** Answers whatever is left, to the end. */
 const finish = async (page: Page) => {
-  const over = page.getByRole("button", { name: "Exit", exact: true });
-  for (let i = 0; i < 6 && (await over.isVisible()); i++) {
+  for (let i = 0; i < 6 && (await over(page).isVisible()); i++) {
     if (await button(page, /^Submit$/).isVisible()) await answer(page);
-    const said = await page.getByRole("radio").first().innerText();
-    await on(page).click();
-    await expect
-      .poll(async () =>
-        (await over.isVisible()) ? page.getByRole("radio").first().innerText() : "over"
-      )
-      .not.toBe(said);
+    await goOn(page);
   }
 };
 
@@ -62,7 +67,7 @@ for (const [name, width, height] of [
     await answer(phone);
     await kept;
     const second = phone.waitForResponse((r) => r.request().method() === "POST" && r.ok());
-    await on(phone).click();
+    await goOn(phone);
     await second;
     const question = await phone.getByRole("radio").first().innerText();
 
