@@ -76,9 +76,9 @@ const queue = {
 function Router() {
   const state = useActionQueue(queue as unknown as Queue) as unknown as State;
   return (
-    <Address value={state.canonicalUrl}>
+    <Address.Provider value={state.canonicalUrl}>
       <TutorPortal data={data} />
-    </Address>
+    </Address.Provider>
   );
 }
 
