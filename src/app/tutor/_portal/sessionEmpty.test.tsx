@@ -2,7 +2,7 @@
 // Session mode for a student who has missed nothing yet: the skills picked for the lesson are still named. It says
 // it is loading while the student is read, and asks before a session with time left is ended.
 // Invented names only.
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const h = vi.hoisted(() => ({
@@ -66,6 +66,13 @@ vi.mock("./tutorData", async (real) => ({
 
 import SessionMode from "./SessionMode";
 import Today from "./Today";
+import { preloadSession } from "./useSessionTeach";
+
+// fetched ahead, as the portal does once it is quiet
+beforeAll(async () => {
+  preloadSession();
+  await import("./SessionTeach");
+});
 
 beforeEach(() => {
   h.plan = [];

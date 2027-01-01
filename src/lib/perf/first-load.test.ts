@@ -129,6 +129,22 @@ it("the student portal opens without the code of what is not on its first screen
   expect(early.map((f) => chain(seen, f))).toEqual([]);
 });
 
+/* The tutor portal brought the session screen with the quiz's own pieces and the math typesetter, GSAP and Zod to Today:
+   the most code of all the portals (measured 2026-12-31). They come once it is quiet (tutor/_portal/preload.ts). */
+it("the tutor portal opens without the session screen, its motion or the math typesetter", () => {
+  const seen = brought("app/tutor/_portal/Shell.tsx");
+  expect([...seen.keys()].some((f) => f.endsWith("tutor/_portal/SessionMode.tsx"))).toBe(true);
+  const later = [
+    ...LATER,
+    /\/SessionTeach\./,
+    /\/learn\/quiz-shell\//,
+    /\/calculator\/CalculatorScope\./,
+    /\/_portal\/(homework|schedule)Motion\./,
+  ];
+  const early = [...seen.keys()].filter((f) => later.some((rule) => rule.test(f)));
+  expect(early.map((f) => chain(seen, f))).toEqual([]);
+});
+
 /* Every word of the website (35 KB), its whole error page and Zod came with pages that show none of them:
    45 to 65 KB more on each, and a tap on a slow phone was answered up to 1.8 s later (measured 2026-12-31). The
    few words a page's own code says are in lib/marketing/site-words.ts. */
