@@ -40,6 +40,7 @@ export function useMeasuredWidth<T extends Element>(): [(el: T | null) => void, 
   const [width, setWidth] = useState<number | null>(null);
   // after every draw and before its paint: two graphs are in a column until the room for a pair is known,
   // and then each has half of it
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- it settles: a width already known changes nothing
   useLayoutEffect(() => {
     const now = el ? contentWidth(el) : 0;
     if (now > 0) setWidth((old) => nextWidth(old, now));
