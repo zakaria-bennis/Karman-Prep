@@ -110,6 +110,18 @@ describe("statuses", () => {
     m.days = 3;
     expect((await draftFor({ bookingId: ID })).ok).toBe(true);
   });
+  it("it goes through Karman then, and no parent's address comes back", async () => {
+    m.days = 3;
+    m.send.mockResolvedValue({ ok: true, sent: ["portal"], missed: ["parent@example.com"] });
+    const words = { bookingId: ID, subject: "Hello there", text: "x".repeat(60) };
+    const r = await actionSendStatus({ ...words, via: ["portal", "linked"] });
+    expect(r).toEqual({ ok: true, value: { sent: ["portal"], missed: [] } });
+    expect(m.send.mock.calls[0][4]).toEqual(["portal", "email"]);
+    m.mine = ["c-kid"];
+    const still = await actionSendStatus({ ...words, via: ["portal", "linked"] });
+    expect(still).toMatchObject({ value: { missed: ["parent@example.com"] } });
+    expect(m.send.mock.calls[1][4]).toEqual(["portal", "linked"]);
+  });
   it("a tutor who still teaches the student writes one however late", async () => {
     m.mine = ["c-kid"];
     expect((await draftFor({ bookingId: ID })).ok).toBe(true);

@@ -31,7 +31,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/integrations/resend/client", () => ({ EMAIL_ON: false, FROM: "", resend: {} }));
 vi.mock("@/lib/student-memory/store", () => ({ taughtIn: async () => [] }));
-vi.mock("./access", () => ({ tutorById: vi.fn() }));
+vi.mock("./access", () => ({ tutorById: vi.fn(), mayTeach: async () => true }));
 vi.mock("./ai", () => ({ askModel: vi.fn() }));
 vi.mock("./links", () => ({
   linkReady: () => false,

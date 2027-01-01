@@ -13,6 +13,7 @@ vi.mock("./links", () => ({
   zoomOpenTo: () => false,
   sendFromLinkedMail: vi.fn(),
 }));
+vi.mock("./access", () => ({ tutorById: vi.fn(), mayTeach: async () => true }));
 vi.mock("./student", () => ({ loadStudentView: h.view }));
 vi.mock("./zoom", () => ({ pullZoomTranscript: async () => false }));
 vi.mock("./status-ai", () => ({ writeStatus: h.write }));

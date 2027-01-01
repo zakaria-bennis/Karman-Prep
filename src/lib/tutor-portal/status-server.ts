@@ -36,8 +36,9 @@ import { holdPay } from "@/lib/attendance/decide";
 import { outcomesOf } from "@/lib/attendance/read";
 import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
-import { tutorById, type TutorCaller } from "./access";
+import { mayTeach, tutorById, type TutorCaller } from "./access";
 import { askModel } from "./ai";
+import { formerView } from "./former-view";
 import { choosePicks, keptPicks, homeworkCandidates, type Pick } from "./homework-rec";
 import { linkReady, zoomOpenTo } from "./links";
 import { whyNone, zoomGap, type NoTranscript } from "./no-transcript";
@@ -52,6 +53,7 @@ import {
   type StatusInput,
 } from "./status";
 import { writeStatus } from "./status-ai";
+import { firstNameOr } from "./person-name";
 import { statusFacts } from "./status-facts";
 import {
   inboxesOf,
@@ -173,7 +175,11 @@ export async function buildStatusDraft(
     time_zone: string | null;
   } | null;
   if (!s) return null;
-  const view = await loadStudentView(caller, s.clerk_id);
+  // one whose student has moved on writes of their own session alone
+  const teaches = await mayTeach(caller, s.clerk_id);
+  const view = teaches
+    ? await loadStudentView(caller, s.clerk_id)
+    : formerView(firstNameOr(s, "Student"));
   if (!view) return null;
   const first = s.first_name?.trim() || view.first;
   const zones = [...new Set(parents.flatMap((p) => livedZone(p.time_zone) ?? []))];
@@ -213,16 +219,17 @@ export async function buildStatusDraft(
   const heard = kept && !sent && !own ? await taughtIn(booking.studentId, kept.id) : [];
   const covered = heard.length > 0 ? heard : named;
   const openHomework = view.homework.filter((h) => h.state !== "done");
-  // homework: what was taught, and the last 7 days in the portal
+  // homework: what was taught, and the last 7 days in the portal; only their own tutor sets any
   const week = (view.student.sittings ?? [])
     .filter((x) => x.day >= view.student.days - 6)
     .flatMap((x) => x.asked.map((q) => ({ skill: q.skill, right: q.right, seconds: q.seconds })));
-  const candidates = homeworkCandidates({
+  const offered = homeworkCandidates({
     taught: covered.length > 0 ? covered : marked,
     week,
     costly: view.exam?.costly ?? [],
     open: openHomework.map((h) => h.title),
   });
+  const candidates = teaches ? offered : [];
   const overdue = openHomework.filter((h) => h.state === "late").length;
   const picks = reuse
     ? keptPicks(candidates, reuse.picks)
@@ -309,6 +316,7 @@ export async function buildStatusDraft(
     fireflies_key_enc: string | null;
   } | null;
   const provider = mine?.mail_provider ?? null;
+  const inboxes = inboxesOf(parents);
 
   return {
     ...draft,
@@ -317,11 +325,11 @@ export async function buildStatusDraft(
     bookingId,
     first,
     studentClerkId: s.clerk_id,
-    to: inboxesOf(parents).map((x) => x.email),
+    to: teaches ? inboxes.map((x) => x.email) : [],
     can: {
       chat: parents.length > 0,
       email: EMAIL_ON && parents.some((p) => p.email),
-      linked: provider && linkReady(provider) && parents.some((p) => p.email) ? provider : null,
+      linked: teaches && provider && linkReady(provider) && inboxes.length > 0 ? provider : null,
     },
     linkReady: { google: linkReady("google"), microsoft: linkReady("microsoft") },
     picks,
@@ -340,7 +348,7 @@ export async function buildStatusDraft(
     polished: reuse ? reuse.polished : !!written,
     alreadySent: sent,
     sentTo,
-    missed: sent ? await missedEmails(d, bookingId, inboxesOf(parents)) : [],
+    missed: sent && teaches ? await missedEmails(d, bookingId, inboxes) : [],
     edited: own,
   };
 }

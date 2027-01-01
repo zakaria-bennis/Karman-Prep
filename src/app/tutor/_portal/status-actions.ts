@@ -11,7 +11,7 @@ import { notTaught } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
 import { fullNameOr } from "@/lib/tutor-portal/person-name";
-import { mineToReport } from "@/lib/tutor-portal/to-report";
+import { mineToReport, stillTeaches } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { keepEdits, sendMissed, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
 import { zoomMeeting } from "@/lib/tutor-portal/zoom";
@@ -65,9 +65,13 @@ export async function actionSendStatus(
   // a status makes the session payable, so only for a session that took place
   if (notTaught(booking.status))
     return { ok: false, error: "This session wasn't held, so it has no status." };
-  const { subject, text, via } = parsed.data;
+  const { subject, text } = parsed.data;
+  // once the student is another tutor's it goes through Karman, and the parents' addresses stay here
+  const teaches = await stillTeaches(caller, booking.studentId);
+  const via = parsed.data.via.map((way) => (way === "linked" && !teaches ? "email" : way));
   const res = await sendStatus(caller, parsed.data.bookingId, booking, { subject, text }, via);
-  return res.ok ? { ok: true, value: { sent: res.sent, missed: res.missed ?? [] } } : res;
+  const missed = (teaches && res.ok && res.missed) || [];
+  return res.ok ? { ok: true, value: { sent: res.sent, missed } } : res;
 }
 
 const againSchema = z.object({ bookingId, email: z.string().email().max(254) });
