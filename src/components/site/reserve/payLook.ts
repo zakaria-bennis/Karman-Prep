@@ -1,5 +1,6 @@
 // How Stripe's own fields look on the payment page (PayStage.tsx).
 import type { Appearance } from "@stripe/stripe-js";
+import { BUTTON } from "@/lib/brand/button";
 
 export const FONTS = [
   {
@@ -12,7 +13,7 @@ export const FONTS = [
 export function appearance(dark: boolean): Appearance {
   const ink = dark ? "#fffaf3" : "#1d1a22";
   // the page's one accent: the button's own color (brand-buttons.css)
-  const accent = dark ? "#f9b548" : "#e88e1a";
+  const accent = dark ? BUTTON.dark : BUTTON.light;
   const glass = dark ? "rgba(255, 250, 243, 0.08)" : "rgba(255, 253, 248, 0.6)";
   const line = `1.5px solid ${dark ? "rgba(255, 250, 243, 0.2)" : "rgba(29, 26, 34, 0.16)"}`;
   return {

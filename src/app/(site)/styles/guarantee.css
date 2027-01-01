@@ -4,15 +4,12 @@
    One rule to a line; never run Prettier on this. */
 
 .ks .gq {
-  --a: #2449b8;
-  --on-a: #fff;
+  --a: var(--calm);
   --glass: rgba(255, 253, 248, 0.46);
   --edge: rgba(255, 255, 255, 0.75);
   --rule: rgba(29, 26, 34, 0.13);
 }
 .ks.lit[data-mode="dark"] .gq {
-  --a: #9db9ff;
-  --on-a: #14162c;
   --glass: rgba(22, 22, 40, 0.56);
   --edge: rgba(255, 250, 243, 0.18);
   --rule: rgba(255, 250, 243, 0.16);
@@ -123,8 +120,8 @@
   transform: scale(0.97);
 }
 .ks .gq-table thead button[aria-pressed="true"] {
-  background: var(--a);
-  color: var(--on-a);
+  background: var(--picked);
+  box-shadow: var(--picked-edge);
 }
 .ks .gq-table thead button:focus-visible,
 .ks .gq-switch button:focus-visible {
@@ -142,7 +139,6 @@
   opacity: 0.86;
 }
 .ks.lit .gq-table td.num[data-on] {
-  color: var(--a);
   opacity: 1;
 }
 .ks .gq-table td[data-on] {
@@ -352,12 +348,6 @@
   font-weight: 600;
   line-height: 1.38;
 }
-.ks .gq .pg-tick circle {
-  fill: var(--a);
-}
-.ks.lit[data-mode="dark"] .gq .pg-tick path {
-  stroke: #14162c;
-}
 
 /* how a parent watches it: three cards, each with its own small drawing underneath (seen-art.tsx) */
 .ks .gs {
@@ -484,8 +474,8 @@
   grid-column: 2;
   justify-self: end;
   border-radius: 20px 20px 6px 20px;
-  background: #2f62d8;
-  color: #fff;
+  background: var(--calm);
+  color: var(--on-calm);
 }
 @media (prefers-reduced-motion: no-preference) {
   .ks .gs-list circle + circle {

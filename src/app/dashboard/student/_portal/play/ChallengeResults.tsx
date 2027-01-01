@@ -5,7 +5,7 @@
 // what). Left side: the multiplier rolling up (MultiplierRoll). The way on, and Review, are on the
 // ending's own bar (endParts.tsx, Frame).
 import { useEffect, useRef, useState } from "react";
-import { prefersStill } from "@/lib/painting/motion";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 import { formatClock } from "@/lib/student/time-trial";
 import type { ChallengeResultView } from "./end-view";
 import c from "./challengeResults.module.css";
@@ -23,7 +23,14 @@ function CountUp({ to }: { to: number }) {
       if (k < 1) id = requestAnimationFrame(step);
     };
     id = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(id);
+    const off = onStill(() => {
+      cancelAnimationFrame(id);
+      setN(to);
+    });
+    return () => {
+      off();
+      cancelAnimationFrame(id);
+    };
   }, [to]);
   return <>{n}</>;
 }

@@ -777,3 +777,7 @@
     animation: none;
   }
 }
+:global(:root[data-kp-still]) .ring {
+  transform: scale(1.8);
+  opacity: 0.25;
+}

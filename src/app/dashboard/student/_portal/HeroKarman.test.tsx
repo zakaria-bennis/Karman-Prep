@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const now = vi.hoisted(() => ({ pinched: false, calm: false }));
 vi.mock("@/components/learn/quiz-shell/use-pinched", () => ({ usePinched: () => now.pinched }));
-vi.mock("./homeworkMotion", () => ({ calm: () => now.calm }));
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => now.calm }));
 const { Fox } = await import("@/components/portal/Fox");
 const { HeroKarman, HERO_FLIGHT, HERO_STILL, FILM_AFTER_MS } = await import("./HeroKarman");
 

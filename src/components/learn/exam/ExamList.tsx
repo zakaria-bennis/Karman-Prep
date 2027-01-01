@@ -37,6 +37,7 @@ import { ExamsDone } from "./ExamsDone";
 import { ClockIcon, CupIcon, ListIcon, LockIcon } from "./exam-icons";
 import { browserZone, dayDate, until, untilParts } from "./format";
 import s from "./exam-list.module.css";
+import { prefersStill } from "@/lib/painting/motion";
 
 const MINUTES = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].minutes, 0);
 const QUESTIONS = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].size, 0);
@@ -236,7 +237,7 @@ export function ExamList({
     requestAnimationFrame(() =>
       offer.current?.scrollIntoView({
         block: "center",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        behavior: prefersStill() ? "auto" : "smooth",
       })
     );
   };

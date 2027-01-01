@@ -9,6 +9,7 @@ import { useEffect, useRef, type MutableRefObject } from "react";
 import { keepCanvas, letCanvasGo, makeProgram } from "@/lib/flight/gl";
 import { calm } from "./homeworkMotion";
 import styles from "./tomorrow.module.css";
+import { MOTION_EVENT } from "@/lib/painting/motion";
 
 const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
 
@@ -152,9 +153,11 @@ export function FirstLight({ up }: { up: MutableRefObject<number> }) {
     const lost = () => delete canvas.dataset.painted;
     canvas.addEventListener("webglcontextlost", lost);
     document.addEventListener("visibilitychange", wake);
+    window.addEventListener(MOTION_EVENT, wake);
     wake();
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener(MOTION_EVENT, wake);
       watch.disconnect();
       sized.disconnect();
       turned.disconnect();

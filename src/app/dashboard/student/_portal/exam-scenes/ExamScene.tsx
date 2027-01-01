@@ -8,6 +8,7 @@ import { calm } from "../homeworkMotion";
 import type { ExamSceneEntry } from "./scenes";
 import { Stage, type Painter } from "./stage";
 import styles from "./examScene.module.css";
+import { MOTION_EVENT } from "@/lib/painting/motion";
 
 /** The moment shown with motion turned off. */
 const STILL_AT = 21;
@@ -108,6 +109,7 @@ function Living({ scene, day, near }: { scene: ExamSceneEntry; day: boolean; nea
     });
     watch.observe(canvas);
     document.addEventListener("visibilitychange", wake);
+    window.addEventListener(MOTION_EVENT, wake);
     const eased = onStrain(wake);
     const lost = () => setFlat(true);
     canvas.addEventListener("webglcontextlost", lost);
@@ -119,6 +121,7 @@ function Living({ scene, day, near }: { scene: ExamSceneEntry; day: boolean; nea
       watch.disconnect();
       eased();
       document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener(MOTION_EVENT, wake);
       canvas.removeEventListener("webglcontextlost", lost);
       stage?.close();
     };

@@ -5,6 +5,7 @@
 // two rings of sparks that fall, twinkle and fade. Drawn on one canvas; every number comes from the
 // frame count, so it plays the same each time. Reduced motion draws nothing.
 import { useEffect, useRef } from "react";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 
 const COLORS = ["#f3c94b", "#ffe9a8", "#8fb0ff", "#7fe0c0", "#ff9d7a", "#e2a23b", "#c9a6ff"];
 const ROCKETS = 18;
@@ -35,7 +36,7 @@ export default function Fireworks() {
   useEffect(() => {
     const c = ref.current;
     const g = c?.getContext("2d");
-    if (!c || !g || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!c || !g || prefersStill()) return;
     const dpr = Math.min(window.devicePixelRatio, 2);
     const size = () => {
       c.width = window.innerWidth * dpr;
@@ -132,7 +133,13 @@ export default function Fireworks() {
       else g.clearRect(0, 0, c.width, c.height);
     };
     raf = requestAnimationFrame(tick);
+    // less motion: an empty sky
+    const off = onStill(() => {
+      cancelAnimationFrame(raf);
+      g.clearRect(0, 0, c.width, c.height);
+    });
     return () => {
+      off();
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", size);
     };

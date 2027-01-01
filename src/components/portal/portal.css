@@ -115,12 +115,3 @@
   --tw-ring-offset-shadow: 0 0 #0000;
   --tw-ring-shadow: 0 0 #0000;
 }
-
-/* Settings, Reduce motion: every spring, slide and fade in the portal finishes at once. */
-:root[data-kp-still] .kp-shell :is(*, *::before, *::after) {
-  animation-duration: 0.01ms !important;
-  animation-delay: 0s !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
-}

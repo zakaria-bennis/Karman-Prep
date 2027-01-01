@@ -32,6 +32,7 @@ import { useFreshPage } from "./useFreshPage";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
 import rows from "./scheduleList.module.css";
+import { glide } from "@/lib/painting/motion";
 
 type Pane = { kind: "book" } | { kind: "move"; id: string } | { kind: "past"; id: string };
 
@@ -211,7 +212,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   const show = (next: Pane) => {
     setPane(next);
     window.requestAnimationFrame(() =>
-      paneEl.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+      paneEl.current?.scrollIntoView({ block: "nearest", behavior: glide() })
     );
   };
   useEffect(() => {

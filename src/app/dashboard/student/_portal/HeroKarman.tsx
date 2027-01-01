@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { Fox } from "@/components/portal/Fox";
 import { RESTING } from "@/components/portal/karman/face";
-import { calm } from "./homeworkMotion";
+import { useStill } from "@/lib/painting/useStill";
 import { slowLine } from "./slowLine";
 import styles from "./heroKarman.module.css";
 
@@ -28,11 +28,12 @@ const BROW = "M-46 -36C-34 -45 -13 -45.500 .2 -38.500L.2 -36.300C-13 -42.800 -33
 
 export function HeroKarman() {
   const pinched = usePinched();
+  const still = useStill();
   const [here, setHere] = useState(false);
   const [moving, setMoving] = useState(false);
   useEffect(() => {
     // the film is 1.3 MB, six seconds of a slow phone's whole line: it is left out there
-    if (!here || calm() || slowLine()) return;
+    if (!here || still || slowLine()) return;
     let left = false;
     // and it waits everywhere until the page has had its first seconds
     const later = setTimeout(() => {
@@ -48,13 +49,13 @@ export function HeroKarman() {
       left = true;
       clearTimeout(later);
     };
-  }, [here]);
+  }, [here, still]);
   return (
     <span className={styles.karman} data-here={here || undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a moving picture, already at its size */}
       <img
         className={styles.body}
-        src={moving && !pinched ? HERO_FLIGHT : HERO_STILL}
+        src={moving && !pinched && !still ? HERO_FLIGHT : HERO_STILL}
         alt=""
         width={720}
         height={574}

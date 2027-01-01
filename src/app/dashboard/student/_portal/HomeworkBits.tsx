@@ -29,6 +29,7 @@ import { openTrialOffer } from "./trial/offerStore";
 import { FULL_LENGTH_TESTS } from "@/lib/student/quiz-routes";
 import { examPath, formOfShown } from "@/lib/exams/placement";
 import { about } from "@/lib/study-plan/summary";
+import { useStill } from "@/lib/painting/useStill";
 import { useLockedWord } from "./lockedWord";
 
 /** A piece of work: tinted glass on the pane, the sort's picture, its name and how much, and a
@@ -215,9 +216,10 @@ export function DailyTen({
   /** It is the first thing left today: the big card, with the one bright Start (LeadStart.tsx). */
   big?: boolean;
 }) {
+  const still = useStill();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!ref.current || out || calm()) return;
+    if (!ref.current || out || still) return;
     // ten dots light in a wave, one after another, once, and rest
     const wave = gsap.to(ref.current.querySelectorAll("[data-dot]:not([data-lit])"), {
       keyframes: [
@@ -246,7 +248,7 @@ export function DailyTen({
       wave.kill();
       rises.forEach((r) => r?.cancel());
     };
-  }, [out]);
+  }, [out, still]);
   const begin = begun ? "Keep going with the Daily 10" : "Start the Daily 10";
   return (
     <div ref={ref} className={`${styles.daily} ${big ? BIG : ""}`} data-work="daily" data-in>
