@@ -119,7 +119,13 @@ describe("a class that was held", () => {
     has({
       users: [tutor("t1", { hourly_rate: 90 })],
       tutor_rate_changes: [
-        { id: 1, tutor_user_id: "t1", was: "42.50", changed_at: "2027-02-10T09:00:00Z" },
+        {
+          id: 1,
+          tutor_user_id: "t1",
+          was: "42.50",
+          role_was: "tutor",
+          changed_at: "2027-02-10T09:00:00Z",
+        },
       ],
     });
     await pay();
@@ -134,6 +140,59 @@ describe("a class that was held", () => {
     expect((await loadTutorPay(NOW)).tutors.map((t) => [t.id, t.school])).toEqual([
       ["t1", true],
       ["t2", false],
+    ]);
+  });
+
+  it("is paid to whoever was a tutor on its day, whatever they are now, and Money shows it", async () => {
+    const was = (role_was: string) => [
+      { id: 1, tutor_user_id: "t1", was: 40, role_was, changed_at: "2027-02-10T09:00:00Z" },
+    ];
+    has({ users: [tutor("t1", { role: "student" })], tutor_rate_changes: was("tutor") });
+    await pay();
+    expect(records()).toEqual([["s1", "t1", 1, 40, "pending"]]);
+    const { tutors } = await loadTutorPay(NOW);
+    expect(tutors.map((t) => [t.id, t.left, t.totals.ready])).toEqual([["t1", true, 40]]);
+    // and not to one who became a tutor after it
+    has({ tutor_rate_changes: was("admin") });
+    await pay();
+    expect(records()).toEqual([]);
+    expect(await why()).toEqual([["s1", "Taught by an admin"]]);
+  });
+
+  it("is paid for its exact planned minutes", async () => {
+    has({ sessions: [held({ duration_minutes: 50 })] });
+    await pay();
+    expect(records()).toEqual([["s1", "t1", 0.83, 33.33, "pending"]]);
+  });
+
+  it("is paid when nobody was in it and its tutor said it was held", async () => {
+    has({ sessions: [held({ held_at: "2027-02-10T01:00:00Z" })], class_attendance: [] });
+    await pay();
+    expect(records()).toEqual([["s1", "t1", 1, 40, "pending"]]);
+  });
+
+  it("marked as it begins, is paid at its planned end and not before", async () => {
+    const begins = Date.parse("2027-02-09T23:31:00Z");
+    has({ sessions: [held({ held_at: "2027-02-09T23:30:30Z" })] });
+    expect(await payClasses(["s1"], begins)).toBe(0);
+    expect(await payClassesHour(Date.parse("2027-02-10T00:29:59Z"))).toBe(0);
+    expect(await payClassesHour(Date.parse("2027-02-10T00:30:01Z"))).toBe(1);
+  });
+
+  it("says in Money when nobody came", async () => {
+    has({
+      sessions: [held(), held({ id: "s2", scheduled_start: "2027-02-08T23:30:00Z" })],
+      class_attendance: [
+        mark("s1", false),
+        mark("s2", false),
+        { ...mark("s2"), student_user_id: "b" },
+      ],
+    });
+    await pay();
+    const [t1] = (await loadTutorPay(NOW)).tutors;
+    expect(t1.sessions.map((s) => [s.id, s.nobody])).toEqual([
+      ["s1", true],
+      ["s2", false],
     ]);
   });
 
@@ -173,6 +232,7 @@ describe("a class with no pay says why", () => {
       id: 1,
       tutor_user_id: "t1",
       was: null,
+      role_was: "tutor",
       changed_at: "2027-02-10T10:00:00Z",
     });
     await pay();

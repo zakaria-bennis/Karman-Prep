@@ -6,7 +6,7 @@
  */
 import { notTaught } from "@/lib/attendance/rules";
 import { computePayout } from "@/lib/payouts/compute-amount";
-import { classPayOf, type NoClassPay } from "@/lib/tutor-pay/class-rules";
+import { classMoney, classPayOf, type NoClassPay } from "@/lib/tutor-pay/class-rules";
 import { payStateOf, type PayRecord } from "@/lib/tutor-pay/rules";
 
 export type PayStep =
@@ -214,7 +214,7 @@ export function payRows(
       bookingId: step === "status" ? t.id : null,
       who: t.who,
       start: t.start,
-      hours: pay.paidHours,
+      hours: t.kind === "class" ? classMoney(t.minutes, 0).hours : pay.paidHours,
       amount: step === "status" && rate !== null ? pay.payoutAmount : null,
       step,
       ...(step === "none" ? { why: whyNone(t, now) } : {}),

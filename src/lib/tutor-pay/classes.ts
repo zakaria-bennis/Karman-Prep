@@ -5,10 +5,17 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAll, readByIds } from "@/lib/db/read-all";
-import { computePayout } from "@/lib/payouts/compute-amount";
 import { createAdminClient } from "@/lib/supabase/server";
 import { attendanceOf } from "@/lib/tutor-portal/attendance-of";
-import { classPayOf, NO_CLASS_PAY, rateAt, type NoClassPay, type RateChange } from "./class-rules";
+import {
+  classMoney,
+  classPayOf,
+  NO_CLASS_PAY,
+  rateAt,
+  roleAt,
+  type NoClassPay,
+  type TutorChange,
+} from "./class-rules";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -20,10 +27,11 @@ type Row = {
   scheduled_end: string;
   duration_minutes: number | null;
   status: string;
+  held_at: string | null;
   cohort: { name: string; tier: string };
 };
 const COLUMNS =
-  "id, tutor_id, cohort_id, scheduled_start, scheduled_end, duration_minutes, status, cohort:cohorts!inner(name, tier)";
+  "id, tutor_id, cohort_id, scheduled_start, scheduled_end, duration_minutes, status, held_at, cohort:cohorts!inner(name, tier)";
 /** Postgres: a unique key refused it. */
 const TAKEN = "23505";
 
@@ -60,9 +68,9 @@ async function judged(classes: readonly Row[], now: number) {
       "id",
       "id"
     ),
-    of<RateChange & { tutor_user_id: string }>(
+    of<TutorChange & { tutor_user_id: string }>(
       "tutor_rate_changes",
-      "tutor_user_id, was, changed_at",
+      "tutor_user_id, was, role_was, changed_at",
       "tutor_user_id",
       "id"
     ),
@@ -73,18 +81,15 @@ async function judged(classes: readonly Row[], now: number) {
   const school = new Set(staff.map((s) => s.user_id));
   return classes.map((c) => {
     const tutor = who.get(c.tutor_id);
-    const rate = rateAt(
-      tutor?.hourly_rate ?? null,
-      changes.filter((r) => r.tutor_user_id === c.tutor_id),
-      c.scheduled_start
-    );
+    const theirs = changes.filter((r) => r.tutor_user_id === c.tutor_id);
+    const rate = rateAt(tutor?.hourly_rate ?? null, theirs, c.scheduled_start);
     const verdict = classPayOf(
       {
         status: c.status,
         start: c.scheduled_start,
         end: c.scheduled_end,
-        marked: marked.has(c.id),
-        role: tutor?.role ?? null,
+        marked: !!c.held_at || marked.has(c.id),
+        role: roleAt(tutor?.role ?? null, theirs, c.scheduled_start),
         school: school.has(c.tutor_id),
         rate,
         from,
@@ -116,15 +121,15 @@ export async function payClasses(ids?: readonly string[], now = Date.now()): Pro
   if (!waiting.length) return 0;
   let made = 0;
   for (const { c, rate, verdict } of await judged(waiting, now)) {
-    if (verdict !== "pay") continue;
+    if (verdict !== "pay" || rate === null) continue;
     const minutes =
       c.duration_minutes ?? (Date.parse(c.scheduled_end) - Date.parse(c.scheduled_start)) / 60_000;
-    const pay = computePayout(minutes, rate);
+    const pay = classMoney(minutes, rate);
     const { data, error } = await d
       .from("sessions")
       .update({
-        tutor_hours: pay.paidHours,
-        payout_amount: pay.payoutAmount,
+        tutor_hours: pay.hours,
+        payout_amount: pay.amount,
         payout_status: "pending",
       })
       .eq("id", c.id)

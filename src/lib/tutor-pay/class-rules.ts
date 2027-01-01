@@ -1,6 +1,6 @@
 // Whether a class is paid, and why not (founder, 2027-01-01: "One hour of class is paid like one hour of private
-// tutoring"). Pure, tested. A class was held when its tutor took the attendance, whoever came, also nobody: Zoom's
-// record is kept for Private sessions only. ./classes.ts makes the pay; the admin's page and the tutor's page
+// tutoring"). Pure, tested. A class was held when its tutor took the attendance, whoever came, also nobody, or said it
+// was held when nobody was in it: Zoom's record is kept for Private sessions only. ./classes.ts makes the pay; the admin's page and the tutor's page
 // say why there is none.
 
 export interface ClassFacts {
@@ -8,9 +8,9 @@ export interface ClassFacts {
   status: string;
   start: string;
   end: string;
-  /** Somebody took its attendance. */
+  /** Somebody took its attendance, or said it was held. */
   marked: boolean;
-  /** The role of whoever taught it. */
+  /** The role of whoever taught it, on its day. */
   role: string | null;
   /** On a school's staff now: the site pays them nothing (./school-staff.ts). */
   school: boolean;
@@ -55,23 +55,42 @@ export function classPayOf(c: ClassFacts, now: number): "pay" | NoClassPay | nul
   return c.rate === null ? "no_rate" : "pay";
 }
 
-/** A rate before one of its changes. */
-export interface RateChange {
+/** What a class comes to: its exact planned minutes at the rate, rounded to the cent once. Private pay goes by whole
+ *  quarters of an hour (lib/payouts/compute-amount.ts); a class does not. */
+export function classMoney(minutes: number, rate: number): { hours: number; amount: number } {
+  return {
+    hours: Math.round((minutes * 100) / 60) / 100,
+    amount: Math.round((minutes * Math.round(rate * 100)) / 60) / 100,
+  };
+}
+
+/** A tutor's rate and role before one of their changes. */
+export interface TutorChange {
   was: number | string | null;
+  role_was: string | null;
   changed_at: string;
+}
+
+/** The changes after a moment, the first one first. */
+const after = (changes: readonly TutorChange[], at: string) =>
+  changes
+    .filter((c) => Date.parse(c.changed_at) > Date.parse(at))
+    .sort((a, b) => Date.parse(a.changed_at) - Date.parse(b.changed_at));
+
+/** Someone's role at a moment. `changes` come in the order they were written. */
+export function roleAt(now: string | null, changes: readonly TutorChange[], at: string) {
+  const [next] = after(changes, at);
+  return next ? next.role_was : now;
 }
 
 /** A tutor's rate at a moment. With none set then, the first one set after it, so a class that waited for a rate is
  *  paid once there is one. */
 export function rateAt(
   now: number | string | null,
-  changes: readonly RateChange[],
+  changes: readonly TutorChange[],
   at: string
 ): number | null {
-  const then = changes
-    .filter((c) => Date.parse(c.changed_at) > Date.parse(at))
-    .sort((a, b) => Date.parse(a.changed_at) - Date.parse(b.changed_at))
-    .map((c) => c.was);
+  const then = after(changes, at).map((c) => c.was);
   const rate = [...then, now].find((r) => r !== null);
   return rate === undefined || rate === null ? null : Number(rate);
 }
