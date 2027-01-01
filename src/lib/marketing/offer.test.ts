@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import {
@@ -7,6 +8,7 @@ import {
   guaranteeMax,
   QUESTION_BANK,
   TERMS_EFFECTIVE,
+  TUTOR_CODE_NO_TRIAL,
 } from "./offer";
 
 describe("the tiered guarantee", () => {
@@ -62,6 +64,18 @@ describe("the tiered guarantee", () => {
 describe("the skill count", () => {
   it("is the portal's list of skills", () => {
     expect(QUESTION_BANK.skills).toBe(SKILLS72.length);
+  });
+});
+
+describe("no free trial over a tutor's Pro", () => {
+  it("is said in the founder's words in the Terms and on the Refunds page", () => {
+    expect(TUTOR_CODE_NO_TRIAL).toBe(
+      "A student who already has Pro through a tutor's code gets no free trial, and the first payment is taken on the first day."
+    );
+    for (const page of ["terms", "refunds"])
+      expect(readFileSync(`src/app/(site)/${page}/page.tsx`, "utf8")).toMatch(
+        /\{TUTOR_CODE_NO_TRIAL\}/
+      );
   });
 });
 
