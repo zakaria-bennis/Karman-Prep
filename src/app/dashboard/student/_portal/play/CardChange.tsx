@@ -301,8 +301,10 @@ export function CardChange({
       tabIndex={-1}
       onClick={() => open && next()}
       onKeyDown={(e) => {
-        if (!open || !["Enter", " ", "Escape"].includes(e.key)) return;
+        // Tab too stays here: the buttons of the ending under it are out of sight
+        if (!open || !["Enter", " ", "Escape", "Tab"].includes(e.key)) return;
         e.preventDefault();
+        if (e.key === "Tab") return;
         e.stopPropagation();
         next();
       }}
