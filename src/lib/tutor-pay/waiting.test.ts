@@ -28,6 +28,7 @@ const has = (n: number, options: MemoryOptions = {}) => {
         pay_held_at: null,
       })),
       bookings: [],
+      tutor_pay_settings: [],
     },
     options
   ).client;
@@ -84,4 +85,34 @@ it("an admin's own Private sessions ask for nothing, and a class they taught doe
   expect(await payWaiting(NOW)).toEqual([]);
   await db.from("sessions").update({ cohort_id: "c1" }).eq("id", "s0");
   expect(await payWaiting(NOW)).toEqual([expect.objectContaining({ sessions: 1, left: false })]);
+});
+
+it("approved pay of someone who is no longer a tutor stays on Today until it is out", async () => {
+  has(3);
+  const db = h.client as ReturnType<typeof memorySupabase>["client"];
+  const approve = (id: string) =>
+    db.from("sessions").update({ pay_approved_at: "2027-01-12T18:00:00Z" }).eq("id", id);
+  const said = async () => (await tutorPay(NOW)).map((n) => n.detail);
+  await approve("s0");
+  // a tutor here now pays it out themselves
+  expect(await said()).toEqual(["2 sessions to approve, $20"]);
+  await db.from("users").update({ role: "student" }).eq("id", "t1");
+  const back = "They can pay it out once they are a tutor again";
+  expect(await said()).toEqual([`2 sessions to approve, $20. 1 session approved, $10. ${back}`]);
+  await approve("s1");
+  await approve("s2");
+  expect(await said()).toEqual([`3 sessions approved, $30. ${back}`]);
+  await db.from("sessions").update({ payout_status: "paid" }).eq("tutor_id", "t1");
+  expect(await said()).toEqual([]);
+});
+
+it("with approval off, only the pay of someone who has left is there", async () => {
+  has(2);
+  const db = h.client as ReturnType<typeof memorySupabase>["client"];
+  await db.from("tutor_pay_settings").insert({ id: true, needs_approval: false });
+  expect(await tutorPay(NOW)).toEqual([]);
+  await db.from("users").update({ role: null }).eq("id", "t1");
+  expect((await tutorPay(NOW)).map((n) => n.detail)).toEqual([
+    "2 sessions approved, $20. They can pay it out once they are a tutor again",
+  ]);
 });
