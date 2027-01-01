@@ -192,6 +192,24 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("on a real Postgres", () => {
         update public.tutor_pay_settings set classes_from = now() - interval '30 days';
         insert into public.live_events (id, kind, title, host_user_id, starts_at, ends_at)
           values ('${W}', 'workshop', 'Grammar', '${id(5)}', ${AT});`);
+      // nobody has said yet, this week; longer ago, called off, or led by somebody else, it is not owed
+      const now = (change: string) => q(`update public.live_events set ${change};`);
+      refused("workshop");
+      now("cancelled_at = now()");
+      goes();
+      now(`cancelled_at = null, host_user_id = '${id(1)}'`);
+      goes();
+      now(
+        `host_user_id = '${id(5)}', starts_at = now() - interval '170 hours', ends_at = now() - interval '169 hours'`
+      );
+      goes();
+      now("starts_at = now() - interval '168 hours', ends_at = now() - interval '167 hours'");
+      refused("workshop");
+      q(`insert into public.schools (id, name, free_until) values ('${W}', 'Hill High', '2027-12-01');
+        insert into public.school_members (school_id, user_id, role) values ('${W}', '${id(5)}', 'teacher');`);
+      goes();
+      q("delete from public.school_members where user_id = '" + id(5) + "';");
+      now("starts_at = now() + interval '1 hour', ends_at = now() + interval '2 hours'");
       goes();
       q(`insert into public.workshop_held (event_id, led_by_user_id, starts_at, ends_at)
         values ('${W}', '${id(5)}', ${AT}); update public.live_events set host_user_id = null;`);

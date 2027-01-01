@@ -1,5 +1,6 @@
 -- erase_staff, as 20270101121000_erase_staff_class_pay.sql made it, and it also refuses while a workshop the tutor led
--- was held and has no pay record yet (workshops are paid since 20270101123000_workshop_pay.sql). Only part 6 is new.
+-- has no pay record yet: it was held, or nobody has said so in the week after it (workshops are paid since
+-- 20270101123000_workshop_pay.sql). Only part 6 is new.
 -- Rollback: supabase/rollbacks/20270101124000_erase_staff_workshop_pay.down.sql
 create or replace function public.erase_staff(p_user uuid, p_check boolean default false) returns void
 language plpgsql
@@ -122,13 +123,16 @@ begin
   ) and not exists (select 1 from public.school_members where user_id = p_user) then
     raise exception 'erase_person: class';
   end if;
-  -- 6. A workshop they led that was held and has no pay record yet (src/lib/tutor-pay/workshops.ts), by the same rules.
+  -- 6. A workshop they led that is over and has no pay record yet (src/lib/tutor-pay/workshops.ts), by the same rules:
+  --    it was held, or it ended less than a week ago and nobody has said.
   if exists (
-    select 1 from public.workshop_held h
-    join public.live_events e on e.id = h.event_id
-    where h.led_by_user_id = p_user and e.cancelled_at is null
-      and h.starts_at >= (select classes_from from public.tutor_pay_settings where id)
-      and not exists (select 1 from public.sessions s where s.workshop_id = h.event_id)
+    select 1 from public.live_events e
+    left join public.workshop_held h on h.event_id = e.id
+    where e.kind = 'workshop' and e.cancelled_at is null
+      and coalesce(h.led_by_user_id, e.host_user_id) = p_user
+      and coalesce(h.starts_at, e.starts_at) >= (select classes_from from public.tutor_pay_settings where id)
+      and (h.event_id is not null or (e.ends_at <= now() and e.ends_at > now() - interval '7 days'))
+      and not exists (select 1 from public.sessions s where s.workshop_id = e.id)
   ) and not exists (select 1 from public.school_members where user_id = p_user) then
     raise exception 'erase_person: workshop';
   end if;
