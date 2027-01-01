@@ -332,24 +332,32 @@ export default function Assign({
     setProblem(null);
     send.current ??= newSend();
     const asked = { ...work, dueOn, send: send.current };
-    const res: { ok: true; value: number | Given } | { ok: false; error: string } = await (
-      demo
-        ? // the tour's practice students: nothing is sent
-          Promise.resolve({ ok: true as const, value: 1 })
-        : whole && cohortId
-          ? actionAssignClass({ cohortId, ...asked })
-          : many
-            ? actionAssignMany({ studentClerkIds: ids(chosen), ...asked })
-            : actionAssign({ studentClerkId: student?.clerkId ?? "", ...asked })
-    ).catch(() => ({ ok: false as const, error: "That didn't send. Check the connection." }));
+    const res: { ok: true; value: number | Given; had?: string[] } | { ok: false; error: string } =
+      await (
+        demo
+          ? // the tour's practice students: nothing is sent
+            Promise.resolve({ ok: true as const, value: 1 })
+          : whole && cohortId
+            ? actionAssignClass({ cohortId, ...asked })
+            : many
+              ? actionAssignMany({ studentClerkIds: ids(chosen), ...asked })
+              : actionAssign({ studentClerkId: student?.clerkId ?? "", ...asked })
+      ).catch(() => ({ ok: false as const, error: "That didn't send. Check the connection." }));
     setBusy(false);
     if (!res.ok) return setProblem(res.error);
-    // one student's answer is a number: none when they have it already
+    // one student's answer is a number, none when they have it already, and which pieces they had
+    const had = ("had" in res && res.had) || [];
     const { given, got, left }: Given =
       typeof res.value !== "number"
         ? res.value
         : res.value || !student
-          ? { given: 1, got: toGet, left: [] }
+          ? {
+              given: 1,
+              got: Object.fromEntries(
+                Object.entries(toGet).filter(([piece]) => !had.includes(piece))
+              ),
+              left: had.map((piece) => ({ clerkId: student?.clerkId ?? "", why: "has", piece })),
+            }
           : { given: 0, got: {}, left: [{ clerkId: student.clerkId, why: "has" }] };
     // by name; whoever is not on the page has no name to say
     const out = leftLines(

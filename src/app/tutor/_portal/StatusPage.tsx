@@ -15,6 +15,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
+import { setWords } from "@/lib/tutor-portal/give-words";
 import { actionAssign } from "./actions";
 import { Empty, Full } from "./Bits";
 import { markDone } from "./doneToday";
@@ -77,8 +78,8 @@ export default function StatusPage({
   const [via, setVia] = useState<ReadonlySet<Channel>>(new Set(["portal"]));
   const [busy, setBusy] = useState(false);
   const [ways, setWays] = useState(false);
-  /** Homework set from here: never set twice when Send is pressed again after an error. */
-  const [set, setSet] = useState(false);
+  /** What became of the homework set from here: never set twice when Send is pressed again after an error. */
+  const [set, setSet] = useState<string | null>(null);
   const [sent, setSent] = useState<Channel[] | null>(null);
   /** The parents' addresses the email did not reach. */
   const [missed, setMissed] = useState<string[]>([]);
@@ -245,16 +246,18 @@ export default function StatusPage({
     setBusy(true);
     setSaid(null);
     if (picks.length > 0 && !set) {
+      const skillIds = picks.map((p) => ID_OF.get(p)).filter((x): x is string => !!x);
       const a = await actionAssign({
         studentClerkId: draft.studentClerkId,
-        skillIds: picks.map((p) => ID_OF.get(p)).filter((x): x is string => !!x),
+        skillIds,
         dueOn,
       }).catch(() => null);
       if (!a?.ok) {
         setBusy(false);
         return problem(`${a?.error ?? "The homework wasn't set."} Nothing was sent.`);
       }
-      setSet(true);
+      const due = `Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`;
+      setSet(setWords(draft.first, skillIds, a, due));
     }
     const r = await actionSendStatus({ bookingId, subject, text, via: to }).catch(() => null);
     setBusy(false);
@@ -323,7 +326,7 @@ export default function StatusPage({
             ]
               .filter(Boolean)
               .join(", ")}
-            .{set && ` Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`}
+            .{set && ` ${set}`}
           </p>
           {unsure && (
             <p>
@@ -389,7 +392,9 @@ export default function StatusPage({
                           type="button"
                           aria-pressed={on}
                           data-kind={SECTION.get(p.skill) === "Math" ? "math" : "rw"}
-                          disabled={readOnly || busy || set || (!on && picks.length >= MOST)}
+                          disabled={
+                            readOnly || busy || set !== null || (!on && picks.length >= MOST)
+                          }
                           onClick={() => flip(p.skill)}
                         >
                           <i aria-hidden="true">

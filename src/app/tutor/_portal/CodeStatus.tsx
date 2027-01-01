@@ -25,6 +25,7 @@ import { dueFor } from "@/lib/tutor-portal/tasks";
 import { whyNone } from "@/lib/tutor-portal/no-transcript";
 import type { DraftMark, OwnDraft, OwnSent, StudentView } from "@/lib/tutor-portal/types";
 import { SKILLS72 } from "@/lib/skills/ids72";
+import { setWords } from "@/lib/tutor-portal/give-words";
 import { actionAssign } from "./actions";
 import {
   actionKeepCodeDraft,
@@ -53,6 +54,7 @@ const KEEP_AFTER = 1000;
 const two = (n: number) => String(n).padStart(2, "0");
 const localDay = (at: Date) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
 const UNKEPT = "Your changes weren't kept. Check the connection.";
+const HOMEWORK_SET = "The homework is set.";
 const SENT_ALREADY = "This status has already been sent.";
 /** After "It wasn't sent": only the words are taken back. */
 const HOMEWORK_STAYS =
@@ -207,6 +209,8 @@ export function CodeStatus({
   const due = (own && dueIn(own, localDay(new Date()))) || dueFor(nextAt, Date.now(), zoneHere());
   const setting = JSON.stringify([[...homework].sort(), due]);
   const isSet = set === setting;
+  /** What became of it, in words. */
+  const became = useRef(HOMEWORK_SET);
   // the written one's homework sentence always names what is ticked
   const text =
     own ?? (written ? withHomework(written, v.first, homework, due) : (draft?.text ?? ""));
@@ -328,9 +332,10 @@ export function CodeStatus({
   /** Sets the homework the email names. True once it is set. */
   const assign = async (how: OwnSent["how"]) => {
     if (homework.length === 0 || isSet) return true;
+    const skillIds = homework.map((h) => ID_OF.get(h)).filter((x): x is string => !!x);
     const a = await actionAssign({
       studentClerkId: v.clerkId,
-      skillIds: homework.map((h) => ID_OF.get(h)).filter((x): x is string => !!x),
+      skillIds,
       dueOn: due,
     }).catch(() => null);
     if (!a?.ok)
@@ -339,12 +344,13 @@ export function CodeStatus({
       );
     else {
       setSet(setting);
+      became.current = setWords(v.first, skillIds, a, HOMEWORK_SET);
       // the email keeps naming what was set: read again, the student's page would offer other skills
       setPicked(homework);
     }
     return !!a?.ok;
   };
-  const andHomework = homework.length > 0 ? " The homework is set." : "";
+  const andHomework = () => (homework.length > 0 ? ` ${became.current}` : "");
 
   /** It has gone: this page shows it so, and nothing of it is left to keep. */
   const gone = (how: OwnSent["how"], said: string) => {
@@ -384,7 +390,7 @@ export function CodeStatus({
         zone: zoneHere(),
       }).catch(() => null);
       if (r?.ok) {
-        gone("karman", `Sent to ${email.trim()}.${andHomework}`);
+        gone("karman", `Sent to ${email.trim()}.${andHomework()}`);
         onKept();
       } else {
         problem(r?.error ?? "It didn't send. Check the connection.");
@@ -414,7 +420,7 @@ export function CodeStatus({
         sessionId: held?.id,
         how,
       }).catch(() => null);
-      const did = `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework}`;
+      const did = `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework()}`;
       if (kept?.ok) gone(how, did);
       // it still shows as one to send, so it says why
       else problem(`${did} ${kept?.error ?? "It wasn't kept here. The copy you have is fine."}`);

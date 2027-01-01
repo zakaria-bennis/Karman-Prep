@@ -132,9 +132,11 @@ function workProblem(caller: TutorCaller, { skillIds, dueOn }: Work): string | n
   return skillIds.some((id) => !skill72(id)) ? "One of those skills wasn't found." : null;
 }
 
-/** One student: all of it, or nothing and the reason. The value is how many pieces they were given, 0 when
- *  they have it all already. */
-export async function actionAssign(input: z.infer<typeof assignSchema>): Promise<Done<number>> {
+/** One student: all of it, or nothing and the reason. What they have already is not given again: the value is how
+ *  many pieces they were given, 0 when they have it all, and `had` the ones left out (give-words.ts Left). */
+export async function actionAssign(
+  input: z.infer<typeof assignSchema>
+): Promise<Done<number> & { had?: string[] }> {
   const parsed = assignSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: NOTHING };
   const caller = await writer();
@@ -165,14 +167,14 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
     send,
     whole: true,
     outside: caller.kind === "affiliate",
+    zone: caller.zone,
   });
   if (!done) return { ok: false, error: NOT_SAVED };
   const first = (student.first_name as string | null) || "This student";
   const left = done.left.find((l) => l.why !== "has");
   if (left) return { ok: false, error: `${leftWords(left.why, [first], work)}.` };
-  if (!done.given) return { ok: true, value: 0 };
-  const pieces = [work.examForm, work.mistakes].filter((x) => x !== undefined).length;
-  return { ok: true, value: work.skillIds.length + pieces };
+  const had = done.left.flatMap((l) => l.piece ?? []);
+  return { ok: true, value: Object.keys(done.got).length, ...(had.length && { had }) };
 }
 
 const manySchema = workSchema.and(
@@ -211,6 +213,7 @@ export async function actionAssignMany(input: z.infer<typeof manySchema>): Promi
     work,
     send,
     outside: caller.kind === "affiliate",
+    zone: caller.zone,
   });
   return done
     ? { ok: true, value: { ...done, left: [...gone, ...done.left] } }
@@ -236,7 +239,14 @@ export async function actionAssignClass(
   const people = await assignPeople({ cohortId });
   if (people.length === 0) return { ok: false, error: "Nobody is in this class yet." };
   const to = people.map((p) => ({ id: p.id, clerkId: p.clerk_id }));
-  const done = await giveHomework({ by: caller.userId, to, work, send, together: true });
+  const done = await giveHomework({
+    by: caller.userId,
+    to,
+    work,
+    send,
+    together: true,
+    zone: caller.zone,
+  });
   if (!done) return { ok: false, error: NOT_SAVED };
   const { examForm } = work;
   const examOnly = !work.skillIds.length && work.mistakes === undefined;

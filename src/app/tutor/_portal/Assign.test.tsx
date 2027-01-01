@@ -268,6 +268,18 @@ describe("the Assign screen", () => {
     );
   });
 
+  it("tells apart what one student has already", async () => {
+    calls.one.mockResolvedValue({ ok: true, value: 1, had: [A.id] });
+    show("u-leo");
+    const detail = await screen.findByRole("region", { name: "Leo" });
+    fireEvent.click(within(detail).getByRole("button", { name: new RegExp(A.name) }));
+    fireEvent.click(within(detail).getByRole("button", { name: /^Exam 4/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Assign Exam 4 and 1 skill to Leo" }));
+    const said = await screen.findByRole("status");
+    expect(said).toHaveTextContent("Exam 4 for Leo");
+    expect(said).toHaveTextContent(`Leo Martinez already has ${A.name}`);
+  });
+
   it("says what went wrong and keeps the choices", async () => {
     calls.klass.mockResolvedValue({ ok: false, error: "The exam wasn't saved. Try again." });
     show();

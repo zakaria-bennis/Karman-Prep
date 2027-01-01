@@ -116,6 +116,14 @@ describe("sending a status", () => {
     );
   });
 
+  it("says what the student had already, and not that it is set", async () => {
+    calls.assign.mockResolvedValue({ ok: true, value: 0 });
+    const { button } = await open();
+    fireEvent.click(button);
+    expect(await screen.findByText(/Ana already has Linear functions/)).toBeInTheDocument();
+    expect(screen.queryByText(/Homework is set/)).toBeNull();
+  });
+
   it("brings the word that it went into sight, over a long status", async () => {
     const real = Element.prototype.scrollIntoView;
     const shown: Element[] = [];

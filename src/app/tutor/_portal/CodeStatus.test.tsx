@@ -419,7 +419,7 @@ it("shows it as sent when the provider had it already", async () => {
 });
 
 it("keeps naming the homework it set once the student's page is read again", async () => {
-  vi.mocked(actionAssign).mockResolvedValue({ ok: true } as never);
+  vi.mocked(actionAssign).mockResolvedValue({ ok: true, value: 1 });
   // copied, and the note of it not kept: it is still one to send
   vi.mocked(actionKeepCodeStatus).mockResolvedValueOnce({ ok: false, error: "Not kept." });
   Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } });
@@ -476,6 +476,17 @@ it("says so when the words have reached the most a status holds", () => {
   expect(screen.queryByText(/characters/)).toBeNull();
   type("a".repeat(3800));
   expect(screen.getByText(/3,800 characters/)).toBeInTheDocument();
+});
+
+it("says what the student had already, and not that it is set", async () => {
+  Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => undefined) } });
+  vi.mocked(actionAssign).mockResolvedValueOnce({ ok: true, value: 0 });
+  const v = student(null, [
+    one({ draft: { text: "Ken did well.", homework: [A], by: "x", n: 1 } }),
+  ]);
+  render(<CodeStatus v={v} session={v.code!.held[0].id} onKept={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Copy it" }));
+  expect(await screen.findByText(`Copied. Ken already has ${A}.`)).toBeInTheDocument();
 });
 
 it("says the homework stays when one that set some was never sent", async () => {
