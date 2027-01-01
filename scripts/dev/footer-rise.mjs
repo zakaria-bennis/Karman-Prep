@@ -195,7 +195,7 @@ async function film(browser, name, size, out) {
 
 /** In the page: counts what can hold a picture up. */
 function watch() {
-  window.__held = { sizes: [], waits: [] };
+  window.__held = { sizes: [], waits: [], drawn: [] };
   for (const kind of [HTMLCanvasElement]) {
     const own = Object.getOwnPropertyDescriptor(kind.prototype, "width");
     Object.defineProperty(kind.prototype, "width", {
@@ -207,6 +207,13 @@ function watch() {
     });
   }
   const gl = WebGL2RenderingContext.prototype;
+  const draw = gl.drawElements;
+  gl.drawElements = function (...a) {
+    const { drawn } = window.__held;
+    const now = document.timeline.currentTime;
+    if (this.canvas.closest?.("[data-backdrop]") && drawn.at(-1) !== now) drawn.push(now);
+    return draw.apply(this, a);
+  };
   for (const [name, list] of [
     ["readPixels", "waits"],
     ["renderbufferStorageMultisample", "sizes"],
@@ -269,13 +276,16 @@ async function times() {
         };
         requestAnimationFrame(step);
       });
-      const { sizes, waits } = window.__held;
+      const { sizes, waits, drawn } = window.__held;
       gaps.shift();
       const sorted = [...gaps].sort((a, b) => a - b);
       const at = (q) => Math.round(sorted[Math.floor(sorted.length * q)] * 10) / 10;
       return {
         lake: document.getElementById("ks").dataset.lake,
         pictures: gaps.length,
+        "the valley drawn, times a second": Math.round(
+          (drawn.filter((t) => t > t0 && t < t0 + rise).length * 1000) / rise
+        ),
         "half of them within ms": at(0.5),
         "95 in 100 within ms": at(0.95),
         "longest ms": at(0.9999),

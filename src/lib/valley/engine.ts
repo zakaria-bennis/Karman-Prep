@@ -353,7 +353,7 @@ export class Flight {
     const lake = this.sharp.targetOver(this.canvas);
     const dots = this.dots();
     /* only where the valley has a sheet of its own: a canvas would be made anew */
-    const k = dots[0] > whole[0] ? Math.sqrt(inMotion(this.rush)) : 1;
+    const k = dots[0] > whole[0] ? Math.sqrt(inMotion(this.rush, this.down)) : 1;
     const picture = whole.map((v) => Math.round(v * k)) as [number, number];
     const room = this.sharp.targetMost(this.canvas);
     const picked = [...picture, ...room, ...dots].join();

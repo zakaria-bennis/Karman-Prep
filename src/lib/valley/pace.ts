@@ -2,6 +2,7 @@
  * How sharp the valley and its lake are drawn, and how long one picture may take (flight/sharpness.ts).
  */
 import type { Pace } from "@/lib/flight/sharpness";
+import { smooth } from "./lake/shape";
 
 /** A resting phone draws 20 pictures a second, so each has time for the full 900,000 pixels every phone reached before;
  *  one that is scrolling gets the third. */
@@ -30,5 +31,9 @@ export const LAKE = {
 
 /** The share of its pixels the valley keeps while the view rushes by, at so many screens of the page a second: all of them
  *  on a slow scroll, where the eye follows, and fewer the faster it goes. It changes little by little, so there is no
- *  moment at which the picture turns sharp. */
-export const inMotion = (screens: number) => Math.min(1, Math.max(0.4, 1.25 - 0.4 * screens));
+ *  moment at which the picture turns sharp. `down`: how far the camera has come to the lake, 0 to 1. It has them all back
+ *  when the first letter comes up. */
+export const inMotion = (screens: number, down: number) => {
+  const least = Math.min(1, Math.max(0.4, 1.25 - 0.4 * screens));
+  return least + (1 - least) * smooth(Math.min(1, Math.max(0, (down - 0.25) / 0.35)));
+};
