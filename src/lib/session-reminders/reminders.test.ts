@@ -55,6 +55,15 @@ describe("who hears of a session, and when", () => {
     expect(remindersDue([maya({ timeZone: null })], NOW)).toHaveLength(1);
   });
 
+  it("a saved zone that is only a machine's picks the day by the clock the email says", () => {
+    // 7 pm on Wednesday in Chicago, already Thursday in UTC
+    const evening = { ...session, startsAt: "2027-01-14T01:00:00Z" };
+    const at = (iso: string) =>
+      remindersDue([maya({ coming: evening, timeZone: "UTC" })], new Date(iso)).length;
+    // 11:10 am that Wednesday, then 4:10 pm the day before
+    expect([at("2027-01-13T17:10:00Z"), at("2027-01-12T22:10:00Z")]).toEqual([0, 1]);
+  });
+
   it("one email for all of tomorrow, and a parent's own", () => {
     const early = { item: "event:2", what: "Hard math", startsAt: "2027-01-13T20:00:00Z" };
     const due = remindersDue([maya(), parent, maya({ coming: early })], NOW);

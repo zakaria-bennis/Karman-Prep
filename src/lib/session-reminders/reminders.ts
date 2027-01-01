@@ -41,7 +41,7 @@ export const remindersOn = (env: Record<string, string | undefined>) =>
 export function remindersDue(readers: readonly Reader[], now: Date): Reminder[] {
   const out = new Map<string, Reminder>();
   for (const { coming, email, ...who } of readers) {
-    const zone = who.timeZone ?? "";
+    const zone = zoneFor(who.timeZone).timeZone;
     const local = localMinutes(now, zone);
     if (!email || local < FROM || local >= UNTIL) continue;
     if (dayKeyIn(new Date(coming.startsAt), zone) !== addDayKey(dayKeyIn(now, zone), 1)) continue;
