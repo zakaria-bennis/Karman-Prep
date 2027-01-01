@@ -86,7 +86,8 @@ export function MoreMenu({
     typeof window !== "undefined" && window.matchMedia?.("(pointer: fine)").matches;
   useEffect(() => {
     if (!open) return;
-    const close = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    // a press outside, or the keyboard gone past its end: it does not stay open over the question
+    const close = (e: Event) => !box.current?.contains(e.target as Node) && setOpen(false);
     // wherever the keyboard is (Safari on a Mac does not focus a pressed button), and first: the same
     // Escape does not also put the pencil or the highlighter away
     const escape = (e: KeyboardEvent) => {
@@ -98,9 +99,11 @@ export function MoreMenu({
       setOpen(false);
     };
     document.addEventListener("pointerdown", close);
+    document.addEventListener("focusin", close);
     document.addEventListener("keydown", escape, true);
     return () => {
       document.removeEventListener("pointerdown", close);
+      document.removeEventListener("focusin", close);
       document.removeEventListener("keydown", escape, true);
     };
   }, [open]);
@@ -112,14 +115,7 @@ export function MoreMenu({
   const i = TEXT_SIZES.indexOf(textSize as (typeof TEXT_SIZES)[number]);
 
   return (
-    <div
-      ref={box}
-      className={styles.anchor}
-      // Tab past its end: the menu does not stay open over the question
-      onBlur={(e) => {
-        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-      }}
-    >
+    <div ref={box} className={styles.anchor}>
       <BarButton
         icon={<MoreIcon />}
         word="More"
@@ -201,6 +197,8 @@ export function MoreMenu({
                       setTimeout(
                         () => {
                           setPressing(false);
+                          // the list gives the keyboard back to More when it closes
+                          box.current?.querySelector("button")?.focus();
                           setOpen(false);
                           onShortcuts();
                         },

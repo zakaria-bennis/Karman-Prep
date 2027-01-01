@@ -125,3 +125,26 @@ for (const how of ["its letter", "the mouse"])
     await expect(page.getByText("Explanation").first()).toBeVisible();
     await expect(bookmark).toHaveAttribute("aria-pressed", "true");
   });
+
+test("the shortcuts, opened from More, give the keyboard back to More", async ({ page }) => {
+  await page.goto("/?set=end&length=6&world=0");
+  const more = page.getByRole("button", { name: "More", exact: true });
+  await more.click();
+  await page.getByRole("button", { name: "Keyboard shortcuts" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+});
+
+test("Report a problem closes when Tab leaves it", async ({ page }) => {
+  await page.goto("/?set=instant&q=rw&world=0");
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "Report a problem" }).click();
+  const menu = page.getByRole("dialog", { name: "More" });
+  const back = menu.getByRole("button", { name: "Back" });
+  await expect(back).toBeVisible();
+  await back.focus();
+  await page.keyboard.press("Tab");
+  await expect(menu).toBeHidden();
+});

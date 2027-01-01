@@ -384,7 +384,16 @@ export default function MathText({
         return (
           <Fragment key={i}>
             {(mark || open) && s.latex.length <= 60 ? (
-              <span data-nowrap="" style={{ whiteSpace: "nowrap" }}>
+              <span
+                data-nowrap=""
+                // a number and its unit go on the next line together, and break only where a whole line is too
+                // short for them (the largest text on a phone)
+                style={
+                  /^\s\p{L}/u.test(mark)
+                    ? { display: "inline-block", maxWidth: "100%" }
+                    : { whiteSpace: "nowrap" }
+                }
+              >
                 {open}
                 {math}
                 {mark}
