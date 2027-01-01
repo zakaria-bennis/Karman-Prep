@@ -2,7 +2,6 @@
 // The one question screen every quiz uses (spec: docs/superpowers/specs/2026-10-27-quiz-engine-design.md).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { figureLeadsText } from "@/lib/figures/figure-order";
-import { sectionStart } from "@/lib/quiz/workspace";
 import { showsDots } from "@/lib/quiz/rewards";
 import { toOriginal } from "@/lib/quiz/shuffle";
 import { questionOpen, track } from "@/lib/analytics/client";
@@ -34,6 +33,7 @@ import { ShellTools, useShellTools } from "./ShellTools";
 import { Timer } from "./Timer";
 import { BarButton, TopBar } from "./TopBar";
 import { QuizWorld } from "./QuizWorld";
+import { useStrayPress } from "./use-stray-press";
 import { usePinched } from "./use-pinched";
 import "./pinched.css";
 import { Explanation } from "./Explanation";
@@ -61,6 +61,8 @@ import {
   useExplanationTurn,
   useMissHold,
   useNotice,
+  useJustGraded,
+  useStartedAt,
 } from "./use-shell-effects";
 import { MathFractions } from "../math-fractions-context";
 
@@ -153,12 +155,8 @@ export function QuizShell(props: QuizShellProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q?.id, props.loading]);
-  // The host's server start time wins; otherwise the first start this session (survives reloads).
-  // Nothing is recorded while the host is still loading (its attempt key is not real yet).
-  const startedAt = useMemo(
-    () => (props.loading ? Date.now() : (props.startedAtMs ?? sectionStart(attemptKey))),
-    [attemptKey, props.loading, props.startedAtMs]
-  );
+  useStrayPress();
+  const startedAt = useStartedAt(props, mode.clock.kind === "up");
   // Restored answers (after a reload) are reported to the host once, so it submits what is shown.
   const reported = useRef<string | null>(null);
   useEffect(() => {
@@ -181,6 +179,7 @@ export function QuizShell(props: QuizShellProps) {
   const qid = q?.id;
   const missed = instant && !!review && !review.isCorrect;
   const holding = useMissHold(qid, !!review, missed);
+  const just = useJustGraded(qid, !!review);
   // The explanation is never under the answers (founder, 2026-11-17). Once a question is graded
   // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
   // from the bottom and the question draws up into the top half, each scrolling on its own. An
@@ -289,7 +288,7 @@ export function QuizShell(props: QuizShellProps) {
     undo: s.pencil.undo,
     redo: () => s.act({ type: "redo" }),
     back: () => (checking ? setChecking(false) : index > 0 && go(index - 1)),
-    next: () => canNext && !checking && !holding && goNext(),
+    next: () => canNext && !checking && !holding && !just && goNext(),
     highlight: toggleHighlighter,
     calculator: () =>
       document
@@ -311,7 +310,7 @@ export function QuizShell(props: QuizShellProps) {
         if (picked) void submit(q.id, picked);
         return;
       }
-      if (canNext && !holding) goNext();
+      if (canNext && !holding && !just) goNext();
     },
     textSize: (step) => {
       const i = TEXT_SIZES.indexOf(s.textSize as (typeof TEXT_SIZES)[number]);
@@ -400,6 +399,7 @@ export function QuizShell(props: QuizShellProps) {
       graded={!!review}
       answer={answer}
       holding={holding}
+      just={just}
       last={isLastQuestion(index, total, props.endless)}
       onSubmitSection={() => finish()}
       onSubmit={(picked) => submit(q.id, picked)}

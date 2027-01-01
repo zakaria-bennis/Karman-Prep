@@ -142,9 +142,22 @@ function Menu() {
   );
 }
 
+/** A page whose whole face is Start, as a portal page's button opens the quiz under the finger (gate=1). */
+function Gate() {
+  const [open, setOpen] = useState(false);
+  if (open) return <Host />;
+  return (
+    <button type="button" style={{ position: "fixed", inset: 0 }} onClick={() => setOpen(true)}>
+      Start skill set
+    </button>
+  );
+}
+
 const showMenu =
   !params.has("set") && !params.has("q") && !params.has("length") && !params.has("endless");
 document.body.style.background = "var(--quiz-bg)";
 createRoot(document.getElementById("root")!).render(
-  <ThemeProvider>{showMenu ? <Menu /> : <Host />}</ThemeProvider>
+  <ThemeProvider>
+    {showMenu ? <Menu /> : params.get("gate") === "1" ? <Gate /> : <Host />}
+  </ThemeProvider>
 );

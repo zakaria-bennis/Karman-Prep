@@ -696,6 +696,10 @@
     transform: rotate(1turn);
   }
 }
+/* a moment after the grade: it looks ready, and a press meant for Submit does nothing */
+.primary[data-just] {
+  opacity: 1;
+}
 /* After a miss Next waits three seconds: the button is there, dimmed, and fills from the left (a
    clock, so it runs at an even pace). */
 .primary[data-holding] {

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { leaveSection, sectionStart } from "@/lib/quiz/workspace";
 import { DOCK_DROP_MS } from "@/components/calculator/CalculatorScope";
 
 /** How long Next waits after a miss graded in front of the student. */
@@ -24,6 +25,32 @@ export function useBarHeight() {
   return { header, barH };
 }
 
+/**
+ * When the clock on screen started. The host's server start time wins; otherwise the first start this session
+ * (survives reloads). Nothing is recorded while the host is still loading (its attempt key is not real yet).
+ * A clock that counts up stands still while the student is away: after Exit, or with the page closed.
+ */
+export function useStartedAt(
+  host: { attemptKey: string; loading?: boolean; startedAtMs?: number },
+  countsUp: boolean
+): number {
+  const { attemptKey, loading, startedAtMs } = host;
+  const startedAt = useMemo(
+    () => (loading ? Date.now() : (startedAtMs ?? sectionStart(attemptKey))),
+    [attemptKey, loading, startedAtMs]
+  );
+  useEffect(() => {
+    if (loading || !countsUp) return;
+    const leave = () => leaveSection(attemptKey);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, [attemptKey, loading, countsUp]);
+  return startedAt;
+}
+
 /** A miss graded in front of the student (not one opened again later) holds Next for three
  *  seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17). */
 export function useMissHold(qid: string | undefined, graded: boolean, missed: boolean): boolean {
@@ -45,6 +72,24 @@ export function useMissHold(qid: string | undefined, graded: boolean, missed: bo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qid, missed]);
   return !!qid && held === qid;
+}
+
+/** Submit, or Enter, pressed two or three times to be sure: the press after the grade must not go on to the
+ *  next question before the student has seen whether the answer was right. */
+const SEEN_MS = 600;
+export function useJustGraded(qid: string | undefined, graded: boolean): boolean {
+  const [just, setJust] = useState(false);
+  const before = useRef({ qid, graded });
+  // before the paint: Next is never there, ready, for a press meant for Submit
+  useLayoutEffect(() => {
+    const now = graded && before.current.qid === qid && !before.current.graded;
+    before.current = { qid, graded };
+    setJust(now);
+    if (!now) return;
+    const done = window.setTimeout(() => setJust(false), SEEN_MS);
+    return () => window.clearTimeout(done);
+  }, [qid, graded]);
+  return just;
 }
 
 /** The calculator docked at the side of a wide screen, while it is on screen. */

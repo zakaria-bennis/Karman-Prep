@@ -25,6 +25,7 @@ export function PrimaryAction({
   graded,
   answer,
   holding,
+  just = false,
   last,
   onSubmitSection,
   onSubmit,
@@ -40,6 +41,8 @@ export function PrimaryAction({
   graded: boolean;
   answer: string | null;
   holding: boolean;
+  /** The grade came a moment ago (use-shell-effects.ts, useJustGraded): a press does nothing yet. */
+  just?: boolean;
   last: boolean;
   onSubmitSection(): void;
   /** A host that grades on the server hands back its promise, and the button waits on it. */
@@ -93,8 +96,9 @@ export function PrimaryAction({
       type="button"
       className={styles.primary}
       data-holding={holding || undefined}
-      aria-disabled={holding || undefined}
-      onClick={() => !holding && onNext()}
+      data-just={just || undefined}
+      aria-disabled={holding || just || undefined}
+      onClick={() => !holding && !just && onNext()}
     >
       {last ? (grading === "end" ? "Review" : "Finish") : "Next"}
       <ChevronIcon />

@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { unreadyNote } from "@/lib/quiz/answer-box";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { QuestionWorkspace } from "@/lib/quiz/workspace";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
@@ -29,6 +30,10 @@ export function squareName(s: SquareInfo): string {
   return parts.join(", ");
 }
 
+/** What stands in a typed answer's box but is no number ("1.2.3", a lone minus) answers nothing. */
+const isAnswer = (q: StudentQuizQuestion | undefined, answer: string | null | undefined) =>
+  !!answer && (q?.answer_format !== "numeric_entry" || !unreadyNote(answer));
+
 export function squaresFor(
   total: number,
   questions: StudentQuizQuestion[],
@@ -45,7 +50,7 @@ export function squaresFor(
     return {
       index,
       locked: !q,
-      answered: !!ws?.answer || !!review,
+      answered: isAnswer(q, ws?.answer) || !!review,
       bookmarked: !!(q && saved[q.id]),
       verdict:
         mode.grading === "instant" && review ? (review.isCorrect ? "correct" : "wrong") : null,

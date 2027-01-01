@@ -48,6 +48,11 @@ const BAND_FACTOR: Record<Band, number> = { easy: 0.75, medium: 1, hard: 1.35 };
 export type PaceNorms = ReadonlyMap<string, number>;
 export const NORM_MIN_ANSWERS = 30;
 
+/** How far what is learned may move the time a question should take. Students who click through an exam pull the
+ *  median down to a few seconds, and a student who was quick then read "too slow" on every question. */
+const LEARNED_LEAST = 0.5;
+const LEARNED_MOST = 2;
+
 export function expectedSeconds(
   skillId: string | null,
   difficulty: number,
@@ -55,12 +60,13 @@ export function expectedSeconds(
 ): number {
   const band = bandOf(difficulty);
   const learned = skillId ? norms.get(`${skillId}|${band}`) : undefined;
-  if (learned) return learned;
   const base =
     (skillId && SKILL_SECONDS[skillId]) ||
     (skillId && DOMAIN_SECONDS[skill72(skillId)?.domain ?? ""]) ||
     80;
-  return Math.round(base * BAND_FACTOR[band]);
+  const seed = Math.round(base * BAND_FACTOR[band]);
+  if (!learned) return seed;
+  return Math.round(Math.min(seed * LEARNED_MOST, Math.max(seed * LEARNED_LEAST, learned)));
 }
 
 export type Mark = "fast" | "pace" | "slow" | "blank";

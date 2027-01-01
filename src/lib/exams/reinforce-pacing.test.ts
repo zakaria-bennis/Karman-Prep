@@ -179,6 +179,15 @@ describe("pacing", () => {
     expect(expectedSeconds("m-circles", 4, new Map([["m-circles|medium", 61]]))).toBe(61);
   });
 
+  it("does not call a quick student slow because others clicked through", () => {
+    const seed = expectedSeconds("m-circles", 4, new Map());
+    const rushed = new Map([["m-circles|medium", 3]]);
+    expect(expectedSeconds("m-circles", 4, rushed)).toBe(Math.round(seed / 2));
+    expect(markOf(15, expectedSeconds("m-circles", 4, rushed), true)).toBe("fast");
+    const left = new Map([["m-circles|medium", 3600]]);
+    expect(expectedSeconds("m-circles", 4, left)).toBe(seed * 2);
+  });
+
   it("marks too fast, on pace, too slow and blank, and names the slowest three", () => {
     expect(markOf(10, 100, true)).toBe("fast");
     expect(markOf(100, 100, true)).toBe("pace");

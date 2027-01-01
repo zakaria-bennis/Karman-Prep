@@ -55,6 +55,21 @@ describe("navigator", () => {
     fireEvent.click(buttons[0]);
     expect(onJump).toHaveBeenCalledWith(0);
   });
+  it("counts a typed answer only once it reads as a number", () => {
+    const typed = { ...qs[0], answer_format: "numeric_entry" as const };
+    const mode = modeFor("timed", { baseSeconds: 60, hasTutor: false });
+    const answered = (answer: string) =>
+      squaresFor(
+        1,
+        [typed],
+        { [typed.id]: { ...emptyWorkspace(), answer } },
+        {},
+        { [typed.id]: true },
+        mode
+      )[0].answered;
+    for (const none of ["1.2.3", "1/0", "-", "7/", ""]) expect(answered(none), none).toBe(false);
+    for (const some of ["12", "-7/3", ".5"]) expect(answered(some), some).toBe(true);
+  });
   it("shows right and wrong only in instant mode", () => {
     const ws = { [qs[0].id]: { ...emptyWorkspace(), answer: "A" } };
     const reviews = { [qs[0].id]: { ...FIXTURE[0].key, isCorrect: false, studentAnswer: "A" } };

@@ -68,12 +68,19 @@
   background: color-mix(in srgb, var(--grid-answered) 92%, transparent);
   color: #0b2416;
 }
-.square[data-saved]:is([data-state="answered"], [data-state="open"]):not([aria-current="true"]) {
+.square[data-saved][data-state="answered"]:not([aria-current="true"]) {
   background: color-mix(in srgb, var(--grid-saved) 94%, transparent);
   color: #2e2002;
 }
+/* bookmarked and still blank: an empty pane in a bookmark's color, never filled as an answered one */
+.square[data-saved][data-state="open"]:not([aria-current="true"]) {
+  border: 2px solid var(--grid-saved);
+}
+.square[data-saved][data-state="open"]:not([aria-current="true"]) .savedMark {
+  color: var(--grid-saved);
+}
 /* on a colored pane the corner signs take its ink */
-.square:is([data-state="answered"], [data-saved]):not([aria-current="true"]) .savedMark {
+.square[data-state="answered"]:not([aria-current="true"]) .savedMark {
   color: inherit;
 }
 .square[data-state="correct"] {
@@ -97,7 +104,7 @@
   .square:not(:disabled):hover {
     translate: 0 -2px;
   }
-  .square[data-state="open"]:not([aria-current="true"], [data-saved]):hover {
+  .square[data-state="open"]:not([aria-current="true"]):hover {
     background: color-mix(in srgb, var(--quiz-text) 9%, var(--quiz-lens));
   }
 }
