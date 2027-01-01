@@ -66,6 +66,8 @@ export type Person = {
   sat_test_date: string | null;
   created_at: string | null;
   time_zone: string | null;
+  /** When they joined this tutor's code or class. */
+  since?: string;
 };
 
 const nameOf = (p: Pick<Person, "first_name" | "last_name"> | undefined) =>
@@ -235,7 +237,7 @@ export async function glance(
             // classes missed count for a Private student of the class too
             track: cohortId ? "cohort" : track,
             lastActive,
-            joinedAt: p.created_at,
+            joinedAt: p.since ?? p.created_at,
             late,
             absences: absences.get(p.id) ?? 0,
             awayUntil,
@@ -276,10 +278,10 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     await Promise.all([
       people(scope.studentClerkIds, "clerk_id"),
       cohortIds.length
-        ? needed<{ cohort_id: string; user_id: string }>(() =>
+        ? needed<{ cohort_id: string; user_id: string; joined_at: string }>(() =>
             d
               .from("cohort_members")
-              .select("cohort_id, user_id")
+              .select("cohort_id, user_id, joined_at")
               .in("cohort_id", cohortIds)
               .is("left_at", null)
           )
@@ -440,8 +442,9 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       })),
   ].sort((a, b) => a.start.localeCompare(b.start));
 
+  const inClass = new Map(members.map((m) => [m.user_id, m.joined_at]));
   const roster = await glance(
-    students,
+    students.map((p) => ({ ...p, since: inClass.get(p.id) })),
     (p) => {
       const cohortId = cohortOf.get(p.id) ?? null;
       return {
@@ -617,9 +620,10 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
   const nextAt = new Map<string, string>();
   for (const s of own)
     if (Date.parse(s.end) > nowMs && !nextAt.has(s.studentId)) nextAt.set(s.studentId, s.start);
+  const joined = new Map(overview?.students.map((s) => [s.student.id, s.link.redeemedAt]));
   const roster = on
     ? await glance(
-        who,
+        who.map((p) => ({ ...p, since: joined.get(p.id) })),
         () => ({ track: "code", cohortId: null }),
         nowMs,
         new Map(),

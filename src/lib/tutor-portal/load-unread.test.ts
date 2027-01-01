@@ -121,7 +121,7 @@ it("keeps a class they taught and no longer lead in Pay, with its attendance to 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   m.overview.mockReset().mockResolvedValue({
-    students: [{ student: { id: "kid-1" } }],
+    students: [{ student: { id: "kid-1" }, link: { redeemedAt: at(-900) } }],
     seats: { used: 1, limit: 25 },
     code: "ABC",
     access: "active",
@@ -369,6 +369,19 @@ describe("an outside tutor", () => {
     ]);
     // their own Schedule stays
     expect(off.sessions.map((s) => [s.id, s.who])).toEqual([["own-1", "Kid Test"]]);
+  });
+
+  it("who joined just now is not slipping, though their account is old and quiet", async () => {
+    world();
+    const group = await m.overview();
+    const link = { redeemedAt: at(0) };
+    m.overview.mockResolvedValue({ ...group, students: [{ ...group.students[0], link }] });
+    expect((await loadTutorData(caller("affiliate"), now)).students[0].slip).toBeNull();
+    // the same for one who just joined a class
+    Object.assign(m.tables.cohort_members[0], { joined_at: at(0) });
+    m.tables.class_attendance = [];
+    expect((await loadTutorData(caller("staff"), now)).students[0].slip).toBeNull();
+    expect((await loadClassView("class-1", "tutor-1", now))?.members[0].slip).toBeNull();
   });
 
   it("does not show a failed read of their sessions as none", async () => {

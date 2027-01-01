@@ -27,7 +27,8 @@ export const QUIET_DAYS = 5;
  *   homework  LATE_HOMEWORKS homeworks past their day and not done
  *   quiet     nothing answered for QUIET_DAYS days. A student who has never answered counts from
  *             the day their account was made, so a new student is not quiet before QUIET_DAYS days
- *             have passed (tutor walk, 2026-12-01: day one read as slipping)
+ *             have passed (tutor walk, 2026-12-01: day one read as slipping). For the same reason no day before
+ *             they joined this tutor counts
  * A student their tutor marked as away is never slipping, and the quiet days count from the day they are
  * back.
  */
@@ -35,7 +36,8 @@ export function slipOf(
   s: {
     track: Track;
     lastActive: string | null;
-    /** When the student's account was made (ISO). Null: unknown, so never quiet for no answers. */
+    /** When they joined this tutor, or else when their account was made (ISO). Null: unknown, so never quiet for
+     *  no answers. */
     joinedAt: string | null;
     /** The day each late homework was due (YYYY-MM-DD). */
     late: readonly string[];
@@ -56,9 +58,9 @@ export function slipOf(
   if (s.track === "cohort" && s.absences >= CLASSES_MAY_MISS) return is("classes");
   if (s.late.length >= LATE_HOMEWORKS)
     return is("homework", Date.parse([...s.late].sort()[LATE_HOMEWORKS - 1]) + DAY);
-  const last = s.lastActive ?? s.joinedAt;
-  if (last) {
-    const since = Math.max(Date.parse(last), s.awayUntil ? Date.parse(s.awayUntil) : 0);
+  const from = [s.lastActive, s.joinedAt].filter((x) => x !== null);
+  if (from.length) {
+    const since = Math.max(...[...from, ...(s.awayUntil ? [s.awayUntil] : [])].map(Date.parse));
     if (nowMs - since >= QUIET_DAYS * DAY) return is("quiet", since + QUIET_DAYS * DAY);
   }
   return is(null);

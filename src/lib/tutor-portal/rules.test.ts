@@ -30,6 +30,11 @@ describe("slipOf", () => {
     expect(slip({ lastActive: null, joinedAt: ago(4) }).slip).toBeNull();
     expect(slip({ lastActive: null, joinedAt: ago(6) }).slip).toBe("quiet");
     expect(slip({ lastActive: null, joinedAt: null }).slip).toBeNull();
+    // with an account of old, and just joined this tutor
+    expect(slip({ lastActive: ago(20), joinedAt: ago(0) }).slip).toBeNull();
+    expect(slip({ lastActive: ago(20), joinedAt: ago(5) })).toMatchObject({
+      ...{ slip: "quiet", slipFrom: TODAY },
+    });
   });
   it("needs two late homeworks, and says when the second became late", () => {
     expect(slip({ late: ["2026-11-20"] }).slip).toBeNull();

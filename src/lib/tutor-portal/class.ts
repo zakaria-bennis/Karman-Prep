@@ -125,10 +125,12 @@ export async function loadClassView(
     into.set(m.student_user_id, (into.get(m.student_user_id) ?? 0) + 1);
   }
   const roster = await glance(
-    await people(
-      members.map((m) => m.user_id),
-      "id"
-    ),
+    (
+      await people(
+        members.map((m) => m.user_id),
+        "id"
+      )
+    ).map((p) => ({ ...p, since: members.find((m) => m.user_id === p.id)?.joined_at })),
     () => ({ track: "cohort", cohortId }),
     nowMs,
     absent,

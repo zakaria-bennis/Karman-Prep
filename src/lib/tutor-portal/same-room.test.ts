@@ -60,7 +60,7 @@ vi.mock("@/lib/supabase/queries/tutor", () => ({
 vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({
   getAffiliateOverview: async () => ({
-    students: [{ student: { id: MADE_UP.userId } }],
+    students: [{ student: { id: MADE_UP.userId }, link: { redeemedAt: "2026-12-01T10:00:00Z" } }],
     seats: { used: 1, limit: 25 },
     code: "ABC",
     access: "active",
