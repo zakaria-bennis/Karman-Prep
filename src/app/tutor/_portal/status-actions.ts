@@ -14,7 +14,7 @@ import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { mineToReport, stillTeaches } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { keepEdits, sendMissed, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
-import { zoomMeeting } from "@/lib/tutor-portal/zoom";
+import { startLink } from "@/lib/tutor-portal/start";
 import type { Done } from "./actions";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -92,46 +92,22 @@ export async function actionSendMissed(input: z.infer<typeof againSchema>): Prom
 // ---------------------------------------------------------------------------------------------
 // Zoom: the tutor's Start link for a session
 
-/** The address the tutor opens to start this session: the session's own meeting, a new meeting
- *  made with Connect Zoom, or the tutor's personal meeting link. Zoom's host link works for two hours only
- *  and signs in whoever opens it, so it is used once and not kept: after that the tutor starts the meeting
- *  by its join link, as its host. */
+/** The address the tutor opens to start this session (tutor-portal/start.ts). */
 export async function actionStartLink(input: { bookingId: string }): Promise<Done<string>> {
   const parsed = z.object({ bookingId }).safeParse(input);
   if (!parsed.success) return { ok: false, error: NOT_YOURS };
   const caller = await tutorCaller();
   if (!caller) return { ok: false, error: "Sign in as a tutor to do that." };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
-  if (!booking) return { ok: false, error: NOT_YOURS };
-  const d = db();
-  const [{ data: b }, { data: s }] = await Promise.all([
-    d
-      .from("bookings")
-      .select("zoom_start_url, zoom_join_url")
-      .eq("id", parsed.data.bookingId)
-      .maybeSingle(),
-    d.from("tutor_settings").select("zoom_link").eq("tutor_user_id", caller.userId).maybeSingle(),
-  ]);
-  const row = b as { zoom_start_url: string | null; zoom_join_url: string | null } | null;
-  if (row?.zoom_start_url) return { ok: true, value: row.zoom_start_url };
-  if (!caller.readOnly && !row?.zoom_join_url) {
-    const made = await zoomMeeting(caller.userId, {
-      topic: "Karman session",
-      start: booking.start,
-      minutes: booking.minutes,
-    }).catch(() => null);
-    if (made) {
-      await d
-        .from("bookings")
-        .update({ zoom_meeting_id: made.id, zoom_join_url: made.join })
-        .eq("id", parsed.data.bookingId);
-      return { ok: true, value: made.start };
-    }
+  if (!(await ownsBooking(caller, parsed.data.bookingId))) return { ok: false, error: NOT_YOURS };
+  try {
+    const link = await startLink(db(), caller.userId, parsed.data.bookingId, !caller.readOnly);
+    return link
+      ? { ok: true, value: link }
+      : { ok: false, error: "Add your Zoom link in Account, then Start opens it." };
+  } catch (e) {
+    console.error("[tutor portal] a session did not start:", (e as Error).message);
+    return { ok: false, error: "That didn't open. Check your connection and try again." };
   }
-  const link = row?.zoom_join_url ?? (s as { zoom_link: string | null } | null)?.zoom_link;
-  return link
-    ? { ok: true, value: link }
-    : { ok: false, error: "Add your Zoom link in Account, then Start opens it." };
 }
 
 // ---------------------------------------------------------------------------------------------

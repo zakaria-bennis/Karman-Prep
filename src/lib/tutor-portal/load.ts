@@ -28,9 +28,10 @@ import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed, neededOf, pagesOf, rows } from "./paged";
 import { closedClassStudents, unreadChats } from "./unread-chats";
+import { classesFrom } from "@/lib/tutor-pay/classes";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payoutsOf } from "./payouts";
-import { payRows, type PaidSession } from "./pay";
+import { payRows, taughtClasses, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
 import { firstNameOr, fullNameOr } from "./person-name";
@@ -261,6 +262,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const from = new Date(nowMs - 98 * DAY).toISOString();
   const to = new Date(nowMs + 35 * DAY).toISOString();
   const paying = payoutsOf(d, caller.userId);
+  const paidFrom = classesFrom();
   const inClosed = closedClassStudents(caller.userId, scope.studentClerkIds);
   const [students, members, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
@@ -305,6 +307,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         ? allPages<{
             id: string;
             cohort_id: string;
+            tutor_id: string;
             scheduled_start: string;
             scheduled_end: string;
             duration_minutes: number | null;
@@ -316,7 +319,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
               d
                 .from("sessions")
                 .select(
-                  "id, cohort_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, status, recap_email_sent"
+                  "id, cohort_id, tutor_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, status, recap_email_sent"
                 )
                 .in("cohort_id", cohortIds)
                 .gte("scheduled_start", from)
@@ -340,7 +343,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         d
           .from("sessions")
           .select(
-            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, payout_request_id, pay_approved_at, pay_held_at"
+            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, payout_request_id, pay_approved_at, pay_held_at, cohort:cohorts (name)"
           )
           .eq("tutor_id", caller.userId)
           .neq("payout_status", "not_eligible")
@@ -363,7 +366,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         return null;
       }),
       asksOf(caller.userId, booked),
-      personalZoomLinks(d, [caller.userId]).catch(() => new Map<string, string>()),
+      personalZoomLinks(d, [caller.userId]),
       awayOf(caller.userId),
       offNow(students, cohortOf, scope.cohorts),
       setupOf(caller.userId),
@@ -499,17 +502,13 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
             status: b.status,
             noteSent: !!b.recap_email_sent,
           })),
-          ...classSessions.map((c) => ({
-            id: c.id,
-            kind: "class" as const,
-            sessionId: c.id,
-            who: className.get(c.cohort_id) ?? "Class",
-            start: c.scheduled_start,
-            end: c.scheduled_end,
-            minutes: c.duration_minutes ?? 60,
-            status: c.status,
-            noteSent: !!c.recap_email_sent,
-          })),
+          ...taughtClasses(classSessions, scope.cohorts, marks && taken, {
+            tutorId: caller.userId,
+            role: caller.role,
+            rate,
+            from: await paidFrom,
+            now: nowMs,
+          }),
         ],
         records,
         rate,

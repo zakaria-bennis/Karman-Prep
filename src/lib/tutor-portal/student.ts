@@ -247,7 +247,7 @@ export async function loadStudentView(
   const links = await personalZoomLinks(d, [
     caller.userId,
     ...(lessons ?? []).map((s) => s.tutor_id),
-  ]).catch(() => new Map<string, string>());
+  ]);
   let held: Held[] = (await withAttendance(d, bookings, nowMs)).map((b) => ({
     id: b.id,
     start: b.scheduled_start,

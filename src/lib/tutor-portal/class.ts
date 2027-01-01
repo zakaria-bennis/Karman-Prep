@@ -111,7 +111,7 @@ export async function loadClassView(
     personalZoomLinks(
       d,
       sessions.map((s) => s.tutor_id)
-    ).catch(() => new Map<string, string>()),
+    ),
     awayOf(tutorUserId),
   ]);
   const absent = new Map<string, number>();

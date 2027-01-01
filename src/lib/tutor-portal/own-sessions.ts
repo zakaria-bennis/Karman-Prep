@@ -163,7 +163,7 @@ export async function ownSessions(
     ),
     missedSessions(d, tutorUserId, first),
     sentByHand(d, tutorUserId, first),
-    personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
+    personalZoomLinks(d, [tutorUserId]),
   ]);
   const link = links.get(tutorUserId) ?? null;
   return rows.map((r) => ofRow(r, link, missed.has(r.id), byHand.get(r.id)));
@@ -193,7 +193,7 @@ export async function ownSessionsOfStudent(
   const tutorId = (on as { tutor_affiliates: { tutor_user_id: string } | null } | null)
     ?.tutor_affiliates?.tutor_user_id;
   if (!tutorId) return [];
-  const link = (await personalZoomLinks(d, [tutorId]).catch(() => new Map())).get(tutorId) ?? null;
+  const link = (await personalZoomLinks(d, [tutorId])).get(tutorId) ?? null;
   return rows
     .filter((r) => r.tutor_user_id === tutorId)
     .map((r) => ({
@@ -265,7 +265,7 @@ export async function ownSessionById(tutorUserId: string, id: string): Promise<O
       .eq("tutor_user_id", tutorUserId)
       .is("canceled_at", null)
       .maybeSingle(),
-    personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
+    personalZoomLinks(d, [tutorUserId]),
   ]);
   return data ? ofRow(data as Row, links.get(tutorUserId) ?? null) : null;
 }

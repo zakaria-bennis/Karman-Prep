@@ -232,7 +232,7 @@ export async function loadCalendar(
     personalZoomLinks(
       loose,
       [...bookingRows, ...classRows].map((s) => s.tutor_id)
-    ).catch(() => new Map<string, string>()),
+    ),
     workshopRows.length
       ? spots().then((r) => (r.error ? spots() : r))
       : Promise.resolve({ data: [], error: null }),
