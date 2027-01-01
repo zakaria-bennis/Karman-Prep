@@ -261,15 +261,24 @@ export async function goneStatus(
   return note && { kind: "letter", id: note.id, at: note.created_at, text: note.body };
 }
 
-/** It went again just now: that is when the parents got it. */
+/** It went again just now: that is when the parents got it. A letter's only record is the parents' note, which stays on
+ *  the day it was written: their report is made from it. */
 export async function sentAgain(who: Who, went: GoneStatus, at: string): Promise<boolean> {
-  const { error } = await (
-    went.kind === "session"
-      ? db().from("tutor_own_sessions").update({ status_sent_at: at })
-      : db().from("parent_session_notes").update({ created_at: at })
-  )
+  if (went.kind === "letter") return true;
+  const { error } = await db()
+    .from("tutor_own_sessions")
+    .update({ status_sent_at: at })
     .eq("id", went.id)
     .eq("tutor_user_id", who.tutorUserId)
     .eq("student_user_id", who.studentUserId);
   return !error;
 }
+
+/** The words a session's status went out with by hand before, or null. Never throws. */
+export const wordsBefore = (who: Who, id: string | undefined): Promise<string | null> =>
+  id
+    ? keptStatuses(who.tutorUserId, [id]).then(
+        (kept) => kept.get(id)?.went?.text ?? null,
+        () => null
+      )
+    : Promise.resolve(null);

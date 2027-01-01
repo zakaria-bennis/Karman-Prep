@@ -2,7 +2,7 @@
 
 // Under a status that has gone: the parents' address, to put right, and Send again, with the same words
 // (status-again-actions.ts). At any time: the parents may write a week later that nothing came.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import { actionSendStatusAgain } from "./status-again-actions";
@@ -29,6 +29,7 @@ export function SendAgain({
   onSent: (email: string, at: string) => void;
 }) {
   const [typed, setTyped] = useState<string | null>(null);
+  const press = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const email = (typed ?? sentTo ?? saved).trim();
@@ -44,9 +45,11 @@ export function SendAgain({
         const r = await actionSendStatusAgain({
           ...{ studentClerkId: clerkId, sessionId, text, email },
           zone: zoneHere(),
+          press: (press.current ??= crypto.randomUUID()),
         }).catch(() => null);
         setBusy(false);
         if (!r?.ok) return setError(r?.error ?? "It wasn't sent. Check the connection.");
+        press.current = null;
         setTyped(null);
         onSent(email.toLowerCase(), r.value.at);
       }}

@@ -23,6 +23,14 @@ vi.mock("@/lib/integrations/resend/client", () => ({
 }));
 vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: h.take }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({}));
+// the parents' report is read with its notes alone
+vi.mock("@/lib/plans", () => ({ getPlan: vi.fn() }));
+vi.mock("@/lib/school/homework", () => ({ listSchoolHomeworkForStudent: async () => [] }));
+vi.mock("@/lib/student/skill-levels-server", () => ({
+  loadRunAnswers: async () => [],
+  loadSkillAnswers: async () => [],
+}));
+vi.mock("@/lib/parent/day-answers", () => ({ dayAnswers: async () => [] }));
 vi.mock("./actions", () => ({ actionAssign: vi.fn() }));
 vi.mock("./askStatus", () => ({ askOwnStatus: vi.fn() }));
 vi.mock("@/lib/tutor-portal/code-student", () => ({ codeStudent: async () => h.who }));
@@ -32,10 +40,13 @@ vi.mock("./tutorData", async (real) => ({
 }));
 
 import { CodeStatus } from "./CodeStatus";
+import { loadDailyReport } from "@/lib/parent/daily-report";
+import { actionKeepCodeStatus, actionSendCodeStatus } from "./code-status-actions";
 import { actionSendStatusAgain } from "./status-again-actions";
 
 const WRONG = "pat@exmaple.com";
 const RIGHT = "pat@example.com";
+const PRESS = "33333333-3333-4333-8333-333333333333";
 const WORDS = "Leo worked on circles.";
 const at = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 let n = 0;
@@ -137,7 +148,10 @@ it("doesn't say an older one went to the address used since", () => {
 
 it("sends only words that went out, and a refused one leaves everything as it was", async () => {
   const again = (more: object) =>
-    actionSendStatusAgain({ studentClerkId: "c-leo", text: "Buy this.", email: RIGHT, ...more });
+    actionSendStatusAgain({
+      ...{ studentClerkId: "c-leo", text: "Buy this.", email: RIGHT, press: PRESS },
+      ...more,
+    });
   expect((await again({})).ok).toBe(false);
   expect(h.mail).not.toHaveBeenCalled();
   // whatever words the page has, the session's own go
@@ -153,4 +167,58 @@ it("sends only words that went out, and a refused one leaves everything as it wa
   expect(saved()).toBe(WRONG);
   h.take.mockResolvedValue({ ok: false });
   expect((await again({ text: "A letter." })).ok).toBe(false);
+});
+
+/** What the parents' daily report says from the tutor, on each of the last days. */
+const reports = async () => {
+  const notes = [];
+  for (const back of [0, 1, 2, 3]) {
+    const day = at(-24 * back).slice(0, 10);
+    const { report } = await loadDailyReport("u-pat", { id: "u-leo" } as never, day);
+    notes.push(JSON.stringify(report.tutorNote));
+  }
+  return notes;
+};
+const count = (all: string[], words: string) => all.filter((n) => n.includes(words)).length;
+const write = { studentClerkId: "c-leo", email: RIGHT, zone: "UTC" };
+
+it("a letter or a status sent again is not in the parents' report a second time", async () => {
+  Object.assign(h.db.tables.parent_session_notes[0], { created_at: at(-48) });
+  h.db.tables.parent_session_notes.push({
+    ...{ id: "n2", tutor_user_id: "u-priya", student_user_id: "u-leo", body: WORDS },
+    created_at: at(-72),
+  });
+  const before = await reports();
+  expect([count(before, "A letter."), count(before, WORDS)]).toEqual([1, 1]);
+  for (const what of [{ text: "A letter." }, { text: WORDS, sessionId: ID }])
+    expect((await actionSendStatusAgain({ ...write, press: PRESS, ...what })).ok).toBe(true);
+  expect(h.mail).toHaveBeenCalledTimes(2);
+  expect(await reports()).toEqual(before);
+});
+
+it("the same press again is the same email, and the next press another", async () => {
+  const keys = () => h.mail.mock.calls.map(([, o]) => o.idempotencyKey);
+  const next = "44444444-4444-4444-8444-444444444444";
+  for (const press of [PRESS, PRESS, next])
+    await actionSendStatusAgain({ ...write, text: "A letter.", press });
+  expect(keys()[1]).toBe(keys()[0]);
+  expect(keys()[2]).not.toBe(keys()[0]);
+});
+
+it.each([
+  ["as it was", WORDS],
+  ["with other words", "Leo worked on lines."],
+])("a copied status then sent from here %s is one note", async (_, text) => {
+  Object.assign(row(), { status_sent_at: null, status_sent_text: null, status_sent_how: null });
+  const copied = { studentClerkId: "c-leo", sessionId: ID, text: WORDS, how: "copy" as const };
+  expect((await actionKeepCodeStatus(copied)).ok).toBe(true);
+  // another letter went in between
+  Object.assign(h.db.tables.parent_session_notes.at(-1)!, { created_at: at(-2) });
+  h.db.tables.parent_session_notes.push({
+    ...{ id: "n3", tutor_user_id: "u-priya", student_user_id: "u-leo", body: "Another." },
+    created_at: at(-1),
+  });
+  expect((await actionSendCodeStatus({ ...write, sessionId: ID, text })).ok).toBe(true);
+  const bodies = h.db.tables.parent_session_notes.map((n) => n.body);
+  expect(bodies.sort()).toEqual(["A letter.", "Another.", text].sort());
 });

@@ -26,6 +26,8 @@ const input = z.object({
   text: z.string().min(1).max(3800),
   zone: z.string().refine(isTimeZone).optional().catch(undefined),
   email: z.string().trim().toLowerCase().email().max(254),
+  /** One press and its repeats, until it has gone. */
+  press: z.string().uuid(),
 });
 
 export async function actionSendStatusAgain(
@@ -34,7 +36,7 @@ export async function actionSendStatusAgain(
   const parsed = input.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Check the parents' email address." };
   if (!EMAIL_ON) return { ok: false, error: "Email is off here. Copy it into your own email." };
-  const { studentClerkId, sessionId, text, zone, email } = parsed.data;
+  const { studentClerkId, sessionId, text, zone, email, press } = parsed.data;
   const who = await codeStudent(studentClerkId);
   if (typeof who === "string") return { ok: false, error: who };
   const of = { tutorUserId: who.caller.userId, studentUserId: who.studentUserId };
@@ -48,9 +50,10 @@ export async function actionSendStatusAgain(
     return { ok: false, error: refused };
   }
   const subject = await subjectOf(who, { sessionId, start: sessionId ? undefined : went.at, zone });
-  // two presses at once are one email; once it has gone its time is new, and it can go again
+  // two presses at once are one email; once it has gone it can go again: a session's time is new then, and a letter
+  // keeps its day, or the parents' report would show it a second time
   const once = createHash("sha256")
-    .update(JSON.stringify([went.id, went.at, email]))
+    .update(JSON.stringify([went.id, went.kind === "session" ? went.at : press, email]))
     .digest("hex");
   const sent = await mailParents(who.caller, { email, subject, text: went.text, once });
   if (!sent.data?.id) {

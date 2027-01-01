@@ -42,6 +42,7 @@ vi.mock("@/lib/tutor-portal/own-status-kept", () => ({
   ownStatusEmailed: m.emailed,
   reopenOwnStatus: m.reopen,
   untold: m.untold,
+  wordsBefore: async () => null,
 }));
 vi.mock("@/lib/tutor-portal/own-sessions", () => ({ ownSessionById: async () => m.session }));
 vi.mock("@/lib/tutor-portal/access", () => ({
