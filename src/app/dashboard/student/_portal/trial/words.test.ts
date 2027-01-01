@@ -5,12 +5,16 @@ import {
   ONE_TRIAL,
   PRO_WORDS,
   TRIAL_WORDS,
+  afterLine,
   chargeDay,
   chargeLine,
   payLine,
   renewLine,
+  startedLine,
+  trialStepMarks,
   trialSteps,
 } from "./words";
+import { sayDays } from "@/lib/dates/reader-day";
 
 const NOW = new Date("2026-12-20T18:00:00Z");
 
@@ -41,6 +45,14 @@ describe("the free-trial offer's words", () => {
       expect(line).toMatch(/card or payment account already had a free trial/);
   });
 
+  it("leaves the payment page's days for the browser, which says the portal's own day", () => {
+    const late = new Date("2027-01-01T03:00:00Z"); // still December 31 in Chicago
+    const when = trialStepMarks("quarter", late, "{first}").at(-1)!.when;
+    for (const zone of ["America/Chicago", "UTC", "Asia/Tokyo"])
+      expect(sayDays(when, zone)).toBe(chargeDay(late, zone));
+    expect(sayDays(startedLine("year", late), "UTC")).toContain("Your one payment is {first} on");
+  });
+
   it("says before paying that the plan renews, how often, for how much and how to stop", () => {
     const step = (t: "year" | "quarter" | "month") =>
       trialSteps(t, NOW, "America/Chicago").at(-1)!.what;
@@ -48,11 +60,18 @@ describe("the free-trial offer's words", () => {
       "Your first payment, $199. Then $199 every 3 months until you cancel. Cancel before this day and you pay nothing."
     );
     expect(step("month")).toContain("Then $99 every month until you cancel.");
-    expect(step("year")).toContain("$399 for 12 months. Cancel before");
+    expect(step("year")).toContain(
+      "Your one payment, $399 for 12 months. It doesn't renew. Cancel before"
+    );
     expect(renewLine("quarter")).toBe(
       "Renews every 3 months for {amount} until you cancel. Cancel any time in your account, under Plan."
     );
     expect(renewLine("month", true)).toContain("from the link in our emails");
+    expect(afterLine("quarter", "January 4")).toBe(
+      "Then $199 on January 4, and every 3 months until you cancel."
+    );
+    expect(afterLine("month", null)).toBe("Then $99 every month until you cancel.");
+    expect(afterLine("year", "January 4")).toBe("Then $399 once on January 4. It doesn't renew.");
     expect(renewLine("year")).toBe("One payment for 12 months. It doesn't renew.");
   });
 

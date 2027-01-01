@@ -226,7 +226,7 @@ export type InviteView =
       state: "open";
       parent: { id: string; firstName: string; name: string; email: string | null };
     }
-  | { state: "used" | "expired" | "missing" };
+  | { state: "connected" | "used" | "expired" | "missing" };
 
 async function findByToken(token: string, db: Db): Promise<InviteRow | null> {
   if (!INVITE_TOKEN_PATTERN.test(token)) return null;
@@ -243,13 +243,25 @@ async function findByToken(token: string, db: Db): Promise<InviteRow | null> {
 export async function viewStudentInvite(
   token: string,
   db: Db = untypedAdmin(),
-  now = new Date()
+  now = new Date(),
+  /** The signed-in account: a link that connected them says so, not that it was used (a double press). */
+  viewerId?: string
 ): Promise<InviteView> {
   const invite = await findByToken(token, db);
   if (!invite) return { state: "missing" };
   const status = inviteStatus(invite, now);
   if (status === "expired" || status === "cancelled") return { state: "expired" };
-  if (status !== "waiting") return { state: "used" };
+  if (status !== "waiting") {
+    if (!viewerId) return { state: "used" };
+    const { data: link, error: linkError } = await db
+      .from("parent_student_links")
+      .select("parent_user_id")
+      .eq("student_user_id", viewerId)
+      .eq("parent_user_id", invite.parentUserId)
+      .maybeSingle();
+    if (linkError) throw linkError;
+    return { state: link ? "connected" : "used" };
+  }
   const { data: p, error } = await db
     .from("users")
     .select("id, first_name, last_name, email, role")

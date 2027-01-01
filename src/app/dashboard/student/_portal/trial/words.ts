@@ -1,6 +1,7 @@
 // The free-trial offer's words and numbers (TrialOffer.tsx, TrialBar.tsx), worked out from offer.ts so
 // no price or day is written twice. The selling words never mention a card either way (founder,
 // 2026-12-20); the line under the terms states the amount and the day it is charged.
+import { dayMark, sayDays } from "@/lib/dates/reader-day";
 import {
   ONE_TRIAL_RULE,
   PLAN_RENEWAL,
@@ -18,12 +19,9 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** The day the trial ends and the first payment is taken: "December 23", in the reader's own zone. */
 export function chargeDay(now: Date, timeZone?: string): string {
-  return new Date(now.getTime() + PRO_TRIAL.days * DAY).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    timeZone,
-  });
+  return sayDays(trialEndMark(now), timeZone);
 }
+const trialEndMark = (now: Date) => dayMark(now.getTime() + PRO_TRIAL.days * DAY);
 
 /** What is charged once the free days are up, on which day, and how it ends. */
 export function thenLine(term: ProTerm, now: Date, timeZone?: string): string {
@@ -62,9 +60,21 @@ export function renewLine(term: ProTerm, byLink = false): string {
   }.`;
 }
 
-/** On the screen after the payment page, once the free days have begun. {first}: the first payment, less any code. */
-export function startedLine(term: ProTerm, now: Date, timeZone?: string): string {
-  return `Nothing was charged today. Your first payment is {first} on ${chargeDay(now, timeZone)}.`;
+/** Beside the button of the page a parent pays on: what follows today. `day`: the first payment, after free days. */
+export function afterLine(term: ProTerm, day: string | null): string {
+  const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
+  const price = formatPrice(t.price);
+  if (!t.renews)
+    return day ? `Then ${price} once on ${day}. It doesn't renew.` : "It doesn't renew.";
+  const every = `every ${everyOf(t.months)} until you cancel`;
+  return day ? `Then ${price} on ${day}, and ${every}.` : `Then ${price} ${every}.`;
+}
+
+/** On the screen after the payment page, once the free days have begun. {first}: the first payment, less any code.
+ *  Its day is a mark the browser fills in (dates/reader-day.ts). */
+export function startedLine(term: ProTerm, now: Date): string {
+  const once = PRO_TERMS.find((x) => x.term === term)?.renews === false;
+  return `Nothing was charged today. Your ${once ? "one" : "first"} payment is {first} on ${trialEndMark(now)}.`;
 }
 
 /** One free trial per card or payment account (src/lib/billing/one-trial.ts), on the payment page. */
@@ -76,23 +86,32 @@ export const ONE_TRIAL = {
     "Your card or payment account already had a free trial, so your plan began with its first payment.",
 } as const;
 
+/** The same three steps, their days left as marks for the browser (dates/reader-day.ts). */
+export const trialStepMarks = (term: ProTerm, now: Date, first: string) =>
+  stepsOf(term, now, (at) => dayMark(at), first);
+
 /** The payment page's three steps: today, the reminder the day before the first payment
  *  (src/lib/billing/trial-reminder.ts sends it), and the day that payment is taken, with what follows it.
- *  `first`: what stands for the first payment where a promotion code can lower it. */
-export function trialSteps(term: ProTerm, now: Date, timeZone?: string, first?: string) {
+ */
+export const trialSteps = (term: ProTerm, now: Date, timeZone?: string) =>
+  stepsOf(term, now, (at) => sayDays(dayMark(at), timeZone));
+
+/** `first`: what stands for the first payment where a promotion code can lower it. */
+function stepsOf(term: ProTerm, now: Date, day: (at: number) => string, first?: string) {
+  const end = now.getTime() + PRO_TRIAL.days * DAY;
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   return [
     { when: "Today", what: `All of ${PRO_PLAN.name} opens. You pay $0. ${ONE_TRIAL_RULE}` },
     {
-      when: chargeDay(new Date(now.getTime() - DAY), timeZone),
+      when: day(end - DAY),
       what: "We email you a reminder.",
     },
     {
-      when: chargeDay(now, timeZone),
-      what: `Your first payment, ${first ?? formatPrice(t.price)}${
+      when: day(end),
+      what: `Your ${t.renews ? "first" : "one"} payment, ${first ?? formatPrice(t.price)}${
         t.renews
           ? `. Then ${formatPrice(t.price)} every ${everyOf(t.months)} until you cancel`
-          : ` for ${t.months} months`
+          : ` for ${t.months} months. It doesn't renew`
       }. Cancel before this day and you pay nothing.`,
     },
   ];

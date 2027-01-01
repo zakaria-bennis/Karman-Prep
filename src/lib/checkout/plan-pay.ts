@@ -29,6 +29,9 @@ import {
 } from "@/lib/checkout/package-rules";
 import { PRO_PLAN } from "@/lib/marketing/offer";
 import { proBesideSeatLine } from "@/lib/checkout/deposit-line";
+import { hoursJustAdded } from "@/lib/checkout/hours-twice";
+import { justAddedLine } from "@/lib/checkout/package-words";
+import { tutorOf } from "@/lib/chat/extras";
 import { closeOpenRenewals, openRenewal } from "@/lib/checkout/one-checkout";
 import { recordPurchaseGrant } from "@/lib/plans";
 import { pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
@@ -72,6 +75,12 @@ export type PlanPayment =
       ends: string | null;
       /** Free days before the first payment (a first Pro plan), else 0: the page says $0 today. */
       trialDays: number;
+      /** A package: whom the hours are for. */
+      hours?: PackageFor;
+      /** Hours were just added for the same student: said before they pay, and how many times that had happened
+       *  when the page was made (stillPayable). */
+      added?: string | null;
+      purchases?: number;
     }
   /** "clearing": paid from a bank, which takes a few days to arrive. The plan is on meanwhile. */
   | {
@@ -82,6 +91,9 @@ export type PlanPayment =
       /** The plan began with free days: nothing was charged. */
       trialDays?: number;
       trial?: TrialSaid;
+      /** What was paid, in cents. */
+      paid?: number;
+      hours?: PackageFor;
       /** A package that ended the student's Pro plan: the line saying so, else null. */
       ended?: string | null;
       /** A package paid after the SAT day began: the page shows a plain receipt in place of the
@@ -97,6 +109,56 @@ export type PlanPayment =
   | { state: "trouble" }
   /** Finished, and nothing given: `said` is why. */
   | { state: "refused"; spec: StripePriceSpec; said: Refusal };
+
+/** Whom a package's hours are for: the student's first name when someone else pays (else null), and whether they
+ *  have a tutor already. */
+export interface PackageFor {
+  student: string | null;
+  tutored: boolean;
+  /** The same child's Account, for a parent with more than one. */
+  back?: string;
+}
+
+async function packageFor(
+  session: Stripe.Checkout.Session,
+  userId: string
+): Promise<PackageFor | undefined> {
+  if (session.mode !== "payment") return undefined;
+  const clerkId = session.metadata?.userId ?? userId;
+  const own = clerkId === userId;
+  const [name, id] = await Promise.all([
+    own ? null : firstNameOf(clerkId).catch(() => null),
+    rowIdOf(clerkId).catch(() => null),
+  ]);
+  return {
+    student: own ? null : (name ?? "your student"),
+    tutored: id ? !!(await tutorOf(id).catch(() => null)) : false,
+    ...(own || !id ? {} : { back: `/dashboard/parent?child=${id}&page=account` }),
+  };
+}
+
+async function rowIdOf(clerkId: string): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .from("users")
+    .select("id")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  return data?.id ?? null;
+}
+
+/** Asked as Pay is pressed: false when this checkout was closed (its plan was bought in another tab), or hours were
+ *  added for the student since the page was made. The page then loads again, and says so. Throws when Stripe or the
+ *  database does not answer: nothing is charged on a guess. */
+export async function stillPayable(
+  userId: string,
+  sessionId: string,
+  purchases: number
+): Promise<boolean> {
+  const found = await mine(userId, sessionId);
+  if (!found || found.session.status !== "open") return false;
+  if (found.session.mode !== "payment") return true;
+  return (await hoursJustAdded(found.session.metadata?.userId ?? userId)).length <= purchases;
+}
 
 /** This account's own checkout for a student plan or a package, or null: a made-up id, somebody
  *  else's, or something else (the tutor plan, a cohort seat). A package a parent pays for a student
@@ -310,6 +372,8 @@ export async function planPayment(
         spec,
         phone: phoneOf(session),
         trialDays: trialOf(session),
+        paid: session.amount_total ?? 0,
+        hours: await packageFor(session, userId),
         ...(done.ok && done.trial ? { trial: done.trial } : {}),
         ended: done.ok ? done.ended : null,
         late: done.ok && done.late === true,
@@ -394,8 +458,14 @@ export async function planPayment(
     const ends =
       (await endsOnPaymentLine(student, spec.planId, payerSays).catch(() => null)) ??
       (spec.planId === PRO_PLAN.id ? await proBesideSeatLine(student, spec.term, payerSays) : null);
+    // never in the way of a sale: a failed read says nothing, and is asked again as Pay is pressed
+    const added = session.mode === "payment" ? await hoursJustAdded(student).catch(() => []) : [];
+    const hours = await packageFor(session, userId);
     return {
       state: "open",
+      ...(hours
+        ? { hours, added: justAddedLine(added, hours.student), purchases: added.length }
+        : {}),
       clientSecret: session.client_secret,
       tapSecret: tap?.client_secret ?? "",
       spec,

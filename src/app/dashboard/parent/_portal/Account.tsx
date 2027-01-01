@@ -17,6 +17,7 @@
 import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
+import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
 import { useState, useTransition } from "react";
 import { Pill, kit } from "@/components/portal-kit/kit";
 import { You } from "@/components/portal-kit/You";
@@ -119,6 +120,8 @@ const money = (cents: number) =>
 
 function Plan() {
   const { child, say, data, dark } = useParent();
+  // the length picked on Pricing goes along to the page that takes the payment
+  const picked = billingTermSchema.safeParse(useSearchParams().get("term")).data;
   const [opening, start] = useTransition();
   if (!child) return null;
   const b = child.billing;
@@ -185,7 +188,7 @@ function Plan() {
     <Row name={owing ? PRO_PLAN.name : child.planName} note={child.firstName}>
       {child.pay ? (
         // on Free: the same page a student's own link opens (/join/pay), on this parent's card
-        <a className={kit.go} href={child.pay}>
+        <a className={kit.go} href={`${child.pay}${picked ? `?term=${picked}` : ""}`}>
           Get {PRO_PLAN.name}
         </a>
       ) : child.planId === "free" && !owing && !child.paused ? null : (

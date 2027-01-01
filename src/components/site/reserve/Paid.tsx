@@ -32,6 +32,9 @@ export interface PaidProps {
   what: string;
   /** What was paid today: "$995". */
   amount: string;
+  /** A deposit: the whole price, and the payments still to come. */
+  price?: string;
+  later?: { label: string; each: string } | null;
   /** "A1B2C3D4". A plan has none to show. */
   reference?: string;
   /** Where the confirmation went. Left out when this page cannot promise one. */
@@ -56,6 +59,8 @@ export default function Paid({
   welcome,
   what,
   amount,
+  price,
+  later,
   reference,
   email,
   next,
@@ -129,12 +134,18 @@ export default function Paid({
       <dl className="pp-bill">
         <div>
           <dt>{what}</dt>
-          <dd className="num">{paid ? amount : ""}</dd>
+          <dd className="num">{paid ? (price ?? amount) : ""}</dd>
         </div>
         {paid ? (
           <div className="pp-total">
             <dt>{W.amount}</dt>
             <dd className="num">{amount}</dd>
+          </div>
+        ) : null}
+        {later ? (
+          <div>
+            <dt>{later.label}</dt>
+            <dd className="num">{later.each}</dd>
           </div>
         ) : null}
         {reference ? (

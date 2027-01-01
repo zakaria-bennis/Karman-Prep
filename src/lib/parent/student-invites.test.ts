@@ -154,6 +154,9 @@ describe("the student says yes", () => {
     });
     expect(linked("mom", "kid")).toBe(true);
     expect(tables.student_invites[0].accepted_by_user_id).toBe("kid");
+    // pressed twice, or opened again: connected, not "already used"; to anyone else it stays used
+    expect(await viewStudentInvite(token, db, now, "kid")).toEqual({ state: "connected" });
+    expect(await viewStudentInvite(token, db, now, "kid-2")).toEqual({ state: "used" });
   });
 
   it("cannot be reused, by anyone (reuse after use)", async () => {

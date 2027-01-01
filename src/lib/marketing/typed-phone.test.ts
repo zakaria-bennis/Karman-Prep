@@ -109,6 +109,16 @@ describe("a phone number as it is typed", () => {
 
   it("is a number the server takes and dials", () => {
     expect(okPhone(formatPhone("+1 512 555 0142"))).toBe(true);
+    for (const real of ["+44 20 7946 0958", "+1 (512) 555-0142", "(512) 555-0142"])
+      expect(okPhone(real), real).toBe(true);
+    for (const made of [
+      "0000000000",
+      "1111111111",
+      "(123) 456-7890",
+      "012 345 6789",
+      "+10000000000",
+    ])
+      expect(okPhone(made), made).toBe(false);
     expect(dialPhone(formatPhone("+1 512 555 0142"))).toBe("+15125550142");
     expect(dialPhone(formatPhone("+44 20 7946 0958"))).toBe("+442079460958");
   });

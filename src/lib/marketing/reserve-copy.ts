@@ -162,7 +162,7 @@ export const RESERVE = {
     whatOpen: `The ${MP.weeks}-week SAT cohort`,
     /** The breakdown. No tax line: none is charged. */
     deposit: "Deposit",
-    later: "Then {count} payments, every two weeks",
+    later: "Then {count} payments, {days}",
     each: "{each} each",
     total: "Total today",
     subtotal: "Subtotal",
@@ -170,6 +170,8 @@ export const RESERVE = {
     or: "Or",
     contact: "Contact information",
     email: "Email",
+    /** Said to be needed before it is asked for (2027-01-01). */
+    phone: "Mobile phone (required)",
     method: "Payment method",
     /** A promotion code, on the bill. {percent} is "50"; {amount} {per} is "$99 a month". */
     code: {
@@ -223,9 +225,6 @@ export const RESERVE = {
        *  plan's own line (founder, 2026-11-26 and 2026-11-28). */
       planCheer: "Congratulations. That's a real step toward conquering the SAT.",
       planLine: "You're on the way to becoming an SAT Pro!",
-      /** A private package, bought with no call (2026-12-19): a tutor is matched by hand in Admin,
-       *  then the student books sessions on the Schedule page. */
-      packageLine: "Next, we match your student with a tutor. Sessions are booked in the portal.",
       /** The plan paid from a bank: on from today, while the bank sends the payment. */
       planClearingText: "Your bank is sending the payment. It takes a few business days to arrive.",
       amount: "Paid today",

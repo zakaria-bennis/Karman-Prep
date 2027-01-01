@@ -7,6 +7,7 @@
 // alert is sent once per key (alerts.ts). Server only.
 // ============================================================
 
+import { tellHoursTwice } from "@/lib/checkout/hours-twice";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { MARCH_PROGRAM, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
@@ -93,6 +94,7 @@ export async function alertCheckoutSale(
       late: await landedLate(session, bank, landedAt),
     })
   );
+  await tellHoursTwice(session);
 }
 
 /** A plan that began with free days: when they end, or what was charged when the card had used its free days

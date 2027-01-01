@@ -1,11 +1,20 @@
 "use server";
 
-// The plan payment page's one call (see page.tsx beside it).
+// The plan payment page's two calls (see page.tsx beside it).
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { confirmPlanPaid } from "@/lib/checkout/plan-pay";
+import { confirmPlanPaid, stillPayable } from "@/lib/checkout/plan-pay";
 
 const sessionSchema = z.string().regex(/^cs_[A-Za-z0-9_]{10,200}$/);
+
+/** Asked as Pay is pressed (stillPayable). `purchases`: how many were counted when the page was made. */
+export async function planPayable(session: string, purchases: number): Promise<boolean> {
+  const id = sessionSchema.safeParse(session);
+  const count = z.number().int().min(0).safeParse(purchases);
+  const { userId } = await safeAuth();
+  if (!id.success || !count.success || !userId) return false;
+  return stillPayable(userId, id.data, count.data);
+}
 
 /** The moment Stripe says the payment is made: the account holds the plan now, so the portal it opens
  *  next already shows it. If this could not be written, Stripe's own message writes it; either way the

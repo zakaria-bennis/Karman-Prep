@@ -17,6 +17,9 @@ import { ONE_TRIAL } from "@/app/dashboard/student/_portal/trial/words";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
 import { PRO_CARD_LINE, PRO_REMEDY } from "@/lib/pro-guarantee/words";
+import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
+import { untypedAdmin } from "@/lib/school/db";
+import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import PayOffer from "./PayOffer";
 import PayDone from "./PayDone";
 
@@ -30,14 +33,26 @@ export const dynamic = "force-dynamic";
 
 const CHECKOUT = /^cs_[A-Za-z0-9_]{10,200}$/;
 
+/** Whether the signed-in account is connected to this student already. A failed read says no: asking again is safe. */
+async function follows(userId: string, studentId: string): Promise<boolean> {
+  const { clerkId } = await resolveEffectiveClerkId(userId);
+  const { data } = await untypedAdmin()
+    .from("parent_student_links")
+    .select("parent:users!parent_student_links_parent_user_id_fkey!inner(clerk_id)")
+    .eq("student_user_id", studentId)
+    .eq("parent.clerk_id", clerkId)
+    .maybeSingle();
+  return !!data;
+}
+
 export default async function PayForStudentPage({
   params,
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ paid?: string; error?: string }>;
+  searchParams: Promise<{ paid?: string; error?: string; term?: string }>;
 }) {
-  const [{ token }, { paid, error }] = await Promise.all([params, searchParams]);
+  const [{ token }, { paid, error, term }] = await Promise.all([params, searchParams]);
   const student = await payStudent(token);
   if (!student)
     return (
@@ -90,6 +105,7 @@ export default async function PayForStudentPage({
         paid={paid}
         name={name}
         signedIn={!!userId}
+        connected={!!userId && (await follows(userId, student.id))}
         unpaid={done.state === "refused"}
         note={"trial" in done && done.trial === "charged" ? ONE_TRIAL.charged : null}
       />
@@ -116,6 +132,7 @@ export default async function PayForStudentPage({
       token={token}
       name={name}
       plan={PRO_PLAN.name}
+      first={billingTermSchema.safeParse(term).data}
       includes={proForParents()}
       guarantee={{ line: PRO_CARD_LINE, remedy: PRO_REMEDY, href: ROUTES.guarantee }}
       terms={PRO_TERMS.map((t, i) => {

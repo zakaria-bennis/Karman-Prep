@@ -17,6 +17,7 @@ import { kit } from "@/components/portal-kit/kit";
 import { Piece } from "./bits";
 import { useParent } from "./context";
 import { SendLink } from "./SendLink";
+import { StillPaying } from "./StillPaying";
 import styles from "./styles";
 
 /** What goes with a paid seat's link: the seat, not the free test. */
@@ -241,6 +242,8 @@ export function LinkFirst() {
           )}
         </Piece>
       )}
+      {/* a plan that goes on after a disconnect is said where the parent lands, not only in Account */}
+      <StillPaying />
     </div>
   );
 }

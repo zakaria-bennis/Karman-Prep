@@ -61,14 +61,14 @@ export default async function JoinStudentPage({
   const { clerkId } = await resolveEffectiveClerkId(realUserId);
   await ensureUserRow(clerkId);
   const supabase = untypedAdmin();
-  const [{ data: me }, invite] = await Promise.all([
-    supabase
-      .from("users")
-      .select("id, role, first_name, email")
-      .eq("clerk_id", clerkId)
-      .maybeSingle(),
-    valid ? viewStudentInvite(token, supabase) : Promise.resolve({ state: "missing" as const }),
-  ]);
+  const { data: me } = await supabase
+    .from("users")
+    .select("id, role, first_name, email")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  const invite = valid
+    ? await viewStudentInvite(token, supabase, new Date(), me?.id as string | undefined)
+    : { state: "missing" as const };
   const own = invite.state === "open" && invite.parent.id === me?.id;
   const student = me?.role === "student";
   // the free test for someone new, their own portal for anyone else (after-invite.ts)
@@ -146,6 +146,21 @@ export default async function JoinStudentPage({
         )}
       </JoinFrame>
     );
+  const onward = next === STUDENT_INVITE_NEXT ? "Go to your free test" : "Go to your portal";
+  if (invite.state === "connected")
+    return (
+      <JoinFrame title="You’re connected">
+        <p className={frame.meta}>
+          Your parent can see your progress now. You can disconnect any time in Account.
+        </p>
+        <div className={frame.actions}>
+          <Link className={kit.go} href={next}>
+            {onward}
+          </Link>
+        </div>
+      </JoinFrame>
+    );
+  const parent = me?.role === "parent";
   return (
     <JoinFrame
       title={
@@ -157,13 +172,15 @@ export default async function JoinStudentPage({
       }
     >
       <p className={frame.meta}>
-        {invite.state === "used"
-          ? "Each link works once. To connect now, ask your parent to send a new one."
-          : "Ask your parent to send a new one."}
+        {parent
+          ? "Links like this are for students. To connect with yours, send them a new one from your portal."
+          : invite.state === "used"
+            ? "Each link works once. To connect now, ask your parent to send a new one."
+            : "Ask your parent to send a new one."}
       </p>
       <div className={frame.actions}>
-        <Link className={kit.quiet} href={next}>
-          {next === STUDENT_INVITE_NEXT ? "Go to your free test" : "Go to your portal"}
+        <Link className={kit.quiet} href={parent ? "/dashboard/parent" : next}>
+          {parent ? "Go to your portal" : onward}
         </Link>
         <SwitchAccount backTo={back} className={kit.quiet} />
       </div>

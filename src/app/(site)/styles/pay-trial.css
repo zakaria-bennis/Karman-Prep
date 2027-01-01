@@ -86,3 +86,8 @@
     overflow-wrap: normal;
   }
 }
+
+/* a box reached with the Tab key stops clear of the bar at the top */
+html:has(.ks .co) {
+  scroll-padding-block: 96px 24px;
+}

@@ -128,7 +128,7 @@ export default async function JoinParentPage({
     >
       <p className={frame.meta}>
         {student
-          ? "Each link is for one parent. Make a new one in Account, under Parent, tutor and class."
+          ? "Each link is for one parent. Make a new one in Account, under Parent, tutor and class. The parent portal comes with Pro, the Cohort and Private."
           : view.outcome === "taken"
             ? "Each link is for one person. Ask your student to make a new one."
             : used

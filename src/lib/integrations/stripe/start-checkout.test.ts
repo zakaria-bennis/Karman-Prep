@@ -301,6 +301,20 @@ describe("the tutor plan", () => {
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
 
+  it("a parent of one goes straight to paying for them, with the length picked on Pricing", async () => {
+    vi.stubEnv("CRON_SECRET", "made-up-secret");
+    db.me = { id: "parent-uuid", role: "parent" };
+    const id = "00000000-0000-4000-8000-000000000001";
+    db.links = [{ student: { id, clerk_id: "user_ana" } }];
+    const one = await startCheckout("user_parent", { plan: "pro", term: "year" });
+    expect(!one.ok && one.redirect).toMatch(/^\/join\/pay\/[\w-]{44}\?term=year$/);
+    db.links.push({ student: { id: id.replace(/1$/, "2"), clerk_id: "user_ben" } });
+    const two = await startCheckout("user_parent", { plan: "pro", term: "year" });
+    expect(!two.ok && two.redirect).toContain("term=year");
+    expect(!two.ok && two.redirect).toContain("page=account");
+    db.links = [];
+  });
+
   it("another private package is a real purchase: always its own checkout", async () => {
     db.me = { id: "u1", role: "student" };
     one.openRenewal.mockResolvedValue({ id: "cs_test_first123456" });

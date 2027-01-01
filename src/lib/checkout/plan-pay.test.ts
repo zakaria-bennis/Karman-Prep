@@ -32,12 +32,17 @@ const rules = vi.hoisted(() => ({
 
 /** What becomes of a plan in its free days once its card is checked (billing/one-trial.ts). */
 const trials = vi.hoisted(() => ({ check: vi.fn(async (sub: unknown) => sub) }));
+const twice = vi.hoisted(() => ({
+  added: vi.fn(async (): Promise<{ hours: number; at: number }[]> => []),
+}));
 vi.mock("@/lib/billing/one-trial", async (original) => ({
   ...(await original<typeof import("@/lib/billing/one-trial")>()),
   oneTrialPerCard: trials.check,
 }));
 const one = vi.hoisted(() => ({ openRenewal: vi.fn(), closeOpenRenewals: vi.fn() }));
 
+vi.mock("@/lib/chat/extras", () => ({ tutorOf: async () => null }));
+vi.mock("@/lib/checkout/hours-twice", () => ({ hoursJustAdded: twice.added }));
 vi.mock("@/lib/billing/given-back", () => ({ moneyWentBack: async () => false }));
 vi.mock("@/lib/integrations/stripe/client", () => client);
 vi.mock("@/lib/checkout/one-checkout", () => one);
@@ -69,7 +74,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { confirmPlanPaid, planPayment } from "./plan-pay";
+import { confirmPlanPaid, planPayment, stillPayable } from "./plan-pay";
 
 const ID = "cs_test_one1234567";
 const APP = "https://karmanprep.com";
@@ -619,5 +624,34 @@ describe("one free trial per card (founder, 2026-12-28)", () => {
       state: "refused",
       said: "trial-unpaid",
     });
+  });
+});
+
+describe("two people buying hours for one student", () => {
+  const pack = () =>
+    session({
+      mode: "payment",
+      metadata: { userId: "kid_1", buyerId: "user_1", planId: "private-10" },
+    });
+  it("says so before paying, and names the student the hours are for", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    twice.added.mockResolvedValueOnce([{ hours: 10, at: Date.now() }]);
+    const pay = await planPayment("user_1", ID, APP);
+    expect(pay).toMatchObject({ state: "open", purchases: 1, hours: { student: "Kim" } });
+    expect(pay && "added" in pay && pay.added).toContain("10 hours were just added for Kim");
+  });
+  it("a page made before the other paid loads again instead of charging", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    expect(await stillPayable("user_1", ID, 0)).toBe(true);
+    twice.added.mockResolvedValue([{ hours: 10, at: Date.now() }]);
+    expect(await stillPayable("user_1", ID, 0)).toBe(false);
+    expect(await stillPayable("user_1", ID, 1)).toBe(true);
+    twice.added.mockRejectedValueOnce(new Error("made up"));
+    await expect(stillPayable("user_1", ID, 1)).rejects.toThrow();
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      session({ status: "expired", metadata: pack().metadata, mode: "payment" })
+    );
+    expect(await stillPayable("user_1", ID, 1)).toBe(false);
+    twice.added.mockResolvedValue([]);
   });
 });

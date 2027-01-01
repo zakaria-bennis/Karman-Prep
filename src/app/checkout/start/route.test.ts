@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ start: vi.fn() }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_invented" }) }));
+const who = vi.hoisted(() => ({ unknown: false }));
+vi.mock("@/lib/checkout/who-for", () => ({ unknownBuyer: async () => who.unknown }));
 vi.mock("@/lib/checkout/origin", () => ({ visitorOrigin: () => "https://karmanprep.test" }));
 vi.mock("@/lib/integrations/stripe/start-checkout", () => ({
   startCheckout: m.start,
@@ -85,5 +87,18 @@ describe("GET /checkout/start when checkout does not open", () => {
     const to = await go();
     expect(to.host).toBe("checkout.stripe.test");
     expect(to.searchParams.has("said")).toBe(false);
+  });
+});
+
+describe("a new account that never said whose it is", () => {
+  it("is asked before its payment opens, once, with the plan and the length kept", async () => {
+    who.unknown = true;
+    m.start.mockResolvedValue({ ok: true, url: "/checkout/pay?s=cs_test_1" });
+    const asked = await go("plan=pro&term=year");
+    expect(`${asked.pathname}${asked.search}`).toBe("/checkout/who?plan=pro&term=year");
+    expect((await go("plan=private-10")).pathname).toBe("/checkout/who");
+    expect((await go("plan=pro&term=year&who=student")).pathname).toBe("/checkout/pay");
+    expect((await go("plan=cohort")).pathname).toBe("/checkout/pay");
+    who.unknown = false;
   });
 });

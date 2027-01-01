@@ -6,7 +6,12 @@
 import { motion } from "framer-motion";
 import { useActionState, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
-import { TRIAL_WORDS, renewLine, trialSteps } from "@/app/dashboard/student/_portal/trial/words";
+import {
+  TRIAL_WORDS,
+  afterLine,
+  renewLine,
+  trialSteps,
+} from "@/app/dashboard/student/_portal/trial/words";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { LinkFrame } from "@/components/portal-kit/JoinFrame";
 import { glass, kit } from "@/components/portal-kit/kit";
@@ -39,6 +44,8 @@ export interface OfferProps {
   includes: string[];
   guarantee: { line: string; remedy: string; href: string };
   terms: OfferTerm[];
+  /** The length picked before coming here. */
+  first?: ProTerm;
   /** 0 once the student has had a plan before: the first payment is today. */
   trialDays: number;
   /** The server's moment, so both draw the same days until the browser's own zone is known. */
@@ -60,13 +67,14 @@ export default function PayOffer({
   includes,
   guarantee,
   terms,
+  first,
   trialDays,
   now,
   legal,
 }: OfferProps) {
   const still = useStill();
   const mounted = useMounted();
-  const [term, setTerm] = useState<ProTerm>(PRO_DEFAULT_TERM);
+  const [term, setTerm] = useState<ProTerm>(first ?? PRO_DEFAULT_TERM);
   const [problem, pay, busy] = useActionState(startPayAction, null);
   const pick = terms.find((t) => t.term === term) ?? terms[0];
   // the day of the first payment is the parent's own once the page is open; Central until then
@@ -166,6 +174,8 @@ export default function PayOffer({
           <button type="submit" className={kit.go} aria-busy={busy || undefined} disabled={busy}>
             {free ? "Start the free trial" : `Pay ${formatPrice(pick.due)}`}
           </button>
+          {/* the button can be pressed before the lengths are on the screen: what it starts is said here too */}
+          <p className={styles.after}>{afterLine(term, free ? steps.at(-1)!.when : null)}</p>
           {problem && (
             <p className={styles.problem} role="alert">
               {problem.say}

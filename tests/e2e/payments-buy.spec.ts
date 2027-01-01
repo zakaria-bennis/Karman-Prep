@@ -33,6 +33,10 @@ for (const [size, look] of Object.entries(SIZES))
       await expect(
         page.getByText(`Your first payment, ${formatPrice(quarter.price)}`)
       ).toBeVisible();
+      // read before paying: how often it renews, for how much, and how to stop
+      await expect(
+        page.getByText(`Renews every 3 months for ${formatPrice(quarter.price)} until you cancel.`)
+      ).toBeVisible();
       await expectNoSideScroll(page);
 
       const go = page.getByRole("button", { name: "Start my free trial" });
@@ -64,7 +68,7 @@ for (const [size, look] of Object.entries(SIZES))
       await expectNoSideScroll(page);
       await fillCard(page);
       await page.getByRole("button", { name: `Pay ${formatPrice(pack.price)}` }).dblclick();
-      await expect(page.getByRole("heading", { name: /we match your student/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /we choose your tutor/ })).toBeVisible();
       await expect.poll(() => held(db!, who)).toEqual([pack.id]);
       expect(await takenFrom(checkoutIn(page))).toEqual([pack.price]);
     });
@@ -89,7 +93,7 @@ for (const [size, look] of Object.entries(SIZES))
 
       await pay.click();
       await page.getByRole("button", { name: "Approve payment" }).click();
-      await expect(page.getByRole("heading", { name: /we match your student/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /we choose your tutor/ })).toBeVisible();
       await expect.poll(() => held(db!, who)).toEqual([pack.id]);
       expect(await takenFrom(checkout)).toEqual([pack.price]);
     });

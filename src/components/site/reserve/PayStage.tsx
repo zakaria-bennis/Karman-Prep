@@ -16,9 +16,10 @@
 // The moment a payment is made the page shows "paid" itself (Paid.tsx): no wait, no page in between.
 // Words: reserve-copy.ts (payPage). Styles: styles/pay.css.
 import { CHECKOUT_NOTICES, afterRefusal, type CheckoutNotice } from "@/lib/checkout/notices";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LOAD_LIMIT, dropStripe, openStripe } from "@/lib/checkout/stripe-script";
 import type { StripeCheckoutElementsSdk } from "@stripe/stripe-js";
+import { sayDays } from "@/lib/dates/reader-day";
 import { track } from "@/lib/analytics/client";
 import { dialPhone, formatPhone, okPhone } from "@/lib/marketing/lead-rules";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
@@ -89,6 +90,8 @@ export interface PayStageProps {
   /** Asked as a payment is pressed: false when this page may no longer take it (Private hours bought, or
    *  the seat paid, in another tab). The page then loads again, and says why. */
   payable?: () => Promise<boolean>;
+  /** Under the page until it is paid. */
+  below?: ReactNode;
   /** The checkout behind the list of ways to pay. */
   clientSecret: string;
   /** The checkout behind the one-tap buttons (Link, Apple Pay, Google Pay), or "" when there is none. */
@@ -148,6 +151,9 @@ export default function PayStage(p: PayStageProps) {
   const actions = useRef<Actions | null>(null);
   const tapActions = useRef<Actions | null>(null);
   const [ready, setReady] = useState(false);
+  // days are said in the reader's own time zone once the page is open in their browser, in Central until then
+  const [zone, setZone] = useState<string | undefined>("America/Chicago");
+  useEffect(() => setZone(undefined), []);
   const [oneTap, setOneTap] = useState(true);
   const [way, setWay] = useState("card");
   const [bill, setBill] = useState<Bill | null>(null);
@@ -192,19 +198,22 @@ export default function PayStage(p: PayStageProps) {
       url.searchParams.set("s", session.id);
       window.history.replaceState(null, "", url);
     }
+    const amount = money(session.total.total.minorUnitsAmount);
     setDone({
       state: settled.state === "clearing" ? "clearing" : "paid",
-      amount: money(session.total.total.minorUnitsAmount),
+      amount,
       phone: settled.phone ? formatPhone(settled.phone) : phone,
       ended: "ended" in settled ? (settled.ended ?? null) : null,
       refused: "said" in settled ? (settled.said ?? null) : null,
       late: "late" in settled && settled.late === true,
       note:
         settled.trial === "running"
-          ? (p.paid.note?.replace("{first}", firstOf(billOf(session))) ?? null)
+          ? sayDays(p.paid.note?.replace("{first}", firstOf(billOf(session))) ?? "") || null
           : settled.trial === "charged"
             ? (p.trial?.charged ?? null)
-            : null,
+            : p.trial || settled.state === "clearing"
+              ? null
+              : (p.paid.note?.replace("{amount}", amount) ?? null),
     });
   };
 
@@ -440,6 +449,7 @@ export default function PayStage(p: PayStageProps) {
 
   const total = bill ? money(bill.total) : p.trial ? money(0) : p.amount;
   const firstPayment = firstOf(bill);
+  const said = (text: string) => sayDays(text.replace("{first}", firstPayment), zone);
   const usual = p.renews ? p.renews.price * 100 : null;
   // during free days a code takes nothing off today's $0: it comes off the first payment, and is shown all the same
   const off =
@@ -467,216 +477,219 @@ export default function PayStage(p: PayStageProps) {
           : W.pay.replace("{amount}", total);
 
   return (
-    <div className="gq-card co" data-ready={ready || undefined}>
-      <aside className="co-sum">
-        <a className="co-back" href={p.back}>
-          {RESERVE.back}
-        </a>
-        <h1>{p.title}</h1>
-        <p className="co-price">
-          <span className="num">{p.trial ? money(0) : p.amount}</span>
-          {p.trial ? <span>{p.trial.today}</span> : p.per ? <span>{p.per}</span> : null}
-        </p>
-        {p.trial ? (
-          <ol className="co-steps">
-            {p.trial.steps.map((step) => (
-              <li key={step.when}>
-                <b>{step.when}</b>
-                <span>{step.what.replace("{first}", firstPayment)}</span>
-              </li>
-            ))}
-          </ol>
-        ) : null}
-        <div className="co-bill">
-          <p>
-            <span>{p.what}</span>
-            <span className="num">{p.price}</span>
+    <>
+      <div className="gq-card co" data-ready={ready || undefined}>
+        <aside className="co-sum">
+          <a className="co-back" href={p.back}>
+            {RESERVE.back}
+          </a>
+          <h1>{p.title}</h1>
+          <p className="co-price">
+            <span className="num">{p.trial ? money(0) : p.amount}</span>
+            {p.trial ? <span>{p.trial.today}</span> : p.per ? <span>{p.per}</span> : null}
           </p>
-          {p.later ? (
-            <>
-              <p>
-                <span>{W.deposit}</span>
-                <span className="num">{p.amount}</span>
-              </p>
-              <p>
-                <span>{p.later.label}</span>
-                <span className="num">{p.later.each}</span>
-              </p>
-            </>
-          ) : p.trial ? null : (
+          {p.trial ? (
+            <ol className="co-steps">
+              {p.trial.steps.map((step) => (
+                <li key={step.when}>
+                  <b>{said(step.when)}</b>
+                  <span>{said(step.what)}</span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          <div className="co-bill">
             <p>
-              <span>{W.subtotal}</span>
-              <span className="num">{bill ? money(bill.subtotal) : p.amount}</span>
+              <span>{p.what}</span>
+              <span className="num">{p.price}</span>
             </p>
-          )}
-          {cut ? (
-            <p className="co-cut">
-              <span>
-                <button
-                  type="button"
-                  className="co-tag"
-                  onClick={removeCode}
-                  aria-label={W.code.remove.replace("{code}", cut.code ?? "")}
-                >
-                  {cut.code}
-                  <i aria-hidden="true" />
-                </button>
-                {cut.off ? <em>{W.code.off.replace("{percent}", String(cut.off))}</em> : null}
-              </span>
-              <span className="num">-{money(off)}</span>
-            </p>
-          ) : p.promo && coding ? (
-            <form
-              className="co-code"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void applyCode();
-              }}
-            >
-              <input
-                autoFocus
-                value={code}
-                onChange={(e) => {
-                  setCode(e.target.value);
-                  setCodeBad("");
+            {p.later ? (
+              <>
+                <p>
+                  <span>{W.deposit}</span>
+                  <span className="num">{p.amount}</span>
+                </p>
+                <p>
+                  <span>{p.later.label}</span>
+                  <span className="num">{p.later.each}</span>
+                </p>
+              </>
+            ) : p.trial ? null : (
+              <p>
+                <span>{W.subtotal}</span>
+                <span className="num">{bill ? money(bill.subtotal) : p.amount}</span>
+              </p>
+            )}
+            {cut ? (
+              <p className="co-cut">
+                <span>
+                  <button
+                    type="button"
+                    className="co-tag"
+                    onClick={removeCode}
+                    aria-label={W.code.remove.replace("{code}", cut.code ?? "")}
+                  >
+                    {cut.code}
+                    <i aria-hidden="true" />
+                  </button>
+                  {cut.off ? <em>{W.code.off.replace("{percent}", String(cut.off))}</em> : null}
+                </span>
+                <span className="num">-{money(off)}</span>
+              </p>
+            ) : p.promo && coding ? (
+              <form
+                className="co-code"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void applyCode();
                 }}
-                aria-label={W.code.field}
-                placeholder={W.code.field}
-                aria-invalid={codeBad ? true : undefined}
-                autoCapitalize="characters"
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={40}
-              />
-              <button type="submit" data-busy={applying || undefined} disabled={!code.trim()}>
-                {W.code.apply}
+              >
+                <input
+                  autoFocus
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value);
+                    setCodeBad("");
+                  }}
+                  aria-label={W.code.field}
+                  placeholder={W.code.field}
+                  aria-invalid={codeBad ? true : undefined}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={40}
+                />
+                <button type="submit" data-busy={applying || undefined} disabled={!code.trim()}>
+                  {W.code.apply}
+                </button>
+              </form>
+            ) : p.promo ? (
+              <button type="button" className="co-add" onClick={() => setCoding(true)}>
+                {W.code.add}
               </button>
-            </form>
-          ) : p.promo ? (
-            <button type="button" className="co-add" onClick={() => setCoding(true)}>
-              {W.code.add}
+            ) : null}
+            {codeBad && !cut ? (
+              <p className="rs-msg co-msg" role="alert">
+                {codeBad}
+              </p>
+            ) : null}
+            {p.later || cut || !p.per || p.trial ? (
+              <p className="co-total">
+                <span>{W.total}</span>
+                <span className="num">{total}</span>
+              </p>
+            ) : null}
+            {cut && !p.trial && p.per && bill?.next != null && bill.next !== bill.total ? (
+              <p className="co-then">
+                {W.code.then.replace("{amount}", money(bill.next)).replace("{per}", p.per)}
+              </p>
+            ) : null}
+          </div>
+          <ul className="co-incl">
+            {p.includes.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p className="co-promise">{p.promise}</p>
+        </aside>
+
+        <section className="co-pay" aria-label={p.title}>
+          {ready ? null : <i className="co-wait" role="status" aria-label={W.loading} />}
+          {/* above every way to pay: the one-tap buttons finish the purchase on their own */}
+          {p.info ? <p className="co-info">{p.info}</p> : null}
+          <div className="co-fast" data-off={oneTap ? undefined : ""}>
+            <div className="co-express" ref={express} />
+            <p className="co-or">
+              <span>{W.or}</span>
+            </p>
+          </div>
+
+          <div className="co-part">
+            <h2>{W.contact}</h2>
+            <div className="co-group">
+              <p className="co-row">
+                <span>{W.email}</span>
+                <b>{p.email}</b>
+              </p>
+              <label
+                className="co-row"
+                data-filled={phone ? true : undefined}
+                data-bad={phoneBad || undefined}
+              >
+                <span>{W.phone}</span>
+                <input
+                  id="co-phone"
+                  {...PHONE_INPUT}
+                  required
+                  value={phone}
+                  aria-invalid={phoneBad || undefined}
+                  aria-describedby={phoneBad ? "co-phone-msg" : undefined}
+                  onChange={(e) => {
+                    setPhone(tidyPhone(e.target, e.nativeEvent));
+                    setPhoneBad(false);
+                  }}
+                  onBlur={() => setPhoneBad(Boolean(phone) && !okPhone(phone))}
+                />
+              </label>
+            </div>
+            {phoneBad ? (
+              <p className="rs-msg co-msg" id="co-phone-msg" role="alert">
+                {RESERVE.errors.phone}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="co-part">
+            <h2>{W.method}</h2>
+            {p.notice ? (
+              <p className="rs-msg co-msg" role="alert">
+                {p.notice}
+              </p>
+            ) : null}
+            <div className="co-fields" ref={fields} />
+          </div>
+
+          <button
+            type="button"
+            className="btn co-go"
+            disabled={unopened}
+            onClick={pay}
+            data-busy={busy || undefined}
+            suppressHydrationWarning
+          >
+            <span className="lb">{busy ? (p.trial?.going ?? W.paying) : label}</span>
+          </button>
+          {p.trial ? (
+            <p className="co-under">{p.trial.under.replace("{amount}", firstPayment)}</p>
+          ) : null}
+          {renews ? <p className="co-under">{renews}</p> : null}
+          {bad ? (
+            <p className="rs-msg rs-form-msg" role="alert" ref={why}>
+              {bad}
+            </p>
+          ) : null}
+          {unopened ? (
+            <button type="button" className="btn2 co-again" onClick={retry}>
+              {W.again}
             </button>
           ) : null}
-          {codeBad && !cut ? (
-            <p className="rs-msg co-msg" role="alert">
-              {codeBad}
-            </p>
-          ) : null}
-          {p.later || cut || !p.per || p.trial ? (
-            <p className="co-total">
-              <span>{W.total}</span>
-              <span className="num">{total}</span>
-            </p>
-          ) : null}
-          {cut && !p.trial && p.per && bill?.next != null && bill.next !== bill.total ? (
-            <p className="co-then">
-              {W.code.then.replace("{amount}", money(bill.next)).replace("{per}", p.per)}
-            </p>
-          ) : null}
-        </div>
-        <ul className="co-incl">
-          {p.includes.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-        <p className="co-promise">{p.promise}</p>
-      </aside>
-
-      <section className="co-pay" aria-label={p.title}>
-        {ready ? null : <i className="co-wait" role="status" aria-label={W.loading} />}
-        {/* above every way to pay: the one-tap buttons finish the purchase on their own */}
-        {p.info ? <p className="co-info">{p.info}</p> : null}
-        <div className="co-fast" data-off={oneTap ? undefined : ""}>
-          <div className="co-express" ref={express} />
-          <p className="co-or">
-            <span>{W.or}</span>
+          <p className="co-legal">
+            {/* "...agree to the {terms} and {privacy}.": the two links in their places */}
+            {(p.trial ? W.agree.trial : W.agree.pay).split(/(\{\w+\})/).map((part, i) => {
+              const link =
+                part === "{terms}" ? p.legal.terms : part === "{privacy}" ? p.legal.privacy : null;
+              return link ? (
+                <a key={i} href={link.href} target="_blank" rel="noreferrer">
+                  {link.label}
+                </a>
+              ) : (
+                part
+              );
+            })}
           </p>
-        </div>
-
-        <div className="co-part">
-          <h2>{W.contact}</h2>
-          <div className="co-group">
-            <p className="co-row">
-              <span>{W.email}</span>
-              <b>{p.email}</b>
-            </p>
-            <label
-              className="co-row"
-              data-filled={phone ? true : undefined}
-              data-bad={phoneBad || undefined}
-            >
-              <span>{RESERVE.names.phone}</span>
-              <input
-                id="co-phone"
-                {...PHONE_INPUT}
-                required
-                value={phone}
-                aria-invalid={phoneBad || undefined}
-                aria-describedby={phoneBad ? "co-phone-msg" : undefined}
-                onChange={(e) => {
-                  setPhone(tidyPhone(e.target, e.nativeEvent));
-                  setPhoneBad(false);
-                }}
-                onBlur={() => setPhoneBad(Boolean(phone) && !okPhone(phone))}
-              />
-            </label>
-          </div>
-          {phoneBad ? (
-            <p className="rs-msg co-msg" id="co-phone-msg" role="alert">
-              {RESERVE.errors.phone}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="co-part">
-          <h2>{W.method}</h2>
-          {p.notice ? (
-            <p className="rs-msg co-msg" role="alert">
-              {p.notice}
-            </p>
-          ) : null}
-          <div className="co-fields" ref={fields} />
-        </div>
-
-        <button
-          type="button"
-          className="btn co-go"
-          disabled={unopened}
-          onClick={pay}
-          data-busy={busy || undefined}
-          suppressHydrationWarning
-        >
-          <span className="lb">{busy ? (p.trial?.going ?? W.paying) : label}</span>
-        </button>
-        {p.trial ? (
-          <p className="co-under">{p.trial.under.replace("{amount}", firstPayment)}</p>
-        ) : null}
-        {renews ? <p className="co-under">{renews}</p> : null}
-        {bad ? (
-          <p className="rs-msg rs-form-msg" role="alert" ref={why}>
-            {bad}
-          </p>
-        ) : null}
-        {unopened ? (
-          <button type="button" className="btn2 co-again" onClick={retry}>
-            {W.again}
-          </button>
-        ) : null}
-        <p className="co-legal">
-          {/* "...agree to the {terms} and {privacy}.": the two links in their places */}
-          {(p.trial ? W.agree.trial : W.agree.pay).split(/(\{\w+\})/).map((part, i) => {
-            const link =
-              part === "{terms}" ? p.legal.terms : part === "{privacy}" ? p.legal.privacy : null;
-            return link ? (
-              <a key={i} href={link.href} target="_blank" rel="noreferrer">
-                {link.label}
-              </a>
-            ) : (
-              part
-            );
-          })}
-        </p>
-      </section>
-    </div>
+        </section>
+      </div>
+      {p.below}
+    </>
   );
 }

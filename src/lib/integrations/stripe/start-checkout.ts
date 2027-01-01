@@ -47,6 +47,7 @@ import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale
 import { seatOpensLine } from "@/lib/checkout/deposit-line";
 import { classStartDay } from "@/lib/plans/cohort-deposits";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { payPath, payToken } from "@/lib/checkout/pay-link";
 import { closeOpenSeats } from "@/lib/checkout/cohort-twice";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import { ownHoursFirst } from "@/lib/reserve/hours-first";
@@ -249,8 +250,13 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // A plan bought on a parent's account would reach no student.
   if (role === "parent" && isSubscriptionPlan(spec.planId) && !forTutors) {
     const linked = await connectedStudents(supabase as unknown as UntypedAdmin, me!.id);
+    // the length picked goes along: to the page where they pay for their one student, or to each "Get Pro"
+    const only = linked.length === 1 ? payToken(linked[0].id, process.env.CRON_SECRET) : null;
+    const back = `${parentBack}&term=${spec.term}`;
     return linked.length
-      ? refuse("pro-parent", parentBack)
+      ? only
+        ? { ...refuse("pro-parent", back), redirect: `${payPath(only)}?term=${spec.term}` }
+        : refuse("pro-parent", back)
       : {
           ok: false,
           status: 409,

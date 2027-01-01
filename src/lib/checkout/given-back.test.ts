@@ -43,6 +43,8 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   endReplacedPlans: async () => [],
   endsOnPaymentLine: async () => null,
 }));
+vi.mock("@/lib/chat/extras", () => ({ tutorOf: async () => null }));
+vi.mock("@/lib/checkout/hours-twice", () => ({ hoursJustAdded: async () => [] }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { confirmPlanPaid, planPayment } from "@/lib/checkout/plan-pay";

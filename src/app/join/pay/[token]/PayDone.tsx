@@ -14,6 +14,7 @@ export default function PayDone({
   paid,
   name,
   signedIn,
+  connected,
   note,
   unpaid,
 }: {
@@ -21,6 +22,8 @@ export default function PayDone({
   paid: string;
   name: string;
   signedIn: boolean;
+  /** This parent follows the student already: nothing to ask again. */
+  connected?: boolean;
   /** The card had its free trial before: why it was charged. */
   note?: string | null;
   /** That first payment was refused: the plan is not on, and the way on is another card. */
@@ -61,15 +64,17 @@ export default function PayDone({
     <JoinFrame title={`${name} has Pro`}>
       {note && <p>{note}</p>}
       <p>
-        {signedIn
-          ? `Follow ${name}'s practice, scores and exams from your own portal. ${name} says yes first.`
-          : `Make a parent account to follow ${name}'s practice, scores and exams. ${name} says yes first.`}
+        {connected
+          ? `${name}'s practice, scores and exams are in your portal.`
+          : signedIn
+            ? `Follow ${name}'s practice, scores and exams from your own portal. ${name} says yes first.`
+            : `Make a parent account to follow ${name}'s practice, scores and exams. ${name} says yes first.`}
       </p>
       <div className={frame.actions}>
         <form action={followAction}>
           {keys}
           <button type="submit" className={kit.go}>
-            Follow {name}
+            {connected ? "Open the parent portal" : `Follow ${name}`}
           </button>
         </form>
         {card(kit.quiet, "Card and cancelling")}
