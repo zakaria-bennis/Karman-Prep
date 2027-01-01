@@ -18,6 +18,7 @@ import { Clock, SceneBanner } from "./SceneBanner";
 import banner from "./sceneBanner.module.css";
 import { StartArrow } from "./StartArrow";
 import { SortIcon } from "./SortIcon";
+import { begunWords } from "./todayWords";
 import { ExamDue, ExamOpens as OpensOn, ExamRuns } from "./TodayParts";
 import styles from "./homework.module.css";
 import { askUpgrade } from "./upgradeStore";
@@ -84,7 +85,7 @@ export function Item({
         <SortIcon sort={work.sort} />
         <span>
           <b>{work.name}</b>
-          {!small && <small>{begun ? `${begun.answered} of ${begun.total}` : work.much}</small>}
+          {!small && <small>{begun ? begunWords(work.much, begun) : work.much}</small>}
           <span className={styles.said}>
             {SORTS[work.sort]}, {KINDS[work.kind]}
             {state && `, ${state}`}

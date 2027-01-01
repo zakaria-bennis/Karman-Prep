@@ -14,16 +14,16 @@ const stop = () => {
   drop = null;
 };
 
-/** Drops the second of two taps whose first is being answered now. A press by key, or code, has no second. `box`: only
- *  if that is gone by then. */
-export function dropSecondTap(box?: Element) {
+/** Drops the second of two taps whose first is being answered now. A press by key, or code, has no second. `still`:
+ *  asked as the second comes, whether it is for what the first one was for after all. */
+export function dropSecondTap(still?: (second: MouseEvent) => boolean) {
   const first = typeof window === "undefined" ? undefined : window.event;
   if (!(first instanceof MouseEvent) || first.type !== "click" || !first.detail) return;
   stop();
   until = Date.now() + SAME_MS;
   drop = (e) => {
     const near = Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) < NEAR;
-    const same = Date.now() < until && e.detail > 0 && near && !box?.isConnected;
+    const same = Date.now() < until && e.detail > 0 && near && !still?.(e);
     stop();
     if (!same) return;
     e.preventDefault();
@@ -33,13 +33,25 @@ export function dropSecondTap(box?: Element) {
   document.addEventListener("click", drop, true);
 }
 
-/** Every window over the page: a tap in it that takes it away has no second ("Not now" on a parent's question began the
- *  day's timed Challenge, which lay right under it). */
-export function watchBoxes(): () => void {
+const CONTROL = 'button, a, summary, [role="button"]';
+const controlAt = (e: MouseEvent) =>
+  e.target instanceof Element ? e.target.closest<HTMLElement>(CONTROL) : null;
+const nameOf = (el: Element | null) => el && (el.getAttribute("aria-label") ?? el.textContent);
+
+/** The whole portal: a tap that takes its window or its page away has no second. "Not now" on a parent's question began
+ *  the day's timed Challenge, which lay right under it, and "Skills" opened a skill nobody had chosen. A button that is
+ *  drawn anew under the same name (the next month, the next question) is the same button, and hears every tap. */
+export function watchTaps(): () => void {
   const tapped = (e: MouseEvent) => {
-    const box = e.target instanceof Element && e.target.closest('[aria-modal="true"]');
-    // while one is being waited for, this may be it
-    if (box && !(drop && Date.now() < until)) dropSecondTap(box);
+    const control = controlAt(e);
+    // while a second is being waited for, this may be it
+    if (!control || (drop && Date.now() < until)) return;
+    const box = control.closest('[aria-modal="true"]');
+    const name = nameOf(control);
+    dropSecondTap((second) => {
+      if (box && !box.isConnected) return false;
+      return control.isConnected || nameOf(controlAt(second)) === name;
+    });
   };
   document.addEventListener("click", tapped, true);
   return () => {

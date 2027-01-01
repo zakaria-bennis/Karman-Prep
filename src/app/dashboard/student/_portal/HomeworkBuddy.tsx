@@ -190,7 +190,8 @@ export function Buddy({
 const countdown = (ms: number) => {
   const t = cut(ms);
   return t.days > 0
-    ? `${t.days}d ${two(t.hours)}h ${two(t.minutes)}m ${two(t.seconds)}s`
+    ? // a day or more away: with the seconds too it ran out of its card
+      `${t.days}d ${two(t.hours)}h ${two(t.minutes)}m`
     : `${two(t.hours)}h ${two(t.minutes)}m ${two(t.seconds)}s`;
 };
 /** A class's meeting link if it is a safe web address (https), else null. */

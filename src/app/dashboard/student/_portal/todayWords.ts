@@ -5,6 +5,16 @@ import { maybeExamName, PLACEMENT_FORM } from "@/lib/exams/placement";
 export const nothingDue = (missed: number): string[] =>
   missed ? [`${missed} missed this week`, "Nothing due today"] : ["Nothing due"];
 
+/** All of today's is done. What the week still misses is said before any praise. */
+export const allDone = (missed: number): string[] =>
+  missed ? [`${missed} missed this week`, "Done for today"] : ["All done", "Nice work"];
+
+/** What a piece begun says: how far it is, and still when it is due and who set it ("8 questions, due Sunday, Afton"). */
+export const begunWords = (much: string, begun: { answered: number; total: number }): string => {
+  const so = `${begun.answered} of ${begun.total}`;
+  return /^\d+ questions?\b/.test(much) ? much.replace(/^\d+ questions?/, so) : so;
+};
+
 /** An exam's name, and its name where there is little room. `made`: the design page's, which is a plain number. */
 export const examNames = (form: number | null | undefined, made: boolean): [string, string] =>
   made

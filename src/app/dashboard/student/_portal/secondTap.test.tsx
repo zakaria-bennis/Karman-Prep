@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { watchBoxes } from "./secondTap";
+import { watchTaps } from "./secondTap";
 import { openTrialOffer, closeTrialOffer, useTrialOffer } from "./trial/offerStore";
 
 const tap = (at: number, detail = 1) => ({ clientX: at, clientY: at, detail });
@@ -52,7 +52,7 @@ it("hears a tap elsewhere, a later one, and a key", () => {
 });
 
 it("any window that a tap takes away has no second tap, and one that stays hears both", () => {
-  const off = watchBoxes();
+  const off = watchTaps();
   function Asked() {
     const [up, setUp] = useState(true);
     const [n, setN] = useState(0);
@@ -74,5 +74,35 @@ it("any window that a tap takes away has no second tap, and one that stays hears
   expect(below).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Challenge"), tap(201));
   expect(below).toHaveBeenCalledTimes(1);
+  off();
+});
+
+it("a page that a tap takes away has no second tap either, but the next month's arrow hears every one", () => {
+  const off = watchTaps();
+  function Pages() {
+    const [at, setAt] = useState<"library" | "skills">("library");
+    const [month, setMonth] = useState(1);
+    return at === "library" ? (
+      <button key="to" onClick={() => setAt("skills")}>
+        Skills
+      </button>
+    ) : (
+      <>
+        <button key="skill" onClick={below}>
+          A skill
+        </button>
+        <button key={month} aria-label="Next month" onClick={() => setMonth(month + 1)}>
+          {month}
+        </button>
+      </>
+    );
+  }
+  render(<Pages />);
+  fireEvent.click(screen.getByText("Skills"), tap(100));
+  fireEvent.click(screen.getByText("A skill"), tap(101, 2));
+  expect(below).not.toHaveBeenCalled();
+  for (const detail of [1, 2, 3])
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }), tap(300, detail));
+  expect(screen.getByText("4")).toBeInTheDocument();
   off();
 });

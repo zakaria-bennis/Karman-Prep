@@ -6,6 +6,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/supabase";
+import { asked } from "@/lib/db/fresh";
 import { timedFetch } from "@/lib/perf/start-timing";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -25,6 +26,6 @@ export function createAdminClient() {
       persistSession: false,
     },
     // each request is timed inside a quiz start (src/lib/perf/start-timing.ts); plain otherwise
-    global: { fetch: timedFetch },
+    global: { fetch: (input, init) => timedFetch(input, asked(init)) },
   });
 }

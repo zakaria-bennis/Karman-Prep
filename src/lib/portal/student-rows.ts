@@ -8,6 +8,7 @@ import "server-only";
  * worked out from, are tried twice. Lists that can pass the database's 1,000 rows are paged.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fresh } from "@/lib/db/fresh";
 import { readAll, readAllCounted } from "@/lib/db/read-all";
 import { twice } from "@/lib/db/twice";
 import type { ExamResult } from "@/lib/exams/result";
@@ -169,7 +170,7 @@ export function startStudentRows(
           count: number | null;
         }>
     );
-  const read = quiet(examsEnded.then((again) => (again ? sittings() : firstRead)));
+  const read = quiet(examsEnded.then((again) => (again ? fresh(sittings) : firstRead)));
   const answersRead = quiet(examAnswers());
   const anyEnded = examsEnded.catch(() => false);
   return {
@@ -214,7 +215,7 @@ export function startStudentRows(
     sittings: read,
     exams: quiet(read.then((all) => all.filter((s): s is ExamSitting => s.completed_at !== null))),
     // every question of those exams, answered or left blank
-    examAnswers: quiet(anyEnded.then((again) => (again ? examAnswers() : answersRead))),
+    examAnswers: quiet(anyEnded.then((again) => (again ? fresh(examAnswers) : answersRead))),
     challenges: quiet(
       readAllCounted<ChallengeRow & ChallengeAnswerRow & { subject: string }>(
         (from, to, count) =>

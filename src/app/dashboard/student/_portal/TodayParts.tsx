@@ -154,7 +154,7 @@ export function ExamOpens({ at, now }: { at: number; now: number }) {
 /** Under the name of an exam that is started and not handed in. */
 export const ExamRuns = () => (
   <p className={styles.due}>
-    <span>Started. Its clock is running.</span>
+    <span>Its clock is running</span>
   </p>
 );
 

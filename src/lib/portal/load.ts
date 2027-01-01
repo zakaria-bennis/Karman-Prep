@@ -22,6 +22,7 @@ import {
   type SkillAnswer,
 } from "@/lib/student/skill-levels-server";
 import { subSkillQuestionCount } from "@/lib/subskills/map";
+import { fresh } from "@/lib/db/fresh";
 import { createAdminClient } from "@/lib/supabase/server";
 import { keptFor } from "@/lib/cache/kept";
 import { requestPlanSource } from "@/lib/plans/request-source";
@@ -394,7 +395,7 @@ export async function loadPortalData(
     plan !== "practice" || ctx.hasTutor
       ? homeworkReads(db, ctx, nowMs).then(async (read) =>
           // ending an exam ticks off the tutor's choice of it
-          (await rows.examsEnded) ? homeworkReads(db, ctx, nowMs) : read
+          (await rows.examsEnded) ? fresh(() => homeworkReads(db, ctx, nowMs)) : read
         )
       : null;
   // the sessions an outside tutor set with them; a Cohort or Private student's are on the calendar

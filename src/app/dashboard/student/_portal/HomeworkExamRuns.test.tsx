@@ -38,7 +38,7 @@ const draw = (running: boolean) =>
 it("leads back to an exam that is running", () => {
   const { unmount } = draw(true);
   expect(screen.getByRole("button", { name: "Back to the exam" })).toBeInTheDocument();
-  expect(screen.getByText("Started. Its clock is running.")).toBeVisible();
+  expect(screen.getByText("Its clock is running")).toBeVisible();
   expect(screen.queryByText(/^Due/)).toBeNull();
   unmount();
   draw(false);

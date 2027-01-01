@@ -61,7 +61,7 @@ import { Say } from "./settingsControls";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
 import { usePlay } from "./play/usePlay";
 import { ClassWaits, LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
-import { examNames, nothingDue, tookOne } from "./todayWords";
+import { allDone, examNames, nothingDue, tookOne } from "./todayWords";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
@@ -416,7 +416,9 @@ export default function Homework({
       : left === 0
         ? shut && !done
           ? ["Not open yet"]
-          : [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
+          : day.from < 0
+            ? ["Nothing missed", "Nice work"]
+            : allDone(missed)
         : [
             // a teacher's work can wait on Today while it is due later: it is to do, not left today
             // and a day gone by on a study plan passed what was left to the next: nothing of it was missed
