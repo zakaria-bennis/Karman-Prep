@@ -18,6 +18,7 @@ export function SendAgain({
   text,
   sentTo,
   saved,
+  first,
   onSent,
 }: {
   clerkId: string;
@@ -27,6 +28,8 @@ export function SendAgain({
   sentTo: string | null;
   /** The address kept for the parents. */
   saved: string;
+  /** Whether it ever went is not known: it was sent, or only copied. */
+  first?: boolean;
   onSent: (email: string, at: string) => void;
 }) {
   // typed and not sent yet, it is there again after leaving, as on one still to send
@@ -80,11 +83,13 @@ export function SendAgain({
         {error && <Say tone="problem">{error}</Say>}
         <p className={`${s.quiet} ${st.line}`} role="status">
           {good
-            ? "Wrong address? Correct it and send the same words again."
-            : `${email ? "Check" : "Add"} the parents' email to send this again.`}
+            ? first
+              ? "This sends the parents these same words."
+              : "Wrong address? Correct it and send the same words again."
+            : `${email ? "Check" : "Add"} the parents' email to send this${first ? "" : " again"}.`}
         </p>
         <button type="submit" className={kit.quiet} disabled={!good || busy}>
-          Send again
+          {first ? "Send" : "Send again"}
         </button>
       </div>
     </form>

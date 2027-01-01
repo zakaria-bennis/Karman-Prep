@@ -58,7 +58,9 @@ export function SentStatus({
     <section className={`${glass} ${s.panel}`} aria-labelledby="sent">
       <header ref={top}>
         <h2 id="sent">
-          {onReopen ? `Your status to ${first}'s parents` : `What ${first}'s parents were told`}
+          {onReopen || (word && word !== WENT.karman)
+            ? `Your status to ${first}'s parents`
+            : `What ${first}'s parents were told`}
         </h2>
         <small>
           {word ?? WENT[went.how ?? "karman"]} {dateLong(went.at)}, {clock(went.at)}

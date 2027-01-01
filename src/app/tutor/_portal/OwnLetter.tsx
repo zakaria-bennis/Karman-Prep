@@ -30,7 +30,7 @@ export function OwnLetter({ of, onGo }: { of: Letter; onGo: Go }) {
         // the note doesn't say whether Karman emailed it or the tutor did
         went={{ at: again?.at ?? of.at, text: of.text, how: null }}
         word={again ? "Sent" : "Written"}
-        said={again ? `Sent again to ${again.to}.` : undefined}
+        said={again ? `Sent to ${again.to}.` : undefined}
         again={
           student &&
           code?.sends &&
@@ -40,6 +40,7 @@ export function OwnLetter({ of, onGo }: { of: Letter; onGo: Go }) {
               text={of.text}
               sentTo={again?.to ?? null}
               saved={code.parentEmail}
+              first={!again}
               onSent={(to, at) => {
                 setAgain({ to, at });
                 refresh();

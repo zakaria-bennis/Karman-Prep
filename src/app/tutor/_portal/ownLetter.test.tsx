@@ -119,10 +119,15 @@ it("once sent is on the Statuses page, and goes again from there", async () => {
   expect(screen.getByLabelText("Status")).toHaveValue(text);
   const to = { target: { value: "pam@example.com" } };
   fireEvent.change(screen.getByLabelText("Parents' email"), to);
-  fireEvent.click(screen.getByRole("button", { name: "Send again" }));
-  await screen.findByText("Sent again to pam@example.com.", { selector: "section *" });
+  // it may have gone, or only been copied: nothing says that the parents have it
+  expect(screen.getByRole("heading", { name: "Your status to Leo's parents" })).toBeInTheDocument();
+  expect(screen.queryByText(/again/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await screen.findByText("Sent to pam@example.com.", { selector: "section *" });
   expect(h.mail.mock.calls[1][0]).toMatchObject({ to: ["pam@example.com"], text });
   expect(h.refresh).toHaveBeenCalled();
+  expect(screen.getByRole("heading", { name: "What Leo's parents were told" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Send again" })).toBeInTheDocument();
 });
 
 it("lists only what was about no session, of this tutor, in the last two weeks", async () => {
