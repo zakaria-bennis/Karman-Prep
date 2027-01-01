@@ -4,7 +4,7 @@
 //   LOAD_LOCAL=1 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY=... \
 //     npx vitest run same-second.local
 import { randomUUID } from "node:crypto";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { hashCode, normalizeCode, redeemAccessCode } from "@/lib/access-codes/redeem";
 import { accessCodeDeps } from "@/lib/access-codes/server";
@@ -26,7 +26,11 @@ const must = async <T>(
 };
 
 describe.runIf(local)("in the same second", () => {
-  const db = untypedAdmin();
+  // made only when the tests run: a skipped file has no database
+  let db: ReturnType<typeof untypedAdmin>;
+  beforeAll(() => {
+    db = untypedAdmin();
+  });
   const undo: (() => PromiseLike<unknown>)[] = [];
   afterAll(async () => {
     for (const step of undo.reverse()) await step();
