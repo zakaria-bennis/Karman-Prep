@@ -9,13 +9,13 @@ import { VIEWING_AS, classForMember, requireSchoolContext } from "@/lib/school/a
 import { questionsForClass } from "@/lib/school/class-questions";
 import { untypedAdmin } from "@/lib/school/db";
 import { homeworkTitle } from "@/lib/school/homework";
+import { onceId } from "@/lib/school/once";
 import { openPractice, placesIn, practiceOf, restOf, resultsOf } from "@/lib/school/practice";
 import {
   PRACTICE_LENGTHS,
   isLive,
   missedMost,
   practiceEnds,
-  settlesIn,
   type Placed,
   type PracticeTimes,
 } from "@/lib/school/practice-rules";
@@ -23,6 +23,7 @@ import { target72 } from "@/lib/school/skills72";
 import { addDays } from "@/lib/student/homework-model";
 import { dayKey } from "@/lib/student/streak";
 import type { Result } from "./actions";
+import { classGone } from "./class-gone";
 
 const uuid = z.string().uuid();
 const fail = (message: string): { ok: false; message: string } => ({ ok: false, message });
@@ -68,7 +69,7 @@ export async function startPractice(input: z.input<typeof startSchema>): Promise
   const title = homeworkTitle("skill_practice", skillId);
   if (!title) return fail("Pick a skill.");
   const cls = await classForMember(ctx, classId);
-  if (!cls) return fail("That class was not found.");
+  if (!cls) return classGone(ctx, classId);
   try {
     const db = untypedAdmin();
     const open = await openPractice(cls.id);
@@ -114,7 +115,7 @@ export async function startPractice(input: z.input<typeof startSchema>): Promise
     }
     if (made.error) throw made.error;
     revalidatePath("/school", "layout");
-    return { ok: true, message: "", id: made.data.id as string };
+    return { ok: true, message: "Practice started.", id: made.data.id as string };
   } catch (e) {
     console.error("[school] practice not started", e);
     return fail("We couldn't start it. Try again.");
@@ -132,7 +133,7 @@ export async function practiceNow(input: z.input<typeof oneSchema>): Promise<Pra
   const ctx = await requireSchoolContext();
   const parsed = oneSchema.safeParse(input);
   const cls = parsed.success ? await classForMember(ctx, parsed.data.classId) : null;
-  if (!parsed.success || !cls) return fail("That class was not found.");
+  if (!parsed.success || !cls) return fail("That class is not one of yours.");
   try {
     const p = await practiceOf(cls.id, parsed.data.practiceId);
     if (!p) return fail("That practice was not found.");
@@ -158,14 +159,15 @@ export async function endPractice(input: z.input<typeof oneSchema>): Promise<Res
   if (!p.practice_ended_at && !(await close(p.id, p)))
     return fail("We couldn't end it. Try again.");
   revalidatePath("/school", "layout");
-  return { ok: true, message: "" };
+  return { ok: true, message: "Practice ended." };
 }
 
 /** Homework is due this many days on, as the Assign sheet starts. */
 const DUE_DAYS = 7;
 
 /** Sends a practice that is over, as homework, to the students who did not finish it. Once: sent before, it is
- *  the answer. */
+ *  the answer, and its id is the practice's, so presses at the same moment send one. Taken off since, the same
+ *  homework comes back, with what its students had done of it. */
 export async function assignRest(input: z.input<typeof oneSchema>): Promise<Result> {
   const ctx = await requireSchoolContext();
   if (ctx.readOnly) return fail(VIEWING_AS);
@@ -177,10 +179,11 @@ export async function assignRest(input: z.input<typeof oneSchema>): Promise<Resu
     if (isLive(p, Date.now())) return fail("The class is still in it.");
     if (await restOf(p)) return { ok: true, message: "" };
     const places = await placesIn(p);
-    if (settlesIn(p, Date.now()) && places.some((x) => x.at === "going"))
-      return fail("Some students are still finishing.");
-    const left = places.filter((x) => x.at !== "done").map((x) => x.seatId);
-    if (!left.length) return fail("Everyone finished it.");
+    if (places.some((x) => x.finishing)) return fail("Some students are still finishing.");
+    const unfinished = places.filter((x) => x.at !== "done");
+    if (!unfinished.length) return fail("Everyone finished it.");
+    const left = unfinished.filter((x) => x.here).map((x) => x.seatId);
+    if (!left.length) return fail("Those who did not finish it have left the class.");
     const db = untypedAdmin();
     const seats = await db
       .from("school_seats")
@@ -189,18 +192,30 @@ export async function assignRest(input: z.input<typeof oneSchema>): Promise<Resu
       .in("id", left)
       .is("removed_at", null);
     if (seats.error) throw seats.error;
+    const id = onceId("rest", p.id);
+    const theirs = {
+      due_on: addDays(dayKey(new Date()), DUE_DAYS),
+      student_user_ids: (seats.data ?? []).map((x) => x.student_user_id as string),
+    };
     const { error } = await db.from("school_assignments").insert({
+      id,
       school_id: ctx.school.id,
       class_id: cls.id,
       assigned_by_user_id: ctx.viewer.userId,
       kind: p.kind,
       target_id: p.target_id,
       title: p.title,
-      due_on: addDays(dayKey(new Date()), DUE_DAYS),
-      student_user_ids: (seats.data ?? []).map((x) => x.student_user_id as string),
       question_ids: p.question_ids,
+      ...theirs,
     });
-    if (error) throw error;
+    if (error?.code === "23505") {
+      const back = await db
+        .from("school_assignments")
+        .update({ ...theirs, cancelled_at: null })
+        .eq("id", id)
+        .not("cancelled_at", "is", null);
+      if (back.error) throw back.error;
+    } else if (error) throw error;
     revalidatePath("/school", "layout");
     return { ok: true, message: "" };
   } catch (e) {

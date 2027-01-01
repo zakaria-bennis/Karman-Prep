@@ -45,3 +45,12 @@ it("a new time is on the clock it was typed on", async () => {
   fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "09:15" } });
   expect(await sent()).toMatchObject({ at: "09:15", zone: "America/New_York" });
 });
+
+it("what was wrong with a link is not said of the next one", async () => {
+  save.mockResolvedValueOnce({ ok: false, message: "That isn't a Zoom meeting link." });
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByRole("alert");
+  fireEvent.change(screen.getByLabelText("Zoom link"), { target: { value: `${NEW}1` } });
+  expect(screen.queryByRole("alert")).toBeNull();
+});

@@ -7,14 +7,18 @@
  */
 import { AnimatePresence, motion } from "framer-motion";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import MathText from "@/components/learn/MathText";
 import { MathFractions } from "@/components/learn/math-fractions-context";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { count, outOf, pct } from "@/components/portal-kit/format";
+import { outOf, pct } from "@/components/portal-kit/format";
 import { Empty, Meter } from "@/components/portal-kit/kit";
 import type { ReviewQuestion, TestReview } from "@/lib/school/review";
 import { Chevron, Who } from "./bits";
+import { holdTop } from "./holdTop";
 import { Question } from "./Question";
+import { heardOf, rowLine } from "@/lib/school/one-line";
+import { spoken } from "@/lib/school/say-math";
 import { Tray } from "./Tray";
 import { useCalm } from "./useCalm";
 import r from "./review.module.css";
@@ -53,15 +57,18 @@ export function Review({
   );
   const [open, setOpen] = useState<string | null>(null);
   const known = new Set(questions.map((q) => q.id));
-  const nameOf = new Map(doers.map((d) => [d.seatId, d.firstName]));
+  // whole, as in the lists: a classmate who did not get this homework may share the first name
+  const nameOf = new Map(doers.map((d) => [d.seatId, d.name]));
   const goTo = (id: string) => {
-    setShown("missed");
-    setOpen(id);
-    // after the list is drawn, its question is brought into view
-    window.setTimeout(
-      () => box.current?.querySelector(`[data-q="${id}"]`)?.scrollIntoView({ block: "nearest" }),
-      320
-    );
+    // the square goes with its list: the keyboard goes on from the question it opened
+    flushSync(() => {
+      setShown("missed");
+      setOpen(id);
+    });
+    const question = box.current?.querySelector(`[data-q="${id}"]`);
+    question?.querySelector("button")?.focus({ preventScroll: true });
+    // once it is open, it is brought into view
+    window.setTimeout(() => question?.scrollIntoView({ block: "nearest" }), 320);
   };
 
   return (
@@ -72,7 +79,7 @@ export function Review({
         options={[
           {
             id: "missed",
-            label: test ? "Domains" : "Missed",
+            label: test ? "Domains" : "Missed questions",
             count: test ? undefined : questions.length,
           },
           { id: "done", label: "Done", count: done.length },
@@ -106,7 +113,7 @@ export function Review({
                     ))}
                 </ul>
               ) : (
-                <Empty title="No scores yet">The class by Domain, once someone finishes.</Empty>
+                <Empty title="No scores yet">The class by area, once someone finishes.</Empty>
               )}
             </>
           )}
@@ -123,7 +130,11 @@ export function Review({
                           type="button"
                           className={r.question}
                           aria-expanded={on}
-                          onClick={() => setOpen(on ? null : q.id)}
+                          aria-label={heard(q)}
+                          onClick={(e) => {
+                            if (open && !on) holdTop(e.currentTarget);
+                            setOpen(on ? null : q.id);
+                          }}
                         >
                           <span className={r.many}>
                             <b>{q.missed.length}</b>
@@ -133,7 +144,7 @@ export function Review({
                             {q.skill && <small>{q.skill}</small>}
                             <MathFractions.Provider value={false}>
                               <span>
-                                <MathText text={asked(q.sample.prompt)} />
+                                <MathText text={rowLine(q.sample, q.math)} />
                               </span>
                             </MathFractions.Provider>
                           </span>
@@ -170,60 +181,55 @@ export function Review({
             <>
               {done.length ? (
                 <ul className={r.doers}>
-                  {[...done]
-                    .sort(
-                      (a, b) =>
-                        (b.score?.total ?? 0) - (a.score?.total ?? 0) ||
-                        (a.right ?? 99) - (b.right ?? 99)
-                    )
-                    .map((d) => (
-                      <li key={d.seatId}>
-                        <Who name={d.name} />
-                        <span className={s.rowText}>
-                          <b>{d.name}</b>
-                          <small>{d.line}</small>
-                        </span>
-                        {d.marks.length > 0 && (
-                          <span className={r.marks}>
-                            {d.marks.map((m, i) =>
-                              !m.right && known.has(m.question) ? (
-                                <button
-                                  key={i}
-                                  type="button"
-                                  data-right="false"
-                                  aria-label={`Question ${i + 1}, missed. Open it`}
-                                  onClick={() => goTo(m.question)}
-                                />
-                              ) : (
-                                <i
-                                  key={i}
-                                  data-right={m.right}
-                                  role="img"
-                                  aria-label={`Question ${i + 1}, ${m.right ? "right" : "missed"}`}
-                                />
-                              )
-                            )}
-                          </span>
-                        )}
-                        <span className={r.end}>
-                          {d.score ? (
-                            <>
-                              <b>{count(d.score.total)}</b>
-                              <small>
-                                {d.score.reading} and {d.score.math}
-                              </small>
-                            </>
-                          ) : (
-                            d.right !== null && (
-                              <>
-                                <b>{d.right}</b>
-                                <small>of {d.marks.length}</small>
-                              </>
+                  {/* in name order, as they come */}
+                  {done.map((d) => (
+                    <li key={d.seatId}>
+                      <Who name={d.name} />
+                      <span className={s.rowText}>
+                        <b>{d.name}</b>
+                        <small>{d.line}</small>
+                      </span>
+                      {d.marks.length > 0 && (
+                        <span className={r.marks}>
+                          {d.marks.map((m, i) =>
+                            !m.right && known.has(m.question) ? (
+                              <button
+                                key={i}
+                                type="button"
+                                data-right="false"
+                                aria-label={`Question ${i + 1}, missed. Open it`}
+                                onClick={() => goTo(m.question)}
+                              />
+                            ) : (
+                              <i
+                                key={i}
+                                data-right={m.right}
+                                role="img"
+                                aria-label={`Question ${i + 1}, ${m.right ? "right" : "missed"}`}
+                              />
                             )
                           )}
                         </span>
-                      </li>
-                    ))}
+                      )}
+                      <span className={r.end}>
+                        {d.score ? (
+                          <>
+                            <b>{d.score.total}</b>
+                            <small>
+                              {d.score.reading} and {d.score.math}
+                            </small>
+                          </>
+                        ) : (
+                          d.right !== null && (
+                            <>
+                              <b>{d.right}</b>
+                              <small>of {d.marks.length}</small>
+                            </>
+                          )
+                        )}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               ) : (
                 <Empty title="Nobody yet" />
@@ -256,14 +262,12 @@ export function Review({
   );
 }
 
-/** What a question asks, for its closed row: its last paragraph (the line the student answers) as one
- *  run of words, an equation on a line of its own included. */
-const asked = (prompt: string): string =>
-  (
-    prompt
-      .split(/\n{2,}/)
-      .filter((x) => x.trim())
-      .at(-1) ?? prompt
-  )
-    .replace(/\$\$/g, "$")
-    .replace(/\s*\n\s*/g, " ");
+/** A closed row read out: how many missed it, its skill and what it asks, its math written out. */
+const heard = (q: ReviewQuestion): string =>
+  [
+    `${outOf(q.missed.length, q.asked)} missed this`,
+    q.skill,
+    spoken(heardOf(rowLine(q.sample, q.math))),
+  ]
+    .filter(Boolean)
+    .join(". ");

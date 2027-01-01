@@ -68,7 +68,7 @@ export interface PlanRow {
   revenue: number;
   /** Monthly value now, for renewing plans. */
   mrr: number | null;
-  /** A short fact under the row ("2 every 3 months", "first year free until Aug 31, 2027"). */
+  /** A short fact under the row ("2 every 3 months", "3 schools, the next one ends Aug 31, 2027"). */
   note: string | null;
 }
 

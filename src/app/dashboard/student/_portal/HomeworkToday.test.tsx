@@ -606,6 +606,19 @@ describe("Today", () => {
     act(() => closeTrialOffer());
   });
 
+  it("says Locked, and never Unlock, to a student in a school's class", () => {
+    data = { ...student({ locked: true }), inSchool: true } as typeof data;
+    show();
+    expect(screen.queryByRole("button", { name: /^Unlock/ })).toBeNull();
+    const locked = screen.getByRole("button", { name: "Percentages is locked" });
+    expect(locked.textContent).toBe("Locked");
+    const Offer = () => <output>{useTrialOffer() ?? "shut"}</output>;
+    render(<Offer />);
+    fireEvent.click(locked);
+    expect(screen.getByText("lock")).toBeTruthy();
+    act(() => closeTrialOffer());
+  });
+
   it("counts only what a Free student out of questions can do, with Upgrade on the rest", () => {
     data = student();
     (data as ReturnType<typeof student>).access.questionsLeft = 0;

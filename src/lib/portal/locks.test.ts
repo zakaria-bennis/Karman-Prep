@@ -12,6 +12,8 @@ import {
   checkoutHref,
   examLimitWords,
   isLocked,
+  schoolWords,
+  sellsPro,
   offersPro,
   proCard,
   upgradeWords,
@@ -111,6 +113,26 @@ describe("the sheet's words and Pro's terms", () => {
   it("sends Pro to checkout with its term", () => {
     expect(checkoutHref("quarter")).toBe("/checkout/start?plan=pro&term=quarter");
     expect(checkoutHref("year")).toBe("/checkout/start?plan=pro&term=year");
+  });
+
+  it("sells nothing to a student in a school's class, and names no plan to buy", () => {
+    expect(sellsPro({ planId: "free" })).toBe(true);
+    expect(sellsPro({ planId: "free", inSchool: true })).toBe(false);
+    expect(sellsPro({ planId: "practice", inSchool: true })).toBe(false);
+    for (const plan of ["free", "practice"] as const)
+      for (const what of [
+        "questions",
+        "exam",
+        "hardest",
+        "score",
+        "workshops",
+        "parent",
+        "video",
+        "days",
+      ] as const) {
+        const { title, say } = schoolWords(what, plan);
+        expect(`${title} ${say}`).not.toMatch(/upgrade|comes with|your own|\bPro\b|\$/i);
+      }
   });
 
   it("locks the parent portal on Free and on Pro from a school or a tutor, and says who has it", () => {

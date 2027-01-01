@@ -123,6 +123,28 @@ export const isFor = (a: Pick<AssignmentRow, "student_user_ids">, userId: string
 export const beforeTheyJoined = (a: Pick<AssignmentRow, "due_on">, joinedAt: string): boolean =>
   a.due_on < centralDay(joinedAt);
 
+/** A time a student sat in a class; no `removed_at` while they sit there still. */
+export interface Sat {
+  joined_at: string;
+  removed_at?: string | null;
+}
+
+/** Whether a student counts for a piece of homework: it was out while they sat in the class, now or at any time
+ *  before (moved away and back, they have all they had). Of work that was over before they came, only the class's
+ *  own questions show they had it (a set of their own on the same skill is not it: a student moved here from
+ *  another class did that for the other one). */
+export const countsFor = (
+  a: Pick<AssignmentRow, "due_on" | "question_ids" | "created_at">,
+  sat: readonly Sat[],
+  completedAt: string | null
+): boolean =>
+  sat.some(
+    (x) =>
+      !beforeTheyJoined(a, x.joined_at) &&
+      !(x.removed_at && Date.parse(x.removed_at) < Date.parse(a.created_at))
+  ) ||
+  (isShared(a) && !!completedAt);
+
 export interface FinishedPractice {
   /** The skill (a skill set's scope, one of the skills or an old sub-skill) or the Domain (Domain quiz)
    *  that was finished; "" for a full-length exam. */
@@ -187,13 +209,14 @@ export function completionFor(
 type Admin = UntypedAdmin;
 
 type Teacher = { first_name: string | null; last_name: string | null };
+type SeatSchool = SchoolTerm & { closed_at: string | null };
 type SeatClass = {
   id: string;
   name: string;
   archived_at: string | null;
   meeting?: unknown;
   teacher?: Teacher | Teacher[] | null;
-  school?: SchoolTerm | SchoolTerm[] | null;
+  school?: SeatSchool | SeatSchool[] | null;
 };
 /** A seat a student holds, with its class. */
 export type SeatRow = {
@@ -202,9 +225,12 @@ export type SeatRow = {
   class: SeatClass | SeatClass[] | null;
 };
 export const SEAT_COLUMNS =
-  "class_id, joined_at, class:school_classes!school_seats_class_id_fkey(id, name, archived_at, meeting, teacher:users!school_classes_teacher_user_id_fkey(first_name, last_name), school:schools!school_classes_school_id_fkey(free_until, billing_status))";
+  "class_id, joined_at, class:school_classes!school_seats_class_id_fkey(id, name, archived_at, meeting, teacher:users!school_classes_teacher_user_id_fkey(first_name, last_name), school:schools!school_classes_school_id_fkey(free_until, closed_at))";
 
 const one = <T>(x: T | T[] | null | undefined): T | null => (Array.isArray(x) ? x[0] : x) ?? null;
+
+/** Whether the class's school is open: one the founder closed gives its students nothing more. */
+export const inOpenSchool = (seat: SeatRow): boolean => !one(one(seat.class)?.school)?.closed_at;
 
 /** The terms of the schools a student sits in. */
 export const termsOf = (seats: readonly SeatRow[]): SchoolTerm[] =>
@@ -236,7 +262,7 @@ async function seatsOf(userId: string, supabase: Admin): Promise<SeatRow[]> {
     .eq("student_user_id", userId)
     .is("removed_at", null);
   if (error) throw error;
-  return (data ?? []) as unknown as SeatRow[];
+  return ((data ?? []) as unknown as SeatRow[]).filter(inOpenSchool);
 }
 
 /** Open and finished school work for one student, soonest due first. */
@@ -292,13 +318,30 @@ export async function listSchoolHomeworkForStudent(
   ]);
   if (error) throw error;
   const done: FinishedPractice[] = [...finished, ...finishedRuns(runs), ...finishedExams(exams)];
+  const theirs = ((rows ?? []) as AssignmentRow[]).filter((a) => isFor(a, student.userId));
+  // some of it was over when they took their seat: they may have sat there before, and been moved or taken off
+  const was = theirs.some((a) => beforeTheyJoined(a, classes.get(a.class_id)!.joinedAt))
+    ? await supabase
+        .from("school_seats")
+        .select("class_id, joined_at, removed_at")
+        .eq("student_user_id", student.userId)
+        .in("class_id", [...classes.keys()])
+        .not("removed_at", "is", null)
+    : { data: [], error: null };
+  if (was.error) throw was.error;
+  const before = (was.data ?? []) as (Sat & { class_id: string })[];
   return (
-    ((rows ?? []) as AssignmentRow[])
-      .filter((a) => isFor(a, student.userId))
+    theirs
       // a practice done in class is on the list while the class is in it, and is nobody's homework after
       .filter((a) => !a.practice_started_at || isLive(a, Date.now()))
       .map((a) => ({ a, cls: classes.get(a.class_id)!, completedAt: completionFor(a, done) }))
-      .filter(({ a, cls, completedAt }) => completedAt || !beforeTheyJoined(a, cls.joinedAt))
+      .filter(({ a, cls, completedAt }) =>
+        countsFor(
+          a,
+          [{ joined_at: cls.joinedAt }, ...before.filter((x) => x.class_id === a.class_id)],
+          completedAt
+        )
+      )
       .map(({ a, cls, completedAt }) => {
         return {
           id: a.id,

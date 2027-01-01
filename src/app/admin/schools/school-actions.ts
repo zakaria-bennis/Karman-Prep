@@ -1,0 +1,214 @@
+"use server";
+
+// What the founder does to a school on file, and to a request he turns down (his answer, 2026-12-30: a school
+// pays by his invoice, and he marks it paid with a new end date). Admins only, input through Zod, and each one
+// leaves a line in his log. A school's last day and its students' Pro move together in the database
+// (set_school_time, close_school).
+import { revalidatePath } from "next/cache";
+import type { z } from "zod";
+import { logAdmin } from "@/lib/admin/portal/activity";
+import { adminDb } from "@/lib/admin/plans";
+import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { exactly } from "@/lib/db/exact-email";
+import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import { tellRemoved } from "@/lib/school/member-news";
+import { takeOffSchool } from "@/lib/school/teachers";
+import { formatLongDate } from "@/lib/school/terms";
+import type { Result } from "../_portal/client";
+import { addAdmin, atAnotherSchool } from "./add-admin";
+import {
+  addAdminInput,
+  closeInput,
+  personInput,
+  renameInput,
+  requestInput,
+  timeInput,
+} from "./schemas";
+
+const AGAIN = "That didn't save. Try again.";
+type School = { id: string; name: string };
+
+/** Checks the input and who asks, finds the school, and runs. */
+async function onSchool<S extends z.ZodType<{ schoolId: string }>>(
+  schema: S,
+  input: unknown,
+  run: (v: z.output<S>, school: School, admin: AdminUser) => Promise<Result>
+): Promise<Result> {
+  const v = schema.safeParse(input);
+  if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
+  try {
+    const admin = await requireAdmin();
+    const { data, error } = await adminDb()
+      .from("schools")
+      .select("id, name")
+      .eq("id", v.data.schoolId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return { ok: false, error: "That school was not found." };
+    const done = await run(v.data, data as School, admin);
+    if (done.ok) revalidatePath("/admin", "layout");
+    return done;
+  } catch (err) {
+    if (err instanceof AdminRequiredError) return { ok: false, error: "Admins only." };
+    console.error("[schools]", err instanceof Error ? err.message : err);
+    return { ok: false, error: AGAIN };
+  }
+}
+
+/** A new last day: paid for, or only moved. It opens a closed school again. */
+export async function setSchoolTime(input: z.input<typeof timeInput>): Promise<Result> {
+  return onSchool(timeInput, input, async ({ until, paid }, school, admin) => {
+    const { data, error } = await adminDb().rpc("set_school_time", {
+      p_school_id: school.id,
+      p_until: until,
+      p_paid: paid,
+    });
+    if (error || !data) throw new Error(error?.message ?? "the school's time was not set");
+    const day = formatLongDate(until);
+    const words = paid ? `${school.name} is paid until ${day}` : `${school.name} ends ${day}`;
+    await logAdmin(admin, paid ? "school paid" : "school date", `school:${school.id}`, words);
+    return { ok: true, message: `${words}. Its students have Pro through that day.` };
+  });
+}
+
+export async function closeSchool(input: z.input<typeof closeInput>): Promise<Result> {
+  return onSchool(closeInput, input, async (_, school, admin) => {
+    const { data, error } = await adminDb().rpc("close_school", { p_school_id: school.id });
+    if (error) throw new Error(error.message);
+    if (!data) return { ok: false, error: `${school.name} is already closed.` };
+    await logAdmin(admin, "school closed", `school:${school.id}`, `Closed ${school.name}`);
+    return {
+      ok: true,
+      message: `${school.name} is closed. Its students are now on the Free plan.`,
+    };
+  });
+}
+
+export async function renameSchool(input: z.input<typeof renameInput>): Promise<Result> {
+  return onSchool(renameInput, input, async ({ name }, school, admin) => {
+    const { error } = await adminDb()
+      .from("schools")
+      .update({ name, updated_at: new Date().toISOString() })
+      .eq("id", school.id);
+    if (error) throw new Error(error.message);
+    await logAdmin(admin, "school renamed", `school:${school.id}`, `${school.name} is now ${name}`);
+    return { ok: true, message: `The school is now called ${name}.` };
+  });
+}
+
+export async function addSchoolAdmin(input: z.input<typeof addAdminInput>): Promise<Result> {
+  return onSchool(addAdminInput, input, async ({ email }, school, admin) => {
+    const { data, error } = await adminDb()
+      .from("users")
+      .select("id")
+      .ilike("email", exactly(email))
+      .limit(2);
+    if (error) throw new Error(error.message);
+    const people = (data ?? []) as { id: string }[];
+    // an email is not unique in `users`, so two matches are never settled by taking the first
+    if (people.length > 1)
+      return {
+        ok: false,
+        error: `Two Karman accounts use ${email}. Open People and remove or fix one of them first.`,
+      };
+    const elsewhere = people[0] && (await atAnotherSchool(people[0].id, email, school.id));
+    if (elsewhere) return { ok: false, error: elsewhere };
+    const said = await addAdmin(school, email, people[0]?.id ?? null, admin);
+    if (!said) return { ok: false, error: AGAIN };
+    await logAdmin(
+      admin,
+      "school admin",
+      `school:${school.id}`,
+      `Added ${email} to ${school.name}`
+    );
+    return { ok: true, message: said };
+  });
+}
+
+/** Takes an admin off a school, or cancels the invite of one who never signed in. A school keeps one of
+ *  them, and one who has signed in while it has one. */
+export async function removeSchoolAdmin(input: z.input<typeof personInput>): Promise<Result> {
+  return onSchool(personInput, input, async ({ id }, school, admin) => {
+    const db = adminDb();
+    const now = new Date().toISOString();
+    const [members, invites] = await Promise.all([
+      db.from("school_members").select("user_id").eq("school_id", school.id).eq("role", "admin"),
+      db
+        .from("school_invites")
+        .select("id")
+        .eq("school_id", school.id)
+        .eq("role", "admin")
+        .is("accepted_at", null)
+        .is("revoked_at", null)
+        .gt("expires_at", now),
+    ]);
+    if (members.error || invites.error) throw new Error("its admins could not be read");
+    const runs = ((members.data ?? []) as { user_id: string }[]).map((m) => m.user_id);
+    const asked = ((invites.data ?? []) as { id: string }[]).map((i) => i.id);
+    if (![...runs, ...asked].includes(id))
+      return { ok: false, error: "That person was not found." };
+    if (runs.length + asked.length === 1)
+      return { ok: false, error: "A school needs an administrator. Add another one first." };
+    if (runs.length === 1 && runs.includes(id))
+      return {
+        ok: false,
+        error: "No other administrator has signed in yet. Remove this one after another has.",
+      };
+    if (runs.includes(id)) {
+      if (!(await takeOffSchool(school.id, id))) return { ok: false, error: AGAIN };
+      await tellRemoved(id, { from: "Karman support", school });
+    } else {
+      const { error } = await db
+        .from("school_invites")
+        .update({ revoked_at: now })
+        .eq("id", id)
+        .eq("school_id", school.id)
+        .is("accepted_at", null);
+      if (error) throw new Error(error.message);
+    }
+    await logAdmin(
+      admin,
+      "school admin",
+      `school:${school.id}`,
+      `Removed an administrator of ${school.name}`
+    );
+    return { ok: true, message: "Access removed." };
+  });
+}
+
+/** "Not going ahead" on a request, and putting it back. */
+export async function settleRequest(input: z.input<typeof requestInput>): Promise<Result> {
+  const v = requestInput.safeParse(input);
+  if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
+  try {
+    const admin = await requireAdmin();
+    const db = adminDb();
+    const { data, error } = await db
+      .from("marketing_leads")
+      .select("id, details")
+      .eq("id", v.data.id)
+      .eq("source", SCHOOL_CALL_SOURCE)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return { ok: false, error: "That request isn't there any more." };
+    const { notGoingAhead: _, ...details } = (data.details ?? {}) as Record<string, unknown>;
+    const { error: unsaved } = await db
+      .from("marketing_leads")
+      .update({
+        details: v.data.goingAhead
+          ? details
+          : { ...details, notGoingAhead: new Date().toISOString() },
+      })
+      .eq("id", v.data.id);
+    if (unsaved) throw new Error(unsaved.message);
+    const name = typeof details.school === "string" ? details.school : "A school";
+    const words = v.data.goingAhead ? `${name} is a request again` : `${name} is not going ahead`;
+    await logAdmin(admin, "school request", `school:${v.data.id}`, words);
+    revalidatePath("/admin", "layout");
+    return { ok: true, message: `${words}.` };
+  } catch (err) {
+    if (err instanceof AdminRequiredError) return { ok: false, error: "Admins only." };
+    console.error("[schools]", err instanceof Error ? err.message : err);
+    return { ok: false, error: AGAIN };
+  }
+}
