@@ -346,7 +346,7 @@ it("sends nothing when the words couldn't be kept", async () => {
     <CodeStatus v={sending({ text: "Hi.", homework: [A], by: "x", n: 1 })} onKept={() => {}} />
   );
   fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
-  expect(await screen.findByText("Not kept.")).toBeInTheDocument();
+  expect(await screen.findByText("This status wasn't sent. Not kept.")).toBeInTheDocument();
   expect(actionAssign).not.toHaveBeenCalled();
   expect(actionSendCodeStatus).not.toHaveBeenCalled();
 });
@@ -363,7 +363,9 @@ it.each([
   Object.assign(v.code!, { sends: true, parentEmail: "pat@example.com" });
   render(<CodeStatus v={v} onKept={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: press }));
-  expect(await screen.findByText(tells)).toBeInTheDocument();
+  expect(
+    await screen.findByText(`${tells} Your changes weren't kept. Try again.`)
+  ).toBeInTheDocument();
   expect(actionSendCodeStatus).not.toHaveBeenCalled();
   expect(words()).toContain("Ken worked on circles.");
 });

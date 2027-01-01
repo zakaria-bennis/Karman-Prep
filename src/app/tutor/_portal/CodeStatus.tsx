@@ -57,7 +57,9 @@ const MOST_WORDS = 3800;
 const KEEP_AFTER = 1000;
 const two = (n: number) => String(n).padStart(2, "0");
 const localDay = (at: Date) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
-const UNKEPT = "Your changes weren't kept. Check the connection.";
+/** Why isn't known, unless this device is offline. */
+const unkept = () =>
+  `Your changes weren't kept. ${navigator.onLine ? "Try again." : "Check the connection."}`;
 const HOMEWORK_SET = "The homework is set.";
 /** The answer was lost on its way here: pressed again, it goes once. */
 const UNSURE =
@@ -208,6 +210,8 @@ export function CodeStatus({
   const seen = useRef<DraftMark | null>(
     held?.draft?.n ? { by: held.draft.by, n: held.draft.n } : null
   );
+  /** Why the last save failed: said once, with what it stopped. */
+  const reason = useRef("");
   /** Saves the words as they are. When they weren't, nothing is set or sent: "unkept" couldn't be saved, "stopped"
    *  says why itself. */
   const save = async (): Promise<"kept" | "unkept" | "stopped"> => {
@@ -221,7 +225,7 @@ export function CodeStatus({
       homework: picked,
       mark: nextMark(),
       seen: seen.current,
-    }).catch(() => ({ ok: false as const, error: UNKEPT }));
+    }).catch(() => ({ ok: false as const, error: unkept() }));
     if (r.ok && !r.value) {
       const now = remembered(key);
       // typed on since: those words have a save of their own to come
@@ -232,6 +236,7 @@ export function CodeStatus({
     if (saved.current === mine) saved.current = before;
     if (!r.ok) {
       setKept({ ok: false, text: r.error });
+      reason.current = r.error;
       return "unkept";
     }
     setKept(null);
@@ -366,7 +371,7 @@ export function CodeStatus({
     setAsking(false);
     setBusy(true);
     const safe = await save();
-    if (safe === "unkept") problem("This status wasn't sent.");
+    if (safe === "unkept") problem(`This status wasn't sent. ${reason.current}`);
     if (safe === "kept") {
       const r = await actionSendCodeStatus({
         studentClerkId: v.clerkId,
@@ -409,9 +414,11 @@ export function CodeStatus({
     if (!safe) problem("Copying was blocked. Select the words instead.");
     else if (safe === "unkept")
       problem(
-        how === "copy"
-          ? "Only the words were copied. No homework was set."
-          : "Your email wasn't opened, and nothing was sent."
+        `${
+          how === "copy"
+            ? "Only the words were copied. No homework was set."
+            : "Your email wasn't opened, and nothing was sent."
+        } ${reason.current}`
       );
     else if (safe === "kept" && (await assign(how))) {
       if (how === "mail")
@@ -602,7 +609,7 @@ export function CodeStatus({
           )}
           <div className={st.sendBar}>
             {said && <Say tone={said.tone}>{said.text}</Say>}
-            {kept && !kept.ok && <Say tone="problem">{kept.text}</Say>}
+            {kept && !kept.ok && !said && <Say tone="problem">{kept.text}</Say>}
             {still && <Say tone="done">{HOMEWORK_STAYS}</Say>}
             {wrongTime && !readOnly && (
               <p className={`${s.quiet} ${st.line}`} role="status">
