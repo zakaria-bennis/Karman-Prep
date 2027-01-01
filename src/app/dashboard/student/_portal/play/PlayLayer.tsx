@@ -53,7 +53,6 @@ import { leaveStepBehind, useBackCloses } from "./backCloses";
 import { placardOf, PlacardOver, type PlacardOf } from "./Placard";
 import {
   askRun,
-  beginOnServer,
   countsAsDone,
   reopenOf,
   shortSet,
@@ -69,6 +68,7 @@ import type { PlayRequest } from "./usePlay";
 import { useLimitOffer } from "./useLimitOffer";
 import styles from "./play.module.css";
 import { useFreshPage } from "../useFreshPage";
+import { useBeginTrial } from "./begin-trial";
 
 export function PlayLayer({
   request: asked,
@@ -256,16 +256,7 @@ export function PlayLayer({
     return () => void tl.kill();
   }, [from, opening]);
 
-  // a time trial's clock starts with its placard's Start: here at once, and on the server beside it
-  useLayoutEffect(() => {
-    if (!begun || phase.at !== "playing" || phase.opened.kind !== "run") return;
-    const { opened } = phase;
-    if (!waitingTrial(opened)) return;
-    const { waiting: _, ...trial } = opened.view.trial!;
-    const startedAt = new Date(Date.now() + opened.offset).toISOString();
-    setPhase({ at: "playing", opened: { ...opened, view: { ...opened.view, trial, startedAt } } });
-    void beginOnServer(opened.view.id);
-  }, [begun, phase]);
+  useBeginTrial(begun, phase, request, setPhase);
 
   // the first question settles into place when it arrives: readable from its first frame (it rose
   // from nothing over 0.55 s, so a question that had arrived still could not be read; sub-second
@@ -458,6 +449,8 @@ export function PlayLayer({
     };
     body = (
       <RunPlay
+        // a round that turns out to be running since earlier on another device is drawn anew, with its clock
+        key={`${opened.view.id} ${opened.view.startedAt}`}
         view={opened.view}
         seed={opened.seed}
         clockOffset={opened.offset}

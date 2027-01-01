@@ -499,6 +499,7 @@ function TimedRun({
   } = useElsewhere({
     runId: run.id,
     section: sectionIndex,
+    more: sectionIndex < run.sections.length - 1,
     answers,
     handingIn: () => pending || over.current === section.key,
   });
@@ -538,7 +539,11 @@ function TimedRun({
           title={elsewhere.view ? `${section.title} is done` : "This one is closed"}
           text={
             elsewhere.view
-              ? `You submitted ${section.title} on another page or device.${missedWords(elsewhere.lost)}`
+              ? `You submitted ${section.title} on another page or device.${
+                  elsewhere.lost || sectionIndex === run.sections.length - 1
+                    ? missedWords(elsewhere.lost)
+                    : " Answers given here after that do not count."
+                }`
               : "You started this again on another page or device."
           }
           action={{

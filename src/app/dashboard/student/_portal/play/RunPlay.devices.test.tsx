@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // A time trial open on two devices (blind test, 2027-01-01: handed in on one, the other ran on and took answers that
 // did not count, without a word). The quiz screen is stood in for. Invented ids only.
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -118,4 +119,16 @@ it("Check your work opens with what was answered over there", async () => {
   await act(async () => shell.props.onCheck());
   expect(shell.props.answers).toEqual({ q1: "A", q2: "C" });
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("is drawn over the quiz, and over all that is open in it", () => {
+  // it was there and worked, under a quiz that covered it whole (blind test, 2027-01-01)
+  const layers = (file: string) =>
+    [...readFileSync(file, "utf8").matchAll(/z-index: (\d+)/g)].map((m) => +m[1]);
+  const shell = ["quiz-shell", "nav", "leave", "more"].flatMap((f) =>
+    layers(`src/components/learn/quiz-shell/${f}.module.css`)
+  );
+  const css = readFileSync("src/app/dashboard/student/_portal/play/play.module.css", "utf8");
+  const over = +/\.over \{[^}]*z-index: (\d+)/.exec(css)![1];
+  expect(over).toBeGreaterThan(Math.max(...shell));
 });

@@ -47,6 +47,9 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
         <button type="button" onClick={() => p.onSelectAnswer(p.questions[0].id, null)}>
           clear the first
         </button>
+        <button type="button" onClick={() => p.onSelectAnswer(p.questions[0].id, "A")}>
+          pick the first
+        </button>
         <button type="button" aria-busy={p.submitting} onClick={() => p.onFinish()}>
           submit section
         </button>
@@ -377,4 +380,25 @@ it("a question that only comes when Next asks for one starts at nothing", async 
   answer.mockResolvedValue({ ok: false, error: "refused" });
   await act(async () => screen.getByText("answer it").click());
   expect(answer.mock.calls.at(-1)![0]).toMatchObject({ questionId: "invented-b", seconds: 8 });
+});
+
+it("the first part handed in on another device: said within seconds, and Continue opens the part that runs", async () => {
+  const at = (current: number) => {
+    const sections = full().sections.map((s, i) => ({ ...s, done: i < current }));
+    return full({ finishing: undefined, answered: current, current, sections });
+  };
+  vi.stubGlobal("fetch", playNet({}));
+  render(player(at(0)));
+  resume.mockResolvedValue({ ok: true, value: at(1) });
+  await act(() => vi.advanceTimersByTimeAsync(16_000));
+  // nothing was answered here since: nothing is asked
+  expect(resume).not.toHaveBeenCalled();
+  await act(async () => screen.getByText("pick the first").click());
+  await act(() => vi.advanceTimersByTimeAsync(16_000));
+  expect(screen.getByText("rw1 is done")).toBeTruthy();
+  expect(screen.getByText(/Answers given here after that do not count\./)).toBeTruthy();
+  await act(async () => screen.getByText("Continue").click());
+  // it said that the second part was done too, again and again (blind test, 2027-01-01)
+  expect(screen.queryByText("rw2 is done")).toBeNull();
+  expect(screen.getByText("question screen invented-rw2")).toBeTruthy();
 });

@@ -614,6 +614,17 @@ describe("under its placard", () => {
     expect(begin).toHaveBeenCalledOnce();
   });
 
+  it("begun on another device since this page was opened: its clock and answers, never a full one", async () => {
+    open.mockReturnValue(run(view()));
+    const startedAt = new Date(Date.now() - 120_000).toISOString();
+    begin.mockResolvedValue({ ok: true, value: { startedAt } });
+    again.mockReturnValueOnce(run(view({ startedAt, trial: { multiplier: 0.9, bar: 0.7 } })));
+    render(<PlayLayer request={trial} onClose={() => {}} />);
+    await act(async () => {});
+    await press("Start time trial");
+    expect(shownView().startedAt).toBe(startedAt);
+  });
+
   it("a round whose clock is already running goes straight on", async () => {
     open.mockReturnValue(run(view({ trial: { multiplier: 1, bar: 0.7 } })));
     render(<PlayLayer request={trial} onClose={() => {}} />);

@@ -624,7 +624,7 @@ function TimedPlay({
         {quiz}
       </div>
       {elsewhere && (
-        <>
+        <div className={play.over}>
           <div className={play.veil} aria-hidden="true" />
           <div className={`${play.wait} ${play.said}`} role="alert">
             <p>
@@ -638,7 +638,7 @@ function TimedPlay({
               </button>
             </div>
           </div>
-        </>
+        </div>
       )}
     </>
   );
