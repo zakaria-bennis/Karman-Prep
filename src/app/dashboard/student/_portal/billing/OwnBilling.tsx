@@ -247,7 +247,11 @@ export function OwnBilling({
     ) : view.paidThrough ? (
       <Row name={WORDS.paidThrough} value={dayOf(view.paidThrough)} />
     ) : (
-      <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
+      <Row
+        name={view.status === "trialing" ? WORDS.first : WORDS.next}
+        note={view.status === "trialing" && !child ? WORDS.freeDays : undefined}
+        value={view.renewsOn ? dayOf(view.renewsOn) : undefined}
+      />
     );
   // set to end by the family, so it can be kept
   const ending = view.paidThrough || unpaidYear || view.cohortEndsOn ? null : view.endsOn;
@@ -363,6 +367,11 @@ export function OwnBilling({
               child={child}
               real={real}
               onChanged={(nextTerm) => {
+                // in the free days nothing is paid for yet: the plan is the new length at once (next-term.ts)
+                if (nextTerm && view.status === "trialing") {
+                  setView({ ...view, term: nextTerm, price: planPrice("pro", nextTerm) });
+                  return setSaid({ tone: "done", text: WORDS.doneLengthFree(day) });
+                }
                 setView({ ...view, nextTerm });
                 setSaid({
                   tone: "done",

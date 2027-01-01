@@ -3,6 +3,7 @@
  * he can read and approve them together. Cancelling stops the next payment and the plan runs to the
  * end of the time paid for, with no refund for that time (PLAN_RENEWAL in offer.ts, /refunds).
  */
+import { KARMAN_ZONE } from "@/lib/dates/test-day";
 import type { CancelReason } from "@/lib/portal/billing-model";
 
 const BRANDS: Record<string, string> = {
@@ -27,13 +28,14 @@ const MONTHS = [
   "December",
 ];
 
-/** "January 4, 2027", read in UTC so a date never slips a day in another time zone. */
+/** "January 4, 2027": a moment in Karman's own zone, as the payment page and the emails say it (read in UTC, an
+ *  evening purchase showed its next payment a day late); a bare date as it stands. */
 export const dayOf = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
     year: "numeric",
-    timeZone: "UTC",
+    timeZone: iso.length > 10 ? KARMAN_ZONE : "UTC",
   });
 
 /** "$39", or "$39.50" when there are cents. */
@@ -46,6 +48,9 @@ export const money = (cents: number) =>
 export const WORDS = {
   plan: "Plan",
   next: "Next payment",
+  /** In the free days nothing has been paid: the day above is the first payment. */
+  first: "First payment",
+  freeDays: "Your free trial is on. You haven't paid anything yet.",
   /** The 12-month plan is one payment that does not renew: its day is the last one paid for. */
   paidThrough: "Paid through",
   due: "Payment due",
@@ -65,6 +70,9 @@ export const WORDS = {
     `The new length starts at your next payment, on ${day}. Nothing is charged today.`,
   lengthSave: "Save",
   doneLength: (day: string) => `Done. The new length starts on ${day}.`,
+  lengthWhenFree: (day: string) =>
+    `Your free days stay as they are. Your first payment, on ${day}, is for the new length.`,
+  doneLengthFree: (day: string) => `Done. Your first payment, on ${day}, is for the new length.`,
   doneLengthKept: "Done. Your plan stays as it is.",
 
   cancelRow: "Cancel plan",
