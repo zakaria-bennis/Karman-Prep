@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
+import { portalFontVars } from "@/components/portal/fonts";
 import kit from "@/components/portal-kit/kit.module.css";
 import { prefersStill } from "@/lib/painting/motion";
 import { strategyNameFor, strategyQuizFor, type StrategyQuestion } from "@/lib/lessons";
@@ -66,7 +67,7 @@ export function StrategyStart({ skillId }: { skillId: string }) {
 
   const back = () => (hasEarlierPage() ? router.back() : router.push("/dashboard/student"));
   return (
-    <div className={s.page} ref={page} data-flow-stage="">
+    <div className={`${portalFontVars} ${s.page}`} ref={page} data-flow-stage="">
       <QuizWorld />
       <div className={s.top}>
         <PageBar onBack={back} />

@@ -87,27 +87,31 @@ const FIGURES: { name: string; formula: string; svg: ReactNode }[] = [
       <>
         {/* 30-60-90: an arc inside each acute angle, drawn about its corner; a square at the
             right angle; each size inside the triangle beside its arc */}
-        <path d="M4 66 L46 66 L46 42 Z" {...S} />
-        <path d="M40 66 V60 H46" {...S} strokeWidth={1.1} />
-        <path d="M17 66 A13 13 0 0 0 15.300 59.550" {...S} strokeWidth={1.1} />
-        <path d="M46 49 A7 7 0 0 1 39.900 45.500" {...S} strokeWidth={1.1} />
-        <text x="18.600" y="64.300" {...A}>
-          30°
-        </text>
-        <text x="36" y="56.500" {...A}>
-          60°
-        </text>
+        <g transform="translate(-3.3 -52) scale(1.33)">
+          <path d="M4 66 L46 66 L46 42 Z" {...S} strokeWidth={1.2} />
+          <path d="M40 66 V60 H46" {...S} strokeWidth={0.9} />
+          <path d="M17 66 A13 13 0 0 0 15.300 59.550" {...S} strokeWidth={0.9} />
+          <path d="M46 49 A7 7 0 0 1 39.900 45.500" {...S} strokeWidth={0.9} />
+          <text x="18.600" y="64.300" {...A}>
+            30°
+          </text>
+          <text x="32.800" y="57" {...A}>
+            60°
+          </text>
+        </g>
         {/* 45-45-90 */}
-        <path d="M56 66 L92 66 L92 30 Z" {...S} />
-        <path d="M86 66 V60 H92" {...S} strokeWidth={1.1} />
-        <path d="M67 66 A11 11 0 0 0 63.800 58.200" {...S} strokeWidth={1.1} />
-        <path d="M92 39 A9 9 0 0 1 85.600 36.400" {...S} strokeWidth={1.1} />
-        <text x="68.500" y="64.300" {...A}>
-          45°
-        </text>
-        <text x="81.500" y="47.500" {...A}>
-          45°
-        </text>
+        <g transform="translate(-12.2 -1.2) scale(1.2)">
+          <path d="M56 66 L92 66 L92 30 Z" {...S} strokeWidth={1.3} />
+          <path d="M86 66 V60 H92" {...S} strokeWidth={0.9} />
+          <path d="M67 66 A11 11 0 0 0 63.800 58.200" {...S} strokeWidth={0.9} />
+          <path d="M92 39 A9 9 0 0 1 85.600 36.400" {...S} strokeWidth={0.9} />
+          <text x="68.500" y="64.300" {...A}>
+            45°
+          </text>
+          <text x="79.600" y="49.500" {...A}>
+            45°
+          </text>
+        </g>
       </>
     ),
   },
@@ -120,7 +124,7 @@ const FIGURES: { name: string; formula: string; svg: ReactNode }[] = [
         <text x="38" y="76" {...L}>
           ℓ
         </text>
-        <text x="76" y="64" {...L}>
+        <text x="78" y="68" {...L}>
           w
         </text>
         <text x="6" y="50" {...L}>
@@ -141,7 +145,7 @@ const FIGURES: { name: string; formula: string; svg: ReactNode }[] = [
           h
         </text>
         <path d="M50 18 H76" {...S} />
-        <text x="58" y="14" {...L}>
+        <text x="60" y="8" {...L}>
           r
         </text>
       </>
@@ -155,7 +159,7 @@ const FIGURES: { name: string; formula: string; svg: ReactNode }[] = [
         <circle cx="50" cy="40" r="28" {...S} />
         <ellipse cx="50" cy="40" rx="28" ry="8" {...S} strokeDasharray="3 3" />
         <path d="M50 40 H78" {...S} />
-        <text x="62" y="36" {...L}>
+        <text x="60" y="29" {...L}>
           r
         </text>
       </>
@@ -172,6 +176,10 @@ const FIGURES: { name: string; formula: string; svg: ReactNode }[] = [
         <text x="53" y="42" {...L}>
           h
         </text>
+        <path d="M50 62 H76" {...S} />
+        <text x="60" y="78" {...L}>
+          r
+        </text>
       </>
     ),
   },
@@ -180,10 +188,16 @@ const FIGURES: { name: string; formula: string; svg: ReactNode }[] = [
     formula: "$V = \\frac{1}{3} \\ell w h$",
     svg: (
       <>
-        <path d="M50 10 L20 60 L66 66 L84 50 Z M50 10 L66 66" {...S} />
-        <path d="M50 10 V58" {...S} strokeDasharray="3 3" />
-        <text x="53" y="40" {...L}>
+        <path d="M52 10 L20 60 L66 66 L84 50 Z M52 10 L66 66" {...S} />
+        <path d="M52 10 V55" {...S} strokeDasharray="3 3" />
+        <text x="43" y="44" {...L}>
           h
+        </text>
+        <text x="38" y="76" {...L}>
+          ℓ
+        </text>
+        <text x="79" y="68" {...L}>
+          w
         </text>
       </>
     ),

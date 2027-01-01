@@ -73,10 +73,10 @@ export function Compass({ size = 120, swing = false }: { size?: number; swing?: 
       </text>
       <g ref={needle}>
         {/* north: red; south: blue; two arrowheads meeting in the middle */}
-        <path d="M60 22 L71 60 L49 60 Z" fill="#e5484d" />
-        <path d="M60 22 L60 60 L49 60 Z" fill="#b8282d" />
-        <path d="M60 98 L49 60 L71 60 Z" fill="#3d7bff" />
-        <path d="M60 98 L60 60 L71 60 Z" fill="#2457c9" />
+        <path d="M60 34 L71 60 L49 60 Z" fill="#e5484d" />
+        <path d="M60 34 L60 60 L49 60 Z" fill="#b8282d" />
+        <path d="M60 86 L49 60 L71 60 Z" fill="#3d7bff" />
+        <path d="M60 86 L60 60 L71 60 Z" fill="#2457c9" />
       </g>
     </svg>
   );

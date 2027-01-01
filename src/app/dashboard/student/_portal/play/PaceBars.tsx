@@ -18,7 +18,8 @@ export function PaceBars({ answers, trial }: Props) {
   const missed = answers.flatMap((a, i) => (a.ok ? [] : [i + 1]));
   return (
     <div className={o.pacing} aria-label="Seconds a question">
-      <div className={o.plot}>
+      {/* as wide as its bars at their widest, so the line ends where they do */}
+      <div className={o.plot} style={{ maxWidth: answers.length * 40 - 6 }}>
         {answers.map((a, i) => (
           <span
             key={i}
