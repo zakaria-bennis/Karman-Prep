@@ -66,7 +66,12 @@ test("a bookmarked question left blank does not look answered", async ({ page })
   await expect(at(2)).toBeVisible();
   await page.keyboard.press("s");
   await next.click();
-  await page.getByRole("button", { name: "Review", exact: true }).click();
+  // a press that follows Next at once is taken for a double one (next-twice.spec.ts)
+  const review = page.getByRole("button", { name: "Review", exact: true });
+  await expect(async () => {
+    await review.click({ timeout: 500 });
+    await expect(review).toBeHidden({ timeout: 500 });
+  }).toPass();
   const fill = (name: string) =>
     page.getByRole("button", { name }).evaluate((el) => getComputedStyle(el).backgroundColor);
   await expect(

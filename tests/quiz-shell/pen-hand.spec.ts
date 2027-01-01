@@ -122,7 +122,9 @@ for (const { name, question, word } of [
     const mark = page.locator(`${CURRENT} [data-highlights] span`).first();
     const off = async () => {
       if (!(await mark.count())) return Infinity;
-      const [m, w] = [(await mark.boundingBox())!, await wordBox(page, word)];
+      const [m, w] = [await mark.boundingBox(), await wordBox(page, word)];
+      // being drawn again at this moment: measured at the next look
+      if (!m) return Infinity;
       return Math.max(Math.abs(m.x - w.x), Math.abs(m.y + m.height / 2 - w.y - w.height / 2));
     };
     await expect.poll(off).toBeLessThan(8);

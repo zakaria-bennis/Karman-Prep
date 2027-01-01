@@ -19,8 +19,11 @@ export async function postAnswers(runId: string, answers: SentAnswer[]): Promise
     // goes through even when the tab is closed right after the pick
     keepalive: true,
   });
-  // refused (the section is over, or not theirs): the same answer again would be refused again
-  return res.ok || (res.status >= 400 && res.status < 500 && res.status !== 401);
+  // refused (the section is over, or not theirs): the same answer again would be refused again. Signed out for a
+  // moment, too slow or too busy is not a refusal
+  return (
+    res.ok || (res.status >= 400 && res.status < 500 && ![401, 408, 425, 429].includes(res.status))
+  );
 }
 
 export type KeptAnswers = ReturnType<typeof keepAnswers>;

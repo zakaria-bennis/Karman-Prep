@@ -2,7 +2,7 @@
 // A timed section's answers are saved as they are given, in the background, and the newer of two
 // devices' answers is the one shown and sent (reliability A10). Invented ids only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { keepAnswers, type SentAnswer } from "./kept-answers";
+import { keepAnswers, postAnswers, type SentAnswer } from "./kept-answers";
 import { emptyWorkspace, loadWorkspaces, saveWorkspaces } from "./workspace";
 
 const KEY = "run:m1";
@@ -165,5 +165,23 @@ describe("a timed section's answers", () => {
     kept.forget();
     await vi.advanceTimersByTimeAsync(20_000);
     expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what the server says to an answer sent", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it.each([
+    [200, true],
+    [409, true], // the section is over: never sent again
+    [401, false],
+    [408, false],
+    [429, false], // too busy is not a refusal
+    [503, false],
+  ])("%i: settled is %s", async (status, settled) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status }))
+    );
+    expect(await postAnswers("run", [])).toBe(settled);
   });
 });
