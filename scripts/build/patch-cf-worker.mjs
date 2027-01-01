@@ -21,6 +21,8 @@
 // anything else in the Worker runs: the copies kept there may hold an answer key, and no visitor
 // may ever be served one, whatever later serves from the cache.
 //
+// An address with broken %-signs gets the site's own "not found" page.
+//
 // Idempotent — if the patch is already applied, it's a no-op.
 //
 // It also fails the build if any source map (*.map) is left under
@@ -106,10 +108,19 @@ async function assertNoPublicSourceMaps() {
 /** The front door: the shared cache's path never reaches the app. Kept in step with
  *  SHARED_CACHE_PATH in src/lib/cache/shared.ts (a test checks both). */
 export const CACHE_PATH = "/__kp-cache";
+/** Where an address nobody can read goes: no page has this name, so the site's own "not found" page shows. */
+export const UNREADABLE = "/not-a-page";
 const FRONT_DOOR = `
 const __karmanFetch = (request, env, ctx) => {
     const p = new URL(request.url).pathname;
     if (p === "${CACHE_PATH}" || p.startsWith("${CACHE_PATH}/")) return new Response(null, { status: 404 });
+    // an address that cannot be read ("/pricing%") is a page we do not have; Next.js answers it with a bare 500
+    try {
+        decodeURIComponent(p);
+    } catch {
+        const to = new URL("${UNREADABLE}", request.url);
+        return __karmanDefaultExport.fetch(new Request(to, { headers: request.headers }), env, ctx);
+    }
     return __karmanDefaultExport.fetch(request, env, ctx);
 };
 `;
