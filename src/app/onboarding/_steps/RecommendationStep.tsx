@@ -6,6 +6,7 @@ import { LABEL_MAX } from "@/lib/parent/student-invite-model";
 import { EveryPlan } from "@/components/plans/EveryPlan";
 import { Sheet } from "@/components/plans/Sheet";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
+import { toStudent } from "@/components/site/deal/to-student";
 import CallForm, { type CallMe, type CallWords } from "@/components/site/private/CallForm";
 import { planSummary, type Recommendation } from "@/lib/onboarding/recommend-plan";
 import { LEVEL_CHECK } from "@/components/level-check/ahead";
@@ -160,7 +161,7 @@ export function RecommendationStep({
         )}
       </div>
       <EveryPlan
-        plans={call.plans}
+        plans={parent ? call.plans : toStudent(call.plans)}
         owned={call.owned}
         best={recommendation.planId}
         open={sheet === "plans"}
