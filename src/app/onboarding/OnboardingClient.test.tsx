@@ -127,6 +127,13 @@ describe("a signed-out student at the last screen", () => {
     expect(await screen.findByRole("button", { name: "Find my score" })).toBeInTheDocument();
   });
 
+  // the free call opens over this screen with a form of its own, and a browser drops what a form inside a form sends
+  it("is not inside a form, so that the call can be scheduled from it", async () => {
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
+    const button = await screen.findByRole("button", { name: "Find my score" });
+    expect(button.closest("form")).toBeNull();
+  });
+
   it("does the same on the way to a plan, and the step is told so", async () => {
     render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
     fireEvent.click(await screen.findByRole("button", { name: "See the plan" }));

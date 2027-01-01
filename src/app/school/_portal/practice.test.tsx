@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { awake } from "@/test/until";
 import type { Placed } from "@/lib/school/practice-rules";
 
 const { assignRest, endPractice, practiceNow, refresh } = vi.hoisted(() => ({
@@ -91,7 +92,7 @@ it("finds a student without accents, and says when nobody has the name", () => {
 it("ends early with End, and offers the results once the time is up", async () => {
   const { unmount } = render(<PracticeWatch {...about} first={CLASS} left={600_000} />);
   fireEvent.click(screen.getByRole("button", { name: "End" }));
-  await act(() => new Promise((r) => setTimeout(r, 420)));
+  await awake("End practice");
   fireEvent.click(screen.getByRole("button", { name: "End practice" }));
   await waitFor(() => expect(endPractice).toHaveBeenCalledWith({ classId: "c", practiceId: "p" }));
   unmount();
