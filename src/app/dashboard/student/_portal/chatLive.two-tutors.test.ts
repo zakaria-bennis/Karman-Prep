@@ -24,13 +24,14 @@ const chatsWith = async (threads: object[]) => {
   );
   chat.account("maya");
   const stop = await connectLive();
-  const found = store.get();
+  const found = { ...store.get(), person: personOf("u_own") };
   if (typeof stop === "function") stop();
+  chat.account(null);
   return found;
 };
 
 it("the Private tutor has a tutor's chat to begin in, with where they are, and no promise that a parent reads it", async () => {
-  const { threads, presence } = await chatsWith([]);
+  const { threads, presence, person } = await chatsWith([]);
   expect(threads).toMatchObject([
     { id: "tutor", kind: "tutor", name: "Dana L." },
     {
@@ -44,7 +45,7 @@ it("the Private tutor has a tutor's chat to begin in, with where they are, and n
   ]);
   expect(threads[0].parentReads).toBeUndefined();
   expect(presence).toBe("offline");
-  expect(personOf("u_own")?.role).toBe("tutor");
+  expect(person?.role).toBe("tutor");
 });
 
 it("once they wrote, it is that same chat and not a classmate's beside it", async () => {
@@ -59,4 +60,19 @@ it("once they wrote, it is that same chat and not a classmate's beside it", asyn
   ]);
   expect(threads.map((x) => x.kind)).toEqual(["tutor", "tutor"]);
   expect(threads[1]).toMatchObject({ unread: 1, peerId: "u_own" });
+});
+
+it("the assistant's answer is the assistant's in the list, not the tutor's nor one's own", async () => {
+  const last = {
+    otherClerkId: "u_own",
+    displayName: "Sam K.",
+    lastMessageAt: "2027-01-01T10:00:00Z",
+    lastMessagePreview: "I'm Karman's automated assistant",
+    unreadCount: 0,
+  };
+  const from = async (more: object) =>
+    (await chatsWith([{ ...last, ...more }])).threads[1].msgs.at(-1)?.from;
+  expect(await from({ lastFromMe: false, lastFromAssistant: true })).toBe("assistant");
+  expect(await from({ lastFromMe: true })).toBe("me");
+  expect(await from({ lastFromMe: false })).toBe("u_own");
 });

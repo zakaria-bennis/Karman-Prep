@@ -134,18 +134,20 @@ grant execute on function public.chat_beat(uuid, text, text, uuid) to service_ro
 
 -- A person's private chats, one row for each other person: the newest message they may know of, and how many are
 -- unread. The rules are those of src/lib/chat/extras.ts (chatsKept, reviewedBy) and shared.ts (mayKnowOf).
-create or replace function public.chat_threads(p_user uuid)
+drop function if exists public.chat_threads(uuid);
+create function public.chat_threads(p_user uuid)
 returns table (other_id uuid, clerk_id text, first_name text, last_name text, role text, content text,
-  has_photo boolean, from_me boolean, moderation_status text, created_at timestamptz, unread bigint)
+  has_photo boolean, from_me boolean, moderation_status text, created_at timestamptz, unread bigint,
+  from_assistant boolean)
 language sql stable security invoker set search_path = '' as $$
   with me as (select u.role in ('tutor', 'admin') as staff, u.role from public.users u where u.id = p_user),
   mine as (
     select m.sender_id, m.recipient_id as other_id, m.cohort_id, m.content, m.media_urls, m.moderation_status,
-           m.created_at, m.read_at, m.id
+           m.created_at, m.read_at, m.id, m.from_assistant
       from public.direct_messages m where m.sender_id = p_user and m.moderation_status <> 'rejected'
     union all
     select m.sender_id, m.sender_id, m.cohort_id, m.content, m.media_urls, m.moderation_status, m.created_at,
-           m.read_at, m.id
+           m.read_at, m.id, m.from_assistant
       from public.direct_messages m
      where m.recipient_id = p_user and m.sender_id <> p_user and m.moderation_status <> 'rejected'
   ),
@@ -167,7 +169,8 @@ language sql stable security invoker set search_path = '' as $$
   last as (select distinct on (k.other_id) k.* from known k order by k.other_id, k.created_at desc, k.id desc)
   select l.other_id, u.clerk_id, u.first_name, u.last_name, u.role, left(l.content, 400),
          coalesce(cardinality(l.media_urls), 0) > 0, l.sender_id = p_user, l.moderation_status, l.created_at,
-         (select count(*) from known k where k.other_id = l.other_id and k.sender_id = l.other_id and k.read_at is null)
+         (select count(*) from known k where k.other_id = l.other_id and k.sender_id = l.other_id and k.read_at is null),
+         l.from_assistant
     from last l join public.users u on u.id = l.other_id and u.clerk_id is not null
    order by l.created_at desc;
 $$;

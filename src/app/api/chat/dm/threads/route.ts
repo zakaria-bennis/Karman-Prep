@@ -29,6 +29,8 @@ interface ThreadEntry {
   lastMessagePreview: string | null;
   /** The last message is the caller's own (the list shows it as theirs, not the other person's). */
   lastFromMe: boolean;
+  /** It is the assistant's, which writes under the tutor's account. */
+  lastFromAssistant?: true;
   lastMessageAt: string;
   /** Unread = messages from other → me, read_at IS NULL. */
   unreadCount: number;
@@ -45,6 +47,7 @@ type Row = {
   content: string | null;
   has_photo: boolean;
   from_me: boolean;
+  from_assistant: boolean;
   moderation_status: string;
   created_at: string;
   unread: number;
@@ -89,7 +92,8 @@ export async function GET() {
         otherClerkId: r.clerk_id,
         ...peerNames(r, staff ? "Student" : undefined),
         lastMessagePreview: notLoaded ? null : previewOf(r),
-        lastFromMe: r.from_me,
+        lastFromMe: r.from_me && !r.from_assistant,
+        ...(r.from_assistant ? { lastFromAssistant: true } : {}),
         lastMessageAt: r.created_at,
         unreadCount: Number(r.unread),
         ...(notLoaded ? { notLoaded } : {}),
