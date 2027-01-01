@@ -162,13 +162,13 @@ export async function actionMoveOwnSession(
   return { ok: true, value: { moved: done.ids.length, zoomLate: done.zoomLate, told } };
 }
 
-/** Whether a student's family is emailed when a session of theirs is added, canceled or marked missed. */
+/** Whether a student's family is emailed when a session of theirs is added, moved, canceled or marked missed. */
 export async function actionOwnMails(raw: { studentClerkId: string }): Promise<Done<OwnMails>> {
   const parsed = addInput.pick({ studentClerkId: true }).safeParse(raw);
   if (!parsed.success) return { ok: false, error: "That student wasn't found." };
   const who = await codeStudent(parsed.data.studentClerkId);
   if (typeof who === "string") return { ok: false, error: who };
-  const mails = await ownMailsFor(who.studentUserId).catch(() => null);
+  const mails = await ownMailsFor(who.caller.userId, who.studentUserId).catch(() => null);
   return mails ? { ok: true, value: mails } : { ok: false, error: "That couldn't be read." };
 }
 

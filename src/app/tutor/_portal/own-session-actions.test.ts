@@ -304,7 +304,7 @@ it("says who is emailed only about a student on the tutor's code", async () => {
   m.mails.mockResolvedValue(is);
   m.student.mockResolvedValue({ caller, studentUserId: "u-leo" });
   expect(await actionOwnMails({ studentClerkId: "c-leo" })).toEqual({ ok: true, value: is });
-  expect(m.mails).toHaveBeenCalledWith("u-leo");
+  expect(m.mails).toHaveBeenCalledWith("u-priya", "u-leo");
   m.mails.mockClear();
   m.student.mockResolvedValue("This student isn't on your code.");
   expect((await actionOwnMails({ studentClerkId: "c-mia" })).ok).toBe(false);

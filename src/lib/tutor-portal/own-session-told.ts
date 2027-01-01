@@ -24,6 +24,28 @@ export interface Told {
  *  someone filling an inbox. */
 const TOLD_A_DAY = 80;
 
+/** The people who hear of a change, and where: the student, and every parents' address once, the one the tutor saved
+ *  too. Null when they can't be read. */
+export async function familyOf(tutorUserId: string, studentUserId: string) {
+  const db = createAdminClient() as unknown as SupabaseClient;
+  const [people, saved] = await Promise.all([
+    loadBookingPeople({ student_id: studentUserId, tutor_id: tutorUserId }),
+    db
+      .from("tutor_affiliate_redemptions")
+      .select("parent_email")
+      .eq("student_user_id", studentUserId)
+      .is("removed_at", null)
+      .maybeSingle(),
+  ]);
+  if (!people || saved.error) return null;
+  const own = (saved.data as { parent_email: string | null } | null)?.parent_email;
+  const student = people.student.email;
+  const parents = [
+    ...new Set([...people.parentEmails, own ?? ""].map((e) => e.trim().toLowerCase())),
+  ].filter((e) => e && e !== student?.toLowerCase());
+  return { people, student, parents };
+}
+
 export async function tellMoved(m: {
   tutor: { userId: string; zone: string; email: string | null };
   studentUserId: string;
@@ -39,22 +61,10 @@ export async function tellMoved(m: {
   const press = crypto.randomUUID();
   try {
     const db = createAdminClient() as unknown as SupabaseClient;
-    const [people, saved] = await Promise.all([
-      loadBookingPeople({ student_id: m.studentUserId, tutor_id: m.tutor.userId }),
-      db
-        .from("tutor_affiliate_redemptions")
-        .select("parent_email")
-        .eq("student_user_id", m.studentUserId)
-        .is("removed_at", null)
-        .maybeSingle(),
-    ]);
-    if (!people || saved.error) return none;
+    const family = await familyOf(m.tutor.userId, m.studentUserId);
+    if (!family) return none;
     if (!(await takeAsk(`own-moved:${m.tutor.userId}`, TOLD_A_DAY)).ok) return none;
-    const own = (saved.data as { parent_email: string | null } | null)?.parent_email;
-    const student = people.student.email;
-    const parents = [
-      ...new Set([...people.parentEmails, own ?? ""].map((e) => e.trim().toLowerCase())),
-    ].filter((e) => e && e !== student?.toLowerCase());
+    const { people, student, parents } = family;
     const start = new Date(m.to);
     const words = {
       student: firstNameOr(people.student, "Your student"),

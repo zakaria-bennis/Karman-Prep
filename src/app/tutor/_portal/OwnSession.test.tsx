@@ -73,7 +73,10 @@ const hush = { student: false, parents: "off" };
 beforeEach(() => {
   add.mockResolvedValue({ ok: true, value: 8 });
   fits.mockResolvedValue(null);
-  mails.mockResolvedValue({ ok: true, value: { added: hush, canceled: hush, missed: hush } });
+  mails.mockResolvedValue({
+    ok: true,
+    value: { added: hush, canceled: hush, missed: hush, moved: hush },
+  });
   window.matchMedia = vi.fn(() => ({
     matches: false,
     addEventListener: vi.fn(),
@@ -282,6 +285,18 @@ describe("one session on Schedule", () => {
     fireEvent.change(screen.getByLabelText("New time"), { target: { value: "15:00" } });
     await screen.findByText(gone);
     expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("says before a move who is emailed, and who the tutor still has to tell", async () => {
+    const is = { added: hush, canceled: hush, missed: hush };
+    const moved = { student: true, parents: "none" };
+    mails.mockResolvedValue({ ok: true, value: { ...is, moved } });
+    await show(session("a", "Leo", 1));
+    press("Move session");
+    await screen.findByText(
+      "Leo gets an email about it. No parents' email is saved, so tell the parents yourself."
+    );
+    expect(screen.queryByText(/and the parents get an email/)).toBeNull();
   });
 
   it("counts a quarter of an hour as it is", async () => {

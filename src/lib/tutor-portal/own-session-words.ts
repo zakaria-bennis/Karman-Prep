@@ -17,7 +17,7 @@ export interface Hears {
   student: boolean;
   parents: "sent" | "none" | "off";
 }
-export type OwnMails = Record<"added" | "canceled" | "missed", Hears>;
+export type OwnMails = Record<"added" | "canceled" | "missed" | "moved", Hears>;
 
 /** "Leo and the parents get an email about it." */
 export function hearsLine({ student, parents }: Hears, first: string): string {

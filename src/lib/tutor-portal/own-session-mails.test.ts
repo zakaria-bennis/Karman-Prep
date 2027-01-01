@@ -19,8 +19,13 @@ vi.mock("@/lib/mail/post", () => ({
 import { ownMailsFor } from "./own-session-mails";
 import { MOST_A_DAY } from "./own-session-words";
 
+const people = [
+  { id: "leo", email: "leo@example.invalid" },
+  { id: "priya", email: "priya@example.invalid" },
+  { id: "dana", email: "dana@example.invalid" },
+];
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
-const says = async (presses: number, weeks = 1) => {
+const says = async (presses: number, weeks = 1, parents = ["dana"]) => {
   const own = Array.from({ length: presses }, (_, i) =>
     Array.from({ length: weeks }, (_, w) => ({
       id: `${i}-${w}`,
@@ -33,10 +38,11 @@ const says = async (presses: number, weeks = 1) => {
   ).flat();
   m.client = memorySupabase({
     tutor_own_sessions: own,
-    parent_student_links: [{ parent_user_id: "dana", student_user_id: "leo" }],
+    users: people,
+    parent_student_links: parents.map((id) => ({ parent_user_id: id, student_user_id: "leo" })),
     tutor_affiliate_redemptions: [],
   }).client;
-  return ownMailsFor("leo");
+  return ownMailsFor("priya", "leo");
 };
 
 it("says so once the day is full, for that kind of email only", async () => {
@@ -47,4 +53,11 @@ it("says so once the day is full, for that kind of email only", async () => {
   const full = await says(MOST_A_DAY);
   expect(full.added).toEqual({ student: false, parents: "off" });
   expect(full.canceled).toEqual(goes);
+});
+
+it("knows before a move whether any parents' address is saved", async () => {
+  expect((await says(0)).moved).toEqual({ student: true, parents: "sent" });
+  expect((await says(0, 1, [])).moved).toEqual({ student: true, parents: "none" });
+  // the switches and the day's count are for the other emails
+  expect((await says(MOST_A_DAY)).moved).toEqual({ student: true, parents: "sent" });
 });

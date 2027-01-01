@@ -3,7 +3,7 @@
 // Moving one of an outside tutor's own sessions, inside its sheet on Schedule: the new day and time, and
 // whether the same session in the weeks after goes with it. A time the tutor teaches at already is refused, with
 // the reason, as soon as it is picked (useFits.ts). The family is emailed at once (founder, 2026-12-30), and the
-// tutor is told who was, so nobody is left thinking someone knows.
+// tutor is told who will be and then who was, so nobody is left thinking someone knows.
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
@@ -15,11 +15,12 @@ import { CHANGED, NOT_FOUND } from "@/lib/tutor-portal/own-session-words";
 import type { Told } from "@/lib/tutor-portal/own-session-told";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { actionMoveOwnSession } from "./own-session-actions";
+import { Hears } from "./Hears";
 import { say } from "./keptFocus";
 import { atOf, NewTime } from "./NewTime";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
-import { clock, dateLong, useTutor } from "./tutorData";
+import { clock, dateLong, useStudentById, useTutor } from "./tutorData";
 import { useFits, zoneHere } from "./useFits";
 
 /** The same session, on other weeks. */
@@ -60,6 +61,7 @@ export function MoveSession({
 }) {
   const router = useRouter();
   const { sessions } = useTutor();
+  const student = useStudentById()(of.studentId);
   const [at, setAt] = useState(() => atOf(of.start));
   const [following, setFollowing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -145,10 +147,7 @@ export function MoveSession({
           </Row>
         </div>
       )}
-      <p className={s.when}>
-        {first} and the parents get an email with the new {weekly && following ? "times" : "time"}{" "}
-        right away.
-      </p>
+      <Hears student={student} what="moved" />
       {why && <Say tone="problem">{why}</Say>}
       <div className={s.ends}>
         <button
