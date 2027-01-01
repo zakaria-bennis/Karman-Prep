@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // A sheet that failed, closed and opened again says nothing about last time (pressed through on
 // 2026-12-23: "That did not go through" stood over an empty New class form).
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { awake, settled, sheetGone } from "@/test/until";
 
 const calls = vi.hoisted(() => ({ make: vi.fn(), code: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -27,8 +28,9 @@ describe("a school sheet opened again after it failed", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Period 4" } });
     fireEvent.click(screen.getByRole("button", { name: "Make class" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(WENT_WRONG);
+    await settled();
     close();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await sheetGone();
     fireEvent.click(opener);
     expect(screen.getByRole("textbox")).toHaveValue("");
     expect(screen.queryByRole("alert")).toBeNull();
@@ -51,11 +53,12 @@ describe("a school sheet opened again after it failed", () => {
       </Ask>
     );
     fireEvent.click(screen.getByRole("button", { name: "New code" }));
-    await act(() => new Promise((r) => setTimeout(r, 420)));
+    await awake("Make a new code");
     fireEvent.click(screen.getByRole("button", { name: "Make a new code" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await settled();
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await sheetGone();
     fireEvent.click(screen.getByRole("button", { name: "New code" }));
     expect(screen.queryByRole("alert")).toBeNull();
   });
