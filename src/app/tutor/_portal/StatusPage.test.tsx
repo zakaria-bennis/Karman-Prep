@@ -118,7 +118,7 @@ describe("sending a status", () => {
   });
 
   it("puts the words and the homework's day right when the next session had changed", async () => {
-    const error = "Nothing was sent: the next session was moved or canceled.";
+    const error = "Nothing was sent: the next session didn't match your Schedule.";
     const right = { text: "The words put right.", due: "2027-01-09" };
     calls.send.mockResolvedValueOnce({ ok: false, error, right });
     const { button, onSent } = await open();

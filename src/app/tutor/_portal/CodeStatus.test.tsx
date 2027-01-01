@@ -540,7 +540,7 @@ it("opens the tutor's words with the next session as it is now", () => {
 });
 
 it("puts the words right when the next session had changed, and says that nothing was sent", async () => {
-  const error = "Nothing was sent: the next session was moved or canceled.";
+  const error = "Nothing was sent: the next session didn't match your Schedule.";
   const right = NEXT_WORDS("Monday, January 25");
   vi.mocked(actionSendCodeStatus).mockResolvedValueOnce({ ok: false, error, right });
   const start = new Date(Date.now() - 2 * 3_600_000).toISOString();

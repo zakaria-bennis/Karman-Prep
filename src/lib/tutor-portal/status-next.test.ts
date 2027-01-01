@@ -60,6 +60,37 @@ describe("the next session in the tutor's own words", () => {
     expect(asNextStands(less, at("2027-01-09"), of).text).toContain("for Saturday, January 9.");
   });
 
+  it("is told in our hours when the tutor wrote the time in words of their own", () => {
+    const own = (said: string) => mine.replace(", from 7 to 8 PM.", said);
+    for (const said of [
+      " at 7 PM.",
+      " at 7:00 pm on Zoom.",
+      " at 7 p.m.",
+      " at 7 p.m. on Zoom.",
+      " at 7 p.m. CST.",
+      ", 7-8pm",
+      " at 7.",
+      " from 7 to 8.",
+      " at noon.",
+      ", from 7 to 8 PM (8 PM in New York).",
+    ])
+      for (const next of [at("2027-01-06", 17), at("2027-01-02", 17)]) {
+        const now = asNextStands(own(said), next, of);
+        const day = next.start < "2027-01-04" ? "Saturday, January 2" : "Wednesday, January 6";
+        const end = said.endsWith(".") ? "." : "";
+        expect(now.text).toContain(`scheduled for ${day}, from 5 to 6 PM${end}\n\n${MINE}`);
+        expect(asNextStands(now.text, next, of).text).toBe(now.text);
+      }
+    for (const said of [
+      " at 7 Main Street.",
+      " on Zoom. We start at 7 PM.",
+      " at 7 p.m. See you then.",
+    ])
+      expect(asNextStands(own(said), at("2027-01-06", 17), of).text).toContain(
+        said.includes("p.m.") ? "January 6, from 5 to 6 PM. See you then." : `January 6${said}`
+      );
+  });
+
   it("changes nothing while it stands, and a day for the homework that is the tutor's own stays", () => {
     expect(asNextStands(mine, at("2027-01-02"), of)).toEqual({ text: mine, due: of.due });
     const own = mine.replace("due Saturday, January 2", "due Tuesday, January 5");

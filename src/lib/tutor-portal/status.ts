@@ -293,9 +293,14 @@ export function withDue(text: string, due: string): string {
   return now === text ? text : withReview(now);
 }
 
-/** When the next session is, as we write it. What a tutor put after the hours is theirs. */
+/** When the next session is, as we write it. What a tutor put after the hours is theirs, unless it tells a time. The
+ *  period of "p.m." ends the sentence only when nothing of it follows. */
 const NEXT =
-  /( ?)The next session is scheduled for [A-Z][a-z]+, ([A-Z][a-z]+) (\d{1,2})(, from [\d:]+(?: [AP]M)? to [\d:]+ [AP]M(?: (?:GMT[+-][\d:]+|[A-Z]{2,5}))?)?([^\n]*?(?:\.(?=\s|$)|(?=\n|$)))( ?)/;
+  /( ?)The next session is scheduled for [A-Z][a-z]+, ([A-Z][a-z]+) (\d{1,2})(, from [\d:]+(?: [AP]M)? to [\d:]+ [AP]M(?: (?:GMT[+-][\d:]+|[A-Z]{2,5}))?)?((?:[AaPp]\.[Mm]\.(?= ?(?:[a-z(]|[ECMPA][SD]?T\b))|[^\n])*?(?:\.(?=\s|$)|(?=\n|$)))( ?)/;
+
+/** A time in the tutor's own words: "7 PM", "19:00", "at 7", "noon". */
+const CLOCK =
+  /\d ?[AaPp]\.?[Mm]\b|\d:\d\d|\b(?:at|from) \d{1,2}\b(?! [A-Z])|\b(?:noon|midnight)\b|o['’]clock/;
 
 export const saysNext = (text: string): boolean => NEXT.test(text);
 
@@ -337,15 +342,19 @@ function dayOfNext(text: string, of: { zone: string; tutorZone: string; today: s
 type Zoned = Pick<StatusInput, "zone" | "zoneNamed">;
 
 /** The status with the next session as it is now, and homework that was due on the day of the old one due by the new
- *  one (`then`). Everything else in it stays. `tutorZone`: whose clock the due day is by. */
+ *  one (`then`). A time told in the tutor's own words is told in ours, with the rest of its sentence: nothing else
+ *  could follow the Schedule. Everything else in it stays. `tutorZone`: whose clock the due day is by. */
 export function asNextStands(
   text: string,
   next: StatusInput["next"],
   of: Zoned & { due: string; then: string; today: string; tutorZone: string }
 ): { text: string; due: string } {
-  const now = text.replace(NEXT, (_, before, _m, _d, hours, rest, after) =>
-    next ? `${before}${nextSentence(next, of, !!hours)}${rest}${after}` : before && after ? " " : ""
-  );
+  const now = text.replace(NEXT, (_, before, _m, _d, hours, rest: string, after) => {
+    if (!next) return before && after ? " " : "";
+    const timed = CLOCK.test(rest);
+    const end = timed ? (rest.endsWith(".") ? "." : "") : rest;
+    return `${before}${nextSentence(next, of, timed || !!hours)}${end}${after}`;
+  });
   if (now === text) return { text, due: of.due };
   const due = dayOfNext(text, of) === of.due ? of.then : of.due;
   return { text: withReview(withDue(now, due)), due };

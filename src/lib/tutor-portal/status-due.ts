@@ -7,9 +7,9 @@ import { dueFor } from "./tasks";
 type Next = { start: string; end: string } | null;
 type Of = { zone: string; zoneNamed?: boolean; tutorZone: string };
 
-/** Said when Send finds the next session moved or canceled: the words on the page are then put right. */
+/** Said when the next session in the words isn't as it stands: the words on the page are then put right. */
 export const NEXT_CHANGED =
-  "Nothing was sent: the next session was moved or canceled. The status is updated. Check it and press Send again.";
+  "Nothing was sent: the next session didn't match your Schedule. The status is updated. Check it and press Send again.";
 
 /** The tutor's own words as they stand today: the next session as it is now, and the homework due on the day they say,
  *  unless it has passed or was the day of a next session that is no more. */
