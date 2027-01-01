@@ -387,7 +387,7 @@
   color: #1c1a34;
   background: #fff3e2;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .taps button:not([aria-pressed="true"]):hover {
     background: rgb(14 18 40 / 0.85);
   }
