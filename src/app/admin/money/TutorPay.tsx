@@ -175,6 +175,7 @@ export default async function TutorPay({ now }: { now: number }) {
               {d.unpaid.map((c) => (
                 <Row
                   key={c.id}
+                  href={c.href}
                   title={c.name}
                   detail={[dayOf(c.at), d.tutors.find((p) => p.id === c.tutorId)?.name]
                     .filter(Boolean)

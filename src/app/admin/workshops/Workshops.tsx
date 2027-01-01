@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cut, two, useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Empty, Panel, Pill, glass, kit, type Tone } from "@/components/portal-kit/kit";
@@ -17,7 +17,7 @@ import { Avatar } from "../_portal/ui";
 import { Sheet } from "../_portal/client";
 import { DayTile, Follows, OpenList, OpenRow, op, usePress } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
-import { addWorkshop, callOffWorkshop, saveRecording } from "./actions";
+import { addWorkshop, callOffWorkshop, saveRecording, saveWorkshop } from "./actions";
 import WorkshopFields, { HostField, type Host } from "./WorkshopFields";
 import w from "./workshops.module.css";
 
@@ -41,7 +41,18 @@ const whichOf = (e: AdminWorkshop) => (e.id ? { id: e.id } : { key: e.key! });
 /** A Sunday keeps its key when it is saved for the first time and gets its row: it stays open then. */
 const idOf = (e: AdminWorkshop) => e.key ?? e.id!;
 
-export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
+export default function Workshops({
+  ahead,
+  past,
+  hosts,
+  held,
+  open,
+}: WorkshopsData & {
+  /** The ids of the past ones whose tutor said they were held: who taught it stays. */
+  held: string[];
+  /** The id of a past one that is open on arriving (a link from Money). */
+  open: string | null;
+}) {
   const now = useClock();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
@@ -92,7 +103,7 @@ export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
       {past.length > 0 && (
         <Follows>
           <Panel title="Past">
-            <OpenList label="Past workshops">
+            <OpenList label="Past workshops" first={past.filter((e) => e.id === open).map(idOf)[0]}>
               {past.map((e, i) => {
                 const need = needOf(e, now);
                 return (
@@ -109,7 +120,12 @@ export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
                     }
                     end={<Pill tone={TONE[need]}>{NEED_WORDS[need]}</Pill>}
                   >
-                    <Past event={e} />
+                    <Past
+                      event={e}
+                      hosts={hosts}
+                      held={held.includes(e.id!)}
+                      linked={e.id === open}
+                    />
                   </OpenRow>
                 );
               })}
@@ -297,14 +313,95 @@ function Ahead({ event: e, hosts }: { event: AdminWorkshop; hosts: Host[] }) {
   );
 }
 
-function Past({ event: e }: { event: AdminWorkshop }) {
+/** Who taught one that is over: only they can say it was held, which pays them. Once they have, it stays. */
+function TaughtBy({
+  event: e,
+  hosts,
+  held,
+}: {
+  event: AdminWorkshop;
+  hosts: Host[];
+  held: boolean;
+}) {
+  const router = useRouter();
+  const [host, setHost] = useState(e.hostId ?? "");
+  const [done, setDone] = useState(false);
+  const { busy, problem, press } = usePress();
+  if (held) return <p className={op.quote}>{e.hostName ?? "Its tutor"} said it was held.</p>;
+  // someone who no longer teaches is still who it says
+  const all =
+    e.hostId && !hosts.some((h) => h.id === e.hostId)
+      ? [...hosts, { id: e.hostId, name: e.hostName ?? "Someone" }]
+      : hosts;
+  return (
+    <form
+      className={ui.stack}
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        void press(
+          "host",
+          () =>
+            saveWorkshop({
+              which: whichOf(e),
+              title: e.title,
+              hostId: host || null,
+              joinUrl: e.joinUrl ?? "",
+            }),
+          () => {
+            setDone(true);
+            router.refresh();
+          }
+        );
+      }}
+    >
+      <HostField
+        value={host}
+        hosts={all}
+        onChange={(id) => {
+          setDone(false);
+          setHost(id);
+        }}
+      />
+      <div className={op.buttons}>
+        <button
+          className={kit.go}
+          disabled={host === (e.hostId ?? "")}
+          aria-busy={busy !== null || undefined}
+        >
+          Save who taught it
+        </button>
+      </div>
+      {problem ? <Say tone="problem">{problem}</Say> : done ? <Say tone="done">Saved.</Say> : null}
+    </form>
+  );
+}
+
+function Past({
+  event: e,
+  hosts,
+  held,
+  linked,
+}: {
+  event: AdminWorkshop;
+  hosts: Host[];
+  held: boolean;
+  /** They came by a link to this one. */
+  linked: boolean;
+}) {
   const router = useRouter();
   const [link, setLink] = useState(e.recordingUrl ?? "");
   const [done, setDone] = useState<string | null>(null);
   const { busy, problem, press } = usePress();
+  const here = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (linked) here.current?.scrollIntoView?.({ block: "center" });
+  }, [linked]);
   if (e.cancelled) return <p className={op.quote}>This one was called off.</p>;
   return (
     <>
+      <div ref={here}>
+        <TaughtBy event={e} hosts={hosts} held={held} />
+      </div>
       <form
         className={ui.stack}
         onSubmit={(ev) => {
