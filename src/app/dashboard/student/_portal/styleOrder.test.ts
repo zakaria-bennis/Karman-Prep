@@ -28,4 +28,11 @@ describe("a quiz in between does not change how a page looks", () => {
     const rules = css("homeworkChallenge.module.css").match(/^\s*[^\s@}][^{}]*\bh2 \{/gm) ?? [];
     expect(rules.map((r) => r.trim())).toEqual([".card.card h2 {", ".card.card h2 {"]);
   });
+
+  it("a workshop's Join wears the yellow it was given: the plain button's gray is no stronger", () => {
+    const rules =
+      css("workshops.module.css").match(/^[^\s@}][^{}]*a\.join \{[^}]*--brand-go/gm) ?? [];
+    expect(rules).toHaveLength(1);
+    expect(rules[0]).toMatch(/^\.row a\.join/);
+  });
 });

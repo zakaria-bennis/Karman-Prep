@@ -341,7 +341,7 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
           {going === "open"
             ? "Opening Zoom"
             : going === "none"
-              ? `Still no link. ${askFor(day)}`
+              ? `Still no Zoom link. ${askFor(day)}`
               : going === "early"
                 ? `Opens ${doorEarly(day)} min before`
                 : live

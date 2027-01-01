@@ -65,7 +65,7 @@ it("with no Zoom link it never says Join now: the reason stays, and a press look
   expect(container.querySelector('path[d^="M5 12h13"]')).toBeNull();
   fireEvent.click(button);
   expect(fresh).toHaveBeenCalledTimes(1);
-  expect(button).toHaveTextContent("Still no link. Ask your tutor.");
+  expect(button).toHaveTextContent("Still no Zoom link. Ask your tutor.");
   expect(open).not.toHaveBeenCalled();
   open.mockRestore();
 });
