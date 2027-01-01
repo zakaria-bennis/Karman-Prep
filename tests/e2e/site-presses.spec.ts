@@ -42,6 +42,27 @@ for (const [name, screen] of Object.entries(SCREENS))
   test.describe(name, () => {
     test.use(screen);
 
+    test("with the keyboard alone, every stop can be seen and each new question is gone to", async ({
+      page,
+    }) => {
+      await page.goto("/dev/onboarding");
+      const student = page.getByRole("radio", { name: /student/i });
+      // the keys work once the page's code is there
+      await expect(async () => {
+        await student.focus();
+        await page.keyboard.press("ArrowDown");
+        await expect(page.getByRole("radio", { name: /parent/i })).toBeFocused({ timeout: 500 });
+      }).toPass();
+      await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("heading", { name: FINDER.month.headline })).toBeFocused();
+      await page.goto("/sat-scores-for-colleges");
+      await page.getByLabel("State").focus();
+      for (let i = 0; i < 2; i++) await page.keyboard.press("Tab");
+      const college = page.locator(".spc-rows tbody button:focus");
+      await expect(college).toHaveCSS("outline-style", "solid");
+    });
+
     test("the plan-finder offers every test date, and Back goes to the question before", async ({
       page,
     }) => {
