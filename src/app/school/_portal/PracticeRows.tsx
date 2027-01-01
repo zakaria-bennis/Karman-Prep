@@ -10,7 +10,7 @@ import { MathFractions } from "@/components/learn/math-fractions-context";
 import { pct } from "@/components/portal-kit/format";
 import { ranked, shareOf, type Order, type Scored } from "@/lib/school/practice-rules";
 import { Tray } from "./Tray";
-import { spoken } from "./spoken";
+import { spoken } from "@/lib/school/say-math";
 import { Way } from "./Way";
 import p from "./practice.module.css";
 

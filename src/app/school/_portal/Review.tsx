@@ -17,7 +17,7 @@ import type { ReviewQuestion, TestReview } from "@/lib/school/review";
 import { Chevron, Who } from "./bits";
 import { holdTop } from "./holdTop";
 import { Question } from "./Question";
-import { spoken } from "./spoken";
+import { spoken } from "@/lib/school/say-math";
 import { Tray } from "./Tray";
 import { useCalm } from "./useCalm";
 import r from "./review.module.css";
