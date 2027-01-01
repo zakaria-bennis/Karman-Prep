@@ -72,7 +72,8 @@ export default function Assign({
   demo?: {
     view: AssignView;
     nextAt: string;
-    onStep: (step: "who" | "tick" | "sent") => void;
+    /** "off": nothing is ticked any more. */
+    onStep: (step: "who" | "tick" | "off" | "sent") => void;
   };
 }) {
   const tutor = useTutor();
@@ -143,7 +144,7 @@ export default function Assign({
     setFind("");
     setProblem(null);
     setSent(null);
-    if (id !== ALL) demo?.onStep("who");
+    demo?.onStep(id === ALL ? "off" : "who");
   };
 
   const now = useMemo(() => Date.parse(tutor.now), [tutor.now]);
@@ -270,6 +271,7 @@ export default function Assign({
     }
     setProblem(null);
     if (!skills.includes(id)) demo?.onStep("tick");
+    else if (skills.length === 1) demo?.onStep("off");
     setSkills((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   };
 

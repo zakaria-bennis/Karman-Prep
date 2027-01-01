@@ -25,7 +25,7 @@ const FOUR: Record<"staff" | "affiliate", [PortalIconName, string, string][]> = 
   staff: [
     ["today", "Today", "Your next session and what to teach."],
     ["students", "Students", "Each class and student."],
-    ["homework", "Assign", "Pick a student, see their weak spots, assign."],
+    ["homework", "Homework", "Pick a student, see their weak spots, assign."],
     ["calendar", "Schedule", "Your sessions and your open hours."],
   ],
   affiliate: [
@@ -36,15 +36,21 @@ const FOUR: Record<"staff" | "affiliate", [PortalIconName, string, string][]> = 
   ],
 };
 
+/** A phone's menu has no room for these: they are reached from Account (Shell.tsx). */
+const IN_ACCOUNT = new Set(["Homework", "Code"]);
+
 /** The welcome, once, over the portal. Either answer closes it for good. */
 export function Welcome({
   first,
   kind,
+  phone,
   onStart,
   onSkip,
 }: {
   first: string;
   kind: "staff" | "affiliate";
+  /** The menu is the phone's bar. */
+  phone?: boolean;
   onStart: () => void;
   onSkip: () => void;
 }) {
@@ -84,7 +90,10 @@ export function Welcome({
               </span>
               <span>
                 <b>{name}</b>
-                <small>{line}</small>
+                <small>
+                  {line}
+                  {phone && IN_ACCOUNT.has(name) && " Find it in Account."}
+                </small>
               </span>
             </li>
           ))}
@@ -258,17 +267,13 @@ export function TourRun({ onNext, onEnd }: { onNext: () => void; onEnd: () => vo
         demo={{
           ...demo,
           onStep: (did) =>
-            setStep((now) =>
-              did === "sent"
-                ? "sent"
-                : did === "who"
-                  ? now === "who" || now === "sent"
-                    ? "tick"
-                    : now
-                  : now === "tick"
-                    ? "send"
-                    : now
-            ),
+            setStep((now) => {
+              if (did === "sent") return "sent";
+              // someone else chosen: nothing is ticked for them yet
+              if (did === "who") return "tick";
+              if (did === "tick") return now === "tick" ? "send" : now;
+              return now === "send" ? "tick" : now;
+            }),
         }}
       />
     </TourFrame>

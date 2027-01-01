@@ -41,11 +41,22 @@ describe("the welcome", () => {
     expect(card).toHaveTextContent("You are now part of the future of tutoring.");
     expect(card).toHaveTextContent("Here are four things you will use every week.");
     expect(within(card).getAllByRole("listitem")).toHaveLength(4);
+    // by the names the menu has, and with nothing said of Account beside a menu that has them all
+    expect(within(card).getByText("Homework")).toBeTruthy();
+    expect(card).not.toHaveTextContent("Account");
     expect(card.textContent).not.toMatch(/practice|not real|nothing is sent/i);
     fireEvent.click(screen.getByRole("button", { name: "Show me around" }));
     fireEvent.click(screen.getByRole("button", { name: "I'll look around myself" }));
     expect(start).toHaveBeenCalledTimes(1);
     expect(skip).toHaveBeenCalledTimes(1);
+  });
+
+  it("says on a phone that Homework and Code are in Account, where the phone's menu has them", () => {
+    render(<Welcome first="Ana" kind="affiliate" phone onStart={() => {}} onSkip={() => {}} />);
+    const row = (name: string) => screen.getByText(name).closest("li");
+    expect(row("Homework")).toHaveTextContent("Find it in Account.");
+    expect(row("Code")).toHaveTextContent("Find it in Account.");
+    expect(row("Students")).not.toHaveTextContent("Account");
   });
 
   it("keeps Tab between its two answers", () => {
@@ -84,5 +95,21 @@ describe("the tour", () => {
     expect(calls.view).not.toHaveBeenCalled();
     expect(calls.one).not.toHaveBeenCalled();
     expect(calls.klass).not.toHaveBeenCalled();
+  });
+
+  it("goes back to ticking when nothing is ticked any more, instead of pointing at a grey button", async () => {
+    render(<TourRun onNext={() => {}} onEnd={() => {}} />);
+    const guide = () => screen.getByRole("complementary", { name: "Tour" });
+    fireEvent.click(screen.getByRole("button", { name: /Tuesday class/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Leo Martinez/ }));
+    const spot = () => screen.getByRole("button", { name: /^Transitions/ });
+    fireEvent.click(spot());
+    expect(guide()).toHaveTextContent("Press the Assign button.");
+    fireEvent.click(spot());
+    expect(guide()).toHaveTextContent("Tick a weak spot");
+    // and so does choosing someone else, whose choices start over
+    fireEvent.click(spot());
+    fireEvent.click(screen.getByRole("button", { name: /Priya Nair/ }));
+    expect(guide()).toHaveTextContent("Tick a weak spot");
   });
 });
