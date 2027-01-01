@@ -17,6 +17,8 @@ type Name = { first: string; last: string };
 type Answer = ({ ok: true } & Name) | { ok: false; error: string };
 
 const UNSAVED = "That didn't save. Check the connection and try again.";
+/** As long as a name can be (settings-schemas.ts). */
+const LONGEST = 60;
 const PROVIDERS: Record<string, string> = {
   google: "Google",
   microsoft: "Microsoft",
@@ -61,6 +63,14 @@ export function NameFields({
         };
         if (next.first === kept.current.first && next.last === kept.current.last) return;
         if (!next.first) return setSaid({ tone: "problem", text: "Type your first name." });
+        // said, and not cut: the box used to stop taking letters without a word, in the middle of an emoji too
+        const long =
+          next.first.length > LONGEST ? "first" : next.last.length > LONGEST ? "last" : null;
+        if (long)
+          return setSaid({
+            tone: "problem",
+            text: `Your ${long} name is too long. Use up to ${LONGEST} letters.`,
+          });
         setSaid(null);
         setBusy(true);
         const r = await save(next).catch(() => null);
@@ -89,7 +99,6 @@ export function NameFields({
       <span>{label}</span>
       <input
         value={value}
-        maxLength={60}
         autoComplete={auto}
         readOnly={locked}
         onChange={(e) => {

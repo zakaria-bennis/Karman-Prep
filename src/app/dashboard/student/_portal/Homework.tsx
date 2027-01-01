@@ -45,7 +45,7 @@ import {
   WEEKS,
   dayName,
   emptyWeek,
-  notOpenYet,
+  missedOf,
   realWeek,
   planWeekOf,
   weekOf,
@@ -403,13 +403,7 @@ export default function Homework({
   const streak = kept && !data ? run + 1 : run;
   const classLine = day.class ? [`${day.session ? "Session" : "Class"} at ${day.class}`] : [];
   /** Missed this week and still open to do: Today says so, since only the day it was due showed it. */
-  const missed =
-    day.from === 0
-      ? weekFor(0)
-          .filter((d) => d.from < 0)
-          .flatMap((d) => d.work)
-          .filter((w) => w.state === "missing" && !w.waits && !(real && notOpenYet(w))).length
-      : 0;
+  const missed = day.from === 0 ? missedOf(weekFor(0), !!real) : 0;
   const lines =
     all === 0
       ? // nothing was ever set for this day: say so, without praise for work that never existed

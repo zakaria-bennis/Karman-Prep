@@ -34,7 +34,7 @@ export const SORTS = {
 export type Sort = keyof typeof SORTS;
 
 /** Work still to come that has nowhere to go yet (the tutor opens it later): past its day it is not missed. */
-export const notOpenYet = (w: Work) =>
+const notOpenYet = (w: Work) =>
   !w.review && !w.mistakes && !w.classWork && !w.opens && !w.href && !w.task;
 
 export type Work = {
@@ -90,6 +90,13 @@ export type HomeworkDay = {
   session?: number;
   work: Work[];
 };
+
+/** How many pieces a week's days gone by left missed, of those that could be opened (the design page's always could). */
+export const missedOf = (days: readonly HomeworkDay[], real: boolean) =>
+  days
+    .filter((d) => d.from < 0)
+    .flatMap((d) => d.work)
+    .filter((w) => w.state === "missing" && !w.waits && !(real && notOpenYet(w))).length;
 
 /** "Today", "Tomorrow", "Friday". */
 export const dayName = ({ from, date }: Pick<HomeworkDay, "from" | "date">) =>

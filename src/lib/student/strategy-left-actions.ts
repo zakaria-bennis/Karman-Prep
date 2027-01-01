@@ -3,7 +3,8 @@
 import { z } from "zod";
 import { mergePrefs, ownStudent, portalDb } from "@/lib/portal/own-student";
 import { skill72 } from "@/lib/skills/ids72";
-import { leftKey, leftSchema, type KeptLeft } from "./strategy-left";
+import { leftKey, type KeptLeft } from "./strategy-left";
+import { leftSchema } from "./strategy-left-schema";
 
 const skillSchema = z
   .string()
@@ -32,7 +33,8 @@ export async function actionStrategyLeft(
 
 /** Keeps it, or (null) lets it go once the quiz is finished. */
 export async function actionKeepStrategy(
-  input: z.input<typeof saveSchema>
+  /** The rest of the check is saveSchema's. */
+  input: { skillId: string; left: KeptLeft | null }
 ): Promise<{ ok: boolean }> {
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) return { ok: false };

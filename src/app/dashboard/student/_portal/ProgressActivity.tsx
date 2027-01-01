@@ -208,6 +208,7 @@ export function Calendar({
   const [picked, setPicked] = useState(student.days);
   const [listing, setListing] = useState(false);
   const head = useRef<HTMLElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const run = useMemo(() => streakOf(student, logs).current, [student, logs]);
@@ -427,6 +428,8 @@ export function Calendar({
               disabled={day < 0}
               onClick={() => {
                 setPicked(day);
+                // what was done that day is under the month: on a phone it stood behind the bottom bar
+                requestAnimationFrame(() => box.current?.scrollIntoView?.({ block: "nearest" }));
               }}
             >
               {date}
@@ -436,7 +439,7 @@ export function Calendar({
       </div>
 
       {/* what was done on the day pressed. Its height is fixed, so pressing a day moves nothing. */}
-      <div className={styles.detail} aria-live="polite">
+      <div ref={box} className={styles.detail} aria-live="polite">
         <div className={styles.detailHead}>
           <h3>
             {when.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}

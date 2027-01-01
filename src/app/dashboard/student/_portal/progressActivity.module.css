@@ -468,6 +468,8 @@
 }
 
 .detail {
+  /* brought into view over a phone's bottom bar */
+  scroll-margin-bottom: 104px;
   display: grid;
   align-content: start;
   gap: 8px;

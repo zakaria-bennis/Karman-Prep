@@ -8,7 +8,7 @@
 // stand-ins.
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { dismissNoticeAction, leaveTutorAction, redeemCodeAction } from "@/app/join/actions";
 import { actionPeople, type PeopleState } from "@/lib/portal/settings-people-actions";
 import {
@@ -30,6 +30,7 @@ import { SchoolClass } from "./SchoolClass";
 import { OVERDUE } from "./trial/words";
 import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
+import { useTypedEarly } from "./useTypedEarly";
 import styles from "./settings.module.css";
 
 /** A call that threw (the network): the words Settings already uses for a failed change. */
@@ -312,6 +313,8 @@ function CodeBox({
   go?: string;
 }) {
   const [code, setCode] = useState(start);
+  const box = useRef<HTMLInputElement>(null);
+  useTypedEarly(box, (v) => setCode(v.toUpperCase()));
   return (
     <form
       className={styles.inline}
@@ -323,6 +326,7 @@ function CodeBox({
       <label className={styles.field}>
         <span>{label}</span>
         <input
+          ref={box}
           value={code}
           maxLength={max}
           autoCapitalize="characters"

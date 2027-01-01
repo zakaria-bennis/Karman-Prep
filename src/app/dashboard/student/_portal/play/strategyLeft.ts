@@ -2,13 +2,7 @@
 // browser and the server hears of its score only at the end, so each answer is kept with the account
 // (src/lib/student/strategy-left.ts), and on this device for a line that drops. Let go once it is finished.
 import { actionKeepStrategy, actionStrategyLeft } from "@/lib/student/strategy-left-actions";
-import {
-  leftSchema,
-  signOf,
-  together,
-  type KeptLeft,
-  type Left,
-} from "@/lib/student/strategy-left";
+import { isLeft, signOf, together, type KeptLeft, type Left } from "@/lib/student/strategy-left";
 import { ownKey } from "../browserKeys";
 
 const KEY = "kp:strategy-left";
@@ -44,7 +38,7 @@ function write(skill: string, row: Row | null) {
 }
 const rowOf = (skill: string): Row | null => {
   const row = all()[skill];
-  return row && leftSchema.safeParse(row.left).success ? row : null;
+  return row && isLeft(row.left) ? row : null;
 };
 
 const send = (skill: string, row: Row) =>
@@ -77,12 +71,12 @@ export async function readLeft(skill: string, questions: Questions): Promise<Lef
 export function keepLeft(skill: string, questions: Questions, { answers, index }: Left) {
   // opened and left without an answer: nothing to come back to
   if (!answers.some(Boolean)) return;
-  const parsed = leftSchema.safeParse({ of: signOf(questions), answers, index });
-  if (!parsed.success) return;
+  const left = { of: signOf(questions), answers, index };
+  if (!isLeft(left)) return;
   const was = rowOf(skill);
   // just opened where it was left: nothing new to say
-  if (was?.sent && JSON.stringify(was.left) === JSON.stringify(parsed.data)) return;
-  const row: Row = { left: parsed.data, sent: false, at: Math.max(Date.now(), (was?.at ?? 0) + 1) };
+  if (was?.sent && JSON.stringify(was.left) === JSON.stringify(left)) return;
+  const row: Row = { left, sent: false, at: Math.max(Date.now(), (was?.at ?? 0) + 1) };
   write(skill, row);
   send(skill, row);
 }
