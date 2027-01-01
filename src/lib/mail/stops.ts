@@ -33,6 +33,12 @@ export async function chooseMail(userId: string, id: MailId, on: boolean): Promi
   if (error) throw new Error(error.message);
 }
 
+/** Every one of them back on. */
+export async function resumeUpdates(userId: string): Promise<void> {
+  const { error } = await untypedAdmin().from("mail_stops").delete().eq("user_id", userId);
+  if (error) throw error;
+}
+
 export async function stopUpdates(userId: string): Promise<void> {
   const { error } = await untypedAdmin()
     .from("mail_stops")

@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 const sendContact = vi.hoisted(() => vi.fn(async (_: unknown) => ({ ok: true })));
 vi.mock("@/app/(site)/contact/actions", () => ({ sendContact }));
 
+import { CONTACT_RULES } from "@/lib/marketing/contact-rules";
 import ContactChat from "./ContactChat";
 import { section } from "@/lib/marketing/site-copy";
 
@@ -73,5 +74,18 @@ it("a message that could not be sent is still there after a reload", async () =>
   cleanup();
   online.mockRestore();
   render(<ContactChat words={words} />);
-  expect(screen.getByLabelText(words["message label"])).toHaveValue("Do you have a weekend class?");
+  // as it was: the message in its bubble with "Try again", and the field free for another
+  expect(screen.getByText("Do you have a weekend class?")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Try again/ })).toBeInTheDocument();
+  write("And on Sundays?");
+  cleanup();
+  render(<ContactChat words={words} />);
+  expect(screen.getByText("Do you have a weekend class?")).toBeInTheDocument();
+  expect(screen.getByLabelText(words["message label"])).toHaveValue("And on Sundays?");
+});
+
+it("takes a name with a picture in it, and still asks for one with no letters", () => {
+  expect(CONTACT_RULES.name("أحمد 😀 李小龙")).toBeUndefined();
+  expect(CONTACT_RULES.name("Ana 👍🏽")).toBeUndefined();
+  expect(CONTACT_RULES.name("😀")).toBe("error name");
 });

@@ -437,3 +437,7 @@
     transform: none;
   }
 }
+/* indoors it is always dark behind the logo and "Skip to content", by day too */
+.ks.ks.lit[data-inside] :is(.skip, .hd a):focus-visible {
+  outline-color: #fbf4ea;
+}

@@ -35,6 +35,7 @@ import { formatPhone, okName } from "@/lib/marketing/lead-rules";
 import { RESERVE as W } from "@/lib/marketing/reserve-copy";
 import { keepKnown, readKnown, type Known } from "@/lib/onboarding/known";
 import { UNDECIDED, type OpenProgram } from "@/lib/reserve/programs";
+import { keptForm } from "../live/kept";
 import { INPUT, OK, WRONG, problem, tidied, type Field } from "./fields";
 
 type Who = "parent" | "student";
@@ -49,7 +50,14 @@ export interface ReserveMe {
   fullName: string;
   /** The SAT the account is taking, YYYY-MM-DD, or "". */
   satDate: string;
+  /** Whose answers are kept in this browser: another account on the same computer never sees them. */
+  account?: string;
 }
+/** What is typed and not saved yet, in this tab, and the class picked, on this device. */
+const typedBy = (me: ReserveMe) =>
+  keptForm<Record<Field, string>>(`karman-reserve:${me.account ?? ""}`);
+const classOf = (me: ReserveMe) =>
+  keptForm<{ program: string }>(`karman-class:${me.account ?? ""}`, "device");
 /** The account's first name when a seat can hold it. One it cannot (a digit in it) would be refused at every
  *  step with nothing on the page to put right, so then the form asks. */
 const knownName = (me: ReserveMe): string => (okName(me.firstName) ? me.firstName : "");
@@ -75,18 +83,18 @@ function opening(
   me: ReserveMe,
   open: ReserveOpen | null,
   known: Known,
-  picked?: string
+  picked?: string,
+  /** The class picked here on an earlier visit, newer than the one the reservation has. */
+  before?: string
 ) {
   const role = open?.who ?? me.who ?? known.role ?? null;
   const sat = me.satDate || known.satDate || "";
   // the very SAT, year and day: a date saved for March 2026 is not the March 2027 cohort, and a
   // passed date matches no open cohort, so it pre-places nothing
   const theirs = sat ? programs.find((p) => p.satDate === sat.slice(0, 10)) : undefined;
-  const program =
-    picked ??
-    (open?.program && (open.program === UNDECIDED || programs.some((p) => p.id === open.program))
-      ? open.program
-      : (theirs?.id ?? ""));
+  const offered = (id?: string) =>
+    id && (id === UNDECIDED || programs.some((p) => p.id === id)) ? id : undefined;
+  const program = picked ?? offered(before) ?? offered(open?.program) ?? theirs?.id ?? "";
   // the account's own name is the student's for a student, the parent's for a parent
   const student = open?.student || (role === "student" ? knownName(me) : "");
   const skip = {
@@ -156,13 +164,17 @@ export default function ReserveForm({
 
   // what this browser was told before (who, which SAT) fills the gaps for a brand-new account
   useEffect(() => {
-    const now = opening(programs, me, open, readKnown(), fromPricing);
+    const typed = typedBy(me).read();
+    if (fromPricing) classOf(me).keep({ program: fromPricing });
+    const now = opening(programs, me, open, readKnown(), fromPricing, classOf(me).read().program);
     setWho(now.role);
     setProgram(now.program);
     setV((old) => ({
       ...old,
-      student: now.student || old.student,
-      name: old.name || now.name,
+      email: old.email || typed.email || "",
+      student: now.student || old.student || typed.student || "",
+      name: old.name || now.name || typed.name || "",
+      phone: old.phone || typed.phone || "",
     }));
     setSkip(now.skip);
     setStep(now.step);
@@ -235,6 +247,7 @@ export default function ReserveForm({
   };
   const choose = (programId: string) => {
     setProgram(programId);
+    classOf(me).keep({ program: programId });
     // the page's address names the class too: it held the one picked on Pricing, and a reload or a copied link went
     // back to that one
     const here = new URL(window.location.href);
@@ -272,6 +285,7 @@ export default function ReserveForm({
 
   const set = (k: Field, value: string) => {
     setV((old) => ({ ...old, [k]: value }));
+    typedBy(me).keep({ [k]: value });
     // a message goes the moment its field is put right; none appears while typing
     if (bad[k] && OK[k](value)) setBad((old) => ({ ...old, [k]: undefined }));
   };
@@ -362,6 +376,8 @@ export default function ReserveForm({
           return setBad({ student: W.errors.realName[who] });
         }
         if (!res.ok) return failed(res);
+        // saved with the reservation now; a second child's form must not open with this one's name
+        typedBy(me).forget();
         go(next("parent"));
       });
     },
@@ -629,7 +645,8 @@ export default function ReserveForm({
               <button
                 type="button"
                 className="rs-back"
-                onClick={() => go(at(before))}
+                // the second half of a double tap on the question before lands here
+                onClick={() => Date.now() - since.current > 400 && go(at(before))}
                 disabled={busy}
               >
                 {W.back}

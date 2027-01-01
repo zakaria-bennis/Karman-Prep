@@ -43,6 +43,7 @@ const firstStep = (satDate: string) => {
 };
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   window.localStorage.clear();
@@ -338,4 +339,56 @@ it("says whose seat is being paid for, to a parent coming back to it, with a way
   expect(screen.getByText("Maya's seat.")).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole("button", { name: RESERVE.pay.change })[0]);
   expect(screen.getByRole("heading").textContent).toBe(RESERVE.names.parent.headline);
+});
+
+/** A parent's form on the student's name, as one account. */
+const parentForm = (account = "user_a", program = "") =>
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: "parent", firstName: "", fullName: "", satDate: "", account }}
+      open={{ ...open, who: "parent", name: "", student: "", phone: "", program }}
+    />
+  );
+const nameField = () => document.getElementById("rs-student") as HTMLInputElement;
+
+it("keeps a name typed and not saved yet through a reload, and never shows it to another account", () => {
+  parentForm();
+  fireEvent.change(nameField(), { target: { value: "Maya" } });
+  cleanup();
+  parentForm();
+  expect(nameField()).toHaveValue("Maya");
+  cleanup();
+  parentForm("user_b");
+  expect(nameField()).toHaveValue("");
+});
+
+it("opens on the class picked last, over the one the reservation still has", () => {
+  const [first, second] = openPrograms(NOW);
+  const seat = { ...open, program: first.id };
+  const me = { who: "student" as const, firstName: "Maya", fullName: "Maya Doe", satDate: "" };
+  const shown = () =>
+    document.querySelector(".rs-card, .rs")?.textContent ?? document.body.textContent;
+  render(<ReserveForm programs={openPrograms(NOW)} me={{ ...me, account: "a" }} open={seat} />);
+  const before = shown();
+  cleanup();
+  localStorage.setItem("karman-class:a", JSON.stringify({ program: second.id }));
+  render(<ReserveForm programs={openPrograms(NOW)} me={{ ...me, account: "a" }} open={seat} />);
+  expect(shown()).not.toBe(before);
+});
+
+it("the second half of a double tap on the first question is not a press of Back", () => {
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: null, firstName: "", fullName: "", satDate: "" }}
+      open={null}
+    />
+  );
+  fireEvent.click(screen.getByText(RESERVE.who.parent));
+  fireEvent.click(screen.getByText(RESERVE.back));
+  expect(nameField()).toBeInTheDocument();
+  vi.setSystemTime(new Date(NOW.getTime() + 1000));
+  fireEvent.click(screen.getByText(RESERVE.back));
+  expect(nameField()).toBeNull();
 });

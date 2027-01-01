@@ -12,6 +12,7 @@ import { holdLoops } from "./live/hold-loops";
 import { holdPictures, warmPictures } from "./live/by-mode";
 import { line, orb } from "./live/kit";
 import { watchPresses } from "./live/press";
+import { keepInSight } from "./live/in-sight";
 import { tuckWhileScrolling } from "./live/tuck";
 import { motionPaused, setMotionPaused } from "./live/motion";
 
@@ -92,6 +93,7 @@ export default function ShellBehaviour() {
     }
     paintTheme();
     tuckWhileScrolling(ks, signal);
+    keepInSight(ks, signal);
     // until the visitor picks one, the theme follows the device, live
     const device = matchMedia("(prefers-color-scheme: light)");
     device.addEventListener(
@@ -171,11 +173,18 @@ export default function ShellBehaviour() {
        links, and there is one Karman on the screen ---------- */
     const room = ks.querySelector(".ft-lake");
     if (room) {
+      let near = false;
+      // a page so short that its footer shows from the start keeps its bar: there is no scrolling up to get it back
+      const stepAside = () => ks.toggleAttribute("data-foot", near && window.scrollY > 8);
       const foot = new IntersectionObserver(
-        ([e]) => ks.toggleAttribute("data-foot", e.isIntersecting),
+        ([e]) => {
+          near = e.isIntersecting;
+          stepAside();
+        },
         { threshold: 0.75 }
       );
       foot.observe(room);
+      document.addEventListener("scroll", stepAside, { passive: true, signal });
       offs.push(() => foot.disconnect());
     }
 
@@ -295,12 +304,16 @@ export default function ShellBehaviour() {
     const rio = new IntersectionObserver(
       (es) =>
         es.forEach((x) => {
-          if (x.isIntersecting) {
+          // a block many screens tall never shows an eighth of itself at once: a third of the screen will do
+          const seen =
+            x.intersectionRatio >= 0.12 ||
+            x.intersectionRect.height > (x.rootBounds?.height ?? window.innerHeight) / 3;
+          if (x.isIntersecting && seen) {
             x.target.classList.add("on");
             rio.unobserve(x.target);
           }
         }),
-      { threshold: 0.12 }
+      { threshold: [0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12] }
     );
     ks.querySelectorAll(".rv").forEach((el) => rio.observe(el));
     offs.push(() => rio.disconnect());

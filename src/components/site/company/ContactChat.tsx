@@ -32,7 +32,7 @@ interface Message {
 }
 
 /** Name, email and the message not sent yet, kept in this tab so a reload does not empty them. */
-const typedHere = keptForm<Record<ContactField, string>>("karman-contact");
+const typedHere = keptForm<Record<ContactField, string> & { unsent: Message[] }>("karman-contact");
 
 /** In the order they are asked. */
 const FIELDS = ["name", "email", "message"] as const;
@@ -74,7 +74,12 @@ export default function ContactChat({ words }: { words: CopySection }) {
       if (el && was[k]) el.value = was[k];
     }
     if (was.message) setText(was.message);
-  }, []);
+    // what did not go is still here after a reload, with its "Try again"
+    if (was.unsent?.length)
+      setSent(
+        was.unsent.map((m) => ({ ...m, state: "failed", why: m.why ?? words["error server"] }))
+      );
+  }, [words]);
   const [errors, setErrors] = useState<ContactProblems>({});
   const [sent, setSent] = useState<Message[]>([]);
   /** A message was just sent and is not on the screen yet: a second press in that moment is the same one. */
@@ -107,6 +112,7 @@ export default function ContactChat({ words }: { words: CopySection }) {
   // what was just said comes into view
   useEffect(() => {
     held.current = false;
+    if (sent.length) typedHere.keep({ unsent: sent.filter((m) => m.state !== "sent") });
     if (sent.length)
       log.current?.lastElementChild?.lastElementChild?.scrollIntoView?.({ block: "nearest" });
   }, [sent]);
@@ -120,13 +126,13 @@ export default function ContactChat({ words }: { words: CopySection }) {
       ? await trySend({ id, name, email, message, company: value("company") })
       : null;
     if (result?.ok) {
-      if (typedHere.read().message === message) typedHere.keep({ message: "" });
       document.dispatchEvent(new Event(POSTED));
       return put({ state: "sent" });
     }
     if (result && "fields" in result) {
       // the server wants something changed: the words go back where they can be edited
       setSent((all) => all.filter((x) => x.id !== m.id));
+      typedHere.keep({ unsent: typedHere.read().unsent?.filter((x) => x.id !== m.id) });
       setText((now) => now || message);
       return show(result.fields);
     }
@@ -149,6 +155,7 @@ export default function ContactChat({ words }: { words: CopySection }) {
     const m: Message = { id: newId(), ...now, state: "sending" };
     setSent((all) => [...all, m]);
     setText("");
+    typedHere.keep({ message: "" });
     void deliver(m);
   }
 

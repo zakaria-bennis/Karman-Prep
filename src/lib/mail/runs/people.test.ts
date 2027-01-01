@@ -12,6 +12,7 @@ vi.mock("@/lib/chat/extras", () => ({
 }));
 vi.mock("@/lib/supabase/queries/chat", () => ({ stillTeaches: async () => false }));
 vi.mock("@/lib/plans/resolve", () => ({ getPlan: async () => ({ planId: "free" }) }));
+import { connected } from "./parent";
 import { declined, seatEnds, tutorLost } from "./people";
 
 const person = (id: string, first_name: string, role: string) => ({
@@ -169,4 +170,36 @@ it("tells a tutor who left their class, and not of one who is still their studen
   expect(due.map((d) => [d.userId, d.mail.subject])).toEqual([
     ["elena", expect.stringContaining("Leo")],
   ]);
+});
+
+it("a student with no name yet goes by what the parent typed for the link, so two emails are told apart", async () => {
+  const link = (student: string) => ({
+    parent_user_id: "mom",
+    student_user_id: student,
+    created_at: at,
+  });
+  const invite = (student: string, student_label: string) => ({
+    parent_user_id: "mom",
+    accepted_by_user_id: student,
+    student_label,
+    created_at: at,
+  });
+  const db = memorySupabase({
+    users: [
+      person("mom", "Rachel", "parent"),
+      person("a", "", "student"),
+      person("b", "Maya", "student"),
+    ],
+    parent_student_links: [link("a"), link("b")],
+    student_invites: [invite("a", "Leo"), invite("b", "Mimi")],
+  });
+  const due = await connected({
+    db: db.client as never,
+    now: new Date(at),
+    since: "2026-12-30T06:00:00Z",
+  });
+  const words = due.map((d) => JSON.stringify(d.mail));
+  expect(words[0]).toContain("Leo");
+  expect(words[1]).toContain("Maya");
+  expect(words[1]).not.toContain("Mimi");
 });

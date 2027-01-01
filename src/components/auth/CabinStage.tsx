@@ -412,6 +412,23 @@ export default function CabinStage({
     return () => clearTimeout(wipe);
   }, [email]);
 
+  // Clerk says what is wrong under a field and leaves the cursor on the button
+  useEffect(() => {
+    const root = form.current;
+    if (!root) return;
+    const WRONG = ".cl-formFieldErrorText";
+    let was = false;
+    const watch = new MutationObserver(() => {
+      const wrong = root.querySelector(WRONG);
+      if (!!wrong === was) return;
+      was = !!wrong;
+      if (!document.activeElement?.matches("input"))
+        wrong?.closest(".cl-formField")?.querySelector<HTMLInputElement>("input")?.focus();
+    });
+    watch.observe(root, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
+
   // "That email address is taken" is about the address that was sent: once another is being typed it leaves
   useEffect(() => {
     const root = form.current;

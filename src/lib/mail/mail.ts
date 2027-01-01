@@ -46,6 +46,16 @@ export const ASK = "Questions? Reply to this email.";
 
 const pieces = (m: Mail) => m.body.filter((p): p is Piece => !!p);
 
+/** A student with no name yet is "Your student" (runs/kit.ts), and "your student" inside a sentence. */
+const midway = <T>(words: T): T => {
+  if (typeof words === "string")
+    return words.replace(/(?<=[\p{L}\d,:;] )Your student\b/gu, "your student") as T;
+  if (Array.isArray(words)) return words.map(midway) as T;
+  if (words && typeof words === "object")
+    return Object.fromEntries(Object.entries(words).map(([k, v]) => [k, midway(v)])) as T;
+  return words;
+};
+
 function draw(p: Piece): string {
   if (typeof p === "string") return line(p);
   if ("rows" in p) return taskRows(p.rows);
@@ -79,9 +89,10 @@ function say(p: Piece): string {
 
 /** What a mail program needs. `stop` is where this reader turns these emails off, when they can. */
 export function drawMail(
-  m: Mail,
+  written: Mail,
   { stop, address = POSTAL_ADDRESS }: { stop?: string; address?: string } = {}
 ): { subject: string; html: string; text: string } {
+  const m = midway(written);
   const body = pieces(m);
   return {
     subject: m.subject,

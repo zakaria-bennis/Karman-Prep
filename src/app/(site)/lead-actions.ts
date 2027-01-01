@@ -153,6 +153,29 @@ function callStart(slot: string): Date | null {
   return new Date(noon.getTime() + (hour - central) * 36e5);
 }
 
+/** When to call, in words that cannot be read as another hour: whose clock it is, and the caller's own beside it. */
+function callTimes(start: Date, zone = ""): string[] {
+  const at = (timeZone: string) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(start);
+  const central = at("America/Chicago");
+  const lines = [`Call at: ${central}, Central Time`];
+  try {
+    const theirs = at(zone);
+    if (zone && theirs !== central) lines.push(`On their clock: ${theirs} (${zone})`);
+  } catch {
+    // a zone this server does not know: the Central time stands alone
+  }
+  return lines;
+}
+
 /** A calendar invite for the free call, so opening the email puts it on the founder's calendar. */
 function callInvite(start: Date, data: Record<string, string | undefined>, to: string): string {
   const stamp = (d: Date) =>
@@ -200,14 +223,17 @@ async function notifyAdmin(
 ): Promise<boolean> {
   const to = process.env.ADMIN_NOTIFICATION_EMAIL;
   if (!to || !process.env.RESEND_API_KEY) return false;
+  const start = data.slot ? callStart(data.slot) : null;
   const lines = [
     only ? "NOT saved in the database: this email is the only record of this lead. Keep it." : "",
     `Email: ${data.email}`,
     `Source: ${source}`,
     data.name ? `Name: ${data.name}` : "",
-    ...Object.entries(details).map(([k, v]) => `${k}: ${v}`),
+    ...(start ? callTimes(start, data.zone) : []),
+    ...Object.entries(details)
+      .filter(([k]) => !start || (k !== "slot" && k !== "zone"))
+      .map(([k, v]) => `${k}: ${v}`),
   ].filter(Boolean);
-  const start = data.slot ? callStart(data.slot) : null;
   const { error } = await resend.emails.send({
     from: FROM,
     to,

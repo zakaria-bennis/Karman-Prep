@@ -224,8 +224,9 @@
 }
 /* it steps aside while a question bar is in its corner on a small screen, so it never covers Send (ask/ask.ts) */
 @media (max-width: 1100px) {
-  .ks[data-ask-near] .theme.theme.theme {
-    visibility: hidden;
+  .ks[data-ask-near] .theme.theme.theme:not(:focus-visible) {
+    opacity: 0; /* not hidden outright: the keyboard would pass it by */
+    pointer-events: none;
   }
 }
 /* on a phone it slides off to the right while the page moves, and back to its place when the page rests (founder,

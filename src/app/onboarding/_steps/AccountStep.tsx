@@ -61,7 +61,10 @@ export function AccountStep({
   // a new stage opens with the cursor in its field. Not on arrival: on a phone the keyboard would
   // cover Google and Microsoft before they were seen
   useEffect(() => {
-    if (arrived.current) card.current?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
+    const el = card.current;
+    if (arrived.current) el?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
+    // the button that opened it is gone: the keyboard and a screen reader go to its title
+    else el?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
     arrived.current = true;
   }, [stage]);
 
@@ -113,7 +116,7 @@ export function AccountStep({
         <div className="ob-card rs-start ob-acct" key={stage} ref={card}>
           {stage === "start" && (
             <>
-              <h1>{forPlan ? W.planTitle : W.title}</h1>
+              <h1 tabIndex={-1}>{forPlan ? W.planTitle : W.title}</h1>
               <div className="ob-opts ob-sso">
                 {(last === "microsoft"
                   ? (["microsoft", "google"] as const)

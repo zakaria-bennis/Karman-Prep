@@ -22,6 +22,7 @@ const fillAll = () => {
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   server.send.mockReset().mockResolvedValue({ ok: true });
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
 });

@@ -123,6 +123,21 @@ describe("submitLead", () => {
     expect(sent.text).toContain("512 555 0142");
   });
 
+  it("gives the office the Central hour, and the caller's own beside it", async () => {
+    const text = async (over: Record<string, string>) => {
+      await submitLead("call", call({ slot: "2026-12-11 1:15 pm", ...over }));
+      return (mail.send.mock.calls.at(-1)![0] as { text: string }).text;
+    };
+    const far = await text({ zone: "Pacific/Honolulu" });
+    expect(far).toMatch(/Call at: Friday, December 11, 2026 at 1:15\sPM, Central Time/);
+    expect(far).toMatch(
+      /On their clock: Friday, December 11, 2026 at 9:15\sAM \(Pacific\/Honolulu\)/
+    );
+    expect(far).not.toMatch(/^(slot|zone):/m);
+    expect(await text({ zone: "America/Chicago" })).not.toContain("On their clock");
+    expect(await text({ zone: "Nowhere/Here" })).toContain("Central Time");
+  });
+
   it("says so when both the database and the admin email fail", async () => {
     db.error = { message: "down" };
     mail.send.mockResolvedValue({ data: null, error: { message: "resend down" } });

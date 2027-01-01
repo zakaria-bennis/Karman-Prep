@@ -68,7 +68,7 @@ vi.mock("./_steps/AccountStep", () => ({
 }));
 
 import OnboardingClient from "./OnboardingClient";
-import { FINDER, gapLine, ONBOARDING_STEPS } from "./_steps/shared";
+import { FINDER, GO_NEXT, gapLine, ONBOARDING_STEPS } from "./_steps/shared";
 import { handOver } from "@/lib/onboarding/from-page";
 
 const PLAN = ONBOARDING_STEPS.indexOf("plan");
@@ -210,6 +210,23 @@ describe("a signed-out parent", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Find my score" }));
     await waitFor(() => expect(went).toEqual(["/auth/sign-up?redirect_url=/onboarding"]));
     expect(screen.queryByTestId("account")).toBeNull();
+  });
+});
+
+describe("a parent back from making the account", () => {
+  const back = (next: string) => {
+    sessionStorage.setItem("karman:finder", JSON.stringify(answers("parent")));
+    sessionStorage.setItem(GO_NEXT, next);
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn saved call={call} />);
+  };
+  it("goes on to the page they had pressed for, where they came back to the same screen", async () => {
+    back("/reserve?sat=may");
+    await waitFor(() => expect(went).toEqual(["/reserve?sat=may"]));
+  });
+  it("stays when that was the level check: it is the student's to take", async () => {
+    back("/learn/diagnostic");
+    expect(await screen.findByRole("button", { name: "See the plan" })).toBeInTheDocument();
+    expect(went).toEqual([]);
   });
 });
 

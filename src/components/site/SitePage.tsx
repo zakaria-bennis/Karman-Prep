@@ -303,7 +303,7 @@ export default function SitePage({
         <div className="sheet" id="menu" hidden>
           <nav aria-label="Menu links">
             {MENU.map(([href, t]) => (
-              <a key={t} href={href}>
+              <a key={t} href={href} className={href === ROUTES.signIn ? "when-out" : undefined}>
                 {SITE[t]}
               </a>
             ))}

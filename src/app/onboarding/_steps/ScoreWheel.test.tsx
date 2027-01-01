@@ -91,3 +91,22 @@ it("takes the cursor from a score that is pressed, so Enter after a typed one do
   act(() => score.click());
   expect(document.activeElement).toBe(wheel);
 });
+
+it("puts a typed number the wheel does not have at its nearest end", () => {
+  const said = vi.fn();
+  act(() => root.render(<ScoreWheel label="Your goal" value="1380" min={1190} onChange={said} />));
+  wheel.scrollTo = (() => {}) as unknown as typeof wheel.scrollTo;
+  const now = vi.spyOn(Date, "now");
+  let at = 100_000;
+  const type = (digits: string) => {
+    now.mockReturnValue((at += 10_000));
+    for (const key of digits)
+      act(() => void wheel.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
+    return said.mock.lastCall?.[0];
+  };
+  expect(type("9999")).toBe("1600");
+  expect(type("900")).toBe("1190");
+  expect(type("1100")).toBe("1190");
+  expect(type("1700")).toBe("1600");
+  expect(type("1450")).toBe("1450");
+});

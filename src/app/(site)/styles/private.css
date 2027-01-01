@@ -158,11 +158,13 @@
   font-weight: 600;
   line-height: 1.25;
 }
-/* on a phone a day under a day, its work side by side, as in the portal */
 @media (max-width: 640px) {
   .ks .pv-pane {
     padding: 14px;
   }
+}
+/* on a phone, and beside the words on a small laptop, a day under a day, its work side by side, as in the portal */
+@media (max-width: 640px), (min-width: 1000px) and (max-width: 1239px) {
   .ks .pv-week {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1230,4 +1232,10 @@
 }
 .ks.lit[data-mode="dark"] .cf-msg {
   color: #ffb4ab;
+}
+/* a phone held sideways: a few rows of times at once, where one and a half showed */
+@media (max-height: 500px) {
+  .ks .pv-alone form.cf {
+    min-height: 430px;
+  }
 }

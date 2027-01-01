@@ -484,9 +484,14 @@ export default function OnboardingClient({
       } catch {
         // nothing kept
       }
-    // a parent stays here: their next step is sending the link, not taking the level check. So does
+    // a parent headed for the level check stays here: their next step is sending the link. So does
     // anyone with nowhere kept to go: the flow shows as it is, and one more tap goes on
-    if (role === "parent" || !next || !next.startsWith("/") || next.startsWith("//"))
+    if (
+      (role === "parent" && next === LEVEL_CHECK) ||
+      !next ||
+      !next.startsWith("/") ||
+      next.startsWith("//")
+    )
       return setLanding(false);
     resumed.current = true;
     if (next === LEVEL_CHECK) {

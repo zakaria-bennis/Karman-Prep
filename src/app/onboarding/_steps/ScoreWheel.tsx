@@ -93,7 +93,10 @@ export function ScoreWheel({
     t.digits = (Date.now() - t.at > TYPING_MS ? "" : t.digits) + e.key;
     t.at = Date.now();
     const score = Number(t.digits);
-    if (score >= min && score <= TOP) turnTo(Math.round((TOP - score) / 10));
+    // a number the wheel does not have goes to its nearest end, once no further digit could make it one it has
+    const whole =
+      score >= min || t.digits.length >= 4 || (t.digits.length === 3 && score > TOP / 10);
+    if (whole) turnTo(Math.round((TOP - Math.min(TOP, Math.max(min, score))) / 10));
     if (t.digits.length >= 4) t.digits = "";
   };
 

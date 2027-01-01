@@ -296,6 +296,15 @@
   width: 34%;
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.95), transparent);
 }
+/* a narrow card: a smaller ribbon, close to the corner, clear of the plan's name and price */
+@media (max-width: 380px) {
+  :is(.ks, .kp-plans) .pl-rib span {
+    right: -76px;
+    top: 20px;
+    padding: 4px 0 5px;
+    font-size: 13px;
+  }
+}
 @keyframes rib-sheen {
   0% {
     left: -40%;

@@ -10,7 +10,12 @@ export type ContactProblem = "error name" | "error email" | "error message" | "e
 
 /** What is wrong with an answer, or nothing. */
 export const CONTACT_RULES: Record<ContactField, (v: string) => ContactProblem | undefined> = {
-  name: (v) => (okName(v) && v.trim().length <= 60 ? undefined : "error name"),
+  // it is only read by a person here, so a picture beside the letters does no harm
+  name: (v) =>
+    okName(v.replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Cf}|\uFE0F/gu, "")) &&
+    v.trim().length <= 60
+      ? undefined
+      : "error name",
   email: (v) => (okEmail(v) ? undefined : "error email"),
   message: (v) => {
     const length = v.trim().length;

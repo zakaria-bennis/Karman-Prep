@@ -1,9 +1,11 @@
 /** What someone types into a form, kept in this tab until it is sent, so a reload does not empty it. Where the
- *  browser refuses storage the answers simply aren't kept. */
-export function keptForm<T extends object>(key: string) {
+ *  browser refuses storage the answers simply aren't kept. "device" keeps them for a later visit too: only for an
+ *  answer that says nothing about a person. */
+export function keptForm<T extends object>(key: string, where: "tab" | "device" = "tab") {
+  const store = () => (where === "tab" ? sessionStorage : localStorage);
   const read = (): Partial<T> => {
     try {
-      return (JSON.parse(sessionStorage.getItem(key) ?? "null") as Partial<T> | null) ?? {};
+      return (JSON.parse(store().getItem(key) ?? "null") as Partial<T> | null) ?? {};
     } catch {
       return {};
     }
@@ -13,14 +15,14 @@ export function keptForm<T extends object>(key: string) {
     /** Adds to what is kept. */
     keep(more: Partial<T>) {
       try {
-        sessionStorage.setItem(key, JSON.stringify({ ...read(), ...more }));
+        store().setItem(key, JSON.stringify({ ...read(), ...more }));
       } catch {
         /* storage refused */
       }
     },
     forget() {
       try {
-        sessionStorage.removeItem(key);
+        store().removeItem(key);
       } catch {
         /* nothing was kept */
       }

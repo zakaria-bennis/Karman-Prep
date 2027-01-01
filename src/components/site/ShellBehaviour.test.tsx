@@ -108,3 +108,55 @@ it("says on the page that the top bar is in use, so it stays at the foot", async
   screen.getByText("You").setAttribute("aria-expanded", "false");
   await inUse(false);
 });
+
+/** The page with its watchers in hand: each call says what the browser saw of one element. */
+function watched(inside: React.ReactNode) {
+  const all: { cb: (e: object[]) => void; on: Element[] }[] = [];
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      on: Element[] = [];
+      constructor(cb: (e: object[]) => void) {
+        all.push({ cb, on: this.on });
+      }
+      observe(el: Element) {
+        this.on.push(el);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+  render(
+    <div id="ks" data-mode="light">
+      {inside}
+      <ShellBehaviour />
+    </div>
+  );
+  return (el: Element, seen: object) =>
+    act(() => all.filter((o) => o.on.includes(el)).forEach((o) => o.cb([{ target: el, ...seen }])));
+}
+
+it("shows a block many screens tall, which never shows an eighth of itself at once", () => {
+  const see = watched(<div className="rv" />);
+  const block = document.querySelector(".rv")!;
+  const part = (height: number) => ({
+    isIntersecting: true,
+    intersectionRatio: height / 7000,
+    intersectionRect: { height },
+    rootBounds: { height: 360 },
+  });
+  see(block, part(60));
+  expect(block).not.toHaveClass("on");
+  see(block, part(200));
+  expect(block).toHaveClass("on");
+});
+
+it("keeps the top bar on a page so short that its footer shows from the start", () => {
+  const see = watched(<div className="ft-lake" />);
+  const ks = document.getElementById("ks")!;
+  see(document.querySelector(".ft-lake")!, { isIntersecting: true });
+  expect(ks).not.toHaveAttribute("data-foot");
+  vi.stubGlobal("scrollY", 300);
+  act(() => void document.dispatchEvent(new Event("scroll")));
+  expect(ks).toHaveAttribute("data-foot");
+});

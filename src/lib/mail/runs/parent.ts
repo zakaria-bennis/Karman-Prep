@@ -65,9 +65,29 @@ export const connected: Reader = async ({ db, since }) => {
     db,
     made.flatMap((l) => [l.parent_user_id, l.student_user_id])
   );
+  // a student who gave no name yet goes by what the parent typed for the link: two such emails read the same
+  const nameless = made.filter((l) => !who.get(l.student_user_id)?.first_name?.trim());
+  const typed = new Map(
+    (
+      await rowsOf<{ parent_user_id: string; accepted_by_user_id: string; student_label: string }>(
+        nameless.map((l) => l.student_user_id),
+        (part, from, to) =>
+          db
+            .from("student_invites")
+            .select("parent_user_id, accepted_by_user_id, student_label")
+            .in("accepted_by_user_id", part)
+            .not("student_label", "is", null)
+            .order("created_at")
+            .range(from, to)
+      )
+    ).map((i) => [`${i.parent_user_id} ${i.accepted_by_user_id}`, i.student_label])
+  );
   return made.flatMap((l) => {
     const p = who.get(l.parent_user_id);
-    const student = nameOf(who.get(l.student_user_id));
+    const student = nameOf(
+      who.get(l.student_user_id),
+      typed.get(`${l.parent_user_id} ${l.student_user_id}`)
+    );
     return p
       ? [
           to(

@@ -91,7 +91,7 @@ export const quote = (from: string, text: string) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr><td class="wait" style="padding:16px;border-radius:10px;background:#f4f1ea"><p class="soft" style="margin:0 0 4px;font-size:13px;line-height:20px;color:${SOFT}">${esc(from)}</p><p style="margin:0;font-size:16px;line-height:24px;white-space:pre-line;${BREAK}">${linked(text)}</p></td></tr></table>`;
 
 export const button = (label: string, href: string) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr><td class="go" align="center" bgcolor="#e88e1a" style="mso-padding-alt:14px 24px;border-radius:24px;background:#e88e1a"><a href="${esc(href)}" style="display:block;padding:14px 24px;color:#24160a;text-decoration:none;font-size:16px;line-height:20px;font-weight:600">${esc(label)}</a></td></tr></table>`;
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr><td class="go" align="center" bgcolor="#e88e1a" style="mso-padding-alt:14px 24px;border-radius:24px;background:#e88e1a"><a href="${esc(href)}" style="display:block;padding:14px 24px;color:#24160a;text-decoration:none;font-size:16px;line-height:20px;font-weight:600;${BREAK}">${esc(label)}</a></td></tr></table>`;
 
 /** One session: the day, the time, who with, and the way in. */
 export const ticket = (t: { day: string; time: string; who: string; was?: string }) =>

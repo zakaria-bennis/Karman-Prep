@@ -291,6 +291,21 @@
   .ks :is(.rs-pill, .askbar-box):focus-within {
     outline: 3px solid Highlight;
   }
+  .ks .btn {
+    border: 1px solid ButtonText;
+  }
+  /* drawn with backgrounds, which are left out too: the menu's three lines, and what is chosen */
+  .ks.ks.lit .hd .menu i,
+  .ks.ks.lit .hd .menu::before,
+  .ks.ks.lit .hd .menu::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .ks :is(.dl-pick, .k-chips) input:checked + span,
+  .ks [role="radio"][aria-checked="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
 }
 /* said only with JavaScript switched off (SitePage.tsx): at the foot of the screen, clear of the top bar */
 .ks .no-js {
