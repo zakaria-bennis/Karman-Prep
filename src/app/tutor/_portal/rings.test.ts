@@ -19,3 +19,9 @@ it("a heading the keyboard is put on shows none, and nothing focused stops under
   expect(css).toMatch(/:is\(h1, h2, h3\):focus \{\s*outline: none !important;/);
   expect(css).toMatch(/scroll-padding-bottom: calc\(/);
 });
+
+it("a skill in the list under the field shows its ring whole", () => {
+  expect(read("student.module.css")).toMatch(
+    /\.hits button:focus-visible \{\s*outline-offset: -3px !important;/
+  );
+});

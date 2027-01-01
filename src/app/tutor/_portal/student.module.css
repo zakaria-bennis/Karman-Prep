@@ -354,6 +354,11 @@
   text-align: left;
 }
 
+/* inside its own edge: the list scrolls, and would cut a ring around it */
+.panel .hits button:focus-visible {
+  outline-offset: -3px !important;
+}
+
 .hits b {
   font-weight: 600;
 }

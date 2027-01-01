@@ -2,7 +2,7 @@
 // Small things on the tutor's lists: a skill is added from the keyboard, a slipping student who never practiced
 // reads as a sentence, and the word that homework was assigned comes into sight. Invented names only.
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
@@ -12,6 +12,7 @@ vi.mock("./pause-actions", () => ({ actionSeeWarning: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { Stamped } from "./AssignParts";
+import { Said } from "./keptFocus";
 import { TeachList } from "./TeachList";
 import { Slipping } from "./Urgent";
 
@@ -46,6 +47,37 @@ it("adds the skill the arrows and Enter chose, and Enter in the field adds the f
   const name = first.querySelector("b")!.textContent;
   fireEvent.keyDown(field, { key: "Enter" });
   expect(save).toHaveBeenCalledWith([expect.objectContaining({ skill: name, covered: false })]);
+});
+
+it("says the list has opened, closes it with Escape, and keeps the keyboard on the field once one is chosen", () => {
+  render(
+    <>
+      <TeachList
+        title="Next lesson"
+        items={[{ name: "Circle equations", section: "Math", says: "Careless" }]}
+        plan={[]}
+        save={vi.fn()}
+        readOnly={false}
+        error={null}
+        empty={{ title: "Nothing yet", line: "" }}
+      />
+      <Said />
+    </>
+  );
+  const field = screen.getByRole("searchbox");
+  const listed = () => screen.queryByRole("button", { name: /Circle equations/ });
+  const said = () => screen.getByRole("status").textContent;
+  act(() => field.focus());
+  expect(said()).toBe("1 skill listed. Down arrow to choose.");
+  act(() => listed()!.focus());
+  fireEvent.keyDown(listed()!, { key: "Escape" });
+  expect(listed()).toBeNull();
+  expect(field).toHaveFocus();
+  fireEvent.keyDown(field, { key: "ArrowDown" });
+  fireEvent.click(listed()!);
+  expect(listed()).toBeNull();
+  expect(field).toHaveFocus();
+  expect(said()).toBe("Circle equations added.");
 });
 
 it("says a slipping student has not practiced yet", () => {

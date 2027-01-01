@@ -3,12 +3,13 @@
 // Next lesson: the skills still to be taught, each with why it is missed and what to do about it, at most
 // five. A row's cross takes it out. Another is added from the field under them, which offers what else the
 // student misses most before anything is typed.
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { glass } from "@/components/portal-kit/kit";
 import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { PLAN_MAX, addToPlan, toTeach, type PlanItem } from "@/lib/tutor-portal/brief";
 import { Empty } from "./Bits";
+import { say } from "./keptFocus";
 import s from "./student.module.css";
 
 export interface TeachItem {
@@ -96,11 +97,27 @@ export function TeachList({
     const hits = box.current?.querySelectorAll<HTMLElement>("ul button") ?? [];
     (to < 0 ? box.current?.querySelector("input") : hits[to])?.focus();
   };
+  /** The list closes, and the keyboard is on the field it hangs from. */
+  const shut = () => {
+    box.current?.querySelector("input")?.focus();
+    setLooking(false);
+  };
   const add = (skill: string, why: string) => {
     save(addToPlan(plan, skill, why));
     setFind("");
-    setLooking(false);
+    shut();
+    say(`${skill} added.`);
   };
+  const shows = looking && (words !== "" || offered.length > 0);
+  // it opens by itself, which is only seen
+  const listed = !shows
+    ? null
+    : offered.length === 0
+      ? "No skill by that name."
+      : `${offered.length} ${offered.length === 1 ? "skill" : "skills"} listed. Down arrow to choose.`;
+  useEffect(() => {
+    if (listed) say(listed);
+  }, [listed]);
   return (
     <section className={`${glass} ${s.panel} ${s.teach}`} aria-labelledby={id}>
       <header>
@@ -133,7 +150,10 @@ export function TeachList({
                 <button
                   type="button"
                   aria-label={`Take ${item.name} out of the lesson`}
-                  onClick={() => save(plan.filter((p) => p.skill !== item.name))}
+                  onClick={() => {
+                    save(plan.filter((p) => p.skill !== item.name));
+                    say(`${item.name} taken out.`);
+                  }}
                 >
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                     <path d="M7 7l10 10M17 7L7 17" />
@@ -152,22 +172,26 @@ export function TeachList({
           className={s.find}
           onFocus={() => setLooking(true)}
           onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setLooking(false)}
+          onKeyDown={(e) => e.key === "Escape" && shut()}
         >
           <input
             type="search"
             value={find}
             placeholder={adding}
             aria-label={adding}
-            onChange={(e) => setFind(e.target.value)}
+            onChange={(e) => {
+              setFind(e.target.value);
+              setLooking(true);
+            }}
             onKeyDown={(e) => {
               // the arrows go into what was found and through it, and Enter takes the first
-              if (e.key === "ArrowDown") step(e, 0);
+              if (e.key === "ArrowDown") return shows ? step(e, 0) : setLooking(true);
               if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
               e.preventDefault();
-              if (words && offered[0]) add(offered[0].name, offered[0].why);
+              if (shows && words && offered[0]) add(offered[0].name, offered[0].why);
             }}
           />
-          {looking && (words || offered.length > 0) && (
+          {shows && (
             <ul className={s.hits}>
               {offered.length === 0 ? (
                 <li className={s.none}>No skill by that name.</li>
