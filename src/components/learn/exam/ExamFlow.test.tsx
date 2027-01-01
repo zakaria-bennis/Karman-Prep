@@ -353,6 +353,24 @@ describe("a module handed in on another device while it is open here", () => {
     expect(screen.getByText(`module rw2 read at ${PRESSED}`)).toBeTruthy();
   });
 
+  // a slow line: this page's own last save arrives after its own hand-in, and is refused (blind test, 2027-01-01)
+  it("never says so of the module this page sent in itself", async () => {
+    show(open("2026-12-12T15:32:00.000Z"));
+    sendSubmit.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
+    let refuse = (_: unknown) => {};
+    actions.actionExamSave.mockReturnValue(new Promise((r) => (refuse = r)));
+    const saving = submit.save([{ questionId: "a" }]);
+    await act(() => submit.run());
+    actions.actionExamState.mockClear();
+    await act(async () => {
+      refuse(late);
+      await saving;
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText(`module rw2 read at ${LATER}`)).toBeTruthy();
+    expect(actions.actionExamState).not.toHaveBeenCalled();
+  });
+
   it("says how many answers of this device came too late", async () => {
     show(open("2026-12-12T15:32:00.000Z"));
     const given = (questionId: string, time: string) => ({

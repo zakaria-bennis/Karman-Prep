@@ -122,6 +122,11 @@ export function ExamFlow({
   const [elsewhere, setElsewhere] = useState<{ title: string; lost: number } | null>(null);
   /** When each answer Karman has from this page was given, by its module. */
   const saved = useRef<{ key: string; at: Record<string, string | null | undefined> } | null>(null);
+  /** The module this page has sent in itself. A save still under way then is refused on a slow line: that is no
+   *  other device (blind test, 2027-01-01: a student with one tab was told so). */
+  const sentIn = useRef<string | null>(null);
+  const shown = useRef(placeOf(view));
+  useEffect(() => void (shown.current = placeOf(view)));
   /** The server takes no more answers for the module on screen: on to where the exam is now. */
   const moveOn = (from: Extract<SittingView, { stage: "module" }>, sent: ExamAnswerInput[]) =>
     void take(async () => {
@@ -301,7 +306,11 @@ export function ExamFlow({
             });
             const outcome = saveOutcome(res);
             // Time ran out on the server: move on with what it kept.
-            if (outcome === "late") moveOn(view, answers);
+            if (outcome === "late") {
+              const key = view.module.key;
+              if (sentIn.current !== key) moveOn(view, answers);
+              else if (shown.current === key) await isIn(key);
+            }
             if (outcome === "saved")
               saved.current = {
                 key: view.module.key,
@@ -321,6 +330,7 @@ export function ExamFlow({
           onLook={reread}
           onAsk={() => isIn(view.module.key)}
           onSubmit={async (answers, timeUp, signal) => {
+            sentIn.current = view.module.key;
             const res = await sendSubmit(
               { sittingId: view.sittingId, module: view.module.key, answers, timeUp },
               signal

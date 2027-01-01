@@ -35,7 +35,7 @@ it("the keyboard comes along, and Enter starts once the page has stood a moment"
   const title = screen.getByRole("heading", { name: "Get ready" });
   expect(document.activeElement).toBe(title);
   fireEvent.keyDown(title, { key: "Enter" });
-  act(() => void vi.advanceTimersByTime(1_000));
+  act(() => void vi.advanceTimersByTime(1_600));
   fireEvent.keyDown(title, { key: "Enter", repeat: true });
   expect(onStart).not.toHaveBeenCalled();
   fireEvent.keyDown(screen.getByRole("button", { name: "Back" }), { key: "Enter" });

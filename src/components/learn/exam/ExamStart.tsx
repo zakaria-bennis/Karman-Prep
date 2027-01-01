@@ -20,7 +20,7 @@ const hoursOf = (info: StartInfo) => {
   return `${Math.floor(halves / 2)}${halves % 2 ? "½" : ""}`;
 };
 /** A second Enter meant for Continue must not start the exam's clock. */
-const STRAY_MS = 700;
+const STRAY_MS = 1500;
 const CHECKLIST = [
   "Device charged with a steady connection",
   "Scratch paper and a pencil",
