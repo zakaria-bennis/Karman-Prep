@@ -45,6 +45,7 @@ import { assertPracticeOn } from "@/lib/play/server/practice-gate";
 import { finishIfDue, finishRun, isDue, viewAfterFinish } from "./finish-run";
 import { answersToGrade, loadPicks, openView } from "./run-picks";
 import { gradeLate } from "./section-answers";
+import { sectionSchema } from "./section-schema";
 import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
 import { pool72, sampleTagged } from "@/lib/play/server/pool72";
@@ -544,19 +545,7 @@ export async function answerQuestion(
   };
 }
 
-export const sectionSchema = z
-  .object({
-    runId: z.string().uuid(),
-    sectionKey: z.string().min(1).max(8),
-    answers: z.record(z.string().uuid(), z.string().max(200)),
-    seconds: z.number().int().min(0).max(86400),
-    /** Seconds spent on each question, timed on the device. Without it the section's time is
-     *  split evenly, which once filled the Mistake Log with identical times. */
-    times: z.record(z.string().uuid(), z.number().int().min(0).max(86400)).optional(),
-    /** When each answer was given (kept-answers.ts): with two devices the later one is graded. */
-    given: z.record(z.string().uuid(), z.string().datetime({ offset: true })).optional(),
-  })
-  .strict();
+export { sectionSchema };
 
 /** A run set aside for good (run-store.ts, abandonOpenRun), or gone. */
 const setAside = (run: RunRecord | null) => !run || !!run.scope?.startsWith("abandoned:");
