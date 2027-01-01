@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // What a student opens over a page is one step: Back closes it and stays on the page. What a press shows is on the
 // screen, not behind the bottom bar. And after a quiz the page under it shows the new numbers without a refresh.
@@ -167,10 +167,12 @@ for (const [name, width, height, touch] of [
     test("a picked day's work is on the screen, above the bottom bar", async ({ page }) => {
       await open(page, "progress");
       if (width < 1000) await page.getByText("Calendar", { exact: true }).first().click();
-      await page
-        .getByRole("button", { name: /, 4 questions/ })
-        .last()
-        .click();
+      // on the first of a month the days of practice are in the month before
+      const day = page.getByRole("button", { name: /, 4 questions/ }).last();
+      const before = page.getByRole("button", { name: "Month before" });
+      await expect(before).toBeVisible();
+      if (!(await day.isVisible())) await before.click();
+      await day.click();
       const said = page.getByText("invested", { exact: true }).last();
       await expect(said).toBeInViewport();
       await expect
@@ -226,16 +228,27 @@ for (const [name, width, height, touch] of [
       // to "Check your work", with three still empty
       await expect(on).toBeVisible();
       while (!(await submit.isVisible())) await on.or(submit).click();
-      await submit.click();
+      // Next became Submit set under the finger: a press in the same half second is a second tap, and is not heard
+      // (secondTap.ts), so it is pressed until it answers
+      const handIn = (answer: Locator) =>
+        expect(async () => {
+          if (await submit.isVisible()) await submit.click();
+          await expect(answer).toBeVisible({ timeout: 1000 });
+        }).toPass();
       const left = page.getByText("3 questions are left. Answer them all to hand this in.");
+      await handIn(left);
       await expect(left).toBeInViewport({ ratio: 1 });
       for (const n of [2, 3, 4]) {
         await page.getByRole("button", { name: `Question ${n}, unanswered` }).click();
-        await page.getByRole("radio", { name: /Letter B/ }).click();
+        // the answer can lie right under the number just pressed: as above
+        const b = page.getByRole("radio", { name: /Letter B/ });
+        await expect(async () => {
+          if (!(await b.isChecked())) await b.click();
+          await expect(b).toBeChecked({ timeout: 1000 });
+        }).toPass();
         while (!(await submit.isVisible())) await on.or(submit).click();
       }
-      await submit.click();
-      await expect(page.getByRole("heading", { name: "All 4 fixed" })).toBeVisible();
+      await handIn(page.getByRole("heading", { name: "All 4 fixed" }));
     });
 
     test("a name that is too long is said, not cut", async ({ page }) => {
