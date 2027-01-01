@@ -323,6 +323,10 @@ export const TUTOR_TRIAL = { days: 14 } as const;
 export const ONE_TRIAL_RULE =
   "Each card or payment account gets one free trial of this plan. If yours already had one, your first payment is today.";
 
+/** Beside Pro's free trial in the Terms and on the Refunds page (founder, 2026-12-31; plan-data.ts proFreeDays). */
+export const TUTOR_CODE_NO_TRIAL =
+  "A student who already has Pro through a tutor's code gets no free trial, and the first payment is taken on the first day.";
+
 /** What this many months of Pro cost paid by the month: the price crossed out beside a longer term
  *  (founder, 2026-12-28). It is a price Karman charges. */
 export const proByTheMonth = (months: number): number => PRO_PLAN.monthly * months;
@@ -668,7 +672,8 @@ export const ENROLL_LINKS = {
 } as const;
 
 /** The day the Terms of Service in force took effect: said on the page, and kept on every payment
- *  (Stripe metadata `terms`) as the version the buyer agreed to. Change it with the terms. */
+ *  (Stripe metadata `terms`) as the version the buyer agreed to. Set it to the day new terms go live; the Refunds
+ *  page shows it too. */
 export const TERMS_EFFECTIVE = "December 29, 2026";
 
 /** Every value the public lead form may send as `source`. */
