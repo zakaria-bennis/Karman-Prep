@@ -15,12 +15,16 @@ export const SAID_FOR_DAYS = 60;
 export interface EndedPlan {
   planId: "pro" | "cohort" | "school" | "tutor";
   at: string;
+  /** Their seat in a school's class was taken back: they were removed, or the class or the school closed. */
+  left?: true;
 }
 
 export interface PlanEndWord {
   planId: EndedPlan["planId"];
   /** YYYY-MM-DD, Central. */
   day: string;
+  /** See EndedPlan. */
+  left?: true;
   /** What putting it away keeps. */
   key: string;
 }
@@ -35,7 +39,8 @@ export function planEndToSay(
   if (!(at <= now) || now - at > SAID_FOR_DAYS * 864e5) return null;
   const day = ended.planId === "school" ? schoolProDay(ended.at) : centralDay(at);
   const key = `${ended.planId}:${day}`;
-  return seen === key ? null : { planId: ended.planId, day, key };
+  if (seen === key) return null;
+  return { planId: ended.planId, day, ...(ended.left ? { left: ended.left } : {}), key };
 }
 
 /** What the page is told of the student's plan beside its name and a seat's days (seatFacts). */

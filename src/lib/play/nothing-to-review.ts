@@ -2,7 +2,7 @@
  *  the player shows it as the end of the matter, with nothing to try again (openActivity.ts). */
 export const NOTHING_TO_REVIEW = "All fixed. Nothing left to review here.";
 /** Homework a tutor or a teacher took back before it was begun: nothing to try again either. */
-export const HOMEWORK_TAKEN_BACK = "This homework was taken back.";
+export const HOMEWORK_TAKEN_BACK = "This homework is no longer set for you.";
 
 /** A class's homework already finished, on another screen perhaps. */
 export const HOMEWORK_FINISHED = "You've finished this homework.";
