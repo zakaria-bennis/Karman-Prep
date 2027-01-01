@@ -1,13 +1,15 @@
 import "server-only";
 // What several school pages read the same way: the member's classes with their students and homework,
 // what to assign each class next, and the shapes the screens draw.
-import { visibleClasses, type SchoolContext } from "@/lib/school/access";
+import { visibleClasses, type ClassRecord, type SchoolContext } from "@/lib/school/access";
+import { count } from "@/components/portal-kit/format";
 import { SCHOOL_EXAM_LIMIT } from "@/lib/school/homework";
 import { classMap, suggest, type Suggestion } from "@/lib/school/insights";
 import { lessonFor } from "@/lib/school/teach";
-import { dueWords } from "@/lib/school/piece";
+import { dueWords, plainTitle } from "@/lib/school/piece";
 import {
   loadClasses,
+  seatCounts,
   type ClassAssignment,
   type ClassView,
   type SchoolRead,
@@ -31,12 +33,41 @@ export async function loadMine(ctx: SchoolContext, now = new Date()): Promise<Sc
 export const teachersFor = async (ctx: SchoolContext) =>
   ctx.role === "admin" ? toPickFrom(await loadMembers(ctx.school.id)) : null;
 
+/** The names of classes in one list, by their id. Two of one name are told apart: by who teaches them, or else by
+ *  how many students they have. */
+export function namedApart(
+  classes: readonly (Pick<ClassRecord, "id" | "name" | "teacherName"> & { students: number })[]
+): Map<string, string> {
+  return new Map(
+    classes.map((c) => {
+      const same = classes.filter((x) => x.name === c.name);
+      const byTeacher = new Set(same.map((x) => x.teacherName)).size === same.length;
+      const apart = byTeacher
+        ? (c.teacherName ?? "no teacher")
+        : `${count(c.students)} ${c.students === 1 ? "student" : "students"}`;
+      return [c.id, same.length > 1 ? `${c.name}, ${apart}` : c.name];
+    })
+  );
+}
+
+/** The classes a student can be moved to. */
+export async function placesToMove(
+  ctx: SchoolContext,
+  classes: readonly ClassRecord[]
+): Promise<{ id: string; name: string }[]> {
+  const twins = new Set(classes.map((c) => c.name)).size < classes.length;
+  const sizes = twins ? await seatCounts(ctx.school.id) : null;
+  const names = namedApart(classes.map((c) => ({ ...c, students: sizes?.get(c.id) ?? 0 })));
+  return classes.map(({ id }) => ({ id, name: names.get(id)! }));
+}
+
 /** A nudge is sent at most once in 20 hours (claim_school_nudges). */
 const NUDGE_GAP = 20 * 3600_000;
 export const canNudge = (nudgedAt: string | null, now: Date): boolean =>
   !nudgedAt || Date.parse(nudgedAt) < now.getTime() - NUDGE_GAP;
 
-/** What to assign a class next, leaving out skills already on its open homework. */
+/** What a class does next, for Practice in class and for Assign: first the skill Today says to teach, whatever is
+ *  out on it, then others, leaving out those already on its open homework. */
 export function suggestionsFor(
   view: ClassView,
   read: SchoolRead,
@@ -55,9 +86,8 @@ export function suggestionsFor(
   const answers = view.students.map((st) => read.answers.get(st.userId) ?? []);
   const map = classMap(view.students);
   const after = suggest(map, answers, now, open, most);
-  // the skill Today says to teach leads here too, for the same reason
   const lesson = lessonFor(answers, now);
-  if (lesson.state !== "teach" || open.has(lesson.skillId)) return after;
+  if (lesson.state !== "teach") return after;
   const { skillId, name, miss } = lesson;
   const domain = map.find((d) => d.skills.some((k) => k.id === skillId))?.label ?? "";
   return [
@@ -95,11 +125,13 @@ const examNote = (over: boolean): string | null =>
       : `Each seat includes ${SCHOOL_EXAM_LIMIT}`;
 
 /** Everything the Assign sheet needs: the classes, their students' levels, and what to suggest. */
-export function assignKit(read: SchoolRead, now: Date, over: boolean): AssignKit {
+export function assignKit(read: SchoolRead, now: Date, until: string): AssignKit {
+  const over = timeIsOver(until, dayToday(now));
   return {
     today: dayToday(now),
     domains: DOMAIN_LIST,
     examNote: examNote(over),
+    lastDay: until.slice(0, 10),
     classes: read.classes.map((v) => ({
       id: v.cls.id,
       name: v.cls.name,
@@ -126,11 +158,6 @@ export function kindOfWork(a: Pick<ClassAssignment, "kind" | "target_id">): Piec
 }
 
 const capital = (words: string): string => words[0].toUpperCase() + words.slice(1);
-
-/** "Linear functions" for "Practice: Linear functions": among homework, a skill set needs no label. The quiz on
- *  an area has the students' name for it in its own title, and the teacher's here. */
-export const plainTitle = (title: string): string =>
-  title.replace(/^Practice: /, "").replace(/^Domain quiz: /, "Area quiz: ");
 
 /** One piece of homework as a list draws it. */
 export function pieceOf(
@@ -161,7 +188,7 @@ export function pieceOf(
 
 /** A practice done in class, among the homework behind it: it opens its results. */
 export function practicePiece(
-  { row, done }: PastPractice,
+  { row, done, of }: PastPractice,
   view: ClassView,
   { withClass = false }: { withClass?: boolean } = {}
 ): PieceView {
@@ -173,7 +200,7 @@ export function practicePiece(
     test: false,
     line: withClass ? `${view.cls.name}, ${day[0].toLowerCase()}${day.slice(1)}` : day,
     done,
-    of: Math.max(done, view.students.length),
+    of,
     late: false,
     href: `/school/classes/${row.class_id}/practice/${row.id}`,
   };

@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 // A sheet that failed, closed and opened again says nothing about last time (pressed through on
 // 2026-12-23: "That did not go through" stood over an empty New class form).
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => ({ make: vi.fn(), code: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: () => {} }),
+  usePathname: () => "/school",
+}));
 vi.mock("../actions", () => ({ createClass: calls.make }));
 
 import { Ask } from "./Ask";
@@ -48,8 +51,7 @@ describe("a school sheet opened again after it failed", () => {
       </Ask>
     );
     fireEvent.click(screen.getByRole("button", { name: "New code" }));
-    const real = performance.now.bind(performance);
-    vi.spyOn(performance, "now").mockImplementation(() => real() + 1000);
+    await act(() => new Promise((r) => setTimeout(r, 420)));
     fireEvent.click(screen.getByRole("button", { name: "Make a new code" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }));

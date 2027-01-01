@@ -11,8 +11,9 @@ import { Empty, Panel } from "@/components/portal-kit/kit";
 import { AddTeacher, HandOn, Invited, RetryButton, Team } from "../../_portal/Team";
 import { Head } from "../../_portal/bits";
 import { agoIn } from "../../_portal/dates";
-import { loadMine } from "../../_portal/load";
+import { loadMine, namedApart } from "../../_portal/load";
 import h from "../../_portal/homework.module.css";
+import p from "../../_portal/people.module.css";
 import s from "../../_portal/school.module.css";
 import v from "../../_portal/overview.module.css";
 
@@ -27,6 +28,9 @@ export default async function TeachersPage() {
   ]);
   const orphans = read.classes.filter((c) => !c.cls.teacherUserId);
   const waits = orphans.length > 0 || invites === null || invites.length > 0;
+  const names = namedApart(
+    orphans.map(({ cls, students }) => ({ ...cls, students: students.length }))
+  );
   return (
     <div className={s.page}>
       <Head
@@ -42,25 +46,27 @@ export default async function TeachersPage() {
         >
           <div className={s.scroll}>
             <Team
-              members={members.map((m) => ({
-                userId: m.userId,
-                name: m.name,
-                email: m.email,
-                role: m.role,
-                you: m.userId === ctx.viewer.userId,
-                classes: read.classes
-                  .filter((c) => c.cls.teacherUserId === m.userId)
-                  .map((c) => ({
+              members={members.map((m) => {
+                const theirs = read.classes.filter((c) => c.cls.teacherUserId === m.userId);
+                return {
+                  userId: m.userId,
+                  name: m.name,
+                  email: m.email,
+                  role: m.role,
+                  you: m.userId === ctx.viewer.userId,
+                  classes: theirs.map((c) => ({
                     id: c.cls.id,
                     name: c.cls.name,
                     students: c.students.length,
                   })),
-              }))}
+                  students: new Set(theirs.flatMap((c) => c.students.map((x) => x.userId))).size,
+                };
+              })}
             />
           </div>
         </Panel>
         {waits && (
-          <div className={v.stack}>
+          <div className={`${v.stack} ${p.waits}`}>
             {orphans.length > 0 && (
               <Panel title="No teacher">
                 <ul>
@@ -68,7 +74,7 @@ export default async function TeachersPage() {
                     <HandOn
                       key={c.cls.id}
                       classId={c.cls.id}
-                      name={c.cls.name}
+                      name={names.get(c.cls.id)!}
                       teachers={toPickFrom(members)}
                     />
                   ))}

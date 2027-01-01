@@ -34,14 +34,11 @@ import { Told } from "./Told";
 import { useKeepFocus } from "./useKeepFocus";
 import { ZoomForm } from "./ZoomForm";
 
-const real = performance.now.bind(performance);
-let ahead = 0;
-/** Long enough for the same finger to have left. */
-const later = () => (ahead += 700);
+/** Long enough for the same finger to have left: what opened under it takes a press now. */
+const later = () => act(() => new Promise((r) => setTimeout(r, 420)));
 beforeEach(() => {
   for (const c of Object.values(calls))
     c.mockReset().mockResolvedValue({ ok: true, message: "Done." });
-  vi.spyOn(performance, "now").mockImplementation(() => real() + ahead);
 });
 afterEach(cleanup);
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -56,7 +53,7 @@ it("Nudge all asks first, with the number, and sends every class in one request"
   press("Nudge all");
   expect(calls.nudge).not.toHaveBeenCalled();
   expect(screen.getByRole("dialog", { name: "Nudge 1,825 students?" })).toBeTruthy();
-  later();
+  await later();
   press("Send the nudge");
   await waitFor(() => expect(screen.getByRole("button", { name: "Nudged" })).toBeDisabled());
   expect(calls.nudge).toHaveBeenCalledExactlyOnceWith({ to, assignmentId: null });
@@ -67,13 +64,20 @@ it("End asks before it ends the whole class's practice; Results, once the time i
   render(<PracticeWatch {...about} first={[]} left={600_000} />);
   press("End");
   expect(calls.end).not.toHaveBeenCalled();
-  later();
+  await later();
   press("End practice");
   await waitFor(() => expect(calls.end).toHaveBeenCalledTimes(1));
   cleanup();
-  render(<PracticeWatch {...about} first={[]} left={-1} />);
+  calls.end.mockResolvedValue({ ok: true, message: "Practice ended." });
+  render(
+    <Told>
+      <PracticeWatch {...about} first={[]} left={-1} />
+    </Told>
+  );
   press("Results");
   expect(calls.end).toHaveBeenCalledTimes(2);
+  // the page that comes has the same heading: that it is over is said
+  await waitFor(() => expect(told()).toBe("Practice ended."));
 });
 
 const question = (run: () => Promise<{ ok: true; message: string }>) => (
@@ -95,7 +99,11 @@ it("the second press of a double press neither answers a question nor shuts it",
   press("Open again");
   expect(screen.getByRole("dialog")).toBeTruthy();
   expect(run).not.toHaveBeenCalled();
-  later();
+  // it looks as if it waits, and wakes by itself
+  const yes = screen.getByRole("button", { name: "Open again" });
+  expect(yes.ariaDisabled).toBe("true");
+  await later();
+  expect(yes.ariaDisabled).toBeNull();
   fireEvent.click(veil());
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
@@ -103,7 +111,7 @@ it("the second press of a double press neither answers a question nor shuts it",
 it("two taps before the page has drawn again are one press", async () => {
   render(question(calls.move));
   fireEvent.click(screen.getByText("Ask"));
-  later();
+  await later();
   const yes = screen.getByRole("button", { name: "Open again" });
   act(() => {
     yes.click();
@@ -122,20 +130,38 @@ it("a move and a new date are said at the foot of the page", async () => {
         seatId="s"
         name="Ana Park"
         from="Period 2"
-        to={[{ id: "c5", name: "Period 5" }]}
+        to={[
+          { id: "c5", name: "Period 5, 12 students" },
+          { id: "c6", name: "Period 5, 1 student" },
+        ]}
         after={() => {}}
       />
-      <AssignmentTools assignmentId="a" title="Ratios" dueOn="2027-01-08" today="2027-01-01" />
+      <AssignmentTools
+        assignmentId="a"
+        title="Ratios"
+        dueOn="2027-01-08"
+        today="2027-01-01"
+        lastDay="2027-06-30"
+      />
     </Told>
   );
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
   press("Move");
   // all of the name: another Ana may sit beside her
   expect(screen.getByRole("dialog", { name: "Move Ana Park" })).toBeTruthy();
-  later();
-  press("Period 5");
+  await later();
+  press("Period 5, 12 students");
   await waitFor(() => expect(told()).toBe("Moved to Period 5."));
   press("Change the date");
+  fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2027-01-09" } });
+  // a day that is past is not sent, and the button says why
+  fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2026-12-30" } });
+  expect(screen.getByRole("button", { name: "Pick a later day" })).toBeDisabled();
+  // a day after the school's last one is said before it is saved
+  const late = /after your school's last day/;
+  expect(screen.queryByText(late)).toBeNull();
+  fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2027-08-15" } });
+  expect(screen.getByText(late)).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2027-01-09" } });
   press("Save");
   await waitFor(() => expect(told()).toBe("Saved."));
@@ -217,7 +243,7 @@ it("taking the Zoom link away asks first, and says what it did", async () => {
   );
   press("Take the link away");
   expect(calls.zoom).not.toHaveBeenCalled();
-  later();
+  await later();
   press("Take it away");
   await waitFor(() => expect(told()).toBe("The link is gone."));
   expect(calls.zoom).toHaveBeenCalledExactlyOnceWith({ classId: "c", meeting: null });
@@ -229,7 +255,7 @@ it("a move that did not go through says so below the classes, where it is in sig
   const to = Array.from({ length: 46 }, (_, i) => ({ id: `c${i}`, name: `Class ${i}` }));
   render(<MoveStudent seatId="s" name="Ana Park" from="Period 2" to={to} after={() => {}} />);
   press("Move");
-  later();
+  await later();
   press("Class 7");
   const said = await screen.findByText("Reload the page.");
   expect(said.closest("[data-sheet-foot]")).toBeTruthy();

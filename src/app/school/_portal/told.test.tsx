@@ -4,7 +4,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Ask } from "./Ask";
-import { Told } from "./Told";
+import { Told, useTell } from "./Told";
+
+const at = vi.hoisted(() => ({ path: "/school" }));
 
 beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => {
@@ -13,11 +15,12 @@ afterEach(() => {
 });
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => at.path,
 }));
 
 it.each([
-  "Mia left Period 3. The class's new code is KRMN42.",
-  "Mia left Period 3. Its code did not change: make a new one so they can't come back with it.",
+  "Mia Lopez is out of Period 3. The class's new code is KRMN42.",
+  "Mia Lopez is out of Period 3. Its code did not change: make a new one so they can't come back with it.",
 ])("says what became of the class's code: %s", async (message) => {
   render(
     <Told>
@@ -46,5 +49,30 @@ it.each([
   await act(() => vi.advanceTimersByTimeAsync(5500));
   expect(line()).toBe(message);
   await act(() => vi.advanceTimersByTimeAsync(20_000));
+  expect(line()).toBe("");
+});
+
+it("words of a press that opens another page wait for it, however long it takes", async () => {
+  const Make = () => {
+    const tell = useTell();
+    return (
+      <i onClick={() => tell("Period 2 is ready. Another class has the same name.", true)}>Make</i>
+    );
+  };
+  const page = () => (
+    <Told>
+      <Make />
+    </Told>
+  );
+  const { rerender } = render(page());
+  const line = () => document.querySelector("[data-told]")?.textContent;
+  fireEvent.click(screen.getByText("Make"));
+  await act(() => vi.advanceTimersByTimeAsync(12_000));
+  expect(line()).toContain("Another class has the same name.");
+  at.path = "/school/classes/c";
+  rerender(page());
+  await act(() => vi.advanceTimersByTimeAsync(4000));
+  expect(line()).toContain("Another class has the same name.");
+  await act(() => vi.advanceTimersByTimeAsync(4000));
   expect(line()).toBe("");
 });

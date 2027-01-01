@@ -42,7 +42,7 @@ export interface OpenStudent extends GlanceStudent {
   /** Their shares right, the week before and this one, when they are slipping (Today names them for it). */
   slip: Slip | null;
   /** The skill they keep missing, when there is one. */
-  stuck: { skillId: string; name: string; right: number; total: number } | null;
+  stuck: { skillId: string; name: string } | null;
   ends: { strongest: string; weakest: string } | null;
   /** When they were last nudged, while they cannot be again. */
   nudged: string | null;
@@ -101,7 +101,7 @@ export function ClassGroups({
         <div className={g.groups} data-by={by}>
           {groups.map((x) => (
             <section key={x.name}>
-              <h3>
+              <h3 aria-label={`${x.name}, ${count(x.pieces.length)}`}>
                 {x.name} <span>{count(x.pieces.length)}</span>
               </h3>
               <ul>
@@ -201,14 +201,8 @@ function OneStudent({
         ]
       : []),
     ...(homework.length ? [["Homework", ...homework] as [string, string, ...string[]]] : []),
-    ...(x.stuck
-      ? [
-          ["Keeps missing", `${x.stuck.name}, ${outOf(x.stuck.right, x.stuck.total)} right`] as [
-            string,
-            string,
-          ],
-        ]
-      : []),
+    // no count: a question of the homework may be filed under another skill, and its page counts it
+    ...(x.stuck ? [["Keeps missing", x.stuck.name] as [string, string]] : []),
     ...(x.ends
       ? ([
           ["Strongest", x.ends.strongest],

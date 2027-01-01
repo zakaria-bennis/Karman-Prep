@@ -88,7 +88,7 @@ export default async function TodayPage() {
   const many = views.length > 1;
   const work = outNow(views, now);
   return (
-    <AssignRoom kit={assignKit(read, now, isOver(ctx, now))}>
+    <AssignRoom kit={assignKit(read, now, ctx.school.until)}>
       <div className={s.page}>
         <Head title="Today" actions={<OpenZoom classes={read.classes.map((v) => v.cls)} soon />} />
         <SchoolTime ctx={ctx} now={now} />

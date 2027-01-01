@@ -13,17 +13,25 @@ import { count, outOf, pct } from "@/components/portal-kit/format";
 import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import { classForMember, closedClasses, requireSchoolContext } from "@/lib/school/access";
 import { classMap } from "@/lib/school/insights";
+import { plainTitle } from "@/lib/school/piece";
 import { loadClasses } from "@/lib/school/roster";
 import { formatLongDate } from "@/lib/school/terms";
 import { PrintBar } from "../../_portal/PrintBar";
 import { classLevel } from "../../_portal/classLevel";
+import { classTitle } from "../../_portal/classTitle";
 import { ago, short, today } from "../../_portal/dates";
-import { plainTitle } from "../../_portal/load";
 import { isUuid } from "../../_portal/uuid";
 import r from "../../_portal/report.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
 
-export const metadata: Metadata = { title: "Class report" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ classId: string }>;
+}): Promise<Metadata> {
+  const name = await classTitle(params);
+  return { title: name ? `${name} report` : "Class report" };
+}
 export const dynamic = "force-dynamic";
 
 export default async function ReportPage({ params }: { params: Promise<{ classId: string }> }) {
@@ -72,7 +80,9 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
           <p>{end ? `Closed ${formatLongDate(today(new Date(end)))}` : formatLongDate(day)}</p>
         </header>
 
-        {!end && (
+        {n === 0 && <p>{end ? "No students were in this class." : "No students yet."}</p>}
+
+        {!end && n > 0 && (
           <section className={r.glance} aria-label="This week">
             <div>
               <b>{count(n)}</b>
@@ -97,7 +107,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
           </section>
         )}
 
-        {!end && (
+        {!end && n > 0 && (
           <section>
             <h2>The class on the {SKILLS72.length} skills</h2>
             <div className={r.map} style={{ marginTop: 10 }}>
@@ -183,7 +193,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
           </section>
         )}
 
-        {assignments.length > 0 && (
+        {n > 0 && assignments.length > 0 && (
           <section>
             <h2>Homework</h2>
             <div className={r.scroll}>
@@ -199,7 +209,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                   {assignments.map((a) => (
                     <tr key={a.id}>
                       <th scope="row">{plainTitle(a.title)}</th>
-                      <td>{short(a.due_on)}</td>
+                      <td>{short(a.due_on, day)}</td>
                       <td>{outOf(a.done, a.of)}</td>
                     </tr>
                   ))}

@@ -12,9 +12,12 @@ import s from "./school.module.css";
 export function ClosedClasses({
   classes,
   readOnly,
+  over,
 }: {
   classes: readonly ClassRecord[];
   readOnly: boolean;
+  /** The school's license has ended: no code of it takes a student. */
+  over: boolean;
 }) {
   if (!classes.length) return null;
   return (
@@ -25,7 +28,10 @@ export function ClosedClasses({
             <span className={s.rowText}>
               <b>{cls.name}</b>
               <small>
-                {[`Closed ${short(dayKey(Date.parse(cls.closedAt!)))}`, cls.teacherName]
+                {[
+                  `Closed ${short(dayKey(Date.parse(cls.closedAt!)), dayKey(new Date()))}`,
+                  cls.teacherName,
+                ]
                   .filter(Boolean)
                   .join(", ")}
               </small>
@@ -47,7 +53,10 @@ export function ClosedClasses({
                 )}
               >
                 The students who were in the class when it closed are added to it again, with its
-                homework. The class code works again.
+                homework. Students who have joined another school or left yours since are not.{" "}
+                {over
+                  ? "Your school's Karman license has ended, so new students cannot join with its code."
+                  : "The class code works again."}
               </Ask>
             )}
           </li>

@@ -1,7 +1,7 @@
 "use client";
 // The keyboard keeps its place when what it stood on goes away: a row taken off, a button switched off once
 // its work is saved, a page that turns into the next. The browser would send it to the top of the document.
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 
 /** Focuses the nearest of these still on the page: in a sheet the button marked first, and where the whole page
  *  is new, its name. */
@@ -18,6 +18,21 @@ export function around(x: Element | null): Element[] {
   const path: Element[] = [];
   for (let at = x?.parentElement; at; at = at.parentElement) path.push(at);
   return path;
+}
+
+/** The address whose frame was drawn last in this tab. */
+let drawn: string | null = null;
+
+/** The board has a frame of its own, so going to it and back takes the whole page away, and the keyboard with it:
+ *  it goes to what came in its place. The first page of a visit leaves it where the browser does. */
+export function useFocusOnArrival(box: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const now = document.activeElement;
+    const from = drawn;
+    drawn = window.location.pathname;
+    if (from !== null && from !== drawn && box.current && (!now || now === document.body))
+      focusNear([box.current]);
+  }, [box]);
 }
 
 export function useKeepFocus() {

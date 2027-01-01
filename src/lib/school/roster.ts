@@ -19,12 +19,14 @@ import type { ClassRecord } from "./access";
 import {
   ASSIGNMENT_COLUMNS,
   completionFor,
+  beforeTheyJoined,
   countsFor,
   isFor,
   finishedExams,
   finishedRuns,
   type AssignmentRow,
   type FinishedPractice,
+  type Sat,
 } from "./homework";
 import { stuckOn, weekOf, type Stuck, type Week } from "./insights";
 import { isNew } from "./teach";
@@ -97,6 +99,8 @@ type UserRow = {
   first_name: string | null;
   last_name: string | null;
 };
+
+type OldSeat = Sat & { student_user_id: string; class_id: string };
 
 type Saved72Row = { student_id: string; skill_id: string; level: number; at_risk: boolean };
 
@@ -199,7 +203,18 @@ export async function loadClasses(
   const people = new Map(seats.map((s) => [s.user.id, s.user]));
   const clerkIds = [...people.values()].map((u) => u.clerk_id);
   const userIds = [...people.keys()];
-  const fresh = [...new Set(seats.filter((s) => isNew(s.joinedAt, now)).map((s) => s.user.id))];
+  const firstDue = new Map<string, AssignmentRow>();
+  for (const a of assignmentRows) if (!firstDue.has(a.class_id)) firstDue.set(a.class_id, a);
+  const fresh = [
+    ...new Set(
+      seats
+        .filter((s) => {
+          const due = firstDue.get(s.classId);
+          return isNew(s.joinedAt, now) || (!!due && beforeTheyJoined(due, s.joinedAt));
+        })
+        .map((s) => s.user.id)
+    ),
+  ];
   // every read pages past Supabase's 1,000-row stop, and names a few dozen students at a time (readAllOf), so a big
   // school is neither cut short nor refused
   const [activity, finishedRows, runRows, examRows, olderRows, nudges, saved72, firstSeats] =
@@ -267,11 +282,12 @@ export async function loadClasses(
               .range(from, to)
           ).catch(() => [])
         : [],
-      // a seat is a row of its own each time: for those whose seat is new, the ones they had before
-      readAllOf<{ student_user_id: string; joined_at: string }>(fresh, (some, from, to, count) =>
+      // a seat is a row of its own each time: for those whose seat is new, or newer than some of the class's
+      // homework, the ones they had before
+      readAllOf<OldSeat>(fresh, (some, from, to, count) =>
         supabase
           .from("school_seats")
-          .select("student_user_id, joined_at", count)
+          .select("student_user_id, class_id, joined_at, removed_at", count)
           .eq("school_id", schoolId)
           .in("student_user_id", some)
           .order("id", { ascending: true })
@@ -282,6 +298,7 @@ export async function loadClasses(
   for (const x of firstSeats)
     if (x.joined_at < (firstOf.get(x.student_user_id) ?? "\uffff"))
       firstOf.set(x.student_user_id, x.joined_at);
+  const satIn = Map.groupBy(firstSeats, (x) => `${x.class_id} ${x.student_user_id}`);
   const savedBy = savedLevelsBy(saved72);
   // the nudges table is new (20261130100000): read without it until it is applied (the catch above)
 
@@ -345,7 +362,11 @@ export async function loadClasses(
       percent: percent72(domains),
       week: weekOf(act?.answers ?? [], now),
       stuck: stuckOn(act?.answers ?? [], now),
-      lastPracticedAt: act?.lastPracticedAt ?? null,
+      // an answer counts as practice at once, as it does in the week, whether or not its set was finished
+      lastPracticedAt:
+        [act?.lastPracticedAt ?? "", ...(act?.answers ?? []).map((a) => a.at)].reduce((a, b) =>
+          Date.parse(b) > (Date.parse(a) || 0) ? b : a
+        ) || null,
       exams: (examsBy.get(u.clerk_id) ?? []).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
       scored,
       score: predictionOf(scored, now.getTime()),
@@ -360,11 +381,12 @@ export async function loadClasses(
       .map((s) => {
         const { clerkId, ...b } = base.get(s.user.id)!;
         const finished = finishedBy.get(clerkId) ?? [];
+        const sat = [{ joined_at: s.joinedAt }, ...(satIn.get(`${cls.id} ${s.user.id}`) ?? [])];
         const done = Object.fromEntries(
           mine
             .filter((a) => isFor(a, s.user.id))
             .map((a) => [a, completionFor(a, finished)] as const)
-            .filter(([a, at]) => countsFor(a, s.joinedAt, at))
+            .filter(([a, at]) => countsFor(a, sat, at))
             .map(([a, at]) => [a.id, at])
         );
         return {
@@ -383,7 +405,11 @@ export async function loadClasses(
       }))
       // work sent to a few who have all left the class is nobody's now
       .filter((a) => !a.student_user_ids || a.of > 0);
-    return { cls, students: toldApart(students), assignments };
+    // told apart as they joined, then in name order, as every list and board shows them
+    const byName = toldApart(students).sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true })
+    );
+    return { cls, students: byName, assignments };
   });
   return { classes: views, answers };
 }

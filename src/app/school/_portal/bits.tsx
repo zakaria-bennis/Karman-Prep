@@ -57,17 +57,26 @@ export function Chevron({ down }: { down?: boolean }) {
   );
 }
 
+/** How many skills a search found, read out as the list changes; `n` is null while nothing is typed. */
+export function Found({ n }: { n: number | null }) {
+  return (
+    <p className="sr-only" role="status">
+      {n === null ? "" : n ? `${n} ${n === 1 ? "skill" : "skills"} found` : "No skill by that name"}
+    </p>
+  );
+}
+
 /** How many have done something, as a small ring with the number inside. */
 export function Done({
   done,
   of,
-  did = "finished",
+  quiet,
   late,
 }: {
   done: number;
   of: number;
-  /** What they have done. */
-  did?: "finished" | "practiced";
+  /** The words beside it say the same count: it is not read out too. */
+  quiet?: boolean;
   late?: boolean;
 }) {
   return (
@@ -75,7 +84,8 @@ export function Done({
       className={s.done}
       data-late={late || undefined}
       role="img"
-      aria-label={`${outOf(done, of)} ${did}`}
+      aria-hidden={quiet}
+      aria-label={`${outOf(done, of)} finished`}
     >
       <svg viewBox="0 0 44 44" aria-hidden="true">
         <circle cx="22" cy="22" r="19" />

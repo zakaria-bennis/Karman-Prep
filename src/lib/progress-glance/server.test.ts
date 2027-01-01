@@ -67,7 +67,7 @@ describe("practice activity for parents and schools", () => {
     const out = await loadPracticeActivity(students, new Date("2026-11-01"), client as never);
     expect(students.every((id) => out.get(id)!.answers.length === 1)).toBe(true);
     // what one address holds: 8 KB refuses about 230 students (measured 2026-12-31)
-    expect(longest).toBe(40);
+    expect(longest).toBe(100);
   });
 
   it("counts time and answers from skill practice and the quiz-flow runs", async () => {

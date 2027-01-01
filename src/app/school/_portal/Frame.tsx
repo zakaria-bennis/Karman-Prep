@@ -34,7 +34,7 @@ import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { kitRoot } from "@/components/portal-kit/kit";
 import { Told } from "./Told";
 import { useCalm } from "./useCalm";
-import { focusNear, useKeepFocus } from "./useKeepFocus";
+import { focusNear, useFocusOnArrival, useKeepFocus } from "./useKeepFocus";
 import { SchoolIcon, type SchoolIconName } from "./icons";
 import s from "./school.module.css";
 
@@ -123,6 +123,7 @@ export default function Frame({
   /* a page opened from the menu by keyboard takes the keyboard with it: the open rail lies over the page for as
      long as the keyboard is in it (useHoverRail.ts) */
   const main = useRef<HTMLElement>(null);
+  useFocusOnArrival(main);
   const shown = useRef(path);
   useEffect(() => {
     if (shown.current === path) return;

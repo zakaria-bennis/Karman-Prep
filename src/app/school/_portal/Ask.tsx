@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import type { Result } from "../actions";
 import { Problem, useAct } from "./act";
 import { DANGER, GO, QUIET } from "./btn";
-import Sheet, { useJustOpened } from "./Sheet";
+import Sheet, { useReady } from "./Sheet";
 import { useTell } from "./Told";
 import s from "./school.module.css";
 
@@ -34,7 +34,7 @@ export function Ask({
   const [open, setOpen] = useState(false);
   const does = useAct();
   const tell = useTell();
-  const justOpened = useJustOpened(open);
+  const ready = useReady(open);
   return (
     <>
       {trigger(() => (does.clear(), setOpen(true)))}
@@ -48,9 +48,11 @@ export function Ask({
           <button
             type="button"
             className={danger ? DANGER : GO}
+            // the red one has no ring that turns while it waits
+            aria-disabled={!ready || (danger && does.pending) || undefined}
             aria-busy={does.pending || undefined}
             onClick={() =>
-              !justOpened() &&
+              ready &&
               does.run(act, (r) => {
                 if (!r.ok) return;
                 setOpen(false);

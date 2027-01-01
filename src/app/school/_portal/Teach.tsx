@@ -72,8 +72,8 @@ export function Teach({ classes, first }: { classes: readonly TeachClass[]; firs
           <>
             <h3>No single lesson fits this week</h3>
             <p>
-              Your students miss different things. Each student&apos;s Daily&nbsp;10 already brings
-              back what that student missed, so you don&apos;t need to plan a lesson.
+              No one skill is hard for enough of the class. Each student&apos;s Daily&nbsp;10
+              already brings back what that student missed, so you don&apos;t need to plan a lesson.
             </p>
           </>
         ) : (
@@ -87,7 +87,7 @@ export function Teach({ classes, first }: { classes: readonly TeachClass[]; firs
 /** Of one homework question, how many missed it and how many of those the same way. */
 const sameWords = (missed: number, same: number) =>
   same < missed
-    ? `${missed} students missed one homework question, and ${same} of them picked the same wrong answer.`
+    ? `${missed} students missed one homework question, and ${same} of them gave the same wrong answer.`
     : `${missed} students missed one homework question, all with the same wrong answer.`;
 
 function Early({ c, practiced }: { c: TeachClass; practiced: number }) {
@@ -101,7 +101,7 @@ function Early({ c, practiced }: { c: TeachClass; practiced: number }) {
           : c.students < bar
             ? `You'll see which skill to teach here once the class has ${bar} students.`
             : practiced >= bar
-              ? "Your students have only just started. After more practice, you'll see here which skill to teach."
+              ? "There are too few answers yet. After more practice, you'll see here which skill to teach."
               : `${outOf(practiced, c.students)} students practiced in the last two weeks. Once ${bar} have, you'll see here which skill to teach.`}
       </p>
       <div className={t.acts}>
@@ -160,7 +160,7 @@ function Skill({ c, lesson }: { c: TeachClass; lesson: Extract<Lesson, { state: 
       <Sheet open={open} title={name} onClose={() => setOpen(false)} wide>
         {found ? (
           <div className={t.question}>
-            <Question q={found.question} same={same?.picked ?? null}>
+            <Question q={found.question} same={same}>
               <Way href={`/school/board/${c.id}?${board}`} className={GO}>
                 Show on the board
               </Way>

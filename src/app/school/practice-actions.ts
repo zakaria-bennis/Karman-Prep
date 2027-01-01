@@ -16,7 +16,6 @@ import {
   isLive,
   missedMost,
   practiceEnds,
-  settlesIn,
   type Placed,
   type PracticeTimes,
 } from "@/lib/school/practice-rules";
@@ -24,6 +23,7 @@ import { target72 } from "@/lib/school/skills72";
 import { addDays } from "@/lib/student/homework-model";
 import { dayKey } from "@/lib/student/streak";
 import type { Result } from "./actions";
+import { classGone } from "./class-gone";
 
 const uuid = z.string().uuid();
 const fail = (message: string): { ok: false; message: string } => ({ ok: false, message });
@@ -69,7 +69,7 @@ export async function startPractice(input: z.input<typeof startSchema>): Promise
   const title = homeworkTitle("skill_practice", skillId);
   if (!title) return fail("Pick a skill.");
   const cls = await classForMember(ctx, classId);
-  if (!cls) return fail("That class was not found.");
+  if (!cls) return classGone(ctx, classId);
   try {
     const db = untypedAdmin();
     const open = await openPractice(cls.id);
@@ -115,7 +115,7 @@ export async function startPractice(input: z.input<typeof startSchema>): Promise
     }
     if (made.error) throw made.error;
     revalidatePath("/school", "layout");
-    return { ok: true, message: "", id: made.data.id as string };
+    return { ok: true, message: "Practice started.", id: made.data.id as string };
   } catch (e) {
     console.error("[school] practice not started", e);
     return fail("We couldn't start it. Try again.");
@@ -133,7 +133,7 @@ export async function practiceNow(input: z.input<typeof oneSchema>): Promise<Pra
   const ctx = await requireSchoolContext();
   const parsed = oneSchema.safeParse(input);
   const cls = parsed.success ? await classForMember(ctx, parsed.data.classId) : null;
-  if (!parsed.success || !cls) return fail("That class was not found.");
+  if (!parsed.success || !cls) return fail("That class is not one of yours.");
   try {
     const p = await practiceOf(cls.id, parsed.data.practiceId);
     if (!p) return fail("That practice was not found.");
@@ -159,7 +159,7 @@ export async function endPractice(input: z.input<typeof oneSchema>): Promise<Res
   if (!p.practice_ended_at && !(await close(p.id, p)))
     return fail("We couldn't end it. Try again.");
   revalidatePath("/school", "layout");
-  return { ok: true, message: "" };
+  return { ok: true, message: "Practice ended." };
 }
 
 /** Homework is due this many days on, as the Assign sheet starts. */
@@ -179,10 +179,11 @@ export async function assignRest(input: z.input<typeof oneSchema>): Promise<Resu
     if (isLive(p, Date.now())) return fail("The class is still in it.");
     if (await restOf(p)) return { ok: true, message: "" };
     const places = await placesIn(p);
-    if (settlesIn(p, Date.now()) && places.some((x) => x.at === "going"))
-      return fail("Some students are still finishing.");
-    const left = places.filter((x) => x.at !== "done").map((x) => x.seatId);
-    if (!left.length) return fail("Everyone finished it.");
+    if (places.some((x) => x.finishing)) return fail("Some students are still finishing.");
+    const unfinished = places.filter((x) => x.at !== "done");
+    if (!unfinished.length) return fail("Everyone finished it.");
+    const left = unfinished.filter((x) => x.here).map((x) => x.seatId);
+    if (!left.length) return fail("Those who did not finish it have left the class.");
     const db = untypedAdmin();
     const seats = await db
       .from("school_seats")

@@ -11,6 +11,7 @@ import { ExplanationBody } from "@/components/learn/quiz-shell/ExplanationBody";
 import { ExplanationFigure } from "@/components/learn/quiz-shell/ExplanationFigure";
 import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "@/app/dashboard/student/_portal/MistakeLogFigure";
+import { wordsOf } from "@/app/dashboard/student/_portal/mistakeLogData";
 import type { ReviewQuestion } from "@/lib/school/review";
 import type { AnswerLetter } from "@/types/quiz";
 import r from "./review.module.css";
@@ -35,8 +36,8 @@ export function Question({
   q: ReviewQuestion;
   /** Each student's name by seat; without it the picks are counted, not named. */
   nameOf?: ReadonlyMap<string, string>;
-  /** The wrong choice many picked, from 0. */
-  same?: number | null;
+  /** The wrong answer many gave: a choice, from 0, or what they typed. */
+  same?: { picked: number; given: string } | null;
   /** Nothing gives the answer away: no right choice, no picks, no reason. */
   asking?: boolean;
   /** On the board, where the teacher says why. */
@@ -64,7 +65,7 @@ export function Question({
       <div className={`figure-glass ${r.body}`}>
         {sample.figure && <FigureSlot q={sample.figure} calculator={false} />}
         <div className={r.prompt}>
-          <MathText text={sample.prompt} serializedFunctionLines={math} equationLines={math} />
+          <MathText text={wordsOf(sample)} serializedFunctionLines={math} equationLines={math} />
         </div>
         {sample.typed ? (
           <ol className={r.choices}>
@@ -74,7 +75,7 @@ export function Question({
               {!asking && <Names who={correct} />}
             </li>
             {(asking ? [] : typed).map((given) => (
-              <li key={given}>
+              <li key={given} data-same={given === same?.given || undefined}>
                 <i>=</i>
                 <span>{given || "No answer"}</span>
                 <Names who={who((m) => m.given.trim() === given)} />
@@ -111,7 +112,7 @@ export function Question({
                 <li
                   key={i}
                   data-right={(!asking && i === sample.answer) || undefined}
-                  data-same={i === same || undefined}
+                  data-same={i === same?.picked || undefined}
                 >
                   <i>{LETTERS[i]}</i>
                   <span>

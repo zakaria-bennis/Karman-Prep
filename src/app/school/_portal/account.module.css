@@ -20,3 +20,8 @@
 .account .fill {
   margin-block: 10px 12px;
 }
+
+/* clear of the phone's menu when it is brought into view */
+.account .said {
+  scroll-margin-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}

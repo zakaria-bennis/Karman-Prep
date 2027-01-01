@@ -34,6 +34,8 @@ export interface TeamMember {
   role: "admin" | "teacher";
   you: boolean;
   classes: { id: string; name: string; students: number }[];
+  /** How many people that is: a student in two of the classes is one. */
+  students: number;
 }
 
 const many = (n: number, one: string, more = `${one}s`) => `${count(n)} ${n === 1 ? one : more}`;
@@ -41,11 +43,13 @@ const many = (n: number, one: string, more = `${one}s`) => `${count(n)} ${n === 
 export function Team({ members }: { members: TeamMember[] }) {
   const still = useCalm();
   const [open, setOpen] = useState<string | null>(null);
+  /** Two with the same name are told apart by their email, in the list and in what is asked of one. */
+  const twin = (m: TeamMember) =>
+    members.some((x) => x.userId !== m.userId && x.name === m.name) && !!m.email;
   return (
     <ul className={p.list}>
       {members.map((m) => {
         const on = open === m.userId;
-        const students = m.classes.reduce((n, c) => n + c.students, 0);
         return (
           <li key={m.userId} data-open={on || undefined} className={p.one}>
             <button
@@ -67,11 +71,10 @@ export function Team({ members }: { members: TeamMember[] }) {
                 </b>
                 <small>
                   {[
-                    // two with the same name are told apart before they are opened
-                    members.some((x) => x.userId !== m.userId && x.name === m.name) && m.email,
+                    twin(m) && m.email,
                     m.role === "admin" ? "Administrator" : null,
                     m.classes.length
-                      ? `${many(m.classes.length, "class", "classes")}, ${many(students, "student")}`
+                      ? `${many(m.classes.length, "class", "classes")}, ${many(m.students, "student")}`
                       : "no classes",
                   ]
                     .filter(Boolean)
@@ -104,7 +107,7 @@ export function Team({ members }: { members: TeamMember[] }) {
                         ))}
                       </ul>
                     )}
-                    {!m.you && <MemberTools m={m} onGone={() => setOpen(null)} />}
+                    {!m.you && <MemberTools m={m} twin={twin(m)} onGone={() => setOpen(null)} />}
                   </div>
                 </motion.div>
               )}
@@ -116,7 +119,17 @@ export function Team({ members }: { members: TeamMember[] }) {
   );
 }
 
-function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
+function MemberTools({
+  m,
+  twin,
+  onGone,
+}: {
+  m: TeamMember;
+  /** Another has the same name. */
+  twin: boolean;
+  onGone: () => void;
+}) {
+  const who = twin ? `${m.name} (${m.email})` : m.name;
   const admin = m.role === "admin";
   return (
     <div className={p.does}>
@@ -137,8 +150,8 @@ function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
         )}
       >
         {admin
-          ? `${m.name} will have access to their own classes only, and not to billing.`
-          : `${m.name} will have access to every class, the teachers and billing.`}
+          ? `${who} will have access to their own classes only, and not to billing.`
+          : `${who} will have access to every class, the teachers and billing.`}
       </Ask>
       <Ask
         title={`Remove ${m.name}’s access?`}
@@ -152,7 +165,7 @@ function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
           </button>
         )}
       >
-        {m.name} will no longer have access to your school.
+        {who} will no longer have access to your school.
         {m.classes.length > 0 &&
           ` ${m.classes.length === 1 ? "Their class keeps its students and needs" : `Their ${m.classes.length} classes keep their students and need`} a new teacher.`}
       </Ask>
@@ -226,7 +239,10 @@ export function AddTeacher() {
                 maxLength={254}
                 placeholder="teacher@school.org"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  act.clear();
+                }}
               />
             </label>
             <Tray label="Role" id="add-role" options={ROLES} value={role} onChange={setRole} />
@@ -259,11 +275,12 @@ export function HandOn({
 }: {
   classId: string;
   name: string;
-  teachers: { userId: string; name: string }[];
+  teachers: { userId: string; name: string; email?: string }[];
 }) {
   const act = useAct();
   const tell = useTell();
   const [to, setTo] = useState("");
+  const email = teachers.find((t) => t.userId === to)?.email;
   return (
     <li className={p.hand}>
       <Way href={`/school/classes/${classId}`} className={p.handName}>
@@ -291,7 +308,7 @@ export function HandOn({
           aria-busy={act.pending || undefined}
           onClick={() =>
             act.run(
-              () => handClass({ classId, teacherUserId: to }),
+              () => handClass({ classId, teacherUserId: to, from: null }),
               (r) => r.ok && tell(r.message)
             )
           }
@@ -299,6 +316,7 @@ export function HandOn({
           Hand over
         </button>
       )}
+      {email && <small className={p.whole}>{email}</small>}
       <Problem of={act} />
     </li>
   );
@@ -314,32 +332,34 @@ export function Invited({ id, email, line }: { id: string; email: string; line: 
         <small role="status">{said ?? line}</small>
         <Problem of={act} />
       </span>
-      <button
-        type="button"
-        className={s.minor}
-        aria-label={`Send ${email} the invite again`}
-        aria-busy={act.pending || undefined}
-        onClick={() =>
-          act.run(
-            () => resendInvite({ inviteId: id }),
-            (r) => r.ok && setSaid(r.message)
-          )
-        }
-      >
-        Send again
-      </button>
-      <Ask
-        title="Cancel this invite?"
-        yes="Cancel invite"
-        act={() => revokeInvite({ inviteId: id })}
-        trigger={(ask) => (
-          <button type="button" className={s.minor} aria-label={`Cancel ${email}`} onClick={ask}>
-            Cancel
-          </button>
-        )}
-      >
-        {email} will not be able to join your school with it. You can send a new invite later.
-      </Ask>
+      <span className={p.both}>
+        <button
+          type="button"
+          className={s.minor}
+          aria-label={`Send ${email} the invite again`}
+          aria-busy={act.pending || undefined}
+          onClick={() =>
+            act.run(
+              () => resendInvite({ inviteId: id }),
+              (r) => r.ok && setSaid(r.message)
+            )
+          }
+        >
+          Send again
+        </button>
+        <Ask
+          title="Cancel this invite?"
+          yes="Cancel invite"
+          act={() => revokeInvite({ inviteId: id })}
+          trigger={(ask) => (
+            <button type="button" className={s.minor} aria-label={`Cancel ${email}`} onClick={ask}>
+              Cancel
+            </button>
+          )}
+        >
+          {email} will not be able to join your school with it. You can send a new invite later.
+        </Ask>
+      </span>
     </li>
   );
 }

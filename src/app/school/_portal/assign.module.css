@@ -249,7 +249,7 @@
   height: 28px;
   padding: 3px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  background: var(--field-edge);
   transition: background var(--t-ui) var(--out);
 }
 

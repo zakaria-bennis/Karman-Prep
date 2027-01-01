@@ -28,6 +28,7 @@ const kit = (names: string[]): AssignKit => ({
     },
   ],
   examNote: null,
+  lastDay: "2099-06-30",
 });
 const open = (names: string[]) =>
   render(
@@ -62,6 +63,30 @@ it("lets go of what went wrong once the choice has changed, and says what was se
   );
   const [first, second] = assign.mock.calls.map(([x]) => x.press);
   expect(first).toBe(second);
+});
+
+it("says how many skills a search found", () => {
+  open(["Ana"]);
+  const find = screen.getByRole("searchbox", { name: "Find a skill" });
+  const said = () =>
+    screen
+      .getAllByRole("status")
+      .map((x) => x.textContent)
+      .join();
+  expect(said()).not.toContain("found");
+  fireEvent.change(find, { target: { value: "linear" } });
+  expect(said()).toContain("1 skill found");
+  fireEvent.change(find, { target: { value: "zzz" } });
+  expect(said()).toContain("No skill by that name");
+});
+
+it("the card beside a skill says what it stands for", () => {
+  const mine = kit(["Ana"]);
+  mine.classes[0].students[0].levels = "2";
+  render(<AssignSheet open kit={mine} start={{ skillId: SKILL.id }} onClose={vi.fn()} />);
+  expect(screen.getAllByRole("img", { name: "Most are at Silver" })[0].title).toBe(
+    "Most are at Silver"
+  );
 });
 
 it("says a class has no students yet", () => {

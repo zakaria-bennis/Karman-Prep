@@ -9,12 +9,13 @@ import { closedClasses, requireSchoolContext, visibleClasses } from "@/lib/schoo
 import { areasOf, averageOf, endsOf, homeworkShown, scoreOf } from "@/lib/school/glance";
 import { openPractice } from "@/lib/school/practice";
 import { isLive } from "@/lib/school/practice-rules";
-import { dueWords } from "@/lib/school/piece";
+import { dueWords, namesApart } from "@/lib/school/piece";
 import { loadClasses } from "@/lib/school/roster";
 import { slipOf } from "@/lib/school/teach";
 import { loadMembers, toPickFrom } from "@/lib/school/teachers";
 import { Panel } from "@/components/portal-kit/kit";
 import { AssignButton, AssignRoom } from "../../../_portal/AssignRoom";
+import { classTitle } from "../../../_portal/classTitle";
 import { ClassGroups, type OpenStudent } from "../../../_portal/ClassGroups";
 import { ClassSheet, JoinCard } from "../../../_portal/ClassTools";
 import { ClosedClasses } from "../../../_portal/ClosedClasses";
@@ -23,7 +24,7 @@ import { Way } from "../../../_portal/Way";
 import { Head } from "../../../_portal/bits";
 import { ON_SKY } from "../../../_portal/btn";
 import { agoIn, today } from "../../../_portal/dates";
-import { assignKit, canNudge, isOver, joinLink, plainTitle } from "../../../_portal/load";
+import { assignKit, canNudge, isOver, joinLink, placesToMove } from "../../../_portal/load";
 import { isUuid } from "../../../_portal/uuid";
 import g from "../../../_portal/classGroups.module.css";
 import s from "../../../_portal/school.module.css";
@@ -34,11 +35,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ classId: string }>;
 }): Promise<Metadata> {
-  const ctx = await requireSchoolContext();
-  const { classId } = await params;
-  const named = (list: readonly { id: string; name: string }[]) =>
-    list.find((c) => c.id === classId)?.name;
-  return { title: named(await visibleClasses(ctx)) ?? named(await closedClasses(ctx)) ?? "Class" };
+  return { title: (await classTitle(params)) ?? "Class" };
 }
 
 export default async function ClassPage({
@@ -61,7 +58,7 @@ export default async function ClassPage({
     return (
       <div className={s.page}>
         <Head title={closed.name} back={back} />
-        <ClosedClasses classes={[closed]} readOnly={ctx.readOnly} />
+        <ClosedClasses classes={[closed]} readOnly={ctx.readOnly} over={isOver(ctx, new Date())} />
       </div>
     );
   }
@@ -95,13 +92,18 @@ export default async function ClassPage({
     return (
       <div className={s.page}>
         <Head title={cls.name} back={back} actions={settings} />
-        <Panel label="Join code" className={s.hollow}>
+        <Panel title="No students yet" className={s.hollow}>
           <JoinCard classId={cls.id} code={cls.joinCode} link={link} over={over} />
         </Panel>
       </div>
     );
 
+  const others = await placesToMove(
+    ctx,
+    mine.filter((c) => c.id !== cls.id)
+  );
   const day = today(now);
+  const names = namesApart(view.assignments);
   const work = homeworkShown(view.assignments, day);
   const students = view.students.map(
     (p): OpenStudent => ({
@@ -114,18 +116,13 @@ export default async function ClassPage({
       answered: p.week.answered,
       homework: work.map((a) => (a.id in p.done ? !!p.done[a.id] : null)),
       slip: slipOf(read.answers.get(p.userId) ?? [], now),
-      stuck: p.stuck && {
-        skillId: p.stuck.skillId,
-        name: p.stuck.name,
-        right: p.stuck.right,
-        total: p.stuck.total,
-      },
+      stuck: p.stuck && { skillId: p.stuck.skillId, name: p.stuck.name },
       ends: endsOf(areasOf([p])),
       nudged: p.nudgedAt && !canNudge(p.nudgedAt, now) ? agoIn(p.nudgedAt, now) : null,
     })
   );
   return (
-    <AssignRoom kit={assignKit(read, now, over)}>
+    <AssignRoom kit={assignKit(read, now, ctx.school.until)}>
       <div className={`${s.page} ${g.page}`}>
         <Head
           title={cls.name}
@@ -152,12 +149,12 @@ export default async function ClassPage({
             areas: areasOf(view.students),
             work: work.map((a) => ({
               id: a.id,
-              title: plainTitle(a.title),
+              title: names.get(a.id)!,
               due: dueWords(a.due_on, day),
             })),
           }}
           openFirst={student ?? null}
-          others={mine.filter((c) => c.id !== cls.id).map(({ id, name }) => ({ id, name }))}
+          others={others}
         />
       </div>
     </AssignRoom>

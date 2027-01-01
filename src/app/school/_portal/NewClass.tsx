@@ -46,7 +46,7 @@ export function NewClass({
               () => createClass({ name, teacherUserId: teacher || null }),
               (r) => {
                 if (!r.ok || !r.id) return;
-                tell(r.message);
+                tell(r.message, true);
                 router.push(`/school/classes/${r.id}`);
               }
             );

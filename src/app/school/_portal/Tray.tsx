@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useCalm } from "./useCalm";
-import s from "./school.module.css";
+import s from "./tray.module.css";
 
 export function Tray<T extends string>({
   label,
@@ -37,7 +37,7 @@ export function Tray<T extends string>({
           )}
           <span>
             {o.label}
-            {o.count !== undefined && <i className={s.trayCount}>{o.count}</i>}
+            {o.count !== undefined && <i className={s.count}>{o.count}</i>}
           </span>
         </button>
       ))}

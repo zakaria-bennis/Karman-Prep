@@ -57,7 +57,7 @@ it("says which answer is right, chosen or typed", () => {
   fireEvent.click(screen.getByRole("button", { name: /missed this/ }));
   const row = (words: string) => screen.getByText(words).closest("li")!;
   expect(within(row("Two")).getByText("Right answer")).toBeTruthy();
-  expect(within(row("Three")).getByText("Ana")).toBeTruthy();
+  expect(within(row("Three")).getByText(/^Ana \w+/)).toBeTruthy();
   expect(screen.getAllByText("Right answer")).toHaveLength(1);
   cleanup();
   show([question("q1", { choices: [], answer: -1, typed: { given: "", correct: "8" } })]);
@@ -101,4 +101,36 @@ it("sets each step of the reason apart, and a worked line on its own", () => {
   const step = screen.getByText(/Halve it/).closest("li")!;
   expect(step.parentElement!.tagName).toBe("OL");
   expect(step.textContent).not.toContain("Double");
+});
+
+it("keeps in a closed row the equation its sentence speaks of", () => {
+  const prompt = "$$c(x) = 9x + 4$$\n\nThe function gives a cost. What is $c(2)$?";
+  show([question("q1", { prompt })]);
+  const row = screen.getByRole("button", { name: /missed this/ });
+  expect(row.ariaLabel).toContain("c(x) = 9x + 4. The function gives a cost.");
+  expect(row.querySelectorAll(".katex")).toHaveLength(2);
+});
+
+it("names each student whole: a classmate may share the first name", () => {
+  const q = question("q1");
+  q.missed = ["a", "b", "c"].map((seatId) => ({ seatId, picked: 2, given: "9" }));
+  render(
+    <Review
+      doers={[doer("a", "Ana Park"), doer("b", "Ana Ode"), doer("c", "Ben Ray")]}
+      questions={[q]}
+      domains={[]}
+      test={false}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: /missed this/ }));
+  const row = screen.getByText("Three").closest("li")!;
+  expect(row.textContent).toContain("Ana Park, Ana Ode, Ben Ray");
+});
+
+it("shows the text a question is about, also when it is kept apart from the question", () => {
+  const above = { passage_a: "Ferns grow slowly.", passage_b: "Ferns grow fast." };
+  show([question("q1", { prompt: "How would they disagree?", above })]);
+  fireEvent.click(screen.getByRole("button", { name: /missed this/ }));
+  for (const words of [/Text 1/, /Ferns grow fast/, /How would they disagree/])
+    expect(screen.getAllByText(words).length).toBeGreaterThan(0);
 });

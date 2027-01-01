@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Placed } from "@/lib/school/practice-rules";
 
@@ -91,11 +91,9 @@ it("finds a student without accents, and says when nobody has the name", () => {
 it("ends early with End, and offers the results once the time is up", async () => {
   const { unmount } = render(<PracticeWatch {...about} first={CLASS} left={600_000} />);
   fireEvent.click(screen.getByRole("button", { name: "End" }));
-  const now = performance.now();
-  vi.spyOn(performance, "now").mockReturnValue(now + 1000);
+  await act(() => new Promise((r) => setTimeout(r, 420)));
   fireEvent.click(screen.getByRole("button", { name: "End practice" }));
   await waitFor(() => expect(endPractice).toHaveBeenCalledWith({ classId: "c", practiceId: "p" }));
-  vi.mocked(performance.now).mockRestore();
   unmount();
   render(<PracticeWatch {...about} first={CLASS} left={-1} />);
   expect(await screen.findByRole("button", { name: "Results" })).toBeTruthy();
@@ -106,7 +104,7 @@ const row = (no: number, right: number, asked = 10) => ({
   no,
   asked,
   right,
-  line: `Question about ${no}`,
+  line: `If $y = x^2$, what is $${no}$?`,
   math: true,
 });
 
@@ -125,15 +123,15 @@ it("puts the questions by accuracy, or in order, each a way to the projector", (
       .getAllByRole("link")
       .map((a) => a.getAttribute("aria-label"));
   expect(order()).toEqual([
-    "Question 2, 30% right",
-    "Question 1, 90% right",
-    "Question 3, not answered",
+    "Question 2, 30% right, 3 of 10. If y = x², what is 2?",
+    "Question 1, 90% right, 9 of 10. If y = x², what is 1?",
+    "Question 3, not answered. If y = x², what is 3?",
   ]);
   expect(within(list).getAllByRole("link")[0].getAttribute("href")).toBe(
     "/school/board/c/practice/p?q=q2&order=accuracy"
   );
   fireEvent.click(screen.getByRole("button", { name: "In order" }));
-  expect(order()[0]).toBe("Question 1, 90% right");
+  expect(order()[0]).toContain("Question 1, 90% right");
 });
 
 it("shows how the class did beside its questions, and sends the rest once", async () => {
@@ -147,6 +145,10 @@ it("shows how the class did beside its questions, and sends the rest once", asyn
   const after = {
     move: { now: 60, before: 44, up: 41, of: 54 },
     left: 6,
+    waiting: 5,
+    going: 1,
+    here: true,
+    size: 60,
     finishing: false,
     sent: null,
     again: [{ no: 4, share: 0.3 }],
@@ -174,20 +176,36 @@ it("shows how the class did beside its questions, and sends the rest once", asyn
   );
   fireEvent.click(screen.getByRole("button", { name: "Assign the rest" }));
   await waitFor(() => expect(assignRest).toHaveBeenCalledWith({ classId: "c", practiceId: "p" }));
+  // those who did not finish it have all left the class: nobody to send it to
+  rerender(page({ here: false }));
+  expect(screen.queryByRole("button", { name: "Assign the rest" })).toBeNull();
   // nothing fair to compare with: no before, and nobody "improved"
   rerender(page({ move: { now: 60, before: null as never, up: null as never, of: 54 } }));
   expect(screen.getByText("60% right")).toBeTruthy();
   expect(screen.queryByText(/before|improved/)).toBeNull();
-  expect(screen.getByText(/students finished/)).toBeTruthy();
+  // a percent says how many it is of
+  expect(screen.getByText(/of 60 answered/).textContent).toBe("54 of 60 answered");
+  expect(screen.getByText("5 did not start")).toBeTruthy();
   vi.unstubAllGlobals();
 });
 
 it("reads the results again until the last answers are in, and sends nothing before", async () => {
   vi.useFakeTimers();
+  const quiet = class {
+    observe() {}
+    disconnect() {}
+  };
+  vi.stubGlobal("ResizeObserver", quiet);
+  vi.stubGlobal("IntersectionObserver", quiet);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   try {
     const after = {
       move: { now: 60, before: null, up: null, of: 5 },
       left: 1,
+      waiting: 0,
+      going: 1,
+      here: true,
+      size: 5,
       finishing: true,
       sent: null,
       again: [],
@@ -203,14 +221,37 @@ it("reads the results again until the last answers are in, and sends nothing bef
       />
     );
     const { rerender } = render(page(25_000));
-    await vi.advanceTimersByTimeAsync(20_000);
+    fireEvent.click(screen.getByRole("button", { name: "Class" }));
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
     expect(refresh).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(6_000);
+    expect(screen.getByText("1 still finishing")).toBeTruthy();
+    // their time is up: the rest can be sent, though no read has come back
+    await act(() => vi.advanceTimersByTimeAsync(6_000));
     expect(refresh).toHaveBeenCalledTimes(3);
+    expect(screen.queryByText("1 still finishing")).toBeNull();
+    expect(screen.getByRole("button", { name: "Assign the rest" })).toBeTruthy();
     rerender(page(0));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(refresh).toHaveBeenCalledTimes(3);
   } finally {
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   }
+});
+
+it("does not say that nobody answered while one is in the middle of it", () => {
+  const page = (settles: number) => (
+    <PracticeResults
+      {...about}
+      skillId="m-percentages"
+      questions={[row(1, 0, 0)]}
+      after={null}
+      settles={settles}
+      going={1}
+    />
+  );
+  const { rerender } = render(page(60_000));
+  expect(screen.getByText("1 student is still finishing")).toBeTruthy();
+  rerender(page(0));
+  expect(screen.getByText("Nobody answered a question")).toBeTruthy();
 });

@@ -204,12 +204,12 @@ describe("work a class shares", () => {
     const moved = "2026-12-20T15:00:00Z";
     const did = "2026-12-05T10:00:00Z";
     const own = { ...shared, question_ids: null };
-    expect(countsFor(own, moved, did)).toBe(false);
-    expect(countsFor(own, moved, null)).toBe(false);
+    expect(countsFor(own, [{ joined_at: moved }], did)).toBe(false);
+    expect(countsFor(own, [{ joined_at: moved }], null)).toBe(false);
     // the class's own questions: only a student who was given them can have done them
-    expect(countsFor(shared, moved, did)).toBe(true);
+    expect(countsFor(shared, [{ joined_at: moved }], did)).toBe(true);
     // still out when they came
-    expect(countsFor(own, "2026-12-09T15:00:00Z", null)).toBe(true);
+    expect(countsFor(own, [{ joined_at: "2026-12-09T15:00:00Z" }], null)).toBe(true);
   });
 
   it("was never a new student's when it was due before they joined (Central days)", () => {

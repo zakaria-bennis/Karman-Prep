@@ -4,7 +4,7 @@
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireSchoolContext } from "@/lib/school/access";
+import { closedClasses, requireSchoolContext } from "@/lib/school/access";
 import { pastPractices } from "@/lib/school/practice";
 import { centralDay } from "@/lib/student/homework-model";
 import { Empty, Panel } from "@/components/portal-kit/kit";
@@ -13,14 +13,7 @@ import { NewClass } from "../../_portal/NewClass";
 import { Pieces } from "../../_portal/Pieces";
 import { Head } from "../../_portal/bits";
 import { today } from "../../_portal/dates";
-import {
-  assignKit,
-  isOver,
-  loadMine,
-  pieceOf,
-  practicePiece,
-  teachersFor,
-} from "../../_portal/load";
+import { assignKit, loadMine, pieceOf, practicePiece, teachersFor } from "../../_portal/load";
 import h from "../../_portal/homework.module.css";
 import s from "../../_portal/school.module.css";
 
@@ -65,22 +58,24 @@ export default async function HomeworkPage({
     })),
   ].sort((x, y) => y.day.localeCompare(x.day));
 
-  if (!read.classes.length)
+  if (!read.classes.length) {
+    const closed = (await closedClasses(ctx)).length > 0;
     return (
       <div className={s.page}>
         <Head title="Homework" />
         <Panel label="Homework" className={s.hollow}>
           <Empty
-            title="No classes yet"
+            title={closed ? "No open classes" : "No classes yet"}
             action={<NewClass label="New class" teachers={await teachersFor(ctx)} />}
           >
-            Homework goes to a class.
+            {closed ? "Make a new one, or open one again in Classes." : "Homework goes to a class."}
           </Empty>
         </Panel>
       </div>
     );
+  }
   return (
-    <AssignRoom kit={assignKit(read, now, isOver(ctx, now))}>
+    <AssignRoom kit={assignKit(read, now, ctx.school.until)}>
       <div className={s.page}>
         <Head
           title="Homework"
