@@ -19,6 +19,7 @@ import {
   type Thread,
 } from "./chatStore";
 import styles from "./chat.module.css";
+import { useChatScroll } from "./useChatScroll";
 import { timeOfDay } from "./progressStats";
 import { CLOSED_WORDS, MESSAGE_MAX } from "@/lib/chat/shared";
 import { CONTACT } from "@/lib/marketing/offer";
@@ -145,7 +146,8 @@ export default function ChatThread({
   /** Paused here: nothing is written, and no message reacted to. */
   const shut = paused && thread.kind !== "tutor";
   const afterHours = presence === "after";
-  const end = useRef<HTMLDivElement>(null);
+  const flow = useRef<HTMLDivElement>(null);
+  const last = thread.msgs.at(-1);
   const [picked, setPicked] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [draft, write] = useState(() => drafts.get(thread.id) ?? "");
@@ -164,10 +166,13 @@ export default function ChatThread({
   const lastMine = [...thread.msgs].reverse().find((m) => m.from === "me");
   const quoted = thread.msgs.find((m) => m.id === replyTo);
 
-  // the newest message is kept in view
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [thread.id, thread.msgs.length, thread.typing, lastMine?.state]);
+  // the newest message is kept in view; one who has scrolled up to read is left there
+  const { onScroll, onPhoto } = useChatScroll(flow, {
+    id: thread.id,
+    last: last?.id,
+    sending: last?.from === "me" && last.state === "sending",
+    stir: `${thread.typing ?? ""} ${lastMine?.state ?? ""} ${thread.loaded}`,
+  });
   // what was unread is read once the chat is open
   useEffect(() => {
     if (thread.unread) chat.read(thread.id);
@@ -225,7 +230,7 @@ export default function ChatThread({
       </header>
       {note}
 
-      <div className={styles.flow} onClick={() => setPicked(null)}>
+      <div className={styles.flow} ref={flow} onScroll={onScroll} onClick={() => setPicked(null)}>
         {/* a parent can read this one chat, and the student is told so */}
         {thread.kind === "tutor" && !thread.closed && (
           <p className={styles.note}>Your parent can read this chat.</p>
@@ -292,7 +297,7 @@ export default function ChatThread({
                   )}
                   {/* a photo the student chose from their own device, shown as it is */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {m.photo && <img src={m.photo} alt="" />}
+                  {m.photo && <img src={m.photo} alt="" onLoad={onPhoto} />}
                   {m.text && <span className={styles.words}>{m.text}</span>}
                   {tallies.length > 0 && (
                     <span className={styles.tally} ref={stirEmoji}>
@@ -401,7 +406,6 @@ export default function ChatThread({
             </div>
           </div>
         )}
-        <div ref={end} />
       </div>
 
       {thread.closed ? (
