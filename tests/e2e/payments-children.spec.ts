@@ -101,7 +101,9 @@ for (const [size, look] of Object.entries(SIZES))
         }).toPass({ timeout: 30_000 });
       await page.goto("/reserve");
       await choose(() =>
-        expect(page.getByText(/Cohort seat is paid, so there's nothing to pay here/)).toBeVisible({
+        expect(
+          page.getByText(/already has a Cohort seat, so there's nothing to pay here/)
+        ).toBeVisible({
           timeout: 4_000,
         })
       );

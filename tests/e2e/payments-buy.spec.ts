@@ -31,7 +31,7 @@ for (const [size, look] of Object.entries(SIZES))
       await page.goto("/checkout/start?plan=pro&term=quarter");
       const quarter = PRO_TERMS.find((t) => t.term === "quarter")!;
       await expect(
-        page.getByText(`Your first payment, ${formatPrice(quarter.price)}`)
+        page.getByText(`Your first payment, ${formatPrice(quarter.price)}.`)
       ).toBeVisible();
       // read before paying: how often it renews, for how much, and how to stop
       await expect(

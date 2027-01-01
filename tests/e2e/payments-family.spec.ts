@@ -81,6 +81,20 @@ for (const [size, look] of Object.entries(SIZES))
       await expect(page.getByRole("button", { name: /Start the free trial|^Pay/ })).toHaveCount(0);
     });
 
+    test("the trial button works before the page's scripts have come", async ({
+      browser,
+      baseURL,
+    }) => {
+      const kid = await person(db!, "Milo");
+      const slow = await browser.newContext({ ...look, javaScriptEnabled: false });
+      await slow.addCookies([{ name: "kp-dev-as", value: "nobody", url: baseURL! }]);
+      const page = await slow.newPage();
+      await page.goto(payPath(payToken(kid.id, PAY_LINK_SECRET)!));
+      await page.getByRole("button", { name: "Start the free trial" }).press("Enter");
+      await expect(page).toHaveURL(new RegExp(`^${STRIPE_HOME}`));
+      await slow.close();
+    });
+
     test("the same student's Pro paid in two tabs is one plan, and the second takes nothing", async ({
       page,
       context,

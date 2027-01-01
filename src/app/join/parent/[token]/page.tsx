@@ -21,7 +21,9 @@ import { claimParentInviteAction } from "./actions";
 // The token is in the address: no referrer leaves this page, and it is never indexed.
 export const metadata: Metadata = {
   title: "Parent invite",
-  referrer: "no-referrer",
+  // to no other site. Not "no-referrer": a form pressed before the page's scripts came was then refused as if it
+  // came from somewhere else (2027-01-01)
+  referrer: "same-origin",
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
