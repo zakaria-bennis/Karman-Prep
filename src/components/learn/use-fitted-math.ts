@@ -23,20 +23,26 @@ function roomOf(box: HTMLElement): { right: number; width: number } {
 /** The span around the typeset math: its size is set there (globals.css holds the math itself at 1em). */
 const holderOf = (math: HTMLElement) => math.parentElement as HTMLElement;
 
+/** Whether words held on one line, a unit after its number say, run past `right`. */
+const runsPast = (held: HTMLElement, right: number) =>
+  [...held.getClientRects()].some((r) => r.right > right + 1);
+
 const piecesOf = (math: HTMLElement) =>
   [...math.querySelectorAll(".katex-html > *")].map((p) => p.getBoundingClientRect());
 
 /**
  * Math in a sentence or an answer, kept inside its column. The typesetter breaks a formula only at a sign,
  * and a short one is held whole, so with large text on a phone the end of an answer ran off the screen and
- * under its icons. A formula that does not fit may first break at its signs; a piece still too wide is then
+ * under its icons. Words held together ("square centimeters.") may break when they do not fit. A formula that does not fit may first break at its signs; a piece still too wide is then
  * set smaller until all of it shows, as an equation on its own line is (EquationLine.tsx).
  */
-export function useFittedMath(ref: RefObject<HTMLElement | null>, text: string, on: boolean) {
+export function useFittedMath(ref: RefObject<HTMLElement | null>, text: string) {
   useLayoutEffect(() => {
     const root = ref.current;
-    const box = on && root ? blockOf(root) : null;
-    if (!root || !box) return;
+    // most text holds nothing together: nothing to measure or watch
+    if (!root?.querySelector(".katex, [data-nowrap]")) return;
+    const box = blockOf(root);
+    if (!box) return;
     let gone = false;
     const fit = () => {
       if (gone) return;
@@ -47,6 +53,8 @@ export function useFittedMath(ref: RefObject<HTMLElement | null>, text: string, 
       for (const math of maths) holderOf(math).style.fontSize = "";
       const room = roomOf(box);
       if (!(room.width > 0)) return;
+      for (const held of root.querySelectorAll<HTMLElement>("[data-nowrap]"))
+        if (!held.querySelector(".katex") && runsPast(held, room.right)) held.dataset.loose = "";
       const over = maths.filter((math) => piecesOf(math).some((p) => p.right > room.right + 1));
       for (const math of over)
         for (let el = math.parentElement; el && el !== root; el = el.parentElement)
@@ -68,5 +76,5 @@ export function useFittedMath(ref: RefObject<HTMLElement | null>, text: string, 
       gone = true;
       observer.disconnect();
     };
-  }, [ref, text, on]);
+  }, [ref, text]);
 }

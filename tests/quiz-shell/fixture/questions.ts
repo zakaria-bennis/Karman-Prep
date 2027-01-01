@@ -166,6 +166,18 @@ const factors = (a: number) => `$h(x) = -3(x - ${a})(x + 7)^2$`;
 const system = (a: string) =>
   `$\\begin{cases} r + s = 340 \\\\ ${a}r + 0.35s = 127.25 \\end{cases}$`;
 /** Answers wider than a phone at the largest text: a product, points, a system, a sum. */
+/** Words that are held together and are wider than a narrow phone at the largest text. */
+export const WIDE_WORDS = [
+  make({
+    id: "wide-words",
+    question_text:
+      "A circle has an area of $2916\\pi$ square centimeters. The Allentown-Bethlehem-Easton dendrochronologist—who drew it—asks for its radius in centimeters.",
+    choices: ["$54$ square centimeters", "$108$ cubic millimeters", "54", "$1,458$"],
+    correct: "A",
+    explanation: "Take the square root.",
+  }),
+];
+
 export const WIDE_MATH = [
   make({
     id: "wide",

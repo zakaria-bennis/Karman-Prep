@@ -3,9 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 // With large text on a phone the end of a long answer ran off the screen and under its icons.
 // Nothing of a formula may be past its answer's words, or past the edge of the question.
 
-const open = async (page: Page, size: number) => {
+const open = async (page: Page, size: number, q = "wide") => {
   await page.addInitScript((s) => localStorage.setItem("karman-quiz-text-size", String(s)), size);
-  await page.goto("/?set=instant&q=wide&calc=1");
+  await page.goto(`/?set=instant&q=${q}&calc=1`);
   await expect(page.getByRole("radio")).toHaveCount(4);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 };
@@ -61,3 +61,29 @@ test("fits again when the phone is turned", async ({ page }) => {
   // and back to its full size when there is room again
   await expect.poll(async () => (await measure(page)).smallest).toBeGreaterThan(narrow);
 });
+
+for (const width of [320, 360, 390])
+  test(`words held together break when they do not fit, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await open(page, 200, "wide-words");
+    const past = () =>
+      page.evaluate(() => {
+        const pane = document.querySelector("[data-quiz-shell] [data-ink-block='stem']")!;
+        const right = pane.getBoundingClientRect().right;
+        const texts = document.createTreeWalker(pane, NodeFilter.SHOW_TEXT);
+        let past = 0;
+        // word by word: the space a line ends on may hang past it, unseen
+        while (texts.nextNode())
+          for (const word of texts.currentNode.textContent!.matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(texts.currentNode, word.index);
+            range.setEnd(texts.currentNode, word.index + word[0].length);
+            for (const r of range.getClientRects()) past = Math.max(past, r.right - right);
+          }
+        return past;
+      });
+    await expect.poll(past).toBeLessThan(2);
+    // where they fit, they are still on one line
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await expect(page.locator("[data-nowrap][data-loose]")).toHaveCount(0);
+  });

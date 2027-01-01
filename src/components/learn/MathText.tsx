@@ -315,10 +315,7 @@ export default function MathText({
     [calculator, shown, serializedFunctionLines, equationLines]
   );
   const root = useRef<HTMLSpanElement>(null);
-  const inline = runs.some((run) =>
-    run.italicRuns.some((it) => it.segments.some((seg) => seg.kind === "inline"))
-  );
-  useFittedMath(root, shown, inline);
+  useFittedMath(root, shown);
   let mathOrdinal = 0;
   const sourceAction = (latex: string) => (
     <CalculatorSourceAction latex={latex} segmentIndex={mathKeys[mathOrdinal++]} stem={stem} />
