@@ -367,7 +367,7 @@ export async function connectLive(
     if (beside)
       threads.push({
         ...fromEntry("private-tutor", "tutor", beside.name, beside.clerkId),
-        ...{ presence: presenceOf(me, beside), parentReads: false },
+        ...{ presence: presenceOf(me, beside) },
       });
     for (const entry of entries) {
       if ([tutorId(), beside?.clerkId].includes(entry.otherClerkId)) continue;

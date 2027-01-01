@@ -313,9 +313,9 @@ export default function ChatThread({
             Loading
           </p>
         )}
-        {/* a parent can read this one chat, and the student is told so, at its very top */}
+        {/* a parent can read a chat with a tutor, and the student is told so, at its very top. Also with a Private tutor
+            beside a class: their page shows that one from the day the class ends, what was written before included */}
         {thread.kind === "tutor" &&
-          thread.parentReads !== false &&
           !thread.closed &&
           !thread.more &&
           (!live || thread.loaded) && (

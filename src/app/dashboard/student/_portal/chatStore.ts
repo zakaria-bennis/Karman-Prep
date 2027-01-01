@@ -91,10 +91,8 @@ export type Thread = {
   loaded?: boolean;
   /** Live mode: there are earlier messages than the ones held (chat.earlier). */
   more?: boolean;
-  /** Live mode, a Private tutor beside the class's: where they are, and that the parent's page does not show this
-   *  chat (lib/parent/view-server.ts, tutorChat reads the class tutor's). */
+  /** Live mode, a Private tutor beside the class's: where they are. */
   presence?: Presence;
-  parentReads?: false;
   /** Live mode, Announcements: the person here is the tutor, who may post. */
   canPost?: boolean;
 };

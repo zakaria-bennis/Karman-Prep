@@ -30,7 +30,7 @@ const chatsWith = async (threads: object[]) => {
   return found;
 };
 
-it("the Private tutor has a tutor's chat to begin in, with where they are, and no promise that a parent reads it", async () => {
+it("the Private tutor has a tutor's chat to begin in, with where they are", async () => {
   const { threads, presence, person } = await chatsWith([]);
   expect(threads).toMatchObject([
     { id: "tutor", kind: "tutor", name: "Dana L." },
@@ -40,10 +40,8 @@ it("the Private tutor has a tutor's chat to begin in, with where they are, and n
       name: "Sam K.",
       peerId: "u_own",
       presence: "online",
-      parentReads: false,
     },
   ]);
-  expect(threads[0].parentReads).toBeUndefined();
   expect(presence).toBe("offline");
   expect(person?.role).toBe("tutor");
 });

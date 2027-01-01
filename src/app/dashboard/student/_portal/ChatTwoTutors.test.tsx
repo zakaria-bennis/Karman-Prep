@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// A student with a class and a Private tutor of their own: which tutor each chat is with, where that one is, and only
-// where it is so, that a parent reads it.
+// A student with a class and a Private tutor of their own: which tutor each chat is with, where that one is, and that a
+// parent can read both: the Private one's from the day the class ends, with what was written before.
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Chat from "./Chat";
@@ -22,7 +22,7 @@ const tutor = (id: string, name: string, more: Partial<Thread> = {}): Thread => 
   ...more,
 });
 const dana = tutor("tutor", "Dana");
-const sam = tutor("private-tutor", "Sam", { presence: "online", parentReads: false });
+const sam = tutor("private-tutor", "Sam", { presence: "online" });
 const open = async (threads: Thread[], name: string) => {
   render(<Chat rail alone={false} onTrail={() => {}} />);
   await act(async () =>
@@ -56,10 +56,10 @@ it("the class tutor's", async () => {
   expect(pane.getByText(/^Your tutor is back at/)).toBeInTheDocument();
 });
 
-it("the Private tutor's, who is here, and whose chat no parent reads", async () => {
+it("the Private tutor's, who is here, and the student is told of their parent there too", async () => {
   const pane = await open([dana, sam], "Sam");
   expect(pane.getByText("Your Private tutor")).toBeInTheDocument();
-  expect(pane.queryByText(PARENT)).toBeNull();
+  expect(pane.getByText(PARENT)).toBeInTheDocument();
   expect(pane.getByText("Online")).toBeInTheDocument();
   expect(pane.queryByText(/^Your tutor is back at/)).toBeNull();
   // the same in the list
