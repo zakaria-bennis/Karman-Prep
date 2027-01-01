@@ -53,7 +53,12 @@ function SessionRow({ s }: { s: PaySession }) {
       <div style={{ flex: "1 1 250px", minWidth: 0 }}>
         <Row
           title={s.who}
-          detail={[dayOf(s.at), hoursOf(s.hours), s.missed && "didn't come"]
+          detail={[
+            dayOf(s.at),
+            hoursOf(s.hours),
+            s.missed && "didn't come",
+            s.nobody && "nobody came",
+          ]
             .filter(Boolean)
             .join(", ")}
           end={
@@ -124,6 +129,8 @@ export default async function TutorPay({ now }: { now: number }) {
                 <p className={ui.note}>
                   On a school&apos;s staff, so the site doesn&apos;t pay them.
                 </p>
+              ) : tutor.left ? (
+                <p className={ui.note}>Not a tutor here now, so they can&apos;t pay out.</p>
               ) : (
                 !tutor.bank && (
                   <p className={ui.note}>No bank set up yet, so this tutor cannot pay out.</p>

@@ -53,6 +53,33 @@ it("says beside a tutor on a school's staff that the site doesn't pay them", asy
   h.tutors = [];
 });
 
+it("says on a class when nobody came, and beside one who is no longer a tutor that they can't pay out", async () => {
+  const totals = { ready: 40, approved: 0, held: 0, sending: 0, paid: 0, waiting: 1 };
+  const k = {
+    id: "s",
+    kind: "class",
+    who: "March",
+    at: "2027-02-09T23:30:00Z",
+    hours: 1,
+    amount: 40,
+  };
+  const day = { ...k, state: "ready", missed: false, nobody: true };
+  h.unpaid = [];
+  h.tutors = [
+    {
+      ...{ id: "a", name: "Ana", rate: 40, bank: true },
+      school: false,
+      left: true,
+      totals,
+      sessions: [day],
+    },
+  ];
+  await page();
+  expect(screen.getByText(/, 1 hour, nobody came$/)).toBeInTheDocument();
+  expect(screen.getByText("Not a tutor here now, so they can't pay out.")).toBeInTheDocument();
+  h.tutors = [];
+});
+
 it("says so when they could not be read, and nothing when there are none", async () => {
   h.unpaid = null;
   const { unmount } = await page();
