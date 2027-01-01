@@ -75,7 +75,7 @@ const said = (over: Partial<ReadOutput> = {}): ReadOutput => ({
 
 beforeEach(() => {
   h.on = true;
-  vi.stubEnv("ANTHROPIC_API_KEY", "a-key");
+  vi.stubEnv("DEEPSEEK_API_KEY", "a-key");
   h.given = given();
   h.taken = { ok: true, left: 5, giveBack: vi.fn() };
   h.take.mockClear();

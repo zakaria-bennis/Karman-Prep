@@ -4,10 +4,10 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/resend/client", () => ({ resend: {}, FROM: "test" }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 
-vi.mock("@/lib/ai/ledger", () => ({ noteClaude: async () => {} }));
+vi.mock("@/lib/ai/ledger", () => ({ withinCap: async () => true, noteSpend: async () => {} }));
 
 import { threadFor } from "./answer";
-import { answerAfterHours } from "./claude";
+import { answerAfterHours } from "./ask";
 
 const row = (sender_id: string, content: string | null, more: object = {}) => ({
   sender_id,

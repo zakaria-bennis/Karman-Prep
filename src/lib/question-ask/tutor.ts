@@ -4,6 +4,7 @@ import "server-only";
  * no test calls it.
  */
 import { askJson, type AiMessage } from "@/lib/ai/ask-json";
+import type { Cast } from "@/lib/ai/names";
 import { plainReply } from "@/lib/site-ask/model";
 import { ASK_SHAPE, ASK_SYSTEM, askOutput, type AskOutput } from "./model";
 
@@ -11,7 +12,9 @@ export type AskTutor = (
   brief: string,
   messages: AiMessage[],
   /** What is known of the student (student-memory/notes.ts tellTutor). */
-  known: string | null
+  known: string | null,
+  /** The student's name, to be taken out where they typed it themselves. */
+  names?: Cast
 ) => Promise<AskOutput | null>;
 
 /** The rules, then the question, then the student: what is the same for the most calls comes first. */
@@ -21,15 +24,17 @@ export const askSystem = (brief: string, known: string | null): string[] => [
   ...(known ? [`NOTES ON THIS STUDENT\n${known}`] : []),
 ];
 
-const askKarman: AskTutor = (brief, messages, known) =>
+const askKarman: AskTutor = (brief, messages, known, names) =>
   askJson({
     job: "tutor",
     schema: askOutput,
     shape: ASK_SHAPE,
     system: askSystem(brief, known),
     messages,
-    maxTokens: 4000,
-    timeoutMs: 30_000,
+    names,
+    maxTokens: 6000,
+    timeoutMs: 40_000,
+    tryMs: 25_000,
   });
 
 /** One answer, or null when none could be had. It never throws. */
@@ -37,10 +42,11 @@ export async function answerAsk(
   brief: string,
   messages: AiMessage[],
   known: string | null = null,
-  ask: AskTutor = askKarman
+  ask: AskTutor = askKarman,
+  names?: Cast
 ): Promise<AskOutput | null> {
   try {
-    const answer = await ask(brief, messages, known);
+    const answer = await ask(brief, messages, known, names);
     const reply = plainReply(answer?.reply ?? "");
     return answer && reply ? { ...answer, reply } : null;
   } catch (error) {

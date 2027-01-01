@@ -64,6 +64,7 @@ export function codeStatusInput(
 ): StatusInput {
   return {
     first: v.first,
+    name: v.name,
     tutorName,
     start: at.start,
     end: new Date(Date.parse(at.start) + at.minutes * 60_000).toISOString(),

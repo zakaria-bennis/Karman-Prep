@@ -1,13 +1,13 @@
 /*
  * Score reports (founder, 2026-11-28): after buying the Cohort or Private tutoring, a student who
  * already has a real SAT score uploads the College Board score report PDF ("before"); when the new
- * scores come back, they upload again ("after"). The server reads the scores with Claude and checks the
+ * scores come back, they upload again ("after"). The server reads the scores with Karman's AI and checks the
  * file for signs of editing; an admin sees the verdict. The student only ever sees "received" and the
  * score that was read, which they can correct.
  *
  * Pure rules, safe anywhere. The file itself is checked by the scholarship's score report check
- * (metadata, text, name), which this reuses; Claude's reading is checked here; anything flagged by
- * either is for a person to look at. The Claude call is check.ts; the database and storage are store.ts.
+ * (metadata, text, name), which this reuses; the AI's reading is checked here; anything flagged by
+ * either is for a person to look at. The call is check.ts; the database and storage are store.ts.
  */
 import { z } from "zod";
 import { GUARANTEE } from "@/lib/marketing/offer";
@@ -91,11 +91,10 @@ export const metadataOf = (f: PdfFacts) => ({
   textLength: f.text.length,
 });
 
-/** What Claude reads from the report (check.ts asks for exactly this shape). */
+/** What the AI reads from the report (check.ts asks for exactly this shape). */
 export const reportReading = z.object({
   /** It is a College Board SAT score report (not a PSAT, a Bluebook practice score or something else). */
   is_sat_score_report: z.boolean(),
-  student_name: z.string().nullable(),
   /** The day of the SAT, "YYYY-MM-DD". */
   test_date: z.string().nullable(),
   total: z.number().int().nullable(),
@@ -118,7 +117,7 @@ function monthsBefore(day: string, months: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** The signs in what Claude read: sums, ranges, a different total from the text, and (for a
+/** The signs in what the AI read: sums, ranges, a different total from the text, and (for a
  *  starting score) its age. */
 export function readingFlags(
   read: ReportReading,
@@ -153,7 +152,7 @@ export function readingFlags(
       code: "old",
       say: `The test is older than ${GUARANTEE.baselineMonths} months (${read.test_date}).`,
     });
-  // the file's own text and Claude read different totals
+  // the file's own text and the AI read different totals
   if (ctx.textTotal !== null && read.total !== null && ctx.textTotal !== read.total)
     flags.push({
       code: "disagree",

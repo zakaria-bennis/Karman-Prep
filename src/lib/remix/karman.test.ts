@@ -10,22 +10,16 @@ afterEach(() => {
 });
 
 describe("who writes the remix", () => {
-  it("is Opus until Karman's own AI is chosen, and each needs its own key", () => {
-    const opus = {};
-    const karman = { QUESTION_REMIX_WRITER: "karman" };
-    expect(remixReady({ ANTHROPIC_API_KEY: "k" })).toBe(true);
-    expect(remixReady(opus)).toBe(false);
-    // Karman's own AI is Claude Sonnet until AI_MODEL_REMIX moves it
-    expect(remixReady({ ...karman, ANTHROPIC_API_KEY: "k" })).toBe(true);
-    const deep = { ...karman, AI_MODEL_REMIX: "deepseek-flash" };
-    expect(remixReady({ ...deep, ANTHROPIC_API_KEY: "k" })).toBe(false);
-    expect(remixReady({ ...deep, DEEPSEEK_API_KEY: "k" })).toBe(true);
-    expect([opus, karman, deep].map(remixesForEveryone)).toEqual([100, 200, 800]);
-    expect(remixesForEveryone({ ...karman, QUESTION_REMIX_MOST: "5" })).toBe(5);
+  it("needs the AI's key, and has a known top number a day", () => {
+    expect(remixReady({})).toBe(false);
+    expect(remixReady({ ANTHROPIC_API_KEY: "k" })).toBe(false);
+    expect(remixReady({ DEEPSEEK_API_KEY: "k" })).toBe(true);
+    expect(remixesForEveryone({})).toBe(800);
+    expect(remixesForEveryone({ AI_MODEL_REMIX: "claude-sonnet-5-6" })).toBe(200);
+    expect(remixesForEveryone({ QUESTION_REMIX_MOST: "5" })).toBe(5);
   });
 
   it("shows the solver the question's picture and the form to answer in, and no key", async () => {
-    vi.stubEnv("AI_MODEL_REMIX", "deepseek-flash");
     vi.stubEnv("DEEPSEEK_API_KEY", "k");
     const solved = { work: "3 + 4", answer: "7", also_defensible: [], problems: [] };
     const call = vi.fn<typeof fetch>(

@@ -96,7 +96,7 @@ export async function fetchFirefliesTranscript(id: string): Promise<FirefliesTra
   return data.transcript;
 }
 
-/** Render sentences as `Speaker: text` lines for GPT consumption. Handles
+/** Render sentences as `Speaker: text` lines for the recap draft. Handles
  *  null speaker (system messages) gracefully. */
 export function renderTranscriptText(sentences: FirefliesSentence[]): string {
   return sentences

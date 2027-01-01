@@ -3,6 +3,22 @@
  * counted in millionths of a dollar, so a price per million tokens is also the price of one token. The
  * prices are the ones listed in December 2026; the bill itself is the provider's. Pure.
  */
+import type { AiJob } from "./host";
+
+/** Each part that is counted: every part of the AI, and the voice. */
+export type SpendJob = AiJob | "voice";
+
+/** All of them count toward the day's cap, and these go on past it: with no check no chat message could be
+ *  sent, a chat that went quiet at night could miss a student in danger, and the rest have limits of their
+ *  own or are a person's own click. */
+export const PAST_CAP: ReadonlySet<SpendJob> = new Set([
+  "message-check",
+  "after-hours",
+  "site-ask",
+  "message-drafts",
+  "score-report",
+]);
+
 export interface Tokens {
   /** Read at the full price. */
   input: number;
@@ -34,6 +50,11 @@ export function costOf(model: string, t: Tokens): number {
       t.output * p.output
   );
 }
+
+/** The voice runs on Cloudflare (Workers AI prices, December 2026): hearing by the minute of sound, speaking
+ *  by the letter. */
+export const hearCost = (seconds: number): number => Math.ceil((seconds / 60) * 513);
+export const sayCost = (letters: number): number => letters * 30;
 
 /** Dollars a day for everything the cap covers together. AI_DAILY_CAP changes it; 0 stops it all. */
 const CAP = 20;

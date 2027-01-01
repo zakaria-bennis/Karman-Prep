@@ -34,12 +34,7 @@ vi.mock("@/lib/chat-assistant/model", async (real) => ({
   chatAssistantEnabled: () => true,
   isAfterHours: () => true,
 }));
-vi.mock("@/lib/ai/ledger", () => ({ noteClaude: async () => {} }));
-vi.mock("@anthropic-ai/sdk", () => ({
-  default: class {
-    messages = { parse: t.ask };
-  },
-}));
+vi.mock("@/lib/ai/ask-json", () => ({ askJson: t.ask }));
 vi.mock("@/lib/moderation/pipeline", () => ({
   moderateMessage: async () => ({ decision: "approved" }),
 }));
@@ -83,8 +78,9 @@ beforeEach(() => {
   t.after = [];
   t.kept = [];
   t.ask.mockReset().mockResolvedValue({
-    stop_reason: "end_turn",
-    parsed_output: { reply: "Try the discriminant.", needs_tutor: false, urgent: false },
+    reply: "Try the discriminant.",
+    needs_tutor: false,
+    urgent: false,
   });
   t.tables = {
     users: [person("omar", "student"), person("own", "tutor"), person("lone", "student")],

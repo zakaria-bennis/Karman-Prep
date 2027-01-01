@@ -11,7 +11,7 @@
 //          hate, harassment. Multimodal — moderates text AND any
 //          attached image URLs in a single call. 4-second hard
 //          timeout. FAILS CLOSED — outage = rejection.
-// Layer 2.5: Karman's own check, Claude Haiku
+// Layer 2.5: Karman's own check, by Karman's AI
 //          (src/lib/moderation/karman-classifier.ts). Runs in
 //          parallel with Layer 2 on the words and every picture.
 //          It knows the room (students of 14 to 18) and says what
@@ -152,7 +152,7 @@ async function decide(input: ModerationInput): Promise<ModerationOutcome> {
   }
   const result = openaiResult.value;
 
-  // Karman's check (Claude) fails CLOSED too: it is the one that looks at pictures with the room in
+  // Karman's check fails CLOSED too: it is the one that looks at pictures with the room in
   // mind, so a message it could not check is not delivered.
   if (karmanResult.status === "rejected") {
     const errMsg =

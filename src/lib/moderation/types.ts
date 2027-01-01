@@ -27,16 +27,6 @@ type ModerationDecision =
   /** Clean — every layer passed. Deliver normally. */
   | { decision: "approved" };
 
-export type ClaudeSeverity = "low" | "medium" | "high";
-
-/** Strict shape Claude is instructed to return. We `Object.assign` a
- *  default-shaped fallback if Claude wanders off-format. */
-export interface ClaudeModerationResult {
-  flagged: boolean;
-  reason: string;
-  severity: ClaudeSeverity;
-}
-
 /** Inputs a caller (chat send route) gives to moderateMessage. */
 export interface ModerationInput {
   /** The message body to moderate. Empty string = no content (image-only). */

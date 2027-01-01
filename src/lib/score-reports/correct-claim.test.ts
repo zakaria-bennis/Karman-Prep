@@ -14,7 +14,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("./check", () => ({ readReport: vi.fn(), SCORE_REPORT_MODEL: "none" }));
+vi.mock("./check", () => ({ readReport: vi.fn() }));
 vi.mock("@/lib/scholarship/pdf-read", () => ({ readPdfFacts: vi.fn() }));
 vi.mock("@/lib/reserve/service", () => ({ findReservation: vi.fn() }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: null }) }));

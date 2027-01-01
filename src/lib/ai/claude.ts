@@ -1,13 +1,12 @@
 import "server-only";
 /*
- * One try at Claude, for ask-json.ts. Claude holds its answer to the form itself. It is streamed, so a long
- * think never meets a timeout, and read whole at the end. When Claude's own safety check stops a harmless
- * question by mistake (a biology passage, say), Anthropic answers it with an earlier model in the same call;
- * for Haiku it has no earlier model to offer.
+ * One try at Claude, for ask-json.ts. No part uses it: it is the way back by a setting (host.ts). Claude holds
+ * its answer to the form itself. It is streamed, so a long think never meets a timeout, and read whole at the
+ * end. When Claude's own safety check stops a harmless question by mistake (a biology passage, say), Anthropic
+ * answers it with an earlier model in the same call; for Haiku it has no earlier model to offer.
  */
 import type Anthropic from "@anthropic-ai/sdk";
-import type { z } from "zod";
-import type { AiAsk, AiMessage, Tried } from "./ask-json";
+import { DECLINED, type AiCall, type AiMessage, type Tried } from "./ask-json";
 import type { AiHost } from "./host";
 import { claudeTokens } from "./spend";
 
@@ -22,9 +21,13 @@ const library = async () => {
 
 /** A picture by its address, or one sent along with the words. */
 const sourceOf = (url: string) => {
-  const sent = /^data:(image\/(?:png|jpeg));base64,(.+)$/.exec(url);
+  const sent = /^data:(image\/(?:png|jpeg|gif|webp));base64,(.+)$/.exec(url);
   return sent
-    ? { type: "base64" as const, media_type: sent[1] as "image/png" | "image/jpeg", data: sent[2] }
+    ? {
+        type: "base64" as const,
+        media_type: sent[1] as "image/png" | "image/jpeg" | "image/gif" | "image/webp",
+        data: sent[2],
+      }
     : { type: "url" as const, url };
 };
 
@@ -40,15 +43,15 @@ const partsOf = (content: AiMessage["content"]): string | Anthropic.Beta.BetaCon
 /** The rules and the question are kept for the next call; what follows them is this student's alone. */
 const KEPT_BLOCKS = 2;
 
-export async function askClaude<S extends z.ZodType>(
+export async function askClaude(
   host: Extract<AiHost, { kind: "claude" }>,
-  ask: AiAsk<S>,
+  ask: AiCall,
   signal: AbortSignal,
   call: typeof fetch
 ): Promise<Tried> {
   const { Client, betaZodOutputFormat } = await library();
   // the form alone: with its reader the library throws at an answer cut short, and its cost would be lost
-  const { type, schema } = betaZodOutputFormat(ask.schema);
+  const form = ask.schema && betaZodOutputFormat(ask.schema);
   const client = new Client({ apiKey: host.key, maxRetries: 0, fetch: call });
   try {
     const reply = await client.beta.messages
@@ -59,7 +62,11 @@ export async function askClaude<S extends z.ZodType>(
           ...(host.model.startsWith("claude-haiku-")
             ? {}
             : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
-          output_config: { effort: ask.effort ?? "low", format: { type, schema } },
+          ...(ask.effort === "none" ? { thinking: { type: "disabled" as const } } : {}),
+          output_config: {
+            effort: ask.effort === "high" ? "high" : "low",
+            ...(form ? { format: { type: form.type, schema: form.schema } } : {}),
+          },
           system: ask.system.map((text, i) => ({
             type: "text" as const,
             text,
@@ -72,6 +79,7 @@ export async function askClaude<S extends z.ZodType>(
       .finalMessage();
     const spent = { tokens: claudeTokens(reply.usage), model: reply.model };
     const stop: string | null = reply.stop_reason;
+    if (stop === "refusal") return { ...spent, why: DECLINED, again: false };
     if (stop !== "end_turn")
       return { ...spent, why: `stopped: ${stop}`, again: stop === "schema_enforcement_failed" };
     return {

@@ -12,12 +12,12 @@ import { skill72IdOfName } from "@/lib/bank/skills72";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { knownOf } from "@/lib/student-memory/known";
 import { alertUrgent } from "./alert";
-import { answerAfterHours, type AskAssistant } from "./claude";
+import { answerAfterHours, type AskAssistant } from "./ask";
 import { chatAssistantEnabled, isAfterHours, type ChatAssistantInput } from "./model";
 import { briefOfSent } from "./sent-question";
 
 /** Messages in a day the assistant works out an answer to, for one student. Past these it says the tutor
- *  will answer, and words of danger are still met with where to get help (claude.ts). */
+ *  will answer, and words of danger are still met with where to get help (ask.ts). */
 export const ANSWERS_A_DAY = 40;
 const rests: AskAssistant = async () => null;
 

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({}) }));
-import { noteClaude, noteSpend, withinCap } from "./ledger";
-import { costOf, dailyCap } from "./spend";
+import { noteSpend, withinCap } from "./ledger";
+import { costOf, dailyCap, hearCost, sayCost } from "./spend";
 
 describe("what a call costs", () => {
   it("is each kind of token at its own price, in millionths of a dollar", () => {
@@ -14,6 +14,9 @@ describe("what a call costs", () => {
   it("counts an unknown model as the dearest", () => {
     const t = { input: 10, output: 10 };
     expect(costOf("someone-new", t)).toBe(costOf("claude-opus-5-6", t));
+  });
+  it("is counted for the voice by the minute heard and the letter said", () => {
+    expect([hearCost(30), sayCost(500)]).toEqual([257, 15_000]);
   });
   it("stops at $20 a day until AI_DAILY_CAP says otherwise", () => {
     expect(dailyCap({})).toBe(20_000_000);
@@ -65,9 +68,10 @@ describe("the day's record", () => {
       p_tokens_out: 3,
       p_micros: 63,
     });
-    const usage = { input_tokens: 1, output_tokens: 1 };
-    await expect(
-      noteClaude("status", { model: "m", stop_reason: null, usage })
-    ).resolves.toBeUndefined();
+    await noteSpend("voice", "whisper", { input: 0, output: 0 }, true, db, NOW, hearCost(60));
+    expect(rpc).toHaveBeenLastCalledWith(
+      "add_ai_spend",
+      expect.objectContaining({ p_job: "voice", p_micros: 513 })
+    );
   });
 });

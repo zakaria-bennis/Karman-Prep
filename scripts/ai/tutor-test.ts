@@ -7,13 +7,13 @@
  * (./tutor-pick.ts), outside the repository, which is public.
  *
  *   NODE_OPTIONS=--conditions=react-server npx tsx scripts/ai/tutor-test.ts <folder> <asks.json> \
- *     --env <.env.local> --most 1.20 [--only 00,01] [--run name]
+ *     --env <.env.local> --most 0.25 [--only 00,01] [--run name]
+ *
+ * With no --most it asks nothing, and says what a run would cost. AI_MODEL_TUTOR asks another model, to read
+ * the two side by side.
  */
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { askClaude } from "../../src/lib/ai/claude";
-import { aiHost } from "../../src/lib/ai/host";
-import { costOf } from "../../src/lib/ai/spend";
 import { guideFor } from "../../src/lib/explanations/guide";
 import {
   ASK_SHAPE,
@@ -23,6 +23,7 @@ import {
   questionBrief,
 } from "../../src/lib/question-ask/model";
 import { askSystem } from "../../src/lib/question-ask/tutor";
+import { args, flag, guess, openPurse } from "./paid";
 
 type Snap = Parameters<typeof questionBrief>[0];
 interface Ask {
@@ -40,32 +41,11 @@ interface Ask {
   wantGotIt?: boolean | null;
 }
 
-const args = process.argv.slice(2);
-const flag = (name: string) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args[i + 1] : undefined;
-};
 const [folder, asksFile] = args;
-const most = Number(flag("--most"));
-const envFile = flag("--env");
-if (!folder || !asksFile || !envFile || !(most > 0))
-  throw new Error("usage: see the header of this file");
+if (!folder || !asksFile) throw new Error("usage: see the header of this file");
 const run = flag("--run") ?? "first";
 const only = flag("--only")?.split(",");
-for (const l of readFileSync(envFile, "utf8").split("\n")) {
-  const m = l.match(/^(ANTHROPIC_API_KEY|DEEPSEEK_API_KEY)=(.*)$/);
-  if (m) process.env[m[1]] = m[2].trim().replace(/^["']|["']$/g, "");
-}
-
-const answersFile = join(folder, "answers.jsonl");
-type Kept = { run: string; id: string; micros: number };
-const kept: Kept[] = existsSync(answersFile)
-  ? readFileSync(answersFile, "utf8")
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as Kept)
-  : [];
-let spent = kept.reduce((n, k) => n + k.micros, 0);
+const purse = flag("--most") ? openPurse(folder, "answers.jsonl", run) : null;
 const picked = JSON.parse(readFileSync(join(folder, "picked.json"), "utf8")) as {
   skill: string;
   snap: Snap;
@@ -85,10 +65,9 @@ function stepWords(snap: Snap, step: number): string {
   return `Step ${step} is not clear to me${name ? `: ${name}` : ""}. Can you explain it another way?`;
 }
 
-async function one(a: Ask): Promise<void> {
-  const host = aiHost(process.env, "tutor");
+function callFor(a: Ask) {
   const snap = snaps.get(a.skill);
-  if (!snap || host?.kind !== "claude") throw new Error(`cannot ask ${a.id}`);
+  if (!snap) throw new Error(`cannot ask ${a.id}`);
   const question = a.question ?? stepWords(snap, a.step!);
   const {
     question: asked,
@@ -106,56 +85,51 @@ async function one(a: Ask): Promise<void> {
     { answer: a.given, correct: a.given === snap.answer.correctAnswer },
     a.seed
   );
-  const began = Date.now();
-  const tried = await askClaude(
-    host,
-    {
-      job: "tutor",
+  return {
+    question,
+    call: {
+      job: "tutor" as const,
       schema: askOutput,
       shape: ASK_SHAPE,
       system: askSystem(brief, a.known ?? null),
       messages: askMessages({ question: asked, earlier, how }),
-      maxTokens: 4000,
+      maxTokens: 6000,
     },
-    AbortSignal.timeout(60_000),
-    fetch
-  );
-  const micros = tried.tokens ? costOf(tried.model ?? host.model, tried.tokens) : 0;
-  spent += micros;
-  const parsed = "text" in tried ? askOutput.safeParse(JSON.parse(tried.text)) : null;
-  appendFileSync(
-    answersFile,
-    `${JSON.stringify({
-      run,
-      ...a,
-      question,
-      model: tried.model,
-      ms: Date.now() - began,
-      tokens: tried.tokens,
-      micros,
-      ...(parsed?.success
-        ? { said: parsed.data }
-        : { failed: "why" in tried ? tried.why : "form" }),
-    })}\n`
-  );
+  };
+}
+
+async function one(a: Ask): Promise<void> {
+  const { question, call } = callFor(a);
+  const { text, why, ...rest } = await purse!.ask(call);
+  let said: unknown = null;
+  try {
+    said = askOutput.parse(JSON.parse(text ?? ""));
+  } catch {
+    // not in the form: kept as failed
+  }
+  purse!.keep({ ...a, question, ...rest, ...(said ? { said } : { failed: why ?? "form", text }) });
 }
 
 async function main() {
-  const done = new Set(kept.filter((k) => k.run === run).map((k) => k.id));
   const asks = (JSON.parse(readFileSync(asksFile, "utf8")) as Ask[]).filter(
-    (a) => !done.has(a.id) && (!only || only.includes(a.id))
+    (a) => !purse?.done.has(a.id) && (!only || only.includes(a.id))
   );
+  if (!purse) {
+    const micros = asks.reduce((n, a) => n + guess(callFor(a).call, 700), 0);
+    console.log(`${asks.length} calls, about $${(micros / 1e6).toFixed(3)}. Nothing was asked.`);
+    return;
+  }
   /** Room for the four that may be out at once, at their worst. */
-  const room = 4 * 45_000;
+  const room = 4 * 12_000;
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(4, asks.length) }, async () => {
       while (next < asks.length) {
-        if (spent + room > most * 1e6) return;
+        if (!purse.room(room)) return;
         await one(asks[next++]);
       }
     })
   );
-  console.log(`${next} of ${asks.length} asked; $${(spent / 1e6).toFixed(3)} spent in all`);
+  console.log(`${next} of ${asks.length} asked; ${purse.spent()} spent in all`);
 }
 void main();

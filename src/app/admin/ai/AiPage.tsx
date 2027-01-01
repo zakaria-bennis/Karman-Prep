@@ -40,7 +40,7 @@ export default function AiPage({ data }: { data: Data }) {
                 tone={cost.today >= data.cap ? "bad" : undefined}
               />
               <Figure label="Last 30 days" value={dollars(cost.all.micros)} />
-              <Figure label="Answers" value={show(cost.all.calls)} note="In 30 days" />
+              <Figure label="Uses" value={show(cost.all.calls)} note="In 30 days" />
               <Figure
                 label="Failed"
                 value={show(cost.all.failed)}
@@ -175,10 +175,18 @@ function Used({ part, data }: { part: AiPart; data: Data }) {
           <dt>Spoken questions in 30 days</dt>
           <dd>{show(data.spoken)}</dd>
         </div>
-        <div>
-          <dt>Cost</dt>
-          <dd>On Cloudflare&rsquo;s bill</dd>
-        </div>
+        {data.cost?.byJob.voice && (
+          <>
+            <div>
+              <dt>Cost</dt>
+              <dd>{dollars(data.cost.byJob.voice.micros)}</dd>
+            </div>
+            <div>
+              <dt>Each</dt>
+              <dd>{each(data.cost.byJob.voice.micros, data.spoken)}</dd>
+            </div>
+          </>
+        )}
       </dl>
     ) : null;
   const c = data.cost?.byJob[part];

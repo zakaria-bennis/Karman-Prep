@@ -3,7 +3,7 @@ import "server-only";
  * Which of the four addresses on the Contact page a message goes to (founder, 2026-12-29). Karman's AI reads
  * the message and names one of four subjects, and nothing else it says is used: the addresses are the fixed
  * list below, so no message can send itself anywhere else. It is given the message alone, never the name or
- * the email typed beside it. With no answer in time, or none that fits, the subject is "anything".
+ * the email typed beside it, and with any email, number or link in it taken out. With no answer in time, or none that fits, the subject is "anything".
  */
 import { after } from "next/server";
 import { z } from "zod";
@@ -45,8 +45,8 @@ export async function sortMessage(message: string, call?: typeof fetch): Promise
       shape: '{"subject":"anything" | "account" | "payments" | "guarantee"}',
       system: [RULES],
       messages: [{ role: "user", content: `<message>\n${message}\n</message>` }],
-      effort: "low",
-      maxTokens: 1000,
+      effort: "none",
+      maxTokens: 60,
       timeoutMs: AI_MS,
     },
     call

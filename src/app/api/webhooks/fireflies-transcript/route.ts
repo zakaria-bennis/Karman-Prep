@@ -12,7 +12,7 @@
 //      meeting id. Falls back to time-window match if needed.
 //   5. Update the booking with transcript + tutor_hours.
 //   6. If the booking is 1:1 (private/elite per Decision #4),
-//      kick off OpenAI to generate the status draft and store
+//      ask the AI for the status draft and store
 //      it on bookings.status_draft. Insert an in-app notification
 //      for the tutor.
 //   7. Return 200 once it is done, or settled with nothing to do.
@@ -38,10 +38,7 @@ import {
   pickBookingByTime,
   TRANSCRIPT_TIME_WINDOW_MS,
 } from "@/lib/integrations/fireflies/match-booking";
-import {
-  generateStatusDraft,
-  type StatusDraft,
-} from "@/lib/integrations/openai/generate-status-draft";
+import { generateStatusDraft, type StatusDraft } from "@/lib/recap/recap-draft";
 import type { Json } from "@/types/supabase";
 
 export const runtime = "nodejs";
@@ -278,30 +275,22 @@ async function processWebhook(webhookEventId: string, externalId: string, supaba
   void isOneOnOne;
   void tutorHours;
 
-  // ── Generate status draft via OpenAI ────────────────────
-  // For group sessions: GPT writes a class-level recap (no names).
-  // For 1:1: personalized to the one student.
-  let draft: StatusDraft | null = null;
-  let draftError: string | null = null;
-  try {
-    const isGroup = booking.plan_tier === "small_group";
-    draft = await generateStatusDraft(transcriptText, {
-      sessionType: isGroup ? "group" : "individual",
-      studentName: isGroup ? undefined : studentDisplayName(booking),
-      tutorName: tutorDisplayName(booking),
-      sessionDate: formatSessionDate(booking.scheduled_start),
-      sessionDurationMinutes: durationMinutes,
-    });
-  } catch (err) {
-    draftError = err instanceof Error ? err.message : String(err);
-    console.error("[fireflies-webhook] OpenAI draft failed:", draftError);
-  }
+  // ── Draft the recap with Karman's AI ────────────────────
+  // For a class: a class-level recap (no names). For 1:1: personalized to the one student.
+  const isGroup = booking.plan_tier === "small_group";
+  const draft: StatusDraft | null = await generateStatusDraft(transcriptText, {
+    sessionType: isGroup ? "group" : "individual",
+    studentName: isGroup ? undefined : studentDisplayName(booking),
+    tutorName: tutorDisplayName(booking),
+    sessionDate: formatSessionDate(booking.scheduled_start),
+    sessionDurationMinutes: durationMinutes,
+  });
 
   const { error: notSaved } = await supabase
     .from("bookings")
     .update({
       ...baseUpdate,
-      status_draft: (draft ?? { error: draftError }) as unknown as Json,
+      status_draft: (draft ?? { error: "no draft" }) as unknown as Json,
       status_draft_created_at: new Date().toISOString(),
     })
     .eq("id", booking.id);
@@ -315,8 +304,8 @@ async function processWebhook(webhookEventId: string, externalId: string, supaba
       ? `Session recap draft ready for ${studentDisplayName(booking)}`
       : `Transcript saved — write recap manually for ${studentDisplayName(booking)}`,
     body: draft
-      ? "GPT-4 drafted a recap email. Open the session to review and send."
-      : `OpenAI couldn't generate the draft (${draftError?.slice(0, 100) ?? "unknown error"}). The transcript is saved — write the recap manually.`,
+      ? "A recap email is drafted. Open the session to review and send."
+      : "The draft could not be written. The transcript is saved: write the recap yourself.",
     link: `/tutor/sessions/${booking.id}/status-draft`,
   });
 

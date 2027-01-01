@@ -11,6 +11,7 @@ const ready = {
   ADMIN_NOTIFICATION_EMAIL: "founder@example.invalid",
   CRON_SECRET: "cronvalue",
   NUMBERS_KEY: "numbersvalue",
+  DEEPSEEK_API_KEY: "deepseekvalue",
 };
 const row = (rows: ReturnType<typeof launchSetup>, label: string) =>
   rows.find((r) => r.label === label)!;

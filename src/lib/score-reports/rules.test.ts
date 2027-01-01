@@ -29,7 +29,6 @@ const rec = {
 
 const read: ReportReading = {
   is_sat_score_report: true,
-  student_name: "Maya Carter",
   test_date: "2026-10-04",
   total: 1340,
   reading_writing: 650,

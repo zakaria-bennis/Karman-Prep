@@ -1,7 +1,7 @@
 /*
  * Makes one remix: write, check by code, have it solved blind and set beside the original, and write again
  * with the faults named when anything is wrong. Nothing is handed on until every check passes; after the
- * last try there is simply no remix. The Claude calls come in as `ask` (claude.ts), so this is tested
+ * last try there is simply no remix. The AI calls come in as `ask` (karman.ts), so this is tested
  * without them.
  */
 import { parseNumericAnswer } from "@/lib/numeric-answer";

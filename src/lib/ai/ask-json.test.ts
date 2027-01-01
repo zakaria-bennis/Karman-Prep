@@ -8,8 +8,8 @@ const m = vi.hoisted(() => ({
   noteSpend: vi.fn<(...args: unknown[]) => Promise<void>>(async () => {}),
 }));
 vi.mock("./ledger", () => m);
-import { askJson } from "./ask-json";
-import { aiHost, aiReady } from "./host";
+import { askForm, askJson, askText } from "./ask-json";
+import { AI_JOBS, aiHost, aiReady } from "./host";
 
 const ask = {
   job: "tutor" as const,
@@ -32,24 +32,29 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the model for each part", () => {
-  it("is Claude Sonnet 5.6 until another is named, and off with no key for it", () => {
-    expect(aiHost({ ANTHROPIC_API_KEY: "a" }, "tutor")).toEqual({
+  it("is DeepSeek for every part, and off with no key for it", () => {
+    for (const job of AI_JOBS)
+      expect(aiHost({ DEEPSEEK_API_KEY: "d", ANTHROPIC_API_KEY: "a" }, job)).toEqual({
+        kind: "openai",
+        url: "https://api.deepseek.com",
+        key: "d",
+        model: "deepseek-flash",
+      });
+    expect(aiReady({ ANTHROPIC_API_KEY: "a" }, "tutor")).toBe(false);
+    expect(aiReady({ DEEPSEEK_API_KEY: " " }, "tutor")).toBe(false);
+  });
+  it("moves one part to another company by a setting, and leaves the others", () => {
+    const env = {
+      ANTHROPIC_API_KEY: "a",
+      DEEPSEEK_API_KEY: "d",
+      AI_MODEL_MESSAGE_CHECK: "claude-haiku-5-5",
+    };
+    expect(aiHost(env, "message-check")).toEqual({
       kind: "claude",
       key: "a",
-      model: "claude-sonnet-5-6",
+      model: "claude-haiku-5-5",
     });
-    expect(aiReady({ DEEPSEEK_API_KEY: "d" }, "tutor")).toBe(false);
-    expect(aiReady({ ANTHROPIC_API_KEY: " " }, "tutor")).toBe(false);
-  });
-  it("moves one part to DeepSeek by a setting, and leaves the others", () => {
-    const env = { ANTHROPIC_API_KEY: "a", DEEPSEEK_API_KEY: "d", AI_MODEL_TUTOR: "deepseek-flash" };
-    expect(aiHost(env, "tutor")).toEqual({
-      kind: "openai",
-      url: "https://api.deepseek.com",
-      key: "d",
-      model: "deepseek-flash",
-    });
-    expect(aiHost(env, "session")).toMatchObject({ kind: "claude" });
+    expect(aiHost(env, "tutor")).toMatchObject({ kind: "openai" });
   });
   it("never sends DeepSeek's key to another host", () => {
     const env = { AI_MODEL: "m", AI_API_URL: "https://h.test/v1/", DEEPSEEK_API_KEY: "d" };
@@ -93,8 +98,8 @@ const claudeSays = (text: string, stop_reason = "end_turn") => {
   );
 };
 
-describe("a call to Claude", () => {
-  beforeEach(() => on({ ANTHROPIC_API_KEY: "a" }));
+describe("a call to Claude, the way back", () => {
+  beforeEach(() => on({ ANTHROPIC_API_KEY: "a", AI_MODEL: "claude-sonnet-5-6" }));
 
   it("holds it to the form, on low thinking, with the rules and the question kept for next time", async () => {
     const call = vi.fn<typeof fetch>(async () => claudeSays('{"reply":"Yes."}'));
@@ -166,7 +171,7 @@ const says = (content: string, finish_reason = "stop") =>
   );
 
 describe("a call to DeepSeek", () => {
-  beforeEach(() => on({ DEEPSEEK_API_KEY: "d", AI_MODEL: "deepseek-flash" }));
+  beforeEach(() => on({ DEEPSEEK_API_KEY: "d" }));
 
   it("asks for JSON on low thinking, the rules first, and reads the answer", async () => {
     const call = vi.fn<typeof fetch>(async () => says('```json\n{"reply":"Yes."}\n```'));
@@ -217,16 +222,50 @@ describe("either way", () => {
     const call = vi.fn<typeof fetch>(async () => says('{"reply":"Yes."}'));
     on({});
     expect(await askJson(ask, call)).toBeNull();
-    on({ ANTHROPIC_API_KEY: "a" });
+    on({ DEEPSEEK_API_KEY: "d" });
     m.withinCap.mockResolvedValue(false);
-    expect(await askJson(ask, call)).toBeNull();
+    expect(await askForm(ask, call)).toEqual({ ok: false, why: "cap" });
     expect(call).not.toHaveBeenCalled();
   });
 
+  it("still checks a chat message past the day's cap, with no thinking and the same verdict each time", async () => {
+    on({ DEEPSEEK_API_KEY: "d" });
+    m.withinCap.mockResolvedValue(false);
+    const call = vi.fn<typeof fetch>(async () => says('{"reply":"Yes."}'));
+    expect(await askJson({ ...ask, job: "message-check", effort: "none" }, call)).toEqual({
+      reply: "Yes.",
+    });
+    expect(JSON.parse(String(call.mock.calls[0][1]?.body))).toMatchObject({
+      reasoning_effort: "none",
+      temperature: 0,
+    });
+    expect(m.withinCap).not.toHaveBeenCalled();
+    expect(m.noteSpend.mock.calls[0][0]).toBe("message-check");
+  });
+
+  it("sends no name, and puts it back in the answer", async () => {
+    on({ DEEPSEEK_API_KEY: "d" });
+    const call = vi.fn<typeof fetch>(async () => says("S1, ask T1-Last about the radius."));
+    const answer = await askText(
+      {
+        job: "after-hours",
+        system: ["Rules."],
+        messages: [{ role: "user", content: "im maya chen, maya@home.test. is Ms. Reyes there?" }],
+        names: { S1: ["Maya", "Chen"], T1: ["Dana", "Reyes"] },
+      },
+      call
+    );
+    expect(answer).toBe("Maya, ask Reyes about the radius.");
+    const sent = String(call.mock.calls[0][1]?.body);
+    expect(sent).toContain("im S1 S1-Last, [email]. is Ms. T1-Last there?");
+    expect(sent).not.toMatch(/maya|chen|reyes|home\.test/i);
+    expect(JSON.parse(sent)).not.toHaveProperty("user_id");
+  });
+
   it("keeps every word out of the log", async () => {
-    on({ ANTHROPIC_API_KEY: "a" });
+    on({ ANTHROPIC_API_KEY: "a", AI_MODEL: "claude-sonnet-5-6" });
     await askJson(ask, async () => claudeSays("a private question, said back"));
-    on({ DEEPSEEK_API_KEY: "d", AI_MODEL: "deepseek-flash" });
+    on({ DEEPSEEK_API_KEY: "d" });
     await askJson(ask, async () => says("a private question, said back"));
     expect(log).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(log.mock.calls)).not.toContain("private");

@@ -3,20 +3,18 @@
  * directly texting the parent, but acting as a liaison ... asking me to make responses". It reads
  * one family's conversation and returns where it stands (needs you, handled, FYI), a short
  * summary, what is being asked, and a reply a person edits and sends. It never sends anything.
- * Pure, so it is unit-tested; the Claude call lives in ./claude.ts and the database in ./server.ts.
+ * Pure, so it is unit-tested; the call lives in ./ask.ts and the database in ./server.ts.
  */
 import { z } from "zod";
+import { aiReady } from "@/lib/ai/host";
 import { KIND_LABEL, type FamilyMessage } from "@/lib/parent/messages-model";
 
-/** The model the assistant uses. */
-export const ASSISTANT_MODEL = "claude-opus-5-5";
-
 /**
- * On only with MESSAGE_ASSISTANT=on and an API key on the server. Anything else hides the
+ * On only with MESSAGE_ASSISTANT=on and a key for its model on the server. Anything else hides the
  * assistant everywhere, and the team inbox works as a plain inbox.
  */
 export function assistantEnabled(env: Record<string, string | undefined>): boolean {
-  return env.MESSAGE_ASSISTANT === "on" && !!env.ANTHROPIC_API_KEY?.trim();
+  return env.MESSAGE_ASSISTANT === "on" && aiReady(env, "message-drafts");
 }
 
 export const TRIAGE_STATES = ["needs_you", "handled", "fyi"] as const;
@@ -28,7 +26,7 @@ export const STATE_LABEL: Record<TriageState, string> = {
   fyi: "FYI",
 };
 
-/** What Claude returns, checked against this schema before anything is saved. */
+/** What the model returns, checked against this schema before anything is saved. */
 export const assistantOutput = z.object({
   state: z.enum(TRIAGE_STATES),
   summary: z.string().min(1).max(1000),
@@ -37,11 +35,15 @@ export const assistantOutput = z.object({
   draft: z.string().max(4000),
 });
 export type AssistantOutput = z.infer<typeof assistantOutput>;
+export const OUTPUT_SHAPE =
+  '{"state":"needs_you" | "handled" | "fyi","summary":"words","asking":"words or empty","draft_kind":"reply" | "reschedule","draft":"words or empty"}';
 
 export interface AssistantInput {
   today: string;
   parentFirstName: string | null;
   studentFirstName: string;
+  /** Never shown to the model: only taken out where somebody wrote them. */
+  lastNames?: { parent: string | null; student: string | null };
   /** Who will send the reply, for the sign-off. */
   senderFirstName: string | null;
   upcoming: { kind: string; startsAt: string; with: string | null }[];
@@ -82,7 +84,7 @@ function when(iso: string): string {
   });
 }
 
-/** The conversation and its context as one message for Claude. */
+/** The conversation and its context as one message for the model. */
 export function buildAssistantPrompt(input: AssistantInput): string {
   const lines: string[] = [
     `Today is ${input.today}.`,
@@ -117,7 +119,7 @@ export function buildAssistantPrompt(input: AssistantInput): string {
 }
 
 /**
- * A deterministic read for when the assistant is off or Claude couldn't answer: open family
+ * A deterministic read for when the assistant is off or the model couldn't answer: open family
  * messages mean it needs a person; otherwise it's handled. No draft.
  */
 export function fallbackTriage(thread: readonly FamilyMessage[]): AssistantOutput {

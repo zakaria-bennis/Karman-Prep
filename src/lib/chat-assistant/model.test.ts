@@ -3,10 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { answerAfterHours, type AskAssistant } from "./claude";
+import { answerAfterHours, type AskAssistant } from "./ask";
 import { karmanFacts } from "./facts";
 import {
-  CHAT_ASSISTANT_MODEL,
   FALLBACK_REPLY,
   buildSystemPrompt,
   buildUserPrompt,
@@ -91,8 +90,7 @@ describe("the facts", () => {
 
 describe("the prompt", () => {
   const system = buildSystemPrompt("FACTS GO HERE");
-  it("uses Claude Haiku and holds the rules that matter", () => {
-    expect(CHAT_ASSISTANT_MODEL).toBe("claude-haiku-5-5");
+  it("holds the rules that matter", () => {
     expect(system).toMatch(/automated, not a person and not the tutor/);
     expect(system).toMatch(/Never give a bare answer/);
     expect(system).toMatch(/Answer only from the FACTS/);

@@ -77,7 +77,6 @@ const holdPay = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/attendance/decide", () => ({ holdPay }));
 vi.mock("./links", () => ({ linkReady: () => false, sendFromLinkedMail: vi.fn() }));
 vi.mock("./student", () => ({ loadStudentView: vi.fn() }));
-vi.mock("@anthropic-ai/sdk", () => ({ default: vi.fn() }));
 
 import { keepEdits, sendStatus } from "./status-server";
 

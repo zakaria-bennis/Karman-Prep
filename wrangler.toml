@@ -25,7 +25,7 @@
 #   SLACK_BOT_TOKEN=...
 #   SLACK_SIGNING_SECRET=...
 #   OPENAI_API_KEY=...    (chat moderation — Layer 2)
-#   ANTHROPIC_API_KEY=... (chat moderation — Layer 2.5, Claude Haiku; the after-hours assistant; the AI tutor)
+#   DEEPSEEK_API_KEY=... (all of the AI, the chat check included: set it BEFORE the first release that needs it)
 #   TUTOR_SECRETS_KEY=...  (32 random bytes, base64: encrypts what tutors connect; nothing connects without it)
 #   GOOGLE_CALENDAR_CLIENT_ID=... GOOGLE_CALENDAR_CLIENT_SECRET=...        (an outside tutor's own calendar,
 #   MICROSOFT_CALENDAR_CLIENT_ID=... MICROSOFT_CALENDAR_CLIENT_SECRET=...   src/lib/tutor-calendar; unset: hidden)

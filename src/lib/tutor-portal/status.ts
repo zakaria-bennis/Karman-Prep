@@ -25,6 +25,8 @@ import type { StatusFacts } from "./status-facts";
 
 export interface StatusInput {
   first: string;
+  /** The whole name: only taken out of what a model reads (./status-ai.ts). */
+  name?: string;
   tutorName: string;
   /** The session (ISO). */
   start: string;

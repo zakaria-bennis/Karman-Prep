@@ -2,8 +2,8 @@
 // checked the tutor owns the booking (ownsBooking).
 //
 // Drafted from what the portal knows: the last exam, what is weak and what is improving, the questions gone through, homework done and set, the next booking, and the
-// session's transcript, which alone says what was taught, when there is one (./status.ts, ./status-facts.ts). With an Anthropic key
-// configured (./ai.ts) the summary is written from the same facts in the founder's way (./status-ai.ts);
+// session's transcript, which alone says what was taught, when there is one (./status.ts, ./status-facts.ts). With a key
+// configured (src/lib/ai/host.ts) the summary is written from the same facts in the founder's way (./status-ai.ts);
 // with none, the draft comes from that structured data alone and costs nothing. When the session ended on the tutor's connected Zoom and no transcript is kept
 // yet, it is fetched first (./zoom.ts).
 //
@@ -25,6 +25,7 @@
 //   email    from Karman's mail sender, with the tutor's address as reply-to
 //   linked   from the tutor's own linked Gmail or Outlook (./links.ts)
 import "server-only";
+import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
@@ -35,7 +36,9 @@ import { outcomesOf } from "@/lib/attendance/read";
 import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { tutorById, type TutorCaller } from "./access";
-import { askModel } from "./ai";
+import { askJson } from "@/lib/ai/ask-json";
+import { personOf } from "@/lib/ai/names";
+import { withoutNames } from "@/lib/student-memory/session";
 import { choosePicks, keptPicks, homeworkCandidates, type Pick } from "./homework-rec";
 import { linkReady, zoomOpenTo } from "./links";
 import { whyNone, zoomGap, type NoTranscript } from "./no-transcript";
@@ -54,7 +57,7 @@ import {
 } from "./status-mail";
 import { dueFor } from "./tasks";
 import { loadStudentView } from "./student";
-import { transcriptGlance, withoutTimes } from "./transcript";
+import { transcriptGlance } from "./transcript";
 import { pullZoomTranscript } from "./zoom";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -238,10 +241,13 @@ export async function buildStatusDraft(
     : choosePicks(
         candidates,
         overdue,
-        sent || opts.viewing ? null : await modelChoice(candidates, first, transcript)
+        sent || opts.viewing
+          ? null
+          : await modelChoice(candidates, first, view.name, caller.name, transcript)
       );
   const input: StatusInput = {
     first,
+    name: view.name,
     tutorName: caller.name,
     start: booking.start,
     end: booking.end,
@@ -411,33 +417,38 @@ export async function draftForBooking(tutorUserId: string, bookingId: string): P
 async function modelChoice(
   candidates: readonly Pick[],
   first: string,
+  name: string,
+  tutorName: string,
   transcript: string | null
 ): Promise<number[] | null> {
   // only with a transcript to read: without one the rules' order stands, and nothing is spent
   if (candidates.length < 2 || !transcript) return null;
-  const out = await askModel({
-    job: "homework",
-    maxTokens: 2000,
-    effort: "low",
-    timeoutMs: 25_000,
-    system: [
-      `Choose up to three homework practice sets for ${first}, an SAT student, after a tutoring session.`,
-      "Choose only from the numbered list. Prefer what was taught and is still being missed.",
-      'Answer with JSON only, like {"picks":[0,2]}.',
-    ].join(" "),
-    user: [
-      candidates.map((c, i) => `${i}. ${c.skill}: ${c.why}`).join("\n"),
-      `\nThe end of the session's transcript:\n${withoutTimes(transcript).slice(-20_000)}`,
-    ].join("\n"),
+  // what is sent names nobody: the student is S1, the tutor is "Tutor"
+  const said = withoutNames(transcript, {
+    tutor: personOf(tutorName),
+    students: [{ first, last: personOf(name).last }],
   });
-  try {
-    const picks = (
-      JSON.parse(out?.match(/\{[\s\S]*\}/)?.[0] ?? "null") as { picks?: unknown } | null
-    )?.picks;
-    return Array.isArray(picks) ? picks.filter((n): n is number => typeof n === "number") : null;
-  } catch {
-    return null;
-  }
+  const answer = await askJson({
+    job: "homework",
+    schema: z.object({ picks: z.array(z.number()) }),
+    shape: '{"picks":[0,2]}',
+    system: [
+      "Choose up to three homework practice sets for S1, an SAT student, after a tutoring session. Choose only from the numbered list, by number. Prefer what was taught and is still being missed.",
+    ],
+    messages: [
+      {
+        role: "user",
+        content: [
+          candidates.map((c, i) => `${i}. ${c.skill}: ${c.why}`).join("\n"),
+          `\nThe end of the session's transcript:\n${said.slice(-20_000)}`,
+        ].join("\n"),
+      },
+    ],
+    effort: "low",
+    maxTokens: 4000,
+    timeoutMs: 25_000,
+  });
+  return answer?.picks ?? null;
 }
 
 /** The status again, to the one parent its email did not reach. */

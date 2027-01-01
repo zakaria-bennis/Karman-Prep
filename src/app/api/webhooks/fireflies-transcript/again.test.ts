@@ -1,5 +1,6 @@
 // A transcript that failed is worked on again when it is sent again; one that worked is not.
 import { beforeEach, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { memorySupabase } from "@/test/memory-supabase";
 
 type Row = Record<string, unknown>;

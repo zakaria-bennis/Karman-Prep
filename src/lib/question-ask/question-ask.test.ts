@@ -150,7 +150,7 @@ beforeEach(() => {
   m.on = true;
   m.doubted = false;
   m.rightThings = [];
-  vi.stubEnv("ANTHROPIC_API_KEY", "test");
+  vi.stubEnv("DEEPSEEK_API_KEY", "test");
   m.run = { id: RUN, form: { grading: "instant" }, completedAt: null, snapshots: [snap] };
   m.responses = [{ questionId: Q, studentAnswer: "A", isCorrect: false }];
   m.rows = [];
@@ -341,7 +341,9 @@ describe("what it remembers", () => {
     expect(ask).toHaveBeenCalledWith(
       expect.any(String),
       expect.any(Array),
-      "On this skill: joins two sentences with a comma alone"
+      "On this skill: joins two sentences with a comma alone",
+      // only to take the name out of what they typed
+      expect.any(Object)
     );
   });
 

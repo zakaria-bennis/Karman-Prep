@@ -26,6 +26,7 @@ import { remixStore } from "@/lib/remix/store";
 import { takePaid } from "./limit";
 import { askMessages, dailyAsks, questionBrief, type AskInput } from "./model";
 import { doubted, rightThingsOn } from "./doubts";
+import { namesOf } from "@/lib/ai/who";
 import { answerAsk, type AskTutor } from "./tutor";
 
 export type AskResult =
@@ -147,9 +148,10 @@ export async function askAboutQuestion(
     return { ok: true, reply: DANGER_REPLY, left: 0, urgent: true };
   }
 
-  const [{ skillId, userId, known }, rightThings] = await Promise.all([
+  const [{ skillId, userId, known }, rightThings, names] = await Promise.all([
     memory,
     rightThingsOn(input.remixId ?? given.sourceId),
+    namesOf(studentId),
   ]);
   const { map } = shuffleQuestion(given.snap.student, input.seed);
   const said = await answerAsk(
@@ -159,7 +161,8 @@ export async function askAboutQuestion(
     ].join("\n\n"),
     askMessages(input),
     known,
-    ask
+    ask,
+    names
   );
   const answer =
     said ??

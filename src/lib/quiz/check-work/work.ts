@@ -71,24 +71,26 @@ export type WorkResult =
 
 export type ReadWork = (question: string, picture: string) => Promise<ReadOutput | null>;
 
-const readWithKarman: ReadWork = (question, picture) =>
-  askJson({
-    job: "work",
-    schema: readOutput,
-    shape: READ_SHAPE,
-    system: [READ_SYSTEM],
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "image_url", image_url: { url: picture } },
-          { type: "text", text: `THE QUESTION\n${question}` },
-        ],
-      },
-    ],
-    maxTokens: 3000,
-    timeoutMs: 40_000,
-  });
+/** What is asked about one picture. */
+export const readCall = (question: string, picture: string) => ({
+  job: "work" as const,
+  schema: readOutput,
+  shape: READ_SHAPE,
+  system: [READ_SYSTEM],
+  messages: [
+    {
+      role: "user" as const,
+      content: [
+        { type: "image_url" as const, image_url: { url: picture } },
+        { type: "text" as const, text: `THE QUESTION\n${question}` },
+      ],
+    },
+  ],
+  maxTokens: 6000,
+  timeoutMs: 45_000,
+  tryMs: 30_000,
+});
+const readWithKarman: ReadWork = (question, picture) => askJson(readCall(question, picture));
 
 type Turned = Exclude<Top, "up">;
 type Seen = {

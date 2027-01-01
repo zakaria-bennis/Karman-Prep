@@ -3,11 +3,11 @@
 //
 // This is the FAST + ZERO-COST first pass. Anything that matches
 // a literal term or a regex here is rejected immediately, never
-// reaches Claude, never reaches Slack. The blocklist is
+// reaches the AI, never reaches Slack. The blocklist is
 // intentionally narrow — slurs, sexual content, self-harm
 // signals, obvious PII (phone, email, common social-media
 // handles). Subtle bullying and off-topic chatter is the job
-// of Layer 2 (Claude AI) — don't try to keyword-match it here
+// of Layer 2 (the AI) — don't try to keyword-match it here
 // or you'll false-positive on normal student conversation.
 //
 // HOW TO ADD A TERM

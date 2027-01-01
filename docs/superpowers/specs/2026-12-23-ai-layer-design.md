@@ -19,23 +19,25 @@ Tutors type nothing. They teach and assign homework. What happened in a session 
 
 ## The parts
 
-| Part                         | Where                                                             | Switch                                          |
-| ---------------------------- | ----------------------------------------------------------------- | ----------------------------------------------- |
-| The connector to the model   | `src/lib/ai`                                                      | a key for its model                             |
-| Ask, and say it back         | `src/lib/question-ask`, `quiz-shell/explain/AskBar.tsx`           | `/admin/ai`                                     |
-| Talking                      | `src/lib/voice`, `/api/play/talk`                                 | `/admin/ai`                                     |
-| Memory                       | `src/lib/student-memory`, table `student_notes`                   | with the ask bar                                |
-| Reading transcripts          | `student-memory/read-session.ts`, `tutor-portal/zoom-catch-up.ts` | `/admin/ai`                                     |
-| The exam's check             | `src/lib/exams/held.ts`                                           | none: it needs notes to show anything           |
-| "Try one like it" by this AI | `src/lib/remix/karman.ts`                                         | `/admin/ai`, and `QUESTION_REMIX_WRITER=karman` |
+| Part                         | Where                                                             | Switch                                |
+| ---------------------------- | ----------------------------------------------------------------- | ------------------------------------- |
+| The connector to the model   | `src/lib/ai`                                                      | a key for its model                   |
+| Ask, and say it back         | `src/lib/question-ask`, `quiz-shell/explain/AskBar.tsx`           | `/admin/ai`                           |
+| Talking                      | `src/lib/voice`, `/api/play/talk`                                 | `/admin/ai`                           |
+| Memory                       | `src/lib/student-memory`, table `student_notes`                   | with the ask bar                      |
+| Reading transcripts          | `student-memory/read-session.ts`, `tutor-portal/zoom-catch-up.ts` | `/admin/ai`                           |
+| The exam's check             | `src/lib/exams/held.ts`                                           | none: it needs notes to show anything |
+| "Try one like it" by this AI | `src/lib/remix/karman.ts`                                         | `/admin/ai`                           |
 
 ## Rules it keeps
 
 - **The model never decides what is right.** It is given the checked answer and explanation, and explains them.
 - **A note is about SAT thinking, never the person.** One line, no student's words, nothing about mood, health or
   home. Students and parents never see a note word for word. Tutors see it as why a skill is missed.
-- **Nobody is named to the model.** Before a transcript leaves, names become Tutor, S1, S2, and addresses, numbers
-  and links are removed. A name nobody told us, such as a sibling's, can still be in it.
+- **Nobody is named to the model.** In the one call every part shares (`src/lib/ai/ask-json.ts`), the names we know
+  become S1, T1 and P1, schools become [school 1], and emails, numbers, links and ids are removed
+  (`src/lib/ai/names.ts`). The names and schools are put back in the answer. A name nobody told us, such as a
+  sibling's, can still be in it.
 - **A mix-up is over by proof.** Three right on later days, with at most one in five missed. Otherwise it fades
   after 45 days.
 - **A recording that could be two sessions is kept for neither.**
@@ -44,29 +46,28 @@ Tutors type nothing. They teach and assign homework. What happened in a session 
 
 ## The model
 
-Claude Sonnet 5.6 first, DeepSeek V4.1 later (founder, 2026-12-24). Every part runs on `AI_MODEL`, and
-`AI_MODEL_TUTOR`, `AI_MODEL_SESSION` and `AI_MODEL_REMIX` move one part alone, so the change to DeepSeek is a setting
-(`deepseek-flash`) made one part at a time, once it does as well on the same test. `src/lib/ai/host.ts` has the rules.
+DeepSeek V4.1 Flash (`deepseek-flash`) for every part (founder, 2026-12-31). `src/lib/ai/host.ts` is the one place
+that decides the company, the model and the key. `AI_MODEL` moves every part, `AI_MODEL_<PART>` one alone. The adapter
+for Claude stays as the way back by a setting; nothing uses it. OpenAI's free safety check on chat messages
+(`src/lib/moderation/providers.ts`) is not a part of Karman's AI and stays beside it.
 
-DeepSeek itself would run its model (founder, 2026-12-23, having been told of the hosts in the United States). It
+DeepSeek itself runs its model (founder, 2026-12-31, having been told of the hosts in the United States). It
 stores data in China, may train on what it is sent, asks that under-18s read its terms with a guardian, and says it
-does not knowingly process children's data. Whoever runs the model, what is sent stays small: the question, its
-explanation, what the student asked and one-line notes, with no name, email or account id added. When session notes
-are on at `/admin/ai`, session transcripts go too, with the known names taken out. The statuses and homework picks
-(`src/lib/tutor-portal/ai.ts`) are sent with names, so they stay on Claude until that is changed.
+does not knowingly process children's data. So what is sent stays small: no name, school, email or account id.
 
-Not moved: the after-hours chat, the home page's question bar and chat checks stay on Claude Haiku, which costs less.
-Status updates to parents stay on Claude Opus, and so does the remix until `QUESTION_REMIX_WRITER=karman`.
+How long it thinks first (`effort`): not at all for the check on chat messages and the contact sorter; a little for
+the tutor, handwriting, transcripts, the night chat and the question bar; longer for statuses, remixes, reply drafts
+and score reports.
 
 The after-hours chat is given a sent question's checked answer and explanation once the student may read them
 (`src/lib/chat-assistant/sent-question.ts`), and the student's notes. Without the answer it only helps them think.
 
 ## Cost
 
-Every call is added to `ai_spend`, one row a day for each part and model (`src/lib/ai/ledger.ts`). The tutor,
-transcripts, remixes, statuses and homework picks stop for the day at `AI_DAILY_CAP` dollars together, 20 when empty.
-The chats, the question bar, message drafts and score reports are counted and never stopped by it. Chat checks and
-speech are not counted there.
+Every call is added to `ai_spend`, one row a day for each part and model (`src/lib/ai/ledger.ts`), the check on chat
+messages and the voice included. At `AI_DAILY_CAP` dollars together (20 when empty) the tutor, the voice, handwriting,
+transcripts, remixes, statuses, homework picks and recaps stop for the day. The check on chat messages, the night chat,
+the question bar, reply drafts and score reports go on.
 
 A typed question costs about 0.6 cents on Sonnet 5.6 (measured on 27 questions, 2026-12-22) and about a tenth of a cent
 on DeepSeek (an estimate). Speech is Cloudflare's: hearing costs $0.0005 a minute and speaking $0.03 for 1,000

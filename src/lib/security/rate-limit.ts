@@ -1,7 +1,7 @@
 // App-level rate limits for the calls that cost something when flooded: the public forms (each one
 // writes a lead and may email the founder), a typed code (so nobody can try them one after another), the
 // signed-in calls that ask an AI model (chat messages go through moderation, a score report is read by
-// Claude) and a visitor's own usage records.
+// the AI) and a visitor's own usage records.
 //
 // The counting is done by the Worker's Rate Limiting bindings (FORM_LIMITER, AI_LIMITER and
 // TRACK_LIMITER in wrangler.toml), which Cloudflare shares across its machines in a location. Outside a Worker (local

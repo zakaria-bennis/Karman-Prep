@@ -6,7 +6,7 @@ import type { Owner } from "./store";
 
 const m = vi.hoisted(() => ({ read: vi.fn(async () => null), pages: 2, db: null as unknown }));
 vi.mock("server-only", () => ({}));
-vi.mock("./check", () => ({ readReport: m.read, SCORE_REPORT_MODEL: "none" }));
+vi.mock("./check", () => ({ readReport: m.read }));
 vi.mock("@/lib/scholarship/pdf-read", () => ({
   readPdfFacts: async () => ({ pageCount: m.pages, annotationSubtypes: [], text: "" }),
 }));

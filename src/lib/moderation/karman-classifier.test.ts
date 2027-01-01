@@ -1,24 +1,15 @@
 // ============================================================
 // Unit tests for Karman's own check on a chat message.
-// A fake `ask` stands in for Claude, so nothing here calls the API.
+// A fake `ask` stands in for the AI, so nothing here calls the API.
 // ============================================================
 
 import { describe, expect, it, vi } from "vitest";
-import {
-  CLASSIFIER_MODEL,
-  SYSTEM_PROMPT,
-  asShown,
-  callKarmanClassifier,
-  type Ask,
-} from "./karman-classifier";
+vi.mock("server-only", () => ({}));
+import { SYSTEM_PROMPT, asShown, callKarmanClassifier, type Ask } from "./karman-classifier";
 
 const says = (answer: Awaited<ReturnType<Ask>>) => vi.fn<Ask>(async () => answer);
 
 describe("callKarmanClassifier", () => {
-  it("uses Claude Haiku", () => {
-    expect(CLASSIFIER_MODEL).toBe("claude-haiku-5-5");
-  });
-
   it("passes the trimmed words and every picture to the model", async () => {
     const ask = says({ flagged: false, category: "none", reason: "clean" });
     await callKarmanClassifier("  hi  \n", ["https://cdn.example.com/a.jpg"], ask);

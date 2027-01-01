@@ -2,6 +2,7 @@
 // request time. Only whether each one is set (and, for keys, which Stripe or Clerk mode) is shown:
 // never a value. Listed in the order the launch checklist gives them (docs/launch-checklist.md).
 
+import { aiReady } from "@/lib/ai/host";
 import { keyMode } from "@/lib/integrations/key-mode";
 
 export type SetupTone = "good" | "bad" | "warn";
@@ -62,6 +63,12 @@ export function launchSetup(env: Env): SetupRow[] {
       env.ADMIN_NOTIFICATION_EMAIL,
       "Where new sales and form leads are sent."
     ),
+    {
+      label: "AI key",
+      state: aiReady(env, "message-check") ? "Set" : "Missing",
+      tone: aiReady(env, "message-check") ? "good" : "bad",
+      detail: "Without it no chat message can be sent, and every part of the AI is off.",
+    },
     setRow(
       "Cron secret",
       env.CRON_SECRET,

@@ -24,10 +24,12 @@ export function sampleAi(kind = "usual"): AiPage {
     const day = addDayKey(today, -i);
     const n = 40 + ((i * 37) % 90);
     return [
-      { day, job: "tutor", calls: n, failed: i % 9 ? 0 : 2, micros: n * 6500 },
-      { day, job: "work", calls: n >> 2, failed: 0, micros: (n >> 2) * 4400 },
-      { day, job: "remix", calls: n >> 3, failed: i % 5 ? 0 : 1, micros: (n >> 3) * 61_000 },
+      { day, job: "tutor", calls: n, failed: i % 9 ? 0 : 2, micros: n * 1700 },
+      { day, job: "work", calls: n >> 2, failed: 0, micros: (n >> 2) * 1900 },
+      { day, job: "remix", calls: n >> 3, failed: i % 5 ? 0 : 1, micros: (n >> 3) * 21_000 },
       { day, job: "site-ask", calls: n >> 1, failed: 0, micros: (n >> 1) * 900 },
+      { day, job: "message-check", calls: n * 4, failed: 0, micros: n * 4 * 560 },
+      { day, job: "voice", calls: 14, failed: 0, micros: 7 * 15_200 },
     ];
   }).flat();
   return {

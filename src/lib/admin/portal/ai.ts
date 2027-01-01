@@ -4,8 +4,7 @@ import "server-only";
  * said look wrong. What could not be read is null, never a zero.
  */
 import { hasKey, AI_PARTS, type AiPart, type Switches } from "@/lib/ai/parts";
-import { dailyCap } from "@/lib/ai/spend";
-import type { SpendJob } from "@/lib/ai/ledger";
+import { dailyCap, type SpendJob } from "@/lib/ai/spend";
 import { readSwitches } from "@/lib/ai/switches";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { skill72 } from "@/lib/skills/ids72";
@@ -62,7 +61,7 @@ export type AiPage = {
   ready: AiPart[];
   cost: AiCost | null;
   cap: number;
-  /** Spoken questions; what they cost is on Cloudflare's own bill. */
+  /** Spoken questions. Each is heard and answered aloud, so it is two calls in the record of costs. */
   spoken: number | null;
   answers: DoubtedAnswer[] | null;
 };

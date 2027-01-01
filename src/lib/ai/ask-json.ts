@@ -1,52 +1,71 @@
 import "server-only";
 /*
- * The one call to Karman's own AI (host.ts says which model). Server only: a key never reaches a browser. It
- * asks for one JSON object, checks it against its form, and answers null when none could be had. It never
- * throws, writes nothing a student said to the logs, stops at the day's spending cap, and adds what it cost
- * to the day's record (ledger.ts). Tests pass their own `fetch`, so none of them calls an API.
+ * The one call to Karman's own AI (host.ts says which company and model). Server only: a key never reaches a
+ * browser. Names, schools and contact details are taken out of what people wrote before it is sent, and the
+ * names are put back in the answer (names.ts). It is asked at most twice, never throws, writes nothing a
+ * person said to the logs, stops at the day's spending cap, and adds what it cost to the day's record
+ * (ledger.ts). Tests pass their own `fetch`, so none of them calls an API.
  */
 import type { z } from "zod";
 import { askClaude } from "./claude";
 import { aiHost, type AiHost, type AiJob } from "./host";
+import { later } from "./later";
 import { noteSpend, withinCap } from "./ledger";
-import { openAiTokens, type OpenAiUsage, type Tokens } from "./spend";
+import { coverOf, LABELS_SAY, type Cast, type Cover } from "./names";
+import { openAiTokens, PAST_CAP, type OpenAiUsage, type Tokens } from "./spend";
 
 /** Words, or words with a picture. */
 export type AiPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string } };
 export type AiMessage = { role: "user" | "assistant"; content: string | AiPart[] };
-/** How long it may think first. The founder's choice for the tutor is low. */
-export type Effort = "low" | "high";
+/** How long it may think first. The founder's choice for the tutor is low. "none" answers at once. */
+export type Effort = "none" | "low" | "high";
 
-export interface AiAsk<S extends z.ZodType> {
+interface Asked {
   job: AiJob;
-  schema: S;
-  /** The answer's shape, shown to a model that is not held to the form by its host. */
-  shape: string;
   /** What is the same for the most calls comes first, so the host's cache can hold it: the rules, then
-   *  the question, then the student. */
+   *  the question, then the student. Our own words: nothing is taken out of them. */
   system: readonly string[];
   messages: readonly AiMessage[];
+  /** Whose names may be in the messages. They leave as labels, and come back in the answer. */
+  names?: Cast;
   effort?: Effort;
   /** Room for the thinking and the answer together. */
   maxTokens?: number;
+  /** The longest it may all take, a second try included. */
   timeoutMs?: number;
+  /** The longest one try may take, so a second can follow a host that hangs. */
+  tryMs?: number;
 }
+export interface AiAsk<S extends z.ZodType> extends Asked {
+  schema: S;
+  /** The answer's shape, shown to a model that is not held to the form by its host. */
+  shape: string;
+}
+/** What one try sends. With no schema the answer is plain words. */
+export type AiCall = Asked & { schema?: z.ZodType; shape?: string };
 
 /** One try: the words it wrote, or why there are none and whether asking again could help. */
 export type Tried = { tokens?: Tokens; model?: string } & (
   | { text: string }
   | { why: string; again: boolean }
 );
+/** "declined": the model would not look at what it was shown. "off": no key. "cap": the day's spending. */
+export type Answer<T> =
+  | { ok: true; said: T }
+  | { ok: false; why: "declined" | "off" | "cap" | "none" };
 
 type Reply = {
   choices?: { message?: { content?: string | null }; finish_reason?: string }[];
   usage?: OpenAiUsage;
 };
 
-/** Worth one more try: the host was busy. */
-const BUSY = new Set([429, 500, 502, 503]);
+/** Worth one more try: the host was busy or broke off. */
+const BUSY = new Set([408, 429, 500, 502, 503, 504]);
+const BROKE_OFF = new Set(["insufficient_system_resource", "aborted"]);
+export const DECLINED = "declined";
+const PAUSE_MS = 400;
 
 const bare = (text: string) =>
   text
@@ -54,83 +73,146 @@ const bare = (text: string) =>
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/, "");
 
-async function askOpenAi<S extends z.ZodType>(
+async function askOpenAi(
   host: Extract<AiHost, { kind: "openai" }>,
-  ask: AiAsk<S>,
+  ask: AiCall,
   signal: AbortSignal,
   call: typeof fetch
 ): Promise<Tried> {
+  const effort = ask.effort ?? "low";
+  const form = ask.schema
+    ? `\n\nAnswer with one JSON object and nothing else, in this shape:\n${ask.shape}`
+    : "";
   const res = await call(`${host.url}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${host.key}`, "content-type": "application/json" },
     body: JSON.stringify({
       model: host.model,
-      messages: [
-        {
-          role: "system",
-          content: `${ask.system.join("\n\n")}\n\nAnswer with one JSON object and nothing else, in this shape:\n${ask.shape}`,
-        },
-        ...ask.messages,
-      ],
-      response_format: { type: "json_object" },
-      reasoning_effort: ask.effort ?? "low",
+      messages: [{ role: "system", content: `${ask.system.join("\n\n")}${form}` }, ...ask.messages],
+      ...(ask.schema ? { response_format: { type: "json_object" } } : {}),
+      reasoning_effort: effort,
+      // with no thinking, the same message is to be judged the same way each time
+      ...(effort === "none" ? { temperature: 0 } : {}),
       max_tokens: ask.maxTokens ?? 4000,
     }),
     signal,
   });
-  if (!res.ok) return { why: `status ${res.status}`, again: BUSY.has(res.status) };
+  if (!res.ok)
+    return {
+      why: res.status === 402 ? "no money left with the AI company" : `status ${res.status}`,
+      again: BUSY.has(res.status),
+    };
   const reply = (await res.json()) as Reply;
   const tokens = openAiTokens(reply.usage);
   const choice = reply.choices?.[0];
-  if (choice?.finish_reason && choice.finish_reason !== "stop")
-    return { tokens, why: `stopped: ${choice.finish_reason}`, again: false };
+  const stop = choice?.finish_reason;
+  if (stop === "content_filter") return { tokens, why: DECLINED, again: false };
+  if (stop && stop !== "stop")
+    return { tokens, why: `stopped: ${stop}`, again: BROKE_OFF.has(stop) };
   return { tokens, text: choice?.message?.content ?? "" };
 }
 
-export async function askJson<S extends z.ZodType>(
-  ask: AiAsk<S>,
+/** One try at whichever company it is, counted nowhere: for the call below, and for the paid tests in
+ *  scripts/ai, which keep their own count. */
+export const oneTry = (
+  host: AiHost,
+  ask: AiCall,
+  signal: AbortSignal,
   call: typeof fetch = fetch
-): Promise<z.infer<S> | null> {
-  const host = aiHost(process.env, ask.job);
-  if (!host || !(await withinCap())) return null;
-  const until = AbortSignal.timeout(ask.timeoutMs ?? 30_000);
+): Promise<Tried> =>
+  host.kind === "claude" ? askClaude(host, ask, signal, call) : askOpenAi(host, ask, signal, call);
+
+/** What is sent, with nobody named in it, and the way to put the names back. */
+export function covered(asked: AiCall): { sent: AiCall; cover: Cover } {
+  const cover = coverOf(asked.names);
+  const messages = asked.messages.map(
+    (m): AiMessage => ({
+      role: m.role,
+      content:
+        typeof m.content === "string"
+          ? cover.hide(m.content)
+          : m.content.map((p) => (p.type === "text" ? { ...p, text: cover.hide(p.text) } : p)),
+    })
+  );
+  const system = cover.used() ? [...asked.system, LABELS_SAY] : asked.system;
+  return { sent: { ...asked, messages, system }, cover };
+}
+
+/** Reads what it wrote; a string says what is wrong with it. */
+type Read<T> = (text: string) => { said: T } | string;
+
+async function ask<T>(asked: AiCall, read: Read<T>, call: typeof fetch): Promise<Answer<T>> {
+  const host = aiHost(process.env, asked.job);
+  if (!host) return { ok: false, why: "off" };
+  if (!PAST_CAP.has(asked.job) && !(await withinCap())) return { ok: false, why: "cap" };
+  const { sent, cover } = covered(asked);
+  const until = AbortSignal.timeout(asked.timeoutMs ?? 30_000);
   let why = "";
   for (let go = 1; go <= 2; go++) {
+    const signal = asked.tryMs ? AbortSignal.any([until, AbortSignal.timeout(asked.tryMs)]) : until;
     let tried: Tried;
     try {
-      tried =
-        host.kind === "claude"
-          ? await askClaude(host, ask, until, call)
-          : await askOpenAi(host, ask, until, call);
+      tried = await oneTry(host, sent, signal, call);
     } catch {
-      tried = { why: "no connection", again: true };
+      tried = { why: signal.aborted ? "too slow" : "no connection", again: true };
     }
-    let answer: z.infer<S> | null = null;
-    if ("text" in tried) {
-      // the host may answer with blanks, or stray from the form
-      const text = bare(tried.text);
-      try {
-        const parsed = text ? ask.schema.safeParse(JSON.parse(text)) : null;
-        if (parsed?.success) answer = parsed.data;
-        else why = text ? "an answer that did not fit its form" : "an empty answer";
-      } catch {
-        // the error itself quotes what was written, which may be the student's own words
-        why = "an answer that is not JSON";
-      }
-    } else why = tried.why;
-    await noteSpend(
-      ask.job,
+    const found = "text" in tried ? read(tried.text) : tried.why;
+    const good = typeof found !== "string";
+    const cost = noteSpend(
+      asked.job,
       tried.model ?? host.model,
       tried.tokens ?? { input: 0, output: 0 },
-      answer !== null
+      good
     );
-    if (answer !== null) return answer;
-    if (until.aborted) {
-      why = "too slow";
-      break;
-    }
-    if ("again" in tried && !tried.again) break;
+    // a chat message is not held up while its cost is written down
+    if (asked.job === "message-check") later(cost);
+    else await cost;
+    if (good) return { ok: true, said: cover.back(found.said) };
+    why = until.aborted ? "too slow" : found;
+    if (until.aborted || ("again" in tried && !tried.again)) break;
+    if (go === 1) await new Promise((done) => setTimeout(done, PAUSE_MS));
   }
-  console.error(`[ai] ${ask.job}: ${why}`);
-  return null;
+  console.error(`[ai] ${asked.job}: ${why}`);
+  return { ok: false, why: why === DECLINED ? "declined" : "none" };
+}
+
+/** One JSON object, checked against its form, or why there is none. */
+export const askForm = <S extends z.ZodType>(
+  asked: AiAsk<S>,
+  call: typeof fetch = fetch
+): Promise<Answer<z.infer<S>>> =>
+  ask(
+    asked,
+    (written) => {
+      // the host may answer with blanks, or stray from the form
+      const text = bare(written);
+      if (!text) return "an empty answer";
+      try {
+        const parsed = asked.schema.safeParse(JSON.parse(text));
+        return parsed.success ? { said: parsed.data } : "an answer that did not fit its form";
+      } catch {
+        // the error itself quotes what was written, which may be the student's own words
+        return "an answer that is not JSON";
+      }
+    },
+    call
+  );
+
+/** The same, for a part that only needs the answer or nothing. */
+export async function askJson<S extends z.ZodType>(
+  asked: AiAsk<S>,
+  call: typeof fetch = fetch
+): Promise<z.infer<S> | null> {
+  const answer = await askForm(asked, call);
+  return answer.ok ? answer.said : null;
+}
+
+/** Plain words, or null when none could be had. */
+export async function askText(asked: Asked, call: typeof fetch = fetch): Promise<string | null> {
+  const answer = await ask(
+    asked,
+    (written) => (written.trim() ? { said: written.trim() } : "an empty answer"),
+    call
+  );
+  return answer.ok ? answer.said : null;
 }

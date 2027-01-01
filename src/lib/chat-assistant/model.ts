@@ -3,17 +3,15 @@
  * 9 AM Central) it answers a student in their tutor's chat: questions about Karman and how things
  * work, and questions the student sends from their bookmarks, where it explains how to solve the
  * problem. It always says it is automated, never pretends to be the tutor, and leaves for the tutor
- * whatever it should not or cannot settle. The Claude call is in ./claude.ts; this file is pure and
+ * whatever it should not or cannot settle. The call is in ./ask.ts; this file is pure and
  * unit-tested.
  */
 import { z } from "zod";
+import { aiReady } from "@/lib/ai/host";
 
-/** Claude Haiku 5.5, by the founder's choice. */
-export const CHAT_ASSISTANT_MODEL = "claude-haiku-5-5";
-
-/** On only with an API key on the server. */
+/** On only with a key for its model on the server (src/lib/ai/host.ts). */
 export const chatAssistantEnabled = (env: Record<string, string | undefined>): boolean =>
-  !!env.ANTHROPIC_API_KEY?.trim();
+  aiReady(env, "after-hours");
 
 /** After hours: before 9 AM or from 9 PM, Central time. */
 export function isAfterHours(now: Date = new Date()): boolean {
@@ -59,6 +57,7 @@ export const chatAssistantOutput = z.object({
   urgent: z.boolean(),
 });
 export type ChatAssistantOutput = z.infer<typeof chatAssistantOutput>;
+export const OUTPUT_SHAPE = '{"reply":"what the student reads","needs_tutor":false,"urgent":false}';
 
 /** Sent in place of an answer when the assistant could not give one. */
 export const FALLBACK_REPLY =

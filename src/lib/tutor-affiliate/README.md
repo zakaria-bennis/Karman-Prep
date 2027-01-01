@@ -58,7 +58,7 @@ the email is already there when the tutor opens it (`src/app/tutor/_portal/CodeS
 
 - With the tutor's Zoom connected, it is written once from the session's transcript, held to the student's own
   record (`src/lib/tutor-portal/own-status.ts`, `status-ai.ts`, `status-check.ts`). It needs
-  `ANTHROPIC_API_KEY` and costs a few cents. There is no second try: the tutor edits it.
+  `DEEPSEEK_API_KEY` and costs about a cent. There is no second try: the tutor edits it.
 - Otherwise it is drafted from the record alone: the last exam with both halves, what is improving, what is weak,
   the homework done and the homework being set (`code-status.ts`, `status-facts.ts`, `status.ts`; how each skill
   is taught is in `methods.ts`). The tutor says what they taught.

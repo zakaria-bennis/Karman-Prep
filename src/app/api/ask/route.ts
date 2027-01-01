@@ -4,8 +4,8 @@
 // (src/lib/site-ask). Public, with a spending cap per visitor and for the whole site.
 // ============================================================
 import { NextRequest, NextResponse } from "next/server";
-import { chatAssistantEnabled } from "@/lib/chat-assistant/model";
-import { answerVisitor } from "@/lib/site-ask/claude";
+import { aiReady } from "@/lib/ai/host";
+import { answerVisitor } from "@/lib/site-ask/ask";
 import { takeQuestion, visitorKey, visitorSecret } from "@/lib/site-ask/limit";
 import { askBody, originAllowed } from "@/lib/site-ask/model";
 
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   }
   const parsed = askBody.safeParse(json);
   if (!parsed.success) return NextResponse.json({ error: "bad" }, { status: 400 });
-  if (!chatAssistantEnabled(process.env))
+  if (!aiReady(process.env, "site-ask"))
     return NextResponse.json({ error: "off" }, { status: 503 });
 
   const address =

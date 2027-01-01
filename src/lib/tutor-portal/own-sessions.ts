@@ -6,6 +6,7 @@
 //   the transcript  from the tutor's own Zoom, when it says one is ready (api/webhooks/tutor-zoom) or when
 //                   the tutor opens the status first
 import "server-only";
+import { aiReady } from "@/lib/ai/host";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { zoomGap, type ZoomGap } from "./no-transcript";
@@ -304,7 +305,7 @@ export async function ownTranscript(tutorUserId: string, id: string): Promise<st
 export async function zoomFor(
   tutorUserId: string
 ): Promise<{ writes: boolean; gap: ZoomGap | null }> {
-  const open = !!process.env.ANTHROPIC_API_KEY && zoomOpenTo("affiliate");
+  const open = aiReady(process.env, "status") && zoomOpenTo("affiliate");
   const { data } = await db()
     .from("tutor_settings")
     .select("zoom_connected_at, zoom_lost_at, zoom_check")
