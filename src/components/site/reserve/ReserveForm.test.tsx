@@ -126,6 +126,14 @@ describe("the choices from a keyboard", () => {
     expect(screen.getByText(/The June 5 SAT\. Classes start the week of April 5\./)).toBeTruthy();
   });
 
+  it("puts the class picked in the address, so a reload opens on it again", () => {
+    window.history.replaceState(null, "", "/reserve?sat=another");
+    firstStep("");
+    fireEvent.click(program()[1]);
+    expect(new URLSearchParams(window.location.search).get("sat")).toMatch(/june/);
+    window.history.replaceState(null, "", "/");
+  });
+
   it("never opens the payment page from an arrow key", async () => {
     vi.mocked(payForSeat).mockClear();
     vi.mocked(payForSeat).mockResolvedValue({ ok: false, error: "server" });

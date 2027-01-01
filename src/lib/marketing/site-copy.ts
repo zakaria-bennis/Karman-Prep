@@ -163,7 +163,7 @@ headline: ${UP_TO.private}, or your money back
 text: Go to class, take the practice tests and keep up with your weekly practice. If your score doesn't go up as much as your plan's guarantee, you get your money back.
 stamp unit: points
 stamp ring: or your money back
-outcomes: Up ${G.bands[0].private} points or more = You got what you came for. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half of your money back. We order the small coffee. | Up less than ${G.bands[0].private / 2} points = You get all of your money back. We make our coffee at home.
+outcomes: All the points we guaranteed = You got what you came for. | Half the points or more = You get half of your money back. We order the small coffee. | Less than half the points = You get all of your money back. We make our coffee at home.
 link: The guarantee, in full
 
 ## 12 Tutors
@@ -246,8 +246,8 @@ week: Mon = M Quadratic graphs | Tue = S Session 4:30\u00a0PM | Wed = M Percenta
 ## 35 Private: trust
 headline: You know what happened in each session
 points: An update within 24 hours = What the tutor taught, what's improving and what comes next, after each session. | Directly message your tutor anytime = In the portal's chat, between sessions. | A recording and a recap = Watch any session again, or read the short version.
-alt: A sample text conversation on a parent's phone, with Elena, Wyatt's tutor, the day after a session.
-tutor: Elena
+alt: A sample text conversation on a parent's phone, with Jordan, Wyatt's tutor, the day after a session.
+tutor: Jordan
 when: Today 9:41 AM
 texts: tutor = Hi! Wyatt did well in yesterday's session. | tutor = He can now read a quadratic graph and explain each step out loud. | tutor = Percentages still trip him up, so we'll start there on Friday. | parent = Thank you! He has a school test on Thursday. Can the homework be lighter? | tutor = Yes, one short set before Friday is enough.
 
@@ -565,7 +565,7 @@ cookies: Cookie Policy = What we keep in your browser.
 
 ## 141 Schools: a class in the portal
 headline: See how a whole class is doing
-class: Period 2 SAT Prep
+class: Period 3 SAT Prep
 
 ## 142 Tutors: the portal's screens
 opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The tutor portal on a phone: today's next session and what is most urgent, then the students, the schedule and the statuses to parents.

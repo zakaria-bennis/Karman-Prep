@@ -77,6 +77,19 @@ export default function ShellBehaviour() {
       for (const near of ["pointerenter", "pointerdown", "focus"])
         b.addEventListener(near, () => warmPictures(ks), { signal });
     });
+    // a page reached without a full load (the sign-up questions, straight after making the account) never ran the script
+    // that sets this before the page is painted (SitePage.tsx, THEME_BOOT), so it stood dark on a light device
+    if (ks.dataset.top === undefined) {
+      let kept: string | null = null;
+      try {
+        kept = localStorage.getItem("karman-site-theme");
+      } catch {
+        /* no storage: the device decides */
+      }
+      const light = matchMedia("(prefers-color-scheme: light)").matches;
+      const mode = kept === "dark" || kept === "light" ? kept : light ? "light" : "dark";
+      if (mode !== ks.dataset.mode) setMode(mode);
+    }
     paintTheme();
     tuckWhileScrolling(ks, signal);
     // until the visitor picks one, the theme follows the device, live
@@ -128,7 +141,12 @@ export default function ShellBehaviour() {
     }
 
     /* ---------- the header scrolls away with the page; once the reader is down, the opening's cue goes ---------- */
-    const runScrolled = () => ks.classList.toggle("scrolled", scrollY > 40);
+    // data-top: where the browser cannot tie the top bar's color to the scroll itself (Firefox), the color waits for
+    // this mark to go (painted.css). It used to lie over every page's heading from the start there
+    const runScrolled = () => {
+      ks.classList.toggle("scrolled", scrollY > 40);
+      ks.toggleAttribute("data-top", scrollY <= 8);
+    };
     on("scroll", runScrolled);
     runScrolled();
 

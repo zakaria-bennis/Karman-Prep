@@ -507,7 +507,7 @@ body:has(#ks[data-mode="dark"]) .kc {
     color: var(--kc-ink);
   }
 }
-.kc button:focus-visible {
+.kc :is(a, button):focus-visible {
   outline: var(--ring-w) solid var(--kc-ink);
   outline-offset: var(--ring-gap);
 }

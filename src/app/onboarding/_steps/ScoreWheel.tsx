@@ -63,8 +63,13 @@ export function ScoreWheel({
     return () => sized.disconnect();
   }, []);
 
+  // where a press or a typed score is sending the wheel, until it is there: that score is the answer at once. It
+  // used to be read off the turning wheel, so Enter straight after the last digit kept whatever was passing by
+  const going = useRef<number | null>(null);
   const turnTo = (to: number, smooth = true) => {
     const next = Math.min(count - 1, Math.max(0, to));
+    going.current = passed.current = next;
+    if (next !== now.current) onChange(String(TOP - next * 10));
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     wheel.current?.scrollTo({ top: next * tall(), behavior: smooth && !still ? "smooth" : "auto" });
   };
@@ -103,9 +108,18 @@ export function ScoreWheel({
         aria-valuemax={TOP}
         aria-valuenow={n}
         aria-disabled={off || undefined}
+        // a hand on the wheel takes over from wherever it was going
+        onWheel={() => void (going.current = null)}
+        onTouchStart={() => void (going.current = null)}
+        onPointerDown={() => void (going.current = null)}
         onScroll={(e) => {
-          const at = Math.round(e.currentTarget.scrollTop / tall());
-          passed.current = Math.min(count - 1, Math.max(0, at));
+          const at = Math.min(
+            count - 1,
+            Math.max(0, Math.round(e.currentTarget.scrollTop / tall()))
+          );
+          if (going.current !== null && at !== going.current) return;
+          going.current = null;
+          passed.current = at;
           const score = TOP - passed.current * 10;
           if (!off && score !== n) onChange(String(score));
         }}

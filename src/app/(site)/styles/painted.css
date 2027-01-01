@@ -116,6 +116,20 @@
     }
   }
 }
+@supports not (animation-timeline: scroll()) {
+  .ks.lit .hd {
+    transition: background-color 0.25s var(--out);
+  }
+  .ks.lit .hd::before {
+    transition: opacity 0.25s var(--out);
+  }
+  .ks.lit[data-top] .hd {
+    background-color: transparent;
+  }
+  .ks.lit[data-top] .hd::before {
+    opacity: 0;
+  }
+}
 @keyframes hd-edge {
   from {
     background-color: transparent;

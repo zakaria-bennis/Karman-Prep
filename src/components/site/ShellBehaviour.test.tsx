@@ -27,7 +27,7 @@ afterEach(() => {
 
 const page = () => {
   render(
-    <div id="ks" data-mode="light">
+    <div id="ks" data-mode="light" data-top="">
       <button className="theme">Dark mode</button>
       <ShellBehaviour />
     </div>
@@ -47,6 +47,31 @@ it("changes the page in the press itself, and a second press turns it straight b
   expect(localStorage.getItem("karman-site-theme")).toBe("light");
 });
 
+it("a page reached without a full load takes the device's light, where it stayed dark", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {} }));
+  const ks = () => document.getElementById("ks")!;
+  const arrive = () => {
+    cleanup();
+    render(
+      <div id="ks" data-mode="dark">
+        <ShellBehaviour />
+      </div>
+    );
+    return ks().dataset.mode;
+  };
+  expect(arrive()).toBe("light");
+  localStorage.setItem("karman-site-theme", "dark");
+  expect(arrive()).toBe("dark");
+});
+
+it("says whether the page stands at its top, for browsers that cannot tie the bar's color to the scroll", () => {
+  const ks = page();
+  expect(ks.hasAttribute("data-top")).toBe(true);
+  vi.stubGlobal("scrollY", 200);
+  act(() => void window.dispatchEvent(new Event("scroll")));
+  expect(ks.hasAttribute("data-top")).toBe(false);
+});
+
 it("a page brought back by the browser takes the choice made on the page after it", () => {
   const ks = page();
   localStorage.setItem("karman-site-theme", "dark");
@@ -61,7 +86,7 @@ it("a page brought back by the browser takes the choice made on the page after i
 
 it("says on the page that the top bar is in use, so it stays at the foot", async () => {
   render(
-    <div id="ks" data-mode="light">
+    <div id="ks" data-mode="light" data-top="">
       <div className="hd">
         <a href="/program">Program</a>
         <button aria-expanded="false">You</button>

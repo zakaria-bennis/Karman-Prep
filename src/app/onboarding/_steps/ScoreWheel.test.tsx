@@ -48,6 +48,26 @@ it("is not dragged by a mouse, and has no arrows to press", () => {
   expect(buttons.every((b) => /^\d{3,4}$/.test(b ?? ""))).toBe(true);
 });
 
+it("keeps a typed score at once, while the wheel is still on its way to it", () => {
+  const said = vi.fn();
+  act(() => root.render(<ScoreWheel label="Your goal" value="1000" onChange={said} />));
+  wheel.scrollTo = (() => {}) as unknown as typeof wheel.scrollTo;
+  Object.defineProperty(wheel.firstElementChild, "offsetHeight", { value: 50 });
+  for (const k of "1550")
+    act(() => void wheel.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })));
+  expect(said).toHaveBeenLastCalledWith("1550");
+  // the scores it passes on the way are not answers; a hand on the wheel makes them answers again
+  const pass = (score: number) => {
+    wheel.scrollTop = ((1600 - score) / 10) * 50;
+    act(() => void wheel.dispatchEvent(new Event("scroll", { bubbles: true })));
+  };
+  pass(1200);
+  expect(said).toHaveBeenLastCalledWith("1550");
+  act(() => void wheel.dispatchEvent(new WheelEvent("wheel", { deltaY: 9, bubbles: true })));
+  pass(1210);
+  expect(said).toHaveBeenLastCalledWith("1210");
+});
+
 it("turns to a score that is pressed, typed, or reached with the arrow keys", () => {
   const to = vi.fn();
   wheel.scrollTo = to as unknown as typeof wheel.scrollTo;

@@ -8,7 +8,8 @@ import { useLevelCheckAhead } from "@/components/level-check/ahead";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { saveAnswersAction } from "../answers-action";
 import { Guide } from "./Guide";
-import { FINDER, GO_NEXT, KEEP, NOT_SURE, READY } from "./shared";
+import { forgetKept, readKept } from "./kept";
+import { FINDER, GO_NEXT, NOT_SURE, READY } from "./shared";
 
 const W = FINDER.ready;
 
@@ -16,7 +17,7 @@ const W = FINDER.ready;
 async function finishAccount() {
   let kept: { satDate?: string; goal?: string } | null = null;
   try {
-    kept = JSON.parse(sessionStorage.getItem(KEEP) ?? "null");
+    kept = readKept(null);
   } catch {
     // nothing kept
   }
@@ -35,7 +36,7 @@ async function finishAccount() {
   if (!saved.ok) return;
   try {
     sessionStorage.setItem(READY, "1");
-    sessionStorage.removeItem(KEEP);
+    forgetKept();
     sessionStorage.removeItem(GO_NEXT);
   } catch {
     // nothing kept, nothing to clear

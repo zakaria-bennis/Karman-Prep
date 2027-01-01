@@ -45,9 +45,10 @@ export default async function OnboardingPage({
 }: {
   searchParams: Promise<{ as?: string; saved?: string }>;
 }) {
-  const signedIn = await safeAuth()
-    .then((a) => Boolean(a.userId))
-    .catch(() => false);
+  const account = await safeAuth()
+    .then((a) => a.userId ?? null)
+    .catch(() => null);
+  const signedIn = account !== null;
   // A new account lands here after sign-up. If this browser opened a parent's invite first and the
   // way back was lost, /portal returns the student to it and forgets it (src/lib/parent/invite-resume.ts).
   // Asked before anything is drawn, so it is a real redirect.
@@ -57,7 +58,7 @@ export default async function OnboardingPage({
   return (
     <SitePage kind="lit" bare noTheme drive="steps" className={litFonts}>
       <Suspense fallback={<IntakeWaiting />}>
-        <Intake searchParams={searchParams} signedIn={signedIn} />
+        <Intake searchParams={searchParams} signedIn={signedIn} mine={account} />
       </Suspense>
     </SitePage>
   );
@@ -67,9 +68,12 @@ export default async function OnboardingPage({
 async function Intake({
   searchParams,
   signedIn,
+  mine,
 }: {
   searchParams: Promise<{ as?: string; saved?: string }>;
   signedIn: boolean;
+  /** The account that is signed in. */
+  mine: string | null;
 }) {
   const { as, saved } = await searchParams;
   const now = Date.now();
@@ -141,6 +145,7 @@ async function Intake({
     <OnboardingClient
       satDates={satDates}
       signedIn={signedIn}
+      me={mine}
       // back from the flow's own account step (ACCOUNT_SAVED): it says so while it goes on
       saved={saved === "1"}
       who={who}

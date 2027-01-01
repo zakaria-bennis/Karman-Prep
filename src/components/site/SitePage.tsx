@@ -68,8 +68,9 @@ const SWITCH_BOOT = `try{document.currentScript.previousElementSibling.setAttrib
 /** The theme follows the device (founder, 8 November, replacing the dark default); the switch remembers a
  *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. Where the browser
  *  keeps nothing (storage blocked), reading the choice fails: the page still follows the device, where it used to
- *  stay dark whatever the device said (theme-switch.spec.ts). */
-const THEME_BOOT = `(function(){var m;try{m=localStorage.getItem("karman-site-theme")}catch(e){}try{if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}})();try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
+ *  stay dark whatever the device said (theme-switch.spec.ts). It also marks the page as standing at its top (data-top,
+ *  ShellBehaviour.tsx). */
+export const THEME_BOOT = `(function(){var m;try{m=localStorage.getItem("karman-site-theme")}catch(e){}try{if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";var k=document.getElementById("ks");k.dataset.mode=m;k.dataset.top=""}catch(e){}})();try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
 
 /** Someone already signed in is a client, not a prospect (founder, 2026-11-14): the header offers their
  *  portal in place of "Sign in" and "Get started". Clerk keeps a small readable cookie that says a session

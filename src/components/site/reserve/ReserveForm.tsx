@@ -235,6 +235,12 @@ export default function ReserveForm({
   };
   const choose = (programId: string) => {
     setProgram(programId);
+    // the page's address names the class too: it held the one picked on Pricing, and a reload or a copied link went
+    // back to that one
+    const here = new URL(window.location.href);
+    if (programId === UNDECIDED) here.searchParams.delete("sat");
+    else here.searchParams.set("sat", programId);
+    window.history.replaceState(window.history.state, "", here);
     window.clearTimeout(choosing.current);
     if (walking.current) return;
     choosing.current = window.setTimeout(() => go(at("pay")), 260);

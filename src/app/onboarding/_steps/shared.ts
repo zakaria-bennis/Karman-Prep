@@ -303,6 +303,7 @@ export const ONBOARDING_STEPS = [
   "prior",
   "plan",
 ] as const;
+export type StepName = (typeof ONBOARDING_STEPS)[number];
 /** The reserve welcome flow's steps (components/site/reserve/RegistrationFlight.tsx), in order. */
 export const RESERVE_STEPS = [
   "hello",

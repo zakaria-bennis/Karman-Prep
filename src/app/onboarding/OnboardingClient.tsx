@@ -40,7 +40,6 @@ import { track } from "@/lib/analytics/client";
 import {
   FINDER,
   GO_NEXT,
-  KEEP,
   READY,
   NOT_SURE,
   FINDER_PARENT,
@@ -49,8 +48,10 @@ import {
   gapLine,
   goalStart,
   type Role,
+  type StepName,
 } from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
+import { forgetKept, forgetOnDevice, keep, readKept } from "./_steps/kept";
 import { codeWait } from "@/components/auth/use-account-flow";
 import { takeOver } from "@/lib/onboarding/from-page";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
@@ -72,7 +73,6 @@ import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { daysUntil } from "@/lib/dates/test-day";
 
 const STEPS = ONBOARDING_STEPS;
-type StepName = (typeof STEPS)[number];
 /** The fox's own moments: no question, so no segment and Back steps over them. */
 const MOMENTS: StepName[] = ["hello", "gap"];
 const QUESTIONS = STEPS.filter((s) => !MOMENTS.includes(s) && s !== "plan");
@@ -104,6 +104,7 @@ export default function OnboardingClient({
   who = null,
   satDates,
   signedIn,
+  me = null,
   saved = false,
   call,
   others,
@@ -116,6 +117,8 @@ export default function OnboardingClient({
   /** Whether an account is already signed in. Signed out, the plan is shown first and the account is
    *  asked for at the end. */
   signedIn: boolean;
+  /** That account's id: its answers are kept on this device under it (_steps/kept.ts). */
+  me?: string | null;
   /** Upcoming SAT dates (YYYY-MM-DD) from the sat_dates table. */
   satDates: string[];
   /** Who this is, when we already know (a parent account, or a link that says so): the "student or
@@ -174,10 +177,12 @@ export default function OnboardingClient({
   useEffect(() => {
     try {
       // /onboarding?fresh=1 starts over: the kept answers are dropped (used when reviewing the flow)
-      if (new URLSearchParams(window.location.search).has("fresh"))
-        for (const key of [KEEP, READY]) sessionStorage.removeItem(key);
+      if (new URLSearchParams(window.location.search).has("fresh")) {
+        forgetKept();
+        sessionStorage.removeItem(READY);
+      }
       if (signedIn && who !== "parent" && sessionStorage.getItem(READY)) setMade(true);
-      const k = JSON.parse(sessionStorage.getItem(KEEP) ?? "null");
+      const k = readKept(me);
       // Who this is: the account says, when there is one. Before an account exists, what this browser
       // was told. (A signed-in account never takes it from the browser: on a shared family computer
       // that would turn a student's new account into a parent's.)
@@ -225,18 +230,15 @@ export default function OnboardingClient({
       // a private window may refuse storage: the plan-finder still works, it just starts fresh
     }
     setReady(true);
-  }, [who, signedIn]);
+  }, [who, signedIn, me]);
   useEffect(() => {
     if (!ready) return;
     try {
-      sessionStorage.setItem(
-        KEEP,
-        JSON.stringify({
-          ...{ step, role, satDate, score, noScore, goal, hours, study, miss, prior },
-          classes,
-          told,
-        })
-      );
+      keep(me, {
+        ...{ step, role, satDate, score, noScore, goal, hours, study, miss, prior },
+        classes,
+        told,
+      });
     } catch {
       // see above
     }
@@ -250,7 +252,22 @@ export default function OnboardingClient({
       goal: okScore(goal, 400) ? goal : undefined,
       hours: hours ?? undefined,
     });
-  }, [ready, step, role, satDate, score, noScore, goal, hours, study, miss, prior, told, classes]);
+  }, [
+    me,
+    ready,
+    step,
+    role,
+    satDate,
+    score,
+    noScore,
+    goal,
+    hours,
+    study,
+    miss,
+    prior,
+    told,
+    classes,
+  ]);
 
   // each step is measured (never what was answered)
   useEffect(() => {
@@ -410,7 +427,14 @@ export default function OnboardingClient({
       })
   );
   async function continueTo(href: string) {
-    if (signedIn && role !== "parent" && href === LEVEL_CHECK) return ahead.go();
+    if (signedIn && role !== "parent" && href === LEVEL_CHECK) {
+      try {
+        forgetOnDevice();
+      } catch {
+        // storage refused: nothing was kept
+      }
+      return ahead.go();
+    }
     if (!signedIn) {
       track("form_step", { form: "onboarding", step: "plan", kind: "choice", value: "sign_up" });
       // where they were going is kept, so the new account lands there with no second tap
@@ -436,7 +460,7 @@ export default function OnboardingClient({
         body: JSON.stringify({ role: "student" }),
       }).catch(() => {});
     try {
-      sessionStorage.removeItem(KEEP);
+      forgetKept();
     } catch {
       // nothing kept, nothing to clear
     }
