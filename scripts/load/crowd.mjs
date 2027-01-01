@@ -34,9 +34,18 @@ const MIX = {
     { share: 6, role: null, every: 90, does: { "parent-home": 1 } },
     // the other ten read the website, which asks the database nothing
   ],
+  // the same evening on the code from 2027-01-01: an open chat asks one small question every three seconds, and
+  // reads the chat when something is new in it (here: twice a minute)
+  "evening-new": [],
   today: [{ share: 100, role: "practice", every: 60, does: { "today-history": 1 } }],
   exam: [{ share: 100, role: "exam", every: 15, does: { "exam-save": 1 } }],
 };
+
+MIX["evening-new"] = MIX.evening.map((part) =>
+  part.does["chat-presence"]
+    ? { ...part, every: 3, does: { "chat-presence": 9, "chat-dm": 1 } }
+    : part
+);
 
 // the local stack's own well-known secret, for a key of the kind the server uses
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
@@ -45,10 +54,7 @@ const secret =
   process.env.LOCAL_JWT_SECRET ?? "super-secret-jwt-token-with-at-least-32-characters-long";
 const TOKEN = `${unsigned}.${crypto.createHmac("sha256", secret).update(unsigned).digest("base64url")}`;
 
-const load = (name) => {
-  const all = JSON.parse(fs.readFileSync(`${recordings}/${name}.json`));
-  return name === "exam-save" ? all : all;
-};
+const load = (name) => JSON.parse(fs.readFileSync(`${recordings}/${name}.json`));
 const examSave = () => {
   const steps = JSON.parse(fs.readFileSync(`${recordings}/exam-open.json`));
   const user = steps.find((s) => s.path.includes("/users?"));
@@ -201,8 +207,23 @@ async function person(n, part) {
     await wait(part.every * 1000 * (0.5 + Math.random()));
   }
 }
-setTimeout(() => (live.on = true), WARM);
-setTimeout(() => (live.on = false), LENGTH);
+// what the database's containers use of what size.sh gives them: says which goes first
+const group = (file) => {
+  try {
+    return fs.readFileSync(`/sys/fs/cgroup/${file}`, "utf8");
+  } catch {
+    return "";
+  }
+};
+const usage = () => ({
+  at: performance.now(),
+  processor:
+    Number(group("cpu/docker/cpuacct.usage") || group("cpuacct/docker/cpuacct.usage")) / 1e6,
+});
+let before = usage();
+let after = before;
+setTimeout(() => ((live.on = true), (before = usage())), WARM);
+setTimeout(() => ((live.on = false), (after = usage())), LENGTH);
 const late = [];
 const clock = setInterval(() => {
   const from = performance.now();
@@ -245,6 +266,9 @@ const result = {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8)
   ),
+  // processors in use on average (1 = one whole processor), memory now
+  processors: +((after.processor - before.processor) / (after.at - before.at)).toFixed(2),
+  memoryMb: Math.round(Number(group("memory/docker/memory.usage_in_bytes")) / 1e6),
   generatorLate: Math.round(Math.max(0, ...late)),
 };
 if (process.env.JSON_OUT)
@@ -254,7 +278,7 @@ if (process.env.JSON_OUT)
   );
 const { all: a } = result;
 console.log(
-  `${process.env.LABEL ?? ""} ${N} people: ${result.requestsASecond} req/s, ${result.mbASecond} MB/s; action middle ${a.middle}, slowest 5% ${a.slow5}, slowest 1% ${a.slow1} ms; ${a.failed} of ${a.times} failed; generator late ${result.generatorLate} ms`
+  `${process.env.LABEL ?? ""} ${N} people: ${result.requestsASecond} req/s, ${result.mbASecond} MB/s; action middle ${a.middle}, slowest 5% ${a.slow5}, slowest 1% ${a.slow1} ms; ${a.failed} of ${a.times} failed; processors ${result.processors}, memory ${result.memoryMb} MB; generator late ${result.generatorLate} ms`
 );
 if (process.env.ALL) console.table(result.actions);
 if (Object.keys(result.bad).length) console.log(result.bad);

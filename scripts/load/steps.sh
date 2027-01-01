@@ -10,7 +10,7 @@ for size in $4; do
   LABEL=warm JSON_OUT= node crowd.mjs "$2" "$3" 100 25 > /dev/null
   for people in $5; do
     docker exec -i $DB psql -U postgres -q < "$3/clear.sql"
-    LABEL="$1 $size" node crowd.mjs "$2" "$3" "$people" "${SECONDS_EACH:-50}"
+    LABEL="$1 $size" node crowd.mjs "$2" "$3" "$people" "${SECONDS_EACH:-50}" "${MIX:-evening}"
     tail -1 "$JSON_OUT" | node -e 'const r=JSON.parse(require("fs").readFileSync(0));process.exit(r.all.slow5>5000||r.all.failed>r.all.times/50||!r.all.times?1:0)' || break
   done
 done

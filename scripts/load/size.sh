@@ -1,8 +1,8 @@
 #!/bin/bash
-# Holds the local Supabase (all its containers together) to the processor, memory and disk of one of its sizes,
+# Holds the local Supabase (all its containers together) to the processor and memory of one of its sizes,
 # on this machine only. Needs root, docker and cgroup v1.
 #   size.sh <nano|micro|small|medium|large|free> [burst|steady]      free takes the limits off again
-# Figures: supabase.com/docs/guides/platform/compute-and-disk. The small sizes have two shared processors for a
+# The speed of their disks is not copied. Figures: supabase.com/docs/guides/platform/compute-and-disk. The small sizes have two shared processors for a
 # while and then only a part of them: "steady" is what is left when that credit is used up.
 set -e
 DB=${DB:-supabase_db_karman-student}; REST=${REST:-supabase_rest_karman-student}
