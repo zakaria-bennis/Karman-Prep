@@ -100,6 +100,8 @@ const show = (
     />
   );
 const tick = () => act(async () => void (await vi.advanceTimersByTimeAsync(15_000)));
+/** An answer is on its way a few seconds after it was given. */
+const answerGoes = () => act(async () => void (await vi.advanceTimersByTimeAsync(4_000)));
 const flush = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)));
 
 beforeEach(() => {
@@ -122,6 +124,19 @@ describe("the exam's autosave", () => {
     expect(onSave.mock.calls[0][0]).toEqual([
       expect.objectContaining({ seconds: 41, path: { firstMs, picks, crossed } }),
     ]);
+  });
+
+  it("an answer goes within seconds, and one changed at once goes as it was left", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    show(onSave);
+    fireEvent.click(screen.getByText("pick"));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2_000)));
+    fireEvent.click(screen.getByText("clear"));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2_000)));
+    expect(onSave).not.toHaveBeenCalled();
+    await answerGoes();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0][0]).toEqual([expect.objectContaining({ answer: null })]);
   });
 
   it("a failed save keeps the answers unsaved, and the next tick sends them again", async () => {
@@ -170,7 +185,7 @@ describe("the exam's autosave", () => {
       .mockResolvedValue(undefined);
     show(onSave);
     fireEvent.click(screen.getByText("pick"));
-    await tick();
+    await answerGoes();
     fireEvent.click(screen.getByText("pick"));
     fireEvent.click(screen.getByText("exit"));
     await flush();
@@ -235,7 +250,7 @@ describe("the exam's autosave", () => {
     const onSubmit = vi.fn(async () => void order.push("submit"));
     show(onSave, onSubmit);
     fireEvent.click(screen.getByText("pick"));
-    await tick();
+    await answerGoes();
     fireEvent.click(screen.getByText("submit"));
     await flush();
     expect(onSubmit).not.toHaveBeenCalled();

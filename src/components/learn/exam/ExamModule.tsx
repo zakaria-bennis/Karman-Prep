@@ -35,6 +35,9 @@ type Entry = {
 };
 
 const SAVE_EVERY_MS = 15_000;
+/** An answer goes this long after it was given (or changed for the last time): a device that dies takes no
+ *  more than that along, and a student trying out two choices is saved once. */
+const ANSWER_GOES_AFTER_MS = 3_000;
 /** A save that has not answered by then counts as failed, so the next tick can save (a request that
  *  never settles once stopped every autosave for the module; data audit review, 2026-12-04). */
 const SAVE_GIVES_UP_MS = 8_000;
@@ -206,6 +209,8 @@ export function ExamModule({
 
   const leave = () => router.push("/learn/tests");
 
+  /** When an answer not saved yet was given; 0 for none. */
+  const pickedAt = useRef(0);
   /** One save of every answer; false when it failed, and the answers wait for the next one. */
   function save(): Promise<boolean> {
     if (inFlight.current) return inFlight.current;
@@ -233,12 +238,18 @@ export function ExamModule({
   // Save as the student works; a failed save waits for the next tick, and a tick is skipped while
   // a save is still on its way. After a failed Exit, a save that goes through leaves.
   useEffect(() => {
+    let last = Date.now();
     const timer = setInterval(() => {
       if (!dirty.current || submitting || inFlight.current) return;
+      const now = Date.now();
+      const answered = pickedAt.current > 0 && now - pickedAt.current >= ANSWER_GOES_AFTER_MS;
+      if (!answered && now - last < SAVE_EVERY_MS) return;
+      last = now;
+      pickedAt.current = 0;
       void save().then((ok) => {
         if (ok && leaving.current) leave();
       });
-    }, SAVE_EVERY_MS);
+    }, 1_000);
     return () => clearInterval(timer);
     // save and leave read refs only
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -395,6 +406,7 @@ export function ExamModule({
           }
           e.answer = answer;
           dirty.current = true;
+          pickedAt.current = Date.now();
         }}
         onSignals={(signals) => {
           for (const item of signals.items) {
