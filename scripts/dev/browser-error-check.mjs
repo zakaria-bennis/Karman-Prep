@@ -1,0 +1,111 @@
+// Shows that an error in a visitor's browser arrives in the error list, and what it says there, without the real list:
+// a stand-in on this computer takes Sentry's place. Build and start a copy that reports to it, then run this:
+//
+//   export NEXT_PUBLIC_SENTRY_DSN=http://abc123@127.0.0.1:4999/1
+//   npx next build && npx next start -p 3103
+//   node scripts/dev/browser-error-check.mjs http://127.0.0.1:3103
+//
+// Each made-up error carries a name, an email and an answer, and none of them may arrive.
+import { chromium } from "playwright";
+import { createServer } from "node:http";
+import { gunzipSync } from "node:zlib";
+
+const base = process.argv[2] ?? "http://127.0.0.1:3103";
+const SECRET = /ava|example\.com|my answer/i;
+const arrived = [];
+const standIn = createServer((req, res) => {
+  const parts = [];
+  req.on("data", (part) => parts.push(part));
+  req.on("end", () => {
+    res.writeHead(200, { "access-control-allow-origin": "*", "access-control-allow-headers": "*" });
+    res.end("{}");
+    if (req.method !== "POST") return;
+    const body = Buffer.concat(parts);
+    arrived.push((body[0] === 0x1f ? gunzipSync(body) : body).toString("utf8"));
+  });
+}).listen(4999, "127.0.0.1");
+
+const browser = await chromium.launch();
+let failed = 0;
+const say = (ok, words) => {
+  if (!ok) failed += 1;
+  console.log(ok ? "ok  " : "FAIL", words);
+};
+
+/** Opens a page, breaks it, and gives back what arrived and when Sentry's code was asked for. */
+async function broken(path, { cookies = [], breakIt, early = false }) {
+  arrived.length = 0;
+  const context = await browser.newContext();
+  const base2 = [["__clerk_db_jwt", "none"], ["__client_uat", "0"], ...cookies];
+  await context.addCookies(base2.map(([name, value]) => ({ name, value, url: base })));
+  const page = await context.newPage();
+  if (early) await page.addInitScript(breakIt);
+  await page.goto(base + path, { waitUntil: "load" });
+  await page.waitForTimeout(2500);
+  if (!early && breakIt) await page.evaluate(breakIt);
+  await page.waitForTimeout(6000);
+  const files = await page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .filter((file) => file.name.includes("/_next/static/"))
+      .map((file) => file.name)
+  );
+  await context.close();
+  return {
+    events: arrived.map((text) => JSON.parse(text.split("\n")[2])),
+    files,
+    raw: arrived.join("\n"),
+  };
+}
+
+/** A fault inside one of the site's own files: its name is put on the error's path, as a real one has it. */
+const fault = (words, times = 1) => `(() => {
+  const file = [...document.scripts].find((s) => s.src.includes("/_next/static/")).src;
+  for (let i = 0; i < ${times}; i++) {
+    const error = new TypeError(${JSON.stringify(words)});
+    error.stack = "TypeError: " + error.message + "\\n    at send (" + file + ":1:" + (100 + i) + ")";
+    setTimeout(() => { throw error; });
+  }
+})()`;
+
+const quiet = await broken("/pricing", {});
+say(quiet.events.length === 0, "a page with no fault sends nothing");
+const one = await broken("/pricing?email=ava@example.com", {
+  breakIt: fault("Cannot read properties of undefined (reading 'Ava')"),
+});
+say(one.events.length === 1, `a fault arrives (${one.events.length})`);
+say(one.files.length > quiet.files.length, "the sending code is fetched only then");
+say(!SECRET.test(one.raw), "no name and no email in it");
+console.log(JSON.stringify(one.events[0], null, 1));
+const words = await broken("/pricing", {
+  breakIt: fault("Ava Smith, ava@example.com: my answer is B"),
+});
+say(
+  words.events.length === 1 && !SECRET.test(words.raw),
+  "a fault whose words quote a person arrives without them"
+);
+say(
+  words.events[0]?.exception.values[0].value === "(words left out)",
+  "and says that words were left out"
+);
+const many = await broken("/pricing", { breakIt: fault("a.b is not a function", 30) });
+say(
+  many.events.length > 0 && many.events.length <= 5,
+  `30 faults on one page send 5 at most (${many.events.length})`
+);
+const foreign = await broken("/pricing", {
+  breakIt: `setTimeout(() => { const e = new Error("x"); e.stack = "Error: x\\n    at a (chrome-extension://abc/b.js:1:2)"; throw e; })`,
+});
+say(foreign.events.length === 0, "a fault of a browser add-on sends nothing");
+const promise = await broken("/pricing", {
+  breakIt: fault("a.b is not a function").replace(
+    "setTimeout(() => { throw error; })",
+    "Promise.reject(error)"
+  ),
+});
+say(promise.events.length === 1, "a promise nobody caught arrives too");
+
+await browser.close();
+standIn.close();
+console.log(failed ? `${failed} failed` : "all as it should be");
+process.exit(failed ? 1 : 0);
