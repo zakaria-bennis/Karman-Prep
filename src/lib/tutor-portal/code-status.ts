@@ -12,7 +12,6 @@ import type { StudentView } from "./types";
 /** The lengths a session may have, in minutes. */
 export const LENGTHS = [30, 45, 60, 90, 120] as const;
 /** The most homework one status sets. */
-export const MOST_HOMEWORK = 3;
 
 export interface SessionTime {
   /** YYYY-MM-DD and HH:MM, as the tutor's own clock shows them. */
@@ -67,14 +66,6 @@ export function timeProblem(at: SessionTime, asked: boolean, now = Date.now()): 
 }
 export const NOT_YET = "That day and time are still to come. Put in when the session was.";
 
-/** The student's next session with this tutor, as the status tells of it. */
-export function nextOf(v: Pick<StudentView, "code">): StatusInput["next"] {
-  const next = v.code?.next;
-  if (!next) return null;
-  const end = Date.parse(next.at) + next.minutes * 60_000;
-  return { start: next.at, end: new Date(end).toISOString() };
-}
-
 export function codeStatusInput(
   v: StudentView,
   at: CodeSession,
@@ -92,8 +83,8 @@ export function codeStatusInput(
     reviewed: 0,
     facts: statusFacts(v, now),
     homework: at.homework.filter((h) => NAMES.has(h)),
-    due: dueFor(v.code?.next?.at ?? null, now, at.zone),
-    next: nextOf(v),
+    due: dueFor(v.code?.next?.start ?? null, now, at.zone),
+    next: v.code?.next ?? null,
   };
 }
 

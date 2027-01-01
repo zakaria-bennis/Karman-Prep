@@ -12,31 +12,41 @@ export function homeworkWith(
   by: string,
   to: { id: string; clerkId: string },
   work: WithHomework | undefined,
-  /** The status it goes with: two pages sending the same one set it once. */
+  /** The status it goes with: two pages sending the same one set it once, and sent again with other homework it sets
+   *  that in place of the first. */
   send: string = crypto.randomUUID()
 ) {
   let done: HomeworkDone | null = null;
-  const press = { by, to: to.id, work: work!, send };
-  /** Set by an earlier press of the same status, which may have gone: it is never taken back. */
-  let before: string[] = [];
+  const press = { by, to: to.id, send };
+  /** Set by an earlier press of the same status, which may have gone. Null: this one changed nothing. */
+  let before: Awaited<ReturnType<typeof givenByPress>> = null;
+  const undo = async (): Promise<void> => {
+    if (before && (work || before.length)) await takeBackPress(press, before);
+    before = done = null;
+  };
   return {
     /** Null once it is set, or why it was not. */
     async set(): Promise<string | null> {
+      before = await givenByPress(press).catch(() => null);
+      if (!before) return NOT_SET;
+      const stays = before.filter((h) => work?.skillIds.includes(h.target_id!));
+      if (stays.length < before.length && !(await takeBackPress(press, stays))) return NOT_SET;
       if (!work) return null;
-      const given = await givenByPress(press).catch(() => null);
-      if (!given) return "The homework wasn't set. Nothing was sent.";
-      before = given;
       const r = await actionAssign({ studentClerkId: to.clerkId, ...work, send }).catch(() => null);
-      if (!r?.ok) return `${r?.error ?? "The homework wasn't set."} Nothing was sent.`;
+      if (!r?.ok) {
+        await undo();
+        return `${r?.error ?? "The homework wasn't set."} Nothing was sent.`;
+      }
       done = { value: r.value, ...(r.had && { had: r.had }) };
       return null;
     },
-    async undo(): Promise<void> {
-      if (!done) return;
-      done = null;
-      await takeBackPress(press, before);
+    undo,
+    /** The parents have the earlier press's words: so is the homework, if that one set any. */
+    async asEarlier(): Promise<void> {
+      if (before?.length) await undo();
     },
     done: () => done,
   };
 }
+const NOT_SET = "The homework wasn't set. Nothing was sent.";
 export type Homework = Pick<ReturnType<typeof homeworkWith>, "set" | "undo">;

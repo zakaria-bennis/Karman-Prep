@@ -9,7 +9,7 @@ const LOST = ["", "application_error", "internal_server_error"];
 /** Other words went under its name. */
 export const OTHER_WORDS = "invalid_idempotent_request";
 export const UNSURE =
-  "We couldn't tell if it was sent. Press Send again: the parents get it only once.";
+  "We couldn't tell if it was sent. Press Send again today: the parents get it only once.";
 
 /** `lost`: it still can't be told whether it went. */
 export async function mailOnce(send: () => Promise<Answer>): Promise<Answer & { lost: boolean }> {

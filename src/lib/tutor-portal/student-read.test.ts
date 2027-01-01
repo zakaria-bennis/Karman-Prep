@@ -54,5 +54,5 @@ it("gives a status the first session that has not begun, and the page the one go
   };
   const view = await loadStudentView(caller as Parameters<typeof loadStudentView>[0], "c-leo");
   expect(view?.next?.id).toBe("on");
-  expect(view?.code?.next).toEqual({ at: later.start, minutes: 60 });
+  expect(view?.code?.next).toEqual({ id: later.id, start: later.start, end: later.end });
 });

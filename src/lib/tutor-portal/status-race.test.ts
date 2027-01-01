@@ -49,8 +49,7 @@ vi.mock("./status", () => ({
   draftStatus: () => ({ subject: "Ana Status", text: "Plain." }),
   skillsNamed: () => [],
   dueIn: () => null,
-  withDue: (text: string) => text,
-  asNextStands: (text: string, _: unknown, { due }: { due: string }) => ({ text, due }),
+  NEXT: /$^/,
   asItStands: (text: string) => text,
 }));
 vi.mock("./student", () => ({

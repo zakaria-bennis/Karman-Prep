@@ -34,7 +34,8 @@ vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: vi
 vi.mock("@/lib/tutor-portal/start", () => ({ startLink: vi.fn() }));
 
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { dayWords, timeRange } from "@/lib/tutor-portal/status";
+import { dayWords, nextSentence } from "@/lib/tutor-portal/status";
+import type { Right } from "@/lib/tutor-portal/status-server";
 import { actionSendStatus } from "./status-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -43,11 +44,12 @@ const at = (min: number) => new Date(Date.now() + min * MIN).toISOString();
 const SKILLS = [SKILLS72[0].id, SKILLS72[1].id];
 const DUE = at(3 * 1440).slice(0, 10);
 const WORDS = "Session Duration\n\n7-8 PM (1 hour)\n\nSession Summary\n\nAna worked on circles.";
-const press = (text = WORDS, skillIds = SKILLS, dueOn = DUE) =>
+const press = (text = WORDS, skillIds = SKILLS, dueOn = DUE, next: Right["next"] = null) =>
   actionSendStatus({
     ...{ bookingId: ID, subject: "Ana Status (1/5)", via: ["portal", "email"] },
     text,
-    homework: { skillIds, dueOn },
+    ...(skillIds.length > 0 && { homework: { skillIds, dueOn } }),
+    next,
   });
 const homework = () => h.db.tables.tutor_homework;
 const told = () => h.db.tables.parent_session_notes;
@@ -114,66 +116,85 @@ it("is not said to have gone while another page is still sending it", async () =
   expect(homework()).toEqual([]);
 }, 9000);
 
-describe("a next session in the words that is no more", () => {
+it("can be sent again when a send was cut off half way, and by one press alone", async () => {
+  const left = { recap_email_sent: true, recap_sent_at: null, scheduled_start: at(-70) };
+  open({ ...left, updated_at: at(-6) });
+  const both = await Promise.all([press(), press()]);
+  expect(both.filter((r) => r.ok)).toHaveLength(1);
+  expect(told()).toHaveLength(1);
+});
+
+it("is not sent, nor counted as sent, when the parents can't be read", async () => {
+  open({}, { fails: (table: string) => table === "parent_student_links" });
+  expect(await press()).toEqual({ ok: false, error: "That didn't send. Try again." });
+  expect([homework(), told(), marked()]).toEqual([[], [], false]);
+  expect(h.mail).not.toHaveBeenCalled();
+});
+
+describe("a next session that is another one than the page had", () => {
   const Z = tutor.zone;
-  const day = (iso: string) => dayWords(iso, Z);
-  const key = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: Z });
   const next = (days: number, more: object = {}) => ({
     ...{ id: `n${days}`, student_id: "u-ana", tutor_id: "u-t", cohort_id: null },
     ...{ plan_tier: "private", status: "scheduled", recap_email_sent: false },
     ...{ scheduled_start: at(days * 1440), scheduled_end: at(days * 1440 + 60), ...more },
   });
-  const hours = (days: number) =>
-    `from ${timeRange(at(days * 1440), at(days * 1440 + 60), Z).replace("–", " to ")}`;
+  const had = (days: number) => ({
+    ...{ id: `n${days}`, start: at(days * 1440), end: at(days * 1440 + 60) },
+  });
+  const due = (days: number) => dayWords(at(days * 1440), Z);
+  const ours = (days: number) => nextSentence(had(days), { zone: Z, zoneNamed: true });
   const letter = (days: number) =>
-    `For homework, Ana was assigned a practice set on Volume in the Karman portal, due ${day(at(days * 1440))}. The next session is scheduled for ${day(at(days * 1440))}, ${hours(days)} CST.\n\nMy own line.`;
-  const sendOf = (text: string, days: number) => press(text, SKILLS, key(at(days * 1440)));
+    `For homework, Ana was assigned a practice set on Volume in the Karman portal, due ${due(days)}. ${ours(days)}\n\nMy own line.`;
   const quiet = () => {
     expect([homework(), told()]).toEqual([[], []]);
     expect(h.mail).not.toHaveBeenCalled();
-    expect(h.db.tables.bookings[0].recap_email_sent).toBe(false);
+    expect(marked()).toBe(false);
   };
+  const go = (text: string, known: Right["next"]) => press(text, SKILLS, "2027-01-10", known);
   beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-05T18:00:00Z") }));
   afterEach(() => vi.useRealTimers());
 
-  it("is never sent: the words come back with the one there is, and then they go", async () => {
+  it("stops the send once: our own sentence comes back with the one there is, and then it goes", async () => {
     h.db.tables.bookings.push(next(2, { status: "cancelled" }), next(5));
-    const r = await sendOf(letter(2), 2);
-    expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/Nothing was sent/) });
+    const r = await go(letter(2), had(2));
+    expect(r).toMatchObject({
+      ok: false,
+      error:
+        "The next session is now Sunday, January 10, 12 to 1 PM CST. Check your words, then press Send again.",
+      right: { text: letter(5), due: "2027-01-10", next: had(5) },
+    });
     quiet();
-    const right = (r as { right: { text: string; due: string } }).right;
-    expect(right).toEqual({ text: letter(5), due: key(at(5 * 1440)) });
-    expect((await press(right.text, SKILLS, right.due)).ok).toBe(true);
-    expect(homework().map((x) => x.due_on)).toEqual([right.due, right.due]);
+    expect((await go(letter(5), (r as { right: Right }).right.next)).ok).toBe(true);
   });
 
-  it("goes from the words when there is none to take its place", async () => {
-    h.db.tables.bookings.push(next(2, { status: "cancelled" }));
-    const right = (await sendOf(letter(2), 2)) as { right?: { text: string; due: string } };
-    quiet();
-    expect(right.right!.text).toMatch(/due Tuesday, January 12\.\n\nMy own line\.$/);
-    expect(right.right!.due).toBe("2027-01-12");
+  it("leaves every word of the tutor's: canceled, moved or new, it goes at the second press", async () => {
+    const words = `${ours(2).slice(0, -1)}, and please call me at 6 PM that day. ${WORDS}`;
+    const moved = { scheduled_start: at(2 * 1440 + 60), scheduled_end: at(2 * 1440 + 120) };
+    for (const rows of [[next(2, { status: "cancelled" })], [next(2, moved)], [next(1)]]) {
+      open();
+      h.db.tables.bookings.push(...rows);
+      const { right } = (await go(words, had(2))) as { right: Right };
+      expect(right.text).toBe(words);
+      quiet();
+      expect((await go(words, right.next)).ok).toBe(true);
+      expect(told()[0].body).toContain(words);
+      h.mail.mockClear();
+    }
   });
 
-  it("is put right when it was moved, and one that stands is sent at once", async () => {
-    h.db.tables.bookings.push(
-      next(2, { scheduled_start: at(2 * 1440 + 60), scheduled_end: at(2 * 1440 + 120) })
-    );
-    expect((await sendOf(letter(2), 2)).ok).toBe(false);
-    quiet();
-    h.db.tables.bookings[1] = next(2);
-    expect((await sendOf(letter(2), 2)).ok).toBe(true);
+  it("is no matter while it is the same one: the words go as they are, whatever they say", async () => {
+    h.db.tables.bookings.push(next(2));
+    expect((await go(`See you at seven in the evening! ${letter(9)}`, had(2))).ok).toBe(true);
   });
 
   it("sends nothing when the next session can't be read", async () => {
-    h.db.tables.bookings.push(next(2));
     const from = h.db.client.from.bind(h.db.client);
     let reads = 0;
     h.db.client.from = ((table: string) => {
       if (table === "bookings" && ++reads === 2) throw new Error("no connection");
       return from(table);
     }) as never;
-    expect(await sendOf(letter(2), 2)).toMatchObject({
+    expect(await go(letter(2), had(2))).toMatchObject({
       ok: false,
       error: expect.stringMatching(/Try again/),
     });
@@ -187,7 +208,7 @@ it("sets none when it was canceled at the very moment of sending", async () => {
   let reads = 0;
   // read as standing, then canceled before it is claimed
   h.db.client.from = ((table: string) => {
-    if (table === "bookings" && reads++ === 1) row.status = "cancelled";
+    if (table === "bookings" && reads++ === 2) row.status = "cancelled";
     return from(table);
   }) as never;
   expect(await press()).toMatchObject({
@@ -312,6 +333,28 @@ it("claims no words for the email when two presses with other words were lost", 
   // the portal has the words on the screen, and neither lost press is given as what was sent
   expect(told().map((x) => x.body)).toEqual([expect.stringContaining("Last words.")]);
   expect([pay(), marked()]).toEqual(["pending", true]);
+});
+
+it("is in step with the words that go: an earlier press's other homework is moved or taken back", async () => {
+  const later = at(9 * 1440).slice(0, 10);
+  const mail = provider({ down: 2 });
+  await press();
+  expect(homework()).toHaveLength(2);
+  // refused: as the earlier press left it, which may have gone
+  mail.refuse = true;
+  await press(OTHER, [SKILLS72[2].id], later);
+  expect(homework().map((r) => [r.target_id, r.due_on])).toEqual(SKILLS.map((id) => [id, DUE]));
+  mail.refuse = false;
+  expect((await press(OTHER, [SKILLS[0], SKILLS72[2].id], later)).ok).toBe(true);
+  expect(homework().map((r) => [r.target_id, r.due_on])).toEqual([
+    [SKILLS[0], later],
+    [SKILLS72[2].id, later],
+  ]);
+  open();
+  provider({ down: 2 });
+  await press();
+  expect((await press(OTHER, [])).ok).toBe(true);
+  expect(homework()).toEqual([]);
 });
 
 it("still keeps that homework when the next press is refused", async () => {

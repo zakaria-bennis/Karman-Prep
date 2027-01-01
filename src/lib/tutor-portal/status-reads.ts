@@ -1,16 +1,24 @@
 // Small reads behind a status (./status-server.ts): the parents, where one went, and the session that comes after it.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import { livedZone } from "@/lib/mail/session-at";
 import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
-import { saysNext } from "./status";
-import { changedNext } from "./status-due";
 import type { Channel } from "./status-server";
+import type { NextSession } from "./types";
 
+/** The next session the page has: the one its words were written for. */
+export const nextInput = z
+  .object({ id: z.string().max(64), start: z.string().max(40), end: z.string().max(40) })
+  .nullable()
+  .default(null);
+
+/** Throws when they can't be read: that is not the same as having none. */
 export async function parentsOf(d: SupabaseClient, studentUserId: string) {
-  const { data } = await d
+  const { data, error } = await d
     .from("parent_student_links")
     .select("parent:users!parent_student_links_parent_user_id_fkey(id, email, time_zone)")
     .eq("student_user_id", studentUserId);
+  if (error) throw new Error("the parents could not be read");
   type P = { id: string; email: string | null; time_zone: string | null };
   type Row = { parent: P | P[] | null };
   return ((data ?? []) as Row[]).flatMap((r) =>
@@ -63,6 +71,21 @@ export async function whyNotClaimed(
   return { ok: false, error: SENDING };
 }
 
+/** A send claims its status first. One cut off half way, its server stopped, leaves the claim behind: after a while it is
+ *  handed back, so the status shows as not sent and can go. */
+export const freeCutOff = (d: SupabaseClient, now = Date.now()) =>
+  d
+    .from("bookings")
+    .update({ recap_email_sent: false })
+    .eq("recap_email_sent", true)
+    .is("recap_sent_at", null)
+    .lt("updated_at", new Date(now - CUT_OFF_MS).toISOString())
+    .gte("scheduled_start", new Date(now - 21 * 86_400_000).toISOString());
+export const freed = async (d: SupabaseClient, bookingId: string): Promise<boolean> =>
+  !!(await freeCutOff(d).eq("id", bookingId).select("id")).data?.length;
+/** Longer than any send takes. */
+const CUT_OFF_MS = 5 * 60_000;
+
 /** The family's clock: the parents', else the student's own, else the tutor's. */
 export function familyClock(
   parents: readonly { time_zone: string | null }[],
@@ -81,7 +104,7 @@ export async function nextSession(
   d: SupabaseClient,
   bookingId: string,
   of: { studentId: string; tutorId: string }
-): Promise<{ start: string; end: string } | null> {
+): Promise<NextSession | null> {
   const { data, error } = await d
     .from("bookings")
     .select("id, scheduled_start, scheduled_end")
@@ -95,26 +118,8 @@ export async function nextSession(
     .order("scheduled_start")
     .limit(1);
   if (error) throw new Error("the next session could not be read");
-  const next = ((data ?? []) as { scheduled_start: string; scheduled_end: string }[])[0];
-  return next ? { start: next.scheduled_start, end: next.scheduled_end } : null;
-}
-
-/** The words to send, when the next session in them is not the one that stands now: put right, with the day their
- *  homework is due. Null when they still hold. */
-export async function nextPutRight(
-  d: SupabaseClient,
-  bookingId: string,
-  of: { studentId: string; tutorId: string; zone: string },
-  text: string,
-  dueOn: string | undefined
-): Promise<{ text: string; due: string } | null> {
-  if (!saysNext(text)) return null;
-  const [next, parents, { data }] = await Promise.all([
-    nextSession(d, bookingId, of),
-    parentsOf(d, of.studentId),
-    d.from("users").select("time_zone").eq("id", of.studentId).maybeSingle(),
-  ]);
-  const student = (data as { time_zone: string | null } | null)?.time_zone ?? null;
-  const clock = familyClock(parents, student, of.zone);
-  return changedNext(text, next, { ...clock, tutorZone: of.zone, due: dueOn });
+  const next = (
+    (data ?? []) as { id: string; scheduled_start: string; scheduled_end: string }[]
+  )[0];
+  return next ? { id: next.id, start: next.scheduled_start, end: next.scheduled_end } : null;
 }

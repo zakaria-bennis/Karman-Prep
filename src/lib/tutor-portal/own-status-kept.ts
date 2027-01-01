@@ -70,7 +70,7 @@ export async function keptStatuses(
 export async function keepOwnDraft(
   who: Who,
   id: string,
-  words: { text: string | null; homework: string[] | null },
+  words: Pick<OwnDraft, "text" | "homework" | "next">,
   mark: DraftMark,
   seen: DraftMark | null
 ): Promise<"kept" | "failed" | "missed" | { newer: OwnDraft } | { sent: OwnSent }> {

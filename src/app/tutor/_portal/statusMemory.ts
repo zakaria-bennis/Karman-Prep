@@ -1,13 +1,25 @@
 // What the tutor last did to a status on this page. The student's page is read once, so leaving Statuses and coming
 // back would show the words as they were then; and a save may still be on its way. Kept while the page is open.
 import type { SessionTime } from "@/lib/tutor-portal/code-status";
-import type { DraftMark, OwnDraft, OwnSent, StudentView } from "@/lib/tutor-portal/types";
+import { asNextIs, dueAhead } from "@/lib/tutor-portal/status-due";
+import type {
+  DraftMark,
+  NextSession,
+  OwnDraft,
+  OwnSent,
+  StudentView,
+} from "@/lib/tutor-portal/types";
+import { zoneHere } from "./useFits";
 
 type Held = NonNullable<StudentView["code"]>["held"][number];
 
 interface Kept {
   text: string | null;
-  homework: string[] | null;
+  homework: readonly string[] | null;
+  /** The next session they were written for. */
+  next?: NextSession | null;
+  /** About no session: names this letter to the server until it has gone. */
+  letter?: string;
   /** Its last save went through. */
   saved: boolean;
   /** Every save of another page this one has seen: only one not among them is newer. */
@@ -22,6 +34,25 @@ interface Kept {
   at?: SessionTime;
   /** When it was opened again as never sent. */
   reopened?: number;
+}
+
+/** Something said under the words. `of`: the words it was said of, and it stays while they do. */
+export type Told = { tone: "done" | "problem"; text: string; of?: string };
+
+/** Words written before, beside the next session there is now, and what to tell the tutor when it is another one. */
+export function upToDate(
+  words: string,
+  was: NextSession | null | undefined,
+  next: NextSession | null
+): { text: string; told: Told | null } {
+  const here = zoneHere();
+  const { text, changed } = asNextIs(dueAhead(words, next, here), was, next, {
+    ...{ zone: here, tutorZone: here },
+  });
+  return {
+    text,
+    told: changed ? { tone: "problem", text: `${changed} Check your words.`, of: text } : null,
+  };
 }
 
 const memory = new Map<string, Kept>();
@@ -71,6 +102,11 @@ export function asLeft(h: Held): Held {
   const draft: OwnDraft | null =
     m.text === null && m.homework === null
       ? null
-      : { text: m.text, homework: m.homework, ...(m.seen.at(-1) ?? { by: me, n: 0 }) };
+      : {
+          text: m.text,
+          homework: m.homework,
+          next: m.next,
+          ...(m.seen.at(-1) ?? { by: me, n: 0 }),
+        };
   return { ...h, draft, went };
 }

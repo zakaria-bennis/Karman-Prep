@@ -21,17 +21,20 @@ const db = vi.hoisted(() => ({
   guards: [] as unknown[][],
   eqs: [] as unknown[][],
   status: "completed",
+  /** The parents can't be read. */
+  down: false,
   parents: [{ parent: { id: "p1", email: "parent@example.com", time_zone: "America/New_York" } }],
 }));
 let read = 0;
 // the send's claim: the booking marked sent where it was not yet
 const isLock = (row: unknown) => JSON.stringify(row) === JSON.stringify({ recap_email_sent: true });
+const isHandedBack = (row: unknown) => JSON.stringify(row) === '{"recap_email_sent":false}';
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       const self = () => chain;
-      for (const k of ["select", "neq", "gt", "order", "limit", "or", "not"])
+      for (const k of ["select", "neq", "gt", "lt", "gte", "order", "limit", "or", "not"])
         chain[k] = vi.fn(self);
       chain.eq = vi.fn((...a: unknown[]) => (db.eqs.push([table, ...a]), chain));
       chain.is = vi.fn((...a: unknown[]) => (db.guards.push([table, ...a]), chain));
@@ -63,10 +66,10 @@ vi.mock("@/lib/supabase/server", () => ({
                   : []
                 : table === "sessions" && db.unpaid
                   ? [{ id: "sess-1" }]
-                  : table === "bookings" && db.claim
+                  : table === "bookings" && chain.row && !isHandedBack(chain.row) && db.claim
                     ? [{ id: "b1" }]
                     : [],
-          error: null,
+          error: table === "parent_student_links" && db.down ? { message: "down" } : null,
         }).then(ok);
       chain.insert = (row: unknown) => {
         db.inserts.push({ table, row });
@@ -98,7 +101,7 @@ vi.mock("./links", () => ({ linkReady: () => false, sendFromLinkedMail: vi.fn() 
 vi.mock("./student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@anthropic-ai/sdk", () => ({ default: vi.fn() }));
 
-import { keepEdits, sendStatus } from "./status-server";
+import { keepEdits, sendMissed, sendStatus } from "./status-server";
 
 const caller = {
   clerkId: "t",
@@ -139,6 +142,7 @@ beforeEach(() => {
   db.tier = "private";
   db.unpaid = true;
   db.status = "completed";
+  db.down = false;
   zoom.outcome = undefined;
   holdUnheld.mockClear();
   mail.send.mockReset().mockResolvedValue({ data: { id: "msg-1" }, error: null });
@@ -296,6 +300,15 @@ describe("sendStatus", () => {
       over: "sent",
     });
     expect(db.inserts).toHaveLength(0);
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it("claims nothing and tells nobody when the parents can't be read", async () => {
+    db.down = true;
+    const r = await sendStatus(caller, "b1", booking, status, ["portal", "chat", "email"]);
+    expect(r).toEqual({ ok: false, error: "That didn't send. Try again." });
+    expect([db.updates, db.inserts]).toEqual([[], []]);
+    expect((await sendMissed(caller, "b1", "student-1", "parent@example.com")).ok).toBe(false);
     expect(mail.send).not.toHaveBeenCalled();
   });
 

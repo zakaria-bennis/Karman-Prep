@@ -50,12 +50,12 @@ import { writeStatus } from "./status-ai";
 import { firstNameOr } from "./person-name";
 import { statusFacts } from "./status-facts";
 import { inboxesOf, mailEveryone, mailMissed, missedEmails } from "./status-mail";
-import { NEXT_CHANGED, ownWords } from "./status-due";
+import { asNextIs, CHECK, dueAhead } from "./status-due";
 import { dueFor } from "./tasks";
 import { keepAsNote } from "./status-note";
 import {
   familyClock,
-  nextPutRight,
+  freed,
   nextSession,
   NOT_HELD,
   parentsOf,
@@ -67,6 +67,7 @@ import {
 import { loadStudentView } from "./student";
 import { draftTurn, modelChoice } from "./status-turns";
 import { transcriptGlance } from "./transcript";
+import type { NextSession } from "./types";
 import { pullZoomTranscript } from "./zoom";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -96,7 +97,7 @@ export interface StatusDraft extends Status {
   familyZone: string | null;
   /** When the session ended (ISO). */
   ended: string;
-  /** The day its homework is due ("2027-01-05"), by the tutor's own clock. */
+  /** The day its homework is due ("2027-01-05") unless the words give another, by the tutor's own clock. */
   due: string;
   /** The kept transcript, word for word (private to the tutor and admins). */
   notes: { source: string; body: string; lines: number; speakers: string[] } | null;
@@ -116,6 +117,10 @@ export interface StatusDraft extends Status {
   missed: string[] | null;
   /** The tutor has edited this draft; their words are kept. */
   edited: boolean;
+  /** The next session its words go by, which Send takes along. */
+  next: NextSession | null;
+  /** The next session is another one than when the tutor wrote them: said on the page. */
+  changed: string | null;
 }
 
 /** What is kept on the booking while the status waits to be sent. */
@@ -126,6 +131,8 @@ export type Kept = {
   polished: boolean;
   fromTranscript: boolean;
   by: "auto" | "tutor";
+  /** With the tutor's own words: the next session there was. */
+  next?: NextSession | null;
 };
 const NOT_SENT = "recap_email_sent.is.null,recap_email_sent.eq.false";
 
@@ -198,7 +205,7 @@ export async function buildStatusDraft(
   } | null;
   const stored = st?.status_pending ?? null;
   // one that went out is never written again: it shows what the parents were sent
-  const sent = !!st?.recap_email_sent;
+  const sent = !!st?.recap_email_sent && (opts.viewing || !(await freed(d, bookingId)));
   const sentTo = sent ? await wentTo(d, bookingId) : undefined;
   const went = sent ? st?.status_draft?.student_performance_progress : undefined;
   // the kept draft stands unless asked to write again, or a transcript has come since it was made.
@@ -252,9 +259,14 @@ export async function buildStatusDraft(
   const next = teaches
     ? await nextSession(d, bookingId, { studentId: booking.studentId, tutorId: caller.userId })
     : null;
-  // the tutor's own words stand, but for a next session or a due day that is no more
-  const mine = own ? ownWords(reuse.text, next, { zone, zoneNamed, tutorZone: caller.zone }) : null;
-  const due = mine?.due ?? dueFor(next?.start ?? null, Date.now(), caller.zone);
+  // the tutor's own words stand, but for our sentence of a next session that is no more, and a due day that has passed
+  const mine =
+    own && !sent
+      ? asNextIs(dueAhead(reuse.text, next, caller.zone), reuse.next, next, {
+          ...{ zone, zoneNamed, tutorZone: caller.zone },
+        })
+      : null;
+  const due = dueFor(next?.start ?? null, Date.now(), caller.zone);
   const input: StatusInput = {
     first,
     tutorName: caller.name,
@@ -359,13 +371,15 @@ export async function buildStatusDraft(
     sentTo,
     missed: sent && teaches ? await missedEmails(d, bookingId, inboxes) : [],
     edited: own,
+    next,
+    changed: mine?.changed ?? null,
   };
 }
 
 /** Keeps the tutor's edits to a draft not yet sent, so they survive a refresh. */
 export async function keepEdits(
   bookingId: string,
-  edit: { subject: string; text: string; picks?: readonly string[] }
+  edit: { subject: string; text: string; picks?: readonly string[]; next?: NextSession | null }
 ): Promise<boolean> {
   const d = db();
   const { data } = await d
@@ -383,6 +397,7 @@ export async function keepEdits(
     polished: was?.polished ?? false,
     fromTranscript: was?.fromTranscript ?? false,
     by: "tutor",
+    next: edit.next,
   };
   const { error } = await d
     .from("bookings")
@@ -434,7 +449,15 @@ export const sendMissed = async (
   bookingId: string,
   studentId: string,
   email: string
-) => mailMissed(db(), caller, bookingId, inboxesOf(await parentsOf(db(), studentId)), email);
+) => {
+  const parents = await parentsOf(db(), studentId).catch(() => null);
+  return parents
+    ? mailMissed(db(), caller, bookingId, inboxesOf(parents), email)
+    : { ok: false as const, error: "That email didn't go. Try again in a minute." };
+};
+
+/** What the page goes on with when the next session was another one than it had. */
+export type Right = { text: string; due: string; next: NextSession | null };
 
 export async function sendStatus(
   caller: TutorCaller,
@@ -444,11 +467,11 @@ export async function sendStatus(
   via: readonly Channel[],
   /** Set with it: both go, or neither. */
   homework?: Homework,
-  /** The day it is set for. */
-  dueOn?: string
+  /** The next session the page has. */
+  known: NextSession | null = null
 ): Promise<
   | { ok: true; sent: Channel[]; missed?: string[]; earlier?: true | "unsure" }
-  | { ok: false; error: string; right?: { text: string; due: string }; over?: Over }
+  | { ok: false; error: string; right?: Right; over?: Over }
 > {
   const d = db();
   const { data: state } = await d
@@ -466,16 +489,26 @@ export async function sendStatus(
   } | null;
   if (!st) return { ok: false, error: "That session wasn't found." };
   if (isClassBooking(st)) return { ok: false, error: "A class has no status." };
-  if (st.recap_email_sent) return whyNotClaimed(d, bookingId);
+  if (st.recap_email_sent && !(await freed(d, bookingId))) return whyNotClaimed(d, bookingId);
   // a status makes the session payable: only for one that took place and has its pay record
   const outcome = (await outcomesOf(d, [bookingId])).get(bookingId);
   if (notTaught(shownStatus(st.status ?? "scheduled", outcome)))
     return { ok: false, error: NOT_HELD, over: "off" };
-  // the parents are never told of a next session that was moved or canceled since the words were written
-  const of = { studentId: booking.studentId, tutorId: caller.userId, zone: caller.zone };
-  const right = await nextPutRight(d, bookingId, of, asked.text, dueOn).catch(() => "unread");
-  if (typeof right === "string") return { ok: false, error: "That didn't send. Try again." };
-  if (right) return { ok: false, error: NEXT_CHANGED, right };
+  // the next session changed since the page opened: the tutor reads their words again first
+  const read = await Promise.all([
+    nextSession(d, bookingId, { studentId: booking.studentId, tutorId: caller.userId }),
+    parentsOf(d, booking.studentId),
+    d.from("users").select("time_zone").eq("id", booking.studentId).maybeSingle(),
+  ]).catch(() => null);
+  if (!read) return { ok: false, error: "That didn't send. Try again." };
+  const [next, parents, { data: student }] = read;
+  const clock = familyClock(parents, student?.time_zone ?? null, caller.zone);
+  const beside = asNextIs(asked.text, known, next, { ...clock, tutorZone: caller.zone });
+  if (beside.changed) {
+    const due = dueFor(next?.start ?? null, Date.now(), caller.zone);
+    const right = { text: beside.text, due, next };
+    return { ok: false, error: `${beside.changed} ${CHECK}`, right };
+  }
 
   // Claim the send before anything goes out: only one press, tab or retry gets past here, so a
   // parent never receives two copies. Every early return below hands the claim back.
@@ -521,11 +554,8 @@ export async function sendStatus(
   if (unset) return release(unset);
   const now = new Date().toISOString();
   const tutorId = st.tutor_id ?? caller.userId;
-  const [parents, rate] = await Promise.all([
-    parentsOf(d, booking.studentId),
-    // the session's own tutor's rate, even when an admin sends it for them
-    d.from("users").select("hourly_rate").eq("id", tutorId).maybeSingle(),
-  ]);
+  // the session's own tutor's rate, even when an admin sends it for them
+  const rate = await d.from("users").select("hourly_rate").eq("id", tutorId).maybeSingle();
   // email first: if the parents' email was asked for and can't go out, nothing goes out, the send
   // is handed back, and the tutor can press Send again. A failed email never counts as sent.
   const inboxes = inboxesOf(parents);
@@ -555,12 +585,14 @@ export async function sendStatus(
     .from("parent_session_notes")
     .insert({ student_user_id: booking.studentId, tutor_user_id: caller.userId, body });
   if (error) {
-    // the parents' email has gone, so the send stays claimed: a retry would email them twice
-    if (mailed.length > 0)
+    // the parents' email has gone, so it counts as sent: a retry would email them twice
+    if (mailed.length > 0) {
+      await d.from("bookings").update({ recap_sent_at: now }).eq("id", bookingId);
       return {
         ok: false,
         error: "The email went out, but the portal copy wasn't saved. Tell Karman.",
       };
+    }
     return release("The status wasn't saved. Try again.");
   }
   // the plan was for this session: the next one starts from what is worth teaching then

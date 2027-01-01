@@ -13,7 +13,14 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { mailtoLink, noLength, withHomework } from "@/lib/tutor-portal/status";
+import {
+  homeworkOf,
+  mailtoLink,
+  MOST_HOMEWORK,
+  noLength,
+  NONE_NAMED,
+  withHomework,
+} from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
 import { setWords } from "@/lib/tutor-portal/give-words";
 import { Empty, Full } from "./Bits";
@@ -38,16 +45,15 @@ const SECTION = new Map(SKILLS72.map((k) => [k.name, k.section as string]));
 const ID_OF = new Map(SKILLS72.map((k) => [k.name, k.id]));
 /** The answer never came back: the status may have gone. */
 const UNSURE =
-  "We couldn't tell if it was sent. Check the connection and press Send again: the parents get it only once.";
+  "We couldn't tell if it was sent. Check the connection and press Send again today: the parents get it only once.";
 const UNSURE_ONE =
-  "We couldn't tell if that email went. Check the connection and press it again: they get it only once.";
+  "We couldn't tell if that email went. Check the connection and press it again today: they get it only once.";
 const EARLIER = "Your earlier press had gone out. These are the words the parents have.";
 const EARLIER_UNSURE =
   "The email had gone out from an earlier press, maybe in other words. The portal has these words.";
 const ELSEWHERE = "It had gone out already. These are the words the parents have.";
-/** Skills offered as homework before "Show more", and the most set at once. */
+/** Skills offered as homework before "Show more". */
 const SHOW = 3;
-const MOST = 3;
 /** Edits on their way to being kept, by session: a draft opened again is read after them. */
 const onTheirWay = new Map<string, Promise<void>>();
 
@@ -79,7 +85,7 @@ export default function StatusPage({
   // the email's subject is always the portal's own ("Maya Status (12/18)"): not edited (founder,
   // 2026-12-20)
   const subject = draft?.subject ?? "";
-  const [picks, setPicks] = useState<string[]>([]);
+  const [ticked, setTicked] = useState<readonly string[]>([]);
   const [all, setAll] = useState(false);
   /** The first skill "Show more" brought: the button goes as it is pressed. */
   const brought = useRef<HTMLButtonElement>(null);
@@ -150,7 +156,8 @@ export default function StatusPage({
           }
           setDraft(d);
           setText(d.text);
-          setPicks(d.picks.map((p) => p.skill));
+          setTicked(d.picks.map((p) => p.skill));
+          if (d.changed) setSaid({ tone: "problem", text: `${d.changed} Check your words.` });
           if (d.alreadySent) setSent(d.sentTo ?? ["portal"]);
           setMissed(d.missed ?? []);
           setUnsure(d.missed === null);
@@ -175,6 +182,14 @@ export default function StatusPage({
   );
   useEffect(() => void load(), [load]);
 
+  // what its homework sentence says is what is set, whoever wrote it
+  const {
+    skills: picks,
+    due: dueOn,
+    none,
+    stop,
+  } = homeworkOf(text, ticked, draft?.due ?? "", new Date().toLocaleDateString("en-CA"));
+
   /** Keeps an edit still waiting for its second. */
   const waiting = useRef<(() => void) | null>(null);
   // leaving the page keeps it at once
@@ -186,7 +201,10 @@ export default function StatusPage({
     if (!draft || sent || readOnly || words === keptWords.current) return;
     const keep = () => {
       waiting.current = null;
-      const going = actionKeepStatus({ bookingId, subject, text, picks }).then(
+      const going = actionKeepStatus({
+        ...{ bookingId, subject, text, picks: [...picks] },
+        next: draft.next,
+      }).then(
         (r) => {
           if (r.ok) keptWords.current = words;
           setUnkept(r.ok ? null : r.error);
@@ -199,7 +217,9 @@ export default function StatusPage({
     waiting.current = keep;
     const id = window.setTimeout(keep, 1000);
     return () => window.clearTimeout(id);
-  }, [subject, text, picks, draft, sent, readOnly, bookingId]);
+    // the homework is in the words, or ticked
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subject, text, ticked, draft, sent, readOnly, bookingId]);
 
   if (error)
     return (
@@ -220,10 +240,15 @@ export default function StatusPage({
       </section>
     );
 
-  const offered = [...draft.picks, ...draft.others];
+  const known = [...draft.picks, ...draft.others];
+  const offered = [
+    ...known,
+    ...picks
+      .filter((skill) => !known.some((p) => p.skill === skill))
+      .map((skill) => ({ skill, why: "Named in the status" })),
+  ];
   const shown = all ? offered : offered.filter((p, i) => i < SHOW || picks.includes(p.skill));
   const firstMore = offered.find((p, i) => i >= SHOW && !picks.includes(p.skill))?.skill;
-  const dueOn = draft.due;
   const channels = (Object.keys(WHERE) as Channel[]).filter(
     (c) => c === "portal" || !!draft.can[c]
   );
@@ -239,9 +264,9 @@ export default function StatusPage({
 
   const flip = (skill: string) => {
     const now = picks.includes(skill) ? picks.filter((p) => p !== skill) : [...picks, skill];
-    setPicks(now);
+    setTicked(now);
     // the status's homework sentence always names what is ticked
-    setText((was) => withHomework(was, draft.first, now, dueOn));
+    setText((was) => withHomework(was, draft.first, now, dueOn, draft.next));
   };
   const toggle = (c: Channel) =>
     setVia((was) => {
@@ -256,21 +281,22 @@ export default function StatusPage({
     });
 
   const send = async (to: Channel[]) => {
+    if (stop) return problem(stop);
     setBusy(true);
     setSaid(null);
     const skillIds = picks.map((p) => ID_OF.get(p)).filter((x): x is string => !!x);
     // one press, one answer: the homework is set with the status, or neither goes
     const r = await actionSendStatus({
-      ...{ bookingId, subject, text, via: to },
+      ...{ bookingId, subject, text, via: to, next: draft.next },
       ...(skillIds.length > 0 && { homework: { skillIds, dueOn } }),
     }).catch(() => null);
     setBusy(false);
     if (!r?.ok) {
-      // the next session in the words was no more: they are put right, for the tutor to read and send
+      // the next session was another one: the page goes on with the one there is, and the next press sends
       if (r && "right" in r && r.right) {
-        const { text, due } = r.right;
+        const { text, ...now } = r.right;
         setText(text);
-        setDraft((was) => was && { ...was, due });
+        setDraft((was) => was && { ...was, ...now });
       }
       if (r && "over" in r && r.over) {
         // another page sent it: this one shows it so, in the words the parents have
@@ -429,7 +455,7 @@ export default function StatusPage({
                           type="button"
                           aria-pressed={on}
                           data-kind={SECTION.get(p.skill) === "Math" ? "math" : "rw"}
-                          disabled={readOnly || busy || (!on && picks.length >= MOST)}
+                          disabled={readOnly || busy || (!on && picks.length >= MOST_HOMEWORK)}
                           onClick={() => flip(p.skill)}
                         >
                           <i aria-hidden="true">
@@ -477,6 +503,7 @@ export default function StatusPage({
                 </div>
               </div>
             )}
+            {none && <p className={s.quiet}>{NONE_NAMED}</p>}
             {unkept && <Say tone="problem">{unkept}</Say>}
             {said && <Say tone={said.tone}>{said.text}</Say>}
             {!off && (

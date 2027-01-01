@@ -39,6 +39,7 @@ vi.mock("./status-facts", () => ({
 
 import type { TutorCaller } from "./access";
 import { buildStatusDraft, keepEdits } from "./status-server";
+import { dueIn } from "./status";
 
 const caller = { userId: "u-tutor", name: "Daniel Reed", zone: "America/Chicago" } as TutorCaller;
 const H = 3_600_000;
@@ -55,6 +56,12 @@ const view = (more: object = {}) =>
     exam: null,
     student: { sittings: [], days: 0 },
     ...more,
+  });
+/** The tutor's words, kept from the page as it is open now. */
+const keep = async (text: string) =>
+  keepEdits("b1", {
+    ...{ subject: "Ana Status (1/12)", text, picks: ["Percentages"] },
+    next: (await open())!.next,
   });
 const open = (start = iso(-2)) =>
   buildStatusDraft(
@@ -133,40 +140,47 @@ describe("the tutor's own words", () => {
       "due Thursday, January 14",
       "due Wednesday, January 13"
     );
-    await keepEdits("b1", { subject: "Ana Status (1/12)", text, picks: ["Percentages"] });
-    const now = await open();
-    expect(now?.text).toBe(text);
-    expect(now?.due).toBe("2027-01-13");
+    await keep(text);
+    expect(await open()).toMatchObject({ text, changed: null });
     // also when the next session is moved
     move(72);
     expect(await open()).toMatchObject({
       text: text.replace("for Thursday, January 14", "for Friday, January 15"),
-      due: "2027-01-13",
+      changed: "The next session is now Friday, January 15, 10:30 to 11:30 PM.",
     });
   });
 
   it("name the next session there is now, and never one that was canceled", async () => {
     const text = (await open())!.text + "\nPS: a good week.";
-    await keepEdits("b1", { subject: "Ana Status (1/12)", text, picks: ["Percentages"] });
+    await keep(text);
     db.tables.bookings.push(booking("b3", iso(96)));
     move(null);
     const now = await open();
     expect(now?.text).toBe(text.replaceAll("Thursday, January 14", "Saturday, January 16"));
-    expect(now).toMatchObject({ due: "2027-01-16", edited: true });
+    expect(now).toMatchObject({ next: { id: "b3" }, edited: true });
     move(null, "b3");
     const none = await open();
     expect(none?.text).not.toMatch(/January 14|is scheduled/);
     expect(none?.text).toMatch(/due Tuesday, January 19[^]*PS: a good week\.$/);
-    expect(none?.due).toBe("2027-01-19");
+    expect(none).toMatchObject({ next: null, changed: expect.stringMatching(/no next session/) });
+  });
+
+  it("stay whole when the sentence of the next session is theirs, whatever becomes of it", async () => {
+    const text = (await open())!.text.replace(" PM.\n", " PM, and please call me at 6 PM.\n");
+    await keep(text);
+    for (const hours of [72, null]) {
+      move(hours);
+      expect(await open()).toMatchObject({ text, changed: expect.any(String) });
+    }
   });
 
   it("have a day that has passed put right", async () => {
     const text = (await open())!.text;
-    await keepEdits("b1", { subject: "Ana Status (1/12)", text, picks: ["Percentages"] });
+    await keep(text);
     vi.setSystemTime(NOW + 72 * H);
     move(96);
     const now = await open();
-    expect(now?.due).toBe("2027-01-16");
+    expect(dueIn(now!.text, "2027-01-15")).toBe("2027-01-16");
     expect(now?.text).toContain("due Saturday, January 16");
   });
 });

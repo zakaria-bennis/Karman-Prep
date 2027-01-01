@@ -61,7 +61,7 @@ export async function actionSendStatusAgain(
     return {
       ok: false,
       error: sent.lost
-        ? "We couldn't tell if it was sent. Press Send again: the parents get it only once."
+        ? "We couldn't tell if it was sent. Press Send again today: the parents get it only once."
         : "It didn't send. Check the address and try again.",
     };
   }

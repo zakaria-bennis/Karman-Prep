@@ -424,7 +424,7 @@ export async function loadStudentView(
     ...(parentEmail
       ? {
           code: {
-            next: ahead ? { at: ahead.start, minutes: ahead.minutes } : null,
+            next: ahead ? { id: ahead.id, start: ahead.start, end: ahead.end } : null,
             parentEmail: parentEmail[0]?.parent_email ?? "",
             sends: EMAIL_ON,
             zoom: !!zoom?.writes,

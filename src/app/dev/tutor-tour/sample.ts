@@ -208,7 +208,7 @@ export function sampleStudent(now: number, after: boolean): StudentView {
     next: { id: next.id, at: next.start, joinUrl: ZOOM, minutes: 60 },
     notesDue: [],
     code: {
-      next: { at: next.start, minutes: 60 },
+      next: { id: next.id, start: next.start, end: next.end },
       // .test is kept for tests, so it can be nobody's
       parentEmail: "parents@lu.test",
       sends: true,

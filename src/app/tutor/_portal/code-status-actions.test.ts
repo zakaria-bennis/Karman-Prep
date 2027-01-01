@@ -44,7 +44,10 @@ vi.mock("@/lib/tutor-portal/own-status-kept", () => ({
   untold: m.untold,
   noteId: () => "note-1",
 }));
-vi.mock("@/lib/tutor-portal/own-sessions", () => ({ ownSessionById: async () => m.session }));
+vi.mock("@/lib/tutor-portal/own-sessions", () => ({
+  ownSessionById: async () => m.session,
+  ownSessions: async () => [],
+}));
 vi.mock("@/lib/tutor-portal/access", () => ({
   tutorWriter: m.writer,
   userIdOf: vi.fn(async () => "u-leo"),
@@ -123,7 +126,7 @@ describe("keeping the changes to a status not sent yet", () => {
   it("keeps them on their session, and nothing once all are taken back", async () => {
     expect((await change()).ok).toBe(true);
     const who = { tutorUserId: "u-priya", studentUserId: "u-leo" };
-    const words = { text: "Leo did well.", homework: null };
+    const words = { text: "Leo did well.", homework: null, next: null };
     expect(m.draft).toHaveBeenCalledWith(who, SESSION, words, MARK, null);
     m.draft.mockResolvedValue("failed");
     expect((await change()).ok).toBe(false);
@@ -141,7 +144,7 @@ describe("keeping the changes to a status not sent yet", () => {
   it("keeps the words whatever is named: no skill of ours, or more than a status can set", async () => {
     const all = SKILLS72.slice(0, 5).map((k) => k.name);
     expect((await change({ homework: ["Anything", ...all] })).ok).toBe(true);
-    expect(m.draft.mock.calls[0][2]).toEqual({ text: "Leo did well.", homework: all });
+    expect(m.draft.mock.calls[0][2]).toMatchObject({ text: "Leo did well.", homework: all });
   });
 
   it("refuses a student off the code and an admin only looking", async () => {

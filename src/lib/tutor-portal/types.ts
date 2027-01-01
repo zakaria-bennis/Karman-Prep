@@ -88,7 +88,15 @@ export interface DraftMark {
 /** A tutor's changes to a status not sent yet, each null when not touched. */
 export interface OwnDraft extends DraftMark {
   text: string | null;
-  homework: string[] | null;
+  homework: readonly string[] | null;
+  /** The next session there was as they were written. Undefined: from before it was kept with them. */
+  next?: NextSession | null;
+}
+/** The session after the one a status is about (ISO). */
+export interface NextSession {
+  id: string;
+  start: string;
+  end: string;
 }
 /** From Karman, opened in the tutor's own email, or copied. */
 export type SentHow = "karman" | "mail" | "copy";
@@ -331,7 +339,7 @@ export interface StudentView {
    *  weeks, the newest first, each with its status once Zoom's transcript wrote it. `next`: the first session that
    *  has not begun, which a status may promise; the student's own `next` may be the one it is about. */
   code?: {
-    next: { at: string; minutes: number } | null;
+    next: NextSession | null;
     parentEmail: string;
     sends: boolean;
     zoom: boolean;

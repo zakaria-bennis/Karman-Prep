@@ -248,7 +248,7 @@ describe("the send paths", () => {
       { subject: status.subject, text: status.text },
       ["portal", "chat"],
       expect.anything(),
-      undefined
+      null
     );
     expect((await actionSendMissed({ bookingId: ID, email: "sam@example.com" })).ok).toBe(true);
     expect(sendMissed).toHaveBeenCalledWith(tutor, ID, ID, "sam@example.com");

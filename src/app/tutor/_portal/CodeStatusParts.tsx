@@ -77,3 +77,13 @@ export function SessionTimes({
     </div>
   );
 }
+
+/** False when the browser allows no copy. */
+export async function copyNow(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

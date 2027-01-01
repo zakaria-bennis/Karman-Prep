@@ -22,6 +22,8 @@ vi.mock("./tutorData", async (real) => ({
   useTutor: () => ({ readOnly: false }),
 }));
 
+import { SKILLS72 } from "@/lib/skills/ids72";
+import { dueIn } from "@/lib/tutor-portal/status";
 import StatusPage from "./StatusPage";
 
 const DRAFT = {
@@ -48,6 +50,8 @@ const DRAFT = {
   polished: false,
   alreadySent: false,
   edited: false,
+  next: null as object | null,
+  changed: null as string | null,
 };
 const open = async () => {
   const onSent = vi.fn();
@@ -117,9 +121,11 @@ describe("sending a status", () => {
     expect(onSent).not.toHaveBeenCalled();
   });
 
-  it("puts the words and the homework's day right when the next session had changed", async () => {
-    const error = "Nothing was sent: the next session didn't match your Schedule.";
-    const right = { text: "The words put right.", due: "2027-01-09" };
+  it("goes on with the next session there is, and the next press sends", async () => {
+    const error =
+      "The next session is now Saturday, January 9. Check your words, then press Send again.";
+    const next = { id: "b9", start: "2027-01-09T18:00:00Z", end: "2027-01-09T19:00:00Z" };
+    const right = { text: "The words put right.", due: "2027-01-09", next };
     calls.send.mockResolvedValueOnce({ ok: false, error, right });
     const { button, onSent } = await open();
     fireEvent.click(button);
@@ -129,10 +135,40 @@ describe("sending a status", () => {
     expect(screen.getByText("Homework, due Jan 9")).toBeInTheDocument();
     fireEvent.click(button);
     await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(calls.send.mock.calls.map((c) => c[0].next)).toEqual([null, next]);
     expect(calls.send.mock.calls[1][0]).toMatchObject({
       text: right.text,
       homework: { dueOn: right.due },
     });
+  });
+
+  it("sets the homework and the day the tutor wrote in its sentence, and shows them", async () => {
+    const { button } = await open();
+    const write = (work: string) =>
+      fireEvent.change(screen.getByLabelText("Status"), {
+        target: { value: `For homework, Ana has ${work}` },
+      });
+    write("a practice set on percentages, due Friday, January 8.");
+    expect(screen.getByText("Homework, due Jan 8")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Percentages/, pressed: true })).toBeInTheDocument();
+    fireEvent.click(button);
+    await waitFor(() => expect(calls.send).toHaveBeenCalled());
+    const due = dueIn("For homework, x, due January 8.", new Date().toLocaleDateString("en-CA"));
+    const { id } = SKILLS72.find((k) => k.name === "Percentages")!;
+    expect(calls.send.mock.calls[0][0].homework).toEqual({ skillIds: [id], dueOn: due });
+  });
+
+  it("sends nothing when the day can't be read, and says when the words set no homework", async () => {
+    const { button } = await open();
+    const write = (value: string) =>
+      fireEvent.change(screen.getByLabelText("Status"), { target: { value } });
+    write("For homework, Ana has a practice set on Percentages, due next Friday.");
+    fireEvent.click(button);
+    expect(await screen.findByText(/We couldn't read the day/)).toBeInTheDocument();
+    expect(calls.send).not.toHaveBeenCalled();
+    write("For homework, Ana should read chapter 3.");
+    expect(screen.getByText(/names no skill we know/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
   });
 
   it("shows as sent, with no Send, when another page had sent it", async () => {

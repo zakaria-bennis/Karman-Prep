@@ -154,7 +154,7 @@ describe("after a press whose answer was lost", () => {
     send.mockResolvedValue(no("validation_error"));
     expect((await press("One", "linked")).none).toEqual({
       error: expect.stringMatching(/^This press didn't go out\. We couldn't tell/),
-      unsure: true,
+      unsure: false,
     });
     expect(sendFromLinkedMail).not.toHaveBeenCalled();
     tables.status_email_log.at(-2)!.sent_at = new Date(Date.now() - 25 * 3_600_000).toISOString();

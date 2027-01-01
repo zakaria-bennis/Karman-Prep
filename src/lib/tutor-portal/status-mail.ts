@@ -122,13 +122,13 @@ const LOOK_FIRST =
 /** After a press that was refused. */
 const EARLIER_ONE: Record<MailWay, string> = {
   email:
-    "We couldn't tell if your earlier one did. Press Send again: the parents get it only once.",
+    "We couldn't tell if your earlier one did. Press Send again today: the parents get it only once.",
   linked:
     "We couldn't tell if your earlier one did. Look in your own Sent mail before you press Send again.",
 };
 
-/** A status to every parent, each their own copy. `none`: it reached nobody, and why; `unsure`: or it may have, so
- *  nothing that went with it is taken back. `words`: the ones the parents have by email. Null: an
+/** A status to every parent, each their own copy. `none`: it reached nobody, and why; `unsure`: or this press may have,
+ *  so nothing that went with it is taken back. `words`: the ones the parents have by email. Null: an
  *  earlier press's, and it can't be told which. */
 export async function mailEveryone(
   db: SupabaseClient,
@@ -195,7 +195,7 @@ export async function mailEveryone(
   const none = lost.length
     ? { error: unsure(lost[0].way), unsure: true }
     : earlier
-      ? { error: `This press didn't go out. ${EARLIER_ONE[earlier.way]}`, unsure: true }
+      ? { error: `This press didn't go out. ${EARLIER_ONE[earlier.way]}`, unsure: false }
       : {
           error:
             "The email to the parents didn't go out, so nothing was sent. Press Send to try again.",
@@ -229,7 +229,8 @@ export async function keepMissed(
   if (error) console.error("[status] an email that did not go was not kept:", error.message);
 }
 
-const UNSURE_ONE = "We couldn't tell if that email went. Press it again: they get it only once.";
+const UNSURE_ONE =
+  "We couldn't tell if that email went. Press it again today: they get it only once.";
 
 interface Missed {
   id: string;

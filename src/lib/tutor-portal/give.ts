@@ -1,8 +1,8 @@
 // Gives homework to one student, several or a class. Server only; the caller has checked the tutor may set
 // work for everyone in `to`. A student who cannot take a piece is left out of that piece and told apart
 // (`left`), and the others still get it. `send` names one press of Assign: every row's id is made from it, so
-// the same press arriving twice writes each row once. Work a student already has open, whatever day it is due
-// (a second class, another tab), is not given again, as on Assign all.
+// the same press arriving twice writes each row once, due on the later one's day. Work a student already has
+// open, whatever day it is due (a second class, another tab), is not given again, as on Assign all.
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -19,7 +19,7 @@ import {
   MISTAKE_HOMEWORK,
 } from "@/lib/play/mistake-homework";
 import { countMistakesOf } from "@/lib/play/server/mistake-homework";
-import { skill72 } from "@/lib/skills/ids72";
+import { skill72, SKILLS72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import { finishedSets } from "./finished-sets";
 import type { Given, Got, Left } from "./give-words";
@@ -143,16 +143,18 @@ async function alreadyOpen(
   );
 }
 
-/** Given by an earlier arrival of the same press and taken back since: pressed again, it is given again. */
-async function giveAgain(ids: readonly string[]): Promise<boolean> {
-  const back = { status: "assigned", cancelled_at: null, updated_at: new Date().toISOString() };
+/** Given by an earlier arrival of the same press: pressed again, it is due on the day asked now, and one taken back
+ *  since is given again. */
+async function giveAgain(ids: readonly string[], due_on: string): Promise<boolean> {
+  const now = new Date().toISOString();
+  const back = { status: "assigned", cancelled_at: null, updated_at: now, due_on };
   return readByIds(ids, async (some) =>
     read(
       await db()
         .from("tutor_homework")
         .update(back)
         .in("id", some)
-        .eq("status", "cancelled")
+        .neq("status", "completed")
         .select("id")
     )
   ).then(
@@ -332,7 +334,7 @@ export async function giveHomework({
       ...(mistakes && !noMistake.has(p.clerkId) ? [mistakes] : []),
       ...skills,
     ].map((piece) => ({
-      id: rowId([by, send, p.id, piece.kind, piece.target_id, piece.exam_form, dueOn]),
+      id: rowId([by, send, p.id, piece.kind, piece.target_id, piece.exam_form]),
       student_user_id: p.id,
       ...piece,
       due_on: dueOn,
@@ -362,7 +364,13 @@ export async function giveHomework({
     .select("id");
   if (error) return null;
   const now = new Set((made as { id: string }[]).map((r) => r.id));
-  if (!(await giveAgain(rows.map((r) => r.id).filter((id) => !now.has(id))))) return null;
+  if (
+    !(await giveAgain(
+      rows.map((r) => r.id).filter((id) => !now.has(id)),
+      dueOn
+    ))
+  )
+    return null;
   const withExam = rows.filter((r) => r.exam_form !== null);
   if (
     withExam.length &&
@@ -375,33 +383,37 @@ export async function giveHomework({
   return { given: gets.size, got, left };
 }
 
-/** One press giving one student skills. */
+/** One press giving one student skills, whatever skills and day it has each time it is pressed. */
 export interface Press {
   by: string;
   /** users.id */
   to: string;
-  work: Pick<GiveWork, "skillIds" | "dueOn">;
   send: string;
 }
-const idsOf = ({ by, to, work, send }: Press) =>
-  [...new Set(work.skillIds)].map((id) =>
-    rowId([by, send, to, "skill_practice", id, null, work.dueOn])
-  );
+const rowsOf = ({ by, to, send }: Press) =>
+  SKILLS72.map((k) => rowId([by, send, to, "skill_practice", k.id, null]));
 
 /** What this press gave already and was not taken back, when it is pressed again. Null when it could not be read. */
-export async function givenByPress(press: Press): Promise<string[] | null> {
+export async function givenByPress(press: Press): Promise<Row[] | null> {
   const { data, error } = await db()
     .from("tutor_homework")
-    .select("id")
-    .in("id", idsOf(press))
+    .select("*")
+    .in("id", rowsOf(press))
     .neq("status", "cancelled");
-  return error ? null : ((data ?? []) as { id: string }[]).map((r) => r.id);
+  return error ? null : ((data ?? []) as Row[]);
 }
 
-/** Takes back the skills one press gave one student: the status they went with was not sent. */
-export async function takeBackPress(press: Press, except: readonly string[] = []): Promise<void> {
-  const ids = idsOf(press).filter((id) => !except.includes(id));
-  if (!ids.length) return;
+/** Leaves of a press only these, as they were: the rest went with a status that was not sent, or that says other
+ *  homework now. */
+export async function takeBackPress(press: Press, keep: readonly Row[] = []): Promise<boolean> {
+  const ids = rowsOf(press).filter((id) => !keep.some((r) => r.id === id));
   const { error } = await db().from("tutor_homework").delete().in("id", ids);
-  if (error) console.error("[homework] not taken back:", error.message);
+  const back = keep.length
+    ? await db()
+        .from("tutor_homework")
+        .upsert([...keep], { onConflict: "id" })
+    : { error: null };
+  const wrong = error ?? back.error;
+  if (wrong) console.error("[homework] not taken back:", wrong.message);
+  return !wrong;
 }

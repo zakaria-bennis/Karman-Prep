@@ -15,8 +15,14 @@ import { clerkIdOf, ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-po
 import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { mineToReport, stillTeaches } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
-import { keepEdits, sendMissed, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
-import { NOT_HELD, type Over } from "@/lib/tutor-portal/status-reads";
+import {
+  keepEdits,
+  sendMissed,
+  sendStatus,
+  type Channel,
+  type Right,
+} from "@/lib/tutor-portal/status-server";
+import { freeCutOff, nextInput, NOT_HELD, type Over } from "@/lib/tutor-portal/status-reads";
 import { startLink } from "@/lib/tutor-portal/start";
 import type { Done } from "./actions";
 import { homeworkWith, type HomeworkDone } from "./homework-with";
@@ -37,10 +43,11 @@ const keepSchema = z.object({
   subject: z.string().max(120),
   text: z.string().max(3800),
   picks: z.array(z.string().max(120)).max(10).optional(),
+  next: nextInput,
 });
 
 /** Keeps the tutor's edits to a status not yet sent, so a refresh or another device shows them. */
-export async function actionKeepStatus(input: z.infer<typeof keepSchema>): Promise<Done> {
+export async function actionKeepStatus(input: z.input<typeof keepSchema>): Promise<Done> {
   const parsed = keepSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "That status is too long to keep." };
   const caller = await tutorWriter();
@@ -62,9 +69,10 @@ const sendSchema = z.object({
     .max(4),
   /** Ticked on the same page, set with it. */
   homework: withHomework,
+  next: nextInput,
 });
 
-export async function actionSendStatus(input: z.infer<typeof sendSchema>): Promise<
+export async function actionSendStatus(input: z.input<typeof sendSchema>): Promise<
   | Done<{
       sent: Channel[];
       missed: string[];
@@ -72,9 +80,9 @@ export async function actionSendStatus(input: z.infer<typeof sendSchema>): Promi
       /** An earlier press had gone: the parents have its words, not these. "unsure": it can't be told which words. */
       earlier?: true | "unsure";
     }>
-  /** `right`: the next session in the words was no more. Nothing went, and these are the words put right.
+  /** `right`: the next session is another one than the page had. Nothing went, and the page goes on with these.
    *  `over`: it has gone already, or its session is off: there is nothing more to send. */
-  | { ok: false; error: string; right?: { text: string; due: string }; over?: Over }
+  | { ok: false; error: string; right?: Right; over?: Over }
 > {
   const parsed = sendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Write the status before sending." };
@@ -105,7 +113,7 @@ export async function actionSendStatus(input: z.infer<typeof sendSchema>): Promi
     { subject, text },
     via,
     homework,
-    work?.dueOn
+    parsed.data.next
   );
   const missed = (teaches && res.ok && res.missed) || [];
   if (!res.ok) return res;
@@ -161,6 +169,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
   const d = db();
   const now = Date.now();
+  if (!caller.readOnly) await freeCutOff(d).eq("tutor_id", caller.userId);
   const [{ data: rows, error }, { data: settings }] = await Promise.all([
     d
       .from("bookings")

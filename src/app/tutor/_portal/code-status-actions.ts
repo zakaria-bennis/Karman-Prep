@@ -32,10 +32,10 @@ import {
 } from "@/lib/tutor-portal/own-status-mail";
 import { NOT_YET } from "@/lib/tutor-portal/code-status";
 import { correctOwnTime, ownSessions } from "@/lib/tutor-portal/own-sessions";
-import { saysNext } from "@/lib/tutor-portal/status";
-import { changedNext, NEXT_CHANGED } from "@/lib/tutor-portal/status-due";
+import { asNextIs, CHECK } from "@/lib/tutor-portal/status-due";
+import { nextInput } from "@/lib/tutor-portal/status-reads";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import type { OwnDraft, OwnSent } from "@/lib/tutor-portal/types";
+import type { NextSession, OwnDraft, OwnSent } from "@/lib/tutor-portal/types";
 import type { Done } from "./actions";
 import { homeworkWith, type HomeworkDone } from "./homework-with";
 
@@ -66,6 +66,7 @@ const draftInput = z.object({
     .transform((all) => all.filter((x) => SKILLS.has(x)))
     .nullable()
     .catch(null),
+  next: nextInput,
 });
 const sendInput = z.object({
   studentClerkId,
@@ -81,14 +82,17 @@ const sendInput = z.object({
       dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     })
     .optional(),
+  /** About no session: this letter, however its words or its address change. */
+  letter: z.string().uuid().optional(),
+  next: nextInput,
 });
 const SENT_ALREADY = "This status has already been sent.";
 /** The provider's answer was lost. Pressed again, it still goes once. */
-const UNSURE = "We couldn't tell if it was sent. Press Send again: the parents get it only once.";
+const UNSURE =
+  "We couldn't tell if it was sent. Press Send again today: with the same words, the parents get it only once.";
 const MISSED =
   "This session is marked as missed, so nothing was sent. If they did come, press They did come first.";
 const NOT_KEPT = "It wasn't kept here. The copy you have is fine.";
-const NOT_ON_SCHEDULE = "The next session isn't on your Schedule. Add it there, or send without it.";
 const NO_TIME = "The session's day and time weren't saved, so nothing was sent. Try again.";
 
 /** Why the status can't go with the time it gives, or null once the Schedule says the same. */
@@ -156,18 +160,18 @@ export async function actionKeepCodeStatus(raw: z.infer<typeof keepInput>): Prom
 /** The tutor's changes to a status they have not sent, kept as they type. The value is null once they are kept; else
  *  the words another page saved since, which stay, what went out if it has gone, or that it was marked as missed. */
 export async function actionKeepCodeDraft(
-  raw: z.infer<typeof draftInput>
+  raw: z.input<typeof draftInput>
 ): Promise<Done<{ newer: OwnDraft } | { sent: OwnSent } | { missed: true } | null>> {
   const unkept = "Your changes weren't kept. Try again.";
   const parsed = draftInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: unkept };
   const who = await codeStudent(parsed.data.studentClerkId);
   if (typeof who === "string") return { ok: false, error: who };
-  const { sessionId: id, text: words, homework } = parsed.data;
+  const { sessionId: id, text: words, homework, next } = parsed.data;
   const kept = await keepOwnDraft(
     { tutorUserId: who.caller.userId, studentUserId: who.studentUserId },
     id,
-    { text: words, homework },
+    { text: words, homework, next },
     parsed.data.mark,
     parsed.data.seen
   );
@@ -190,10 +194,10 @@ export async function actionReopenCodeStatus(raw: z.infer<typeof reopenInput>): 
     : { ok: false, error: "That didn't save. Try again." };
 }
 
-export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Promise<
+export async function actionSendCodeStatus(raw: z.input<typeof sendInput>): Promise<
   | Done<HomeworkDone | null>
-  /** `right`: the next session in the words was no more. Nothing went, and these are the words put right. */
-  | { ok: false; error: string; right?: string }
+  /** `right`: the next session is another one than the page had. Nothing went, and the page goes on with these. */
+  | { ok: false; error: string; right?: { text: string; next: NextSession | null } }
 > {
   const parsed = sendInput.safeParse(raw);
   if (!parsed.success)
@@ -202,7 +206,7 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
       error: "Check the parents' email address, and that the status isn't empty.",
     };
   if (!EMAIL_ON) return { ok: false, error: "Email is off here. Open it in your own email." };
-  const { studentClerkId: student, email, text: body } = parsed.data;
+  const { studentClerkId: student, email, text: body, letter } = parsed.data;
   const who = await codeStudent(student);
   if (typeof who === "string") return { ok: false, error: who };
   const { caller, studentUserId } = who;
@@ -215,21 +219,18 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     if (emailed === "missed") return { ok: false, error: MISSED };
     if (emailed !== false) return { ok: false, error: emailed ? SENT_ALREADY : NOT_NOW };
   }
-  // the parents are never told of a next session that was moved or canceled since the words were written
-  if (saysNext(body)) {
-    const now = Date.now();
-    const all = await ownSessions(caller.userId, [studentUserId]).catch(() => null);
-    if (!all) return { ok: false, error: NOT_NOW };
-    // neither the session the status is about nor one that has begun is the next one
-    const ahead = all.filter((s) => s.id !== parsed.data.sessionId && !s.missed);
-    const next = ahead.find((s) => Date.parse(s.start) > now);
-    // it may be a true one: the tutor's words stay as they are
-    if (!next) return { ok: false, error: NOT_ON_SCHEDULE };
-    const zone = parsed.data.zone ?? caller.zone;
-    const due = parsed.data.homework?.dueOn;
-    const right = changedNext(body, next, { zone, tutorZone: zone, due });
-    if (right) return { ok: false, error: NEXT_CHANGED, right: right.text };
-  }
+  // the next session changed since the page opened: the tutor reads their words again first
+  const all = await ownSessions(caller.userId, [studentUserId]).catch(() => null);
+  if (!all) return { ok: false, error: NOT_NOW };
+  // neither the session the status is about nor one that has begun is the next one
+  const ahead = all.find(
+    (s) => s.id !== parsed.data.sessionId && !s.missed && Date.parse(s.start) > Date.now()
+  );
+  const next = ahead ? { id: ahead.id, start: ahead.start, end: ahead.end } : null;
+  const zone = parsed.data.zone ?? caller.zone;
+  const now = asNextIs(body, parsed.data.next, next, { zone, tutorZone: zone });
+  if (now.changed)
+    return { ok: false, error: `${now.changed} ${CHECK}`, right: { text: now.text, next } };
   const taken = await takeAsk(`status-sent:${caller.clerkId}`, SENT_A_DAY);
   if (!taken.ok) return { ok: false, error: NOT_NOW };
   const refused = await addressRefused(who, email);
@@ -250,7 +251,7 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     caller.userId,
     { id: studentUserId, clerkId: student },
     parsed.data.homework,
-    once
+    id ?? letter ?? once
   );
   const unset = await homework.set();
   if (unset) {
@@ -264,13 +265,16 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     await taken.giveBack();
     if (sent.lost) return { ok: false, error: UNSURE };
     // other words went out under its name, and it wasn't marked: it is now, so it can't go again tomorrow. Its homework
-    // stays, as the email that went names it
+    // is the one the email that went names
     if (id && sent.error?.name === "invalid_idempotent_request") {
+      await homework.asEarlier();
       await markOwnStatusSent(caller.userId, id, null, "karman").catch(() => false);
       return { ok: false, error: SENT_ALREADY };
     }
-    if (sent.error?.name === "concurrent_idempotent_requests")
+    if (sent.error?.name === "concurrent_idempotent_requests") {
+      if (!id && letter) await homework.undo();
       return { ok: false, error: "Another page is sending this status now." };
+    }
     // taken back only when no page's email went
     const of = { tutorUserId: caller.userId, studentUserId };
     if (!id || (await ownStatusEmailed(of, id).catch(() => null)) === false) await homework.undo();

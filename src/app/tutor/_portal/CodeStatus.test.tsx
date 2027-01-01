@@ -2,7 +2,7 @@
 // The email to the parents says what was taught only when Zoom's transcript wrote it. With none it leaves that out,
 // whatever was planned or ticked, and says why, with the way to put it right.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 
 vi.mock("server-only", () => ({}));
@@ -22,7 +22,7 @@ vi.mock("./tutorData", async (real) => ({
 }));
 
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { skillTitle } from "@/lib/tutor-portal/status";
+import { nextSentence, skillTitle } from "@/lib/tutor-portal/status";
 import { actionAssign } from "./actions";
 import { askOwnStatus } from "./askStatus";
 import {
@@ -32,6 +32,7 @@ import {
   actionSendCodeStatus,
 } from "./code-status-actions";
 import { CodeStatus } from "./CodeStatus";
+import { zoneHere } from "./useFits";
 
 const [A, B] = SKILLS72.map((k) => k.name);
 type Props = ComponentProps<typeof CodeStatus>;
@@ -122,6 +123,7 @@ it("keeps what the tutor changes as they type, and as they leave, and opens with
     sessionId: held.id,
     text: "Ken did well.",
     homework: [],
+    next: null,
     mark: { by: expect.any(String), n: expect.any(Number) },
     seen: null,
   });
@@ -523,35 +525,68 @@ it("says the homework stays when one that set some was never sent", async () => 
   expect(await screen.findByText(/The homework is still set/)).toBeInTheDocument();
 });
 
-const NEXT_WORDS = (day: string) =>
-  `For homework, Ken was assigned a practice set on ${skillTitle(B)} in the Karman portal, due ${day}. The next session is scheduled for ${day}.\n\nMy own line.`;
+const FRI = { id: "n-fri", start: "2027-01-22T18:00:00Z", end: "2027-01-22T19:00:00Z" };
+const MON = { id: "n-mon", start: "2027-01-25T18:00:00Z", end: "2027-01-25T19:00:00Z" };
+const OURS = (next: typeof FRI) => nextSentence(next, { zone: zoneHere() });
+const about = (id: string, draft: object | null, next: typeof FRI | null) => {
+  const held = { id, start: "2027-01-19T18:00:00Z", minutes: 60, written: null, draft, went: null };
+  const v = student(null, [held]);
+  Object.assign(v.code!, { sends: true, parentEmail: "p@example.com", next });
+  return v;
+};
+describe("the next session", () => {
+  beforeEach(() => vi.useFakeTimers({ now: new Date("2027-01-20T18:00:00Z"), toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
 
-it("opens the tutor's words with the next session as it is now", () => {
-  vi.useFakeTimers({ now: new Date("2027-01-20T18:00:00Z"), toFake: ["Date"] });
-  const draft = { text: NEXT_WORDS("Friday, January 22"), homework: null, by: "x", n: 1 };
-  const held = [
-    { id: "n1", start: "2027-01-19T18:00:00Z", minutes: 60, written: null, draft, went: null },
-  ];
-  const v = student(null, held);
-  v.code!.next = { at: "2027-01-25T18:00:00Z", minutes: 60 };
-  render(<CodeStatus v={v} onKept={() => {}} />);
-  expect(words()).toBe(NEXT_WORDS("Monday, January 25"));
-  vi.useRealTimers();
+  it("is put right in the tutor's words where our own sentence stands, and said when it changed", () => {
+    const text = `${homework(B, ", due Friday, January 22")} ${OURS(FRI)}\n\nMy own line.`;
+    const draft = { text, homework: null, next: FRI, by: "x", n: 1 };
+    render(<CodeStatus v={about("n1", draft, MON)} onKept={() => {}} />);
+    expect(words()).toBe(
+      text.replace("due Friday, January 22", "due Monday, January 25").replace(OURS(FRI), OURS(MON))
+    );
+    expect(
+      screen.getByText(/The next session is now Monday, January 25, .* Check your words\./)
+    ).toBeInTheDocument();
+  });
+
+  it("is left in any other words, also with none on the Schedule, each time it is opened", () => {
+    for (const [n, next] of [MON, null].entries()) {
+      const text = `${OURS(FRI).replace(/\.$/, "!")} Please call me at 6 PM.`;
+      const draft = { text, homework: null, next: FRI, by: "x", n: 1 };
+      for (let times = 0; times < 2; times++) {
+        const page = render(<CodeStatus v={about(`n2${n}`, draft, next)} onKept={() => {}} />);
+        expect(words()).toBe(text);
+        page.unmount();
+      }
+    }
+  });
+
+  it("that changed stops Send once, and the next press takes the new one along", async () => {
+    const error =
+      "The next session is now Monday, January 25. Check your words, then press Send again.";
+    const send = vi.mocked(actionSendCodeStatus);
+    send.mockClear();
+    send.mockResolvedValueOnce({ ok: false, error, right: { text: "Not used.", next: MON } });
+    const onKept = vi.fn();
+    render(<CodeStatus v={about("n3", null, FRI)} onKept={onKept} />);
+    expect(words()).toContain(OURS(FRI));
+    fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+    expect(await screen.findByText(error)).toBeInTheDocument();
+    expect(words()).toContain(OURS(MON));
+    expect(onKept).toHaveBeenCalled();
+    send.mockResolvedValueOnce({ ok: false, error: "It didn't send." });
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: /^Send/ })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(send.mock.calls.map((c) => c[0].next)).toEqual([FRI, MON]);
+  });
 });
 
-it("puts the words right when the next session had changed, and says that nothing was sent", async () => {
-  const error = "Nothing was sent: the next session didn't match your Schedule.";
-  const right = NEXT_WORDS("Monday, January 25");
-  vi.mocked(actionSendCodeStatus).mockResolvedValueOnce({ ok: false, error, right });
-  const start = new Date(Date.now() - 2 * 3_600_000).toISOString();
-  const held = [{ id: "n2", start, minutes: 60, written: null, draft: null, went: null }];
-  const v = student(null, held);
-  Object.assign(v.code!, { sends: true, parentEmail: "p@example.com" });
-  const onKept = vi.fn();
-  render(<CodeStatus v={v} onKept={onKept} />);
-  fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
-  expect(await screen.findByText(error)).toBeInTheDocument();
-  expect(words()).toBe(right);
-  expect(onKept).toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: /^Send/ })).toBeEnabled();
+it("sets no homework when its sentence names none of ours, and says so", () => {
+  const v = about("n4", { text: homework(B), homework: [B], next: null, by: "x", n: 1 }, null);
+  render(<CodeStatus v={v} onKept={() => {}} />);
+  type("For homework, Ken should finish chapter 3 of his book.");
+  expect(screen.getByText(/names no skill we know/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
 });
