@@ -45,6 +45,8 @@ export type Me = {
   classes?: { id: string; name: string }[];
   staff?: boolean;
   tutor?: { clerkId: string; name: string; here: boolean } | null;
+  /** Their Private tutor, when the class has another. */
+  privateTutor?: { clerkId: string; name: string; here: boolean };
   /** A refund has closed the chat with the class's tutor. */
   tutorClosed?: boolean;
   /** What is unread in each class. */
@@ -55,6 +57,9 @@ export type Me = {
   paused?: boolean;
   tutorReviews?: boolean;
 };
+/** Where a tutor is: after hours the assistant answers for any of them. */
+export const presenceOf = (me: Me, tutor = me.tutor) =>
+  me.afterHours ? ("after" as const) : tutor?.here ? ("online" as const) : ("offline" as const);
 export type SendAnswer = {
   rejected?: boolean;
   message?: unknown;
