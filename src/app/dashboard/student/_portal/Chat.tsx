@@ -112,13 +112,15 @@ function Row({
           <span>
             {thread.typing
               ? "Writing"
-              : last
-                ? `${last.from === "me" ? "You: " : ""}${gist(last)}`
-                : thread.closed
-                  ? "Closed"
-                  : thread.notLoaded
-                    ? "Didn't load"
-                    : "Say hello"}
+              : last?.state === "blocked"
+                ? "Not sent"
+                : last
+                  ? `${last.from === "me" ? "You: " : ""}${gist(last)}`
+                  : thread.closed
+                    ? "Closed"
+                    : thread.notLoaded
+                      ? "Didn't load"
+                      : "Say hello"}
           </span>
         </span>
         <span className={styles.end}>
@@ -257,6 +259,12 @@ export default function Chat({
     };
   }, [starting]);
 
+  /** They have a class, and its chat is not there: never made yet, or they have no seat yet. */
+  const noClassChat =
+    live &&
+    tried &&
+    (portal?.plan === "cohort" || portal?.inClass) &&
+    !threads.some((t) => t.kind === "class");
   const strangers = peers.filter((id) => !threads.some((t) => t.with === id));
 
   if (signedIn && failed && !beside)
@@ -323,6 +331,7 @@ export default function Chat({
               />
             ))}
           </ul>
+          {noClassChat && <p className={styles.hours}>Your class chat isn&rsquo;t ready yet.</p>}
           {/* a classmate not yet written to */}
           {strangers.length > 0 && !paused && (
             <div ref={fresh} className={styles.fresh}>
