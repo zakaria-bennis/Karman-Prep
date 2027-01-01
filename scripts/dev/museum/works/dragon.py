@@ -3,7 +3,7 @@ Cast straight: the spine runs along +z from the tail's tip (0) to the skull, y i
 import sys
 from sculpt import *
 
-TAIL, TRUNK, NECK = 2.45, 1.15, 1.16
+TAIL, TRUNK, NECK = 2.35, 1.15, 0.92
 LONG = TAIL + TRUNK + NECK
 NT, NB, NN = 15, 6, 12                         # spine nodes of the tail, the trunk, the neck
 NODES = np.concatenate([np.linspace(0, TAIL, NT, endpoint=False), np.linspace(TAIL, TAIL + TRUNK, NB, endpoint=False), np.linspace(TAIL + TRUNK, LONG, NN)])

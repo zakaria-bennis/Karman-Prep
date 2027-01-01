@@ -23,6 +23,7 @@ at_ = lambda p: np.array([p[0] / S, p[1] / S])
 # ---------------------------------------------------------------- dragons that move
 IS, IH, NL = int(np.argmin(np.abs(D.NODES - D.SHOULDER))), int(np.argmin(np.abs(D.NODES - D.HIP))), len(D.NODES)
 SEG = np.diff(D.NODES)
+NEAR = (D.NODES[-1] - D.NODES[IS]) / 1.321                        # the poses were drawn for a longer neck
 
 
 def arc(X):
@@ -197,7 +198,7 @@ class Walker(Drake):
         H = 0.50 * c                                                 # how high its spine is carried
         f, u, d, a = neck
         out = math.hypot(f - 0.40, u - 0.60, a)                      # a neck that is not stretched far would fold on itself
-        f, u, a = np.array([0.40, 0.60, 0]) + (np.array([f, u, a]) - [0.40, 0.60, 0]) * max(1.0, 1.10 / out)
+        f, u, a = np.array([0.40, 0.60, 0]) + (np.array([f, u, a]) - [0.40, 0.60, 0]) * max(1.0, 1.10 / out) * NEAR
         sh, hp = np.array([0, H * (1 - crouch) + 0.10 * c + rear * c, 0.40 * c]), np.array([0, H * (1 - crouch * 0.6) + 0.06 * c, -0.44 * c])
         t = np.array([(0.05 * math.sin(tail) + 0.08 * bias, 0.42, -0.90), (0.18 * math.sin(tail) + 0.24 * bias, 0.24, -1.45), (0.28 * math.sin(tail + 0.4) + 0.50 * bias, 0.14 + lift, -2.05), (0.30 * math.sin(tail + 1.2) + 0.68 * bias, 0.16 + 3 * lift, -2.7)])
         # it curls as a cat's does: every part of it turned a little further than the one before
@@ -239,7 +240,7 @@ class Walker(Drake):
 
 # ---- the small one, of wood
 CW = 0.235
-AT_W = np.array([0.0, FLOOR, 0.74])
+AT_W = np.array([-0.05, FLOOR, 0.74])
 
 
 def small():
@@ -284,7 +285,7 @@ def small():
 
 
 # ---- the great one, all of it in the hall's own meters. What is behind the wall (z < 0) is inside the painting
-CG = 0.43
+CG = 0.385
 AT_G = np.array([0.18, FLOOR, 0.70])
 EYE0, DEEP = np.array([0.0, 1.9]), 4.5                              # the painting is drawn for an eye that stands here
 LANDS = OVER - 0.42
@@ -404,16 +405,16 @@ def great():
     # and its fire
     aim = 84
     g.yaw = aim
-    K(SCORCH[0] - 0.24, (0.55, 1.74, 0.10, 0.0), rear=0.12, tail=-0.4, jaw=14, head=(0, -14, 0), at=G(-0.12), paws=feet + (g.up2 - feet) * 0.6, curl=0.42)
+    K(SCORCH[0] - 0.24, (0.55, 1.74, 0.10, 0.0), rear=0.12, tail=-0.4, jaw=14, head=(0, -14, 0), at=G(0.0), paws=feet + (g.up2 - feet) * 0.6, curl=0.42)
     for t, u, j in ((SCORCH[0] + 0.08, 1.16, 33), (sum(SCORCH) / 2, 1.10, 35), (SCORCH[1], 1.16, 30)):
-        K(t, (0.92, u, 0.50, 0.0), tail=0.3, jaw=j, at=G(-0.16), curl=0.42)
-    K(SCORCH[1] + 0.34, (0.92, 1.34, 0.30, 0.0), jaw=5, head=(0, 4, 10), at=G(-0.12), curl=0.42)
+        K(t, (0.92, u, 0.50, 0.0), tail=0.3, jaw=j, at=G(-0.04), curl=0.42)
+    K(SCORCH[1] + 0.34, (0.92, 1.34, 0.30, 0.0), jaw=5, head=(0, 4, 10), at=G(-0.01), curl=0.42)
     # then it turns to the other, round by the front, step by step, its tail drawn in past the one who sits
     K(TURN + 0.02, (0.92, 1.40, 0.18, -0.50), yaw=44, jaw=6, head=(-22, 0, 0), at=G(-0.04, 0.02), curl=0.60)
     K(TURN + 0.36, (0.92, 1.40, 0.18, -0.40), yaw=-18, jaw=6, head=(-14, 0, 0), at=G(-0.02, 0.02), curl=1.0)
     K(TURN + 0.72, (0.95, 1.38, 0.26, 0.0), yaw=-74, jaw=6, at=G(0.08), curl=0.90)
     # the same three
-    g.yaw, g.home = -87.0, AT_G + [0.09, 0, 0.0]
+    g.yaw, g.home = -87.0, AT_G + [-0.03, 0, 0.0]
     base = g.yaw
     def bite(t):
         K(t - 0.40, tall, crouch=0.12, tail=-0.4, jaw=22, rear=0.16, at=g.at(0.05), paws=g.up2, curl=0.42)

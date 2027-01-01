@@ -59,7 +59,7 @@ def lies_on(c, k, region, off=0.0235, thick=0.0045):
 
 def hoodie(c, over=None, work=False, armed=False):
     """Thick and easy: it bags over the ribs at its hem and at its wrists, and folds inside the elbow. A pocket lies on its front. over: what is carried on it (`straps`).
-    work: a shirt instead, its sleeves rolled up, under dungarees. armed: a close padded jacket, under armor."""
+    work: a shirt instead, its sleeves rolled up, under dungarees. armed: a close padded jacket, under armor: nothing of him shows beneath it, so it lies on him and never reaches the steel."""
     RIB, HEM = (0.128, 0.020) if work else (globals()["RIB"], globals()["HEM"])
     lies = straps(over) if over else lambda q: np.full(q.shape[:-1], 9.0)
     P = c.P
@@ -67,7 +67,7 @@ def hoodie(c, over=None, work=False, armed=False):
     ease = 0.017 + 0.013 * np.clip((0.16 - q[..., 1]) / 0.24, 0, 1)
     ease -= 0.013 * sm((HEM + 0.065 - h) / 0.030)
     if armed:
-        ease = np.minimum(ease, 0.0085)
+        ease = np.minimum(ease, 0.0030)
     if over:
         ease = np.minimum(ease, 0.0115 + 0.02 * np.clip(lies(q) / 0.03, 0, 1))
     for s in "lr":
@@ -124,7 +124,7 @@ def hoodie(c, over=None, work=False, armed=False):
     wide = 0.115 - 0.35 * np.clip(n[:, 1] - 0.0, 0, 0.1)
     pocket = np.minimum(np.minimum(n[:, 1] + 0.075, 0.075 - n[:, 1]), wide - np.abs(n[:, 0])) * (n[:, 2] > 0)
     raised = 0.0035 * np.clip(pocket / 0.006 + 0.5, 0, 1) * (n[:, 2] > 0) * (not work and not armed) + 0.0015 * np.maximum(band, cuff)
-    return dict(V=V, T=T, ao=ao, J=J, W=W, w=w, room=0.0055 + 0.009 * (not armed) * sm((0.05 - y) / 0.05), far=np.full(len(V), 0.013) if armed else 0.028 + 0.020 * along_ + 0.010 * np.clip((0.16 - n[:, 1]) / 0.2, 0, 1),
+    return dict(V=V, T=T, ao=ao, J=J, W=W, w=w, room=np.full(len(V), -0.003) if armed else 0.0055 + 0.009 * sm((0.05 - y) / 0.05), far=np.full(len(V), 0.005) if armed else 0.028 + 0.020 * along_ + 0.010 * np.clip((0.16 - n[:, 1]) / 0.2, 0, 1),
                 threads=threads(V, T, 3e-6, 5e-5, more), rounds=8, thick=5, raised=raised, seen=lambda r: c.into("chest", V[r]).mean(0)[1] < 0.28, side=c.sides(V, J, W))
 
 
@@ -139,7 +139,7 @@ def jeans(c, work=False, armed=False):
         ease = np.where(mine, 0.007 + 0.008 * sm(-t[..., 1] / 0.30), ease)
         ease = np.where(mine & (k[..., 1] < 0.03), 0.015 + 0.014 * sm(-k[..., 1] / 0.33), ease)
     if armed:
-        ease = np.minimum(ease, 0.0075)
+        ease = np.minimum(ease, 0.0030)
     if work:
         ease += 0.013 * sm(c.into("pelvis", P)[..., 1] / 0.05 + 0.6)
         for s in "lr":
@@ -176,7 +176,7 @@ def jeans(c, work=False, armed=False):
             out += (sx * a[:, 0] > 0) * e * (0.045 * np.exp(-((q + 0.04) / 0.11) ** 2) + 0.035 * np.exp(-((h + 0.05) / 0.06) ** 2) + 0.070 * np.exp(-((q - ANKLE - 0.05) / 0.07) ** 2))
         return out
 
-    return dict(V=V, T=T, ao=ao, J=J, W=W, w=np.where((y > 0.0) | (work & (end < 0.012)), 0, 1.0), room=np.full(len(V), 0.0040), far=np.full(len(V), 0.011) if armed else 0.016 + 0.022 * down, threads=threads(V, T, 2e-6, 1.2e-4, more), rounds=8, thick=2,
+    return dict(V=V, T=T, ao=ao, J=J, W=W, w=np.where((y > 0.0) | (work & (end < 0.012)), 0, 1.0), room=np.full(len(V), -0.003 if armed else 0.0040), far=np.full(len(V), 0.005) if armed else 0.016 + 0.022 * down, threads=threads(V, T, 2e-6, 1.2e-4, more), rounds=8, thick=2,
                 raised=0.0012 * np.clip((0.013 - end) / 0.004 + 0.5, 0, 1), seen=lambda r: work or c.into("pelvis", V[r]).mean(0)[1] < -0.2, side=c.sides(V, J, W))
 
 

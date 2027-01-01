@@ -27,7 +27,7 @@ HELD = ("water-brass", "water-glass", "sword", "shield", "rag", "book-cover", "b
 SKIP = ("moon-ball", "book-sun", "water-fill", "water-glass", "water-tree", "water-roots")
 MOST = (700, 2600)      # points asked, points of skin they are asked against
 SEWN = 0.88             # of the time
-WEARS = {"knight-a": ("plate-a",), "knight-b": ("plate-b",), "bat-skin": ("bat-shirt", "bat-pants", "bat-gloves", "bat-mitt", "bat-shoes", "bat-helmet"), "bat-pants": ("bat-shirt", "bat-shoes"), "bat-shirt": ("bat-shoes",), "spotter-body": ("spotter-trunks", "spotter-belt"), "spotter-trunks": ("spotter-belt",)}
+WEARS = {"knight-a": ("plate-a",), "knight-b": ("plate-b",), "knight-a-worn": ("plate-a",), "knight-b-worn": ("plate-b",), "bat-skin": ("bat-shirt", "bat-pants", "bat-gloves", "bat-mitt", "bat-shoes", "bat-helmet"), "bat-pants": ("bat-shirt", "bat-shoes"), "bat-shirt": ("bat-shoes",), "spotter-body": ("spotter-trunks", "spotter-belt"), "spotter-trunks": ("spotter-belt",)}
 # these are built into each other: a joint in its socket, a beard on its chin
 INTO = {(2, 1), (1, 1), (1, 4), (1, 10), (2, 4), (2, 10), (6, 5), (12, 11), (9, 8), (15, 14), (5, 4), (5, 5), (11, 10), (11, 11), (8, 8), (14, 14)}
 JOINED = [{"spotter-arm", "spotter-stand"}, {"spotter-arm", "spotter-fore"}, {"spotter-fore", "spotter-hand"}, {"spotter-beard", "spotter-body"}, {"spotter-screen", "spotter-stand"}]
