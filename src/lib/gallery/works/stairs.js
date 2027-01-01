@@ -1,5 +1,5 @@
 /* The stairway to the moon. One leaps at it, twice, and sits down. The other lays one step after another, and gets there. */
-import { FPS, MADE, THREE, V, ease, mix, row } from "./kit";
+import { FPS, MADE, THREE, V, ease, mix } from "./kit";
 import { VERT } from "./form";
 import { Cloth, Grains } from "./soft";
 import { CLOUD, MOON, SKY } from "./stairs-paint";
@@ -8,8 +8,8 @@ import { CLOUD, MOON, SKY } from "./stairs-paint";
 const SAND = { ...MADE.stone, base: V(0.8, 0.58, 0.38) };
 
 export default async function make(stage) {
-  const [ground, ball, a, b, run, s0, s1, s2, c, n, far, bank, lone] = await Promise.all([
-    ...["moon-ground", "moon-ball", "moon-leaper", "moon-climber"].map(stage.shape),
+  const [ground, ball, a, aWorn, b, bWorn, run, s0, s1, s2, c, n, far, bank, lone] = await Promise.all([
+    ...["moon-ground", "moon-ball", "moon-leaper", "moon-leaper-worn", "moon-climber", "moon-climber-worn"].map(stage.shape),
     stage.film("moon-film"),
     ...["moon-step0", "moon-step1", "moon-step2"].map(stage.shape),
     ...["moon-c.jpg", "moon-n.jpg", "moon-far.webp", "moon-bank.webp", "moon-lone.webp"].map(stage.picture),
@@ -86,8 +86,24 @@ export default async function make(stage) {
       m.material.uniforms.uHow.value.x = solid * (order > 0 ? 1 - ease((up - 0.55) / 0.4) : 1);
     };
   });
-  const leaper = stage.body(a, "bronze"),
-    climber = stage.body(b, "bronze");
+  const who = [
+    stage.person(
+      [
+        [a, "bronze"],
+        [aWorn, "bronze"],
+      ],
+      run.leaper,
+      run.soft_leaper
+    ),
+    stage.person(
+      [
+        [b, "bronze"],
+        [bWorn, "bronze"],
+      ],
+      run.climber,
+      run.soft_climber
+    ),
+  ];
   const steps = Array.from({ length: STEPS }, (_, i) => stage.put([s0, s1, s2][(i * 2 + (i % 5 === 0 ? 1 : 0)) % 3], SAND));
   const wrap = [run.cloth_l, run.cloth_c].map((track, i) => {
     const c = new Cloth(track.dims[1]);
@@ -226,8 +242,7 @@ export default async function make(stage) {
     play(t, day, all) {
       const now = all <= END ? all : END + ((all - END) % LOOP),
         f = now * FPS;
-      row(run.leaper, f, leaper.userData.bones);
-      row(run.climber, f, climber.userData.bones);
+      for (const w of who) w(f);
       for (const w of wrap) w(f, now);
       const slip = run.slip.a[1 + Math.min(run.slip.dims[0] - 2, Math.round(f))];
       let up = 0,
