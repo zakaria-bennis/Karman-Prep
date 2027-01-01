@@ -16,6 +16,7 @@ import { closedAmong } from "@/lib/chat/refunded";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { allPages } from "@/lib/tutor-portal/paged";
+import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import {
   copyToSupport,
   isTwice,
@@ -358,7 +359,7 @@ export async function familiesOf(
     db
       .from("parent_student_links")
       .select(
-        "parent_user_id, student_user_id, parent:users!parent_student_links_parent_user_id_fkey (first_name, last_name, email)"
+        "parent_user_id, student_user_id, parent:users!parent_student_links_parent_user_id_fkey (first_name, last_name)"
       )
       .in("student_user_id", ids),
     theirsOf(tutorUserId, ids, db),
@@ -392,7 +393,7 @@ export async function familiesOf(
     {
       parent_user_id: string;
       student_user_id: string;
-      parent: One<Named>;
+      parent: One<Omit<Named, "email">>;
     }[]
   >(links)
     .filter((l) => theirs.has(l.student_user_id))
@@ -401,7 +402,7 @@ export async function familiesOf(
       const lines = said.get(`${l.parent_user_id}:${l.student_user_id}`) ?? [];
       return {
         parentId: l.parent_user_id,
-        parent: nameOf(pick(l.parent), "Parent"),
+        parent: fullNameOr(pick(l.parent), "Parent"),
         studentId: s.id,
         student: (firsts.get(s.first) ?? 0) > 1 ? s.name : s.first,
         last: lines[0]?.body.slice(0, 140) ?? null,
@@ -435,6 +436,7 @@ export interface SupportNote {
 }
 
 type Named = { first_name: string | null; last_name: string | null; email: string | null };
+/** As the founder reads it. */
 const nameOf = (u: Named | null, none: string) =>
   [u?.first_name, u?.last_name].filter(Boolean).join(" ") || u?.email || none;
 

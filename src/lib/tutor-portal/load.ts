@@ -32,6 +32,7 @@ import { payoutsOf } from "./payouts";
 import { payRows, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
+import { firstNameOr, fullNameOr } from "./person-name";
 import { slipOf, trackFor } from "./rules";
 import { setupOf } from "./setup-of";
 import type {
@@ -59,8 +60,8 @@ export type Person = {
   time_zone: string | null;
 };
 
-const nameOf = (p: Pick<Person, "first_name" | "last_name" | "email">) =>
-  [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email?.split("@")[0] || "Student";
+const nameOf = (p: Pick<Person, "first_name" | "last_name"> | undefined) =>
+  fullNameOr(p, "Student");
 
 /** The glance at each student: practice this week, last seen, predicted score, homework, flags. */
 export async function glance(
@@ -198,7 +199,7 @@ export async function glance(
         id: p.id,
         clerkId: p.clerk_id,
         name: nameOf(p),
-        first: p.first_name?.trim() || nameOf(p).split(" ")[0],
+        first: firstNameOr(p, "Student"),
         track,
         cohortId,
         predicted: predicted.get(p.clerk_id) ?? null,
@@ -390,7 +391,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         start: b.scheduled_start,
         end: b.scheduled_end,
         minutes: b.duration_minutes ?? 60,
-        who: byId.get(b.student_id) ? nameOf(byId.get(b.student_id)!) : "Student",
+        who: nameOf(byId.get(b.student_id)),
         studentId: b.student_id,
         cohortId: null,
         // the tutor's own link starts the meeting; the student's joins it
@@ -485,7 +486,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
             id: b.id,
             kind: "private" as const,
             sessionId: b.session_id,
-            who: byId.get(b.student_id) ? nameOf(byId.get(b.student_id)!) : "Student",
+            who: nameOf(byId.get(b.student_id)),
             start: b.scheduled_start,
             end: b.scheduled_end,
             minutes: b.duration_minutes ?? 60,

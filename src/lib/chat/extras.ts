@@ -6,6 +6,7 @@ import "server-only";
 import { readAll, readByIds } from "@/lib/db/read-all";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { createAdminClient } from "@/lib/supabase/server";
+import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { classTutorChatClosed } from "./refunded";
 import type { SharedQuestion } from "./shared";
 
@@ -325,24 +326,30 @@ export async function channelUnread(
   return { chat, announcements };
 }
 
-/** The two names a list of people to write to shows for one of them. The email is never one: a
- *  classmate reads this. */
-export function peerNames(user: Parameters<typeof shortName>[0]): {
-  displayName: string;
-  realName: string;
-} {
-  const displayName = shortName(user);
-  const full = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
-  return { displayName, realName: full || displayName };
+/** The two names a list of people to write to shows for one of them (`none` is as for shortName). */
+export function peerNames(
+  user: Parameters<typeof shortName>[0],
+  none?: string
+): { displayName: string; realName: string } {
+  const displayName = shortName(user, none);
+  return { displayName, realName: fullNameOr(user, displayName) };
 }
 
-/** A name as classmates see it: first name and last initial. */
-export function shortName(user: {
-  first_name: string | null;
-  last_name: string | null;
-  email?: string | null;
-}): string {
-  const first = (user.first_name ?? "").trim() || (user.email ?? "").split("@")[0] || "Student";
+/** A name as classmates see it: first name and last initial. With no first name on file it is `none`, or what
+ *  they are to a classmate: a tutor reading it passes "Student". */
+export function shortName(
+  user: {
+    first_name: string | null;
+    last_name: string | null;
+    email?: string | null;
+    role?: string | null;
+  },
+  none = calledAs(user.role)
+): string {
+  const first = user.first_name?.trim() || none;
   const last = (user.last_name ?? "").trim();
   return last ? `${first} ${last[0].toUpperCase()}.` : first;
 }
+
+const calledAs = (role: string | null | undefined) =>
+  role === "student" ? "Classmate" : role ? "Tutor" : "Someone";

@@ -4,13 +4,14 @@
 // did not get one. Server only.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fullName, loadBookingPeople } from "@/lib/bookings/emails";
+import { loadBookingPeople } from "@/lib/bookings/emails";
 import { ownMoved } from "@/lib/mail/own-session";
 import { sendMail } from "@/lib/mail/send";
 import { momentAt, sessionAt } from "@/lib/mail/session-at";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { appUrl } from "@/lib/reserve/notify";
 import { createAdminClient } from "@/lib/supabase/server";
+import { firstNameOr, fullNameOr } from "./person-name";
 import { movedKey } from "./own-session-words";
 
 export interface Told {
@@ -56,8 +57,8 @@ export async function tellMoved(m: {
     ].filter((e) => e && e !== student?.toLowerCase());
     const start = new Date(m.to);
     const words = {
-      student: people.student.first_name || fullName(people.student),
-      tutor: fullName(people.tutor),
+      student: firstNameOr(people.student, "Your student"),
+      tutor: fullNameOr(people.tutor, "Your tutor"),
       later: m.sessionIds.length - 1,
       joinUrl: m.joinUrl,
       // these students have no Schedule: Today names the session

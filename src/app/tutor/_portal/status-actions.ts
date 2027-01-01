@@ -10,6 +10,7 @@ import { withAttendance } from "@/lib/attendance/read";
 import { notTaught } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
+import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { mineToReport } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { keepEdits, sendMissed, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
@@ -173,20 +174,14 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
   const list = await withAttendance(d, (rows ?? []) as Row[], now);
   const ids = [...new Set(list.map((r) => r.student_id))];
   const { data: people } = ids.length
-    ? await d.from("users").select("id, first_name, last_name, email").in("id", ids)
+    ? await d.from("users").select("id, first_name, last_name").in("id", ids)
     : { data: [] };
   type Person = {
     id: string;
     first_name: string | null;
     last_name: string | null;
-    email: string | null;
   };
-  const name = new Map(
-    ((people ?? []) as Person[]).map((p) => [
-      p.id,
-      [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email?.split("@")[0] || "Student",
-    ])
-  );
+  const name = new Map(((people ?? []) as Person[]).map((p) => [p.id, fullNameOr(p, "Student")]));
   const zoom = !!(settings as { zoom_connected_at: string | null } | null)?.zoom_connected_at;
   return {
     ok: true,

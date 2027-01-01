@@ -16,6 +16,7 @@ import {
 } from "@/lib/integrations/resend/email-queue";
 import type { BookingRow } from "@/lib/supabase/queries/bookings";
 import { createAdminClient } from "@/lib/supabase/server";
+import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import type { CanceledBy } from "./canceled-by";
 
 interface UserRow {
@@ -34,6 +35,7 @@ export interface BookingPeople {
   parentZones: Record<string, string | null>;
 }
 
+/** As the founder reads it, in an alert. */
 export function fullName(u: UserRow): string {
   const joined = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
   return joined || u.email || "Karman user";
@@ -92,10 +94,10 @@ const argsFor = (booking: BookingRow, people: BookingPeople, timeZone: string | 
   studentId: people.student.id,
   studentEmail: people.student.email,
   studentFirstName: people.student.first_name || "there",
-  studentFullName: fullName(people.student),
+  studentFullName: fullNameOr(people.student, "Student"),
   parentEmails: people.parentEmails,
   parentZones: people.parentZones,
-  tutorName: fullName(people.tutor),
+  tutorName: fullNameOr(people.tutor, "Your tutor"),
   start: new Date(booking.scheduled_start),
   end: new Date(booking.scheduled_end),
   meetingUrl: booking.zoom_join_url,

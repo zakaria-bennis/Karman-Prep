@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { closedAmong } from "@/lib/chat/refunded";
 import { createAdminClient } from "@/lib/supabase/server";
 import { allPages, needed } from "./paged";
+import { firstNameOr, fullNameOr } from "./person-name";
 import type { StudentName, UnreadChat } from "./types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -18,13 +19,12 @@ export async function closedClassStudents(
     clerk_id: string;
     first_name: string | null;
     last_name: string | null;
-    email: string | null;
   };
   const seats = await needed<{ student: Who | null }>(() =>
     db()
       .from("cohort_members")
       .select(
-        "student:users!cohort_members_user_id_fkey(id, clerk_id, first_name, last_name, email), cohorts!cohort_members_cohort_id_fkey!inner(tutor_user_id, archived_at)"
+        "student:users!cohort_members_user_id_fkey(id, clerk_id, first_name, last_name), cohorts!cohort_members_cohort_id_fkey!inner(tutor_user_id, archived_at)"
       )
       .eq("cohorts.tutor_user_id", tutorUserId)
       .not("cohorts.archived_at", "is", null)
@@ -35,11 +35,13 @@ export async function closedClassStudents(
   const found = new Map<string, StudentName>();
   for (const { student: p } of seats) {
     if (!p || rosterClerkIds.includes(p.clerk_id)) continue;
-    // as on the roster (load.ts)
-    const name =
-      [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email?.split("@")[0] || "Student";
-    const first = p.first_name?.trim() || name.split(" ")[0];
-    found.set(p.id, { id: p.id, clerkId: p.clerk_id, name, first });
+    found.set(p.id, {
+      id: p.id,
+      clerkId: p.clerk_id,
+      // as on the roster (load.ts)
+      name: fullNameOr(p, "Student"),
+      first: firstNameOr(p, "Student"),
+    });
   }
   return [...found.values()];
 }

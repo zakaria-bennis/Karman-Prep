@@ -300,6 +300,15 @@ describe("the tutor's list", () => {
   });
 });
 
+it("a parent with no name on file is Parent to the tutor", async () => {
+  const email = "peter.account@example.invalid";
+  h.tables.parent_student_links = [
+    { ...link("peter", "nora"), parent: { first_name: null, last_name: null, email } },
+  ];
+  const list = await familiesOf("elena", [{ id: "nora", first: "Nora", name: "Nora M" }]);
+  expect(list.map((f) => f.parent)).toEqual(["Parent"]);
+});
+
 it("a family who wrote long before the others is still told of", async () => {
   await says("peter", "nora", "Still waiting");
   for (let i = 0; i < 2100; i++)

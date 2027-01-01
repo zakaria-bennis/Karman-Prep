@@ -136,3 +136,12 @@ it("is one event in the family's calendar from booked to moved to canceled, thou
     dedupeKey: "cal-2:booking_reschedule:2027-01-07T18:00:00.000Z",
   });
 });
+
+it("calls people with no name on file Student and Your tutor", async () => {
+  const unnamed = (id: string) => ({ ...person(id), first_name: null });
+  await emailBooked(booking, { ...people, student: unnamed("leo"), tutor: unnamed("priya") }, null);
+  expect(h.send.mock.calls[0][0]).toMatchObject({
+    studentFullName: "Student",
+    tutorName: "Your tutor",
+  });
+});

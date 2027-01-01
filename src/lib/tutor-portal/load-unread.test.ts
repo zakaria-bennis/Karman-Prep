@@ -33,6 +33,7 @@ vi.mock("./findings-server", () => ({ classMembersFindings: async () => [] }));
 import { loadClassView } from "./class";
 import { loadTutorData } from "./load";
 import { tasksOf } from "./tasks";
+import { closedClassStudents } from "./unread-chats";
 
 const now = Date.now();
 const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
@@ -122,6 +123,18 @@ describe("a Karman tutor", () => {
       await expect(loadTutorData(caller("staff"), now)).rejects.toBeTruthy();
     }
   );
+
+  it("a student with no name on file is Student, in an open class and in a closed one", async () => {
+    world();
+    const nobody = { first_name: null, last_name: null, email: "kid.account@example.invalid" };
+    Object.assign(m.tables.users[1], nobody);
+    const data = await loadTutorData(caller("staff"), now);
+    expect(data.students[0]).toMatchObject({ name: "Student", first: "Student" });
+    Object.assign(m.tables.cohorts[0], { tutor_user_id: "tutor-1", archived_at: at(-1) });
+    expect(await closedClassStudents("tutor-1", [])).toMatchObject([
+      { name: "Student", first: "Student" },
+    ]);
+  });
 
   it("attendance that did not load is not asked for, and the rest of the portal opens", async () => {
     world("class_attendance");

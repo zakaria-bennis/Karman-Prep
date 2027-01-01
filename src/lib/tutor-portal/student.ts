@@ -20,6 +20,7 @@ import { examGlance, startPlan, type PlanItem } from "./brief";
 import { loadFindings } from "./findings-server";
 import { loadFlagged } from "./flagged";
 import { dayIn } from "./paged";
+import { firstNameOr, fullNameOr } from "./person-name";
 import { buildBrief, focusFrom, noteDue, trackFor, type BriefAnswer } from "./rules";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
@@ -65,7 +66,7 @@ export async function loadStudentView(
     loadStudentSummary(clerkId),
     d
       .from("users")
-      .select("id, first_name, last_name, email, sat_test_date, time_zone")
+      .select("id, first_name, last_name, sat_test_date, time_zone")
       .eq("clerk_id", clerkId)
       .maybeSingle()
       .then(
@@ -74,7 +75,6 @@ export async function loadStudentView(
             id: string;
             first_name: string | null;
             last_name: string | null;
-            email: string | null;
             sat_test_date: string | null;
             time_zone: string | null;
           } | null
@@ -82,11 +82,8 @@ export async function loadStudentView(
   ]);
   if (!summary || !person) return null;
   const userId = person.id;
-  const name =
-    [person.first_name, person.last_name].filter(Boolean).join(" ") ||
-    person.email?.split("@")[0] ||
-    "Student";
-  const first = person.first_name?.trim() || name.split(" ")[0];
+  const name = fullNameOr(person, "Student");
+  const first = firstNameOr(person, "Student");
 
   // their class, only when this tutor leads it (access.ts, leadsClass)
   let inClass = d
