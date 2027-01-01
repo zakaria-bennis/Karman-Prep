@@ -98,6 +98,13 @@ describe("an outside tutor with no running plan", () => {
   });
 });
 
+it("a student's page says it is loading while it is read", async () => {
+  render(<StudentPage clerkId="k1" onGo={() => {}} />);
+  expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+  await screen.findByText("Your Tutor affiliate plan isn't active");
+  expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
+});
+
 describe("Students with the plan off", () => {
   it("says it is the plan, and lists the names with nothing of their work", () => {
     render(<Students onGo={() => {}} />);

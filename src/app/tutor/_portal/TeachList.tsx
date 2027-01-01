@@ -5,6 +5,7 @@
 // student misses most before anything is typed.
 import { useId, useState, type ReactNode } from "react";
 import { glass } from "@/components/portal-kit/kit";
+import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { PLAN_MAX, addToPlan, toTeach, type PlanItem } from "@/lib/tutor-portal/brief";
 import { Empty } from "./Bits";
@@ -21,16 +22,20 @@ export interface TeachItem {
   end?: string;
 }
 
-/** Where a student's or a class's two columns will be, while they are read: the glass is there at once. */
+/** Where a student's or a class's two columns will be, while they are read: the glass is there at once, and the
+ *  loading logo comes over it when that takes a while. */
 export const Blank = () => (
-  <div className={s.columns} aria-hidden="true">
-    <div>
-      <div className={`${glass} ${s.blank}`} />
+  <>
+    <div className={s.columns} aria-hidden="true">
+      <div>
+        <div className={`${glass} ${s.blank}`} />
+      </div>
+      <div>
+        <div className={`${glass} ${s.blank}`} />
+      </div>
     </div>
-    <div>
-      <div className={`${glass} ${s.blank}`} />
-    </div>
-  </div>
+    <LoadingLogo />
+  </>
 );
 
 const SECTION = new Map(SKILLS72.map((k) => [k.name, k.section as string]));
