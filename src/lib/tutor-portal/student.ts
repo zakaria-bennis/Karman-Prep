@@ -31,6 +31,7 @@ import { isExam } from "@/lib/portal/still-missed";
 import { readSatDates } from "@/lib/student/sat-dates";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import type { HomeworkRow, StudentView, Track } from "./types";
+import { weeksOf } from "./weeks";
 import { personalZoomLinks } from "./zoom-links";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -392,7 +393,7 @@ export async function loadStudentView(
       chosen: satHeld?.chosen ?? [satDateOf(person.sat_test_date, nowMs)].filter((x) => x !== null),
     },
     plan: startPlan(saved[0]?.items ?? null, focus),
-    weeks: summary.weeks,
+    weeks: weeksOf(student, new Date(nowMs)),
     brief,
     promised: lastPromise,
     homework: work,

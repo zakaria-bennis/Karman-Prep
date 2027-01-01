@@ -294,7 +294,7 @@ export interface StudentView {
   sat: { offered: string[]; chosen: string[] };
   /** The next lesson: the tutor's saved plan, or the brief's own three. */
   plan: import("./brief").PlanItem[];
-  /** Minutes in each of the last eight weeks, the last is this week. */
+  /** Minutes in each of the last eight weeks, Sunday to Saturday; the last is this week. */
   weeks: number[];
   brief: import("./rules").Brief;
   /** What the tutor said they would cover at this session (the last note's "Next time"). */
