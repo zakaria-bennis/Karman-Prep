@@ -19,6 +19,15 @@
   }
 }
 
+/* the open status: the keyboard lands on it, and it is no control: no ring, over the portals' own */
+.opened {
+  min-width: 0;
+}
+
+.opened:focus {
+  outline: none !important;
+}
+
 /* the status over its transcript */
 .stack {
   display: grid;

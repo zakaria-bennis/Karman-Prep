@@ -8,12 +8,13 @@
 // On a desktop the first to review opens beside the list. On a phone the list fills the page and a
 // status opens on its own, with the way back in Chat's heading (TutorChat.tsx).
 import { LoadingLogo } from "@/components/shared/LoadingLogo";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pill } from "@/components/portal-kit/kit";
 import { barely } from "@/lib/tutor-portal/status";
 import type { StatusItem, StatusLists } from "@/lib/tutor-portal/status-list";
 import { Chev, Empty } from "./Bits";
 import type { Go } from "./go";
+import { land } from "./keptFocus";
 import { actionStatusList } from "./status-actions";
 import StatusPage from "./StatusPage";
 import { Face } from "./tutorData";
@@ -117,8 +118,16 @@ export default function Statuses({
   }, []);
   useEffect(load, [load]);
 
+  // the keyboard goes to the status that was opened, which may still be writing itself
+  const beside = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (open) land(beside.current);
+  }, [open]);
+
   const pick = (id: string | null) => {
     setJustSent(null);
+    // open already: the address stays as it is
+    if (id === open) land(beside.current);
     onGo({ page: "chat", view: "statuses", status: id ?? undefined });
   };
 
@@ -144,19 +153,27 @@ export default function Statuses({
 
   const chosen = all.find((i) => i.id === shown);
   const status = shown ? (
-    <StatusPage
-      key={shown}
-      bookingId={shown}
-      reviewed={shown === open ? reviewed : 0}
-      title={chosen?.who}
-      unwritten={!!chosen && !chosen.sent && !chosen.draft}
-      onSent={() => {
-        setJustSent(shown);
-        load();
-      }}
-      next={after?.who.split(" ")[0]}
-      onDone={() => (after ? pick(after.id) : onGo({ page: "today" }))}
-    />
+    <div
+      ref={beside}
+      className={st.opened}
+      tabIndex={-1}
+      role="group"
+      aria-label={chosen ? `${chosen.who}'s status` : "Status"}
+    >
+      <StatusPage
+        key={shown}
+        bookingId={shown}
+        reviewed={shown === open ? reviewed : 0}
+        title={chosen?.who}
+        unwritten={!!chosen && !chosen.sent && !chosen.draft}
+        onSent={() => {
+          setJustSent(shown);
+          load();
+        }}
+        next={after?.who.split(" ")[0]}
+        onDone={() => (after ? pick(after.id) : onGo({ page: "today" }))}
+      />
+    </div>
   ) : null;
 
   // a phone with a status open: the status alone (Chat's heading leads back)

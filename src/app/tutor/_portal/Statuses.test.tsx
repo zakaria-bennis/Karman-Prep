@@ -2,7 +2,8 @@
 // Chat's Statuses (founder, 2026-12-20, option B): the list beside the open status on a desktop,
 // the list alone on a phone, and a row opens its status. Invented names only.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { StatusLists } from "@/lib/tutor-portal/status-list";
 import Statuses, { sessionWhen } from "./Statuses";
 
@@ -31,7 +32,9 @@ vi.mock("./status-actions", () => ({
   actionStatusList: vi.fn(async () => ({ ok: true, value: LISTS })),
 }));
 vi.mock("./StatusPage", () => ({
-  default: ({ bookingId }: { bookingId: string }) => <p>Status of {bookingId}</p>,
+  default: ({ bookingId, onDone }: { bookingId: string; onDone: () => void }) => (
+    <button onClick={onDone}>Status of {bookingId}</button>
+  ),
 }));
 
 afterEach(cleanup);
@@ -63,6 +66,33 @@ describe("Chat's Statuses", () => {
     render(<Statuses open="2" reviewed={0} wide={false} onGo={vi.fn()} />);
     expect(screen.getByText("Status of 2")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("Noah Kim")).toBeNull());
+  });
+
+  it("puts the keyboard on the status that was opened: from another page, by its name, and the next one", async () => {
+    const Page = ({ first }: { first: string | null }) => {
+      const [open, setOpen] = useState(first);
+      return <Statuses open={open} reviewed={0} wide onGo={(to) => setOpen(to.status ?? null)} />;
+    };
+    const on = (name: string) =>
+      expect(screen.getByRole("group", { name: `${name}'s status` })).toHaveFocus();
+    render(<Page first="2" />);
+    await screen.findByText("Noah Kim");
+    on("Maya Chen");
+    const row = (name: RegExp) => screen.getByRole("button", { name });
+    const press = (el: HTMLElement) => (el.focus(), fireEvent.click(el));
+    press(row(/Ava Ruiz/));
+    on("Ava Ruiz");
+    press(row(/Ava Ruiz/));
+    on("Ava Ruiz");
+    press(row(/^Status of 3/));
+    on("Noah Kim");
+    cleanup();
+    // the one a desktop opens by itself leaves the keyboard where it is
+    render(<Page first={null} />);
+    await screen.findByText("Status of 1");
+    expect(document.body).toHaveFocus();
+    press(row(/Noah Kim/));
+    on("Noah Kim");
   });
 });
 
