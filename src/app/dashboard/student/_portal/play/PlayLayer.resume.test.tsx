@@ -4,7 +4,7 @@
 // lets it go at its ending, on Exit, or when it is left. A run finished or not this student's closes
 // the layer without a word.
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const clerk = vi.hoisted(() => ({ ready: true, who: "user_a" }));
 const portal = vi.hoisted(() => ({
@@ -56,6 +56,7 @@ vi.mock("./end-from-run", () => ({ endFromRun: () => ({}) }));
 
 const { PlayLayer } = await import("./PlayLayer");
 const { recall, remember } = await import("./resume");
+const { afterTheWayBack } = await import("./backCloses");
 
 const daily = { kind: "daily" } as const;
 const runId = "8d7f0c1e-0000-4000-8000-000000000001";
@@ -72,6 +73,12 @@ beforeEach(() => {
   reopen.mockReset();
 });
 afterEach(cleanup);
+// The last quiz asks for the page's new numbers once its step is taken back, looking every 30 ms. Ended before that,
+// the file took the page away under it: "window is not defined", and a run in which every test passed was called failed.
+afterAll(async () => {
+  await new Promise<void>((done) => afterTheWayBack(done));
+  await new Promise((done) => setTimeout(done, 60));
+});
 
 it("reopens the run by its id, straight onto its question, never starting a new one", async () => {
   reopen.mockResolvedValue({ kind: "run", view, seed: "s", chances: 0 });
