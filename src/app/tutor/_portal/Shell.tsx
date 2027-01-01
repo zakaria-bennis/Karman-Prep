@@ -58,7 +58,8 @@ import Pay from "./Pay";
 import Code from "./Code";
 import Account from "./Account";
 import Setup from "./Setup";
-import { Guide, TourFrame, TourRun, Welcome } from "./Tour";
+import { Guide, TourFrame, TourRun, Welcome, lastStep } from "./Tour";
+import { useTour, type Tour } from "./useTour";
 import { Said, land, useKeptFocus } from "./keptFocus";
 import { actionTour } from "./settings-actions";
 import TutorChat from "./TutorChat";
@@ -114,13 +115,14 @@ function Shell({ data }: { data: TutorData }) {
   const [dark, setDark] = useKeptMode(look);
   const [account, setAccount] = useState(false);
   // the first-visit tour (Tour.tsx): the welcome opens once; the tour is taken once
-  const [tour, setTour] = useState<"welcome" | "run" | "last" | null>(
+  const { tour, setTour, place, start, leave } = useTour(
     data.tour === "new" && !data.readOnly ? "welcome" : null
   );
   const [toured, setToured] = useState(data.tour === "done" || data.readOnly);
-  const answer = (start: boolean) => {
+  const answer = (yes: boolean) => {
     void actionTour({ mark: "offered" }).catch(() => {});
-    setTour(start ? "run" : null);
+    if (yes) start();
+    else setTour(null);
   };
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, account);
@@ -136,9 +138,11 @@ function Shell({ data }: { data: TutorData }) {
   /** Pressing Homework opens it afresh: from Assign, which it opens in its own place, it leads back. */
   const [visits, setVisits] = useState(0);
   const go = useCallback(
-    (to: Where) => {
+    function move(to: Where, after: Tour = null): void {
+      if (leave(() => move(to, after))) return;
       // another page chosen in the menu leaves the tour, which Account still offers
       setTour((now) => (now === "run" ? null : now));
+      if (after) setTour(after);
       const next = new URLSearchParams();
       if (to.page && to.page !== menu.home) next.set("page", to.page);
       if (to.student) next.set("student", to.student);
@@ -171,7 +175,7 @@ function Shell({ data }: { data: TutorData }) {
       }
       window.scrollTo({ top: 0 });
     },
-    [refresh, moveTo, q, menu.home, path]
+    [refresh, moveTo, setTour, leave, q, menu.home, path]
   );
 
   // a chat read on this page loses its mark at once: the live chat holds its newest message, and none unread
@@ -301,12 +305,7 @@ function Shell({ data }: { data: TutorData }) {
     ) : q.has("setup") ? (
       <Setup at={q.get("setup")!} onGo={go} />
     ) : (
-      <Account
-        dark={dark}
-        onDark={chooseDark}
-        onGo={go}
-        onTour={toured ? undefined : () => setTour("run")}
-      />
+      <Account dark={dark} onDark={chooseDark} onGo={go} onTour={toured ? undefined : start} />
     );
 
   return (
@@ -432,18 +431,17 @@ function Shell({ data }: { data: TutorData }) {
         {tour === "run" ? (
           <div className={kitRoot}>
             <TourRun
+              kind={data.kind}
+              place={place}
               onEnd={() => setTour(null)}
-              onNext={() => {
-                setTour("last");
-                go({ page: data.kind === "affiliate" ? "code" : "students" });
-              }}
+              onNext={() => go({ page: data.kind === "affiliate" ? "code" : "students" }, "last")}
             />
           </div>
-        ) : tour === "last" ? (
+        ) : tour === "last" && lit === (data.kind === "affiliate" ? "code" : "students") ? (
           <TourFrame
             guide={
               <Guide
-                step={5}
+                {...lastStep(data.kind)}
                 title={data.kind === "affiliate" ? "Bring your students" : "Your students"}
                 line={
                   data.kind === "affiliate"

@@ -94,7 +94,7 @@ window.history.pushState = (kept, unused, url) => {
   push(kept, unused, url);
 };
 
-const press = async (name: string) => {
+const press = async (name: string | RegExp) => {
   await act(async () => void fireEvent.click(screen.getAllByRole("button", { name })[0]));
 };
 const page = () => screen.getByRole("heading", { level: 1 }).textContent;
@@ -210,4 +210,29 @@ it("Homework pressed in the menu leaves what was opened in it, with no step left
     await left;
   });
   expect(page()).toBe("Students");
+});
+
+it("the browser's Back from a page chosen during the tour never comes back into it", async () => {
+  const step = (go: () => void) =>
+    act(async () => {
+      const moved = new Promise((r) => window.addEventListener("popstate", r, { once: true }));
+      go();
+      await moved;
+    });
+  window.history.replaceState(null, "", "/tutor");
+  await act(async () => {
+    render(
+      <Suspense>
+        <TutorPortal data={{ ...data, tour: "new" }} />
+      </Suspense>
+    );
+  });
+  await press("Show me around");
+  await press(/Tuesday class/);
+  await step(() => void fireEvent.click(screen.getAllByRole("button", { name: "Schedule" })[0]));
+  expect(page()).toBe("Schedule");
+  expect(window.location.search).toBe("?page=schedule");
+  await step(() => window.history.back());
+  expect(page()).toBe("Today");
+  expect(screen.queryByRole("complementary", { name: "Tour" })).toBeNull();
 });

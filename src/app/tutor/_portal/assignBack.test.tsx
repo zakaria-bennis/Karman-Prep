@@ -6,7 +6,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ narrow: true, students: [] as unknown[] }));
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("./actions", () => ({
   actionAssign: vi.fn(),
   actionAssignClass: vi.fn(),

@@ -2,14 +2,13 @@
 // A double tap opens a box and presses nothing in it, and does not close it again. The tour lights the page it
 // is on in the menu, and its last step is not skipped by a double tap.
 import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const at = vi.hoisted(() => ({ page: "" }));
 const press = vi.hoisted(() => ({ danger: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(at.page),
   usePathname: () => "/tutor",
 }));
@@ -31,8 +30,11 @@ vi.mock("./Account", () => ({
 vi.mock("./Setup", () => ({ default: () => null }));
 vi.mock("./TutorChat", () => ({ default: () => null }));
 vi.mock("./Assign", () => ({
-  default: ({ demo }: { demo: { onStep: (did: "sent") => void } }) => (
-    <button onClick={() => demo.onStep("sent")}>Assign it</button>
+  default: ({
+    demo,
+    detail,
+  }: Pick<ComponentProps<typeof import("./Assign").default>, "demo" | "detail">) => (
+    <button onClick={() => (detail!.set(true), demo!.onStep("sent"))}>Assign it</button>
   ),
 }));
 vi.mock("./settings-actions", () => ({ actionTour: vi.fn(async () => ({ ok: true })) }));
@@ -159,7 +161,7 @@ it("a quick press somewhere else, and one from the keyboard, still count", () =>
   expect(press.danger).toHaveBeenCalledOnce();
 });
 
-it("the tour lights Students, where it is, and a double tap on Next leaves the last step open", () => {
+it("the tour lights Students, where it is, and a double tap on Next leaves the last step open", async () => {
   address("page=account");
   render(<TutorPortal data={{ ...data, tour: "offered" } as TutorData} />);
   const lit = () => [
@@ -170,12 +172,12 @@ it("the tour lights Students, where it is, and a double tap on Next leaves the l
   tap(screen.getByRole("button", { name: "Take the tour" }));
   expect(lit()).toEqual(["Students"]);
   wait();
-  tap(screen.getByRole("button", { name: /Tuesday class/ }));
   wait();
   tap(screen.getByRole("button", { name: "Assign it" }));
   expect(lit()).toEqual(["Students"]);
   wait();
   tap(screen.getByRole("button", { name: "Next" }));
+  await screen.findByText("Bring your students");
   tap(screen.getByRole("button", { name: "Done" }));
   expect(screen.getByText("Bring your students")).toBeTruthy();
   wait();
