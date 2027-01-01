@@ -35,8 +35,10 @@ const opened = new Set<string>();
 
 /** How often the break asks whether Math was started on another device. */
 const BREAK_LOOK_MS = 30_000;
-/** Answers another device still had as this one handed the exam in change its result: it is read once more. */
-const RESULT_LOOK_MS = 25_000;
+/** Answers another device still had as this one handed the exam in change its result: it is read once more. A
+ *  device sends an answer three seconds after it was given, so the first look has nearly always all of them (with
+ *  only the later one, a score stood there 160 too low for 25 seconds: blind test, 2027-01-01). */
+const RESULT_LOOKS_MS = [5_000, 25_000];
 /** How long a student led back to a running exam is told why, beside its question. */
 const LED_BACK_MS = 8000;
 /** The module or the break an exam is in. */
@@ -182,10 +184,10 @@ export function ExamFlow({
   useEffect(() => {
     if (!justEnded) return;
     const again = () => !document.hidden && look.current();
-    const timer = setTimeout(again, RESULT_LOOK_MS);
+    const timers = RESULT_LOOKS_MS.map((ms) => setTimeout(again, ms));
     document.addEventListener("visibilitychange", again);
     return () => {
-      clearTimeout(timer);
+      timers.forEach(clearTimeout);
       document.removeEventListener("visibilitychange", again);
     };
   }, [justEnded]);
