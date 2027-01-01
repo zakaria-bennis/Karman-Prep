@@ -245,13 +245,15 @@ export async function advance(
   }
   if (changed) {
     const saved = await savePlan(sitting.id, sitting.plan, plan);
-    if (!saved) {
-      // Another tab moved it on first: read what it saved.
+    if (saved) plan = { ...plan, rev: sitting.plan.rev + 1 };
+    else {
+      // Another tab, or the same submit sent twice, moved it on first: read what it saved. When that ended the
+      // exam and its score is not saved yet, it is scored here too: the result is kept once (completeSitting).
       const fresh = await sittingById(sitting.id);
       if (!fresh) throw new ExamError("This exam is not available", "missing");
-      return { sitting: fresh, finishedNow: false };
+      sitting = fresh;
+      plan = fresh.plan;
     }
-    plan = { ...plan, rev: sitting.plan.rev + 1 };
   }
   let current: SittingRecord = { ...sitting, plan };
   let finishedNow = false;

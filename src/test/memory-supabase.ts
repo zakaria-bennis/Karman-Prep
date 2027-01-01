@@ -65,6 +65,7 @@ const UNIQUE: Record<string, string[]> = {
   session_transcripts: ["zoom_meeting_uuid"],
   workshop_held: ["event_id"],
   sessions: ["workshop_id"],
+  job_runs: ["name"],
 };
 
 /** One select item ("col", "alias:col->a->>b"): its name and value. */

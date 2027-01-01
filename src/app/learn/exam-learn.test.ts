@@ -16,7 +16,15 @@ vi.mock("@/lib/supabase/queries/admin", () => ({ fetchUserRole: async () => "stu
 vi.mock("@/lib/supabase/server", () => {
   const read: object = new Proxy(
     {},
-    { get: (_, k) => (k === "maybeSingle" ? async () => ({ data: null }) : () => read) }
+    {
+      get: (_, k) =>
+        k === "maybeSingle"
+          ? async () => ({ data: null })
+          : // whose turn it is to learn (learn-later.ts): this one's, each time
+            k === "then"
+            ? (done: (v: unknown) => void) => done({ data: [{}], error: null })
+            : () => read,
+    }
   );
   return { createAdminClient: () => read };
 });
