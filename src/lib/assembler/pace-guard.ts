@@ -24,6 +24,9 @@ export const FREEZES = [
   { windowMs: 60 * 60_000, answers: 300 },
 ] as const;
 
+/** What an answer's pace is held to. The database counts the same three windows (run_with_question). */
+export const STEPS = [{ windowMs: PACE.windowMs, answers: PACE.answers }, ...FREEZES] as const;
+
 /** Runs graded a whole section at a time (grading "end"): their answers arrive in one piece. */
 export const SECTION_GRADED = ["time-trial", "diagnostic"] as const;
 
@@ -47,9 +50,8 @@ function db(): SupabaseClient {
 /** Refuses when this student has already saved as many answers in the last minute as the limit,
  *  or has kept a scraper's pace for long enough to be frozen. */
 export async function assertAnswerPace(studentId: string, now = Date.now()): Promise<void> {
-  const steps = [{ windowMs: PACE.windowMs, answers: PACE.answers }, ...FREEZES];
   const counts = await Promise.all(
-    steps.map((step) =>
+    STEPS.map((step) =>
       db()
         .from("quiz_run_responses")
         .select("id, quiz_runs!inner(kind, form)", { count: "exact", head: true })
@@ -62,11 +64,18 @@ export async function assertAnswerPace(studentId: string, now = Date.now()): Pro
         .gte("answered_at", new Date(now - step.windowMs).toISOString())
     )
   );
-  steps.forEach((step, i) => {
-    const { count, error } = counts[i];
-    // a count that cannot be read never stops a student from answering
-    if (error || count === null) return;
-    if (overPace(count, step.answers)) {
+  // a count that cannot be read never stops a student from answering
+  refuseOverPace(
+    studentId,
+    counts.map(({ count, error }) => (error ? null : count))
+  );
+}
+
+/** The same, for counts that are read: one for each of STEPS (run_with_question reads them with the run). */
+export function refuseOverPace(studentId: string, counts: readonly (number | null)[]): void {
+  STEPS.forEach((step, i) => {
+    const count = counts[i] ?? null;
+    if (count !== null && overPace(count, step.answers)) {
       console.warn("[pace] answers refused", { studentId, count, minutes: step.windowMs / 60_000 });
       throw new PaceError();
     }

@@ -352,7 +352,7 @@ const BOOKING_SELECT = `
 
 /** The session a recording is of, or null when that is not certain: a transcript must never reach another family.
  *  The recording's own time decides, for a tutor may use one Zoom room for everyone. Within half an hour of it:
- *   1. a session in the room that was recorded;
+ *   1. a session in the room that was recorded: its own, or with none noted, its tutor's personal one;
  *   2. without one, a session that has no room noted, when its student is named among those who attended.
  *  Canceled and missed sessions have no recording. Two that could both be it: `ambiguous_time_match`, kept on
  *  webhook_events for the admin to settle. */
@@ -371,6 +371,7 @@ async function findMatchingBooking(
       .in("status", ["scheduled", "completed"])
       .order("scheduled_start", { ascending: true })
       .limit(50);
+  const noRoom = () => held().is("zoom_meeting_id", null).is("zoom_join_url", null);
   // a read that failed is tried again, and is never "no session"
   const read = async (query: ReturnType<typeof held>) => {
     const { data, error } = await query;
@@ -379,22 +380,37 @@ async function findMatchingBooking(
   };
 
   if (room) {
-    const [byId, byLink] = await Promise.all([
+    const [byId, byLink, inTheirs] = await Promise.all([
       read(held().eq("zoom_meeting_id", room)),
       read(held().ilike("zoom_join_url", `%/${room}%`)),
+      tutorsOf(supabase, room).then((tutors) =>
+        tutors.length ? read(noRoom().in("tutor_id", tutors)) : []
+      ),
     ]);
     const linked = byLink.filter((b) => parseZoomMeetingId(b.zoom_join_url) === room);
-    const found = pickOne([...byId, ...linked], at);
+    const found = pickOne([...byId, ...linked, ...inTheirs], at);
     if (found) return found;
   }
 
   const emails = args.attended.map((e) => e.trim().toLowerCase()).filter(Boolean);
   if (!emails.length) return null;
-  const unnoted = await read(held().is("zoom_meeting_id", null).is("zoom_join_url", null));
+  const unnoted = await read(noRoom());
   return pickOne(
     unnoted.filter((b) => b.student?.email && emails.includes(b.student.email.toLowerCase())),
     at
   );
+}
+
+/** The tutors whose personal Zoom link (Account) is this room: a session with no meeting of its own is held there. */
+async function tutorsOf(supabase: Supabase, room: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("tutor_settings")
+    .select("tutor_user_id, zoom_link")
+    .ilike("zoom_link", `%/${room}%`);
+  if (error) throw new Error(`tutors' rooms not read: ${error.message}`);
+  return (data ?? [])
+    .filter((t) => parseZoomMeetingId(t.zoom_link) === room)
+    .map((t) => t.tutor_user_id);
 }
 
 /** The one nearest in time, when no other comes close (match-booking.ts). */

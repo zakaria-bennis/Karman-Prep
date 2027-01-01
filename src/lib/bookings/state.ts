@@ -34,6 +34,8 @@ const SESSIONS_BACK_DAYS = 400;
 
 export interface BookingRecord {
   id: string;
+  /** Who holds it: after a change of tutor, not always the student's tutor of today. */
+  tutor_id: string;
   status: string;
   scheduled_start: string;
   scheduled_end: string;
@@ -153,7 +155,7 @@ export async function loadStudentBookings(
     db
       .from("bookings")
       .select(
-        "id, status, scheduled_start, scheduled_end, zoom_join_url, reschedule_count, credit_forfeited, created_at, work_on, note"
+        "id, tutor_id, status, scheduled_start, scheduled_end, zoom_join_url, reschedule_count, credit_forfeited, created_at, work_on, note"
       )
       .eq("student_id", who.studentUuid)
       .eq("plan_tier", "private")

@@ -20,7 +20,32 @@ export function runRpcs(tables: Record<string, Args[]>): Record<string, (args: A
       const answers = (tables.quiz_run_responses ?? [])
         .filter((a) => a.run_id === args.p_run)
         .sort((a, b) => Number(a.ordinal) - Number(b.ordinal));
-      return run ? structuredClone({ ...run, question: found?.question ?? null, answers }) : null;
+      if (!run) return null;
+      const mine = (tables.quiz_run_responses ?? []).filter((a) => a.student_id === args.p_student);
+      const handedIn = (a: Args) => {
+        const of = (tables.quiz_runs ?? []).find((r) => r.id === a.run_id);
+        const grading = (of?.form as Args | undefined)?.grading;
+        return ["time-trial", "diagnostic"].includes(String(of?.kind)) || grading === "end";
+      };
+      const within = (minutes: number) =>
+        mine.filter(
+          (a) => !handedIn(a) && Date.parse(String(a.answered_at)) >= Date.now() - minutes * 60_000
+        ).length;
+      const may = (run.snapshots as { q?: string; student?: { id: string } }[]).map(
+        (x) => x.q ?? x.student?.id
+      );
+      const seen = mine
+        .filter((a) => may.includes(a.question_id as string))
+        .sort((a, b) => Date.parse(String(a.answered_at)) - Date.parse(String(b.answered_at)))
+        .map((a) => [a.question_id, a.answered_at]);
+      return structuredClone({
+        ...run,
+        question: found?.question ?? null,
+        answers,
+        levels: (tables.student_skill_levels ?? []).filter((l) => l.student_id === args.p_student),
+        pace: [within(1), within(15), within(60)],
+        seen: (run.form as Args)?.adaptive && !run.completed_at ? Object.fromEntries(seen) : null,
+      });
     },
   };
 }

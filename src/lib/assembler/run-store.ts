@@ -5,6 +5,8 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAllCounted } from "@/lib/db/read-all";
 import { clampLevel } from "@/components/portal/skill-levels";
+import { levelsOf } from "@/lib/levels/server";
+import type { LevelState } from "@/lib/levels/rules";
 import type { RunForm, RunKind, RunRecord, RunResponse, RunResult } from "./run-types";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { fromSaved, isRead, toSaved, toSavedAgain, withWords, type RunQuestion } from "./run-cards";
@@ -170,13 +172,23 @@ export async function getOwnedRun(runId: string, studentId: string): Promise<Run
 const openable = (run: RunRecord | null) =>
   run?.kind === "full-test" && !run.completedAt ? null : run;
 
-/** `getOwnedRun` with its answers so far and the words of one of its questions, in the same read: what an answer
- *  waits for. */
+/** All an answer waits for, in one read. */
+export type RunToAnswer = {
+  run: RunRecord;
+  responses: RunResponse[];
+  levels: Map<string, LevelState>;
+  /** Answers saved in each of the pace guard's windows (STEPS). */
+  pace: number[];
+  /** When the student last answered each question the run may ask, for a run that picks as it goes. */
+  seen?: Map<string, string>;
+};
+
+/** `getOwnedRun` with the words of one of its questions, its answers, and what the answer is checked against. */
 export async function getRunToAnswer(
   runId: string,
   studentId: string,
   questionId: string
-): Promise<{ run: RunRecord; responses: RunResponse[] } | null> {
+): Promise<RunToAnswer | null> {
   const { data, error } = await db().rpc("run_with_question", {
     p_run: runId,
     p_student: studentId,
@@ -184,16 +196,25 @@ export async function getRunToAnswer(
   });
   if (error) throw new Error("Saved run could not be loaded");
   if (!data) return null;
-  const { question, answers, ...row } = data as {
+  const { question, answers, levels, pace, seen, ...row } = data as {
     question: QuizQuestionWithChoices | null;
     answers: unknown;
+    levels: unknown;
+    pace: number[];
+    seen: Record<string, string> | null;
   };
   const run = openable(toRecord(row));
   if (!run) return null;
   const snapshots = run.snapshots.map((q) =>
     question && !isRead(q) && q.card.q === questionId ? withWords(q, question) : q
   );
-  return { run: { ...run, snapshots }, responses: toResponses(answers) };
+  return {
+    run: { ...run, snapshots },
+    responses: toResponses(answers),
+    levels: levelsOf(levels),
+    pace,
+    ...(seen ? { seen: new Map(Object.entries(seen)) } : {}),
+  };
 }
 
 export type NewRun = {

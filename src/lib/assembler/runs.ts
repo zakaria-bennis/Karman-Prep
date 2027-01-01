@@ -16,7 +16,7 @@ import { targetDifficulty } from "@/lib/daily-ten/select";
 import { catalogSkill, loadAdmittedBank, loadAdmittedByIds, skillsInDomain } from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { inHandInTurn } from "./hand-in-turn";
-import { assertAnswerPace, assertTrialPace } from "./pace-guard";
+import { assertAnswerPace, assertTrialPace, refuseOverPace } from "./pace-guard";
 import { isMistakeSet, mayFinish } from "./begun-run";
 import { withBlanks } from "./mistake-set-run";
 import { PlanLimitError, assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
@@ -414,10 +414,8 @@ export const answerSchema = z
   })
   .strict();
 
-/** Instant lanes: grade one answer, award tokens, move the skill's level. First answer wins.
- *  Speed pass, 2026-12-03: the reads an answer needs (the run, its answers, the plan's count, the
- *  levels, and for an adaptive run the student's earlier answers) are made at the same time, the
- *  saved answer comes back from its own write, and nothing is read twice. */
+/** Instant lanes: grade one answer, award tokens, move the skill's level. First answer wins. What it needs comes
+ *  in one read (getRunToAnswer), beside the plan's; the saved answer comes back from its own write. */
 export async function answerQuestion(
   clerkId: string,
   raw: z.input<typeof answerSchema>,
@@ -428,15 +426,13 @@ export async function answerQuestion(
   // counted kind (COUNTED_RUN_KINDS); waited on only where it was before.
   const accessRead = early(assertQuestionsLeft(clerkId));
   const runRead = early(getRunToAnswer(input.runId, clerkId, input.questionId));
-  const levelsRead = early(loadStoredLevels(clerkId));
   await allowed;
   const read = await runRead;
+  // faster than a person can read and answer: the next answer waits out the minute
+  if (read) refuseOverPace(clerkId, read.pace);
   const run = read?.run;
   if (!run || run.form.grading !== "instant") throw new Error("Practice session is unavailable");
-  // an adaptive run picks its next question from what the student has not answered before
-  const historyRead =
-    run.form.adaptive && !run.completedAt ? early(answeredInRuns(clerkId)) : undefined;
-  const { responses } = read;
+  const { responses, levels } = read;
   const existing = responses.find((r) => r.questionId === input.questionId);
   const snap = snapshotMap(run).get(input.questionId);
   if (!snap) throw new Error("Question is not next in this session");
@@ -486,7 +482,6 @@ export async function answerQuestion(
     sourceInRun(run.form, input.questionId),
     skillId
   ).subSkillId;
-  const levels = await levelsRead;
   const before = levels.get(levelKey) ?? NOT_STARTED;
   const now = new Date();
   // A portal run moves the skills' levels when it finishes (src/lib/play), not answer by answer.
@@ -544,7 +539,7 @@ export async function answerQuestion(
     view:
       current.completedAt || isDue(current, all)
         ? await viewAfterFinish(current, all, input.have)
-        : await serveNext(current, all, historyRead, input.have),
+        : await serveNext(current, all, read.seen, input.have),
   };
 }
 

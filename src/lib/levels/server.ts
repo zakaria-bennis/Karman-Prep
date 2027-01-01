@@ -45,10 +45,15 @@ export async function loadStoredLevels(clerkId: string): Promise<Map<string, Lev
     .select("skill_id, level, run, answered, last_practiced_at")
     .eq("student_id", clerkId);
   if (error) throw new Error("Skill levels could not be loaded");
+  return levelsOf(data);
+}
+
+/** The saved rows, read. */
+export function levelsOf(rows: unknown): Map<string, LevelState> {
   const out = new Map<string, LevelState>();
   // a bad row is skipped, never the rest (logged once a read)
   let bad = 0;
-  for (const raw of (data ?? []) as unknown[]) {
+  for (const raw of (rows ?? []) as unknown[]) {
     const parsed = rowSchema.safeParse(raw);
     if (!parsed.success) {
       bad += 1;

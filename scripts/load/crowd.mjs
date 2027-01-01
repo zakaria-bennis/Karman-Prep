@@ -34,9 +34,27 @@ const MIX = {
     { share: 6, role: null, every: 90, does: { "parent-home": 1 } },
     // the other ten read the website, which asks the database nothing
   ],
+  // the same evening on the code from 2027-01-01: an open chat asks one small question every three seconds, and
+  // reads the chat when something is new in it (here: twice a minute)
+  "evening-new": [],
   today: [{ share: 100, role: "practice", every: 60, does: { "today-history": 1 } }],
   exam: [{ share: 100, role: "exam", every: 15, does: { "exam-save": 1 } }],
 };
+
+MIX["evening-new"] = MIX.evening.map((part) =>
+  part.does["chat-presence"]
+    ? { ...part, every: 3, does: { "chat-presence": 9, "chat-dm": 1 } }
+    : part
+);
+
+// "only:set-answer": everyone does that one thing, to see what it costs
+if (mixName.startsWith("only:")) {
+  const name = mixName.slice(5);
+  const part = Object.values(MIX)
+    .flat()
+    .find((p) => p.does[name]);
+  MIX[mixName] = [{ share: 100, role: part.role, every: 10, does: { [name]: 1 } }];
+}
 
 // the local stack's own well-known secret, for a key of the kind the server uses
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
@@ -45,10 +63,7 @@ const secret =
   process.env.LOCAL_JWT_SECRET ?? "super-secret-jwt-token-with-at-least-32-characters-long";
 const TOKEN = `${unsigned}.${crypto.createHmac("sha256", secret).update(unsigned).digest("base64url")}`;
 
-const load = (name) => {
-  const all = JSON.parse(fs.readFileSync(`${recordings}/${name}.json`));
-  return name === "exam-save" ? all : all;
-};
+const load = (name) => JSON.parse(fs.readFileSync(`${recordings}/${name}.json`));
 const examSave = () => {
   const steps = JSON.parse(fs.readFileSync(`${recordings}/exam-open.json`));
   const user = steps.find((s) => s.path.includes("/users?"));
@@ -92,6 +107,18 @@ for (const name of ["set-answer", "set-finish"])
     for (const m of (s.body ?? "").matchAll(/"(?:question_id|p_question)":"([^"]+)"/g))
       asked.add(m[1]);
 
+/** The ids a recorded start gave its new rows: each start of the crowd makes its own. */
+const made = Object.fromEntries(
+  Object.entries(actions).map(([name, steps]) => [
+    name,
+    steps.flatMap((s) =>
+      s.method === "POST" && /^\/quiz_runs\?/.test(s.path) && s.body
+        ? [JSON.parse(s.body)].flat().map((r) => r.id)
+        : []
+    ),
+  ])
+);
+
 /** The recorded request as person n sends it, for the turn-th time. */
 function as(text, role, n, turn) {
   if (!role || !text) return text;
@@ -108,9 +135,14 @@ const bad = {};
 let requests = 0;
 let bytes = 0;
 const live = { on: false };
-function send(step, role, n, turn) {
+function send(step, role, n, turn, fresh) {
   return new Promise((done) => {
     let body = as(step.body, role, n, turn);
+    let path = as(step.path, role, n, turn);
+    for (const [was, now] of fresh) {
+      body = body?.replaceAll(was, now).replace(/"run_key":"/g, `"run_key":"crowd:${now}:`);
+      path = path.replaceAll(was, now);
+    }
     if (body && step.path.includes("/quiz_run_responses") && step.method === "POST")
       body = body.replace(/"ordinal":\d+/g, `"ordinal":${10 + (turn % 180)}`);
     if (body && step.path.includes("/quiz_response_signals"))
@@ -125,7 +157,7 @@ function send(step, role, n, turn) {
         host: TARGET.hostname,
         port: TARGET.port,
         method: step.method,
-        path: as(step.path, role, n, turn),
+        path,
         headers: {
           ...step.headers,
           authorization: `Bearer ${TOKEN}`,
@@ -143,9 +175,8 @@ function send(step, role, n, turn) {
         res.on("end", () => {
           if (live.on) requests++;
           if (res.statusCode < 400) return done(true);
-          const path = step.path.split("?")[0];
           fail(
-            `${res.statusCode} ${path} ${Buffer.concat(parts).toString().slice(0, 140).replace(UUID, "<id>")}`
+            `${res.statusCode} ${step.path.split("?")[0]} ${Buffer.concat(parts).toString().slice(0, 140).replace(UUID, "<id>")}`
           );
         });
         res.on("error", () => fail("cut off"));
@@ -160,6 +191,7 @@ function send(step, role, n, turn) {
 function act(name, role, n, turn) {
   const steps = actions[name];
   const state = steps.map(() => 0); // 0 waits, 1 asked, 2 answered
+  const fresh = made[name].map((id) => [id, crypto.randomUUID()]);
   let open = 0;
   let ok = true;
   return new Promise((done) => {
@@ -169,7 +201,7 @@ function act(name, role, n, turn) {
         if (state[i] === 0 && steps[i].after.every((j) => state[j] === 2)) {
           state[i] = 1;
           open++;
-          send(steps[i], role, n, turn).then((fine) => {
+          send(steps[i], role, n, turn, fresh).then((fine) => {
             ok &&= fine;
             open--;
             state[i] = 2;
@@ -201,8 +233,23 @@ async function person(n, part) {
     await wait(part.every * 1000 * (0.5 + Math.random()));
   }
 }
-setTimeout(() => (live.on = true), WARM);
-setTimeout(() => (live.on = false), LENGTH);
+// what the database's containers use of what size.sh gives them: says which goes first
+const group = (file) => {
+  try {
+    return fs.readFileSync(`/sys/fs/cgroup/${file}`, "utf8");
+  } catch {
+    return "";
+  }
+};
+const usage = () => ({
+  at: performance.now(),
+  processor:
+    Number(group("cpu/docker/cpuacct.usage") || group("cpuacct/docker/cpuacct.usage")) / 1e6,
+});
+let before = usage();
+let after = before;
+setTimeout(() => ((live.on = true), (before = usage())), WARM);
+setTimeout(() => ((live.on = false), (after = usage())), LENGTH);
 const late = [];
 const clock = setInterval(() => {
   const from = performance.now();
@@ -245,6 +292,10 @@ const result = {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8)
   ),
+  // processors in use on average (1 = one whole processor), memory now
+  msEach: Math.round((after.processor - before.processor) / Math.max(1, all.length)),
+  processors: +((after.processor - before.processor) / (after.at - before.at)).toFixed(2),
+  memoryMb: Math.round(Number(group("memory/docker/memory.usage_in_bytes")) / 1e6),
   generatorLate: Math.round(Math.max(0, ...late)),
 };
 if (process.env.JSON_OUT)
@@ -254,7 +305,7 @@ if (process.env.JSON_OUT)
   );
 const { all: a } = result;
 console.log(
-  `${process.env.LABEL ?? ""} ${N} people: ${result.requestsASecond} req/s, ${result.mbASecond} MB/s; action middle ${a.middle}, slowest 5% ${a.slow5}, slowest 1% ${a.slow1} ms; ${a.failed} of ${a.times} failed; generator late ${result.generatorLate} ms`
+  `${process.env.LABEL ?? ""} ${N} people: ${result.requestsASecond} req/s, ${result.mbASecond} MB/s; action middle ${a.middle}, slowest 5% ${a.slow5}, slowest 1% ${a.slow1} ms; ${a.failed} of ${a.times} failed; processors ${result.processors} (${result.msEach} ms a thing), memory ${result.memoryMb} MB; generator late ${result.generatorLate} ms`
 );
 if (process.env.ALL) console.table(result.actions);
 if (Object.keys(result.bad).length) console.log(result.bad);

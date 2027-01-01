@@ -47,8 +47,13 @@ create table public.quiz_questions (id uuid primary key, difficulty_level int, d
   ${TEXTS.map((c) => `${c} text`).join(", ")}, ${JSONS.map((c) => `${c} jsonb`).join(", ")});
 create table public.answer_choices (id uuid primary key, question_id uuid references public.quiz_questions on delete cascade,
   letter text, choice_text text, choice_table_data jsonb, choice_figure_spec jsonb);
-create table public.quiz_runs (id uuid primary key, student_id text, snapshots jsonb, started_at timestamptz);
-create table public.quiz_run_responses (run_id uuid, question_id uuid, ordinal int);`;
+create table public.quiz_runs (id uuid primary key, student_id text, snapshots jsonb, started_at timestamptz,
+  kind text default 'practice-set', form jsonb default '{}', completed_at timestamptz);
+create table public.quiz_run_responses (run_id uuid, question_id uuid, ordinal int, student_id text,
+  answered_at timestamptz default now());
+create table public.student_skill_levels (student_id text, skill_id text, level int, run int, answered int,
+  last_practiced_at timestamptz);
+create table public.catalog_practice_sessions (id uuid primary key, student_id text);`;
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const Q = id(1);
@@ -120,6 +125,35 @@ describe.skipIf(!target)("question_past on Postgres", () => {
         from public.run_with_question('${id(900)}', '${who}', '${Q}') r where r is not null`);
     expect(read("me")).toBe(`me|Old words|${id(3)}`);
     expect(read("other")).toBe("");
+  });
+
+  it("gives what an answer is checked against: levels, pace, and what was seen before", () => {
+    const min = (n: number) => `now() - interval '${n} minutes'`;
+    sql(`insert into public.quiz_runs (id, student_id, snapshots, started_at, kind, form, completed_at) values
+        ('${id(900)}', 'me', '[{"q":"${Q}"},{"student":{"id":"${id(2)}"}}]', now(), 'practice-set', '{"adaptive":{}}', null),
+        ('${id(901)}', 'me', '[]', now(), 'daily-ten', '{"grading":"instant"}', now()),
+        ('${id(902)}', 'me', '[]', now(), 'time-trial', '{}', now()),
+        ('${id(903)}', 'me', '[]', now(), 'practice-set', '{"grading":"end"}', now()),
+        ('${id(904)}', 'other', '[]', now(), 'daily-ten', '{}', now());
+      insert into public.quiz_run_responses values
+        ('${id(901)}', '${id(2)}', 0, 'me', ${min(50)}), ('${id(901)}', '${id(2)}', 1, 'me', ${min(10)}),
+        ('${id(901)}', '${id(5)}', 2, 'me', now()), ('${id(901)}', '${id(6)}', 3, 'me', ${min(70)}),
+        ('${id(902)}', '${id(7)}', 0, 'me', now()), ('${id(903)}', '${id(8)}', 0, 'me', now()),
+        ('${id(904)}', '${Q}', 0, 'other', now());
+      truncate public.student_skill_levels;
+      insert into public.student_skill_levels values ('me', 'circles', 4, 1, 9, null), ('other', 'circles', 2, 1, 9, null);`);
+    const read = (run: number) =>
+      JSON.parse(sql(`select public.run_with_question('${id(run)}', 'me', '${Q}')`));
+    const open = read(900);
+    // not the hour-old one, nor what was handed in all at once, nor another student's
+    expect(open.pace).toEqual([1, 2, 3]);
+    expect(open.levels).toEqual([
+      { skill_id: "circles", level: 4, run: 1, answered: 9, last_practiced_at: null },
+    ]);
+    // only what this run may ask, at its latest
+    expect(Object.keys(open.seen)).toEqual([id(2)]);
+    expect(Date.now() - Date.parse(open.seen[id(2)])).toBeLessThan(11 * 60_000);
+    expect(read(901).seen).toBeNull();
   });
 
   it("lists the answered questions of a newer run and of an older one alike", () => {
