@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { actionAcceptAllBank } from "@/app/admin/actions";
+import { useSure } from "@/app/admin/_portal/sure";
 import ui from "@/app/admin/_portal/admin.module.css";
 import { DOUBLE_MS, Sheet, useAsk } from "@/app/admin/_portal/client";
 import { op } from "@/app/admin/_portal/opens";
@@ -197,6 +198,7 @@ export default function ReviewClient({
   }
 
   // ── Bulk: auto-accept every Bank-tab question to its slug-implied node
+  const { sure: confirm, sheet } = useSure();
   const [bulkAccepting, setBulkAccepting] = useState(false);
   const [bulkResult, setBulkResult] = useState<{
     accepted: number;
@@ -212,15 +214,12 @@ export default function ReviewClient({
 
   async function handleAcceptAll() {
     if (counts.bank === 0) return;
-    if (
-      !confirm(
-        `Accept ${acceptWords}?\n\n` +
-          `Each goes to the lesson of the skill it is marked with. ` +
-          `Questions whose skill has no lesson are skipped. You can pick a lesson for those by hand.`
-      )
-    ) {
-      return;
-    }
+    const yes = await confirm({
+      title: `Accept ${acceptWords}?`,
+      say: "Each goes to the lesson of its skill. One whose skill has no lesson is skipped, and you can pick a lesson for it by hand.",
+      yes: "Accept them",
+    });
+    if (!yes) return;
     setBulkAccepting(true);
     setBulkResult(null);
     setFailed(false);
@@ -481,6 +480,7 @@ export default function ReviewClient({
         </>
       )}
 
+      {sheet}
       <Sheet
         open={asking}
         close={shut}

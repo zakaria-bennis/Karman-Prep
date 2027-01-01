@@ -26,19 +26,11 @@ import {
   X,
 } from "lucide-react";
 import MathText from "@/components/learn/MathText";
+import { useSure } from "@/app/admin/_portal/sure";
 import { cn } from "@/lib/utils";
-import type {
-  AnswerLetter,
-  QuizDifficulty,
-  QuizDifficultyLevel,
-  QuizQuestionWithChoices,
-} from "@/types/quiz";
+import type { AnswerLetter, QuizDifficultyLevel, QuizQuestionWithChoices } from "@/types/quiz";
 import { DIFFICULTY_LEVEL_HEX } from "@/types/quiz";
-import {
-  actionRemoveQuestionImage,
-  actionUpdateQuestionDifficultyLevel,
-  actionUploadQuestionImage,
-} from "@/app/admin/actions";
+import { actionRemoveQuestionImage, actionUploadQuestionImage } from "@/app/admin/actions";
 
 const LETTERS: AnswerLetter[] = ["A", "B", "C", "D"];
 
@@ -46,7 +38,7 @@ export function QuestionCard({
   question,
   questionNumber,
   nodeId,
-  onDifficultyChange,
+  onLevelChange,
   onDelete,
   onImageChanged,
   onMove,
@@ -57,7 +49,7 @@ export function QuestionCard({
   question: QuizQuestionWithChoices;
   questionNumber: number;
   nodeId: string;
-  onDifficultyChange: (d: QuizDifficulty) => void;
+  onLevelChange: (level: QuizDifficultyLevel) => void;
   onDelete: () => void;
   onImageChanged: (url: string | null, path: string | null) => void;
   /** One place up (-1) or down (1). Only where the whole list shows in its order. */
@@ -165,22 +157,7 @@ export function QuestionCard({
           <select
             aria-label={`Level of question ${questionNumber}`}
             value={level}
-            onChange={(e) => {
-              const lv = Number(e.target.value) as QuizDifficultyLevel;
-              const legacy: QuizDifficulty =
-                lv <= 2
-                  ? "foundational"
-                  : lv <= 4
-                    ? "intermediate"
-                    : lv <= 6
-                      ? "advanced"
-                      : "mastery";
-              onDifficultyChange(legacy);
-              // Also sync the numeric level to DB via the existing action endpoint:
-              // (we re-use the legacy difficulty writer; for full 1-7 persistence
-              // a new write happens on the next card render via quiz query)
-              actionUpdateQuestionDifficultyLevel(question.id, lv).catch(console.error);
-            }}
+            onChange={(e) => onLevelChange(Number(e.target.value) as QuizDifficultyLevel)}
             className="rounded border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1 text-xs tabular-nums text-[color:var(--ink)]"
           >
             {[1, 2, 3, 4, 5, 6, 7].map((n) => (
@@ -349,8 +326,14 @@ function ImageAttachment({
     }
   }
 
+  const { sure, sheet } = useSure();
   async function handleRemove() {
-    if (!confirm("Remove the image from this question?")) return;
+    const yes = await sure({
+      title: "Remove this image?",
+      say: "The picture is deleted. To have it again, attach it again.",
+      yes: "Remove it",
+    });
+    if (!yes) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -366,6 +349,7 @@ function ImageAttachment({
 
   return (
     <div>
+      {sheet}
       <div className="mb-1 flex items-center gap-2">
         <ImageIcon className="h-3 w-3 text-[color:var(--mute)]" />
         <span className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--mute)]">

@@ -129,15 +129,15 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
         <div>
           <h2 className="text-base font-bold text-[color:var(--ink)]">Textbook page</h2>
           <p className="mt-0.5 text-xs text-[color:var(--mute)]">
-            Markdown + KaTeX. Use{" "}
+            Write math as{" "}
             <code className="rounded bg-[color:var(--raised)] px-1 py-0.5 text-[color:var(--ink)]">
               $…$
             </code>{" "}
-            for inline math and{" "}
+            in a line, or as{" "}
             <code className="rounded bg-[color:var(--raised)] px-1 py-0.5 text-[color:var(--ink)]">
               $$…$$
             </code>{" "}
-            for block math.
+            on a line of its own.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -205,13 +205,13 @@ Inline math: $x^2 + 3x = 10$
 Block math:
 $$\\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$
 
-Paste a screenshot anywhere in this editor — it auto-uploads
-and drops a markdown image at your cursor."
+Paste a screenshot anywhere here,
+and it goes in where the cursor is."
           />
           <div className="mt-2 flex items-center gap-1 text-[11px] text-[color:var(--mute)]">
             <Info className="h-3 w-3 shrink-0" />
             <span>
-              KaTeX backslashes need to be escaped once: write{" "}
+              In math, type two backslashes:{" "}
               <code className="mx-1 rounded bg-[color:var(--raised)] px-1 text-[color:var(--mute)]">
                 \\frac
               </code>{" "}
@@ -219,7 +219,7 @@ and drops a markdown image at your cursor."
               <code className="mx-1 rounded bg-[color:var(--raised)] px-1 text-[color:var(--mute)]">
                 \frac
               </code>
-              . Paste an image (Cmd+V) to upload it inline.
+              . Paste a picture to put it in.
             </span>
           </div>
           {pasteUploading && (
@@ -231,13 +231,13 @@ and drops a markdown image at your cursor."
           {pasteError && (
             <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[color:var(--late)]">
               <Info className="h-3 w-3 shrink-0" />
-              Paste-upload failed: {pasteError}
+              The picture did not go in. {pasteError}
             </div>
           )}
           {pastedThisSession.length > 0 && (
             <div className="mt-3">
               <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[color:var(--mute)]">
-                Pasted this session ({pastedThisSession.length}) — click to re-insert at cursor
+                Pasted this session ({pastedThisSession.length}). Press one to put it in again
               </div>
               <div className="flex flex-wrap gap-2">
                 {pastedThisSession.map((url, i) => (
@@ -245,7 +245,7 @@ and drops a markdown image at your cursor."
                     key={`${url}-${i}`}
                     type="button"
                     onClick={() => insertAtCursor(`\n\n![Pasted image](${url})\n\n`)}
-                    title="Click to re-insert markdown reference at cursor"
+                    title="Put this picture in again, where the cursor is"
                     className="overflow-hidden rounded border border-[color:var(--line)] bg-[color:var(--card)] transition-colors hover:border-[color-mix(in_srgb,var(--accent)_40%,transparent)] active:border-[color-mix(in_srgb,var(--accent)_40%,transparent)]"
                   >
                     <Image

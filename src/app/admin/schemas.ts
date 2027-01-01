@@ -173,12 +173,6 @@ export const bulkImportInputSchema = z.object({
 
 // ── Per-action inputs for the simpler signatures ────────────
 
-export const updateQuestionDifficultyInputSchema = z.object({
-  questionId: nonEmptyString,
-  difficulty: quizDifficultySchema,
-  nodeId: nonEmptyString,
-});
-
 export const updateQuestionDifficultyLevelInputSchema = z.object({
   questionId: nonEmptyString,
   level: quizDifficultyLevelSchema,

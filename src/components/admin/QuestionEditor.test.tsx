@@ -7,18 +7,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const a = vi.hoisted(() => ({
   actionDeleteQuestion: vi.fn(),
   actionReorderQuestions: vi.fn(),
-  actionUpdateQuestionDifficulty: vi.fn(),
+  actionUpdateQuestionDifficultyLevel: vi.fn(),
 }));
 vi.mock("@/app/admin/actions", () => a);
 vi.mock("./question-editor/AddQuestionForm", () => ({ AddQuestionForm: () => null }));
 vi.mock("./question-editor/TabsView", () => ({ TabsView: () => null }));
 vi.mock("./question-editor/QuestionCard", () => ({
-  QuestionCard: (p: { question: { id: string }; onDelete: () => void }) => (
-    <button onClick={p.onDelete}>delete {p.question.id}</button>
+  QuestionCard: (p: {
+    question: { id: string; difficulty: string };
+    onDelete: () => void;
+    onLevelChange: (level: number) => void;
+  }) => (
+    <>
+      <button onClick={p.onDelete}>delete {p.question.id}</button>
+      <button onClick={() => p.onLevelChange(7)}>{p.question.difficulty}</button>
+    </>
   ),
 }));
 
 import QuestionEditor from "./QuestionEditor";
+import { sayYes } from "@/app/admin/_portal/__tests__/say-yes";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
 const q = {
@@ -29,7 +37,6 @@ const q = {
 
 beforeEach(() => {
   a.actionDeleteQuestion.mockReset().mockRejectedValue(new Error("db down"));
-  vi.spyOn(window, "confirm").mockReturnValue(true);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -44,6 +51,7 @@ describe("question editor", () => {
       />
     );
     fireEvent.click(screen.getByText("delete q1"));
+    await sayYes("Delete this question?", "Delete it");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "That did not go through. Try again."
     );
@@ -64,8 +72,23 @@ describe("question editor", () => {
       />
     );
     fireEvent.click(screen.getByText("delete q1"));
+    await sayYes("Delete this question?", "Delete it");
     expect(await screen.findByText(say)).toHaveAttribute("role", "status");
     expect(screen.queryByText("delete q1") !== null).toBe(kept);
-    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("put it back"));
+  });
+
+  it("says a level that was not saved, and puts the old one back", async () => {
+    a.actionUpdateQuestionDifficultyLevel.mockRejectedValue(new Error("db down"));
+    render(
+      <QuestionEditor
+        nodeId="n1"
+        subject={"math" as never}
+        topicCluster="t"
+        initialQuestions={[q]}
+      />
+    );
+    fireEvent.click(screen.getByText("foundational"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("That did not go through.");
+    expect(screen.getByText("foundational")).toBeInTheDocument();
   });
 });

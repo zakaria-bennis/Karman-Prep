@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PreviewQuestionWithLineage } from "./types";
@@ -26,6 +26,7 @@ vi.mock("./QuestionPreview", () => ({
   QuestionPreview: ({ q }: { q: PreviewQuestionWithLineage }) => <h1>{q.question_text}</h1>,
 }));
 import PreviewClient from "./PreviewClient";
+import { sayYes } from "@/app/admin/_portal/__tests__/say-yes";
 import { readList, type Params } from "@/lib/admin/question-list";
 
 /** One page of the bank, as the server hands it over. */
@@ -256,11 +257,17 @@ describe("what a press did is said beside it", () => {
   });
 
   it("brings an archived question back instead of rejecting it again", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     actions.back.mockReset().mockResolvedValue(undefined);
     const user = userEvent.setup();
     render(<Page rows={[{ ...rows[0], archived_at: "2027-01-01T00:00:00Z" }]} />);
     await user.click(await screen.findByRole("button", { name: "Bring back" }));
+    // while it asks, a letter is no press on the question behind
+    actions.reject.mockReset();
+    await screen.findByRole("dialog", { name: "Bring this question back?" });
+    fireEvent.keyDown(window, { key: "d" });
+    expect(actions.reject).not.toHaveBeenCalled();
+    await sayYes("Bring this question back?", "Bring it back");
+    await waitFor(() => expect(actions.back).toHaveBeenCalled());
     expect(actions.back).toHaveBeenCalledWith({ id: "q-1" });
     expect(await screen.findByText("Back in the bank.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();

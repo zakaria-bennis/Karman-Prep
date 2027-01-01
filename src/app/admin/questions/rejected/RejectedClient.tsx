@@ -15,6 +15,8 @@
 import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import MathText from "@/components/learn/MathText";
+import { CLUSTER_BY_DOMAIN, type SATDomain } from "@/lib/question-bank/taxonomy";
+import { useSure } from "@/app/admin/_portal/sure";
 import { stemLine } from "@/lib/admin/math-line";
 import { WbPill, formatDateTime } from "@/components/admin/workbench";
 import {
@@ -31,6 +33,7 @@ export default function RejectedClient({ rows }: Props) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const { sure, sheet } = useSure();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [banner, setBanner] = useState<
     { kind: "ok"; text: string } | { kind: "err"; text: string } | null
@@ -71,14 +74,12 @@ export default function RejectedClient({ rows }: Props) {
   }
 
   async function handleHardDelete(rejectedId: string, preview: string | null) {
-    if (
-      !confirm(
-        `Delete this rejected question for good?\n\n` +
-          `"${(preview ?? "No words kept").slice(0, 140)}"\n\n` +
-          `You cannot bring it back.`
-      )
-    )
-      return;
+    const yes = await sure({
+      title: "Delete this question for good?",
+      say: `You cannot bring it back. ${preview ? `It starts: ${preview.slice(0, 140)}` : "Its words were not kept."}`,
+      yes: "Delete it",
+    });
+    if (!yes) return;
     setPendingId(rejectedId);
     setBanner(null);
     try {
@@ -111,6 +112,7 @@ export default function RejectedClient({ rows }: Props) {
 
   return (
     <>
+      {sheet}
       {banner && (
         <div
           className="wb-alert"
@@ -212,7 +214,11 @@ function RejectedRow({ row, busy, expanded, onToggleExpanded, onRestore, onHardD
         <td data-label="Subject">
           <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
             {row.subject && <WbPill tone="neutral">{row.subject}</WbPill>}
-            {row.domain && <WbPill tone="neutral">{row.domain}</WbPill>}
+            {row.domain && (
+              <WbPill tone="neutral">
+                {CLUSTER_BY_DOMAIN[row.domain as SATDomain] ?? row.domain}
+              </WbPill>
+            )}
             {!row.subject && !row.domain && "—"}
           </span>
         </td>

@@ -354,19 +354,19 @@ function PdfPanel({ question: q }: { question: PreviewQuestionWithLineage }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] pt-2 text-[10px] text-[color:var(--mute)]">
         {q.source_pdf && (
           <span>
-            <span className="text-[color:var(--mute)]">file:</span>{" "}
+            <span className="text-[color:var(--mute)]">File</span>{" "}
             <span className="font-mono text-[color:var(--ink)]">{q.source_pdf}</span>
           </span>
         )}
         {q.source_page != null && (
           <span>
-            <span className="text-[color:var(--mute)]">page:</span>{" "}
-            <span className="font-mono text-[color:var(--ink)]">p{q.source_page}</span>
+            <span className="text-[color:var(--mute)]">Page</span>{" "}
+            <span className="font-mono text-[color:var(--ink)]">{q.source_page}</span>
           </span>
         )}
         {hasFigure && (
           <span>
-            <span className="text-[color:var(--mute)]">figure:</span>{" "}
+            <span className="text-[color:var(--mute)]">Picture</span>{" "}
             <span className="font-mono text-[color:var(--ink)]">saved</span>
           </span>
         )}
@@ -397,11 +397,11 @@ function GraderBody({ question: q }: { question: PreviewQuestionWithLineage }) {
       {pass1 && (
         <div className="space-y-1">
           <div className="text-[10px] uppercase tracking-wider text-[color:var(--mute)]">
-            Pass 1 voters
+            What each AI answered
           </div>
           {Object.entries(pass1).map(([voter, value]) => (
             <div key={voter} className="flex items-center justify-between">
-              <span className="font-mono text-[color:var(--mute)]">{voter}</span>
+              <span className="font-mono text-[color:var(--mute)]">{voter.replace(/_/g, " ")}</span>
               <span className="font-mono text-[color:var(--ink)]">{String(value ?? "—")}</span>
             </div>
           ))}
@@ -409,11 +409,11 @@ function GraderBody({ question: q }: { question: PreviewQuestionWithLineage }) {
       )}
       <div className="space-y-1 border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] pt-2">
         <div className="flex items-center justify-between">
-          <span className="text-[color:var(--mute)]">adjudicator</span>
+          <span className="text-[color:var(--mute)]">The last look</span>
           <span className="font-mono text-[color:var(--ink)]">{adjudicator ?? "—"}</span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-[color:var(--mute)]">final</span>
+          <span className="text-[color:var(--mute)]">Decided</span>
           <span className="font-mono font-bold text-[color:var(--good)]">{final ?? "—"}</span>
         </div>
       </div>

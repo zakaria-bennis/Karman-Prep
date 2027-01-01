@@ -42,6 +42,6 @@ describe("ChartFigureEditor", () => {
       })
     );
     expect(screen.queryByRole("button", { name: /Add series/ })).toBeNull();
-    expect(screen.getByText(/Pie charts can.t be drawn by the figure engine/)).toBeTruthy();
+    expect(screen.getByText(/A pie chart can.t be changed here/)).toBeTruthy();
   });
 });

@@ -13,7 +13,10 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/admin/chart-actions", () => a);
 vi.mock("@/components/learn/ChartFigure", () => ({ default: () => null }));
-vi.mock("@/components/learn/FigureFrame", () => ({ default: () => null }));
+vi.mock("@/components/learn/FigureFrame", () => ({
+  // eslint-disable-next-line @next/next/no-img-element
+  default: ({ alt }: { alt: string }) => <img alt={alt} />,
+}));
 vi.mock("@/components/admin/ChartFigureEditor", () => ({
   default: (p: { initial: { title?: string }; onSave: (c: unknown) => void }) => (
     <>
@@ -72,11 +75,31 @@ it("asks before a drawing reaches students, once, and says so", async () => {
   expect(window.confirm).not.toHaveBeenCalled();
 });
 
+it("says so when the picture to compare with does not load", () => {
+  render(<ChartReviewClient rows={[{ ...row(false), image_url: "https://pics.test/a.png" }]} />);
+  expect(screen.queryByText(/did not load/)).toBeNull();
+  fireEvent.error(screen.getByRole("img", { name: "Original figure" }));
+  expect(screen.getByText("The picture did not load. Its file may be missing.")).toBeTruthy();
+});
+
 it("does not ask about turning down one no student sees", async () => {
   render(<ChartReviewClient rows={[row(false)]} />);
   press("Reject");
   await waitFor(() => expect(a.actionRejectChart).toHaveBeenCalledTimes(1));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("turns down one for a double press, not the next one that takes its place", async () => {
+  const next = { ...row(false), question_id: "q2" };
+  const { rerender } = render(<ChartReviewClient rows={[row(false), next]} />);
+  fireEvent.click(screen.getAllByRole("button", { name: "Reject" })[0]);
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Rejected."));
+  rerender(<ChartReviewClient rows={[next]} />);
+  press("Reject");
+  expect(a.actionRejectChart.mock.calls).toEqual([[{ questionId: "q1" }]]);
+  read();
+  press("Reject");
+  await waitFor(() => expect(a.actionRejectChart).toHaveBeenCalledTimes(2));
 });
 
 it("asks before it takes away one they do see", async () => {

@@ -7,11 +7,12 @@
 import { Reorder } from "framer-motion";
 import { useMemo, useState, useTransition } from "react";
 import { Plus } from "lucide-react";
-import type { QuizQuestionWithChoices, QuizDifficulty } from "@/types/quiz";
+import type { QuizDifficulty, QuizDifficultyLevel, QuizQuestionWithChoices } from "@/types/quiz";
+import { useSure } from "@/app/admin/_portal/sure";
 import {
   actionDeleteQuestion,
   actionReorderQuestions,
-  actionUpdateQuestionDifficulty,
+  actionUpdateQuestionDifficultyLevel,
 } from "@/app/admin/actions";
 import type { Subject } from "@/data/curriculum";
 import { QuestionCard } from "./question-editor/QuestionCard";
@@ -26,6 +27,10 @@ interface Props {
 }
 
 const DIFFICULTIES: QuizDifficulty[] = ["foundational", "intermediate", "advanced", "mastery"];
+
+/** The four bands that the seven levels make, as the database keeps them (updateQuestionDifficultyLevel). */
+const bandOf = (level: QuizDifficultyLevel): QuizDifficulty =>
+  level <= 2 ? "foundational" : level <= 4 ? "intermediate" : level <= 6 ? "advanced" : "mastery";
 
 type ViewMode = "list" | "tabs";
 
@@ -90,23 +95,30 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
     handleReorder(next);
   }
 
-  async function handleDifficultyChange(qid: string, d: QuizDifficulty) {
-    setQuestions((qs) => qs.map((q) => (q.id === qid ? { ...q, difficulty: d } : q)));
+  async function handleLevelChange(qid: string, level: QuizDifficultyLevel) {
+    const was = questions.find((q) => q.id === qid);
+    if (!was) return;
+    const put = (to: Pick<QuizQuestionWithChoices, "difficulty" | "difficulty_level">) =>
+      setQuestions((qs) => qs.map((q) => (q.id === qid ? { ...q, ...to } : q)));
+    setFailed(false);
+    put({ difficulty_level: level, difficulty: bandOf(level) });
     try {
-      await actionUpdateQuestionDifficulty(qid, d, nodeId);
+      await actionUpdateQuestionDifficultyLevel(qid, level);
     } catch (err) {
       console.error(err);
-      setQuestions(initialQuestions);
+      put({ difficulty_level: was.difficulty_level, difficulty: was.difficulty });
+      setFailed(true);
     }
   }
 
+  const { sure, sheet } = useSure();
   async function handleDelete(qid: string) {
-    if (
-      !confirm(
-        "Delete this question? You can put it back from Rejected. One that students have answered is archived instead."
-      )
-    )
-      return;
+    const yes = await sure({
+      title: "Delete this question?",
+      say: "You can put it back from Rejected. One that students have answered is archived instead.",
+      yes: "Delete it",
+    });
+    if (!yes) return;
     setFailed(false);
     setTaken(null);
     try {
@@ -128,6 +140,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
 
   return (
     <section>
+      {sheet}
       {failed && (
         <p className="wb-alert mb-4" role="alert">
           That did not go through. Try again.
@@ -242,7 +255,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
           nodeId={nodeId}
           activeId={activeTabId ?? filteredQuestions[0]?.id ?? null}
           onActiveChange={setActiveTabId}
-          onDifficultyChange={handleDifficultyChange}
+          onLevelChange={handleLevelChange}
           onDelete={handleDelete}
           onImageChanged={(qid, url, path) => {
             setQuestions((qs) =>
@@ -269,7 +282,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
                   nodeId={nodeId}
                   onMove={(by) => move(q.id, by)}
                   last={questions.length}
-                  onDifficultyChange={(d) => handleDifficultyChange(q.id, d)}
+                  onLevelChange={(l) => handleLevelChange(q.id, l)}
                   onDelete={() => handleDelete(q.id)}
                   onImageChanged={(url, path) => {
                     setQuestions((qs) =>
@@ -298,7 +311,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
                   question={q}
                   questionNumber={idx + 1}
                   nodeId={nodeId}
-                  onDifficultyChange={(d) => handleDifficultyChange(q.id, d)}
+                  onLevelChange={(l) => handleLevelChange(q.id, l)}
                   onDelete={() => handleDelete(q.id)}
                   onImageChanged={(url, path) => {
                     setQuestions((qs) =>

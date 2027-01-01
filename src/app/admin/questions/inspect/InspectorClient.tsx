@@ -15,6 +15,7 @@ import { memo, useCallback, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import MathText from "@/components/learn/MathText";
+import { useSure } from "@/app/admin/_portal/sure";
 import { stemLine } from "@/lib/admin/math-line";
 import { CLUSTER_BY_DOMAIN, SAT_DOMAINS, type SATDomain } from "@/lib/question-bank/taxonomy";
 import { WbPill, type Tone } from "@/components/admin/workbench";
@@ -103,14 +104,15 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
     setSelectedIds(new Set());
   }
 
-  function bulkResolve() {
+  const { sure, sheet } = useSure();
+  const some = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "question" : "questions"}`;
+  async function bulkResolve() {
     const ids = [...selectedIds];
-    if (
-      !confirm(
-        `Mark every problem on ${ids.length} question${ids.length === 1 ? "" : "s"} as fixed?`
-      )
-    )
-      return;
+    const yes = await sure({
+      title: `Mark every problem on ${some(ids.length)} as fixed?`,
+      yes: "Mark as fixed",
+    });
+    if (!yes) return;
     setBulkBusy("resolving");
     setBulkFeedback(null);
     startTransition(async () => {
@@ -137,14 +139,14 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
     });
   }
 
-  function bulkAccept() {
+  async function bulkAccept() {
     const ids = [...selectedIds];
-    if (
-      !confirm(
-        `Make ${ids.length} question${ids.length === 1 ? "" : "s"} live? Students can get ${ids.length === 1 ? "it" : "them"}, and every problem found is marked as fixed.`
-      )
-    )
-      return;
+    const yes = await sure({
+      title: `Make ${some(ids.length)} live?`,
+      say: `Students can get ${ids.length === 1 ? "it" : "them"}, and every problem found is marked as fixed.`,
+      yes: "Make live",
+    });
+    if (!yes) return;
     setBulkBusy("accepting");
     setBulkFeedback(null);
     startTransition(async () => {
@@ -168,14 +170,15 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
     });
   }
 
-  function bulkFlag() {
+  async function bulkFlag() {
     const ids = [...selectedIds];
-    if (
-      !confirm(
-        `Hold back ${ids.length} question${ids.length === 1 ? "" : "s"}? Students stop getting ${ids.length === 1 ? "it" : "them"} until you make ${ids.length === 1 ? "it" : "them"} live again.`
-      )
-    )
-      return;
+    const them = ids.length === 1 ? "it" : "them";
+    const yes = await sure({
+      title: `Hold back ${some(ids.length)}?`,
+      say: `Students stop getting ${them} until you make ${them} live again.`,
+      yes: "Hold back",
+    });
+    if (!yes) return;
     setBulkBusy("flagging");
     setBulkFeedback(null);
     startTransition(async () => {
@@ -222,6 +225,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
 
   return (
     <>
+      {sheet}
       <div className="wb-toolbar">
         <div className="wb-tabs" role="group" aria-label="Severity">
           {SEVERITY_TABS.map((t) => {
@@ -402,7 +406,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
                 <th scope="col">Question</th>
                 <th scope="col">Source</th>
                 <th scope="col">Domain</th>
-                <th scope="col">Findings</th>
+                <th scope="col">Problems</th>
                 <th scope="col">Status</th>
                 <th scope="col">
                   <span className="sr-only">Open</span>
@@ -477,7 +481,7 @@ const InspectorRowView = memo(function InspectorRowView({
         )}
       </td>
       <td data-label="Domain">{CLUSTER_BY_DOMAIN[r.domain as SATDomain] ?? r.domain ?? "None"}</td>
-      <td data-label="Findings">
+      <td data-label="Problems">
         <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
           <WbPill tone={worst.tone}>
             {r.total_count} · {worst.label}

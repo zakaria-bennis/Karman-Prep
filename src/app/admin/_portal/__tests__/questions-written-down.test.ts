@@ -108,6 +108,38 @@ describe("one line for each act", () => {
       ["question deleted", one, "Rejected 1 question"],
     ],
     [
+      "level",
+      () => bank.actionUpdateQuestionDifficultyLevel(Q, 6),
+      ["question edited", one, "Changed a question’s level to 6"],
+    ],
+    [
+      "another order",
+      () => bank.actionReorderQuestions([Q2, Q], LESSON),
+      ["lesson changed", `lesson:${LESSON}`, "Put a lesson’s questions in another order"],
+    ],
+    [
+      "a question added",
+      () =>
+        bank.actionAddQuestion({
+          node_id: LESSON,
+          subject: "math",
+          topic_cluster: "Made up",
+          question_type: "math_computation",
+          difficulty: "advanced",
+          difficulty_level: 5,
+          numeric_tolerance: null,
+          explanation_per_choice: null,
+          hint: null,
+          desmos_strategy: null,
+          question_text: "An invented question",
+          answer_format: "numeric_entry",
+          correct_answer: "4",
+          explanation_text: "An invented reason",
+          choices: [],
+        } as never),
+      ["lesson changed", `lesson:${LESSON}`, "Added a question to a lesson"],
+    ],
+    [
       "make live",
       () => inspect.actionAcceptInspectedQuestion({ questionId: Q }),
       ["questions accepted", one, "Made a question live"],

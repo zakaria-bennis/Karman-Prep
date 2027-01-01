@@ -2,7 +2,7 @@
 
 // ============================================================
 // ImpersonationBanner — floating notice that appears site-wide
-// whenever the admin "View as" cookie is set. Click × to exit
+// whenever the admin "View as" cookie is set. Press Exit to go
 // back to the real admin role.
 //
 // Shows the target user's name when granular impersonation is
@@ -26,11 +26,12 @@ function ExitButton() {
       type="submit"
       disabled={pending}
       aria-busy={pending || undefined}
-      // the circle stays small; what can be pressed around it is 24 pixels, and 44 on a touch screen
-      className="relative ml-1 rounded-full bg-warning/20 p-0.5 before:absolute before:-inset-1 hover:bg-warning/40 active:bg-warning/40 disabled:opacity-50 [@media(pointer:coarse)]:before:-inset-3.5"
+      // the only way out, so it says its name; 28 pixels tall, and 44 to press on a touch screen
+      className="relative -my-1 -mr-1.5 ml-1 inline-flex h-7 items-center gap-1 rounded-full bg-night px-3 text-warning before:absolute before:inset-0 hover:opacity-85 active:opacity-85 disabled:opacity-50 [@media(pointer:coarse)]:before:-inset-2"
       aria-label="Exit impersonation and return to admin"
     >
       {pending ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}
+      Exit
     </button>
   );
 }

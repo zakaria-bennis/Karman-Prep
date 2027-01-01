@@ -214,7 +214,7 @@ export function AddQuestionForm({
       {subject === "math" && (
         <Field
           label="Answer format"
-          helper="Numeric entry is typed in by the student — no A/B/C/D choices."
+          helper="The student types a number, with no answers to pick from."
         >
           <div className="inline-flex overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--card)]">
             <button
@@ -308,7 +308,7 @@ export function AddQuestionForm({
           <input
             value={imageAlt}
             onChange={(e) => setImageAlt(e.target.value)}
-            placeholder="Alt text (for screen readers) — optional"
+            placeholder="The picture in words, for a screen reader (optional)"
             className={cn(inputClass, "mt-2")}
           />
         )}
@@ -420,7 +420,10 @@ export function AddQuestionForm({
         />
       </Field>
 
-      <Field label="Hint (optional)" helper="Shown to students while answering — a small nudge.">
+      <Field
+        label="Hint (optional)"
+        helper="Students can open it while they answer. A small nudge."
+      >
         <textarea
           value={hint}
           onChange={(e) => setHint(e.target.value)}

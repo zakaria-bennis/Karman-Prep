@@ -15,7 +15,7 @@ const files = (dir: string): string[] =>
   );
 
 const NAMES =
-  /^(title|label|summary|hint|placeholder|empty|caption|alt|aria-label|message|text|ariaLabel)$/;
+  /^(title|label|say|yes|helper|summary|hint|placeholder|empty|caption|alt|aria-label|message|text|ariaLabel)$/;
 
 /** What a file draws: the text between its tags, and the words given to a label, a title or a message. */
 function drawn(path: string): string[] {
@@ -32,6 +32,8 @@ function drawn(path: string): string[] {
     n.forEachChild(words);
   };
   const walk = (n: ts.Node): void => {
+    // a column's name, as the file itself must say it
+    if (ts.isJsxElement(n) && n.openingElement.tagName.getText() === "code") return;
     if (ts.isJsxText(n)) out.push(n.text);
     else if ((ts.isJsxAttribute(n) || ts.isPropertyAssignment(n)) && NAMES.test(n.name.getText()))
       return n.initializer && words(n.initializer);
@@ -44,9 +46,16 @@ function drawn(path: string): string[] {
 }
 
 const RAW =
-  /curriculum node|\bslug|needs[-_]review|Distinct codes|multi-vote|\bLLM\b|[Dd]eterministic|scripts\/|\.mjs|R2\b|KaTeX|taxonomy|recovery bin|snapshot|correct_answer|source_pdf|content_hash|GitHub|[Tt]riage|ingest|Modify|[Uu]pload (a PDF|one from)|DELETED|see console|row not found|\/admin\/|\S ?[—–] ?\S|[a-z]!/;
+  /adjudicator|^(id|pdf|skill|domain|level|assets|file|page|figure):$|\bJSON directly|markdown|[Ll]ineage|stored statuses|paid PDF|^Findings$|curriculum node|\bslug|needs[-_]review|Distinct codes|multi-vote|\bLLM\b|[Dd]eterministic|scripts\/|\.mjs|R2\b|KaTeX|taxonomy|recovery bin|snapshot|correct_answer|source_pdf|content_hash|GitHub|[Tt]riage|ingest|Modify|[Uu]pload (a PDF|one from)|DELETED|see console|row not found|\/admin\/|\S ?[—–] ?\S|[a-z]!/;
 
-it.each(["questions", "jobs", "pdf-pipeline"].flatMap((d) => files(`src/app/admin/${d}`)))(
+const SCREENS = [
+  "app/admin/questions",
+  "app/admin/jobs",
+  "app/admin/pdf-pipeline",
+  "components/admin",
+];
+
+it.each(SCREENS.flatMap((d) => files(`src/${d}`)))(
   "%s has no word from the code on its screen",
   (path) => {
     expect(drawn(path).filter((w) => RAW.test(w))).toEqual([]);

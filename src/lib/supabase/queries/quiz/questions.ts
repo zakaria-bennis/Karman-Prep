@@ -251,18 +251,6 @@ export async function insertQuestion(input: NewQuestionInput): Promise<InsertQue
   };
 }
 
-export async function updateQuestionDifficulty(
-  questionId: string,
-  difficulty: QuizDifficulty
-): Promise<void> {
-  const supabase = createAdminClient();
-  const { error } = await supabase
-    .from("quiz_questions")
-    .update({ difficulty, updated_at: new Date().toISOString() })
-    .eq("id", questionId);
-  if (error) throw error;
-}
-
 /** Set a question's 1-7 difficulty level. Also updates the legacy enum so old readers stay in sync. */
 export async function updateQuestionDifficultyLevel(
   questionId: string,

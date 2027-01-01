@@ -20,7 +20,6 @@ import { ACCEPT_AT_ONCE } from "@/lib/admin/question-list";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import {
   insertQuestion,
-  updateQuestionDifficulty,
   updateQuestionDifficultyLevel,
   reorderQuestions,
   uploadQuestionImage,
@@ -40,7 +39,6 @@ import {
 } from "@/lib/supabase/queries/quiz/rejected";
 import { assertQuestionImageFile, LESSON_VIDEO_TYPES } from "@/lib/admin/question-image";
 import { selectFieldHistory, selectChangedFieldsSet } from "@/lib/supabase/queries/quiz/history";
-import type { QuizDifficulty } from "@/types/quiz";
 import {
   bulkImportInputSchema,
   deleteQuestionInputSchema,
@@ -50,7 +48,6 @@ import {
   reorderQuestionsInputSchema,
   saveTextbookInputSchema,
   saveVideoURLInputSchema,
-  updateQuestionDifficultyInputSchema,
   updateQuestionDifficultyLevelInputSchema,
   uploadQuestionImageArgsSchema,
   uploadVideoArgsSchema,
@@ -67,21 +64,17 @@ async function guardAdmin(): Promise<string> {
 
 export async function actionAddQuestion(input: NewQuestionInput) {
   const v = newQuestionInputSchema.parse(input);
-  await guardAdmin();
-  const { question } = await insertQuestion(v as NewQuestionInput);
+  const admin = await guardAdmin();
+  const { question, duplicateSkipped } = await insertQuestion(v as NewQuestionInput);
+  if (!duplicateSkipped)
+    await logByClerk(
+      admin,
+      "lesson changed",
+      v.node_id ? `lesson:${v.node_id}` : `question:${question.id}`,
+      v.node_id ? "Added a question to a lesson" : "Added a question"
+    );
   if (v.node_id) revalidatePath(`/admin/curriculum/${v.node_id}`);
   return question;
-}
-
-export async function actionUpdateQuestionDifficulty(
-  questionId: string,
-  difficulty: QuizDifficulty,
-  nodeId: string
-) {
-  updateQuestionDifficultyInputSchema.parse({ questionId, difficulty, nodeId });
-  await guardAdmin();
-  await updateQuestionDifficulty(questionId, difficulty);
-  revalidatePath(`/admin/curriculum/${nodeId}`);
 }
 
 export async function actionUpdateQuestionDifficultyLevel(
@@ -89,8 +82,15 @@ export async function actionUpdateQuestionDifficultyLevel(
   level: 1 | 2 | 3 | 4 | 5 | 6 | 7
 ) {
   updateQuestionDifficultyLevelInputSchema.parse({ questionId, level });
-  await guardAdmin();
+  const admin = await guardAdmin();
   await updateQuestionDifficultyLevel(questionId, level);
+  await logByClerk(
+    admin,
+    "question edited",
+    `question:${questionId}`,
+    `Changed a question’s level to ${level}`
+  );
+  revalidatePath("/admin/curriculum", "layout");
 }
 
 // ── Content (textbook + video) actions ────────────────────
@@ -140,8 +140,14 @@ export async function actionDeleteVideo(nodeId: string, storagePath: string | nu
 
 export async function actionReorderQuestions(orderedIds: string[], nodeId: string) {
   reorderQuestionsInputSchema.parse({ orderedIds, nodeId });
-  await guardAdmin();
+  const admin = await guardAdmin();
   await reorderQuestions(orderedIds);
+  await logByClerk(
+    admin,
+    "lesson changed",
+    `lesson:${nodeId}`,
+    "Put a lesson’s questions in another order"
+  );
   revalidatePath(`/admin/curriculum/${nodeId}`);
 }
 

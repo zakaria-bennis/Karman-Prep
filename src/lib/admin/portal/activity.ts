@@ -43,6 +43,7 @@ export const ONLY_KEPT = [
   "question deleted",
   "questions accepted",
   "questions imported",
+  "lesson changed",
   "lesson video deleted",
   "questions held back",
   "question edited",

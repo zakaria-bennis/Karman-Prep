@@ -14,6 +14,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, Trash2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSure } from "@/app/admin/_portal/sure";
 import { CONCEPT_SLUGS } from "@/lib/question-bank/taxonomy";
 import {
   actionReplaceInspectedQuestionImage,
@@ -392,8 +393,14 @@ function FigureReplaceBlock({
     });
   }
 
-  function handleRemove() {
-    if (!confirm("Remove the figure from this question? This is reversible from History.")) return;
+  const { sure, sheet } = useSure();
+  async function handleRemove() {
+    const yes = await sure({
+      title: "Remove the figure?",
+      say: "You can put it back from Edit history.",
+      yes: "Remove it",
+    });
+    if (!yes) return;
     setBusy("removing");
     setFeedback(null);
     startTransition(async () => {
@@ -415,6 +422,7 @@ function FigureReplaceBlock({
 
   return (
     <div className="space-y-2">
+      {sheet}
       {/* Current figure preview */}
       {currentImageUrl ? (
         <FigureFrame

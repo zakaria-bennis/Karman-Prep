@@ -36,6 +36,8 @@ import {
   Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { STATUS_WORD } from "@/lib/admin/question-list";
+import { useSure } from "@/app/admin/_portal/sure";
 import type { QuestionFinding, FindingSeverity } from "@/lib/supabase/queries/quiz/findings";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import {
@@ -258,13 +260,14 @@ export default function InspectorDetailClient({
     });
   }
 
-  function acceptLive() {
-    if (
-      !confirm(
-        "Make this question live? Students can get it, and every problem found is marked as fixed."
-      )
-    )
-      return;
+  const { sure, sheet } = useSure();
+  async function acceptLive() {
+    const yes = await sure({
+      title: "Make this question live?",
+      say: "Students can get it, and every problem found is marked as fixed.",
+      yes: "Make it live",
+    });
+    if (!yes) return;
     setTopAction("accepting");
     setFeedback(null);
     startTransition(async () => {
@@ -285,9 +288,13 @@ export default function InspectorDetailClient({
     });
   }
 
-  function flagForReview() {
-    if (!confirm("Hold this question back? Students stop getting it until you make it live again."))
-      return;
+  async function flagForReview() {
+    const yes = await sure({
+      title: "Hold this question back?",
+      say: "Students stop getting it until you make it live again.",
+      yes: "Hold it back",
+    });
+    if (!yes) return;
     setTopAction("flagging");
     setFeedback(null);
     startTransition(async () => {
@@ -343,8 +350,13 @@ export default function InspectorDetailClient({
   // grader's Gemini-2.5-Pro pass picked a letter — this swaps
   // correct_answer + flips the matching answer_choice's is_correct,
   // snapshots history, and resolves the finding. MC only.
-  function applySuggested(f: QuestionFinding) {
-    if (!confirm("Change the right answer? It counts for every student from now on.")) return;
+  async function applySuggested(f: QuestionFinding) {
+    const yes = await sure({
+      title: "Change the right answer?",
+      say: "It counts for every student from now on.",
+      yes: "Change it",
+    });
+    if (!yes) return;
     setApplyingFindingId(f.id);
     setFeedback(null);
     startTransition(async () => {
@@ -378,17 +390,18 @@ export default function InspectorDetailClient({
 
   return (
     <div className="space-y-4">
+      {sheet}
       {/* Top action bar */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_50%,transparent)] px-4 py-3">
         <div className="flex flex-1 items-center gap-2 text-xs text-[color:var(--mute)]">
           <span>Status:</span>
           {question.is_live ? (
             <span className="rounded bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-2 py-0.5 text-xs font-semibold text-[color:var(--good)]">
-              live
+              Live
             </span>
           ) : (
             <span className="rounded bg-[color-mix(in_srgb,var(--warn)_15%,transparent)] px-2 py-0.5 text-xs font-semibold text-[color:var(--warn)]">
-              {question.import_status ?? "draft"}
+              {question.import_status ? STATUS_WORD[question.import_status] : "Not live"}
             </span>
           )}
           <span className="text-[color:var(--mute)]">·</span>
@@ -535,9 +548,9 @@ export default function InspectorDetailClient({
             while editing the field) */}
         <div className="rounded-xl border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_40%,transparent)] p-5">
           <div className="mb-4 flex items-center justify-between border-b border-[color:var(--line)] pb-2">
-            <h2 className="text-sm font-semibold text-[color:var(--ink)]">Findings</h2>
+            <h2 className="text-sm font-semibold text-[color:var(--ink)]">Problems found</h2>
             <span className="text-[10px] uppercase tracking-wider text-[color:var(--mute)]">
-              {findings.length} active
+              {findings.length} open
             </span>
           </div>
 
@@ -577,9 +590,11 @@ export default function InspectorDetailClient({
                             {meta.label}
                           </span>
                           <code className="rounded bg-[color-mix(in_srgb,var(--raised)_60%,transparent)] px-1.5 py-0.5 font-mono text-[10px] text-[color:var(--ink)]">
-                            {f.source}:{f.code}
+                            {f.code.replace(/_/g, " ")}
                           </code>
-                          <span className="text-[10px] text-[color:var(--mute)]">{f.category}</span>
+                          <span className="text-[10px] text-[color:var(--mute)]">
+                            {f.category.replace(/_/g, " ")}
+                          </span>
                         </div>
                         <div className="mt-1 leading-relaxed text-[color:var(--ink)]">
                           {f.message}

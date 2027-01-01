@@ -92,6 +92,9 @@ describe("review failures", () => {
   it("a failed accept-all says so, with no raw alert", async () => {
     render(<ReviewClient activeTab="bank" {...props} />);
     fireEvent.click(screen.getByRole("button", { name: /accept all/i }));
+    const yes = await screen.findByRole("button", { name: "Accept them" });
+    read();
+    fireEvent.click(yes);
     expect(await screen.findByRole("alert")).toHaveTextContent(FAIL);
     expect(window.alert).not.toHaveBeenCalled();
   });

@@ -7,7 +7,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const a = vi.hoisted(() => ({
   actionDeleteQuestion: vi.fn(),
   actionReorderQuestions: vi.fn(),
-  actionUpdateQuestionDifficulty: vi.fn(),
   actionUpdateQuestionDifficultyLevel: vi.fn(),
 }));
 vi.mock("@/app/admin/actions", () => a);
@@ -113,4 +112,12 @@ it("marks the chosen level in the look the portal gives a chosen one, with no co
   fireEvent.click(button(/^mastery 0/i));
   expect(all).not.toHaveAttribute("aria-current");
   expect(button(/^mastery 0/i)).toHaveAttribute("aria-current", "page");
+});
+
+it("keeps the level he picks, with one save", async () => {
+  a.actionUpdateQuestionDifficultyLevel.mockResolvedValue(undefined);
+  const level = () => screen.getByRole("combobox", { name: "Level of question 1" });
+  fireEvent.change(level(), { target: { value: "6" } });
+  await waitFor(() => expect(level()).toHaveValue("6"));
+  expect(a.actionUpdateQuestionDifficultyLevel.mock.calls).toEqual([["q1", 6]]);
 });

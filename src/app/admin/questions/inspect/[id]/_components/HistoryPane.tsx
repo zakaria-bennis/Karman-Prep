@@ -18,6 +18,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, RotateCcw, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSure } from "@/app/admin/_portal/sure";
 import { actionRestoreQuestionVersion } from "@/app/admin/inspector-edit-actions";
 import type { QuestionHistoryEntry } from "@/lib/supabase/queries/quiz/history";
 
@@ -45,13 +46,14 @@ export default function HistoryPane({ questionId, history }: Props) {
     });
   }
 
-  function restore(entry: QuestionHistoryEntry) {
-    if (
-      !confirm(
-        `Take this edit back?\n\nThese go back to what they were:\n${entry.changed_fields.join(", ")}\n\nYou can undo this from the same list.`
-      )
-    )
-      return;
+  const { sure, sheet } = useSure();
+  async function restore(entry: QuestionHistoryEntry) {
+    const yes = await sure({
+      title: "Take this edit back?",
+      say: `${entry.changed_fields.length === 1 ? "One part goes" : `${entry.changed_fields.length} parts go`} back to what ${entry.changed_fields.length === 1 ? "it was" : "they were"}. You can undo this from the same list.`,
+      yes: "Take it back",
+    });
+    if (!yes) return;
     setRestoringId(entry.id);
     setFeedback(null);
     startTransition(async () => {
@@ -89,6 +91,7 @@ export default function HistoryPane({ questionId, history }: Props) {
 
   return (
     <div className="rounded-xl border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_40%,transparent)] p-5">
+      {sheet}
       <div className="mb-3 flex items-center justify-between border-b border-[color:var(--line)] pb-2">
         <div className="flex items-center gap-2 text-sm font-semibold text-[color:var(--ink)]">
           <Clock className="h-4 w-4 text-[color:var(--mute)]" /> Edit history
@@ -135,16 +138,18 @@ export default function HistoryPane({ questionId, history }: Props) {
                   <div className="text-[color:var(--ink)]">
                     {new Date(entry.created_at).toLocaleString()}{" "}
                     <span className="text-[color:var(--mute)]">·</span>{" "}
-                    <span className="text-[color:var(--mute)]">{entry.edit_source}</span>
+                    <span className="text-[color:var(--mute)]">
+                      {entry.edit_source.replace(/_/g, " ")}
+                    </span>
                   </div>
                   <div className="mt-0.5 text-[color:var(--mute)]">
                     Changed:{" "}
                     {entry.changed_fields.length > 0 ? (
                       <code className="text-[color:var(--ink)]">
-                        {entry.changed_fields.join(", ")}
+                        {entry.changed_fields.join(", ").replace(/_/g, " ")}
                       </code>
                     ) : (
-                      <span className="italic">no fields</span>
+                      <span className="italic">nothing</span>
                     )}
                   </div>
                   {entry.edit_note && (

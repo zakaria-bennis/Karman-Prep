@@ -90,6 +90,26 @@ describe("the review reader", () => {
         batch={5}
       />
     );
+  it("keeps what the quiz covers out of the keyboard's reach, and the card in it", () => {
+    const view = render(
+      <div data-admin-root="">
+        <nav>Menu</nav>
+        <ReviewReader
+          skill={{ id: "s1", name: "Linear equations", section: "Math" }}
+          level={null}
+          byLevel={[0, 5, 0, 0, 0]}
+          items={items.slice(0, 2)}
+          progress={{ reviewed: 0, total: 5 }}
+          batch={5}
+        />
+      </div>
+    );
+    expect(screen.getByText("Menu")).toHaveAttribute("inert");
+    expect(screen.getByLabelText("Your decision").closest("[inert]")).toBeNull();
+    expect(screen.getByText("quiz").closest("[inert]")).toBeNull();
+    view.unmount();
+  });
+
   it("a double press decides one question, not the next one that takes its place", async () => {
     vi.mocked(decideGenerated).mockClear();
     reader();
@@ -149,9 +169,11 @@ describe("the card and what is under it", () => {
         batch={5}
       />
     );
-    expect((container.firstElementChild as HTMLElement).style.getPropertyValue("--card-room")).toBe(
-      "290px"
-    );
+    expect(
+      container
+        .querySelector<HTMLElement>("[style*='--card-room']")!
+        .style.getPropertyValue("--card-room")
+    ).toBe("290px");
     tall.mockRestore();
   });
 
@@ -167,6 +189,22 @@ describe("the card and what is under it", () => {
     const body = container.querySelector(inside![1]);
     expect(body).toHaveTextContent("The last line.");
     expect(body?.querySelector("h4")).toBeNull();
+  });
+
+  it("draws the explanation as tall as the question when nothing stands under it", () => {
+    const alone = /(\.under \[data-explanation-panel\][^{]*) \{\s*grid-template-rows: minmax/.exec(
+      css
+    )![1];
+    document.body.innerHTML =
+      '<div class="under"><div data-explanation-panel=""><p></p></div></div>';
+    expect(document.querySelector(alone)).not.toBeNull();
+    document.querySelector("[data-explanation-panel]")!.append(document.createElement("p"));
+    expect(document.querySelector(alone)).toBeNull();
+    document.body.innerHTML = "";
+    const facts = readFileSync("src/app/admin/_portal/admin.module.css", "utf8");
+    expect(facts).toMatch(/\.facts dd a:focus-visible \{[^}]*outline-offset: 0/);
+    const toast = readFileSync("src/app/admin/_portal/layers.module.css", "utf8");
+    expect(toast).toMatch(/:global\(\[data-quiz-up\]\) \.toast \{\s*bottom: 92px/);
   });
 
   it("finds the question's page before the answer, and the area the two share on a small screen", () => {

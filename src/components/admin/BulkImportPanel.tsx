@@ -158,8 +158,7 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
         </button>
       </div>
       <p className="mb-4 max-w-2xl text-xs text-[color:var(--mute)]">
-        Upload a CSV or JSON file. Accepts the legacy 15-column template AND the 30-column routine
-        template (PDF-ingestion output). Required:
+        Choose a CSV or JSON file. The template has every column. These must be filled in:
         <code className="mx-1 rounded bg-[color:var(--raised)] px-1 py-0.5 text-[color:var(--ink)]">
           question_text
         </code>
@@ -171,7 +170,8 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
         <code className="mx-1 rounded bg-[color:var(--raised)] px-1 py-0.5 text-[color:var(--ink)]">
           explanation_text
         </code>
-        . Choices are required for multiple-choice rows; SPR rows leave them blank and set{" "}
+        . A question with answers A to D needs them too. One with a typed answer leaves them empty
+        and sets{" "}
         <code className="mx-0.5 rounded bg-[color:var(--raised)] px-1 py-0.5 text-[color:var(--ink)]">
           question_format=numeric_entry
         </code>
@@ -217,7 +217,7 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
                   <th className="px-3 py-2 text-left font-semibold">Question</th>
                   <th className="px-3 py-2 text-left font-semibold">Difficulty</th>
                   <th className="px-3 py-2 text-left font-semibold">Correct</th>
-                  <th className="px-3 py-2 text-left font-semibold">Slug</th>
+                  <th className="px-3 py-2 text-left font-semibold">Skill</th>
                   <th className="px-3 py-2 text-left font-semibold">Status</th>
                 </tr>
               </thead>

@@ -16,6 +16,7 @@ import { buzz } from "@/app/dashboard/student/_portal/buzz";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { DOUBLE_MS } from "../../_portal/client";
+import { holdPage } from "../../_portal/hold";
 import { useRoom } from "./useRoom";
 import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
 import { outOf } from "@/components/portal-kit/format";
@@ -102,6 +103,11 @@ export default function ReviewReader({
     root.setAttribute("data-quiz-up", "");
     return () => root.removeAttribute("data-quiz-up");
   }, []);
+
+  // nothing the quiz covers can be reached by the keyboard
+  const all = useRef<HTMLDivElement>(null);
+  const reading = items.length > 0;
+  useEffect(() => (reading ? holdPage(all.current!) : undefined), [reading]);
 
   useEffect(() => {
     setNote("");
@@ -312,7 +318,7 @@ export default function ReviewReader({
   }
 
   return (
-    <>
+    <div ref={all}>
       <div className={rv.under} style={room}>
         {quiz}
       </div>
@@ -479,7 +485,7 @@ export default function ReviewReader({
           )}
         </motion.aside>
       </AnimatePresence>
-    </>
+    </div>
   );
 }
 

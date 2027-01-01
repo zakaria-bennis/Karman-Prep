@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { isQuestionId, listHref, type QuestionList } from "@/lib/admin/question-list";
+import { useSure } from "@/app/admin/_portal/sure";
 import { hasProcessedSourceLineage } from "@/lib/source-lineage/helpers";
 import { OrphanWarningBanner } from "@/components/admin/source-lineage/OrphanWarningBanner";
 import {
@@ -312,9 +313,16 @@ export default function PreviewClient({
     }
   }
 
+  const { sure, sheet, asking } = useSure();
+  const some = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "question" : "questions"}`;
   async function handleBringBack() {
     if (!current) return;
-    if (!confirm("Bring this question back? Students can get it again.")) return;
+    const yes = await sure({
+      title: "Bring this question back?",
+      say: "Students can get it again.",
+      yes: "Bring it back",
+    });
+    if (!yes) return;
     setPending((p) => ({ ...p, approve: true }));
     setBanner(null);
     try {
@@ -332,7 +340,7 @@ export default function PreviewClient({
   async function handleBulkApprove() {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    if (!confirm(`Approve ${ids.length} question${ids.length === 1 ? "" : "s"}?`)) return;
+    if (!(await sure({ title: `Approve ${some(ids.length)}?`, yes: "Approve" }))) return;
     setBulkPending((p) => ({ ...p, approving: true }));
     setBanner(null);
     try {
@@ -359,13 +367,12 @@ export default function PreviewClient({
   async function handleBulkReject() {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    if (
-      !confirm(
-        `Reject ${ids.length} question${ids.length === 1 ? "" : "s"}?\n\n` +
-          `The ones students have answered are archived instead.`
-      )
-    )
-      return;
+    const yes = await sure({
+      title: `Reject ${some(ids.length)}?`,
+      say: "The ones students have answered are archived instead.",
+      yes: "Reject",
+    });
+    if (!yes) return;
     setBulkPending((p) => ({ ...p, rejecting: true }));
     setBanner(null);
     try {
@@ -540,7 +547,8 @@ export default function PreviewClient({
     },
   ];
 
-  useKeyboardShortcuts(shortcuts);
+  // while it asks, a letter is no press on the question behind
+  useKeyboardShortcuts(shortcuts, !asking);
 
   // ── Render ────────────────────────────────────────────────
   const hasSourceLineagePanels = hasProcessedSourceLineage(current?.sourceLineage);
@@ -552,6 +560,7 @@ export default function PreviewClient({
 
   return (
     <div className="flex min-h-[calc(100dvh-4rem)] min-w-0 flex-col text-[color:var(--ink)]">
+      {sheet}
       <PreviewToolbar
         list={list}
         files={files}

@@ -22,7 +22,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ui from "@/app/admin/_portal/admin.module.css";
-import { Sheet, useAsk } from "@/app/admin/_portal/client";
+import { DOUBLE_MS, Sheet, useAsk } from "@/app/admin/_portal/client";
 import { holdSheet } from "@/app/admin/_portal/hold";
 import { op } from "@/app/admin/_portal/opens";
 import { kit } from "@/components/portal-kit/kit";
@@ -105,7 +105,11 @@ export default function ChartReviewClient({ rows }: Props) {
   }
 
   // one that waits is on no student's screen, so turning it down changes nothing for them: no question
+  // the next one takes its place: the second half of a double press is no answer to that one
+  const rejected = useRef(0);
   const reject = (row: ChartReviewRow) => {
+    if (Date.now() - rejected.current < DOUBLE_MS) return;
+    rejected.current = Date.now();
     answered.current = false;
     if (row.is_live) ask({ act: "reject", row });
     else go({ act: "reject", row });
@@ -182,6 +186,13 @@ function ReviewCard({
   onEdit: () => void;
 }) {
   const conf = row.chart_data.confidence;
+  const [missing, setMissing] = useState(false);
+  const picture = useRef<HTMLElement>(null);
+  // one that failed before the page was awake sent its error to nobody
+  useEffect(() => {
+    const img = picture.current?.querySelector("img");
+    if (img?.getAttribute("src") && img.complete && img.naturalWidth === 0) setMissing(true);
+  }, []);
   const label = `${row.source_pdf ?? "a file"}, page ${row.source_page ?? "?"}`;
   return (
     <article className="wb-section" aria-label={label} style={{ display: "grid", gap: 12 }}>
@@ -218,7 +229,12 @@ function ReviewCard({
 
       {/* Side-by-side: original screenshot vs Drawn by AI */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <figure style={{ margin: 0, minWidth: 0 }}>
+        <figure
+          ref={picture}
+          // capture: an error on a picture does not rise to what holds it
+          onErrorCapture={() => setMissing(true)}
+          style={{ margin: 0, minWidth: 0 }}
+        >
           <figcaption className="wb-note" style={{ marginBottom: 6 }}>
             Original picture
           </figcaption>
@@ -230,6 +246,11 @@ function ReviewCard({
             />
           ) : (
             <div className="wb-empty">No picture on this question</div>
+          )}
+          {missing && (
+            <p className="wb-alert" role="status">
+              The picture did not load. Its file may be missing.
+            </p>
           )}
         </figure>
         <figure style={{ margin: 0, minWidth: 0 }}>

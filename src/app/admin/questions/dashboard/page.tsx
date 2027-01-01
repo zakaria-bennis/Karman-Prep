@@ -24,6 +24,7 @@ import {
   WbTable,
   type Tone,
 } from "@/components/admin/workbench";
+import { CLUSTER_BY_DOMAIN, type SATDomain } from "@/lib/question-bank/taxonomy";
 import {
   selectQualityDashboardData,
   type QualityDashboardData,
@@ -33,6 +34,8 @@ import { adminPage } from "@/lib/admin/portal/guard";
 export const metadata: Metadata = { title: "Quality dashboard" };
 
 const INSPECT = "/admin/questions/inspect";
+/** A code ("likely_wrong") as words. */
+const plain = (code: string) => code.replace(/_/g, " ").replace(/^./, (a) => a.toUpperCase());
 const n = (value: number) => value.toLocaleString("en-US");
 
 const SEVERITY: Record<string, { label: string; tone: Tone }> = {
@@ -129,8 +132,8 @@ export default async function QualityDashboardPage() {
                   label: "Problem",
                   cell: (c) => (
                     <span style={CELL}>
-                      <code>{c.code}</code>
-                      <small>{c.category}</small>
+                      {plain(c.code)}
+                      <small>{plain(c.category)}</small>
                     </span>
                   ),
                 },
@@ -235,7 +238,7 @@ export default async function QualityDashboardPage() {
                   cell: (d) => (
                     <span style={CELL}>
                       <Link href={`${INSPECT}?domain=${encodeURIComponent(d.domain)}`}>
-                        {d.domain}
+                        {CLUSTER_BY_DOMAIN[d.domain as SATDomain] ?? d.domain}
                       </Link>
                       <small>{n(d.questions_affected)} questions with one</small>
                     </span>

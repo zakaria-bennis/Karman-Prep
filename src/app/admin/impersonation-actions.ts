@@ -94,5 +94,5 @@ export async function actionClearImpersonation() {
   await record(admin, "stop", { userId: now?.userId ?? null, role: now?.role ?? null });
   await clearViewAs();
   // back to the person he came from; a role with no person is picked in Settings
-  redirect(now?.userId ? `/admin/people/${now.userId}` : "/admin/settings");
+  redirect(now?.userId ? `/admin/people/${now.userId}` : "/admin/settings#view-as");
 }

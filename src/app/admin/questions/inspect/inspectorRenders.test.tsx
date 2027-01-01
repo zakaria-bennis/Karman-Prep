@@ -5,6 +5,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sayYes } from "@/app/admin/_portal/__tests__/say-yes";
 import type { InspectorRow } from "@/lib/supabase/queries/quiz/findings";
 
 const pills = vi.hoisted(() => ({ drawn: 0 }));
@@ -80,7 +81,6 @@ describe("the findings table", () => {
 
 it("says which questions stayed live when several are held back", async () => {
   flag.mockResolvedValue({ held: ["q3"], say: "1 held back. 1 stays: it is in a practice exam." });
-  vi.spyOn(window, "confirm").mockReturnValue(true);
   render(
     <InspectorClient
       rows={rows.slice(0, 5)}
@@ -99,5 +99,6 @@ it("says which questions stayed live when several are held back", async () => {
   for (const i of [3, 4])
     fireEvent.click(screen.getByRole("checkbox", { name: `Select row q${i}` }));
   fireEvent.click(screen.getByRole("button", { name: /hold back|flag/i }));
+  await sayYes("Hold back 2 questions?", "Hold back");
   expect(await screen.findByText(/1 stays: it is in a practice exam/)).toBeTruthy();
 });

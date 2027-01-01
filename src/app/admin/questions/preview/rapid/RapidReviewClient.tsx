@@ -133,7 +133,7 @@ export default function RapidReviewClient({
             onChange={(event) => changeStatus(event.target.value)}
             className="rounded-md border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1.5 text-[color:var(--ink)]"
           >
-            <option value="all">All stored statuses</option>
+            <option value="all">All of them</option>
             <option value="ok">{STATUS_WORD.ok}</option>
             <option value="needs_review">{STATUS_WORD.needs_review}</option>
           </select>

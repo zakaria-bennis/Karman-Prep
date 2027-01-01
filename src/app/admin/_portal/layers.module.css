@@ -61,4 +61,9 @@
   .toast {
     bottom: 24px;
   }
+
+  /* over the quiz it stands above the quiz's own bar, whose buttons it covered */
+  :global([data-quiz-up]) .toast {
+    bottom: 92px;
+  }
 }

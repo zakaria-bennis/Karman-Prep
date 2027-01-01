@@ -11,7 +11,6 @@ const a = vi.hoisted(() => ({
   actionDeleteVideo: vi.fn(),
   actionDeleteQuestion: vi.fn(),
   actionReorderQuestions: vi.fn(),
-  actionUpdateQuestionDifficulty: vi.fn(),
 }));
 vi.mock("@/app/admin/actions", () => a);
 vi.mock("@/components/learn/TextbookContent", () => ({ default: () => null }));
@@ -27,6 +26,7 @@ vi.mock("./question-editor/AddQuestionForm", () => ({
 }));
 
 import TextbookEditor from "./TextbookEditor";
+import { sayYes } from "@/app/admin/_portal/__tests__/say-yes";
 import VideoUploader from "./VideoUploader";
 import QuestionEditor from "./QuestionEditor";
 
@@ -59,6 +59,22 @@ describe("workshop failures", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save URL" }));
     expect(await screen.findByText(LINE)).toBeInTheDocument();
     expect(window.alert).not.toHaveBeenCalled();
+  });
+
+  it("a video goes only once he says yes, and a failure says so", async () => {
+    render(
+      <VideoUploader
+        nodeId="n1"
+        initialVideoUrl="https://video.test/one"
+        initialStoragePath={null}
+        initialDurationSeconds={null}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /remove/i }));
+    expect(a.actionDeleteVideo).not.toHaveBeenCalled();
+    await sayYes("Remove this video?", "Remove it");
+    expect(await screen.findByText(LINE)).toBeInTheDocument();
+    expect(a.actionDeleteVideo).toHaveBeenCalledTimes(1);
   });
 
   it("a question saved without its image says so", async () => {

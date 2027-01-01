@@ -99,7 +99,7 @@ describe("view as is recorded", () => {
     s.cookies.set("kp-as-role", "student");
     await expect(actionClearImpersonation()).rejects.toThrow(`redirect:/admin/people/${TARGET}`);
     s.cookies.set("kp-as-role", "student");
-    await expect(actionClearImpersonation()).rejects.toThrow("redirect:/admin/settings");
+    await expect(actionClearImpersonation()).rejects.toThrow("redirect:/admin/settings#view-as");
   });
 });
 

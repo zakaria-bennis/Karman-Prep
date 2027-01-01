@@ -46,7 +46,7 @@ export function SourceLineageSection({ lineage }: Props) {
       >
         <ImageIcon className="h-4 w-4 text-[color:var(--accent-text)]" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-[color:var(--ink)]">Source lineage</h2>
+          <h2 className="text-sm font-semibold text-[color:var(--ink)]">Where it came from</h2>
           <p className="mt-0.5 text-[11px] text-[color:var(--mute)]">
             Processed: <span className="font-mono text-[color:var(--ink)]">{processedAt}</span> -
             status: <span className="font-mono text-[color:var(--ink)]">{status}</span>

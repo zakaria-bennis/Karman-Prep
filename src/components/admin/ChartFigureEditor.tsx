@@ -386,8 +386,8 @@ function SeriesEditor({
       ) : (
         <p className="mt-1.5 text-[11px] text-[color:var(--mute)]">
           {series.kind === "boxplot"
-            ? "Box-and-whisker data isn\u2019t editable in this form yet — edit the underlying JSON directly."
-            : "Pie charts can\u2019t be drawn by the figure engine, so they aren\u2019t editable here."}
+            ? "A box plot can\u2019t be changed here."
+            : "A pie chart can\u2019t be changed here."}
         </p>
       )}
       {/* Show a hint when chart_kind and series kind don't align —
