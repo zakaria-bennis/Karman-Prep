@@ -104,7 +104,8 @@
   overflow: visible;
   fill: none;
   stroke: color-mix(in srgb, #15110f, #fff0c4 calc(var(--fire) * 100%));
-  stroke-width: calc(12 - 4 * var(--fire));
+  /* in px: Firefox drops a stroke-width worked out without a unit, and the rays were hairlines there */
+  stroke-width: calc((12 - 4 * var(--fire)) * 1px);
   stroke-linecap: round;
   transform: scale(
     calc(1 + 0.16 * clamp(0, (var(--switch-sky) - 0.16) / 0.17, 1) - 0.3 * var(--drawn))
