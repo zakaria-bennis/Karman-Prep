@@ -91,6 +91,16 @@ describe("a tutor's pay, session by session", () => {
     ]);
   });
 
+  it("says why a session is not in pay", () => {
+    const why = (over: object) => payRows([taught(over)], [], 40, true, NOW)[0].why;
+    expect(why({ kind: "class" })).toBe("Class pay isn't set yet");
+    expect(why({ noteSent: true })).toBe("No pay record, ask Karman");
+    expect(why({ status: "not_held" })).toBe("Not held");
+    // a missed one is paid once its record is made, and one still owed a status says so
+    expect(why({ status: "no_show" })).toBeUndefined();
+    expect(why({})).toBeUndefined();
+  });
+
   it("pays a missed session in full, with no status asked for", () => {
     const t = [taught({ sessionId: "s1", status: "no_show" })];
     const missed = record({ status: "no_show", recap_email_sent: false });

@@ -197,7 +197,9 @@ function Row({ r, onGo }: { r: PayRow; onGo: Go }) {
           {r.missed && ", didn't come"}
         </small>
       </span>
-      <span className={s.step}>{r.bookingId ? "Send status" : PAY_STEP_WORDS[r.step]}</span>
+      <span className={s.step}>
+        {r.bookingId ? "Send status" : (r.why ?? PAY_STEP_WORDS[r.step])}
+      </span>
       <span className={s.amount}>{r.amount === null ? "" : money(r.amount)}</span>
     </>
   );

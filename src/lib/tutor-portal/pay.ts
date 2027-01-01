@@ -45,6 +45,8 @@ export interface PayRow {
   /** Dollars. From the pay record once there is one; before that, what the rate comes to. */
   amount: number | null;
   step: PayStep;
+  /** Why it is not in pay, when that is known. */
+  why?: string;
   /** The student didn't come: paid in full all the same. */
   missed: boolean;
 }
@@ -73,6 +75,16 @@ export interface Taught {
   minutes: number;
   status: string;
   noteSent: boolean;
+}
+
+/** Why a session that is over is not in pay. A missed one is paid, once its record is made. */
+function whyNone(t: Taught): string | undefined {
+  if (t.status === "no_show") return undefined;
+  if (notTaught(t.status)) return "Not held";
+  // until the founder says how classes are paid (lib/tutor-pay/rules.ts)
+  if (t.kind === "class") return "Class pay isn't set yet";
+  // sending a status makes the record, so one without it is for Karman to look at
+  return "No pay record, ask Karman";
 }
 
 const STEP = { ready: "waiting", approved: "ready", held: "held", sending: "sending" } as const;
@@ -136,6 +148,7 @@ export function payRows(
       hours: pay.paidHours,
       amount: step === "status" && rate !== null ? pay.payoutAmount : null,
       step,
+      ...(step === "none" ? { why: whyNone(t) } : {}),
       missed,
     });
   }
