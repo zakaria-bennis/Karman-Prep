@@ -3,6 +3,7 @@
 // The signed-in tutor's data from the server (src/lib/tutor-portal/load.ts), and the small words
 // every page uses for times. Times are the tutor's own (the browser's clock), never with a zone.
 import { createContext, useContext, type ReactNode } from "react";
+import { DOOR_MINUTES } from "@/lib/attendance/rules";
 import type { RosterStudent, TutorData } from "@/lib/tutor-portal/types";
 
 const Ctx = createContext<TutorData | null>(null);
@@ -24,7 +25,7 @@ export function useStudentById(): (id: string | null) => RosterStudent | undefin
 
 const DAY = 86_400_000;
 /** A session's door opens ten minutes before it: Start on Zoom becomes the main button. */
-export const DOOR_MS = 10 * 60_000;
+export const DOOR_MS = DOOR_MINUTES * 60_000;
 const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 
 /** Days from today to a time: 0 today, 1 tomorrow, -1 yesterday. */

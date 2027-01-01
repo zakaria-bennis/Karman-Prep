@@ -35,7 +35,7 @@ import { livedZone, zoneFor } from "@/lib/mail/session-at";
 import { taughtIn } from "@/lib/student-memory/store";
 import { holdUnheld } from "@/lib/tutor-pay/hold";
 import { outcomesOf } from "@/lib/attendance/read";
-import { notTaught, shownStatus } from "@/lib/attendance/rules";
+import { begun, notTaught, shownStatus } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { mayTeach, tutorById, type TutorCaller } from "./access";
 import { formerView } from "./former-view";
@@ -213,9 +213,9 @@ export async function buildStatusDraft(
   const reuse = stands ? stored : null;
   const own = reuse?.by === "tutor";
   // the AI writes once the session has begun, so many times a day for each tutor; the hourly job's are not counted
-  const begun = Date.parse(booking.start) <= Date.now();
+  const on = begun(booking.start, Date.now());
   const turn =
-    reuse || sent || opts.viewing || !begun
+    reuse || sent || opts.viewing || !on
       ? null
       : opts.again
         ? "yes"

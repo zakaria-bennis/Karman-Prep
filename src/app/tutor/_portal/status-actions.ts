@@ -7,7 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { withAttendance } from "@/lib/attendance/read";
-import { notTaught } from "@/lib/attendance/rules";
+import { begun, DOOR_MINUTES, notTaught } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
@@ -61,7 +61,7 @@ export async function actionSendStatus(
   if (typeof caller === "string") return { ok: false, error: caller };
   const booking = await mineToReport(caller, parsed.data.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
-  if (Date.parse(booking.start) > Date.now())
+  if (!begun(booking.start, Date.now()))
     return { ok: false, error: "The status goes out once the session has begun." };
   // a status makes the session payable, so only for a session that took place
   if (notTaught(booking.status))
@@ -131,7 +131,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
       .is("cohort_id", null)
       .not("plan_tier", "in", CLASS_TIERS)
       .gte("scheduled_start", new Date(now - 21 * 86_400_000).toISOString())
-      .lte("scheduled_start", new Date(now).toISOString())
+      .lte("scheduled_start", new Date(now + DOOR_MINUTES * 60_000).toISOString())
       .order("scheduled_start", { ascending: false })
       .limit(200),
     d

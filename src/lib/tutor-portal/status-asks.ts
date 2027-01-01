@@ -6,6 +6,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Done } from "@/app/tutor/_portal/actions";
+import { begun } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "./access";
 import { firefliesNear } from "./fireflies";
@@ -47,6 +48,8 @@ export async function draftFor(input: Of<"draft">): Promise<Done<StatusDraft>> {
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
   const booking = await mineToReport(caller, input.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
+  if (!begun(booking.start, Date.now()))
+    return { ok: false, error: "The status is written once the session has begun." };
   const draft = await buildStatusDraft(
     caller,
     input.bookingId,

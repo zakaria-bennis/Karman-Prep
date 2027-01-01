@@ -6,15 +6,17 @@
 // hidden and the quiz's tools at the top right (TeachTools.tsx), over a bar like the quiz's: Back, where they are, and one button that carries the whole session:
 // Show answer, Next mistake, End session. A planned skill is marked covered once its last mistake is done.
 // Ending opens the session's status in Chat's Statuses; with time left it asks first, and Today goes on to the next.
+// One that has not begun is only looked at: Done leaves it, and nothing is ended or written.
 //   ?student=<clerk id>&session=<booking id>   a Private session
 //   ?student=<clerk id>&session=review          the same questions with no booking
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fromReal, isWhole, type Asked } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { LoadingLogo } from "@/components/shared/LoadingLogo";
+import { begun } from "@/lib/attendance/rules";
 import { toTeach } from "@/lib/tutor-portal/brief";
 import { mistakesOf } from "@/lib/tutor-portal/steps";
 import type { StudentView } from "@/lib/tutor-portal/types";
@@ -102,6 +104,23 @@ function Left({ start, end }: { start: string; end: string }) {
   );
 }
 
+/** Whether the session has begun, so that there is one to end. A page opened before then turns as it does. */
+function useBegun(start: string | undefined): boolean {
+  const [now, setNow] = useState(Date.now);
+  const on = !!start && begun(start, now);
+  useEffect(() => {
+    if (!start || on) return;
+    const wait = Date.parse(start) - DOOR_MS - Date.now();
+    // a timer holds no more than weeks: a day at most, then it looks again
+    const timer = window.setTimeout(
+      () => setNow(Date.now()),
+      Math.min(Math.max(wait, 0), 86_400_000)
+    );
+    return () => window.clearTimeout(timer);
+  }, [start, on, now]);
+  return on;
+}
+
 function Teach({
   view,
   bookingId,
@@ -186,6 +205,7 @@ function Teach({
   /** Flags on questions no longer in the bank. */
   const lost = flagged?.flags.filter((f) => f.question === null) ?? [];
   const session = data.sessions.find((x) => x.id === bookingId);
+  const on = useBegun(session?.start);
 
   const goTo = (to: { q: Question; group: { id: string } }) => {
     setAt(to.q.id);
@@ -202,11 +222,12 @@ function Teach({
   /** Asked to end with this long left (ms), or before it began. */
   const [early, setEarly] = useState<{ left: number; begun: boolean } | null>(null);
   const ended = () => {
-    if (!bookingId) return back.go();
+    if (!bookingId || !on) return back.go();
     markDone({ id: `ended ${bookingId}`, kind: "ended" });
     onGo({ page: "chat", view: "statuses", status: bookingId, reviewed: shown.size });
   };
   const end = () => {
+    if (!on) return ended();
     const now = Date.now();
     const left = session ? Date.parse(session.end) - now : 0;
     if (left <= 0) return ended();
@@ -228,7 +249,7 @@ function Teach({
     q && !open
       ? { name: "Show answer", go: () => setShown((was) => new Set(was).add(q.id)) }
       : {
-          name: next ? "Next mistake" : bookingId ? "End session" : "Done",
+          name: next ? "Next mistake" : on ? "End session" : "Done",
           go: () => {
             leave();
             if (next) goTo(next);
@@ -244,7 +265,7 @@ function Teach({
         {wide && <ToolButtons tools={tools} place={list} />}
         {!(last && open) && (
           <button type="button" className={kit.quiet} onClick={end}>
-            {bookingId ? "End session" : "Done"}
+            {on ? "End session" : "Done"}
           </button>
         )}
       </Head>

@@ -13,6 +13,12 @@ const GRACE_MINUTES = 2;
 /** Someone seen this long before the start was on their way to this session. */
 const EARLY_MINUTES = 60;
 const MIN = 60_000;
+/** A tutor may begin a session this long before its time. */
+export const DOOR_MINUTES = 10;
+
+/** Whether a session has begun, or may have: until then it can only be left, never ended or written about. */
+export const begun = (start: string, now: number): boolean =>
+  Date.parse(start) - DOOR_MINUTES * MIN <= now;
 
 export type Outcome = "held" | "missed" | "tutor_absent" | "unclear" | "not_held";
 

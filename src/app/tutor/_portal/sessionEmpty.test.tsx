@@ -151,3 +151,24 @@ it("ends one whose hour is over at once", () => {
   fireEvent.click(screen.getByRole("button", { name: "End session" }));
   expect(go).toHaveBeenCalledOnce();
 });
+
+it("only leaves a session that has not begun: nothing is ended, and no status opens", () => {
+  h.sessions = [booked("b1", "Ana Test", 7 * 24 * 60, 7 * 24 * 60 + 60)];
+  const go = vi.fn();
+  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  expect(screen.queryByRole("button", { name: "End session" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(go).toHaveBeenCalledExactlyOnceWith({ student: "c1" });
+  expect(window.localStorage.getItem("karman-tutor-done")).toBeNull();
+});
+
+it("ends one begun some minutes before its time, once it is asked", async () => {
+  h.sessions = [booked("b1", "Ana Test", 9, 69)];
+  const go = vi.fn();
+  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  fireEvent.click(screen.getByRole("button", { name: "End session" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("It hasn't started yet.");
+  fireEvent.click(screen.getAllByRole("button", { name: "End session" }).at(-1)!);
+  await waitFor(() => expect(go).toHaveBeenCalledWith(expect.objectContaining({ status: "b1" })));
+});
