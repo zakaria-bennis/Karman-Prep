@@ -71,6 +71,8 @@ const LOAD_WAIT_MS = DEV ? 1500 : 8000;
  *  busy sign-in service (lib/auth/in-line.ts) does not count. */
 const PATIENCE_MS = 20_000;
 const LOOK_MS = 500;
+/** How long Google's or Microsoft's page may take to open. */
+const LEAVE_MS = 15_000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Clerk's own code for what went wrong. An answer from its server carries the code in a list
@@ -249,6 +251,9 @@ export function useAccountFlow({
     (provider: AccountProvider) =>
       press(provider, async (loaded) => {
         if (!loaded) return void setProblem("preview");
+        // the last way in, canceled at Google or Microsoft, is still held: Clerk would carry on with that one, which
+        // opens nothing and says nothing
+        await signIn.reset();
         // one call for both: with no account yet, the return page turns the sign-in into a sign-up
         const { error } = await signIn.sso({
           strategy: `oauth_${provider}`,
@@ -257,6 +262,13 @@ export function useAccountFlow({
         });
         if (clerkCode(error) === SIGNED_IN) return void fail(error);
         if (error) return void setProblem("provider");
+        // the browser is on its way out. Should it stay after all, the form is not left waiting for good
+        const stays = setTimeout(() => {
+          working.current = false;
+          setBusy(null);
+          setProblem("provider");
+        }, LEAVE_MS);
+        addEventListener("pagehide", () => clearTimeout(stays), { once: true });
         return "done";
       }),
     [press, fail, signIn, after, callback]

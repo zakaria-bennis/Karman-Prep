@@ -5,19 +5,21 @@
 // frame, with no page loaded in between; while it is read, the account is finished and the level check is
 // made ready (components/level-check/ahead.ts), so its button opens the first question.
 import { useLevelCheckAhead } from "@/components/level-check/ahead";
+import { useWho } from "@/lib/auth/who";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { saveAnswersAction } from "../answers-action";
 import { Guide } from "./Guide";
-import { forgetKept, readKept } from "./kept";
-import { FINDER, GO_NEXT, NOT_SURE, READY } from "./shared";
+import { forgetKept, keep, readKept, type Kept } from "./kept";
+import { FINDER, GO_NEXT, KEEP, NOT_SURE, READY } from "./shared";
 
 const W = FINDER.ready;
 
 /** The new account becomes a student's, and keeps the SAT date and the goal given before it existed. */
-async function finishAccount() {
-  let kept: { satDate?: string; goal?: string } | null = null;
+async function finishAccount(account: string | undefined) {
+  let kept: Kept | null = null;
   try {
-    kept = readKept(null);
+    // saved already, before the page was loaded again
+    if (!sessionStorage.getItem(READY)) kept = readKept(null);
   } catch {
     // nothing kept
   }
@@ -26,7 +28,6 @@ async function finishAccount() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ role: "student" }),
   });
-  // saved already, before the page was loaded again
   if (!kept) return;
   const { satDate = "", goal = "" } = kept;
   const saved = await saveAnswersAction({
@@ -36,15 +37,18 @@ async function finishAccount() {
   if (!saved.ok) return;
   try {
     sessionStorage.setItem(READY, "1");
-    forgetKept();
     sessionStorage.removeItem(GO_NEXT);
+    // left before the first question, the answers open again for this account, in any tab; the press lets them go
+    if (account) keep(account, kept);
+    sessionStorage.removeItem(KEEP);
   } catch {
     // nothing kept, nothing to clear
   }
 }
 
 export function ReadyStep() {
-  const { go, busy } = useLevelCheckAhead(true, finishAccount);
+  const { user } = useWho();
+  const { go, busy } = useLevelCheckAhead(true, () => finishAccount(user?.id));
   return (
     <>
       <Guide say={W.say} />
@@ -57,7 +61,14 @@ export function ReadyStep() {
               type="button"
               className="btn"
               data-busy={busy || undefined}
-              onClick={() => void go()}
+              onClick={() => {
+                try {
+                  forgetKept();
+                } catch {
+                  // storage refused: nothing was kept
+                }
+                void go();
+              }}
             >
               <span className="lb">{busy ? W.busy : W.start}</span>
             </button>

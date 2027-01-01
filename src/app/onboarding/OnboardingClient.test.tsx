@@ -68,6 +68,7 @@ vi.mock("./_steps/AccountStep", () => ({
 }));
 
 import OnboardingClient from "./OnboardingClient";
+import { NOBODY, tellWho, type WhoUser } from "@/lib/auth/who";
 import { FINDER, GO_NEXT, gapLine, ONBOARDING_STEPS } from "./_steps/shared";
 import { handOver } from "@/lib/onboarding/from-page";
 
@@ -180,6 +181,21 @@ describe("back signed in, the account just made", () => {
     );
     await waitFor(() => expect(sessionStorage.getItem("karman:finder:next")).toBeNull());
     expect(sessionStorage.getItem("karman:finder:next")).toBeNull();
+  });
+
+  it("left before the first question, opens in a new tab where it was, for that account", async () => {
+    tellWho({ ...NOBODY, isSignedIn: true, user: { id: "user_1" } as WhoUser });
+    sessionStorage.setItem("karman:finder", JSON.stringify(answers("student")));
+    sessionStorage.setItem("karman:finder:next", "/learn/diagnostic");
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn saved call={call} me="user_1" />);
+    await waitFor(() => expect(sessionStorage.getItem("karman:finder:next")).toBeNull());
+    cleanup();
+    sessionStorage.clear();
+    render(
+      <OnboardingClient satDates={["2027-03-13"]} signedIn call={call} who="student" me="user_1" />
+    );
+    expect(await screen.findByRole("button", { name: "Find my score" })).toBeInTheDocument();
+    tellWho(NOBODY);
   });
 
   it("opens on the level check again when the page is loaded again there", async () => {

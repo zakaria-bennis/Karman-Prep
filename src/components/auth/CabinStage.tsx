@@ -256,6 +256,9 @@ export default function CabinStage({
   const [standIn, setStandIn] = useState(false);
   /** Clerk's form has not come: no connection, or something blocks it. */
   const [late, setLate] = useState(false);
+  /** Said before anything is typed: without cookies Clerk only answers "No sign in attempt was found." */
+  const [noCookies, setNoCookies] = useState(false);
+  useEffect(() => setNoCookies(!cookiesKept()), []);
   const form = useRef<HTMLDivElement>(null);
   const cut = useCutOff(form);
   const up = mode === "sign-up";
@@ -502,10 +505,10 @@ export default function CabinStage({
                   Try again
                 </button>
               </>
-            ) : late ? (
+            ) : late || noCookies ? (
               <>
                 <p>
-                  {cookiesKept()
+                  {!noCookies
                     ? "This is taking longer than it should. Check your connection, then try again."
                     : "Your browser is blocking cookies, and signing in needs them. Allow them for this site, then try again."}
                 </p>

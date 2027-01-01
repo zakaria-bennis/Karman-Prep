@@ -18,6 +18,7 @@ const signUp = {
 };
 const signIn = {
   status: "needs_first_factor",
+  reset: vi.fn(),
   sso: vi.fn(),
   finalize: vi.fn(),
   emailCode: { sendCode: vi.fn(), verifyCode: vi.fn() },
@@ -73,9 +74,10 @@ describe("the account step, as it opens", () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it("offers the sign-up page's ways in: Google, Microsoft and an email", () => {
+  it("offers the sign-up page's ways in: Google, Microsoft and an email", async () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: W.google }));
+    await waitFor(() => expect(signIn.sso).toHaveBeenCalled());
     expect(signIn.sso).toHaveBeenCalledWith(
       expect.objectContaining({
         strategy: "oauth_google",

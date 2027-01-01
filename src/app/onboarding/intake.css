@@ -241,6 +241,9 @@
   font-size: 16px;
   font-weight: 700;
   line-height: 1.35;
+  /* a long email address in it breaks, and never pushes the card off a phone */
+  min-width: 0;
+  overflow-wrap: anywhere;
   animation: guide-say var(--t-enter) var(--out);
 }
 .ks .ob-moment {

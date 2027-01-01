@@ -23,6 +23,7 @@ const signUp = {
 const signIn = {
   status: "needs_first_factor",
   sso: vi.fn(),
+  reset: vi.fn(),
   finalize: vi.fn(),
   emailCode: { sendCode: vi.fn(), verifyCode: vi.fn() },
 };
@@ -210,6 +211,25 @@ describe("Google and Microsoft", () => {
       redirectCallbackUrl: "/onboarding/sso-callback",
     });
     expect(result.current.busy).toBe("google");
+  });
+
+  it("open again after a cancel: the canceled way in is let go first", async () => {
+    const { result } = flow();
+    await act(() => result.current.withProvider("google"));
+    expect(signIn.reset.mock.invocationCallOrder[0]).toBeLessThan(
+      signIn.sso.mock.invocationCallOrder[0]
+    );
+  });
+
+  it("give the form back when the browser never left", async () => {
+    vi.useFakeTimers();
+    const { result } = flow();
+    await act(() => result.current.withProvider("google"));
+    expect(result.current.busy).toBe("google");
+    act(() => void vi.advanceTimersByTime(15_000));
+    vi.useRealTimers();
+    expect(result.current.busy).toBeNull();
+    expect(result.current.problem).toBe("provider");
   });
 
   it("say so when the provider could not be opened", async () => {

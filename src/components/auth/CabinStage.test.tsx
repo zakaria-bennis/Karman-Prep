@@ -93,4 +93,16 @@ describe("the sign-in page as React takes it over", () => {
     clock.mockRestore();
     await act(async () => root.unmount());
   });
+
+  it("says at once that cookies are blocked, and nothing where they are not", async () => {
+    const root = await act(async () => hydrateRoot(box, page));
+    expect(box.textContent).not.toContain("blocking cookies");
+    await act(async () => root.unmount());
+    box.innerHTML = renderToString(page);
+    const jar = vi.spyOn(Document.prototype, "cookie", "get").mockReturnValue("");
+    const blocked = await act(async () => hydrateRoot(box, page));
+    jar.mockRestore();
+    expect(box.textContent).toContain("Your browser is blocking cookies");
+    await act(async () => blocked.unmount());
+  });
 });
