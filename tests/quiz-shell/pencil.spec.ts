@@ -148,13 +148,16 @@ test.describe("on every browser", () => {
     await shell(page).evaluate((el: HTMLElement) =>
       el.style.setProperty("--quiz-text-scale", "1.5")
     );
-    await page.waitForTimeout(300);
-    const after = await wordRect(page, "passage", "astronomy");
-    const p = await firstPoint(page, "passage");
-    expect(p.x).toBeGreaterThan(after.x - 4);
-    expect(p.x).toBeLessThan(after.x + after.width + 4);
-    expect(p.y).toBeGreaterThan(after.y - 4);
-    expect(p.y).toBeLessThan(after.y + after.height + 4);
+    // the ink follows once the words stand still
+    await expect(async () => {
+      const after = await wordRect(page, "passage", "astronomy");
+      expect(after.width).toBeGreaterThan(w.width * 1.2);
+      const p = await firstPoint(page, "passage");
+      expect(p.x).toBeGreaterThan(after.x - 4);
+      expect(p.x).toBeLessThan(after.x + after.width + 4);
+      expect(p.y).toBeGreaterThan(after.y - 4);
+      expect(p.y).toBeLessThan(after.y + after.height + 4);
+    }).toPass({ timeout: 5_000 });
   });
 
   test("ink stays on its place of a graph when the calculator opens beside it", async ({

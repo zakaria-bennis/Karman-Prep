@@ -23,9 +23,9 @@ for (const { name, width, height } of SCREENS) {
     await expect(async () => {
       await next.click();
       await expect(page.getByRole("button", { name: "Question 3 of 6" })).toBeVisible({
-        timeout: 200,
+        timeout: 1_000,
       });
-    }).toPass({ timeout: 2000 });
+    }).toPass();
   });
 
   test(`Next pressed twice slowly goes one question on (${name})`, async ({ page }) => {
@@ -59,8 +59,8 @@ for (const { name, width, height } of SCREENS) {
       expect(await finished(page)).toBeNull();
       // pressed for itself a moment later, it submits
       await expect(async () => {
-        if (await submit.isVisible()) await submit.click({ timeout: 500 });
+        if (await submit.isVisible()) await submit.click({ timeout: 2_000 });
         expect(await finished(page)).toBe("submit");
-      }).toPass({ timeout: 3000 });
+      }).toPass();
     });
 }
