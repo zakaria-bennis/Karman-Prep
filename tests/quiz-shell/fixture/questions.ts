@@ -77,6 +77,22 @@ export const FIXTURE = [
     explanation:
       "The last sentence says the clearer counts might also reflect drier weather, so lighting may not be the only cause.",
   }),
+  // the same words with no passage of their own, as the bank keeps most: side by side on a wide screen, one
+  // under the other on a tablet held upright
+  make({
+    id: "rw-one",
+    subject: "reading",
+    topic_cluster: "Command of evidence",
+    question_text: `${PASSAGE}\n\nWhich choice best states the caution that some club members raise?`,
+    choices: [
+      "The fixtures may be brighter than the lights they replaced.",
+      "Drier weather may explain the higher counts.",
+      "The park is too far from the city.",
+      "Counting stars by eye is less reliable.",
+    ],
+    correct: "B",
+    explanation: "The last sentence says the counts might also reflect drier weather.",
+  }),
   make({
     id: "math",
     question_text: "If $3x + 7 = 22$, what is the value of $x$?",
