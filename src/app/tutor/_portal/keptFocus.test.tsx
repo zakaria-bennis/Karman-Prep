@@ -137,10 +137,9 @@ it("a box on its way out takes no press: the menu under it can be used at once",
   const veil = box.parentElement!.previousElementSibling as HTMLElement;
   expect(veil.style.pointerEvents).not.toBe("none");
   rerender(shell(false));
-  await waitFor(() => {
-    expect(veil.style.pointerEvents).toBe("none");
-    expect(box.style.pointerEvents).toBe("none");
-  });
+  // at once: a busy computer draws the next frame long after the next press
+  expect(veil.style.pointerEvents).toBe("none");
+  expect(box.style.pointerEvents).toBe("none");
 });
 
 /** A list under a field, which closes as the keyboard leaves it. */

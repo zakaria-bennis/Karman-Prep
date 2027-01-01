@@ -2,7 +2,7 @@
 
 // Small pieces every tutor page uses: the page's name on the sky, an empty state, one sliding
 // choice, and a sheet that rises over the page.
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import {
   useEffect,
   useId,
@@ -154,6 +154,12 @@ function BackCloses({ onBack }: { onBack: () => "stay" | void }) {
   return null;
 }
 
+/** On its way out a sheet takes no press: the menu and the page under it can be used at once. From the press that
+ *  closes it, not from the first picture of its leaving, which a busy computer draws later. */
+function Leaves({ children }: { children: (press?: { pointerEvents: "none" }) => ReactNode }) {
+  return children(useIsPresent() ? undefined : { pointerEvents: "none" });
+}
+
 const never = () => () => {};
 const findShell = () => document.querySelector(".kp-shell");
 const noShell = () => null;
@@ -243,51 +249,52 @@ export function Sheet({
   const sheet = (
     <AnimatePresence>
       {open && (
-        <>
-          <motion.div
-            key="veil"
-            className={t.veil}
-            initial={still ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            // on its way out it takes no press: the menu and the page under it can be used at once
-            exit={still ? undefined : { opacity: 0, pointerEvents: "none" }}
-            onClick={onClose}
-          />
-          <motion.div key="wrap" className={t.sheetWrap} exit={{ opacity: 1 }}>
-            <motion.div
-              ref={box}
-              className={t.sheet}
-              data-wide={wide || undefined}
-              role="dialog"
-              aria-modal="true"
-              aria-label={title}
-              initial={still ? false : { opacity: 0, y: 40, scale: 0.97, filter: "blur(6px)" }}
-              animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-              exit={
-                still
-                  ? undefined
-                  : { opacity: 0, y: 30, scale: 0.97, filter: "blur(6px)", pointerEvents: "none" }
-              }
-              transition={still ? STILL : OPEN}
-            >
-              <div className={t.sheetHead}>
-                <h2 data-start={asks || undefined}>{title}</h2>
-                <button type="button" className={t.x} aria-label="Close" onClick={onClose}>
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                    <path
-                      d="M6 6l12 12M18 6L6 18"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </button>
-              </div>
-              {/* the page's own tokens and marks, which the page gives its children in the shell */}
-              <div className={`${kitRoot} ${t.sheetBody}`}>{children}</div>
-            </motion.div>
-          </motion.div>
-        </>
+        <Leaves key="sheet">
+          {(press) => (
+            <>
+              <motion.div
+                key="veil"
+                className={t.veil}
+                initial={still ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={still ? undefined : { opacity: 0 }}
+                style={press}
+                onClick={onClose}
+              />
+              <motion.div key="wrap" className={t.sheetWrap} exit={{ opacity: 1 }}>
+                <motion.div
+                  ref={box}
+                  className={t.sheet}
+                  data-wide={wide || undefined}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={title}
+                  initial={still ? false : { opacity: 0, y: 40, scale: 0.97, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                  exit={still ? undefined : { opacity: 0, y: 30, scale: 0.97, filter: "blur(6px)" }}
+                  style={press}
+                  transition={still ? STILL : OPEN}
+                >
+                  <div className={t.sheetHead}>
+                    <h2 data-start={asks || undefined}>{title}</h2>
+                    <button type="button" className={t.x} aria-label="Close" onClick={onClose}>
+                      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                        <path
+                          d="M6 6l12 12M18 6L6 18"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                  {/* the page's own tokens and marks, which the page gives its children in the shell */}
+                  <div className={`${kitRoot} ${t.sheetBody}`}>{children}</div>
+                </motion.div>
+              </motion.div>
+            </>
+          )}
+        </Leaves>
       )}
     </AnimatePresence>
   );
