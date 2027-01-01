@@ -220,7 +220,9 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     const now = Date.now();
     const all = await ownSessions(caller.userId, [studentUserId]).catch(() => null);
     if (!all) return { ok: false, error: NOT_NOW };
-    const next = all.find((s) => !s.missed && Date.parse(s.end) > now);
+    // neither the session the status is about nor one that has begun is the next one
+    const ahead = all.filter((s) => s.id !== parsed.data.sessionId && !s.missed);
+    const next = ahead.find((s) => Date.parse(s.start) > now);
     // it may be a true one: the tutor's words stay as they are
     if (!next) return { ok: false, error: NOT_ON_SCHEDULE };
     const zone = parsed.data.zone ?? caller.zone;

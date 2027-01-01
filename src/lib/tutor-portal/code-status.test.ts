@@ -75,7 +75,10 @@ describe("an outside tutor's status", () => {
 });
 
 it("names the homework's day by the zone it is given, not the machine's", () => {
-  const evening = { ...view, next: { at: "2027-01-06T01:00:00Z", minutes: 60 } } as StudentView;
+  const evening = {
+    ...view,
+    code: { next: { at: "2027-01-06T01:00:00Z", minutes: 60 } },
+  } as StudentView;
   const at = { ...session([A], [A]), zone: "America/Chicago" };
   const now = Date.parse("2027-01-03T23:00:00Z");
   expect(draftCodeStatus(evening, at, "Priya Shah", now).text).toContain("due Tuesday, January 5");

@@ -294,6 +294,7 @@ export async function loadStudentView(
   const past = held.filter((h) => Date.parse(h.end) <= nowMs);
   const last = past.at(-1) ?? null;
   const next = held.find((h) => Date.parse(h.end) > nowMs && h.status === "scheduled") ?? null;
+  const ahead = own?.find((s) => !s.missed && Date.parse(s.start) > nowMs);
   // one its tutor ended, with the time it was booked for not past
   const ended = held.find(
     (h) =>
@@ -423,6 +424,7 @@ export async function loadStudentView(
     ...(parentEmail
       ? {
           code: {
+            next: ahead ? { at: ahead.start, minutes: ahead.minutes } : null,
             parentEmail: parentEmail[0]?.parent_email ?? "",
             sends: EMAIL_ON,
             zoom: !!zoom?.writes,

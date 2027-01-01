@@ -328,8 +328,10 @@ export interface StudentView {
   notesDue: { id: string; end: string }[];
   /** An outside tutor's student: the parents' address the tutor saved, whether Karman can email it from
    *  here, whether statuses are written from the tutor's Zoom transcripts, and the sessions of the last two
-   *  weeks, the newest first, each with its status once Zoom's transcript wrote it. */
+   *  weeks, the newest first, each with its status once Zoom's transcript wrote it. `next`: the first session that
+   *  has not begun, which a status may promise; the student's own `next` may be the one it is about. */
   code?: {
+    next: { at: string; minutes: number } | null;
     parentEmail: string;
     sends: boolean;
     zoom: boolean;

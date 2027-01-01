@@ -122,7 +122,7 @@ export function CodeStatus({
   /** Words about no session on the Schedule are kept only while this page is open. */
   const key = held?.id ?? `student:${v.clerkId}`;
   const [left] = useState(() => (held ? held.draft : (remembered(key) ?? null)));
-  const nextAt = v.next?.at ?? null;
+  const nextAt = v.code?.next?.at ?? null;
   const [at, setAt] = useState(() => remembered(key)?.at ?? (held ? timeOf(held) : NO_TIME));
   /** The homework ticked by the tutor, or ticked when they first changed a word; until then, what the written
    *  status names, else what fits the student's week. */

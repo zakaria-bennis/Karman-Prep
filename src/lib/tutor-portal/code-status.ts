@@ -68,11 +68,12 @@ export function timeProblem(at: SessionTime, asked: boolean, now = Date.now()): 
 export const NOT_YET = "That day and time are still to come. Put in when the session was.";
 
 /** The student's next session with this tutor, as the status tells of it. */
-export const nextOf = (v: Pick<StudentView, "next">, minutes = 60): StatusInput["next"] =>
-  v.next && {
-    start: v.next.at,
-    end: new Date(Date.parse(v.next.at) + (v.next.minutes ?? minutes) * 60_000).toISOString(),
-  };
+export function nextOf(v: Pick<StudentView, "code">): StatusInput["next"] {
+  const next = v.code?.next;
+  if (!next) return null;
+  const end = Date.parse(next.at) + next.minutes * 60_000;
+  return { start: next.at, end: new Date(end).toISOString() };
+}
 
 export function codeStatusInput(
   v: StudentView,
@@ -91,8 +92,8 @@ export function codeStatusInput(
     reviewed: 0,
     facts: statusFacts(v, now),
     homework: at.homework.filter((h) => NAMES.has(h)),
-    due: dueFor(v.next?.at ?? null, now, at.zone),
-    next: nextOf(v, at.minutes),
+    due: dueFor(v.code?.next?.at ?? null, now, at.zone),
+    next: nextOf(v),
   };
 }
 

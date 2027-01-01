@@ -169,6 +169,17 @@ it("leaves the words alone when the next session in them isn't on the Schedule, 
   expect([homework(), h.names.size]).toEqual([0, 0]);
 });
 
+it("never takes the session it is about for the next one", async () => {
+  const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+  const own = h.db.tables.tutor_own_sessions;
+  const start = at(-30 * 60_000);
+  own[0].starts_at = start;
+  const words = (iso: string) => `The next session is scheduled for ${dayWords(iso, caller.zone)}.`;
+  const later = at(5 * 86_400_000);
+  own.push({ ...own[0], id: "n5", starts_at: later });
+  expect((await press(words(later))).ok).toBe(true);
+});
+
 it("is not sent with a next session that was canceled: the words come back with the one there is", async () => {
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
   const key = (n: number) =>

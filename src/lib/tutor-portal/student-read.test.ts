@@ -7,7 +7,9 @@ const m = vi.hoisted(() => ({ client: null as unknown, own: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.client }));
 vi.mock("@/lib/portal/student-summary", () => ({
-  loadStudentSummary: async () => ({ data: { student: { days: 0, sittings: [] } } }),
+  loadStudentSummary: async () => ({
+    ...{ data: { student: { days: 0, sittings: [] } }, weakest: [] },
+  }),
 }));
 vi.mock("./findings-server", () => ({ loadFindings: async () => null }));
 vi.mock("./flagged", () => ({ loadFlagged: async () => [] }));
@@ -31,4 +33,26 @@ it("fails the page, and never shows it as if there were none", async () => {
   await expect(
     loadStudentView(caller as Parameters<typeof loadStudentView>[0], "c-leo")
   ).rejects.toThrow("the sessions could not be read");
+});
+
+it("gives a status the first session that has not begun, and the page the one going on", async () => {
+  m.client = memorySupabase({
+    users: [{ id: "leo", clerk_id: "c-leo", first_name: "Leo" }],
+  }).client;
+  const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
+  const session = (id: string, min: number, missed = false) => ({
+    ...{ id, studentId: "leo", start: at(min), end: at(min + 60), minutes: 60, join: null },
+    ...{ written: null, sent: false, byHand: null, missed },
+  });
+  const later = session("later", 2 * 1440);
+  m.own.mockResolvedValue([session("on", -30), session("off", 1440, true), later]);
+  const caller = {
+    kind: "affiliate",
+    userId: "priya",
+    clerkId: "c-priya",
+    zone: "America/Chicago",
+  };
+  const view = await loadStudentView(caller as Parameters<typeof loadStudentView>[0], "c-leo");
+  expect(view?.next?.id).toBe("on");
+  expect(view?.code?.next).toEqual({ at: later.start, minutes: 60 });
 });

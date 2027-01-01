@@ -533,7 +533,7 @@ it("opens the tutor's words with the next session as it is now", () => {
     { id: "n1", start: "2027-01-19T18:00:00Z", minutes: 60, written: null, draft, went: null },
   ];
   const v = student(null, held);
-  v.next = { id: "n9", at: "2027-01-25T18:00:00Z", minutes: 60 } as Props["v"]["next"];
+  v.code!.next = { at: "2027-01-25T18:00:00Z", minutes: 60 };
   render(<CodeStatus v={v} onKept={() => {}} />);
   expect(words()).toBe(NEXT_WORDS("Monday, January 25"));
   vi.useRealTimers();
