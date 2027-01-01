@@ -408,7 +408,8 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           <>
             <Say>
               Leave {name}&rsquo;s group?{" "}
-              {other ? "Your other plan stays on." : "You move to the Free plan."}
+              {other ? "Your other plan stays on." : "You move to the Free plan."} Homework they
+              gave you that isn&rsquo;t done is removed.
             </Say>
             <div className={styles.pair}>
               <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
