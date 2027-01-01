@@ -68,8 +68,8 @@ describe("the skill count", () => {
 });
 
 describe("the Terms' own date", () => {
-  it("is the day private hours came before a Cohort seat, not an earlier one", () => {
+  it("is the day a tutor's code came to bring the parent portal, not an earlier one", () => {
     // kept on every payment as the version the buyer agreed to (stripe/client.ts)
-    expect(Date.parse(TERMS_EFFECTIVE)).toBeGreaterThanOrEqual(Date.parse("December 29, 2026"));
+    expect(Date.parse(TERMS_EFFECTIVE)).toBeGreaterThanOrEqual(Date.parse("January 1, 2027"));
   });
 });

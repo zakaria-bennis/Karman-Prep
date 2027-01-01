@@ -2,6 +2,7 @@
 // too, to name the open folder before the screen is known (Heading.tsx), without loading Settings.
 import type { PortalData } from "@/lib/portal/data";
 import { isPromisePlan } from "@/lib/parent/promise";
+import { giverOf } from "@/lib/portal/locks";
 import type { Plan } from "./plans";
 import type { FolderKey } from "./SettingsPanes";
 
@@ -72,8 +73,7 @@ export const sellsGuarantee = (real: PortalData | null) =>
   !real.guaranteeStays &&
   // a Pro plan waiting for its payment is not sold again: Plan and billing has the way to pay
   !real.proOverdue &&
-  !real.inSchool &&
-  !real.proFromTutor &&
+  !giverOf(real) &&
   real.proGuarantee?.covered !== true &&
   (real.planId === "free" || real.planId === "practice");
 

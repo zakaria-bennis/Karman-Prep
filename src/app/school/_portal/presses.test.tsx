@@ -4,6 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { awake, settled, sheetGone, until } from "@/test/until";
 
 const calls = vi.hoisted(() => ({
   nudge: vi.fn(),
@@ -34,8 +35,6 @@ import { Told } from "./Told";
 import { useKeepFocus } from "./useKeepFocus";
 import { ZoomForm } from "./ZoomForm";
 
-/** Long enough for the same finger to have left: what opened under it takes a press now. */
-const later = () => act(() => new Promise((r) => setTimeout(r, 420)));
 beforeEach(() => {
   for (const c of Object.values(calls))
     c.mockReset().mockResolvedValue({ ok: true, message: "Done." });
@@ -53,7 +52,7 @@ it("Nudge all asks first, with the number, and sends every class in one request"
   press("Nudge all");
   expect(calls.nudge).not.toHaveBeenCalled();
   expect(screen.getByRole("dialog", { name: "Nudge 1,825 students?" })).toBeTruthy();
-  await later();
+  await awake("Send the nudge");
   press("Send the nudge");
   await waitFor(() => expect(screen.getByRole("button", { name: "Nudged" })).toBeDisabled());
   expect(calls.nudge).toHaveBeenCalledExactlyOnceWith({ to, assignmentId: null });
@@ -64,7 +63,7 @@ it("End asks before it ends the whole class's practice; Results, once the time i
   render(<PracticeWatch {...about} first={[]} left={600_000} />);
   press("End");
   expect(calls.end).not.toHaveBeenCalled();
-  await later();
+  await awake("End practice");
   press("End practice");
   await waitFor(() => expect(calls.end).toHaveBeenCalledTimes(1));
   cleanup();
@@ -102,22 +101,22 @@ it("the second press of a double press neither answers a question nor shuts it",
   // it looks as if it waits, and wakes by itself
   const yes = screen.getByRole("button", { name: "Open again" });
   expect(yes.ariaDisabled).toBe("true");
-  await later();
+  await awake("Open again");
   expect(yes.ariaDisabled).toBeNull();
   fireEvent.click(veil());
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await sheetGone();
 });
 
 it("two taps before the page has drawn again are one press", async () => {
   render(question(calls.move));
   fireEvent.click(screen.getByText("Ask"));
-  await later();
+  await awake("Open again");
   const yes = screen.getByRole("button", { name: "Open again" });
   act(() => {
     yes.click();
     yes.click();
   });
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await sheetGone();
   expect(calls.move).toHaveBeenCalledTimes(1);
 });
 
@@ -149,9 +148,10 @@ it("a move and a new date are said at the foot of the page", async () => {
   press("Move");
   // all of the name: another Ana may sit beside her
   expect(screen.getByRole("dialog", { name: "Move Ana Park" })).toBeTruthy();
-  await later();
+  await awake("Period 5, 12 students");
   press("Period 5, 12 students");
   await waitFor(() => expect(told()).toBe("Moved to Period 5."));
+  await settled();
   press("Change the date");
   fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2027-01-09" } });
   // a day that is past is not sent, and the button says why
@@ -203,7 +203,7 @@ it("the keyboard goes to what is nearest when its button goes, and to the page's
     const b = screen.getByRole("button", { name });
     b.focus();
     fireEvent.click(b);
-    await waitFor(() => expect(document.activeElement).toBe(next()));
+    await until(() => document.activeElement === next());
   }
 });
 
@@ -243,7 +243,7 @@ it("taking the Zoom link away asks first, and says what it did", async () => {
   );
   press("Take the link away");
   expect(calls.zoom).not.toHaveBeenCalled();
-  await later();
+  await awake("Take it away");
   press("Take it away");
   await waitFor(() => expect(told()).toBe("The link is gone."));
   expect(calls.zoom).toHaveBeenCalledExactlyOnceWith({ classId: "c", meeting: null });
@@ -255,7 +255,7 @@ it("a move that did not go through says so below the classes, where it is in sig
   const to = Array.from({ length: 46 }, (_, i) => ({ id: `c${i}`, name: `Class ${i}` }));
   render(<MoveStudent seatId="s" name="Ana Park" from="Period 2" to={to} after={() => {}} />);
   press("Move");
-  await later();
+  await awake("Class 7");
   press("Class 7");
   const said = await screen.findByText("Reload the page.");
   expect(said.closest("[data-sheet-foot]")).toBeTruthy();

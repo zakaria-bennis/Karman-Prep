@@ -3,13 +3,12 @@
 import { useUser } from "@clerk/nextjs";
 import { useEffect } from "react";
 import { STILL_ATTR, setStillChosen, stillChosen } from "@/lib/painting/motion";
-import {
-  actionKeepTimeZone,
-  actionSavePrefs,
-  actionSyncPhoto,
-} from "@/lib/portal/settings-actions";
+import { actionSavePrefs, actionSyncPhoto } from "@/lib/portal/settings-actions";
 import { useKeepZone } from "@/components/portal/useKeepZone";
+import { dayKeyIn } from "@/lib/daily-ten/day";
+import { quizIsUp } from "./play/quizUp";
 import { usePortalData } from "./portalData";
+import { useFreshPage } from "./useFreshPage";
 import { flushSettings, saveSettingsWith, setSetting, type Settings } from "./settingsStore";
 
 export function useSettingsEffects(s: Settings) {
@@ -31,9 +30,13 @@ export function useSettingsEffects(s: Settings) {
     };
   }, [real]);
 
-  // the account learns which time zone the student is in, once in each browser
+  // the account follows the time zone the student is in; where it is another day there, the page is read again
   const viewer = data?.viewer;
-  useKeepZone(viewer, actionKeepTimeZone);
+  const freshPage = useFreshPage();
+  useKeepZone(viewer, data?.timeZone, (zone) => {
+    const own = data?.today.own?.day;
+    if (own && dayKeyIn(new Date(), zone) !== own && !quizIsUp()) freshPage();
+  });
 
   // the picture they sign in with is theirs here too: one set at sign-up, or in the account window, was
   // shown there and on the website while the portal still drew the plain figure (founder's list, L13).

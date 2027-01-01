@@ -462,7 +462,7 @@ headline: What your school gets
 students: ${QB.verifiedCount} questions across all ${QB.skills} SAT skills | A written explanation for every question | ${QB.proTests} full-length practice tests | A daily set that brings back what they missed
 teachers: The one skill to teach next, when enough of the class misses it | Homework that grades itself | A short list of who is slipping and who has stopped practicing | A report on each class, ready to print
 leaders: Every class and teacher on one page | How many students practiced each week | The average practice test score each month | Student data that is never sold or used for ads
-note: ${GP.without}
+note: ${GP.without.school}
 
 ## 103 Schools: how it starts
 headline: How your school gets started
@@ -491,8 +491,8 @@ second button: See the tutor portal
 
 ## 112 Tutors: what your students get
 headline: What your students get
-points: ${PRO.name} for free, ${$(PRO.monthly)} a month on its own | ${QB.verifiedCount} SAT questions | Practice for every SAT skill | A handwritten explanation for every question | Time trials to build speed | ${QB.proTests} full-length practice tests
-note: ${GP.without}
+points: Our ${PRO.name} plan for free, worth ${$(PRO.monthly)}/month alone | ${QB.verifiedCount} SAT questions | Exclusive video lessons for every SAT skill | Interactive explanations breaking down every question | Time trials to build speed while maintaining consistency | ${QB.proTests} full-length adaptive practice tests | A parent portal to follow their progress
+note: ${GP.without.tutor}
 
 ## 113 Tutors: what you get
 headline: You teach, we handle the rest

@@ -2,6 +2,7 @@
 // What a screen reader hears of a press that changes the page, and where the keyboard is on the page that comes.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { until } from "@/test/until";
 
 const calls = vi.hoisted(() => ({ start: vi.fn(), push: vi.fn(), rename: vi.fn() }));
 vi.mock("@/components/portal/PortalPlace", () => ({ default: () => null }));
@@ -92,6 +93,9 @@ it("a class renamed leaves the keyboard on the button", async () => {
   );
   const { rerender } = render(page("Period 2"));
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  // the sheet takes the keyboard a moment after it opens: only then is the button's own focus his
+  const sheet = screen.getByRole("dialog");
+  await until(() => sheet.contains(document.activeElement));
   const button = screen.getByRole("button", { name: "Rename" });
   fireEvent.click(button);
   expect(calls.rename).not.toHaveBeenCalled();

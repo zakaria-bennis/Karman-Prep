@@ -36,6 +36,7 @@ import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
+import { zonesOf } from "@/lib/student/zones";
 import { besideClass, hasStudyPlan, ownDone, planAnswers, withSetWork } from "./own-plan";
 import { ENDING_SEEN, endingToSay } from "@/lib/school/ending";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
@@ -192,7 +193,7 @@ async function keptDays(rows: StudentRows): Promise<string[] | null> {
       ],
       plan: account.study_plan_days,
       saved,
-      zone: safeTimeZone(account.time_zone),
+      zone: zonesOf(account),
     });
   } catch (error) {
     console.error("[streak] kept days not read", error instanceof Error ? error.message : error);
@@ -322,9 +323,8 @@ export function startPortalReads(
     /** The past sittings: started when they are first asked for, since they are the largest read by far
      *  and the first screen draws without them. `light`: without the questions' words (mistakes.ts). */
     sittings: (light = false) => (past ??= quiet(readSittings(db, clerkId, undefined, { light }))),
-    // the student's own load: a run's coins kept unpaid (its multiplier unread when it finished) are
-    // banked first, so the balance read after holds them (play/server/unpaid-coins.ts); never waited
-    // on longer than PAY_WAIT_MS: slower, they finish behind the page and show on the next
+    // the student's own load: a run's coins kept unpaid (its multiplier unread when it finished) are banked first, so
+    // the balance read after holds them (play/server/unpaid-coins.ts); past PAY_WAIT_MS they show on the next page
     rewards: quiet(
       (async () => {
         const read = loadRewards(db, clerkId, nowMs, rewardSources, ownZone);
@@ -668,6 +668,7 @@ export async function loadPortalData(
     firstName: ctx.firstName,
     name: [ctx.firstName, ctx.lastName].filter(Boolean).join(" ") || ctx.firstName || "",
     today: { ...done, kept: kept && kept.includes(ownDay.day), own: ownDay, shared: challengeDay },
+    timeZone: account?.time_zone ?? null,
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
     workshops,
     meetings: ctx.meetings,

@@ -12,8 +12,8 @@ Server-side rules for what each plan opens. Prices and plan facts come from
 | cohort, private-10, private-20                                                                      | every question (level 7 too) | written + video | every exam                           | no             |
 
 `practice` is the stored id of the Pro a school or a tutor's code gives (founder, 2026-12-22, in place of the
-old Practice plan): the same questions and exams as Pro. The live workshops, the parent portal and the
-guarantee are left out, each gated where it lives (`GIVEN_PRO` in offer.ts).
+old Practice plan): the same questions and exams as Pro. The live workshops and the guarantee are
+left out, and from a school the parent portal too (a tutor's code brings it, founder, 2026-12-31), each gated where it lives (`GIVEN_PRO` in offer.ts).
 
 Core = the fixed set of 5,000 that Free reads (`quiz_questions.practice_plan`,
 levels 1 to 6, never an exam question): `usesPracticeSet`, and the read caps the

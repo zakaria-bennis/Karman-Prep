@@ -13,7 +13,7 @@
 //   6. Submit + summary
 // ============================================================
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -34,7 +34,7 @@ import { AvailabilityStep } from "./_steps/Availability";
 import { FamilyStep } from "./_steps/Family";
 import { HeardStep } from "./_steps/Heard";
 import { DoneSummary } from "./_steps/DoneSummary";
-import { COMMON_TZ } from "./_steps/shared";
+import { browserZone } from "@/components/learn/exam/format";
 
 export type { SatDateOption };
 
@@ -69,21 +69,9 @@ export default function QuestionnaireClient({
   const [psatScore, setPsatScore] = useState<number>(1000);
   const [availableDays, setAvailableDays] = useState<string[]>([]);
   const [availableTimes, setAvailableTimes] = useState<string[]>([]);
-  const [timeZone, setTimeZone] = useState<string>("America/New_York");
   const [parentEmail, setParentEmail] = useState<string>("");
   const [parentPhone, setParentPhone] = useState<string>("");
   const [heardAboutKarman, setHeardAboutKarman] = useState<string>("");
-
-  // Browser-detected default tz
-  useEffect(() => {
-    try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (tz && COMMON_TZ.includes(tz)) setTimeZone(tz);
-      else if (tz) setTimeZone(tz);
-    } catch {
-      /* keep default */
-    }
-  }, []);
 
   // ─── Step list (depends on tier) ─────────────────────────
   const steps = useMemo(() => {
@@ -123,7 +111,6 @@ export default function QuestionnaireClient({
         return { ok: false, reason: "Pick at least one available day." };
       if (availableTimes.length === 0)
         return { ok: false, reason: "Pick at least one available time." };
-      if (!timeZone) return { ok: false, reason: "Pick your timezone." };
     }
     return { ok: true };
   }
@@ -158,7 +145,7 @@ export default function QuestionnaireClient({
           psatScore: psatTaken === "yes" ? psatScore : null,
           availableDays: isOneToOne ? availableDays : undefined,
           availableTimes: isOneToOne ? availableTimes : undefined,
-          timeZone: isOneToOne ? timeZone : undefined,
+          timeZone: browserZone() ?? undefined,
           parentEmail: parentEmail.trim() || null,
           parentPhone: parentPhone.trim() || null,
           heardAboutKarman: heardAboutKarman || null,
@@ -299,8 +286,6 @@ export default function QuestionnaireClient({
             setAvailableDays={setAvailableDays}
             availableTimes={availableTimes}
             setAvailableTimes={setAvailableTimes}
-            timeZone={timeZone}
-            setTimeZone={setTimeZone}
           />
         )}
 

@@ -3,6 +3,7 @@
 // class with nobody in it says so.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { settled } from "@/test/until";
 
 const assign = vi.hoisted(() => vi.fn());
 vi.mock("../actions", () => ({ assignWork: assign }));
@@ -54,6 +55,7 @@ it("lets go of what went wrong once the choice has changed, and says what was se
   open(["Ana", "Ben"]);
   fireEvent.click(go());
   await screen.findByRole("alert");
+  await settled();
   fireEvent.change(due(), { target: { value: "2027-01-20" } });
   expect(screen.queryByRole("alert")).toBeNull();
   assign.mockResolvedValueOnce({ ok: true, message: "Sent to Period 3, due Jan 20." });

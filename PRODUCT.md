@@ -38,7 +38,9 @@ starts 90 days, the portal counts the Daily 10 days and full-length exams, and a
 missed target gives one free month of Pro to try again, never money back (founder, 2026-12-27); not yet read by a
 lawyer). A school license or a tutor's code gives each student Pro without the extras (founder,
 2026-12-22, in place of the old Practice plan; `GIVEN_PRO` in `offer.ts`): every question and all 20
-exams, without the live workshops, the parent portal or the guarantee. Free carries no guarantee either. The taught guarantee is tiered by starting score (founder,
+exams, without the live workshops or the guarantee. A tutor's code also brings the parent portal, and
+nothing is offered to that student, or to their parent for them, except to the student at a locked workshop
+(founder, 2026-12-31; `src/lib/school/offers.ts`); a school license does not bring it. Free carries no guarantee either. The taught guarantee is tiered by starting score (founder,
 2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 guarantees +200 up to a
 1200 start, +160 to 1300, +120 to 1400, +60 to 1450; the Cohort and Private 10
 guarantee +160, +120, +80 and +40 for the same bands; from 1460 the guarantee is a higher score, or one

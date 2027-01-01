@@ -59,7 +59,8 @@ export interface PortalData {
   hadPlan?: true;
   /** Their own Pro is off until its failed payment is paid. */
   proOverdue?: true;
-  /** Their Pro comes from an outside tutor's code: nothing in Settings, Guarantee is sold to them. */
+  /** Their Pro comes from an outside tutor's code: their parent has the parent portal, and nothing is sold to either, in
+   *  Settings, Guarantee too, but for the locked workshop's sheet (school/offers.ts). */
   proFromTutor?: true;
   /** A plan of theirs ended, and they have not put the word away (plan-word.ts). */
   planEnd?: PlanEndWord;
@@ -94,6 +95,8 @@ export interface PortalData {
     own?: { day: string; zone: string };
     shared?: string;
   };
+  /** The time zone kept with the account, null until one is (useKeepZone.ts). */
+  timeZone?: string | null;
   /** Workshops coming up, for the Library. */
   workshops: RealWorkshop[];
   /** Each of the skills: the student's level (0 to 3) and the questions behind it. */
