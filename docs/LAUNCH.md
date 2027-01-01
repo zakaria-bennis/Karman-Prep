@@ -44,6 +44,12 @@ Keep a piece small, and bring the launch branch in often: a branch that waits a 
 `npx wrangler rollback <the version before>` puts the old site back in about a minute. The new tables may stay: the old
 site does not use them. `supabase/rollbacks/` can take each one out again, newest first.
 
+If the version going away holds the database change `20270101010000_question_past`, its quizzes keep a short card for
+each question, which an older site cannot read: a quiz begun on it would not open. On the founder's word, run
+`npx tsx scripts/maintenance/whole-sets.ts --write` once before the rollback and once right after it. Always the old
+site first and then the database, never the other way round: the newer code does not run on the older database. Pay made
+for classes and workshops stays on record, but the older site cannot pay it out.
+
 If the questions were moved to the 79 skills, move them back first (`run.ts --undo --live`, same saved file): the old
 site does not know the new skills and would leave those questions out until they are back.
 
