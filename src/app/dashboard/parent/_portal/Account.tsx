@@ -258,6 +258,12 @@ function Plan() {
         {pausedLine}
         {extras}
         {billing}
+        {b.renewing && !b.canManage && (
+          <p className={styles.small}>
+            The payments and the card show only to the person who paid. If you paid with another
+            email, the link in our email about the plan opens them.
+          </p>
+        )}
       </Group>
     );
   // the payer: Karman's own Plan card names the plan, so it is not said twice; the hours and

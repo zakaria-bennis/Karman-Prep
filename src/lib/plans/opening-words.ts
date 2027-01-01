@@ -39,5 +39,5 @@ export const proUntilCohortLine = (seat: SeatWaits, student: string | null, year
   const opens = `${student ? `${student}'s` : "Your"} Cohort opens ${opensWhen(seat)}, and it includes everything in Pro.`;
   return year
     ? `${opens} This plan is one payment and keeps running for its 12 months.`
-    : `${opens} This plan ends that day, so you won't be billed for it again. Any time left on it isn't refunded.`;
+    : `${opens} This plan ends that day, so it isn't billed again. Any time left on it isn't refunded.`;
 };

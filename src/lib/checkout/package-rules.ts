@@ -156,7 +156,7 @@ export function endedLine(
 ): string | null {
   if (!names.length) return null;
   const whose = student ? `${student}'s` : "Your";
-  return `${whose} ${names.join(" and ")} plan has ended, so you won't be billed for it again. ${capital(boughtName(planId))} includes everything in it.`;
+  return `${whose} ${names.join(" and ")} plan has ended, so it isn't billed again. ${capital(boughtName(planId))} includes everything in it.`;
 }
 
 /** The names of the student's Pro plans that bill. Throws when they cannot be read. */
@@ -194,7 +194,7 @@ export async function endsOnPaymentLine(
     names.length > 1
       ? "Any time left on them isn't refunded."
       : "Any time left on it isn't refunded.";
-  return `${whose} ${names.join(" and ")} ${names.length > 1 ? "plans end" : "plan ends"} ${when}, so you won't be billed for ${names.length > 1 ? "them" : "it"} again. ${capital(boughtName(planId))} includes everything in ${names.length > 1 ? "them" : "it"}. ${left}`;
+  return `${whose} ${names.join(" and ")} ${names.length > 1 ? "plans end" : "plan ends"} ${when}, so ${names.length > 1 ? "they aren't" : "it isn't"} billed again. ${capital(boughtName(planId))} includes everything in ${names.length > 1 ? "them" : "it"}. ${left}`;
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

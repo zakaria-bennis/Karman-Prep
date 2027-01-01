@@ -210,7 +210,7 @@ describe("said before paying", () => {
 
   it("Pro bought while the seat waits: the day it ends, or that 12 months keep running", async () => {
     expect(await proBesideSeatLine(STUDENT, "month")).toBe(
-      "Your Cohort opens on February 15, two weeks before the first class, and it includes everything in Pro. This plan ends that day, so you won't be billed for it again. Any time left on it isn't refunded."
+      "Your Cohort opens on February 15, two weeks before the first class, and it includes everything in Pro. This plan ends that day, so it isn't billed again. Any time left on it isn't refunded."
     );
     expect(await proBesideSeatLine(STUDENT, "year", "Ava")).toContain(
       "keeps running for its 12 months"

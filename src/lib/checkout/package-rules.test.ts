@@ -160,7 +160,7 @@ describe("a paid package ends the renewing plan", () => {
 
   it("words the line for whoever paid", () => {
     expect(endedLine(["Pro"])).toBe(
-      "Your Pro plan has ended, so you won't be billed for it again. Private includes everything in it."
+      "Your Pro plan has ended, so it isn't billed again. Private includes everything in it."
     );
     expect(endedLine(["Pro"], "Ava")).toMatch(/^Ava's Pro plan has ended/);
     expect(endedLine([])).toBeNull();
