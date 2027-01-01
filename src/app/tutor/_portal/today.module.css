@@ -571,6 +571,27 @@
     padding: 16px;
   }
 
+  /* beside the button while the longest word of the name has room there, else over it: a name is never cut in
+     the middle of a word to make room (only one too long for the whole card is) */
+  .today .next {
+    flex-wrap: wrap;
+  }
+
+  .nextWords {
+    display: flex;
+    flex: 1 1 min-content;
+    flex-direction: column;
+    max-width: 100%;
+  }
+
+  .today .next h2 {
+    overflow-wrap: break-word;
+  }
+
+  .nextGo {
+    margin-left: auto;
+  }
+
   /* on a phone the card is who, when and Join Meeting */
   .today .lessons {
     display: none;
