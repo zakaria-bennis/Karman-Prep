@@ -410,6 +410,24 @@ describe("a glance at a student", () => {
     });
   });
 
+  it("asks no status, and promises no pay, for a class kept as a student's own booking", async () => {
+    world();
+    const kept = (plan_tier: string) => ({
+      ...held("b1", -30),
+      ...{ cohort_id: null, student_id: "kid-1", session_id: null, plan_tier },
+    });
+    const first = async () => {
+      const d = await loadTutorData(caller("staff"), now);
+      return [d.sessions.some((s) => s.id === "b1"), d.pay?.rows.some((r) => r.id === "b1")];
+    };
+    m.tables.bookings = [kept("private")];
+    expect(await first()).toEqual([true, true]);
+    for (const tier of ["small_group", "group"]) {
+      m.tables.bookings = [kept(tier)];
+      expect(await first(), tier).toEqual([false, false]);
+    }
+  });
+
   it("a Private student who is in the class too is Private, and their missed classes still count", async () => {
     world();
     m.tables.bookings = [{ ...held("b1", 30), cohort_id: null, student_id: "kid-1" }];

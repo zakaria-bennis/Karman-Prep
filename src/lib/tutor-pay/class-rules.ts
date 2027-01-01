@@ -7,6 +7,9 @@
 export const isClassBooking = (b: { cohort_id?: string | null; plan_tier: string }) =>
   !!b.cohort_id || b.plan_tier === "small_group" || b.plan_tier === "group";
 
+/** The same, where the bookings are read: `.not("plan_tier", "in", CLASS_TIERS)`. */
+export const CLASS_TIERS = "(small_group,group)";
+
 export interface ClassFacts {
   /** The sessions row's own. */
   status: string;

@@ -9,6 +9,7 @@ import { z } from "zod";
 import { withAttendance } from "@/lib/attendance/read";
 import { notTaught } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
+import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
 import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { mineToReport, stillTeaches } from "@/lib/tutor-portal/to-report";
@@ -128,6 +129,7 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
       )
       .eq("tutor_id", caller.userId)
       .is("cohort_id", null)
+      .not("plan_tier", "in", CLASS_TIERS)
       .gte("scheduled_start", new Date(now - 21 * 86_400_000).toISOString())
       .lte("scheduled_start", new Date(now).toISOString())
       .order("scheduled_start", { ascending: false })

@@ -1,6 +1,7 @@
 -- erase_staff, as 20270101121000_erase_staff_class_pay.sql made it, and it also refuses while a workshop the tutor led
 -- has no pay record yet: it was held, or nobody has said so in the week after it (workshops are paid since
--- 20270101123000_workshop_pay.sql). Only part 6 is new.
+-- 20270101123000_workshop_pay.sql). Part 6 is new, and 2 and 3 leave out
+-- a class kept as a student's own booking: it never gets a status or pay of its own (20270101122000).
 -- Rollback: supabase/rollbacks/20270101124000_erase_staff_workshop_pay.down.sql
 create or replace function public.erase_staff(p_user uuid, p_check boolean default false) returns void
 language plpgsql
@@ -57,12 +58,14 @@ begin
   ) then
     raise exception 'erase_person: undecided';
   end if;
-  -- 2. A session that is over and has no status: the status makes its pay.
+  -- 2. A session that is over and has no status: the status makes its pay. A class kept as each student's own booking
+  --    has neither, here and in 3.
   if exists (
     select 1 from public.bookings b
     left join public.session_attendance a on a.booking_id = b.id
     left join public.sessions s on s.id = b.session_id
     where b.tutor_id = p_user and b.cohort_id is null and b.scheduled_end <= now()
+      and b.plan_tier::text not in ('small_group', 'group')
       and b.status not in ('cancelled', 'no_show')
       and not (b.status = 'scheduled' and coalesce(a.outcome, '') in ('tutor_absent', 'not_held'))
       and b.recap_email_sent is not true
@@ -75,6 +78,7 @@ begin
     select 1 from public.bookings b
     left join public.sessions s on s.id = b.session_id
     where b.tutor_id = p_user and b.cohort_id is null and b.status = 'no_show'
+      and b.plan_tier::text not in ('small_group', 'group')
       and b.scheduled_end > now() - interval '7 days'
       and coalesce(s.payout_status, 'not_eligible') = 'not_eligible'
       and not exists (select 1 from public.session_attendance a where a.booking_id = b.id)

@@ -29,6 +29,7 @@ import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed, neededOf, pagesOf, rows } from "./paged";
 import { closedClassStudents, unreadChats } from "./unread-chats";
+import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
 import { classesFrom } from "@/lib/tutor-pay/classes";
 import { onSchoolStaff } from "@/lib/tutor-pay/school-staff";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
@@ -105,7 +106,6 @@ export async function glance(
         .order("id")
         .range(from, to)
     ),
-    // however long ago: homework done months back is still done
     finishedSets(d, clerkIds),
     pagesOf<FinishedSitting>(clerkIds, (some, from, to) =>
       d
@@ -302,6 +302,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
             )
             .eq("tutor_id", caller.userId)
             .is("cohort_id", null)
+            .not("plan_tier", "in", CLASS_TIERS)
             .gte("scheduled_start", from)
             .lte("scheduled_start", to)
             .order("scheduled_start")
@@ -344,8 +345,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         .maybeSingle()
         .then((r) => (r.data as { hourly_rate: number | null } | null)?.hourly_rate ?? null),
       payNeedsApproval(),
-      // the pay records (src/lib/tutor-pay/rules.ts); one still to be paid is read however old it is,
-      // because Pay out sends it (payout-actions.ts)
+      // the pay records; one still to be paid is read however old it is, because Pay out sends it
       allPages<PaidSession>((at, end) =>
         d
           .from("sessions")

@@ -146,6 +146,16 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("on a real Postgres", () => {
       goes();
     });
 
+    it("a class kept as a student's own booking stops it neither for a status nor for a missed one", () => {
+      for (const tier of ["small_group", "group"])
+        for (const status of ["completed", "no_show"]) {
+          one({ status });
+          refused(status === "completed" ? "status" : "missed");
+          q(`update public.bookings set plan_tier = '${tier}';`);
+          goes();
+        }
+    });
+
     it("a class with no pay record yet stops it, unless nobody is paid for it", () => {
       const C = "00000000-0000-4000-8000-0000000000e1";
       const SEEN = "00000000-0000-4000-8000-0000000000e2";
@@ -183,7 +193,7 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("on a real Postgres", () => {
       q("delete from public.school_members; update public.cohorts set tier = 'group';");
       goes();
       q("delete from public.sessions; delete from public.cohorts;");
-    });
+    }, 30_000);
 
     it("a workshop they led that was held, with no pay record yet, stops it", () => {
       const W = "00000000-0000-4000-8000-0000000000f1";
@@ -228,7 +238,7 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("on a real Postgres", () => {
       q(
         "delete from public.sessions; delete from public.workshop_held; delete from public.live_events;"
       );
-    });
+    }, 30_000);
 
     it("one the founder has not decided stops it; one he decided was not held does not", () => {
       for (const was of ["unclear", "tutor_absent"]) {

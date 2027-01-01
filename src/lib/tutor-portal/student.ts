@@ -7,6 +7,7 @@ import { withAttendance } from "@/lib/attendance/read";
 import { notTaught } from "@/lib/attendance/rules";
 import { withoutRegistrant } from "@/lib/integrations/zoom/url";
 import { createAdminClient } from "@/lib/supabase/server";
+import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { loadStudentSummary } from "@/lib/portal/student-summary";
 import { dayKey } from "@/lib/student/streak";
@@ -133,6 +134,7 @@ export async function loadStudentView(
             .eq("tutor_id", caller.userId)
             // Private sessions only; a class's sessions are read from the class below
             .is("cohort_id", null)
+            .not("plan_tier", "in", CLASS_TIERS)
             .neq("status", "cancelled")
             .order("scheduled_start")
         )
