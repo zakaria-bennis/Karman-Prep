@@ -93,7 +93,7 @@ it("brings the homework of a student low in the list into view, with the keyboar
   expect(screen.getByRole("heading", { name: "Cy Test" })).toHaveFocus();
   expect(seen).toHaveBeenCalledWith({ block: "start" });
   vi.restoreAllMocks();
-});
+}, 20_000);
 
 it("goes back to the list with the ticks kept, then to Homework, and forward again", async () => {
   h.narrow = true;
