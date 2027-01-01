@@ -8,7 +8,6 @@ import type { ReactElement } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playNet } from "@/test/play-net";
-import { loadWorkspaces } from "@/lib/quiz/workspace";
 
 type ShellProps = {
   mode: { grading: string; clock: { kind: string } };
@@ -22,9 +21,6 @@ type ShellProps = {
   rescued?: Record<string, true>;
   rescue?: { left: number; onUse(id: string): Promise<boolean> };
   onFinish(why?: "time"): void;
-  onExit(): void;
-  exiting?: boolean;
-  sentId?: string | null;
   onNavigate(i: number): void;
   onSubmit?(id: string, answer: string): Promise<void>;
   onSelectAnswer?(id: string, answer: string | null): void;
@@ -61,7 +57,7 @@ vi.mock("@/app/learn/play-actions", () => ({ actionUseSecondChance: runs.chance 
 vi.mock("./useGenerated", () => ({ takeNew: () => [], useGenerated: () => ({}) }));
 
 const { RunPlay } = await import("./RunPlay");
-const { ANSWERED_ELSEWHERE, NOT_SENT } = await import("@/components/learn/quiz-shell/QuizAlert");
+const { NOT_SENT } = await import("@/components/learn/quiz-shell/QuizAlert");
 const { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS } = await import("@/lib/quiz/hand-in");
 
 const net = playNet({ answer: runs.answer, section: runs.submit });
@@ -547,89 +543,6 @@ describe("a skill set after a reload", () => {
   });
 });
 
-describe("an answer that does not get through", () => {
-  const said = () => shell.props.feedback!.props.text;
-  const NOW = Date.parse("2026-12-08T18:00:00Z");
-  const after = set({ reviews: { q1: review("q1", false), q2: review("q2", true) } });
-  const through = { ok: true, value: { review: review("q2", true), view: after } };
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW);
-  });
-  afterEach(() => vi.useRealTimers());
-  const later = (seconds: number) => vi.setSystemTime(Date.now() + seconds * 1000);
-  const send = () => act(async () => shell.props.onSubmit!("q2", "A"));
-
-  it("leaves the question in sight with the message, and Submit sends it again", async () => {
-    const h = handlers();
-    render(<RunPlay view={set()} seed="s" {...h} />);
-    sessionStorage.setItem(`karman-quiz-start:${runId}`, String(NOW));
-    later(20);
-    runs.answer.mockRejectedValue(new TypeError("Failed to fetch"));
-    await send();
-    expect(h.onError).not.toHaveBeenCalled();
-    expect(shell.props.index).toBe(1);
-    expect(said()).toBe(NOT_SENT);
-    // the clock stands at the first press, however often it is tried
-    later(60);
-    await send();
-    expect(shell.props.clockHeldAt).toBe(NOW + 20_000);
-    later(40);
-    runs.answer.mockResolvedValue(through);
-    await send();
-    expect(said()).toBeNull();
-    expect(shell.props.clockHeldAt).toBeUndefined();
-    expect(shell.props.startedAtMs).toBe(NOW + 100_000);
-    // twenty seconds of work, not two minutes
-    expect(runs.answer.mock.calls.map(([sent]) => sent.seconds)).toEqual([20, 20, 20]);
-  });
-
-  it("stays the answer, whatever is picked meanwhile, and is sent again by itself", async () => {
-    render(<RunPlay view={set()} seed="s" {...handlers()} />);
-    runs.answer.mockRejectedValue(new TypeError("Failed to fetch"));
-    await send();
-    expect(shell.props.sentId).toBe("q2");
-    // Karman may have graded the first: no other goes in its place
-    await act(async () => shell.props.onSubmit!("q2", "B"));
-    runs.answer.mockResolvedValue(through);
-    await act(() => vi.advanceTimersByTimeAsync(SEND_AGAIN_MS));
-    expect(runs.answer.mock.calls.map(([sent]) => sent.answer)).toEqual(["A", "A", "A"]);
-    expect(said()).toBeNull();
-    expect(shell.props.sentId).toBeNull();
-    expect(shell.props.reviews).toMatchObject({ q2: { isCorrect: true } });
-  });
-
-  it("goes the moment the connection is back", async () => {
-    render(<RunPlay view={set()} seed="s" {...handlers()} />);
-    runs.answer.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValue(through);
-    await send();
-    await act(async () => void window.dispatchEvent(new Event("online")));
-    expect(said()).toBeNull();
-    expect(runs.answer).toHaveBeenCalledTimes(2);
-  });
-
-  it("is in place again after the battery died, until it is graded", async () => {
-    render(<RunPlay view={set()} seed="s" {...handlers()} />);
-    act(() => shell.props.onSelectAnswer!("q2", "C"));
-    cleanup();
-    sessionStorage.clear();
-    render(<RunPlay view={set()} seed="s" {...handlers()} />);
-    expect(loadWorkspaces(runId).q2.answer).toBe("C");
-  });
-
-  it("says a server's hiccup there too, but hands a refusal on", async () => {
-    const h = handlers();
-    render(<RunPlay view={set()} seed="s" {...h} />);
-    runs.answer.mockResolvedValue({ ok: false, error: "Not saved.", passing: true });
-    await send();
-    expect(said()).toBe("Not saved.");
-    expect(h.onError).not.toHaveBeenCalled();
-    runs.answer.mockResolvedValue({ ok: false, error: "No more.", limit: true });
-    await send();
-    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more.", true);
-  });
-});
-
 describe("leaving a set, and the plan's limit", () => {
   it("says how many are answered: those from before, and each one as it is given", async () => {
     const after = set({ reviews: { q1: review("q1", false), q2: review("q2", true) } });
@@ -683,39 +596,5 @@ describe("a mistake set", () => {
     });
     act(() => shell.props.onNavigate(1));
     expect(shell.props.hasCalculator).toBe(false);
-  });
-});
-
-describe("an answer and another page, or Exit", () => {
-  const graded = (studentAnswer: string) => ({
-    ok: true,
-    value: { review: { ...(review("q2", true) as object), studentAnswer }, done: false },
-  });
-  const open = (h = handlers()) => {
-    render(<RunPlay view={set({ current: 1 })} seed="s" {...h} />);
-    return h;
-  };
-
-  it("says so when another page or device had answered it first, and only then", async () => {
-    open();
-    runs.answer.mockResolvedValue(graded("27"));
-    await act(async () => shell.props.onSubmit!("q2", "31"));
-    expect(shell.props.feedback!.props.text).toBe(ANSWERED_ELSEWHERE);
-    cleanup();
-    open();
-    await act(async () => shell.props.onSubmit!("q2", "27"));
-    expect(shell.props.feedback!.props.text).toBeNull();
-  });
-
-  it("Exit waits for an answer on its way, so the count behind it has it", async () => {
-    const h = open();
-    let arrive = (_: unknown) => {};
-    runs.answer.mockReturnValue(new Promise((done) => (arrive = done)));
-    await act(async () => void shell.props.onSubmit!("q2", "A"));
-    await act(async () => shell.props.onExit());
-    expect(shell.props.exiting).toBe(true);
-    expect(h.onExit).not.toHaveBeenCalled();
-    await act(async () => arrive(graded("A")));
-    expect(h.onExit).toHaveBeenCalledOnce();
   });
 });

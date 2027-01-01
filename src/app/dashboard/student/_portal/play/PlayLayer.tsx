@@ -41,7 +41,7 @@ import { useClerkWho, waitsForClerk } from "./useClerkWho";
 import { endActions } from "./end-actions";
 import { endFromRun } from "./end-from-run";
 import { localEnd } from "./local-end";
-import { holdFocus } from "./hold-focus";
+import { useScreenTaken } from "./useScreenTaken";
 import type { EndActions, EndView } from "./end-view";
 import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { RemixPlay } from "@/components/learn/remix/RemixPlay";
@@ -139,19 +139,7 @@ export function PlayLayer({
   // the first question of a reopened activity is simply there: nothing settles in
   const still = useRef(!!resume);
 
-  // the portal's menu steps away while a quiz has the screen
-  useEffect(() => {
-    const doc = document.documentElement;
-    doc.setAttribute("data-quiz-up", "");
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const release = holdFocus(root.current);
-    return () => {
-      doc.removeAttribute("data-quiz-up");
-      document.body.style.overflow = overflow;
-      release();
-    };
-  }, []);
+  useScreenTaken(root);
 
   // open the activity (again after Try again)
   // the Daily 10 opens once Clerk has loaded (its read is kept under the signed-in id) or the wait
