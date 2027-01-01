@@ -27,7 +27,7 @@ function clerkFrontendApiHost() {
 //     (frames).
 //   - Supabase (src/lib/supabase/client.ts, chat realtime): *.supabase.co over https and wss, and
 //     legacy images.
-//   - Sentry (sentry.client.config.ts): error reports to *.sentry.io (no tunnel route).
+//   - Sentry (src/lib/observability/browser-errors.ts): error reports to *.sentry.io (no tunnel route).
 //   - Images: *.r2.dev, *.r2.cloudflarestorage.com, images.karmanprep.com.
 //   - Uploaded audio and video (the admin video uploader): *.r2.dev and images.karmanprep.com, so
 //     media-src names them. An applicant's video plays in the admin from Supabase storage.
@@ -65,7 +65,7 @@ const CSP_REPORT_ONLY = [
 ].join("; ");
 /** Pages whose address can carry a private link (a paid seat's, an invitation's, or a way back to one).
  *  A browser's report quotes the page's whole address, and goes to Sentry without passing the scrubbing
- *  in sentry.client.config.ts, so these pages have the same policy and send no report. */
+ *  in src/lib/observability/browser-errors-clean.ts, so these pages have the same policy and send no report. */
 const NO_CSP_REPORT = ["/reserve/:path*", "/join/:path*", "/auth/:path*", "/studio/join/:path*"];
 
 /** @type {import('next').NextConfig} */
@@ -302,7 +302,8 @@ if (process.env.NODE_ENV === "development") {
 // Wrap with Sentry to enable runtime error capture + source-map upload.
 // Source-map upload requires SENTRY_AUTH_TOKEN — if absent (e.g. local dev,
 // CI without secrets), the Sentry plugin skips upload but still wires up
-// runtime error capture via the sentry.*.config.ts files + instrumentation.ts.
+// runtime error capture: sentry.server/edge.config.ts + instrumentation.ts, and in the browser
+// src/instrumentation-client.ts.
 export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
