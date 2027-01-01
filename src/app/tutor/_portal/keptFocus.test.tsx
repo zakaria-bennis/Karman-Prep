@@ -1,0 +1,124 @@
+// @vitest-environment jsdom
+// The keyboard keeps its place: what it was on can go away, or be off for a moment, and the focus is never lost.
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { Sheet } from "./Bits";
+import { Said, say, useKeptFocus } from "./keptFocus";
+
+let finish = () => {};
+function Page() {
+  useKeptFocus();
+  const [rows, setRows] = useState(["one", "two"]);
+  const [busy, setBusy] = useState(false);
+  const [box, setBox] = useState(false);
+  const [sure, setSure] = useState(false);
+  return (
+    <div className="kp-shell">
+      <h1>Page</h1>
+      <section>
+        <h2>Rows</h2>
+        {rows.map((r) => (
+          <button key={r} onClick={() => setRows(rows.filter((x) => x !== r))}>
+            Take {r} out
+          </button>
+        ))}
+        {rows.includes("two") && <button onClick={() => setBox(true)}>Open</button>}
+      </section>
+      <section>
+        <h2>Send</h2>
+        <button
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            finish = () => setBusy(false);
+          }}
+        >
+          Send it
+        </button>
+      </section>
+      <Sheet open={box} title="Box" onClose={() => setBox(false)}>
+        {sure ? (
+          <button
+            key="yes"
+            onClick={() => {
+              setRows(["one"]);
+              setBox(false);
+            }}
+          >
+            Yes
+          </button>
+        ) : (
+          <button key="sure" onClick={() => setSure(true)}>
+            Sure?
+          </button>
+        )}
+      </Sheet>
+      <Said />
+    </div>
+  );
+}
+const button = (name: string) => screen.getByRole("button", { name });
+const press = (name: string) => {
+  button(name).focus();
+  fireEvent.click(button(name), { detail: 0 });
+};
+const heading = (name: string) => screen.getByRole("heading", { name });
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+});
+afterEach(async () => {
+  cleanup();
+  await new Promise((r) => setTimeout(r, 30));
+  vi.unstubAllGlobals();
+});
+
+it("goes to the heading of the piece it was in when its button goes away", async () => {
+  render(<Page />);
+  press("Take one out");
+  await waitFor(() => expect(heading("Rows")).toHaveFocus());
+});
+
+it("comes back to a button that was off while it worked", async () => {
+  render(<Page />);
+  press("Send it");
+  await waitFor(() => expect(button("Send it")).toBeDisabled());
+  act(() => button("Send it").blur()); // as a browser does to one that is off
+  act(() => finish());
+  await waitFor(() => expect(button("Send it")).toHaveFocus());
+});
+
+it("stays in a box that goes on to its next step, and goes back to the page's piece when it closes", async () => {
+  render(<Page />);
+  press("Open");
+  await waitFor(() => expect(button("Sure?")).toHaveFocus());
+  press("Sure?");
+  await waitFor(() => expect(heading("Box")).toHaveFocus());
+  press("Yes");
+  await waitFor(() => expect(heading("Rows")).toHaveFocus(), { timeout: 3000 });
+});
+
+it("leaves the page alone after a press on nothing", async () => {
+  render(<Page />);
+  button("Take one out").focus();
+  fireEvent.pointerDown(heading("Page"));
+  button("Take one out").blur();
+  fireEvent.click(button("Take one out"));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(document.body).toHaveFocus();
+});
+
+it("says what happened, and the same words again", () => {
+  render(<Page />);
+  const line = () => screen.getByRole("status").firstElementChild!;
+  act(() => say("Attendance saved."));
+  const first = line();
+  expect(first).toHaveTextContent("Attendance saved.");
+  act(() => say("Attendance saved."));
+  expect(line()).not.toBe(first);
+});

@@ -57,8 +57,10 @@ import Code from "./Code";
 import Account from "./Account";
 import Setup from "./Setup";
 import { Guide, TourFrame, TourRun, Welcome } from "./Tour";
+import { Said, land, useKeptFocus } from "./keptFocus";
 import { actionTour } from "./settings-actions";
 import TutorChat from "./TutorChat";
+import kept from "./keptFocus.module.css";
 import t from "./tutor.module.css";
 
 const LABEL: Record<TutorPage, string> = {
@@ -95,6 +97,7 @@ function Shell({ data }: { data: TutorData }) {
   const q = useSearchParams();
   const refresh = useQuietRefresh();
   const onePress = useOnePress();
+  useKeptFocus();
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
   const path = usePathname() || "/tutor";
   const still = useStill();
@@ -216,9 +219,26 @@ function Shell({ data }: { data: TutorData }) {
     placed.current = false;
   }, [rail]);
 
+  /* a page that opens has the keyboard on its name, unless it put it somewhere itself: left in the menu, the
+     menu stays open over the page */
+  const main = useRef<HTMLElement>(null);
+  const toName = () => land(main.current?.querySelector("h1"));
+  const open = [page, student, session, klass, visits].join(" ");
+  const was = useRef(open);
+  useEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
+    if (!main.current?.contains(document.activeElement)) toName();
+  }, [open]);
+
+  const who = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!account) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setAccount(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setAccount(false);
+      who.current?.focus();
+    };
     const away = (e: PointerEvent) =>
       !(e.target as Element).closest("[data-account]") && setAccount(false);
     window.addEventListener("keydown", key);
@@ -275,7 +295,7 @@ function Shell({ data }: { data: TutorData }) {
 
   return (
     <div
-      className={`kp-shell ${portalFontVars} ${styles.shell} ${t.tutor}`}
+      className={`kp-shell ${portalFontVars} ${styles.shell} ${t.tutor} ${kept.kept}`}
       data-mode={dark ? "dark" : "light"}
       data-notice-low
       onClickCapture={onePress}
@@ -329,6 +349,8 @@ function Shell({ data }: { data: TutorData }) {
                     transition={POP}
                     onClick={() => {
                       go({ page: item });
+                      // already on it: nothing opens, and the keyboard still goes to the page
+                      if (i === at) toName();
                     }}
                   >
                     <motion.span
@@ -360,6 +382,7 @@ function Shell({ data }: { data: TutorData }) {
         })}
         <button
           type="button"
+          ref={who}
           className={styles.who}
           data-account
           aria-label={`${data.name}, account`}
@@ -388,7 +411,7 @@ function Shell({ data }: { data: TutorData }) {
         onClose={() => setAccount(false)}
       />
 
-      <main className={styles.main} style={{ "--text-k": 1 } as CSSProperties}>
+      <main ref={main} className={styles.main} style={{ "--text-k": 1 } as CSSProperties}>
         {/* the shared kit's tokens (levels, tones) for every page but Chat, which is the student's own */}
         {tour === "run" ? (
           <div className={kitRoot}>
@@ -430,6 +453,7 @@ function Shell({ data }: { data: TutorData }) {
           <div className={kitRoot}>{body}</div>
         )}
       </main>
+      <Said />
       {tour === "welcome" && (
         <Welcome
           first={data.first}

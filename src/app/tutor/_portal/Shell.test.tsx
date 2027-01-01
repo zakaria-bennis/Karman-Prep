@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/portal/PortalPlace", () => ({ default: () => null }));
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 vi.mock("./Today", () => ({ default: () => <Page /> }));
-vi.mock("./Students", () => ({ default: () => null }));
+vi.mock("./Students", () => ({ default: () => <h1>Students</h1> }));
 vi.mock("./StudentPage", () => ({ default: () => null }));
 vi.mock("./SessionMode", () => ({ default: () => null }));
 vi.mock("./ClassPage", () => ({ default: () => null }));
@@ -217,4 +217,27 @@ it("the count on Chat goes down as soon as a chat is read, and up again when mor
   rerender(<TutorPortal data={staff("2026-12-31T20:05:00.000Z")} />);
   expect(count(31)).not.toHaveLength(0);
   act(() => store.set({ live: false, threads: [] }));
+});
+
+it("a page that opens has the keyboard on its name, not in the menu", () => {
+  const { rerender } = render(<TutorPortal data={data} />);
+  const item = screen.getAllByRole("button", { name: "Students" })[0];
+  item.focus();
+  at.page = "page=students";
+  rerender(<TutorPortal data={{ ...data }} />);
+  expect(screen.getByRole("heading", { name: "Students" })).toHaveFocus();
+  // pressed again where it already is
+  item.focus();
+  fireEvent.click(item, { detail: 0 });
+  expect(screen.getByRole("heading", { name: "Students" })).toHaveFocus();
+});
+
+it("Escape closes the account menu and goes back to its button", () => {
+  render(<TutorPortal data={data} />);
+  const mine = screen.getByRole("button", { name: "Pat Lane, account" });
+  fireEvent.click(mine, { detail: 0 });
+  screen.getByRole("button", { name: "Open it" }).focus();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(mine).toHaveAttribute("aria-expanded", "false");
+  expect(mine).toHaveFocus();
 });
