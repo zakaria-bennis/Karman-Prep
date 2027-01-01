@@ -56,6 +56,16 @@ const sundayOf = (at: number | string) => {
 const weeksFrom = (from: number, at: string) =>
   Math.round((sundayOf(at).getTime() - sundayOf(from).getTime()) / (7 * 86_400_000));
 
+/** The week this opens on: this one, or after Back the one it was left at, which its place in the browser's history
+ *  keeps. */
+const keptWeek = () => {
+  const at =
+    typeof window === "undefined"
+      ? null
+      : (window.history.state as { kpWeek?: string } | null)?.kpWeek;
+  return at ? weeksFrom(Date.now(), at) : 0;
+};
+
 const Arrow = ({ back }: { back?: boolean }) => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
     <path d={back ? "M14.500 6.500L9 12l5.500 5.500" : "M9.500 6.500L15 12l-5.500 5.500"} />
@@ -68,7 +78,13 @@ type Wants = "status" | "attendance" | null;
 export default function Schedule({ onGo }: { onGo: Go }) {
   const data = useTutor();
   const mounted = useMounted();
-  const [week, setWeek] = useState(0);
+  const [week, setWeek] = useState(keptWeek);
+  const turnTo = (to: number) => {
+    setWeek(to);
+    const at = sundayOf(Date.now());
+    at.setDate(at.getDate() + to * 7);
+    window.history.replaceState({ ...window.history.state, kpWeek: at.toISOString() }, "");
+  };
   const [open, setOpen] = useState<TutorSession | null>(null);
   const [attend, setAttend] = useState<AttendClass | null>(null);
   /** Canceled or marked on this page, before the next read. */
@@ -126,7 +142,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
   };
   const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const step = (by: 1 | -1) => {
-    setWeek(week + by);
+    turnTo(week + by);
     requestAnimationFrame(() => arrive(body.current, by));
   };
 
@@ -178,7 +194,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
               className={`${kit.quiet} ${s.back}`}
               onClick={() => {
                 const by = week > 0 ? -1 : 1;
-                setWeek(0);
+                turnTo(0);
                 requestAnimationFrame(() => arrive(body.current, by));
               }}
             >
@@ -277,7 +293,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
               const there = weeksFrom(now, to);
               const by = there - week;
               if (by !== 0) {
-                setWeek(there);
+                turnTo(there);
                 requestAnimationFrame(() => arrive(body.current, by > 0 ? 1 : -1));
               }
             }}

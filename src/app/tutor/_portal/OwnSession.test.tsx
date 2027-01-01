@@ -456,3 +456,31 @@ describe("half past midnight on the night the clocks go back", () => {
     expect((screen.getByLabelText("Day") as HTMLInputElement).value).toBe("2026-11-02");
   });
 });
+
+describe("the week it was left at", () => {
+  const draw = () =>
+    render(
+      <TutorProvider data={data([session("a", "Leo", 21)])}>
+        <Schedule onGo={vi.fn()} />
+      </TutorProvider>
+    );
+  const at = () => screen.getByRole("heading", { level: 2 }).textContent;
+  it("is there again after Back, and a new visit opens on this one", () => {
+    const { unmount } = draw();
+    const now = at();
+    for (let i = 0; i < 3; i++)
+      fireEvent.click(screen.getByRole("button", { name: "The week after" }));
+    const there = at();
+    expect(there).not.toBe(now);
+    unmount();
+    // the browser gives the page its own place in the history back
+    const place = window.history.state;
+    window.history.replaceState(null, "");
+    draw();
+    expect(at()).toBe(now);
+    cleanup();
+    window.history.replaceState(place, "");
+    draw();
+    expect(at()).toBe(there);
+  });
+});
