@@ -43,23 +43,30 @@ export const WHY: Record<Why, string> = {
 
 type Stay = { from: number; to: number };
 
-/** One person's time in the room. A stay with no end ends when the room closed, or with the session. */
+/** One person's time in the room, on however many devices: from the first that came to the last that left. A
+ *  stay with no end ends when the room closed, or with the session. */
 function stays(visits: readonly Visit[], who: Visit["who"], end: number): Stay[] {
+  // in the same second: a device comes before one leaves, and the room closes after both
+  const turn = (v: Visit) => (v.who === "room" ? 2 : v.what === "in" ? 0 : 1);
   const mine = visits
     .filter((v) => (v.who === who && v.what !== "wait") || v.who === "room")
-    .map((v) => ({ in: v.what === "in", at: Date.parse(v.at) }))
-    // a leave and a return in the same second: the leave first
-    .sort((a, b) => a.at - b.at || Number(a.in) - Number(b.in));
+    .map((v) => ({ turn: turn(v), at: Date.parse(v.at) }))
+    .sort((a, b) => a.at - b.at || a.turn - b.turn)
+    // the same message told twice is one
+    .filter((v, i, all) => !i || v.at !== all[i - 1].at || v.turn !== all[i - 1].turn);
   const out: Stay[] = [];
-  let from: number | null = null;
+  let from = 0;
+  let devices = 0;
   for (const v of mine) {
-    if (v.in) from ??= v.at;
-    else if (from !== null) {
-      if (v.at > from) out.push({ from, to: v.at });
-      from = null;
+    if (v.turn === 0) {
+      if (!devices) from = v.at;
+      devices += 1;
+    } else if (devices) {
+      devices = v.turn === 2 ? 0 : devices - 1;
+      if (!devices && v.at > from) out.push({ from, to: v.at });
     }
   }
-  if (from !== null) out.push({ from, to: Math.max(end, from + MIN) });
+  if (devices) out.push({ from, to: Math.max(end, from + MIN) });
   return out;
 }
 

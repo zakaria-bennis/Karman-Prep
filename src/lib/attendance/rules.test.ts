@@ -32,6 +32,34 @@ describe("held", () => {
   });
 });
 
+describe("one person on two devices", () => {
+  it("is there until the last of them leaves", () => {
+    const student = [...were("student", 0, 6), ...were("student", 5, 60)];
+    expect(judge([...student, ...were("tutor", 10, 60)], slot)).toEqual({
+      outcome: "held",
+      why: null,
+    });
+    expect(timesOf(student, slot).student).toMatchObject({ late: 0, to: slot.end });
+    const tutor = [...were("tutor", -2, 1), ...were("tutor", -1, 20)];
+    expect(judge(tutor, slot)).toEqual({ outcome: "missed", why: null });
+  });
+  it("is not two because the same join was told twice", () => {
+    const v = [...were("student", 0, 10), ...were("student", 0), ...were("tutor", 20, 60)];
+    expect(judge(v, slot).why).toBe("never_together");
+  });
+  it("is gone when the room closes, and back when it opens again", () => {
+    const closed = { ...waits("room", 10), what: "out" as const };
+    const v = [...were("student", 0), ...were("student", 1), closed, ...were("student", 30, 40)];
+    expect(judge([...v, ...were("tutor", 15, 25)], slot).why).toBe("never_together");
+    expect(judge([...v, ...were("tutor", 35, 60)], slot).outcome).toBe("held");
+  });
+});
+
+it("a join and a leave in the same second is no stay, and a leave and a return is no gap", () => {
+  expect(timesOf(were("student", 5, 5), slot).student).toBeNull();
+  expect(judge(were("tutor", 0, 8, 8, 60), slot).outcome).toBe("missed");
+});
+
 describe("missed", () => {
   it("needs the tutor there from the start for the whole wait", () => {
     expect(judge(were("tutor", -3, WAIT_MINUTES + 1), slot).outcome).toBe("missed");
