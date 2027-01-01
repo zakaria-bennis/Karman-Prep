@@ -226,9 +226,10 @@ export function CodeStatus({
   const seen = useRef<DraftMark | null>(
     held?.draft?.n ? { by: held.draft.by, n: held.draft.n } : null
   );
-  /** Saves the words as they are. False when they weren't: nothing is set or sent then. */
-  const save = async (): Promise<boolean> => {
-    if (!held) return true;
+  /** Saves the words as they are. When they weren't, nothing is set or sent: "unkept" couldn't be saved, "stopped"
+   *  says why itself. */
+  const save = async (): Promise<"kept" | "unkept" | "stopped"> => {
+    if (!held) return "kept";
     const before = saved.current;
     saved.current = mine;
     const r = await actionKeepCodeDraft({
@@ -244,12 +245,12 @@ export function CodeStatus({
       // typed on since: those words have a save of their own to come
       if (now && now.text === own && now.homework === picked) remember(key, { saved: true });
       setKept(own === null && picked === null ? null : EDITS_KEPT);
-      return true;
+      return "kept";
     }
     if (saved.current === mine) saved.current = before;
     if (!r.ok) {
       setKept({ ok: false, text: r.error });
-      return false;
+      return "unkept";
     }
     setKept(null);
     if (r.value && "missed" in r.value) {
@@ -258,7 +259,7 @@ export function CodeStatus({
       onKept();
     } else if (r.value && "newer" in r.value) setNewer(r.value.newer);
     else if (r.value) elsewhere(r.value.sent);
-    return false;
+    return "stopped";
   };
   /** Another page sent it, or took it out by hand: it shows as it went, with what was typed here beside it. */
   const elsewhere = (sent: OwnSent) => {
@@ -377,7 +378,9 @@ export function CodeStatus({
     // what is on the screen is what goes: a transcript that comes later changes nothing
     setAsking(false);
     setBusy(true);
-    if (await save()) {
+    const safe = await save();
+    if (safe === "unkept") problem("This status wasn't sent.");
+    if (safe === "kept") {
       const r = await actionSendCodeStatus({
         studentClerkId: v.clerkId,
         email,
@@ -408,8 +411,15 @@ export function CodeStatus({
     const copied = how === "mail" || copyNow(text);
     setAsking(false);
     setBusy(true);
-    if (!(await copied)) problem("Copying was blocked. Select the words instead.");
-    else if ((await save()) && (await assign(how))) {
+    const safe = (await copied) ? await save() : null;
+    if (!safe) problem("Copying was blocked. Select the words instead.");
+    else if (safe === "unkept")
+      problem(
+        how === "copy"
+          ? "Only the words were copied. No homework was set."
+          : "Your email wasn't opened, and nothing was sent."
+      );
+    else if (safe === "kept" && (await assign(how))) {
       if (how === "mail")
         window.location.href = mailtoLink(EMAIL.test(email.trim()) ? [email.trim()] : [], {
           subject: draft.subject,

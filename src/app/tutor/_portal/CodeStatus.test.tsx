@@ -351,6 +351,23 @@ it("sends nothing when the words couldn't be kept", async () => {
   expect(actionSendCodeStatus).not.toHaveBeenCalled();
 });
 
+it.each([
+  ["Send", "This status wasn't sent."],
+  ["Open in my email", "Your email wasn't opened, and nothing was sent."],
+  ["Copy it", "Only the words were copied. No homework was set."],
+])("says what didn't happen when %s is pressed with the connection gone", async (press, tells) => {
+  Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } });
+  vi.mocked(actionSendCodeStatus).mockClear();
+  vi.mocked(actionKeepCodeDraft).mockRejectedValueOnce(new Error("offline"));
+  const v = student(null, [one()]);
+  Object.assign(v.code!, { sends: true, parentEmail: "pat@example.com" });
+  render(<CodeStatus v={v} onKept={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: press }));
+  expect(await screen.findByText(tells)).toBeInTheDocument();
+  expect(actionSendCodeStatus).not.toHaveBeenCalled();
+  expect(words()).toContain("Ken worked on circles.");
+});
+
 it("copies inside the press, before anything is waited for", () => {
   const order: string[] = [];
   Object.assign(navigator, {
