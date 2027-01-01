@@ -147,6 +147,7 @@ it("shows how the class did beside its questions, and sends the rest once", asyn
     left: 6,
     waiting: 5,
     going: 1,
+    here: true,
     size: 60,
     finishing: false,
     sent: null,
@@ -175,6 +176,9 @@ it("shows how the class did beside its questions, and sends the rest once", asyn
   );
   fireEvent.click(screen.getByRole("button", { name: "Assign the rest" }));
   await waitFor(() => expect(assignRest).toHaveBeenCalledWith({ classId: "c", practiceId: "p" }));
+  // those who did not finish it have all left the class: nobody to send it to
+  rerender(page({ here: false }));
+  expect(screen.queryByRole("button", { name: "Assign the rest" })).toBeNull();
   // nothing fair to compare with: no before, and nobody "improved"
   rerender(page({ move: { now: 60, before: null as never, up: null as never, of: 54 } }));
   expect(screen.getByText("60% right")).toBeTruthy();
@@ -200,6 +204,7 @@ it("reads the results again until the last answers are in, and sends nothing bef
       left: 1,
       waiting: 0,
       going: 1,
+      here: true,
       size: 5,
       finishing: true,
       sent: null,

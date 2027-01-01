@@ -35,8 +35,8 @@ export function Question({
   q: ReviewQuestion;
   /** Each student's name by seat; without it the picks are counted, not named. */
   nameOf?: ReadonlyMap<string, string>;
-  /** The wrong choice many picked, from 0. */
-  same?: number | null;
+  /** The wrong answer many gave: a choice, from 0, or what they typed. */
+  same?: { picked: number; given: string } | null;
   /** Nothing gives the answer away: no right choice, no picks, no reason. */
   asking?: boolean;
   /** On the board, where the teacher says why. */
@@ -74,7 +74,7 @@ export function Question({
               {!asking && <Names who={correct} />}
             </li>
             {(asking ? [] : typed).map((given) => (
-              <li key={given}>
+              <li key={given} data-same={given === same?.given || undefined}>
                 <i>=</i>
                 <span>{given || "No answer"}</span>
                 <Names who={who((m) => m.given.trim() === given)} />
@@ -111,7 +111,7 @@ export function Question({
                 <li
                   key={i}
                   data-right={(!asking && i === sample.answer) || undefined}
-                  data-same={i === same || undefined}
+                  data-same={i === same?.picked || undefined}
                 >
                   <i>{LETTERS[i]}</i>
                   <span>

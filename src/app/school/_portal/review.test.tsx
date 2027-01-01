@@ -102,3 +102,30 @@ it("sets each step of the reason apart, and a worked line on its own", () => {
   expect(step.parentElement!.tagName).toBe("OL");
   expect(step.textContent).not.toContain("Double");
 });
+
+it("keeps in a closed row the equation its sentence speaks of", () => {
+  const prompt = "$$c(x) = 9x + 4$$\n\nThe function gives a cost. What is $c(2)$?";
+  show([question("q1", { prompt })]);
+  const row = screen.getByRole("button", { name: /missed this/ });
+  expect(row.ariaLabel).toContain("c(x) = 9x + 4. The function gives a cost.");
+  expect(row.querySelectorAll(".katex")).toHaveLength(2);
+});
+
+it("tells two students of one first name apart", () => {
+  const q = question("q1");
+  q.missed = ["a", "b", "c"].map((seatId) => ({ seatId, picked: 2, given: "9" }));
+  render(
+    <Review
+      doers={[doer("a", "Ana Park"), doer("b", "Ana Ode"), doer("c", "Ben Ray")]}
+      questions={[q]}
+      domains={[]}
+      test={false}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: /missed this/ }));
+  const row = screen.getByText("Three").closest("li")!;
+  expect(row.textContent).toContain("Ana Park");
+  expect(row.textContent).toContain("Ana Ode");
+  expect(row.textContent).toContain("Ben");
+  expect(row.textContent).not.toContain("Ben Ray");
+});

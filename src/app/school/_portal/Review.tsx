@@ -17,6 +17,7 @@ import type { ReviewQuestion, TestReview } from "@/lib/school/review";
 import { Chevron, Who } from "./bits";
 import { holdTop } from "./holdTop";
 import { Question } from "./Question";
+import { askedOf, heardOf } from "@/lib/school/one-line";
 import { spoken } from "@/lib/school/say-math";
 import { Tray } from "./Tray";
 import { useCalm } from "./useCalm";
@@ -56,7 +57,11 @@ export function Review({
   );
   const [open, setOpen] = useState<string | null>(null);
   const known = new Set(questions.map((q) => q.id));
-  const nameOf = new Map(doers.map((d) => [d.seatId, d.firstName]));
+  // a first name two of them share says nothing: theirs are whole, as in the lists
+  const first = (d: { firstName: string }) => d.firstName.trim().toLowerCase();
+  const twice = (d: (typeof doers)[number]) =>
+    doers.some((x) => x.seatId !== d.seatId && first(x) === first(d));
+  const nameOf = new Map(doers.map((d) => [d.seatId, twice(d) ? d.name : d.firstName]));
   const goTo = (id: string) => {
     // the square goes with its list: the keyboard goes on from the question it opened
     flushSync(() => {
@@ -142,7 +147,7 @@ export function Review({
                             {q.skill && <small>{q.skill}</small>}
                             <MathFractions.Provider value={false}>
                               <span>
-                                <MathText text={asked(q.sample.prompt)} />
+                                <MathText text={askedOf(q.sample.prompt, q.math)} />
                               </span>
                             </MathFractions.Provider>
                           </span>
@@ -262,18 +267,10 @@ export function Review({
 
 /** A closed row read out: how many missed it, its skill and what it asks, its math written out. */
 const heard = (q: ReviewQuestion): string =>
-  [`${outOf(q.missed.length, q.asked)} missed this`, q.skill, spoken(asked(q.sample.prompt))]
+  [
+    `${outOf(q.missed.length, q.asked)} missed this`,
+    q.skill,
+    spoken(heardOf(askedOf(q.sample.prompt, q.math))),
+  ]
     .filter(Boolean)
     .join(". ");
-
-/** What a question asks, for its closed row: its last paragraph (the line the student answers) as one
- *  run of words, an equation on a line of its own included. */
-const asked = (prompt: string): string =>
-  (
-    prompt
-      .split(/\n{2,}/)
-      .filter((x) => x.trim())
-      .at(-1) ?? prompt
-  )
-    .replace(/\$\$/g, "$")
-    .replace(/\s*\n\s*/g, " ");

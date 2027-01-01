@@ -158,7 +158,7 @@ export async function archiveClass(input: { classId: string }): Promise<Result> 
     console.error("[school] close class failed", error.message);
     return fail("We couldn't close the class. Try again.");
   }
-  if (typeof left !== "number") return fail("That class was not found.");
+  if (typeof left !== "number") return fail("That class is closed already.");
   refresh();
   return {
     ok: true,
@@ -172,7 +172,7 @@ export async function reopenClass(input: { classId: string }): Promise<Result> {
   if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.classId);
   const cls = id.success ? (await closedClasses(ctx)).find((c) => c.id === id.data) : null;
-  if (!cls) return fail("That class was not found.");
+  if (!cls) return fail("That class is open already, or it is not one of yours.");
   // those who left with the class, counted before it opens: not all of them may come back
   const { count: had } = await untypedAdmin()
     .from("school_seats")
@@ -187,7 +187,7 @@ export async function reopenClass(input: { classId: string }): Promise<Result> {
     console.error("[school] class not opened again", error.message);
     return fail("We couldn't open the class. Try again.");
   }
-  if (typeof back !== "number") return fail("That class was not found.");
+  if (typeof back !== "number") return fail("That class is open already.");
   refresh();
   const away = Math.max(0, (had ?? back) - back);
   return {
@@ -387,7 +387,7 @@ export async function changeDue(input: z.input<typeof dueInput>): Promise<Result
   if (!parsed.success) return fail("Pick a due date.");
   if (!inTheComingYear(parsed.data.dueOn)) return fail(COMING_YEAR);
   const a = await assignmentFor(ctx, parsed.data.assignmentId);
-  if (!a) return fail("That assignment was not found.");
+  if (!a) return fail("That homework was taken off, or it is not one of yours.");
   const { error } = await untypedAdmin()
     .from("school_assignments")
     .update({ due_on: parsed.data.dueOn })
@@ -405,7 +405,7 @@ export async function cancelAssignment(input: { assignmentId: string }): Promise
   if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.assignmentId);
   const a = id.success ? await assignmentFor(ctx, id.data) : null;
-  if (!a) return fail("That assignment was not found.");
+  if (!a) return fail("That homework was taken off, or it is not one of yours.");
   const { error } = await untypedAdmin()
     .from("school_assignments")
     .update({ cancelled_at: new Date().toISOString() })
@@ -530,7 +530,7 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   if (to.some((x) => !mine.has(x.classId))) return classGone(ctx, ...to.map((x) => x.classId));
   const a = assignmentId ? await assignmentFor(ctx, assignmentId) : null;
   if (assignmentId && (!a || to.some((x) => x.classId !== a.class_id)))
-    return fail("That assignment was not found.");
+    return fail("That homework was taken off, or it is not one of yours.");
   let got: Nudged;
   try {
     got = await nudgeAll(ctx, to, {

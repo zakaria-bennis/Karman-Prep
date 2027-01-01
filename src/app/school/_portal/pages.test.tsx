@@ -84,6 +84,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+import { NotFoundPanel } from "./Missing";
 import ClassPage, { generateMetadata as classTitle } from "../(portal)/classes/[classId]/page";
 import { generateMetadata as practiceTitle } from "../(portal)/classes/[classId]/practice/[practiceId]/page";
 import HomeworkPage from "../(portal)/homework/page";
@@ -360,7 +361,7 @@ it("says what each number of the lesson counts", () => {
   );
   expect(words(html)).toContain("4 of 12 students get most of these wrong.");
   expect(words(html)).toContain(
-    "6 students missed one homework question, and 5 of them picked the same wrong answer."
+    "6 students missed one homework question, and 5 of them gave the same wrong answer."
   );
 });
 
@@ -368,4 +369,9 @@ it("a skill few have tried is not one they are still learning", () => {
   const skill = { skillId: "x", name: "x", domain: "", right: 0, total: 0, below: 35 };
   expect(why({ ...skill, begun: 2 }, 35)).toBe("2 of 35 have tried it");
   expect(why({ ...skill, begun: 20 }, 35)).toBe("35 of 35 still learning it");
+});
+
+it("a page that is gone says words that are true of a class and of homework", () => {
+  const said = words(renderToStaticMarkup(<NotFoundPanel />));
+  expect(said).toContain("It was closed or taken off, or it");
 });

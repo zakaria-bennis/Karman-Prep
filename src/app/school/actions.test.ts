@@ -168,7 +168,7 @@ beforeEach(() => {
   failingWrites.clear();
 });
 
-const NOT_FOUND = { ok: false, message: "That class was not found." };
+const NOT_FOUND = { ok: false, message: "That class is not one of yours." };
 // a due date the action accepts on any day the tests run: a fixed date lapses once it passes
 const SOON = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
 
@@ -216,10 +216,9 @@ describe("a teacher's class actions refuse other classes", () => {
       title: "x",
       due_on: "2026-12-01",
     };
-    expect(await actions.cancelAssignment({ assignmentId: OTHER_USER })).toEqual({
-      ok: false,
-      message: "That assignment was not found.",
-    });
+    const message = "That homework was taken off, or it is not one of yours.";
+    const off = await actions.cancelAssignment({ assignmentId: OTHER_USER });
+    expect(off).toEqual({ ok: false, message });
     expect(writes).toEqual([]);
   });
 });
@@ -491,7 +490,8 @@ describe("closing a class, held by the database", () => {
     });
     close.error = null;
     close.left = null;
-    expect(await actions.archiveClass({ classId: MINE })).toEqual(NOT_FOUND);
+    const gone = await actions.archiveClass({ classId: MINE });
+    expect(gone).toEqual({ ok: false, message: "That class is closed already." });
   });
 
   it("never asks the database to close another teacher's class", async () => {
@@ -614,7 +614,7 @@ describe("a closed class", () => {
       message: expect.stringContaining("Period 3 is open again with 3 students."),
     });
     expect(steps[0].args).toEqual({ p_school_id: "school-1", p_class_id: CLOSED });
-    expect(await actions.reopenClass({ classId: THEIRS })).toEqual(NOT_FOUND);
+    expect((await actions.reopenClass({ classId: THEIRS })).message).toMatch(/not one of yours/);
     expect(steps).toHaveLength(1);
   });
 });

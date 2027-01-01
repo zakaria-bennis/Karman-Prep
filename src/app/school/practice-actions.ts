@@ -16,7 +16,6 @@ import {
   isLive,
   missedMost,
   practiceEnds,
-  settlesIn,
   type Placed,
   type PracticeTimes,
 } from "@/lib/school/practice-rules";
@@ -134,7 +133,7 @@ export async function practiceNow(input: z.input<typeof oneSchema>): Promise<Pra
   const ctx = await requireSchoolContext();
   const parsed = oneSchema.safeParse(input);
   const cls = parsed.success ? await classForMember(ctx, parsed.data.classId) : null;
-  if (!parsed.success || !cls) return fail("That class was not found.");
+  if (!parsed.success || !cls) return fail("That class is not one of yours.");
   try {
     const p = await practiceOf(cls.id, parsed.data.practiceId);
     if (!p) return fail("That practice was not found.");
@@ -180,10 +179,11 @@ export async function assignRest(input: z.input<typeof oneSchema>): Promise<Resu
     if (isLive(p, Date.now())) return fail("The class is still in it.");
     if (await restOf(p)) return { ok: true, message: "" };
     const places = await placesIn(p);
-    if (settlesIn(p, Date.now()) && places.some((x) => x.at === "going"))
-      return fail("Some students are still finishing.");
-    const left = places.filter((x) => x.at !== "done").map((x) => x.seatId);
-    if (!left.length) return fail("Everyone finished it.");
+    if (places.some((x) => x.finishing)) return fail("Some students are still finishing.");
+    const unfinished = places.filter((x) => x.at !== "done");
+    if (!unfinished.length) return fail("Everyone finished it.");
+    const left = unfinished.filter((x) => x.here).map((x) => x.seatId);
+    if (!left.length) return fail("Those who did not finish it have left the class.");
     const db = untypedAdmin();
     const seats = await db
       .from("school_seats")

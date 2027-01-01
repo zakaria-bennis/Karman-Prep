@@ -193,7 +193,7 @@ describe("who a change is about is told", () => {
     now.closed = [{ id: MINE }];
     expect(await said()).toBe("That class is closed.");
     now.closed = [];
-    expect(await said()).toBe("That class was not found.");
+    expect(await said()).toBe("That class is not one of yours.");
     expect(told.tellHanded).not.toHaveBeenCalled();
   });
   it.each([

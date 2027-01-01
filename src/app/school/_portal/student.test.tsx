@@ -72,3 +72,20 @@ it("names all of a student's homework, and the numbers they were named for", () 
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
   expect(screen.getByRole("dialog", { name: "Remove Ana Park?" })).toBeTruthy();
 });
+
+it("names the skill a student keeps missing, and no count that the homework's page may not agree with", () => {
+  const students = [student("Ana Park", { stuck: { skillId: "x", name: "Ratios" } })];
+  render(
+    <ClassGroups
+      classId="c"
+      className="Period 2"
+      students={students}
+      glance={{ students, average: null, areas: [], work: [] }}
+      openFirst="Ana Park"
+      others={[]}
+    />
+  );
+  const said = screen.getByRole("dialog").textContent;
+  expect(said).toMatch(/Keeps missing:? ?Ratios/);
+  expect(said).not.toMatch(/\d of \d+ missed/);
+});

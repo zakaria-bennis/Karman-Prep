@@ -116,12 +116,7 @@ export default async function ClassPage({
       answered: p.week.answered,
       homework: work.map((a) => (a.id in p.done ? !!p.done[a.id] : null)),
       slip: slipOf(read.answers.get(p.userId) ?? [], now),
-      stuck: p.stuck && {
-        skillId: p.stuck.skillId,
-        name: p.stuck.name,
-        right: p.stuck.right,
-        total: p.stuck.total,
-      },
+      stuck: p.stuck && { skillId: p.stuck.skillId, name: p.stuck.name },
       ends: endsOf(areasOf([p])),
       nudged: p.nudgedAt && !canNudge(p.nudgedAt, now) ? agoIn(p.nudgedAt, now) : null,
     })

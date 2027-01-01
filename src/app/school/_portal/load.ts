@@ -66,7 +66,8 @@ const NUDGE_GAP = 20 * 3600_000;
 export const canNudge = (nudgedAt: string | null, now: Date): boolean =>
   !nudgedAt || Date.parse(nudgedAt) < now.getTime() - NUDGE_GAP;
 
-/** What to assign a class next, leaving out skills already on its open homework. */
+/** What a class does next, for Practice in class and for Assign: first the skill Today says to teach, whatever is
+ *  out on it, then others, leaving out those already on its open homework. */
 export function suggestionsFor(
   view: ClassView,
   read: SchoolRead,
@@ -85,9 +86,8 @@ export function suggestionsFor(
   const answers = view.students.map((st) => read.answers.get(st.userId) ?? []);
   const map = classMap(view.students);
   const after = suggest(map, answers, now, open, most);
-  // the skill Today says to teach leads here too, for the same reason
   const lesson = lessonFor(answers, now);
-  if (lesson.state !== "teach" || open.has(lesson.skillId)) return after;
+  if (lesson.state !== "teach") return after;
   const { skillId, name, miss } = lesson;
   const domain = map.find((d) => d.skills.some((k) => k.id === skillId))?.label ?? "";
   return [
@@ -188,7 +188,7 @@ export function pieceOf(
 
 /** A practice done in class, among the homework behind it: it opens its results. */
 export function practicePiece(
-  { row, done }: PastPractice,
+  { row, done, of }: PastPractice,
   view: ClassView,
   { withClass = false }: { withClass?: boolean } = {}
 ): PieceView {
@@ -200,7 +200,7 @@ export function practicePiece(
     test: false,
     line: withClass ? `${view.cls.name}, ${day[0].toLowerCase()}${day.slice(1)}` : day,
     done,
-    of: Math.max(done, view.students.length),
+    of,
     late: false,
     href: `/school/classes/${row.class_id}/practice/${row.id}`,
   };

@@ -19,10 +19,12 @@ export interface After {
   move: ClassMove;
   /** How many have not finished it, and when what they were sent is due. */
   left: number;
-  /** How many of those never began, and how many were in the middle of it as it ended. */
+  /** Some of those are still in the class, so the rest can be sent to them. */
+  here: boolean;
+  /** How many of those never began, and how many may still give their last answer. */
   waiting: number;
   going: number;
-  /** How many are in the class. */
+  /** How many were in the class. */
   size: number;
   /** Some are on their last question still: nothing is sent to them yet. */
   finishing: boolean;
@@ -50,7 +52,7 @@ export function PracticeAfter({
 }) {
   const { run, pending, problem } = useAct();
   const start = `/school/classes/${classId}/practice`;
-  const { move, left, waiting, going, size, finishing, sent, again, next } = after;
+  const { move, left, here, waiting, going, size, finishing, sent, again, next } = after;
   const more = again.length > 0 || next.length > 0;
   return (
     <div className={a.after} data-alone={(!left && !more) || undefined}>
@@ -66,7 +68,7 @@ export function PracticeAfter({
               <p role="status">Assigned, {sent}</p>
             ) : finishing ? (
               <p role="status">{going} still finishing</p>
-            ) : (
+            ) : !here ? null : (
               <button
                 type="button"
                 className={QUIET}

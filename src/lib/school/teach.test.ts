@@ -39,7 +39,14 @@ describe("the skill to teach", () => {
       name: "Linear functions",
       miss: 8,
     });
-    expect(lessonFor([...many(7, misses), ...many(17, fine)], NOW)).toEqual({ state: "calm" });
+    // others practiced more than that one skill: enough to say that no lesson fits
+    const wide = [...fine, ...answers(SLOPE, "TTTT", 3)];
+    expect(lessonFor([...many(7, misses), ...many(17, wide)], NOW)).toEqual({ state: "calm" });
+  });
+
+  it("does not call a week calm when the class has met one skill and some miss it", () => {
+    const class_ = [...many(3, answers(LINEAR, "FFFT", 1)), ...many(2, answers(LINEAR, "TTTF", 1))];
+    expect(lessonFor([...class_, ...many(5, [])], NOW)).toEqual({ state: "early", practiced: 5 });
   });
 
   it("counts a miss as the portal does: four tries in two weeks, under half right", () => {
@@ -78,17 +85,20 @@ describe("the skill to teach", () => {
 });
 
 describe("a shared mistake", () => {
-  const picks = (...n: number[]) => n.map((picked) => ({ picked }));
+  const picks = (...n: number[]) => n.map((picked) => ({ picked, given: "ABCD"[picked] ?? "" }));
   it("is one wrong answer that three picked, and half of those who missed it", () => {
-    expect(sharedMistake(picks(2, 2, 2, 0, 1))).toEqual({ picked: 2, count: 3 });
-    expect(sharedMistake(picks(2, 2, 2, 0, 1, 3))).toEqual({ picked: 2, count: 3 });
+    expect(sharedMistake(picks(2, 2, 2, 0, 1))).toEqual({ picked: 2, given: "C", count: 3 });
+    expect(sharedMistake(picks(2, 2, 2, 0, 1, 3))).toEqual({ picked: 2, given: "C", count: 3 });
     expect(sharedMistake(picks(2, 2, 2, 0, 1, 3, 3))).toBeNull();
     expect(sharedMistake(picks(2, 2))).toBeNull();
     expect(sharedMistake([])).toBeNull();
   });
 
-  it("is never read out of typed answers or blanks", () => {
-    expect(sharedMistake(picks(-1, -1, -1, -1))).toBeNull();
+  it("counts a typed answer as it was typed, and never a blank", () => {
+    const typed = (...given: string[]) => given.map((g) => ({ picked: -1, given: g }));
+    expect(sharedMistake(typed("7", "7 ", "7", "9"))).toEqual({ picked: -1, given: "7", count: 3 });
+    expect(sharedMistake(typed("1", "2", "3", "4"))).toBeNull();
+    expect(sharedMistake(typed("", "", "", ""))).toBeNull();
   });
 });
 
