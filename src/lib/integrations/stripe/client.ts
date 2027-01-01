@@ -141,7 +141,10 @@ export async function createCheckoutSession({
   expiresAt,
   notice,
   trialDays,
+  payer,
 }: {
+  /** The mark of the browser a parent without an account pays in (checkout/pay-link.ts, payerMark). */
+  payer?: string;
   /** The payer's Stripe customer. Left out for a parent paying from a student's link with no account of
    *  their own (checkout/parent-pay.ts): Stripe makes one from the email they give it. */
   customerId?: string;
@@ -207,6 +210,7 @@ export async function createCheckoutSession({
     ...(spec.planId === "cohort" ? SEAT_TERMS : {}),
     ...cohort,
     ...(spec.planId === "cohort" && programId ? { programId } : {}),
+    ...(payer ? { payer } : {}),
   };
   const shared: Stripe.Checkout.SessionCreateParams = {
     ...(customerId

@@ -29,7 +29,7 @@ import {
   paidInTime,
 } from "@/lib/checkout/package-rules";
 import { PRO_PLAN } from "@/lib/marketing/offer";
-import { proBesideSeatLine } from "@/lib/checkout/deposit-line";
+import { givenProLine, proBesideSeatLine } from "@/lib/checkout/deposit-line";
 import { hoursJustAdded } from "@/lib/checkout/hours-twice";
 import { justAddedLine } from "@/lib/checkout/package-words";
 import { tutorOf } from "@/lib/chat/extras";
@@ -476,7 +476,9 @@ export async function planPayment(
     const besideSeat =
       spec.planId === PRO_PLAN.id ? await proBesideSeatLine(student, spec.term, payerSays) : null;
     const ends =
-      (await endsOnPaymentLine(student, spec.planId, payerSays).catch(() => null)) ?? besideSeat;
+      (await endsOnPaymentLine(student, spec.planId, payerSays).catch(() => null)) ??
+      besideSeat ??
+      (spec.planId === PRO_PLAN.id ? await givenProLine(student) : null);
     // never in the way of a sale: a failed read says nothing, and is asked again as Pay is pressed
     const added = session.mode === "payment" ? await hoursJustAdded(student).catch(() => []) : [];
     const hours = await packageFor(session, userId);

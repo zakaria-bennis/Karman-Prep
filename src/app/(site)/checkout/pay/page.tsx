@@ -81,7 +81,8 @@ function about(planId: string, term: string | null, usual: string, hours?: Packa
  *  days, the first payment and its day. */
 function noteOf(pay: PlanPayment, note: string | null): string | null {
   if (pay.state !== "paid") return null;
-  if (pay.trial === "charged") return ONE_TRIAL.charged;
+  if (pay.trial === "charged")
+    return ONE_TRIAL.charged.replace("{amount}", money(pay.paid ?? pay.spec.amount * 100));
   if (pay.first && isBillingTerm(pay.spec.term))
     return paidWords(pay.spec.term, pay.first, pay.first.seat);
   if (!note || !pay.paid) return null;

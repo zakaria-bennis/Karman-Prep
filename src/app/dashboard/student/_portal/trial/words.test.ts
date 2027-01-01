@@ -84,7 +84,7 @@ describe("the free-trial offer's words", () => {
       afterLine("month", "January 4", true),
       ...trialSteps("quarter", NOW, "America/Chicago", true).map((s) => s.what),
     ].join(" ");
-    expect(said.match(/until the Cohort opens/g)).toHaveLength(3);
+    expect(said.match(/unless the Cohort opens first/g)).toHaveLength(3);
     expect(said).not.toContain("until you cancel");
   });
 

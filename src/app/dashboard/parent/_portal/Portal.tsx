@@ -133,12 +133,24 @@ export default function Portal({
     else window.history.pushState(null, "", url);
     firstPage.current = false;
   }, [page, child?.id]);
+  // an open placard is a step of its own at the same address, so Back closes it and the page under it stays
+  const over = useRef(false);
+  useEffect(() => {
+    const open = asking !== null;
+    if (open === over.current) return;
+    over.current = open;
+    if (open) window.history.pushState({ placard: true }, "", window.location.href);
+    // closed by its own button: its step goes too, unless another page took its place
+    else if (window.history.state?.placard) window.history.back();
+  }, [asking]);
   // Back or forward: the page the address names, if this child has it
   const firstChild = data.children[0]?.id;
   useEffect(() => {
     const step = () => {
       const { searchParams } = new URL(window.location.href);
       const asks = searchParams.get("page");
+      over.current = false;
+      setAsking(null);
       dir.current = -1;
       setMenu(false);
       // with no child in the address the first one opens (page.tsx)

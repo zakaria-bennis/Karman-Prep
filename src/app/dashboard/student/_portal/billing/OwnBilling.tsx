@@ -181,7 +181,10 @@ export function OwnBilling({
       if (!r?.ok) return setSaid({ tone: "problem", text: r?.error ?? WORDS.failed });
       const renews = r.renewsOn ?? view.endsOn;
       setView({ ...view, renewsOn: renews, endsOn: null });
-      setSaid({ tone: "done", text: WORDS.doneKeep(renews ? dayOf(renews) : day) });
+      setSaid({
+        tone: "done",
+        text: WORDS.doneKeep(renews ? dayOf(renews) : day, view.term === "year"),
+      });
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -339,7 +342,7 @@ export function OwnBilling({
                 below={
                   live ? (
                     <div className={own.keepBox}>
-                      <p>{WORDS.endsLine(day)}</p>
+                      <p>{WORDS.endsLine(day, view.term === "year")}</p>
                       <button
                         type="button"
                         className={kit.go}

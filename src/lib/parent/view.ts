@@ -171,6 +171,8 @@ export interface ParentView {
     billingId: string | null;
     /** What is still to come after a deposit. */
     toCome?: string | null;
+    /** Which SAT it is for and when its classes start. */
+    classWords?: string;
   }[];
   settings: {
     dailyTime: DailyEmailChoice;

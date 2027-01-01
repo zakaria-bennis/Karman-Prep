@@ -16,10 +16,10 @@ import { customerPortalUrl, isPlaceholderCustomer } from "@/lib/billing-portal/s
 import { createCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { findStripePrice } from "@/lib/integrations/stripe/prices";
 import { trackServer } from "@/lib/analytics/server";
-import { paidWords } from "@/app/dashboard/student/_portal/trial/words";
+import { canceledWords, paidWords } from "@/app/dashboard/student/_portal/trial/words";
 import { proBesideSeatLine } from "./deposit-line";
 import { confirmPlanPaid } from "./plan-pay";
-import { payPath, payToken, readPayToken } from "./pay-link";
+import { paidKey, payPath, payToken, payerMark, readPayToken, sameKey } from "./pay-link";
 
 /** What a parent reads before paying for a student whose Cohort seat waits to open: what becomes of a renewing plan
  *  that day, and of the 12 months. Null for everyone else. */
@@ -79,7 +79,9 @@ export async function startParentPay(
   token: string,
   term: ProTerm,
   site: string,
-  email?: string | null
+  email?: string | null,
+  /** The mark kept on the browser they pay in (payer-here.ts). */
+  held?: string
 ): Promise<PayStart> {
   const student = await payStudent(token);
   if (!student) return { ok: false, reason: "gone" };
@@ -89,6 +91,7 @@ export async function startParentPay(
   const page = `${site}${payPath(token)}`;
   const session = await createCheckoutSession({
     customerEmail: email ?? null,
+    ...(held ? { payer: payerMark(held) } : {}),
     spec,
     userId: student.clerkId,
     trialDays: student.trialDays,
@@ -109,7 +112,7 @@ export const parentPaid = (student: PayStudent, sessionId: string) =>
   confirmPlanPaid(student.clerkId, sessionId);
 
 /** What the paid page says of the money, from Stripe as it is now: what was paid, or the first payment and its
- *  day, left as a mark for the browser (dates/reader-day.ts). Null when it can't be read, or the plan is ending. */
+ *  day, left as a mark for the browser (dates/reader-day.ts). Null when it can't be read. */
 export async function paidLine(student: PayStudent, sessionId: string): Promise<string | null> {
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId, {
@@ -122,7 +125,7 @@ export async function paidLine(student: PayStudent, sessionId: string): Promise<
     const seat = (await besideSeat(student)) !== null;
     if (sub.status === "trialing" && sub.trial_end) {
       if (sub.cancel_at_period_end || (sub.cancel_at && sub.cancel_at <= sub.trial_end))
-        return null;
+        return canceledWords(sub.trial_end * 1000);
       const first = await nextPayment(sub.id, term.price);
       return paidWords(term.term, { first, at: sub.trial_end * 1000 }, seat);
     }
@@ -137,21 +140,41 @@ export async function paidLine(student: PayStudent, sessionId: string): Promise<
 const money = (cents: number) =>
   cents % 100 ? `$${(cents / 100).toFixed(2)}` : formatPrice(cents / 100);
 
-/** The paid page's own address: it holds the checkout's id, which only the payer has seen. */
-export const paidPath = (token: string, sessionId: string) =>
-  `${payPath(token)}?paid=${encodeURIComponent(sessionId)}`;
+/** The paid page's own address. Alone it proves nothing: it can be copied, or read on a shared computer, and then
+ *  showed another family's payment and its Cancel (2027-01-01). `key`: from a payer's email. */
+export const paidPath = (token: string, sessionId: string, key?: string | null) =>
+  `${payPath(token)}?paid=${encodeURIComponent(sessionId)}${key ? `&k=${encodeURIComponent(key)}` : ""}`;
+
+/** What shows that someone is the one who paid: the mark on the browser they paid in, or the key in the links we
+ *  email them. */
+export interface PayerProof {
+  held?: string | null;
+  key?: string | null;
+}
+
+/** Whether this is the one who paid. Throws when Stripe cannot be read. */
+export async function isCheckoutPayer(sessionId: string, proof: PayerProof): Promise<boolean> {
+  if (sameKey(proof.key, paidKey(sessionId, process.env.CRON_SECRET))) return true;
+  if (!proof.held) return false;
+  const { metadata } = await stripe.checkout.sessions.retrieve(sessionId);
+  return sameKey(metadata?.payer, payerMark(proof.held));
+}
 
 /** Stripe's page for the payer's card, invoices and cancelling, from the paid page. A parent may have no
- *  account here, so the finished checkout's own id is the proof that they paid; it must be this student's.
+ *  account here, so the proof is theirs (isCheckoutPayer), and the finished checkout must be this student's.
  *  Null when it is not. */
-export async function payerPortalUrl(token: string, sessionId: string): Promise<string | null> {
+export async function payerPortalUrl(
+  token: string,
+  sessionId: string,
+  proof: PayerProof
+): Promise<string | null> {
   const student = await payStudent(token);
-  if (!student) return null;
+  if (!student || !(await isCheckoutPayer(sessionId, proof))) return null;
   const session = await stripe.checkout.sessions.retrieve(sessionId);
   const customer = typeof session.customer === "string" ? session.customer : session.customer?.id;
   if (session.status !== "complete" || session.metadata?.userId !== student.clerkId || !customer)
     return null;
-  return customerPortalUrl(customer, paidPath(token, sessionId), { cancel: true });
+  return customerPortalUrl(customer, paidPath(token, sessionId, proof.key), { cancel: true });
 }
 
 /** A parent's plan for a student, for the email before the first payment: their address and the page they
@@ -175,7 +198,7 @@ export async function parentPayer(
     email: customer.email,
     manageUrl:
       token && data[0]
-        ? `${site}${paidPath(token, data[0].id)}`
+        ? `${site}${paidPath(token, data[0].id, paidKey(data[0].id, process.env.CRON_SECRET))}`
         : `${site}/dashboard/parent?page=account`,
   };
 }

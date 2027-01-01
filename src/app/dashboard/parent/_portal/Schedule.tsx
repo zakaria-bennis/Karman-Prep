@@ -145,7 +145,7 @@ export function Schedule() {
   const [shown, setShown] = useState(MOST);
   const [next, ...later] = child.upcoming;
   const list = tab === "upcoming" ? later : child.past;
-  const what = child.private ? "Sessions" : "Classes";
+  const what = child.private || next?.kind === "1:1" ? "Sessions" : "Classes";
   if (child.failed.includes("sessions")) return <DidntLoad />;
 
   // nothing to come is said once, in the list with the way to book (founder, 2026-12-30)

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PRO_TRIAL } from "@/lib/marketing/offer";
-import { payToken } from "./pay-link";
+import { paidKey, payToken, payerMark } from "./pay-link";
 
 const OWEN = { id: "da000000-0000-4000-8000-0000000000a1", clerkId: "owen_clerk" };
 const db = vi.hoisted(() => ({
@@ -147,7 +147,9 @@ describe("what the paid page says of the money", () => {
     expect(await said("year", { ...free, cancel_at: free.trial_end + 365 * 86_400 })).toContain(
       "You pay nothing until"
     );
-    expect(await said("year", { ...free, cancel_at: free.trial_end })).toBeNull();
+    expect(await said("year", { ...free, cancel_at: free.trial_end })).toBe(
+      "The plan is canceled. It ends on {day:1799000000000}, and nothing more is charged."
+    );
   });
   it("paid today: how much, and whether it renews", async () => {
     const on = { id: "sub_1", status: "active" };
@@ -155,8 +157,8 @@ describe("what the paid page says of the money", () => {
       "You paid $199. It renews every 3 months until you cancel."
     );
   });
-  it("says nothing of another student's checkout, or of a plan that is ending", async () => {
-    expect(await said("quarter", { ...free, cancel_at_period_end: true })).toBeNull();
+  it("says that a canceled plan is canceled, and nothing of another student's checkout", async () => {
+    expect(await said("quarter", { ...free, cancel_at_period_end: true })).toContain("is canceled");
     expect(
       await said("quarter", free, { metadata: { userId: "other", term: "quarter" } })
     ).toBeNull();
@@ -175,21 +177,39 @@ describe("a student whose Cohort seat waits to open (2027-01-01: the parent was 
   });
 });
 
+const keyOf = (id: string) => paidKey(id, process.env.CRON_SECRET)!;
+
 describe("the payer's card and cancelling, with no account", () => {
-  const paid = { status: "complete", customer: "cus_mum", metadata: { userId: OWEN.clerkId } };
+  const mine = { held: "this browser" };
+  const payer = payerMark("this browser");
+  const paid = {
+    ...{ status: "complete", customer: "cus_mum" },
+    metadata: { userId: OWEN.clerkId, payer },
+  };
 
   it("opens for the finished checkout of this student", async () => {
     stripe.retrieveSession.mockResolvedValue(paid);
     stripe.portal.mockResolvedValue("https://billing.stripe.com/p/1");
-    expect(await payerPortalUrl(token, "cs_test_1")).toBe("https://billing.stripe.com/p/1");
+    expect(await payerPortalUrl(token, "cs_test_1", mine)).toBe("https://billing.stripe.com/p/1");
     expect(stripe.portal).toHaveBeenCalledWith("cus_mum", expect.any(String), { cancel: true });
   });
 
+  it("stays shut to anyone else with the page's address, signed in or not", async () => {
+    stripe.retrieveSession.mockResolvedValue(paid);
+    for (const proof of [{}, { held: "another browser" }, { key: "guess" }])
+      expect(await payerPortalUrl(token, "cs_test_1", proof)).toBeNull();
+    // the key of one checkout opens no other
+    expect(await payerPortalUrl(token, "cs_test_1", { key: keyOf("cs_test_2") })).toBeNull();
+    expect(stripe.portal).not.toHaveBeenCalled();
+    stripe.portal.mockResolvedValue("https://billing.stripe.com/p/1");
+    expect(await payerPortalUrl(token, "cs_test_1", { key: keyOf("cs_test_1") })).toBeTruthy();
+  });
+
   it("stays shut for another student's checkout, or one not paid", async () => {
-    stripe.retrieveSession.mockResolvedValue({ ...paid, metadata: { userId: "someone" } });
-    expect(await payerPortalUrl(token, "cs_test_1")).toBeNull();
+    stripe.retrieveSession.mockResolvedValue({ ...paid, metadata: { userId: "someone", payer } });
+    expect(await payerPortalUrl(token, "cs_test_1", mine)).toBeNull();
     stripe.retrieveSession.mockResolvedValue({ ...paid, status: "open" });
-    expect(await payerPortalUrl(token, "cs_test_1")).toBeNull();
+    expect(await payerPortalUrl(token, "cs_test_1", mine)).toBeNull();
     expect(stripe.portal).not.toHaveBeenCalled();
   });
 });
@@ -203,7 +223,7 @@ describe("who hears before the first payment", () => {
     stripe.listSessions.mockResolvedValue({ data: [{ id: "cs_test_1" }] });
     expect(await parentPayer(student, plan, SITE)).toEqual({
       email: "mum@example.com",
-      manageUrl: `${SITE}/join/pay/${token}?paid=cs_test_1`,
+      manageUrl: `${SITE}/join/pay/${token}?paid=cs_test_1&k=${keyOf("cs_test_1")}`,
     });
   });
 

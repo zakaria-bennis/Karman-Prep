@@ -4,11 +4,12 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { sampleView } from "@/app/dev/parent/samples";
-import type { ChildLite } from "@/lib/parent/view";
+import type { ChildLite, ChildView } from "@/lib/parent/view";
 
+const address = vi.hoisted(() => ({ now: "buy=private-10" }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams("buy=private-10"),
+  useSearchParams: () => new URLSearchParams(address.now),
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
 }));
 vi.mock("@clerk/nextjs", () => ({
@@ -38,21 +39,23 @@ vi.mock("next/font/local", () => ({
 import { Account } from "./Account";
 import { Ctx } from "./context";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  address.now = "buy=private-10";
+});
 const child = (firstName: string, hours: ChildLite["hours"]): ChildLite => ({
   id: firstName,
   firstName,
   name: `${firstName} Reyes`,
   hours,
 });
-const open = (children: ChildLite[]) => {
-  const data = { ...sampleView("pro", undefined), children };
+const open = (children: ChildLite[], shown: Partial<ChildView> = {}) => {
+  const sample = sampleView("pro", undefined);
+  const data = { ...sample, children, child: { ...sample.child!, ...shown } };
   const nothing = () => {};
   const rest = { setDark: nothing, go: nothing, ask: nothing, say: nothing, refresh: nothing };
   render(
-    <Ctx.Provider
-      value={{ data, child: data.child!, rail: true, still: true, dark: true, ...rest }}
-    >
+    <Ctx.Provider value={{ data, child: data.child, rail: true, still: true, dark: true, ...rest }}>
       <Account />
     </Ctx.Provider>
   );
@@ -72,4 +75,14 @@ it("asks with one child left to choose, and says why the others can't", () => {
 it("asks nothing of a parent of one", () => {
   open([child("Isabella", "open")]);
   expect(screen.queryByText("Who are the hours for?")).toBeNull();
+});
+
+it("Pro asked for on the website: says whether the child shown already has it", () => {
+  address.now = "said=pro-parent";
+  const two = [child("Liam", "cohort"), child("Sofia", "open")];
+  open(two, { firstName: "Liam", pay: null });
+  expect(screen.getByText(/^Liam already has Pro, so there's nothing to buy/)).toBeTruthy();
+  cleanup();
+  open(two, { firstName: "Sofia", pay: "/join/pay/made-up" });
+  expect(screen.getByText(/in Plan below to get it for Sofia/)).toBeTruthy();
 });

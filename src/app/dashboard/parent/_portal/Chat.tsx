@@ -150,11 +150,17 @@ const saidIn = (child: ChildView, to: ChatWith) =>
 const isWaiting = (child: ChildView, to: ChatWith) =>
   saidIn(child, to).some((m) => !m.mine && !m.readAt);
 
+/** What is written and not sent, by parent, child and chat: another child or another page looked at meanwhile does not lose
+ *  it. In this tab's memory only, so nobody reads it after the page is closed. */
+const unsent = new Map<string, string>();
+
 /** One of the parent's own chats. What is written shows at once and stays in the box if it did not send. */
 function Talk({ to, name, onSupport }: { to: ChatWith; name: string; onSupport: () => void }) {
   const child = useChild();
-  const { refresh } = useParent();
-  const [draft, setDraft] = useState("");
+  const { refresh, data } = useParent();
+  const box = `${data.parent.email} ${child.id} ${to}`;
+  const [draft, setDraft] = useState(() => unsent.get(box) ?? "");
+  useEffect(() => void unsent.set(box, draft), [box, draft]);
   const [error, setError] = useState<string | null>(null);
   /** What is on its way: the last message when it was sent, and, once it is in, the child as read then. */
   const [going, setGoing] = useState<{

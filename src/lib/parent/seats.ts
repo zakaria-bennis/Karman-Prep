@@ -9,6 +9,7 @@ import "server-only";
  *   neither          the student said no, disconnected, or let the request run out
  */
 import { stillToCome } from "@/lib/reserve/later-words";
+import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
 export interface ParentSeat {
@@ -22,6 +23,16 @@ export interface ParentSeat {
   billingId: string | null;
   /** The payments still to come after a deposit, to the payer. */
   toCome: string | null;
+  /** Which class the seat is in. */
+  classWords: string;
+}
+
+/** "For the May 1 SAT. Classes start the week of March 1, 2027." */
+function classWords(programId: string | null): string {
+  const p = allPrograms().find((x) => x.id === programId);
+  if (p && notRunning(p.id)) return "";
+  if (!p) return "The SAT date isn't set yet. We'll agree on it with you.";
+  return `For the ${p.sat} SAT. Classes start ${p.starts}.`;
 }
 
 export function claimPath(claimToken: string): string {
@@ -75,6 +86,7 @@ export async function parentSeats(
       r.payment_option === "installments" && paidBy(r, parent.clerkId)
         ? stillToCome(r.paid_at, r.program_id, now.getTime())
         : null,
+    classWords: classWords(r.program_id),
   }));
 }
 

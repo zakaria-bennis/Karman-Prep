@@ -71,7 +71,8 @@ export const WORDS = {
   cancel: "Cancel",
 
   sadTitle: "We're sad to see you go",
-  sadLine: (day: string) => `Your plan stays on until ${day}, and you won't be charged again.`,
+  sadLine: (day: string) =>
+    `If you cancel, your plan stays on until ${day}, and you won't be charged again.`,
   /** A plan whose last payment failed: it is off until that is paid, and the payment is still owed. */
   sadLineOwing: (day: string, cents: number) =>
     `Your plan is paused, because your last payment of ${money(cents)} didn't go through. It is still owed for the time until ${day}. You won't be charged for any time after that.`,
@@ -87,10 +88,13 @@ export const WORDS = {
   /** Under "Plan ends" when a Cohort seat ends it. `renews`: a payment is still to come before that. */
   endsWithCohort: (parent: boolean, renews: boolean) =>
     `${parent ? "The" : "Your"} Cohort opens that day and includes everything in it.${renews ? " The last payment before then covers only the days left." : ""}`,
-  endsLine: (day: string) => `Changed your mind? Keep it and it renews on ${day}.`,
+  /** `once`: the 12 months in their free days, whose one payment is still to come. */
+  endsLine: (day: string, once = false) =>
+    `Changed your mind? Keep it and ${once ? "your one payment is taken" : "it renews"} on ${day}.`,
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
   doneEnded: "Done. Your plan has ended.",
-  doneKeep: (day: string) => `Kept. Your plan renews on ${day}.`,
+  doneKeep: (day: string, once = false) =>
+    `Kept. ${once ? "Your one payment is" : "Your plan renews"} on ${day}.`,
 
   saveCard: "Save card",
   saveAndPay: (amount: string) => `Save and pay ${amount} now`,

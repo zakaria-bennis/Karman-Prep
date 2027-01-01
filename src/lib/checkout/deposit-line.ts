@@ -3,6 +3,7 @@
  * day everything in Pro opens, and what becomes of a Pro plan the student already has, or is about to
  * buy (pro-until-cohort.ts). Words: plans/opening-words.ts. Server only.
  */
+import { GIVEN_PRO } from "@/lib/marketing/offer";
 import { getPlan } from "@/lib/plans";
 import { openingOf } from "@/lib/plans/cohort-opening";
 import {
@@ -56,4 +57,13 @@ export async function proBesideSeatLine(
 ): Promise<string | null> {
   const plan = await getPlan(studentClerkId, undefined, undefined, {}).catch(() => null);
   return plan?.cohortOpens ? proUntilCohortLine(plan.cohortOpens, name, term === "year") : null;
+}
+
+/** Before a student who has Pro from a tutor or a school pays for their own: what paying adds (2027-01-01: it was
+ *  sold with no word about the Pro they had). Null for everyone else, and when the plan cannot be read. */
+export async function givenProLine(studentClerkId: string): Promise<string | null> {
+  const plan = await getPlan(studentClerkId, undefined, undefined, {}).catch(() => null);
+  return plan?.planIds.includes(GIVEN_PRO.id)
+    ? `You already have ${GIVEN_PRO.name} from your tutor or school. ${GIVEN_PRO.without}`
+    : null;
 }

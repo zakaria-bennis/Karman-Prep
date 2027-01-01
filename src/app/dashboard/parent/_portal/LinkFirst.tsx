@@ -125,7 +125,9 @@ export function SeatLink({ seat }: { seat: Seat }) {
   const { data } = useParent();
   // the seat is not on an account yet, even where a student of that name is connected
   const connected = data.children.some((c) => c.firstName === name);
-  const paid = seat.toCome ? `The deposit is paid. ${seat.toCome}` : "Paid.";
+  const paid = [seat.toCome ? `The deposit is paid. ${seat.toCome}` : "Paid.", seat.classWords]
+    .filter(Boolean)
+    .join(" ");
   if (!path)
     return (
       <Piece title={name ? `${name}'s seat` : "Seat"}>

@@ -30,12 +30,12 @@ export function settingsHref(
 
 export type RedeemAnswer = RedeemResult | { ok: false; reason: "error"; message: string };
 
-/** What a tutor code's answer says, in the student's words. */
-export function redeemMessage(result: RedeemAnswer): string {
+/** What a tutor code's answer says, in the student's words. `other`: they have a plan of their own besides. */
+export function redeemMessage(result: RedeemAnswer, other = false): string {
   if (result.ok) {
     return result.status === "already_joined"
       ? `You're already in ${result.tutorName}'s group.`
-      : `You're in ${result.tutorName}'s group. You have Pro.`;
+      : `You're in ${result.tutorName}'s group. ${other ? "Your own plan stays on." : "You have Pro."}`;
   }
   switch (result.reason) {
     case "invalid_code":

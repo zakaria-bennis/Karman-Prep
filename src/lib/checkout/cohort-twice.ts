@@ -137,11 +137,11 @@ export async function tellTwoSeats(studentClerkId: string, ref: string): Promise
   const buyer = await buyerOf(studentClerkId, null);
   const first = buyer.name?.split(" ")[0] ?? "A student";
   await alertUntilSent(`two-seats:${ref}`, "two-seats", {
-    subject: `CHECK: ${first} now holds two paid Cohort seats`,
+    subject: `CHECK: ${first} has two paid Cohort seats`,
     lines: [
-      "A seat reserved on the site was claimed by a student who had already bought one. Both are paid.",
+      "A seat reserved on the site was opened by a student who already has one. Both are paid.",
       "Ask the family which one they want, and refund the other in Stripe.",
-      `The seat just claimed: ${ref}.`,
+      `The seat just opened: ${ref}.`,
       "",
       ...about(buyer),
     ],

@@ -232,6 +232,7 @@
   padding: 10px 0 0;
   border-top: 1px solid var(--track);
   line-height: 1.4;
+  align-content: start;
 }
 
 .outcomes li:first-child {

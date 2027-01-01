@@ -174,7 +174,7 @@ export default function PayStage(p: PayStageProps) {
         settled.trial === "running"
           ? sayDays(p.paid.note?.replace("{first}", firstOf(billOf(session))) ?? "") || null
           : settled.trial === "charged"
-            ? (p.trial?.charged ?? null)
+            ? (p.trial?.charged.replace("{amount}", firstOf(billOf(session))) ?? null)
             : p.trial || settled.state === "clearing"
               ? null
               : (p.paid.note?.replace("{amount}", amount) ?? null),

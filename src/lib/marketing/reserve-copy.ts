@@ -76,14 +76,14 @@ export const RESERVE = {
   haveOne: {
     parent: {
       headline: "{name} already has a seat",
-      line: "{name}'s Cohort seat is paid, so there's nothing to pay here. Is this for another student with the same name? Add the first letter of their last name.",
+      line: "{name} already has a Cohort seat, so there's nothing to pay here. Is this for another student with the same name? Add the first letter of their last name.",
       button: "Open Karman",
       href: "/dashboard/parent",
     },
     /** On the seat's own link, signed in or not. */
     byLink: {
       headline: "{name} already has a seat",
-      line: "{name}'s Cohort seat is paid, so there's nothing to pay here.",
+      line: "{name} already has a Cohort seat, so there's nothing to pay here.",
       button: "Open Karman",
       href: "/dashboard/parent",
     },
@@ -389,6 +389,15 @@ export const RESERVE = {
     taken: [
       "This link was already used",
       `It opens on one account only. If that account is yours, sign in to it. If it isn't, write to ${CONTACT.support}.`,
+    ],
+    "other-name": [
+      "This is {name}'s seat",
+      "The account you're signed in to has another name. The seat goes on one account and stays there. If you aren't {name}, sign out first, and {name} opens the link with their own account.",
+    ],
+    sure: "I'm {name}, add my seat",
+    "has-seat": [
+      "This account already has a Cohort seat",
+      `So this one wasn't added to it, and it's still open. If it's for a brother or a sister, they open the link with their own account. If it's a second seat for you, write to ${CONTACT.billing}.`,
     ],
     full: [
       "This link was already used",

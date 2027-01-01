@@ -156,6 +156,18 @@ describe("Chat", () => {
     expect(box().value).toBe(long);
   });
 
+  it("keeps an unsent message while another child is looked at, and shows it under no other", () => {
+    const at = (id: string) => page({ ...base.child!, id, letters: [], thread: [] });
+    const first = render(at("one"));
+    write("About the first");
+    first.unmount();
+    const second = render(at("two"));
+    expect(box().value).toBe("");
+    second.unmount();
+    render(at("one"));
+    expect(box().value).toBe("About the first");
+  });
+
   it("keeps what was typed while a message failed to send", async () => {
     let answer = (_: unknown) => {};
     actions.sendMessageAction.mockReturnValue(new Promise((r) => (answer = r)));

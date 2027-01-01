@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/server", async () =>
 );
 vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn() }));
 
-import { proBesideSeatLine, seatOpensLine } from "./deposit-line";
+import { givenProLine, proBesideSeatLine, seatOpensLine } from "./deposit-line";
 import { freeProOf, sweepDeposits, syncProWithCohort } from "./pro-until-cohort";
 import { STUDENT, m, pro, resetFake } from "./package-rules.fake";
 import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
@@ -217,5 +217,17 @@ describe("said before paying", () => {
     );
     m.cohortOpens = undefined;
     expect(await proBesideSeatLine(STUDENT, "month")).toBeNull();
+  });
+});
+
+describe("paying for Pro with Pro from a tutor or a school", () => {
+  it("says before paying what is had already and what paying adds, and nothing to anyone else", async () => {
+    m.cohortOpens = undefined;
+    m.planIds = ["free"];
+    expect(await givenProLine(STUDENT)).toBeNull();
+    m.planIds = ["practice"];
+    expect(await givenProLine(STUDENT)).toMatch(
+      /^You already have Pro from your tutor or school\. Live/
+    );
   });
 });

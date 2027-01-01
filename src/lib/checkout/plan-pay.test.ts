@@ -47,7 +47,10 @@ vi.mock("@/lib/billing/given-back", () => ({ moneyWentBack: async () => false })
 vi.mock("@/lib/integrations/stripe/client", () => client);
 vi.mock("@/lib/checkout/one-checkout", () => one);
 vi.mock("@/lib/plans", () => grants);
-vi.mock("@/lib/checkout/deposit-line", () => ({ proBesideSeatLine: async () => rules.beside }));
+vi.mock("@/lib/checkout/deposit-line", () => ({
+  proBesideSeatLine: async () => rules.beside,
+  givenProLine: async () => null,
+}));
 vi.mock("@/lib/billing/stripe-events", () => ({ alertCheckoutSale: async () => {} }));
 vi.mock("@/lib/billing/next-payment", () => ({ nextPayment: async () => "$89.10" }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));

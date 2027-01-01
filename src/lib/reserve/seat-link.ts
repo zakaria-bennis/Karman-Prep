@@ -6,6 +6,8 @@ export type SeatLink = "student" | "parent";
 export const SEAT_LINK_WHYS = [
   "parent",
   "taken",
+  "has-seat",
+  "other-name",
   "full",
   "not-a-parent",
   "unpaid",

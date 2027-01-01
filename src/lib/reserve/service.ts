@@ -15,6 +15,9 @@
 //      their account; the paid seat is attached to it. The founder then places the student in a class
 //      by starting score (admin, cohorts).
 import type Stripe from "stripe";
+import { askForParents, askStudent, userIdOf } from "./ask-student";
+import { hasSeat } from "./has-seat";
+import { sameName } from "./same-name";
 import { keepCheckout } from "./keep-checkout";
 import { seatAdded } from "./seat-added";
 import { otherSeatPaid, seatStopped } from "./held";
@@ -31,7 +34,6 @@ import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { seatWentBack } from "@/lib/billing/given-back";
 import { createAdminClient } from "@/lib/supabase/server";
-import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { testDateOpen } from "@/lib/dates/test-day";
 import {
   appUrl,
@@ -554,39 +556,6 @@ export async function findReservation(token: string): Promise<Reservation | null
   return (data as Reservation | null) ?? null;
 }
 
-const userIdOf = async (clerkId: string) =>
-  (await createAdminClient().from("users").select("id").eq("clerk_id", clerkId).maybeSingle()).data
-    ?.id ?? null;
-
-/** A seat's parent asks its student to connect. Links nothing and shows the parent nothing: the
- *  student answers in Settings. Never fails the seat. */
-async function askStudent(studentUserId: string, parentUserId: string) {
-  try {
-    const { askToConnect } = await import("@/lib/parent/invites");
-    const outcome = await askToConnect(studentUserId, parentUserId);
-    console.log(`[reserve] parent asked to connect: ${outcome}`);
-  } catch (e) {
-    console.error("[reserve] asking the student to connect failed", e);
-  }
-}
-
-/** Once the student's account holds the seat: each parent already on the seat asks to connect.
- *  Never fails the claim. */
-async function askForParents(r: Reservation, clerkUserId: string) {
-  try {
-    const studentId = await ensureUserRow(clerkUserId);
-    if (!studentId) return;
-    // Clerk not answering: every parent on the seat, as it stands
-    const parents = await stillOpen(r.parent_clerk_ids).catch(() => r.parent_clerk_ids);
-    for (const parent of parents) {
-      const parentId = await userIdOf(parent);
-      if (parentId) await askStudent(studentId, parentId);
-    }
-  } catch (e) {
-    console.error("[reserve] asking for the parents failed", e);
-  }
-}
-
 /** The parents' link (/reserve/parent): turns a new account into a parent account, keeps it on the seat
  *  (two at most), and, once the student's account exists, asks the student to connect. The link can be
  *  forwarded, so holding it proves nothing about the student: only the student's yes connects them. */
@@ -622,18 +591,24 @@ export async function joinAsParent(
   return "joined";
 }
 
-/** Attaches a paid seat to the student's new account and opens the platform. One account per seat. */
+/** Attaches a paid seat to the student's new account and opens the platform. One account per seat, and one seat
+ *  per account: a sister's link opened while her brother is signed in would give him her seat, and leave her
+ *  without what was paid for (2027-01-01). */
 export async function claimReservation(
   token: string,
-  clerkUserId: string
-): Promise<"claimed" | "yours" | "taken" | "unpaid" | "missing" | "parent"> {
+  clerkUserId: string,
+  /** They have said that the seat is theirs, though the account has another first name. */
+  sure = false
+): Promise<
+  "claimed" | "yours" | "taken" | "unpaid" | "missing" | "parent" | "has-seat" | "other-name"
+> {
   const r = await findReservation(token);
   if (!r) return "missing";
   // a parent opened the student's link while signed in to a parent account: the seat stays unclaimed
   if (r.parent_clerk_ids.includes(clerkUserId)) return "parent";
   const { data: who } = await createAdminClient()
     .from("users")
-    .select("role")
+    .select("role, first_name")
     .eq("clerk_id", clerkUserId)
     .maybeSingle();
   if (who?.role === "parent") return "parent";
@@ -660,6 +635,20 @@ export async function claimReservation(
     return "yours";
   }
   if (!paid || (await seatWentBack(seat))) return "unpaid";
+  // one they paid for themselves goes on their account whatever it holds, and the founder hears below
+  const { tellTwoSeats } = await import("@/lib/checkout/cohort-twice");
+  if (buyerOf(r) !== clerkUserId) {
+    const theirs = sameName(r.student_first_name);
+    const mine = sameName((who?.first_name as string | null) ?? null);
+    if (await hasSeat(clerkUserId, ref)) {
+      // the same student's twice: the founder hears. A brother's or a sister's is nothing to tell
+      if (theirs && theirs === mine)
+        await tellTwoSeats(clerkUserId, ref).catch((e) => console.error("[reserve] two seats", e));
+      return "has-seat";
+    }
+    // a link opened where a brother, a sister or a friend is signed in: asked, for a seat never moves by itself
+    if (!sure && theirs && mine && theirs !== mine) return "other-name";
+  }
   const { boughtCohort } = await import("@/lib/checkout/cohort-now");
   const second = await boughtCohort(clerkUserId, new Date(), r.id).catch(() => false);
   const { data } = await createAdminClient()
@@ -674,10 +663,8 @@ export async function claimReservation(
   // the Cohort on top of Private hours: the founder is told; a Pro plan the account
   // already pays for ends, as on any Cohort purchase (neither blocks the claim)
   await alertCohortOverPrivate(clerkUserId, ref).catch((e) => console.error("[reserve] alert", e));
-  if (second) {
-    const { tellTwoSeats } = await import("@/lib/checkout/cohort-twice");
+  if (second)
     await tellTwoSeats(clerkUserId, ref).catch((e) => console.error("[reserve] two seats", e));
-  }
   await endPlansForSeat(clerkUserId, r.stripe_checkout_session_id);
   await rememberOnAccount(r, clerkUserId);
   await askForParents(r, clerkUserId);

@@ -35,7 +35,7 @@ import {
   timeZoneLabel,
 } from "@/lib/parent/daily-email-schedule";
 import { childWaitsLine } from "@/lib/plans/opening-words";
-import { MAX_PARENTS, childLabels } from "@/lib/parent/view";
+import { MAX_PARENTS, childLabels, type ChildView } from "@/lib/parent/view";
 import {
   chooseMailAction,
   openBillingAction,
@@ -604,9 +604,23 @@ function Yours() {
   );
 }
 
+/** Whether Pro can be bought for the child shown; null when their plan is paused or could not be read. */
+function proFor(child: ChildView, several: boolean): string | null {
+  const other = several ? " For another student, press their name above." : "";
+  if (child.pay)
+    return `${PRO_PLAN.name} goes on each student's own account. Press "Get ${PRO_PLAN.name}" in Plan below to get it for ${child.firstName}.${other}`;
+  if (child.paused || child.failed.includes("billing")) return null;
+  return `${child.firstName} already has ${PRO_PLAN.name}, so there's nothing to buy.${other}`;
+}
+
 /** Why a purchase was refused, when checkout sent the parent back here (?said=). */
 function Said() {
-  const said = noticeOf(useSearchParams().get("said"));
+  const { child, data } = useParent();
+  const code = useSearchParams().get("said");
+  // Pro, asked for by a parent of several: what it means for the child shown
+  const pro = code === "pro-parent" && child && proFor(child, data.children.length > 1);
+  if (pro) return <Say>{pro}</Say>;
+  const said = noticeOf(code);
   return said ? <Say tone="problem">{said}</Say> : null;
 }
 

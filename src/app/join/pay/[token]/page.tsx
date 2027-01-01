@@ -12,7 +12,15 @@ import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { proForParents, pricingData } from "@/components/site/deal/pricing-data";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { besideSeat, paidLine, paidPath, parentPaid, payStudent } from "@/lib/checkout/parent-pay";
+import {
+  besideSeat,
+  isCheckoutPayer,
+  paidLine,
+  paidPath,
+  parentPaid,
+  payStudent,
+} from "@/lib/checkout/parent-pay";
+import { heldPayer } from "@/lib/checkout/payer-here";
 import { ONE_TRIAL } from "@/app/dashboard/student/_portal/trial/words";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
@@ -50,9 +58,9 @@ export default async function PayForStudentPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ paid?: string; error?: string; term?: string }>;
+  searchParams: Promise<{ paid?: string; k?: string; error?: string; term?: string }>;
 }) {
-  const [{ token }, { paid, error, term }] = await Promise.all([params, searchParams]);
+  const [{ token }, { paid, k, error, term }] = await Promise.all([params, searchParams]);
   const student = await payStudent(token);
   if (!student)
     return (
@@ -79,11 +87,16 @@ export default async function PayForStudentPage({
             own to follow {name}.
           </p>
           <div className={frame.actions}>
-            <SwitchAccount backTo={paidPath(token, paid)} className={kit.quiet} />
+            <SwitchAccount backTo={paidPath(token, paid, k)} className={kit.quiet} />
           </div>
         </JoinFrame>
       );
-    const [done, { userId }] = await Promise.all([parentPaid(student, paid), safeAuth()]);
+    const proof = { held: await heldPayer(), key: typeof k === "string" ? k : null };
+    const [done, { userId }, payer] = await Promise.all([
+      parentPaid(student, paid),
+      safeAuth(),
+      isCheckoutPayer(paid, proof).catch(() => false),
+    ]);
     // Stripe sends a parent here only once they have finished, so an answer that does not come is never
     // read as "not paid": no second button to pay
     if (!done)
@@ -93,7 +106,7 @@ export default async function PayForStudentPage({
             If it went through, Stripe has emailed your receipt and {name} has {PRO_PLAN.name}.
           </p>
           <div className={frame.actions}>
-            <a className={kit.go} href={paidPath(token, paid)}>
+            <a className={kit.go} href={paidPath(token, paid, k)}>
               Check again
             </a>
           </div>
@@ -103,12 +116,18 @@ export default async function PayForStudentPage({
       <PayDone
         token={token}
         paid={paid}
+        proof={proof.key}
+        payer={payer}
         name={name}
         signedIn={!!userId}
         connected={!!userId && (await follows(userId, student.id))}
         unpaid={done.state === "refused"}
-        money={done.state === "paid" ? await paidLine(student, paid) : null}
-        note={"trial" in done && done.trial === "charged" ? ONE_TRIAL.charged : null}
+        money={payer && done.state === "paid" ? await paidLine(student, paid) : null}
+        note={
+          payer && "trial" in done && done.trial === "charged"
+            ? ONE_TRIAL.charged.replace(", {amount}", "")
+            : null
+        }
       />
     );
   }
@@ -116,10 +135,12 @@ export default async function PayForStudentPage({
   if (!student.open)
     return (
       <JoinFrame title={`${name} already has a plan`}>
-        <p className={frame.meta}>Nothing to pay. All of {PRO_PLAN.name} is open to them.</p>
         <p className={frame.meta}>
-          A parent account with the email you paid with shows your card and how to cancel, under
-          Account.
+          There&rsquo;s nothing to buy here. All of {PRO_PLAN.name} is open to them.
+        </p>
+        <p className={frame.meta}>
+          If you pay for it, a parent account with the email you paid with shows the next payment,
+          your card and how to cancel, under Account.
         </p>
         <div className={frame.actions}>
           <Link className={kit.quiet} href="/dashboard/parent">

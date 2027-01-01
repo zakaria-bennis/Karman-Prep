@@ -1,7 +1,7 @@
 // A parent pays through the link their student sends, and a Cohort seat open on two screens is paid once.
 import { expect, test } from "@playwright/test";
 import { MARCH_PROGRAM, PRO_PLAN, PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
-import { payPath, payToken } from "@/lib/checkout/pay-link";
+import { paidKey, payPath, payToken } from "@/lib/checkout/pay-link";
 import {
   PAY_LINK_SECRET,
   SIZES,
@@ -24,6 +24,7 @@ for (const [size, look] of Object.entries(SIZES))
     test.use(look);
 
     test("a parent with no account pays for Pro through the student's link", async ({
+      browser,
       page,
       context,
       baseURL,
@@ -47,6 +48,26 @@ for (const [size, look] of Object.entries(SIZES))
       await expect(page.getByRole("heading", { name: "Milo has Pro" })).toBeVisible();
       await expect.poll(() => held(db!, kid)).toEqual([PRO_PLAN.id]);
       await expectNoSideScroll(page);
+
+      // the address of this page, on anyone else's browser, shows nothing of the payment and opens no billing
+      const card = { name: "Card and cancelling" };
+      await expect(page.getByRole("button", card)).toBeVisible();
+      await expect(page.getByText(/You pay nothing until/)).toBeVisible();
+      const address = page.url();
+      const stranger = await browser.newContext(look);
+      await stranger.addCookies([{ name: "kp-dev-as", value: "nobody", url: baseURL! }]);
+      const theirs = await stranger.newPage();
+      await theirs.goto(address);
+      await expect(theirs.getByText(/the link in our email to you/)).toBeVisible();
+      await expect(theirs.getByRole("button", card)).toHaveCount(0);
+      await expect(theirs.getByText(/You pay nothing until/)).toHaveCount(0);
+      await expectNoSideScroll(theirs);
+      // the link in the payer's email opens it on any device
+      const id = new URL(address).searchParams.get("paid")!;
+      await theirs.goto(`${address}&k=${paidKey(id, PAY_LINK_SECRET)}`);
+      await theirs.getByRole("button", card).click();
+      await expect(theirs).toHaveURL(new RegExp(`^${STRIPE_HOME}/portal/`));
+      await stranger.close();
 
       // the link is then closed: nobody pays a second time
       await page.goto(payPath(payToken(kid.id, PAY_LINK_SECRET)!));

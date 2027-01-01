@@ -14,6 +14,8 @@ import styles from "./pay.module.css";
 export default function PayDone({
   token,
   paid,
+  proof,
+  payer,
   name,
   signedIn,
   connected,
@@ -23,6 +25,10 @@ export default function PayDone({
 }: {
   token: string;
   paid: string;
+  /** The key of the link in the payer's email, carried along. */
+  proof?: string | null;
+  /** This is the one who paid. Anyone else with this address sees nothing of the payment. */
+  payer: boolean;
   name: string;
   signedIn: boolean;
   /** This parent follows the student already: nothing to ask again. */
@@ -40,6 +46,7 @@ export default function PayDone({
     <>
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="paid" value={paid} />
+      {proof && <input type="hidden" name="k" value={proof} />}
     </>
   );
   const card = (look: string, words: string) => (
@@ -55,6 +62,11 @@ export default function PayDone({
       {problem.say}
     </p>
   );
+  const notHere = !payer && (
+    <p className={frame.meta}>
+      If you paid, the link in our email to you opens the payment, your card and how to cancel.
+    </p>
+  );
   if (unpaid)
     return (
       <JoinFrame title="The payment didn’t go through">
@@ -62,7 +74,8 @@ export default function PayDone({
           This card or payment account already had a free trial, so the first payment was due today.{" "}
           {name} doesn’t have Pro yet.
         </p>
-        <div className={frame.actions}>{card(kit.go, "Pay with another card")}</div>
+        {payer && <div className={frame.actions}>{card(kit.go, "Pay with another card")}</div>}
+        {notHere}
         {said}
       </JoinFrame>
     );
@@ -85,8 +98,9 @@ export default function PayDone({
             {connected ? "Open the parent portal" : `Follow ${name}`}
           </button>
         </form>
-        {card(kit.quiet, "Card and cancelling")}
+        {payer && card(kit.quiet, "Card and cancelling")}
       </div>
+      {notHere}
       {said}
     </JoinFrame>
   );

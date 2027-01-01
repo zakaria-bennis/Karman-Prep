@@ -15,6 +15,7 @@ import {
   payerPortalUrl,
   startParentPay,
 } from "@/lib/checkout/parent-pay";
+import { heldPayer, holdPayer } from "@/lib/checkout/payer-here";
 import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
 import { becomeParent } from "@/lib/parent/account";
 import { askToConnect } from "@/lib/parent/invites";
@@ -23,6 +24,7 @@ import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 
 const token = z.string().max(80);
+const key = z.string().max(40).nullish();
 const checkoutId = z.string().regex(/^cs_[A-Za-z0-9_]{10,200}$/);
 
 export type PayProblem = { say: string } | null;
@@ -55,7 +57,8 @@ export async function startPayAction(_was: PayProblem, form: FormData): Promise<
       input.data.token,
       input.data.term,
       appUrl(),
-      me?.role === "parent" ? (me.email as string | null) : null
+      me?.role === "parent" ? (me.email as string | null) : null,
+      await holdPayer()
     );
     if (!started.ok)
       return {
@@ -72,17 +75,20 @@ export async function startPayAction(_was: PayProblem, form: FormData): Promise<
   redirect(url);
 }
 
-/** Stripe's page for the card, the invoices and cancelling, for whoever holds the finished checkout. */
+/** Stripe's page for the card, the invoices and cancelling, for the one who paid (isCheckoutPayer). */
 export async function openCardAction(_was: PayProblem, form: FormData): Promise<PayProblem> {
   const input = z
-    .object({ token, paid: checkoutId })
-    .safeParse({ token: form.get("token"), paid: form.get("paid") });
+    .object({ token, paid: checkoutId, k: key })
+    .safeParse({ token: form.get("token"), paid: form.get("paid"), k: form.get("k") });
   if (!input.success) return { say: "That didn't open. Try again in a minute." };
   if (!(await withinLimit("form", await actionIp())))
     return { say: "That didn't open. Try again in a minute." };
   let url: string | null;
   try {
-    url = await payerPortalUrl(input.data.token, input.data.paid);
+    url = await payerPortalUrl(input.data.token, input.data.paid, {
+      held: await heldPayer(),
+      key: input.data.k,
+    });
   } catch (error) {
     console.error("[parent-pay] billing did not open", error);
     url = null;
@@ -95,10 +101,10 @@ export async function openCardAction(_was: PayProblem, form: FormData): Promise<
  *  Settings (src/lib/parent/invites.ts): paying never opens a child's work. */
 export async function followAction(form: FormData): Promise<void> {
   const input = z
-    .object({ token, paid: checkoutId })
-    .safeParse({ token: form.get("token"), paid: form.get("paid") });
+    .object({ token, paid: checkoutId, k: key })
+    .safeParse({ token: form.get("token"), paid: form.get("paid"), k: form.get("k") });
   if (!input.success) redirect("/dashboard/parent");
-  const back = paidPath(input.data.token, input.data.paid);
+  const back = paidPath(input.data.token, input.data.paid, input.data.k);
   const { userId } = await safeAuth();
   if (!userId) redirect(`/auth/sign-up?redirect_url=${encodeURIComponent(back)}`);
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);

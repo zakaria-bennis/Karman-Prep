@@ -46,7 +46,7 @@ describe("promiseStatus", () => {
     expect(s.state).toBe("on-track");
     expect(req(s, "classes").value).toBe("2 of 2");
     expect(req(s, "tests").value).toBe("2 of 2");
-    expect(req(s, "practice").value).toBe("100%");
+    expect(req(s, "practice").value).toBe("100% of what was assigned");
   });
 
   it("warns when the cohort has used its two allowed misses", () => {
@@ -90,8 +90,8 @@ describe("promiseStatus", () => {
       firstAt: ago(2),
       due: [{ done: true }, { done: false }, { done: true }, { done: false }],
     });
-    expect(req(s, "practice").value).toBe("50%");
-    expect(s.missing[0]).toBe("Practice at 50%, 90% needed");
+    expect(req(s, "practice").value).toBe("50% of what was assigned");
+    expect(s.missing[0]).toBe("Assigned practice at 50%, 90% needed");
   });
 
   it("asks for the start score when it is missing once classes have begun", () => {
@@ -168,7 +168,7 @@ describe("the first days (founder, 2026-12-08: a new student is never off track)
       held: [{ startsAt: ago(2), status: "completed" }],
       due: [{ done: false }],
     });
-    expect(req(s, "practice")).toMatchObject({ value: "0%", state: "warn" });
+    expect(req(s, "practice")).toMatchObject({ value: "0% of what was assigned", state: "warn" });
     expect(s.state).toBe("attention");
   });
 

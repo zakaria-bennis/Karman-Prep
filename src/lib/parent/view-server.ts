@@ -153,6 +153,7 @@ export async function loadParentView(
       asked: s.asked,
       billingId: s.billingId,
       toCome: s.toCome,
+      classWords: s.classWords,
     })),
     settings: {
       dailyTime,
