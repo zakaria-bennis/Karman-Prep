@@ -4,6 +4,7 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import { LENGTHS, type SessionTime } from "@/lib/tutor-portal/code-status";
 import st from "./statuses.module.css";
+import s from "./student.module.css";
 
 /** Choices as pills, any few of them. */
 export function Pills({
@@ -36,6 +37,13 @@ export function Pills({
       ))}
     </div>
   );
+}
+
+/** Told when the status's times are another clock's than the one the tutor sees. */
+export function FamilyTime({ zone, at }: { zone: string | null; at: string }) {
+  const hourIn = (timeZone?: string) => new Date(at).toLocaleString("en-US", { timeZone });
+  if (!zone || hourIn(zone) === hourIn()) return null;
+  return <p className={s.quiet}>Times are in the family&apos;s own time.</p>;
 }
 
 /** Ticked homework that the words have no sentence of: nothing goes until they agree. */
@@ -118,3 +126,13 @@ export async function copyNow(text: string): Promise<boolean> {
     return false;
   }
 }
+
+/** Why isn't known, unless this device is offline. */
+export const unkept = () =>
+  `Your changes weren't kept. ${navigator.onLine ? "Try again." : "Check the connection."}`;
+
+/** About no session on the Schedule: the status says no time unless the tutor fills one in. */
+export const NO_TIME: SessionTime = { day: "", time: "", minutes: 60 };
+
+export const flipped = (all: readonly string[], skill: string) =>
+  all.includes(skill) ? all.filter((x) => x !== skill) : [...all, skill];

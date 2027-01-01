@@ -1,7 +1,16 @@
 // A status's words against the next session, when that isn't the one they were written for any more. Pure.
 import { dayKeyIn } from "@/lib/daily-ten/day";
 import { zoneFor } from "@/lib/mail/session-at";
-import { dayWords, dueIn, NEXT, nextSentence, whenWords, withDue, withNext } from "./status";
+import {
+  dayWords,
+  dueIn,
+  NEXT,
+  nextSentence,
+  whenWords,
+  withDue,
+  withNext,
+  withTime,
+} from "./status";
 import { dueFor } from "./tasks";
 import type { NextSession } from "./types";
 
@@ -47,6 +56,23 @@ export function asNextIs(
 }
 
 const both = (a: string | null, b: string | null) => [a, b].filter(Boolean).join(" ") || null;
+
+/** Words that told the times by one clock telling them by another: our own line of the session and our own sentence of the
+ *  next one, still as we wrote them. */
+export function byClock(
+  text: string,
+  of: { session: { start: string; end: string } | null; next: NextSession | null },
+  from: string,
+  to: string
+): string {
+  const { session, next } = of;
+  const now = next
+    ? text.replace(nextSentence(next, { zone: from }), () => nextSentence(next, { zone: to }))
+    : text;
+  return session && withTime(text, { ...session, zone: from }) === text
+    ? withTime(now, { ...session, zone: to })
+    : now;
+}
 
 /** Words opened again, the same way. Homework is never due the day it is given, so a day that has come or passed is the
  *  one it would be due now, and that is said too. */

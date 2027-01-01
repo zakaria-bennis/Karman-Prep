@@ -8,7 +8,6 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { actionSendStatusAgain } from "./status-again-actions";
 import { EMAIL } from "./parentsEmail";
 import { emailFor, rememberEmail } from "./statusMemory";
-import { zoneHere } from "./useFits";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
 
@@ -18,6 +17,7 @@ export function SendAgain({
   text,
   sentTo,
   saved,
+  zone,
   first,
   onSent,
 }: {
@@ -28,6 +28,8 @@ export function SendAgain({
   sentTo: string | null;
   /** The address kept for the parents. */
   saved: string;
+  /** The clock the day in its subject goes by. */
+  zone: string;
   /** Whether it ever went is not known: it was sent, or only copied. */
   first?: boolean;
   onSent: (email: string, at: string) => void;
@@ -54,7 +56,7 @@ export function SendAgain({
         setError(null);
         const r = await actionSendStatusAgain({
           ...{ studentClerkId: clerkId, sessionId, text, email },
-          zone: zoneHere(),
+          zone,
           press: (press.current ??= crypto.randomUUID()),
         }).catch(() => null);
         setBusy(false);

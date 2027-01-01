@@ -342,6 +342,8 @@ export interface StudentView {
    *  has not begun, which a status may promise; the student's own `next` may be the one it is about. */
   code?: {
     next: NextSession | null;
+    /** The time zone the student's account has, which a status tells its times in. Null: not known. */
+    zone: string | null;
     parentEmail: string;
     sends: boolean;
     zoom: boolean;

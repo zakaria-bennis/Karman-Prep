@@ -63,7 +63,9 @@ import { dayWords, nextSentence } from "@/lib/tutor-portal/status";
 import { actionSendCodeStatus } from "./code-status-actions";
 
 type Input = Parameters<typeof actionSendCodeStatus>[0];
-type More = Partial<Pick<Input, "email" | "letter" | "next"> & { dueOn: string; skill: number }>;
+type More = Partial<
+  Pick<Input, "email" | "letter" | "next" | "zone" | "tutorZone"> & { dueOn: string; skill: number }
+>;
 const press = (
   text = "Sam did well.",
   /** Null: a letter about none. */
@@ -240,6 +242,27 @@ it("stops once when the next session is another one than the page had, and leave
   expect([homework(), h.names.size]).toEqual([0, 0]);
   expect((await press(own, SESSION, { next: had(5) })).ok).toBe(true);
   vi.useRealTimers();
+});
+
+it("compares the next session by the family's clock, and the day homework is due by the tutor's", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-03T12:00:00Z") });
+  const had = (n: number) => ({
+    ...{ id: `n${n}`, start: `2027-01-0${n}T01:00:00.000Z`, end: `2027-01-0${n}T02:00:00.000Z` },
+  });
+  h.db.tables.tutor_own_sessions.push({
+    ...{ id: "n5", tutor_user_id: T, student_user_id: S, starts_at: had(5).start, minutes: 60 },
+    ...{ status_sent_at: null, no_show_at: null, canceled_at: null },
+  });
+  const away = { zone: "Asia/Kolkata", tutorZone: "America/Chicago" };
+  const words = (n: number, due: string) =>
+    `For homework, Sam has Percentages, due ${due}. ${nextSentence(had(n), away)}`;
+  const r = await press(words(4, "Sunday, January 3"), SESSION, { next: had(4), ...away });
+  vi.useRealTimers();
+  expect(r).toMatchObject({
+    ok: false,
+    error: expect.stringContaining("Tuesday, January 5, 6:30 to 7:30 AM."),
+    right: { text: words(5, "Monday, January 4"), next: had(5) },
+  });
 });
 
 it("sends words of a next session that isn't on the Schedule as they are", async () => {

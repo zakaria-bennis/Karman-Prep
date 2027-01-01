@@ -73,7 +73,9 @@ const sendInput = z.object({
   text,
   sessionId,
   ...{ start, minutes },
+  /** The clock its times are told by, and the tutor's own, which the day the homework is due goes by. */
   zone: z.string().refine(isTimeZone).optional().catch(undefined),
+  tutorZone: z.string().refine(isTimeZone).optional().catch(undefined),
   email: z.string().trim().toLowerCase().email().max(254),
   /** What the email names, set with it. */
   homework: z
@@ -228,7 +230,8 @@ export async function actionSendCodeStatus(raw: z.input<typeof sendInput>): Prom
   );
   const next = ahead ? { id: ahead.id, start: ahead.start, end: ahead.end } : null;
   const zone = parsed.data.zone ?? caller.zone;
-  const now = asNextIs(body, parsed.data.next, next, { zone, tutorZone: zone });
+  const tutorZone = parsed.data.tutorZone ?? zone;
+  const now = asNextIs(body, parsed.data.next, next, { zone, tutorZone });
   if (now.changed)
     return { ok: false, error: `${now.changed} ${CHECK}`, right: { text: now.text, next } };
   const taken = await takeAsk(`status-sent:${caller.clerkId}`, SENT_A_DAY);

@@ -55,4 +55,15 @@ it("gives a status the first session that has not begun, and the page the one go
   const view = await loadStudentView(caller as Parameters<typeof loadStudentView>[0], "c-leo");
   expect(view?.next?.id).toBe("on");
   expect(view?.code?.next).toEqual({ id: later.id, start: later.start, end: later.end });
+  // the clock their status goes by: a zone someone lives in, or none
+  for (const [time_zone, zone] of [
+    ["America/Denver", "America/Denver"],
+    ["UTC", null],
+    [null, null],
+  ]) {
+    const users = [{ id: "leo", clerk_id: "c-leo", first_name: "Leo", time_zone }];
+    m.client = memorySupabase({ users }).client;
+    const v = await loadStudentView(caller as Parameters<typeof loadStudentView>[0], "c-leo");
+    expect(v?.code?.zone).toBe(zone);
+  }
 });

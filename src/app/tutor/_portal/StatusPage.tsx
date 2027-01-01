@@ -29,7 +29,7 @@ import { Empty, Full } from "./Bits";
 import { markDone } from "./doneToday";
 import { askDraft } from "./askStatus";
 import { actionKeepStatus, actionSendMissed, actionSendStatus } from "./status-actions";
-import { Unnamed } from "./CodeStatusParts";
+import { FamilyTime, Unnamed } from "./CodeStatusParts";
 import { land } from "./keptFocus";
 import { NoTranscript } from "./NoTranscript";
 import { StatusNotes, type Rewritten } from "./StatusNotes";
@@ -272,8 +272,6 @@ export default function StatusPage({
     month: "short",
     day: "numeric",
   });
-  const hourIn = (timeZone?: string) => new Date(draft.start).toLocaleString("en-US", { timeZone });
-  const familyTime = !!draft.familyZone && hourIn(draft.familyZone) !== hourIn();
 
   const flip = (skill: string) => {
     const now = picks.includes(skill) ? picks.filter((p) => p !== skill) : [...picks, skill];
@@ -450,7 +448,7 @@ export default function StatusPage({
             how long it lasted.
           </p>
         )}
-        {familyTime && <p className={s.quiet}>Times are in the family&apos;s own time.</p>}
+        <FamilyTime zone={draft.familyZone} at={draft.start} />
         <textarea
           className={st.words}
           value={text}

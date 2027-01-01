@@ -49,7 +49,8 @@ export async function writeOwnStatus(
       const at = {
         start: session.start,
         minutes: session.minutes,
-        zone: tutor.zone,
+        zone: view.code?.zone ?? tutor.zone,
+        tutorZone: tutor.zone,
         taught,
         homework: homeworkFor(view, taught).picks,
       };

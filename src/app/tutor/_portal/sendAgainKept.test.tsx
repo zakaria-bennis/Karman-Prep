@@ -12,7 +12,14 @@ import { SendAgain } from "./SendAgain";
 const open = (sessionId: string, sentTo = "pat@exmaple.com") =>
   render(
     <SendAgain
-      {...{ clerkId: "c-leo", sessionId, text: "Well done.", sentTo, saved: "pat@exmaple.com" }}
+      {...{
+        clerkId: "c-leo",
+        sessionId,
+        text: "Well done.",
+        sentTo,
+        saved: "pat@exmaple.com",
+        zone: "UTC",
+      }}
       onSent={onSent}
     />
   );

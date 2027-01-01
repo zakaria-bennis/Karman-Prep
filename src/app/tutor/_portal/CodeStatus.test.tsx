@@ -22,7 +22,7 @@ vi.mock("./tutorData", async (real) => ({
 }));
 
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { nextSentence, skillTitle } from "@/lib/tutor-portal/status";
+import { nextSentence, skillTitle, timeRange } from "@/lib/tutor-portal/status";
 import { actionAssign } from "./actions";
 import { askOwnStatus } from "./askStatus";
 import {
@@ -582,6 +582,70 @@ describe("the next session", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
     await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
     expect(send.mock.calls.map((c) => c[0].next)).toEqual([FRI, MON]);
+  });
+});
+
+describe("a family in another time zone", () => {
+  beforeEach(() => vi.useFakeTimers({ now: new Date("2027-01-20T18:00:00Z"), toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
+  const AWAY = "Asia/Kolkata";
+  const LINE = "Times are in the family's own time.";
+  const ours = (next: typeof FRI) => nextSentence(next, { zone: AWAY });
+  const far = (id: string, draft: object | null, zone: string | null = AWAY) => {
+    const v = about(id, draft, MON);
+    v.code!.zone = zone;
+    return v;
+  };
+  const due = () => /due [A-Z][a-z]+day, [A-Z][a-z]+ \d+/.exec(words())?.[0];
+
+  it("reads every time by its own clock, the tutor is told, and Send goes by the same one", async () => {
+    const { unmount } = render(<CodeStatus v={far("z1", null, null)} onKept={() => {}} />);
+    expect(words()).toContain(OURS(MON));
+    expect(screen.queryByText(LINE)).toBeNull();
+    const day = due();
+    unmount();
+    render(<CodeStatus v={far("z2", null)} onKept={() => {}} />);
+    expect(words()).toContain(ours(MON));
+    expect(words()).toContain("Session Duration\n\n11:30 PM–12:30 AM (1 hour)");
+    expect(due()).toBe(day);
+    expect(screen.getByText(LINE)).toBeInTheDocument();
+    const send = vi.mocked(actionSendCodeStatus);
+    send.mockClear();
+    send.mockResolvedValueOnce({ ok: false, error: "It didn't send." });
+    fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+    await screen.findByText("It didn't send.");
+    expect(send.mock.calls[0][0]).toMatchObject({ zone: AWAY, tutorZone: zoneHere() });
+  });
+
+  it("has our own sentences kept by the tutor's clock put right, and not a word of the tutor's", () => {
+    const line = `Session Duration\n\n${timeRange(
+      ...(["2027-01-19T18:00:00Z", "2027-01-19T19:00:00Z", zoneHere()] as const)
+    )} (1 hour)`;
+    const mine = "Please call me at 6 PM.";
+    const kept = (text: string) => ({ text, homework: null, next: MON, by: "x", n: 1 });
+    for (const [n, next] of [MON, undefined].entries()) {
+      const draft = { ...kept(`${line}\n\n${mine} ${OURS(MON)}`), next };
+      const page = render(<CodeStatus v={far(`z3${n}`, draft)} onKept={() => {}} />);
+      const now = `Session Duration\n\n11:30 PM–12:30 AM (1 hour)\n\n${mine} ${ours(MON)}`;
+      expect(words()).toBe(now);
+      expect(screen.queryByText(/Check your words/)).toBeNull();
+      page.unmount();
+      // and it stays so when it is opened again
+      const again = render(<CodeStatus v={far(`z4${n}`, kept(now))} onKept={() => {}} />);
+      expect(words()).toBe(now);
+      again.unmount();
+    }
+    const own = `Session Duration\n\nAbout an hour from 6\n\n${OURS(MON).replace(/\.$/, ", at my place.")}`;
+    render(<CodeStatus v={far("z5", kept(own))} onKept={() => {}} />);
+    expect(words()).toBe(own);
+  });
+
+  it("changes nothing when it is the tutor's own", () => {
+    const text = `${OURS(MON)} My own line.`;
+    const draft = { text, homework: null, next: MON, by: "x", n: 1 };
+    render(<CodeStatus v={far("z6", draft, zoneHere())} onKept={() => {}} />);
+    expect(words()).toBe(text);
+    expect(screen.queryByText(LINE)).toBeNull();
   });
 });
 

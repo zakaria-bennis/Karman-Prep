@@ -8,6 +8,7 @@ import type { Go } from "./go";
 import { SendAgain } from "./SendAgain";
 import { SentStatus } from "./SentStatus";
 import { useStudentById, useTutor } from "./tutorData";
+import { zoneHere } from "./useFits";
 import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
 import t from "./tutor.module.css";
@@ -40,6 +41,7 @@ export function OwnLetter({ of, onGo }: { of: Letter; onGo: Go }) {
               text={of.text}
               sentTo={again?.to ?? null}
               saved={code.parentEmail}
+              zone={code.zone ?? zoneHere()}
               first={!again}
               onSent={(to, at) => {
                 setAgain({ to, at });

@@ -3,6 +3,7 @@
 // tutor's own sessions, notes and homework with them. The caller has checked mayTeach first.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { livedZone } from "@/lib/mail/session-at";
 import { withClosed } from "@/lib/attendance/closed";
 import { withAttendance } from "@/lib/attendance/read";
 import { runsOver } from "@/lib/bookings/join-window";
@@ -447,6 +448,7 @@ export async function loadStudentView(
       ? {
           code: {
             next: ahead ? { id: ahead.id, start: ahead.start, end: ahead.end } : null,
+            zone: livedZone(person.time_zone),
             parentEmail: parentEmail[0]?.parent_email ?? "",
             sends: EMAIL_ON,
             zoom: !!zoom?.writes,

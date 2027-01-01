@@ -5,6 +5,8 @@ const m = vi.hoisted(() => ({
   teaches: true,
   claim: vi.fn(async () => true),
   write: vi.fn(),
+  input: vi.fn((..._: unknown[]) => ({})),
+  zone: null as string | null,
   transcript: vi.fn(),
   turn: "yes",
 }));
@@ -26,10 +28,12 @@ vi.mock("./own-sessions", () => ({
   keepOwnStatus: async () => {},
 }));
 vi.mock("./code-status", () => ({
-  codeStatusInput: () => ({}),
+  codeStatusInput: m.input,
   homeworkFor: () => ({ picks: [] }),
 }));
-vi.mock("./student", () => ({ loadStudentView: async () => ({ plan: [] }) }));
+vi.mock("./student", () => ({
+  loadStudentView: async () => ({ plan: [], code: { zone: m.zone } }),
+}));
 vi.mock("./status-turns", () => ({ draftTurn: async () => m.turn }));
 vi.mock("./status-ai", () => ({ writeStatus: m.write }));
 import { writeOwnStatus } from "./own-status";
@@ -46,6 +50,18 @@ beforeEach(() => {
 it("is written for their own student", async () => {
   m.teaches = true;
   expect(await writeOwnStatus(tutor, "s1")).toBe("Kid worked on circles.");
+});
+
+it("tells its times by the family's clock, and by the tutor's while that isn't known", async () => {
+  m.teaches = true;
+  for (const zone of ["Asia/Kolkata", null]) {
+    m.zone = zone;
+    await writeOwnStatus(tutor, "s1");
+    expect(m.input.mock.lastCall![1]).toMatchObject({
+      zone: zone ?? "America/Chicago",
+      tutorZone: "America/Chicago",
+    });
+  }
 });
 
 it("is not written, and its one turn is not used, once the student has left", async () => {

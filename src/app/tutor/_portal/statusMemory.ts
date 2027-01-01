@@ -1,7 +1,7 @@
 // What the tutor last did to a status on this page. The student's page is read once, so leaving Statuses and coming
 // back would show the words as they were then; and a save may still be on its way. Kept while the page is open.
-import type { SessionTime } from "@/lib/tutor-portal/code-status";
-import { asOpened } from "@/lib/tutor-portal/status-due";
+import { startOf, type SessionTime } from "@/lib/tutor-portal/code-status";
+import { asOpened, byClock } from "@/lib/tutor-portal/status-due";
 import type {
   DraftMark,
   NextSession,
@@ -39,16 +39,27 @@ interface Kept {
 /** Something said under the words. `of`: the words it was said of, and it stays while they do. */
 export type Told = { tone: "done" | "problem"; text: string; of?: string };
 
+/** When a session was, from the fields that say so; null while they don't. */
+export function lasted(at: SessionTime) {
+  const start = startOf(at);
+  if (!start) return null;
+  return { start, end: new Date(Date.parse(start) + at.minutes * 60_000).toISOString() };
+}
+
 /** Words written before, beside the next session there is now, and what to tell the tutor when it is another one. */
 export function upToDate(
   words: string,
   was: NextSession | null | undefined,
-  next: NextSession | null
+  next: NextSession | null,
+  /** The clock the status goes by, and when its session was. */
+  zone: string,
+  at: SessionTime
 ): { text: string; told: Told | null } {
   const here = zoneHere();
-  const { text, changed } = asOpened(words, was, next, {
-    ...{ zone: here, tutorZone: here },
-  });
+  // kept from before statuses were told in the family's time
+  const session = lasted(at);
+  const mine = byClock(words, { session, next: was === undefined ? next : was }, here, zone);
+  const { text, changed } = asOpened(mine, was, next, { zone, tutorZone: here });
   return {
     text,
     told: changed ? { tone: "problem", text: `${changed} Check your words.`, of: text } : null,
