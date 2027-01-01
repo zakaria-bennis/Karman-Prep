@@ -148,7 +148,7 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
       )}
       {/* for who listens: the line that is done, and what the next one is */}
       <p className="sr-only" role="status">
-        {n > 0 && asks && `Right. Next: ${inWords(now.say)}`}
+        {n > 0 && asks && bad === null && !out.length && `Right. Next: ${inWords(now.say)}`}
       </p>
       <div ref={foot} />
     </>

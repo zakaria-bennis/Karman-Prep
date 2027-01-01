@@ -4,7 +4,7 @@
 // into the line; a tap on one in the line brings it back. When the line is full it answers by itself: right,
 // and it closes up into one piece; wrong, and what does not belong falls back out.
 import { motion } from "framer-motion";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuildStep } from "@/lib/lessons/steps";
 import { LessonText } from "../LessonText";
 import { mixed } from "../words";
@@ -27,8 +27,18 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
   // two tiles that read the same are the same tile
   const same = (a: number, b: number) => step.tiles[a] === step.tiles[b];
 
+  // a piece that is laid takes the keyboard's place with it: the keyboard goes on to the next piece in the tray
+  const tray = useRef<HTMLDivElement>(null);
+  const held = useRef(false);
+  useEffect(() => {
+    if (!held.current || bad) return;
+    held.current = false;
+    if (!done) tray.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [line, bad, done]);
+
   const add = (tile: number) => {
     if (done || bad || line.includes(tile)) return;
+    held.current = !!tray.current?.contains(document.activeElement);
     const next = [...line, tile];
     setLine(next);
     if (next.length < step.use) return;
@@ -91,7 +101,7 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
           )
         )}
       </motion.div>
-      <div className={s.tray} role="group" aria-label="Pieces">
+      <div ref={tray} className={s.tray} role="group" aria-label="Pieces">
         {order.map((t, i) => (
           <Tile
             key={t}

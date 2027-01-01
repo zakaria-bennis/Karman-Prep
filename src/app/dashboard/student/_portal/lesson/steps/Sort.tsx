@@ -29,6 +29,8 @@ export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
   const later = useLater();
   const [n, setN] = useState(0);
   const [bad, setBad] = useState<Side | null>(null);
+  /** The last card put wrong: nothing says "Right" beside it any more. */
+  const [off, setOff] = useState(-1);
   /** The tray the card is being carried toward. */
   const [toward, setToward] = useState<Side | null>(null);
   const trays = useRef<(HTMLButtonElement | null)[]>([]);
@@ -54,6 +56,7 @@ export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
     if (now.bin !== side) {
       feel(false);
       setBad(side);
+      setOff(n);
       wrong(now.no);
       later(HOLD, () => setBad(null));
       return;
@@ -103,7 +106,7 @@ export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
       )}
       {/* the next card, said in words: one that has gone into its tray is read there */}
       <p className="sr-only" role="status">
-        {n > 0 && now && (
+        {n > 0 && now && off !== n && (
           <>
             Right. Next: <LessonText text={now.text} />
           </>

@@ -58,7 +58,11 @@ export function Tap({ step, right, wrong }: StepProps<TapStep>) {
     <p
       ref={root}
       role="group"
-      aria-label={chunks ? "Arrow keys go from piece to piece" : "Arrow keys go from word to word"}
+      aria-label={
+        chunks
+          ? "Arrow keys go from piece to piece, Enter takes one"
+          : "Arrow keys go from word to word, Enter takes one"
+      }
       className={s.sentence}
       data-tap={chunks ? "pieces" : "words"}
       data-long={step.text.length > 150 || undefined}
