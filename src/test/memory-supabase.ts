@@ -230,6 +230,7 @@ const UNIQUE: Record<string, string[]> = {
   mail_log: ["key"],
   quiz_runs: ["student_id", "run_key"],
   session_transcripts: ["zoom_meeting_uuid"],
+  job_runs: ["name"],
 };
 
 /** One select item ("col", "alias:col->a->>b"): its name and value. */
