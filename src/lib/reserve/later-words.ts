@@ -36,5 +36,8 @@ export function stillToCome(paidAt: string | null, programId: string | null, now
   );
   if (!ahead.length) return null;
   const many = ahead.length === 1 ? "1 payment" : `${ahead.length} payments`;
-  return `${many} of ${formatPrice(MP.installments.amount)} to come, ${daysWords(ahead)}. To cancel the seat, email ${CONTACT.billing}.`;
+  return `${many} of ${formatPrice(MP.installments.amount)} to come, ${daysWords(ahead)}.`;
 }
+
+/** Beside them, wherever the family that pays reads them (2027-01-01: nothing in the portal said how). */
+export const CANCEL_SEAT = `To cancel the seat, email ${CONTACT.billing}.`;

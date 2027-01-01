@@ -304,10 +304,8 @@ describe("the tutor plan", () => {
   it("a private package open on another device is paid there or here, never twice", async () => {
     db.me = { id: "u1", role: "student" };
     one.openCheckout.mockResolvedValue({ id: "cs_test_first123456" });
-    expect(await startCheckout("user_1", { plan: "private-10" })).toEqual({
-      ok: true,
-      url: "/checkout/pay?s=cs_test_first123456",
-    });
+    const opened = { ok: true, url: "/checkout/pay?s=cs_test_first123456" };
+    expect(await startCheckout("user_1", { plan: "private-10" })).toEqual(opened);
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
   });
 

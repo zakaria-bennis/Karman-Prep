@@ -18,3 +18,9 @@ export function wasRefused(): string | null {
     return null;
   }
 }
+
+/** Loads the page again in place of one that may not take this payment. */
+export function reopen(amount: string): void {
+  keepRefused(amount);
+  window.location.reload();
+}

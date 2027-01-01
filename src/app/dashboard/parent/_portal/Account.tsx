@@ -16,7 +16,7 @@
 // A child on Free has one button the others do not: Get Pro, to the page a student's own link opens. While a
 // child's school's time runs, nothing is for sale for them (school/offers.ts).
 import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
-import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
+import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
 import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -36,8 +36,10 @@ import {
   dailyEmailTimeLabel,
   timeZoneLabel,
 } from "@/lib/parent/daily-email-schedule";
+import { Said } from "./Said";
+import { CANCEL_SEAT } from "@/lib/reserve/later-words";
 import { childWaitsLine } from "@/lib/plans/opening-words";
-import { MAX_PARENTS, childLabels, type ChildView } from "@/lib/parent/view";
+import { MAX_PARENTS, childLabels } from "@/lib/parent/view";
 import {
   chooseMailAction,
   openBillingAction,
@@ -238,7 +240,9 @@ function Plan() {
             .join(" ")}
         />
       )}
-      {b.toCome && !child.paused && <Row name="Cohort payments" note={b.toCome} />}
+      {b.toCome && !child.paused && (
+        <Row name="Cohort payments" note={`${b.toCome} ${CANCEL_SEAT}`} />
+      )}
       {/* the seat's own card: the Pro plan's rows above, or another payer's, never open it */}
       {b.seatId && (b.toCome || child.paused) && (own || !b.canManage) && (
         <SeatBilling id={b.seatId} label="Card for the Cohort payments" />
@@ -653,26 +657,6 @@ function Yours() {
       </Row>
     </You>
   );
-}
-
-/** Whether Pro can be bought for the child shown; null when their plan is paused or could not be read. */
-function proFor(child: ChildView, several: boolean): string | null {
-  const other = several ? " For another student, press their name above." : "";
-  if (child.pay)
-    return `${PRO_PLAN.name} goes on each student's own account. Press "Get ${PRO_PLAN.name}" in Plan below to get it for ${child.firstName}.${other}`;
-  if (child.paused || child.failed.includes("billing")) return null;
-  return `${child.firstName} already has ${PRO_PLAN.name}, so there's nothing to buy.${other}`;
-}
-
-/** Why a purchase was refused, when checkout sent the parent back here (?said=). */
-function Said() {
-  const { child, data } = useParent();
-  const code = useSearchParams().get("said");
-  // Pro, asked for by a parent of several: what it means for the child shown
-  const pro = code === "pro-parent" && child && proFor(child, data.children.length > 1);
-  if (pro) return <Say>{pro}</Say>;
-  const said = noticeOf(code);
-  return said ? <Say tone="problem">{said}</Say> : null;
 }
 
 export function Account() {

@@ -229,9 +229,9 @@ describe("a paid seat's link", () => {
         <SeatLink seat={{ ...seat, name, toCome: "3 payments to come." }} />
       </Ctx.Provider>
     );
-    expect(screen.getByText(/The deposit is paid\. 3 payments to come\./)).toHaveTextContent(
-      "put the seat on their account"
-    );
+    expect(screen.getByText(/The deposit is paid\. 3 payments to come\./)).toBeInTheDocument();
+    expect(screen.getByText(/put the seat on their account/)).toBeInTheDocument();
+    expect(screen.getByText(/^To cancel the seat, email /)).toBeInTheDocument();
     expect(screen.queryByText(/connect you/)).toBeNull();
   });
 });

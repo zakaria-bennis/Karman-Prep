@@ -8,6 +8,7 @@ import {
   actionSeatPayments,
   type SeatReceipt,
 } from "@/lib/portal/seat-payment-actions";
+import { CANCEL_SEAT } from "@/lib/reserve/later-words";
 import kit from "@/components/portal-kit/kit.module.css";
 import { dayOf, money } from "./words";
 import { Group, Row, Say } from "../settingsControls";
@@ -31,7 +32,7 @@ export function SeatPayments() {
       {seat && (
         <Row
           name={seat.toCome ? "Card for the Cohort payments" : "Paid"}
-          note={seat.toCome ?? undefined}
+          note={seat.toCome ? `${seat.toCome} ${CANCEL_SEAT}` : undefined}
         >
           <button
             type="button"

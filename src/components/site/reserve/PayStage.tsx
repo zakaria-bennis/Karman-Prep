@@ -26,7 +26,7 @@ import { RESERVE } from "@/lib/marketing/reserve-copy";
 import Paid, { type PaidProps } from "./Paid";
 import { billOf, money, type Actions, type Bill, type Session } from "./payBill";
 import { FONTS, appearance } from "./payLook";
-import { keepRefused, wasRefused } from "./payRefused";
+import { reopen, wasRefused } from "./payRefused";
 
 const W = RESERVE.payPage;
 /** The order of the list: the card and the bank in sight, the rest under "More". */
@@ -181,11 +181,6 @@ export default function PayStage(p: PayStageProps) {
     });
   };
 
-  const reopen = () => {
-    keepRefused(p.amount);
-    window.location.reload();
-  };
-
   /** Whether to go on and charge. A page that may no longer be paid loads again; an answer that never
    *  came charges nothing and says so. */
   const mayPay = async (way: "list" | "tap"): Promise<boolean> => {
@@ -196,7 +191,7 @@ export default function PayStage(p: PayStageProps) {
     ]);
     if (open) return true;
     if (open === false) {
-      reopen();
+      reopen(p.amount);
     } else {
       setBusy(false);
       setBad(W.errors.unasked);
@@ -204,19 +199,18 @@ export default function PayStage(p: PayStageProps) {
     return false;
   };
 
-  /** A payment that did not go through. Pressed on two pages at once, only one is taken: this one then loads again and
-   *  says it is paid, never a dead "Pay" button. Any other reason is said at the button. */
+  /** A payment that did not go through: of two pressed at once, the later page loads again and says it is paid. */
   const notPaid = async (
     error: { message?: string; code?: string | null },
     way: "list" | "tap"
   ) => {
     const gone = async () => (await p.payable?.(way).catch(() => null)) === false;
     const declined = error.code === "paymentFailed";
-    if (await gone()) return reopen();
+    if (await gone()) return reopen(p.amount);
     // the other page's payment is written a moment after it is taken
     if (!declined && p.payable) {
       await new Promise((resolve) => setTimeout(resolve, 2500));
-      if (await gone()) return reopen();
+      if (await gone()) return reopen(p.amount);
     }
     setBusy(false);
     setBad(error.message || W.errors.pay);

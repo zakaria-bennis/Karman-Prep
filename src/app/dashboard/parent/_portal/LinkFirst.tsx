@@ -7,6 +7,7 @@
 // has been asked (paying connects nobody; the student says yes in their Settings), and billing for
 // the parent who paid. The linking rules and their abuse limits are in src/lib/parent
 // (student-invites.ts, invites.ts).
+import { CANCEL_SEAT } from "@/lib/reserve/later-words";
 import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";
@@ -123,7 +124,9 @@ export function SeatLink({ seat }: { seat: Seat }) {
   const [state, setState] = useState<"idle" | "sent" | "copied" | "ready">("idle");
   const { name, path } = seat;
   const who = name ?? "your student";
-  const { data } = useParent();
+  const { data, child } = useParent();
+  // known for the child on the page only
+  const hasPro = !!child?.billing.renewing && sameStudent(child.firstName, name);
   // the seat is not on an account yet, even where a student of that name is connected
   const connected = data.children.some((c) => sameStudent(c.firstName, name));
   const paid = [
@@ -142,14 +145,15 @@ export function SeatLink({ seat }: { seat: Seat }) {
             : `${paid} ${name ?? "Your student"} hasn't connected you. Send them a link below when they're ready.`}
         </p>
         {seat.billingId && <SeatBilling id={seat.billingId} />}
+        {seat.toCome && <p className={styles.small}>{CANCEL_SEAT}</p>}
       </Piece>
     );
   return (
     <Piece title={name ? `${name}'s seat` : "Seat"}>
+      <p className={styles.lead}>{paid}</p>
       <p className={styles.lead}>
-        {paid}{" "}
         {connected
-          ? `Send ${who} their link. They open it to put the seat on their account. Until they do, a Pro plan they have goes on and is billed as usual.`
+          ? `Send ${who} their link. They open it to put the seat on their account.${hasPro ? ` Until they do, their ${PRO_PLAN.name} goes on and is billed as usual.` : ""}`
           : `Send ${who} their link. Once they have an account and connect you, this page fills in.`}
       </p>
       <button
@@ -188,6 +192,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
         />
       )}
       {seat.billingId && <SeatBilling id={seat.billingId} />}
+      {seat.toCome && <p className={styles.small}>{CANCEL_SEAT}</p>}
     </Piece>
   );
 }
