@@ -99,12 +99,13 @@ function opening(
   // the account's own name is the student's for a student, the parent's for a parent
   const student = open?.student || (role === "student" ? knownName(me) : "");
   const skip = {
-    who: Boolean(role),
+    // what only this browser was told can be a slip, or somebody else's: Back leads to it
+    who: Boolean(open?.who ?? me.who),
     student: role === "student" && Boolean(knownName(me)),
     date: Boolean(program),
   };
   const answered: Record<(typeof STEPS)[number], boolean> = {
-    who: skip.who,
+    who: Boolean(role),
     email: role === "parent" || Boolean(open?.email),
     student: Boolean(student) && !open?.wait,
     parent: Boolean(open?.name && open?.phone),

@@ -12,6 +12,7 @@ import { karmanClerkAppearance } from "@/lib/clerkAppearance";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { themeBootstrapScript, themeStyleSheet } from "@/lib/themes/palettes";
 import { deviceThemeBootstrapScript } from "@/lib/themes/device-mode";
+import { whoseBootScript } from "@/lib/auth/whose";
 import { portalModeBootScript } from "@/lib/themes/portal-mode";
 import { quizRoleStyleSheet } from "@/lib/themes/quiz-roles";
 import { ConfirmProvider } from "@/components/shared/ConfirmDialog";
@@ -163,6 +164,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <style id="karman-account-themes" dangerouslySetInnerHTML={{ __html: themeStyleSheet() }} />
         <style id="karman-quiz-roles" dangerouslySetInnerHTML={{ __html: quizRoleStyleSheet() }} />
+        {/* what one account typed is gone before the next person's page reads it (lib/auth/whose.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: whoseBootScript() }} />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript() }} />
         <script dangerouslySetInnerHTML={{ __html: deviceThemeBootstrapScript() }} />
         {/* the portal's light or dark choice, on every signed-in screen (lib/themes/portal-mode.ts) */}

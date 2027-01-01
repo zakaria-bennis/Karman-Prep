@@ -14,6 +14,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { afterInvite } from "@/lib/parent/after-invite";
 import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
+import { isLinkedFamily } from "@/lib/parent/messages";
 import { signUpForInvite } from "@/lib/parent/invite-resume";
 import {
   STUDENT_INVITE_LIMITS,
@@ -108,6 +109,25 @@ export default async function JoinStudentPage({
         </p>
         <div className={frame.actions}>
           <SwitchAccount backTo={back} className={kit.quiet} />
+        </div>
+      </JoinFrame>
+    );
+  if (invite.state === "open" && me && (await isLinkedFamily(invite.parent.id, me.id)))
+    return (
+      <JoinFrame title={`You and ${invite.parent.firstName} are already connected`}>
+        {problem}
+        <p className={frame.meta}>
+          {invite.parent.name} can already see your progress. You can disconnect any time in
+          Settings.
+        </p>
+        <div className={frame.actions}>
+          {/* spends the link, and changes nothing else */}
+          <form action={acceptStudentInviteAction}>
+            <input type="hidden" name="token" value={token} />
+            <button type="submit" className={kit.go}>
+              Continue
+            </button>
+          </form>
         </div>
       </JoinFrame>
     );

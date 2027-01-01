@@ -393,6 +393,20 @@ it("the second half of a double tap on the first question is not a press of Back
   expect(nameField()).toBeNull();
 });
 
+it('a slip on "who is this" can be put right after a reload: Back leads to the question', () => {
+  localStorage.setItem("karman:known", JSON.stringify({ role: "parent" }));
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: null, firstName: "", fullName: "", satDate: "" }}
+      open={null}
+    />
+  );
+  vi.setSystemTime(new Date(Date.now() + 1000));
+  fireEvent.click(screen.getByText(RESERVE.back));
+  expect(screen.getByText(RESERVE.who.student)).toBeInTheDocument();
+});
+
 it("a student's account that said \"I'm a parent\" can still say otherwise after a reload", async () => {
   localStorage.setItem("karman:known", JSON.stringify({ role: "parent" }));
   vi.mocked(saveEmail).mockResolvedValue({ ok: false, error: "role" } as never);
