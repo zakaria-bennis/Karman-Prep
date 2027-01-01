@@ -134,6 +134,9 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     mode, a bright winter day in light mode. The home page flies along it as the page
     scrolls; mist drifts, cloud shadows cross the slopes and snow blows past. Every
     other page rests at its first place (founder, 2026-12-16: one world, no space).
+    Its ridge lines stay as they are. Inside them the land is real rock, snow and trees under one light, the day is
+    soft and slightly warm, never glaring, and the birds are real birds, never a V (founder, 2026-12-31).
+    Held still, everything that drifts slows down and melts into one chosen picture, and sets off again from it.
     At the foot of every page the camera comes down to a half-frozen lake where Karman's name
     stands in solid letters, and the water ripples under the pointer (founder, 2026-12-24;
     `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and cracked plates

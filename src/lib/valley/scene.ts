@@ -216,7 +216,7 @@ export class ValleyScene {
     pictures: Picture[],
     private small: boolean
   ) {
-    const [slopes, open, noise] = pictures;
+    const [slopes, open, noise, rock] = pictures;
     this.line = new Line(renderer.getContext() as WebGL2RenderingContext);
     const uniforms = {
       uTime: { value: 0 },
@@ -227,6 +227,7 @@ export class ValleyScene {
       uNoise: { value: texture(noise, true) },
       uLand: { value: texture(slopes) },
       uOpen: { value: texture(open) },
+      uRock: { value: texture(rock, true) },
       uLake: { value: 0 },
       uVillage: { value: new Vector3(DOOR[0], DOOR[2], 0) },
       uBirds: { value: 0 },
@@ -244,7 +245,7 @@ export class ValleyScene {
       new ShaderMaterial({
         uniforms,
         vertexShader: LAND_VERT,
-        fragmentShader: landFrag(small ? 12 : 16),
+        fragmentShader: landFrag(small ? 6 : 8),
       })
     );
     this.dome = new Mesh(
@@ -291,11 +292,12 @@ export class ValleyScene {
       picture(file("land.webp")),
       picture(file("open.webp")),
       picture(file("noise.webp")),
+      picture(file("rock.webp")),
     ]);
     const it = new ValleyScene(renderer, heights, pictures, small);
     /* the valley is whole without its village, so a village that fails to load never costs the page its valley */
     it.village = await Village.load(it.uniforms, small, far).catch(() => null);
-    if (it.village) it.scene.add(it.village.group);
+    if (it.village) it.scene.add(it.village.group, it.village.slopes);
     return it;
   }
 
@@ -469,6 +471,7 @@ export class ValleyScene {
       this.camera.lookAt(this.target);
     }
     this.village?.show(this.uniforms.uLake.value < 0.02);
+    this.village?.from(this.camera.position.z);
     this.dome.position.copy(this.camera.position);
     this.paint();
   }
@@ -535,8 +538,8 @@ export class ValleyScene {
       o.geometry.dispose();
       (o.material as ShaderMaterial).dispose();
     });
-    for (const t of [this.uniforms.uNoise, this.uniforms.uLand, this.uniforms.uOpen])
-      t.value.dispose();
+    const { uNoise, uLand, uOpen, uRock } = this.uniforms;
+    for (const t of [uNoise, uLand, uOpen, uRock]) t.value.dispose();
     this.renderer.dispose();
   }
 }

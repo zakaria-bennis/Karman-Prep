@@ -84,6 +84,8 @@ export interface LakeMoment {
   dt: number;
   /** One picture that stands still: the word is up, and nothing moves. */
   still: boolean;
+  /** How far everything has come to rest, 0 to 1 (../calm.ts). */
+  calm: number;
   /** Where the foot of the word is on the page, in screens from the top of the screen. */
   foot: number;
   /** The camera is over the lake. */
@@ -113,6 +115,8 @@ interface Floe extends Piece {
   vx: number;
   vz: number;
   turn: number;
+  /** Its turn at rest. */
+  ht: number;
   spin: number;
 }
 
@@ -174,6 +178,7 @@ export class Lake {
         uWas: { value: null },
         uDrops: { value: this.drops },
         uDropped: { value: 0 },
+        uCalm: { value: 0 },
       },
       vertexShader: SCREEN_VERT,
       fragmentShader: waveFrag(squares),
@@ -191,6 +196,7 @@ export class Lake {
       vx: 0,
       vz: 0,
       turn: i * 2.4,
+      ht: i * 2.4,
       spin: 0,
     }));
     this.floeAt = new DataTexture(
@@ -208,7 +214,7 @@ export class Lake {
       uCount: { value: Math.max(1, pieces.length) },
     });
 
-    const steps = small ? 8 : 16;
+    const steps = small ? 6 : 8;
     const water = new Mesh(
       new PlaneGeometry(40, 80),
       new ShaderMaterial({
@@ -373,23 +379,37 @@ export class Lake {
     this.was = null;
   }
 
-  private raise({ time, dt, still, foot, there }: LakeMoment) {
+  /** The lake at rest: flat water, every piece of ice at its own place, and he looks straight ahead. */
+  private settle() {
+    if (this.stirred) this.still();
+    this.stirred = false;
+    this.touches = [];
+    this.count = this.owed = 0;
+    for (const q of this.floes)
+      Object.assign(q, { x: q.hx, z: q.hz, turn: q.ht, vx: 0, vz: 0, spin: 0 });
+    this.word.fox.rotation.set(0, 0, 0);
+    this.word.blink(false);
+  }
+
+  private raise({ time, dt, still, calm, foot, there }: LakeMoment) {
     const { rise } = this;
-    if (still) rise.stand();
-    else rise.step(dt, foot, there);
+    if (still) {
+      rise.stand();
+      this.settle();
+    } else rise.step(dt, foot, there);
+    const alive = still ? 0 : 1 - calm;
     const unit = this.word.group.scale.x;
     this.v.uniforms.uWord.value.set(
       this.spot.x,
       this.spot.z - WORD_AT,
       (WORD.width / 2) * unit,
       /* once it is on, it breathes very slowly */
-      rise.light * (still ? 1 : 0.96 + 0.04 * Math.sin(time * 0.7))
+      rise.light * (1 - 0.04 * alive * (1 - Math.sin(time * 0.7)))
     );
     this.word.letters.forEach(({ part, middle }, i) => {
       const r = rise.letter(i);
       part.visible = r > 0;
-      part.position.y =
-        -205 * (1 - rise.height(r)) + (still ? 0 : 0.8 * Math.sin(time * 0.9 + i * 0.6));
+      part.position.y = -205 * (1 - rise.height(r)) + 0.8 * alive * Math.sin(time * 0.9 + i * 0.6);
       /* the water is troubled where a letter comes through it */
       if (dt && r > 0.02 && r < 0.9)
         this.drop(
@@ -424,11 +444,14 @@ export class Lake {
     return { x: camera.position.x + v.x * k, z: camera.position.z + v.z * k };
   }
 
-  private pointer(camera: PerspectiveCamera, { time, dt, pointer, view, there }: LakeMoment) {
+  private pointer(camera: PerspectiveCamera, { time, dt, calm, view, there, ...m }: LakeMoment) {
     if (!dt) return;
+    /* coming to rest, the water is left alone */
+    const pointer = calm ? null : m.pointer;
     const { fox } = this.word;
     /* he looks at the pointer; with nothing to look at, slowly about */
-    const at = pointer ?? { x: 0.7 * Math.sin(time * 0.35) - 0.3, y: -0.1 };
+    const about = { x: 0.7 * Math.sin(time * 0.35) - 0.3, y: -0.1 };
+    const at = calm ? { x: -0.35, y: -0.24 } : (pointer ?? about);
     const ease = 1 - Math.exp(-dt * 4);
     fox.rotation.y += (clamp((at.x + 0.35) * 0.31, -0.3, 0.3) - fox.rotation.y) * ease;
     fox.rotation.x += (clamp((-at.y - 0.24) * 0.25, -0.15, 0.15) - fox.rotation.x) * ease;
@@ -534,7 +557,7 @@ export class Lake {
     renderer.setClearColor(kept, alpha);
   }
 
-  private swell({ dt }: LakeMoment) {
+  private swell({ dt, calm }: LakeMoment) {
     const { renderer } = this.v;
     const { uniforms } = this.stepper;
     if (!this.stirred && !this.touches.length) return;
@@ -549,6 +572,7 @@ export class Lake {
       }
       this.touches = this.touches.filter((t) => t.age < 0.55);
       uniforms.uDropped.value = this.count;
+      uniforms.uCalm.value = calm;
       uniforms.uWas.value = this.waves[0].texture;
       renderer.setRenderTarget(this.waves[1]);
       renderer.render(this.screen, this.flat);
