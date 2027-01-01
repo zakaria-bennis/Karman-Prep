@@ -71,6 +71,22 @@ it("shows a row again when the same thing comes back later", async () => {
   expect(row()).not.toBeNull();
 });
 
+it("lists two sessions that start at one time with students of one name", () => {
+  const warned = vi.spyOn(console, "error").mockImplementation(() => {});
+  const at = new Date(Date.now() + 86_400_000).toISOString();
+  const two = ["b1", "b2"].map((id) => ({
+    id,
+    title: "Maya Test",
+    what: "With David Test",
+    at,
+    href: `/admin/people/${id}`,
+  }));
+  render(<Waiting needs={{ list: [], unread: [] }} doneToday={[]} next={two} />);
+  expect(screen.getAllByRole("link", { name: /Maya Test/ })).toHaveLength(2);
+  expect(warned).not.toHaveBeenCalled();
+  warned.mockRestore();
+});
+
 it("keeps Undo when it did not go through", async () => {
   const call: Need = {
     kind: "call",

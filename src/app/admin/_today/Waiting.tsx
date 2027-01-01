@@ -295,7 +295,7 @@ function ComingUp({ next }: { next: NextUp[] }) {
       {ahead.map((n, i) => {
         const c = cut(Date.parse(n.at) - now);
         return (
-          <li key={`${n.at}-${n.title}`}>
+          <li key={n.id}>
             <Link href={n.href}>
               <small>
                 {n.what}, {time(n.at)}
