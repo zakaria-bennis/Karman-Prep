@@ -248,8 +248,11 @@ for (const [name, width, height, touch] of [
       await expect(left).toBeInViewport({ ratio: 1 });
       for (const n of [2, 3, 4]) {
         await page.getByRole("button", { name: `Question ${n}, unanswered` }).click();
+        // on this question, not on the last one, which is still leaving: its B is pressed already
+        const frame = page.locator("[data-quiz-frame]:not([data-exiting])");
+        await expect(frame.getByLabel(`Question ${n}`, { exact: true }).first()).toBeVisible();
         // the answer can lie right under the number just pressed: as above
-        const b = page.getByRole("radio", { name: /Letter B/ });
+        const b = frame.getByRole("radio", { name: /Letter B/ });
         await expect(async () => {
           if (!(await b.isChecked())) await b.click();
           await expect(b).toBeChecked({ timeout: 1000 });
@@ -292,6 +295,8 @@ for (const [name, width, height, touch] of [
     test("a name that is too long is said, not cut", async ({ page }) => {
       await open(page, "account");
       const first = page.getByLabel("First name");
+      // the page names its tab once it is awake: a field filled before that is heard by nobody
+      await expect(page).toHaveTitle("Account | Karman");
       if (touch) {
         await page.getByRole("button", { name: "Profile", exact: true }).click();
         await expect(first).toBeVisible();

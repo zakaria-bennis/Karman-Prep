@@ -131,13 +131,19 @@ test.describe("student portal", () => {
     const errors = watchErrors(page);
     await impersonate(page, "dev-seed-mid@karman.local");
     await expect(page).toHaveURL(/\/dashboard\/student/);
-    await expect(page).toHaveTitle(/Your portal/);
+    await expect(page).toHaveTitle("Homework | Karman");
 
-    // the portal is one page; each view opens with ?page=
-    for (const view of ["progress", "library", "mistakes", "rewards", "account"]) {
+    // the portal is one page; each view opens with ?page=, and names the tab, so a screen reader hears which one came
+    for (const [view, name] of [
+      ["progress", "Progress"],
+      ["library", "Library"],
+      ["mistakes", "Mistake Log"],
+      ["rewards", "Rewards"],
+      ["account", "Account"],
+    ]) {
       const response = await page.goto(`/dashboard/student?page=${view}`);
       expect(response?.status(), view).toBe(200);
-      await expect(page).toHaveTitle(/Your portal/);
+      await expect(page).toHaveTitle(`${name} | Karman`);
     }
     expect(errors).toEqual([]);
   });
