@@ -115,3 +115,18 @@ it("says what opens on the day, which is Pro and not the class", () => {
   show(<Account />, { cohortOpens } as Partial<ChildView>);
   expect(screen.getByText(/^Everything in Pro opens on February 15/)).toBeTruthy();
 });
+
+it("reads the plan again as the question opens: it may have been canceled or kept on another device", () => {
+  const refresh = vi.fn();
+  const portal = {
+    ...{ data: base, child: base.child, rail: true, still: true, dark: true, refresh },
+    ...{ setDark: () => {}, go: () => {}, ask: () => {}, say: () => {} },
+  } as unknown as ParentPortal;
+  render(
+    <Ctx.Provider value={portal}>
+      <Account />
+    </Ctx.Provider>
+  );
+  fireEvent.click(screen.getAllByRole("button", { name: /^Disconnect/ })[0]);
+  expect(refresh).toHaveBeenCalledTimes(1);
+});

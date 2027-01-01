@@ -64,6 +64,14 @@ const STAND_IN: BillingView = {
 
 type Said = { tone: "done" | "problem" | "note"; text: ReactNode } | null;
 
+/** "every month", for a plan whose next payment is a whole one although a Cohort seat ends it: more follow. */
+const billedOften = (view: BillingView) =>
+  view.payer && view.status !== "past_due" && view.term !== "year" && !view.nextCents
+    ? view.term === "month"
+      ? "every month"
+      : "every 3 months"
+    : null;
+
 export function OwnBilling({
   child,
   name,
@@ -329,7 +337,7 @@ export function OwnBilling({
       {view.paidThrough || unpaidYear || view.renewsOn ? dates : null}
       <Row
         name={WORDS.endsShort}
-        note={WORDS.endsWithCohort(!!child, !!view.renewsOn)}
+        note={WORDS.endsWithCohort(!!child, !!view.renewsOn, billedOften(view))}
         value={dayOf(view.cohortEndsOn)}
       />
     </>
@@ -424,7 +432,13 @@ export function OwnBilling({
                 below={
                   live ? (
                     <div className={own.keepBox}>
-                      <p>{WORDS.endsLine(day, view.term === "year")}</p>
+                      <p>
+                        {WORDS.endsLine(day, view.term === "year")}
+                        {view.keptUntil && ` ${WORDS.keptUntil(!!child, dayOf(view.keptUntil))}`}
+                      </p>
+                      {view.keptUntil && !view.stays && (
+                        <p>{WORDS.gap(!!child, dayOf(view.keptUntil))}</p>
+                      )}
                       {view.stays && <p>{WORDS.stays(!!child, view.stays)}</p>}
                       <button
                         type="button"

@@ -137,6 +137,8 @@ export async function paidLine(student: PayStudent, sessionId: string): Promise<
     const term = PRO_TERMS.find((t) => t.term === session.metadata?.term);
     if (session.metadata?.userId !== student.clerkId || session.status !== "complete") return null;
     if (!term || !sub || typeof sub === "string") return null;
+    // ended before its time: the student bought hours, or a Cohort seat opened
+    if (sub.status === "canceled") return PLAN_ENDED;
     const seat = (await besideSeat(student)) !== null;
     if (sub.status === "trialing" && sub.trial_end) {
       if (sub.cancel_at_period_end || (sub.cancel_at && sub.cancel_at <= sub.trial_end))
@@ -155,6 +157,7 @@ export async function paidLine(student: PayStudent, sessionId: string): Promise<
     return null;
   }
 }
+export const PLAN_ENDED = "This plan has ended. Nothing more is charged for it.";
 const money = (cents: number) =>
   cents % 100 ? `$${(cents / 100).toFixed(2)}` : formatPrice(cents / 100);
 

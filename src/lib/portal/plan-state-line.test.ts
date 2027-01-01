@@ -37,3 +37,8 @@ it("says the school's own last day", () => {
   expect(planStateLine(state)).toBe("Provided by your school until June 15, 2027");
   expect(planStateLine(held({ source: "school" }))).toBe("Provided by your school");
 });
+
+it("never says paid in the free days", () => {
+  const free = held({ source: "subscription", status: "trialing", endsAt: "2027-01-04T18:00:00Z" });
+  expect(planStateLine(free)).toBe("Active");
+});

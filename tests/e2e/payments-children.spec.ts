@@ -117,8 +117,13 @@ for (const [size, look] of Object.entries(SIZES))
         page.getByText("Private hours aren't offered with the Cohort.").first()
       ).toBeVisible();
       await page.goto("/reserve");
-      // another child's seat is sold as before
       const begun = data!.find((r) => r.student_first_name === " mid")!.id;
+      // the letter the card asks for is another student (2027-01-01: refused again with the same card)
+      await db!.from("seat_reservations").update({ student_first_name: "Mid B" }).eq("id", begun);
+      await page.reload();
+      await choose(() => expect(page).toHaveURL(/\/reserve\/pay/, { timeout: 8_000 }));
+      await page.goto("/reserve");
+      // another child's seat is sold as before
       await db!.from("seat_reservations").update({ student_first_name: "Leo" }).eq("id", begun);
       await page.reload();
       // and the deposit can be taken from a keyboard: the arrow picks it, Enter goes on (2027-01-01: it did nothing)

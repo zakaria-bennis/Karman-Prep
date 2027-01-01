@@ -21,6 +21,7 @@ export default function PayDone({
   connected,
   note,
   money,
+  ended,
   unpaid,
   second,
 }: {
@@ -36,6 +37,8 @@ export default function PayDone({
   connected?: boolean;
   /** The card had its free trial before: why it was charged. */
   note?: string | null;
+  /** The plan is over, by itself or because the student has another one now. */
+  ended?: boolean;
   /** What was paid and what comes next, its day a mark (parent-pay.ts, paidLine). */
   money?: string | null;
   /** That first payment was refused: the plan is not on, and the way on is another card. */
@@ -92,7 +95,7 @@ export default function PayDone({
       </JoinFrame>
     );
   return (
-    <JoinFrame title={`${name} has Pro`}>
+    <JoinFrame title={ended ? `${name}’s Pro plan has ended` : `${name} has Pro`}>
       {note && <p>{note}</p>}
       {/* the day is the reader's own once the page is open; Central until then */}
       {money && <p>{sayDays(money, mounted ? undefined : "America/Chicago")}</p>}

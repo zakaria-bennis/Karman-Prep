@@ -314,11 +314,12 @@ it("charges only while the page may still be paid: not once hours were bought in
   expect(confirm).toHaveBeenCalledTimes(1);
   // and the page that comes says at the button that nothing was charged (2027-01-01: it said nothing there)
   cleanup();
-  const again = () => render(<PayStage {...props} info="10 hours were just added." />);
+  const again = () =>
+    render(<PayStage {...props} what="The class in June" info="10 hours were just added." />);
   again();
   await wait(4_000);
   expect(screen.getByRole("alert")).toHaveTextContent(
-    `${RESERVE.payPage.errors.changed} 10 hours were just added.`
+    `${RESERVE.payPage.errors.changed} This page is now for: The class in June. 10 hours were just added.`
   );
   cleanup();
   again();

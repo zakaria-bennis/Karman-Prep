@@ -55,6 +55,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import {
+  PLAN_ENDED,
   besideSeat,
   paidLine,
   parentPaid,
@@ -164,6 +165,9 @@ describe("what the paid page says of the money", () => {
     expect(await said("year", { ...free, cancel_at: free.trial_end })).toBe(
       "The plan is canceled. It ends on {day:1799000000000}, and nothing more is charged."
     );
+  });
+  it("a plan that is over is said to be over, whatever ended it", async () => {
+    expect(await said("month", { id: "sub_1", status: "canceled" })).toBe(PLAN_ENDED);
   });
   it("paid today: how much, and whether it renews", async () => {
     const on = { id: "sub_1", status: "active" };

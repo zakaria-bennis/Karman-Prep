@@ -61,3 +61,23 @@ it("names the sum of a last payment that a Cohort seat cuts short", async () => 
   render(<OwnBilling real dark={false} fallback={null} />);
   await screen.findByText(`$37.14 on ${dayOf(VIEW.renewsOn!)}`);
 });
+
+it("a canceled plan offered again names the day a waiting Cohort seat ends it", async () => {
+  cleanup();
+  const day = "2027-02-15T12:00:00Z";
+  reads({ ...VIEW, renewsOn: null, endsOn: VIEW.renewsOn, keptUntil: day });
+  render(<OwnBilling real dark={false} fallback={null} />);
+  await screen.findByText(new RegExp(`It then ends on ${dayOf(day)}, when your Cohort opens`));
+});
+
+it("says that a monthly plan is billed again before a Cohort seat ends it", async () => {
+  cleanup();
+  reads({ ...VIEW, term: "month", cohortEndsOn: "2027-03-15T12:00:00Z" });
+  render(<OwnBilling real dark={false} fallback={null} />);
+  await screen.findByText(/It's billed every month until then, and the last payment covers only/);
+  cleanup();
+  // one short payment only
+  reads({ ...VIEW, term: "month", nextCents: 3714, cohortEndsOn: "2027-02-15T12:00:00Z" });
+  render(<OwnBilling real dark={false} fallback={null} />);
+  await screen.findByText(/The last payment before then covers only the days left/);
+});

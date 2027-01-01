@@ -13,6 +13,7 @@ import { proForParents, pricingData } from "@/components/site/deal/pricing-data"
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import {
+  PLAN_ENDED,
   besideSeat,
   isCheckoutPayer,
   paidLine,
@@ -115,6 +116,7 @@ export default async function PayForStudentPage({
           </div>
         </JoinFrame>
       );
+    const money = payer && done.state === "paid" ? await paidLine(student, paid) : null;
     return (
       <PayDone
         token={token}
@@ -126,7 +128,8 @@ export default async function PayForStudentPage({
         connected={!!userId && (await follows(userId, student.id))}
         unpaid={done.state === "refused" && done.said !== "second-pro"}
         second={done.state === "refused" && done.said === "second-pro"}
-        money={payer && done.state === "paid" ? await paidLine(student, paid) : null}
+        money={money}
+        ended={money === PLAN_ENDED}
         note={
           payer && "trial" in done && done.trial === "charged"
             ? ONE_TRIAL.charged.replace(", {amount}", "")

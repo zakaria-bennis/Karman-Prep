@@ -7,7 +7,7 @@ import "server-only";
  */
 import { boughtCohort, programEnded } from "@/lib/checkout/cohort-now";
 import { centralDay } from "@/lib/dates/test-day";
-import { sameStudent } from "./same-name";
+import { sameStudent, toldApart } from "./same-name";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { createAdminClient } from "@/lib/supabase/server";
 import { childrenNamed } from "./children";
@@ -32,6 +32,7 @@ export async function otherSeatPaid(seat: Seat, now = new Date()): Promise<boole
     (r) =>
       r.id !== seat.id &&
       sameStudent(r.student_first_name, seat.student_first_name) &&
+      !toldApart(r.student_first_name, seat.student_first_name) &&
       !programEnded(r.program_id, today)
   );
 }
@@ -48,7 +49,7 @@ export async function seatStopped(seat: Seat, buyer = true): Promise<HoursFirst 
   } else {
     let held = await otherSeatPaid(seat);
     for (const child of held ? [] : await childrenNamed(account, name))
-      held = held || (await boughtCohort(child.clerkId));
+      held = held || (!toldApart(child.firstName, name) && (await boughtCohort(child.clerkId)));
     if (held) return named(RESERVE.haveOne.parent, name);
   }
   return seatHoursFirst(seat, buyer);

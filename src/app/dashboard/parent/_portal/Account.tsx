@@ -371,7 +371,8 @@ function Student({ id, name }: { id: string; name: string }) {
             type="button"
             className={kit.quiet}
             aria-label={`Disconnect ${name}`}
-            onClick={() => setSure(true)}
+            // the plan may have been canceled or kept on another device: read again, so the question is true
+            onClick={() => (setSure(true), refresh())}
           >
             Disconnect
           </button>

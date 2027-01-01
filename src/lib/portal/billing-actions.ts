@@ -157,6 +157,17 @@ async function standing(row: Row, sub: Stripe.Subscription | null) {
   return at ? { ...now, cohort_ends_at: at } : now;
 }
 
+/** The day a waiting Cohort seat would end a canceled plan that is kept again. Unreadable reads as none. */
+async function keptUntil(now: Row, sub: Stripe.Subscription): Promise<string | null> {
+  const ends = endsAt(now);
+  if (!ends) return null;
+  const at =
+    now.billing_term === "year"
+      ? await seatEndsYear(now.user_id, sub.created * 1000).catch(() => null)
+      : (await getPlan(now.user_id, undefined, undefined, {}).catch(() => null))?.cohortOpens?.at;
+  return at && Date.parse(at) > Date.parse(ends) ? at : null;
+}
+
 /** The plan, its price, the next payment or the last day, the card and the receipts. Null when the
  *  student has no renewing plan (Free, a school's, a one-time purchase). */
 export async function actionBillingDetails(
@@ -201,6 +212,7 @@ export async function actionBillingDetails(
     return {
       ok: true,
       view: billingView(now, {
+        keptUntil: sub && (await keptUntil(now, sub)),
         nextCents: cents && full && cents < full * 100 ? cents : null,
         card,
         receipts: receipts ?? [],

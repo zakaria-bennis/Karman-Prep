@@ -226,6 +226,7 @@ export const RESERVE = {
       /** Pay pressed on a second phone or tab, after the first went through. */
       twice: "This was already paid on another page. You weren't charged again.",
       price: "The price here is now {amount}.",
+      what: "This page is now for: {what}.",
       changed:
         "Nothing was charged. Something changed after you opened this page, so read it again first.",
     },

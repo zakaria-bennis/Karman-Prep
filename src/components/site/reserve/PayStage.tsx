@@ -26,7 +26,7 @@ import { RESERVE } from "@/lib/marketing/reserve-copy";
 import Paid, { type PaidProps } from "./Paid";
 import { billOf, money, type Actions, type Bill, type Session } from "./payBill";
 import { FONTS, appearance } from "./payLook";
-import { reopen, wasRefused } from "./payRefused";
+import { reopen, whyReopened } from "./payRefused";
 
 const W = RESERVE.payPage;
 /** The order of the list: the card and the bank in sight, the rest under "More". */
@@ -191,7 +191,7 @@ export default function PayStage(p: PayStageProps) {
     ]);
     if (open) return true;
     if (open === false) {
-      reopen(p.amount);
+      reopen(p.amount, p.what);
     } else {
       setBusy(false);
       setBad(W.errors.unasked);
@@ -206,11 +206,11 @@ export default function PayStage(p: PayStageProps) {
   ) => {
     const gone = async () => (await p.payable?.(way).catch(() => null)) === false;
     const declined = error.code === "paymentFailed";
-    if (await gone()) return reopen(p.amount);
+    if (await gone()) return reopen(p.amount, p.what);
     // the other page's payment is written a moment after it is taken
     if (!declined && p.payable) {
       await new Promise((resolve) => setTimeout(resolve, 2500));
-      if (await gone()) return reopen(p.amount);
+      if (await gone()) return reopen(p.amount, p.what);
     }
     setBusy(false);
     setBad(error.message || W.errors.pay);
@@ -366,10 +366,8 @@ export default function PayStage(p: PayStageProps) {
 
   // the page that came in place of one whose payment was refused says so at the button, where the press was made
   useEffect(() => {
-    const was = wasRefused();
-    if (was === null) return;
-    const price = was !== p.amount && W.errors.price.replace("{amount}", p.amount);
-    setBad([W.errors.changed, price, p.info].filter(Boolean).join(" "));
+    const why = whyReopened(p);
+    if (why) setBad(why);
     // once, as the page opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

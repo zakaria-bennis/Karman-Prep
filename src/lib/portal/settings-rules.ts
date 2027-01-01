@@ -108,7 +108,8 @@ export function planStateLine(state: PlanState, timeZone?: string): string | nul
   switch (state.source) {
     case "subscription":
       if (state.status === "past_due") return "Payment due";
-      return day ? `Paid through ${day}` : "Active";
+      // in the free days nothing is paid yet
+      return day && state.status !== "trialing" ? `Paid through ${day}` : "Active";
     case "school":
       return state.endsAt
         ? `Provided by your school until ${formatLongDate(schoolProDay(state.endsAt))}`

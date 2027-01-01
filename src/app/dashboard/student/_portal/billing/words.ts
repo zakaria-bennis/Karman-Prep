@@ -97,12 +97,16 @@ export const WORDS = {
   pickFirst: "Pick a reason first.",
 
   endsShort: "Plan ends",
-  /** Under "Plan ends" when a Cohort seat ends it. `renews`: a payment is still to come before that. */
-  endsWithCohort: (parent: boolean, renews: boolean) =>
-    `${parent ? "The" : "Your"} Cohort opens that day and includes everything in it.${renews ? " The last payment before then covers only the days left." : ""}`,
+  /** Under "Plan ends" when a Cohort seat ends it. `renews`: a payment is still to come before that; `more`: and it is a
+   *  whole one, so others follow it (2027-01-01: a monthly plan named one day and was billed on two). */
+  endsWithCohort: (parent: boolean, renews: boolean, more: string | null = null) =>
+    `${parent ? "The" : "Your"} Cohort opens that day and includes everything in it.${renews ? (more ? ` It's billed ${more} until then, and the last payment covers only the days left.` : " The last payment before then covers only the days left.") : ""}`,
   /** `once`: the 12 months in their free days, whose one payment is still to come. */
   endsLine: (day: string, once = false) =>
     `Changed your mind? Keep it and ${once ? "your one payment is taken" : "it renews"} on ${day}.`,
+  /** Beside it, with a Cohort seat waiting: the whole price stood there, and a part of it was taken (2027-01-01). */
+  keptUntil: (parent: boolean, day: string) =>
+    `It then ends on ${day}, when ${parent ? "the" : "your"} Cohort opens, and the last payment before then covers only the days left.`,
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
   doneEnded: "Done. Your plan has ended.",
   doneKeep: (day: string, once = false) =>

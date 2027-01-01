@@ -7,6 +7,7 @@ export interface Child {
   /** users.id */
   id: string;
   clerkId: string;
+  firstName: string | null;
 }
 
 /** Every match: two students can share a name, and one student can have two accounts. Throws when they
@@ -29,6 +30,8 @@ export async function childrenNamed(parentClerkId: string, firstName: string): P
   return ((data ?? []) as { student: U | U[] | null }[])
     .map((l) => (Array.isArray(l.student) ? l.student[0] : l.student))
     .flatMap((s) =>
-      s?.clerk_id && sameStudent(s.first_name, firstName) ? [{ id: s.id, clerkId: s.clerk_id }] : []
+      s?.clerk_id && sameStudent(s.first_name, firstName)
+        ? [{ id: s.id, clerkId: s.clerk_id, firstName: s.first_name }]
+        : []
     );
 }
