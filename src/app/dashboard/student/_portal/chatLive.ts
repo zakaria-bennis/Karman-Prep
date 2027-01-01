@@ -10,7 +10,7 @@
 // is typing? Only then are the chats read (founder's crowd, 2027-01-01: five thousand at once). A server that does
 // not answer is asked less and less often, so a crowd does not hold it down.
 import { DANGER_STOPPED } from "@/lib/moderation/danger";
-import { preparePhoto } from "@/lib/chat/photo";
+import { PHOTO_ERROR, preparePhoto } from "@/lib/chat/photo";
 import { CHAT_CLOSED } from "@/lib/chat/shared";
 import { UNCHECKED } from "@/lib/moderation/unchecked";
 import { follow, withLocal } from "./chatCopies";
@@ -140,7 +140,11 @@ export async function connectLive(
     if (m.is_self) return "me";
     // the tutor is known by the account that wrote it
     if ((m.from_tutor || m.message_type === "announcement") && tutorId()) return tutorId()!;
-    const known = byName.get(m.display_name);
+    if (m.sender) {
+      know(m.sender, m.display_name, m.from_tutor ? "tutor" : undefined);
+      return m.sender;
+    }
+    const known = m.sender === null ? undefined : byName.get(m.display_name);
     if (known && known !== tutorId()) return known;
     know(`name:${m.display_name}`, m.display_name, m.from_tutor ? "tutor" : undefined);
     return `name:${m.display_name}`;
@@ -437,11 +441,7 @@ export async function connectLive(
     if (other) know(other.clerkId, other.name);
     const waiting =
       thread.kind === "tutor" && assistantSince > 0 && Date.now() - assistantSince < 45_000;
-    const typing = other
-      ? (byName.get(other.name) ?? other.clerkId)
-      : waiting
-        ? "assistant"
-        : undefined;
+    const typing = other ? other.clerkId : waiting ? "assistant" : undefined;
     own.change(thread.id, (t) => (t.typing === typing ? t : { ...t, typing }));
     return res.body;
   };
@@ -611,7 +611,11 @@ export async function connectLive(
           body: form,
         });
         if (!up.ok || !up.body.path)
-          return failed(up.body.error ?? "The photo could not be uploaded.");
+          return failed(
+            up.body.error ?? "The photo could not be uploaded.",
+            // not a picture, or too big: the same one again would fail again
+            up.status === 400 || up.status === 413
+          );
         out.path = up.body.path;
       }
       const extras = {
@@ -660,7 +664,13 @@ export async function connectLive(
     } catch (error) {
       // a photo that can't be used says why itself; a lost connection has only the browser's words
       const why = error instanceof Error && !(error instanceof TypeError) ? error.message : "";
-      lost(why || "That didn't send. Try again in a minute.");
+      if (why === PHOTO_ERROR) return failed(why, true);
+      lost(
+        why ||
+          (navigator.onLine === false
+            ? "You're offline. Send it again when you're back."
+            : "That didn't send. Try again in a minute.")
+      );
     }
   };
 

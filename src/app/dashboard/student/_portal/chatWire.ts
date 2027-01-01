@@ -18,6 +18,8 @@ export type Common = {
 };
 export type ClassMessage = Common & {
   display_name: string;
+  /** Their account; not said of an anonymous message, nor by an older server. */
+  sender?: string | null;
   is_self: boolean;
   message_type: string;
   from_tutor?: boolean;

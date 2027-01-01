@@ -103,10 +103,12 @@ function lastInitial(name: string | null | undefined): string {
 function formatDisplayName(
   firstName: string | null,
   lastName: string | null,
-  isAnonymous: boolean
+  isAnonymous: boolean,
+  /** What one with no first name is called. */
+  none: string
 ): string {
   if (isAnonymous) return "Anonymous";
-  const first = (firstName ?? "").trim() || "Karman";
+  const first = (firstName ?? "").trim() || none;
   const last = lastInitial(lastName);
   return last ? `${first} ${last}` : first;
 }
@@ -255,7 +257,8 @@ async function handle(req: NextRequest) {
   const displayName = formatDisplayName(
     signedInFirst ?? accountName(onFile?.first_name),
     clerkUser?.lastName ?? onFile?.last_name ?? null,
-    isAnonymous
+    isAnonymous,
+    isStudentSender ? "Classmate" : "Tutor"
   );
 
   // ─── Rejected: persist as 'rejected' for the moderation queue ─

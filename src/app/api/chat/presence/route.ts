@@ -7,6 +7,7 @@
 // (public.chat_beat, one question to the database).
 // ============================================================
 
+import { keep } from "@/lib/chat/kept-places";
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
@@ -23,22 +24,6 @@ import { presenceBodySchema } from "../schemas";
 
 type Place = { channelId: string } | { withClerkId: string };
 type Resolved = { mine: string; theirs: string; other: string | null; staff: boolean };
-
-/** What was found out about a caller is kept this long in the server's memory: an open page asks every few
- *  seconds, and only who is typing hangs on it. */
-const KEPT_MS = 60_000;
-const MOST = 5000;
-const kept = new Map<string, { until: number; value: unknown }>();
-async function keep<T>(key: string, read: () => Promise<T>): Promise<T> {
-  const has = kept.get(key);
-  if (has && has.until > Date.now()) return has.value as T;
-  const value = await read();
-  if (kept.size > MOST) kept.clear();
-  kept.set(key, { until: Date.now() + KEPT_MS, value });
-  return value;
-}
-/** Tests only. */
-export const forgetPresence = () => kept.clear();
 
 /** A place the caller may be in, as the key others are looked up by; null when they may not. */
 async function resolve(

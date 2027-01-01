@@ -114,7 +114,7 @@ language sql volatile security invoker set search_path = '' as $$
   select jsonb_build_object(
     'typing', (
       select coalesce(jsonb_agg(jsonb_build_object('clerk_id', u.clerk_id, 'first_name', u.first_name,
-                                                   'last_name', u.last_name, 'email', u.email)), '[]')
+                                                   'last_name', u.last_name, 'role', u.role)), '[]')
       from public.chat_presence p join public.users u on u.id = p.user_id
       where p_watch is not null and p.typing_in = p_watch and p.typing_at > now() - interval '7 seconds'
         and p.user_id <> p_user and (p_only is null or p.user_id = p_only) and u.clerk_id is not null),
@@ -135,7 +135,7 @@ grant execute on function public.chat_beat(uuid, text, text, uuid) to service_ro
 -- A person's private chats, one row for each other person: the newest message they may know of, and how many are
 -- unread. The rules are those of src/lib/chat/extras.ts (chatsKept, reviewedBy) and shared.ts (mayKnowOf).
 create or replace function public.chat_threads(p_user uuid)
-returns table (other_id uuid, clerk_id text, first_name text, last_name text, email text, content text,
+returns table (other_id uuid, clerk_id text, first_name text, last_name text, role text, content text,
   has_photo boolean, from_me boolean, moderation_status text, created_at timestamptz, unread bigint)
 language sql stable security invoker set search_path = '' as $$
   with me as (select u.role in ('tutor', 'admin') as staff, u.role from public.users u where u.id = p_user),
@@ -165,7 +165,7 @@ language sql stable security invoker set search_path = '' as $$
                          where c.user_id = x.other_id and c.left_at is null and k.tutor_user_id = p_user))))
   ),
   last as (select distinct on (k.other_id) k.* from known k order by k.other_id, k.created_at desc, k.id desc)
-  select l.other_id, u.clerk_id, u.first_name, u.last_name, u.email, left(l.content, 400),
+  select l.other_id, u.clerk_id, u.first_name, u.last_name, u.role, left(l.content, 400),
          coalesce(cardinality(l.media_urls), 0) > 0, l.sender_id = p_user, l.moderation_status, l.created_at,
          (select count(*) from known k where k.other_id = l.other_id and k.sender_id = l.other_id and k.read_at is null)
     from last l join public.users u on u.id = l.other_id and u.clerk_id is not null
@@ -175,20 +175,25 @@ revoke all on function public.chat_threads(uuid) from public, anon, authenticate
 grant execute on function public.chat_threads(uuid) to service_role;
 
 -- How many class messages from others each class has unread, by kind (extras.ts channelUnread, for all of a
--- person's classes at once). Never read: only the last week counts.
+-- person's classes at once): written since, or held for review and let through since, if that took two weeks at
+-- most (so only the newest part of a chat is counted). Never read: only the last week counts.
 create or replace function public.chat_class_unread(p_user uuid, p_channels uuid[])
 returns table (channel_id uuid, chat bigint, announcements bigint)
 language sql stable security invoker set search_path = '' as $$
-  select c.id,
-    (select count(*) from public.chat_messages m where m.channel_id = c.id and m.moderation_status = 'approved'
-       and m.sender_id <> p_user and m.message_type <> 'announcement' and m.created_at > coalesce(
-         (select r.read_at from public.chat_channel_reads r where r.user_id = p_user and r.channel_id = c.id and r.scope = 'chat'),
-         now() - interval '7 days')),
-    (select count(*) from public.chat_messages m where m.channel_id = c.id and m.moderation_status = 'approved'
-       and m.sender_id <> p_user and m.message_type = 'announcement' and m.created_at > coalesce(
-         (select r.read_at from public.chat_channel_reads r where r.user_id = p_user and r.channel_id = c.id and r.scope = 'announcements'),
-         now() - interval '7 days'))
-  from unnest(p_channels) c(id);
+  select c.id, n.chat, n.announcements
+    from unnest(p_channels) c(id)
+   cross join lateral (
+     select coalesce(max(r.read_at) filter (where r.scope = 'chat'), now() - interval '7 days') as chat,
+            coalesce(max(r.read_at) filter (where r.scope = 'announcements'), now() - interval '7 days') as announcements
+       from public.chat_channel_reads r where r.user_id = p_user and r.channel_id = c.id) seen
+   cross join lateral (
+     select count(*) filter (where m.message_type <> 'announcement'
+                               and greatest(m.created_at, m.human_reviewed_at) > seen.chat) as chat,
+            count(*) filter (where m.message_type = 'announcement'
+                               and greatest(m.created_at, m.human_reviewed_at) > seen.announcements) as announcements
+       from public.chat_messages m
+      where m.channel_id = c.id and m.moderation_status = 'approved' and m.sender_id <> p_user
+        and m.created_at > least(seen.chat, seen.announcements) - interval '14 days') n;
 $$;
 revoke all on function public.chat_class_unread(uuid, uuid[]) from public, anon, authenticated;
 grant execute on function public.chat_class_unread(uuid, uuid[]) to service_role;

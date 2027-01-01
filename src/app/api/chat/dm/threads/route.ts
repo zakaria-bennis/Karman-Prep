@@ -41,7 +41,7 @@ type Row = {
   clerk_id: string;
   first_name: string | null;
   last_name: string | null;
-  email: string;
+  role: string;
   content: string | null;
   has_photo: boolean;
   from_me: boolean;
@@ -72,6 +72,7 @@ export async function GET() {
     return NextResponse.json({ error: "Thread query failed" }, { status: 500 });
   }
   const rows = (data ?? []) as Row[];
+  const staff = caller.role === "tutor" || caller.role === "admin";
 
   // a chat a refund has closed is not listed (refunded.ts)
   const checked = await closedAmong(
@@ -86,7 +87,7 @@ export async function GET() {
       const notLoaded = checked.unread.has(r.other_id);
       return {
         otherClerkId: r.clerk_id,
-        ...peerNames(r),
+        ...peerNames(r, staff ? "Student" : undefined),
         lastMessagePreview: notLoaded ? null : previewOf(r),
         lastFromMe: r.from_me,
         lastMessageAt: r.created_at,

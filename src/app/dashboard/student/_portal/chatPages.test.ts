@@ -1,6 +1,10 @@
 // The chat page asks one small question every few seconds and reads the chats only when something changed; it
 // holds what it has read and can be asked for earlier messages (chatLive.ts, chatPages.ts).
 // @vitest-environment jsdom
+vi.mock("@/lib/chat/photo", () => ({
+  PHOTO_ERROR: "Not a picture.",
+  preparePhoto: async (f: File) => f,
+}));
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chat, store } from "./chatStore";
 import { connectLive } from "./chatLive";
@@ -200,6 +204,55 @@ describe("an announcement", () => {
     server.news = "3";
     await vi.advanceTimersByTimeAsync(3000);
     expect(words("news")).toEqual(["words 1", "words 151"]);
+  });
+});
+
+describe("a message that did not send", () => {
+  const send = async (upload: () => Response | Error) => {
+    const asked = global.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url !== "/api/chat/upload") return asked(url);
+        const said = upload();
+        if (said instanceof Error) throw said;
+        return said;
+      })
+    );
+    await open();
+    chat.sendPhoto("class", new File(["x"], "x.txt"));
+    await vi.advanceTimersByTimeAsync(10);
+    return thread("class").msgs.at(-1)!;
+  };
+  it("offers no second try with a file that is not a picture, and one when Karman was busy", async () => {
+    const wrong = await send(() => reply({ error: "Not a picture." }, 400));
+    expect([wrong.state, wrong.note, wrong.again]).toEqual([
+      "blocked",
+      "Not a picture.",
+      undefined,
+    ]);
+    chat.account(null);
+    expect((await send(() => reply({ error: "Busy." }, 503))).again).toBe(true);
+  });
+  it("says that the person is offline", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const lost = await send(() => new TypeError("Failed to fetch"));
+    expect(lost.note).toContain("You're offline");
+    expect(lost.again).toBe(true);
+    vi.restoreAllMocks();
+  });
+});
+
+describe("who wrote it", () => {
+  it("is known by their account: two of one name are two people", async () => {
+    write(1);
+    write(2);
+    write(3);
+    Object.assign(server.messages[0]!, { sender: "user_a" });
+    Object.assign(server.messages[1]!, { sender: "user_b" });
+    Object.assign(server.messages[2]!, { sender: null, display_name: "Anonymous" });
+    await open();
+    expect(thread("class").msgs.map((m) => m.from)).toEqual(["user_a", "user_b", "name:Anonymous"]);
   });
 });
 

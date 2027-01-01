@@ -104,13 +104,14 @@ export async function GET() {
     const [{ data: person, error }, here] = await Promise.all([
       supa
         .from("users")
-        .select("clerk_id, first_name, last_name, email")
+        .select("clerk_id, first_name, last_name")
         .eq("id", mine.tutorUuid)
         .maybeSingle(),
       isHere(mine.tutorUuid),
     ]);
     if (error) return notRead();
-    if (person?.clerk_id) tutor = { clerkId: person.clerk_id, name: shortName(person), here };
+    if (person?.clerk_id)
+      tutor = { clerkId: person.clerk_id, name: shortName(person, "Your tutor"), here };
   }
 
   // their Cohort was refunded, and they have no tutor of their own: the page says who to email

@@ -88,7 +88,7 @@ export const chatRpcs = (tables: Tables): Record<string, (args: Args) => unknown
             m.moderation_status === "approved" &&
             m.sender_id !== p_user &&
             (m.message_type === "announcement") === (scope === "announcements") &&
-            Math.max(time(m.created_at), m.human_reviewed_at ? time(m.human_reviewed_at) : 0) > from
+            Math.max(time(m.created_at), time(m.human_reviewed_at) || 0) > from
         ).length;
       };
       return { channel_id, chat: count("chat"), announcements: count("announcements") };

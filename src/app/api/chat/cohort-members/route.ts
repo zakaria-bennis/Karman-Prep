@@ -62,7 +62,7 @@ export async function GET() {
       supa
         .from("tutor_assignments")
         .select(
-          "student_user_id, users!tutor_assignments_student_user_id_fkey(id, clerk_id, first_name, last_name, email, role)"
+          "student_user_id, users!tutor_assignments_student_user_id_fkey(id, clerk_id, first_name, last_name, role)"
         )
         .eq("tutor_user_id", callerUuid)
         .is("ended_at", null),
@@ -79,7 +79,7 @@ export async function GET() {
       ? { data: [], error: null }
       : await supa
           .from("cohort_members")
-          .select("user_id, users!inner(id, clerk_id, first_name, last_name, email, role)")
+          .select("user_id, users!inner(id, clerk_id, first_name, last_name, role)")
           .in("cohort_id", cohortIds)
           .is("left_at", null);
 
@@ -93,7 +93,6 @@ export async function GET() {
     clerk_id: string | null;
     first_name: string | null;
     last_name: string | null;
-    email: string;
     role: string;
   };
   type Row = { user_id: string; users: UserRow | UserRow[] | null };
@@ -107,7 +106,7 @@ export async function GET() {
     .filter((u): u is UserRow => !!u && u.id !== callerUuid && u.role === "student" && !!u.clerk_id)
     // a student can be in a class and privately tutored: once
     .filter((u) => !seen.has(u.id) && !!seen.add(u.id))
-    .map((u) => ({ clerkId: u.clerk_id!, ...peerNames(u) }))
+    .map((u) => ({ clerkId: u.clerk_id!, ...peerNames(u, membership ? "Classmate" : "Student") }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
 
   return NextResponse.json({ peers });
