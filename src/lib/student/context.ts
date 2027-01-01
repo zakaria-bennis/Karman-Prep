@@ -51,6 +51,8 @@ export interface StudentContext {
   hadPlan?: true;
   /** Their own Pro is off until its failed payment is paid (getPlan). */
   proOverdue?: true;
+  /** Their Pro comes from an outside tutor's code (getPlan), not a school's or their own. */
+  proFromTutor?: true;
   /** On Free since a plan they paid for ended (getPlan). */
   ended?: EndedPlan;
   /** Open tutor homework, for the tab badge. */
@@ -251,6 +253,9 @@ export async function studentContextFor(
     ...(classStarts ? { classStarts } : {}),
     ...(resolved?.hadPlan ? { hadPlan: resolved.hadPlan } : {}),
     ...(resolved?.proOverdue ? { proOverdue: resolved.proOverdue } : {}),
+    ...(plan.id === "practice" && resolved?.sources.some((s) => s.kind === "tutor-affiliate")
+      ? { proFromTutor: true as const }
+      : {}),
     ...(resolved?.ended ? { ended: resolved.ended } : {}),
     homeworkOpen,
     hasTutor: inCohort || taught.tutors.length > 0 || inSchool || onCode || homeworkOpen > 0,

@@ -15,7 +15,8 @@ vi.mock("@clerk/nextjs", () => {
       {clerk.loaded ? <div data-clerk-component="Form" /> : null}
     </>
   );
-  return { SignIn: Form, SignUp: Form };
+  const kept = { addListener: () => () => {} };
+  return { SignIn: Form, SignUp: Form, useClerk: () => kept };
 });
 vi.mock("next/navigation", () => ({ usePathname: () => "/auth/sign-in" }));
 vi.mock("./use-loop-breaker", () => ({ useLoopBreaker: () => {} }));
@@ -36,6 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   box.remove();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe("the sign-in page as React takes it over", () => {
@@ -54,6 +56,23 @@ describe("the sign-in page as React takes it over", () => {
       expect(box.querySelector("section")).toBe(section);
       expect(box.querySelectorAll('[data-clerk-component="Form"]')).toHaveLength(ready ? 1 : 0);
       if (!ready) expect(box.textContent).toContain("Continue with Google");
+      await act(async () => root.unmount());
+    });
+
+  for (const [way, words] of [
+    ["google", "Continue with Google"],
+    ["microsoft", "Continue with Microsoft"],
+    ["email", "Continue with email"],
+  ])
+    it(`marks ${way} as last used, once React is there and on no other button`, async () => {
+      localStorage.setItem("karman:last-way", way);
+      expect(box.querySelector(".last-used")).toBeNull();
+      const wrong = vi.fn();
+      const root = await act(async () => hydrateRoot(box, page, { onRecoverableError: wrong }));
+      expect(wrong).not.toHaveBeenCalled();
+      const marks = [...box.querySelectorAll(".last-used")];
+      expect(marks).toHaveLength(1);
+      expect(marks[0].closest("button")?.textContent).toBe(`${words}Last used`);
       await act(async () => root.unmount());
     });
 });

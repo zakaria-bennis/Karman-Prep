@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   calCancel: vi.fn(),
   changes: [] as unknown[],
 }));
+vi.mock("@/lib/bookings/emails", () => ({ loadBookingPeople: async () => null }));
 vi.mock("server-only", () => ({}));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: m.user }) }));
 vi.mock("@/lib/supabase/server", () => ({

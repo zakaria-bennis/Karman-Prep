@@ -85,6 +85,38 @@ export function affiliateAccess(
   return until !== null && Date.parse(until) > now.getTime() ? "active" : "lapsed";
 }
 
+/** When a plan that is off now stopped giving Pro: the dispute that paused it, or the grace days after the
+ *  renewal that was refused and never paid, whichever came first. */
+export function stoppedAtOf(
+  sub: Pick<TutorPlanDates, "createdAt" | "trialEnd">,
+  since: { held: string | null; refused: string | null }
+): string | null {
+  const due = Date.parse(since.refused ?? "");
+  const unpaid = due + (neverBegan(sub, due) ? 0 : TUTOR_GRACE_DAYS * DAY);
+  const days = [Date.parse(since.held ?? ""), unpaid].filter((t) => !Number.isNaN(t));
+  return days.length ? new Date(Math.min(...days)).toISOString() : null;
+}
+
+/** Whether a tutor plan gave students Pro at a moment gone by, from its row as it stands now. `stoppedAt`: for a
+ *  plan that is paused or unpaid now, the day it stopped (./stopped.ts); without it, it is taken as off then too. */
+export function affiliateRanAt(
+  sub: {
+    status: string;
+    canceledAt?: string | null;
+    stoppedAt?: string | null;
+  } & TutorPlanDates,
+  at: string
+): boolean {
+  const then = Date.parse(at);
+  const after = (day: string | null | undefined) => !!day && Date.parse(day) > then;
+  if (sub.createdAt && after(sub.createdAt)) return false;
+  // the free days count, whatever became of the first payment
+  if (after(sub.trialEnd) && !(sub.canceledAt && !after(sub.canceledAt))) return true;
+  if (sub.status === "canceled") return after(sub.canceledAt ?? sub.currentPeriodEnd);
+  if (sub.status === "paused" || sub.status === "unpaid") return after(sub.stoppedAt);
+  return affiliateAccess(sub, new Date(then)) === "active";
+}
+
 /**
  * Who may pay for the tutor plan. It belongs to an account with no other Karman role and no student
  * plan of its own: a new account (still a plain student record, or no record yet) or a tutor coming

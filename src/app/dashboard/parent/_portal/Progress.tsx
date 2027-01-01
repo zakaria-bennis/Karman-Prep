@@ -18,7 +18,7 @@ import progress from "@/app/dashboard/student/_portal/progress.module.css";
 import { activity, dateOf as dayDate, short } from "@/app/dashboard/student/_portal/progressData";
 import { signed } from "@/components/portal-kit/format";
 import { glass, kit } from "@/components/portal-kit/kit";
-import { dayKey } from "@/lib/student/streak";
+import { keyOf } from "@/lib/dates/calendar-days";
 import { Empty, Piece, dayWord } from "./bits";
 import { useChild, useParent } from "./context";
 import { SkillRing, StateMark } from "./figures";
@@ -226,7 +226,7 @@ export function Progress({ onDay }: { onDay: (day: string) => void }) {
                     <button
                       type="button"
                       className={`${kit.quiet} ${styles.fill}`}
-                      onClick={() => onDay(dayKey(day.getTime() + 12 * 3600_000))}
+                      onClick={() => onDay(keyOf(day))}
                     >
                       Open this day
                     </button>

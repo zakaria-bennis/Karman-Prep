@@ -68,6 +68,8 @@ export type Msg = {
   why?: "contact" | "content" | "answers";
   /** What the live check said to the sender, in its own words. */
   note?: string;
+  /** It didn't send, and can be sent again as it is (never one the check stopped). */
+  again?: true;
 };
 export type ThreadKind = "news" | "class" | "tutor" | "dm";
 export type Thread = {
@@ -220,6 +222,8 @@ export interface Remote {
     thread: Thread,
     body: { text?: string; photo?: File; question?: Shared; replyTo?: string }
   ): void;
+  /** Sends one that didn't send once more, as it was. */
+  again(thread: Thread, msg: string): void;
   /** `how` is null when the reaction is taken back. */
   react(thread: Thread, msg: string, how: Reaction | null): void;
   typing(thread: Thread): void;
@@ -341,6 +345,11 @@ export const chat = {
     const t = state.threads.find((x) => x.id === thread);
     if (t && remote) return remote.send(t, { photo: file });
     chat.send(thread, { photo: URL.createObjectURL(file) });
+  },
+  /** "Send again", under a message that didn't send. */
+  again: (thread: string, msg: string) => {
+    const t = state.threads.find((x) => x.id === thread);
+    if (t && remote) remote.again(t, msg);
   },
   /** A chat with a classmate, begun if there is none yet. Returns its id. */
   open: (who: string) => {

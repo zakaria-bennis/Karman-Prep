@@ -8,6 +8,7 @@ const fire = vi.hoisted(() => ({ steps: [] as number[], painted: 0 }));
 vi.mock("./fire", () => ({
   FINE: 1,
   H: 10,
+  WATCH: { x: 10, y: 10, r: 5 },
   Fire: class {
     /** One step takes 2 ms. */
     step() {

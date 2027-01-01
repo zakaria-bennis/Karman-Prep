@@ -5,7 +5,6 @@
  */
 import type { Mail } from "./mail";
 import { reminderMail } from "@/lib/session-reminders/reminders";
-import { ownMoved } from "./own-session";
 import * as parent from "./parent";
 import * as student from "./student";
 import { CLASS_ROWS } from "./samples-class";
@@ -13,6 +12,7 @@ import { NEWS_ROWS } from "./samples-news";
 import { PEOPLE_ROWS } from "./samples-people";
 import { PLAN_ROWS } from "./samples-plan";
 import { SEAT_ROWS } from "./samples-seat";
+import { SESSION_ROWS } from "./samples-session";
 import { TUTOR_ROWS, URL, at } from "./samples-tutor";
 
 export interface Sample {
@@ -601,40 +601,7 @@ const rows: Row[] = [
     "mail/billing.ts",
     parent.refunded({ amount: "$995", what: "the March cohort", days: "5 to 10 business days" }),
   ],
-  [
-    "student",
-    "Sessions",
-    "own-moved",
-    "Their outside tutor moves a session",
-    "tutor-portal/own-session-told.ts",
-    ownMoved({
-      to: "student",
-      student: "Maya",
-      tutor: "Priya",
-      session: at,
-      was: "Monday, January 4, 4:00 PM",
-      later: 0,
-      joinUrl: URL,
-      url: URL,
-    }),
-  ],
-  [
-    "parent",
-    "Sessions",
-    "own-moved",
-    "Their outside tutor moves a session",
-    "tutor-portal/own-session-told.ts",
-    ownMoved({
-      to: "parent",
-      student: "Maya",
-      tutor: "Priya",
-      session: at,
-      was: "Monday, January 4, 4:00 PM",
-      later: 3,
-      joinUrl: URL,
-      url: URL,
-    }),
-  ],
+  ...SESSION_ROWS,
   ...CLASS_ROWS,
   ...PLAN_ROWS,
   ...NEWS_ROWS,

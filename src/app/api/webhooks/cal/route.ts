@@ -7,9 +7,8 @@
 // confirmation_email_sent / cancellation_email_sent flags on
 // the booking row).
 //
-// The cancel email is sent here, whichever side canceled. The booked and
-// moved emails are sent by whichever of our route and this handler gets
-// there first, once (src/lib/bookings/emails.ts).
+// The booked, moved and canceled emails are sent by whichever of our own
+// code and this handler gets there first, once (src/lib/bookings/emails.ts).
 // ============================================================
 
 import { NextResponse } from "next/server";
@@ -20,7 +19,13 @@ import { alertOnce } from "@/lib/billing/alerts";
 import { decidedCancel } from "@/lib/bookings/cancel";
 import { whoCanceled } from "@/lib/bookings/canceled-by";
 import { lockHeld } from "@/lib/bookings/state";
-import { emailBooked, emailMoved, fullName, loadBookingPeople } from "@/lib/bookings/emails";
+import {
+  emailBooked,
+  emailCanceled,
+  emailMoved,
+  fullName,
+  loadBookingPeople,
+} from "@/lib/bookings/emails";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   findBookingByCalUid,
@@ -28,8 +33,6 @@ import {
   shouldForfeitCredit,
   updateBooking,
 } from "@/lib/supabase/queries/bookings";
-import { enqueueFailedEmail, serializeEmailArgs } from "@/lib/integrations/resend/email-queue";
-import { sendBookingCancellation } from "@/lib/integrations/resend/booking-emails";
 import { extractZoomMeetingId } from "@/lib/integrations/zoom/url";
 import { consumeTokenForBooking, releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
 
@@ -137,9 +140,8 @@ async function handle(req: Request): Promise<Response> {
     return NextResponse.json({ received: true, note: "missing user records" });
   }
 
-  const { student, tutor, parentEmails, parentZones } = people;
+  const { student, tutor, parentEmails } = people;
   const tz = resolveStudentTimeZone(p, student.email);
-  const studentFirstName = student.first_name || "there";
   const studentFullName = fullName(student);
   const tutorName = fullName(tutor);
 
@@ -212,43 +214,16 @@ async function handle(req: Request): Promise<Response> {
                 : "Cal.com did not say who canceled, so the student kept the hour.",
             ],
           });
-        if (!booking.cancellation_email_sent) {
-          const cancellationArgs = {
-            uid,
-            studentEmail: student.email,
-            studentFirstName,
-            studentFullName,
-            parentEmails,
-            parentZones,
-            tutorName,
-            start: new Date(booking.scheduled_start),
-            end: new Date(booking.scheduled_end),
-            meetingUrl: booking.zoom_join_url,
-            timeZone: student.time_zone ?? tz,
-            withinWindow,
-            creditForfeited: forfeit,
-            planTier: booking.plan_tier,
-            studentId: student.id,
-            canceledBy: await whoCanceled(
-              createAdminClient() as unknown as SupabaseClient,
-              booking,
-              { by, student: student.email, tutor: tutor.email, parents: parentEmails }
-            ),
-          };
-          try {
-            await sendBookingCancellation(cancellationArgs);
-            await updateBooking(booking.id, { cancellation_email_sent: true });
-          } catch (err) {
-            console.error("[cal-webhook] cancellation email failed, queueing:", err);
-            await enqueueFailedEmail({
-              kind: "booking_cancellation",
-              payload: serializeEmailArgs(cancellationArgs),
-              dedupeKey: `${uid}:booking_cancellation`,
-              bookingId: booking.id,
-              error: err,
-            });
-          }
-        }
+        await emailCanceled(booking, people, tz, {
+          late: withinWindow,
+          forfeit,
+          by: await whoCanceled(createAdminClient() as unknown as SupabaseClient, booking, {
+            by,
+            student: student.email,
+            tutor: tutor.email,
+            parents: parentEmails,
+          }),
+        });
         break;
       }
 

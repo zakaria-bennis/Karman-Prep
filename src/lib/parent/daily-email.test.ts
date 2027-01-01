@@ -51,7 +51,6 @@ const moved = (skillId: string, day: string): MoveRun => ({
 });
 const LINKS = {
   day: "https://x.test/p?child=1&page=day",
-  home: "https://x.test/p?child=1",
   stop: "https://x.test/s?a=1&b=2",
 };
 const none = child({
@@ -180,7 +179,8 @@ describe("a day with nothing done", () => {
     expect(html).toContain(
       "Ask Maya to do just the Challenge tonight. It&#39;s 2 questions, about 5 minutes."
     );
-    expect(html).toContain("Remind Maya");
+    // the button is on the day's page, not on Home
+    expect(html).toMatch(/href="[^"]*page=day[^"]*"[^>]*>\s*Remind Maya/);
     expect(html).toContain("Transitions");
     expect(html).not.toContain("tasks done this week");
   });

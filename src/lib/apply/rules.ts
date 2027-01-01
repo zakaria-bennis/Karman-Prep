@@ -2,7 +2,7 @@
 // runs as each field is left. The server runs the same checks again (schema.ts). No Zod here, so the
 // visitor's screen does not load it.
 import { okEmail, okPhone } from "@/lib/marketing/lead-rules";
-import { SITE } from "@/lib/marketing/site-copy";
+import { FORM_EMAIL, FORM_YOUR_NAME } from "@/lib/marketing/site-words";
 
 export const OCCUPATIONS = [
   "Tutor",
@@ -35,8 +35,8 @@ export const APPLY_STEPS: readonly (readonly ApplyField[])[] = [
 export const EXPERIENCE_MAX = 1500;
 
 export const APPLY_ERRORS = {
-  name: SITE["form error your name"],
-  email: SITE["form error email"],
+  name: FORM_YOUR_NAME,
+  email: FORM_EMAIL,
   phone: "That number looks short. Add the area code, or leave it blank.",
   adult: "You need to be 18 or older to teach at Karman.",
   occupation: "Pick the one closest to what you do now.",

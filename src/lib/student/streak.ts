@@ -6,6 +6,8 @@
  * multiplier still asks for the Challenge itself (src/lib/coins/multiplier.ts).
  */
 
+import { dayFormat } from "@/lib/daily-ten/day-format";
+
 /** What a student can finish. */
 export type Finished =
   | "daily"
@@ -41,12 +43,7 @@ const DAY_MS = 86_400_000;
 /** A local calendar day as YYYY-MM-DD, in the given IANA time zone. */
 export function dayKey(at: string | number | Date, timeZone = "America/Chicago"): string {
   const d = at instanceof Date ? at : new Date(at);
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(d);
+  return dayFormat(timeZone).format(d);
 }
 
 const shift = (key: string, days: number) =>

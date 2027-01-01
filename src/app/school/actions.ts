@@ -19,9 +19,11 @@ import { sendNudgeEmail } from "@/lib/school/email";
 import { questionsForClass } from "@/lib/school/class-questions";
 import { SCHOOL_HOMEWORK_KINDS, homeworkTitle } from "@/lib/school/homework";
 import { meetingSchema } from "@/lib/school/meeting";
+import { nudgeLine } from "@/lib/school/piece";
 import { revokeSchoolPracticeIfUnseated } from "@/lib/school/plan-bridge";
 import { syncSeatsQuietly } from "@/lib/school/seat-sync";
 import { formatLongDate, makeJoinCode } from "@/lib/school/terms";
+import { today } from "@/lib/student/homework-model";
 
 export type Result = { ok: true; message: string; id?: string } | { ok: false; message: string };
 
@@ -439,7 +441,7 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   if (!go.length) return { ok: true, message: "Already nudged today. You can send one a day." };
   const teacher = ctx.viewer.firstName ? `${ctx.viewer.firstName}` : "Your teacher";
   const about = a
-    ? `${a.title} is due ${formatLongDate(a.due_on).replace(/, \d{4}$/, "")}.`
+    ? nudgeLine(a.title, a.due_on, today())
     : "Ten minutes of practice today keeps your skills moving.";
   const sent = await Promise.all(
     go.map((r) => {

@@ -52,7 +52,7 @@ export async function billingSource(
   viewer: Viewer,
   payerOf: (customerId: string, viewer: Viewer) => Promise<boolean> = isPayer
 ): Promise<BillingSource> {
-  const [{ data: subs }, { data: seats }] = await Promise.all([
+  const [plans, reserved] = await Promise.all([
     // A family can hold more than one row (an ended plan and a new one): the newest with a customer.
     db
       .from("subscriptions")
@@ -67,7 +67,10 @@ export async function billingSource(
       .in("status", ["paid", "placed", "cancelled"])
       .order("paid_at", { ascending: false }),
   ]);
-  const rows = (subs ?? []) as SubRow[];
+  // read as "no plan", a failed read would offer Pro to a family that pays for it
+  if (plans.error) throw plans.error;
+  if (reserved.error) throw reserved.error;
+  const rows = (plans.data ?? []) as SubRow[];
   const status = pickSubscription(rows)?.status ?? null;
   const renewing = LIVE_SUBSCRIPTION_STATUSES.has(status ?? "");
   const planCustomer = pickStripeCustomer(rows);
@@ -78,7 +81,7 @@ export async function billingSource(
       ? mayCreateTestCustomer()
       : await payerOf(planCustomer, viewer);
 
-  const held = ((seats ?? []) as SeatRow[]).filter((s) => s.stripe_customer_id);
+  const held = ((reserved.data ?? []) as SeatRow[]).filter((s) => s.stripe_customer_id);
   const seat = held.find((s) => s.status !== "cancelled") ?? held[0];
   const seatFirst =
     !!seat && !renewing && (!planCustomer || seat.status === "paid" || seat.status === "placed");

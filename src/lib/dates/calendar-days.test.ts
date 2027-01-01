@@ -2,7 +2,7 @@
 // west of it (Los Angeles), and in a zone with none (Tokyo), so a version that steps by 24 hours of
 // this machine's clock cannot pass.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { addDayKey, addDays, dayStart, daysBetween } from "./calendar-days";
+import { addDayKey, addDays, dayStart, daysBetween, keyOf } from "./calendar-days";
 
 const key = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -33,6 +33,11 @@ describe.each(["America/Chicago", "America/New_York", "America/Los_Angeles", "As
       expect(addDayKey("2027-03-20", -19)).toBe("2027-03-01");
       expect(addDayKey("2026-10-31", 2)).toBe("2026-11-02");
       expect(addDayKey("2027-02-28", 1)).toBe("2027-03-01");
+    });
+
+    it("names a day by its own date, at both ends of it", () => {
+      expect(keyOf(dayStart("2027-03-14"))).toBe("2027-03-14");
+      expect(keyOf(new Date(2026, 11, 31, 23, 59))).toBe("2026-12-31");
     });
 
     it("counts from the day, not the minute: the edges of midnight", () => {

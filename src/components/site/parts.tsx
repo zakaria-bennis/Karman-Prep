@@ -1,7 +1,8 @@
 // Small pieces every marketing page shares: the marigold button, the drawn iPhone, icons, the hero line
 // that rises word by word.
 import { Fragment, type CSSProperties, type ReactNode } from "react";
-import { SITE, type CopySection } from "@/lib/marketing/site-copy";
+import type { CopySection } from "@/lib/marketing/site-copy-format";
+import { PORTAL_LINK } from "@/lib/marketing/site-words";
 import { ARROW_SVG, iconSvg, type IconName } from "./live/icons";
 import PhoneFrame from "./PhoneFrame";
 import { ROUTES } from "./routes";
@@ -42,7 +43,7 @@ export function Btn({ label, href }: { label: string; href: string }) {
     return (
       <>
         <BtnLink className="btn when-out" label={label} href={href} />
-        <BtnLink className="btn when-in" label={SITE["portal link"]} href={ROUTES.portal} />
+        <BtnLink className="btn when-in" label={PORTAL_LINK} href={ROUTES.portal} />
       </>
     );
   return <BtnLink className="btn" label={label} href={href} />;

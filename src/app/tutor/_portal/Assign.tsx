@@ -150,14 +150,17 @@ export default function Assign({
   };
 
   const now = useMemo(() => Date.parse(tutor.now), [tutor.now]);
+  const known = student ? tutor.students.find((x) => x.id === student.id) : undefined;
+  /** The class whose next session counts: the one opened, or the chosen student's own. */
+  const theirs = cohortId ?? known?.cohortId ?? null;
   const nextClass = useMemo(
     () =>
-      cohortId
+      theirs
         ? (tutor.sessions.find(
-            (s) => s.kind === "class" && s.cohortId === cohortId && Date.parse(s.start) > now
+            (s) => s.kind === "class" && s.cohortId === theirs && Date.parse(s.start) > now
           )?.start ?? null)
         : null,
-    [tutor.sessions, cohortId, now]
+    [tutor.sessions, theirs, now]
   );
 
   if (error)
@@ -218,9 +221,10 @@ export default function Assign({
     : whole
       ? nextClass
       : student
-        ? (tutor.students.find((s) => s.id === student.id)?.nextAt ?? nextClass)
+        ? (known?.nextAt ?? nextClass)
         : null;
-  const nextName = cohortId || demo ? "Next class" : "Next session";
+  const nextName =
+    cohortId || demo || (nextAt && nextAt === nextClass) ? "Next class" : "Next session";
   const due = when === "next" && !nextAt ? "three" : (when ?? (nextAt ? "next" : "three"));
   const dueOn =
     due === "next" && nextAt

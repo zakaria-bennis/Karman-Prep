@@ -7,7 +7,10 @@ const m = vi.hoisted(() => ({
   event: null as null | { id: string; type: string; data: { object: Record<string, unknown> } },
   signatureOk: true,
   enabledNow: true,
-  payout: null as null | { id: string; status: string; session_ids: string[] },
+  payout: null as null | Record<string, unknown>,
+  /** Found only by the id the payout itself carries: Stripe never answered for it. */
+  named: null as null | Record<string, unknown>,
+  alert: vi.fn(async (..._a: unknown[]) => {}),
   writes: [] as { table: string; row: Record<string, unknown> }[],
 }));
 vi.mock("@sentry/nextjs", () => ({
@@ -20,6 +23,7 @@ vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "fixture@example.invalid",
   resend: { emails: { send: vi.fn() } },
 }));
+vi.mock("@/lib/billing/alerts", () => ({ alertOnce: m.alert }));
 vi.mock("stripe", () => ({
   default: class {
     static createFetchHttpClient() {
@@ -46,6 +50,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
       let updating = false;
+      let byName = false;
       const query = {
         insert: () => query,
         select: () => query,
@@ -55,13 +60,19 @@ vi.mock("@/lib/supabase/server", () => ({
           return query;
         },
         in: async () => ({ error: null }),
-        maybeSingle: async () => ({ data: m.payout, error: null }),
-        eq: () =>
-          table === "users"
+        is: () => query,
+        maybeSingle: async () => ({
+          data: table === "users" ? TUTOR : byName ? m.named : m.payout,
+          error: null,
+        }),
+        eq: (column: string) => (
+          (byName ||= column === "id"),
+          table === "users" && updating
             ? Promise.resolve({
                 error: m.processingError ? new Error("Synthetic processing failure") : null,
               })
-            : query,
+            : query
+        ),
         single: async () => ({
           data: !updating
             ? { id: "row_fixture", attempts: m.attempts, processed: false, gave_up_at: null }
@@ -75,6 +86,12 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
+const TUTOR = {
+  first_name: "Theo",
+  last_name: "Marsh",
+  email: "theo@example.invalid",
+  stripe_connect_account_id: "acct_1",
+};
 import { POST } from "./route";
 const request = () =>
   new Request("https://example.invalid/api/webhooks/stripe-connect", {
@@ -92,6 +109,7 @@ beforeEach(() => {
   m.signatureOk = true;
   m.enabledNow = true;
   m.payout = null;
+  m.named = null;
   m.writes = [];
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_synthetic");
   vi.stubEnv("STRIPE_CONNECT_WEBHOOK_SECRET", "synthetic");
@@ -130,7 +148,60 @@ it("saves the account as Stripe has it now, not as a late event saw it", async (
 });
 it("leaves a failed payout failed when its older paid event arrives late", async () => {
   m.event = { id: "evt_paid", type: "payout.paid", data: { object: { id: "po_fixture" } } };
-  m.payout = { id: "req", status: "failed", session_ids: ["s1"] };
+  m.payout = { id: "req", status: "failed", session_ids: ["s1"], stripe_payout_id: "po_fixture" };
   expect((await POST(request())).status).toBe(200);
   expect(m.writes.map((w) => w.table)).toEqual(["webhook_events"]);
+});
+
+const bounced = {
+  id: "evt_failed",
+  type: "payout.failed",
+  data: {
+    object: {
+      id: "po_1",
+      failure_message: "The account is closed",
+      metadata: { request_id: "req" },
+    },
+  },
+};
+const request1 = {
+  id: "req",
+  status: "paid",
+  notes: null as string | null,
+  stripe_payout_id: "po_1" as string | null,
+  tutor_user_id: "t1",
+  session_ids: ["s1"],
+  total_amount: 100,
+  net_amount: 98,
+};
+const done = () => m.writes.filter((w) => w.table !== "webhook_events");
+
+it("tells the founder once when the bank sends a payout back days later, with who, what and where", async () => {
+  m.event = bounced;
+  m.payout = request1;
+  expect((await POST(request())).status).toBe(200);
+  expect(done().map((w) => w.row.status ?? w.row.payout_status)).toEqual(["failed", "approved"]);
+  expect(m.alert).toHaveBeenCalledOnce();
+  const [key, kind, text] = m.alert.mock.calls[0] as [string, string, { lines: string[] }];
+  // the key the payout itself uses: the same request is told once, whichever sees it first
+  expect([key, kind]).toEqual(["payout-failed:req", "payout-failed"]);
+  expect(text.lines.join(" ")).toMatch(/Theo Marsh \$100\.00.*acct_1.*\$98\.00.*account is closed/);
+});
+it("a second word of the same bounce opens nothing again once the founder has settled it", async () => {
+  m.event = bounced;
+  m.payout = { ...request1, notes: "payout failed: The account is closed" };
+  expect((await POST(request())).status).toBe(200);
+  expect(done()).toEqual([]);
+  expect(m.alert).not.toHaveBeenCalled();
+});
+it("finds the request of a payout Stripe never answered for, by the id the payout carries", async () => {
+  m.named = { ...request1, status: "failed", notes: "payout_unclear: x", stripe_payout_id: null };
+  m.event = { ...bounced, type: "payout.paid" };
+  expect((await POST(request())).status).toBe(200);
+  expect(done().map((w) => w.row.status ?? w.row.payout_status)).toEqual(["paid", "paid"]);
+  expect(done()[0].row.stripe_payout_id).toBe("po_1");
+  m.writes = [];
+  m.event = bounced;
+  expect((await POST(request())).status).toBe(200);
+  expect(m.alert).toHaveBeenCalledOnce();
 });

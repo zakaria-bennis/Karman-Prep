@@ -12,6 +12,8 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { strained } from "@/lib/flight/strain";
 import { useStill } from "@/lib/painting/useStill";
 import { Dressed } from "../accessories";
+// the animals, here before any is drawn (drawnAnimal.tsx)
+import "../DressedAnimal";
 import { useEquipped } from "../equipped";
 import { sure } from "../sure";
 import { CATCHES, SAFE, fuelAt, glowAt, ramp } from "./freeDayTime";

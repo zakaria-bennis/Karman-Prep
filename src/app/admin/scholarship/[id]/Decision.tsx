@@ -64,8 +64,8 @@ export default function Decision(p: Props) {
   };
   const needsNote = p.verdict !== "pass";
   const refunded = p.status === "approved" && p.payoutStatus === "refunded";
-  const canUndo =
-    p.status === "approved" && (p.payoutStatus === "none" || p.payoutStatus === "failed");
+  // once a refund was tried, money may have moved: the server refuses both from then on
+  const canUndo = p.status === "approved" && p.payoutStatus === "none";
   const undo = (done: string) => go("undo", () => actionReopenScholarship({ claimId }), done);
 
   return (
