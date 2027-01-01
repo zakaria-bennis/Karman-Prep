@@ -16,7 +16,12 @@ const held = (over: Partial<PlanState>): PlanState => ({
 it("a purchase is open until the SAT day itself, the day My SAT names, in every US time zone", () => {
   const endsAt = purchaseAccessEndsAt("2027-05-01");
   for (const zone of ["America/New_York", "America/Chicago", "Pacific/Honolulu"])
-    expect(planStateLine(held({ endsAt }), zone)).toBe("Open until May 1, 2027");
+    expect(planStateLine(held({ endsAt }), zone)).toBe(
+      "Open until May 1, 2027, and for longer while hours are left"
+    );
+  expect(planStateLine(held({ endsAt, planId: "cohort" }), "America/Chicago")).toBe(
+    "Open until May 1, 2027"
+  );
   expect(planStateLine(held({}))).toBeNull();
 });
 

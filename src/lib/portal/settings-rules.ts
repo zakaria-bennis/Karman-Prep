@@ -120,7 +120,10 @@ export function planStateLine(state: PlanState, timeZone?: string): string | nul
     // a purchase stops at noon UTC the day after the SAT (purchase-access.ts): its last day is the SAT's
     case "purchase":
       return state.endsAt
-        ? `Open until ${longDay(new Date(Date.parse(state.endsAt) - 86_400_000).toISOString(), timeZone)}`
+        ? `Open until ${longDay(new Date(Date.parse(state.endsAt) - 86_400_000).toISOString(), timeZone)}${
+            // paid hours outlast the SAT day (plan-data.ts)
+            state.planId.startsWith("private") ? ", and for longer while hours are left" : ""
+          }`
         : null;
     case "admin":
       return day ? `Ends ${day}` : null;

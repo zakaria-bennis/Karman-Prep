@@ -160,8 +160,8 @@ export default async function PayForStudentPage({
           There&rsquo;s nothing to buy here. All of {PRO_PLAN.name} is open to them.
         </p>
         <p className={frame.meta}>
-          If you pay for it, the link in our email about the plan opens your card and how to cancel.
-          A parent account with the email you paid with shows them too, under Account.
+          If you pay for {PRO_PLAN.name}, the link in our email about it opens your card and how to
+          cancel. A parent account with the email you paid with shows them too, under Account.
         </p>
         <div className={frame.actions}>
           <Link className={kit.quiet} href="/dashboard/parent">
