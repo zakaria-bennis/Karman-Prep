@@ -25,6 +25,7 @@ import {
   type MistakeChoice,
 } from "./AssignMistakes";
 import { AssignWho, count, type Off } from "./AssignWho";
+import { useComeTo } from "./keptFocus";
 import { actionAssign, actionAssignClass, actionAssignMany, actionAssignView } from "./actions";
 import { PLAN_OFF, planOff } from "./PlanOff";
 import { clock, dateLong, dayIn, useTutor } from "./tutorData";
@@ -170,9 +171,17 @@ export default function Assign({
     people.length > 0 && people.every((x) => x.open.some((h) => h.skillId === id));
   const skills = picks.filter((id) => !has(id));
 
+  // their homework is beside the top of the list, which may be far up by now
+  const form = useRef<HTMLElement>(null);
+  const comeTo = useComeTo(form);
+  const toForm = () => {
+    setDetail(true);
+    comeTo();
+  };
+
   /** The whole class, or this student alone: for someone new the choices start over. */
   const choose = (id: string) => {
-    setDetail(true);
+    toForm();
     // chosen already, as on a phone that opens on the list: what was brought here or ticked stays
     if (!sent && who.length === 1 && who[0] === id) return;
     setWho([id]);
@@ -488,10 +497,11 @@ export default function Assign({
           onOpen={choose}
           onWhole={() => choose(ALL)}
           onPick={pick}
-          onNext={() => setDetail(true)}
+          onNext={toForm}
         />
 
         <section
+          ref={form}
           className={`${t.glass} ${a.detail}`}
           aria-label={whole ? "Whole class" : whom || "Homework"}
         >

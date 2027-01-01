@@ -76,6 +76,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("brings the homework of a student low in the list into view, with the keyboard on their name", async () => {
+  h.narrow = false;
+  render(<Homework onGo={() => {}} />);
+  await press("Write your own");
+  const seen = vi.fn();
+  Element.prototype.scrollIntoView = seen;
+  // the top of the page is far above
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: -900 } as DOMRect);
+  // a tick stays in the list, for the next one
+  const tick = await screen.findByRole("checkbox", { name: /Ben/ });
+  tick.focus();
+  await act(async () => void fireEvent.click(tick));
+  expect(tick).toHaveFocus();
+  await press(/^Cy Test/);
+  expect(screen.getByRole("heading", { name: "Cy Test" })).toHaveFocus();
+  expect(seen).toHaveBeenCalledWith({ block: "start" });
+  vi.restoreAllMocks();
+});
+
 it("goes back to the list with the ticks kept, then to Homework, and forward again", async () => {
   h.narrow = true;
   render(<Homework onGo={() => {}} />);

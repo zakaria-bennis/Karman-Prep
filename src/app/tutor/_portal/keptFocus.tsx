@@ -6,8 +6,9 @@
 //                  piece it was in instead. A button that was only off while it worked gets it back. Put on
 //                  the portal itself (Shell.tsx), so it holds for every page and every box.
 //   land           puts it somewhere on purpose: a page's name when the page opens, the first new row of a list
+//   useComeTo      the same for a piece of the page that was out of view
 //   say            tells a screen reader what just happened, where the page shows it by the change itself
-import { useEffect, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 const HEADING = "h1, h2, h3";
 
@@ -16,6 +17,21 @@ export function land(el: Element | null | undefined) {
   if (!(el instanceof HTMLElement)) return;
   if (el.matches(HEADING) && !el.hasAttribute("tabindex")) el.tabIndex = -1;
   el.focus({ preventScroll: true });
+}
+
+/** Comes to a piece of the page once what was pressed is drawn in it: into view if it is not, with the keyboard on
+ *  its name. */
+export function useComeTo(piece: RefObject<HTMLElement | null>) {
+  const [went, setWent] = useState(0);
+  useEffect(() => {
+    const name = went > 0 && piece.current?.querySelector(HEADING);
+    if (!name) return;
+    land(name);
+    const { top } = name.getBoundingClientRect();
+    if (top < 0 || top > window.innerHeight / 2)
+      piece.current?.scrollIntoView?.({ block: "start" });
+  }, [went, piece]);
+  return () => setWent((n) => n + 1);
 }
 
 /** What the keyboard was on, and every piece of the page round it, from the inside out. */
