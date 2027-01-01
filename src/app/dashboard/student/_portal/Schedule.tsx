@@ -158,7 +158,15 @@ function Row({
                         : "Done")))}
         </small>
       </span>
-      <i>{session.minutes === 60 ? "1h" : session.minutes === 90 ? "1.5h" : "2h"}</i>
+      <i>
+        {session.minutes === 60
+          ? "1h"
+          : session.minutes === 90
+            ? "1.5h"
+            : session.minutes === 120
+              ? "2h"
+              : `${session.minutes} min`}
+      </i>
       {marked && <End session={session} />}
     </>
   );

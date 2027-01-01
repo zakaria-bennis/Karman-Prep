@@ -123,10 +123,11 @@ describe("a session of an outside tutor's", () => {
   });
 
   it("is on the list with nothing to open, and without a link their Karman tutor is not asked for it", () => {
-    h.real = { ...page("https://zoom.us/j/1"), outside: [outside(24)] };
+    h.real = { ...page("https://zoom.us/j/1"), outside: [{ ...outside(24), minutes: 45 }] };
     const { unmount } = render(<Schedule onGo={() => {}} />);
     const row = screen.getByRole("region", { name: "Sessions" }).querySelector("li")!;
     expect(row).toHaveTextContent("With Joan");
+    expect(row).toHaveTextContent("45 min");
     expect(row.querySelector("button")).toBeNull();
     unmount();
     vi.setSystemTime(START + 24 * 60 * MIN);
