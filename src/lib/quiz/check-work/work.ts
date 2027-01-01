@@ -127,7 +127,7 @@ async function readPicture(
       "A student wrote something on a practice question that may mean they are in danger.",
       "",
       `Student account: ${studentId}`,
-      "What they wrote is not stored or copied here. They were told to call or text 988, or 911 in an emergency, and to tell a trusted adult.",
+      "What they wrote is not stored or copied here. They were told to call 911 or Poison Control if they are hurt or took something, or 988, and to tell a trusted adult.",
     ]);
     return { ...NOTHING, unread: null, urgent: DANGER_REPLY };
   }

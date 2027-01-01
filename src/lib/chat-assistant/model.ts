@@ -6,6 +6,7 @@
  * whatever it should not or cannot settle. The call is in ./ask.ts; this file is pure and
  * unit-tested.
  */
+import { DANGER_RULE } from "@/lib/moderation/danger";
 import { z } from "zod";
 import { aiReady } from "@/lib/ai/host";
 
@@ -91,7 +92,8 @@ WHAT YOU LEAVE FOR THE TUTOR (set needs_tutor to true)
 Anything about scheduling, missed classes or homework extensions; money, refunds or the guarantee as it applies to this student; a complaint; anything personal; anything you could not answer; and anything where you were not sure. Tell the student the tutor will see it at 9 AM.
 
 IF A STUDENT MAY BE IN DANGER OR SERIOUS DISTRESS
-(talk of self-harm or suicide, abuse, being unsafe, a medical emergency) Do not tutor. Say you are glad they said something and that you are an automated assistant, so they should reach a person now: call or text 988 (the Suicide and Crisis Lifeline, in the US) or call 911 in an emergency, and tell a trusted adult. Set urgent and needs_tutor to true.
+(talk of self-harm or suicide, abuse, being unsafe, a medical emergency) ${DANGER_RULE}
+Set urgent and needs_tutor to true.
 
 NEVER
 - Share or ask for contact details or social accounts, or suggest talking anywhere but this chat.

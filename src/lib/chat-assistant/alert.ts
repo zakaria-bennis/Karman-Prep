@@ -20,7 +20,7 @@ export const alertChatDanger = (
           message === "stopped"
             ? "The chat's filter stopped the message, so nobody else has seen it. Read it in the admin portal, under Moderation."
             : "Their chats are paused, so the message was not sent or kept. Reach the student or a parent directly.",
-          "They were told to call or text 988, or 911 in an emergency, and to tell an adult they trust.",
+          "They were told to call 911 or Poison Control if they are hurt or took something, or 988, and to tell an adult they trust.",
         ].join(" "),
   ]);
 

@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { soundsInDanger } from "./danger";
+import { ASK_SYSTEM } from "../question-ask/model";
+import { buildSystemPrompt } from "../chat-assistant/model";
+import { DANGER_REPLY, DANGER_RULE, DANGER_STOPPED, soundsInDanger } from "./danger";
+
+describe("whom a student in danger is told to reach", () => {
+  it.each([
+    ["the fixed answer", DANGER_REPLY],
+    ["the words under a stopped message", DANGER_STOPPED],
+    ["the AI's rule", DANGER_RULE],
+  ])("puts 911 and Poison Control before 988, and no waiting: %s", (_, words) => {
+    const at = ["911", "1-800-222-1222", "988"].map((n) => words.indexOf(n));
+    expect(at[0]).toBeGreaterThan(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(words).toMatch(/wait to see if it passes/);
+  });
+  it("is the same rule under a question and in the chat at night", () => {
+    expect(ASK_SYSTEM).toContain(DANGER_RULE);
+    expect(buildSystemPrompt("FACTS")).toContain(DANGER_RULE);
+  });
+});
 
 describe("words that say a student may be in danger", () => {
   it.each([
