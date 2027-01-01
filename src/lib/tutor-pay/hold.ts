@@ -106,16 +106,18 @@ export async function payToHold(
  * After a Private session was canceled, or moved to a later time: holds the pay it has already, and says where that
  * pay stands, for the admin's email. Null when it has no pay and no status. Throws when it could not be held.
  * Ask it once the booking is marked: a status going out at the same moment looks at the booking last (holdUnheld).
+ * `held`: this same cancel or move held it before, and what the admin did with it since stands.
  */
 export async function payAfter(
   d: SupabaseClient,
   bookingId: string,
-  why: "canceled" | "moved"
+  why: "canceled" | "moved",
+  held = false
 ): Promise<string | null> {
   const b = await privateBooking(d, bookingId);
   if (!b) return null;
   if (why === "moved" && Date.parse(b.scheduled_start) <= Date.now()) return null;
-  await holdPay(d, b.session_id, why);
+  if (!held) await holdPay(d, b.session_id, why);
   const s = await payOf(d, b.session_id);
   const made = isMade(s);
   if (!made && !b.recap_email_sent) return null;

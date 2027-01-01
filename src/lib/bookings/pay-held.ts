@@ -13,6 +13,19 @@ export const cancelKey = (bookingId: string) => `cal-late-cancel:${bookingId}`;
 export const moveKey = (uid: string) => `cal-late-move:${uid}`;
 export const payKey = (key: string) => `pay-held:${key}`;
 
+/** Whether a cancel or a move has held the pay already: its alert is written down only after that. Throws when it cannot
+ *  be read. */
+export async function heldBefore(db: SupabaseClient, key: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("webhook_events")
+    .select("id")
+    .eq("source", "billing-alert")
+    .eq("external_event_id", payKey(key))
+    .limit(1);
+  if (error) throw new Error(error.message);
+  return data.length > 0;
+}
+
 export async function holdAndTell(
   db: SupabaseClient,
   booking: BookingRow,

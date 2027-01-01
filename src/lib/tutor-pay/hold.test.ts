@@ -279,3 +279,53 @@ describe("moved on Cal to a later time, after its status went out", () => {
     expect(pay()).toEqual(["approved", null]);
   });
 });
+
+describe("Cal sends the same message again after the founder released and approved the pay", () => {
+  const DAY = 24 * 60;
+  const moveOnCal = (uid: string, was: string, start: string) =>
+    calSays("BOOKING_RESCHEDULED", {
+      ...{ uid, rescheduleUid: was, startTime: start },
+      endTime: new Date(Date.parse(start) + 60 * MIN).toISOString(),
+    });
+  const letGo = () =>
+    Object.assign(h.tables.sessions[0], {
+      ...{ pay_held_at: null, pay_held_for: null, pay_approved_at: at(0) },
+    });
+  const stands = () => {
+    expect(pay()).toEqual(["approved", null]);
+    expect(h.tables.sessions[0].pay_approved_at).toBeTruthy();
+  };
+
+  beforeEach(() => {
+    h.tables.webhook_events = [];
+    h.alert.mockImplementation(async (key: string) => {
+      h.tables.webhook_events.push({ id: key, source: "billing-alert", external_event_id: key });
+      return true;
+    });
+  });
+
+  it("a cancel: what he did stands", async () => {
+    await send();
+    await cancelOnCal();
+    expect(pay()).toEqual(["held", "canceled"]);
+    letGo();
+    await cancelOnCal();
+    stands();
+  });
+
+  it("a move: what he did stands, and a later move still holds it", async () => {
+    await send();
+    const first = at(3 * DAY);
+    await moveOnCal("u2", "u", first);
+    expect(pay()).toEqual(["held", "moved"]);
+    letGo();
+    await moveOnCal("u2", "u", first);
+    stands();
+    await moveOnCal("u3", "u2", at(4 * DAY));
+    expect(pay()).toEqual(["held", "moved"]);
+    letGo();
+    // and one under the same id, to another time
+    await moveOnCal("u3", "u2", at(5 * DAY));
+    expect(pay()).toEqual(["held", "moved"]);
+  });
+});

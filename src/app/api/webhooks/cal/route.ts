@@ -18,7 +18,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { alertOnce } from "@/lib/billing/alerts";
 import { decidedCancel } from "@/lib/bookings/cancel";
 import { whoCanceled } from "@/lib/bookings/canceled-by";
-import { cancelKey, moveKey, payKey } from "@/lib/bookings/pay-held";
+import { cancelKey, heldBefore, moveKey, payKey } from "@/lib/bookings/pay-held";
 import { lockHeld } from "@/lib/bookings/state";
 import {
   emailBooked,
@@ -233,7 +233,10 @@ async function handle(req: Request): Promise<Response> {
           await releaseTokenFromBooking(booking.id);
         }
         // whoever canceled it: pay a status made already waits for the founder
-        const pay = await payAfter(db, booking.id, "canceled");
+        // Cal may send one message twice: a hold the founder took off meanwhile stays off
+        const again =
+          booking.status === "cancelled" && (await heldBefore(db, cancelKey(booking.id)));
+        const pay = await payAfter(db, booking.id, "canceled", again);
         if (pay)
           await tell(payKey(cancelKey(booking.id)), "pay-held", {
             subject: `Canceled after its status: ${whose}`,
@@ -296,7 +299,8 @@ async function handle(req: Request): Promise<Response> {
         if (isFreshChange || booking.cal_booking_uid !== uid)
           await updateBooking(booking.id, change);
         // a status was sent, and the session is still to come: its pay waits
-        const pay = await payAfter(db, booking.id, "moved");
+        const again = !isFreshChange && (await heldBefore(db, moveKey(uid)));
+        const pay = await payAfter(db, booking.id, "moved", again);
         if (pay)
           await tell(payKey(moveKey(uid)), "pay-held", {
             subject: `Moved after its status: ${whose}`,
