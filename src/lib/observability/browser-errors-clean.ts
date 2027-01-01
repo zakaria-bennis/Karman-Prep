@@ -64,7 +64,7 @@ export const PARTS: ReadonlySet<string> = new Set(
   private private-tutoring program questionnaire questions rapid refunds rejected remixes report
   reports research reserve revenue review sat-scores-for-colleges scholarship school schools
   score-reports seat set settings sign-in sign-up sso-callback start strategy student student-view
-  students studio teach teachers terms test tests tutor tutors users welcome workshops
+  students studio teach teachers terms test tests tutor tutors users welcome who workshops
 `
     .trim()
     .split(/\s+/)
