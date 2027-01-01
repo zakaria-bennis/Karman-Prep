@@ -170,7 +170,11 @@ describe("the day homework is due", () => {
   it("is the next session's day, never today, and a week out without one", () => {
     const noon = Date.parse("2026-12-14T18:00:00Z");
     const due = (hours: number | null) =>
-      dueFor(hours && new Date(noon + hours * 3_600_000).toISOString(), noon, "America/Chicago");
+      dueFor(
+        hours === null ? null : new Date(noon + hours * 3_600_000).toISOString(),
+        noon,
+        "America/Chicago"
+      );
     expect([30, 3, 24 * 20, null].map(due)).toEqual([
       "2026-12-15",
       "2026-12-21",

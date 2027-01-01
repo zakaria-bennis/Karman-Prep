@@ -240,6 +240,7 @@ export async function buildStatusDraft(
         overdue,
         sent || opts.viewing ? null : await modelChoice(candidates, first, transcript)
       );
+  const due = dueFor(view.next?.at ?? null, Date.now(), caller.zone);
   const input: StatusInput = {
     first,
     tutorName: caller.name,
@@ -254,7 +255,7 @@ export async function buildStatusDraft(
     reviewed,
     facts: statusFacts(view),
     homework: picks.map((p) => p.skill),
-    due: dueFor(view.next?.at ?? null, Date.now(), caller.zone),
+    due,
     next: view.next
       ? {
           start: view.next.at,
@@ -326,7 +327,7 @@ export async function buildStatusDraft(
     overdue,
     open: openHomework.length,
     ended: booking.end,
-    due: input.due,
+    due,
     notes: kept ? { source: kept.source, body: kept.body, ...transcriptGlance(kept.body) } : null,
     why: transcript ? null : whyNone(zoomGap(mine, zoomOpenTo("staff")), booking.end, Date.now()),
     zoom: !!mine?.zoom_connected_at,
