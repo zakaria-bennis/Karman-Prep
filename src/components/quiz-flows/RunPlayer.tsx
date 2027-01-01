@@ -39,6 +39,13 @@ import type { ShellUser } from "./types";
 
 type Change = LevelChange | null;
 
+/** Once the screen has been drawn as it is now; a hidden page draws nothing, and is not waited for. */
+const drawnOnce = () =>
+  new Promise<void>((done) => {
+    requestAnimationFrame(() => setTimeout(done));
+    setTimeout(done, 100);
+  });
+
 export function RunPlayer({
   user,
   open,
@@ -114,6 +121,9 @@ export function RunPlayer({
     });
     if (!next) return;
     onBegin?.(next);
+    // made ready ahead, it is here at once, and the quiz screen takes a slow phone a second to build: the button
+    // says so first
+    await drawnOnce();
     setRun(next);
   }, [call, open, onBegin]);
 
