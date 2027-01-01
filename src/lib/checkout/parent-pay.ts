@@ -17,7 +17,7 @@ import { createCheckoutSession, stripe } from "@/lib/integrations/stripe/client"
 import { findStripePrice } from "@/lib/integrations/stripe/prices";
 import { trackServer } from "@/lib/analytics/server";
 import { canceledWords, paidWords } from "@/app/dashboard/student/_portal/trial/words";
-import { proBesideSeatLine } from "./deposit-line";
+import { givenProLine, proBesideSeatLine } from "./deposit-line";
 import { confirmPlanPaid } from "./plan-pay";
 import { paidKey, payPath, payToken, payerMark, readPayToken, sameKey } from "./pay-link";
 
@@ -96,7 +96,9 @@ export async function startParentPay(
     userId: student.clerkId,
     trialDays: student.trialDays,
     // the student holds a Cohort seat that has not opened yet: the day it does, and this plan's end
-    notice: await proBesideSeatLine(student.clerkId, term, student.firstName),
+    notice:
+      (await proBesideSeatLine(student.clerkId, term, student.firstName)) ??
+      (await givenProLine(student.clerkId, student.firstName)),
     successUrl: `${page}?paid={CHECKOUT_SESSION_ID}`,
     // back with the length they picked, which would be the 3 months it opens on
     cancelUrl: `${page}?term=${term}`,
@@ -116,7 +118,7 @@ export const parentPaid = (student: PayStudent, sessionId: string) =>
 export async function paidLine(student: PayStudent, sessionId: string): Promise<string | null> {
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId, {
-      expand: ["subscription"],
+      expand: ["subscription.latest_invoice"],
     });
     const sub = session.subscription;
     const term = PRO_TERMS.find((t) => t.term === session.metadata?.term);
@@ -129,8 +131,11 @@ export async function paidLine(student: PayStudent, sessionId: string): Promise<
       const first = await nextPayment(sub.id, term.price);
       return paidWords(term.term, { first, at: sub.trial_end * 1000 }, seat);
     }
-    return sub.status === "active" && session.amount_total
-      ? paidWords(term.term, { paid: money(session.amount_total) }, seat)
+    // a card that had its free days paid on the plan's first bill, not at the checkout
+    const bill = sub.latest_invoice;
+    const paid = session.amount_total || (bill && typeof bill !== "string" ? bill.amount_paid : 0);
+    return sub.status === "active" && paid
+      ? paidWords(term.term, { paid: money(paid) }, seat)
       : null;
   } catch (e) {
     console.error("[parent-pay] the payment's words were not read", e);

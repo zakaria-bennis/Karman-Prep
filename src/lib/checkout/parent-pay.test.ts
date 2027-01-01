@@ -8,6 +8,7 @@ const db = vi.hoisted(() => ({
   subs: [] as { status: string }[],
   subsError: null as null | { message: string },
   planId: "free",
+  planIds: [] as string[],
   /** a Cohort seat that has not opened yet */
   cohortOpens: null as null | { at: string; full: boolean },
 }));
@@ -21,7 +22,7 @@ const stripe = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/plans", () => ({
-  getPlan: async () => ({ planId: db.planId, cohortOpens: db.cohortOpens }),
+  getPlan: async () => ({ planId: db.planId, planIds: db.planIds, cohortOpens: db.cohortOpens }),
 }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
@@ -71,6 +72,7 @@ beforeEach(() => {
   db.subs = [];
   db.subsError = null;
   db.planId = "free";
+  db.planIds = [];
   db.cohortOpens = null;
   stripe.create.mockResolvedValue({ url: "https://checkout.stripe.com/c/1" });
 });
@@ -93,6 +95,14 @@ describe("a parent paying from the student's link", () => {
     expect(sent.spec).toMatchObject({ planId: "pro", term: "quarter" });
   });
 
+  it("says what paying adds for a student whose tutor or school gives them Pro", async () => {
+    db.planIds = ["practice"];
+    await startParentPay(token, "quarter", SITE);
+    expect(stripe.create.mock.calls[0][0].notice).toMatch(
+      /^Owen already has Pro from their tutor or school\./
+    );
+  });
+
   it("gives the free days only on the student's first plan", async () => {
     db.subs = [{ status: "canceled" }];
     expect((await payStudent(token))?.trialDays).toBe(0);
@@ -105,6 +115,7 @@ describe("a parent paying from the student's link", () => {
     expect(await startParentPay(token, "month", SITE)).toEqual({ ok: false, reason: "has-plan" });
     // a payment that is late still holds the plan, though the plan reads Free
     db.planId = "free";
+    db.planIds = [];
     db.subs = [{ status: "past_due" }];
     expect(await startParentPay(token, "month", SITE)).toEqual({ ok: false, reason: "has-plan" });
     expect(stripe.create).not.toHaveBeenCalled();

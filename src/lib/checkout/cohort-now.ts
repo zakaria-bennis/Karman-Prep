@@ -42,7 +42,7 @@ import { seatRefund } from "@/lib/billing/seat-refunded";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { cohortEnded, programEnded } from "./cohort-ended";
 import { centralDay } from "@/lib/dates/test-day";
-import { sameName } from "@/lib/reserve/same-name";
+import { sameStudent } from "@/lib/reserve/same-name";
 
 export { programEnded };
 
@@ -205,7 +205,7 @@ async function unclaimedSeat(
   besides?: string
 ): Promise<boolean> {
   const email = me?.email ?? null;
-  const name = sameName(me?.first_name ?? null);
+  const name = me?.first_name?.trim() || null;
   const parents = me && name ? await parentsOf(me.id) : [];
   // the calendar day in Central, the one clock for dates (src/lib/dates/test-day.ts)
   const today = centralDay(now);
@@ -234,7 +234,7 @@ async function unclaimedSeat(
     .flatMap((r, i) =>
       ((must(r as Read<SeatRow[]>, "unclaimed seats") ?? []) as SeatRow[]).filter(
         // a parent's seat is for the child it names, not for a brother or sister
-        (s) => i < 4 || sameName(s.student_first_name ?? null) === name
+        (s) => i < 4 || sameStudent(s.student_first_name ?? null, name)
       )
     )
     .filter((s) => !besides || s.id !== besides);

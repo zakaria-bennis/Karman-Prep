@@ -74,6 +74,45 @@ for (const [size, look] of Object.entries(SIZES))
       await expect(page.getByRole("button", { name: /Start the free trial|^Pay/ })).toHaveCount(0);
     });
 
+    test("the same student's Pro paid in two tabs is one plan, and the second takes nothing", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const kid = await person(db!, "Milo");
+      await context.addCookies([{ name: "kp-dev-as", value: "nobody", url: baseURL! }]);
+      const other = await context.newPage();
+      // both are at the payment before either is paid
+      for (const tab of [page, other]) {
+        await tab.goto(payPath(payToken(kid.id, PAY_LINK_SECRET)!));
+        await tab.getByRole("button", { name: "Start the free trial" }).click();
+        await expect(tab).toHaveURL(new RegExp(`^${STRIPE_HOME}`));
+      }
+      const pay = async (tab: typeof page) => {
+        await tab.getByLabel("Email").fill("parent.of.milo@karman.local");
+        await tab.getByLabel(/card/i).fill(newCard());
+        await tab.getByRole("button", { name: /^Pay/ }).click();
+      };
+      await pay(page);
+      await expect(page.getByRole("heading", { name: "Milo has Pro" })).toBeVisible();
+      await expect.poll(() => held(db!, kid)).toEqual([PRO_PLAN.id]);
+      const session = /cs_test_[a-z0-9]+/.exec(other.url())![0];
+      await pay(other);
+      await expect(other.getByRole("heading", { name: "Milo already has Pro" })).toBeVisible();
+      await expect(other.getByText(/Nothing was charged for it/)).toBeVisible();
+      await expectNoSideScroll(other);
+      expect((await takenFrom(session)).filter(Boolean)).toEqual([]);
+      const live = async () => {
+        const { data } = await db!
+          .from("subscriptions")
+          .select("status")
+          .eq("user_id", kid.clerkId)
+          .in("status", ["trialing", "active"]);
+        return data?.length;
+      };
+      await expect.poll(live).toBe(1);
+    });
+
     test("a parent who pays and disconnects still sees the plan, and can cancel it", async ({
       page,
       context,

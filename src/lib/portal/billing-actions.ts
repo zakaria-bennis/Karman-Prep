@@ -33,6 +33,7 @@
  * database only, never sent to Stripe, and refused in production.
  */
 import { ENDS_WITH_COHORT } from "@/lib/checkout/renewing";
+import { getPlan } from "@/lib/plans";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { portalDb, type Failure } from "./own-student";
@@ -128,6 +129,23 @@ async function saveCancelState(row: Row, sub: Stripe.Subscription) {
 
 // ---------------------------------------------------------------- read
 
+const GIVEN_BY: Record<string, "school" | "tutor" | "other"> = {
+  school: "school",
+  "tutor-affiliate": "tutor",
+  admin: "other",
+};
+
+/** Pro the student holds besides the plan paid for here, the one that lasts longest. Unreadable reads as none. */
+async function staysOf(row: Row): Promise<BillingView["stays"]> {
+  const plan = await getPlan(row.user_id, undefined, undefined, {}).catch(() => null);
+  const end = Date.parse(row.cancel_at ?? row.current_period_end ?? "") || Date.now();
+  const last = (s: { endsAt: string | null }) => (s.endsAt ? Date.parse(s.endsAt) : Infinity);
+  const [given] = (plan?.sources ?? [])
+    .filter((s) => GIVEN_BY[s.kind] && s.planId !== "free" && last(s) > end)
+    .sort((a, b) => last(b) - last(a));
+  return given && { from: GIVEN_BY[given.kind], until: given.endsAt };
+}
+
 /** The plan, its price, the next payment or the last day, the card and the receipts. Null when the
  *  student has no renewing plan (Free, a school's, a one-time purchase). */
 export async function actionBillingDetails(
@@ -140,14 +158,18 @@ export async function actionBillingDetails(
     if (!who.ok) return who;
     const row = await planRow(who.student.clerkId);
     if (!row) return { ok: true, view: null };
+    const stays = await staysOf(row);
     // someone else pays: the plan and its dates, never their card, receipts or amounts
     if (!(await pays(row, who.viewer))) {
       const sub = isDev(row.stripe_subscription_id) ? null : await liveSub(row).catch(() => null);
       const now = sub ? stateOf(row, sub) : row;
-      return { ok: true, view: billingView(now, { card: null, receipts: [], payer: false }) };
+      return {
+        ok: true,
+        view: billingView(now, { card: null, receipts: [], payer: false, stays }),
+      };
     }
     if (isDev(row.stripe_subscription_id) || isDev(row.stripe_customer_id))
-      return { ok: true, view: billingView(row, { card: null, receipts: [] }) };
+      return { ok: true, view: billingView(row, { card: null, receipts: [], stays }) };
     // Stripe not answering leaves the plan readable from our table: the page says the rest didn't load
     let trouble = false;
     const failed = (what: string) => (e: unknown) => {
@@ -170,6 +192,7 @@ export async function actionBillingDetails(
         trouble,
         due: sub ? openPayment(sub) : null,
         nextTerm: next,
+        stays,
       }),
     };
   } catch (e) {

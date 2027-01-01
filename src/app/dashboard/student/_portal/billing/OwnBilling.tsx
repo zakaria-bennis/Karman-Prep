@@ -91,6 +91,13 @@ export function OwnBilling({
   const inFlight = useRef(false);
   // the page shows still on arrival; only a change of step slides
   const moved = useRef(false);
+  const sad = useRef<HTMLHeadingElement>(null);
+  // what canceling does is read before the button: the step opens at its first words, not where Cancel stood
+  useEffect(() => {
+    if (step !== "cancel") return;
+    sad.current?.focus({ preventScroll: true });
+    sad.current?.scrollIntoView?.({ block: "center" });
+  }, [step]);
   // every action names the child when the paying parent acts from the parent portal
   const as = child ? { child } : {};
 
@@ -273,6 +280,7 @@ export function OwnBilling({
       <Group title={WORDS.plan}>
         <Row name={PLAN_NAMES[view.planId]} />
         {ending ? <Row name={WORDS.endsShort} value={dayOf(ending)} /> : rows}
+        {ending && view.stays && <Say tone="note">{WORDS.stays(!!child, view.stays)}</Say>}
         {extra}
         <Say tone="note">{child ? OTHER_PAYS : PARENT_PAYS}</Say>
       </Group>
@@ -292,7 +300,9 @@ export function OwnBilling({
         >
           <Group>
             <div className={own.sad}>
-              <h2 className={own.serif}>{WORDS.sadTitle}</h2>
+              <h2 ref={sad} tabIndex={-1} className={own.serif} style={{ outline: "none" }}>
+                {WORDS.sadTitle}
+              </h2>
               <p>
                 {unpaidYear
                   ? WORDS.sadLineUnpaid
@@ -300,6 +310,11 @@ export function OwnBilling({
                     ? WORDS.sadLineOwing(day, view.dueCents)
                     : WORDS.sadLine(day)}
               </p>
+              {view.stays ? (
+                <p>{WORDS.stays(!!child, view.stays)}</p>
+              ) : (
+                view.planId === "pro" && !view.cohortEndsOn && <p>{WORDS.sadGuarantee}</p>
+              )}
             </div>
           </Group>
           <Group title={WORDS.why}>
@@ -343,6 +358,7 @@ export function OwnBilling({
                   live ? (
                     <div className={own.keepBox}>
                       <p>{WORDS.endsLine(day, view.term === "year")}</p>
+                      {view.stays && <p>{WORDS.stays(!!child, view.stays)}</p>}
                       <button
                         type="button"
                         className={kit.go}

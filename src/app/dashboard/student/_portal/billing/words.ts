@@ -3,7 +3,8 @@
  * he can read and approve them together. Cancelling stops the next payment and the plan runs to the
  * end of the time paid for, with no refund for that time (PLAN_RENEWAL in offer.ts, /refunds).
  */
-import type { CancelReason } from "@/lib/portal/billing-model";
+import { PRO_GUARANTEE } from "@/lib/marketing/offer";
+import type { BillingView, CancelReason } from "@/lib/portal/billing-model";
 
 const BRANDS: Record<string, string> = {
   visa: "Visa",
@@ -78,6 +79,11 @@ export const WORDS = {
     `Your plan is paused, because your last payment of ${money(cents)} didn't go through. It is still owed for the time until ${day}. You won't be charged for any time after that.`,
   /** A 12-month plan whose one payment failed: canceling ends the plan and that payment at once. */
   sadLineUnpaid: "Your plan ends now, and we won't try your last payment again.",
+  /** Pro from a school, a tutor or a code, which this plan's end leaves as it is. */
+  stays: (parent: boolean, { from, until }: NonNullable<BillingView["stays"]>) =>
+    `${from === "other" ? "The other Pro on" : "The Pro from"} ${parent ? "their" : "your"} ${from === "other" ? "account" : from} stays on${until ? ` until ${dayOf(until)}` : ""}.`,
+  /** The guarantee asks for its days of Pro in a row. */
+  sadGuarantee: `The score guarantee needs ${PRO_GUARANTEE.windowDays} days of Pro in a row. It ends if Pro stops before that.`,
   why: "Why are you leaving?",
   note: "Anything else? (optional)",
   keep: "Keep my plan",

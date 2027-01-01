@@ -132,7 +132,14 @@ export interface ChildView {
   startWhy: "report" | "placement" | "voided" | null;
   promise: PromiseStatus | null;
   /** `renewing`: a Pro plan is running, or its failed payment is being tried again. */
-  billing: { status: string | null; renewing: boolean; canManage: boolean; payments: Payment[] };
+  billing: {
+    status: string | null;
+    renewing: boolean;
+    canManage: boolean;
+    payments: Payment[];
+    /** The Cohort payments still to come, to the parent who pays them. */
+    toCome?: string;
+  };
   /** A child on Free: the page where this parent can start Pro for them (/join/pay). */
   pay: string | null;
   parents: { id: string; name: string; me: boolean }[];
@@ -171,6 +178,7 @@ export interface ParentView {
     billingId: string | null;
     /** What is still to come after a deposit. */
     toCome?: string | null;
+    deposit?: boolean;
     /** Which SAT it is for and when its classes start. */
     classWords?: string;
   }[];

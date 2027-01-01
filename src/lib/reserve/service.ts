@@ -17,7 +17,7 @@
 import type Stripe from "stripe";
 import { askForParents, askStudent, userIdOf } from "./ask-student";
 import { hasSeat } from "./has-seat";
-import { sameName } from "./same-name";
+import { sameName, sameStudent } from "./same-name";
 import { keepCheckout } from "./keep-checkout";
 import { seatAdded } from "./seat-added";
 import { otherSeatPaid, seatStopped } from "./held";
@@ -642,12 +642,12 @@ export async function claimReservation(
     const mine = sameName((who?.first_name as string | null) ?? null);
     if (await hasSeat(clerkUserId, ref)) {
       // the same student's twice: the founder hears. A brother's or a sister's is nothing to tell
-      if (theirs && theirs === mine)
+      if (sameStudent(theirs, mine))
         await tellTwoSeats(clerkUserId, ref).catch((e) => console.error("[reserve] two seats", e));
       return "has-seat";
     }
     // a link opened where a brother, a sister or a friend is signed in: asked, for a seat never moves by itself
-    if (!sure && theirs && mine && theirs !== mine) return "other-name";
+    if (!sure && theirs && mine && !sameStudent(theirs, mine)) return "other-name";
   }
   const { boughtCohort } = await import("@/lib/checkout/cohort-now");
   const second = await boughtCohort(clerkUserId, new Date(), r.id).catch(() => false);

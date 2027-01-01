@@ -20,6 +20,7 @@ import {
   pickStripeCustomer,
   pickSubscription,
 } from "@/lib/billing/subscription-pick";
+import { stillToCome } from "@/lib/reserve/later-words";
 import { paidBy } from "./seats";
 
 export interface BillingSource {
@@ -36,6 +37,8 @@ export interface BillingSource {
   payer: boolean;
   /** Every Stripe customer the viewer paid through for this student, the plan's own first. */
   paid: string[];
+  /** The Cohort payments still to come after the deposit, for the parent who paid it. */
+  toCome: string | null;
 }
 
 type Viewer = { clerkId: string; email: string | null };
@@ -44,6 +47,9 @@ type SeatRow = {
   status: string | null;
   stripe_customer_id: string | null;
   details: { buyer?: unknown } | null;
+  payment_option?: string | null;
+  paid_at?: string | null;
+  program_id?: string | null;
 };
 
 export async function billingSource(
@@ -61,7 +67,7 @@ export async function billingSource(
       .order("created_at", { ascending: false }),
     db
       .from("seat_reservations")
-      .select("status, stripe_customer_id, details")
+      .select("status, stripe_customer_id, details, payment_option, paid_at, program_id")
       .eq("clerk_user_id", studentClerkId)
       // a refunded seat is "cancelled": the parent who paid still sees that payment, marked refunded
       .in("status", ["paid", "placed", "cancelled"])
@@ -86,6 +92,12 @@ export async function billingSource(
   const seatFirst =
     !!seat && !renewing && (!planCustomer || seat.status === "paid" || seat.status === "placed");
 
+  const owed = held.find(
+    (s) =>
+      s.status !== "cancelled" && s.payment_option === "installments" && paidBy(s, viewer.clerkId)
+  );
+  const toCome = owed ? stillToCome(owed.paid_at ?? null, owed.program_id ?? null) : null;
+
   const paidPlan = paysPlan && planCustomer && !placeholder ? [planCustomer] : [];
   const paidSeats = held.filter((s) => paidBy(s, viewer.clerkId)).map((s) => s.stripe_customer_id!);
   if (seatFirst)
@@ -96,6 +108,7 @@ export async function billingSource(
       placeholder: false,
       payer: paidBy(seat, viewer.clerkId),
       paid: [...new Set([...paidSeats, ...paidPlan])],
+      toCome,
     };
   return {
     status,
@@ -104,5 +117,6 @@ export async function billingSource(
     placeholder,
     payer: paysPlan,
     paid: [...new Set([...paidPlan, ...paidSeats])],
+    toCome,
   };
 }

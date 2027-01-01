@@ -18,7 +18,8 @@ import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
 import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import { Pill, kit } from "@/components/portal-kit/kit";
 import { You } from "@/components/portal-kit/You";
 import list from "@/components/portal-kit/select.module.css";
@@ -222,6 +223,7 @@ function Plan() {
   const extras = (
     <>
       {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens)} />}
+      {b.toCome && !child.paused && <Row name="Cohort payments" note={b.toCome} />}
       {child.proUntil && <p className={styles.small}>{child.proUntil}</p>}
       {child.guaranteed && <Row name="Score guarantee" note="Included" />}
       {child.hours && (
@@ -272,6 +274,7 @@ function Plan() {
     others.length > 0 ||
     child.paused ||
     !!child.cohortOpens ||
+    !!b.toCome ||
     !!child.proUntil ||
     child.guaranteed ||
     !!child.hours ||
@@ -313,6 +316,18 @@ function Student({ id, name }: { id: string; name: string }) {
   const { child, say, refresh } = useParent();
   const [sure, setSure] = useState(false);
   const [busy, start] = useTransition();
+  const asked = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  // the question opens under a phone's bar: it is brought to the middle, with the safe answer in hand
+  useEffect(() => {
+    if (!sure) return;
+    asked.current?.scrollIntoView?.({ block: "center" });
+    asked.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [sure]);
+  const keep = () => {
+    flushSync(() => setSure(false));
+    opener.current?.focus();
+  };
   const disconnect = () =>
     start(async () => {
       const r = await disconnectStudentAction(id).catch(failed);
@@ -331,18 +346,30 @@ function Student({ id, name }: { id: string; name: string }) {
     <>
       <Row name={name}>
         {!sure && (
-          <button type="button" className={kit.quiet} onClick={() => setSure(true)}>
+          <button
+            ref={opener}
+            type="button"
+            className={kit.quiet}
+            aria-label={`Disconnect ${name}`}
+            onClick={() => setSure(true)}
+          >
             Disconnect
           </button>
         )}
       </Row>
       {sure && (
-        <div className={styles.sure}>
+        <div
+          ref={asked}
+          className={styles.sure}
+          role="group"
+          aria-label={`Disconnect ${name}?`}
+          onKeyDown={(e) => e.key === "Escape" && !busy && keep()}
+        >
           <Say>
             You stop seeing {name}&rsquo;s practice until you connect again. A plan you pay for goes
             on until you cancel it.
           </Say>
-          <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
+          <button type="button" className={kit.quiet} onClick={keep}>
             Keep
           </button>
           <button
@@ -368,6 +395,7 @@ function Students() {
   const { data, say, refresh } = useParent();
   const [busy, start] = useTransition();
   const waiting = data.invites.filter((i) => i.status === "waiting");
+  const [canceled, setCanceled] = useState(0);
   if (data.parent.isAdmin) return null;
   const many = data.children.length > 0;
   // two with the same whole name carry the number they have at the top of the page
@@ -411,6 +439,8 @@ function Students() {
               start(async () => {
                 const r = await cancelStudentInviteAction(i.id).catch(failed);
                 say(r.text, r.ok);
+                // "Link copied" under the button was about this link
+                if (r.ok) setCanceled((n) => n + 1);
                 refresh();
               })
             }
@@ -421,7 +451,7 @@ function Students() {
       ))}
       {data.failed.includes("links") && <Say tone="problem">{UNREAD_WORDS}</Say>}
       <div className={styles.stack}>
-        <SendLink className={many ? kit.quiet : kit.go} />
+        <SendLink key={canceled} className={many ? kit.quiet : kit.go} />
         <CodeForm />
       </div>
     </Group>
@@ -502,6 +532,7 @@ function Updates() {
     );
   return (
     <Group title="Updates">
+      {data.children.length > 1 && <p className={styles.small}>These are for all your students.</p>}
       {(!child || child.daily) && (
         <>
           <Row name="Daily email" note="On study days">

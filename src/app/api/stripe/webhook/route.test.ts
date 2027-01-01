@@ -30,6 +30,7 @@ const m = vi.hoisted(() => ({
   },
   installments: vi.fn(async (_id: string) => false),
   secondPro: vi.fn(async (_clerkId: string, _subscriptionId: string) => {}),
+  endSecond: vi.fn(async () => false),
 }));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
@@ -60,7 +61,10 @@ vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
 }));
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
 vi.mock("@/lib/billing/year-plan", () => ({ endYearPlan: async () => {} }));
-vi.mock("@/lib/billing/two-pro", () => ({ alertSecondPro: m.secondPro }));
+vi.mock("@/lib/billing/two-pro", () => ({
+  alertSecondPro: m.secondPro,
+  endSecondTrial: m.endSecond,
+}));
 vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: m.installments }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),

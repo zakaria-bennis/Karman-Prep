@@ -26,7 +26,7 @@ import {
 import { scoreOf, type ChildView } from "@/lib/parent/view";
 import { roadOf } from "@/lib/parent/guarantee";
 import type { Standing } from "@/lib/pro-guarantee/rules";
-import { PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
+import { PRO_REMEDY, PRO_STEPS, PRO_TARGETS, PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
 import styles from "./styles";
 
 export const STATE_WORD: Record<PromiseState, string> = {
@@ -63,6 +63,12 @@ export function alertsOf(
   );
 }
 
+const DOWN = (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M6.500 9.500l5.500 5.500 5.500-5.500" />
+  </svg>
+);
+
 /** What a claim's state reads as, for the parent. */
 const CLAIM_WORD = { submitted: "In review", paid: "Paid", refused: "Refused" } as const;
 
@@ -79,8 +85,9 @@ function proState(s: Standing): { word: string; tone: Tone } {
     case "working":
       return { word: "Working", tone: "calm" };
     case "no-start":
+      return { word: "Not started", tone: "calm" };
     case "review":
-      return { word: "Starts soon", tone: "calm" };
+      return { word: "In review", tone: "calm" };
     case "no-target":
       return { word: "No target", tone: "calm" };
     case "lapsed":
@@ -156,6 +163,29 @@ function ProGuarantee({ s }: { s: Standing }) {
           </ul>
         </Piece>
       )}
+      <details className={`${glass} ${styles.fold} ${styles.wide}`}>
+        <summary>
+          How it works
+          {DOWN}
+        </summary>
+        <ul className={styles.outcomes}>
+          <li>
+            <b>Target</b>
+            <span>{PRO_TARGETS}.</span>
+          </li>
+          {PRO_STEPS.map((step) => (
+            <li key={step.title}>
+              <b>{step.title}</b>
+              <span>{step.text}</span>
+            </li>
+          ))}
+          <li>
+            <b>If the target is missed</b>
+            <span>{PRO_REMEDY}</span>
+          </li>
+        </ul>
+        <More href="/refunds">Terms</More>
+      </details>
     </div>
   );
 }
@@ -284,9 +314,7 @@ export function Guarantee() {
       <details className={`${glass} ${styles.fold} ${styles.wide}`}>
         <summary>
           Outcomes
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path d="M6.500 9.500l5.500 5.500 5.500-5.500" />
-          </svg>
+          {DOWN}
         </summary>
         <ul className={styles.outcomes}>
           {outcomes.map((o) => (

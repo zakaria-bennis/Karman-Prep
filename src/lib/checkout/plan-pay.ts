@@ -18,6 +18,7 @@ import { moneyWentBack } from "@/lib/billing/given-back";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { nextPayment } from "@/lib/billing/next-payment";
 import { oneTrialPerCard, trialOutcome } from "@/lib/billing/one-trial";
+import { endSecondTrial } from "@/lib/billing/two-pro";
 import { endYearPlan } from "@/lib/billing/year-plan";
 import {
   endReplacedPlans,
@@ -56,7 +57,7 @@ export const planPayReturnUrl = (appUrl: string) =>
  *  refused (notices.ts). */
 export type Refusal = Extract<
   CheckoutNotice,
-  "cohort-refund" | "payment-returned" | "trial-unpaid"
+  "cohort-refund" | "payment-returned" | "trial-unpaid" | "second-pro"
 >;
 
 /** A plan sold with free days: they run, or its card had them before and paid (billing/one-trial.ts). */
@@ -197,6 +198,13 @@ const customerOf = (session: Stripe.Checkout.Session) =>
     ? session.customer
     : null;
 
+/** What the plan's own bill took, in cents. */
+const firstBill = (session: Stripe.Checkout.Session) => {
+  const sub = session.subscription;
+  const bill = sub && typeof sub !== "string" ? sub.latest_invoice : null;
+  return bill && typeof bill !== "string" ? (bill.amount_paid ?? 0) : 0;
+};
+
 /** The free days a checkout was opened with (createPlanPaySession writes them), else 0. */
 const trialOf = (session: Stripe.Checkout.Session) => {
   const days = Number(session.metadata?.trial ?? 0);
@@ -273,6 +281,16 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
       ended: endedLine(ended, buyer && buyer !== userId ? (name ?? "Your student") : null, planId),
       ...(late ? { late: true as const } : {}),
     };
+  }
+  // the student has Pro already, paid in another tab or by another parent: this one ended, unpaid (the webhook
+  // does the same when a read fails here)
+  const begun = session.subscription;
+  if (spec.planId === PRO_PLAN.id && begun && typeof begun !== "string") {
+    const second = await endSecondTrial(session.metadata?.userId ?? "", begun).catch((e) => {
+      console.error("[plan-pay] a second plan was not looked for", e);
+      return false;
+    });
+    if (second) return { ok: false, refused: "second-pro" };
   }
   // a card has one free trial: one that had it before pays now, and the plan is written as it then stands
   const sub =
@@ -389,7 +407,8 @@ export async function planPayment(
         spec,
         phone: phoneOf(session),
         trialDays: trialOf(session),
-        paid: session.amount_total ?? 0,
+        // a card that had its free days paid on the plan's first bill, not at the checkout
+        paid: session.amount_total || firstBill(session),
         hours: await packageFor(session, userId),
         ...(done.ok && done.trial ? { trial: done.trial } : {}),
         ...(done.ok && done.trial === "running" ? await firstOf(session, spec) : {}),
@@ -478,7 +497,7 @@ export async function planPayment(
     const ends =
       (await endsOnPaymentLine(student, spec.planId, payerSays).catch(() => null)) ??
       besideSeat ??
-      (spec.planId === PRO_PLAN.id ? await givenProLine(student) : null);
+      (spec.planId === PRO_PLAN.id ? await givenProLine(student, payerSays) : null);
     // never in the way of a sale: a failed read says nothing, and is asked again as Pay is pressed
     const added = session.mode === "payment" ? await hoursJustAdded(student).catch(() => []) : [];
     const hours = await packageFor(session, userId);

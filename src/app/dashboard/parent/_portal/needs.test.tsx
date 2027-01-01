@@ -64,6 +64,16 @@ describe("Home's one line", () => {
     expect(says({ private: true, hours: hours(1) })).toBe("1 hour left to book");
     expect(says({ private: true, hours: hours(3) }) ?? "").not.toMatch(/left to book/);
   });
+  it("names a paid seat whose link is still to be sent, and nothing once the student has it", () => {
+    const calm = kid({ private: false, guaranteed: false, start: null, letters: [] });
+    const seat = { name: "Zane", path: "/reserve/claim?r=t" };
+    expect(attentionOf(calm, [seat])).toMatchObject({
+      say: "Zane's seat waits for them",
+      to: "account",
+    });
+    expect(attentionOf(calm, [seat, seat])?.say).toBe("2 seats wait for their students");
+    expect(attentionOf(calm, [{ ...seat, path: null }])).toBeNull();
+  });
   it("says who wrote: the tutor by name, and the team as Karman support", () => {
     const letter = (from: "parent" | "tutor", kind: "message" | "status" = "message") => ({
       id: from,

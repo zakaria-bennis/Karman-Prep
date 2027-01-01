@@ -7,7 +7,7 @@ import "server-only";
  */
 import { boughtCohort, programEnded } from "@/lib/checkout/cohort-now";
 import { centralDay } from "@/lib/dates/test-day";
-import { sameName } from "./same-name";
+import { sameStudent } from "./same-name";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { createAdminClient } from "@/lib/supabase/server";
 import { childrenNamed } from "./children";
@@ -19,8 +19,7 @@ type Seat = Pick<Reservation, "filled_by" | "student_first_name" | "details"> & 
 /** Another seat the same account has paid for under this first name, in a cohort that has not ended. */
 export async function otherSeatPaid(seat: Seat, now = new Date()): Promise<boolean> {
   const account = typeof seat.details?.buyer === "string" ? seat.details.buyer : null;
-  const name = sameName(seat.student_first_name);
-  if (!account || !name) return false;
+  if (!account) return false;
   const { data, error } = await createAdminClient()
     .from("seat_reservations")
     .select("id, student_first_name, program_id")
@@ -32,7 +31,7 @@ export async function otherSeatPaid(seat: Seat, now = new Date()): Promise<boole
   return ((data ?? []) as Row[]).some(
     (r) =>
       r.id !== seat.id &&
-      sameName(r.student_first_name) === name &&
+      sameStudent(r.student_first_name, seat.student_first_name) &&
       !programEnded(r.program_id, today)
   );
 }

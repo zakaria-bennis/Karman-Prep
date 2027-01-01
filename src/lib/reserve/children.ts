@@ -1,6 +1,6 @@
 import "server-only";
 // The connected students of a parent account with the first name the parent typed on Reserve.
-import { sameName } from "./same-name";
+import { sameStudent } from "./same-name";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export interface Child {
@@ -26,12 +26,9 @@ export async function childrenNamed(parentClerkId: string, firstName: string): P
     .eq("parent_user_id", (me as { id: string }).id);
   if (error) throw new Error("The connected students could not be read");
   type U = { id: string; clerk_id: string | null; first_name: string | null };
-  const want = sameName(firstName);
   return ((data ?? []) as { student: U | U[] | null }[])
     .map((l) => (Array.isArray(l.student) ? l.student[0] : l.student))
     .flatMap((s) =>
-      s?.clerk_id && want && sameName(s.first_name) === want
-        ? [{ id: s.id, clerkId: s.clerk_id }]
-        : []
+      s?.clerk_id && sameStudent(s.first_name, firstName) ? [{ id: s.id, clerkId: s.clerk_id }] : []
     );
 }

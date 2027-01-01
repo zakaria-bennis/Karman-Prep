@@ -50,6 +50,7 @@ describe("what a parent on a paid seat sees before the student connects them (re
         billingId: "seat-1",
         toCome: null,
         classWords: expect.any(String),
+        deposit: false,
       },
     ]);
     expect((await parentSeats(mom, [], db, now))[0].billingId).toBeNull();
@@ -72,6 +73,7 @@ describe("what a parent on a paid seat sees before the student connects them (re
       billingId: "seat-1",
       toCome: null,
       classWords: expect.any(String),
+      deposit: false,
     });
     // the other parent was not asked for, so is not shown as waiting
     expect((await parentSeats(mom, [], db, now))[0].asked).toBe(false);
@@ -95,6 +97,7 @@ describe("what a parent on a paid seat sees before the student connects them (re
         billingId: "seat-1",
         toCome: null,
         classWords: expect.any(String),
+        deposit: false,
       },
     ]);
     tables.parent_invites = [

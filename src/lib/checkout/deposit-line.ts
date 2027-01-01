@@ -59,11 +59,14 @@ export async function proBesideSeatLine(
   return plan?.cohortOpens ? proUntilCohortLine(plan.cohortOpens, name, term === "year") : null;
 }
 
-/** Before a student who has Pro from a tutor or a school pays for their own: what paying adds (2027-01-01: it was
+/** Before a student who has Pro from a tutor or a school pays for their own, or a parent does (`name`): what paying adds (2027-01-01: it was
  *  sold with no word about the Pro they had). Null for everyone else, and when the plan cannot be read. */
-export async function givenProLine(studentClerkId: string): Promise<string | null> {
+export async function givenProLine(
+  studentClerkId: string,
+  name: string | null = null
+): Promise<string | null> {
   const plan = await getPlan(studentClerkId, undefined, undefined, {}).catch(() => null);
   return plan?.planIds.includes(GIVEN_PRO.id)
-    ? `You already have ${GIVEN_PRO.name} from your tutor or school. ${GIVEN_PRO.without}`
+    ? `${name ? `${name} already has` : "You already have"} ${GIVEN_PRO.name} from ${name ? "their" : "your"} tutor or school. ${GIVEN_PRO.without}`
     : null;
 }

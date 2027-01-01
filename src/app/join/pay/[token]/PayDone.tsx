@@ -22,6 +22,7 @@ export default function PayDone({
   note,
   money,
   unpaid,
+  second,
 }: {
   token: string;
   paid: string;
@@ -39,6 +40,8 @@ export default function PayDone({
   money?: string | null;
   /** That first payment was refused: the plan is not on, and the way on is another card. */
   unpaid?: boolean;
+  /** The student had Pro already, so this plan was ended before it took anything (billing/two-pro.ts). */
+  second?: boolean;
 }) {
   const mounted = useMounted();
   const [problem, openCard, busy] = useActionState(openCardAction, null);
@@ -67,6 +70,15 @@ export default function PayDone({
       If you paid, the link in our email to you opens the payment, your card and how to cancel.
     </p>
   );
+  if (second)
+    return (
+      <JoinFrame title={`${name} already has Pro`}>
+        <p>
+          Their plan was paid for in another tab or by someone else, so this second plan was
+          stopped. Nothing was charged for it.
+        </p>
+      </JoinFrame>
+    );
   if (unpaid)
     return (
       <JoinFrame title="The payment didn’t go through">

@@ -30,6 +30,8 @@ export const CHECKOUT_NOTICES = {
   /** One free trial per card (billing/one-trial.ts): the card had one, and the first payment was refused. */
   "trial-unpaid":
     "This card or payment account already had a free trial, so your first payment was due today, and it didn't go through. Pro isn't on yet. On the next page you can pay another way.",
+  /** Pro was paid for in another tab, or by a parent, a moment before (billing/two-pro.ts). */
+  "second-pro": `You already have ${PRO_PLAN.name}, so this second plan was stopped. Nothing was charged for it.`,
   /** Founder's words, 2026-12-08 (W2): a Cohort seat whose class has ended, or whose SAT day has
    *  begun in Central. The Plan screen shows a "Book a call" link with it (SettingsPlan.tsx). */
   "cohort-ended":
@@ -66,9 +68,12 @@ export function noticeOf(code: string | null | undefined): string | null {
     : null;
 }
 
-/** Where the button under a refusal goes: a first payment that failed is paid again on the Plan screen. */
+/** Where the button under a refusal goes: a first payment that failed is paid again on the Plan screen,
+ *  which also shows the plan they have. */
 export const afterRefusal = (said: CheckoutNotice, next: string): string =>
-  said === "trial-unpaid" ? "/dashboard/student?page=account&folder=plan" : next;
+  said === "trial-unpaid" || said === "second-pro"
+    ? "/dashboard/student?page=account&folder=plan"
+    : next;
 
 /** A path with the notice added. */
 export function withNotice(path: string, code: CheckoutNotice): string {

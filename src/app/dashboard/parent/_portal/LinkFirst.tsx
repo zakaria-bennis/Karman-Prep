@@ -125,7 +125,11 @@ export function SeatLink({ seat }: { seat: Seat }) {
   const { data } = useParent();
   // the seat is not on an account yet, even where a student of that name is connected
   const connected = data.children.some((c) => c.firstName === name);
-  const paid = [seat.toCome ? `The deposit is paid. ${seat.toCome}` : "Paid.", seat.classWords]
+  const paid = [
+    seat.deposit || seat.toCome ? "The deposit is paid." : "Paid.",
+    seat.toCome,
+    seat.classWords,
+  ]
     .filter(Boolean)
     .join(" ");
   if (!path)
@@ -133,7 +137,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
       <Piece title={name ? `${name}'s seat` : "Seat"}>
         <p className={styles.lead}>
           {seat.asked
-            ? `${paid} Waiting for ${who} to connect you. They tap Connect in their Account, under Parent, tutor and class.`
+            ? `${paid} Waiting for ${who} to connect you. Karman asks them when they open it, and they tap Connect.`
             : `${paid} ${name ?? "Your student"} hasn't connected you. Send them a link below when they're ready.`}
         </p>
         {seat.billingId && <SeatBilling id={seat.billingId} />}

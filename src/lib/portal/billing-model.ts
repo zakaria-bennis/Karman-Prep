@@ -130,6 +130,8 @@ export interface BillingView {
   /** The day a waiting Cohort seat opens and ends this plan. It may still renew before then; its payer
    *  cannot keep it past that day. Absent for any other plan. */
   cohortEndsOn?: string;
+  /** Pro from a school, a tutor or a code, which stays when this plan ends; `until` null when it has no end. */
+  stays?: { from: "school" | "tutor" | "other"; until: string | null };
   /** The last day of a 12-month plan whose payment went through; null for any other. */
   paidThrough: string | null;
   card: BillingCard | null;
@@ -191,6 +193,7 @@ export function billingView(
     due?: { id: string; cents: number } | null;
     payer?: boolean;
     nextTerm?: BillingTerm | null;
+    stays?: BillingView["stays"];
   }
 ): BillingView {
   const ends = endsAt(row);
@@ -204,6 +207,7 @@ export function billingView(
     renewsOn: ends ? null : row.current_period_end,
     endsOn: ends,
     ...(row.cohort_ends_at ? { cohortEndsOn: row.cohort_ends_at } : {}),
+    ...(stripeSide.stays ? { stays: stripeSide.stays } : {}),
     paidThrough: yearPlanPaid(row) ? (ends ?? row.current_period_end) : null,
     card: stripeSide.card,
     receipts: stripeSide.receipts,

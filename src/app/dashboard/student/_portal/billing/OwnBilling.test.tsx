@@ -101,6 +101,28 @@ describe("own billing page", () => {
     }
   );
 
+  it("says before and after a cancel that Pro from a school or tutor stays, else what it does to the guarantee", async () => {
+    const stays = { from: "school", until: "2027-12-31T00:00:00Z" };
+    const line = "The Pro from your school stays on until December 31, 2027.";
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, stays } });
+    m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(screen.getByText(line)).toBeTruthy();
+    // the step opens at its first words
+    expect(document.activeElement).toBe(screen.getByText("We're sad to see you go"));
+    expect(screen.queryByText(/score guarantee needs/)).toBeNull();
+    fireEvent.click(screen.getByText("It costs too much"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    await screen.findByText("Plan ends");
+    expect(screen.getByText(line)).toBeTruthy();
+    cleanup();
+    m.details.mockResolvedValue({ ok: true, view: VIEW });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(screen.getByText(/score guarantee needs 90 days of Pro in a row/)).toBeTruthy();
+  });
+
   it("asks for a reason, then cancels once, and Keep my plan takes it back", async () => {
     m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
     m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn });

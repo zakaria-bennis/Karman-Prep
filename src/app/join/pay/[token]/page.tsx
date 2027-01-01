@@ -20,6 +20,7 @@ import {
   parentPaid,
   payStudent,
 } from "@/lib/checkout/parent-pay";
+import { givenProLine } from "@/lib/checkout/deposit-line";
 import { heldPayer } from "@/lib/checkout/payer-here";
 import { ONE_TRIAL } from "@/app/dashboard/student/_portal/trial/words";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
@@ -121,7 +122,8 @@ export default async function PayForStudentPage({
         name={name}
         signedIn={!!userId}
         connected={!!userId && (await follows(userId, student.id))}
-        unpaid={done.state === "refused"}
+        unpaid={done.state === "refused" && done.said !== "second-pro"}
+        second={done.state === "refused" && done.said === "second-pro"}
         money={payer && done.state === "paid" ? await paidLine(student, paid) : null}
         note={
           payer && "trial" in done && done.trial === "charged"
@@ -151,7 +153,11 @@ export default async function PayForStudentPage({
     );
 
   const now = new Date();
-  const [{ userId }, seat] = await Promise.all([safeAuth(), besideSeat(student)]);
+  const [{ userId }, seat, given] = await Promise.all([
+    safeAuth(),
+    besideSeat(student),
+    givenProLine(student.clerkId, student.firstName),
+  ]);
   // the Pricing page's own Pro card, term by term, so the two never say it differently
   const card = pricingData(now).self.find((p) => p.id === PRO_PLAN.id)!;
   return (
@@ -166,6 +172,7 @@ export default async function PayForStudentPage({
         seat ? null : { line: PRO_CARD_LINE, remedy: PRO_REMEDY, href: `${ROUTES.guarantee}#pro` }
       }
       seat={seat}
+      given={given}
       terms={PRO_TERMS.map((t, i) => {
         const { label, price, unit, note, total, byMonth, more } = card.terms![i];
         return { term: t.term, label, price, unit, note, total, byMonth, more, due: t.price };

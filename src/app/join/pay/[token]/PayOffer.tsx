@@ -46,6 +46,8 @@ export interface OfferProps {
   guarantee: { line: string; remedy: string; href: string } | null;
   /** The student's Cohort seat waits to open: what becomes of a renewing plan then, and of the 12 months. */
   seat?: { renews: string; year: string } | null;
+  /** The student has Pro from a tutor or a school: what paying adds to it. */
+  given?: string | null;
   terms: OfferTerm[];
   /** The length picked before coming here. */
   first?: ProTerm;
@@ -72,6 +74,7 @@ export default function PayOffer({
   includes,
   guarantee,
   seat,
+  given,
   terms,
   first,
   connected,
@@ -101,6 +104,7 @@ export default function PayOffer({
           <h1 id="pay-title">
             {plan} for {name}
           </h1>
+          {given && <p>{given}</p>}
           <ul className={styles.includes}>
             {includes.map((line) => (
               <li key={line}>
@@ -111,7 +115,8 @@ export default function PayOffer({
           </ul>
         </section>
 
-        {guarantee && (
+        {/* a Cohort seat ends this plan before the guarantee's days are done; the 12 months run on */}
+        {guarantee && (!seat || term === "year") && (
           <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-guarantee">
             <h2 id="pay-guarantee">Guarantee</h2>
             <p className={styles.promise}>{guarantee.line}</p>

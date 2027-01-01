@@ -23,8 +23,8 @@ import { weekOf } from "./week";
 
 function Attention() {
   const child = useChild();
-  const { go, still } = useParent();
-  const line = attentionOf(child);
+  const { data, go, still } = useParent();
+  const line = attentionOf(child, data.seats);
   if (!line) return null;
   return (
     <motion.section

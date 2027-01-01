@@ -23,6 +23,8 @@ export interface ParentSeat {
   billingId: string | null;
   /** The payments still to come after a deposit, to the payer. */
   toCome: string | null;
+  /** Held with the deposit, so "Paid" alone would be untrue. */
+  deposit: boolean;
   /** Which class the seat is in. */
   classWords: string;
 }
@@ -86,6 +88,7 @@ export async function parentSeats(
       r.payment_option === "installments" && paidBy(r, parent.clerkId)
         ? stillToCome(r.paid_at, r.program_id, now.getTime())
         : null,
+    deposit: r.payment_option === "installments",
     classWords: classWords(r.program_id),
   }));
 }

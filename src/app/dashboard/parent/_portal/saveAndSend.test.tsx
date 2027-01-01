@@ -99,9 +99,10 @@ describe("Account", () => {
       </Ctx.Provider>
     );
     const cut = async (nth: number) => {
-      fireEvent.click(screen.getAllByRole("button", { name: "Disconnect" })[nth]);
+      fireEvent.click(screen.getAllByRole("button", { name: /^Disconnect / })[nth]);
       // Keep, then the Disconnect that does it
       const keep = screen.getByRole("button", { name: "Keep" });
+      expect(document.activeElement).toBe(keep);
       fireEvent.click(keep.nextElementSibling!);
       await settled();
     };

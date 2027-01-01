@@ -153,6 +153,7 @@ export async function loadParentView(
       asked: s.asked,
       billingId: s.billingId,
       toCome: s.toCome,
+      deposit: s.deposit,
       classWords: s.classWords,
     })),
     settings: {
@@ -567,7 +568,7 @@ async function billingOf(
   planId: PlanId,
   viewer: ParentContext["viewer"]
 ): Promise<ChildView["billing"]> {
-  const { status, renewing, customerId, payer, paid } = await billingSource(
+  const { status, renewing, customerId, payer, paid, toCome } = await billingSource(
     db,
     child.clerkId,
     viewer
@@ -609,5 +610,5 @@ async function billingOf(
       b.at.localeCompare(a.at)
     );
   }
-  return { status, renewing, canManage: payer, payments };
+  return { status, renewing, canManage: payer, payments, ...(toCome ? { toCome } : {}) };
 }

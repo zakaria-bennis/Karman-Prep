@@ -59,6 +59,7 @@ describe("billingSource", () => {
       payer: true,
       renewing: true,
       paid: ["cus_live"],
+      toCome: null,
     });
   });
 
@@ -77,6 +78,7 @@ describe("billingSource", () => {
       payer: true,
       renewing: true,
       paid: ["cus_1"],
+      toCome: null,
     });
     expect(payerOf).toHaveBeenCalledWith("cus_1", PAT);
   });
@@ -93,6 +95,7 @@ describe("billingSource", () => {
       payer: true,
       renewing: false,
       paid: ["cus_seat"],
+      toCome: null,
     });
     expect(payerOf).not.toHaveBeenCalled();
   });
@@ -120,6 +123,7 @@ describe("billingSource", () => {
       status: null,
       customerId: "cus_seat",
       paid: ["cus_seat", "cus_pro"],
+      toCome: null,
     });
     // Pro still running, or its payment failing, comes first: it is what the parent must see to
     expect(await paid("past_due", "placed")).toMatchObject({
@@ -127,11 +131,36 @@ describe("billingSource", () => {
       renewing: true,
       customerId: "cus_pro",
       paid: ["cus_pro", "cus_seat"],
+      toCome: null,
     });
     // a refunded seat does not take the place of the plan before it
     expect((await paid("canceled", "cancelled")).customerId).toBe("cus_pro");
     // someone else's Pro: never its payments
     expect((await paid("canceled", "placed", false)).paid).toEqual(["cus_seat"]);
+  });
+
+  it("keeps the payments still to come in sight of the parent who pays them, and of nobody else", async () => {
+    const seat = {
+      status: "paid",
+      stripe_customer_id: "cus_seat",
+      details: { buyer: "pat" },
+      payment_option: "installments",
+      paid_at: new Date().toISOString(),
+      program_id: null,
+    };
+    const toCome = async (over: object, who = PAT) =>
+      (
+        await billingSource(
+          db({ seat_reservations: [{ ...seat, ...over }] }).client,
+          "kid",
+          who,
+          vi.fn()
+        )
+      ).toCome;
+    expect(await toCome({})).toMatch(/to come, on /);
+    expect(await toCome({}, SAM)).toBeNull();
+    expect(await toCome({ payment_option: "full" })).toBeNull();
+    expect(await toCome({ status: "cancelled" })).toBeNull();
   });
 
   it("says so when a read fails, never that there is no plan", async () => {
@@ -150,6 +179,7 @@ describe("billingSource", () => {
       payer: false,
       renewing: false,
       paid: [],
+      toCome: null,
     });
   });
 
