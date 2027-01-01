@@ -4,7 +4,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 
-const h = vi.hoisted(() => ({ client: null as unknown, view: vi.fn(), write: vi.fn() }));
+const h = vi.hoisted(() => ({
+  client: null as unknown,
+  view: vi.fn(),
+  write: vi.fn(),
+  zoom: vi.fn(),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => h.client }));
 vi.mock("@/lib/integrations/resend/client", () => ({ EMAIL_ON: false, FROM: "", resend: null }));
@@ -15,9 +20,9 @@ vi.mock("./links", () => ({
 }));
 vi.mock("./access", () => ({ tutorById: vi.fn(), mayTeach: async () => true }));
 vi.mock("./student", () => ({ loadStudentView: h.view }));
-vi.mock("./zoom", () => ({ pullZoomTranscript: async () => false }));
+vi.mock("./zoom", () => ({ pullZoomTranscript: h.zoom }));
 vi.mock("./status-ai", () => ({ writeStatus: h.write }));
-vi.mock("./ai", () => ({ askModel: async () => null }));
+vi.mock("./ai", () => ({ askModel: async () => null, DRAFT_MS: 20_000 }));
 vi.mock("@/lib/student-memory/store", () => ({ taughtIn: async () => [] }));
 vi.mock("./status-facts", () => ({
   statusFacts: () => ({
@@ -83,6 +88,7 @@ let db: ReturnType<typeof memorySupabase>;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   h.write.mockResolvedValue(null);
+  h.zoom.mockResolvedValue(false);
   db = memorySupabase({
     users: [{ id: "u-ana", clerk_id: "c-ana", first_name: "Ana", time_zone: "Europe/London" }],
     bookings: [
@@ -189,4 +195,14 @@ it("says how long it really was when the tutor ended it early, also in a draft w
   // opened again, and ended later
   ends[0].ended_at = iso(-1.25);
   expect(await lasted()).toBe("8:30–9:15 PM (45 minutes)");
+});
+
+it("opens without Zoom's answer when that doesn't come, and gives the writing twenty seconds in all", async () => {
+  vi.useFakeTimers({ now: NOW });
+  h.write.mockClear();
+  h.zoom.mockReturnValue(new Promise(() => {}));
+  const opened = open();
+  await vi.advanceTimersByTimeAsync(6_000);
+  expect(await opened).toMatchObject({ polished: false });
+  expect(h.write.mock.calls[0][2]).toBe(NOW + 20_000);
 });

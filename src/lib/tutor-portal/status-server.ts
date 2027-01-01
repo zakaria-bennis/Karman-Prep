@@ -31,12 +31,14 @@ import { isClassBooking } from "@/lib/tutor-pay/class-rules";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { taughtIn } from "@/lib/student-memory/store";
+import { within } from "@/lib/quiz/hand-in";
 import { holdUnheld } from "@/lib/tutor-pay/hold";
 import { endedEarly } from "@/lib/attendance/ended";
 import { outcomesOf } from "@/lib/attendance/read";
 import { begun, notTaught, shownStatus } from "@/lib/attendance/rules";
 import type { Homework } from "@/app/tutor/_portal/homework-with";
 import { createAdminClient } from "@/lib/supabase/server";
+import { DRAFT_MS } from "./ai";
 import { mayTeach, tutorById, type TutorCaller } from "./access";
 import { formerView } from "./former-view";
 import { choosePicks, keptPicks, homeworkCandidates, type Pick } from "./homework-rec";
@@ -139,10 +141,14 @@ export async function buildStatusDraft(
    *  `limit`: the tutor's AI drafts for today are used. */
   opts: Partial<Record<"fresh" | "kept" | "again" | "viewing" | "limit", boolean>> = {}
 ): Promise<StatusDraft | null> {
+  // the hourly job waits as long as it takes; a tutor does not
+  const until = opts.again ? undefined : Date.now() + DRAFT_MS;
   const d = db();
   // a session that ended on the tutor's connected Zoom: fetch its transcript first
-  if (Date.parse(booking.end) <= Date.now() && !opts.kept && !opts.viewing)
-    await pullZoomTranscript(caller.userId, bookingId, booking).catch(() => false);
+  if (Date.parse(booking.end) <= Date.now() && !opts.kept && !opts.viewing) {
+    const pulled = pullZoomTranscript(caller.userId, bookingId, booking).catch(() => false);
+    await (until ? within(pulled, 6_000, false) : pulled);
+  }
   const [{ data: student }, parents, transcriptRows, settings, state] = await Promise.all([
     d
       .from("users")
@@ -241,7 +247,7 @@ export async function buildStatusDraft(
     : choosePicks(
         candidates,
         overdue,
-        turn === "yes" ? await modelChoice(candidates, first, transcript) : null
+        turn === "yes" ? await modelChoice(candidates, first, transcript, until) : null
       );
   const next = teaches
     ? await nextSession(d, bookingId, { studentId: booking.studentId, tutorId: caller.userId })
@@ -270,7 +276,7 @@ export async function buildStatusDraft(
   const draft = draftStatus(input);
   // one the tutor has not edited follows the homework and the next session as they are now
   const again = reuse && !sent ? (mine?.text ?? asItStands(reuse.text, input)) : undefined;
-  const written = turn === "yes" ? await writeStatus(input, transcript) : null;
+  const written = turn === "yes" ? await writeStatus(input, transcript, until) : null;
   // the tutor's words, or the AI's earlier ones: a plain draft never takes their place
   if (
     !reuse &&
