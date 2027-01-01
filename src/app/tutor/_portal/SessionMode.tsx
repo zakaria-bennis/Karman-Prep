@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fromReal, isWhole, type Asked } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
+import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -23,6 +24,7 @@ import type { StudentView } from "@/lib/tutor-portal/types";
 import { actionAnswerFlag } from "./actions";
 import { Chev, Empty, Head, Sheet } from "./Bits";
 import { markDone } from "./doneToday";
+import { actionEndSession } from "./ended-actions";
 import type { Go } from "./go";
 import { PlanOff, planOff } from "./PlanOff";
 import { StartZoom } from "./StartZoom";
@@ -31,6 +33,7 @@ import { ToolTray, ToolButtons, useTeachTools } from "./TeachTools";
 import { WhereFrom } from "./WhereFrom";
 import { DOOR_MS, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
+import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
 import s from "./session.module.css";
 import t from "./tutor.module.css";
@@ -221,16 +224,34 @@ function Teach({
   };
   /** Asked to end with this long left (ms), or before it began. */
   const [early, setEarly] = useState<{ left: number; begun: boolean } | null>(null);
+  const [ending, setEnding] = useState(false);
+  const [unended, setUnended] = useState<string | null>(null);
+  const refresh = useQuietRefresh();
   const ended = () => {
-    if (!bookingId || !on) return back.go();
+    if (!bookingId) return;
     markDone({ id: `ended ${bookingId}`, kind: "ended" });
     onGo({ page: "chat", view: "statuses", status: bookingId, reviewed: shown.size });
   };
+  /** Ended for the student and the parents too, before its time: it is not over here until it is there. */
+  const endNow = async () => {
+    if (!bookingId || data.readOnly) return ended();
+    setEnding(true);
+    setUnended(null);
+    const r = await actionEndSession({ bookingId }).catch(() => null);
+    setEnding(false);
+    if (!r?.ok) return setUnended(r?.error ?? "That didn't save. Check the connection.");
+    ended();
+    refresh();
+  };
   const end = () => {
-    if (!on) return ended();
+    if (!bookingId || !on) return back.go();
     const now = Date.now();
     const left = session ? Date.parse(session.end) - now : 0;
-    if (left <= 0) return ended();
+    if (left <= 0) {
+      if (!data.readOnly) void actionEndSession({ bookingId }).catch(() => null);
+      return ended();
+    }
+    setUnended(null);
     setEarly({ left, begun: Date.parse(session!.start) <= now });
   };
   const answer = async (id: string) => {
@@ -413,7 +434,13 @@ function Teach({
                 ? "It hasn't started yet."
                 : `${Math.ceil(early.left / 60_000)} min left.`}
             </p>
-            <button type="button" className={kit.go} onClick={ended}>
+            {unended && <Say tone="problem">{unended}</Say>}
+            <button
+              type="button"
+              className={kit.go}
+              disabled={ending}
+              onClick={() => void endNow()}
+            >
               End session
             </button>
             <button type="button" className={kit.quiet} onClick={() => setEarly(null)}>

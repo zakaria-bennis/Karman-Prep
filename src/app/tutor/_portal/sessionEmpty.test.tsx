@@ -9,6 +9,11 @@ const h = vi.hoisted(() => ({
   plan: [] as { skill: string; why: string; covered: boolean }[],
   loading: false,
   sessions: [] as object[],
+  end: vi.fn(),
+}));
+vi.mock("./ended-actions", () => ({
+  actionEndSession: h.end,
+  actionSessionEnded: async () => null,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -71,6 +76,7 @@ beforeEach(() => {
   h.plan = [];
   h.loading = false;
   h.sessions = [];
+  h.end.mockReset().mockResolvedValue({ ok: true, value: undefined });
   window.localStorage.clear();
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
@@ -132,16 +138,32 @@ it("asks before a session with time left is ended, and Today goes on to the next
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   press("End session");
   fireEvent.click(screen.getAllByRole("button", { name: "End session" }).at(-1)!);
-  expect(go).toHaveBeenCalledWith({
-    page: "chat",
-    view: "statuses",
-    status: "b1",
-    reviewed: 0,
-  });
+  await waitFor(() =>
+    expect(go).toHaveBeenCalledWith({
+      page: "chat",
+      view: "statuses",
+      status: "b1",
+      reviewed: 0,
+    })
+  );
+  // over for the student and the parents too
+  expect(h.end).toHaveBeenCalledExactlyOnceWith({ bookingId: "b1" });
   cleanup();
   render(<Today onGo={vi.fn()} />);
   expect(await screen.findByRole("region", { name: "Next: Ben Test" })).toBeInTheDocument();
   expect(screen.queryByText("Ana Test")).toBeNull();
+});
+
+it("stays in a session whose end did not save, and says so", async () => {
+  h.sessions = [booked("b1", "Ana Test", -5, 55)];
+  h.end.mockRejectedValue(new Error("offline"));
+  const go = vi.fn();
+  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  fireEvent.click(screen.getByRole("button", { name: "End session" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "End session" }).at(-1)!);
+  expect(await screen.findByText("That didn't save. Check the connection.")).toBeInTheDocument();
+  expect(go).not.toHaveBeenCalled();
+  expect(window.localStorage.getItem("karman-tutor-done")).toBeNull();
 });
 
 it("ends one whose hour is over at once", () => {

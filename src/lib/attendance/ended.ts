@@ -1,0 +1,82 @@
+import "server-only";
+/* When a tutor ended a session in Karman: it is over on every page from then, though its planned time is not. Only for
+   what the pages show and Join. What became of it, its hours and its pay never read this (rules.ts). */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { begun } from "./rules";
+
+const AT_ONCE = 100;
+/** The table is not made yet on this database: every session stands until its planned end. */
+const missingTable = (e: { code?: string }) => e.code === "42P01" || e.code === "PGRST205";
+
+/** When each was ended. One that nobody ended, or that could not be read, is left out. */
+export async function endsOf(
+  db: SupabaseClient,
+  bookingIds: readonly string[]
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (let i = 0; i < bookingIds.length; i += AT_ONCE) {
+    const { data, error } = await db
+      .from("session_ends")
+      .select("booking_id, ended_at")
+      .in("booking_id", bookingIds.slice(i, i + AT_ONCE));
+    if (error && !missingTable(error))
+      console.error("[attendance] session_ends could not be read:", error.message);
+    for (const r of (data ?? []) as { booking_id: string; ended_at: string }[])
+      out.set(r.booking_id, r.ended_at);
+  }
+  return out;
+}
+
+type Times = { scheduled_start: string; scheduled_end: string };
+
+/** An end that is of this time of the session: one from before it was moved is not. */
+const ofNow = (b: Times, ended: string | undefined): ended is string =>
+  !!ended && begun(b.scheduled_start, Date.parse(ended));
+
+/** The sessions as the pages show them: one under way that its tutor has ended, ends when they did. Once its planned
+ *  end has gone it reads by its planned time. */
+export async function withEnds<T extends Times & { id: string }>(
+  db: SupabaseClient,
+  bookings: readonly T[],
+  now: number
+): Promise<T[]> {
+  const on = bookings.filter(
+    (b) => begun(b.scheduled_start, now) && Date.parse(b.scheduled_end) > now
+  );
+  if (!on.length) return [...bookings];
+  const ends = await endsOf(
+    db,
+    on.map((b) => b.id)
+  );
+  return bookings.map((b) => {
+    const ended = ends.get(b.id);
+    return ofNow(b, ended) && Date.parse(ended) < Date.parse(b.scheduled_end)
+      ? { ...b, scheduled_end: ended }
+      : b;
+  });
+}
+
+/** Whether its tutor has ended it. */
+export const endedByTutor = async (
+  db: SupabaseClient,
+  b: { id: string; scheduled_start: string }
+) => ofNow({ ...b, scheduled_end: "" }, (await endsOf(db, [b.id])).get(b.id));
+
+/** Kept as ended now. False when it was not. */
+export async function endSession(db: SupabaseClient, bookingId: string): Promise<boolean> {
+  const { error } = await db
+    .from("session_ends")
+    .upsert(
+      { booking_id: bookingId, ended_at: new Date().toISOString() },
+      { onConflict: "booking_id" }
+    );
+  if (error) console.error("[attendance] a session's end was not kept:", error.message);
+  return !error || missingTable(error);
+}
+
+/** The tutor has come back in: it stands again. */
+export async function reopenSession(db: SupabaseClient, bookingId: string): Promise<void> {
+  const { error } = await db.from("session_ends").delete().eq("booking_id", bookingId);
+  if (error && !missingTable(error))
+    console.error("[attendance] a session was not opened again:", error.message);
+}

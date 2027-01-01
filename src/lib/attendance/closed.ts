@@ -1,7 +1,9 @@
 import "server-only";
-/* Whether a session past its end is over for good: its tutor closed the room, or has already said what became of it.
+/* Whether a session past its end is over for good: its tutor ended it in Karman or closed the room, or has
+   already said what became of it.
    Only for Join (bookings/join-window.ts): nothing is decided here. */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { endedByTutor } from "./ended";
 import { visitsOf } from "./read";
 import { roomClosed } from "./rules";
 
@@ -27,6 +29,7 @@ export async function closedForGood(
   const rows = (data ?? []) as Row[];
   if (!rows.length) return "booking" in of;
   if ("booking" in of && (rows[0].status !== "scheduled" || rows[0].recap_email_sent)) return true;
+  if ("booking" in of && (await endedByTutor(d, rows[0]))) return true;
   const visits = await visitsOf(
     d,
     rows.map((r) => r.id),

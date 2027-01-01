@@ -6,6 +6,7 @@
 // fetching the transcript wait on the AI and Zoom, so they are POST /api/tutor/status.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { reopenSession } from "@/lib/attendance/ended";
 import { withAttendance } from "@/lib/attendance/read";
 import { begun, DOOR_MINUTES, notTaught } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -102,6 +103,8 @@ export async function actionStartLink(input: { bookingId: string }): Promise<Don
   if (!(await ownsBooking(caller, parsed.data.bookingId))) return { ok: false, error: NOT_YOURS };
   try {
     const link = await startLink(db(), caller.userId, parsed.data.bookingId, !caller.readOnly);
+    // back in one they had ended: it stands again for everyone
+    if (link && !caller.readOnly) await reopenSession(db(), parsed.data.bookingId);
     return link
       ? { ok: true, value: link }
       : { ok: false, error: "Add your Zoom link in Account, then Start opens it." };
