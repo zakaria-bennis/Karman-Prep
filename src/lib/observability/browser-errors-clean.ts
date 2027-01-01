@@ -59,7 +59,7 @@ export const PARTS: ReadonlySet<string> = new Set(
   about account admin affiliates ai analytics applications archive auth bank billing board call
   chart-review checkout claims class classes cohorts coming-soon contact cookies crm curriculum
   daily-ten dashboard diagnostic emails exam faq first-test for-tutors free-practice-test generated
-  geometry-review guarantee homework import inspect jobs join leads learn messages moderation money
+  geometry-review guarantee homework import inspect jobs join leads learn messages moderation money no-school
   onboarding overview parent pay pdf-pipeline people photo plans practice preview pricing privacy
   private private-tutoring program questionnaire questions rapid refunds rejected remixes report
   reports research reserve revenue review sat-scores-for-colleges scholarship school schools
