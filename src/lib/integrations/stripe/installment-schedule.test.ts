@@ -33,6 +33,11 @@ vi.mock("./cohort-installments", () => ({
 const alertOnce = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/billing/alerts", () => ({ alertOnce }));
 
+const canceled = vi.hoisted(() => ({ now: false }));
+vi.mock("@/lib/billing/seat-canceled", () => ({
+  canceledSeat: async () => (canceled.now ? { done: true } : null),
+}));
+
 import { NOT_RUNNING } from "@/lib/marketing/offer";
 import { scheduleCohortInstallments } from "./installment-schedule";
 
@@ -47,6 +52,13 @@ beforeEach(() => {
   s.schedules = [];
   s.create.mockClear();
   alertOnce.mockClear();
+  canceled.now = false;
+});
+
+it("a seat canceled in Admin before Stripe's message came is charged nothing more", async () => {
+  canceled.now = true;
+  expect(await scheduleCohortInstallments(session)).toBeNull();
+  expect(s.create).not.toHaveBeenCalled();
 });
 
 it("makes the schedule once; the same checkout again gets the same schedule back", async () => {

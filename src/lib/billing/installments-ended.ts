@@ -23,6 +23,7 @@ import {
 } from "./alert-text";
 import { alertOnce } from "./alerts";
 import { installmentsEnd, type InstallmentsEnd } from "./rules";
+import { canceledSeat } from "./seat-canceled";
 import { installmentPlan, payerOf, setCohortPaused } from "./stripe-events";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof installmentPlan>>>;
@@ -149,6 +150,8 @@ async function keepTheLastDay(plan: Plan) {
 export async function onInstallmentsChange(subscriptionId: string, at?: number): Promise<boolean> {
   const plan = await installmentPlan(subscriptionId);
   if (!plan) return false;
+  // the founder canceled the seat in Admin, and its payments with it: nothing to pause, nothing to tell
+  if (await canceledSeat(plan.deposit)) return true;
   let read: Awaited<ReturnType<typeof readEnd>>;
   try {
     read = await readEnd(plan);
@@ -202,10 +205,11 @@ export async function onInstallmentsChange(subscriptionId: string, at?: number):
   return true;
 }
 
-/** True when the Cohort must stay off: its deposit was refunded in full, or this installment plan ended
+/** True when the Cohort must stay off: the founder canceled it, its deposit was refunded in full, or this installment plan ended
  *  early and its paid time is over. A late "paid" event for an older installment (events out of order)
  *  must not turn it back on. */
 export async function endedEarly(plan: Plan, at?: number): Promise<boolean> {
+  if (await canceledSeat(plan.deposit)) return true;
   const { end, depositRefunded } = await readEnd(plan);
   if (depositRefunded) return true;
   return (

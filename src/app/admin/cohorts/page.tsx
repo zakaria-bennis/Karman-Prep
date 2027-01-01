@@ -95,14 +95,21 @@ export default async function ClassesPage({
                     .filter(Boolean)
                     .join(", ")}
                   end={
-                    <PlaceSeat
-                      userId={s.userId}
-                      classes={(fits.length ? fits : open).map((c) => ({
-                        id: c.id,
-                        name: c.name,
-                        left: c.seats - c.filled,
-                      }))}
-                    />
+                    <span className={ui.actions}>
+                      <PlaceSeat
+                        userId={s.userId}
+                        classes={(fits.length ? fits : open).map((c) => ({
+                          id: c.id,
+                          name: c.name,
+                          left: c.seats - c.filled,
+                        }))}
+                      />
+                      {s.checkout && (
+                        <Link className={ui.link} href={`/admin/cancel/${s.checkout}`}>
+                          Cancel
+                        </Link>
+                      )}
+                    </span>
                   }
                 />
               );

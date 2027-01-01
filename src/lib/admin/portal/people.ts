@@ -18,6 +18,7 @@ import {
 } from "@/lib/admin/plans";
 import { purchaseCharges, subscriptionCharges, type Charge } from "@/lib/admin/money/ledger";
 import { salesOf, type GrantRow, type RefundRow, type SeatRow } from "@/lib/admin/money/load";
+import { canceledSales } from "@/lib/billing/seat-canceled";
 import { readAll } from "@/lib/db/read-all";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
@@ -369,9 +370,10 @@ export async function loadPerson(id: string): Promise<Person | null> {
   const grants = grantRows.map(mapGrant);
   // Pro from a tutor's code stands while the tutor's own plan does
   const sponsorIds = grants.flatMap((g) => (g.sponsorUserId ? [g.sponsorUserId] : []));
-  const [sponsors, seats] = await Promise.all([
+  const [sponsors, seats, canceled] = await Promise.all([
     loadSubscriptions([...new Set(sponsorIds)]),
     seatsFor(grantRows as unknown as GrantRow[]),
+    canceledSales().catch(() => new Map<string, number>()),
   ]);
   const plan = effectivePlan(
     subscriptions,
@@ -395,8 +397,8 @@ export async function loadPerson(id: string): Promise<Person | null> {
       )
     ),
     // as the Money page counts them: a deposit and its payments, and a sale taken back
-    ...salesOf(grantRows as unknown as GrantRow[], seats, refunds, () => id).flatMap((p) =>
-      purchaseCharges(p, now)
+    ...salesOf(grantRows as unknown as GrantRow[], seats, refunds, () => id, canceled).flatMap(
+      (p) => purchaseCharges(p, now)
     ),
   ].sort((a, b) => b.at - a.at);
 

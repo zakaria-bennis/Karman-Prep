@@ -42,6 +42,8 @@ export interface ToPlace {
   paidAt: string | null;
   userId: string | null;
   payment: string | null;
+  /** The checkout that paid for it, whose page cancels it (/admin/cancel); null when given by hand. */
+  checkout: string | null;
 }
 
 type Seat = {
@@ -242,6 +244,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
           paidAt: s.paid_at,
           userId: u?.id ?? null,
           payment: s.payment_option,
+          checkout: s.stripe_checkout_session_id,
         };
       });
 
@@ -284,6 +287,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
         paidAt: purchase ? g.created_at : null,
         userId: u.id,
         payment: g.source,
+        checkout: purchase && g.source_ref?.startsWith("cs_") ? g.source_ref : null,
       });
     }
     return [...fromSeats, ...fromGrants];

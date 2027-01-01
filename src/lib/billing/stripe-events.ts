@@ -31,6 +31,7 @@ import {
 } from "./alert-text";
 import { alertOnce, buyerOf } from "./alerts";
 import { buyerWhat, emailBuyerBankFailed, payAgainUrl } from "./buyer-email";
+import { canceledSeat } from "./seat-canceled";
 import {
   bankFailureRule,
   installmentRule,
@@ -346,7 +347,8 @@ export async function stopInstallments(customerId: string | null, depositSession
     if (s.status === "released") {
       if (s.released_subscription) await endSubscription(s.released_subscription);
     } else if (!["canceled", "completed"].includes(s.status))
-      await stripe.subscriptionSchedules.cancel(s.id);
+      // no credit for the days not used: what goes back is refunded, never left on the customer as well
+      await stripe.subscriptionSchedules.cancel(s.id, { invoice_now: false, prorate: false });
   }
 }
 
@@ -465,6 +467,7 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
     !(await removeCheckoutGrant(checkoutSession));
   if (action === "remove-grant-and-stop-installments" && checkoutSession)
     await stopInstallments(idOf(charge.customer), checkoutSession);
+  const byAdmin = checkoutSession ? await canceledSeat(checkoutSession) : null;
   const buyer = await payerFor(bought, charge);
   await alertOnce(
     `refund:${charge.id}:${charge.amount_refunded}`,
@@ -475,9 +478,11 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
       refunded: money(charge.amount_refunded),
       buyer,
       removed: action !== "keep",
-      ...(gaveNothing
-        ? { effect: "Nothing on the account came from this payment, so nothing was taken back." }
-        : {}),
+      ...(byAdmin
+        ? { effect: "It was already canceled in Admin, so nothing else changed." }
+        : gaveNothing
+          ? { effect: "Nothing on the account came from this payment, so nothing was taken back." }
+          : {}),
       // the package is gone but its sessions are not: whether they happen is the founder's to decide
       booked:
         paidFor === "package" && action === "remove-grant" && !gaveNothing && userId

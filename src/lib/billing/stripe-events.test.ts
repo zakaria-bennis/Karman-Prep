@@ -377,7 +377,10 @@ describe("a refund", () => {
       ],
     });
     await onRefund(charge(9500, 9500));
-    expect(stripe.subscriptionSchedules.cancel).toHaveBeenCalledWith("sub_sched_1");
+    expect(stripe.subscriptionSchedules.cancel).toHaveBeenCalledWith("sub_sched_1", {
+      invoice_now: false,
+      prorate: false,
+    });
     expect(db.writes.map((w) => w.table)).toEqual(["plan_grants", "seat_reservations"]);
   });
 
