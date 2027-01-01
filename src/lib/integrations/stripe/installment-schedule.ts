@@ -9,12 +9,13 @@
 import type Stripe from "stripe";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { alertOnce } from "@/lib/billing/alerts";
+import { canceledSeat } from "@/lib/billing/seat-canceled";
 import { notRunning } from "@/lib/reserve/programs";
 import { getCheckoutPrice, stripe } from "./client";
 import { cohortBillingAnchor, cohortStartDate } from "./cohort-installments";
 import { cohortInstallmentSpecs } from "./prices";
 
-/** The schedule's id; null for a seat in a class that does not run, which is charged nothing more (the
+/** The schedule's id; null for a seat canceled in Admin, or in a class that does not run, which is charged nothing more (the
  *  founder is told: here for a seat paid signed in, by settleReservation in reserve/service.ts for a
  *  reserved one). */
 export async function scheduleCohortInstallments(
@@ -48,6 +49,8 @@ export async function scheduleCohortInstallments(
   const existing = await stripe.subscriptionSchedules.list({ customer, limit: 20 });
   const made = existing.data.find((s) => s.metadata?.checkout_session === session.id);
   if (made) return made.id;
+  // canceled in Admin before this message came: nothing more is charged
+  if (await canceledSeat(session.id)) return null;
   const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
   const paymentMethod =
     typeof paymentIntent.payment_method === "string"

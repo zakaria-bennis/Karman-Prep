@@ -206,6 +206,17 @@ export async function depositSeats(
   return seatsOf(client, clerkId, await depositRows(refs, client));
 }
 
+/** One seat's own terms and first class day; undefined for a seat with other terms, which is open from the start.
+ *  `clerkId`: its student, once an account holds it. Throws when they cannot be read. */
+export async function seatTerms(
+  checkoutSessionId: string,
+  clerkId: string | null
+): Promise<DepositSeat | undefined> {
+  const [row] = await depositRows([checkoutSessionId]);
+  if (!row || !clerkId) return row && seatOf(row, seatStartDay(soldFor(row), null));
+  return (await seatsOf(db(), clerkId, [row]))[checkoutSessionId];
+}
+
 /** Keeps when each of a student's seats opens, in step with their class until that moment comes; from then
  *  on it never changes, so a seat that opened stays open. Safe to repeat. Throws when it cannot be kept. */
 export async function keepOpenings(

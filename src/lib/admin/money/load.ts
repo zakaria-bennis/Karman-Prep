@@ -15,6 +15,7 @@ import { COHORT_PAYMENT_OPTIONS } from "@/lib/integrations/stripe/cohort-install
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ReadFailed, readAll, readByIds } from "@/lib/db/read-all";
+import { canceledSales } from "@/lib/billing/seat-canceled";
 import { REAL_SIGN_IN, readMadeUp } from "./made-up";
 import { ONE_TIME_PLANS, isOneTimePlan } from "./economics";
 import type { RawPurchase, RawRefund, RawSub } from "./ledger";
@@ -115,7 +116,9 @@ export function salesOf(
   grants: readonly GrantRow[],
   paidSeats: readonly SeatRow[],
   refunds: readonly RefundRow[],
-  idOf: (signIn: string) => string | null
+  idOf: (signIn: string) => string | null,
+  /** What was paid for the seats and packages canceled in Admin (billing/seat-canceled.ts). */
+  canceled: ReadonlyMap<string, number> = new Map()
 ): RawPurchase[] {
   // a seat's grant names its checkout, or the reservation when it had none (reserve/service.ts)
   const seatOf = new Map(
@@ -140,6 +143,9 @@ export function salesOf(
         programId: seat?.program_id ?? null,
       };
       if (!g.revoked_at) return [sale];
+      // canceled in Admin: its refund comes after, in part or not at all, so the sale is what was paid
+      const paid = canceled.get(g.source_ref ?? "");
+      if (paid !== undefined) return [{ ...sale, refundedCents: paid }];
       // taken back with no refund near: a Cohort paused for a failed installment, not a refunded sale
       const refundedCents = refundedFor(g, idOf(g.user_id), refunds);
       return refundedCents === null ? [] : [{ ...sale, refundedCents }];
@@ -166,6 +172,7 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
     schoolRows,
     seatRows,
     students,
+    canceled,
   ] = await Promise.all([
     readMadeUp(db),
     readAll<SubRow>((f, t) =>
@@ -238,6 +245,9 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
         .order("id")
         .range(f, t)
     ),
+    canceledSales().catch((e: Error) => {
+      throw new ReadFailed(e.message);
+    }),
   ]);
   if (snapsRes.error) throw new ReadFailed(snapsRes.error.message);
 
@@ -281,7 +291,13 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
   }));
 
   const idOf = new Map(students.map((s) => [s.clerk_id, s.id]));
-  const purchases = salesOf(realGrants, paidSeats, refundRows, (c) => idOf.get(c) ?? null);
+  const purchases = salesOf(
+    realGrants,
+    paidSeats,
+    refundRows,
+    (c) => idOf.get(c) ?? null,
+    canceled
+  );
 
   const refunds: RawRefund[] = refundRows.map((r) => ({
     amountCents: r.amount_cents ?? 0,

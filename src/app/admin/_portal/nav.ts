@@ -45,6 +45,7 @@ export const PHONE_BAR: readonly AdminPlace[] = ["today", "people", "questions",
 /** Every older admin URL, and the place it belongs to now. Longest prefix wins. */
 const PLACE_OF: Array<[string, AdminPlace]> = [
   ["/admin/people", "people"],
+  ["/admin/cancel", "people"],
   ["/admin/applications", "people"],
   ["/admin/money", "money"],
   ["/admin/cohorts", "classes"],
@@ -102,6 +103,7 @@ export function titleOf(pathname: string): string {
 /** One thing opened from a page: what it is, in the bar. */
 const ONE: Array<[RegExp, string]> = [
   [/^\/admin\/people\/[^/]+$/, "Person"],
+  [/^\/admin\/cancel\/[^/]+$/, "Cancel"],
   [/^\/admin\/cohorts\/[^/]+$/, "Class"],
   [/^\/admin\/bank\/(?!review$|reports$|remixes$)[^/]+$/, "Question"],
   [/^\/admin\/applications\/[^/]+$/, "Application"],

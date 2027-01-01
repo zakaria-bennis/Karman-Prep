@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { fetchHomeworkForStudent } from "@/lib/admin/students";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/portal/people";
-import { PLAN_LABEL } from "@/lib/admin/plans";
+import { PLAN_LABEL, type GrantInfo } from "@/lib/admin/plans";
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { centralDay } from "@/lib/dates/test-day";
 import { isErased } from "@/lib/account/erased";
@@ -65,6 +65,12 @@ const SOURCE: Record<string, string> = {
   none: "No paid plan",
 };
 
+/** Where a Cohort seat or a Private package paid at a checkout is canceled; none for a plan given any other way. */
+const cancelPage = (gr: GrantInfo) =>
+  gr.source === "purchase" && gr.planId && gr.sourceRef?.startsWith("cs_")
+    ? `/admin/cancel/${gr.sourceRef}`
+    : undefined;
+
 /** A session's stored state in the words the other portals use. */
 const SESSION_WORD: Record<string, string> = {
   scheduled: "Booked",
@@ -103,6 +109,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const renews =
     !!inForce && inForce.billingTerm !== "year" && !inForce.cancelAtPeriodEnd && !inForce.cancelAt;
   const sub = p.subscriptions.find((s) => s.status === "active" || s.status === "past_due") ?? null;
+  const canCancel = p.grants.filter((gr) => !gr.revokedAt && cancelPage(gr));
   const comps = p.grants.filter((gr) => gr.source === "admin" && !gr.revokedAt);
 
   const facts = [
@@ -241,6 +248,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   .map((gr) => (
                     <Row
                       key={gr.id}
+                      // one that ended by itself or was canceled: its page says what went back, or is to
+                      href={gr.revokedAt ? cancelPage(gr) : undefined}
                       title={gr.planId ? PLAN_LABEL[gr.planId] : "Plan"}
                       detail={SOURCE[gr.source] ?? gr.source}
                       end={
@@ -255,6 +264,20 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                     />
                   ))}
               </Rows>
+              {canCancel.length > 0 && (
+                <div className={ui.actions}>
+                  {canCancel.map((gr) => (
+                    <Link
+                      key={gr.id}
+                      className={ui.btn}
+                      data-kind="small"
+                      href={cancelPage(gr) ?? ""}
+                    >
+                      Cancel the {gr.planId === "cohort" ? "Cohort seat" : PLAN_LABEL[gr.planId!]}
+                    </Link>
+                  ))}
+                </div>
+              )}
               <PlanControls
                 userId={p.id}
                 comps={comps.map((c) => ({

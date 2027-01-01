@@ -6,6 +6,7 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { createAdminClient } from "@/lib/supabase/server";
 import { notAtStripe } from "./rules";
+import { canceledSeat } from "./seat-canceled";
 
 /** `at`: when the money went back; null when nothing says (the grant's own end is then the best there is). */
 export type SeatRefund = { at: number | null };
@@ -20,7 +21,8 @@ function lastRefund(charge: Stripe.Charge): number | null {
 
 /** The refund of a Cohort purchase, or null when it was not refunded. Refunded means its seat reservation was
  *  cancelled (stripe-events.ts removeCheckoutGrant), or the charge of its checkout was given back in full (a
- *  partial refund keeps the seat: rules.ts refundRule). A checkout Stripe does not know (a test row) counts
+ *  partial refund keeps the seat: rules.ts refundRule), or the founder canceled it in Admin, whatever part of
+ *  the money goes back (seat-canceled.ts). A checkout Stripe does not know (a test row) counts
  *  as refunded. A cancelled reservation is never written again, so its last change is the refund. Throws when
  *  it cannot be read. */
 export async function seatRefund(sourceRef: string): Promise<SeatRefund | null> {
@@ -34,6 +36,8 @@ export async function seatRefund(sourceRef: string): Promise<SeatRefund | null> 
   const cancelled = (data ?? []).find((s) => s.status === "cancelled");
   if (cancelled) return { at: Date.parse(cancelled.updated_at) || null };
   if (!sourceRef.startsWith("cs_")) return null;
+  const byAdmin = await canceledSeat(sourceRef);
+  if (byAdmin) return { at: Date.parse(byAdmin.at) || null };
   try {
     const session = await stripe.checkout.sessions.retrieve(sourceRef, {
       expand: ["payment_intent.latest_charge.refunds"],

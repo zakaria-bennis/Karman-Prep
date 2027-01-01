@@ -71,6 +71,7 @@ import {
   takeOutOfClass,
   unlinkFamily,
 } from "../../people/actions";
+import { cancelSeatNow } from "../../cancel/actions";
 import { addByEmail, bringBack, createClass, setSetupDone } from "../../cohorts/class-actions";
 import { decideGenerated, undoDecision } from "../../bank/review/actions";
 import { resolveStudentReport } from "../../bank/reports/actions";
@@ -104,6 +105,10 @@ beforeEach(() => {
 const CALLS: Array<[string, () => Promise<{ ok: boolean }>]> = [
   ["placeInClass", () => placeInClass({ userId: U1, cohortId: C1 })],
   ["takeOutOfClass", () => takeOutOfClass({ userId: U1, cohortId: C1 })],
+  [
+    "cancelSeatNow",
+    () => cancelSeatNow({ checkout: "cs_test_seat1", why: "They moved away", shownBack: 0 }),
+  ],
   ["linkFamily", () => linkFamily({ userId: U1, email: "mom@example.com" })],
   ["unlinkFamily", () => unlinkFamily({ parentId: U1, studentId: U2 })],
   ["setRole", () => setRole({ userId: U1, role: "tutor" })],
