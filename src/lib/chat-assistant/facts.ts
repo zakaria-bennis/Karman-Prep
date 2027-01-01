@@ -30,6 +30,12 @@ import { ROUTES } from "@/components/site/routes";
 import { pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay, testDateOpen } from "@/lib/dates/test-day";
 import { openPrograms, runningPrograms, satLabel, withYear } from "@/lib/reserve/programs";
+import {
+  CANCEL_COHORT,
+  CANCEL_EARLIER,
+  CANCEL_PRIVATE,
+  HOW_TO_CANCEL,
+} from "@/lib/plans/cancel-words";
 import { SCHOLARSHIP_CLASS, SCHOLARSHIP_ONE_EACH } from "@/lib/scholarship/class";
 import { nextCohortAnswer, withNextCohort } from "@/lib/marketing/next-cohort";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
@@ -110,6 +116,7 @@ export function karmanFacts(now = new Date(), tutorOn = false): string {
     "THE OFFER, AS DATA (prices are in US dollars)",
     lines("Cohort program (every cohort)", COHORT_TERMS),
     lines("Cohorts", cohortsFor(now)),
+    `Canceling before the start: Cohort: ${CANCEL_COHORT} Private: ${CANCEL_PRIVATE} ${HOW_TO_CANCEL} Once classes or sessions have started, this rule no longer applies; the guarantee is a separate promise. ${CANCEL_EARLIER} Only Karman's team cancels or refunds; never say one is done.`,
     lines("The next SAT dates, for anyone", nextSats(now)),
     lines("Private tutoring packages", PRIVATE_PACKAGES),
     lines("Private tutoring includes", PRIVATE_INCLUDES),

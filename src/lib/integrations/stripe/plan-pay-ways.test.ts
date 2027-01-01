@@ -48,6 +48,18 @@ vi.mock("stripe", () => ({
 
 process.env.STRIPE_SECRET_KEY ??= "sk_test_ways";
 
+it("a Private package carries the rule it was sold on, and Pro does not", async () => {
+  for (const [planId, keeps] of [
+    ["private-10", "95"],
+    ["pro", undefined],
+  ] as const) {
+    m.create.mockClear();
+    await waysOf(STRIPE_PRICES.find((p) => p.planId === planId)!);
+    const { metadata } = m.create.mock.calls[0][0] as { metadata: Record<string, string> };
+    expect(metadata.cancelKeeps).toBe(keeps);
+  }
+});
+
 const waysOf = async (spec: unknown, trialDays?: number, tap = false) => {
   const { createPlanPaySession } = await import("./client");
   await createPlanPaySession({

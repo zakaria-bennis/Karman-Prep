@@ -198,6 +198,9 @@ export const FULL_OPENS = {
   monthsBefore: 1,
   before: "one month before the first class",
 } as const;
+/** Canceled from the day Pro opens until the first class or session, this much is kept; earlier, nothing (founder,
+ *  2027-01-01: "Keep $95 once Pro has opened"). The words: plans/cancel-words.ts. */
+export const CANCEL_KEEPS = MARCH_PROGRAM.depositAmount;
 /** Said after either: a seat paid for later than its day opens at once. */
 export const OPENS_NOW = "or right away if that day has passed";
 
@@ -658,7 +661,7 @@ export const SOCIALS = {
  * to the on-site lead form (see LeadForm).
  */
 export const ENROLL_LINKS = {
-  /** Stripe Payment Link for the $95 refundable cohort deposit (part of the $995). */
+  /** Stripe Payment Link for the $95 cohort deposit (part of the $995). */
   cohortDepositUrl: process.env.NEXT_PUBLIC_COHORT_DEPOSIT_URL || null,
   /** Cal.com (or similar) link for a free private-tutoring strategy call. */
   strategyCallUrl: process.env.NEXT_PUBLIC_STRATEGY_CALL_URL || null,

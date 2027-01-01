@@ -561,14 +561,39 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
   // billing test, 2026-12-17: the seat ends a running Pro plan, said before paying
   it("says above Stripe's Pay button that a running plan ends once the seat is paid", async () => {
     db.seat = klass();
+    // its classes have begun: the rule for canceling before them is past
     vi.setSystemTime(new Date("2027-06-01T17:00:00Z"));
     rules.ends = "Your Pro plan ends once this is paid.";
     expect((await buy()).ok).toBe(true);
     expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
       notice: "Your Pro plan ends once this is paid.",
+      cancelRule: false,
     });
     expect(rules.asked).toEqual(["user_1", "cohort"]);
     rules.ends = null;
+  });
+
+  it("says what comes back if they cancel, with the day this seat opens", async () => {
+    db.seat = klass();
+    const said = async (at: string, payment: "full" | "installments") => {
+      client.createCheckoutSession.mockClear();
+      vi.setSystemTime(new Date(at));
+      await startCheckout("user_1", { plan: "cohort", cohortId: COHORT, payment });
+      const call = client.createCheckoutSession.mock.calls[0][0];
+      expect(call).toMatchObject({ cancelRule: true });
+      return (call as unknown as { notice: string }).notice;
+    };
+    // its first class is the week of March 1 (classStartDay, above)
+    expect(await said("2027-01-10T18:00:00Z", "full")).toContain(
+      "Free to cancel before February 1,"
+    );
+    expect(await said("2027-01-10T18:00:00Z", "installments")).toContain(
+      "Free to cancel before February 15,"
+    );
+    const late = await said("2027-02-20T18:00:00Z", "installments");
+    expect(late).toContain("Pro opens right away with this seat.");
+    expect(late).toContain("the $95 deposit is kept. To cancel, write to billing@karmanprep.com.");
+    expect(late).not.toContain("Free to cancel");
   });
 
   it("the night before: opened, and the page stops taking payment as the SAT day starts", async () => {

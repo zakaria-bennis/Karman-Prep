@@ -84,6 +84,25 @@ describe("the cohort above the ways to pay", () => {
   });
 });
 
+describe("what comes back if they cancel, beside each way to pay", () => {
+  const notes = () => {
+    firstStep("2027-05-01");
+    return [...document.querySelectorAll(".rs-pay small")].map((s) => s.textContent);
+  };
+  it("names the day each one's Pro opens", () => {
+    const [full, parts] = notes();
+    expect(full).toContain("Free to cancel before February 1,");
+    expect(parts).toContain("Free to cancel before February 15,");
+  });
+  it("says it is kept already when Pro would open right away", () => {
+    vi.setSystemTime(new Date("2027-02-16T18:00:00Z"));
+    for (const note of notes()) {
+      expect(note).toContain("Pro opens right away with this seat.");
+      expect(note).not.toContain("Free to cancel");
+    }
+  });
+});
+
 describe("a save that never reaches the server", () => {
   it("shows the form's own line and keeps the form, where it used to put up the error screen", async () => {
     // a dropped connection: the server action's request rejects instead of answering

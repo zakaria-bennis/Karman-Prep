@@ -24,6 +24,8 @@ export const seatReserved = (p: {
   later: string | null;
   /** When everything in Pro opens, for a seat not open yet; null when it is. */
   opens: string | null;
+  /** What comes back if they cancel before the first class; null when it was sold without that rule. */
+  cancel?: string | null;
   /** The student reserved it themselves, so the seat is already on their account. */
   byStudent: boolean;
   startUrl: string;
@@ -72,6 +74,7 @@ export const seatReserved = (p: {
         ["Reference", p.reference],
       ],
     },
+    !!p.cancel && p.cancel,
   ],
   foot: ASK,
 });

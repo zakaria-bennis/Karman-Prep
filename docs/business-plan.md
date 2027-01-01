@@ -65,8 +65,10 @@ November ones.
 | Schools         | $8 per student a year, first year free | Each student gets Practice-plan access of their own. It is not a shared pool.                                                  |
 | Tutor affiliate | $199 a month per tutor                 | Up to 40 students on one code get Practice free while the tutor subscribes; the tutor gets admin rights over them.             |
 
-- **Cohort payment:** $995 in full, or a $95 refundable deposit and three
+- **Cohort payment:** $995 in full, or a $95 deposit and three
   payments of $300 ($95 + 3 × $300 = $995). The deposit is part of the price.
+  Canceled before Pro opens, everything comes back; from then until the first
+  class (or, for Private, the first session) Karman keeps $95.
   (Fixed 2026-11-08: the old $100 deposit plus 3 × $345 made $1,135.)
 - **Cohort and private plans include Pro** on the platform (every question).
 - **Scholarship:** $1,500 to the top-scoring student in the class of March 1, paid as a

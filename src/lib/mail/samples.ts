@@ -3,6 +3,7 @@
  * (scripts/dev/mail-gallery.mjs) and the tests read. `sends` says what
  * sends it. Every name and number here is made up.
  */
+import { cancelSeatBefore, HOW_TO_CANCEL } from "@/lib/plans/cancel-words";
 import type { Mail } from "./mail";
 import { reminderMail } from "@/lib/session-reminders/reminders";
 import * as parent from "./parent";
@@ -352,6 +353,7 @@ const rows: Row[] = [
       paid: "$95 deposit",
       later: "3 payments of $300, every two weeks",
       opens: "on February 15, two weeks before the first class",
+      cancel: `${cancelSeatBefore("2027-03-01", false, new Date("2027-01-02T18:00:00Z"))} ${HOW_TO_CANCEL}`,
       byStudent: false,
       startUrl: URL,
       portalUrl: URL,

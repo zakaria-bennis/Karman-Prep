@@ -44,6 +44,7 @@ import {
 import { getPlan } from "@/lib/plans";
 import { offersPro } from "@/lib/portal/locks";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
+import { cancelSeatBefore, HOW_TO_CANCEL } from "@/lib/plans/cancel-words";
 import { seatOpensLine } from "@/lib/checkout/deposit-line";
 import { classStartDay } from "@/lib/plans/cohort-deposits";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
@@ -373,12 +374,19 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
           student,
         })
       : null;
-  const notice = later ?? (await endsOnPaymentLine(student, plan).catch(() => null));
+  const plansEnd = later ?? (await endsOnPaymentLine(student, plan).catch(() => null));
+  // a seat in a class that has begun is past the rule for canceling before it
+  const cancel =
+    plan === "cohort" && !(startDay && startDay <= centralDay())
+      ? `${cancelSeatBefore(startDay, parsed.data.payment !== "installments")} ${HOW_TO_CANCEL}`
+      : null;
+  const notice = [plansEnd, cancel].filter(Boolean).join(" ") || null;
   const session = await createCheckoutSession({
     customerId,
     spec,
     userId,
     notice,
+    cancelRule: !!cancel,
     cohortId: parsed.data.cohortId,
     ...(programId ? { programId } : {}),
     payment: parsed.data.payment,

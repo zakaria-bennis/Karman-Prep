@@ -73,6 +73,19 @@ describe("the family's confirmation email", () => {
     );
   });
 
+  it("says what comes back if they cancel, only for a seat sold on that rule", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_unused");
+    await welcomeFamily(seat(), "$995");
+    expect(sent().text).not.toMatch(/to cancel/i);
+    send.mockClear();
+    await welcomeFamily(seat(), "$995", true);
+    expect(sent().text).toContain("$95 is kept and you get the rest back.");
+    expect(sent().text).toContain("To cancel, write to billing@karmanprep.com.");
+    send.mockClear();
+    await welcomeFamily(seat({ payment_option: "installments" }), "$95", true);
+    expect(sent().text).toContain("the $95 deposit is kept.");
+  });
+
   it("names the cohort the family paid for, not always the first one", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_unused");
     await welcomeFamily(seat({ program_id: "cohort-may-2027" }));

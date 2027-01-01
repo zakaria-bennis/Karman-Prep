@@ -234,13 +234,20 @@ export async function keepOpenings(
   }
 }
 
-/** When a reserved seat opens, before any class holds it: for the welcome page and the emails. Never
+/** When a reserved seat opens, before any class holds it (`clerkId`: on an account, by the class that student
+ *  is in, as their plan counts it): for the welcome page and the emails. Never
  *  throws: a failed read says nothing about the day. */
 export async function seatOpening(
   checkoutSessionId: string | null,
-  now = new Date()
+  now = new Date(),
+  clerkId: string | null = null
 ): Promise<ReturnType<typeof openingOf>> {
   try {
+    if (clerkId && checkoutSessionId)
+      return openingOf(
+        (await depositSeats(db(), clerkId, [checkoutSessionId]))[checkoutSessionId],
+        now
+      );
     const [row] = checkoutSessionId ? await depositRows([checkoutSessionId]) : [];
     if (!row) return { open: true };
     return openingOf(seatOf(row, seatStartDay(soldFor(row), null)), now);
