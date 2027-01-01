@@ -5,6 +5,8 @@
 // round. A skill set keeps its Second chance and an answer's feedback across the reload. The quiz
 // screen itself is stood in for, so what the run hands it can be read.
 import type { ReactElement } from "react";
+import type { PortalData } from "@/lib/portal/data";
+import { PortalDataProvider } from "../portalData";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playNet } from "@/test/play-net";
@@ -567,6 +569,27 @@ describe("leaving a set, and the plan's limit", () => {
     expect(h.onError).not.toHaveBeenCalled();
     await act(async () => shell.props.onFinish());
     expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more. Your run is saved.", true);
+  });
+
+  it("Endless asks whether it was the last one only on a plan close to its limit", async () => {
+    const scope = "endless:section:Math";
+    const value = { review: review("q2", true), view: set({ scope }) };
+    runs.answer.mockResolvedValue({ ok: true, value });
+    for (const [left, asked] of [
+      [3, true],
+      [45, undefined],
+      [null, undefined],
+    ] as const) {
+      const data = { access: { questionsLeft: left, maxDifficulty: 6 } } as PortalData;
+      render(
+        <PortalDataProvider data={data}>
+          <RunPlay view={set({ scope })} seed="s" {...handlers()} />
+        </PortalDataProvider>
+      );
+      await act(async () => shell.props.onSubmit!("q2", "A"));
+      expect(runs.answer.mock.lastCall![0].nearLimit).toBe(asked);
+      cleanup();
+    }
   });
 
   it("out of free questions in Endless: says so as the limit, and that the run is saved", async () => {

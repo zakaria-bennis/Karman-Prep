@@ -8,6 +8,7 @@ import type { actionAnswerRunQuestion, RunActionResult } from "@/app/learn/quiz-
 import type { answerSchema, sectionSchema } from "@/lib/assembler/runs";
 import type { RunView } from "@/lib/assembler/run-types";
 import type { z } from "zod";
+import type { nearLimitSchema } from "./near-limit";
 
 /** One that has not answered by then did not get through (long enough for the scoring on a slow
  *  connection). Sent again it is safe: the server grades a section once. */
@@ -55,7 +56,7 @@ async function heard<T extends { ok: boolean }>(path: string, body: object): Pro
 }
 
 /** Sends the answer of a question graded at once, and gives its grade. */
-export const sendAnswer = (input: z.input<typeof answerSchema>) =>
+export const sendAnswer = (input: z.input<typeof answerSchema> & z.input<typeof nearLimitSchema>) =>
   heard<Graded>("/api/play/answer", input);
 
 /** The same for one of the day's challenge questions. */

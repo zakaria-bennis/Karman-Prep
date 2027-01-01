@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ANSWERED_ELSEWHERE, NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { nearLimit } from "@/lib/quiz/near-limit";
 import { isClose } from "@/lib/quiz-session";
 import { handIn, sendAnswer, within, type HandedIn } from "@/lib/quiz/hand-in";
 import { useHeldAnswer } from "@/lib/quiz/use-held-answer";
@@ -35,6 +36,7 @@ import { actionUseSecondChance } from "@/app/learn/play-actions";
 import { askFrom, checkWorkFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { useRemixHere } from "@/components/learn/remix/useRemixHere";
 import { practiceOver } from "../classPractice";
+import { usePortalData } from "../portalData";
 import { takeNew, useGenerated } from "./useGenerated";
 import { useReadyEnd } from "./useReadyEnd";
 import { useUnsent } from "./useUnsent";
@@ -142,6 +144,7 @@ function InstantPlay({
   const student = useStudentState(ids);
   const generated = useGenerated(ids);
   const endless = isEndless(shown);
+  const freeLeft = usePortalData()?.access?.questionsLeft;
   const misses = Object.values(reviews).filter((r) => !r.isCorrect).length;
   const remix = useRemixHere(shown.id);
   const answered = Object.keys(reviews).length;
@@ -171,6 +174,7 @@ function InstantPlay({
         answer,
         seconds: time.seconds(at),
         usedHint: hints.used(questionId),
+        nearLimit: (endless && nearLimit(freeLeft, answered)) || undefined,
       });
       // nothing was refused: the same answer may go through, so the question stays
       if (!saved.ok && saved.passing) return missed(at, saved.error);
