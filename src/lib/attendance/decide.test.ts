@@ -315,3 +315,61 @@ it("an hour given back is not one of the hours used", () => {
     left: 8,
   });
 });
+
+describe("in the tutor's own room, which no session has noted", () => {
+  const own = (o: Row = {}) => booking({ zoom_meeting_id: null, zoom_join_url: null, ...o });
+  const room = (link = "https://us02web.zoom.us/j/900?pwd=x") =>
+    (t.tutor_settings = [{ tutor_user_id: "t1", zoom_link: link }]);
+  const outcome = async () =>
+    Object.fromEntries(
+      (await rows("session_attendance")).map((r) => [r.booking_id as string, r.outcome])
+    );
+
+  it("is read as in any other: held, missed, and a tutor who never came", async () => {
+    world([own()]);
+    room();
+    await joined("Wyatt Cole", -3);
+    await joined("Elena Ruiz", 0);
+    await decideSessions(LATER);
+    expect(await outcome()).toEqual({ b1: "held" });
+    world([own()]);
+    room();
+    await joined("Elena Ruiz", 0);
+    await decideSessions(LATER);
+    expect(await outcome()).toEqual({ b1: "missed" });
+    world([own()]);
+    room();
+    await joined("Wyatt Cole", 0);
+    await decideSessions(LATER);
+    expect(await outcome()).toEqual({ b1: "tutor_absent" });
+  });
+
+  it("knows a tutor who stays in it from one student to the next", async () => {
+    world([
+      own(),
+      own({
+        id: "b2",
+        student_id: "s2",
+        scheduled_start: at(60),
+        scheduled_end: at(120),
+      }),
+    ]);
+    room();
+    await joined("Elena Ruiz", -5);
+    await joined("Wyatt Cole", 0);
+    await left("Wyatt Cole", 59);
+    await joined("June Park", 61);
+    await ended(121);
+    await decideSessions(START + 160 * 60_000);
+    expect(await outcome()).toEqual({ b1: "held", b2: "held" });
+  });
+
+  it("counts for nobody in a room of another number, or a session with its own meeting", async () => {
+    world([own()]);
+    room("https://us02web.zoom.us/j/9001");
+    expect(await joined("Elena Ruiz", 0)).toBe(0);
+    world([own({ zoom_join_url: "https://us02web.zoom.us/j/123456789" })]);
+    room();
+    expect(await joined("Elena Ruiz", 0)).toBe(0);
+  });
+});
