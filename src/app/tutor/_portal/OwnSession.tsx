@@ -176,12 +176,14 @@ function Fields({
     onAdded?.();
     const row = weekly(begins, r.value, zoneHere(), at.time);
     const on = dateLong(begins);
-    const usual = clock(row[1] ?? begins);
+    // the clocks can skip its hour on one of the nights: that one alone is at another time
+    const odd = row.length > 1 ? row.find((x) => atOf(x).time !== at.time) : undefined;
+    const usual = clock(row.find((x) => x !== odd) ?? begins);
     setSaid(
       `${student?.name ?? "Your student"}: ${r.value > 1 ? `${r.value} sessions, every ${on.split(",")[0]} from ${on.split(", ")[1]}` : on}, ${usual}.` +
-        (usual === clock(begins)
-          ? ""
-          : ` The first is at ${clock(begins)}: the clocks change that night.`)
+        (odd
+          ? ` The ${odd === row[0] ? "first" : `one on ${dateLong(odd).split(", ")[1]}`} is at ${clock(odd)}: the clocks change that night.`
+          : "")
     );
     const given = [...added, who];
     setAdded(given);

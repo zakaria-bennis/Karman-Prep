@@ -84,6 +84,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "");
   vi.clearAllMocks();
 });
 
@@ -245,9 +246,9 @@ it("says on an empty Schedule that a student comes first, with the way to share 
 });
 
 describe("one session on Schedule", () => {
-  const show = async (one: TutorSession) => {
+  const show = async (one: TutorSession, ...more: TutorSession[]) => {
     render(
-      <TutorProvider data={data([one])}>
+      <TutorProvider data={data([one, ...more])}>
         <Schedule onGo={vi.fn()} />
       </TutorProvider>
     );
@@ -403,6 +404,22 @@ describe("a weekly session from the night the clocks skip its hour", () => {
     );
     expect(add).toHaveBeenCalledWith(
       expect.objectContaining({ start: "2027-03-14T08:30:00.000Z", picked: "02:30" })
+    );
+  });
+  it("names the night when it is not the first", async () => {
+    process.env.TZ = "America/Chicago";
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-03T18:00:00Z") });
+    render(
+      <TutorProvider data={data([])}>
+        <AddSession open students={roster} onGo={vi.fn()} onClose={vi.fn()} />
+      </TutorProvider>
+    );
+    choose("Leo");
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "2027-03-07" } });
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "02:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add session" }));
+    await screen.findByText(
+      "Leo Test: 8 sessions, every Sunday from March 7, 2:30 AM. The one on March 14 is at 3:30 AM: the clocks change that night."
     );
   });
 });
