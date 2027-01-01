@@ -8,6 +8,7 @@
 //   QuestionView     a question sent in a chat, opened to the whole screen with its choices, so
 //                    the people in the chat can work on it together. Close, anywhere outside, or
 //                    Escape closes it.
+//   PhotoView        a photo sent in a chat, opened the same way.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import MathText from "@/components/learn/MathText";
@@ -81,8 +82,14 @@ const Whole = ({ children }: { children: ReactNode }) => {
 };
 
 /** The way out that can be seen: a phone has no Escape, and little of the page shows outside. */
-const Close = ({ onLeave }: { onLeave: () => void }) => (
-  <button type="button" className={styles.close} aria-label="Close" onClick={onLeave}>
+const Close = ({ onLeave, first }: { onLeave: () => void; first?: boolean }) => (
+  <button
+    type="button"
+    className={styles.close}
+    aria-label="Close"
+    autoFocus={first}
+    onClick={onLeave}
+  >
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <path d="M7 7l10 10M17 7L7 17" />
     </svg>
@@ -195,6 +202,28 @@ export function QuestionPicker({
               </li>
             ))}
           </ul>
+        </div>
+      </div>
+    </Whole>
+  );
+}
+
+/** As large as it is, or as wide as the screen leaves: a long one scrolls. */
+export function PhotoView({ src, onLeave }: { src: string; onLeave: () => void }) {
+  useEscape(onLeave);
+  return (
+    <Whole>
+      <div className={styles.screen} onClick={onLeave}>
+        <div
+          className={styles.whole}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photo"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Close onLeave={onLeave} first />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.photo} src={src} alt="Photo" />
         </div>
       </div>
     </Whole>

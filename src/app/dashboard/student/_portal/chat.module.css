@@ -432,6 +432,10 @@
   max-width: 220px;
   max-height: 240px;
   border-radius: 12px;
+  /* a very long one shows its top, not a thread of itself */
+  min-width: 96px;
+  object-fit: cover;
+  object-position: top;
 }
 
 /* a question in a message: pressing it opens it to the whole screen */
@@ -530,6 +534,16 @@
   display: grid;
   grid-template-columns: repeat(5, auto);
   border-radius: 20px;
+}
+
+/* a photo's: Open and Reply under the reactions, so that it is no wider than a phone */
+.picker[data-photo]:not([data-all]) {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+}
+
+.picker[data-photo] .replyTo {
+  grid-column: span 3;
 }
 
 .picker[data-all] .replyTo {

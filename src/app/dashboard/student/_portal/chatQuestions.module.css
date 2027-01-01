@@ -76,6 +76,28 @@
   stroke-linecap: round;
 }
 
+/* a photo: the sheet is only as wide as it */
+.whole:has(.photo) {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Close stands over it, and stays there while a long one is scrolled */
+:global(.kp-shell) .whole:has(.photo) .close {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  justify-self: end;
+  margin: 0;
+  background: color-mix(in srgb, var(--glass) 40%, var(--paper, #fbf6ee));
+}
+
+.photo {
+  display: block;
+  max-width: 100%;
+  border-radius: 12px;
+}
+
 .sheet header {
   display: flex;
   flex-wrap: wrap;

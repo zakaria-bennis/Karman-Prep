@@ -7,7 +7,7 @@
 // Under the messages is the place to write, with a photo and a question to attach.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { EMOJI, EmojiArt, FIRST, said, stirEmoji } from "./ChatEmoji";
-import { Card, QuestionPicker, QuestionView } from "./ChatQuestions";
+import { Card, PhotoView, QuestionPicker, QuestionView } from "./ChatQuestions";
 import {
   drafts,
   classFaces,
@@ -194,6 +194,8 @@ export default function ChatThread({
   /** A question chosen to send, waiting for a few words to go with it. */
   const [held, setHeld] = useState<Shared | null>(null);
   const [viewing, setViewing] = useState<Shared | null>(null);
+  /** The photo opened to the whole screen, and its message, which has the focus again after it. */
+  const [photo, setPhoto] = useState<{ src: string; of: HTMLElement } | null>(null);
   const group = thread.kind === "class" || thread.kind === "news";
   // the tutor's own chat shows who is speaking too: the tutor, or after hours the assistant
   const faced = group || thread.kind === "tutor";
@@ -343,6 +345,7 @@ export default function ChatThread({
                     e.stopPropagation();
                     setMore(false);
                     setHeard("");
+                    if (shut && m.photo) setPhoto({ src: m.photo, of: e.currentTarget });
                     setPicked(picked === m.id ? null : m.id);
                   }}
                 >
@@ -377,6 +380,7 @@ export default function ChatThread({
                     className={styles.picker}
                     data-picker
                     data-all={more || undefined}
+                    data-photo={m.photo ? "" : undefined}
                     role="group"
                     aria-label="React or reply"
                     ref={stirEmoji}
@@ -410,6 +414,21 @@ export default function ChatThread({
                         <svg viewBox="0 0 24 24" width="18" height="18">
                           <path d="M12 6v12M6 12h12" />
                         </svg>
+                      </button>
+                    )}
+                    {m.photo && (
+                      <button
+                        type="button"
+                        className={styles.replyTo}
+                        onClick={(e) => {
+                          const of = e.currentTarget
+                            .closest("[data-msg]")!
+                            .querySelector("button")!;
+                          setPhoto({ src: m.photo!, of });
+                          setPicked(null);
+                        }}
+                      >
+                        Open
                       </button>
                     )}
                     {thread.kind !== "news" && (
@@ -600,6 +619,15 @@ export default function ChatThread({
             setBringing(false);
           }}
           onLeave={() => setBringing(false)}
+        />
+      )}
+      {photo && (
+        <PhotoView
+          src={photo.src}
+          onLeave={() => {
+            photo.of.focus({ preventScroll: true });
+            setPhoto(null);
+          }}
         />
       )}
       {viewing && <QuestionView q={viewing} onLeave={() => setViewing(null)} />}
