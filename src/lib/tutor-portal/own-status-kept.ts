@@ -3,6 +3,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { rowId } from "./give";
 import { homeworkIn } from "./status";
 import type { DraftMark, OwnDraft, OwnSent, SentHow } from "./types";
 
@@ -202,26 +203,35 @@ export async function reopenOwnStatus(who: Who, id: string, mark: DraftMark): Pr
     .in("status_sent_how", ["mail", "copy"])
     .select("id");
   if (error || !data?.length) return false;
-  await untold(who, went.text);
+  await untold(who, went.text, id);
   return true;
 }
 
+/** The id of the note the parents have of it: one for each session, whatever its words become, and one for the same
+ *  letter about no session. Two sessions with the same words have a note each. */
+export const noteId = (who: Who, text: string, id: string | undefined): string =>
+  rowId(["own-status", ...(id ? [id] : [who.tutorUserId, who.studentUserId, text])]);
+
 /** The parents were not told these words after all, so the student's page doesn't say they were. */
-export async function untold(who: Who, text: string): Promise<boolean> {
+export async function untold(who: Who, text: string, id?: string): Promise<boolean> {
   const notes = () => db().from("parent_session_notes");
-  const { data: note, error } = await notes()
+  const own = await notes()
+    .delete()
+    .eq("id", noteId(who, text, id))
+    .select("id");
+  if (own.error) return false;
+  if (own.data?.length) return true;
+  const { data, error } = await notes()
     .select("id")
     .eq("tutor_user_id", who.tutorUserId)
     .eq("student_user_id", who.studentUserId)
     .eq("body", text)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .order("created_at", { ascending: false });
   if (error) return false;
-  if (!note) return true;
-  const gone = await notes()
-    .delete()
-    .eq("id", (note as { id: string }).id);
+  // one from before notes had an id of their own; any other is of another session, or a letter
+  const old = (data as { id: string }[]).find((n) => n.id[14] !== "5");
+  if (!old) return true;
+  const gone = await notes().delete().eq("id", old.id);
   return !gone.error;
 }
 
@@ -273,12 +283,3 @@ export async function sentAgain(who: Who, went: GoneStatus, at: string): Promise
     .eq("student_user_id", who.studentUserId);
   return !error;
 }
-
-/** The words a session's status went out with by hand before, or null. Never throws. */
-export const wordsBefore = (who: Who, id: string | undefined): Promise<string | null> =>
-  id
-    ? keptStatuses(who.tutorUserId, [id]).then(
-        (kept) => kept.get(id)?.went?.text ?? null,
-        () => null
-      )
-    : Promise.resolve(null);

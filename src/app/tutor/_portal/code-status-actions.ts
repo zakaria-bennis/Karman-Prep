@@ -17,10 +17,10 @@ import { rowId } from "@/lib/tutor-portal/give";
 import {
   keepOwnDraft,
   markOwnStatusSent,
+  noteId,
   ownStatusEmailed,
   reopenOwnStatus,
   untold,
-  wordsBefore,
 } from "@/lib/tutor-portal/own-status-kept";
 import {
   addressRefused,
@@ -84,29 +84,25 @@ const MISSED =
 const NOT_KEPT = "It wasn't kept here. The copy you have is fine.";
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
-/** Kept once, however many ways it went out: the parents' page and their daily report show every note. `before`: the
- *  words the same session's status went out with by hand, which these take the place of. */
+/** Kept once, however many ways it went out: the parents' page and their daily report show every note. Other words for
+ *  the same session take the place of its first ones. */
 async function keep(
   tutorUserId: string,
   studentUserId: string,
   body: string,
-  before: string | null
+  session: string | undefined
 ): Promise<boolean> {
-  const notes = () =>
-    db()
-      .from("parent_session_notes")
-      .select("body")
-      .eq("tutor_user_id", tutorUserId)
-      .eq("student_user_id", studentUserId);
-  // its own note may have others after it by now
-  const { data: last } = await (before === body ? notes().eq("body", body) : notes())
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if ((last as { body: string } | null)?.body === body) return true;
-  const { error } = await db()
-    .from("parent_session_notes")
-    .insert({ student_user_id: studentUserId, tutor_user_id: tutorUserId, body });
+  const id = noteId({ tutorUserId, studentUserId }, body, session);
+  const notes = () => db().from("parent_session_notes");
+  const { data: had } = await notes().select("body").eq("id", id).maybeSingle();
+  if ((had as { body: string } | null)?.body === body) return true;
+  const { error } = await notes().upsert(
+    {
+      ...{ id, student_user_id: studentUserId, tutor_user_id: tutorUserId, body },
+      created_at: new Date().toISOString(),
+    },
+    { onConflict: "id" }
+  );
   if (error) return false;
   // the plan was for this session: the next one starts from what is worth teaching then
   await db()
@@ -114,7 +110,6 @@ async function keep(
     .delete()
     .eq("tutor_user_id", tutorUserId)
     .eq("student_user_id", studentUserId);
-  if (before && before !== body) await untold({ tutorUserId, studentUserId }, before);
   return true;
 }
 
@@ -125,17 +120,15 @@ export async function actionKeepCodeStatus(raw: z.infer<typeof keepInput>): Prom
   if (typeof who === "string") return { ok: false, error: who };
   const { sessionId: id, text: words } = parsed.data;
   const of = { tutorUserId: who.caller.userId, studentUserId: who.studentUserId };
-  let before: string | null = null;
   // from a page left open since another one emailed it: these are not the words the parents have
   if (id) {
     const emailed = await ownStatusEmailed(of, id).catch(() => null);
     if (emailed === "missed") return { ok: false, error: MISSED };
     if (emailed !== false) return { ok: false, error: emailed ? SENT_ALREADY : NOT_KEPT };
-    before = await wordsBefore(of, id);
     if (!(await markOwnStatusSent(who.caller.userId, id, words, parsed.data.how)))
       return { ok: false, error: NOT_KEPT };
   }
-  if (!(await keep(who.caller.userId, who.studentUserId, words, before)))
+  if (!(await keep(who.caller.userId, who.studentUserId, words, id)))
     return { ok: false, error: NOT_KEPT };
   return { ok: true, value: undefined };
 }
@@ -241,11 +234,10 @@ export async function actionSendCodeStatus(
     return { ok: false, error: "It didn't send. Try again, or open it in your own email." };
   }
   await saveAddress(studentUserId, email);
-  const before = await wordsBefore({ tutorUserId: caller.userId, studentUserId }, id);
   if (id) {
     const mark = () => markOwnStatusSent(caller.userId, id, body, "karman").catch(() => false);
     if (!(await mark()) && !(await mark())) console.error("[tutor] a sent status was not marked");
   }
-  await keep(caller.userId, studentUserId, body, before);
+  await keep(caller.userId, studentUserId, body, id);
   return { ok: true, value: homework.done() };
 }

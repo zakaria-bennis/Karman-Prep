@@ -42,7 +42,7 @@ vi.mock("@/lib/tutor-portal/own-status-kept", () => ({
   ownStatusEmailed: m.emailed,
   reopenOwnStatus: m.reopen,
   untold: m.untold,
-  wordsBefore: async () => null,
+  noteId: () => "note-1",
 }));
 vi.mock("@/lib/tutor-portal/own-sessions", () => ({ ownSessionById: async () => m.session }));
 vi.mock("@/lib/tutor-portal/access", () => ({
@@ -61,7 +61,7 @@ vi.mock("@/lib/supabase/server", () => ({
         not: () => q,
         limit: () => q,
         maybeSingle: async () => ({ data: table === "users" ? { first_name: "Leo" } : m.last }),
-        insert: m.insert,
+        upsert: m.insert,
         update: (row: unknown) => (m.update(row), q),
         is: () => Object.assign(Promise.resolve({ error: null }), { maybeSingle: q.maybeSingle }),
         delete: () => (m.cleared(), q),
@@ -157,11 +157,13 @@ describe("keeping the changes to a status not sent yet", () => {
 describe("keeping a status", () => {
   it("keeps the words, as this tutor's", async () => {
     expect(await send()).toEqual({ ok: true, value: undefined });
-    expect(m.insert).toHaveBeenCalledWith({
-      student_user_id: "u-leo",
-      tutor_user_id: "u-priya",
-      body: "Leo worked on circles.",
-    });
+    expect(m.insert).toHaveBeenCalledWith(
+      {
+        ...{ id: "note-1", student_user_id: "u-leo", tutor_user_id: "u-priya" },
+        ...{ body: "Leo worked on circles.", created_at: expect.any(String) },
+      },
+      { onConflict: "id" }
+    );
   });
 
   it("marks the session it was about, and clears the lesson", async () => {

@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   mail: vi.fn(),
   take: vi.fn(),
   who: null as unknown,
+  /** The next note the parents would have is not saved. */
+  noNote: false,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -41,7 +43,11 @@ vi.mock("./tutorData", async (real) => ({
 
 import { CodeStatus } from "./CodeStatus";
 import { loadDailyReport } from "@/lib/parent/daily-report";
-import { actionKeepCodeStatus, actionSendCodeStatus } from "./code-status-actions";
+import {
+  actionKeepCodeStatus,
+  actionReopenCodeStatus,
+  actionSendCodeStatus,
+} from "./code-status-actions";
 import { actionSendStatusAgain } from "./status-again-actions";
 
 const WRONG = "pat@exmaple.com";
@@ -90,20 +96,27 @@ beforeEach(() => {
     ...{ email: "priya@example.com", zone: "UTC" },
   };
   h.who = { caller, studentUserId: "u-leo" };
-  h.db = memorySupabase({
-    tutor_own_sessions: [session()],
-    users: [{ id: "u-leo", clerk_id: "c-leo", first_name: "Leo" }],
-    parent_session_notes: [
-      {
-        ...{ id: "n1", tutor_user_id: "u-priya", student_user_id: "u-leo", body: "A letter." },
-        created_at: at(-5),
-      },
-    ],
-    ...{ tutor_session_plans: [], tutor_settings: [] },
-    tutor_affiliate_redemptions: [
-      { student_user_id: "u-leo", parent_email: WRONG, removed_at: null },
-    ],
-  });
+  h.noNote = false;
+  h.db = memorySupabase(
+    {
+      tutor_own_sessions: [session()],
+      users: [{ id: "u-leo", clerk_id: "c-leo", first_name: "Leo" }],
+      parent_session_notes: [
+        {
+          ...{ id: "n1", tutor_user_id: "u-priya", student_user_id: "u-leo", body: "A letter." },
+          created_at: at(-5),
+        },
+      ],
+      ...{ tutor_session_plans: [], tutor_settings: [] },
+      tutor_affiliate_redemptions: [
+        { student_user_id: "u-leo", parent_email: WRONG, removed_at: null },
+      ],
+    },
+    {
+      refuses: (action, table) =>
+        h.noNote && table === "parent_session_notes" && action !== "delete",
+    }
+  );
 });
 afterEach(cleanup);
 const box = () => screen.getByRole("textbox", { name: /Sent to|email/ }) as HTMLInputElement;
@@ -221,4 +234,48 @@ it.each([
   expect((await actionSendCodeStatus({ ...write, sessionId: ID, text })).ok).toBe(true);
   const bodies = h.db.tables.parent_session_notes.map((n) => n.body);
   expect(bodies.sort()).toEqual(["A letter.", "Another.", text].sort());
+});
+
+const copy = (text: string, sessionId?: string) =>
+  actionKeepCodeStatus({ studentClerkId: "c-leo", text, sessionId, how: "copy" });
+const bodies = () =>
+  h.db.tables.parent_session_notes.map((n) => n.body as string).filter((b) => b !== "A letter.");
+
+it("a copied letter then sent from here is one note, with another letter in between too", async () => {
+  for (const [text, hours] of [
+    ["Letter L.", -2],
+    ["Letter M.", -1],
+  ] as const) {
+    await copy(text);
+    Object.assign(h.db.tables.parent_session_notes.at(-1)!, { created_at: at(hours) });
+  }
+  const sent = await actionSendCodeStatus({ ...write, text: "Letter L." });
+  expect(sent.ok).toBe(true);
+  expect(bodies()).toEqual(["Letter L.", "Letter M."]);
+});
+
+it("changed words take the place of the first ones, also when they were not saved at once", async () => {
+  Object.assign(row(), { status_sent_at: null, status_sent_text: null, status_sent_how: null });
+  expect((await copy("First.", ID)).ok).toBe(true);
+  h.noNote = true;
+  expect((await copy("Second.", ID)).ok).toBe(false);
+  h.noNote = false;
+  expect((await copy("Second.", ID)).ok).toBe(true);
+  expect(bodies()).toEqual(["Second."]);
+});
+
+it("two sessions with the same words have a note each, and changing one leaves the other's", async () => {
+  const clean = { status_sent_at: null, status_sent_text: null, status_sent_how: null };
+  const first = ID.replace("2222", "1111");
+  Object.assign(row(), clean);
+  h.db.tables.tutor_own_sessions.push(session({ id: first, ...clean }));
+  await copy("Same.", first);
+  await copy("Same.", ID);
+  expect(bodies()).toEqual(["Same.", "Same."]);
+  expect((await actionSendCodeStatus({ ...write, sessionId: ID, text: "Better." })).ok).toBe(true);
+  expect(bodies().sort()).toEqual(["Better.", "Same."]);
+  const mark = { by: PRESS, n: 1 };
+  const open = { studentClerkId: "c-leo", sessionId: first, text: "Same.", mark };
+  expect((await actionReopenCodeStatus(open)).ok).toBe(true);
+  expect(bodies()).toEqual(["Better."]);
 });
