@@ -304,6 +304,9 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   }
 
   if (isSubscriptionPlan(spec.planId) && subs?.some((s) => LIVE_STATUSES.has(s.status))) {
+    // Pro asked for by someone who has it: the plan screen, which says so
+    const same = subs.some((s) => LIVE_STATUSES.has(s.status) && s.plan_id === spec.planId);
+    if (spec.planId === PRO_PLAN.id && same) return refuse("own-pro", studentBack);
     return {
       ok: false,
       status: 409,

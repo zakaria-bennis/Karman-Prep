@@ -1,0 +1,71 @@
+// The ways a family pays, from the button to the plan being on, on a computer, an iPad and a phone.
+// No money moves: the made-up Stripe answers (support/fake-stripe).
+import { expect, test } from "@playwright/test";
+import { PRIVATE_PACKAGES, PRO_PLAN, PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
+import {
+  SIZES,
+  checkoutIn,
+  expectNoSideScroll,
+  fillCard,
+  held,
+  person,
+  signIn,
+  takenFrom,
+  testDatabase,
+} from "./support/payments";
+
+const db = testDatabase();
+test.skip(!db, "needs the local test database");
+
+for (const [size, look] of Object.entries(SIZES))
+  test.describe(size, () => {
+    test.use(look);
+
+    test("Pro: a refused card, then another, and the free days begin once", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const who = await person(db!, "Nadia");
+      await signIn(context, who, baseURL!);
+      await page.goto("/checkout/start?plan=pro&term=quarter");
+      const quarter = PRO_TERMS.find((t) => t.term === "quarter")!;
+      await expect(
+        page.getByText(`Your first payment, ${formatPrice(quarter.price)}`)
+      ).toBeVisible();
+      await expectNoSideScroll(page);
+
+      const go = page.getByRole("button", { name: "Start my free trial" });
+      await fillCard(page, "4000000000000002");
+      await go.click();
+      await expect(page.getByText(/declined/i).first()).toBeVisible();
+      expect(await held(db!, who)).toEqual([]);
+
+      await fillCard(page);
+      await go.dblclick();
+      await expect(page.getByText(/Congratulations/)).toBeVisible();
+      await expect.poll(() => held(db!, who)).toEqual([PRO_PLAN.id]);
+      expect(await takenFrom(checkoutIn(page))).toEqual([]);
+
+      // a second time nothing is bought, and the plan screen says why
+      await page.goto("/checkout/start?plan=pro&term=month");
+      await expect(page.getByText(/You already have a Pro plan/)).toBeVisible();
+    });
+
+    test("Private 10: paid once, though the button is pressed twice", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const pack = PRIVATE_PACKAGES[0];
+      const who = await person(db!, "Kwame");
+      await signIn(context, who, baseURL!);
+      await page.goto(`/checkout/start?plan=${pack.id}`);
+      await expectNoSideScroll(page);
+      await fillCard(page);
+      await page.getByRole("button", { name: `Pay ${formatPrice(pack.price)}` }).dblclick();
+      await expect(page.getByRole("heading", { name: /we match your student/ })).toBeVisible();
+      await expect.poll(() => held(db!, who)).toEqual([pack.id]);
+      expect(await takenFrom(checkoutIn(page))).toEqual([pack.price]);
+    });
+  });

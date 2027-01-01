@@ -244,6 +244,8 @@ export function newSubscription(o: {
   });
   const full = o.price.unit_amount;
   const due = trialEnd ? 0 : Math.round(full * (1 - (o.discount ?? 0) / 100));
+  // a code typed on the payment page comes off the first payment that is not $0
+  if (trialEnd) sub.off_first = o.discount ?? 0;
   const { invoice, ok } = bill(sub, due, "subscription_create");
   if (!ok) sub.status = "incomplete";
   tell("customer.subscription.created", sub);
@@ -270,6 +272,10 @@ export function endPlan(sub: Obj, reason = "cancellation_requested") {
   tell("customer.subscription.deleted", sub);
 }
 
+/** What the plan's next payment will be. */
+export const nextDue = (sub: Obj): number =>
+  Math.round(itemOf(sub).price.unit_amount * (1 - (sub.off_first ?? 0) / 100));
+
 /** The end of the time paid for arrives: the plan ends, or its next payment is taken. */
 export function renew(sub: Obj, o: { refuse?: boolean; last?: boolean } = {}) {
   if (
@@ -288,7 +294,8 @@ export function renew(sub: Obj, o: { refuse?: boolean; last?: boolean } = {}) {
   if (sub.pause_collection) return tell("customer.subscription.updated", sub, was);
   const pm = get(sub.default_payment_method)!;
   if (o.refuse !== undefined) pm.made_to_fail = o.refuse;
-  const { invoice, ok } = bill(sub, itemOf(sub).price.unit_amount, "subscription_cycle", o.last);
+  const { invoice, ok } = bill(sub, nextDue(sub), "subscription_cycle", o.last);
+  sub.off_first = 0;
   sub.status = ok ? "active" : "past_due";
   sub.trial_end = sub.trial_end && sub.trial_end > now() ? now() : sub.trial_end;
   tell("customer.subscription.updated", sub, was);
@@ -309,7 +316,8 @@ export function endFreeDays(sub: Obj, metadata: Obj) {
   const was = { status: sub.status, trial_end: sub.trial_end };
   Object.assign(sub, { trial_end: now(), metadata: { ...sub.metadata, ...metadata } });
   holdsNew(sub, now(), periodAfter(now(), itemOf(sub).price));
-  const { invoice, ok } = bill(sub, itemOf(sub).price.unit_amount, "subscription_update");
+  const { invoice, ok } = bill(sub, nextDue(sub), "subscription_update");
+  sub.off_first = 0;
   sub.status = ok ? "active" : "past_due";
   tell("customer.subscription.updated", sub, was);
   tell(ok ? "invoice.paid" : "invoice.payment_failed", invoice);

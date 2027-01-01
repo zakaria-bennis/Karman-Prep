@@ -10,6 +10,7 @@ import { settingsHref } from "@/lib/portal/settings-rules";
 import { nextTermOf } from "@/lib/portal/next-term";
 import { appUrl } from "@/lib/reserve/notify";
 import { createAdminClient } from "@/lib/supabase/server";
+import { nextPayment } from "./next-payment";
 
 export const NOTICE_DAYS = 7;
 
@@ -72,7 +73,10 @@ export async function sendRenewalNotices(now: Date = new Date()): Promise<number
             ? yearEndsSoon(facts)
             : renewsSoon({
                 ...facts,
-                amount: formatPrice(term.price),
+                // a new length starts at its own price; the same one may have a code on it
+                amount: next
+                  ? formatPrice(term.price)
+                  : await nextPayment(row.stripe_subscription_id, term.price),
                 covers: term.months === 1 ? "month" : `${term.months} months`,
               }),
         });

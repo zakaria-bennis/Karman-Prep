@@ -450,6 +450,14 @@ describe("a student's plan", () => {
     expect(call.buyerId).toBeUndefined();
   });
 
+  it("Pro bought again goes to the plan screen, which says why", async () => {
+    db.subs = [{ stripe_customer_id: "cus_9", status: "active", plan_id: "pro" }];
+    expect(await startCheckout("user_1", { plan: "pro", term: "month" })).toMatchObject({
+      ok: false,
+      redirect: "/dashboard/student?page=account&folder=plan&said=own-pro",
+    });
+  });
+
   it("Pro is not sold to a student whose plan already has all of it", async () => {
     db.me = { id: "u1", role: "student" };
     for (const planId of ["cohort", "private-10", "private-20", "pro"]) {

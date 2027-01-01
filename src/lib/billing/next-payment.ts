@@ -1,0 +1,16 @@
+// What the next payment of a plan will really be, for the emails that name it. A promotion code on the plan
+// makes it less than the plan's price, and only Stripe knows that. Server only.
+import { stripe } from "@/lib/integrations/stripe/client";
+import { formatPrice } from "@/lib/marketing/offer";
+
+/** "$199", or "$179.10" with a code on the plan. Without an answer from Stripe, the plan's own price. */
+export async function nextPayment(subscriptionId: string, price: number): Promise<string> {
+  try {
+    const preview = await stripe.invoices.createPreview({ subscription: subscriptionId });
+    const cents = preview.amount_due;
+    return cents % 100 ? `$${(cents / 100).toFixed(2)}` : formatPrice(cents / 100);
+  } catch (e) {
+    console.error("[billing] the next payment's amount was not read", e);
+    return formatPrice(price);
+  }
+}

@@ -1,0 +1,79 @@
+// A parent pays through the link their student sends, and a Cohort seat open on two screens is paid once.
+import { expect, test } from "@playwright/test";
+import { MARCH_PROGRAM, PRO_PLAN, PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
+import { payPath, payToken } from "@/lib/checkout/pay-link";
+import {
+  PAY_LINK_SECRET,
+  SIZES,
+  STRIPE_HOME,
+  cohortFor,
+  expectNoSideScroll,
+  held,
+  newCard,
+  person,
+  signIn,
+  takenFrom,
+  testDatabase,
+} from "./support/payments";
+
+const db = testDatabase();
+test.skip(!db, "needs the local test database");
+
+for (const [size, look] of Object.entries(SIZES))
+  test.describe(size, () => {
+    test.use(look);
+
+    test("a parent with no account pays for Pro through the student's link", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const kid = await person(db!, "Milo");
+      // an account nobody has: the link alone is enough
+      await context.addCookies([{ name: "kp-dev-as", value: "nobody", url: baseURL! }]);
+      await page.goto(payPath(payToken(kid.id, PAY_LINK_SECRET)!));
+      await expect(page.getByRole("heading", { name: "Pro for Milo" })).toBeVisible();
+      const year = PRO_TERMS.find((t) => t.term === "year")!;
+      await page.getByText("12 months", { exact: true }).click();
+      await expect(
+        page.getByText(new RegExp(`\\${formatPrice(year.price)}`)).first()
+      ).toBeVisible();
+      await expectNoSideScroll(page);
+      await page.getByRole("button", { name: "Start the free trial" }).click();
+      await expect(page).toHaveURL(new RegExp(`^${STRIPE_HOME}`));
+      await page.getByLabel("Email").fill("parent.of.milo@karman.local");
+      await page.getByLabel(/card/i).fill(newCard());
+      await page.getByRole("button", { name: /^Pay/ }).click();
+      await expect(page.getByRole("heading", { name: "Milo has Pro" })).toBeVisible();
+      await expect.poll(() => held(db!, kid)).toEqual([PRO_PLAN.id]);
+      await expectNoSideScroll(page);
+
+      // the link is then closed: nobody pays a second time
+      await page.goto(payPath(payToken(kid.id, PAY_LINK_SECRET)!));
+      await expect(page.getByRole("button", { name: /Start the free trial|^Pay/ })).toHaveCount(0);
+    });
+
+    test("a Cohort seat open on two screens is paid once", async ({ page, context, baseURL }) => {
+      const who = await person(db!, "Ines");
+      const cohort = await cohortFor(db!, who);
+      await signIn(context, who, baseURL!);
+      const seat = `/checkout/start?plan=cohort&cohortId=${cohort}&payment=full`;
+      const ids: string[] = [];
+      for (let i = 0; i < 2; i++) {
+        await page.goto(seat);
+        await expect(page).toHaveURL(new RegExp(`^${STRIPE_HOME}`));
+        ids.push(/cs_test_[a-z0-9]+/.exec(page.url())![0]);
+      }
+      const answers = await Promise.all(
+        ids.map((session) =>
+          fetch(`${STRIPE_HOME}/_test/pay`, {
+            method: "POST",
+            body: JSON.stringify({ session, number: newCard() }),
+          }).then((r) => r.ok)
+        )
+      );
+      expect(answers.filter(Boolean)).toHaveLength(1);
+      await expect.poll(() => held(db!, who)).toEqual(["cohort"]);
+      expect(await takenFrom(ids[1]!)).toEqual([MARCH_PROGRAM.price]);
+    });
+  });

@@ -40,6 +40,8 @@ export const CHECKOUT_NOTICES = {
     "This class isn't running, so its seat can't be purchased. You can reserve a seat in the next one.",
   /** Pro asked for by a student whose plan has all of it: the Cohort, a Private package or a gift. */
   "has-pro": "Your plan already includes everything in Pro, so you don't need to buy it.",
+  /** Pro bought again by a student who pays for it, on or paused: nothing was charged. */
+  "own-pro": `You already have a ${PRO_PLAN.name} plan, so nothing was bought. You can change it here.`,
   /** The link to pay for a class, opened again by a student who already bought a Cohort seat. */
   "cohort-bought": "You already have a Cohort seat, so you don't need to buy another one.",
   /** Checkout broke on the way to payment (checkout/start: a throw, Stripe's 5xx, or no email on the

@@ -30,7 +30,10 @@ vi.mock("@/lib/mail/post", () => ({
 }));
 vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: async () => t.payer }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
-  stripe: { subscriptions: { retrieve: async () => ({ metadata: t.next }) } },
+  stripe: {
+    subscriptions: { retrieve: async () => ({ metadata: t.next }) },
+    invoices: { createPreview: async () => ({ amount_due: 19900 }) },
+  },
 }));
 vi.mock("./stripe-events", () => ({
   parentOf: async () => t.payer?.email ?? null,

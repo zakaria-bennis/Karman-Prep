@@ -288,6 +288,11 @@ function api({ m, p, b }: Call): Obj {
       return shown(s, e);
     }
     case "invoices": {
+      if (id === "create_preview")
+        return {
+          object: "invoice",
+          amount_due: money.nextDue(need(b.subscription, "subscription")),
+        };
       if (!id)
         return listed(
           all(
