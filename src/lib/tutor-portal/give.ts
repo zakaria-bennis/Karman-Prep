@@ -2,7 +2,7 @@
 // work for everyone in `to`. A student who cannot take a piece is left out of that piece and told apart
 // (`left`), and the others still get it. `send` names one press of Assign: every row's id is made from it, so
 // the same press arriving twice writes each row once. Work a student already has open, whatever day it is due
-// (a second class, another tab), is not given again; what is past its day can be.
+// (a second class, another tab), is not given again, as on Assign all.
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -24,7 +24,6 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { finishedSets } from "./finished-sets";
 import type { Given, Got, Left } from "./give-words";
 import { finishedAt } from "./homework-done";
-import { dayIn } from "./paged";
 
 /** Untyped: the generated types predate tutor_homework. */
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -100,12 +99,11 @@ async function examLeft(
 type Row = Piece & { id: string; student_user_id: string; due_on: string };
 const same = (r: Omit<Row, "id" | "due_on">) => [r.student_user_id, r.kind, r.target_id].join("|");
 
-/** The work these students still have open that this would only repeat: same student, same work, due today
- *  or later. An exam is not among it: choosing one takes the earlier one back. Rows of this very press are not either. */
+/** The work these students still have open that this would only repeat: same student, same work, whatever
+ *  day it is due. An exam is not among it: choosing one takes the earlier one back. Rows of this very press are not either. */
 async function alreadyOpen(
   to: readonly GiveTo[],
-  rows: readonly Row[],
-  today: string
+  rows: readonly Row[]
 ): Promise<Set<string> | null> {
   const asked = rows.filter((r) => r.exam_form === null);
   if (!asked.length) return new Set();
@@ -118,7 +116,6 @@ async function alreadyOpen(
           .select("id, student_user_id, kind, target_id, exam_form, title, due_on, created_at")
           .in("student_user_id", some)
           .in("target_id", [...new Set(asked.map((r) => r.target_id!))])
-          .or(`due_on.is.null,due_on.gte.${today}`)
           .eq("status", "assigned")
       )
   ).catch(() => null);
@@ -255,7 +252,6 @@ export async function giveHomework({
   together = false,
   whole = false,
   outside = false,
-  zone = "America/Chicago",
 }: {
   /** The tutor's users.id. */
   by: string;
@@ -268,8 +264,6 @@ export async function giveHomework({
   whole?: boolean;
   /** An outside tutor gives it: an exam a Karman tutor set stays. */
   outside?: boolean;
-  /** The tutor's, for which day it is. */
-  zone?: string;
 }): Promise<Given | null> {
   // someone in two classes, or named twice, gets it once
   const to = [...new Map(asked.map((p) => [p.id, p])).values()];
@@ -326,7 +320,7 @@ export async function giveHomework({
       due_on: dueOn,
     }))
   );
-  const open = await alreadyOpen(to, wanted, dayIn(zone, Date.now()));
+  const open = await alreadyOpen(to, wanted);
   if (!open) return null;
   const rows = wanted
     .filter((r) => !open.has(same(r)))

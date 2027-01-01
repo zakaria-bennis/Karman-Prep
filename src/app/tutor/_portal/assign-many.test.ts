@@ -142,7 +142,7 @@ describe("homework for several students", () => {
     expect(of("u-leo")).toHaveLength(2);
   });
 
-  it("skips what a student has open for another day, and sets again what is past its day", async () => {
+  it("skips what a student has open for another day, one past its day too", async () => {
     const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
     const OTHER = SKILLS72[1].id;
     await ask({ studentClerkIds: ["c-leo"], dueOn: day(4) });
@@ -156,7 +156,7 @@ describe("homework for several students", () => {
     });
     expect(of("u-leo").filter((h) => h.target_id === SKILL)).toHaveLength(1);
     of("u-leo").forEach((h) => (h.due_on = day(-3)));
-    expect(await ask({ studentClerkIds: ["c-leo"] })).toMatchObject({ value: { given: 1 } });
+    expect(await ask({ studentClerkIds: ["c-leo"] })).toMatchObject({ value: { given: 0 } });
   });
 
   it("keeps the skill for a student who already took the exam, and says who", async () => {

@@ -167,7 +167,6 @@ export async function actionAssign(
     send,
     whole: true,
     outside: caller.kind === "affiliate",
-    zone: caller.zone,
   });
   if (!done) return { ok: false, error: NOT_SAVED };
   const first = (student.first_name as string | null) || "This student";
@@ -213,7 +212,6 @@ export async function actionAssignMany(input: z.infer<typeof manySchema>): Promi
     work,
     send,
     outside: caller.kind === "affiliate",
-    zone: caller.zone,
   });
   return done
     ? { ok: true, value: { ...done, left: [...gone, ...done.left] } }
@@ -245,7 +243,6 @@ export async function actionAssignClass(
     work,
     send,
     together: true,
-    zone: caller.zone,
   });
   if (!done) return { ok: false, error: NOT_SAVED };
   const { examForm } = work;
