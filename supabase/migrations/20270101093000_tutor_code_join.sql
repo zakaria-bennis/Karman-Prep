@@ -7,8 +7,7 @@
 --
 -- The site that is live now goes on as before: it adds links itself, and only a replaced code is refused.
 --
--- Undo: drop function public.tutor_affiliate_join(uuid, uuid, uuid); then create
--- tutor_affiliate_enforce_seat_limit again as in 20261108043000_tutor_affiliate.sql.
+-- Undo: supabase/rollbacks/20270101093000_tutor_code_join.down.sql
 
 CREATE OR REPLACE FUNCTION public.tutor_affiliate_enforce_seat_limit()
 RETURNS trigger
