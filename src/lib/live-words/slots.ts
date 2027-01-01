@@ -240,6 +240,9 @@ export function wordsLock(newText: string, written: string, current: string): st
   const max = maxLength(written);
   if (t.length > max) return `Keep it to ${max} characters or fewer, so the page's layout holds.`;
   if (/[—–―‒]|--/.test(t)) return "No long dashes. Use a comma, a colon or a full stop.";
+  // what cannot be seen, such as a zero-width space pasted with the words
+  if (/[\p{Cf}\p{Co}\u{115f}\u{1160}\u{2800}\u{3164}\u{ffa0}]/u.test(t))
+    return "There is a hidden sign in these words. Type them here instead of pasting them.";
   if (/[·•‧⋅]/.test(t)) return "No middle dots.";
   if (/[<>{}|$\\`\u0000-\u001f\u007f]| = /.test(t))
     return "Plain words only: no < > { } | $ or = signs.";

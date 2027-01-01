@@ -259,7 +259,9 @@ export type InviteState =
 export async function inviteState(token: string, userId: string | null): Promise<InviteState> {
   const { data } = await db()
     .from("page_studio_helpers")
-    .select("first_name, expires_at, claimed_at, user_id, removed_at")
+    .select(
+      "first_name, expires_at, claimed_at, user_id, removed_at, maker:users!page_studio_helpers_created_by_fkey (role)"
+    )
     .eq("token_hash", await hashToken(token))
     .maybeSingle();
   const r = data as {
@@ -268,6 +270,7 @@ export async function inviteState(token: string, userId: string | null): Promise
     claimed_at: string | null;
     user_id: string | null;
     removed_at: string | null;
+    maker: { role: string } | null;
   } | null;
   if (!r) return { state: "unknown" };
   if (r.removed_at) return { state: "removed" };
@@ -277,6 +280,8 @@ export async function inviteState(token: string, userId: string | null): Promise
     return { state: r.user_id === userId ? "expired" : "used" };
   }
   if (Date.parse(r.expires_at) <= Date.now()) return { state: "expired" };
+  // an invite is good while the one who made it is an admin
+  if (r.maker?.role !== "admin") return { state: "removed" };
   return { state: "open", firstName: r.first_name };
 }
 
