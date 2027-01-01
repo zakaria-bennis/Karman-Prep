@@ -440,7 +440,7 @@
     background-color var(--t-ui) var(--out),
     scale var(--t-press) var(--out);
 }
-/* dates: one row of small tiles, the month over its year; a phone shows as many as fit comfortably */
+/* dates: one row of small tiles, the month over its year. A phone has every date too, three over two */
 .ks .ob-opts.ob-row {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
@@ -480,22 +480,16 @@
 }
 @media (max-width: 640px) {
   .ks .ob-opts.ob-row {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 6px;
   }
-  .ks .ob-row button:nth-child(n + 5):not([data-wide]) {
-    display: none;
-  }
   .ks .ob-row button {
-    font-size: 14px;
+    grid-column: span 2;
+    font-size: 15px;
   }
-}
-@media (max-width: 379px) {
-  .ks .ob-opts.ob-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .ks .ob-row button:nth-child(n + 4):not([data-wide]) {
-    display: none;
+  /* five dates: the last two stand centered under the first three */
+  .ks .ob-row button:nth-child(4):nth-last-child(3) {
+    grid-column: 2 / span 2;
   }
 }
 .ks .ob-opts button:active {

@@ -7,6 +7,7 @@
 // Clerk does the work (components/auth/use-account-flow.ts); every word is in shared.ts. Styles:
 // ../account.css.
 import { useEffect, useRef, useState } from "react";
+import { AgreeLine } from "@/components/auth/AgreeLine";
 import { LAST_USED, useLastWay } from "@/components/auth/last-way";
 import "@/components/auth/last-used.css";
 import { PASSWORD_RULES } from "@/components/auth/password-rules";
@@ -157,6 +158,7 @@ export function AccountStep({
                 <div id="clerk-captcha" />
                 {go(W.emailGo, "email")}
               </form>
+              <AgreeLine className="ob-agree" />
             </>
           )}
           {stage === "password" && (

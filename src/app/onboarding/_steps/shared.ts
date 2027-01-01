@@ -157,7 +157,7 @@ export const FINDER = {
     email: "Email address",
     emailGo: "Continue with email",
     password: {
-      say: "Nice to have you. One password and your account is ready.",
+      say: "Nice to have you. Pick a password, then I'll send a code to your email.",
       title: "What should your password be?",
       field: "Password",
       show: "Show",

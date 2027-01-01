@@ -300,3 +300,31 @@ describe("the line for a tutor and a school (G96)", () => {
     expect(screen.getByText("I'm a tutor")).toBeInTheDocument();
   });
 });
+
+describe("the browser's own Back", () => {
+  it("goes to the question before, and leaves only from the opening", async () => {
+    const leave = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    window.history.replaceState(null, "");
+    render(
+      <OnboardingClient satDates={["2027-03-06"]} signedIn={false} call={call} who="student" />
+    );
+    fireEvent.click(await screen.findByRole("button", { name: FINDER.helloButton }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^March/ }));
+    expect(await screen.findByText(FINDER.score.headline)).toBeInTheDocument();
+    fireEvent.popState(window);
+    expect(await screen.findByText(FINDER.month.headline)).toBeInTheDocument();
+    fireEvent.popState(window);
+    expect(await screen.findByRole("button", { name: FINDER.helloButton })).toBeInTheDocument();
+    expect(leave).not.toHaveBeenCalled();
+    leave.mockRestore();
+  });
+
+  it("closes the account step first", async () => {
+    sessionStorage.setItem("karman:finder", JSON.stringify(answers("student")));
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Find my score" }));
+    await screen.findByTestId("account");
+    fireEvent.popState(window);
+    expect(await screen.findByRole("button", { name: "Find my score" })).toBeInTheDocument();
+  });
+});

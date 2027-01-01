@@ -17,6 +17,7 @@ import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import { orb } from "@/components/site/live/kit";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { SignIn, SignUp } from "@clerk/nextjs";
+import { AgreeLine } from "./AgreeLine";
 import { LAST_USED, useLastWay, type LastWay } from "./last-way";
 import "./last-used.css";
 import PasswordHelp from "./PasswordHelp";
@@ -28,6 +29,8 @@ const DEV = process.env.NODE_ENV !== "production";
 const KEEP_TYPED_MS = 30 * 60 * 1000;
 /** Clerk's form has this long to appear before the page says that something is wrong. */
 const LATE_MS = 10_000;
+/** A second tap this soon after the first belongs to the same press. */
+const DOUBLE_TAP_MS = 600;
 
 /** Clerk works out its own colours from these, so the steps this file does not restyle still read well on
  *  the scene. Everything on the first step is then set in cabin.css. */
@@ -243,6 +246,9 @@ export default function CabinStage({
   const last = useLastWay();
   /** The visitor chose email, so Clerk's email field is unfolded. */
   const [email, setEmail] = useState(false);
+  /** The email pill was pressed a moment ago. The fields open in its place and push the line under it up to where
+   *  the finger is, so a double tap used to land on "Get started" and leave the page. */
+  const pressed = useRef(0);
   /** Dev server only: Clerk's form has not appeared, so the stand-in shows. */
   const [standIn, setStandIn] = useState(false);
   /** Clerk's form has not come: no connection, or something blocks it. */
@@ -463,14 +469,26 @@ export default function CabinStage({
             </svg>
             Back to all sign-in options
           </button>
-          <button type="button" className="cb-email-pill" onClick={() => setEmail(true)}>
+          <button
+            type="button"
+            className="cb-email-pill"
+            onClick={() => {
+              pressed.current = Date.now();
+              setEmail(true);
+            }}
+          >
             {MAIL}
             Continue with email
             {last === "email" ? <span className="last-used">{LAST_USED}</span> : null}
           </button>
           {up ? <PasswordHelp within={form} /> : null}
         </div>
-        <p className="cb-foot">
+        <p
+          className="cb-foot"
+          onClick={(e) => {
+            if (Date.now() - pressed.current < DOUBLE_TAP_MS) e.preventDefault();
+          }}
+        >
           {up ? "Already have an account?" : "New here?"}{" "}
           {/* switching keeps where the visitor was going: a paid seat's link, an invite, a plan */}
           <a
@@ -481,6 +499,7 @@ export default function CabinStage({
             {up ? "Sign in" : "Get started"}
           </a>
         </p>
+        {up ? <AgreeLine className="cb-agree" /> : null}
         {soon && !next && !email ? others : null}
       </div>
     </section>

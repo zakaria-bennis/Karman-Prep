@@ -523,7 +523,7 @@
   color: var(--words);
   opacity: 0.85;
 }
-.ks .cb .cl-formFieldErrorText {
+.ks .cb :is(.cl-formFieldErrorText, .cl-otpCodeFieldErrorText) {
   margin-top: 6px;
   color: var(--alarm);
   font-weight: 600;
@@ -602,6 +602,20 @@
 /* the line for a tutor and a school, close under the way to sign in */
 .ks .cb .cb-others {
   margin-top: -14px;
+}
+/* what making an account agrees to: the smallest words on the page */
+.ks .cb .cb-agree {
+  margin: -10px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow: var(--word-glow);
+}
+.ks .cb .cb-agree a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .ks .cb ::selection {
   background: var(--words);

@@ -58,6 +58,7 @@ import { ClassStep } from "./_steps/ClassStep";
 import { NO_CLASS, type Classes } from "@/lib/study-plan/classes";
 import { ScoreWheel } from "./_steps/ScoreWheel";
 import { StepFrame } from "./_steps/StepFrame";
+import { useBackKey } from "./_steps/use-back-key";
 import { AccountStep } from "./_steps/AccountStep";
 import { LEVEL_CHECK, useLevelCheckAhead } from "@/components/level-check/ahead";
 import { ReadyStep } from "./_steps/ReadyStep";
@@ -375,6 +376,16 @@ export default function OnboardingClient({
     if (step > 0) move(Math.max(0, to));
   }
 
+  const closeAccount = () => {
+    setDir(-1);
+    setAccount(null);
+  };
+  useBackKey({
+    ready,
+    depth: landing || made ? 0 : step + (account ? 1 : 0),
+    onBack: account ? closeAccount : back,
+  });
+
   /** Signed in: opens the plan's next step. Signed out: the answers are already kept, so the account
    *  comes first. A student makes it on the next step of this flow; a parent on the sign-up page, and
    *  comes straight back to this plan. */
@@ -527,10 +538,7 @@ export default function OnboardingClient({
           onSigned={account === LEVEL_CHECK ? () => setMade(true) : undefined}
           forPlan={account !== LEVEL_CHECK}
           total={QUESTIONS.length}
-          onBack={() => {
-            setDir(-1);
-            setAccount(null);
-          }}
+          onBack={closeAccount}
         />
       ) : (
         <>
