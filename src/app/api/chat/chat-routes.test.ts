@@ -449,6 +449,21 @@ describe("a paused student", () => {
     expect(t.tables.chat_standing[0].paused_at).not.toBeNull();
   });
 
+  it("who may no longer write to the other may not react anew, only take back", async () => {
+    t.tables.chat_standing = [];
+    t.tables.direct_messages = [dm(3, "ana", "maya")];
+    const press = (reaction: string | null) => {
+      t.as = "c_maya";
+      return react(post({ kind: "dm", messageId: M(3), reaction }));
+    };
+    expect((await press("up")).status).toBe(200);
+    for (const m of t.tables.cohort_members) if (m.user_id === "ana") m.left_at = "2026-12-02";
+    expect((await press("up")).status).toBe(403);
+    expect(t.tables.chat_reactions).toHaveLength(1);
+    expect((await press(null)).status).toBe(200);
+    expect(t.tables.chat_reactions).toEqual([]);
+  });
+
   it("reacts to nothing a classmate reads, and to their own tutor's messages as before", async () => {
     const inClass = (n: number, from: string) => ({
       id: M(n),

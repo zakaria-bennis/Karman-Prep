@@ -147,3 +147,29 @@ it("tries again when the sessions could not be read", async () => {
   t.failing = true;
   expect((await send([session("now", 0)])).status).toBe(500);
 });
+
+it("takes none when the session before, in the same room, was still going on", async () => {
+  const both = (ends: number) => [session("before", ends - 60), session("next", 15)];
+  // stopped and started again with 15 minutes to go
+  expect((await send(both(15))).got).toEqual([]);
+  // the tutor opened the next one a few minutes early: it is the next one's
+  const early = () => [session("before", -55), session("next", 5)];
+  expect((await send(early())).got).toEqual(["next"]);
+  // started again for the last five minutes only
+  expect((await send(early(), { duration: 6 })).got).toEqual([]);
+  // the one before was over
+  expect((await send([session("before", -60), session("next", 5)])).got).toEqual(["next"]);
+});
+
+it("leaves the words of a status that was sent, and says nothing of a new draft", async () => {
+  const words = { summary: "the tutor's own" };
+  await send([session("now", 0, { recap_email_sent: true, status_draft: words })]);
+  expect(t.rows.bookings![0]).toMatchObject({
+    status_draft: words,
+    transcript_source: "fireflies",
+  });
+  expect(t.rows.notifications).toEqual([]);
+  await send([session("now", 0, { recap_email_sent: false, status_draft: null })]);
+  expect(t.rows.bookings![0]!.status_draft).toEqual({ summary: "ok" });
+  expect(t.rows.notifications).toHaveLength(1);
+});

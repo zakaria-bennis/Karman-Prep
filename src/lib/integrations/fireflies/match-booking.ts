@@ -79,3 +79,22 @@ export function pickBookingByTime(
     candidateIds: sorted.map((c) => c.id),
   };
 }
+
+/** How far back an earlier session in the same room is looked for. */
+export const LONGEST_SESSION_MS = 4 * 60 * 60_000;
+
+/** May a recording be of an earlier session in the room, and not of the `next` one it lies nearest to? Only when the
+ *  earlier one was still going on, and either had some time left (a tutor who opens the next one a few minutes
+ *  early is no doubt), or the recording was over about when the next one began. Times in milliseconds. */
+export function mayBeEarlier(
+  earlierEnds: number,
+  nextStarts: number,
+  recordedFrom: number,
+  minutes: number
+): boolean {
+  if (earlierEnds <= recordedFrom) return false;
+  return (
+    earlierEnds - recordedFrom >= DISAMBIGUATION_GAP_MS ||
+    recordedFrom + minutes * 60_000 < nextStarts + DISAMBIGUATION_GAP_MS
+  );
+}
