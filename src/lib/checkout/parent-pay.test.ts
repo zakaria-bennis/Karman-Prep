@@ -167,6 +167,9 @@ describe("what the paid page says of the money", () => {
     expect(await said("quarter", on)).toBe(
       "You paid $199. It renews every 3 months until you cancel."
     );
+    // a card that had its free days: the checkout took nothing, the plan's first bill did
+    const billed = { ...on, latest_invoice: { amount_paid: 19900 } };
+    expect(await said("quarter", billed, { amount_total: 0 })).toContain("You paid $199.");
   });
   it("says that a canceled plan is canceled, and nothing of another student's checkout", async () => {
     expect(await said("quarter", { ...free, cancel_at_period_end: true })).toContain("is canceled");
