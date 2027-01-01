@@ -259,8 +259,17 @@ export function ScorePane({
   );
   // the numbers said are scores that were given; between two exams the line has none (progressData.ts)
   const said = useMemo(() => saidOn(student, points), [student, points]);
-  /** A span that opens between two exams starts at the score held then, the one the change is counted from. */
-  const drawn = points.map((p, i) => (i === 0 && said[0] ? said[0] : p));
+  /** A span that opens between two exams starts at the score held then, the one the change is counted from, and goes
+   *  straight on to the next exam from there. */
+  const drawn = points.map((p) => {
+    const start = points[0].day;
+    const next = exams[0]?.day ?? Infinity;
+    if (!said[0] || p.day >= next) return p;
+    const to = points.find((q) => q.day >= next);
+    const t = to ? (p.day - start) / (to.day - start) : 0;
+    const on = (k: Series) => said[0][k] + ((to ? to[k] : said[0][k]) - said[0][k]) * t;
+    return { ...p, total: on("total"), rw: on("rw"), math: on("math") };
+  });
   const latest = said[said.length - 1];
   const first = said[0];
   // the day pointed at on the graph, if any: the number above shows that day instead of today
