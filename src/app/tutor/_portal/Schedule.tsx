@@ -32,6 +32,7 @@ import { PlanOff, planOff } from "./PlanOff";
 import { AddSession, JoinNext } from "./OwnSession";
 import { actionCancelOwnSession } from "./own-session-actions";
 import { StartZoom } from "./StartZoom";
+import { remembered } from "./statusMemory";
 import { useQuietRefresh } from "./useQuietRefresh";
 import { useStillHeld } from "./useStillHeld";
 import { DOOR_MS, clock, dateLong, hoursOf, useStudentById, useTutor } from "./tutorData";
@@ -231,7 +232,16 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             );
           })}
         </div>
-        {all.length === 0 && (
+        {all.length === 0 && own && !off && data.students.length === 0 ? (
+          <Empty
+            title="No students yet"
+            line="Once a student is on your code, you can add sessions with them here."
+          >
+            <button type="button" className={kit.go} onClick={() => onGo({ page: "code" })}>
+              Share your code
+            </button>
+          </Empty>
+        ) : all.length === 0 ? (
           <Empty
             title={week === 0 ? "Nothing booked this week" : "Nothing booked"}
             line={
@@ -240,7 +250,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
                 : "Students book the times open on your calendar, and they show here."
             }
           />
-        )}
+        ) : null}
         {own && <CalendarLine onGo={onGo} />}
       </section>
       <Sheet open={open !== null} title={open?.who ?? "Session"} onClose={() => setOpen(null)}>
@@ -329,6 +339,8 @@ function Session({
   /** What they asked Karman, once asked here too. */
   const [asked, setAsked] = useState(of.asked);
   const [missing, setMissing] = useState(false);
+  // sent from this page a moment ago, before the sessions are read again
+  const sent = of.noteSent || !!remembered(of.id)?.went;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const over = Date.parse(of.end) <= now;
@@ -534,7 +546,7 @@ function Session({
           </button>
         )}
         {/* an outside tutor's own session; a Karman one is read from Zoom (lib/attendance) */}
-        {of.kind === "own" && !ahead && !of.noteSent && !readOnly && (
+        {of.kind === "own" && !ahead && (of.status === "no_show" || !sent) && !readOnly && (
           <button type="button" className={kit.quiet} onClick={() => setMissing(true)}>
             {of.status === "no_show" ? "They did come" : `${student?.first ?? of.who} didn't come`}
           </button>

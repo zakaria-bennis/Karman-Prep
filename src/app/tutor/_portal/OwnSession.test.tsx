@@ -222,6 +222,25 @@ it("names no SAT for a weekly session begun after it, and a refusal stands alone
   expect(screen.queryByText(/^Leo Test: 8 sessions/)).toBeNull();
 });
 
+it("says on an empty Schedule that a student comes first, with the way to share the code", async () => {
+  const go = vi.fn();
+  const show = (students: RosterStudent[]) =>
+    render(
+      <TutorProvider data={{ ...data([]), students }}>
+        <Schedule onGo={go} />
+      </TutorProvider>
+    );
+  show([]);
+  expect(await screen.findByText("No students yet")).toBeTruthy();
+  expect(screen.queryByText(/Sessions you add show here/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Share your code" }));
+  expect(go).toHaveBeenCalledWith({ page: "code" });
+  cleanup();
+  show(roster);
+  expect(await screen.findByText(/Sessions you add show here/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Share your code" })).toBeNull();
+});
+
 describe("one session on Schedule", () => {
   const show = async (one: TutorSession) => {
     render(
