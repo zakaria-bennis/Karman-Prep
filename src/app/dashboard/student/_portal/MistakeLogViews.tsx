@@ -544,7 +544,9 @@ export function QuestionView({
           {ways.close && <Close close={ways.close} />}
         </div>
       </header>
-      <p className={styles.verdict} data-right={q.right}>
+      {/* spoken when a step brings another question: the keyboard stays on the step's button */}
+      <p className={styles.verdict} data-right={q.right} role="status">
+        <span className="sr-only">{numbered(q)}. </span>
         <Mark right={q.right} />
         <b>{q.right ? "Correct" : whole && leftBlank(whole) ? "No answer" : "Missed"}</b>
         <span>{minSecWords(q.seconds)}</span>
