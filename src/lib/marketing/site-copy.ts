@@ -370,6 +370,7 @@ pro bullets: ${QB.verifiedCount} SAT questions | ${W(QB.proTests)} full-length p
 pro bullets for a parent: A predicted SAT score, updated as they practice | Adaptive daily quizzes based on their weaknesses | A parent portal to follow their progress
 pro button: Start ${PRO.name}
 pro line: ${PRO_CARD_LINE}
+pro trial: New to ${PRO.name}? Your first ${PRO_TRIAL.days} days are free.
 cohort line: ${UP_TO.cohort}, or your money back.
 cohort lead: Everything in ${PRO.name}, plus
 cohort bullets: A group of ${w(CLASS)} at your student's level | ${MP.totalClasses} hours of live class | A full practice test every week | A cohort chat, answered by a tutor every day | A report for you every day

@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { PRO_TRIAL } from "@/lib/marketing/offer";
 import PlanCards from "./PlanCards";
 import PricingPage from "./PricingPage";
 import { everyPlanData, pricingData } from "./pricing-data";
@@ -157,4 +158,15 @@ it("speaks to the student where the student reads the plans, and to the parent e
   expect(mine).toContain("at your level");
   expect(mine).not.toContain("your student");
   expect(JSON.stringify(plans.tutor)).toContain("at your student's level");
+});
+
+it("names the free days on the Pro card, but not to whoever has a plan or is in the trial's own pop-up", () => {
+  const line = `Your first ${PRO_TRIAL.days} days are free.`;
+  const said = (more: object) =>
+    renderToStaticMarkup(<PlanCards {...plans} start={{ side: "self" }} {...more} />).includes(
+      line
+    );
+  expect(said({})).toBe(true);
+  expect(said({ only: "pro" })).toBe(false);
+  expect(said({ owned: "pro" })).toBe(false);
 });

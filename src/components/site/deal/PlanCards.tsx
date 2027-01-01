@@ -308,6 +308,8 @@ export default function PlanCards({
               <small>{t ? <BilledNote t={t} unseen="pz-sr" /> : p.note}</small>
             ) : null}
             {t?.more ? <small>{t.more}</small> : null}
+            {/* the trial pop-up, which shows the card alone, says it in its own words; whoever has a plan had theirs */}
+            {p.trial && !only && !held ? <small>{p.trial}</small> : null}
           </p>
         </div>
         {p.cohorts && cohort ? (

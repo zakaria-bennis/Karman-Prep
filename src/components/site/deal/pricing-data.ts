@@ -66,6 +66,8 @@ export interface PricePlan {
   name: string;
   /** The guarantee, shown with a shield at the top of the card. */
   promise?: string;
+  /** The free days a new account starts with. */
+  trial?: string;
   price?: string;
   unit?: string;
   note?: string;
@@ -221,6 +223,7 @@ export function pricingData(now: Date): PriceProps {
         id: PRO.id,
         name: PRO.name,
         promise: s["pro line"],
+        trial: s["pro trial"],
         terms,
         defaultTerm,
         bullets: planBullets(PRO.id),
