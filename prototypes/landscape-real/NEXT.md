@@ -26,7 +26,7 @@ itself (`src/lib/valley/plain.ts`, 27 to 29% less time per picture).
 
 ## Left to do, in this order
 
-1. Finish `after-2/`: the pictures still missing (light footer and phone pages), both bird films, the phone scroll in dark.
+1. Finish `after-2/`: `1-home-laptop-dark.jpg`, both bird films, the phone scroll in dark.
 2. Measure the contrast of the other pages and the footer again (`scripts/dev/landscape-contrast.mjs`).
 3. Look at the lighter drawing by eye. It has only been timed.
 4. Run `home-journey-check.mjs` again. Before the three improvements it passed on tablet and on laptop in dark. These
