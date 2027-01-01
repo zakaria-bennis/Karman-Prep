@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { watchRoom } from "./watch-room";
 
 /**
  * An equation on its own line (equation-line.css). One too long for its column is set smaller
@@ -47,13 +48,10 @@ export function EquationLine({ html, className }: { html: string; className: str
     };
     fit();
     void document.fonts?.ready.then(fit); // the math font changes its width when it arrives
-    if (typeof ResizeObserver === "undefined") return () => void (gone = true);
-    // the column turned or the reading size changed; fitted again to the same size, it stays still
-    const observer = new ResizeObserver(fit);
-    observer.observe(column);
+    const stop = watchRoom(column, el.parentElement!, fit);
     return () => {
       gone = true;
-      observer.disconnect();
+      stop();
     };
   }, [html]);
   return <span ref={ref} className={className} dangerouslySetInnerHTML={{ __html: html }} />;

@@ -2,6 +2,7 @@
 
 import { type RefObject, useLayoutEffect } from "react";
 import { fittedSize } from "./EquationLine";
+import { watchRoom } from "./watch-room";
 
 /** The box whose width the words of `el` wrap in: its nearest ancestor that is laid out as a block. */
 function blockOf(el: HTMLElement): HTMLElement | null {
@@ -68,13 +69,10 @@ export function useFittedMath(ref: RefObject<HTMLElement | null>, text: string) 
     };
     fit();
     void document.fonts?.ready.then(fit); // the math font changes its width when it arrives
-    if (typeof ResizeObserver === "undefined") return () => void (gone = true);
-    // the column turned or the reading size changed; fitted again to the same size, it stays still
-    const observer = new ResizeObserver(fit);
-    observer.observe(box);
+    const stop = watchRoom(box, root, fit);
     return () => {
       gone = true;
-      observer.disconnect();
+      stop();
     };
   }, [ref, text]);
 }
