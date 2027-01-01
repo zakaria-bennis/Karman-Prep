@@ -45,6 +45,7 @@ const student = (gap: string | null, held: object[] = []) =>
       { skill: B, why: "", covered: false },
     ],
     homework: [],
+    notes: [],
     exam: null,
     next: null,
     findings: null,

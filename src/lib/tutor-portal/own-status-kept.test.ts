@@ -162,9 +162,11 @@ it("marks one that went with words not known, keeps the tutor's own, and takes t
 it("counts a copied one as not emailed, and then as sent from here", async () => {
   expect(await markOwnStatusSent("priya", "s1", "One.", "copy")).toBe(true);
   expect(await ownStatusEmailed(who, "s1")).toBe(false);
-  const at = row.status_sent_at;
+  row.status_sent_at = "2027-01-04T18:00:00Z";
   expect(await markOwnStatusSent("priya", "s1", "Two.", "karman")).toBe(true);
-  expect(row).toMatchObject({ status_sent_at: at, status_sent_text: "Two." });
+  expect(row).toMatchObject({ status_sent_text: "Two." });
+  // the parents have it from now, not from when it was copied
+  expect(row.status_sent_at).not.toBe("2027-01-04T18:00:00Z");
   expect(await ownStatusEmailed(who, "s1")).toBe(true);
 });
 

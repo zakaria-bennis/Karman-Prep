@@ -36,6 +36,8 @@ import {
 import { askOwnStatus } from "./askStatus";
 import { dayIn, useTutor } from "./tutorData";
 import { NoTranscript } from "./NoTranscript";
+import { EMAIL, wentTo } from "./parentsEmail";
+import { SendAgain } from "./SendAgain";
 import { SentStatus } from "./SentStatus";
 import { Empty, Full } from "./Bits";
 import { zoneHere } from "./useFits";
@@ -48,7 +50,6 @@ const ID_OF = new Map(SKILLS72.map((k) => [k.name, k.id]));
 const SHOW = 4;
 /** The most characters a status holds (code-status-actions.ts). */
 const MOST_WORDS = 3800;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Changes are kept this long after the last one. */
 const KEEP_AFTER = 1000;
 const two = (n: number) => String(n).padStart(2, "0");
@@ -177,6 +178,8 @@ export function CodeStatus({
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   /** It has gone, before this page or from it. */
   const [went, setWent] = useState<OwnSent | null>(held?.went ?? null);
+  /** Where it went from this page. */
+  const [to, setTo] = useState<string | null>(null);
   /** It was opened again as never sent, and the homework it set stays. */
   const [still, setStill] = useState(false);
   const unsaved = remembered(key)?.saved === false;
@@ -396,6 +399,7 @@ export function CodeStatus({
         zone: zoneHere(),
       }).catch(() => null);
       if (r?.ok) {
+        setTo(email.trim());
         gone("karman", `Sent to ${email.trim()}.${andHomework()}`);
         onKept();
       } else {
@@ -489,6 +493,27 @@ export function CodeStatus({
         went={went}
         said={said?.text}
         unsent={remembered(key)?.unsent}
+        again={
+          v.code?.sends &&
+          went.how === "karman" &&
+          !readOnly && (
+            <SendAgain
+              clerkId={v.clerkId}
+              sessionId={held?.id}
+              text={went.text ?? ""}
+              sentTo={to ?? wentTo(v, went)}
+              saved={v.code.parentEmail}
+              onSent={(email, at) => {
+                const now = { ...went, at };
+                if (held) remember(key, { went: now });
+                setTo(email);
+                setWent(now);
+                setSaid({ tone: "done", text: `Sent again to ${email}.` });
+                onKept();
+              }}
+            />
+          )
+        }
         onReopen={
           (went.how === "copy" || went.how === "mail") && went.text && !readOnly
             ? reopen

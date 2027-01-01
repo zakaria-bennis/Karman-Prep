@@ -145,8 +145,8 @@ export async function ownStatusEmailed(who: Who, id: string): Promise<boolean | 
   return (theirs.data as Pick<Row, "no_show_at">).no_show_at ? "missed" : false;
 }
 
-/** It went out: the first time is its time, and the words are the ones the parents have. One copied or opened in the
- *  tutor's own email and then sent from here was sent from here; one emailed stays as it went. With no words, it
+/** It went out: its time, and the words the parents have. One copied or opened in the tutor's own email and then
+ *  sent from here was sent from here, and then; one emailed stays as it went. With no words, it
  *  went and they are not known: the tutor's own stay. False when nothing was marked. */
 export async function markOwnStatusSent(
   tutorUserId: string,
@@ -174,7 +174,9 @@ export async function markOwnStatusSent(
   if (first.data?.length) return true;
   const again = await (
     how === "karman"
-      ? mark({}).or("status_sent_how.is.null,status_sent_how.neq.karman,status_sent_text.is.null")
+      ? mark(text === null ? {} : { status_sent_at: new Date().toISOString() }).or(
+          "status_sent_how.is.null,status_sent_how.neq.karman,status_sent_text.is.null"
+        )
       : mark({}).in("status_sent_how", ["mail", "copy"])
   ).select("id");
   return !again.error && !!again.data?.length;

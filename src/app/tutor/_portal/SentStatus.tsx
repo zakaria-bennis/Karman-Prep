@@ -1,8 +1,9 @@
 "use client";
 
-// A status that has gone: its words, when they went and how. One Karman emailed is over. One copied or opened in the
+// A status that has gone: its words, when they went and how. One Karman emailed can go again, to an address put right
+// (SendAgain.tsx). One copied or opened in the
 // tutor's own email may never have been sent, so it can be written on and sent after all.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -19,6 +20,7 @@ export function SentStatus({
   went,
   said,
   unsent,
+  again,
   onReopen,
 }: {
   first: string;
@@ -27,6 +29,8 @@ export function SentStatus({
   said?: string;
   /** What the tutor typed on this page that did not go: another page sent it first. */
   unsent?: string;
+  /** The parents' address, and Send again. */
+  again?: ReactNode;
   /** It never went. Answers why it couldn't be opened again, or null. */
   onReopen?: () => Promise<string | null>;
 }) {
@@ -86,6 +90,7 @@ export function SentStatus({
       ) : (
         <p className={s.quiet}>The words that went out weren&apos;t kept.</p>
       )}
+      {went.text && again}
       {unsent && (
         <label className={st.to}>
           Your words here, not sent

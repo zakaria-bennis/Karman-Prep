@@ -165,7 +165,7 @@ it("once sent, Didn't come is not offered, and is refused with the reason", asyn
   await waitFor(() => expect(row().status_sent_at).not.toBeNull());
   const after = { ...row() };
   Object.assign(row(), before);
-  await screen.findByText(/^Sent to/, { selector: "section *" });
+  await screen.findByText(/^Sent to pat/, { selector: "section *" });
   cleanup();
   render(<OwnStatuses open={ID} onGo={vi.fn()} />);
   expect(screen.queryByRole("button", { name: "Didn't come" })).toBeNull();
