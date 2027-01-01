@@ -41,6 +41,8 @@ const PRICES: Record<string, Price> = {
   "claude-haiku-5-5": { input: 0.1, written: 0.125, cached: 0.01, output: 0.5 },
   // DeepSeek's busy hours, the dearer of its two rates
   "deepseek-flash": { input: 0.3, written: 0.3, cached: 0.006, output: 1.2 },
+  // its price for what is read again was not found, so that counts in full
+  "deepseek-v4-pro": { input: 1.32, written: 1.32, cached: 1.32, output: 3.96 },
 };
 
 /** Millionths of a dollar. A model with no price here counts as Opus, so the cap never comes too late. */

@@ -8,7 +8,7 @@ import "server-only";
  */
 import type { z } from "zod";
 import { askClaude } from "./claude";
-import { aiHost, type AiHost, type AiJob } from "./host";
+import { aiHost, effortFor, type AiHost, type AiJob, type Effort } from "./host";
 import { later } from "./later";
 import { noteSpend, withinCap } from "./ledger";
 import { coverOf, LABELS_SAY, type Cast, type Cover } from "./names";
@@ -19,8 +19,7 @@ export type AiPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string } };
 export type AiMessage = { role: "user" | "assistant"; content: string | AiPart[] };
-/** How long it may think first. The founder's choice for the tutor is low. "none" answers at once. */
-export type Effort = "none" | "low" | "high";
+export type { Effort };
 
 interface Asked {
   job: AiJob;
@@ -30,6 +29,7 @@ interface Asked {
   messages: readonly AiMessage[];
   /** Whose names may be in the messages. They leave as labels, and come back in the answer. */
   names?: Cast;
+  /** Low when not said. A setting for the part comes first (host.ts). */
   effort?: Effort;
   /** Room for the thinking and the answer together. */
   maxTokens?: number;
@@ -137,11 +137,15 @@ async function askOpenAi(
  *  scripts/ai, which keep their own count. */
 export const oneTry = (
   host: AiHost,
-  ask: AiCall,
+  asked: AiCall,
   signal: AbortSignal,
   call: typeof fetch = fetch
-): Promise<Tried> =>
-  host.kind === "claude" ? askClaude(host, ask, signal, call) : askOpenAi(host, ask, signal, call);
+): Promise<Tried> => {
+  const ask = { ...asked, effort: effortFor(process.env, asked.job) ?? asked.effort };
+  return host.kind === "claude"
+    ? askClaude(host, ask, signal, call)
+    : askOpenAi(host, ask, signal, call);
+};
 
 /** What is sent, with nobody named in it, and the way to put the names back. */
 export function covered(asked: AiCall): { sent: AiCall; cover: Cover } {

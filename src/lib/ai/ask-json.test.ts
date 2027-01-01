@@ -262,6 +262,24 @@ describe("either way", () => {
     expect(JSON.parse(sent)).not.toHaveProperty("user_id");
   });
 
+  it("lets one part think harder on another model by a setting, and leaves the others", async () => {
+    on({ DEEPSEEK_API_KEY: "d" });
+    vi.stubEnv("AI_EFFORT_TUTOR", "high");
+    vi.stubEnv("AI_MODEL_TUTOR", "deepseek-v4-pro");
+    const call = vi.fn<typeof fetch>(async () => says('{"reply":"Yes."}'));
+    await askJson({ ...ask, job: "tutor" }, call);
+    await askJson({ ...ask, job: "work" }, call);
+    const sent = call.mock.calls.map((c) => JSON.parse(String(c[1]?.body)));
+    expect(sent.map((b) => [b.model, b.reasoning_effort])).toEqual([
+      ["deepseek-v4-pro", "high"],
+      ["deepseek-flash", "low"],
+    ]);
+    // a word that is no effort changes nothing
+    vi.stubEnv("AI_EFFORT_TUTOR", "enormous");
+    await askJson({ ...ask, job: "tutor" }, call);
+    expect(JSON.parse(String(call.mock.calls[2][1]?.body)).reasoning_effort).toBe("low");
+  });
+
   it("keeps every word out of the log", async () => {
     on({ ANTHROPIC_API_KEY: "a", AI_MODEL: "claude-sonnet-5-6" });
     await askJson(ask, async () => claudeSays("a private question, said back"));

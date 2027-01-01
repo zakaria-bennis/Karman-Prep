@@ -64,7 +64,7 @@ export async function askClaude(
             : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
           ...(ask.effort === "none" ? { thinking: { type: "disabled" as const } } : {}),
           output_config: {
-            effort: ask.effort === "high" ? "high" : "low",
+            effort: ask.effort === "high" || ask.effort === "max" ? "high" : "low",
             ...(form ? { format: { type: form.type, schema: form.schema } } : {}),
           },
           system: ask.system.map((text, i) => ({

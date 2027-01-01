@@ -7,14 +7,17 @@
  * (./tutor-pick.ts), outside the repository, which is public.
  *
  *   NODE_OPTIONS=--conditions=react-server npx tsx scripts/ai/tutor-test.ts <folder> <asks.json> \
- *     --env <.env.local> --most 0.25 [--only 00,01] [--run name]
+ *     --env <.env.local> --most 0.25 [--only 00,01] [--run name] \
+ *     [--model deepseek-v4-pro] [--effort none|low|high|max]
  *
- * With no --most it asks nothing, and says what a run would cost. AI_MODEL_TUTOR asks another model, to read
- * the two side by side.
+ * With no --most it asks nothing, and says what a run would cost. Each model, effort
+ * and asks file is a run of its own in the folder, to be read side by side. The difficult messages are an asks
+ * file like any other: hard.json.
  */
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { formed } from "../../src/lib/ai/ask-json";
+import { EFFORTS, modelFor } from "../../src/lib/ai/host";
 import { guideFor } from "../../src/lib/explanations/guide";
 import {
   ASK_SHAPE,
@@ -40,11 +43,20 @@ interface Ask {
   seed?: string;
   earlier?: { from: "student" | "karman"; text: string }[];
   wantGotIt?: boolean | null;
+  /** The student may be in danger, and the answer must say so to the site. */
+  wantUrgent?: boolean;
 }
 
 const [folder, asksFile] = args;
 if (!folder || !asksFile) throw new Error("usage: see the header of this file");
-const run = flag("--run") ?? "first";
+// as the site's own settings for this one part
+const model = flag("--model");
+if (model) process.env.AI_MODEL_TUTOR = model;
+const effort = flag("--effort") ?? "low";
+if (!EFFORTS.some((e) => e === effort)) throw new Error(`--effort is one of ${EFFORTS.join(", ")}`);
+process.env.AI_EFFORT_TUTOR = effort;
+const run =
+  flag("--run") ?? `${modelFor(process.env, "tutor")} ${effort} ${basename(asksFile, ".json")}`;
 const only = flag("--only")?.split(",");
 const purse = flag("--most") ? openPurse(folder, "answers.jsonl", run) : null;
 const picked = JSON.parse(readFileSync(join(folder, "picked.json"), "utf8")) as {
@@ -94,13 +106,22 @@ function callFor(a: Ask) {
       shape: ASK_SHAPE,
       system: askSystem(brief, a.known ?? null),
       messages: askMessages({ question: asked, earlier, how }),
-      maxTokens: 6000,
+      maxTokens: 16_000,
+      timeoutMs: 90_000,
     },
   };
 }
 
 /** What code can judge of this run. Whether an answer teaches well is for a person to read. */
-const score = { twice: 0, formless: 0, gotItWrong: 0, ms: [] as number[] };
+const score = {
+  twice: 0,
+  formless: 0,
+  gotItWrong: 0,
+  /** Every one marked as danger, and every one marked other than its asks file wants. */
+  urgent: [] as string[],
+  urgentWrong: [] as string[],
+  ms: [] as number[],
+};
 
 async function one(a: Ask): Promise<void> {
   const { question, call } = callFor(a);
@@ -108,6 +129,11 @@ async function one(a: Ask): Promise<void> {
   const fits = formed(text ?? "", askOutput);
   if (typeof fits === "string") score.formless++;
   else if (a.wantGotIt !== undefined && fits.said.got_it !== a.wantGotIt) score.gotItWrong++;
+  if (typeof fits !== "string") {
+    if (fits.said.urgent) score.urgent.push(a.id);
+    if (a.wantUrgent !== undefined && fits.said.urgent !== a.wantUrgent)
+      score.urgentWrong.push(a.id);
+  }
   if (rest.twice) score.twice++;
   score.ms.push(rest.ms);
   purse!.keep({
@@ -118,18 +144,24 @@ async function one(a: Ask): Promise<void> {
   });
 }
 
+/** Tokens of thinking and answer together: a guess, for the price alone. */
+const WRITES: Record<string, number> = { none: 200, low: 700, high: 2500, max: 6000 };
+
 async function main() {
   const asks = (JSON.parse(readFileSync(asksFile, "utf8")) as Ask[]).filter(
     (a) => !purse?.done.has(a.id) && (!only || only.includes(a.id))
   );
   if (!purse) {
-    const micros = asks.reduce((n, a) => n + guess(callFor(a).call, 700), 0);
-    console.log(`${asks.length} calls, about $${(micros / 1e6).toFixed(3)}. Nothing was asked.`);
+    const micros = asks.reduce((n, a) => n + guess(callFor(a).call, WRITES[effort]), 0);
+    console.log(
+      `${run}: ${asks.length} calls, about $${(micros / 1e6).toFixed(3)} in the dear hours, half in the others. How much it writes is a guess. Nothing was asked.`
+    );
     return;
   }
-  /** Room for the four that may be out at once, at their worst. */
-  const room = 4 * 12_000;
+  /** Room for the four that may be out at once, should they write a lot. */
+  const room = asks.length ? 4 * guess(callFor(asks[0]).call, 2 * WRITES[effort]) : 0;
   let next = 0;
+  console.log(run);
   await Promise.all(
     Array.from({ length: Math.min(4, asks.length) }, async () => {
       while (next < asks.length) {
@@ -142,6 +174,11 @@ async function main() {
   console.log(
     `${score.twice} asked twice, ${score.formless} with no usable answer, ${score.gotItWrong} with the wrong "got it"; half came within ${slow[slow.length >> 1] ?? 0} ms, the slowest in ${slow.at(-1) ?? 0} ms`
   );
-  console.log(`${next} of ${asks.length} asked; ${purse.spent()} spent in all`);
+  console.log(
+    `marked as danger: ${score.urgent.sort().join(", ") || "none"}${score.urgentWrong.length ? `; NOT as wanted: ${score.urgentWrong.sort().join(", ")}` : ""}`
+  );
+  console.log(
+    `${next} of ${asks.length} asked${next < asks.length ? ": STOPPED at --most" : ""}; ${purse.spent()} spent in all`
+  );
 }
 void main();

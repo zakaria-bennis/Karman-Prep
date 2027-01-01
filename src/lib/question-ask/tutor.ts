@@ -32,7 +32,8 @@ const askKarman: AskTutor = (brief, messages, known, names) =>
     system: askSystem(brief, known),
     messages,
     names,
-    maxTokens: 6000,
+    // room to think harder when a setting says so; only what is written is paid for
+    maxTokens: 16_000,
     timeoutMs: 40_000,
     tryMs: 25_000,
   });
