@@ -14,8 +14,13 @@ export async function actionCorrectReport(
   input: unknown
 ): Promise<{ ok: true; report: ReportForStudent } | { ok: false; error: string }> {
   const parsed = correctionSchema.safeParse(input);
-  if (!parsed.success)
-    return { ok: false, error: "Check the scores: the two sections add up to the total." };
+  if (!parsed.success) {
+    const ahead = parsed.error.issues.find((i) => i.path[0] === "testDate" && i.code === "custom");
+    return {
+      ok: false,
+      error: ahead?.message ?? "Check the scores: the two sections add up to the total.",
+    };
+  }
   const who = await ownerOfReport(parsed.data.id, parsed.data.seat);
   if (!who.ok) return { ok: false, error: "Sign in again to make changes." };
   const saved = await correctReport(who.owner, parsed.data);

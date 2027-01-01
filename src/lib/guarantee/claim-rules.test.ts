@@ -117,17 +117,32 @@ describe("a claim", () => {
   it("follows the report: read, real, the right SAT, in time, and under the target", () => {
     expect(why(cohort(), { total: null })).toBe("unread");
     expect(why(cohort(), { fake: true })).toBe("fake");
-    expect(why(cohort(), { testDate: "2027-05-01" })).toBe("sat-other");
+    const may = { testDate: "2027-05-01", sentAt: "2027-05-15T18:00:00Z" };
+    expect(why(cohort(), may)).toBe("sat-other");
+    // a test that had not happened when the report was sent
+    expect(why(cohort(), { testDate: "2027-05-01" })).toBe("unread");
     // day 60 is over once it is over in every time zone, as for the upload itself
     expect(why(cohort(), { sentAt: "2027-05-06T11:59:00Z" })).toBe("full");
     expect(why(cohort(), { sentAt: "2027-05-06T12:00:00Z" })).toBe("sent-late");
     expect(why(cohort(), { total: 1340 })).toBe("kept");
   });
 
+  it("waits for the SAT the program ends on, also when the seat's own SAT is not on record", () => {
+    const early = { testDate: "2026-12-05", sentAt: "2027-01-20T18:00:00Z" };
+    const unsure = { ...cohort(), purchase: { plan: "cohort" as const, satDay: SAT } };
+    expect(why(cohort(), early)).toBe("sat-other");
+    expect(why(unsure, early)).toBe("sat-other");
+    // moved to a later class after paying for this SAT: still the founder's to weigh
+    const paid = { ...cohort(), purchase: { ...unsure.purchase, paidSat: "2026-12-05" } };
+    expect(why(paid, early)).not.toBe("sat-other");
+  });
+
   it("asks Private for an SAT within 30 days of the last session", () => {
     expect(why(privately())).toBe("full");
     expect(why(privately(), { testDate: "2027-03-06" })).toBe("sat-early");
-    expect(why(privately(), { testDate: "2027-05-01" })).toBe("sat-late");
+    expect(why(privately(), { testDate: "2027-05-01", sentAt: "2027-05-15T18:00:00Z" })).toBe(
+      "sat-late"
+    );
   });
 
   it("needs a purchase and a start", () => {
@@ -231,7 +246,13 @@ describe("a history that is not plain", () => {
       result: "full",
       eye: ["moved classes on May 1"],
     });
-    expect(claimOf(moved(cohort()), { ...report, testDate: "2027-05-01" })).toMatchObject({
+    expect(
+      claimOf(moved(cohort()), {
+        ...report,
+        testDate: "2027-05-01",
+        sentAt: "2027-05-15T18:00:00Z",
+      })
+    ).toMatchObject({
       owed: true,
       eye: ["moved classes on May 1", "their class ends on the SAT of March 6, 2027"],
     });
@@ -287,7 +308,8 @@ describe("a history that is not plain", () => {
     ]);
     const unsure = { ...cohort(), purchase: { plan: "cohort" as const, satDay: SAT } };
     expect(claimOf(unsure, report)).toMatchObject({ eye: [] });
-    expect(claimOf(unsure, { ...report, testDate: "2027-05-01" })).toMatchObject({
+    const may = { ...report, testDate: "2027-05-01", sentAt: "2027-05-15T18:00:00Z" };
+    expect(claimOf(unsure, may)).toMatchObject({
       eye: ["their class ends on the SAT of March 6, 2027"],
     });
   });

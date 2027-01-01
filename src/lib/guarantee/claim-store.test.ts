@@ -382,14 +382,14 @@ describe("a student who bought the next Cohort too", () => {
       plan: "private-10",
       boughtAt: "2027-01-05T00:00:00Z",
     };
-    const now = new Date("2027-04-30T18:00:00Z");
-    for (const [test, plan] of [
-      ["2027-06-05", "private-10"],
-      ["2027-03-06", "cohort"],
+    for (const [test, plan, sent] of [
+      ["2027-06-05", "private-10", "2027-06-20T18:00:00Z"],
+      ["2027-03-06", "cohort", "2027-04-30T18:00:00Z"],
       // neither's: a Cohort has one SAT, so it is Private's
-      ["2027-05-01", "private-10"],
+      ["2027-04-10", "private-10", "2027-04-30T18:00:00Z"],
     ]) {
-      t.score_reports[0].read_test_date = test;
+      const now = new Date(sent);
+      Object.assign(t.score_reports[0], { read_test_date: test, created_at: sent });
       t.guarantee_claims = [];
       open();
       expect(await sendGuaranteeClaim(STUDENT, { reportId: REPORT }, now)).toEqual({ ok: true });

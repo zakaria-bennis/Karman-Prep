@@ -1,9 +1,11 @@
 // The Cohort's and Private's guarantee claims, under Pro's (/admin/claims?tab=pro): each with what was counted
 // when it was sent, and the decision under it.
 import { Fragment } from "react";
+import { monthsInWords } from "@/lib/marketing/number-words";
 import { GUARANTEE } from "@/lib/marketing/offer";
+import { CHOICES } from "@/lib/guarantee/claim-rules";
 import type { GuaranteeClaimForAdmin } from "@/lib/guarantee/claim-store";
-import { choseLine, countsLine } from "@/lib/guarantee/claim-words";
+import { choseLine, countsLine, freeInstead } from "@/lib/guarantee/claim-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { Chip, Empty, Pane, Row, Rows, day, ui, type Tone } from "../_portal/ui";
 import ProgramClaimDecision, { AddMonths } from "./ProgramClaimDecision";
@@ -13,6 +15,8 @@ const STAGE: Record<GuaranteeClaimForAdmin["status"], [string, Tone]> = {
   approved: ["Approved", "good"],
   refused: ["Refused", undefined],
 };
+
+const MONTHS = `${monthsInWords(GUARANTEE.highStartProMonths)} of Pro`;
 
 const nameOf = (c: GuaranteeClaimForAdmin) => c.studentName ?? c.email ?? "A student";
 
@@ -68,7 +72,7 @@ export default function ProgramClaims({ claims }: { claims: GuaranteeClaimForAdm
                 )}
                 {c.owesMonths && (
                   <li className={ui.rowUnder}>
-                    <AddMonths id={c.id} />
+                    <AddMonths id={c.id} months={MONTHS} />
                   </li>
                 )}
                 {c.status === "submitted" && (
@@ -78,6 +82,9 @@ export default function ProgramClaims({ claims }: { claims: GuaranteeClaimForAdm
                       who={nameOf(c)}
                       plan={c.plan}
                       result={c.result}
+                      remedies={CHOICES[c.result]}
+                      free={freeInstead(c.plan)}
+                      months={MONTHS}
                     />
                   </li>
                 )}

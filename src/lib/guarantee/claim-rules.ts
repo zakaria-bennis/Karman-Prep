@@ -196,10 +196,17 @@ export function claimOf(
   if (report.fake) return no("fake");
   if (report.total === null || !report.testDate || !ISO_DAY.test(report.testDate))
     return no("unread");
+  const sent = centralDay(new Date(report.sentAt));
+  // a report cannot hold a test that had not happened when it was sent: the day was read or typed wrong
+  if (report.testDate > sent) return no("unread");
   const result = resultOf(plan, r.start.start.score, report.total);
   if (!result) return no("kept");
   if (!isClaimOpen(report.testDate, new Date(report.sentAt))) return no("sent-late");
   const cohort = plan === "cohort";
+  // a program still running has nothing to claim yet, also when the SAT that was paid for is not on record
+  const { satDay, paidSat } = r.purchase;
+  if (cohort && !r.eye.length && satDay && sent < satDay && report.testDate !== paidSat)
+    return no("sat-other");
   const counts = asOfSat(r.counts, (cohort && r.purchase.satDay) || report.testDate);
   const { requirements } = promiseStatus({ ...counts, baseline: "in" });
   const eye = needsEye(r, report, requirements);
