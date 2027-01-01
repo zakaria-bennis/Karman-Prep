@@ -257,13 +257,22 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
       if (document.visibilityState === "visible" && navigator.onLine) fresh();
     };
     document.addEventListener("visibilitychange", look);
-    return () => document.removeEventListener("visibilitychange", look);
-  }, [live, day.classAt, fresh]);
+    // a page left open beside the session: its tutor can end it early, a class's hour is fixed. Never under a window
+    const often = day.session
+      ? window.setInterval(() => !document.querySelector('[aria-modal="true"]') && look(), 2 * MIN)
+      : undefined;
+    return () => {
+      document.removeEventListener("visibilitychange", look);
+      window.clearInterval(often);
+    };
+  }, [live, day.classAt, day.session, fresh]);
   useEffect(() => {
     if (!going) return;
     const timer = window.setTimeout(() => setGoing(false), 3600);
     return () => window.clearTimeout(timer);
   }, [going]);
+  // over, and the page is a moment behind: for that moment it said "Next class, opens in 00h 00m 00s"
+  if (now >= doorShuts(day)) return null;
   return (
     <button
       ref={ref}

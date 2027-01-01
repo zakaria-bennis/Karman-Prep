@@ -53,6 +53,26 @@ it("back on the page while it is live, the page is read again: its tutor may hav
   expect(fresh).toHaveBeenCalledTimes(1);
 });
 
+it("left open beside a live session it looks again by itself, and a class's page does not", () => {
+  vi.useFakeTimers();
+  fresh.mockClear();
+  clock.now = at;
+  const { unmount } = render(<ClassButton day={day(0)} />);
+  vi.advanceTimersByTime(4 * 60_000);
+  expect(fresh).toHaveBeenCalledTimes(2);
+  unmount();
+  render(<ClassButton day={{ ...day(0), session: undefined } as HomeworkDay} />);
+  vi.advanceTimersByTime(4 * 60_000);
+  expect(fresh).toHaveBeenCalledTimes(2);
+  vi.useRealTimers();
+});
+
+it("is gone the moment its door shuts, never the next one at 00h 00m 00s", () => {
+  clock.now = at + 3 * 3_600_000;
+  render(<ClassButton day={day(0)} />);
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
 it("a second session on one day is next once the first is over", () => {
   const today = new Date(2027, 0, 2);
   const session = (hour: number, joinUrl: string, from = 0) => ({
