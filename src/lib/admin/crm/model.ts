@@ -314,6 +314,7 @@ const planName = (p: PlanId | null) => (p ? PLAN_LABEL[p] : "Unknown plan");
 
 /** The whole CRM list: merged contacts with stages, money, events, links and the admins' additions. */
 export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
+  const nowIso = now.toISOString();
   const contacts = mergeContacts(raw);
   const sponsors = activeAffiliateSponsors(raw.subs, now);
   const subsBy = group(raw.subs, (s) => s.userId);
@@ -534,7 +535,8 @@ export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
     c.stage = s?.stageOverride ?? c.derivedStage;
     c.events.sort((a, b) => b.at.localeCompare(a.at));
     c.payments.sort((a, b) => byTime(b.at, a.at));
-    c.lastActivity = c.events[0]?.at ?? null;
+    // the newest thing that happened: a plan that ends next month is in the list, and has not
+    c.lastActivity = c.events.find((e) => e.at <= nowIso)?.at ?? null;
     const seen = new Set<string>();
     c.links = c.links.filter((l) => {
       const k = `${l.label}|${l.href ?? ""}|${l.contactId ?? ""}`;

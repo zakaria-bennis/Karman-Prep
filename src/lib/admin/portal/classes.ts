@@ -310,7 +310,9 @@ export async function tutorsList(): Promise<Array<{ id: string; name: string }>>
   return tellApart(
     staff.map((t) => ({ id: t.id, name: fullName(t), email: t.email })),
     (t) => t.email
-  ).map(({ id, name }) => ({ id, name }));
+  )
+    .map(({ id, name }) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** The official SAT dates still ahead, soonest first: the only dates a new class can prepare for. */

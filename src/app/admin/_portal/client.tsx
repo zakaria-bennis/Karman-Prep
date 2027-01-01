@@ -62,8 +62,21 @@ function useRoot() {
   return root;
 }
 
+/** Words whose button left the page before they could be read: the portal says them (late.tsx). */
+export const LATE = "karman-admin-late";
+
 export function Toast({ said }: { said: { ok: boolean; text: string } | null }) {
   const still = useStill();
+  const last = useRef(said);
+  useEffect(() => {
+    last.current = said;
+  });
+  useEffect(
+    () => () => {
+      if (last.current) window.dispatchEvent(new CustomEvent(LATE, { detail: last.current }));
+    },
+    []
+  );
   const root = useRoot();
   if (!root) return null;
   return createPortal(
@@ -115,7 +128,8 @@ export function Confirm({
     <button
       type="button"
       className={ui.btn}
-      data-kind={asking && kind !== "main" ? "danger" : kind}
+      data-kind={kind}
+      data-asking={(asking && kind !== "main") || undefined}
       disabled={disabled}
       onClick={() => {
         if (asking) {

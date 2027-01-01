@@ -468,7 +468,8 @@ button.row {
   }
 }
 
-.btn.btn[data-kind="danger"] {
+.btn.btn[data-kind="danger"],
+.btn.btn[data-asking] {
   background: var(--bad-tint);
   box-shadow: none;
   color: var(--bad-ink);

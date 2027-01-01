@@ -5,12 +5,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { loadCrm } from "@/lib/admin/crm/load";
 import { sourceLabel } from "@/lib/admin/crm/model";
+import { foldName, nameWords } from "@/lib/admin/find-name";
 import { STAGES, STAGE_LABEL, type Stage } from "@/lib/admin/crm/types";
 import { adb } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { inboxOf, waitingCount } from "@/lib/admin/portal/inbox";
 import { readTriage } from "@/lib/admin/portal/needs-read";
-import { plainName } from "@/lib/marketing/lead-rules";
 import { listFamilies } from "@/lib/parent/messages";
 import { supportNotes } from "@/lib/tutor-parent/server";
 import { First } from "../_portal/First";
@@ -81,16 +81,14 @@ export default async function LeadsPage({
     typeof sp.stage === "string" && (STAGES as readonly string[]).includes(sp.stage)
       ? (sp.stage as Stage)
       : null;
-  const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
+  const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const now = Date.now();
 
   const [crm, triage, families, notes, reserved] = await Promise.all([
-    loadCrm({ now: new Date(now) }).catch(() => ({
-      contacts: [],
-      owners: [],
-      missing: [],
-      errors: [],
-    })),
+    loadCrm({ now: new Date(now) }).catch((e: unknown) => {
+      console.error("[admin] the leads could not be read", e);
+      return null;
+    }),
     readTriage().catch((e: unknown) => {
       console.error("[admin] the parent conversations' notes could not be read", e);
       return [];
@@ -112,18 +110,30 @@ export default async function LeadsPage({
       : null,
   ]);
   const seats = (reserved?.data ?? []) as Seat[];
-  const contacts = crm.contacts;
-  const counts = Object.fromEntries(
-    STAGES.map((s) => [s, contacts.filter((c) => c.stage === s).length])
-  ) as Record<Stage, number>;
-  const shown = contacts
-    .filter((c) => (stageQ ? c.stage === stageQ : c.stage !== "enrolled" && c.stage !== "churned"))
-    .filter(
-      (c) =>
-        !q ||
-        plainName(`${c.name} ${c.email ?? ""}`)
-          .toLowerCase()
-          .includes(plainName(q))
+  // the people who run Karman are not buying it
+  const contacts = (crm?.contacts ?? []).filter((c) => !c.accounts.some((a) => a.role === "admin"));
+  const per = (list: typeof contacts) =>
+    Object.fromEntries(
+      STAGES.map((s) => [s, crm ? list.filter((c) => c.stage === s).length : null])
+    ) as Record<Stage, number | null>;
+  const counts = per(contacts);
+  const words = nameWords(q);
+  const found = contacts.filter((c) => {
+    const hay = foldName(`${c.name} ${c.email ?? ""}`);
+    return words.every((w) => hay.includes(w));
+  });
+  // each stage's number is what pressing it shows
+  const foundIn = per(found);
+  const at = (stage: Stage | null) => {
+    const p = new URLSearchParams();
+    if (stage) p.set("stage", stage);
+    if (q) p.set("q", q);
+    return `/admin/leads${p.size ? `?${p}` : ""}`;
+  };
+  // a name is looked for at every stage, until he picks one
+  const shown = found
+    .filter((c) =>
+      stageQ ? c.stage === stageQ : q || (c.stage !== "enrolled" && c.stage !== "churned")
     )
     .sort((a, b) => (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""));
   // every parent conversation, read by the assistant or not (src/lib/admin/portal/inbox.ts)
@@ -167,21 +177,23 @@ export default async function LeadsPage({
         <Pane label="Pipeline">
           <SearchBox placeholder="Search by name or email" label="Search leads" />
           <nav className={ui.seg} aria-label="Stage">
-            <Link href="/admin/leads" aria-current={!stageQ ? "page" : undefined} scroll={false}>
-              Open
+            <Link href={at(null)} aria-current={!stageQ ? "page" : undefined} scroll={false}>
+              {q ? "All" : "Open"}
             </Link>
             {STAGES.map((s) => (
               <Link
                 key={s}
-                href={`/admin/leads?stage=${s}`}
+                href={at(s)}
                 aria-current={stageQ === s ? "page" : undefined}
                 scroll={false}
               >
-                {STAGE_LABEL[s]} <small>{counts[s]}</small>
+                {STAGE_LABEL[s]} <small>{show(foundIn[s])}</small>
               </Link>
             ))}
           </nav>
-          {shown.length === 0 ? (
+          {!crm ? (
+            <Empty title="The leads didn&rsquo;t load">Open this page again in a moment.</Empty>
+          ) : shown.length === 0 ? (
             <Empty title={q ? "Nobody by that name" : "Nobody here"}>
               Call requests, applications, sign-ups and payments place people here by themselves.
             </Empty>
