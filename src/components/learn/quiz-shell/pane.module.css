@@ -107,6 +107,7 @@
 .choice {
   position: relative;
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -251,6 +252,8 @@
   position: relative;
   z-index: 0;
   flex: 1;
+  /* never wider than its answer: a long formula is fitted to it (use-fitted-math.ts) */
+  min-width: 0;
   padding-top: 3px;
   font-size: calc(1.04rem * var(--quiz-text-scale, 1));
   line-height: 1.5;

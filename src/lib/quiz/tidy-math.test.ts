@@ -102,6 +102,11 @@ it("keeps what stands in a parenthesis on one line", () => {
     expect(wholeParens(same)).toBe(same);
 });
 
+it("lets a list of points end its line between two points, and nothing else", () => {
+  expect(wholeParens("(4, 1), (0, 2)")).toBe("(4, 1),\\allowbreak (0, 2)");
+  expect(wholeParens("f(2), 3")).toBe("f(2), 3");
+});
+
 it("keeps the hidden source of drawn math as it is stored", () => {
   const html = '<annotation encoding="application/x-tex">{(x+1)}</annotation>';
   expect(withSource(html, "(x+1)<2")).toBe(

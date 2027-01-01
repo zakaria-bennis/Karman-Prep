@@ -15,13 +15,14 @@
 // and space-split compounds joined (hyphen-spacing-display.ts).
 // ============================================================
 
-import { Fragment, useContext, useMemo, type ReactNode } from "react";
+import { Fragment, useContext, useMemo, useRef, type ReactNode } from "react";
 import { CalculatorSourceAction } from "@/components/calculator/CalculatorSourceAction";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import "./equation-line.css";
 import { cn } from "@/lib/utils";
 import { EquationLine } from "./EquationLine";
+import { useFittedMath } from "./use-fitted-math";
 import { signedBars, stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
 import { readablePowers, wholeParens, withSource } from "@/lib/quiz/tidy-math";
@@ -313,6 +314,11 @@ export default function MathText({
         : [],
     [calculator, shown, serializedFunctionLines, equationLines]
   );
+  const root = useRef<HTMLSpanElement>(null);
+  const inline = runs.some((run) =>
+    run.italicRuns.some((it) => it.segments.some((seg) => seg.kind === "inline"))
+  );
+  useFittedMath(root, shown, inline);
   let mathOrdinal = 0;
   const sourceAction = (latex: string) => (
     <CalculatorSourceAction latex={latex} segmentIndex={mathKeys[mathOrdinal++]} stem={stem} />
@@ -443,6 +449,7 @@ export default function MathText({
   // "9(4n)+8n+3(15)=100") wrap inside a narrow choice or column instead of running past it.
   return (
     <span
+      ref={root}
       className={tall ? `${className} math-fraction-lines` : className}
       style={{ whiteSpace: "pre-wrap", overflowWrap: wholeWords ? "normal" : "anywhere" }}
     >

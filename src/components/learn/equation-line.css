@@ -45,6 +45,11 @@
   white-space: nowrap;
 }
 
+/* wider than its column: it may break at its signs after all (use-fitted-math.ts) */
+[data-loose][data-loose] {
+  white-space: normal !important;
+}
+
 /* the period after a long formula: the last piece of the formula keeps room for it, and it stands there */
 [data-marked] .katex-html > .katex-base:last-child {
   margin-right: 0.36em;

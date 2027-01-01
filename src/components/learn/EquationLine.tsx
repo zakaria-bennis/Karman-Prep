@@ -48,12 +48,8 @@ export function EquationLine({ html, className }: { html: string; className: str
     fit();
     void document.fonts?.ready.then(fit); // the math font changes its width when it arrives
     if (typeof ResizeObserver === "undefined") return () => void (gone = true);
-    let width = column.clientWidth;
-    const observer = new ResizeObserver(() => {
-      if (column.clientWidth === width) return;
-      width = column.clientWidth;
-      fit();
-    });
+    // the column turned or the reading size changed; fitted again to the same size, it stays still
+    const observer = new ResizeObserver(fit);
     observer.observe(column);
     return () => {
       gone = true;

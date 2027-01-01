@@ -162,6 +162,21 @@ FIXTURE[3].q.answer_choices = FIXTURE[3].q.answer_choices.map((c, i) => ({
   choice_table_data: { header_row: ["$x$", "$y$"], rows: tables[i] },
 }));
 
+const factors = (a: number) => `$h(x) = -3(x - ${a})(x + 7)^2$`;
+const system = (a: string) =>
+  `$\\begin{cases} r + s = 340 \\\\ ${a}r + 0.35s = 127.25 \\end{cases}$`;
+/** Answers wider than a phone at the largest text: a product, points, a system, a sum. */
+export const WIDE_MATH = [
+  make({
+    id: "wide",
+    question_text:
+      "The graph of $h(x) = (x - 5)^2(x + 8)(x - 14)^2(x^2 + 9)$ is shown. Which of these is another way to write it?",
+    choices: [factors(5), "$(-5, 3), (0, -7), (9, 16)$", system("0.45"), "$h(x) = 8x^2 + 6x + 15$"],
+    correct: "A",
+    explanation: "Multiply the factors.",
+  }),
+];
+
 /** A longer set of simple items for navigator and progress tests. */
 export function longSet(length: number) {
   return Array.from({ length }, (_, i) =>

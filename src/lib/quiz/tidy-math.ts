@@ -82,13 +82,16 @@ export const readablePowers = (tex: string): string =>
     .replace(/\\sqrt\[([^\]{}\\]+)\]/g, "\\sqrt[\\scriptstyle $1]");
 
 /** A formula in a sentence ends its line at a sign between two terms, never inside a parenthesis:
- *  "(x − 3)² +" and "(y + 5)² = 25", not "(y +" and "5)² = 25". */
+ *  "(x − 3)² +" and "(y + 5)² = 25", not "(y +" and "5)² = 25". A list of points may end its line after a
+ *  point: "(−4, 1), (0, −2)," and "(4, 2)". */
 export const wholeParens = (tex: string): string =>
-  tex.replace(
-    /(?<!\\(?:left|[bB]igg?[lr]?)\s*)\([^()&]{1,40}\)(?:\^(?:\{[^{}]*\}|\w))?/g,
-    (group) =>
-      /[-+−]/.test(group) && !/\\(?:left|right|[bB]igg?)/.test(group) ? `{${group}}` : group
-  );
+  tex
+    .replace(/\)\s*,\s*(?=\()/g, "),\\allowbreak ")
+    .replace(
+      /(?<!\\(?:left|[bB]igg?[lr]?)\s*)\([^()&]{1,40}\)(?:\^(?:\{[^{}]*\}|\w))?/g,
+      (group) =>
+        /[-+−]/.test(group) && !/\\(?:left|right|[bB]igg?)/.test(group) ? `{${group}}` : group
+    );
 
 /** Lines of work one under another: a line with a fraction gets room under it, or its denominator touches
  *  the numerator below, and a little over it. (The typesetter counts the room from the line itself.) */
