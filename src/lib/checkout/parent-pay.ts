@@ -10,11 +10,13 @@ import { getPlan } from "@/lib/plans";
 import type { PlanId } from "@/lib/plans/catalog";
 import { offersPro } from "@/lib/portal/locks";
 import { createAdminClient } from "@/lib/supabase/server";
-import { PRO_PLAN, PRO_TRIAL, type ProTerm } from "@/lib/marketing/offer";
+import { PRO_PLAN, PRO_TERMS, PRO_TRIAL, formatPrice, type ProTerm } from "@/lib/marketing/offer";
+import { nextPayment } from "@/lib/billing/next-payment";
 import { customerPortalUrl, isPlaceholderCustomer } from "@/lib/billing-portal/stripe";
 import { createCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { findStripePrice } from "@/lib/integrations/stripe/prices";
 import { trackServer } from "@/lib/analytics/server";
+import { paidWords } from "@/app/dashboard/student/_portal/trial/words";
 import { proBesideSeatLine } from "./deposit-line";
 import { confirmPlanPaid } from "./plan-pay";
 import { payPath, payToken, readPayToken } from "./pay-link";
@@ -83,7 +85,8 @@ export async function startParentPay(
     // the student holds a Cohort seat that has not opened yet: the day it does, and this plan's end
     notice: await proBesideSeatLine(student.clerkId, term, student.firstName),
     successUrl: `${page}?paid={CHECKOUT_SESSION_ID}`,
-    cancelUrl: page,
+    // back with the length they picked, which would be the 3 months it opens on
+    cancelUrl: `${page}?term=${term}`,
   });
   if (!session.url) throw new Error("Stripe returned no checkout link");
   await trackServer("checkout_started", student.clerkId, { plan: PRO_PLAN.id, term });
@@ -94,6 +97,33 @@ export async function startParentPay(
  *  from this moment, without waiting for Stripe's own message. */
 export const parentPaid = (student: PayStudent, sessionId: string) =>
   confirmPlanPaid(student.clerkId, sessionId);
+
+/** What the paid page says of the money, from Stripe as it is now: what was paid, or the first payment and its
+ *  day, left as a mark for the browser (dates/reader-day.ts). Null when it can't be read, or the plan is ending. */
+export async function paidLine(student: PayStudent, sessionId: string): Promise<string | null> {
+  try {
+    const session = await stripe.checkout.sessions.retrieve(sessionId, {
+      expand: ["subscription"],
+    });
+    const sub = session.subscription;
+    const term = PRO_TERMS.find((t) => t.term === session.metadata?.term);
+    if (session.metadata?.userId !== student.clerkId || session.status !== "complete") return null;
+    if (!term || !sub || typeof sub === "string") return null;
+    if (sub.status === "trialing" && sub.trial_end) {
+      if (sub.cancel_at || sub.cancel_at_period_end) return null;
+      const first = await nextPayment(sub.id, term.price);
+      return paidWords(term.term, { first, at: sub.trial_end * 1000 });
+    }
+    return sub.status === "active" && session.amount_total
+      ? paidWords(term.term, { paid: money(session.amount_total) })
+      : null;
+  } catch (e) {
+    console.error("[parent-pay] the payment's words were not read", e);
+    return null;
+  }
+}
+const money = (cents: number) =>
+  cents % 100 ? `$${(cents / 100).toFixed(2)}` : formatPrice(cents / 100);
 
 /** The paid page's own address: it holds the checkout's id, which only the payer has seen. */
 export const paidPath = (token: string, sessionId: string) =>

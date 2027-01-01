@@ -66,13 +66,16 @@ describe("the free-trial offer's words", () => {
     expect(renewLine("quarter")).toBe(
       "Renews every 3 months for {amount} until you cancel. Cancel any time in your account, under Plan."
     );
-    expect(renewLine("month", true)).toContain("from the link in our emails");
+    expect(renewLine("month", { byLink: true })).toContain("from the link in our emails");
     expect(afterLine("quarter", "January 4")).toBe(
       "Then $199 on January 4, and every 3 months until you cancel."
     );
     expect(afterLine("month", null)).toBe("Then $99 every month until you cancel.");
     expect(afterLine("year", "January 4")).toBe("Then $399 once on January 4. It doesn't renew.");
     expect(renewLine("year")).toBe("One payment for 12 months. It doesn't renew.");
+    expect(renewLine("year", { free: true })).toContain(
+      "Cancel in the free days in your account, under Plan."
+    );
   });
 
   it("says what is paid today to a student who has had a plan before", () => {

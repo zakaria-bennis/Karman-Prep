@@ -9,7 +9,13 @@ import PayStage from "@/components/site/reserve/PayStage";
 import PayTrouble from "@/components/site/reserve/PayTrouble";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { forStudent, hoursWords, packageNext, packagePaid } from "@/lib/checkout/package-words";
+import {
+  ONE_PAYMENT,
+  forStudent,
+  hoursWords,
+  packageNext,
+  packagePaid,
+} from "@/lib/checkout/package-words";
 import { isPackage, planPayment, type PackageFor, type PlanPayment } from "@/lib/checkout/plan-pay";
 import { money } from "@/lib/billing/alert-text";
 import { priceLabel } from "@/lib/integrations/stripe/prices";
@@ -157,7 +163,10 @@ export default async function PlanPayPage({
               privacy: { href: ROUTES.privacy, label: SITE["privacy link"] },
             }}
             later={null}
-            renews={term ? { price: spec.amount, line: renewLine(term) } : null}
+            renews={{
+              price: spec.amount,
+              line: term ? renewLine(term, { free: trialOn }) : ONE_PAYMENT,
+            }}
             // beside the trial's steps the list keeps to its first three lines
             includes={trialOn ? plan.includes.slice(0, 3) : plan.includes}
             promise={plan.promise}

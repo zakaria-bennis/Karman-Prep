@@ -130,6 +130,14 @@ describe("Account", () => {
     expect(screen.getByText(/^Get /)).toBeInTheDocument();
     expect(details).not.toHaveBeenCalled();
   });
+  it("tutoring bought after Pro ended is Active, not Canceled", () => {
+    const billing = { ...failing, status: "canceled", renewing: false };
+    show(<Account />, {
+      child: kid({ planId: "private-10", planName: "Private 10", pay: null, billing }),
+    });
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.queryByText("Canceled")).toBeNull();
+  });
   it("shows a paused Cohort by name, with the way to pay", () => {
     const billing = { status: null, renewing: false, canManage: true, payments: [] };
     show(<Account />, {

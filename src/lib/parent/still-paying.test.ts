@@ -5,7 +5,9 @@ import type { UntypedAdmin } from "@/lib/school/db";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
-import { stillPaying } from "./still-paying";
+const search = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: { customers: { search } } }));
+import { customersOf, stillPaying } from "./still-paying";
 
 const plan = (id: string, user_id: string, stripe_customer_id: string, more = {}) => ({
   ...{ id, user_id, stripe_customer_id, plan_id: "pro", status: "active" },
@@ -56,4 +58,16 @@ it("never reads a failure as nothing to pay", async () => {
   await expect(
     stillPaying(me, [], db(new Error("down")), async () => ["cus_me"])
   ).rejects.toThrow();
+});
+
+it("takes only customers that are theirs, whatever the search gives back", async () => {
+  const data = [
+    { id: "cus_account", email: null, metadata: { userId: "me" } },
+    { id: "cus_email", email: "Me@karman.local", metadata: {} },
+    { id: "cus_stranger", email: "someone@karman.local", metadata: {} },
+    { id: "cus_nobody", email: null, metadata: {} },
+  ];
+  search.mockResolvedValue({ data });
+  expect(await customersOf(me)).toEqual(["cus_account", "cus_email"]);
+  expect(await customersOf({ clerkId: "me", email: null })).toEqual(["cus_account"]);
 });

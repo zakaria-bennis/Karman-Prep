@@ -50,14 +50,27 @@ const everyOf = (months: number) => (months === 1 ? "month" : `${months} months`
 
 /** Read right at the pay button, before paying: that the plan renews, how often, for how much and how to stop
  *  (2027-01-01). {amount}: the price it renews for, less a code that
- *  lasts for good. `byLink`: a parent with no account here, who cancels from the link in
+ *  lasts for good. `free`: free days come first. `byLink`: a parent with no account here, who cancels from the link in
  *  the emails (checkout/parent-pay.ts). */
-export function renewLine(term: ProTerm, byLink = false): string {
+export function renewLine(term: ProTerm, { byLink = false, free = false } = {}): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
-  if (!t.renews) return `One payment for ${t.months} months. It doesn't renew.`;
-  return `Renews every ${everyOf(t.months)} for {amount} until you cancel. Cancel any time ${
-    byLink ? "from the link in our emails" : "in your account, under Plan"
-  }.`;
+  const where = byLink ? "from the link in our emails" : "in your account, under Plan";
+  if (!t.renews)
+    return `One payment for ${t.months} months. It doesn't renew.${free ? ` Cancel in the free days ${where}.` : ""}`;
+  return `Renews every ${everyOf(t.months)} for {amount} until you cancel. Cancel any time ${where}.`;
+}
+
+/** On the page a parent lands on once it is paid: what was paid, or the first payment after the free days. Its day is
+ *  a mark the browser fills in, and the words stay true on a later look. */
+export function paidWords(
+  term: ProTerm,
+  was: { paid: string } | { first: string; at: number }
+): string {
+  const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
+  const every = `every ${everyOf(t.months)} until you cancel`;
+  if ("paid" in was)
+    return `You paid ${was.paid}. ${t.renews ? `It renews ${every}.` : "It doesn't renew."}`;
+  return `You pay nothing until ${dayMark(was.at)}. Then ${was.first}${t.renews ? `, and ${every}.` : " once. It doesn't renew."}`;
 }
 
 /** Beside the button of the page a parent pays on: what follows today. `day`: the first payment, after free days. */

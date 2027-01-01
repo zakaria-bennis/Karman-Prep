@@ -46,6 +46,8 @@ export interface OfferProps {
   terms: OfferTerm[];
   /** The length picked before coming here. */
   first?: ProTerm;
+  /** Connected to this student already: the plan is in their own account. */
+  connected?: boolean;
   /** 0 once the student has had a plan before: the first payment is today. */
   trialDays: number;
   /** The server's moment, so both draw the same days until the browser's own zone is known. */
@@ -68,6 +70,7 @@ export default function PayOffer({
   guarantee,
   terms,
   first,
+  connected,
   trialDays,
   now,
   legal,
@@ -163,7 +166,12 @@ export default function PayOffer({
           ) : (
             <p>{pick.more}</p>
           )}
-          <p>{renewLine(term, true).replace("{amount}", formatPrice(pick.due))}</p>
+          <p>
+            {renewLine(term, { byLink: !connected, free }).replace(
+              "{amount}",
+              formatPrice(pick.due)
+            )}
+          </p>
         </section>
 
         <form id="pay" action={pay} className={`${glass} ${styles.bar}`}>

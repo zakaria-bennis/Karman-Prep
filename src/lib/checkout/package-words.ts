@@ -17,6 +17,9 @@ export const packageNext = (student: string | null, tutored: boolean) =>
     ? `Next, pick the times in Schedule. The sessions are with ${student ? "the same" : "your"} tutor.`
     : `Next, we choose ${student ? `${student}'s` : "your"} tutor. Then the times to book open in Schedule.`;
 
+/** Read at the pay button. */
+export const ONE_PAYMENT = "It's one payment. It doesn't renew.";
+
 /** On the paid page; {amount} is what was paid, less any code. */
 export const packagePaid = (hours: number, student: string | null) =>
   `You paid {amount} for ${forStudent(hoursWords(hours), student)}. It's one payment. Nothing more is charged.`;

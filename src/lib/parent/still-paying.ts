@@ -30,7 +30,11 @@ export async function customersOf(viewer: Viewer): Promise<string[]> {
     ask(`metadata['userId']:${quoted(viewer.clerkId)}`),
     ...(email ? [ask(`email:${quoted(email)}`)] : []),
   ]);
-  return [...new Set(found.flatMap((r) => r.data.map((c) => c.id)))];
+  // isPayer's own rule on every answer: a search that gives too much never shows a stranger's plan
+  const own = (c: { email: string | null; metadata?: Record<string, string> | null }) =>
+    c.metadata?.userId === viewer.clerkId ||
+    (!!email && c.email?.trim().toLowerCase() === email.toLowerCase());
+  return [...new Set(found.flatMap((r) => r.data.filter(own).map((c) => c.id)))];
 }
 
 /** A failed read throws: "nothing" would hide a plan that goes on charging. */

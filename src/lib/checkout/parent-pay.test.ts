@@ -31,6 +31,7 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
   customerPortalUrl: stripe.portal,
   isPlaceholderCustomer: (id: string) => id.startsWith("cus_dev"),
 }));
+vi.mock("@/lib/billing/next-payment", () => ({ nextPayment: async () => "$179.10" }));
 vi.mock("./plan-pay", () => ({ confirmPlanPaid: stripe.confirm }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -46,7 +47,14 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { parentPaid, parentPayer, payStudent, payerPortalUrl, startParentPay } from "./parent-pay";
+import {
+  paidLine,
+  parentPaid,
+  parentPayer,
+  payStudent,
+  payerPortalUrl,
+  startParentPay,
+} from "./parent-pay";
 
 const SITE = "https://site.test";
 let token = "";
@@ -73,7 +81,7 @@ describe("a parent paying from the student's link", () => {
       customerEmail: null,
       trialDays: PRO_TRIAL.days,
       successUrl: `${SITE}/join/pay/${token}?paid={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${SITE}/join/pay/${token}`,
+      cancelUrl: `${SITE}/join/pay/${token}?term=quarter`,
     });
     expect(sent.customerId).toBeUndefined();
     expect(sent.spec).toMatchObject({ planId: "pro", term: "quarter" });
@@ -113,6 +121,34 @@ describe("a parent paying from the student's link", () => {
     const student = (await payStudent(token))!;
     await parentPaid(student, "cs_test_1");
     expect(stripe.confirm).toHaveBeenCalledWith(OWEN.clerkId, "cs_test_1");
+  });
+});
+
+describe("what the paid page says of the money", () => {
+  const said = async (term: string, subscription: object, more = {}) => {
+    const metadata = { userId: OWEN.clerkId, term };
+    const session = { status: "complete", metadata, subscription, amount_total: 19900, ...more };
+    stripe.retrieveSession.mockResolvedValue(session);
+    return paidLine((await payStudent(token))!, "cs_test_1");
+  };
+  const free = { id: "sub_1", status: "trialing", trial_end: 1799000000 };
+  it("in the free days: the first payment as Stripe will take it, its day, and whether it renews", async () => {
+    expect(await said("quarter", free)).toBe(
+      "You pay nothing until {day:1799000000000}. Then $179.10, and every 3 months until you cancel."
+    );
+    expect(await said("year", free)).toContain("It doesn't renew.");
+  });
+  it("paid today: how much, and whether it renews", async () => {
+    const on = { id: "sub_1", status: "active" };
+    expect(await said("quarter", on)).toBe(
+      "You paid $199. It renews every 3 months until you cancel."
+    );
+  });
+  it("says nothing of another student's checkout, or of a plan that is ending", async () => {
+    expect(await said("quarter", { ...free, cancel_at_period_end: true })).toBeNull();
+    expect(
+      await said("quarter", free, { metadata: { userId: "other", term: "quarter" } })
+    ).toBeNull();
   });
 });
 

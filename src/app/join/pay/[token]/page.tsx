@@ -12,7 +12,7 @@ import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { proForParents, pricingData } from "@/components/site/deal/pricing-data";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { paidPath, parentPaid, payStudent } from "@/lib/checkout/parent-pay";
+import { paidLine, paidPath, parentPaid, payStudent } from "@/lib/checkout/parent-pay";
 import { ONE_TRIAL } from "@/app/dashboard/student/_portal/trial/words";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
@@ -107,6 +107,7 @@ export default async function PayForStudentPage({
         signedIn={!!userId}
         connected={!!userId && (await follows(userId, student.id))}
         unpaid={done.state === "refused"}
+        money={done.state === "paid" ? await paidLine(student, paid) : null}
         note={"trial" in done && done.trial === "charged" ? ONE_TRIAL.charged : null}
       />
     );
@@ -125,6 +126,7 @@ export default async function PayForStudentPage({
     );
 
   const now = new Date();
+  const { userId } = await safeAuth();
   // the Pricing page's own Pro card, term by term, so the two never say it differently
   const card = pricingData(now).self.find((p) => p.id === PRO_PLAN.id)!;
   return (
@@ -134,11 +136,12 @@ export default async function PayForStudentPage({
       plan={PRO_PLAN.name}
       first={billingTermSchema.safeParse(term).data}
       includes={proForParents()}
-      guarantee={{ line: PRO_CARD_LINE, remedy: PRO_REMEDY, href: ROUTES.guarantee }}
+      guarantee={{ line: PRO_CARD_LINE, remedy: PRO_REMEDY, href: `${ROUTES.guarantee}#pro` }}
       terms={PRO_TERMS.map((t, i) => {
         const { label, price, unit, note, total, byMonth, more } = card.terms![i];
         return { term: t.term, label, price, unit, note, total, byMonth, more, due: t.price };
       })}
+      connected={!!userId && (await follows(userId, student.id))}
       trialDays={student.trialDays}
       now={now.toISOString()}
       legal={[

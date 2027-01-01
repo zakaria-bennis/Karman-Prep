@@ -6,6 +6,8 @@ import { useActionState } from "react";
 import { JoinFrame } from "@/components/portal-kit/JoinFrame";
 import frame from "@/components/portal-kit/joinFrame.module.css";
 import { kit } from "@/components/portal-kit/kit";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
+import { sayDays } from "@/lib/dates/reader-day";
 import { followAction, openCardAction } from "./actions";
 import styles from "./pay.module.css";
 
@@ -16,6 +18,7 @@ export default function PayDone({
   signedIn,
   connected,
   note,
+  money,
   unpaid,
 }: {
   token: string;
@@ -26,9 +29,12 @@ export default function PayDone({
   connected?: boolean;
   /** The card had its free trial before: why it was charged. */
   note?: string | null;
+  /** What was paid and what comes next, its day a mark (parent-pay.ts, paidLine). */
+  money?: string | null;
   /** That first payment was refused: the plan is not on, and the way on is another card. */
   unpaid?: boolean;
 }) {
+  const mounted = useMounted();
   const [problem, openCard, busy] = useActionState(openCardAction, null);
   const keys = (
     <>
@@ -63,6 +69,8 @@ export default function PayDone({
   return (
     <JoinFrame title={`${name} has Pro`}>
       {note && <p>{note}</p>}
+      {/* the day is the reader's own once the page is open; Central until then */}
+      {money && <p>{sayDays(money, mounted ? undefined : "America/Chicago")}</p>}
       <p>
         {connected
           ? `${name}'s practice, scores and exams are in your portal.`

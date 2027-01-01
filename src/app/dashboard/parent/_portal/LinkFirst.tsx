@@ -243,7 +243,7 @@ export function LinkFirst() {
         </Piece>
       )}
       {/* a plan that goes on after a disconnect is said where the parent lands, not only in Account */}
-      <StillPaying />
+      <StillPaying home />
     </div>
   );
 }

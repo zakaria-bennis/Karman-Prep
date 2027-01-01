@@ -184,6 +184,8 @@ function Plan() {
   );
   // the bill could not be read, and Free is what a plan with a failed payment looks like: say neither Free nor Get Pro
   const unsure = child.failed.includes("billing") && child.planId === "free" && !child.paused;
+  // a Pro plan that has ended says nothing of the plan shown: tutoring paid after it read "Canceled"
+  const state = b.renewing || b.status === "incomplete" ? b.status : null;
   const planRow = !unsure && (
     <Row name={owing ? PRO_PLAN.name : child.planName} note={child.firstName}>
       {child.pay ? (
@@ -193,11 +195,9 @@ function Plan() {
         </a>
       ) : child.planId === "free" && !owing && !child.paused ? null : (
         <Pill
-          tone={
-            child.paused || b.status === "past_due" || b.status === "incomplete" ? "bad" : "good"
-          }
+          tone={child.paused || state === "past_due" || state === "incomplete" ? "bad" : "good"}
         >
-          {child.paused ? STATUS.paused : b.status ? (STATUS[b.status] ?? b.status) : "Active"}
+          {child.paused ? STATUS.paused : state ? (STATUS[state] ?? state) : "Active"}
         </Pill>
       )}
     </Row>

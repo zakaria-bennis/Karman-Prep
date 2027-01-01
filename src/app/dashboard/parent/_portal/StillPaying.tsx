@@ -10,11 +10,13 @@ import { PRO_PLAN } from "@/lib/marketing/offer";
 import type { StillPaying as Plan } from "@/lib/parent/still-paying";
 import { openPaidPlanAction, stillPayingAction } from "../paying-actions";
 import { useParent } from "./context";
+import styles from "./styles";
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
-export function StillPaying() {
+/** `home`: outside Account, whose page gives a group its heading. */
+export function StillPaying({ home = false }: { home?: boolean }) {
   const { data, say } = useParent();
   const [plans, setPlans] = useState<Plan[] | null>([]);
   const [opening, start] = useTransition();
@@ -39,7 +41,7 @@ export function StillPaying() {
       if (r.ok) window.location.assign(r.url);
       else say(r.text, false);
     });
-  return (
+  const list = (
     <Group title="Plans you pay for">
       {plans ? (
         plans.map((p) => (
@@ -64,4 +66,5 @@ export function StillPaying() {
       )}
     </Group>
   );
+  return home ? <div className={styles.paying}>{list}</div> : list;
 }

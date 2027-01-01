@@ -151,6 +151,14 @@ function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void })
   // their sessions could not be read just now
   if (!booking) return <Stopped title="Sessions" why={`Message ${tutor} to book or change one.`} />;
   if (!account) return null;
+  // paid for, and no tutor yet: said in full, not as a calendar with nothing in it
+  if (asked.kind === "book" && !child.tutor)
+    return (
+      <Stopped
+        title="No tutor yet"
+        why={`We're choosing ${child.firstName}'s tutor. The times to book open here after that.`}
+      />
+    );
   const session =
     asked.kind === "book"
       ? undefined
