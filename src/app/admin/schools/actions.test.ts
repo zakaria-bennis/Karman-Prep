@@ -6,6 +6,29 @@ const db = vi.hoisted(() => ({
   ops: [] as FakeOp[],
   admin: true,
 }));
+const invites = vi.hoisted(() => ({
+  save: vi.fn(
+    async (_: object): Promise<object | null> => ({ role: "admin" as const, again: false })
+  ),
+  send: vi.fn(async (_to: string, _m: object) => true),
+}));
+vi.mock("server-only", () => ({}));
+const clerk = vi.hoisted(() => ({ status: "verified" }));
+vi.mock("@clerk/nextjs/server", () => ({
+  clerkClient: async () => ({
+    users: {
+      getUser: async () => ({
+        primaryEmailAddressId: "e",
+        emailAddresses: [
+          { id: "e", emailAddress: "Dana@lakeview.org", verification: { status: clerk.status } },
+        ],
+      }),
+    },
+  }),
+}));
+vi.mock("@/lib/school/invites", () => ({ saveInvite: invites.save }));
+vi.mock("@/lib/school/member-news", () => ({ tellRole: vi.fn() }));
+vi.mock("@/lib/school/email", () => ({ sendInviteEmail: invites.send }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/admin-guard", () => {
   class AdminRequiredError extends Error {}
@@ -21,20 +44,19 @@ vi.mock("@/lib/admin/plans", async () => {
   const { fakeSupabase: make } = await import("@/test/fake-supabase");
   return {
     adminDb: () => {
-      const f = make((op) => db.answer(op));
-      db.ops = f.ops;
-      return f.client;
+      return make((op) => (db.ops.push(op), db.answer(op))).client;
     },
   };
 });
 
 import { createSchool } from "./actions";
-import { createSchoolInput, oneYearOut } from "./schemas";
+import { createSchoolInput, nextLastDay, sameLastDay } from "./schemas";
 
 const REQ = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const input = {
   name: "Lakeview High School",
-  freeUntil: "2030-08-31",
+  paid: true,
+  until: "2030-08-31",
   adminEmail: "Dana@Lakeview.org",
   requestId: "",
 };
@@ -46,6 +68,8 @@ function world(over: Partial<Record<string, FakeAnswer>> = {}) {
   db.answer = (op) => {
     const k = `${op.table}.${op.action}`;
     if (over[k]) return over[k];
+    if (k === "users.select" && op.filters.some(([f]) => f === "eq"))
+      return { data: { clerk_id: "c_dana" } };
     if (k === "users.select") return { data: [{ id: "user-dana", email: "dana@lakeview.org" }] };
     if (k === "marketing_leads.select")
       return { data: { id: REQ, details: { school: "Lakeview High School" } } };
@@ -56,6 +80,7 @@ function world(over: Partial<Record<string, FakeAnswer>> = {}) {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
   db.admin = true;
   db.ops = [];
   world();
@@ -66,26 +91,55 @@ describe("createSchoolInput", () => {
     const r = createSchoolInput.parse({ ...input, name: "  Lakeview  High " });
     expect(r).toEqual({
       name: "Lakeview High",
-      freeUntil: "2030-08-31",
+      paid: true,
+      until: "2030-08-31",
       adminEmail: "dana@lakeview.org",
       requestId: null,
     });
   });
 
-  it("refuses a past free-until date, a bad email and a made-up request id", () => {
-    expect(createSchoolInput.safeParse({ ...input, freeUntil: "2020-01-01" }).success).toBe(false);
-    expect(createSchoolInput.safeParse({ ...input, freeUntil: "2030-02-30" }).success).toBe(false);
+  it("refuses a past last day, a bad email and a made-up request id", () => {
+    expect(createSchoolInput.safeParse({ ...input, until: "2020-01-01" }).success).toBe(false);
+    expect(createSchoolInput.safeParse({ ...input, until: "2030-02-30" }).success).toBe(false);
     expect(createSchoolInput.safeParse({ ...input, adminEmail: "dana@" }).success).toBe(false);
     expect(createSchoolInput.safeParse({ ...input, requestId: "abc" }).success).toBe(false);
   });
 
-  it("defaults the free year to one year out", () => {
-    expect(oneYearOut(new Date("2026-11-12T20:00:00Z"))).toBe("2027-11-12");
-    expect(oneYearOut(new Date("2028-02-29T12:00:00Z"))).toBe("2029-03-01");
+  it("takes neither free nor paid, nor any day, for granted", () => {
+    const { paid: _paid, ...noChoice } = input;
+    const { until: _until, ...noDay } = input;
+    expect(createSchoolInput.safeParse(noChoice).error?.issues[0].message).toBe(
+      "Choose Paid until or Free until."
+    );
+    expect(createSchoolInput.safeParse(noDay).success).toBe(false);
+    expect(createSchoolInput.safeParse({ ...input, until: "" }).success).toBe(false);
   });
 });
 
+it("starts a move, or opening again, at the day the school has, and at none once that is over", () => {
+  const now = new Date("2026-11-12T20:00:00Z");
+  expect(sameLastDay("2027-06-30", now)).toBe("2027-06-30");
+  expect(sameLastDay("2026-11-12", now)).toBe("2026-11-12");
+  expect(sameLastDay("2026-06-30", now)).toBe("");
+});
+
+it("offers a year after the day a school has, or after today once that is over", () => {
+  const now = new Date("2026-11-12T20:00:00Z");
+  expect(nextLastDay("2027-06-30", now)).toBe("2028-06-30");
+  expect(nextLastDay("2026-06-30", now)).toBe("2027-11-12");
+  expect(nextLastDay("2028-02-29", now)).toBe("2029-03-01");
+});
+
 describe("createSchool", () => {
+  it("is free only when he gave it free time", async () => {
+    const r = await createSchool({ ...input, paid: false });
+    expect(on("schools", "insert")[0]?.payload).toEqual({
+      name: "Lakeview High School",
+      free_until: "2030-08-31",
+    });
+    expect(r).toMatchObject({ message: expect.stringContaining("free until August 31, 2030") });
+  });
+
   it("creates the school with its admin, found by email whatever its case", async () => {
     const r = await createSchool(input);
     expect(r.ok).toBe(true);
@@ -97,8 +151,10 @@ describe("createSchool", () => {
     expect(on("schools", "insert")[0]?.payload).toEqual({
       name: "Lakeview High School",
       free_until: "2030-08-31",
+      paid_at: expect.any(String),
     });
-    expect(on("school_members", "insert")[0]?.payload).toEqual({
+    expect(r).toMatchObject({ message: expect.stringContaining("paid until August 31, 2030") });
+    expect(on("school_members", "upsert")[0]?.payload).toEqual({
       school_id: "school-1",
       user_id: "user-dana",
       role: "admin",
@@ -106,10 +162,69 @@ describe("createSchool", () => {
     expect(on("marketing_leads", "update")).toHaveLength(0);
   });
 
-  it("says clearly that the school admin has to sign up first, and creates nothing", async () => {
+  it("invites an account whose email is not confirmed yet, and makes nobody admin", async () => {
+    clerk.status = "unverified";
+    const r = await createSchool(input);
+    clerk.status = "verified";
+    expect(r).toMatchObject({
+      ok: true,
+      message: expect.stringMatching(/not an administrator yet.*waits until they sign in/),
+    });
+    expect(on("school_members", "upsert")).toHaveLength(0);
+    expect(invites.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes no second school when its admin has only an open invite to the first", async () => {
+    world({
+      "schools.select": { data: [{ id: "school-0" }] },
+      "school_invites.select": { data: [{ school_id: "school-0" }] },
+      "school_members.select": { data: [] },
+    });
+    const r = await createSchool(input);
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("already runs") });
+    expect(on("schools", "insert")).toHaveLength(0);
+  });
+
+  it("makes no school for someone who is at another open one", async () => {
+    world({
+      "school_members.select": {
+        data: [{ school_id: "school-0", school: { name: "Oakdale Academy", closed_at: null } }],
+      },
+    });
+    const r = await createSchool(input);
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("Oakdale Academy") });
+    expect(on("schools", "insert")).toHaveLength(0);
+  });
+
+  it("invites an admin who has no account yet, by email", async () => {
     world({ "users.select": { data: [] } });
     const r = await createSchool(input);
-    expect(r).toEqual({ ok: false, error: expect.stringContaining("need to sign up first") });
+    expect(r).toMatchObject({ ok: true, message: expect.stringContaining("dana@lakeview.org") });
+    expect(on("school_members", "upsert")).toHaveLength(0);
+    expect(invites.save).toHaveBeenCalledWith({
+      schoolId: "school-1",
+      email: "dana@lakeview.org",
+      role: "admin",
+      byUserId: "admin-1",
+    });
+    expect(invites.send).toHaveBeenCalledWith("dana@lakeview.org", {
+      from: "Karman support",
+      school: "Lakeview High School",
+      role: "admin",
+    });
+    // nothing is left behind when the invite cannot be kept
+    invites.save.mockResolvedValueOnce(null);
+    expect((await createSchool(input)).ok).toBe(false);
+    expect(on("schools", "delete")).toHaveLength(1);
+  });
+
+  it("makes no second school of a name while its admin's invite is open", async () => {
+    world({
+      "users.select": { data: [] },
+      "schools.select": { data: [{ id: "school-0" }] },
+      "school_invites.select": { data: [{ school_id: "school-0" }] },
+    });
+    expect((await createSchool(input)).ok).toBe(false);
     expect(on("schools", "insert")).toHaveLength(0);
   });
 
@@ -164,7 +279,7 @@ describe("createSchool", () => {
   });
 
   it("removes the school again when its admin can't be added", async () => {
-    world({ "school_members.insert": { error: { message: "fk violation" } } });
+    world({ "school_members.upsert": { error: { message: "fk violation" } } });
     const r = await createSchool(input);
     expect(r).toEqual({ ok: false, error: "Couldn't create the school. Try again." });
     expect(on("schools", "delete")[0]?.filters).toContainEqual(["eq", "id", "school-1"]);

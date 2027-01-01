@@ -4,6 +4,11 @@
   gap: 2px;
 }
 
+/* the keyboard stands on the list once its row is gone: its ring is inside, where the scroll does not cut it */
+.list.list.list.list:focus-visible {
+  outline-offset: -3px;
+}
+
 .one {
   border-radius: var(--r-lens);
   transition: background var(--t-ui) var(--out);
@@ -61,8 +66,13 @@
 /* ---- one of them, opened ---- */
 .open {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding: 8px 12px 16px;
+}
+
+.open .email {
+  overflow-wrap: anywhere;
 }
 
 .work {
@@ -140,8 +150,35 @@
 }
 
 .hand select {
-  flex: 0 1 200px;
+  flex: 1 1 200px;
+  /* not as wide as the longest name in it */
+  min-width: 0;
+  max-width: 320px;
   width: auto !important;
+}
+
+/* an email a closed list cuts short, and why it did not go through: a line of their own */
+.hand > :is(.whole, p) {
+  flex: 1 0 100%;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+/* an invite's two buttons stay side by side */
+.both {
+  display: flex;
+  align-items: center;
+}
+
+.both button[aria-busy="true"] {
+  opacity: 0.5;
+}
+
+/* on a phone and a tablet what waits is above the people, who may be many */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .waits {
+    order: -1;
+  }
 }
 
 .handName {

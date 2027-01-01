@@ -144,7 +144,11 @@ export function resolvePlan(input: {
       const seat =
         grant.source === "school" ? "school" : grant.source === "tutor-affiliate" ? "tutor" : null;
       const at = grant.revokedAt ?? grant.expiresAt;
-      if (seat && at && Date.parse(at) <= now.getTime()) over.push({ planId: seat, at });
+      if (seat && at && Date.parse(at) <= now.getTime()) {
+        // the seat was taken back while the school's license may still run: the student hears that, not that it ended
+        const left = seat === "school" && at === grant.revokedAt;
+        over.push({ planId: seat, at, ...(left ? { left } : {}) });
+      }
       continue;
     }
     const sponsor = grant.sponsorUserId;
@@ -363,13 +367,20 @@ export async function getPlan(
     now,
   });
   // asked only for a student on Free who lost Pro from a school or a tutor, so nobody else waits for it
-  const freeFrom =
+  const start =
     plan.entitlements.questionLimit !== null &&
-    source.freeFrom &&
+    source.freeStart &&
     (await hadGivenPro(grants, source))
-      ? await source.freeFrom(id)
+      ? await source.freeStart(id)
       : null;
-  return freeFrom ? { ...plan, freeFrom } : plan;
+  if (!start) return plan;
+  return {
+    ...plan,
+    freeFrom: start.from,
+    ...(start.ended
+      ? { entitlements: { ...plan.entitlements, questionLimit: SCHOOL_PLAN.newQuestions } }
+      : {}),
+  };
 }
 
 /** A school's seat, or a place on a tutor's list that ended while the tutor's plan still ran. A student already on

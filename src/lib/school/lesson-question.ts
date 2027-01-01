@@ -16,14 +16,14 @@ import { weekDays } from "./insights";
 import { loadReview, type ReviewQuestion } from "./review";
 import type { ClassAssignment, ClassView } from "./roster";
 import { DOMAINS72, target72 } from "./skills72";
-import { sharedMistake } from "./teach";
+import { sharedMistake, type SharedMistake } from "./teach";
 
 export interface LessonQuestion {
   question: ReviewQuestion;
   /** The homework it was on; null for a question of the bank. */
   assignmentId: string | null;
-  /** The wrong choice many of the class picked on it, when one stands out. */
-  same: { picked: number; count: number } | null;
+  /** The wrong answer many of the class gave on it, when one stands out. */
+  same: SharedMistake | null;
 }
 
 /** Homework older than this says little about this week. */
@@ -46,8 +46,8 @@ function homeworkOn(view: ClassView, skillId: string, now: Date): ClassAssignmen
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-/** The question of the class's homework to teach the skill with: one that many missed the same way,
- *  else the most missed (by three students at least). Null when the homework holds none. */
+/** The question of the class's homework to teach the skill with: the most missed (by three students at least), and
+ *  of two missed by as many the one most missed the same way. Null when the homework holds none. */
 export async function questionFromHomework(
   view: ClassView,
   skillId: string,
@@ -65,8 +65,8 @@ export async function questionFromHomework(
       .map((question) => ({ question, assignmentId: a.id, same: sharedMistake(question.missed) }))
       .sort(
         (x, y) =>
-          (y.same?.count ?? 0) - (x.same?.count ?? 0) ||
-          y.question.missed.length - x.question.missed.length
+          y.question.missed.length - x.question.missed.length ||
+          (y.same?.count ?? 0) - (x.same?.count ?? 0)
       )[0];
     if (found) return found;
   }

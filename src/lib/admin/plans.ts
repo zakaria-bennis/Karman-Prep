@@ -294,52 +294,6 @@ export function personName(u: Pick<AdminUserRow, "firstName" | "lastName" | "ema
   return name || u.email || "No name";
 }
 
-export type SchoolStatus = "pilot" | "due" | "lapsed";
-
-/** The first year is free; renewal is one year after the pilot starts. */
-export function schoolRenewal(
-  pilotStart: string,
-  now: Date
-): { renewsAt: string; status: SchoolStatus; daysLeft: number } {
-  const renews = new Date(pilotStart);
-  renews.setUTCFullYear(renews.getUTCFullYear() + 1);
-  const daysLeft = Math.ceil((renews.getTime() - now.getTime()) / 86_400_000);
-  const status: SchoolStatus = daysLeft <= 0 ? "lapsed" : daysLeft <= 30 ? "due" : "pilot";
-  return { renewsAt: renews.toISOString(), status, daysLeft };
-}
-
-export interface SchoolSummary {
-  ref: string;
-  studentIds: string[];
-  pilotStart: string;
-  renewsAt: string;
-  status: SchoolStatus;
-  daysLeft: number;
-}
-
-/** School seats grouped by school (source_ref). Students count unrevoked seats. */
-export function groupSchools(grants: GrantInfo[], now: Date): SchoolSummary[] {
-  const bySchool = new Map<string, GrantInfo[]>();
-  for (const g of grants) {
-    if (g.source !== "school") continue;
-    const ref = g.sourceRef ?? "School with no id";
-    bySchool.set(ref, [...(bySchool.get(ref) ?? []), g]);
-  }
-  const out: SchoolSummary[] = [];
-  for (const [ref, rows] of bySchool) {
-    let pilotStart: string | null = null;
-    for (const g of rows) {
-      if (pilotStart === null || Date.parse(g.startsAt) < Date.parse(pilotStart)) {
-        pilotStart = g.startsAt;
-      }
-    }
-    if (pilotStart === null) continue;
-    const studentIds = [...new Set(rows.filter((g) => g.revokedAt === null).map((g) => g.userId))];
-    out.push({ ref, studentIds, pilotStart, ...schoolRenewal(pilotStart, now) });
-  }
-  return out.sort((a, b) => a.renewsAt.localeCompare(b.renewsAt));
-}
-
 export function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
   const map = new Map<string, T[]>();
   for (const item of items) {

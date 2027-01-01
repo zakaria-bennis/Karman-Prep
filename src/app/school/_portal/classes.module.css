@@ -71,6 +71,33 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* the closed ones: a name, and two quiet words */
+.closed {
+  display: grid;
+  gap: 8px;
+}
+
+.closed > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.closed > li > :first-child {
+  flex: 1 1 200px;
+}
+
+/* the name has a line of its own, and what can be done stands together under it */
+@media (max-width: 640px) {
+  .closed > li > :first-child {
+    flex-basis: 100%;
+  }
+  .closed > li > :nth-child(2) {
+    margin-left: -12px;
+  }
+}
+
 /* the homework due next, in its own color (pieces.module.css) */
 .next {
   --kind: #22c36b;

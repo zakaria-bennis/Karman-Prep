@@ -131,12 +131,6 @@ describe("a renewing payment that failed", () => {
     expect(t.alert.mock.calls[0]![2].subject).toContain("dana@example.com");
     expect(t.alert.mock.calls[0]![2].lines).toContain("It is for Maya Lee.");
   });
-  it("of a school is told to its admins too, not its teachers", async () => {
-    const parent = { subscription_details: { metadata: { school_id: "sch1" } } };
-    await onRenewalInvoice(invoice({ parent }), "sub_school", false);
-    expect(ids()).toEqual(["tutor/school-card-failed okafor@example.com"]);
-    expect(t.alert.mock.calls[0]![2].subject).toContain("Lakeside High");
-  });
   it("is quiet for a first payment, and for one paid at the first try", async () => {
     await onRenewalInvoice(invoice({ billing_reason: "subscription_create" }), "sub_one1", false);
     await onRenewalInvoice(invoice(), "sub_one1", true);

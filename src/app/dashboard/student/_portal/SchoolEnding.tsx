@@ -3,7 +3,7 @@
 // the day, and what they have after it (src/lib/school/ending.ts says when).
 import { useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
-import { FREE_PLAN } from "@/lib/marketing/offer";
+import { SCHOOL_PLAN } from "@/lib/marketing/offer";
 import { actionEndingSeen } from "@/lib/school/ending-actions";
 import { formatLongDate } from "@/lib/school/terms";
 import lib from "./library.module.css";
@@ -15,12 +15,14 @@ export function SchoolEnding() {
   const [away, setAway] = useState<string | null>(null);
   if (!ending || away === ending.key) return null;
   return (
-    <section className={`${lib.glass} ${styles.ending}`} aria-label="Your school's plan">
+    <section className={`${lib.glass} ${styles.ending}`} aria-label="Your school's license">
       <div>
-        <h2>Your school&rsquo;s plan ends {formatLongDate(ending.day)}</h2>
+        <h2>Your school&rsquo;s Karman license ends {formatLongDate(ending.day)}</h2>
         <p>
-          After that you&rsquo;re on Free, with {FREE_PLAN.questionLimit} new questions. You keep
-          everything you&rsquo;ve done.
+          You have full access through that day. Your account then moves to the Free plan, with{" "}
+          {SCHOOL_PLAN.newQuestions} new practice questions. Your scores, mistakes and progress stay
+          in your account. For questions about your access, contact your school&rsquo;s IT
+          department.
         </p>
       </div>
       <button
@@ -32,7 +34,7 @@ export function SchoolEnding() {
           void actionEndingSeen(ending.key).catch(() => null);
         }}
       >
-        Got it
+        Close
       </button>
     </section>
   );

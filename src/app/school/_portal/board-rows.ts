@@ -1,6 +1,12 @@
 // Where each student stands on a full-length test assigned at `since`: not started, in progress (and
-// since when), or finished. Pure. No score: the board is projected to the whole class.
+// since when), stopped (its time ran out and nothing was handed in), or finished. Pure. No score: the board is projected to the whole class.
+import { BREAK_SECONDS, MODULE_INFO } from "@/lib/exams/plan";
 import type { RosterStudent } from "@/lib/school/roster";
+
+/** The longest a test can run: every module at double time, and the break. */
+const LONGEST_MS =
+  (Object.values(MODULE_INFO).reduce((sum, m) => sum + m.minutes * 60 * 2, 0) + BREAK_SECONDS) *
+  1000;
 
 /** As roster.ts names a student who has not given one (it is server only; this is not). */
 const NO_NAME = "New student";
@@ -9,22 +15,32 @@ const DAY = 86_400_000;
 export interface BoardRow {
   seatId: string;
   name: string;
-  state: "waiting" | "going" | "done";
+  state: "waiting" | "going" | "stopped" | "done";
   /** ISO start of the sitting in progress, or the finish time. */
   at: string | null;
 }
 
-export function testBoard(students: readonly RosterStudent[], since: string): BoardRow[] {
+export function testBoard(
+  students: readonly RosterStudent[],
+  since: string,
+  now: Date
+): BoardRow[] {
   return students.map((p) => {
     // finished after it was assigned, whenever it was begun: what makes the homework done (completionFor)
     const done = p.exams.find((e) => e.completedAt && e.completedAt >= since);
-    // one left open long before is not this work: an exam is over by its clock within hours
-    const going = p.exams.find(
+    // one left open long before is not this work, and one whose time ran out is stopped, not going
+    const open = p.exams.filter(
       (e) => !e.completedAt && Date.parse(e.startedAt) >= Date.parse(since) - DAY
     );
+    const going = open.find((e) => now.getTime() - Date.parse(e.startedAt) < LONGEST_MS);
     if (done) return { seatId: p.seatId, name: p.name, state: "done", at: done.completedAt };
     if (going) return { seatId: p.seatId, name: p.name, state: "going", at: going.startedAt };
-    return { seatId: p.seatId, name: p.name, state: "waiting", at: null };
+    return {
+      seatId: p.seatId,
+      name: p.name,
+      state: open.some((e) => e.startedAt >= since) ? "stopped" : "waiting",
+      at: null,
+    };
   });
 }
 

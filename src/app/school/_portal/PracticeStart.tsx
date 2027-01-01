@@ -11,8 +11,9 @@ import { startPractice } from "../practice-actions";
 import Sheet from "./Sheet";
 import { Problem, useAct } from "./act";
 import type { DomainList } from "./assignKit";
-import { Head } from "./bits";
+import { Found, Head } from "./bits";
 import { GO, QUIET } from "./btn";
+import { useTell } from "./Told";
 import a from "./assign.module.css";
 import p from "./practice.module.css";
 import s from "./school.module.css";
@@ -43,6 +44,7 @@ export function PracticeStart({
 }) {
   const router = useRouter();
   const { run, pending, problem } = useAct();
+  const tell = useTell();
   const [skill, setSkill] = useState<Skill>(first);
   const [minutes, setMinutes] = useState<PracticeMinutes>(USUAL_MINUTES);
   const [picking, setPicking] = useState(false);
@@ -67,8 +69,10 @@ export function PracticeStart({
     run(
       () => startPractice({ classId, skillId: skill.id, minutes, again: skill.again }),
       (r) => {
-        if (r.ok && r.id) router.push(`/school/classes/${classId}/practice/${r.id}`);
-        else setGoing(false);
+        if (!r.ok || !r.id) return setGoing(false);
+        // it stands at the foot of the page that comes, whose heading is the skill's name alone
+        tell(r.message, true);
+        router.push(`/school/classes/${classId}/practice/${r.id}`);
       }
     );
   };
@@ -124,6 +128,7 @@ export function PracticeStart({
             value={find}
             onChange={(e) => setFind(e.target.value)}
           />
+          <Found n={q ? lists.reduce((n, d) => n + d.skills.length, 0) : null} />
           <div className={a.list} data-lenis-prevent>
             {lists.map((d) => (
               <section key={d.id}>
