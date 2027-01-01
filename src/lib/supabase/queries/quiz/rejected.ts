@@ -88,7 +88,7 @@ export async function softRejectQuestion(
   if (qErr) throw qErr;
   if (!q) return { rejected: false };
 
-  const { answer_choices: choices, ...questionRow } = q as Record<string, unknown> & {
+  const { answer_choices: choices, ...questionRow } = q as unknown as Record<string, unknown> & {
     answer_choices?: Array<{
       letter: string;
       choice_text: string;

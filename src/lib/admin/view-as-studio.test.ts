@@ -34,8 +34,8 @@ import middleware from "@/middleware";
 import { setViewAs } from "./impersonation-cookies";
 import { ownPath } from "./view-as-studio";
 
-const ask = (path: string, dest: string) =>
-  middleware(
+const ask = async (path: string, dest: string) =>
+  (await middleware(
     new NextRequest(`https://karmanprep.com${path}`, {
       headers: {
         host: "karmanprep.com",
@@ -44,7 +44,7 @@ const ask = (path: string, dest: string) =>
       },
     }),
     {} as NextFetchEvent
-  );
+  ))!;
 
 beforeEach(() => {
   s.jar.clear();
