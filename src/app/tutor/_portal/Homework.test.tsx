@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The Homework page: the founder's own words over Assign all, what a press gives, and what is left to say after it.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { StudentHomework } from "@/lib/tutor-portal/homework-list";
 
@@ -105,7 +105,7 @@ it("names who was not given theirs, and offers nothing made up for one with noth
   render(<Homework onGo={() => {}} />);
   expect(await title()).toHaveTextContent("2 Students Are Not Assigned Homework");
   await screen.findByText("Nothing to choose from yet");
-  fireEvent.click(screen.getByRole("button", { name: "Assign all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Assign to 1 student" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Not assigned to Ada Test. Try again."
   );
@@ -146,4 +146,51 @@ it("opens on homework still out when every student is away", async () => {
   render(<Homework onGo={() => {}} />);
   expect(await title()).toHaveTextContent("Your student has homework");
   expect(screen.queryByRole("button", { name: "Write your own" })).toBeNull();
+});
+
+it("says how many it will assign to and how many it did, and keeps them in sight", async () => {
+  h.students = [student("Ada"), student("Ben"), student("Cy", "has")];
+  h.list = [with_("Ada"), with_("Ben"), with_("Cy", [assigned])];
+  render(<Homework onGo={() => {}} />);
+  const press = await screen.findByRole("button", { name: "Assign to 1 student" });
+  h.give.mockImplementation(async () => {
+    h.list = [with_("Ada", [assigned]), with_("Ben"), with_("Cy", [assigned])];
+    return { ok: true, value: { given: ["c-Ada"], left: [] } };
+  });
+  fireEvent.click(press);
+  expect(await screen.findByText("Assigned to 1 student.")).toBeInTheDocument();
+  expect(await title()).toHaveTextContent("1 Student Is Not Assigned Homework");
+  expect(screen.getByText("Ada Test")).toBeInTheDocument();
+  expect(screen.queryByText("Cy Test")).toBeNull();
+});
+
+it("taking one set off leaves the other due when it was", async () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  h.students = [student("Ada")];
+  h.list = [with_("Ada")];
+  h.offers = {
+    "c-Ada": [
+      { id: "m-percentages", name: "Percentages" },
+      { id: "m-circle-equations", name: "Circle equations" },
+    ],
+  };
+  render(<Homework onGo={() => {}} />);
+  await screen.findByText("Percentages");
+  fireEvent.click(screen.getByRole("button", { name: "Ada Test" }));
+  const due = () =>
+    within(screen.getByRole("dialog"))
+      .getByText("Percentages")
+      .parentElement!.querySelector("small")!.textContent;
+  const was = due();
+  fireEvent.click(screen.getByRole("button", { name: "Remove Circle equations" }));
+  await waitFor(() =>
+    expect(within(screen.getByRole("dialog")).queryByText("Circle equations")).toBeNull()
+  );
+  expect(due()).toBe(was);
+  cleanup();
+  await new Promise((done) => setTimeout(done, 30));
 });

@@ -97,6 +97,8 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
   const [busy, setBusy] = useState(false);
   const pressed = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** Who was given theirs on this page, by Clerk id: they stay in sight, first, with what they have now. */
+  const [given, setGiven] = useState<readonly string[]>([]);
 
   if (own)
     return (
@@ -132,13 +134,16 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
     }
     if (!without(h, now)) return [{ student, items: h.items, none: false }];
     const chosen = offers[student.clerkId];
-    const kept = (chosen ?? []).filter((x) => !off.has(`${student.clerkId} ${x.id}`));
-    const due = dueDays(kept.length, nextOf(student), h.zone, now);
+    // the days are spread over all that was chosen: taking one off never moves another's
+    const due = dueDays(chosen?.length ?? 0, nextOf(student), h.zone, now);
+    const kept = (chosen ?? [])
+      .map((x, i) => ({ ...x, dueOn: due[i] }))
+      .filter((x) => !off.has(`${student.clerkId} ${x.id}`));
     const ready = kept.map(
-      (x, i): HomeworkItem => ({
+      (x): HomeworkItem => ({
         id: x.id,
         title: x.name,
-        dueOn: due[i],
+        dueOn: x.dueOn,
         state: "ready",
         score: null,
         progress: "",
@@ -159,13 +164,15 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
   const ready = none.filter((l) => l.items.some((x) => x.state === "ready"));
   const reading = none.some((l) => l.wait === "reading");
   const unread = none.some((l) => l.wait === "unread");
-  const all = [...none, ...lines.filter((l) => !l.none)];
+  const justGiven = lines.filter((l) => !l.none && given.includes(l.student.clerkId));
+  const first = [...justGiven, ...none];
+  const all = [...first, ...lines.filter((l) => !first.includes(l))];
   const words = plainName(find);
   const shown = words
     ? all.filter((l) => nameHas(l.student.name, words))
     : everyone || !none.length
       ? all
-      : none;
+      : first;
   const open = lines.find((l) => l.student.clerkId === sheet);
   const piled = (state: "incomplete" | "late") =>
     lines.flatMap((l) =>
@@ -179,6 +186,7 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
     setBusy(true);
     setProblem(null);
     const missed: string[] = [];
+    const done: string[] = [];
     let said: string | null = null;
     for (const some of chunks(ready, LIST_MAX)) {
       const r = await actionGiveOffers({
@@ -189,18 +197,20 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
             .map((x) => ({ skillId: x.id, dueOn: x.dueOn })),
         })),
       }).catch(() => null);
-      if (r?.ok)
+      if (r?.ok) {
+        done.push(...r.value.given);
         missed.push(
           // one who has homework by now is not a failure: the list shows it
           ...r.value.left.filter((x) => x.why !== "has").map((x) => x.clerkId)
         );
-      else {
+      } else {
         said ??= r?.error ?? "The connection dropped. Check the list, then try again.";
         missed.push(...some.map((l) => l.student.clerkId));
       }
     }
     await read();
     refresh();
+    setGiven((was) => [...new Set([...done, ...was])]);
     if (missed.length) {
       const who = missed.map((id) => students.find((x) => x.clerkId === id)?.name ?? "a student");
       setProblem(said ?? `Not assigned to ${names(who, 6)}. Try again.`);
@@ -284,6 +294,11 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
               </span>
             </h2>
           )}
+          {none.length > 0 && justGiven.length > 0 && (
+            <p>
+              Assigned to {justGiven.length} {justGiven.length === 1 ? "student" : "students"}.
+            </p>
+          )}
           {(problem || failed || (unread && !reading)) && (
             <p className={s.problem} role="alert">
               {problem ??
@@ -306,7 +321,10 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
             aria-busy={busy || undefined}
             onClick={() => void assign()}
           >
-            Assign all
+            {/* some have nothing to choose from: it says how many it is for */}
+            {reading || ready.length === none.length
+              ? "Assign all"
+              : `Assign to ${ready.length} ${ready.length === 1 ? "student" : "students"}`}
           </button>
         )}
       </section>
@@ -318,7 +336,7 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
             onStudent={setSheet}
             onChoose={data.readOnly ? undefined : (id) => setOwn({ start: id })}
           />
-          {!words && none.length > 0 && none.length < all.length && (
+          {!words && none.length > 0 && first.length < all.length && (
             <button
               type="button"
               className={s.every}
