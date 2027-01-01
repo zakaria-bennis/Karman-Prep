@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Where an open chat stands as messages come (wave 1, tutors): at the newest one it follows, and one who has
 // scrolled up to read is left there.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/portal/sittings-actions", () => ({}));
 import ChatThread from "./ChatThread";
@@ -40,7 +40,11 @@ beforeEach(() => {
   });
   vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(200);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("an open chat", () => {
   it("follows the newest message, and a photo that loads later", () => {
@@ -51,6 +55,51 @@ describe("an open chat", () => {
     fireEvent.load(flow().querySelector("img")!);
     expect(flow().scrollTop).toBe(end + 300);
     rerender(page(lines(60)));
+    expect(flow().scrollTop).toBe(flow().scrollHeight);
+  });
+
+  it("stays at the newest when the next photo takes its room before the last move is heard", () => {
+    const pair = [said(50, { photo: "/a.jpg" }), said(51, { photo: "/b.jpg" })];
+    render(page([...lines(50), ...pair]));
+    const [a, b] = flow().querySelectorAll("img");
+    // as a browser does, it stops at the last screenful
+    let top = flow().scrollHeight - 200;
+    Object.defineProperty(flow(), "scrollTop", {
+      get: () => top,
+      set: (to: number) => void (top = Math.min(to, flow().scrollHeight - 200)),
+    });
+    photos = 240;
+    fireEvent.load(a!);
+    photos = 480;
+    fireEvent.scroll(flow());
+    fireEvent.load(b!);
+    expect(top).toBe(flow().scrollHeight - 200);
+  });
+
+  it("stays at the newest when its box shrinks, and when a reaction makes it longer", () => {
+    let resized = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(heard: () => void) {
+          resized = heard;
+        }
+        observe() {}
+        disconnect() {}
+      }
+    );
+    const { rerender } = render(page(lines(50)));
+    flow().scrollTop = 0; // not heard as a scroll: the browser's own doing
+    resized();
+    expect(flow().scrollTop).toBe(flow().scrollHeight);
+    photos = 11;
+    rerender(page([...lines(49), said(49, { reactions: { sam: "up" } })]));
+    expect(flow().scrollTop).toBe(flow().scrollHeight);
+  });
+
+  it("opens at the newest when its messages come after it is drawn", () => {
+    const { rerender } = render(page([]));
+    rerender(page(lines(50)));
     expect(flow().scrollTop).toBe(flow().scrollHeight);
   });
 

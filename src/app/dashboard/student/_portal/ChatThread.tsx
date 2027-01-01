@@ -5,7 +5,7 @@
 // chat. Pressing a message opens its reactions and Reply. Under the student's last message in a
 // private chat it says Delivered, then Read. Whoever is writing shows as three bobbing dots.
 // Under the messages is the place to write, with a photo and a question to attach.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { EMOJI, EmojiArt, FIRST, said, stirEmoji } from "./ChatEmoji";
 import { Card, QuestionPicker, QuestionView } from "./ChatQuestions";
 import {
@@ -114,6 +114,20 @@ export function Here({ presence, dot = false }: { presence: Presence; dot?: bool
   );
 }
 
+/** Shift+Enter is a new line on a computer. A phone's own keyboard may say Shift is held when it is only about to
+ *  write a capital, and its Enter says Send. */
+const newLine = (e: { shiftKey: boolean }) =>
+  e.shiftKey && !window.matchMedia?.("(hover: none) and (pointer: coarse)").matches;
+
+/** A photo the student chose from their own device, shown as it is. One that can't be drawn says what it is, so no
+ *  message stands empty. */
+function Photo({ src, onLoad }: { src: string; onLoad: () => void }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  if (broken === src) return <span className={styles.words}>Photo</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" onLoad={onLoad} onError={() => setBroken(src)} />;
+}
+
 export default function ChatThread({
   thread,
   presence,
@@ -155,6 +169,14 @@ export default function ChatThread({
     drafts.set(thread.id, words);
     write(words);
   };
+  // the box grows with its words (to five lines: chat.module.css), here where the browser can't do it itself
+  const field = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const box = field.current;
+    if (!box || window.CSS?.supports?.("field-sizing", "content")) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [draft]);
   const [more, setMore] = useState(false);
   const [bringing, setBringing] = useState(false);
   /** A question chosen to send, waiting for a few words to go with it. */
@@ -171,7 +193,13 @@ export default function ChatThread({
     id: thread.id,
     last: last?.id,
     sending: last?.from === "me" && last.state === "sending",
-    stir: `${thread.typing ?? ""} ${lastMine?.state ?? ""} ${thread.loaded}`,
+    stir: [
+      thread.typing,
+      lastMine?.state,
+      thread.loaded,
+      thread.msgs.length,
+      thread.msgs.filter((m) => Object.keys(m.reactions).length > 0).length,
+    ].join(" "),
   });
   // what was unread is read once the chat is open
   useEffect(() => {
@@ -295,9 +323,7 @@ export default function ChatThread({
                       <Card q={m.question} />
                     </span>
                   )}
-                  {/* a photo the student chose from their own device, shown as it is */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {m.photo && <img src={m.photo} alt="" onLoad={onPhoto} />}
+                  {m.photo && <Photo src={m.photo} onLoad={onPhoto} />}
                   {m.text && <span className={styles.words}>{m.text}</span>}
                   {tallies.length > 0 && (
                     <span className={styles.tally} ref={stirEmoji}>
@@ -451,6 +477,12 @@ export default function ChatThread({
               </button>
             </p>
           )}
+          {draft.length >= MESSAGE_MAX && (
+            <p className={styles.hours} role="status">
+              That&rsquo;s the most one message can hold ({MESSAGE_MAX.toLocaleString("en-US")}{" "}
+              characters). Send the rest in another.
+            </p>
+          )}
           <form
             className={styles.write}
             onSubmit={(e) => {
@@ -491,8 +523,10 @@ export default function ChatThread({
                 </svg>
               </button>
             )}
-            <input
+            <textarea
+              ref={field}
               className={styles.field}
+              rows={1}
               value={draft}
               onChange={(e) => {
                 setDraft(e.target.value);
@@ -500,7 +534,7 @@ export default function ChatThread({
               }}
               // Enter sends: words, or a question on its own
               onKeyDown={(e) => {
-                if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                if (e.key !== "Enter" || e.nativeEvent.isComposing || newLine(e)) return;
                 e.preventDefault();
                 if (draft.trim() || held) send({ text: draft.trim() || undefined });
               }}

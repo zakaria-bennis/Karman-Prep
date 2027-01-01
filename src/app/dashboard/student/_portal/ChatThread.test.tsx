@@ -201,3 +201,73 @@ describe("a message that didn't send", () => {
     expect(button()).toBeNull();
   });
 });
+
+describe("the box a message is written in", () => {
+  const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
+  const touch = (on: boolean) =>
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: on && q.includes("coarse") }));
+  afterEach(() => {
+    fireEvent.change(box(), { target: { value: "" } });
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("takes a new line from Shift+Enter, and sends the lines with Enter", () => {
+    touch(false);
+    const send = vi.spyOn(chat, "send").mockImplementation(() => undefined);
+    render(page(true));
+    fireEvent.change(box(), { target: { value: "One" } });
+    // not prevented: the browser puts the line in
+    expect(fireEvent.keyDown(box(), { key: "Enter", shiftKey: true })).toBe(true);
+    expect(send).not.toHaveBeenCalled();
+    fireEvent.change(box(), { target: { value: "One\nTwo" } });
+    expect(box().value).toBe("One\nTwo");
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(send).toHaveBeenCalledWith(thread.id, expect.objectContaining({ text: "One\nTwo" }));
+  });
+
+  it("sends with a phone's own Enter, whose next letter is to be a capital", () => {
+    touch(true);
+    const send = vi.spyOn(chat, "send").mockImplementation(() => undefined);
+    render(page(true));
+    fireEvent.change(box(), { target: { value: "Done. " } });
+    fireEvent.keyDown(box(), { key: "Enter", shiftKey: true });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(box().enterKeyHint ?? box().getAttribute("enterkeyhint")).toBe("send");
+  });
+
+  it("says so when one message can hold no more", () => {
+    render(page(true));
+    fireEvent.change(box(), { target: { value: "a".repeat(1999) } });
+    expect(screen.queryByText(/2,000/)).toBeNull();
+    fireEvent.change(box(), { target: { value: "a".repeat(2000) } });
+    expect(screen.getByText(/the most one message can hold \(2,000 characters\)/)).toBeTruthy();
+  });
+});
+
+it("a photo that can't be drawn says what it is, in place of an empty bubble", () => {
+  const msgs: Msg[] = [
+    {
+      id: "p",
+      from: "me",
+      at: Date.now(),
+      text: "",
+      photo: "blob:x",
+      reactions: {},
+      state: "sent",
+    },
+  ];
+  const { container } = render(
+    <ChatThread
+      thread={{ ...thread, msgs }}
+      presence="online"
+      paused={false}
+      live
+      ready
+      peer="Student"
+    />
+  );
+  fireEvent.error(container.querySelector("img")!);
+  expect(screen.getByText("Photo")).toBeInTheDocument();
+  expect(container.querySelector("img")).toBeNull();
+});
