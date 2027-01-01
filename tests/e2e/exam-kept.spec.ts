@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { asStudent, clearStudent, LOCAL_CI, rest, seedStudent } from "./support/own-student";
 
 // No answer given in an exam is ever lost: not by a line that drops, a reload, or another device. On a
@@ -47,6 +47,28 @@ async function saved(student: string) {
     )
   ).json()) as { position: number; answer: string }[];
   return rows.map((r) => `${r.position}${r.answer}`);
+}
+
+type Plan = { modules: { key: string; startedAt: string | null; seconds: number }[] };
+const sittingOf = async (student: string): Promise<{ id: string; plan: Plan }> =>
+  (
+    await (
+      await rest(`exam_sittings?student_id=eq.${student}&select=id,plan`, { method: "GET" })
+    ).json()
+  )[0];
+
+/** How long the first module has been over; negative while it runs. */
+async function secondsOver(student: string) {
+  const first = (await sittingOf(student)).plan.modules[0];
+  return (Date.now() - Date.parse(first.startedAt!)) / 1000 - first.seconds;
+}
+
+/** As if the first module had been started so long ago that only `seconds` are left. */
+async function leaveOnTheClock(student: string, seconds: number) {
+  const { id, plan } = await sittingOf(student);
+  const first = plan.modules[0];
+  first.startedAt = new Date(Date.now() - (first.seconds - seconds) * 1000).toISOString();
+  await rest(`exam_sittings?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ plan }) });
 }
 
 test.describe("an exam's answers are kept", () => {
@@ -107,6 +129,66 @@ test.describe("an exam's answers are kept", () => {
         expect(await saved(student)).toEqual(after);
         await first.context.close();
         await second.context.close();
+      } finally {
+        await clearStudent(student);
+      }
+    });
+
+  // The time runs out with the connection cut, and the browser dies with it: what was given in time is still
+  // graded, and the next module starts with its whole time.
+  for (const screen of SCREENS)
+    test(`though the time runs out offline and the tab dies (${screen.name})`, async ({
+      browser,
+    }) => {
+      test.setTimeout(240_000);
+      const student = `${studentOn(screen.name)}_late`;
+      await seedStudent(student);
+      const device = async (storageState?: Awaited<ReturnType<BrowserContext["storageState"]>>) => {
+        const context = await browser.newContext({
+          viewport: { width: screen.width, height: screen.height },
+          hasTouch: screen.touch,
+          reducedMotion: "reduce",
+          storageState,
+        });
+        const page = await context.newPage();
+        await asStudent(page, student);
+        await page.goto(`/learn/exam/${FORM}`);
+        return { context, page };
+      };
+      try {
+        const { context, page } = await device();
+        await page.getByRole("button", { name: /^Continue/ }).click();
+        await page.getByRole("button", { name: /^Start/ }).click();
+        await onQuestion(page, 1);
+        await pick(page, 0);
+        await expect.poll(async () => (await saved(student)).length, SAVED).toBe(1);
+        await leaveOnTheClock(student, 30);
+        await page.reload();
+        await page.getByRole("button", { name: /^Question \d+ of 27$/ }).waitFor();
+        const at = await page.getByRole("button", { name: /^Question \d+ of 27$/ }).textContent();
+        if (!at?.includes("1")) throw new Error(`reopened on ${at}`);
+        await context.setOffline(true);
+        await next(page, 2);
+        await pick(page, 1);
+        await next(page, 3);
+        await pick(page, 2);
+        // the time is over, and the twenty seconds a slow line is given too
+        await page
+          .getByText(/^Saving/)
+          .first()
+          .waitFor({ timeout: 60_000 });
+        await expect.poll(() => secondsOver(student), { timeout: 60_000 }).toBeGreaterThan(25);
+        expect(await saved(student)).toHaveLength(1);
+        // what a browser that died still has: nothing of the tab, all of the device
+        const left = await context.storageState();
+        await context.setOffline(false);
+        await page.close({ runBeforeUnload: false });
+        await context.close();
+
+        const again = await device(left);
+        await onQuestion(again.page, 1);
+        await expect.poll(async () => (await saved(student)).length, SAVED).toBe(3);
+        await again.context.close();
       } finally {
         await clearStudent(student);
       }

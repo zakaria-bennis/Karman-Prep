@@ -7,6 +7,8 @@
 import type { ReactElement } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { playNet } from "@/test/play-net";
+import { loadWorkspaces } from "@/lib/quiz/workspace";
 
 type ShellProps = {
   mode: { grading: string; clock: { kind: string } };
@@ -40,7 +42,6 @@ const runs = vi.hoisted(() => ({
   chance: vi.fn(),
 }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({
-  actionAnswerRunQuestion: runs.answer,
   actionNoteAnswerSignals: vi.fn(),
   actionResumeRun: runs.resume,
 }));
@@ -60,12 +61,7 @@ const { RunPlay } = await import("./RunPlay");
 const { NOT_SENT } = await import("@/components/learn/quiz-shell/QuizAlert");
 const { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS } = await import("@/lib/quiz/hand-in");
 
-/** The round is handed in over its own address (hand-in.ts); every other request is let through. */
-const net = vi.fn(async (url: string, init: RequestInit) =>
-  url === "/api/play/section"
-    ? new Response(JSON.stringify(await runs.submit(JSON.parse(init.body as string), init.signal)))
-    : new Response("{}")
-);
+const net = playNet({ answer: runs.answer, section: runs.submit });
 
 const runId = "8d7f0c1e-0000-4000-8000-000000000001";
 const q = (id: string) => ({ id, subject: "math" }) as never;
@@ -583,6 +579,39 @@ describe("an answer that does not get through", () => {
     expect(shell.props.startedAtMs).toBe(NOW + 100_000);
     // twenty seconds of work, not two minutes
     expect(runs.answer.mock.calls.map(([sent]) => sent.seconds)).toEqual([20, 20, 20]);
+  });
+
+  it("stays the answer, whatever is picked meanwhile, and is sent again by itself", async () => {
+    render(<RunPlay view={set()} seed="s" {...handlers()} />);
+    runs.answer.mockRejectedValue(new TypeError("Failed to fetch"));
+    await send();
+    expect(shell.props.sentId).toBe("q2");
+    // Karman may have graded the first: no other goes in its place
+    await act(async () => shell.props.onSubmit!("q2", "B"));
+    runs.answer.mockResolvedValue(through);
+    await act(() => vi.advanceTimersByTimeAsync(SEND_AGAIN_MS));
+    expect(runs.answer.mock.calls.map(([sent]) => sent.answer)).toEqual(["A", "A", "A"]);
+    expect(said()).toBeNull();
+    expect(shell.props.sentId).toBeNull();
+    expect(shell.props.reviews).toMatchObject({ q2: { isCorrect: true } });
+  });
+
+  it("goes the moment the connection is back", async () => {
+    render(<RunPlay view={set()} seed="s" {...handlers()} />);
+    runs.answer.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValue(through);
+    await send();
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    expect(said()).toBeNull();
+    expect(runs.answer).toHaveBeenCalledTimes(2);
+  });
+
+  it("is in place again after the battery died, until it is graded", async () => {
+    render(<RunPlay view={set()} seed="s" {...handlers()} />);
+    act(() => shell.props.onSelectAnswer!("q2", "C"));
+    cleanup();
+    sessionStorage.clear();
+    render(<RunPlay view={set()} seed="s" {...handlers()} />);
+    expect(loadWorkspaces(runId).q2.answer).toBe("C");
   });
 
   it("says a server's hiccup there too, but hands a refusal on", async () => {

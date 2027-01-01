@@ -4,10 +4,8 @@
  * Module 2 is routed, Math starts when the break is over, and a finished exam gets its result. So leaving
  * the page never pauses the clock, and coming back always lands where the exam would be.
  */
-import type { ExamPath } from "@/lib/quiz/signals";
 import { toCatalogStudentQuestion } from "@/lib/catalog-practice/delivery-contract";
 import { scoredResult } from "./scored-result";
-import type { StudentQuizQuestion } from "@/types/quiz";
 import {
   MODULE_INFO,
   MODULE_ORDER,
@@ -24,11 +22,11 @@ import {
   routeModule2,
   stageOf,
   startAfterBreak,
-  type ExamSection,
   type ModuleKey,
   type PlannedModule,
   type SittingPlan,
 } from "./plan";
+import { ExamError, type Access, type ExamAnswerInput, type SittingView } from "./sitting-views";
 import { rowsFor, saveOpen } from "./answers";
 import { gradedAnswers, gradeModule } from "./grading";
 import { keepLate } from "./keep-late";
@@ -42,7 +40,7 @@ import { readNotes } from "@/lib/student-memory/store";
 import { heldSkills } from "./held";
 import { examHistory } from "./history";
 import { runningExam, runningWords, stillRuns } from "./running";
-import { buildResult, chooseRoute, type ExamResult } from "./result";
+import { buildResult, chooseRoute } from "./result";
 import {
   completePicks,
   completeSitting,
@@ -68,83 +66,8 @@ import { examLevel, examName, examOrder, type ExamLevel } from "./placement";
 import { nextExam, tutorPick } from "./tutor-pick";
 import { examsOnPlan } from "./plan-exams";
 import { examLimitWords } from "@/lib/portal/locks";
-import type { PlanId } from "@/lib/plans/catalog";
 
-export class ExamError extends Error {
-  constructor(
-    message: string,
-    /** "week": three exams in the last 7 days. "session": a class or session is today. "limit": the
-     *  exam is beyond the plan. "running": another exam, `form`, still has time on its clock. */
-    readonly kind:
-      | "week"
-      | "session"
-      | "order"
-      | "limit"
-      | "missing"
-      | "late"
-      | "running"
-      | "state" = "state",
-    readonly form?: number
-  ) {
-    super(message);
-    this.name = "ExamError";
-  }
-}
-
-export type ExamAnswerInput = {
-  questionId: string;
-  answer: string | null;
-  seconds: number;
-  changes: number;
-  flagged: boolean;
-  path?: ExamPath | null;
-  /** When it was given, on the server's clock; null when never answered. */
-  answeredAt?: string | null;
-};
-
-export type ModuleView = {
-  key: ModuleKey;
-  section: ExamSection;
-  number: 1 | 2;
-  title: string;
-  questions: StudentQuizQuestion[];
-  saved: Record<
-    string,
-    {
-      answer: string | null;
-      flagged: boolean;
-      seconds: number;
-      changes: number;
-      answeredAt?: string | null;
-    }
-  >;
-  deadline: string;
-  seconds: number;
-};
-
-export type SittingView =
-  | { stage: "module"; sittingId: string; form: number; serverNow: string; module: ModuleView }
-  | { stage: "break"; sittingId: string; form: number; serverNow: string; endsAt: string }
-  | {
-      stage: "done";
-      sittingId: string;
-      form: number;
-      serverNow: string;
-      result: ExamResult;
-      left: number | null; // its missed questions still to put right; null when that could not be read
-    };
-
-export type Access = {
-  /** The test switch is on and this caller may use it (an admin). */
-  testSwitch: boolean;
-  /** The student's plan, for the upgrade words when an exam is beyond it. */
-  planId: PlanId;
-  /** A Cohort seat that has not opened yet, and when it does: said where a larger plan is offered. */
-  cohortOpens?: { at: string | null; full?: true };
-  /** Numbered exams the plan opens (Free 0, Practice 5, Pro 20; the placement exam is outside it);
-   *  null when every one. See plan-exams.ts. */
-  limit: number | null;
-};
+export * from "./sitting-views";
 
 /** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
 const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);

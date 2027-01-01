@@ -8,7 +8,9 @@ import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
-import { handIn, type HandedIn } from "@/lib/quiz/hand-in";
+import { handIn, sendAnswer, type HandedIn } from "@/lib/quiz/hand-in";
+import { useHeldAnswer } from "@/lib/quiz/use-held-answer";
+import { usePickedKept } from "@/lib/quiz/use-picked-kept";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { useQuestionTime } from "@/lib/quiz/use-question-time";
@@ -21,7 +23,6 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import {
-  actionAnswerRunQuestion,
   actionNoteAnswerSignals,
   actionResumeRun,
   type RunActionResult,
@@ -272,16 +273,20 @@ function InstantRun({
   const [after, setAfter] = useState<{ view: RunView; change: Change } | null>(null);
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
   const hints = useRunHints(run.id);
+  const held = useHeldAnswer();
   const questions = shown.sections[0].questions;
   const answeredIndex = questions.findIndex((q) => !shown.reviews[q.id] && !extra[q.id]);
   const currentIndex = answeredIndex === -1 ? questions.length - 1 : answeredIndex;
   const time = useQuestionTime(run.id, after ? undefined : questions[answeredIndex]?.id);
   const student = useStudentState(questions.map((q) => q.id).join(","));
 
-  function submit(questionId: string, answer: string) {
+  const pickKept = usePickedKept(run.id, questions[answeredIndex]?.id);
+
+  function submit(questionId: string, picked: string) {
+    const answer = held.answerFor(questionId, picked);
     if (after || !answer.trim()) return;
     return call(() =>
-      actionAnswerRunQuestion({
+      sendAnswer({
         runId: run.id,
         questionId,
         answer,
@@ -289,13 +294,21 @@ function InstantRun({
         usedHint: hints.used(questionId),
       })
     ).then((saved) => {
-      if (!saved) return;
+      if (!saved) {
+        held.missed(questionId, answer, () => void latest.current(questionId, answer));
+        return;
+      }
+      held.heard();
       if (isClose(saved)) return "close" as const;
       setExtra((old) => ({ ...old, [questionId]: saved.review }));
       setAfter({ view: saved.view, change: saved.change });
       if (saved.change && run.kind !== "practice-set") onChange(saved.change);
     });
   }
+  const latest = useRef(submit);
+  useEffect(() => {
+    latest.current = submit;
+  });
 
   function next() {
     if (after) {
@@ -349,6 +362,8 @@ function InstantRun({
         if (i > currentIndex) return void next();
         setReviewIndex(i === currentIndex ? null : i);
       }}
+      onSelectAnswer={pickKept}
+      sentId={held.id}
       onSubmit={(id, answer) => submit(id, answer)}
       onFinish={() => next()}
       onExit={() => router.push(exitHref)}

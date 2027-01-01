@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { figureLeadsText } from "@/lib/figures/figure-order";
 import { showsDots } from "@/lib/quiz/rewards";
 import { toOriginal } from "@/lib/quiz/shuffle";
-import { questionOpen, track } from "@/lib/analytics/client";
-import { speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
+import { track } from "@/lib/analytics/client";
+import { speedStart } from "@/lib/analytics/speed";
 import styles from "./quiz-shell.module.css";
 import { AnnotationContext } from "./annotation-context";
 import { BottomBar } from "./BottomBar";
@@ -64,6 +64,7 @@ import {
   useMissHold,
   useNotice,
   useJustGraded,
+  useQuestionMarks,
   useStartedAt,
 } from "./use-shell-effects";
 import { MathFractions } from "../math-fractions-context";
@@ -91,7 +92,9 @@ export function QuizShell(props: QuizShellProps) {
   // the explanation, shared by the passage's marks, the choices and the pane, once it may be shown
   const explanation = useExplainedQuestion(q?.id ?? "", q, mode.grading === "end" ? null : review);
   const ask = useAskAbout(q?.id, props.onAsk);
-  const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review);
+  // sent, and not heard of yet: it is the answer until it is (use-held-answer.ts)
+  const sent = !!q && props.sentId === q.id && !review;
+  const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review) || sent;
   const s = useShellState({ attemptKey, q, mode, locked, saved: props.saved });
   const work = useWorkCheck({
     questionId: q?.id,
@@ -145,18 +148,7 @@ export function QuizShell(props: QuizShellProps) {
   // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)
   const pinched = usePinched();
   const mark = useTraceMark(attemptKey, guarded);
-  useEffect(() => {
-    questionOpen(true);
-    return () => questionOpen(false);
-  }, []);
-  useEffect(() => {
-    if (q && !props.loading) {
-      // speed: the quiz's first question, or the next one, is on screen
-      speedEndAfterPaint("quiz_start");
-      speedEndAfterPaint("next_question");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q?.id, props.loading]);
+  useQuestionMarks(q?.id, props.loading);
   useStrayPress();
   usePenHand(s.routing);
   useFiguresAhead(questions, props.loading);
@@ -593,6 +585,7 @@ export function QuizShell(props: QuizShellProps) {
                           mode={mode}
                           ws={shownWorkspace(ws, shuffled)}
                           review={review}
+                          sent={sent}
                           generated={props.generated?.[q.id] === true}
                           bookmarked={!!s.saved[q.id]}
                           bookmarkInBar={layout === "wide"}

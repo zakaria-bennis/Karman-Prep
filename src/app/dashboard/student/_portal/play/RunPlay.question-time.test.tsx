@@ -4,6 +4,7 @@
 // Invented ids only.
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { playNet } from "@/test/play-net";
 
 type ShellProps = {
   index: number;
@@ -20,7 +21,6 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
 }));
 const runs = vi.hoisted(() => ({ answer: vi.fn(), resume: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({
-  actionAnswerRunQuestion: runs.answer,
   actionNoteAnswerSignals: vi.fn(),
   actionResumeRun: runs.resume,
 }));
@@ -78,7 +78,9 @@ const handlers = () => ({
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   vi.clearAllMocks();
+  vi.stubGlobal("fetch", playNet({ answer: runs.answer }));
 });
 afterEach(cleanup);
 

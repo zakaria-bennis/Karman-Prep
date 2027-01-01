@@ -9,11 +9,10 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
 import type { StudentQuizReview } from "@/types/quiz";
-import {
-  actionAnswerChallenge,
-  type ChallengeDone,
-  type ChallengeToday,
-} from "@/app/learn/play-actions";
+import { sendChallenge } from "@/lib/quiz/hand-in";
+import { useHeldAnswer } from "@/lib/quiz/use-held-answer";
+import { usePickedKept } from "@/lib/quiz/use-picked-kept";
+import type { ChallengeDone, ChallengeToday } from "@/app/learn/play-actions";
 import { challengeResultViews } from "./challenge-results";
 import type { ChallengeResultView } from "./end-view";
 import { useReadyEnd } from "./useReadyEnd";
@@ -44,10 +43,12 @@ export function ChallengePlay({
   const [index, setIndex] = useState(0);
   const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>({});
   const [done, setDone] = useState<ChallengeDone | null>(null);
-  const [busy, setBusy] = useState(false);
+  const busy = useRef(false);
   useReadyEnd(index >= questions.length - 1);
   const attemptKey = `challenge-${today.day}`;
   const unsent = useUnsent(attemptKey);
+  const held = useHeldAnswer();
+  const pickKept = usePickedKept(attemptKey, questions[index]?.id);
   // time on each question while the page is in view, sent with the answer for the ending's
   // "average" (the shell's own record runs only for saved runs)
   const shownAt = useRef({ at: Date.now(), away: 0, hiddenAt: 0 });
@@ -72,6 +73,43 @@ export function ChallengePlay({
     const t = shownAt.current;
     return Math.max(0, Math.min(86_400_000, now - t.at - t.away));
   };
+  async function submit(id: string, picked: string) {
+    const item = playing.find((p) => p.question.id === id);
+    if (!item || busy.current || reviews[id]) return;
+    busy.current = true;
+    const answer = held.answerFor(id, picked);
+    const at = unsent.sentAt();
+    // what was worked up to the first press; a time away while it waited is not taken off again
+    const activeMs = waiting.current ?? workedMs(at);
+    try {
+      const r = await sendChallenge({
+        subject: item.subject,
+        day: today.day,
+        questionId: id,
+        answer,
+        activeMs,
+      });
+      held.heard();
+      if (!r.ok) return onError(r.error);
+      shownAt.current.away += unsent.through();
+      waiting.current = null;
+      const graded = r.value;
+      if (isClose(graded)) return "close" as const;
+      setReviews((old) => ({ ...old, [id]: graded.review }));
+      if (graded.done) setDone(graded.done);
+    } catch {
+      waiting.current = activeMs;
+      unsent.missed(index, at);
+      held.missed(id, answer, () => void latest.current(id, answer));
+    } finally {
+      busy.current = false;
+    }
+  }
+  const latest = useRef(submit);
+  useEffect(() => {
+    latest.current = submit;
+  });
+
   return (
     <QuizShell
       mode={modeFor("skill", { hasTutor: false, hints: false })}
@@ -82,6 +120,7 @@ export function ChallengePlay({
       clockHeldAt={unsent.clockHeldAt}
       feedback={<QuizAlert text={unsent.textAt(index)} tries={unsent.tries} />}
       index={index}
+      number={today.questions.indexOf(playing[index]) + 1}
       section="Challenge"
       reviews={reviews}
       hasCalculator={questions[index]?.subject === "math"}
@@ -90,35 +129,9 @@ export function ChallengePlay({
       forwardOnly
       onNavigate={setIndex}
       onExit={onExit}
-      onSubmit={async (id, answer) => {
-        const item = playing.find((p) => p.question.id === id);
-        if (!item || busy || reviews[id]) return;
-        setBusy(true);
-        const at = unsent.sentAt();
-        // what was worked up to the first press; a time away while it waited is not taken off again
-        const activeMs = waiting.current ?? workedMs(at);
-        try {
-          const r = await actionAnswerChallenge({
-            subject: item.subject,
-            day: today.day,
-            questionId: id,
-            answer,
-            activeMs,
-          });
-          if (!r.ok) return onError(r.error);
-          shownAt.current.away += unsent.through();
-          waiting.current = null;
-          const graded = r.value;
-          if (isClose(graded)) return "close";
-          setReviews((old) => ({ ...old, [id]: graded.review }));
-          if (graded.done) setDone(graded.done);
-        } catch {
-          waiting.current = activeMs;
-          unsent.missed(index, at);
-        } finally {
-          setBusy(false);
-        }
-      }}
+      onSelectAnswer={pickKept}
+      sentId={held.id}
+      onSubmit={submit}
       onFinish={() => {
         // today's answers from an earlier visit too, so the ending shows each question in the
         // letters the student saw (the seed is theirs for good) and Review holds both

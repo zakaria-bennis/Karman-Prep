@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { moveSectionStart } from "@/lib/quiz/workspace";
 
@@ -16,6 +16,16 @@ export function useUnsent(attemptKey: string) {
   } | null>(null);
   /** The clock's start, once a wait has moved it. */
   const [startedAtMs, setStart] = useState<number>();
+  // left while it waits: that wait is nobody's either when the set is opened again
+  const waiting = useRef<number | null>(null);
+  useEffect(() => void (waiting.current = unsent?.at ?? null), [unsent]);
+  useEffect(
+    () => () => {
+      if (waiting.current) moveSectionStart(attemptKey, Math.max(0, Date.now() - waiting.current));
+      waiting.current = null;
+    },
+    [attemptKey]
+  );
   return {
     startedAtMs,
     clockHeldAt: unsent?.at,

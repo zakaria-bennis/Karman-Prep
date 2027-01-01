@@ -24,6 +24,8 @@ export type QuestionContentProps = {
   mode: QuizMode;
   ws: QuestionWorkspace | undefined;
   review: StudentQuizReview | undefined;
+  /** The answer is on its way: it cannot be changed. */
+  sent?: boolean;
   bookmarked: boolean;
   /** A wide layout: the bookmark is up in the bar, not in the question's header. */
   bookmarkInBar?: boolean;
@@ -62,7 +64,7 @@ export function QuestionContent(p: QuestionContentProps) {
   const graded = mode.grading !== "end" && !!review;
   const explained = useExplained();
   const staged = graded && !!explained?.guide.stages.length;
-  const locked = mode.grading === "locked" || graded;
+  const locked = mode.grading === "locked" || graded || !!p.sent;
   const choiceState = {
     // Once graded (or in review), the answer the server saved is the one shown.
     answer:

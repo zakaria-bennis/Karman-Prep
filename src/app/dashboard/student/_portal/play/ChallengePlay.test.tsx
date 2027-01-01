@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 type ShellProps = {
   clockHeldAt?: number;
+  number?: number;
   reviews: object;
   feedback: ReactElement<{ text: string | null }>;
   onSubmit(id: string, answer: string): Promise<unknown>;
@@ -19,8 +20,8 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
   },
 }));
 const answer = vi.hoisted(() => vi.fn());
-vi.mock("@/app/learn/play-actions", () => ({ actionAnswerChallenge: answer }));
 
+import { playNet } from "@/test/play-net";
 import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { ChallengePlay } from "./ChallengePlay";
 
@@ -35,6 +36,8 @@ const today = {
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
+  vi.stubGlobal("fetch", playNet({ challenge: answer }));
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
 });
@@ -76,6 +79,8 @@ it("counts both of the day's questions when one was answered before it was opene
   render(
     <ChallengePlay today={reopened} onFinished={onFinished} onExit={vi.fn()} onError={vi.fn()} />
   );
+  // it is the day's second question, whichever is answered first
+  expect(shell.props.number).toBe(2);
   answer.mockResolvedValue({ ok: true, value: { review: { isCorrect: false }, done: null } });
   await act(async () => void (await shell.props.onSubmit("q1", "A")));
   act(() => shell.props.onFinish());

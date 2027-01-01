@@ -94,6 +94,13 @@ function mount(initialSession: CatalogStudentSession | null = null, props = {}) 
   return render(<CatalogPractice skill={skill} initialSession={initialSession} {...props} />);
 }
 
+/** Presses the bar's button once it takes a press: for a moment after a grade it does nothing. */
+const goOn = async (name: "Next" | "Finish") => {
+  const button = screen.getByRole("button", { name });
+  await waitFor(() => expect(button.getAttribute("aria-disabled")).toBeNull());
+  fireEvent.click(button);
+};
+
 describe("canonical student practice", () => {
   it("allocates only after explicit start and pins the returned owned session in the URL", async () => {
     mount();
@@ -127,7 +134,7 @@ describe("canonical student practice", () => {
     expect(result().textContent).toContain("Correct");
     // the explanation is never under the answers: it has a page of its own beside or below
     expect(screen.getByText("Saved explanation only.").closest("aside")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    await goOn("Finish");
     await screen.findByText("Practice complete");
     expect(mocks.resume).toHaveBeenCalledWith(id);
     expect(mocks.complete).toHaveBeenCalledWith(id);
@@ -169,7 +176,7 @@ describe("canonical student practice", () => {
     fireEvent.click(choiceA());
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => expect(result().textContent).toContain("Correct"));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await goOn("Next");
     await screen.findByText("Second reviewed question");
     expect(screen.queryByText(/Correct answer:/)).toBeNull();
     expect(mocks.complete).not.toHaveBeenCalled();
@@ -189,7 +196,7 @@ describe("canonical student practice", () => {
     fireEvent.click(choiceA());
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => expect(result().textContent).toContain("Correct"));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await goOn("Next");
     await screen.findByText("Second reviewed question");
     expect(mocks.resume).not.toHaveBeenCalled();
     expect(mocks.complete).not.toHaveBeenCalled();
@@ -203,7 +210,7 @@ describe("canonical student practice", () => {
     fireEvent.click(choiceA());
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => expect(result().textContent).toContain("Correct"));
-    fireEvent.click(screen.getByRole("button", { name: /Finish|Next|See results/ }));
+    await goOn("Finish");
     await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith(id));
     expect(mocks.resume).not.toHaveBeenCalled();
   });
@@ -217,10 +224,10 @@ describe("canonical student practice", () => {
     fireEvent.click(choiceA());
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => expect(result().textContent).toContain("Correct"));
-    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    await goOn("Finish");
     await screen.findByRole("alert");
     expect(result().textContent).toContain("Correct");
-    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    await goOn("Finish");
     await screen.findByText("Practice complete");
     expect(mocks.submit).toHaveBeenCalledTimes(1);
   });

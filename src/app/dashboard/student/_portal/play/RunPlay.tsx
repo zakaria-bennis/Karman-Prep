@@ -8,7 +8,9 @@ import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
-import { handIn, within, type HandedIn } from "@/lib/quiz/hand-in";
+import { handIn, sendAnswer, within, type HandedIn } from "@/lib/quiz/hand-in";
+import { useHeldAnswer } from "@/lib/quiz/use-held-answer";
+import { usePickedKept } from "@/lib/quiz/use-picked-kept";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { clockOffset as offsetOf, useClockWatch } from "@/lib/quiz/server-clock";
 import { keepSpent, keptSpent, openTimes, type OpenTimes } from "@/lib/quiz/open-times";
@@ -21,11 +23,7 @@ import {
   keptFeedback,
   keptIndex,
 } from "@/lib/quiz/workspace";
-import {
-  actionAnswerRunQuestion,
-  actionNoteAnswerSignals,
-  actionResumeRun,
-} from "@/app/learn/quiz-run-actions";
+import { actionNoteAnswerSignals, actionResumeRun } from "@/app/learn/quiz-run-actions";
 import {
   actionFlagForTutor,
   actionQuizStudentState,
@@ -122,6 +120,7 @@ function InstantPlay({
   const chances = Math.max(0, secondChances - spent);
   const busy = useRef(false);
   const unsent = useUnsent(shown.id);
+  const held = useHeldAnswer();
   const hints = useRunHints(shown.id);
   const section = shown.sections[0];
   const questions = section.questions;
@@ -146,12 +145,19 @@ function InstantPlay({
   });
   useEffect(() => tell.current?.(answered, section.total), [answered, section.total]);
 
-  async function submit(questionId: string, answer: string) {
+  const pickKept = usePickedKept(shown.id, questions[open]?.id);
+
+  async function submit(questionId: string, picked: string) {
+    const answer = held.answerFor(questionId, picked);
     if (busy.current || after || !answer.trim()) return;
     busy.current = true;
+    const missed = (at: number, text?: string) => {
+      unsent.missed(currentIndex, at, text);
+      held.missed(questionId, answer, () => void latest.current(questionId, answer));
+    };
     const at = unsent.sentAt();
     try {
-      const saved = await actionAnswerRunQuestion({
+      const saved = await sendAnswer({
         runId: shown.id,
         questionId,
         answer,
@@ -159,7 +165,8 @@ function InstantPlay({
         usedHint: hints.used(questionId),
       });
       // nothing was refused: the same answer may go through, so the question stays
-      if (!saved.ok && saved.passing) return unsent.missed(currentIndex, at, saved.error);
+      if (!saved.ok && saved.passing) return missed(at, saved.error);
+      held.heard();
       if (!saved.ok)
         return onError(
           // an endless run left at the limit is still open: it goes on from here on Pro
@@ -173,11 +180,15 @@ function InstantPlay({
       setAfter(graded.view);
       keepFeedback(shown.id, questionId);
     } catch {
-      unsent.missed(currentIndex, at);
+      missed(at);
     } finally {
       busy.current = false;
     }
   }
+  const latest = useRef(submit);
+  useEffect(() => {
+    latest.current = submit;
+  });
 
   async function next() {
     if (after) {
@@ -265,6 +276,8 @@ function InstantPlay({
         }
         setReviewIndex(i === currentIndex ? null : i);
       }}
+      onSelectAnswer={pickKept}
+      sentId={held.id}
       onSubmit={(id, answer) => submit(id, answer)}
       onFinish={() => void next()}
       onExit={onExit}

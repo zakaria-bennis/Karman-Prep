@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { playNet } from "@/test/play-net";
 import type { RunView } from "@/lib/assembler/run-types";
 import { sectionStart } from "@/lib/quiz/workspace";
 
@@ -13,7 +14,6 @@ const resume = vi.hoisted(() => vi.fn());
 const submit = vi.hoisted(() => vi.fn());
 const answer = vi.hoisted(() => vi.fn());
 vi.mock("@/app/learn/quiz-run-actions", () => ({
-  actionAnswerRunQuestion: answer,
   actionNoteAnswerSignals: vi.fn(),
   actionResumeRun: resume,
 }));
@@ -124,6 +124,7 @@ const full = (over: Partial<RunView> = {}): RunView => ({
 beforeEach(() => {
   vi.useFakeTimers();
   sessionStorage.clear();
+  localStorage.clear();
   resume.mockReset();
 });
 afterEach(() => {
@@ -210,11 +211,7 @@ it("a level check left part way opens on the first question with no answer, not 
 
 describe("a level check's section handed in", () => {
   /** What Karman answers, over the section's own address; saving each answer is never in its way. */
-  const net = vi.fn(async (url: string, init: RequestInit) =>
-    url === "/api/play/section"
-      ? new Response(JSON.stringify(await submit(JSON.parse(init.body as string))))
-      : new Response("{}")
-  );
+  const net = playNet({ section: submit });
   beforeEach(() => {
     submit.mockReset();
     vi.stubGlobal("fetch", net);
@@ -376,6 +373,7 @@ it("a question that only comes when Next asks for one starts at nothing", async 
   await act(async () => screen.getByText("next question").click());
   expect(screen.getByText("question screen invented-b")).toBeTruthy();
   await act(() => vi.advanceTimersByTimeAsync(8_000));
+  vi.stubGlobal("fetch", playNet({ answer }));
   answer.mockResolvedValue({ ok: false, error: "refused" });
   await act(async () => screen.getByText("answer it").click());
   expect(answer.mock.calls.at(-1)![0]).toMatchObject({ questionId: "invented-b", seconds: 8 });

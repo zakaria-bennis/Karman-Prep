@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { questionOpen } from "@/lib/analytics/client";
+import { speedEndAfterPaint } from "@/lib/analytics/speed";
 import { leaveSection, sectionStart } from "@/lib/quiz/workspace";
 import { DOCK_DROP_MS } from "@/components/calculator/CalculatorScope";
 
@@ -173,4 +175,17 @@ export function useNotice(ms: number) {
     return () => clearTimeout(t);
   }, [text, ms]);
   return [text, setText] as const;
+}
+
+/** Tells the counting that a question is open, and when the quiz's first one, or the next, is on screen. */
+export function useQuestionMarks(id: string | undefined, loading: boolean | undefined) {
+  useEffect(() => {
+    questionOpen(true);
+    return () => questionOpen(false);
+  }, []);
+  useEffect(() => {
+    if (!id || loading) return;
+    speedEndAfterPaint("quiz_start");
+    speedEndAfterPaint("next_question");
+  }, [id, loading]);
 }

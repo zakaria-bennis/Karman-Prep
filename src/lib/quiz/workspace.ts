@@ -1,3 +1,4 @@
+import { forgetOnDevice } from "./kept-on-device";
 import { forgetOpenTimes } from "./open-times";
 import { addHighlight } from "./annotations/ranges";
 import { applyInkOp, invertInkOp } from "./ink/document";
@@ -251,6 +252,7 @@ export function keepFeedback(attemptKey: string, questionId: string | null) {
 }
 
 export function clearWorkspaces(attemptKey: string) {
+  forgetOnDevice(attemptKey);
   try {
     sessionStorage.removeItem(feedbackKey(attemptKey));
     sessionStorage.removeItem(atKey(attemptKey));

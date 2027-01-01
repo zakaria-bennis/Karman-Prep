@@ -85,12 +85,15 @@ const drawnByEngine = (q: Drawn): boolean =>
 
 /** Loads what the questions draw with, and their pictures, as the quiz opens: a connection that goes later
  *  takes no drawing along. */
-export function useFiguresAhead(questions: readonly Drawn[], loading = false) {
+export function useFiguresAhead(questions: readonly (Drawn | undefined)[], loading = false) {
   useEffect(() => {
     if (loading) return;
-    if (!engine && questions.some(drawnByEngine)) void loadFigureEngine().catch(() => undefined);
-    for (const { image_url } of questions)
-      if (typeof image_url === "string" && image_url) new Image().src = image_url;
+    // a practice gone on with holds only the questions it has shown, each in its place
+    for (const q of questions) {
+      if (!q) continue;
+      if (!engine && drawnByEngine(q)) void loadFigureEngine().catch(() => undefined);
+      if (typeof q.image_url === "string" && q.image_url) new Image().src = q.image_url;
+    }
   }, [questions, loading]);
 }
 

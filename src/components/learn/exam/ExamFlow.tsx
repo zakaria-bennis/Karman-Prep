@@ -148,6 +148,12 @@ export function ExamFlow({
     return () => clearTimeout(plain);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // what could not be read for want of a connection is read again the moment it is back
+  useEffect(() => {
+    if (!error || (!old && view?.stage !== "break")) return;
+    window.addEventListener("online", refresh);
+    return () => window.removeEventListener("online", refresh);
+  }, [error, old, view?.stage, refresh]);
   const beside = !!why && !old && view?.stage === "module";
   useEffect(() => {
     if (!beside) return;
