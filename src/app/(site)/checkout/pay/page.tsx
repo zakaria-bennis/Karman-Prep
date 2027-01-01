@@ -19,6 +19,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import {
   ONE_TRIAL,
   TRIAL_WORDS,
+  renewLine,
   startedLine,
   trialSteps,
 } from "@/app/dashboard/student/_portal/trial/words";
@@ -129,6 +130,7 @@ export default async function PlanPayPage({
               privacy: { href: ROUTES.privacy, label: SITE["privacy link"] },
             }}
             later={null}
+            renews={term ? { price: spec.amount, line: renewLine(term) } : null}
             // beside the trial's steps the list keeps to its first three lines
             includes={trialOn ? plan.includes.slice(0, 3) : plan.includes}
             promise={plan.promise}
@@ -140,7 +142,7 @@ export default async function PlanPayPage({
             trial={
               trialOn && term
                 ? {
-                    steps: trialSteps(term, now, zone),
+                    steps: trialSteps(term, now, zone, "{first}"),
                     go: TRIAL_WORDS.go,
                     going: TRIAL_WORDS.starting,
                     today: TRIAL_WORDS.today,

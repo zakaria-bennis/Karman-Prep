@@ -47,10 +47,24 @@ export function payLine(term: ProTerm): string {
   return `${price} today, then ${price} ${t.months === 1 ? "a month" : `every ${t.months} months`}. ${PLAN_RENEWAL}`;
 }
 
-/** On the screen after the payment page, once the free days have begun. */
-export function startedLine(term: ProTerm, now: Date, timeZone?: string): string {
+/** "month", "3 months": how often a renewing plan is paid. */
+const everyOf = (months: number) => (months === 1 ? "month" : `${months} months`);
+
+/** Read right at the pay button, before paying: that the plan renews, how often, for how much and how to stop
+ *  (2027-01-01). {amount}: the price it renews for, less a code that
+ *  lasts for good. `byLink`: a parent with no account here, who cancels from the link in
+ *  the emails (checkout/parent-pay.ts). */
+export function renewLine(term: ProTerm, byLink = false): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
-  return `Nothing was charged today. Your first payment is ${formatPrice(t.price)} on ${chargeDay(now, timeZone)}.`;
+  if (!t.renews) return `One payment for ${t.months} months. It doesn't renew.`;
+  return `Renews every ${everyOf(t.months)} for {amount} until you cancel. Cancel any time ${
+    byLink ? "from the link in our emails" : "in your account, under Plan"
+  }.`;
+}
+
+/** On the screen after the payment page, once the free days have begun. {first}: the first payment, less any code. */
+export function startedLine(term: ProTerm, now: Date, timeZone?: string): string {
+  return `Nothing was charged today. Your first payment is {first} on ${chargeDay(now, timeZone)}.`;
 }
 
 /** One free trial per card or payment account (src/lib/billing/one-trial.ts), on the payment page. */
@@ -63,8 +77,9 @@ export const ONE_TRIAL = {
 } as const;
 
 /** The payment page's three steps: today, the reminder the day before the first payment
- *  (src/lib/billing/trial-reminder.ts sends it), and the day that payment is taken. */
-export function trialSteps(term: ProTerm, now: Date, timeZone?: string) {
+ *  (src/lib/billing/trial-reminder.ts sends it), and the day that payment is taken, with what follows it.
+ *  `first`: what stands for the first payment where a promotion code can lower it. */
+export function trialSteps(term: ProTerm, now: Date, timeZone?: string, first?: string) {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   return [
     { when: "Today", what: `All of ${PRO_PLAN.name} opens. You pay $0. ${ONE_TRIAL_RULE}` },
@@ -74,7 +89,11 @@ export function trialSteps(term: ProTerm, now: Date, timeZone?: string) {
     },
     {
       when: chargeDay(now, timeZone),
-      what: `Your first payment, ${formatPrice(t.price)}. Cancel before then and you pay nothing.`,
+      what: `Your first payment, ${first ?? formatPrice(t.price)}${
+        t.renews
+          ? `. Then ${formatPrice(t.price)} every ${everyOf(t.months)} until you cancel`
+          : ` for ${t.months} months`
+      }. Cancel before this day and you pay nothing.`,
     },
   ];
 }

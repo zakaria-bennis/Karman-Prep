@@ -48,6 +48,8 @@ interface Bill {
   off: number | null;
   /** A renewing plan: what the next payment will be. */
   next: number | null;
+  /** How long the code lowers a renewing plan: for good, for some months, or the first payment only. */
+  lasts: "forever" | number | null;
 }
 function billOf(s: Session): Bill {
   const d = s.discountAmounts?.[0] ?? null;
@@ -58,6 +60,10 @@ function billOf(s: Session): Bill {
     code: d ? (d.promotionCode ?? d.displayName) : null,
     off: d?.percentOff ?? null,
     next: s.recurring?.dueNext.total.minorUnitsAmount ?? null,
+    lasts:
+      d?.recurring?.type === "repeating"
+        ? d.recurring.durationInMonths
+        : (d?.recurring?.type ?? null),
   };
 }
 /** "$69", or "$34.50" when there are cents. */
@@ -99,6 +105,9 @@ export interface PayStageProps {
   price: string;
   /** A renewing plan: how often the amount is paid ("a month"). */
   per?: string;
+  /** A plan: its usual price in dollars, and the line read at the pay button: that it renews, how often, for
+   *  {amount} and how to stop, or that it does not (trial/words.ts). */
+  renews?: { price: number; line: string } | null;
   /** After a deposit: "Then 3 payments, every two weeks" and "$300 each". Null when paid in full. */
   later: { label: string; each: string } | null;
   /** What it includes, as short lines. */
@@ -117,10 +126,8 @@ export interface PayStageProps {
   notice?: string;
   /** Something to read before paying, such as a plan this payment ends: plain text, not a problem. */
   info?: string | null;
-  /** A plan that starts with free days: nothing is due today. `then` says what is charged after
-   *  them and on which day; `go` and `going` are the button, `today` the word beside "$0". */
   /** A plan that starts with free days: nothing is due today. `steps` are the trial as a short
-   *  timeline (today, the reminder, the first payment); `go` and `going` are the button, `today`
+   *  timeline (today, the reminder, the first payment, {first} in its words); `go` and `going` are the button, `today`
    *  the word beside "$0", `under` the line right under the button ({amount}: the first payment). */
   trial?: {
     steps: { when: string; what: string }[];
@@ -169,6 +176,9 @@ export default function PayStage(p: PayStageProps) {
     note: string | null;
   } | null>(null);
 
+  /** The first payment of a plan with free days, less any code. */
+  const firstOf = (b: Bill | null) => (b?.next != null ? money(b.next) : p.price);
+
   /** Stripe says the payment is made: settle it now and show it, with no page in between. */
   const finish = async (session: Session) => {
     const settled: Awaited<ReturnType<PayStageProps["settle"]>> = await p
@@ -191,7 +201,7 @@ export default function PayStage(p: PayStageProps) {
       late: "late" in settled && settled.late === true,
       note:
         settled.trial === "running"
-          ? (p.paid.note ?? null)
+          ? (p.paid.note?.replace("{first}", firstOf(billOf(session))) ?? null)
           : settled.trial === "charged"
             ? (p.trial?.charged ?? null)
             : null,
@@ -362,7 +372,7 @@ export default function PayStage(p: PayStageProps) {
     if (bad && ready) why.current?.scrollIntoView?.({ block: "nearest" });
   }, [bad, ready]);
 
-  const again = () => {
+  const retry = () => {
     setBad("");
     setUnopened(false);
     setOneTap(true);
@@ -429,8 +439,23 @@ export default function PayStage(p: PayStageProps) {
     );
 
   const total = bill ? money(bill.total) : p.trial ? money(0) : p.amount;
-  const firstPayment = bill?.next != null ? money(bill.next) : p.price;
-  const cut = bill && bill.discount > 0 ? bill : null;
+  const firstPayment = firstOf(bill);
+  const usual = p.renews ? p.renews.price * 100 : null;
+  // during free days a code takes nothing off today's $0: it comes off the first payment, and is shown all the same
+  const off =
+    bill?.discount || (p.trial && usual !== null && bill?.next != null ? usual - bill.next : 0);
+  const cut = bill && (off > 0 || bill.code) ? bill : null;
+  // what it renews for: a code can last for good; one for some months is followed by the usual price
+  const again =
+    bill?.lasts === "forever" && bill.next != null ? money(bill.next) : usual ? money(usual) : "";
+  const renews = p.renews
+    ? [
+        typeof bill?.lasts === "number" ? W.code.lasts.replace("{months}", String(bill.lasts)) : "",
+        p.renews.line.replace("{amount}", again),
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : null;
   const named = (W.ways as Record<string, string>)[way];
   const label =
     way === "us_bank_account" && !p.trial
@@ -457,7 +482,7 @@ export default function PayStage(p: PayStageProps) {
             {p.trial.steps.map((step) => (
               <li key={step.when}>
                 <b>{step.when}</b>
-                <span>{step.what}</span>
+                <span>{step.what.replace("{first}", firstPayment)}</span>
               </li>
             ))}
           </ol>
@@ -498,7 +523,7 @@ export default function PayStage(p: PayStageProps) {
                 </button>
                 {cut.off ? <em>{W.code.off.replace("{percent}", String(cut.off))}</em> : null}
               </span>
-              <span className="num">-{money(cut.discount)}</span>
+              <span className="num">-{money(off)}</span>
             </p>
           ) : p.promo && coding ? (
             <form
@@ -543,7 +568,7 @@ export default function PayStage(p: PayStageProps) {
               <span className="num">{total}</span>
             </p>
           ) : null}
-          {cut && p.per && bill?.next != null && bill.next !== bill.total ? (
+          {cut && !p.trial && p.per && bill?.next != null && bill.next !== bill.total ? (
             <p className="co-then">
               {W.code.then.replace("{amount}", money(bill.next)).replace("{per}", p.per)}
             </p>
@@ -626,13 +651,14 @@ export default function PayStage(p: PayStageProps) {
         {p.trial ? (
           <p className="co-under">{p.trial.under.replace("{amount}", firstPayment)}</p>
         ) : null}
+        {renews ? <p className="co-under">{renews}</p> : null}
         {bad ? (
           <p className="rs-msg rs-form-msg" role="alert" ref={why}>
             {bad}
           </p>
         ) : null}
         {unopened ? (
-          <button type="button" className="btn2 co-again" onClick={again}>
+          <button type="button" className="btn2 co-again" onClick={retry}>
             {W.again}
           </button>
         ) : null}

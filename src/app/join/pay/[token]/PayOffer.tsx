@@ -6,7 +6,7 @@
 import { motion } from "framer-motion";
 import { useActionState, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
-import { TRIAL_WORDS, trialSteps } from "@/app/dashboard/student/_portal/trial/words";
+import { TRIAL_WORDS, renewLine, trialSteps } from "@/app/dashboard/student/_portal/trial/words";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { LinkFrame } from "@/components/portal-kit/JoinFrame";
 import { glass, kit } from "@/components/portal-kit/kit";
@@ -155,6 +155,7 @@ export default function PayOffer({
           ) : (
             <p>{pick.more}</p>
           )}
+          <p>{renewLine(term, true).replace("{amount}", formatPrice(pick.due))}</p>
         </section>
 
         <form id="pay" action={pay} className={`${glass} ${styles.bar}`}>

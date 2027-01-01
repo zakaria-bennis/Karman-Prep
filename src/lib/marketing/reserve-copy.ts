@@ -180,6 +180,8 @@ export const RESERVE = {
       off: "{percent}% off",
       bad: "That code didn't work. Check it and try again.",
       then: "Then {amount} {per}.",
+      /** A code for some months of a renewing plan, before the line saying what it renews for. */
+      lasts: "Your code lasts {months} months.",
     },
     /** The ways whose button says "Continue with ...", because they finish on their own screen. */
     ways: {

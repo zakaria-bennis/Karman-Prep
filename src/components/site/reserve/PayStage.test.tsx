@@ -301,3 +301,49 @@ it("brings a declined card's reason into view: under the button it is past a pho
   expect(screen.getByRole("alert")).toHaveTextContent("Your card was declined.");
   expect(shown).toContain("Your card was declined.");
 });
+
+it("says at the button that a plan renews, and shows a code that lowers the payment after the free days", async () => {
+  const minor = (n: number) => ({ minorUnitsAmount: n });
+  const session = (recurring: unknown) => ({
+    total: { subtotal: minor(0), discount: minor(0), total: minor(0) },
+    discountAmounts: [{ promotionCode: "HALF", displayName: "HALF", percentOff: 50, recurring }],
+    recurring: { dueNext: { total: minor(9950) } },
+  });
+  const shown = async (recurring: unknown) => {
+    const { actions } = openingCheckout(async () => ({
+      type: "success",
+      actions: { ...actions, getSession: () => session(recurring) },
+    }));
+    vi.useFakeTimers();
+    const { container, unmount } = render(
+      <PayStage
+        {...props}
+        promo
+        trial={{
+          steps: [{ when: "January 4", what: "Your first payment, {first}." }],
+          ...{
+            go: "Start",
+            going: "Starting",
+            today: "today",
+            under: "Or {amount} today.",
+            charged: "",
+          },
+        }}
+        renews={{ price: 199, line: "Renews every 3 months for {amount} until you cancel." }}
+      />
+    );
+    await wait(4_000);
+    const text = container.textContent ?? "";
+    unmount();
+    vi.useRealTimers();
+    return text;
+  };
+  const once = await shown(null);
+  for (const line of ["Your first payment, $99.50.", "HALF", "-$99.50", "Or $99.50 today."])
+    expect(once).toContain(line);
+  expect(once).toContain("Renews every 3 months for $199 until you cancel.");
+  expect(await shown({ type: "forever" })).toContain("Renews every 3 months for $99.50 until");
+  expect(await shown({ type: "repeating", durationInMonths: 6 })).toContain(
+    "Your code lasts 6 months. Renews every 3 months for $199"
+  );
+});

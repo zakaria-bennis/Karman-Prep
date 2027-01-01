@@ -8,6 +8,7 @@ import {
   chargeDay,
   chargeLine,
   payLine,
+  renewLine,
   trialSteps,
 } from "./words";
 
@@ -38,6 +39,21 @@ describe("the free-trial offer's words", () => {
     // a trial can start with Cash App too: every line about an earlier one covers it
     for (const line of [...Object.values(ONE_TRIAL), CHECKOUT_NOTICES["trial-unpaid"]])
       expect(line).toMatch(/card or payment account already had a free trial/);
+  });
+
+  it("says before paying that the plan renews, how often, for how much and how to stop", () => {
+    const step = (t: "year" | "quarter" | "month") =>
+      trialSteps(t, NOW, "America/Chicago").at(-1)!.what;
+    expect(step("quarter")).toBe(
+      "Your first payment, $199. Then $199 every 3 months until you cancel. Cancel before this day and you pay nothing."
+    );
+    expect(step("month")).toContain("Then $99 every month until you cancel.");
+    expect(step("year")).toContain("$399 for 12 months. Cancel before");
+    expect(renewLine("quarter")).toBe(
+      "Renews every 3 months for {amount} until you cancel. Cancel any time in your account, under Plan."
+    );
+    expect(renewLine("month", true)).toContain("from the link in our emails");
+    expect(renewLine("year")).toBe("One payment for 12 months. It doesn't renew.");
   });
 
   it("says what is paid today to a student who has had a plan before", () => {
