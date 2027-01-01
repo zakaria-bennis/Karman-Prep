@@ -605,9 +605,14 @@ describe("leaving a set, and the plan's limit", () => {
     await act(async () => shell.props.onSubmit!("q2", "A"));
     expect(h.onError).toHaveBeenLastCalledWith("No more. Your run is saved.", true);
     cleanup();
+    // a skill set too: its answer was dropped without a word (blind test, 2027-01-01)
     render(<RunPlay view={set()} seed="s" {...h} />);
     await act(async () => shell.props.onSubmit!("q2", "A"));
-    expect(h.onError).toHaveBeenLastCalledWith("No more.", true);
+    expect((shell.props.feedback as unknown as { props: { text: string } }).props.text).toBe(
+      "No more. This answer is not counted. Your set is saved."
+    );
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(h.onError).toHaveBeenLastCalledWith("No more. Your set is saved.", true);
   });
 });
 

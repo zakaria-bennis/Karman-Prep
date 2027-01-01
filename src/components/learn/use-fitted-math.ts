@@ -28,8 +28,18 @@ const holderOf = (math: HTMLElement) => math.parentElement as HTMLElement;
 const runsPast = (held: HTMLElement, right: number) =>
   [...held.getClientRects()].some((r) => r.right > right + 1);
 
+/** How much an explanation is enlarged by Text size (1 elsewhere, and in a browser that cannot say). */
+const zoomOf = (el: HTMLElement) =>
+  (el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
+
 const piecesOf = (math: HTMLElement) =>
   [...math.querySelectorAll(".katex-html > *")].map((p) => p.getBoundingClientRect());
+
+/** On how many lines a formula stands. */
+const onLines = (pieces: DOMRect[]) =>
+  pieces.filter(
+    (p, i) => i > 0 && p.left < pieces[i - 1].left && p.bottom > pieces[i - 1].bottom + 1
+  ).length + 1;
 
 /**
  * Math in a sentence or an answer, kept inside its column. The typesetter breaks a formula only at a sign,
@@ -56,6 +66,11 @@ export function useFittedMath(ref: RefObject<HTMLElement | null>, text: string) 
       if (!(room.width > 0)) return;
       for (const held of root.querySelectorAll<HTMLElement>("[data-nowrap]"))
         if (!held.querySelector(".katex") && runsPast(held, room.right)) held.dataset.loose = "";
+      for (const math of maths) {
+        const pieces = piecesOf(math);
+        if (getComputedStyle(math).display === "inline-block" && onLines(pieces) > 1)
+          holderOf(math).dataset.loose = "";
+      }
       const over = maths.filter((math) => piecesOf(math).some((p) => p.right > room.right + 1));
       for (const math of over)
         for (let el = math.parentElement; el && el !== root; el = el.parentElement)
@@ -63,7 +78,7 @@ export function useFittedMath(ref: RefObject<HTMLElement | null>, text: string) 
       for (const math of over) {
         const widest = Math.max(0, ...piecesOf(math).map((p) => p.width));
         const size = parseFloat(getComputedStyle(math).fontSize);
-        const fitted = fittedSize(widest, room.width, size);
+        const fitted = fittedSize(widest, room.width, size, zoomOf(box));
         if (fitted < size) holderOf(math).style.fontSize = `${fitted}px`;
       }
     };

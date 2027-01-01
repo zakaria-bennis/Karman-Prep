@@ -167,7 +167,9 @@ describe("an answer that does not get through", () => {
     expect(h.onError).not.toHaveBeenCalled();
     runs.answer.mockResolvedValue({ ok: false, error: "No more.", limit: true });
     await send();
-    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more.", true);
+    expect(h.onError).not.toHaveBeenCalled(); // said beside the question first
+    await send();
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more. Your set is saved.", true);
   });
 });
 

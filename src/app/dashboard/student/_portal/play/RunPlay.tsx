@@ -148,6 +148,7 @@ function InstantPlay({
   const student = useStudentState(ids);
   const generated = useGenerated(ids);
   const endless = isEndless(shown);
+  const isSaved = `Your ${endless ? "run" : "set"} is saved.`;
   const freeLeft = usePortalData()?.access?.questionsLeft;
   const misses = Object.values(reviews).filter((r) => !r.isCorrect).length;
   const remix = useRemixHere(shown.id);
@@ -186,11 +187,11 @@ function InstantPlay({
       held.heard(questionId, answer, kept);
       // the last of the plan's questions went to another device while this one stood open: it says so here
       // first, and the offer comes with the next Submit
-      if (!saved.ok && saved.limit && endless && !uncounted) return setUncounted(saved.error);
+      if (!saved.ok && saved.limit && !uncounted) return setUncounted(saved.error);
       if (!saved.ok)
         return onError(
-          // an endless run left at the limit is still open: it goes on from here on Pro
-          saved.limit && endless ? `${saved.error} Your run is saved.` : saved.error,
+          // left at the limit it is still open: it goes on from here on Pro
+          saved.limit ? `${saved.error} ${isSaved}` : saved.error,
           saved.limit
         );
       time.skip(unsent.through());
@@ -234,7 +235,7 @@ function InstantPlay({
   useEffect(() => () => void sending.current?.then(() => late.current?.()), []);
 
   /** The plan's last question was answered: the next could not be counted, so it is not shown. */
-  const outOfQuestions = (words: string) => onError(`${words} Your run is saved.`, true);
+  const outOfQuestions = (words: string) => onError(`${words} ${isSaved}`, true);
 
   async function next() {
     if (after) {
@@ -283,7 +284,7 @@ function InstantPlay({
           text={
             unsent.textAt(index) ??
             (uncounted && !after && index === open
-              ? `${uncounted} This answer is not counted. Your run is saved.`
+              ? `${uncounted} This answer is not counted. ${isSaved}`
               : held.answeredElsewhere(onScreen)
                 ? ANSWERED_ELSEWHERE
                 : null)

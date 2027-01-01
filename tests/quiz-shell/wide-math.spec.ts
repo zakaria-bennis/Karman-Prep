@@ -87,3 +87,33 @@ for (const width of [320, 360, 390])
     await page.setViewportSize({ width: 1024, height: 700 });
     await expect(page.locator("[data-nowrap][data-loose]")).toHaveCount(0);
   });
+
+// Large text on a phone: "= 25" was cut to "= 2" in the explanation's list of answers, which also slid
+// sideways, and the foot of one fraction was printed over the top of the next (blind test, 2027-01-01).
+for (const width of [320, 390])
+  test(`an explanation at the largest text is whole, and no fraction lies on another, ${width} wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, 200, "wide-steps");
+    const gap = () =>
+      page.evaluate(() => {
+        const [first, second] = [...document.querySelectorAll("[data-ink-block='stem'] .mfrac")];
+        return second.getBoundingClientRect().top - first.getBoundingClientRect().bottom;
+      });
+    await expect.poll(gap).toBeGreaterThanOrEqual(0);
+    await page.getByRole("radio").nth(1).click();
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByText("Compare the left sides").first()).toBeVisible();
+    const answers = page.locator("[data-choice] .katex");
+    await expect(answers.first()).toBeVisible();
+    const past = () =>
+      page.evaluate(() =>
+        Math.max(
+          ...[...document.querySelectorAll("[data-quiz-shell] .katex-html > *")].map(
+            (piece) => piece.getBoundingClientRect().right - innerWidth
+          )
+        )
+      );
+    await expect.poll(past).toBeLessThan(0);
+  });

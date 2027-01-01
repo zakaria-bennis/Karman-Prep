@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { mathInWords } from "@/lib/quiz/math-words";
 import { hasTable } from "@/lib/figures/question-figure";
 import { gradedNote, type Typed } from "@/lib/quiz/answer-box";
 import type { QuizMode } from "@/lib/quiz/mode";
@@ -91,7 +92,12 @@ export function QuestionContent(p: QuestionContentProps) {
         <FigureSlot q={q} calculator={p.hasCalculator} />
       )}
       {q.subject === "math" ? (
-        <h2 data-ink-block="stem" className={shell.stem}>
+        // a heading's name leaves typeset math out: "In the figure, . Which" (blind test, 2027-01-01)
+        <h2
+          data-ink-block="stem"
+          className={shell.stem}
+          aria-label={mathInWords(q.question_text) ?? undefined}
+        >
           <MathStem text={q.question_text} calculator={p.hasCalculator} />
         </h2>
       ) : (

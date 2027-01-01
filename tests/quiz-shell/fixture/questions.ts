@@ -208,6 +208,53 @@ export const WIDE_MATH = [
   }),
 ];
 
+const steps = make({
+  id: "wide-steps",
+  question_text:
+    "If $\\frac{5}{8}(n - 3) - 44 = \\frac{7}{8}(n - 3) + 52$, which equation has the same solution?",
+  choices: [
+    "$(n + 6)^2 + (n - 9)^2 = 41$",
+    "$(n - 6)^2 + (n + 9)^2 = 7$",
+    "$(n + 6)^2 + (n - 9)^2 = 7$",
+    "$(n - 6)^2 + (n + 9)^2 = 41$",
+  ],
+  correct: "A",
+  explanation: "Work it out line by line.",
+});
+/** A long formula in the question, in a step and in the answers as the explanation repeats them. */
+export const WIDE_STEPS = [
+  {
+    ...steps,
+    key: {
+      ...steps.key,
+      studentAnswer: "B",
+      explanation_parts: {
+        v: 2,
+        next: "Look at the signs first.",
+        parts: {
+          a: { in: "A", words: "(n + 6)^2 + (n - 9)^2" },
+          b: { in: "B", words: "(n - 6)^2 + (n + 9)^2" },
+        },
+        steps: [
+          {
+            out: ["B", "D"],
+            say: "The signs of choices B and D are turned around.",
+            lead: "Compare the left sides",
+            math: "\\begin{aligned}&(n-(-6))^2+(n-9)^2=41\\\\&(n+6)^2+(n-9)^2=41\\end{aligned}",
+            tint: { b: "bad" },
+          },
+        ],
+        wrong: [
+          { answer: "B", say: "Choice B turns the signs around.", tint: { b: "bad" } },
+          { answer: "C", say: "Choice C ends in 7.", tint: { a: "bad" } },
+          { answer: "D", say: "Choice D turns the signs around.", tint: { a: "bad" } },
+        ],
+        meanings: [],
+      },
+    } as StudentQuizReview,
+  },
+];
+
 /** Every sign that a question turns on, in the words, on a line of its own, in an answer and in an explanation. */
 export const SIGNS = [
   make({
