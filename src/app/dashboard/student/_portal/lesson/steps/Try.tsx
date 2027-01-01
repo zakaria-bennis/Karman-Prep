@@ -64,23 +64,33 @@ export function Try({ q, onPick }: { q: TryStep["q"]; onPick(ok: boolean): void 
               >
                 <i>{LETTERS[i]}</i>
                 <LessonText text={c} display />
+                {done && (i === q.right || i === picked) && (
+                  <span className="sr-only">
+                    {i === q.right ? ", right answer" : ", not right"}
+                  </span>
+                )}
               </motion.button>
             </li>
           ))}
         </ul>
-        {done && (
-          <motion.div
-            ref={why}
-            className={s.reason}
-            data-good={picked === q.right || undefined}
-            role="status"
-            initial={still ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={slide}
-          >
-            <LessonText text={q.why} />
-          </motion.div>
-        )}
+        {/* there before it has words, or a screen reader says nothing */}
+        <div role="status">
+          {done && (
+            <motion.div
+              ref={why}
+              className={s.reason}
+              data-good={picked === q.right || undefined}
+              initial={still ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={slide}
+            >
+              <span className="sr-only">
+                {picked === q.right ? "Right. " : `Not right. The answer is ${LETTERS[q.right]}. `}
+              </span>
+              <LessonText text={q.why} />
+            </motion.div>
+          )}
+        </div>
       </div>
     </div>
   );

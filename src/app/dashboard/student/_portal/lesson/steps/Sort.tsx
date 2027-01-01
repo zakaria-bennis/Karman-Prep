@@ -83,7 +83,15 @@ export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
           <LessonText text={step.text} />
         </p>
       )}
-      <div className={s.deck} aria-live="polite">
+      {/* the next card, said in words: one that has gone into its tray is read there */}
+      <p className="sr-only" role="status">
+        {n > 0 && now && (
+          <>
+            Right. Next: <LessonText text={now.text} />
+          </>
+        )}
+      </p>
+      <div className={s.deck}>
         <AnimatePresence custom={fly} mode="popLayout">
           {!done && (
             <motion.div

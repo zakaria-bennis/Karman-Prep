@@ -17,6 +17,7 @@
 // they got (useBegun.ts); finished, its check is drawn and it slips away to Completed (`settle`).
 // On a phone the same pieces stack: banner, ring and bars side by side, then the day's work.
 import { catchFocus } from "./keepFocus";
+import { dropSecondTap } from "./secondTap";
 import { CHALLENGE_MINUTES, DAILY_MINUTES } from "@/lib/study-plan/minutes";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
@@ -595,6 +596,7 @@ export default function Homework({
                 type="button"
                 aria-pressed={whole === w}
                 onClick={() => {
+                  dropSecondTap();
                   from.current = w ? 1 : -1;
                   setWhole(w);
                 }}
@@ -628,6 +630,7 @@ export default function Homework({
             <WeekDays
               days={days}
               onDay={(at) => {
+                dropSecondTap();
                 from.current = -1;
                 setAt(at);
                 setWhole(false);

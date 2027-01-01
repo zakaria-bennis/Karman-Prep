@@ -166,6 +166,7 @@ export function SkillLesson({
                     <Tick state={done.includes(p.id) ? "done" : i === next ? "next" : "ahead"} />
                     <span>
                       <LessonText text={p.title} />
+                      {done.includes(p.id) && <span className="sr-only">, done</span>}
                     </span>
                   </button>
                 </li>

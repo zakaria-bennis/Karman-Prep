@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Playable } from "@/lib/lessons/steps";
 import { strategyQuiz } from "@/lib/student/quiz-routes";
 import { Buddy } from "../HomeworkBuddy";
+import { leaveStepBehind } from "../play/backCloses";
 import { LessonText } from "./LessonText";
 import { useSprings } from "./steps/kit";
 import s from "./player.module.css";
@@ -65,7 +66,11 @@ export function LessonEnd({ lesson, onDone }: { lesson: Playable; onDone(): void
           ref={go}
           className={s.next}
           href={strategyQuiz(lesson.quizSkill).path}
-          onClick={onDone}
+          onClick={() => {
+            // closing goes back over the lesson's own step, which took the way to the quiz back with it
+            leaveStepBehind();
+            onDone();
+          }}
         >
           Strategy quiz
         </Link>

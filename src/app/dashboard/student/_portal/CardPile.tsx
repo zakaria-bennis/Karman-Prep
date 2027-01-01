@@ -6,6 +6,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { cardById, type Flashcard } from "@/lib/vocabulary/flashcards";
 import { Back, Front } from "./CardFaces";
+import { passFocus } from "./keepFocus";
 import styles from "./flashcards.module.css";
 
 export const PILE_COPY = {
@@ -160,6 +161,11 @@ export function CardPile({
       out.cancel();
     };
   }, [gone, still]);
+
+  // the first answer taken back: Undo cannot be pressed any more
+  useEffect(() => {
+    if (returned) passFocus(() => topEl.current);
+  }, [returned]);
 
   useLayoutEffect(() => {
     if (!returned || still) return;

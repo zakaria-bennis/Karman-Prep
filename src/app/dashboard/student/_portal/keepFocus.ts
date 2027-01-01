@@ -59,6 +59,16 @@ export function catchFocus(el: HTMLElement | null | undefined) {
   el.focus({ preventScroll: true });
 }
 
+/** The same for a control: the button that was pressed is gone, or can no longer be pressed, and the keyboard goes on from
+ *  this one. Looked at once the page has drawn what the press did. */
+export function passFocus(to: () => HTMLElement | null | undefined) {
+  if (!byKey) return;
+  requestAnimationFrame(() => {
+    if (lost() || document.activeElement?.matches(":disabled, [inert] *"))
+      to()?.focus({ preventScroll: true });
+  });
+}
+
 /** Follows both for the whole portal. `place` changes with the page shown; its heading takes a focus that is lost, and
  *  names the tab: every page was called "Your portal", so a screen reader heard no page come. */
 export function useKeepFocus(shell: RefObject<HTMLElement | null>, place: string) {

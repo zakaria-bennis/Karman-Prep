@@ -29,6 +29,7 @@ import {
 } from "react";
 import { StreakLine } from "./flame/StreakFlame";
 import lib from "./library.module.css";
+import { usesKeys } from "./keepFocus";
 import { usePortalData } from "./portalData";
 import styles from "./progressActivity.module.css";
 import { dateOf, proficientOn, streakOf, todayOf, type DayLog, type Student } from "./progressData";
@@ -356,6 +357,8 @@ export function Calendar({
           onClick={() => {
             setMonth(thisMonth);
             setPicked(student.days);
+            // it goes away under the keyboard, which stays at the month
+            if (usesKeys()) opener.current?.focus({ preventScroll: true });
           }}
         >
           Today

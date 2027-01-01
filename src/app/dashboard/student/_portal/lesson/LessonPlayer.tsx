@@ -17,6 +17,7 @@ import { SLIDE_OVER } from "../shellMotion";
 import { LessonEnd } from "./LessonEnd";
 import { LessonText } from "./LessonText";
 import { useLessons } from "./lessonStore";
+import { useKeepsPlace } from "./useKeepsPlace";
 import { Build } from "./steps/Build";
 import { Choose } from "./steps/Choose";
 import { Fill } from "./steps/Fill";
@@ -97,6 +98,8 @@ function Card({
   const [done, setDone] = useState(false);
   const card = useRef<HTMLElement>(null);
   const next = useRef<HTMLButtonElement>(null);
+  const piece = useRef<HTMLDivElement>(null);
+  useKeepsPlace(card, piece);
   const open = done || before;
 
   // the keyboard starts at the top of the step, and lands on Next when it is done
@@ -149,7 +152,7 @@ function Card({
                 <LessonText text={step.ask} />
               </p>
             )}
-            <div className={s.piece}>
+            <div ref={piece} className={s.piece}>
               <Doing step={step} {...on} />
             </div>
           </>
@@ -166,7 +169,14 @@ function Card({
                 exit={{ opacity: 0, transition: { duration: still ? 0 : 0.1 } }}
                 transition={pop}
               >
-                {said.tone !== "say" && <Mark right={said.tone === "right"} />}
+                {said.tone !== "say" && (
+                  <>
+                    <Mark right={said.tone === "right"} />
+                    <span className="sr-only">
+                      {said.tone === "right" ? "Right. " : "Not right. "}
+                    </span>
+                  </>
+                )}
                 <LessonText text={said.text} />
               </motion.span>
             )}
@@ -235,6 +245,8 @@ export function LessonPlayer({
   const layer = useRef<HTMLDivElement>(null);
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => setHost(document.body), []);
+  // what opened it has the keyboard back as it closes: the first step holds it before the page behind is shut off
+  const [from] = useState(() => document.activeElement as HTMLElement | null);
 
   const now = steps[at];
   const close = useCallback(() => onClose(ended), [onClose, ended]);
@@ -262,8 +274,9 @@ export function LessonPlayer({
       doc.removeAttribute("data-quiz-up");
       document.body.style.overflow = overflow;
       release();
+      if (from?.isConnected) from.focus({ preventScroll: true });
     };
-  }, [host]);
+  }, [host, from]);
 
   const next = () => {
     if (now.step.do === "try" && now.step.twin && missed.current && !twin) {

@@ -15,6 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { usePlay } from "./play/usePlay";
 import { BackCloses } from "./play/backCloses";
+import { dropSecondTap } from "./secondTap";
 import type { LocalQuestion } from "./play/LocalPlay";
 import { HeroFlight } from "./HomeworkHero";
 import { calm } from "./homeworkMotion";
@@ -255,7 +256,11 @@ export function ChallengeFlight({
               <button type="button" className={kit.go} autoFocus onClick={() => setGoing(true)}>
                 Take it on
               </button>
-              <button type="button" className={styles.later} onClick={() => leave(false)}>
+              <button
+                type="button"
+                className={styles.later}
+                onClick={() => (dropSecondTap(), leave(false))}
+              >
                 Later
               </button>
             </div>
