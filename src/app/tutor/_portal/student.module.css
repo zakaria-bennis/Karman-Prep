@@ -683,6 +683,13 @@
   }
 }
 
+/* "Tomorrow" fits its half of the narrowest phones */
+@media (max-width: 379px) {
+  .big {
+    font-size: 24px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .weeks i,
   .picks li {

@@ -37,7 +37,7 @@ export function Head({
   return (
     <div className={t.head}>
       {back ? (
-        <PageBar from={back.label} onBack={back.go} name={title} />
+        <PageBar from={back.label} onBack={back.go} name={title} whole />
       ) : (
         <h1 className={shell.title} key={title}>
           {title}

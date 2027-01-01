@@ -637,6 +637,21 @@
   }
 }
 
+/* the same for a row with "Late" on the narrowest phones, where it stood over the name */
+@media (max-width: 379px) {
+  .today .task:has(> .left) {
+    flex-wrap: wrap;
+  }
+
+  .today .task:has(> .left) > span {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .task > .left {
+    margin-left: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lessons li {
     animation: none;
