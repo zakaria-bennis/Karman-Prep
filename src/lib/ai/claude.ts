@@ -1,12 +1,19 @@
 import "server-only";
 /*
- * One try at Claude, for ask-json.ts. No part uses it: it is the way back by a setting (host.ts). Claude holds
- * its answer to the form itself. It is streamed, so a long think never meets a timeout, and read whole at the
- * end. When Claude's own safety check stops a harmless question by mistake (a biology passage, say), Anthropic
- * answers it with an earlier model in the same call; for Haiku it has no earlier model to offer.
+ * One try at Claude, for ask-json.ts: the tutor and "Try one like it" (host.ts). Claude holds its answer to the
+ * form itself. It is streamed, so a long think never meets a timeout, and read whole at the end. When Claude's
+ * own safety check stops a harmless question by mistake (a biology passage, say), Anthropic answers it with an
+ * earlier model in the same call; for Haiku it has no earlier model to offer.
  */
 import type Anthropic from "@anthropic-ai/sdk";
-import { DECLINED, type AiCall, type AiMessage, type Tried } from "./ask-json";
+import {
+  DECLINED,
+  KEY_REFUSED,
+  NO_MONEY,
+  type AiCall,
+  type AiMessage,
+  type Tried,
+} from "./ask-json";
 import type { AiHost } from "./host";
 import { claudeTokens } from "./spend";
 
@@ -62,7 +69,10 @@ export async function askClaude(
           ...(host.model.startsWith("claude-haiku-")
             ? {}
             : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
-          ...(ask.effort === "none" ? { thinking: { type: "disabled" as const } } : {}),
+          // Sonnet and Opus always think, and turn down a call that says not to: low is their least
+          ...(ask.effort === "none" && host.model.startsWith("claude-haiku-")
+            ? { thinking: { type: "disabled" as const } }
+            : {}),
           output_config: {
             effort: ask.effort === "high" || ask.effort === "max" ? "high" : "low",
             ...(form ? { format: { type: form.type, schema: form.schema } } : {}),
@@ -89,9 +99,14 @@ export async function askClaude(
   } catch (error) {
     if (error instanceof Client.APIUserAbortError) return { why: "too slow", again: false };
     if (error instanceof Client.RateLimitError) return { why: "rate limited", again: true };
-    if (error instanceof Client.AuthenticationError)
-      return { why: "API key refused", again: false };
+    if (error instanceof Client.AuthenticationError) return { why: KEY_REFUSED, again: false };
     if (error instanceof Client.APIConnectionError) return { why: "no connection", again: true };
+    if (error instanceof Client.PermissionDeniedError) return { why: KEY_REFUSED, again: false };
+    if (
+      error instanceof Client.APIError &&
+      (error.status === 402 || error.type === "billing_error")
+    )
+      return { why: NO_MONEY, again: false };
     if (error instanceof Client.APIError)
       return { why: `status ${error.status}`, again: (error.status ?? 500) >= 500 };
     // whatever the library says of the answer may quote it, so only its kind is told

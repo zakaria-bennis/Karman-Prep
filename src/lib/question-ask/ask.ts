@@ -154,7 +154,7 @@ export async function askAboutQuestion(
     namesOf(studentId),
   ]);
   const { map } = shuffleQuestion(given.snap.student, input.seed);
-  const said = await answerAsk(
+  const answered = await answerAsk(
     [
       questionBrief(given.snap, { answer: given.answer, correct: given.correct }, input.seed),
       ...rightThings.map((said) => (map ? remapLetterMentions(said, map.display) : said)),
@@ -164,13 +164,14 @@ export async function askAboutQuestion(
     ask,
     names
   );
+  const said = answered === "off" ? null : answered;
   const answer =
     said ??
     (soundsInDanger(input.question) ? { reply: DANGER_REPLY, urgent: true, noticed: null } : null);
   if (!answer) {
     await taken.giveBack();
-    // past the day's spending, trying again would not help
-    return { ok: false, why: (await withinCap()) ? "error" : "off" };
+    // with a refused key, or past the day's spending, trying again would not help
+    return { ok: false, why: answered !== "off" && (await withinCap()) ? "error" : "off" };
   }
   if (answer.urgent) await tellTeam(studentId);
   const note = answer.noticed && !answer.urgent ? cleanNote(answer.noticed.note) : null;

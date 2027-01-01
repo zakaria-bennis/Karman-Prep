@@ -34,10 +34,14 @@ export interface Tokens {
 
 type Price = { input: number; written: number; cached: number; output: number };
 const OPUS: Price = { input: 4, written: 5, cached: 0.2, output: 20 };
+const SONNET: Price = { input: 2, written: 2.5, cached: 0.1, output: 10 };
 const PRICES: Record<string, Price> = {
   "claude-opus-5-6": OPUS,
   "claude-opus-5-5": OPUS,
-  "claude-sonnet-5-6": { input: 2, written: 2.5, cached: 0.1, output: 10 },
+  "claude-sonnet-5-6": SONNET,
+  // one of these answers a harmless question that Claude's own safety check stopped by mistake
+  "claude-sonnet-5-5": SONNET,
+  "claude-sonnet-5": { ...SONNET, cached: 0.2 },
   "claude-haiku-5-5": { input: 0.1, written: 0.125, cached: 0.01, output: 0.5 },
   // DeepSeek's busy hours, the dearer of its two rates
   "deepseek-flash": { input: 0.3, written: 0.3, cached: 0.006, output: 1.2 },

@@ -81,7 +81,7 @@ const start = (store: RemixStore) =>
 describe("asking for a remix", () => {
   beforeEach(() => {
     run.on = true;
-    vi.stubEnv("DEEPSEEK_API_KEY", "k");
+    vi.stubEnv("ANTHROPIC_API_KEY", "k");
     run.value = { id: R, form: { grading: "instant" }, completedAt: null, snapshots: [snapshot] };
     run.responses = [{ questionId: Q, isCorrect: false, studentAnswer: "5" }];
     ask.write.mockClear();

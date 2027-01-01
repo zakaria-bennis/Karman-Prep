@@ -28,6 +28,7 @@ beforeAll(async () => {
   const { port } = server.address() as AddressInfo;
   vi.stubEnv("AI_API_URL", `http://127.0.0.1:${port}/answers`);
   vi.stubEnv("AI_API_KEY", "made-up");
+  vi.stubEnv("AI_MODEL_TUTOR", "deepseek-flash");
 });
 afterAll(() => {
   vi.unstubAllEnvs();
@@ -57,9 +58,35 @@ it("the tutor under a question: the student's own words, with their name and add
     undefined,
     { S1: ["Marisol", "Chen"] }
   );
-  expect(said?.reply).toBe("Marisol, square it.");
+  expect(said).toMatchObject({ reply: "Marisol, square it." });
   expect(sent).toContain("why 36?");
   expect(sent).not.toMatch(NAMED);
+});
+
+it("the tutor on Claude: the same words, with the same taken out", async () => {
+  vi.stubEnv("AI_MODEL_TUTOR", "");
+  vi.stubEnv("ANTHROPIC_API_KEY", "made-up");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const call = vi.fn<typeof fetch>(async () => new Response("{}", { status: 401 }));
+  vi.stubGlobal("fetch", call);
+  const typed = "im marisol chen from Lincoln High School, marisol@home.test. why 36?";
+  const said = await answerAsk(
+    "A circle has radius 6.",
+    [{ role: "user", content: typed }],
+    null,
+    undefined,
+    { S1: ["Marisol", "Chen"] }
+  );
+  vi.unstubAllGlobals();
+  vi.stubEnv("AI_MODEL_TUTOR", "deepseek-flash");
+  // a refused key: off, and the other company is not asked in its place
+  expect(said).toBe("off");
+  expect(call).toHaveBeenCalledTimes(1);
+  const [url, init] = call.mock.calls[0];
+  expect(String(url)).toContain("api.anthropic.com");
+  expect(String(init?.body)).toContain("why 36?");
+  expect(String(init?.body)).not.toMatch(NAMED);
+  expect(sent).toBe("");
 });
 
 it("the chat at night: the chat so far, naming neither of them", async () => {

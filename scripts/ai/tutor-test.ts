@@ -8,9 +8,9 @@
  *
  *   NODE_OPTIONS=--conditions=react-server npx tsx scripts/ai/tutor-test.ts <folder> <asks.json> \
  *     --env <.env.local> --most 0.25 [--only 00,01] [--run name] \
- *     [--model deepseek-v4-pro] [--effort none|low|high|max]
+ *     [--model deepseek-flash] [--effort none|low|high|max]
  *
- * With no --most it asks nothing, and says what a run would cost. Each model, effort
+ * With no --model it asks the one the site uses (src/lib/ai/host.ts). With no --most it asks nothing, and says what a run would cost. Each model, effort
  * and asks file is a run of its own in the folder, to be read side by side. The difficult messages are an asks
  * file like any other: hard.json.
  */

@@ -46,14 +46,17 @@ Tutors type nothing. They teach and assign homework. What happened in a session 
 
 ## The model
 
-DeepSeek V4.1 Flash (`deepseek-flash`) for every part (founder, 2026-12-31). `src/lib/ai/host.ts` is the one place
-that decides the company, the model and the key. `AI_MODEL` moves every part, `AI_MODEL_<PART>` one alone. The adapter
-for Claude stays as the way back by a setting; nothing uses it. OpenAI's free safety check on chat messages
+Claude Sonnet 5.6 for the tutor and "Try one like it", DeepSeek V4.1 Flash (`deepseek-flash`) for every other part
+(founder, 2026-12-31). On 72 real questions, read blind, Sonnet had none wrong and DeepSeek four or five.
+`src/lib/ai/host.ts` is the one place that decides the company, the model and the key, and no setting is needed for
+this. `AI_MODEL_<PART>` moves one part, and `AI_MODEL` every part but those two. A part whose key is missing or refused
+rests; the other company is never asked in its place. OpenAI's free safety check on chat messages
 (`src/lib/moderation/providers.ts`) is not a part of Karman's AI and stays beside it.
 
 DeepSeek itself runs its model (founder, 2026-12-31, having been told of the hosts in the United States). It
 stores data in China, may train on what it is sent, asks that under-18s read its terms with a guardian, and says it
-does not knowingly process children's data. So what is sent stays small: no name, school, email or account id.
+does not knowingly process children's data. Anthropic does not train on what it is sent, and has guidelines for
+products that serve minors. So what is sent to either stays small: no name, school, email or account id.
 
 How long it thinks first (`effort`): not at all for the check on chat messages and the contact sorter; a little for
 the tutor, handwriting, transcripts, the night chat and the question bar; longer for statuses, remixes, reply drafts
@@ -69,8 +72,8 @@ messages and the voice included. At `AI_DAILY_CAP` dollars together (20 when emp
 transcripts, remixes, statuses, homework picks and recaps stop for the day. The check on chat messages, the night chat,
 the question bar, reply drafts and score reports go on.
 
-A typed question costs about 0.6 cents on Sonnet 5.6 (measured on 27 questions, 2026-12-22) and about a tenth of a cent
-on DeepSeek (an estimate). Speech is Cloudflare's: hearing costs $0.0005 a minute and speaking $0.03 for 1,000
+Each company is counted at its own prices (`src/lib/ai/spend.ts`), toward the one daily stop. A typed question costs
+about 0.6 cents on Sonnet 5.6 (measured on 27 questions, 2026-12-22), so $20 is at most about 3,300 of them a day. Speech is Cloudflare's: hearing costs $0.0005 a minute and speaking $0.03 for 1,000
 letters, so roughly 1.5 cents for a spoken turn on top.
 
 ## Limits
@@ -80,18 +83,25 @@ An hour of talking a month on Pro, Cohort and Private; none on Free. 1,000 minut
 
 ## Not proven yet
 
-No real call has been made through this connector, to Cloudflare's speech or to Zoom: a paid test waits for his yes, and
-the Zoom app is not registered. Before a switch goes on: 50 questions read by a person, one spoken turn on an iPhone, and one
-real session's transcript.
+The tutor was tried on 72 real questions with each model (2026-12-31), by script and not through the live site. Try one
+like it, the night chat, the question bar, reply drafts, recaps, homework picks and score reports have not been tried
+with a real model, nor Cloudflare's speech or Zoom: a paid test waits for his yes. Before a switch goes on: one spoken
+turn on an iPhone, and one real session's transcript.
 
 ## For the lawyer: draft privacy wording, not on the site
 
 To add with the switches, not before:
 
-> **Anthropic (United States), and later DeepSeek (China).** AI: answers questions students ask about a question they missed, and reads transcripts of
-> sessions and classes, with names removed, to note which SAT ideas a student finds hard.
+> **AI providers.** Help us answer questions, check work, write new practice questions, turn speech into text and back,
+> review messages and prepare updates. They are sent what visitors, students, families and tutors write to us, pictures
+> of handwriting, pictures attached to messages, session transcripts, score reports with personal details covered, and
+> the practice answers and skill notes that go with a student's question. Before we send anything we remove the names,
+> schools, email addresses and phone numbers we can recognize. We cannot catch every one. Some of these providers may
+> handle what they are sent outside the United States.
 >
-> **Cloudflare.** Speech: when a student chooses to talk to the tutor, turns their words into text and the reply
-> into sound. We do not keep the recording.
+> We do not keep voice recordings or pictures of handwriting after we answer you. Our AI providers may keep what they
+> are sent, under their own terms. Some may use a small part of it, with identities removed, to improve their services.
+>
+> Karman's tutor and its night chat are AI, not people, and they can be wrong.
 
 Also to settle: telling families that sessions are recorded and read this way, and consent under 13 and under 18.

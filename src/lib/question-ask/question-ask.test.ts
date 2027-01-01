@@ -150,7 +150,7 @@ beforeEach(() => {
   m.on = true;
   m.doubted = false;
   m.rightThings = [];
-  vi.stubEnv("DEEPSEEK_API_KEY", "test");
+  vi.stubEnv("ANTHROPIC_API_KEY", "test");
   m.run = { id: RUN, form: { grading: "instant" }, completedAt: null, snapshots: [snap] };
   m.responses = [{ questionId: Q, studentAnswer: "A", isCorrect: false }];
   m.rows = [];
@@ -216,6 +216,11 @@ describe("the switch and the day's limit", () => {
     });
     // given back to the student; that it was paid for is still counted
     expect(m.rows).toEqual([expect.objectContaining({ student_id: "tried:s" })]);
+    // a refused key says "can't answer right now", in place of "try again"
+    expect(await askAboutQuestion("s", input, async () => "off")).toEqual({
+      ok: false,
+      why: "off",
+    });
     // past the day's spending it says so, in place of "try again"
     spending.room = false;
     const rests = await askAboutQuestion("s", input, async () => null);

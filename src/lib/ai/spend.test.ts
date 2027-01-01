@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({}) }));
 import { noteSpend, withinCap } from "./ledger";
+import { AI_JOBS, modelFor } from "./host";
 import { costOf, dailyCap, hearCost, sayCost } from "./spend";
 
 describe("what a call costs", () => {
@@ -10,6 +11,11 @@ describe("what a call costs", () => {
     // 1,000 read, 2,000 read back, 500 written out by Sonnet: 0.2 + 0.02 + 0.5 cents
     expect(costOf("claude-sonnet-5-6", { input: 1000, cached: 2000, output: 500 })).toBe(7200);
     expect(costOf("deepseek-flash", { input: 1000, output: 500 })).toBe(900);
+  });
+  it("has a price of its own for every model the site asks with no setting", () => {
+    const t = { input: 1000, output: 1000 };
+    for (const job of AI_JOBS)
+      expect(costOf(modelFor({}, job), t)).toBeLessThan(costOf("someone-new", t));
   });
   it("counts an unknown model as the dearest", () => {
     const t = { input: 10, output: 10 };

@@ -32,34 +32,63 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the model for each part", () => {
-  it("is DeepSeek for every part, and off with no key for it", () => {
-    for (const job of AI_JOBS)
-      expect(aiHost({ DEEPSEEK_API_KEY: "d", ANTHROPIC_API_KEY: "a" }, job)).toEqual({
-        kind: "openai",
-        url: "https://api.deepseek.com",
-        key: "d",
-        model: "deepseek-flash",
-      });
-    expect(aiReady({ ANTHROPIC_API_KEY: "a" }, "tutor")).toBe(false);
-    expect(aiReady({ DEEPSEEK_API_KEY: " " }, "tutor")).toBe(false);
+  const BOTH = { DEEPSEEK_API_KEY: "d", ANTHROPIC_API_KEY: "a" };
+  it("is Claude Sonnet for the tutor and Try one like it, and DeepSeek for the rest, with no setting", () => {
+    const table = Object.fromEntries(AI_JOBS.map((job) => [job, aiHost(BOTH, job)?.model]));
+    expect(table).toEqual({
+      tutor: "claude-sonnet-5-6",
+      work: "deepseek-flash",
+      remix: "claude-sonnet-5-6",
+      session: "deepseek-flash",
+      status: "deepseek-flash",
+      homework: "deepseek-flash",
+      recap: "deepseek-flash",
+      "message-check": "deepseek-flash",
+      "after-hours": "deepseek-flash",
+      "site-ask": "deepseek-flash",
+      contact: "deepseek-flash",
+      "message-drafts": "deepseek-flash",
+      "score-report": "deepseek-flash",
+    });
+    expect(aiHost(BOTH, "tutor")).toMatchObject({ kind: "claude", key: "a" });
+    expect(aiHost(BOTH, "work")).toEqual({
+      kind: "openai",
+      url: "https://api.deepseek.com",
+      key: "d",
+      model: "deepseek-flash",
+    });
   });
-  it("moves one part to another company by a setting, and leaves the others", () => {
-    const env = {
-      ANTHROPIC_API_KEY: "a",
-      DEEPSEEK_API_KEY: "d",
+  it("is off with no key for its own company, and never goes to the other", () => {
+    const on = (env: Record<string, string>) => AI_JOBS.filter((job) => aiReady(env, job));
+    expect(on({ ANTHROPIC_API_KEY: "a", DEEPSEEK_API_KEY: " " })).toEqual(["tutor", "remix"]);
+    expect(on({ DEEPSEEK_API_KEY: "d" })).toEqual(
+      AI_JOBS.filter((job) => job !== "tutor" && job !== "remix")
+    );
+  });
+  it("moves one part by its own setting; the setting for all leaves the two on Claude", () => {
+    const all = {
+      ...BOTH,
+      AI_MODEL: "deepseek-v4-pro",
       AI_MODEL_MESSAGE_CHECK: "claude-haiku-5-5",
     };
-    expect(aiHost(env, "message-check")).toEqual({
+    expect(aiHost(all, "message-check")).toMatchObject({
       kind: "claude",
-      key: "a",
       model: "claude-haiku-5-5",
     });
-    expect(aiHost(env, "tutor")).toMatchObject({ kind: "openai" });
+    expect(aiHost(all, "work")?.model).toBe("deepseek-v4-pro");
+    expect([aiHost(all, "tutor")?.model, aiHost(all, "remix")?.model]).toEqual([
+      "claude-sonnet-5-6",
+      "claude-sonnet-5-6",
+    ]);
+    expect(aiHost({ ...BOTH, AI_MODEL_TUTOR: "deepseek-flash" }, "tutor")).toMatchObject({
+      kind: "openai",
+      key: "d",
+    });
   });
   it("never sends DeepSeek's key to another host", () => {
     const env = { AI_MODEL: "m", AI_API_URL: "https://h.test/v1/", DEEPSEEK_API_KEY: "d" };
-    expect(aiHost(env, "tutor")).toBeNull();
-    expect(aiHost({ ...env, AI_API_KEY: "k" }, "tutor")).toMatchObject({
+    expect(aiHost(env, "work")).toBeNull();
+    expect(aiHost({ ...env, AI_API_KEY: "k" }, "work")).toMatchObject({
       url: "https://h.test/v1",
       key: "k",
     });
@@ -98,8 +127,8 @@ const claudeSays = (text: string, stop_reason = "end_turn") => {
   );
 };
 
-describe("a call to Claude, the way back", () => {
-  beforeEach(() => on({ ANTHROPIC_API_KEY: "a", AI_MODEL: "claude-sonnet-5-6" }));
+describe("a call to Claude", () => {
+  beforeEach(() => on({ ANTHROPIC_API_KEY: "a", DEEPSEEK_API_KEY: "d" }));
 
   it("holds it to the form, on low thinking, with the rules and the question kept for next time", async () => {
     const call = vi.fn<typeof fetch>(async () => claudeSays('{"reply":"Yes."}'));
@@ -150,15 +179,33 @@ describe("a call to Claude, the way back", () => {
     expect(m.noteSpend).toHaveBeenCalledTimes(4);
   });
 
-  it("asks a refused key once and a busy host twice", async () => {
-    for (const [status, times] of [
-      [401, 1],
-      [529, 2],
-    ]) {
+  it("asks a refused key once and a busy host twice, and never the other company", async () => {
+    for (const [status, times, why] of [
+      [401, 1, "off"],
+      [403, 1, "off"],
+      [402, 1, "off"],
+      [529, 2, "none"],
+    ] as const) {
+      log.mockClear();
+      m.noteSpend.mockClear();
       const call = vi.fn<typeof fetch>(async () => new Response("{}", { status }));
-      expect(await askJson(ask, call)).toBeNull();
+      expect(await askForm(ask, call)).toEqual({ ok: false, why });
       expect(call).toHaveBeenCalledTimes(times);
+      for (const [url] of call.mock.calls) expect(String(url)).toContain("api.anthropic.com");
+      // seen by the team: in the log, and as failed on /admin/ai
+      expect(log).toHaveBeenCalledTimes(1);
+      expect(m.noteSpend).toHaveBeenCalledTimes(times);
+      expect(m.noteSpend.mock.calls[0][3]).toBe(false);
     }
+  });
+
+  it("never asks Sonnet not to think, which it turns down", async () => {
+    vi.stubEnv("AI_EFFORT_TUTOR", "none");
+    const call = vi.fn<typeof fetch>(async () => claudeSays('{"reply":"Yes."}'));
+    await askJson(ask, call);
+    const sent = JSON.parse(String(call.mock.calls[0][1]?.body));
+    expect(sent).not.toHaveProperty("thinking");
+    expect(sent.output_config.effort).toBe("low");
   });
 });
 
@@ -171,11 +218,12 @@ const says = (content: string, finish_reason = "stop") =>
   );
 
 describe("a call to DeepSeek", () => {
-  beforeEach(() => on({ DEEPSEEK_API_KEY: "d" }));
+  const work = { ...ask, job: "work" as const };
+  beforeEach(() => on({ DEEPSEEK_API_KEY: "d", ANTHROPIC_API_KEY: "a" }));
 
   it("asks for JSON on low thinking, the rules first, and reads the answer", async () => {
     const call = vi.fn<typeof fetch>(async () => says('```json\n{"reply":"Yes."}\n```'));
-    expect(await askJson(ask, call)).toEqual({ reply: "Yes." });
+    expect(await askJson(work, call)).toEqual({ reply: "Yes." });
     const [url, init] = call.mock.calls[0];
     expect(url).toBe("https://api.deepseek.com/chat/completions");
     const sent = JSON.parse(String(init?.body));
@@ -187,7 +235,7 @@ describe("a call to DeepSeek", () => {
     expect(sent.messages[0].role).toBe("system");
     expect(sent.messages[0].content).toMatch(/^Rules\.[\s\S]*JSON[\s\S]*"reply"/);
     expect(m.noteSpend).toHaveBeenCalledWith(
-      "tutor",
+      "work",
       "deepseek-flash",
       { input: 100, cached: 900, output: 50 },
       true
@@ -203,7 +251,7 @@ describe("a call to DeepSeek", () => {
     ]) {
       const call = vi.fn<typeof fetch>();
       call.mockResolvedValueOnce(first()).mockResolvedValueOnce(says('{"reply":"Yes."}'));
-      expect(await askJson(ask, call)).toEqual({ reply: "Yes." });
+      expect(await askJson(work, call)).toEqual({ reply: "Yes." });
       expect(call).toHaveBeenCalledTimes(2);
     }
   });
@@ -211,8 +259,9 @@ describe("a call to DeepSeek", () => {
   it("does not pay twice for a refused key or an answer cut short", async () => {
     for (const only of [() => new Response("", { status: 401 }), () => says("{", "length")]) {
       const call = vi.fn<typeof fetch>(async () => only());
-      expect(await askJson(ask, call)).toBeNull();
+      expect(await askJson(work, call)).toBeNull();
       expect(call).toHaveBeenCalledTimes(1);
+      expect(String(call.mock.calls[0][0])).toContain("api.deepseek.com");
     }
   });
 });
@@ -222,9 +271,10 @@ describe("either way", () => {
     const call = vi.fn<typeof fetch>(async () => says('{"reply":"Yes."}'));
     on({});
     expect(await askJson(ask, call)).toBeNull();
-    on({ DEEPSEEK_API_KEY: "d" });
+    on({ DEEPSEEK_API_KEY: "d", ANTHROPIC_API_KEY: "a" });
     m.withinCap.mockResolvedValue(false);
-    expect(await askForm(ask, call)).toEqual({ ok: false, why: "cap" });
+    for (const job of ["tutor", "remix", "work"] as const)
+      expect(await askForm({ ...ask, job }, call)).toEqual({ ok: false, why: "cap" });
     expect(call).not.toHaveBeenCalled();
   });
 
@@ -264,10 +314,10 @@ describe("either way", () => {
 
   it("lets one part think harder on another model by a setting, and leaves the others", async () => {
     on({ DEEPSEEK_API_KEY: "d" });
-    vi.stubEnv("AI_EFFORT_TUTOR", "high");
-    vi.stubEnv("AI_MODEL_TUTOR", "deepseek-v4-pro");
+    vi.stubEnv("AI_EFFORT_STATUS", "high");
+    vi.stubEnv("AI_MODEL_STATUS", "deepseek-v4-pro");
     const call = vi.fn<typeof fetch>(async () => says('{"reply":"Yes."}'));
-    await askJson({ ...ask, job: "tutor" }, call);
+    await askJson({ ...ask, job: "status" }, call);
     await askJson({ ...ask, job: "work" }, call);
     const sent = call.mock.calls.map((c) => JSON.parse(String(c[1]?.body)));
     expect(sent.map((b) => [b.model, b.reasoning_effort])).toEqual([
@@ -275,16 +325,15 @@ describe("either way", () => {
       ["deepseek-flash", "low"],
     ]);
     // a word that is no effort changes nothing
-    vi.stubEnv("AI_EFFORT_TUTOR", "enormous");
-    await askJson({ ...ask, job: "tutor" }, call);
+    vi.stubEnv("AI_EFFORT_STATUS", "enormous");
+    await askJson({ ...ask, job: "status" }, call);
     expect(JSON.parse(String(call.mock.calls[2][1]?.body)).reasoning_effort).toBe("low");
   });
 
   it("keeps every word out of the log", async () => {
-    on({ ANTHROPIC_API_KEY: "a", AI_MODEL: "claude-sonnet-5-6" });
+    on({ ANTHROPIC_API_KEY: "a", DEEPSEEK_API_KEY: "d" });
     await askJson(ask, async () => claudeSays("a private question, said back"));
-    on({ DEEPSEEK_API_KEY: "d" });
-    await askJson(ask, async () => says("a private question, said back"));
+    await askJson({ ...ask, job: "work" }, async () => says("a private question, said back"));
     expect(log).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(log.mock.calls)).not.toContain("private");
   });

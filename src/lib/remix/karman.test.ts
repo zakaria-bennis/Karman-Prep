@@ -12,14 +12,28 @@ afterEach(() => {
 describe("who writes the remix", () => {
   it("needs the AI's key, and has a known top number a day", () => {
     expect(remixReady({})).toBe(false);
-    expect(remixReady({ ANTHROPIC_API_KEY: "k" })).toBe(false);
-    expect(remixReady({ DEEPSEEK_API_KEY: "k" })).toBe(true);
-    expect(remixesForEveryone({})).toBe(800);
-    expect(remixesForEveryone({ AI_MODEL_REMIX: "claude-sonnet-5-6" })).toBe(200);
+    expect(remixReady({ ANTHROPIC_API_KEY: "k" })).toBe(true);
+    expect(remixReady({ DEEPSEEK_API_KEY: "k" })).toBe(false);
+    expect(remixesForEveryone({})).toBe(200);
+    expect(remixesForEveryone({ AI_MODEL_REMIX: "deepseek-flash" })).toBe(800);
     expect(remixesForEveryone({ QUESTION_REMIX_MOST: "5" })).toBe(5);
   });
 
+  it("says none could be had when Claude refuses the key, and asks nobody else", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("ANTHROPIC_API_KEY", "k");
+    vi.stubEnv("DEEPSEEK_API_KEY", "k");
+    const call = vi.fn<typeof fetch>(async () => new Response("{}", { status: 401 }));
+    vi.stubGlobal("fetch", call);
+    expect(await askKarman.solve({ text: "What is 3 + 4?" } as never)).toBeNull();
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(String(call.mock.calls[0][0])).toContain("api.anthropic.com");
+    const sent = JSON.parse(String(call.mock.calls[0][1]?.body));
+    expect(sent).toMatchObject({ model: "claude-sonnet-5-6", output_config: { effort: "high" } });
+  });
+
   it("shows the solver the question's picture and the form to answer in, and no key", async () => {
+    vi.stubEnv("AI_MODEL_REMIX", "deepseek-flash");
     vi.stubEnv("DEEPSEEK_API_KEY", "k");
     const solved = { work: "3 + 4", answer: "7", also_defensible: [], problems: [] };
     const call = vi.fn<typeof fetch>(

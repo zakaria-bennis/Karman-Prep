@@ -51,7 +51,8 @@ export type Tried = { tokens?: Tokens; model?: string } & (
   | { text: string }
   | { why: string; again: boolean }
 );
-/** "declined": the model would not look at what it was shown. "off": no key. "cap": the day's spending. */
+/** "declined": the model would not look at what it was shown. "off": no key, or one that is
+ *  refused or has no money left. "cap": the day's spending. */
 export type Answer<T> =
   | { ok: true; said: T }
   | { ok: false; why: "declined" | "off" | "cap" | "none" };
@@ -65,6 +66,10 @@ type Reply = {
 const BUSY = new Set([408, 429, 500, 502, 503, 504]);
 const BROKE_OFF = new Set(["insufficient_system_resource", "aborted"]);
 export const DECLINED = "declined";
+/** Trying again helps nobody until the founder has looked: to a student it is the same as no key. */
+export const KEY_REFUSED = "API key refused";
+export const NO_MONEY = "no money left with the AI company";
+const SHUT: readonly string[] = [KEY_REFUSED, NO_MONEY];
 const PAUSE_MS = 400;
 
 /** Without the marks some models put around their JSON. */
@@ -118,11 +123,9 @@ async function askOpenAi(
     }),
     signal,
   });
-  if (!res.ok)
-    return {
-      why: res.status === 402 ? "no money left with the AI company" : `status ${res.status}`,
-      again: BUSY.has(res.status),
-    };
+  if (res.status === 401 || res.status === 403) return { why: KEY_REFUSED, again: false };
+  if (res.status === 402) return { why: NO_MONEY, again: false };
+  if (!res.ok) return { why: `status ${res.status}`, again: BUSY.has(res.status) };
   const reply = (await res.json()) as Reply;
   const tokens = openAiTokens(reply.usage);
   const choice = reply.choices?.[0];
@@ -199,7 +202,7 @@ async function ask<T>(asked: AiCall, read: Read<T>, call: typeof fetch): Promise
     if (go === 1) await new Promise((done) => setTimeout(done, PAUSE_MS));
   }
   console.error(`[ai] ${asked.job}: ${why}`);
-  return { ok: false, why: why === DECLINED ? "declined" : "none" };
+  return { ok: false, why: why === DECLINED ? "declined" : SHUT.includes(why) ? "off" : "none" };
 }
 
 /** What it wrote, if it holds the form; else what is wrong with it. */

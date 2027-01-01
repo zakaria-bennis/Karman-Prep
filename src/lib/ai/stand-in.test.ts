@@ -23,6 +23,8 @@ beforeAll(async () => {
   server = standIn({ seen: (b: (typeof seen)[number]) => void seen.push(b) });
   await new Promise<void>((up) => server.listen(0, "127.0.0.1", up));
   vi.stubEnv("AI_API_KEY", "made-up");
+  // the stand-in speaks the other company's format
+  vi.stubEnv("AI_MODEL_TUTOR", "deepseek-flash");
 });
 afterAll(() => {
   vi.unstubAllEnvs();
@@ -93,7 +95,7 @@ describe("the AI company", () => {
     ["stops", "none", 2, "insufficient_system_resource"],
     ["cut", "none", 2, "no connection"],
     ["busy", "none", 2, "status 429"],
-    ["empty-purse", "none", 1, "no money left"],
+    ["empty-purse", "off", 1, "no money left"],
   ])(
     "%s: says so within its time, and nothing a student wrote is logged",
     async (how, why, asked, said) => {

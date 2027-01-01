@@ -30,6 +30,7 @@ beforeEach(() => {
   m.down = false;
   m.role.mockClear().mockResolvedValue("student");
   vi.stubEnv("DEEPSEEK_API_KEY", "k");
+  vi.stubEnv("ANTHROPIC_API_KEY", "k");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -70,9 +71,19 @@ describe("the AI switches", () => {
 
   it("offers nothing without a key, a photo of paper no more than the tutor", async () => {
     vi.stubEnv("DEEPSEEK_API_KEY", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
     for (const p of AI_PARTS) await setSwitch(p, "everyone", "admin");
     expect(await has()).toEqual([]);
     expect(AI_PARTS.filter((p) => hasKey({}, p))).toEqual([]);
-    expect(AI_PARTS.filter((p) => hasKey({ DEEPSEEK_API_KEY: "k" }, p))).toEqual([...AI_PARTS]);
+    // each needs the key of its own company; talking is a way to reach the tutor
+    expect(AI_PARTS.filter((p) => hasKey({ DEEPSEEK_API_KEY: "k" }, p))).toEqual([
+      "work",
+      "session",
+    ]);
+    expect(AI_PARTS.filter((p) => hasKey({ ANTHROPIC_API_KEY: "k" }, p))).toEqual([
+      "tutor",
+      "voice",
+      "remix",
+    ]);
   });
 });

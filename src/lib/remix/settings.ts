@@ -1,6 +1,6 @@
 /*
  * How many remixes a student may have in a day. Karman's own AI (src/lib/ai) writes each one, solves it blind
- * and judges it, which costs an estimated 1 to 4 cents. Before students have them it waits for a trial on
+ * and judges it, which costs an estimated 5 to 13 cents. Before students have them it waits for a trial on
  * real questions: a wrong key does more harm than the money saved.
  */
 import { z } from "zod";
