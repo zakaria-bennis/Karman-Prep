@@ -16,6 +16,8 @@ import {
 } from "@/lib/play/nothing-to-review";
 import { clockOffset } from "@/lib/quiz/server-clock";
 import type { RemixToPlay } from "@/lib/remix/remix";
+import type { Left } from "@/lib/student/strategy-left";
+import { readLeft } from "./strategyLeft";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
 import { takeDailyMix } from "./dailyMix";
@@ -32,8 +34,15 @@ export type Opened =
   | { kind: "run"; view: RunView; seed: string; chances: number; offset: number }
   | { kind: "challenge"; today: ChallengeToday }
   | { kind: "remix"; remix: RemixToPlay }
-  /** `key`: where its answers and place are kept for this tab (resume.ts); none for a made-up play. */
-  | { kind: "local"; questions: LocalQuestion[]; title: string; seed?: string; key?: string };
+  /** `left`: where a strategy quiz was left halfway. `key`: where its answers and place are kept for this tab (resume.ts); none for a made-up play. */
+  | {
+      kind: "local";
+      questions: LocalQuestion[];
+      title: string;
+      seed?: string;
+      key?: string;
+      left?: Left | null;
+    };
 
 /** `gone`: an activity reopened after a reload that is no longer the student's (not theirs, not
  *  there, today's challenge answered); the layer closes without a word and lets it go. `keep`: it
@@ -123,6 +132,7 @@ export async function openActivity(
         questions: request.questions,
         title: request.skill,
         key: Math.random().toString(16).slice(2, 10).padEnd(8, "0"),
+        left: await readLeft(request.skillId, request.questions),
       };
     case "demo":
       return { kind: "local", questions: request.questions, title: request.title };

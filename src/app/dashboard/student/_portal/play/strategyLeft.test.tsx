@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// A strategy quiz left halfway opens where it was left, and a finished one starts anew.
+// A strategy quiz left halfway opens where it was left, on this device or another, and a finished one starts anew.
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { KeptLeft } from "@/lib/student/strategy-left";
 
 type Shell = {
   questions: { id: string }[];
@@ -12,11 +13,23 @@ type Shell = {
   onFinish(): void;
 };
 let shell: Shell;
+const account = vi.hoisted(() => ({ left: null as unknown, online: true }));
 vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
   QuizShell: (p: Shell) => ((shell = p), null),
 }));
-import { browserOf } from "../browserKeys";
+vi.mock("@/lib/student/strategy-left-actions", () => ({
+  actionStrategyLeft: async () => {
+    if (!account.online) throw new Error("offline");
+    return { ok: true, left: account.left };
+  },
+  actionKeepStrategy: async ({ left }: { left: unknown }) => {
+    if (!account.online) throw new Error("offline");
+    account.left = left;
+    return { ok: true };
+  },
+}));
 import { LocalPlay } from "./LocalPlay";
+import { readLeft } from "./strategyLeft";
 
 const made = ["one", "two", "three"].map((text) => ({
   text,
@@ -25,8 +38,9 @@ const made = ["one", "two", "three"].map((text) => ({
   why: "",
 }));
 let n = 0;
-const open = (questions = made, onFinished = vi.fn()) => {
+const open = async (questions = made) => {
   cleanup();
+  const left = await readLeft("m-circles", questions);
   render(
     <LocalPlay
       questions={questions}
@@ -34,43 +48,69 @@ const open = (questions = made, onFinished = vi.fn()) => {
       topic="Circles"
       playKey={`0000000${n++}`}
       leftAs="m-circles"
-      onFinished={onFinished}
+      left={left}
+      onFinished={() => {}}
       onExit={() => {}}
     />
   );
-  return onFinished;
+  await act(async () => {});
 };
 const said = () => shell.questions.map((q) => shell.reviews[q.id]?.studentAnswer ?? null);
+const answer = (i: number, letter: string) =>
+  act(async () => shell.onSubmit(shell.questions[i].id, letter));
+/** What the account and another device hold; this device's own memory is put away. */
+const otherDevice = () => localStorage.clear();
 
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  browserOf("student_a");
+  account.left = null;
+  account.online = true;
 });
-afterEach(() => browserOf(null));
+afterEach(cleanup);
 
-it("comes back with its answers, on the question it was left on", () => {
-  open();
-  act(() => shell.onSubmit(shell.questions[0].id, "B"));
-  act(() => shell.onNavigate(1));
-  open();
+it("goes on from the phone to the laptop, with its answers, on the question it was left on", async () => {
+  await open();
+  await answer(0, "B");
+  await act(async () => shell.onNavigate(1));
+  otherDevice();
+  await open();
   expect(said()).toEqual(["B", null, null]);
   expect(shell.index).toBe(1);
-  // another student on the same computer
-  browserOf("student_b");
-  open();
+});
+
+it("finished on the laptop, it is not brought back by what the phone still holds", async () => {
+  await open();
+  await answer(0, "B");
+  account.left = null;
+  await open();
   expect(said()).toEqual([null, null, null]);
 });
 
-it("starts anew once it was finished, or once its questions changed", () => {
-  const done = open();
-  act(() => shell.onSubmit(shell.questions[0].id, "B"));
-  open([...made.slice(0, 2), { ...made[2], text: "another" }]);
+it("an answer given with the line gone is there, and reaches the account at the next opening", async () => {
+  await open();
+  await answer(0, "B");
+  account.online = false;
+  await answer(1, "C");
+  await open();
+  expect(said()).toEqual(["B", "C", null]);
+  account.online = true;
+  await open();
+  expect(said()).toEqual(["B", "C", null]);
+  expect((account.left as KeptLeft).answers).toEqual(["B", "C", null]);
+});
+
+it("starts anew once it was finished, also with the line gone, and once its questions changed", async () => {
+  await open();
+  await answer(0, "B");
+  await open([...made.slice(0, 2), { ...made[2], text: "another" }]);
   expect(said()).toEqual([null, null, null]);
-  open();
+  await open();
   expect(said()).toEqual(["B", null, null]);
-  act(() => shell.onFinish());
-  expect(done).not.toHaveBeenCalled();
-  open();
+  account.online = false;
+  await act(async () => shell.onFinish());
+  account.online = true;
+  await open();
   expect(said()).toEqual([null, null, null]);
+  expect(account.left).toBeNull();
 });

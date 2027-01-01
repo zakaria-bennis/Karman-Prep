@@ -9,6 +9,7 @@ const actions = vi.hoisted(() => ({
   review: vi.fn(),
   challenge: vi.fn(),
 }));
+vi.mock("./strategyLeft", () => ({ readLeft: async () => null }));
 vi.mock("@/app/learn/play-actions", () => ({
   actionStartReview: actions.review,
   actionChallengeToday: actions.challenge,

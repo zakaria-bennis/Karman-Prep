@@ -546,6 +546,7 @@ export function PlayLayer({
         topic={opened.title}
         seed={opened.seed}
         playKey={opened.key}
+        left={opened.left}
         leftAs={request.kind === "strategy" ? request.skillId : undefined}
         onProgress={progress}
         onExit={close}
