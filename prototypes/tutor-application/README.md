@@ -3,40 +3,52 @@
 Open it at `/dev/tutor-application` on the dev server. `?list=1` lists every screen. It returns 404 in production, saves
 nothing outside the browser, sends nothing and reads no database. Nothing on the live site changed.
 
-- `phone.mp4` and `laptop.mp4`: the whole way through. On the phone the board is left alone and plays by itself. On the
-  laptop the line is clicked (the pointer was added for the film).
+- `phone.mp4` and `laptop.mp4`: the whole way through, with every shape of the opening first. The pointer on the laptop was
+  added for the film.
+- `link.mp4`: the private link, made on a phone and opened on a laptop.
 - `flight.mp4`: the letter and the tern, close up.
 - `phone/` and `laptop/`: every screen as a picture.
+- `week-shapes.webp`: the three shapes drawn for the week. The middle one was chosen: it is the easiest to press.
 
 ## What it is
 
-The first page is one screen: a title, a short paragraph and one button. On the right is a student's work on the quiz's own
-board, with one honest mistake: the 6 kept its plus sign when it crossed the equals sign. The tutor's red pen has ringed it.
+The first page is one screen: a title, a short paragraph and one button. Beside them are thousands of points of light. They
+rise like mist from the water and gather into one figure after another:
 
-| As it was written | Put right |
-| --- | --- |
-| 2x + 6 = 14 | 2x + 6 = 14 |
-| 2x = 14 + 6 | 2x = 14 − 6 |
-| 2x = 20 | 2x = 8 |
-| x = 10 | x = 4 |
+1. A 30-60-90 triangle, with x, x√3 and 2x.
+2. A 45-45-90 triangle, with x, x and x√2.
+3. The quadratic formula, all of it: x = (−b ± √(b² − 4ac)) / 2a.
+4. Keep, change, flip: 2/3 ÷ 4/5. Then the sign changes, and the 4 and the 5 trade places: 2/3 × 5/4.
+5. One from Reading and Writing: "The rain stopped; we went out." The semicolon comes last.
 
-- Touch the ringed line: the red pen puts the minus in, and each line below is rewritten in turn.
-- Touch a right line: it gets a small green tick.
-- Touch a line that follows from the slip: the ring swells once, to say "look up there".
-- Touch nothing: after about eight seconds it plays once by itself.
-- With reduced motion the corrected work stands there. Each line is a button, read aloud as it stands.
-
-The handwriting is real pen strokes from a public collection (`public/tutor-lake/CREDITS.md`), not a font.
+Each stands still for more than two seconds. `shapes/figures.ts` lays them out and `figures.test.ts` checks them.
+`shapes/engine.ts` moves them on the graphics card: a soft spring for each point and one slow current for all. It draws 30
+times a second while a figure stands, and stops out of sight. With reduced motion one triangle stands still. A press on the
+drawing holds it, and another lets it go on. The letters come from real typefaces (`public/tutor-lake/CREDITS.md`).
 
 The button opens a still lake in mist, before sunrise, that stays to the end. Each answer lets more light over the water.
 On sending, the application folds into a letter and is thrown up into the air. It tips back, slows and hangs at the
 top, and an Arctic tern that was already coming by takes it in passing, dips under it and is gone into the sunrise.
 
-The questions are the ones approved on December 31 (`ROUND-4.md`), on eight short screens
-(`src/app/dev/tutor-application/ask.ts`). The drop-downs and the calendar are Karman's own (`Drop.tsx`) and work by hand, by
-keyboard and for a screen reader. The state's list has all fifty states and DC. The time zone is filled in from the device.
-Then come two lessons on video (reading, then math), and a last look at everything, section by section, with the button at
-its end.
+The questions stand on five short screens (`src/app/dev/tutor-application/ask.ts`):
+
+- **Your name**, email, and 18 or older.
+- **Where you are:** the country first, in a list that can be searched, with the United States on top. The state is asked
+  only for the United States. The phone takes numbers from any country.
+- **Your week:** hours from under 5 to 35 to 40, all 21 times, and the first day.
+- **Your setup:** computer, camera, microphone, reliable internet, and a tablet with a pen. Yes or no to each.
+- **Your score and resume.**
+
+Nobody is asked for a time zone (`where.ts`). It is read from the device's own clock setting and kept only if the country
+and state they chose really have it. Otherwise it is the zone where most people there live. This is exact for Russia and
+Texas too, and needs no IP address.
+
+Nobody picks a section or a format. The first page says it in one sentence: every tutor teaches both sections, in
+one-on-one sessions, small classes and workshops.
+
+The drop-downs, the calendar and the week are Karman's own (`Drop.tsx`, `Week.tsx`) and work by hand, by keyboard and for a
+screen reader. Then come two lessons on video (reading, then math), and a last look at everything, section by section, with
+the button at its end.
 
 The progress bar is the onboarding's own component (`src/app/onboarding/_steps/Parts.tsx`), not a copy.
 
@@ -64,6 +76,32 @@ In the real build:
 4. What this cannot stop: someone filming the screen with a phone, or a second person applying to see questions. The list
    should be long enough, and changed now and then. A video chosen from the device instead of recorded (offered only when
    the camera does not work) should be marked as such for the founder.
+
+## Two questions for the teaching call
+
+These left the form and are asked live. In the real build they stand on the admin's page for the teaching call, each with
+room for notes:
+
+- Why do you like tutoring?
+- Tell me about a student you helped. What were they stuck on, what did you do, and what changed?
+
+## Continue on a laptop
+
+At the two videos, a phone offers "Continue on a laptop". It makes a private link with three ways to send it: Share (the
+phone's own sheet, with AirDrop), Copy, and an email to the address they gave. The laptop opens at the same step with
+everything filled in. A laptop does not show the offer. In this drawing the link opens the made-up applicant on the same
+dev server, and no email is sent.
+
+In the real build:
+
+1. The link is long and random, at least 128 bits. The server keeps only its hash. Nothing of the person is in the address.
+2. It works for seven days. Making a new one ends the old one, and the applicant can end it from the phone.
+3. After the application is sent, it opens nothing any more.
+4. The page is never indexed (`noindex`), sends no referrer, and is left out of analytics.
+5. The answers and the files are saved on the server from the first screen on, so there is something to open. A video made
+   on the phone is there as well.
+6. The email goes only to the address in the application, and only a few times an hour.
+7. If both are open, the last change wins, and the other one says so.
 
 ## Gift cards
 

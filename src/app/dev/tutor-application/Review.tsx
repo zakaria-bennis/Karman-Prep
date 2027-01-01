@@ -2,7 +2,7 @@
 // the end.
 import { ASKED, SECTIONS, type Field, type FieldKey, type Section } from "./ask";
 import { clock } from "./Video";
-import { readBack, text, type Application } from "./useApplication";
+import { asks, readBack, text, type Application } from "./useApplication";
 import { W } from "./words";
 import s from "./form.module.css";
 
@@ -20,7 +20,7 @@ export default function Review({ app, onSend }: { app: Application; onSend: () =
     ];
     const said = ASKED.filter((x) => x.section === part)
       .flatMap((x): readonly Field[] => x.fields)
-      .filter((f) => f.k !== "last")
+      .filter((f) => f.k !== "last" && asks(f, a))
       .map((f): [string, string, boolean?] =>
         f.k === "first"
           ? [W.review.name, `${text(a.first)} ${text(a.last)}`]

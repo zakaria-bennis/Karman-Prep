@@ -5,10 +5,10 @@
     licensed for reuse under CC BY 4.0.
   - Hills: the Narrows of Lake George, New York. U.S. Geological Survey, 3D Elevation Program. Public domain.
   - Trees: Fir Tree 01, Pine Tree 01 and others. Poly Haven, CC0.
-- **The handwriting on the first page** (`src/app/dev/tutor-application/board-ink.ts`): strokes that people wrote with a
-  pen, from UJI Pen Characters (Version 2) by F. Prat, M. J. Castro, D. Llorens, A. Marzal and J. M. Vilar, 2008.
-  UCI Machine Learning Repository, https://doi.org/10.24432/C5FG8S. CC BY 4.0. Resized, set in lines and smoothed by
-  `scripts/dev/tutor-board.py`.
-- **Made in code:** the sky, the water, the mist and the light (`src/app/dev/tutor-application/lake/`), and the tern and
+- **The letters and signs the points of light gather into** (`src/app/dev/tutor-application/shapes/ink.ts`): places inside
+  the outlines of KaTeX Main and KaTeX Math (the KaTeX authors, MIT) and Young Serif (Bastien Sozeau, SIL Open Font
+  License 1.1), made by `scripts/dev/tutor-ink.py`.
+- **Made in code:** the sky, the water, the mist and the light (`src/app/dev/tutor-application/lake/`), the
+  points of light (`shapes/`), and the tern and
   its letter (`tern.mp4`, `tern.webm`, `way.json`), built feather by feather and rendered in Blender
   (`scripts/dev/tutor-lake/`).

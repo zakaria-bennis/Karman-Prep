@@ -1,14 +1,13 @@
-// What the application asks: every question, in the order it is asked, as the founder approved them on 2026-12-31
-// (prototypes/tutor-application/ROUND-4.md). One short group to a screen. Nothing here may be something an employer may not
+// What the application asks: every question, in the order it is asked, as the founder settled them on 2027-01-01
+// (prototypes/tutor-application/README.md). One short group to a screen. Nothing here may be something an employer may not
 // ask: no age beyond "18 or older", nothing about health, family, religion or where somebody is from.
-import { STATES, ZONES } from "./lists";
+import { COUNTRIES, findCountry, US } from "./countries";
+import { HOURS, STATES } from "./lists";
 
 export const SECTIONS = {
   about: "About you",
-  teach: "What you'd teach",
   week: "Your week",
   setup: "Your setup",
-  why: "Why you teach",
   files: "Score and resume",
   videos: "Your videos",
 } as const;
@@ -21,13 +20,21 @@ interface Base {
   /** As it stands in the last look, where there is less room. */
   short: string;
   optional?: boolean;
+  /** Asked only after this answer to another question. */
+  after?: readonly [string, string];
 }
 export type Field = Base &
   (
     | { kind: "text"; type?: "email" | "tel"; auto?: string; half?: boolean }
     | { kind: "long"; hint: string }
     /** A drop-down. Its name sits inside it, or `beside` it (a short answer), or `above` it (a longer question). */
-    | { kind: "pick"; of: readonly string[]; name?: "beside" | "above" }
+    | {
+        kind: "pick";
+        of: readonly string[];
+        name?: "beside" | "above";
+        /** A long list with a place to type in: what is found for it. */
+        find?: (typed: string) => readonly string[];
+      }
     | { kind: "week" }
     | { kind: "date" }
   );
@@ -35,6 +42,8 @@ export interface Asked {
   at: string;
   section: Section;
   title: string;
+  /** What the whole screen asks, where its fields are only names. */
+  lead?: string;
   fields: readonly Field[];
 }
 const YES_NO = ["Yes", "No"] as const;
@@ -69,9 +78,23 @@ export const ASKED = [
     section: "about",
     title: "Where you are",
     fields: [
+      {
+        k: "country",
+        kind: "pick",
+        label: "Country you'll teach from",
+        short: "Country",
+        of: COUNTRIES,
+        find: findCountry,
+      },
+      {
+        k: "state",
+        kind: "pick",
+        label: "State you'll teach from",
+        short: "State",
+        of: STATES,
+        after: ["country", US],
+      },
       { k: "phone", kind: "text", type: "tel", label: "Phone", short: "Phone", auto: "tel" },
-      { k: "state", kind: "pick", label: "State you'll teach from", short: "State", of: STATES },
-      { k: "zone", kind: "pick", label: "Time zone", short: "Time zone", of: ZONES },
       {
         k: "allowed",
         kind: "pick",
@@ -91,27 +114,6 @@ export const ASKED = [
     ],
   },
   {
-    at: "teach",
-    section: "teach",
-    title: "What you'd teach",
-    fields: [
-      {
-        k: "subject",
-        kind: "pick",
-        label: "SAT section",
-        short: "SAT section",
-        of: ["Reading and Writing", "Math", "Both"],
-      },
-      {
-        k: "format",
-        kind: "pick",
-        label: "One-on-one or small classes",
-        short: "Would rather teach",
-        of: ["One-on-one", "Small classes", "Either"],
-      },
-    ],
-  },
-  {
     at: "week",
     section: "week",
     title: "Your week",
@@ -121,9 +123,14 @@ export const ASKED = [
         kind: "pick",
         label: "Hours you can teach each week",
         short: "Hours a week",
-        of: ["Under 5", "5 to 10", "10 to 15", "Over 15"],
+        of: HOURS,
       },
-      { k: "times", kind: "week", label: "Which days and times?", short: "Can teach" },
+      {
+        k: "times",
+        kind: "week",
+        label: "Which days and times, in your local time?",
+        short: "Can teach",
+      },
       { k: "starts", kind: "date", label: "Earliest start date", short: "Can start" },
     ],
   },
@@ -131,50 +138,47 @@ export const ASKED = [
     at: "setup",
     section: "setup",
     title: "Your setup",
+    lead: "Do you have each of these for teaching online?",
     fields: [
       {
-        k: "gear",
+        k: "computer",
         kind: "pick",
-        label: "Do you have a computer, camera, microphone and reliable internet?",
-        short: "Computer, camera, microphone and internet",
+        label: "Computer",
+        short: "Computer",
         of: YES_NO,
         name: "beside",
       },
       {
-        k: "writes",
+        k: "camera",
         kind: "pick",
-        label: "What do you write on when you teach online?",
-        short: "Writes on",
-        of: ["Tablet with a pen", "Touchscreen laptop", "Document camera", "Nothing yet"],
-        name: "above",
+        label: "Camera",
+        short: "Camera",
+        of: YES_NO,
+        name: "beside",
       },
-    ],
-  },
-  {
-    at: "why",
-    section: "why",
-    title: "Why do you teach?",
-    fields: [
       {
-        k: "why",
-        kind: "long",
-        label: "What do you love about teaching?",
-        short: "What you love about teaching",
-        hint: "3 to 5 sentences",
+        k: "microphone",
+        kind: "pick",
+        label: "Microphone",
+        short: "Microphone",
+        of: YES_NO,
+        name: "beside",
       },
-    ],
-  },
-  {
-    at: "helped",
-    section: "why",
-    title: "A student you helped",
-    fields: [
       {
-        k: "helped",
-        kind: "long",
-        label: "What were they stuck on, what did you do, and what changed?",
-        short: "A student you helped",
-        hint: "3 to 5 sentences. Helping a classmate counts.",
+        k: "internet",
+        kind: "pick",
+        label: "Reliable internet",
+        short: "Reliable internet",
+        of: YES_NO,
+        name: "beside",
+      },
+      {
+        k: "tablet",
+        kind: "pick",
+        label: "Tablet with a pen",
+        short: "Tablet with a pen",
+        of: YES_NO,
+        name: "beside",
       },
     ],
   },

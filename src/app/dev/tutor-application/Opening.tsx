@@ -1,9 +1,9 @@
 // The first page: the live "Teach at Karman" page's first screen, and nothing under it. Words and one button on the left,
-// a student's work on the right, with one line that went wrong. The website's own bar is over it until the application begins.
+// points of light that gather into shapes on the right. The website's own bar is over it until the application begins.
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { ROUTES } from "@/components/site/routes";
 import { SITE } from "@/lib/marketing/site-copy";
-import Board from "./Board";
+import Shapes from "./shapes/Shapes";
 import { W } from "./words";
 import s from "./open.module.css";
 
@@ -16,14 +16,7 @@ const LINKS = [
   [ROUTES.signUp, SITE["sign up link"], "cta"],
 ] as const;
 
-export default function Opening({
-  onStart,
-  onRight,
-}: {
-  onStart: () => void;
-  /** A line was right: the lake answers. */
-  onRight: () => void;
-}) {
+export default function Opening({ onStart }: { onStart: () => void }) {
   return (
     <div className={s.page}>
       <header className={`hd ${s.bar}`}>
@@ -46,7 +39,7 @@ export default function Opening({
             <span className="lb">{W.open.go}</span>
           </button>
         </div>
-        <Board onRight={onRight} />
+        <Shapes />
       </div>
     </div>
   );

@@ -15,11 +15,12 @@ import { askedAt, type Field } from "./ask";
 import { Day, Pick } from "./Drop";
 import { Adult, Typed, Upload } from "./Fields";
 import Later from "./Later";
+import Link from "./Link";
 import Opening from "./Opening";
 import Review from "./Review";
 import Video, { type VideoSet } from "./Video";
 import Week from "./Week";
-import { COUNTED, dayOf, firstOf, text, useApplication, type Start } from "./useApplication";
+import { asks, COUNTED, dayOf, firstOf, text, useApplication, type Start } from "./useApplication";
 import { W, type Stage } from "./words";
 import s from "./form.module.css";
 
@@ -72,15 +73,19 @@ export default function Application({
   video,
   fail,
   stage: first,
+  link,
 }: {
   start: Start;
   video: VideoSet;
   fail: boolean;
   stage: Stage;
+  /** The private link for a laptop: being made on the phone, or just opened there. */
+  link?: "make" | "open";
 }) {
   const app = useApplication(start);
   const { at, a } = app;
   const [stage, setStage] = useState(first);
+  const [linking, setLinking] = useState(link === "make");
   const [up, setUp] = useState(false);
   const [away, setAway] = useState(false);
   const calm = useStill();
@@ -116,10 +121,11 @@ export default function Application({
   }, [at]);
   const rest = useCallback((on: boolean) => lake.current?.rest(on), []);
 
-  const from = useRef(at);
+  const from = useRef(`${at} ${linking}`);
   useEffect(() => {
-    if (from.current === at) return;
-    from.current = at;
+    const now = `${at} ${linking}`;
+    if (from.current === now) return;
+    from.current = now;
     window.scrollTo({ top: 0 });
     const first = askedAt(at)?.fields[0];
     if (
@@ -132,7 +138,7 @@ export default function Application({
     const h = root.current?.querySelector<HTMLElement>("h1");
     if (h) h.tabIndex = -1;
     h?.focus({ preventScroll: true });
-  }, [at]);
+  }, [at, linking]);
 
   const next = () => {
     const bad = app.next();
@@ -199,15 +205,18 @@ export default function Application({
       <p className={s.sr} role="status">
         {away || at === "sent" ? `${W.sent.title(name)}. ${W.sent.day}` : ""}
       </p>
-      {at === "open" && !app.back ? (
-        <Opening onStart={app.onward} onRight={() => lake.current?.ring(0.9, 6, 0.6)} />
-      ) : null}
+      {at === "open" && !app.back ? <Opening onStart={app.onward} /> : null}
       {at === "open" && !app.back ? null : (
         <StepFrame
           long={at === "review"}
           progress={
             step < 0 ? null : (
-              <Progress total={COUNTED.length} at={step + 1} canBack={!away} onBack={app.before} />
+              <Progress
+                total={COUNTED.length}
+                at={step + 1}
+                canBack={!away}
+                onBack={linking ? () => setLinking(false) : app.before}
+              />
             )
           }
         >
@@ -233,6 +242,7 @@ export default function Application({
               }}
             >
               <h1>{asked.title}</h1>
+              {asked.lead ? <p className={s.line}>{asked.lead}</p> : null}
               <div className={s.fields}>
                 {at === "files" ? (
                   <>
@@ -240,17 +250,29 @@ export default function Application({
                     <Upload app={app} k="resume" />
                   </>
                 ) : null}
-                {asked.fields.map((f) => (
-                  <Answer key={f.k} app={app} f={f} />
-                ))}
+                {asked.fields
+                  .filter((f) => asks(f, a))
+                  .map((f) => (
+                    <Answer key={f.k} app={app} f={f} />
+                  ))}
                 {at === "you" ? <Adult app={app} /> : null}
               </div>
               <button type="submit" className="btn">
                 <span className="lb">{W.form.go}</span>
               </button>
             </form>
+          ) : linking ? (
+            <Link key="link" app={app} onBack={() => setLinking(false)} />
           ) : at === "reading" || at === "math" ? (
-            <Video key={at} of={at} app={app} set={video} onBusy={rest} />
+            <Video
+              key={at}
+              of={at}
+              app={app}
+              set={video}
+              onBusy={rest}
+              onLaptop={() => setLinking(true)}
+              here={link === "open" && at === start.at}
+            />
           ) : at === "review" ? (
             <Review app={app} onSend={() => void send()} />
           ) : at === "sent" ? (

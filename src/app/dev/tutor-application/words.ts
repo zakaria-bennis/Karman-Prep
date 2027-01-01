@@ -9,22 +9,12 @@ const named = (before: string, first: string) => (first ? `${before}, ${first}` 
 export const W = {
   open: {
     title: "Teach the SAT at Karman",
-    line: "Teach students live and online, one-on-one or in small classes. We're looking for people who love teaching and are really good at it. If the best part of your day is when a student finally understands, this is the place for you.",
+    line: "You'll teach both sections, live and online, in one-on-one sessions, small classes and workshops. We're looking for people who love teaching and are really good at it. If the best part of your day is when a student finally understands, this is the place for you.",
     go: "Start your application",
-  },
-  /** The student's work on the first page, as it is read aloud: each line before it is put right, and after. */
-  board: {
-    name: ["A student's work, with one mistake in it", "A student's work, put right"],
-    lines: [
-      ["2x plus 6 equals 14", "2x plus 6 equals 14"],
-      ["2x equals 14 plus 6", "2x equals 14 minus 6"],
-      ["2x equals 20", "2x equals 8"],
-      ["x equals 10", "x equals 4"],
-    ],
-    slip: "Circled in red. Put it right",
-    fixed: "Put right: 2x equals 14 minus 6. So 2x equals 8, and x equals 4.",
-    above: "This follows from the line circled in red.",
-    good: "That's right.",
+    /** The drawing beside the words, for somebody who cannot see it, and its one press. */
+    shapes:
+      "Points of light gather into what a tutor draws every day: a 30-60-90 triangle, a 45-45-90 triangle, the quadratic formula, keep, change, flip, and a semicolon between two sentences.",
+    hold: "Hold the drawing still",
   },
   form: {
     go: "Continue",
@@ -32,6 +22,8 @@ export const W = {
     adult: "I am 18 or older",
     above: "Choose one",
     beside: "Choose",
+    find: "Type to search",
+    nothing: "No country by that name",
     earlier: "Earlier month",
     later: "Later month",
   },
@@ -67,6 +59,21 @@ export const W = {
     upload: "Upload a video instead",
     retry: "Try again",
   },
+  /** The same application on a laptop, by a private link. */
+  link: {
+    go: "Continue on a laptop",
+    title: "Continue on a laptop",
+    line: "Open this link there. Everything you've filled in comes with it.",
+    name: "Your private link",
+    copy: "Copy",
+    copied: "Copied",
+    share: "Share the link",
+    email: "Email it to me",
+    emailed: (to: string) => `Sent to ${to}`,
+    days: "It works for seven days, or until you send your application. Keep it to yourself.",
+    back: "Stay on this phone",
+    here: "Everything from your phone is here.",
+  },
   review: {
     title: "Does everything look right?",
     change: "Change",
@@ -98,9 +105,11 @@ export const W = {
     last: "Type your last name.",
     email: "Type an email like name@example.com.",
     adult: "You need to be 18 or older to teach here.",
-    phone: "Type a phone number with its area code.",
+    country: "Choose your country.",
+    phone:
+      "Type your whole number. If it's from another country, start with + and that country's code.",
     state: "Choose your state.",
-    zone: "Choose your time zone.",
+    hours: "Choose your hours.",
     times: "Tap at least one time.",
     starts: "Choose a date.",
     one: "Choose one.",

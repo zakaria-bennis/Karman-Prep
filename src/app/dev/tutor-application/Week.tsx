@@ -1,12 +1,13 @@
 "use client";
 
-// A small week to tap: afternoons and evenings every day, and the mornings of the weekend.
-import { Fragment } from "react";
+// A week to tap: one long pill for the mornings, one for the afternoons, one for the evenings, and every day in each. Days
+// next to each other that are both chosen grow together.
 import type { Field, FieldKey } from "./ask";
 import { Problem } from "./Fields";
 import { DAY_NAMES, DAYS, PARTS, SLOTS } from "./lists";
 import type { Application } from "./useApplication";
-import s from "./form.module.css";
+import form from "./form.module.css";
+import s from "./pick.module.css";
 
 export default function Week({
   app,
@@ -18,7 +19,7 @@ export default function Week({
   const k = f.k as FieldKey;
   const on = (app.a[k] as readonly string[] | undefined) ?? [];
   return (
-    <div className={s.field}>
+    <div className={form.field}>
       <div
         className={s.week}
         id={`ta-${k}`}
@@ -28,45 +29,37 @@ export default function Week({
         aria-describedby={app.problems[k] ? `ta-${k}-msg` : undefined}
       >
         <p id={`ta-${k}-name`}>{f.label}</p>
-        <div>
-          <i />
+        <div aria-hidden="true">
           {DAYS.map((d) => (
-            <small key={d} aria-hidden="true">
-              {d}
-            </small>
-          ))}
-          {PARTS.map(({ part, days }) => (
-            <Fragment key={part}>
-              <small data-part="" aria-hidden="true">
-                {part}
-              </small>
-              {DAYS.map((d) => {
-                const slot = `${d} ${part}`;
-                return (days as readonly string[]).includes(d) ? (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-label={`${DAY_NAMES[d]} ${part.toLowerCase()}`}
-                    aria-pressed={on.includes(slot)}
-                    // kept in the order of the week, whatever order they are tapped in
-                    onClick={() =>
-                      app.set(
-                        k,
-                        SLOTS.filter((x) => (x === slot ? !on.includes(x) : on.includes(x)))
-                      )
-                    }
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M5 12.500l4.200 4.200L19 7" />
-                    </svg>
-                  </button>
-                ) : (
-                  <i key={d} />
-                );
-              })}
-            </Fragment>
+            <small key={d}>{d}</small>
           ))}
         </div>
+        {PARTS.map((part) => (
+          <div key={part} data-part="">
+            <small aria-hidden="true">{part}s</small>
+            {DAYS.map((d, i) => {
+              const slot = `${d} ${part}`;
+              const has = (at: number) => on.includes(`${DAYS[at]} ${part}`);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-label={`${DAY_NAMES[d]} ${part.toLowerCase()}`}
+                  aria-pressed={on.includes(slot)}
+                  data-before={(i > 0 && has(i - 1)) || undefined}
+                  data-after={(i < 6 && has(i + 1)) || undefined}
+                  // kept in the order of the week, whatever order they are tapped in
+                  onClick={() =>
+                    app.set(
+                      k,
+                      SLOTS.filter((x) => (x === slot ? !on.includes(x) : on.includes(x)))
+                    )
+                  }
+                />
+              );
+            })}
+          </div>
+        ))}
       </div>
       <Problem app={app} k={k} />
     </div>

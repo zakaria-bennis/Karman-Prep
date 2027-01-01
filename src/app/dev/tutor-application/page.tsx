@@ -1,10 +1,11 @@
 // /dev/tutor-application: the new tutor application, drawn as a working mockup (nothing here is live). It saves nothing
 // outside this browser, sends nothing and reads no database.
-//   ?at=open|you|reach|teach|week|setup|why|helped|files|reading|math|review|sent|later   the screen to open on,
+//   ?at=open|you|reach|week|setup|files|reading|math|review|sent|later   the screen to open on,
 //       with made-up answers for the ones before it; &filled=1 answers that screen too
 //   &stage=wait|call|booked|through|not|exam|sat|done  with at=later: the page behind the link that comes by email
 //   &name=long  a very long name      &fail=1  the first upload fails      &camera=refused|none
 //   &phase=on|watch  with at=reading or math      &back=1  coming back to it      &stand=1  the drawn room as the camera
+//   &link=make  with at=reading or math: the phone that makes the link      &link=open  the laptop that opens it
 //   ?list=1  every screen, one press away
 // Production builds return 404.
 import type { Metadata } from "next";
@@ -28,11 +29,8 @@ const AT = [
   "open",
   "you",
   "reach",
-  "teach",
   "week",
   "setup",
-  "why",
-  "helped",
   "files",
   "reading",
   "math",
@@ -43,30 +41,26 @@ const AT = [
 /** Made-up answers, by a made-up person. */
 const MADE: [(typeof AT)[number], Answers][] = [
   ["you", { first: "Wren", last: "Halloway", email: "wren@example.com", adult: true }],
-  ["reach", { phone: "555 010 0142", state: "Ohio", zone: "Eastern", allowed: "Yes", visa: "No" }],
-  ["teach", { subject: "Both", format: "One-on-one" }],
+  [
+    "reach",
+    {
+      country: "United States",
+      state: "Ohio",
+      zone: "America/New_York",
+      phone: "555 010 0142",
+      allowed: "Yes",
+      visa: "No",
+    },
+  ],
   [
     "week",
     {
-      hours: "5 to 10",
+      hours: "10 to 15",
       times: ["Mon Evening", "Wed Evening", "Sat Morning", "Sat Afternoon"],
       starts: "2027-01-18",
     },
   ],
-  ["setup", { gear: "Yes", writes: "Tablet with a pen" }],
-  [
-    "why",
-    {
-      why: "I love the quiet right before it makes sense. They stop, look at the page again, and then tell me why it works. I still remember the teacher who waited for me like that.",
-    },
-  ],
-  [
-    "helped",
-    {
-      helped:
-        "A classmate kept mixing up slope and intercept. I asked her to price a taxi ride, with a flat fee and a cost per mile. She wrote the equation herself. The next week she was explaining it to somebody else.",
-    },
-  ],
+  ["setup", { computer: "Yes", camera: "Yes", microphone: "Yes", internet: "Yes", tablet: "Yes" }],
   [
     "files",
     { score: "score-report.png", resume: "wren-halloway-resume.pdf", extra: "", heard: "A friend" },
@@ -85,6 +79,7 @@ const Params = z.object({
   phase: z.enum(["on", "watch"]).optional(),
   back: z.literal("1").optional(),
   stand: z.literal("1").optional(),
+  link: z.enum(["make", "open"]).optional(),
 });
 
 export default async function TutorApplicationDevPage({
@@ -116,6 +111,7 @@ export default async function TutorApplicationDevPage({
           video={{ stand: !!q.stand, camera: q.camera, phase: q.phase }}
           fail={!!q.fail}
           stage={q.stage}
+          link={q.link}
         />
       )}
     </div>
@@ -126,6 +122,8 @@ function Index() {
   const screens = [
     ["The whole way through", ""],
     ...AT.slice(0, -1).map((x) => [x, `?at=${x}`]),
+    ["reading, the link on the phone", "?at=reading&link=make"],
+    ["reading, the link on the laptop", "?at=reading&link=open"],
     ["reading, recording", "?at=reading&phase=on&stand=1"],
     ["math, recording", "?at=math&phase=on&stand=1"],
     ...STAGES.map((x) => [`from the email: ${x}`, `?at=later&stage=${x}`]),

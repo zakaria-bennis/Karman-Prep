@@ -1,7 +1,7 @@
 "use client";
 
 // Karman's own drop-down and calendar, for the application. They look like the fields beside them and open a sheet of the
-// same dark glass. By hand: the arrows, Home, End and the first letters of an answer find it, Enter or Space takes it,
+// same dark glass. The list of countries has a place to type in. By hand: the arrows, Home, End and the first letters of an answer find it, Enter or Space takes it,
 // Escape puts the sheet away. On a phone the sheet opens toward the side with more room.
 import {
   useCallback,
@@ -17,7 +17,8 @@ import { Problem } from "./Fields";
 import { dateText, DAY_NAMES, DAYS } from "./lists";
 import type { Application } from "./useApplication";
 import { W } from "./words";
-import s from "./form.module.css";
+import form from "./form.module.css";
+import s from "./pick.module.css";
 
 const ROW = 46;
 const MOST = 6.5 * ROW + 7;
@@ -36,6 +37,24 @@ function useSheet(tall: number) {
     button.current!.focus({ preventScroll: true });
     setOpen({ up, room: Math.max(ROW * 2.5, Math.min(tall, up ? above : below)) });
   }, [tall]);
+  // a phone's keyboard comes up over the page: the sheet gives way to it
+  const isOpen = !!open;
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!isOpen || !view) return;
+    const fit = () => {
+      const at = button.current!.getBoundingClientRect();
+      setOpen((was) => {
+        if (!was) return was;
+        const free = was.up
+          ? at.top - view.offsetTop - 18
+          : view.offsetTop + view.height - at.bottom - 18;
+        return { ...was, room: Math.max(ROW * 2.5, Math.min(tall, free)) };
+      });
+    };
+    view.addEventListener("resize", fit);
+    return () => view.removeEventListener("resize", fit);
+  }, [isOpen, tall]);
   const hide = useCallback(() => setOpen(null), []);
   useEffect(() => {
     if (!open) return;
@@ -73,7 +92,7 @@ function Shell({
     </span>
   );
   return (
-    <div className={s.field}>
+    <div className={form.field}>
       <div
         className={s.drop}
         data-name={name}
@@ -99,26 +118,40 @@ const Chevron = () => (
 export function Pick({ app, f }: { app: Application; f: Extract<Field, { kind: "pick" }> }) {
   const k = f.k as FieldKey;
   const value = (app.a[k] as string | undefined) ?? "";
-  const sheet = useSheet(Math.min(MOST, f.of.length * ROW + 14));
+  const sheet = useSheet(f.find ? MOST + ROW : Math.min(MOST, f.of.length * ROW + 14));
   const { open, show, hide, button } = sheet;
   const [at, setAt] = useState(0);
+  const [look, setLook] = useState("");
+  const of = f.find ? f.find(look) : f.of;
   const list = useRef<HTMLUListElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const typed = useRef({ text: "", when: 0 });
   const id = useId();
 
   const begin = () => {
+    setLook("");
     setAt(Math.max(0, f.of.indexOf(value)));
     show();
   };
-  const take = (i: number) => {
-    app.set(k, f.of[i]);
+  const back = () => {
     hide();
+    if (f.find) button.current?.focus({ preventScroll: true });
+  };
+  const take = (i: number) => {
+    if (of[i] !== undefined) app.set(k, of[i]);
+    back();
   };
   const reach = useRef(true);
   const move = (i: number) => {
     reach.current = true;
-    setAt(Math.min(f.of.length - 1, Math.max(0, i)));
+    setAt(Math.min(of.length - 1, Math.max(0, i)));
   };
+  // with a keyboard at hand the place to type is ready; a phone's own keyboard waits for a tap on it
+  const isOpen = !!open;
+  useEffect(() => {
+    if (isOpen && matchMedia("(hover: hover)").matches)
+      field.current?.focus({ preventScroll: true });
+  }, [isOpen]);
   // the answer the keys are on is kept in sight
   useEffect(() => {
     const ul = list.current;
@@ -127,22 +160,29 @@ export function Pick({ app, f }: { app: Application; f: Extract<Field, { kind: "
     if (li.offsetTop < ul.scrollTop + 7) ul.scrollTop = li.offsetTop - 7;
     else if (li.offsetTop + li.offsetHeight > ul.scrollTop + ul.clientHeight - 7)
       ul.scrollTop = li.offsetTop + li.offsetHeight - ul.clientHeight + 7;
-  }, [at, open]);
+  }, [at, open, look]);
 
-  const keys = (e: KeyboardEvent) => {
+  /** The same keys on the field and in the place to type, where letters are left to it. */
+  const keys = (e: KeyboardEvent, typing = false) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const t = typed.current;
-    const typing = t.text && e.timeStamp - t.when < 800;
-    if (e.key.length === 1 && (e.key !== " " || typing)) {
+    const more = t.text && e.timeStamp - t.when < 800;
+    if (e.key.length === 1 && (typing || e.key !== " " || more)) {
+      if (typing) return;
       e.preventDefault();
-      t.text = (typing ? t.text : "") + e.key.toLowerCase();
+      if (f.find) {
+        begin();
+        setLook(e.key);
+        return move(0);
+      }
+      t.text = (more ? t.text : "") + e.key.toLowerCase();
       t.when = e.timeStamp;
       // the same letter again goes to the next answer that begins with it
       const same = [...t.text].every((x) => x === t.text[0]);
-      const look = same ? t.text[0] : t.text;
-      const from = open ? at : f.of.indexOf(value);
-      const order = f.of.map((_, i) => (from + (same ? 1 : 0) + i + f.of.length) % f.of.length);
-      const found = order.find((i) => f.of[i].toLowerCase().startsWith(look));
+      const start = same ? t.text[0] : t.text;
+      const from = open ? at : of.indexOf(value);
+      const order = of.map((_, i) => (from + (same ? 1 : 0) + i + of.length) % of.length);
+      const found = order.find((i) => of[i].toLowerCase().startsWith(start));
       if (!open) begin();
       if (found !== undefined) move(found);
       return;
@@ -153,20 +193,63 @@ export function Pick({ app, f }: { app: Application; f: Extract<Field, { kind: "
           ArrowUp: () => move(at - 1),
           PageDown: () => move(at + 6),
           PageUp: () => move(at - 6),
-          Home: () => move(0),
-          End: () => move(f.of.length - 1),
           Enter: () => take(at),
-          " ": () => take(at),
-          Escape: hide,
+          Escape: back,
+          ...(typing
+            ? {}
+            : { Home: () => move(0), End: () => move(of.length - 1), " ": () => take(at) }),
         }
       : { ArrowDown: begin, ArrowUp: begin, Enter: begin, " ": begin };
-    if (e.key === "Tab" && open) return take(at);
+    if (e.key === "Tab" && open) {
+      // what is asked next can depend on this answer, so the next field is not there yet
+      if (typing) e.preventDefault();
+      return take(at);
+    }
     if (!go[e.key]) return;
     e.preventDefault();
     reach.current = true;
     go[e.key]();
   };
 
+  const rows = (
+    <ul
+      ref={list}
+      id={`${id}-list`}
+      role="listbox"
+      aria-labelledby={`ta-${k}-name`}
+      hidden={!open}
+      className={f.find ? undefined : s.sheet}
+      data-up={open?.up || undefined}
+      style={f.find ? undefined : { maxHeight: open?.room }}
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      {of.map((x, i) => (
+        <li
+          key={x}
+          id={`${id}-${i}`}
+          role="option"
+          aria-selected={x === value}
+          data-at={i === at || undefined}
+          onPointerMove={(e) => {
+            if (e.pointerType !== "mouse" || i === at) return;
+            reach.current = false;
+            setAt(i);
+          }}
+          onClick={() => take(i)}
+        >
+          {x}
+          {x === value ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.500l4.200 4.200L19 7" />
+            </svg>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+  const about = {
+    "aria-activedescendant": open && of.length ? `${id}-${at}` : undefined,
+  } as const;
   return (
     <Shell app={app} f={f} name={f.name} sheet={sheet}>
       <button
@@ -174,16 +257,16 @@ export function Pick({ app, f }: { app: Application; f: Extract<Field, { kind: "
         id={`ta-${k}`}
         type="button"
         role="combobox"
-        aria-haspopup="listbox"
         aria-expanded={!!open}
         aria-controls={`${id}-list`}
-        aria-activedescendant={open ? `${id}-${at}` : undefined}
+        {...about}
+        aria-haspopup="listbox"
         aria-labelledby={`ta-${k}-name`}
         aria-required={!f.optional}
         aria-invalid={app.problems[k] ? true : undefined}
         aria-describedby={app.problems[k] ? `ta-${k}-msg` : undefined}
         onClick={() => (open ? hide() : begin())}
-        onKeyDown={keys}
+        onKeyDown={(e) => keys(e)}
       >
         {/* inside its own field the name stands where the answer will, until there is one */}
         <b key={value} data-none={!value || undefined}>
@@ -191,40 +274,38 @@ export function Pick({ app, f }: { app: Application; f: Extract<Field, { kind: "
         </b>
         <Chevron />
       </button>
-      <ul
-        ref={list}
-        id={`${id}-list`}
-        role="listbox"
-        aria-labelledby={`ta-${k}-name`}
-        hidden={!open}
-        className={s.sheet}
-        data-up={open?.up || undefined}
-        style={{ maxHeight: open?.room }}
-        onMouseDown={(e) => e.preventDefault()}
-      >
-        {f.of.map((x, i) => (
-          <li
-            key={x}
-            id={`${id}-${i}`}
-            role="option"
-            aria-selected={x === value}
-            data-at={i === at || undefined}
-            onPointerMove={(e) => {
-              if (e.pointerType !== "mouse" || i === at) return;
-              reach.current = false;
-              setAt(i);
+      {!f.find ? (
+        rows
+      ) : open ? (
+        <div
+          className={`${s.sheet} ${s.find}`}
+          data-up={open.up || undefined}
+          style={{ maxHeight: open.room }}
+        >
+          <input
+            ref={field}
+            role="combobox"
+            aria-expanded
+            aria-controls={`${id}-list`}
+            {...about}
+            type="text"
+            aria-autocomplete="list"
+            aria-label={`${f.label}. ${W.form.find}`}
+            placeholder={W.form.find}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            value={look}
+            onChange={(e) => {
+              setLook(e.target.value);
+              move(0);
             }}
-            onClick={() => take(i)}
-          >
-            {x}
-            {x === value ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12.500l4.200 4.200L19 7" />
-              </svg>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+            onKeyDown={(e) => keys(e, true)}
+          />
+          {of.length ? rows : <p role="status">{W.form.nothing}</p>}
+        </div>
+      ) : null}
     </Shell>
   );
 }

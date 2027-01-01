@@ -85,12 +85,18 @@ export default function Video({
   app,
   set,
   onBusy,
+  onLaptop,
+  here,
 }: {
   of: Subject;
   app: Application;
   set: VideoSet;
   /** True while the camera runs: the lake then draws less often. */
   onBusy: (on: boolean) => void;
+  /** To the private link, from a phone. */
+  onLaptop: () => void;
+  /** Opened by that link. */
+  here: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>(set.phase === "watch" || app.a[of] ? "watch" : "ready");
   const [q, setQ] = useState<StudentQuizQuestion | null>(null);
@@ -291,6 +297,7 @@ export default function Video({
   return (
     <div className={f.step} id="ta-video" tabIndex={-1}>
       <h1>{w.title}</h1>
+      {here ? <p className={`${f.line} ${f.here}`}>{W.link.here}</p> : null}
       <p className={f.line}>{w.line}</p>
       {w.clear ? <p className={f.line}>{w.clear}</p> : null}
       <button
@@ -319,6 +326,11 @@ export default function Video({
           </button>
         </>
       ) : null}
+      {phase === "asking" ? null : (
+        <button type="button" className={`${f.quiet} ${f.phoneOnly}`} onClick={onLaptop}>
+          {W.link.go}
+        </button>
+      )}
       <input
         ref={picker}
         type="file"

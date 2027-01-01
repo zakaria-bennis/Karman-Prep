@@ -4,7 +4,10 @@
 // nothing is sent anywhere. A recorded video lives only as long as the page is open.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ASKED, askedAt, type AskedAt, type Field, type FieldKey, type Section } from "./ask";
-import { dateText, weekText, zoneHere } from "./lists";
+import { parsePhoneNumberFromString } from "libphonenumber-js/min";
+import { codeOf } from "./countries";
+import { dateText, weekText } from "./lists";
+import { zoneFor } from "./where";
 import { W } from "./words";
 
 export type At = "open" | AskedAt | "reading" | "math" | "review" | "sent" | "later";
@@ -24,6 +27,8 @@ export type Take = { url: string | null; seconds: number };
 export type Said = string | readonly string[];
 export type Answers = Partial<Record<FieldKey, Said>> & {
   adult?: boolean;
+  /** Found, not asked (where.ts). */
+  zone?: string;
   score?: string;
   resume?: string;
   reading?: Take | null;
@@ -38,6 +43,9 @@ export const sectionOf = (at: At): Section | undefined =>
 export const text = (v: Said | undefined) =>
   typeof v === "string" ? v.trim() : (v ?? []).join(", ");
 export const firstOf = (a: Answers) => text(a.first);
+/** Whether it is asked at all: the states are, for the United States only. */
+export const asks = (f: Field, a: Answers) =>
+  !f.after || text(a[f.after[0] as FieldKey]) === f.after[1];
 /** An answer as it is read back in the last look. */
 export function readBack(f: Field, a: Answers) {
   const v = a[f.k as FieldKey];
@@ -47,6 +55,7 @@ export function readBack(f: Field, a: Answers) {
 
 const okEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 function wrong(f: Field, a: Answers): string {
+  if (!asks(f, a)) return "";
   const v = text(a[f.k as FieldKey]);
   if (!v) {
     if (f.optional) return "";
@@ -54,7 +63,9 @@ function wrong(f: Field, a: Answers): string {
     return own ?? (f.kind === "long" ? W.errors.long : W.errors.one);
   }
   if (f.k === "email" && !okEmail(v)) return W.errors.email;
-  if (f.k === "phone" && v.replace(/\D/g, "").length < 10) return W.errors.phone;
+  // a number from the country they chose, or from any other when it starts with + and that country's code
+  if (f.k === "phone" && !parsePhoneNumberFromString(v, codeOf(text(a.country)))?.isPossible())
+    return W.errors.phone;
   return "";
 }
 /** What is missing on a screen, key by key, in the order it is seen. */
@@ -78,7 +89,7 @@ export function dayOf(at: At, a: Answers) {
   if (at === "later") return 0.74;
   let [all, got] = [0, 0];
   for (const f of ASKED.flatMap((x): readonly Field[] => x.fields))
-    if (!f.optional) {
+    if (!f.optional && asks(f, a)) {
       all += 1;
       got += wrong(f, a) ? 0 : 1;
     }
@@ -134,14 +145,13 @@ export function useApplication(start: Start) {
     }
   }, [a, at, start.keep]);
 
-  // the time zone is filled in from this device, and can be changed
-  useEffect(() => {
-    const zone = at === "reach" ? zoneHere() : "";
-    if (zone) setA((was) => (was.zone ? was : { ...was, zone }));
-  }, [at]);
-
   const set = useCallback(<K extends Key>(k: K, v: Answers[K]) => {
-    setA((was) => ({ ...was, [k]: v }));
+    setA((was) => {
+      const now = { ...was, [k]: v };
+      if (k === "country" && v !== was.country) delete now.state;
+      if (k === "country" || k === "state") now.zone = zoneFor(text(now.country), text(now.state));
+      return now;
+    });
     setProblems((p) => ({ ...p, [k]: "" }));
   }, []);
   const say = useCallback((k: Key, t: string) => setProblems((p) => ({ ...p, [k]: t })), []);
