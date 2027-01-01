@@ -215,7 +215,8 @@ export async function connectLive(
       meAt = now;
     }
     if (me.tutor) know(me.tutor.clerkId, me.tutor.name, "tutor");
-    if (classes.length > 0 && now - peersAt > PEERS_MS) {
+    // a tutor has people to write to without a class as well
+    if ((classes.length > 0 || me.staff) && now - peersAt > PEERS_MS) {
       const res = await json<{ peers?: Peer[] }>("/api/chat/cohort-members");
       if (res.ok) {
         peers = res.body.peers ?? [];
