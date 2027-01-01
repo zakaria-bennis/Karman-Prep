@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import EntryStep from "@/components/score-report/EntryStep";
 import { SCORE_REPORT } from "@/lib/score-reports/copy";
 import type { EntryState } from "@/lib/score-reports/rules";
+import { useBoxFocus } from "./boxFocus";
 import { calm } from "./homeworkMotion";
 import { putEntryAway } from "./entryAsk";
 import styles from "./welcome.module.css";
@@ -16,6 +17,8 @@ import styles from "./welcome.module.css";
 const W = SCORE_REPORT.entry;
 export default function Entry({ entry, onDone }: { entry: EntryState; onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
+  useBoxFocus(card);
   const [received, setReceived] = useState(false);
 
   useEffect(() => {
@@ -48,7 +51,13 @@ export default function Entry({ entry, onDone }: { entry: EntryState; onDone: ()
 
   return (
     <div className={styles.veil} ref={root}>
-      <section className={styles.card} role="dialog" aria-modal="true" aria-label={W.reportTitle}>
+      <section
+        ref={card}
+        className={styles.card}
+        role="dialog"
+        aria-modal="true"
+        aria-label={W.reportTitle}
+      >
         <EntryStep
           hasScore={entry.hasScore}
           due={entry.placementDue}

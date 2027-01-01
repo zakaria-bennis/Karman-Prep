@@ -9,9 +9,10 @@
 //                    the people in the chat can work on it together. Close, anywhere outside, or
 //                    Escape closes it.
 //   PhotoView        a photo sent in a chat, opened the same way.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import MathText from "@/components/learn/MathText";
+import { useBoxFocus } from "./boxFocus";
 import { BROUGHT, type Shared } from "./chatStore";
 import { fromReal, isWhole, wordsOf, type Asked, type Listed } from "./mistakeLogData";
 import { UNREAD_WORDS } from "./DidntLoad";
@@ -65,14 +66,18 @@ function sharedOf(student: Student, q: Asked): Shared {
   };
 }
 
-/** Escape leaves. */
-const useEscape = (leave: () => void) =>
+/** Escape leaves, and the keyboard is in the box until then. */
+const useBox = (leave: () => void) => {
+  const box = useRef<HTMLDivElement>(null);
+  useBoxFocus(box);
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && leave();
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  return box;
+};
 
 /** Over the whole screen: drawn at the top of the portal's frame, not inside the chat's own pane
  *  (glass keeps what is "fixed" inside itself). */
@@ -87,7 +92,7 @@ const Close = ({ onLeave, first }: { onLeave: () => void; first?: boolean }) => 
     type="button"
     className={styles.close}
     aria-label="Close"
-    autoFocus={first}
+    data-start={first}
     onClick={onLeave}
   >
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -121,7 +126,7 @@ export function QuestionPicker({
   onLeave: () => void;
 }) {
   const [sort, setSort] = useState<(typeof SORTS)[number]>("All");
-  useEscape(onLeave);
+  const box = useBox(onLeave);
   // the design page brings made-up questions; a signed-in student only their own
   const real = usePortalData();
   // the student's past sittings follow the first screen (portalData.tsx)
@@ -155,6 +160,7 @@ export function QuestionPicker({
       <div className={styles.screen} onClick={onLeave}>
         <div
           className={styles.sheet}
+          ref={box}
           role="dialog"
           aria-modal="true"
           aria-label="Your questions"
@@ -210,12 +216,13 @@ export function QuestionPicker({
 
 /** As large as it is, or as wide as the screen leaves: a long one scrolls. */
 export function PhotoView({ src, onLeave }: { src: string; onLeave: () => void }) {
-  useEscape(onLeave);
+  const box = useBox(onLeave);
   return (
     <Whole>
       <div className={styles.screen} onClick={onLeave}>
         <div
           className={styles.whole}
+          ref={box}
           role="dialog"
           aria-modal="true"
           aria-label="Photo"
@@ -231,12 +238,13 @@ export function PhotoView({ src, onLeave }: { src: string; onLeave: () => void }
 }
 
 export function QuestionView({ q, onLeave }: { q: Shared; onLeave: () => void }) {
-  useEscape(onLeave);
+  const box = useBox(onLeave);
   return (
     <Whole>
       <div className={styles.screen} onClick={onLeave}>
         <div
           className={styles.whole}
+          ref={box}
           role="dialog"
           aria-modal="true"
           aria-label={q.skill}

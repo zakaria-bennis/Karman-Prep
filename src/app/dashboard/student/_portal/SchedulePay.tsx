@@ -25,6 +25,7 @@ import {
   hoursSavingCents,
   sameForMore,
 } from "@/lib/schedule/hours-shared";
+import { useBoxFocus } from "./boxFocus";
 import { Buddy } from "./HomeworkBuddy";
 import { forget, opening, whyNot, type Card, type Opened, type Unopened } from "./hoursPayment";
 import { look } from "./stripeLook";
@@ -125,6 +126,7 @@ export default function Pay({
     if (performance.now() - rose.current > 400) leave();
   };
 
+  useBoxFocus(sheet);
   // the sheet rises; Escape closes it
   const rose = useRef(0);
   useEffect(() => {
@@ -492,7 +494,14 @@ export default function Pay({
           </div>
         ) : (
           <>
-            <h2>Add hours</h2>
+            <header>
+              <h2>Add hours</h2>
+              <button type="button" className={styles.close} aria-label="Close" onClick={leave}>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d="M7 7l10 10M17 7L7 17" />
+                </svg>
+              </button>
+            </header>
             {!isTold && (
               <>
                 <div className={styles.quick} role="group" aria-label="How many hours">

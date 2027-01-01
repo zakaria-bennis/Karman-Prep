@@ -15,6 +15,7 @@ import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { readKnown } from "@/lib/onboarding/known";
 import { actionSaveTest } from "@/lib/portal/settings-actions";
 import { actionWelcomed } from "@/lib/portal/welcome-actions";
+import { useBoxFocus } from "./boxFocus";
 import { Buddy } from "./HomeworkBuddy";
 import { calm } from "./homeworkMotion";
 import { usePortalData } from "./portalData";
@@ -43,6 +44,8 @@ export function oneEachMonth(days: readonly string[]): string[] {
 export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () => void }) {
   const real = usePortalData();
   const root = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
+  useBoxFocus(card);
   // a saved date is theirs through its test day; from the next Central day it counts as none, so
   // the question is asked again (founder, 2026-12-08)
   const [onFile] = useState(() => savedTestDate(real?.testDate ?? null));
@@ -135,6 +138,7 @@ export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () =>
   return (
     <div className={styles.veil} ref={root}>
       <section
+        ref={card}
         className={styles.card}
         role="dialog"
         aria-modal="true"
