@@ -6,23 +6,16 @@ import {
   SIZES,
   cohortFor,
   expectNoSideScroll,
+  follow,
   fillCard,
   held,
   person,
   signIn,
   testDatabase,
-  type Person,
 } from "./support/payments";
 
 const db = testDatabase();
 test.skip(!db, "needs the local test database");
-
-const follow = async (parent: Person, kid: Person) => {
-  const { error } = await db!
-    .from("parent_student_links")
-    .insert({ parent_user_id: parent.id, student_user_id: kid.id });
-  expect(error).toBeNull();
-};
 
 for (const [size, look] of Object.entries(SIZES))
   test.describe(size, () => {
@@ -37,7 +30,7 @@ for (const [size, look] of Object.entries(SIZES))
       const [sofia, isabella] = [await person(db!, "Sofia"), await person(db!, "Isabella")];
       // in a Cohort class, so she can't have Private hours: only one child is left to choose
       await cohortFor(db!, sofia);
-      for (const kid of [sofia, isabella]) await follow(parent, kid);
+      for (const kid of [sofia, isabella]) await follow(db!, parent, kid);
       await signIn(context, parent, baseURL!);
       await page.goto("/checkout/start?plan=private-10");
       await expect(page.getByText("Who are the hours for?")).toBeVisible();
@@ -59,7 +52,7 @@ for (const [size, look] of Object.entries(SIZES))
     }) => {
       const parent = await person(db!, "Dora", "parent");
       const [ada, ben] = [await person(db!, "Ada"), await person(db!, "Ben")];
-      for (const kid of [ada, ben]) await follow(parent, kid);
+      for (const kid of [ada, ben]) await follow(db!, parent, kid);
       await signIn(context, parent, baseURL!);
       await page.goto(`/dashboard/parent?child=${ada.id}`);
       await expect(page.getByText(/^Ada.s week$/)).toBeVisible();
@@ -115,7 +108,7 @@ for (const [size, look] of Object.entries(SIZES))
       await expect(page).toHaveURL(/\/reserve$/);
       await expectNoSideScroll(page);
       // nor Private hours, which can't be used beside the seat, though the child hasn't opened it yet
-      await follow(parent, await person(db!, "Mid"));
+      await follow(db!, parent, await person(db!, "Mid"));
       await page.goto(`/checkout/start?plan=${PRIVATE_PACKAGES[0].id}`);
       await expect(
         page.getByText("Private hours aren't offered with the Cohort.").first()

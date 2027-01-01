@@ -178,9 +178,11 @@ type SeatRow = {
   program_id: string | null;
   stripe_checkout_session_id: string | null;
   student_first_name?: string | null;
+  payment_option?: string | null;
 };
 type Me = { id: string; email: string | null; first_name: string | null };
-const SEAT = "id, status, program_id, stripe_checkout_session_id, student_first_name";
+const SEAT =
+  "id, status, program_id, stripe_checkout_session_id, student_first_name, payment_option";
 
 /** The accounts of the parents connected to this student. */
 async function parentsOf(studentId: string): Promise<string[]> {
@@ -204,6 +206,38 @@ async function unclaimedSeat(
   now: Date,
   besides?: string
 ): Promise<boolean> {
+  const open = await unclaimedSeats(studentClerkId, me, now, besides);
+  if (open.some((r) => r.status !== "started")) return true;
+  return paidAtStripe(
+    studentClerkId,
+    open.filter((r) => r.status === "started"),
+    centralDay(now)
+  );
+}
+
+/** The paid seat waiting for this student to open its link, as its opening needs it. Null when there is none. */
+export async function seatToClaim(
+  studentClerkId: string,
+  now = new Date()
+): Promise<{ programId: string | null; full: boolean } | null> {
+  const { data, error } = await createAdminClient()
+    .from("users")
+    .select("id, email, first_name")
+    .eq("clerk_id", studentClerkId)
+    .maybeSingle();
+  if (error) throw new Error(`the account could not be read: ${error.message}`);
+  const seat = (await unclaimedSeats(studentClerkId, data as Me | null, now)).find(
+    (r) => r.status !== "started"
+  );
+  return seat ? { programId: seat.program_id, full: seat.payment_option !== "installments" } : null;
+}
+
+async function unclaimedSeats(
+  studentClerkId: string,
+  me: Me | null,
+  now: Date,
+  besides?: string
+): Promise<SeatRow[]> {
   const email = me?.email ?? null;
   const name = me?.first_name?.trim() || null;
   const parents = me && name ? await parentsOf(me.id) : [];
@@ -238,13 +272,7 @@ async function unclaimedSeat(
       )
     )
     .filter((s) => !besides || s.id !== besides);
-  const open = rows.filter((r) => !programEnded(r.program_id, today));
-  if (open.some((r) => r.status !== "started")) return true;
-  return paidAtStripe(
-    studentClerkId,
-    open.filter((r) => r.status === "started"),
-    today
-  );
+  return rows.filter((r) => !programEnded(r.program_id, today));
 }
 
 /** A "started" seat whose own checkout is finished at Stripe: paid while the row has not caught up

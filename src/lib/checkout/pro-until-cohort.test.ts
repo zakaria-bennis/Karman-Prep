@@ -11,7 +11,11 @@ vi.mock("@/lib/plans", async () => (await import("./package-rules.fake")).plansM
 vi.mock("@/lib/supabase/server", async () =>
   (await import("./package-rules.fake")).supabaseModule()
 );
-vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn() }));
+vi.mock("./cohort-now", () => ({
+  seatToClaim: async () => null,
+  holdsCohort: vi.fn(),
+  holdsCohortCached: vi.fn(),
+}));
 
 import { givenProLine, proBesideSeatLine, seatOpensLine } from "./deposit-line";
 import { freeProOf, sweepDeposits, syncProWithCohort } from "./pro-until-cohort";

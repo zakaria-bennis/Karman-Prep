@@ -48,7 +48,7 @@ import {
   cancelStudentInviteAction,
   disconnectStudentAction,
 } from "../invite-actions";
-import { CodeForm, SeatLink } from "./LinkFirst";
+import { CodeForm, SeatBilling, SeatLink } from "./LinkFirst";
 import { StillPaying } from "./StillPaying";
 import { SendLink } from "./SendLink";
 import { AskStudent } from "./AskStudent";
@@ -158,6 +158,12 @@ function Plan() {
         ))}
       </ul>
     );
+  // whoever pays needs it as much as a family that pays nothing yet
+  const help = (
+    <p className={styles.small}>
+      Billing: <a href={`mailto:${CONTACT.billing}`}>{CONTACT.billing}</a>
+    </p>
+  );
   const billing = child.failed.includes("billing") ? (
     <Say tone="problem">{UNREAD_WORDS}</Say>
   ) : (
@@ -180,11 +186,8 @@ function Plan() {
         >
           Card and invoices
         </button>
-      ) : (
-        <p className={styles.small}>
-          Billing: <a href={`mailto:${CONTACT.billing}`}>{CONTACT.billing}</a>
-        </p>
-      )}
+      ) : null}
+      {help}
     </>
   );
   // the bill could not be read, and Free is what a plan with a failed payment looks like: say neither Free nor Get Pro
@@ -224,6 +227,10 @@ function Plan() {
     <>
       {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens)} />}
       {b.toCome && !child.paused && <Row name="Cohort payments" note={b.toCome} />}
+      {/* the seat's own card: the Pro plan's rows above, or another payer's, never open it */}
+      {b.seatId && (b.toCome || child.paused) && (own || !b.canManage) && (
+        <SeatBilling id={b.seatId} label="Card for the Cohort payments" />
+      )}
       {child.proUntil && <p className={styles.small}>{child.proUntil}</p>}
       {child.guaranteed && <Row name="Score guarantee" note="Included" />}
       {child.hours && (
@@ -257,6 +264,7 @@ function Plan() {
     return (
       <Group title="Plan">
         {planRow}
+        {child.planHeld && <p className={styles.small}>{child.planHeld}</p>}
         {pausedLine}
         {extras}
         {billing}
@@ -268,23 +276,13 @@ function Plan() {
         )}
       </Group>
     );
-  // the payer: Karman's own Plan card names the plan, so it is not said twice; the hours and
-  // Private packages follow it
-  const more =
-    others.length > 0 ||
-    child.paused ||
-    !!child.cohortOpens ||
-    !!b.toCome ||
-    !!child.proUntil ||
-    child.guaranteed ||
-    !!child.hours ||
-    satPassed ||
-    hoursOpen;
+  // the payer: Karman's own Plan card names the plan, so it is not said twice; the rest follows it
   return (
     <>
       <OwnBilling
         key={child.id}
         child={child.id}
+        name={child.firstName}
         real
         dark={dark}
         fallback={
@@ -294,19 +292,18 @@ function Plan() {
           </Group>
         }
       />
-      {more && (
-        <Group>
-          {child.paused && (
-            <Row name="Cohort">
-              <Pill tone="bad">{STATUS.paused}</Pill>
-            </Row>
-          )}
-          {pausedLine}
-          {extras}
-          {others.length > 0 && <p className={styles.small}>Payments</p>}
-          {paymentRows(others)}
-        </Group>
-      )}
+      <Group>
+        {child.paused && (
+          <Row name="Cohort">
+            <Pill tone="bad">{STATUS.paused}</Pill>
+          </Row>
+        )}
+        {pausedLine}
+        {extras}
+        {others.length > 0 && <p className={styles.small}>Payments</p>}
+        {paymentRows(others)}
+        {help}
+      </Group>
     </>
   );
 }

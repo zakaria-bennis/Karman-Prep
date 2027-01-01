@@ -2,7 +2,7 @@
 // tried Pro for a child may still start a tutor. When a plan begins its free days, a coded form of the
 // card behind it is kept in trial_cards. A card that already had a trial pays from the first day: the free
 // days are ended at Stripe, which takes the first payment at once. The payment page says so before the button
-// (ONE_TRIAL_RULE in offer.ts). Called by the payment page and by Stripe's own message, in either order, and
+// (oneTrialRule in offer.ts). Called by the payment page and by Stripe's own message, in either order, and
 // safe to repeat.
 //
 // Kept: a keyed hash (CRON_SECRET) of the id Stripe gives for the card, never the number. Problems are logged.

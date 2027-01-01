@@ -6,6 +6,7 @@ import { beforeEach, expect, it, vi } from "vitest";
  * so making it a second time must find the first. Invented ids only.
  */
 const s = vi.hoisted(() => ({
+  card: vi.fn(async () => ({})),
   schedules: [] as { id: string; metadata: Record<string, string> }[],
   create: vi.fn(async (input: { metadata: Record<string, string> }) => {
     const made = { id: `sub_sched_${s.schedules.length + 1}`, metadata: input.metadata };
@@ -20,6 +21,7 @@ vi.mock("./client", () => ({
       list: async () => ({ data: s.schedules }),
       create: s.create,
     },
+    customers: { update: s.card },
     paymentIntents: { retrieve: async () => ({ payment_method: "pm_1" }) },
   },
   getCheckoutPrice: async () => ({ id: "price_installment" }),
@@ -54,6 +56,14 @@ it("makes the schedule once; the same checkout again gets the same schedule back
   const again = await scheduleCohortInstallments(session);
   expect(again).toBe(first);
   expect(s.create).toHaveBeenCalledOnce();
+});
+
+it("charges the customer's card, so one changed on Stripe's page is the one charged", async () => {
+  await scheduleCohortInstallments(session);
+  expect(s.card).toHaveBeenCalledWith("cus_1", {
+    invoice_settings: { default_payment_method: "pm_1" },
+  });
+  expect(JSON.stringify(s.create.mock.calls[0][0])).not.toContain("pm_1");
 });
 
 it("starts on the first day of the student's own class, when the checkout names it", async () => {

@@ -71,7 +71,11 @@ export async function tellHoursTwice(session: Stripe.Checkout.Session): Promise<
         console.error(`[hours-twice] ${other.checkout} was not read`, e);
         return null;
       });
-      if (!before || payerOf(before) === payerOf(session)) continue;
+      if (!before) continue;
+      // one payer in two open pages (2027-01-01): a page opened after the first payment said it was paid, and
+      // paying then is meant
+      const same = payerOf(before) === payerOf(session);
+      if (same && session.created * 1000 > other.at) continue;
       const [who, first, second] = await Promise.all([
         buyerOf(student, null),
         buyerOf(payerOf(before) ?? student, null),
@@ -81,9 +85,13 @@ export async function tellHoursTwice(session: Stripe.Checkout.Session): Promise<
       const pair = [session.id, before.id].sort();
       // the same pair is told once, whichever payment is looked at first
       await alertUntilSent(`hours-twice:${pair.join(":")}`, "hours-twice", {
-        subject: `CHECK: two people bought Private hours for ${name}`,
+        subject: same
+          ? `CHECK: Private hours bought twice for ${name}`
+          : `CHECK: two people bought Private hours for ${name}`,
         lines: [
-          "Two different people paid for hours for the same student within a day. All the hours were added.",
+          same
+            ? "One person paid on two pages that were open at the same time. All the hours were added."
+            : "Two different people paid for hours for the same student within a day. All the hours were added.",
           "Ask the family if they meant both. If not, refund one in Stripe.",
           `${hoursWords(other.hours)}, paid by ${first.name ?? first.email ?? "someone"}: ${before.id}.`,
           `${hoursWords(packageHours(session.metadata!.planId!))}, paid by ${second.name ?? second.email ?? "someone"}: ${session.id}.`,

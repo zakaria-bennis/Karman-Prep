@@ -72,8 +72,8 @@ export const WORDS = {
   cancel: "Cancel",
 
   sadTitle: "We're sad to see you go",
-  sadLine: (day: string) =>
-    `If you cancel, your plan stays on until ${day}, and you won't be charged again.`,
+  sadLine: (day: string, name?: string) =>
+    `If you cancel, ${name ? `${name}'s` : "your"} plan stays on until ${day}, and you won't be charged for it again.`,
   /** A plan whose last payment failed: it is off until that is paid, and the payment is still owed. */
   sadLineOwing: (day: string, cents: number) =>
     `Your plan is paused, because your last payment of ${money(cents)} didn't go through. It is still owed for the time until ${day}. You won't be charged for any time after that.`,

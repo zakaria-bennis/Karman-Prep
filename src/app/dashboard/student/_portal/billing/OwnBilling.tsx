@@ -66,6 +66,7 @@ type Said = { tone: "done" | "problem" | "note"; text: ReactNode } | null;
 
 export function OwnBilling({
   child,
+  name,
   real,
   dark,
   fallback,
@@ -73,6 +74,8 @@ export function OwnBilling({
 }: {
   /** The connected student whose plan it is, in the parent portal; unset on the student's own. */
   child?: string;
+  /** That student's first name: the plan and the cancel step say whose plan it is. */
+  name?: string;
   real: boolean;
   dark: boolean;
   /** The plain Plan card: shown while the billing loads, and when there is none to show. */
@@ -92,6 +95,13 @@ export function OwnBilling({
   // the page shows still on arrival; only a change of step slides
   const moved = useRef(false);
   const sad = useRef<HTMLHeadingElement>(null);
+  // what an action came to is brought into view: the page is long, and a cancel said nothing where the eyes were
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!said || step !== "page") return;
+    answer.current?.focus({ preventScroll: true });
+    answer.current?.scrollIntoView?.({ block: "center" });
+  }, [said, step]);
   // what canceling does is read before the button: the step opens at its first words, not where Cancel stood
   useEffect(() => {
     if (step !== "cancel") return;
@@ -139,6 +149,13 @@ export function OwnBilling({
     open("page");
   };
 
+  /** The plan as the server has it now; what the page worked out itself when that cannot be read. */
+  const fresh = async (worked: BillingView) => {
+    const r = real ? await actionBillingDetails(as).catch(() => null) : null;
+    // one read a moment too early still has the plan as it was before the press
+    return r?.ok && r.view && !r.view.endsOn === !worked.endsOn ? r.view : worked;
+  };
+
   /** Ends the plan at the close of its paid time, or at once when none was paid for. One tap at a time: the button waits. */
   const cancel = async () => {
     if (inFlight.current) return;
@@ -153,7 +170,7 @@ export function OwnBilling({
         : { ok: true as const, endsOn: view.renewsOn, ended: false };
       if (!r?.ok) return setSaid({ tone: "problem", text: r?.error ?? WORDS.failed });
       const ends = r.endsOn ?? view.renewsOn;
-      setView({
+      const worked: BillingView = {
         ...view,
         renewsOn: null,
         nextTerm: undefined,
@@ -164,7 +181,8 @@ export function OwnBilling({
           : unpaidYear // paid in the meantime: the 12 months run, and nothing is owed
             ? { status: "active", dueCents: null, dueInvoice: null, paidThrough: ends }
             : {}),
-      });
+      };
+      setView(view.nextTerm ? await fresh(worked) : worked);
       back();
       setSaid({
         tone: "done",
@@ -187,10 +205,12 @@ export function OwnBilling({
         : { ok: true as const, renewsOn: view.endsOn };
       if (!r?.ok) return setSaid({ tone: "problem", text: r?.error ?? WORDS.failed });
       const renews = r.renewsOn ?? view.endsOn;
-      setView({ ...view, renewsOn: renews, endsOn: null });
+      // in the free days a change of length is made at once: the plan kept is not the one first shown
+      const now = await fresh({ ...view, renewsOn: renews, endsOn: null });
+      setView(now);
       setSaid({
         tone: "done",
-        text: WORDS.doneKeep(renews ? dayOf(renews) : day, view.term === "year"),
+        text: WORDS.doneKeep(renews ? dayOf(renews) : day, now.term === "year"),
       });
     } finally {
       inFlight.current = false;
@@ -308,7 +328,7 @@ export function OwnBilling({
                   ? WORDS.sadLineUnpaid
                   : view.dueCents
                     ? WORDS.sadLineOwing(day, view.dueCents)
-                    : WORDS.sadLine(day)}
+                    : WORDS.sadLine(day, name)}
               </p>
               {view.stays ? (
                 <p>{WORDS.stays(!!child, view.stays)}</p>
@@ -349,7 +369,10 @@ export function OwnBilling({
           {/* first: someone who pressed for Pro and landed here learns why at once */}
           {view.status === "past_due" && <Say tone="problem">{WORDS.pastDue}</Say>}
           <Group title={WORDS.plan}>
-            <Row name={PLAN_NAMES[view.planId]} note={view.price ?? undefined} />
+            <Row
+              name={name ? `${PLAN_NAMES[view.planId]} for ${name}` : PLAN_NAMES[view.planId]}
+              note={view.price ?? undefined}
+            />
             {ending ? (
               <Row
                 name={WORDS.endsShort}
@@ -393,7 +416,11 @@ export function OwnBilling({
           </Group>
           {view.status === "paused" && <Say tone="problem">{WORDS.paused}</Say>}
           {view.trouble && <Say tone="problem">{WORDS.trouble}</Say>}
-          {said && <Say tone={said.tone}>{said.text}</Say>}
+          {said && (
+            <div ref={answer} tabIndex={-1} style={{ outline: "none" }}>
+              <Say tone={said.tone}>{said.text}</Say>
+            </div>
+          )}
 
           {live && !view.trouble && (
             <Group title={WORDS.card}>

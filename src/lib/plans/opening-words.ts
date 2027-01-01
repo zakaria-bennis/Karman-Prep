@@ -20,7 +20,7 @@ export const seatWaitsLine = (seat: SeatWaits) =>
   `Your Cohort opens ${opensWhen(seat, before(seat).replace("the first", "your first"))}.`;
 
 /** Said to a parent, beside their student's plan. */
-export const childWaitsLine = (seat: SeatWaits) => `The Cohort opens ${opensWhen(seat)}`;
+export const childWaitsLine = (seat: SeatWaits) => `Everything in Pro opens ${opensWhen(seat)}`;
 
 /** Paying for the seat stops no bill before it opens, and a trial becomes a paid plan meanwhile. */
 const billed = (many = false) =>
@@ -40,4 +40,12 @@ export const proUntilCohortLine = (seat: SeatWaits, student: string | null, year
   return year
     ? `${opens} This plan is one payment and keeps running for its 12 months.`
     : `${opens} This plan ends that day, so it isn't billed again. Any time left on it isn't refunded.`;
+};
+
+/** The same for a paid seat whose day to open has come, and whose link the student has not opened yet. */
+export const proUntilClaimLine = (student: string | null, year: boolean) => {
+  const opens = `${student ? `${student}'s` : "Your"} Cohort seat is paid, and it includes everything in Pro as soon as ${student ?? "you"} ${student ? "opens" : "open"} its link.`;
+  return year
+    ? `${opens} This plan is one payment and keeps running for its 12 months.`
+    : `${opens} This plan ends then, so it isn't billed again. Any time left on it isn't refunded.`;
 };

@@ -81,6 +81,9 @@ export const PRO_REMEDY = `If the score doesn't go up as much as your plan's gua
 export const saysMonths = (months: number, day: string) =>
   `You get ${months === 1 ? "one free month" : `${months} free months`} of Pro on us, from ${sayDay(day)}.`;
 
+/** What loses it, and how often it is given, for a parent who reads how it works. */
+export const PRO_ENDS = `If Pro stops during the ${G.windowDays} days, or they end with a step not done. It counts once per student.`;
+
 /** The claim's words for a student who started under the earlier rules, which they keep: the family chooses
  *  (offer.ts, PRO_GUARANTEE_EARLIER). */
 export const PRO_EARLIER_CLAIM = {

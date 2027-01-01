@@ -73,6 +73,27 @@ afterEach(() => {
 });
 
 describe("own billing page", () => {
+  it("keeps the plan as it is now, not as it was before a change of length in the free days", async () => {
+    const ends = { ...VIEW, renewsOn: null, endsOn: VIEW.renewsOn };
+    const year = { ...VIEW, term: "year", price: "$399 for 12 months" } as const;
+    m.details.mockResolvedValueOnce({ ok: true, view: ends });
+    m.details.mockResolvedValueOnce({ ok: true, view: year });
+    m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my plan" }));
+    const said = await screen.findByText("Kept. Your one payment is on January 4, 2027.");
+    expect(screen.getByText("$399 for 12 months")).toBeTruthy();
+    // the answer is where the keyboard and the eyes are
+    expect(document.activeElement).toContainElement(said);
+  });
+
+  it("names the student to the parent who pays, on the plan and before a cancel", async () => {
+    render(<OwnBilling real child="c1" name="Layla" dark={false} fallback={null} />);
+    expect(await screen.findByText("Pro for Layla")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText(/^If you cancel, Layla's plan stays on until/)).toBeTruthy();
+  });
+
   it("a card form that did not open offers to try again", async () => {
     show();
     fireEvent.click(await screen.findByText("Change"));

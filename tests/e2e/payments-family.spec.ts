@@ -1,6 +1,12 @@
 // A parent pays through the link their student sends, and a Cohort seat open on two screens is paid once.
 import { expect, test } from "@playwright/test";
-import { MARCH_PROGRAM, PRO_PLAN, PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
+import {
+  FIRST_COHORT,
+  MARCH_PROGRAM,
+  PRO_PLAN,
+  PRO_TERMS,
+  formatPrice,
+} from "@/lib/marketing/offer";
 import { paidKey, payPath, payToken } from "@/lib/checkout/pay-link";
 import {
   PAY_LINK_SECRET,
@@ -8,6 +14,7 @@ import {
   STRIPE_HOME,
   cohortFor,
   expectNoSideScroll,
+  follow,
   held,
   newCard,
   person,
@@ -137,6 +144,33 @@ for (const [size, look] of Object.entries(SIZES))
       await page.reload();
       await expect(page.getByText(/Nothing was charged for it/)).toBeVisible();
       await expect(page.getByText(/Congratulations/)).toHaveCount(0);
+      await expectNoSideScroll(page);
+    });
+
+    test("Pro for a child whose Cohort link is still unopened says the day it ends, before paying", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const [parent, kid] = [await person(db!, "Grace", "parent"), await person(db!, "Milo")];
+      await follow(db!, parent, kid);
+      const { error } = await db!.from("seat_reservations").insert({
+        ...{ filled_by: "parent", parent_email: "grace@karman.local", parent_name: "Grace" },
+        ...{ parent_phone: "+15125550143", student_first_name: "Milo", status: "paid" },
+        ...{ program_id: FIRST_COHORT.id, payment_option: "installments" },
+        ...{ paid_at: new Date().toISOString(), details: { buyer: parent.clerkId } },
+      });
+      expect(error).toBeNull();
+      await signIn(context, parent, baseURL!);
+      await page.goto(`/dashboard/parent?child=${kid.id}&page=account`);
+      await page.getByRole("link", { name: "Get Pro" }).click();
+      const said = page.getByText(/Milo's Cohort .+ This plan ends/);
+      await expect(said).toBeVisible();
+      await expect(said).toContainText("isn't refunded");
+      // and the one trial a card has, with the sum it pays today without one
+      await expect(
+        page.getByText(/\$0 today, or \$\d+ today if your card or payment account already had/)
+      ).toBeVisible();
       await expectNoSideScroll(page);
     });
 

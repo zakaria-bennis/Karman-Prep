@@ -39,11 +39,22 @@ export interface BillingSource {
   paid: string[];
   /** The Cohort payments still to come after the deposit, for the parent who paid it. */
   toCome: string | null;
+  /** The seat those payments are for: its card is not the Pro plan's, and is changed by itself. */
+  seatId: string | null;
+  /** The last day of a renewing plan that was canceled or never renews; null while it goes on. */
+  endsAt: string | null;
 }
 
 type Viewer = { clerkId: string; email: string | null };
-type SubRow = { status: string | null; stripe_customer_id: string | null };
+type SubRow = {
+  status: string | null;
+  stripe_customer_id: string | null;
+  cancel_at_period_end?: boolean | null;
+  cancel_at?: string | null;
+  current_period_end?: string | null;
+};
 type SeatRow = {
+  id?: string;
   status: string | null;
   stripe_customer_id: string | null;
   details: { buyer?: unknown } | null;
@@ -62,12 +73,12 @@ export async function billingSource(
     // A family can hold more than one row (an ended plan and a new one): the newest with a customer.
     db
       .from("subscriptions")
-      .select("status, stripe_customer_id")
+      .select("status, stripe_customer_id, cancel_at_period_end, cancel_at, current_period_end")
       .eq("user_id", studentClerkId)
       .order("created_at", { ascending: false }),
     db
       .from("seat_reservations")
-      .select("status, stripe_customer_id, details, payment_option, paid_at, program_id")
+      .select("id, status, stripe_customer_id, details, payment_option, paid_at, program_id")
       .eq("clerk_user_id", studentClerkId)
       // a refunded seat is "cancelled": the parent who paid still sees that payment, marked refunded
       .in("status", ["paid", "placed", "cancelled"])
@@ -77,8 +88,12 @@ export async function billingSource(
   if (plans.error) throw plans.error;
   if (reserved.error) throw reserved.error;
   const rows = (plans.data ?? []) as SubRow[];
-  const status = pickSubscription(rows)?.status ?? null;
+  const plan = pickSubscription(rows);
+  const status = plan?.status ?? null;
   const renewing = LIVE_SUBSCRIPTION_STATUSES.has(status ?? "");
+  const endsAt = !renewing
+    ? null
+    : (plan?.cancel_at ?? (plan?.cancel_at_period_end ? (plan.current_period_end ?? null) : null));
   const planCustomer = pickStripeCustomer(rows);
   const placeholder = !!planCustomer && isPlaceholderCustomer(planCustomer);
   const paysPlan = !planCustomer
@@ -98,6 +113,8 @@ export async function billingSource(
   );
   const toCome = owed ? stillToCome(owed.paid_at ?? null, owed.program_id ?? null) : null;
 
+  const more = { toCome, seatId: owed?.id ?? null, endsAt };
+
   const paidPlan = paysPlan && planCustomer && !placeholder ? [planCustomer] : [];
   const paidSeats = held.filter((s) => paidBy(s, viewer.clerkId)).map((s) => s.stripe_customer_id!);
   if (seatFirst)
@@ -108,7 +125,7 @@ export async function billingSource(
       placeholder: false,
       payer: paidBy(seat, viewer.clerkId),
       paid: [...new Set([...paidSeats, ...paidPlan])],
-      toCome,
+      ...more,
     };
   return {
     status,
@@ -117,6 +134,6 @@ export async function billingSource(
     placeholder,
     payer: paysPlan,
     paid: [...new Set([...paidPlan, ...paidSeats])],
-    toCome,
+    ...more,
   };
 }

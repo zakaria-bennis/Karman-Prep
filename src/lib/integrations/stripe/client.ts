@@ -4,7 +4,7 @@
 
 import Stripe from "stripe";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
-import { ONE_TRIAL_RULE, TERMS_EFFECTIVE } from "@/lib/marketing/offer";
+import { PRO_PLAN, TERMS_EFFECTIVE, formatPrice, oneTrialRule } from "@/lib/marketing/offer";
 import { type CohortPayment } from "./cohort-installments";
 import { SEAT_TERMS } from "@/lib/plans/cohort-opening";
 import { TRIAL_RULE } from "./schemas";
@@ -237,7 +237,17 @@ export async function createCheckoutSession({
         ? {
             ...trialMethods(await payWays()),
             metadata: { ...metadata, trial: String(trialDays) },
-            ...said([ONE_TRIAL_RULE, notice].filter(Boolean).join(" ")),
+            ...said(
+              [
+                oneTrialRule(
+                  spec.planId === PRO_PLAN.id ? PRO_PLAN.name : "this plan",
+                  formatPrice(spec.amount)
+                ),
+                notice,
+              ]
+                .filter(Boolean)
+                .join(" ")
+            ),
           }
         : {}),
       subscription_data: {

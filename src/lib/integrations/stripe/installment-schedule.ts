@@ -61,6 +61,11 @@ export async function scheduleCohortInstallments(
   const metadata = { ...(session.metadata ?? {}), checkout_session: session.id };
   // the day they paid, not the day this message came
   const paidOn = session.created ? new Date(session.created * 1000) : new Date();
+  // the card goes on the customer, never on the schedule: one of its own would go on being charged after the
+  // family changed their card on Stripe's page, which changes the customer's (2027-01-01)
+  await stripe.customers.update(customer, {
+    invoice_settings: { default_payment_method: paymentMethod },
+  });
   const schedule = await stripe.subscriptionSchedules.create(
     {
       customer,
@@ -69,7 +74,6 @@ export async function scheduleCohortInstallments(
         cohortBillingAnchor(new Date(), cohortStartDate(session.metadata?.programId, paidOn)) ??
         "now",
       end_behavior: "cancel",
-      default_settings: { default_payment_method: paymentMethod },
       phases: [
         {
           metadata,

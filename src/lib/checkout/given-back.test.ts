@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   grant: vi.fn(async () => ({ grant: { startsAt: "2027-06-01T00:00:00Z" } })),
 }));
 const charge = { refunded: false, disputed: false };
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   createPlanPaySession: vi.fn(),
   stripe: {

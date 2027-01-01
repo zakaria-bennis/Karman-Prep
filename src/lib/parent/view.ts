@@ -82,6 +82,8 @@ export interface ChildView {
   paused?: boolean;
   /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
   cohortOpens?: { at: string | null; full?: true };
+  /** Who gives the plan and until when, or the last day of a canceled one (plan-held.ts). */
+  planHeld?: string;
   /** The SAT moved past the date Pro follows: how long Pro stays open, and who can keep it going. */
   proUntil?: string;
   /** Cohort or Private: the guarantee and the tracker apply. */
@@ -139,6 +141,10 @@ export interface ChildView {
     payments: Payment[];
     /** The Cohort payments still to come, to the parent who pays them. */
     toCome?: string;
+    /** The seat those payments are for, whose card is its own. */
+    seatId?: string;
+    /** The last day of a plan that was canceled or never renews. */
+    endsAt?: string | null;
   };
   /** A child on Free: the page where this parent can start Pro for them (/join/pay). */
   pay: string | null;

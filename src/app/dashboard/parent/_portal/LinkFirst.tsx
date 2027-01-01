@@ -11,6 +11,7 @@ import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
+import { sameStudent } from "@/lib/reserve/same-name";
 import { seatLinkWaiting } from "@/lib/parent/view";
 import { linkWithCodeAction, openSeatBillingAction } from "../actions";
 import { kit } from "@/components/portal-kit/kit";
@@ -91,7 +92,7 @@ export function CodeForm() {
 }
 
 /** Card and invoices for the parent who paid, whether or not the student has connected. */
-function SeatBilling({ id }: { id: string }) {
+export function SeatBilling({ id, label = "Card and invoices" }: { id: string; label?: string }) {
   const { say } = useParent();
   const [opening, start] = useTransition();
   return (
@@ -108,7 +109,7 @@ function SeatBilling({ id }: { id: string }) {
         })
       }
     >
-      Card and invoices
+      {label}
     </button>
   );
 }
@@ -124,7 +125,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
   const who = name ?? "your student";
   const { data } = useParent();
   // the seat is not on an account yet, even where a student of that name is connected
-  const connected = data.children.some((c) => c.firstName === name);
+  const connected = data.children.some((c) => sameStudent(c.firstName, name));
   const paid = [
     seat.deposit || seat.toCome ? "The deposit is paid." : "Paid.",
     seat.toCome,

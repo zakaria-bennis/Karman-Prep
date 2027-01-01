@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { useActionState, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import {
+  ONE_TRIAL,
   TRIAL_WORDS,
   afterLine,
   renewLine,
@@ -197,6 +198,7 @@ export default function PayOffer({
           {/* the button can be pressed before the lengths are on the screen: what it starts is said here too */}
           <p className={styles.after}>
             {afterLine(term, free ? steps.at(-1)!.when : null, !!seat)}
+            {free && ` ${ONE_TRIAL.under.replace("{amount}", formatPrice(pick.due))}`}
           </p>
           {problem && (
             <p className={styles.problem} role="alert">

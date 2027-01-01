@@ -60,6 +60,8 @@ describe("billingSource", () => {
       renewing: true,
       paid: ["cus_live"],
       toCome: null,
+      seatId: null,
+      endsAt: null,
     });
   });
 
@@ -79,6 +81,8 @@ describe("billingSource", () => {
       renewing: true,
       paid: ["cus_1"],
       toCome: null,
+      seatId: null,
+      endsAt: null,
     });
     expect(payerOf).toHaveBeenCalledWith("cus_1", PAT);
   });
@@ -96,8 +100,43 @@ describe("billingSource", () => {
       renewing: false,
       paid: ["cus_seat"],
       toCome: null,
+      seatId: null,
+      endsAt: null,
     });
     expect(payerOf).not.toHaveBeenCalled();
+  });
+
+  it("gives the last day of a plan that was canceled, and none while it goes on", async () => {
+    const plan = { status: "active", stripe_customer_id: "cus_1" };
+    const end = "2027-04-01T12:00:00Z";
+    const endsAt = async (over: object) =>
+      (
+        await billingSource(
+          db({ subscriptions: [{ ...plan, current_period_end: end, ...over }] }).client,
+          "kid",
+          PAT,
+          async () => false
+        )
+      ).endsAt;
+    expect(await endsAt({})).toBeNull();
+    expect(await endsAt({ cancel_at_period_end: true })).toBe(end);
+    expect(await endsAt({ cancel_at: "2027-02-15T06:00:00Z" })).toBe("2027-02-15T06:00:00Z");
+    expect(await endsAt({ status: "canceled", cancel_at_period_end: true })).toBeNull();
+  });
+
+  it("names the seat with payments to come to its payer only: its card is not the Pro plan's", async () => {
+    const seat = {
+      ...{ id: "seat_1", status: "placed", payment_option: "installments" },
+      ...{ stripe_customer_id: "cus_seat", details: { buyer: "pat" } },
+    };
+    const { client } = db({
+      subscriptions: [{ status: "active", stripe_customer_id: "cus_pro" }],
+      seat_reservations: [seat],
+    });
+    const of = async (who: typeof PAT) =>
+      (await billingSource(client, "kid", who, async () => true)).seatId;
+    expect(await of(PAT)).toBe("seat_1");
+    expect(await of(SAM)).toBeNull();
   });
 
   it("does not make a second connected parent the payer of a seat", async () => {
@@ -124,6 +163,8 @@ describe("billingSource", () => {
       customerId: "cus_seat",
       paid: ["cus_seat", "cus_pro"],
       toCome: null,
+      seatId: null,
+      endsAt: null,
     });
     // Pro still running, or its payment failing, comes first: it is what the parent must see to
     expect(await paid("past_due", "placed")).toMatchObject({
@@ -132,6 +173,8 @@ describe("billingSource", () => {
       customerId: "cus_pro",
       paid: ["cus_pro", "cus_seat"],
       toCome: null,
+      seatId: null,
+      endsAt: null,
     });
     // a refunded seat does not take the place of the plan before it
     expect((await paid("canceled", "cancelled")).customerId).toBe("cus_pro");
@@ -180,6 +223,8 @@ describe("billingSource", () => {
       renewing: false,
       paid: [],
       toCome: null,
+      seatId: null,
+      endsAt: null,
     });
   });
 

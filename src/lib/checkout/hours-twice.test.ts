@@ -37,8 +37,13 @@ vi.mock("@/lib/school/db", () => ({
 }));
 import { tellHoursTwice } from "./hours-twice";
 
-const pay = (id: string, buyerId: string) => {
-  const s = { id, metadata: { userId: "Kim", buyerId, planId: "private-10" } };
+/** `opened`: when its page was opened, in seconds from now. */
+const pay = (id: string, buyerId: string, opened = 60) => {
+  const s = {
+    id,
+    created: Date.now() / 1000 + opened,
+    metadata: { userId: "Kim", buyerId, planId: "private-10" },
+  };
   m.sessions.set(id, s);
   m.grants.push({ plan_id: "private-10", source_ref: id, created_at: new Date().toISOString() });
   return s as unknown as Stripe.Checkout.Session;
@@ -60,6 +65,13 @@ it("tells the founder when two different people paid, with one key for the pair"
   const text = JSON.stringify(m.tell.mock.calls[0][2]);
   for (const part of ["bought Private hours for Kim", "paid by Mum", "paid by Dad"])
     expect(text).toContain(part);
+});
+
+it("tells of one person who paid on two pages that were open together", async () => {
+  await tellHoursTwice(pay("cs_test_a", "Mum", -60));
+  await tellHoursTwice(pay("cs_test_b", "Mum", -50));
+  expect(m.tell).toHaveBeenCalledOnce();
+  expect(JSON.stringify(m.tell.mock.calls[0][2])).toContain("bought twice for Kim");
 });
 
 it("says nothing when the same person buys more, or nobody else bought", async () => {

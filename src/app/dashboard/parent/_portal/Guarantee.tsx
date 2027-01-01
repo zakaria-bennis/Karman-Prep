@@ -26,7 +26,14 @@ import {
 import { scoreOf, type ChildView } from "@/lib/parent/view";
 import { roadOf } from "@/lib/parent/guarantee";
 import type { Standing } from "@/lib/pro-guarantee/rules";
-import { PRO_REMEDY, PRO_STEPS, PRO_TARGETS, PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
+import {
+  PRO_ENDS,
+  PRO_REMEDY,
+  PRO_STEPS,
+  PRO_TARGETS,
+  PRO_WORDS,
+  sayDay,
+} from "@/lib/pro-guarantee/words";
 import styles from "./styles";
 
 export const STATE_WORD: Record<PromiseState, string> = {
@@ -171,7 +178,9 @@ function ProGuarantee({ s }: { s: Standing }) {
         <ul className={styles.outcomes}>
           <li>
             <b>Target</b>
-            <span>{PRO_TARGETS}.</span>
+            <span>
+              {PRO_TARGETS}. {PRO_WORDS.parentPhase["no-target"]}
+            </span>
           </li>
           {PRO_STEPS.map((step) => (
             <li key={step.title}>
@@ -183,8 +192,12 @@ function ProGuarantee({ s }: { s: Standing }) {
             <b>If the target is missed</b>
             <span>{PRO_REMEDY}</span>
           </li>
+          <li>
+            <b>When it ends</b>
+            <span>{PRO_ENDS}</span>
+          </li>
         </ul>
-        <More href="/refunds">Terms</More>
+        <More href="/terms#pro-guarantee">Terms</More>
       </details>
     </div>
   );

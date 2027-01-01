@@ -21,6 +21,7 @@ import { hoursLedger } from "@/lib/bookings/rules";
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { tutorOf } from "@/lib/chat/extras";
 import { billingSource } from "./billing";
+import { planHeldLine } from "./plan-held";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { safeTimeZone } from "@/lib/daily-ten/day";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
@@ -354,6 +355,17 @@ async function loadChild(
     : null;
 
   const billing = await billingRead;
+  const planHeld =
+    planId === "free"
+      ? null
+      : await quiet(
+          planHeldLine(child.clerkId, {
+            renewing: billing.renewing,
+            endsAt: billing.endsAt ?? null,
+          }),
+          null,
+          "who gives the plan"
+        );
   const token = payToken(child.id, process.env.CRON_SECRET);
   const proficientNow = Object.values(data.skills).filter((k) => k.level === TOP_LEVEL).length;
   // a study plan's skills for the week, or what cost the most on the last exam
@@ -369,6 +381,7 @@ async function loadChild(
     planName: paused && offersPro(planId) ? PLAN_NAMES.cohort : (PLAN_NAMES[planId] ?? "Free"),
     ...(paused ? { paused } : {}),
     ...(data.cohortOpens ? { cohortOpens: data.cohortOpens } : {}),
+    ...(planHeld ? { planHeld } : {}),
     ...(ask ? { proUntil: childProUntilLine(ask, child.firstName) } : {}),
     guaranteed,
     private: planId === "private-10" || planId === "private-20",
@@ -568,7 +581,7 @@ async function billingOf(
   planId: PlanId,
   viewer: ParentContext["viewer"]
 ): Promise<ChildView["billing"]> {
-  const { status, renewing, customerId, payer, paid, toCome } = await billingSource(
+  const { status, renewing, customerId, payer, paid, toCome, seatId, endsAt } = await billingSource(
     db,
     child.clerkId,
     viewer
@@ -610,5 +623,13 @@ async function billingOf(
       b.at.localeCompare(a.at)
     );
   }
-  return { status, renewing, canManage: payer, payments, ...(toCome ? { toCome } : {}) };
+  return {
+    status,
+    renewing,
+    canManage: payer,
+    payments,
+    endsAt,
+    ...(toCome ? { toCome } : {}),
+    ...(seatId ? { seatId } : {}),
+  };
 }

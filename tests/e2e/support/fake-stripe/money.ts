@@ -327,7 +327,10 @@ export function endFreeDays(sub: Obj, metadata: Obj) {
 export function runSchedule(plan: Obj, o: { refuse?: boolean; last?: boolean } = {}) {
   const phase = plan.phases[0];
   if (!plan.subscription) {
-    const pm = get(plan.default_settings.default_payment_method)!;
+    const pm = get(
+      plan.default_settings.default_payment_method ??
+        get(plan.customer)?.invoice_settings?.default_payment_method
+    )!;
     if (o.refuse !== undefined) pm.made_to_fail = o.refuse;
     const sub = newSubscription({
       customer: plan.customer,

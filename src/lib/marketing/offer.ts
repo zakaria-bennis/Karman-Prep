@@ -316,8 +316,8 @@ export const PRO_TRIAL = { days: 3 } as const;
 export const TUTOR_TRIAL = { days: 14 } as const;
 /** One free trial per card (founder, 2026-12-28; billing/one-trial.ts). Said before the button wherever a
  *  plan with a trial is paid for, and in the terms. */
-export const ONE_TRIAL_RULE =
-  "Each card or payment account gets one free trial of this plan. If yours already had one, your first payment is today.";
+export const oneTrialRule = (plan: string, first: string) =>
+  `Each card or payment account gets one free trial of ${plan}. If yours already had one, your first payment, ${first}, is today.`;
 
 /** What this many months of Pro cost paid by the month: the price crossed out beside a longer term
  *  (founder, 2026-12-28). It is a price Karman charges. */

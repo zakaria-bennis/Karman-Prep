@@ -144,3 +144,11 @@ export async function cohortFor(db: SupabaseClient, who: Person): Promise<string
   if (error) throw new Error(`test class: ${error.message}`);
   return cohort!.id;
 }
+
+/** Connects a parent to their student, as a yes in the student's Settings does. */
+export async function follow(db: SupabaseClient, parent: Person, kid: Person) {
+  const { error } = await db
+    .from("parent_student_links")
+    .insert({ parent_user_id: parent.id, student_user_id: kid.id });
+  if (error) throw error;
+}

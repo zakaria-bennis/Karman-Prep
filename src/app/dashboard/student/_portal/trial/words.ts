@@ -3,7 +3,7 @@
 // 2026-12-20); the line under the terms states the amount and the day it is charged.
 import { dayMark, sayDays } from "@/lib/dates/reader-day";
 import {
-  ONE_TRIAL_RULE,
+  oneTrialRule,
   PLAN_RENEWAL,
   PRO_DEFAULT_TERM,
   PRO_PLAN,
@@ -131,7 +131,10 @@ function stepsOf(
   const end = now.getTime() + PRO_TRIAL.days * DAY;
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   return [
-    { when: "Today", what: `All of ${PRO_PLAN.name} opens. You pay $0. ${ONE_TRIAL_RULE}` },
+    {
+      when: "Today",
+      what: `All of ${PRO_PLAN.name} opens. You pay $0. ${oneTrialRule(PRO_PLAN.name, first ?? formatPrice(t.price))}`,
+    },
     {
       when: day(end - DAY),
       what: "We email you a reminder.",
