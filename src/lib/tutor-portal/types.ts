@@ -25,6 +25,8 @@ export interface RosterStudent {
   first: string;
   track: Track;
   cohortId: string | null;
+  /** When they joined that class. */
+  joinedAt?: string;
   /** The predicted total, as on the student's own Progress page: null until two exams count. */
   predicted: number | null;
   /** Questions answered in the last 7 days. */

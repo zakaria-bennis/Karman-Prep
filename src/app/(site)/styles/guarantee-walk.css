@@ -166,6 +166,12 @@
 .ks .gw-on {
   stroke: #fffaf0;
 }
+.ks .gw-tick {
+  fill: var(--go);
+}
+.ks .gw-tick + path {
+  stroke: var(--on-go);
+}
 .ks .gw-on-text {
   fill: #fffaf0;
 }

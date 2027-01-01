@@ -192,7 +192,7 @@ function Plan() {
     <>
       {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens)} />}
       {child.proUntil && <p className={styles.small}>{child.proUntil}</p>}
-      {child.guaranteed && <Row name="Score guarantee" note="Included" />}
+      {child.guaranteed && !child.late && <Row name="Score guarantee" note="Included" />}
       {child.hours && (
         <Row
           name="Hours left"

@@ -26,7 +26,10 @@ import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import { guaranteeFor } from "./guarantee";
-import { isPromisePlan, promiseStatus, weeklyTestTimes } from "./promise";
+import { isPromisePlan } from "./promise";
+import { statusOf } from "@/lib/guarantee/claim-rules";
+import { readGuarantee } from "@/lib/guarantee/claim-store";
+import { claimSay } from "@/lib/guarantee/claim-words";
 import { cohortPaused } from "@/lib/plans/class-seat";
 import { parentThread, tutorToWrite } from "@/lib/tutor-parent/server";
 import { loadFamilyThread, readAlertPrefs } from "./messages";
@@ -231,68 +234,61 @@ async function loadChild(
   const planId = studentCtx.plan.id;
   const guaranteed = isPromisePlan(planId);
   // asked beside the reads below, not after them (the billing asks Stripe)
-  const officialRead = guaranteed
-    ? quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
-    : NO_START;
+  const officialStart = () =>
+    quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start");
+  const officialRead = guaranteed ? officialStart() : NO_START;
   const billingRead = quiet(
     billingOf(db, child, planId, ctx.viewer),
     { status: null, renewing: false, canManage: false, payments: [] },
     "billing",
     lost("billing")
   );
-  const [
-    data,
-    sessions,
-    notes,
-    thread,
-    letters,
-    writesTo,
-    chat,
-    parents,
-    tests,
-    moves,
-    ask,
-    paused,
-  ] = await Promise.all([
-    // no past question: the parent is shown a day's counts, never an answer
-    loadPortalData(studentCtx, undefined, { sittings: "none" }),
-    quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
-    quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
-    ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
-      ? []
-      : quiet(
-          loadFamilyThread(ctx.viewer.userId, child.id, db, { strict: true }),
-          [],
-          "family thread",
-          lost("messages")
-        ),
-    ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
-      ? []
-      : quiet(
-          parentThread(ctx.viewer.userId, child.id, db),
-          [],
-          "messages with the tutor",
-          lost("letters")
-        ),
-    quiet(tutorToWrite(child.id, db), null, "the tutor to write to", lost("letters")),
-    quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat", lost("chat")),
-    quiet(
-      connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }),
-      [],
-      "parents",
-      lost("parents")
-    ),
-    quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
-    quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
-    quiet(dateAskWithHours(child.clerkId, now), null, "how long Pro stays open"),
-    // unread, the plan is not called Free: its card says it did not load
-    quiet(cohortPaused(child.clerkId), false, "a paused Cohort", lost("billing")),
-  ]);
+  const [data, sessions, notes, thread, letters, writesTo, chat, parents, moves, ask, paused] =
+    await Promise.all([
+      // no past question: the parent is shown a day's counts, never an answer
+      loadPortalData(studentCtx, undefined, { sittings: "none" }),
+      quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
+      quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
+      ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
+        ? []
+        : quiet(
+            loadFamilyThread(ctx.viewer.userId, child.id, db, { strict: true }),
+            [],
+            "family thread",
+            lost("messages")
+          ),
+      ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
+        ? []
+        : quiet(
+            parentThread(ctx.viewer.userId, child.id, db),
+            [],
+            "messages with the tutor",
+            lost("letters")
+          ),
+      quiet(tutorToWrite(child.id, db), null, "the tutor to write to", lost("letters")),
+      quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat", lost("chat")),
+      quiet(
+        connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }),
+        [],
+        "parents",
+        lost("parents")
+      ),
+      quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
+      quiet(dateAskWithHours(child.clerkId, now), null, "how long Pro stays open"),
+      // unread, the plan is not called Free: its card says it did not load
+      quiet(cohortPaused(child.clerkId), false, "a paused Cohort", lost("billing")),
+    ]);
   if (data.unread?.includes("progress")) failed.add("progress");
   if (data.unread?.includes("schedule")) failed.add("hours");
   if (data.proGuarantee?.workUnread) failed.add("guarantee");
-  const official = await officialRead;
-  const start = guaranteed
+  // after the plan too, while a claim can still be made or one was: the page and its email's button stay (as the
+  // student's own folder does, settingsFolders.ts: once the claim days are over, Pro's guarantee is the one shown)
+  const covered =
+    guaranteed ||
+    !!data.claimPlan ||
+    (!!data.guaranteeStays && data.proGuarantee?.covered !== true);
+  const official = await (covered && !guaranteed ? officialStart() : officialRead);
+  const start = covered
     ? official.unknown
       ? ("unknown" as const)
       : official.start
@@ -328,6 +324,7 @@ async function loadChild(
     endsAt: x.endsAt,
     with: x.with,
     status: x.status,
+    ...(x.madeUp ? { madeUp: true } : {}),
     joinUrl: x.joinUrl,
     recording: x.recording,
     came: x.came,
@@ -337,25 +334,9 @@ async function loadChild(
   const day = dayView(data, today);
   if (day.failed) failed.add("day");
 
-  const firstAt =
-    [...past, ...upcoming]
-      .filter((x) => (planId === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
-      .map((x) => x.startsAt)
-      .sort()[0] ?? null;
-  const promise = guaranteed
-    ? promiseStatus({
-        plan: planId,
-        now: nowMs,
-        held: past
-          .filter((x) => (planId === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
-          .map((x) => ({ startsAt: x.startsAt, status: x.status })),
-        firstAt,
-        exams: tests,
-        due: (data.homework?.work ?? [])
-          .filter((w) => w.from <= 0)
-          .map((w) => ({ done: w.state === "done" })),
-        baseline: start,
-      })
+  // read as the student's own Guarantee page and the claim are (guarantee/claim-store.ts), so they never disagree
+  const read = covered
+    ? await quiet(readGuarantee(child, now), null, "what the guarantee counts", lost("guarantee"))
     : null;
 
   const billing = await billingRead;
@@ -403,11 +384,17 @@ async function loadChild(
     writesTo: writesTo?.first ?? null,
     letters,
     thread,
-    guarantee: guaranteeFor(planId, official.start?.score ?? null, scoreOf(s).now),
+    guarantee: read?.late
+      ? null
+      : guaranteeFor(read?.counts.plan ?? planId, official.start?.score ?? null, scoreOf(s).now),
     pro: data.proGuarantee?.standing ?? null,
-    start,
+    // nothing is asked for a guarantee they do not have
+    start: read?.late ? null : start,
     startWhy: start === "review" ? official.reviewWhy : null,
-    promise,
+    promise: read && !read.late ? statusOf(read) : null,
+    ...(read?.late ? { late: true as const } : {}),
+    promisePlan: read?.counts.plan ?? null,
+    claim: read?.claim ? claimSay(read.claim) : null,
     billing,
     // never while their school or tutor gives them Karman, to a family whose plan is only waiting on a payment, or when that could not be read
     pay:
@@ -425,31 +412,6 @@ async function loadChild(
     failed: [...failed],
   };
   return { view, dayOn: (on) => dayView(data, today, on) };
-}
-
-/** Every finished full-length exam with its real finish time (promise.ts, weeklyTestTimes). */
-async function weeklyTestsOf(db: Db, clerkId: string) {
-  const [sittings, runs] = await Promise.all([
-    db
-      .from("exam_sittings")
-      .select("form, completed_at")
-      .eq("student_id", clerkId)
-      .not("completed_at", "is", null)
-      .limit(200),
-    db
-      .from("quiz_runs")
-      .select("kind, completed_at")
-      .eq("student_id", clerkId)
-      .eq("kind", "full-test")
-      .not("completed_at", "is", null)
-      .limit(200),
-  ]);
-  if (sittings.error) throw sittings.error;
-  if (runs.error) throw runs.error;
-  return weeklyTestTimes(
-    (sittings.data ?? []) as { form: number; completed_at: string | null }[],
-    (runs.data ?? []) as { kind: string; completed_at: string | null }[]
-  );
 }
 
 /** Notes the tutor wrote for the family after each session, newest first. */

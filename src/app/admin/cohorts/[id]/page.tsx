@@ -50,7 +50,9 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   ]);
   if (!c) notFound();
   const { row } = c;
-  const atRisk = c.members.filter((m) => m.risk === "watch" || m.risk === "lost").length;
+  const atRisk = c.members.filter(
+    (m) => !m.late && (m.risk === "watch" || m.risk === "lost")
+  ).length;
   const upcoming = c.sessions.filter((s) => Date.parse(s.at) >= now && s.status !== "cancelled");
   // what is coming first, then the past ones, the latest first
   const days = [
@@ -106,7 +108,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
         ) : (
           <Rows label="Students in this class">
             {c.members.map((m) => {
-              const [word, tone] = RISK[m.risk];
+              const [word, tone] = m.late ? (["No guarantee", undefined] as const) : RISK[m.risk];
               const g = m.guarantee;
               return (
                 <Row
@@ -120,11 +122,14 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                         {[
                           m.predicted ? `Predicted ${m.predicted}` : "No predicted score yet",
                           m.attended === null ? null : `${m.attended} attended, ${m.missed} missed`,
-                          m.start === "unknown"
-                            ? "start could not be read"
-                            : g?.target
-                              ? `target ${g.target}`
-                              : null,
+                          m.madeUp ? `${m.madeUp} made up at a workshop` : null,
+                          m.late
+                            ? "paid for after the first class"
+                            : m.start === "unknown"
+                              ? "start could not be read"
+                              : g?.target
+                                ? `target ${g.target}`
+                                : null,
                         ]
                           .filter(Boolean)
                           .join(", ")}

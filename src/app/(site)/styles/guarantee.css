@@ -348,6 +348,13 @@
   font-weight: 600;
   line-height: 1.38;
 }
+/* the check marks wear the main button's yellow and its dark ink, in dark and light (founder, 2026-12-31) */
+.ks .gq .pg-tick circle {
+  fill: var(--go);
+}
+.ks.lit .gq .pg-tick path {
+  stroke: var(--on-go);
+}
 
 /* how a parent watches it: three cards, each with its own small drawing underneath (seen-art.tsx) */
 .ks .gs {
@@ -419,7 +426,7 @@
 .ks .gs-list circle + circle {
   stroke: var(--pill);
   stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--share));
+  stroke-dashoffset: calc((1 - var(--share)) * 1px); /* Firefox wants a length here */
 }
 .ks .gs-list span {
   font-size: 16px;

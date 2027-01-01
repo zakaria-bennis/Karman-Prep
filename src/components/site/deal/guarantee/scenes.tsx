@@ -45,11 +45,10 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 const Tick = ({ x, y, r = 7, s }: { x: number; y: number; r?: number; s: number }) => (
   <g transform={`translate(${x} ${y}) scale(${r / 7})`}>
     <g className="gw-pop" style={at(s)}>
-      <circle r="7" className="gw-mark" />
+      <circle r="7" className="gw-tick" />
       <path
         d="M-3.200.300l2.300 2.400 4.200-4.900"
         fill="none"
-        className="gw-on"
         strokeWidth="1.900"
         strokeLinecap="round"
         strokeLinejoin="round"

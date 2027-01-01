@@ -236,6 +236,8 @@ export function wyattView(asked: string | undefined): ParentView {
     pro: null,
     start: "in",
     startWhy: null,
+    promisePlan: "cohort",
+    claim: null,
     promise: promiseStatus({
       plan: "cohort",
       now,
