@@ -42,13 +42,48 @@ it("lists the class in three parts that fold, each with its count", () => {
   expect(names()).toEqual(["Ana Reyes", "José Marín"]);
 });
 
+it("in a large class only a part whose names show is open, and a press brings the names of another up", () => {
+  const many: Placed[] = Array.from({ length: 30 }, (_, i) => ({
+    seatId: `${i}`,
+    name: `Student ${i}`,
+    at: i < 28 ? "waiting" : "going",
+  }));
+  render(<PracticeWatch {...about} first={many} left={600_000} />);
+  const part = (name: string) => screen.getByRole("button", { name });
+  const open = (name: string) => part(name).ariaExpanded;
+  expect(["Not started, 28", "In progress, 2", "Done, 0"].map(open)).toEqual([
+    "true",
+    "false",
+    "false",
+  ]);
+  fireEvent.click(part("In progress, 2"));
+  expect(open("In progress, 2")).toBe("true");
+  // its names are under the next heading: the press brings them up, and it stays open
+  const [going, done] = screen.getAllByRole("heading", { level: 2 }).slice(-2);
+  const box = going.parentElement!;
+  const place = (x: Element, top: number, height: number) =>
+    (x.getBoundingClientRect = () => ({ top, height, bottom: top + height }) as DOMRect);
+  place(box, 100, 500);
+  place(going, 492, 54);
+  place(done, 546, 54);
+  place(going.nextElementSibling!, 1400, 90);
+  fireEvent.click(part("In progress, 2"));
+  expect(open("In progress, 2")).toBe("true");
+  // the list stands right under the two headings
+  expect(box.scrollTop).toBe(1400 - 100 - 2 * 54);
+  place(done, 700, 54);
+  fireEvent.click(part("In progress, 2"));
+  expect(open("In progress, 2")).toBe("false");
+});
+
 it("finds a student without accents, and says when nobody has the name", () => {
   render(<PracticeWatch {...about} first={CLASS} left={600_000} />);
   const find = screen.getByRole("searchbox", { name: "Find a student" });
   fireEvent.change(find, { target: { value: "marin" } });
   expect(names()).toEqual(["José Marín"]);
-  // the counts stay the class's own
-  expect(screen.getByRole("button", { name: /^Not started/ }).textContent).toContain("1");
+  // the counts are of the names that show
+  expect(screen.getByRole("button", { name: "Not started, 0" }).textContent).toContain("0");
+  expect(screen.getByRole("button", { name: "Done, 1" }).textContent).toContain("1");
   fireEvent.change(find, { target: { value: "zz" } });
   expect(screen.getByRole("status").textContent).toBe("No student by that name");
 });
@@ -56,7 +91,11 @@ it("finds a student without accents, and says when nobody has the name", () => {
 it("ends early with End, and offers the results once the time is up", async () => {
   const { unmount } = render(<PracticeWatch {...about} first={CLASS} left={600_000} />);
   fireEvent.click(screen.getByRole("button", { name: "End" }));
+  const now = performance.now();
+  vi.spyOn(performance, "now").mockReturnValue(now + 1000);
+  fireEvent.click(screen.getByRole("button", { name: "End practice" }));
   await waitFor(() => expect(endPractice).toHaveBeenCalledWith({ classId: "c", practiceId: "p" }));
+  vi.mocked(performance.now).mockRestore();
   unmount();
   render(<PracticeWatch {...about} first={CLASS} left={-1} />);
   expect(await screen.findByRole("button", { name: "Results" })).toBeTruthy();
@@ -125,6 +164,8 @@ it("shows how the class did beside its questions, and sends the rest once", asyn
   fireEvent.click(screen.getByRole("button", { name: "Class" }));
   expect(screen.getByText("60% right, 44% before")).toBeTruthy();
   expect(screen.getByText(/of 54 students improved/)).toBeTruthy();
+  // the numbers over Try again are the questions'
+  expect(screen.getByText(/^Most missed questions?$/)).toBeTruthy();
   expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe(
     "/school/classes/c/practice?skill=m-percentages&again=p"
   );

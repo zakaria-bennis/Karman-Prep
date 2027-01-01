@@ -9,6 +9,7 @@ import { VIEWING_AS, classForMember, requireSchoolContext } from "@/lib/school/a
 import { questionsForClass } from "@/lib/school/class-questions";
 import { untypedAdmin } from "@/lib/school/db";
 import { homeworkTitle } from "@/lib/school/homework";
+import { onceId } from "@/lib/school/once";
 import { openPractice, placesIn, practiceOf, restOf, resultsOf } from "@/lib/school/practice";
 import {
   PRACTICE_LENGTHS,
@@ -165,7 +166,8 @@ export async function endPractice(input: z.input<typeof oneSchema>): Promise<Res
 const DUE_DAYS = 7;
 
 /** Sends a practice that is over, as homework, to the students who did not finish it. Once: sent before, it is
- *  the answer. */
+ *  the answer, and its id is the practice's, so presses at the same moment send one. Taken off since, the same
+ *  homework comes back, with what its students had done of it. */
 export async function assignRest(input: z.input<typeof oneSchema>): Promise<Result> {
   const ctx = await requireSchoolContext();
   if (ctx.readOnly) return fail(VIEWING_AS);
@@ -189,18 +191,30 @@ export async function assignRest(input: z.input<typeof oneSchema>): Promise<Resu
       .in("id", left)
       .is("removed_at", null);
     if (seats.error) throw seats.error;
+    const id = onceId("rest", p.id);
+    const theirs = {
+      due_on: addDays(dayKey(new Date()), DUE_DAYS),
+      student_user_ids: (seats.data ?? []).map((x) => x.student_user_id as string),
+    };
     const { error } = await db.from("school_assignments").insert({
+      id,
       school_id: ctx.school.id,
       class_id: cls.id,
       assigned_by_user_id: ctx.viewer.userId,
       kind: p.kind,
       target_id: p.target_id,
       title: p.title,
-      due_on: addDays(dayKey(new Date()), DUE_DAYS),
-      student_user_ids: (seats.data ?? []).map((x) => x.student_user_id as string),
       question_ids: p.question_ids,
+      ...theirs,
     });
-    if (error) throw error;
+    if (error?.code === "23505") {
+      const back = await db
+        .from("school_assignments")
+        .update({ ...theirs, cancelled_at: null })
+        .eq("id", id)
+        .not("cancelled_at", "is", null);
+      if (back.error) throw back.error;
+    } else if (error) throw error;
     revalidatePath("/school", "layout");
     return { ok: true, message: "" };
   } catch (e) {

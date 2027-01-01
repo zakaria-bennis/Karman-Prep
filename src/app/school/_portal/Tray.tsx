@@ -29,6 +29,7 @@ export function Tray<T extends string>({
           key={o.id}
           type="button"
           aria-pressed={value === o.id}
+          aria-label={o.count === undefined ? undefined : `${o.label}, ${o.count}`}
           onClick={() => onChange(o.id)}
         >
           {value === o.id && (

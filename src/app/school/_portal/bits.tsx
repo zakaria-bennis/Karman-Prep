@@ -2,7 +2,7 @@
 // initials, and how much of a class is done. Larger figures are the kit's (src/components/portal-kit). Styles in school.module.css.
 import type { CSSProperties, ReactNode } from "react";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
-import { outOf } from "@/components/portal-kit/format";
+import { count, outOf } from "@/components/portal-kit/format";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { Way } from "./Way";
 import s from "./school.module.css";
@@ -17,7 +17,10 @@ export function Head({
   actions?: ReactNode;
 }) {
   return (
-    <header className={s.head}>
+    <header
+      className={s.head}
+      data-words={title.split(/\s+/).every((w) => w.length <= 20) || undefined}
+    >
       {back ? (
         <PageBar from={back.label} href={back.href} via={Way} name={title} whole />
       ) : (
@@ -55,13 +58,24 @@ export function Chevron({ down }: { down?: boolean }) {
 }
 
 /** How many have done something, as a small ring with the number inside. */
-export function Done({ done, of, late }: { done: number; of: number; late?: boolean }) {
+export function Done({
+  done,
+  of,
+  did = "finished",
+  late,
+}: {
+  done: number;
+  of: number;
+  /** What they have done. */
+  did?: "finished" | "practiced";
+  late?: boolean;
+}) {
   return (
     <span
       className={s.done}
       data-late={late || undefined}
       role="img"
-      aria-label={`${outOf(done, of)} finished`}
+      aria-label={`${outOf(done, of)} ${did}`}
     >
       <svg viewBox="0 0 44 44" aria-hidden="true">
         <circle cx="22" cy="22" r="19" />
@@ -76,7 +90,7 @@ export function Done({ done, of, late }: { done: number; of: number; late?: bool
           />
         )}
       </svg>
-      <b>{done}</b>
+      <b>{count(done)}</b>
     </span>
   );
 }

@@ -126,6 +126,39 @@ describe("a school with 230 classes", () => {
 });
 
 describe("finished homework", () => {
+  it("leaves out a student moved here after it was due, who did the same for their last class", async () => {
+    const at = (i: number, joined_at: string) => ({
+      ...seat(i, `u${i}`),
+      joined_at,
+      student: { id: `u${i}`, clerk_id: `k${i}`, first_name: "A", last_name: `${i}`, email: null },
+    });
+    tables.school_seats = [at(1, "2026-11-01T00:00:00Z"), at(2, "2026-12-15T15:00:00Z")];
+    tables.school_assignments = [
+      {
+        id: "a1",
+        class_id: "c1",
+        kind: "skill_practice",
+        target_id: "m-linear-functions",
+        title: "Linear functions",
+        due_on: "2026-12-10",
+        created_at: "2026-11-01T00:00:00Z",
+        cancelled_at: null,
+      },
+    ];
+    const cls = {
+      id: "c1",
+      name: "Period 3",
+      joinCode: "X",
+      meeting: null,
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "",
+    };
+    // completionFor is told here: everyone did it
+    const [view] = (await loadClasses("s1", [cls], new Date("2026-12-18T00:00:00Z"))).classes;
+    expect(view.students).toHaveLength(2);
+    expect(view.assignments[0]).toMatchObject({ done: 1, of: 1 });
+  });
   it("sees every finished practice of the class, past 1,000", async () => {
     tables.school_seats = [
       {
@@ -260,6 +293,46 @@ describe("finished homework", () => {
     expect(classes[0].students).toHaveLength(400);
     expect(classes[0].students.at(-1)!.nudgedAt).toBe("2026-11-19T00:00:00Z");
     expect(longest).toBeLessThanOrEqual(100);
+  });
+
+  it("gives a student every exam their score is made from, and the day they first came", async () => {
+    const mine = (id: string, joined_at: string, removed_at: string | null) => ({
+      ...seat(1, "u1"),
+      id,
+      joined_at,
+      removed_at,
+      student: { id: "u1", clerk_id: "k1", first_name: "A", last_name: "B" },
+    });
+    tables.school_seats = [
+      mine("old", "2026-10-01T00:00:00Z", "2026-11-18T00:00:00Z"),
+      mine("new", "2026-11-19T00:00:00Z", null),
+    ];
+    const test = (id: string, completed_at: string, total: number) => ({
+      id,
+      student_id: "k1",
+      kind: "full-test",
+      completed_at,
+      predicted: { total, reading: total / 2, math: total / 2 },
+    });
+    tables.quiz_runs = [
+      test("b", "2026-11-10T00:00:00Z", 1260),
+      test("a", "2026-10-10T00:00:00Z", 1100),
+    ];
+    const cls = {
+      id: "c1",
+      name: "Period 3",
+      joinCode: "X",
+      meeting: null,
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "",
+    };
+    const read = await loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"));
+    const [one] = read.classes[0].students;
+    expect(one.score.now).toBe(1260);
+    expect(one.scored.map((x) => x.total)).toEqual([1100, 1260]);
+    expect(one.joinedAt).toBe("2026-11-19T00:00:00Z");
+    expect(one.sinceAt).toBe("2026-10-01T00:00:00Z");
   });
 
   it("a failed practice read fails the page, never files the class as idle", async () => {

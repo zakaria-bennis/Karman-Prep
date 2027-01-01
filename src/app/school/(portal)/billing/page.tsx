@@ -25,7 +25,7 @@ export default async function BillingPage() {
   const seats = await schoolStudentCount(school.id);
   const { days, share } = timeLeft(school.until, today(now));
   const over = school.until.slice(0, 10) < today(now);
-  const left = `${school.paid || over ? "" : "free "}${days === 1 ? "day" : "days"} left`;
+  const left = `${days === 1 ? "day" : "days"} left`;
 
   return (
     <div className={s.page}>
@@ -37,7 +37,7 @@ export default async function BillingPage() {
         </Ring>
         <div className={v.sum}>
           <p className={v.total}>
-            <small>{over ? "License ended" : school.paid ? "Paid until" : "Free until"}</small>{" "}
+            <small>{over ? "License ended" : school.paid ? "Paid until" : "License until"}</small>{" "}
             {formatLongDate(school.until)}
           </p>
           <p className={s.says}>
@@ -46,7 +46,7 @@ export default async function BillingPage() {
               ? "To renew the license, contact Karman billing. We will send an invoice."
               : school.paid
                 ? "We will send the next invoice before that day."
-                : "No payment is due before that day. We will agree on a price with your school for the time after it, then send an invoice."}
+                : "To plan the time after that day, contact Karman billing."}
           </p>
           <a
             className={over ? GO : QUIET}

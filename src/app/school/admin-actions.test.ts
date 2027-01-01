@@ -117,6 +117,15 @@ describe("invites", () => {
     failingWrites.delete("school_invites");
     expect(place.back).toHaveBeenCalledOnce();
   });
+  it("says whose invite it is when the email already had one", async () => {
+    const spy = vi.spyOn(await import("@/lib/school/invites"), "saveInvite");
+    spy.mockResolvedValueOnce({ role: "admin", again: true });
+    const r = await admin.inviteMember({ email: "new@school.org", role: "admin" });
+    expect(r.message).toMatch(
+      /^new@school\.org already had an invite\. It is for an administrator\./
+    );
+    spy.mockRestore();
+  });
   it("sends an open invite again, with its days started over", async () => {
     lists.school_invites = [{ email: "new@school.org", role: "teacher" }];
     const { sendInviteEmail } = await import("@/lib/school/email");
@@ -131,6 +140,7 @@ describe("invites", () => {
   });
   it("removing a teacher also closes any invite still open for them", async () => {
     rows.users = { email: "gone@school.org" };
+    lists.school_members = [{ user_id: ME }];
     told.tellRemoved.mockClear();
     const r = await admin.removeMember({ userId: OTHER_USER });
     expect(r.ok).toBe(true);

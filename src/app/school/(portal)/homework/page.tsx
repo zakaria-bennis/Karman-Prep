@@ -1,6 +1,6 @@
 /*
  * Homework: everything the classes have out, soonest first, and what is past beside it. It reports
- * back by itself (no grading): a set, a Domain quiz or a test counts once the student finishes it.
+ * back by itself (no grading): a set, a quiz on an area or a test counts once the student finishes it.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -13,7 +13,14 @@ import { NewClass } from "../../_portal/NewClass";
 import { Pieces } from "../../_portal/Pieces";
 import { Head } from "../../_portal/bits";
 import { today } from "../../_portal/dates";
-import { assignKit, loadMine, pieceOf, practicePiece, teachersFor } from "../../_portal/load";
+import {
+  assignKit,
+  isOver,
+  loadMine,
+  pieceOf,
+  practicePiece,
+  teachersFor,
+} from "../../_portal/load";
 import h from "../../_portal/homework.module.css";
 import s from "../../_portal/school.module.css";
 
@@ -73,7 +80,7 @@ export default async function HomeworkPage({
       </div>
     );
   return (
-    <AssignRoom kit={assignKit(read, now)}>
+    <AssignRoom kit={assignKit(read, now, isOver(ctx, now))}>
       <div className={s.page}>
         <Head
           title="Homework"
@@ -92,7 +99,7 @@ export default async function HomeworkPage({
               </div>
             ) : (
               <Empty title="Nothing out" action={<AssignButton />}>
-                A skill, a Domain quiz or a test. It lands on each student&apos;s Homework.
+                A skill, a quiz on an area or a test. It lands on each student&apos;s Homework.
               </Empty>
             )}
           </Panel>

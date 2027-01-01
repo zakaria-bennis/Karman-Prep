@@ -13,10 +13,12 @@ import {
   type SchoolRead,
 } from "@/lib/school/roster";
 import { DOMAINS72, target72 } from "@/lib/school/skills72";
-import { loadMembers } from "@/lib/school/teachers";
+import { loadMembers, toPickFrom } from "@/lib/school/teachers";
 import type { PastPractice } from "@/lib/school/practice";
+import { PLAN_ENTITLEMENTS } from "@/lib/plans/catalog";
 import { centralDay } from "@/lib/student/homework-model";
 import { skill72 } from "@/lib/skills/ids72";
+import { timeIsOver } from "@/lib/school/terms";
 import type { AssignKit, DomainList } from "./assignKit";
 import { short, today as dayToday } from "./dates";
 import type { PieceView } from "./Pieces";
@@ -27,9 +29,7 @@ export async function loadMine(ctx: SchoolContext, now = new Date()): Promise<Sc
 
 /** The people a class can go to, for an admin; null for a teacher, whose new class is their own. */
 export const teachersFor = async (ctx: SchoolContext) =>
-  ctx.role === "admin"
-    ? (await loadMembers(ctx.school.id)).map(({ userId, name }) => ({ userId, name }))
-    : null;
+  ctx.role === "admin" ? toPickFrom(await loadMembers(ctx.school.id)) : null;
 
 /** A nudge is sent at most once in 20 hours (claim_school_nudges). */
 const NUDGE_GAP = 20 * 3600_000;
@@ -61,15 +61,17 @@ export function suggestionsFor(
   const { skillId, name, miss } = lesson;
   const domain = map.find((d) => d.skills.some((k) => k.id === skillId))?.label ?? "";
   return [
-    { skillId, name, domain, right: 0, total: 0, below: 0, miss },
+    { skillId, name, domain, right: 0, total: 0, below: 0, begun: 0, miss },
     ...after.filter((x) => x.skillId !== skillId),
   ].slice(0, most);
 }
 
 /** Why a skill is suggested, in a few words. */
 export function why(sg: Suggestion, students: number): string {
-  if (sg.miss) return `${sg.miss} of ${students} students miss this`;
+  if (sg.miss) return `${sg.miss} of ${students} students get most of these wrong`;
   if (sg.total > 0) return `${sg.right} of ${sg.total} right lately`;
+  // too early to say who knows it, as the class's Skills has it (glance.ts)
+  if (sg.begun * 2 < students) return `${sg.begun} of ${students} have tried it`;
   return `${sg.below} of ${students} still learning it`;
 }
 
@@ -80,12 +82,24 @@ export const DOMAIN_LIST: DomainList[] = DOMAINS72.map((d) => ({
   skills: d.skills,
 }));
 
+/** Whether the school's time has ended: its codes let nobody in, and its students are on the Free plan. */
+export const isOver = (ctx: SchoolContext, now: Date): boolean =>
+  timeIsOver(ctx.school.until, dayToday(now));
+
+/** What the plan their students are on says about a full-length test, when it does not open them all. */
+const examNote = (over: boolean): string | null =>
+  over && PLAN_ENTITLEMENTS.free.fullLengthTestLimit === 0
+    ? "Students on the Free plan cannot open it"
+    : SCHOOL_EXAM_LIMIT === null
+      ? null
+      : `Each seat includes ${SCHOOL_EXAM_LIMIT}`;
+
 /** Everything the Assign sheet needs: the classes, their students' levels, and what to suggest. */
-export function assignKit(read: SchoolRead, now: Date): AssignKit {
+export function assignKit(read: SchoolRead, now: Date, over: boolean): AssignKit {
   return {
     today: dayToday(now),
     domains: DOMAIN_LIST,
-    examNote: SCHOOL_EXAM_LIMIT === null ? null : `Each seat includes ${SCHOOL_EXAM_LIMIT}`,
+    examNote: examNote(over),
     classes: read.classes.map((v) => ({
       id: v.cls.id,
       name: v.cls.name,
@@ -113,8 +127,10 @@ export function kindOfWork(a: Pick<ClassAssignment, "kind" | "target_id">): Piec
 
 const capital = (words: string): string => words[0].toUpperCase() + words.slice(1);
 
-/** "Linear functions" for "Practice: Linear functions": among homework, a skill set needs no label. */
-export const plainTitle = (title: string): string => title.replace(/^Practice: /, "");
+/** "Linear functions" for "Practice: Linear functions": among homework, a skill set needs no label. The quiz on
+ *  an area has the students' name for it in its own title, and the teacher's here. */
+export const plainTitle = (title: string): string =>
+  title.replace(/^Practice: /, "").replace(/^Domain quiz: /, "Area quiz: ");
 
 /** One piece of homework as a list draws it. */
 export function pieceOf(

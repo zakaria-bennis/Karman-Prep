@@ -1,11 +1,13 @@
 "use client";
 // "Are you sure?", in the portal's own dialog: what will happen in a line, the button that does it, and
-// a way to keep things as they are. Every press that cannot be taken back goes through here.
+// a way to keep things as they are. Every press that cannot be taken back goes through here. Done, the page
+// says so in a few words (Told.tsx).
 import { useState, type ReactNode } from "react";
 import type { Result } from "../actions";
 import { Problem, useAct } from "./act";
 import { DANGER, GO, QUIET } from "./btn";
-import Sheet from "./Sheet";
+import Sheet, { useJustOpened } from "./Sheet";
+import { useTell } from "./Told";
 import s from "./school.module.css";
 
 export function Ask({
@@ -31,6 +33,8 @@ export function Ask({
 }) {
   const [open, setOpen] = useState(false);
   const does = useAct();
+  const tell = useTell();
+  const justOpened = useJustOpened(open);
   return (
     <>
       {trigger(() => (does.clear(), setOpen(true)))}
@@ -46,9 +50,11 @@ export function Ask({
             className={danger ? DANGER : GO}
             aria-busy={does.pending || undefined}
             onClick={() =>
+              !justOpened() &&
               does.run(act, (r) => {
                 if (!r.ok) return;
                 setOpen(false);
+                tell(r.message);
                 after?.();
               })
             }

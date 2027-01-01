@@ -46,7 +46,7 @@ export async function loadMembers(schoolId: string): Promise<Member[]> {
   const counts = new Map<string, number>();
   for (const c of (classes ?? []) as { teacher_user_id: string | null }[])
     if (c.teacher_user_id) counts.set(c.teacher_user_id, (counts.get(c.teacher_user_id) ?? 0) + 1);
-  return (
+  const members = (
     (data ?? []) as {
       user_id: string;
       role: "admin" | "teacher";
@@ -64,7 +64,21 @@ export async function loadMembers(schoolId: string): Promise<Member[]> {
       since: m.created_at,
     };
   });
+  // by name; the sort keeps the order they came in for two with the same one
+  return members.sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
+
+/** As a list to pick from names them: with the email where two share a name. */
+export const toPickFrom = (
+  members: readonly Pick<Member, "userId" | "name" | "email">[]
+): { userId: string; name: string }[] =>
+  members.map((m) => ({
+    userId: m.userId,
+    name:
+      m.email && members.some((x) => x.userId !== m.userId && x.name === m.name)
+        ? `${m.name} (${m.email})`
+        : m.name,
+  }));
 
 /** Open invites, newest first; null when they could not be read (never shown as "no invites"). */
 export async function loadInvites(schoolId: string): Promise<OpenInvite[] | null> {

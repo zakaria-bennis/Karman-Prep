@@ -17,6 +17,7 @@ import { Problem, useAct } from "./act";
 import { levelOf, skillPlaces, stillLearning, type AssignKit, type AssignStart } from "./assignKit";
 import { GO } from "./btn";
 import Sheet from "./Sheet";
+import { useTell } from "./Told";
 import { Tray } from "./Tray";
 import { useCalm } from "./useCalm";
 import a from "./assign.module.css";
@@ -29,7 +30,7 @@ const Item = dynamic(() =>
 
 const WHAT = [
   { id: "skill_practice", label: "Skill" },
-  { id: "domain_quiz", label: "Domain quiz" },
+  { id: "domain_quiz", label: "Area quiz" },
   { id: "full_length_test", label: "Test" },
 ] as const;
 
@@ -47,6 +48,7 @@ export default function AssignSheet({
   onClose: () => void;
 }) {
   const act = useAct();
+  const tell = useTell();
   const still = useCalm();
   const first =
     kit.classes.find((c) => c.id === start.classId) ??
@@ -65,6 +67,9 @@ export default function AssignSheet({
   const [own, setOwn] = useState(false);
   const [find, setFind] = useState("");
   const [sent, setSent] = useState(false);
+  const [press] = useState(() => crypto.randomUUID());
+  /** The choice the last press was made with: another choice is not what went wrong. */
+  const [tried, setTried] = useState("");
 
   const places = useMemo(() => skillPlaces(kit.domains), [kit.domains]);
   const names = useMemo(
@@ -112,14 +117,19 @@ export default function AssignSheet({
     .filter((d) => d.skills.length);
 
   const target = kind === "skill_practice" ? skill : kind === "domain_quiz" ? domain : null;
+  const choice = JSON.stringify([to, kind, target, due, own, only]);
+  const gone = due < kit.today;
   const ready =
-    to.length > 0 && (kind === "full_length_test" || target !== null) && only?.length !== 0;
+    to.length > 0 &&
+    (kind === "full_length_test" || target !== null) &&
+    only?.length !== 0 &&
+    !gone;
   const title =
     kind === "full_length_test"
       ? "Full-length practice test"
       : kind === "skill_practice"
         ? `Practice: ${names.get(skill ?? "")?.name ?? "pick a skill"}`
-        : `Domain quiz: ${kit.domains.find((d) => d.id === domain)?.label ?? "pick a Domain"}`;
+        : `Area quiz: ${kit.domains.find((d) => d.id === domain)?.label ?? "pick an area"}`;
   const math =
     kind === "skill_practice"
       ? names.get(skill ?? "")?.math
@@ -127,10 +137,12 @@ export default function AssignSheet({
   const tint = kind === "full_length_test" || math === undefined ? "mixed" : math ? "math" : "rw";
   const count = only?.length ?? everyone.length;
 
-  const send = () =>
+  const send = () => {
+    setTried(choice);
     act.run(
       () =>
         assignWork({
+          press,
           classIds: to,
           kind,
           targetId: target,
@@ -141,9 +153,11 @@ export default function AssignSheet({
       (r) => {
         if (!r.ok) return;
         setSent(true);
+        tell(r.message);
         window.setTimeout(onClose, 900);
       }
     );
+  };
 
   // The class's card stands at the row's end, and only once it is earned: an empty card in front of
   // the name read as a checkbox left unticked, on the chosen row too.
@@ -171,7 +185,38 @@ export default function AssignSheet({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Assign" wide>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Assign"
+      wide
+      foot={
+        <div className={a.foot}>
+          <Problem of={{ problem: tried === choice ? act.problem : null }} />
+          <button
+            type="button"
+            className={GO}
+            disabled={!ready || sent}
+            aria-busy={(act.pending && !sent) || undefined}
+            onClick={send}
+          >
+            {sent
+              ? "Assigned"
+              : !to.length
+                ? "Pick a class"
+                : target === null && kind !== "full_length_test"
+                  ? kind === "domain_quiz"
+                    ? "Pick an area"
+                    : "Pick a skill"
+                  : only?.length === 0
+                    ? "Pick a student"
+                    : gone
+                      ? "Pick a later day"
+                      : `Assign${count ? ` to ${count}` : ""}, due ${dayWords(due, kit.today)}`}
+          </button>
+        </div>
+      }
+    >
       <div className={a.two}>
         <div className={a.choose}>
           <section className={a.group} aria-label="What">
@@ -260,6 +305,12 @@ export default function AssignSheet({
                   );
                 })}
               </div>
+            )}
+            {one && !one.students.length && (
+              <p className={s.says}>
+                {kit.classes.length > 1 ? "No students yet." : `${one.name} has no students yet.`}{" "}
+                Those who join get it too.
+              </p>
             )}
             {one && one.students.length > 0 && (
               <Tray
@@ -389,29 +440,6 @@ export default function AssignSheet({
               </ul>
             </motion.div>
           </section>
-
-          <div className={a.foot}>
-            <Problem of={act} />
-            <button
-              type="button"
-              className={GO}
-              disabled={!ready || sent}
-              aria-busy={(act.pending && !sent) || undefined}
-              onClick={send}
-            >
-              {sent
-                ? "Assigned"
-                : !to.length
-                  ? "Pick a class"
-                  : target === null && kind !== "full_length_test"
-                    ? kind === "domain_quiz"
-                      ? "Pick a Domain"
-                      : "Pick a skill"
-                    : only?.length === 0
-                      ? "Pick a student"
-                      : `Assign${count ? ` to ${count}` : ""}, due ${dayWords(due, kit.today)}`}
-            </button>
-          </div>
         </div>
       </div>
     </Sheet>

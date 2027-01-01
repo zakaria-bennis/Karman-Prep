@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+// One assignment's page, read without color or sight: what the numbers count, which choice is right, which
+// squares were missed, and a question named with its math. And the row pressed keeps its place.
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { ReviewQuestion } from "@/lib/school/review";
+import { holdTop } from "./holdTop";
+import { Review, type Doer } from "./Review";
+
+afterEach(cleanup);
+const question = (id: string, more: Partial<ReviewQuestion["sample"]> = {}): ReviewQuestion => ({
+  id,
+  math: true,
+  skill: "Linear functions",
+  sample: {
+    prompt: "If $y = x^2$, what is $\\frac{y}{2}$?",
+    choices: ["One", "Two", "Three", "Four"],
+    answer: 1,
+    why: "",
+    ...more,
+  },
+  asked: 3,
+  missed: [{ seatId: "a", picked: 2, given: "9" }],
+});
+const doer = (seatId: string, name: string): Doer => ({
+  seatId,
+  name,
+  firstName: name.split(" ")[0],
+  done: true,
+  line: "Today",
+  right: 1,
+  marks: [{ question: "q1", right: seatId !== "a" }],
+  score: null,
+});
+const show = (questions: ReviewQuestion[]) =>
+  render(
+    <Review
+      doers={[doer("a", "Ana Park"), doer("b", "Ben Ode")]}
+      questions={questions}
+      domains={[]}
+      test={false}
+    />
+  );
+
+it("says what each number counts, in a name of its own", () => {
+  show([question("q1")]);
+  const names = screen.getAllByRole("button", { pressed: false }).map((b) => b.ariaLabel);
+  expect(screen.getByRole("button", { name: "Missed questions, 1" })).toBeTruthy();
+  expect(names).toEqual(["Done, 2", "Not yet, 0"]);
+  expect(screen.getByRole("button", { name: /^1 of 3 missed this/ }).ariaLabel).toBe(
+    "1 of 3 missed this. Linear functions. If y = x², what is y/2?"
+  );
+});
+
+it("says which answer is right, chosen or typed", () => {
+  show([question("q1")]);
+  fireEvent.click(screen.getByRole("button", { name: /missed this/ }));
+  const row = (words: string) => screen.getByText(words).closest("li")!;
+  expect(within(row("Two")).getByText("Right answer")).toBeTruthy();
+  expect(within(row("Three")).getByText("Ana")).toBeTruthy();
+  expect(screen.getAllByText("Right answer")).toHaveLength(1);
+  cleanup();
+  show([question("q1", { choices: [], answer: -1, typed: { given: "", correct: "8" } })]);
+  fireEvent.click(screen.getByRole("button", { name: /missed this/ }));
+  expect(within(row("8")).getByText("Right answer")).toBeTruthy();
+});
+
+it("keeps the row pressed where it is while another shuts above it", () => {
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => frames.push(f));
+  const page = document.documentElement;
+  Object.defineProperty(document, "scrollingElement", { configurable: true, value: page });
+  page.scrollTop = 900;
+  const row = document.body.appendChild(document.createElement("button"));
+  let above = 1448;
+  row.getBoundingClientRect = () => ({ top: above - page.scrollTop }) as DOMRect;
+  holdTop(row);
+  above -= 700;
+  frames.shift()!(0);
+  expect(row.getBoundingClientRect().top).toBe(548);
+  // the reader scrolls: it is theirs again
+  window.dispatchEvent(new Event("wheel"));
+  page.scrollTop = 0;
+  frames.shift()!(0);
+  expect([page.scrollTop, frames.length]).toEqual([0, 0]);
+  vi.unstubAllGlobals();
+});
+
+it("a missed square leads the keyboard to the question it opens", () => {
+  show([question("q1")]);
+  fireEvent.click(screen.getByRole("button", { name: "Done, 2" }));
+  const square = screen.getByRole("button", { name: /^Question 1, missed/ });
+  square.focus();
+  fireEvent.click(square);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: /missed this/ }));
+});
+
+it("sets each step of the reason apart, and a worked line on its own", () => {
+  show([question("q1", { why: "1. Double $x$.\n2. Halve it.\n\nThe answer is B." })]);
+  fireEvent.click(screen.getByRole("button", { name: /missed this/ }));
+  const step = screen.getByText(/Halve it/).closest("li")!;
+  expect(step.parentElement!.tagName).toBe("OL");
+  expect(step.textContent).not.toContain("Double");
+});

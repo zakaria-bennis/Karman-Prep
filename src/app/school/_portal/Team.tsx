@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { count } from "@/components/portal-kit/format";
 import {
   changeRole,
   handClass,
@@ -20,6 +21,7 @@ import { GO, QUIET } from "./btn";
 import Sheet from "./Sheet";
 import { Tray } from "./Tray";
 import { useCalm } from "./useCalm";
+import { useTell } from "./Told";
 import { Way } from "./Way";
 import p from "./people.module.css";
 import s from "./school.module.css";
@@ -34,7 +36,7 @@ export interface TeamMember {
   classes: { id: string; name: string; students: number }[];
 }
 
-const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+const many = (n: number, one: string, more = `${one}s`) => `${count(n)} ${n === 1 ? one : more}`;
 
 export function Team({ members }: { members: TeamMember[] }) {
   const still = useCalm();
@@ -56,14 +58,21 @@ export function Team({ members }: { members: TeamMember[] }) {
               <span className={s.rowText}>
                 <b>
                   {m.name}
-                  {m.you && <span className={s.aside}>You</span>}
+                  {m.you && (
+                    <>
+                      {" "}
+                      <span className={s.aside}>You</span>
+                    </>
+                  )}
                 </b>
                 <small>
                   {[
+                    // two with the same name are told apart before they are opened
+                    members.some((x) => x.userId !== m.userId && x.name === m.name) && m.email,
                     m.role === "admin" ? "Administrator" : null,
                     m.classes.length
                       ? `${many(m.classes.length, "class", "classes")}, ${many(students, "student")}`
-                      : "no classes yet",
+                      : "no classes",
                   ]
                     .filter(Boolean)
                     .join(", ")
@@ -82,7 +91,7 @@ export function Team({ members }: { members: TeamMember[] }) {
                   transition={still ? STILL : OPEN}
                 >
                   <div className={p.open}>
-                    {m.email && <p className={s.says}>{m.email}</p>}
+                    {m.email && <p className={`${s.says} ${p.email}`}>{m.email}</p>}
                     {m.classes.length > 0 && (
                       <ul className={p.work}>
                         {m.classes.map((c) => (
@@ -108,13 +117,14 @@ export function Team({ members }: { members: TeamMember[] }) {
 }
 
 function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
-  const first = m.name.split(" ")[0];
   const admin = m.role === "admin";
   return (
     <div className={p.does}>
       <Ask
         title={
-          admin ? `Change ${first}’s role to teacher?` : `Change ${first}’s role to administrator?`
+          admin
+            ? `Change ${m.name}’s role to teacher?`
+            : `Change ${m.name}’s role to administrator?`
         }
         yes={admin ? "Make teacher" : "Make administrator"}
         no="Cancel"
@@ -127,13 +137,13 @@ function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
         )}
       >
         {admin
-          ? `${first} will have access to their own classes only, and not to billing.`
-          : `${first} will have access to every class, the teachers and billing.`}
+          ? `${m.name} will have access to their own classes only, and not to billing.`
+          : `${m.name} will have access to every class, the teachers and billing.`}
       </Ask>
       <Ask
-        title={`Remove ${first}’s access?`}
+        title={`Remove ${m.name}’s access?`}
         yes="Remove"
-        no={`Keep ${first}`}
+        no={`Keep ${m.name}`}
         act={() => removeMember({ userId: m.userId })}
         after={onGone}
         trigger={(ask) => (
@@ -142,7 +152,7 @@ function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
           </button>
         )}
       >
-        {first} will no longer have access to your school.
+        {m.name} will no longer have access to your school.
         {m.classes.length > 0 &&
           ` ${m.classes.length === 1 ? "Their class keeps its students and needs" : `Their ${m.classes.length} classes keep their students and need`} a new teacher.`}
       </Ask>
@@ -241,7 +251,7 @@ export function AddTeacher() {
   );
 }
 
-/** A class with no teacher: pick one here and it is theirs. */
+/** A class with no teacher: pick one here and hand it over. */
 export function HandOn({
   classId,
   name,
@@ -252,6 +262,8 @@ export function HandOn({
   teachers: { userId: string; name: string }[];
 }) {
   const act = useAct();
+  const tell = useTell();
+  const [to, setTo] = useState("");
   return (
     <li className={p.hand}>
       <Way href={`/school/classes/${classId}`} className={p.handName}>
@@ -260,12 +272,11 @@ export function HandOn({
       <select
         className={`${s.input} ${list.select}`}
         aria-label={`Teacher for ${name}`}
-        value=""
-        aria-busy={act.pending || undefined}
-        onChange={(e) => act.run(() => handClass({ classId, teacherUserId: e.target.value }))}
+        value={to}
+        onChange={(e) => setTo(e.target.value)}
       >
         <option value="" disabled>
-          {act.pending ? "Handing over" : "Pick a teacher"}
+          Pick a teacher
         </option>
         {teachers.map((t) => (
           <option key={t.userId} value={t.userId}>
@@ -273,6 +284,21 @@ export function HandOn({
           </option>
         ))}
       </select>
+      {to && (
+        <button
+          type="button"
+          className={QUIET}
+          aria-busy={act.pending || undefined}
+          onClick={() =>
+            act.run(
+              () => handClass({ classId, teacherUserId: to }),
+              (r) => r.ok && tell(r.message)
+            )
+          }
+        >
+          Hand over
+        </button>
+      )}
       <Problem of={act} />
     </li>
   );
@@ -288,22 +314,20 @@ export function Invited({ id, email, line }: { id: string; email: string; line: 
         <small role="status">{said ?? line}</small>
         <Problem of={act} />
       </span>
-      {!said && (
-        <button
-          type="button"
-          className={s.minor}
-          aria-label={`Send ${email} the invite again`}
-          aria-busy={act.pending || undefined}
-          onClick={() =>
-            act.run(
-              () => resendInvite({ inviteId: id }),
-              (r) => r.ok && setSaid(r.message)
-            )
-          }
-        >
-          Send again
-        </button>
-      )}
+      <button
+        type="button"
+        className={s.minor}
+        aria-label={`Send ${email} the invite again`}
+        aria-busy={act.pending || undefined}
+        onClick={() =>
+          act.run(
+            () => resendInvite({ inviteId: id }),
+            (r) => r.ok && setSaid(r.message)
+          )
+        }
+      >
+        Send again
+      </button>
       <Ask
         title="Cancel this invite?"
         yes="Cancel invite"

@@ -16,7 +16,7 @@ import { BoardQuestion } from "../../_portal/BoardQuestion";
 import BoardFrame from "../../_portal/BoardFrame";
 import { boardNames, testBoard } from "../../_portal/board-rows";
 import { today as dayToday } from "../../_portal/dates";
-import { joinLink, siteHost } from "../../_portal/load";
+import { isOver, joinLink, siteHost } from "../../_portal/load";
 import { isUuid } from "../../_portal/uuid";
 
 export const metadata: Metadata = { title: "Board" };
@@ -77,7 +77,7 @@ export default async function BoardPage({
         .map(named),
       test:
         a.kind === "full_length_test"
-          ? testBoard(theirs, a.created_at).map((r) => ({ ...r, ...named(r) }))
+          ? testBoard(theirs, a.created_at, now).map((r) => ({ ...r, ...named(r) }))
           : null,
     };
   };
@@ -91,6 +91,7 @@ export default async function BoardPage({
         name={cls.name}
         code={cls.joinCode}
         host={siteHost()}
+        over={isOver(ctx, now)}
         square={code && { path: qrPath(code), size: code.length }}
         students={view.students.map(named)}
         pieces={pieces}

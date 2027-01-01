@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClass } from "../actions";
 import { Problem, useAct } from "./act";
+import { ClassNameInput } from "./ClassNameInput";
 import { BTN, GO, type BtnTone } from "./btn";
 import Sheet from "./Sheet";
+import { useTell } from "./Told";
 import s from "./school.module.css";
 import list from "@/components/portal-kit/select.module.css";
 
@@ -23,6 +25,7 @@ export function NewClass({
   const [name, setName] = useState("");
   const [teacher, setTeacher] = useState("");
   const act = useAct();
+  const tell = useTell();
   const router = useRouter();
   const close = () => {
     setOpen(false);
@@ -42,25 +45,23 @@ export function NewClass({
             act.run(
               () => createClass({ name, teacherUserId: teacher || null }),
               (r) => {
-                if (r.ok && r.id) router.push(`/school/classes/${r.id}`);
+                if (!r.ok || !r.id) return;
+                tell(r.message);
+                router.push(`/school/classes/${r.id}`);
               }
             );
           }}
         >
-          <label className={s.field}>
-            <span>Name</span>
-            <input
-              className={s.input}
+          <div className={s.field}>
+            <label htmlFor="new-class-name">Name</label>
+            <ClassNameInput
+              id="new-class-name"
               data-first
-              name="name"
-              required
-              maxLength={80}
-              autoComplete="off"
               placeholder="Period 4 SAT Prep"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onValue={setName}
             />
-          </label>
+          </div>
           {teachers && (
             <label className={s.field}>
               <span>Teacher</span>

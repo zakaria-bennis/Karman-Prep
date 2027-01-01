@@ -123,6 +123,15 @@ export const isFor = (a: Pick<AssignmentRow, "student_user_ids">, userId: string
 export const beforeTheyJoined = (a: Pick<AssignmentRow, "due_on">, joinedAt: string): boolean =>
   a.due_on < centralDay(joinedAt);
 
+/** Whether a student counts for a piece of homework: it was still out when they joined. Of work that was over
+ *  before, only the class's own questions show they had it (a set of their own on the same skill is not it: a
+ *  student moved here from another class did that for the other one). */
+export const countsFor = (
+  a: Pick<AssignmentRow, "due_on" | "question_ids">,
+  joinedAt: string,
+  completedAt: string | null
+): boolean => !beforeTheyJoined(a, joinedAt) || (isShared(a) && !!completedAt);
+
 export interface FinishedPractice {
   /** The skill (a skill set's scope, one of the skills or an old sub-skill) or the Domain (Domain quiz)
    *  that was finished; "" for a full-length exam. */
@@ -302,7 +311,7 @@ export async function listSchoolHomeworkForStudent(
       // a practice done in class is on the list while the class is in it, and is nobody's homework after
       .filter((a) => !a.practice_started_at || isLive(a, Date.now()))
       .map((a) => ({ a, cls: classes.get(a.class_id)!, completedAt: completionFor(a, done) }))
-      .filter(({ a, cls, completedAt }) => completedAt || !beforeTheyJoined(a, cls.joinedAt))
+      .filter(({ a, cls, completedAt }) => countsFor(a, cls.joinedAt, completedAt))
       .map(({ a, cls, completedAt }) => {
         return {
           id: a.id,
