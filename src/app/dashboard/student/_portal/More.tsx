@@ -7,6 +7,7 @@
 //   AccountMenu  the small menu the profile opens on a desktop (founder, 2026-11-15: Settings
 //                lives here, not in the rail).
 import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef } from "react";
 import { SkySwitch } from "@/components/shared/SkySwitch";
 import type { Menu } from "./plans";
 import { Sticker, type StickerName } from "./stickers";
@@ -31,10 +32,33 @@ export function AccountMenu({
   onClose: () => void;
 }) {
   const { signOut, leaving } = useSignOut();
+  const menu = useRef<HTMLDivElement>(null);
+  // the arrows go into the menu and round it, and never scroll the page behind
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      const at = document.activeElement;
+      if (!/^(Arrow(Up|Down)|Home|End)$/.test(e.key)) return;
+      if (at !== document.body && !at?.closest("[data-account]")) return;
+      e.preventDefault();
+      const all = [...(menu.current?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
+      const on = all.indexOf(at as HTMLElement);
+      const to =
+        e.key === "Home" || (e.key === "ArrowDown" && on === all.length - 1)
+          ? 0
+          : e.key === "End" || (e.key === "ArrowUp" && on <= 0)
+            ? all.length - 1
+            : on + (e.key === "ArrowDown" ? 1 : -1);
+      all[to]?.focus();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
   return (
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={menu}
           className={shell.account}
           role="menu"
           data-account
