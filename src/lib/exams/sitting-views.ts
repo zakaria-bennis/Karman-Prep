@@ -57,17 +57,23 @@ export type ModuleView = {
   seconds: number;
 };
 
-export type SittingView =
-  | { stage: "module"; sittingId: string; form: number; serverNow: string; module: ModuleView }
-  | { stage: "break"; sittingId: string; form: number; serverNow: string; endsAt: string }
-  | {
-      stage: "done";
-      sittingId: string;
-      form: number;
-      serverNow: string;
-      result: ExamResult;
-      left: number | null; // its missed questions still to put right; null when that could not be read
-    };
+type Sitting = {
+  sittingId: string;
+  form: number;
+  serverNow: string;
+  /** When each module that is over ended. */
+  ended?: Partial<Record<ModuleKey, string>>;
+};
+export type SittingView = Sitting &
+  (
+    | { stage: "module"; module: ModuleView }
+    | { stage: "break"; endsAt: string }
+    | {
+        stage: "done";
+        result: ExamResult;
+        left: number | null; // its missed questions still to put right; null when that could not be read
+      }
+  );
 
 export type Access = {
   /** The test switch is on and this caller may use it (an admin). */

@@ -122,6 +122,36 @@ describe("an old exam page", () => {
   });
 });
 
+describe("handed in on another device", () => {
+  const given = (a: string, time: string, arrives: string) => ({
+    ...send(a, at(arrives)),
+    answers: [{ ...answer(a), answeredAt: at(time).toISOString() }],
+  });
+
+  it("an answer given here before that counts, though it arrives after", async () => {
+    await submitModule(given("A", "15:05:00", "15:10:00"));
+    const next = plan().modules[1];
+    await expect(saveAnswers(given("B", "15:09:57", "15:10:04"))).rejects.toMatchObject({
+      kind: "late",
+    });
+    expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("B");
+    // one given after it does not, and an older one never replaces a newer one
+    for (const [a, time] of [
+      ["C", "15:10:01"],
+      ["D", "15:09:00"],
+    ])
+      await expect(saveAnswers(given(a, time, "15:12:00"))).rejects.toMatchObject({ kind: "late" });
+    expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("B");
+    // the module the other device is in keeps its questions, its start and its time
+    expect(plan().modules[1]).toEqual(next);
+  });
+
+  it("the next module says when this one ended", async () => {
+    const { view } = await submitModule(send("A", at("15:10:00")));
+    expect(view.ended).toEqual({ rw1: at("15:10:00").toISOString() });
+  });
+});
+
 describe("a submit that arrives after the time", () => {
   it("keeps the answers saved in time, refuses the late ones, and gives no time back", async () => {
     await saveAnswers(send("A", at("15:31:00")));

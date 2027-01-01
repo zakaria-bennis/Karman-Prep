@@ -38,7 +38,7 @@ type Entry = {
 const SAVE_EVERY_MS = 15_000;
 /** An answer goes this long after it was given (or changed for the last time): a device that dies takes no
  *  more than that along, and a student trying out two choices is saved once. */
-const ANSWER_GOES_AFTER_MS = 3_000;
+const ANSWER_GOES_AFTER_MS = 1_000;
 /** A save that has not answered by then counts as failed, so the next tick can save (a request that
  *  never settles once stopped every autosave for the module; data audit review, 2026-12-04). */
 const SAVE_GIVES_UP_MS = 8_000;

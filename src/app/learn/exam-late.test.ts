@@ -194,12 +194,18 @@ describe("answers that arrive after the time ran out", () => {
     expect(kept()).toBe(27);
   });
 
-  it("a module the student handed in is never changed", async () => {
+  it("a module handed in on another device takes what was given before that, and nothing after it", async () => {
     const view = await begin();
     vi.setSystemTime(START + 20 * MIN);
     good(await actionExamSubmit({ ...sent(view, answers(view, START + MIN, 3)) }));
+    expect(module2()).toBe("easier");
     vi.setSystemTime(START + 21 * MIN);
-    await actionExamSave(sent(view, answers(view, START + 19 * MIN)));
-    expect(kept()).toBe(3);
+    const before = answers(view, START + 19 * MIN, 20);
+    await actionExamSave(
+      sent(view, [...before.slice(0, 20), ...answers(view, START + 20 * MIN + 1000).slice(20)])
+    );
+    expect(kept()).toBe(20);
+    // the other device is in Module 2 by now: its questions stay as they are
+    expect(module2()).toBe("easier");
   });
 });

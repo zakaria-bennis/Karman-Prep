@@ -136,9 +136,9 @@ describe("the exam's autosave", () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     show(onSave);
     fireEvent.click(screen.getByText("pick"));
-    await act(async () => void (await vi.advanceTimersByTimeAsync(2_000)));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(700)));
     fireEvent.click(screen.getByText("clear"));
-    await act(async () => void (await vi.advanceTimersByTimeAsync(2_000)));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(700)));
     expect(onSave).not.toHaveBeenCalled();
     await answerGoes();
     expect(onSave).toHaveBeenCalledTimes(1);

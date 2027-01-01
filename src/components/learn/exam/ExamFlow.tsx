@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlowStage, Go } from "@/components/quiz-flows/FlowStage";
 import { actionExamSave, actionExamStart, type ExamActionResult } from "@/app/learn/exam-actions";
-import type { SittingView, StartInfo } from "@/lib/exams/service";
+import type { ExamAnswerInput, SittingView, StartInfo } from "@/lib/exams/service";
 import { ledBackPath } from "@/lib/exams/placement";
 import { ExamBreak } from "./ExamBreak";
 import { prefersStill } from "@/lib/painting/motion";
@@ -21,6 +21,7 @@ import { browserZone } from "./format";
 import { leftoverOf, sendLeftover } from "./leftover";
 import { saveOutcome } from "./save-outcome";
 import { SubmitRefused, endBreak, readExam, saveLeaving, sendSubmit } from "./send-submit";
+import { uncounted } from "./uncounted";
 import { useStageFocus } from "./use-stage-focus";
 import s from "./exam.module.css";
 
@@ -81,6 +82,7 @@ export function ExamFlow({
         if (res.ok) {
           if (res.value) setView(res.value);
           setOld(false);
+          return true;
         } else if (res.kind === "running" && res.form) {
           // another exam is running: the student goes back to it, and never has two clocks
           going = true;
@@ -111,15 +113,20 @@ export function ExamFlow({
 
   // A module handed in on another device while it is open here. The next one is never put in its place under the
   // student's finger (an answer meant for the old question landed on the new one): it is said first.
-  const [elsewhere, setElsewhere] = useState<string | null>(null);
+  const [elsewhere, setElsewhere] = useState<{ title: string; lost: number } | null>(null);
+  /** When each answer Karman has from this page was given, by its module. */
+  const saved = useRef<{ key: string; at: Record<string, string | null | undefined> } | null>(null);
   /** The server takes no more answers for the module on screen: on to where the exam is now. */
-  const moveOn = (from: Extract<SittingView, { stage: "module" }>) =>
+  const moveOn = (from: Extract<SittingView, { stage: "module" }>, sent: ExamAnswerInput[]) =>
     void take(async () => {
       const r = await readExam(form);
       const now = r.ok ? r.value : null;
       // before its time was up, so not by its clock
       const early = !!now && Date.parse(now.serverNow) < Date.parse(from.module.deadline);
-      if (now && early && placeOf(now) !== from.module.key) setElsewhere(from.module.title);
+      if (now && early && placeOf(now) !== from.module.key) {
+        const had = saved.current?.key === from.module.key ? saved.current.at : {};
+        setElsewhere({ title: from.module.title, lost: uncounted(from, sent, had, now) });
+      }
       return r;
     });
 
@@ -208,10 +215,24 @@ export function ExamFlow({
       <FlowStage back={BACK}>
         <section className={`${s.pane} ${s.narrow} ${s.center}`}>
           <p className={s.lead} role="alert">
-            You submitted {elsewhere} on another page or device.
+            You submitted {elsewhere.title} on another page or device.
+            {elsewhere.lost === 1 && " 1 answer on this device came after that and does not count."}
+            {elsewhere.lost > 1 &&
+              ` ${elsewhere.lost} answers on this device came after that and do not count.`}
             {view.stage === "module" && " The clock of the next module is running."}
           </p>
-          <Go onClick={() => setElsewhere(null)}>Continue</Go>
+          {/* read again: this page may have stood here for minutes, with the exam's clock running */}
+          <Go
+            busy={busy}
+            onClick={() => void take(() => readExam(form)).then((ok) => ok && setElsewhere(null))}
+          >
+            Continue
+          </Go>
+          {error && (
+            <p className={s.error} role="alert">
+              {error}
+            </p>
+          )}
         </section>
       </FlowStage>
     );
@@ -234,7 +255,12 @@ export function ExamFlow({
             });
             const outcome = saveOutcome(res);
             // Time ran out on the server: move on with what it kept.
-            if (outcome === "late") moveOn(view);
+            if (outcome === "late") moveOn(view, answers);
+            if (outcome === "saved")
+              saved.current = {
+                key: view.module.key,
+                at: Object.fromEntries(answers.map((a) => [a.questionId, a.answeredAt])),
+              };
             // thrown, so the module keeps its answers to save again on the next tick
             if (outcome === "retry") throw new Error("Exam answers not saved");
             if (outcome === "invalid" && !toldRefused.current) {

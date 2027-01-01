@@ -13,7 +13,7 @@ const actions = vi.hoisted(() => ({
 const submit = vi.hoisted(() => ({
   run: (_timeUp?: boolean) => Promise.resolve() as Promise<unknown>,
   ask: () => Promise.resolve(false),
-  save: () => Promise.resolve(),
+  save: (_answers?: object[]) => Promise.resolve(),
 }));
 const sendSubmit = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
@@ -79,7 +79,7 @@ vi.mock("./ExamModule", () => ({
     onSubmit(answers: object[], timeUp: boolean, signal: AbortSignal): Promise<unknown>;
   }) => {
     submit.ask = p.onAsk;
-    submit.save = () => p.onSave([]);
+    submit.save = (answers = []) => p.onSave(answers);
     submit.run = (timeUp = false) => p.onSubmit([], timeUp, signal);
     return (
       <>
@@ -329,7 +329,7 @@ describe("a module handed in on another device while it is open here", () => {
   const open = (deadline: string) =>
     ({
       ...moduleAt(OPENED),
-      module: { key: "rw1", title: "Section 1, Module 1", deadline },
+      module: { key: "rw1", title: "Section 1, Module 1", deadline, saved: {} },
     }) as SittingView;
 
   it("says so, and the next module waits for a press", async () => {
@@ -341,8 +341,36 @@ describe("a module handed in on another device while it is open here", () => {
       "You submitted Section 1, Module 1 on another page or device. The clock of the next module is running."
     );
     expect(screen.queryByText(/module rw2/)).toBeNull();
+    // minutes later: the clock is the server's of this moment, and not of when the words came
+    const PRESSED = "2026-12-12T15:29:00.000Z";
+    actions.actionExamState.mockResolvedValue({ ok: false, error: "No connection." });
     fireEvent.click(screen.getByText("Continue"));
-    expect(screen.getByText(`module rw2 read at ${LATER}`)).toBeTruthy();
+    await settle();
+    expect(screen.getByText("No connection.")).toBeTruthy();
+    actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(PRESSED, "rw2") });
+    fireEvent.click(screen.getByText("Continue"));
+    await settle();
+    expect(screen.getByText(`module rw2 read at ${PRESSED}`)).toBeTruthy();
+  });
+
+  it("says how many answers of this device came too late", async () => {
+    show(open("2026-12-12T15:32:00.000Z"));
+    const given = (questionId: string, time: string) => ({
+      questionId,
+      answeredAt: `2026-12-12T${time}.000Z`,
+    });
+    const first = [given("a", "15:02:00")];
+    actions.actionExamSave.mockResolvedValue({ ok: true, value: { saved: 1 } });
+    await act(() => submit.save(first));
+    actions.actionExamSave.mockResolvedValue(late);
+    const next = { ...moduleAt(LATER, "rw2"), ended: { rw1: "2026-12-12T15:10:00.000Z" } };
+    actions.actionExamState.mockResolvedValue({ ok: true, value: next });
+    // b was given in time and counts; c and d came after the hand-in
+    const all = [...first, given("b", "15:09:59"), given("c", "15:10:03"), given("d", "15:10:09")];
+    await act(() => submit.save(all));
+    expect(screen.getByRole("alert").textContent).toContain(
+      "2 answers on this device came after that and do not count."
+    );
   });
 
   it("one whose time ran out goes on by itself, as its clock said it would", async () => {

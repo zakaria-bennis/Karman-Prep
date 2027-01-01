@@ -254,7 +254,9 @@ export async function viewOf(
   /** The sitting was made by this request: it has no answers to read. */
   made = false
 ): Promise<SittingView> {
-  const base = { sittingId: sitting.id, form: sitting.form, serverNow: now.toISOString() };
+  const over = sitting.plan.modules.flatMap((m) => (m.endedAt ? [[m.key, m.endedAt]] : []));
+  const ended: SittingView["ended"] = Object.fromEntries(over);
+  const base = { sittingId: sitting.id, form: sitting.form, serverNow: now.toISOString(), ended };
   if (sitting.result) {
     // a result missing a section never reaches the ending (ExamEnding reads both sections): the
     // same words as any exam that cannot be loaded, and the page sends the student to Tests
@@ -592,7 +594,12 @@ export async function saveAnswers(input: {
   const rows = rowsFor(part, input.answers, input.now);
   const out = await saveOpen(sitting, part, rows, input.now);
   if (out.state === "missing") throw new ExamError("This exam is not available", "missing");
-  if (out.state === "late") throw new ExamError("Time is up for this part.", "late");
+  if (out.state === "late") {
+    // handed in on another device since it was read above
+    const fresh = await owned(input.studentId, input.sittingId);
+    await keepLate(fresh, moduleOf(fresh.plan, input.module), input.answers, input.now);
+    throw new ExamError("Time is up for this part.", "late");
+  }
   // graded rows in a module still open (a submit failed halfway): not saved, so the screen keeps
   // these answers and sends them again, and with its submit, which grades them (gradeModule)
   if (out.saved < rows.length) throw new Error("Exam answers not saved: the module is graded");

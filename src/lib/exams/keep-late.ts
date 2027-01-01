@@ -1,8 +1,9 @@
 /*
- * Server only. Answers that reach Karman after a module's time ran out, from a device that had no connection
- * (or no battery) by then. What counts is when an answer was given, not when it arrived: one given in time
- * is kept and graded, however late it comes, until the exam has its result. One given after the time ran
- * out is not. A module the student handed in themselves is never changed.
+ * Server only. Answers that reach Karman after a module ended: its time ran out while a device had no connection
+ * (or no battery), or the student handed it in on another device. What counts is when an answer was given, not
+ * when it arrived: one given before the module ended is kept and graded, however late it comes, until the exam
+ * has its result (wave 1, 2027-01-01: answers given on a laptop seconds before the iPad handed in were blank).
+ * One given after it ended is not.
  */
 import { rowsFor } from "./answers";
 import { gradedAnswers, gradeModule } from "./grading";
@@ -26,10 +27,10 @@ export async function keepLate(
   now: Date,
   read: ReadQuestions = questionReader()
 ): Promise<void> {
-  if (sitting.completedAt || !ranOut(part, now)) return;
-  const deadline = deadlineOf(part)!.getTime();
+  if (sitting.completedAt || !(part.endedAt || ranOut(part, now))) return;
+  const ended = part.endedAt ? Date.parse(part.endedAt) : deadlineOf(part)!.getTime();
   const rows = rowsFor(part, answers, now).filter(
-    (r) => r.answered_at && Date.parse(r.answered_at) <= deadline
+    (r) => r.answered_at && Date.parse(r.answered_at) <= ended
   );
   if (!rows.length) return;
   const before = new Map((await readResponses(sitting.id)).map((r) => [r.question_id, r]));
@@ -47,7 +48,9 @@ export async function keepLate(
   });
   await gradeModule(sitting, part, read, latest);
 
-  // Module 2 was chosen without these answers. While nothing of it is answered it is chosen again.
+  // Module 2 was chosen without these answers. While nothing of it is answered it is chosen again: never after a
+  // module handed in, for then it is open on the other device, and its questions would change there.
+  if (!ranOut(part, now)) return;
   const next = sitting.plan.modules[MODULE_ORDER.indexOf(part.key) + 1];
   if (!part.endedAt || !sitting.plan.module2 || (next?.key !== "rw2" && next?.key !== "m2")) return;
   if (!next.kind || next.endedAt || next.questionIds.some((id) => before.get(id)?.answer)) return;
