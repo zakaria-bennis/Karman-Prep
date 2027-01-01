@@ -78,7 +78,7 @@ export default function Wardrobe({
             ))}
           </div>
           <p>
-            <b>{owned.length}</b> of {ACCESSORIES.length}
+            <b>{mine.length}</b> of {ACCESSORIES.filter((a) => !slot || a.slot === slot).length}
           </p>
         </header>
         {mine.length > 0 ? (

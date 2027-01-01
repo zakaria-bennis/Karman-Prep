@@ -20,7 +20,7 @@ import { useLessons } from "./lesson/lessonStore";
 import { useSprings } from "./lesson/steps/kit";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
 import s from "./lesson/panel.module.css";
-import { Icon, Tile } from "./practice";
+import { Tile } from "./practice";
 import { Say } from "./settingsControls";
 
 type Loaded = { id: string; data: SkillLessonData | null; play: Playable | null; failed?: boolean };
@@ -229,7 +229,9 @@ export function SkillLesson({
           <Link className={s.row} href={strategyQuiz(id).path}>
             <Tile name="strategy" />
             <b>Strategy quiz</b>
-            <Icon name="go" size={20} />
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+            </svg>
           </Link>
         )}
       </div>
