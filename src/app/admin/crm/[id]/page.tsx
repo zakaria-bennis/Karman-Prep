@@ -18,7 +18,7 @@ import op from "../../_portal/opens.module.css";
 import { FollowUps, Notes, OwnerPicker, StagePicker, Tags } from "./Editors";
 import c from "./contact.module.css";
 
-export const metadata: Metadata = { title: "Contact | Karman admin" };
+export const metadata: Metadata = { title: "Contact" };
 export const dynamic = "force-dynamic";
 
 const ROLE: Record<string, string> = {
@@ -131,7 +131,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
         <Pane title="About">
           <Facts
             items={[
-              ...(p.email ? [{ label: "Email", value: p.email }] : []),
+              ...(p.email ? [{ label: "Email", value: p.email, wide: true }] : []),
               {
                 label: "Came through",
                 value: p.sources.map(sourceLabel).join(", ") || "Not known",

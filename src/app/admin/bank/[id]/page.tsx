@@ -9,7 +9,7 @@ import { loadExamQuestions } from "@/lib/exams/questions";
 import { skill72 } from "@/lib/skills/ids72";
 import QuestionPreview from "./QuestionPreview";
 
-export const metadata: Metadata = { title: "Question | Karman admin" };
+export const metadata: Metadata = { title: "Question" };
 export const dynamic = "force-dynamic";
 
 export default async function QuestionPage({ params }: { params: Promise<{ id: string }> }) {

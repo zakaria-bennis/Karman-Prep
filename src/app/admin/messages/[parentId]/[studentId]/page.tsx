@@ -14,7 +14,7 @@ import { supportContext } from "@/lib/tutor-parent/server";
 import { familyNames, isLinkedFamily, loadFamilyThread } from "@/lib/parent/messages";
 import Conversation from "./Conversation";
 
-export const metadata: Metadata = { title: "Conversation | Karman admin" };
+export const metadata: Metadata = { title: "Conversation" };
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

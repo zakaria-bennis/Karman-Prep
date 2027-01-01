@@ -23,7 +23,7 @@ import PreviewClient from "./PreviewClient";
 import type { PreviewQuestionWithLineage } from "./types";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Question Preview | Karman" };
+export const metadata: Metadata = { title: "Question preview" };
 export const dynamic = "force-dynamic";
 
 interface PageProps {

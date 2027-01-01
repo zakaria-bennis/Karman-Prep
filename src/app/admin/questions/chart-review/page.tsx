@@ -18,7 +18,7 @@ import { Pager } from "../Pager";
 import ChartReviewClient from "./ChartReviewClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Chart review | Karman" };
+export const metadata: Metadata = { title: "Chart review" };
 
 interface PageProps {
   searchParams: Promise<{ tab?: string; page?: string }>;

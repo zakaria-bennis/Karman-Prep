@@ -18,7 +18,7 @@ import { selectRecentPdfJobs, selectPdfJobCounts } from "@/lib/supabase/queries/
 import { STAGE_LABEL } from "@/types/pdf-job";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — PDF jobs | Karman" };
+export const metadata: Metadata = { title: "PDF jobs" };
 export const dynamic = "force-dynamic";
 
 const PATH = "/admin/pdf-pipeline/jobs";

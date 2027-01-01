@@ -28,7 +28,7 @@ import { Pager } from "../Pager";
 import InspectorClient from "./InspectorClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Inspector | Karman" };
+export const metadata: Metadata = { title: "Inspector" };
 
 interface PageProps {
   searchParams: Promise<{

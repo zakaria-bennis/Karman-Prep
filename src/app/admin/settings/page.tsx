@@ -15,7 +15,7 @@ import { launchSetup } from "@/lib/admin/launch-setup";
 import { Chip, Empty, Figure, Figures, Fold, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
 import { AdminYou, FailedEmails, GradedRelease, ViewAs } from "./SettingsControls";
 
-export const metadata: Metadata = { title: "Settings | Karman admin" };
+export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
 
 /** A job's chip in Background jobs. */

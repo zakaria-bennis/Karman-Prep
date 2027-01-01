@@ -80,6 +80,7 @@ export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
                   ]
                     .filter(Boolean)
                     .join(", ")}
+                  under
                   end={<Pill tone={TONE[need]}>{NEED_WORDS[need]}</Pill>}
                 >
                   <Ahead event={e} hosts={hosts} />
@@ -107,6 +108,7 @@ export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
                         .filter(Boolean)
                         .join(", ") || "Nobody signed up"
                     }
+                    under
                     end={<Pill tone={TONE[need]}>{NEED_WORDS[need]}</Pill>}
                   >
                     <Past event={e} />

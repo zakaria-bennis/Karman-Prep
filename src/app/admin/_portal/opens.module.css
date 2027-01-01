@@ -312,6 +312,21 @@
     padding: 10px;
   }
 
+  /* the day, the words and the arrow in one row, the pill under the words */
+  .head[data-under] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+
+  .head[data-under] > .end {
+    grid-area: 2 / 2 / auto / -1;
+  }
+
+  .head[data-under] > .mark {
+    grid-area: 1 / 3;
+  }
+
   .body {
     padding: 4px 10px 12px;
   }

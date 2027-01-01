@@ -34,7 +34,7 @@ import {
 import t from "./bank.module.css";
 import { SKILLS72, skill72 } from "@/lib/skills/ids72";
 
-export const metadata: Metadata = { title: "Questions | Karman admin" };
+export const metadata: Metadata = { title: "Questions" };
 export const dynamic = "force-dynamic";
 
 const SECTIONS = [

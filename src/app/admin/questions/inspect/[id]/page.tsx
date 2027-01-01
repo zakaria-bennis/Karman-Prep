@@ -26,7 +26,7 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-export const metadata: Metadata = { title: "Inspector — Question detail | Karman" };
+export const metadata: Metadata = { title: "Inspector question" };
 
 export default async function InspectorDetailPage({ params }: PageProps) {
   await adminPage();

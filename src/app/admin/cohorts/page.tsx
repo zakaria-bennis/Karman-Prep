@@ -23,7 +23,7 @@ import {
 } from "../_portal/ui";
 import { NewClass, PlaceSeat, BringBack } from "./ClassControls";
 
-export const metadata: Metadata = { title: "Classes | Karman admin" };
+export const metadata: Metadata = { title: "Classes" };
 export const dynamic = "force-dynamic";
 
 export default async function ClassesPage({

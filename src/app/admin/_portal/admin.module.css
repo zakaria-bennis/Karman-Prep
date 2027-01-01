@@ -698,6 +698,16 @@ button.row {
   gap: 10px 16px;
 }
 
+.facts > [data-wide] {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 700px) {
+  .facts > [data-wide] {
+    grid-column: span 2;
+  }
+}
+
 .facts dt {
   font-size: 13px;
   font-weight: 600;

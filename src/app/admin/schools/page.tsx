@@ -23,7 +23,7 @@ import { NewSchool } from "./NewSchool";
 import { ScrollHere } from "./ScrollHere";
 import { oneYearOut } from "./schemas";
 
-export const metadata: Metadata = { title: "Schools | Karman admin" };
+export const metadata: Metadata = { title: "Schools" };
 export const dynamic = "force-dynamic";
 
 const BILLING: Record<string, [string, Tone]> = {

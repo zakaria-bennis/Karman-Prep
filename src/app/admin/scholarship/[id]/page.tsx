@@ -32,7 +32,7 @@ import Decision from "./Decision";
 import s from "./claim.module.css";
 import { Pill } from "@/components/portal-kit/kit";
 
-export const metadata: Metadata = { title: "Scholarship claim | Karman admin" };
+export const metadata: Metadata = { title: "Scholarship claim" };
 export const dynamic = "force-dynamic";
 
 const nameOf = (

@@ -28,7 +28,7 @@ import { pageNumber } from "@/lib/admin/question-list";
 import { Pager } from "../Pager";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Geometry review | Karman" };
+export const metadata: Metadata = { title: "Geometry review" };
 export const dynamic = "force-dynamic";
 
 type KindFilter = "all" | "geometry" | "3d";

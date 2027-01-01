@@ -11,7 +11,7 @@ import { Chip, Figure, Figures, Pane, outOf, show, ui } from "../../_portal/ui";
 import BankTabs from "../BankTabs";
 import RemixList from "./RemixList";
 
-export const metadata: Metadata = { title: "Remixes | Karman admin" };
+export const metadata: Metadata = { title: "Remixes" };
 export const dynamic = "force-dynamic";
 
 export default async function RemixesPage({

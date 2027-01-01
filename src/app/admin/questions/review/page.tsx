@@ -29,7 +29,7 @@ import { Pager } from "../Pager";
 import ReviewClient from "./ReviewClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Question review | Karman" };
+export const metadata: Metadata = { title: "Question review" };
 
 interface PageProps {
   searchParams: Promise<{

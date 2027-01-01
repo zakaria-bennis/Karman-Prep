@@ -33,7 +33,7 @@ import {
 } from "../../_portal/ui";
 import ReviewReader from "./ReviewReader";
 
-export const metadata: Metadata = { title: "Review | Karman admin" };
+export const metadata: Metadata = { title: "Review" };
 export const dynamic = "force-dynamic";
 
 export default async function ReviewPage({

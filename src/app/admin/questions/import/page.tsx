@@ -7,7 +7,7 @@ import BankImportClient from "./BankImportClient";
 import PdfPipelineUploadClient from "./PdfPipelineUploadClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Question import | Karman" };
+export const metadata: Metadata = { title: "Question import" };
 
 export default async function QuestionImportPage() {
   await adminPage();

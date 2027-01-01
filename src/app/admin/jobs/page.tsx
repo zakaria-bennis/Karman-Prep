@@ -18,7 +18,7 @@ import type { PdfProcessingJob } from "@/types/pdf-job";
 import JobsClient from "./JobsClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — PDF jobs | Karman" };
+export const metadata: Metadata = { title: "PDF jobs" };
 export const dynamic = "force-dynamic";
 
 const TITLE = "PDF jobs";

@@ -10,7 +10,7 @@ import SearchBox from "../_portal/SearchBox";
 import { Pane, ui } from "../_portal/ui";
 import { HeldList, PausedList } from "./Held";
 
-export const metadata: Metadata = { title: "Moderation | Karman admin" };
+export const metadata: Metadata = { title: "Moderation" };
 export const dynamic = "force-dynamic";
 
 export default async function ModerationPage({

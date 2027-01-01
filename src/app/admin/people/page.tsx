@@ -7,7 +7,7 @@ import { ROLES, listPeople, roleWord, type RoleFilter } from "@/lib/admin/portal
 import SearchBox from "../_portal/SearchBox";
 import { Avatar, Chip, Empty, Pane, Row, Rows, ui, when } from "../_portal/ui";
 
-export const metadata: Metadata = { title: "People | Karman admin" };
+export const metadata: Metadata = { title: "People" };
 export const dynamic = "force-dynamic";
 
 const SHOWN = 200;

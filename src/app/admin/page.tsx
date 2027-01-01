@@ -14,7 +14,7 @@ import Days from "./_today/Days";
 import Waiting from "./_today/Waiting";
 import t from "./_today/today.module.css";
 
-export const metadata: Metadata = { title: "Today | Karman admin" };
+export const metadata: Metadata = { title: "Today" };
 export const dynamic = "force-dynamic";
 
 export default async function TodayPage() {

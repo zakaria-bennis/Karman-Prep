@@ -10,7 +10,7 @@ import { Pane, ui, when } from "../../_portal/ui";
 import BankTabs from "../BankTabs";
 import ReportList from "./ReportList";
 
-export const metadata: Metadata = { title: "Reports | Karman admin" };
+export const metadata: Metadata = { title: "Reports" };
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {

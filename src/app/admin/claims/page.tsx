@@ -32,7 +32,7 @@ import { adminClaims } from "@/lib/pro-guarantee/store";
 import { PRO_GUARANTEE_EARLIER as EARLIER, proRulesFor } from "@/lib/marketing/offer";
 import { PRO_FREE, PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
 
-export const metadata: Metadata = { title: "Claims | Karman admin" };
+export const metadata: Metadata = { title: "Claims" };
 export const dynamic = "force-dynamic";
 
 const TABS = [

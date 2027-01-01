@@ -32,7 +32,7 @@ import { Growth } from "./Growth";
 import { Due, Ledger, MoneyNotRead } from "./tabs";
 import SnapshotButton from "./SnapshotButton";
 
-export const metadata: Metadata = { title: "Money | Karman admin" };
+export const metadata: Metadata = { title: "Money" };
 export const dynamic = "force-dynamic";
 
 const TABS = [

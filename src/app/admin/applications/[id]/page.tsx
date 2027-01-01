@@ -8,7 +8,7 @@ import { fileLink, getApplication } from "@/lib/apply/store";
 import { Chip, Empty, Facts, Pane, ui, when } from "../../_portal/ui";
 import Decide from "./Decide";
 
-export const metadata: Metadata = { title: "Application | Karman admin" };
+export const metadata: Metadata = { title: "Application" };
 export const dynamic = "force-dynamic";
 
 export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,7 +26,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             { label: "Now", value: a.occupation ?? "Not answered" },
             { label: "Wants to teach", value: a.subjects ?? "Not answered" },
             { label: "SAT score", value: a.sat_score ?? "Not given" },
-            { label: "Email", value: a.email, href: `mailto:${a.email}` },
+            { label: "Email", value: a.email, href: `mailto:${a.email}`, wide: true },
             ...(a.phone ? [{ label: "Phone", value: a.phone, href: `tel:${a.phone}` }] : []),
             { label: "Sent", value: a.submitted_at ? when(a.submitted_at) : "Not sent" },
             { label: "Stands at", value: <Chip>{STATUS_WORD[a.status]}</Chip> },

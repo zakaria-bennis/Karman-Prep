@@ -7,7 +7,7 @@ import { STATUSES, STATUS_WORD, type ApplyStatus } from "@/lib/apply/rules";
 import { listApplications } from "@/lib/apply/store";
 import { Avatar, Chip, Empty, Pane, Row, Rows, ui, when, type Tone } from "../_portal/ui";
 
-export const metadata: Metadata = { title: "Applications | Karman admin" };
+export const metadata: Metadata = { title: "Applications" };
 export const dynamic = "force-dynamic";
 
 const TONE: Record<ApplyStatus, Tone> = {

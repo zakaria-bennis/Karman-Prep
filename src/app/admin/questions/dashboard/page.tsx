@@ -30,7 +30,7 @@ import {
 } from "@/lib/supabase/queries/quiz/findings";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Quality Dashboard | Karman" };
+export const metadata: Metadata = { title: "Quality dashboard" };
 
 const INSPECT = "/admin/questions/inspect";
 const n = (value: number) => value.toLocaleString("en-US");

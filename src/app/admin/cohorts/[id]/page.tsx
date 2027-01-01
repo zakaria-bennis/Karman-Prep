@@ -25,7 +25,7 @@ import {
 import { AddDays, ChangeDay, ClassDays } from "../ClassDays";
 import { AddStudent, ChangeClass, SetupToggle, TakeOut } from "../ClassControls";
 
-export const metadata: Metadata = { title: "Class | Karman admin" };
+export const metadata: Metadata = { title: "Class" };
 export const dynamic = "force-dynamic";
 
 /** "Mon, Mar 1, 5:00 PM", Central. */

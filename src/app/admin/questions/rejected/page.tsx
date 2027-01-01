@@ -27,7 +27,7 @@ import {
 import RejectedClient from "./RejectedClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Rejected questions | Karman" };
+export const metadata: Metadata = { title: "Rejected questions" };
 
 export default async function RejectedQuestionsPage() {
   await adminPage();

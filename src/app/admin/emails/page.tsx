@@ -6,7 +6,7 @@ import { loadEmails, loadTimed } from "@/lib/admin/portal/emails";
 import { adminPage } from "@/lib/admin/portal/guard";
 import Emails from "./Emails";
 
-export const metadata: Metadata = { title: "Emails | Karman admin" };
+export const metadata: Metadata = { title: "Emails" };
 export const dynamic = "force-dynamic";
 
 export default async function EmailsPage({

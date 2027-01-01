@@ -29,7 +29,7 @@ import {
   type Tone,
 } from "../_portal/ui";
 
-export const metadata: Metadata = { title: "Leads | Karman admin" };
+export const metadata: Metadata = { title: "Leads" };
 export const dynamic = "force-dynamic";
 
 const TABS = [

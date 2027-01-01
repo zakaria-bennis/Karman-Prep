@@ -6,7 +6,7 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { loadWorkshops } from "@/lib/admin/portal/workshops";
 import Workshops from "./Workshops";
 
-export const metadata: Metadata = { title: "Workshops | Karman admin" };
+export const metadata: Metadata = { title: "Workshops" };
 export const dynamic = "force-dynamic";
 
 export default async function WorkshopsPage() {

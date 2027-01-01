@@ -61,6 +61,7 @@ export function OpenRow({
   title,
   detail,
   end,
+  under = false,
   beside,
   children,
   i = 0,
@@ -71,6 +72,8 @@ export function OpenRow({
   title: ReactNode;
   detail?: ReactNode;
   end?: ReactNode;
+  /** On a phone, `end` stands under the words: a long pill beside them leaves the title a few letters. */
+  under?: boolean;
   /** A control of its own at the row's right, pressed without opening the row: a switch. */
   beside?: ReactNode;
   children: ReactNode;
@@ -114,6 +117,7 @@ export function OpenRow({
         <button
           type="button"
           className={op.head}
+          data-under={under || undefined}
           aria-expanded={is}
           aria-controls={is ? body : undefined}
           onClick={() => set(is ? null : id)}

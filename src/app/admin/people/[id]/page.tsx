@@ -44,7 +44,7 @@ import {
   UnlinkButton,
 } from "./PersonControls";
 
-export const metadata: Metadata = { title: "Person | Karman admin" };
+export const metadata: Metadata = { title: "Person" };
 export const dynamic = "force-dynamic";
 
 const KIND: Record<string, string> = {
@@ -106,7 +106,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const comps = p.grants.filter((gr) => gr.source === "admin" && !gr.revokedAt);
 
   const facts = [
-    { label: "Email", value: isErased(p.email) ? "Deleted" : (p.email ?? "None") },
+    {
+      label: "Email",
+      value: isErased(p.email) ? "Deleted" : (p.email ?? "None"),
+      wide: true,
+    },
     { label: "Joined", value: day(p.createdAt) },
     ...(student
       ? [

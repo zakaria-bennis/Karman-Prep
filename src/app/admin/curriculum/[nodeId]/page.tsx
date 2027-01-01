@@ -13,7 +13,7 @@ import { fetchNodeContent } from "@/lib/supabase/queries/content";
 import NodeTabs from "@/components/admin/NodeTabs";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Edit Node — Karman Admin" };
+export const metadata: Metadata = { title: "Edit lesson" };
 
 interface Params {
   params: Promise<{ nodeId: string }>;

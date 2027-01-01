@@ -21,7 +21,7 @@ import {
   when,
 } from "../_portal/ui";
 
-export const metadata: Metadata = { title: "Private | Karman admin" };
+export const metadata: Metadata = { title: "Private" };
 export const dynamic = "force-dynamic";
 
 const TZ = "America/Chicago";

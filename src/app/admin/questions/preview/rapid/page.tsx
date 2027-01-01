@@ -8,7 +8,7 @@ import { NotLoaded } from "../../NotLoaded";
 import RapidReviewClient from "./RapidReviewClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Rapid question review | Karman" };
+export const metadata: Metadata = { title: "Rapid question review" };
 export const dynamic = "force-dynamic";
 
 export default async function RapidQuestionReviewPage({

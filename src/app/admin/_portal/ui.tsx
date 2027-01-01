@@ -185,12 +185,13 @@ export function Figure({
 export function Facts({
   items,
 }: {
-  items: Array<{ label: string; value: ReactNode; href?: string }>;
+  /** `wide`: an email address, which a single column would cut in the middle of a word. */
+  items: Array<{ label: string; value: ReactNode; href?: string; wide?: boolean }>;
 }) {
   return (
     <dl className={ui.facts}>
       {items.map((f) => (
-        <div key={f.label}>
+        <div key={f.label} data-wide={f.wide || undefined}>
           <dt>{f.label}</dt>
           <dd>
             {f.href ? (
