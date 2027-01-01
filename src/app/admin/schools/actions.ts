@@ -71,22 +71,27 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
     if (same.error) throw new Error(same.error.message);
     const sameIds = ((same.data ?? []) as { id: string }[]).map((s) => s.id);
     if (sameIds.length > 0) {
-      const theirs = person
-        ? await db
-            .from("school_members")
-            .select("school_id")
-            .eq("user_id", person.id)
-            .in("school_id", sameIds)
-            .limit(1)
-        : await db
-            .from("school_invites")
-            .select("school_id")
-            .ilike("email", exactly(adminEmail))
-            .is("revoked_at", null)
-            .in("school_id", sameIds)
-            .limit(1);
-      if (theirs.error) throw new Error(theirs.error.message);
-      if ((theirs.data ?? []).length > 0)
+      // an account whose email is not confirmed yet is only invited (add-admin.ts), so both are read
+      const [asked, runs] = await Promise.all([
+        db
+          .from("school_invites")
+          .select("school_id")
+          .ilike("email", exactly(adminEmail))
+          .is("revoked_at", null)
+          .in("school_id", sameIds)
+          .limit(1),
+        person
+          ? db
+              .from("school_members")
+              .select("school_id")
+              .eq("user_id", person.id)
+              .in("school_id", sameIds)
+              .limit(1)
+          : null,
+      ]);
+      const unread = asked.error ?? runs?.error;
+      if (unread) throw new Error(unread.message);
+      if ((asked.data ?? []).length + (runs?.data ?? []).length > 0)
         return { ok: false, error: `${adminEmail} already runs a school called ${name}.` };
     }
 
