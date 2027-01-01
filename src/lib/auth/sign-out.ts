@@ -14,9 +14,15 @@ export function signOutFully(
   /** What to do if Clerk fails. Left out, the page still loads, and it shows what the cookies say. */
   failed?: () => void
 ): Promise<void> {
+  // the page goes where the button says; without this it may load itself again first (whose.ts)
+  window.karmanLeaves = true;
   const leave = () => window.location.assign(to);
   return clerk.signOut(leave).then(
     () => undefined,
-    () => (failed ?? leave)()
+    () => {
+      if (!failed) return leave();
+      window.karmanLeaves = false;
+      failed();
+    }
   );
 }

@@ -79,3 +79,23 @@ it("touches nothing when it cannot be told who is signed in", () => {
   load();
   expect(left()).toBe(3);
 });
+
+it("a page that is signing out never loads itself again: its button says where it goes", () => {
+  const reload = vi.fn();
+  vi.stubGlobal("location", { reload });
+  for (const [leaves, times] of [
+    [true, 0],
+    [false, 1],
+  ] as const) {
+    signedIn("user_a");
+    load();
+    type();
+    window.karmanLeaves = leaves;
+    signedOut();
+    reload.mockClear();
+    window.dispatchEvent(new StorageEvent("storage", { key: "karman:whose" }));
+    expect(reload).toHaveBeenCalledTimes(times);
+    // every load above listens too, in this one window: only the last one still had an account
+  }
+  vi.unstubAllGlobals();
+});

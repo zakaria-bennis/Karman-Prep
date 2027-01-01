@@ -21,6 +21,8 @@ declare global {
   interface Window {
     /** Called with the signed-in account's id, null when nobody is, or nothing to ask the cookies. */
     karmanWhose?: (account?: string | null) => boolean | undefined;
+    /** This page is signing out, and goes somewhere of its own (sign-out.ts). */
+    karmanLeaves?: boolean;
   }
 }
 
@@ -59,9 +61,10 @@ const body = `(function () {
   };
   window.karmanWhose();
   // a page opened by one account, seen after it signed out or another came: with Back, or in another tab. There it is
-  // loaded again only for what was typed in it: a portal leaves by itself, for the home page
+  // loaded again only for what was typed in it, and never the page whose own button signs out
   function again(back) {
     var now = asCookie();
+    if (window.karmanLeaves && !back) return;
     if (at && now !== undefined && now !== at && (window.karmanWhose(now) || back)) location.reload();
   }
   addEventListener("storage", function (e) { if (e.key === KEY) again(false); });
