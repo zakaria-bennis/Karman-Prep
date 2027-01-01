@@ -7,11 +7,18 @@ import {
   getCurrentScope,
   makeFetchTransport,
 } from "@sentry/nextjs";
-import { cleanEvent } from "./browser-errors-clean";
+import { cleanEvent, codePath } from "./browser-errors-clean";
 
 /** One page sends no more than this, whoever reports: the free plan holds 5,000 errors a month. */
 const MOST = 5;
 let started = false;
+
+/** The code files this page loaded: its own scripts, and what its code fetched later. */
+function filesHere(): Set<string> {
+  const loaded = performance.getEntriesByType("resource").map((file) => file.name);
+  const scripts = Array.from(document.scripts, (script) => script.src);
+  return new Set([...loaded, ...scripts].map(codePath).filter(Boolean));
+}
 
 /** Sets Sentry up, once. Every report passes cleanEvent, also those the quiz and the calculator send themselves. */
 export function start(dsn: string): void {
@@ -32,6 +39,7 @@ export function start(dsn: string): void {
         origin: window.location.origin,
         browser: navigator.userAgent,
         build: process.env.KP_BUILD_ID ?? "",
+        files: filesHere(),
       });
       const same = JSON.stringify(clean?.exception);
       if (!clean || sent.size >= MOST || sent.has(same)) return null;

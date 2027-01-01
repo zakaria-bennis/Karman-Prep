@@ -11,7 +11,7 @@ import { createServer } from "node:http";
 import { gunzipSync } from "node:zlib";
 
 const base = process.argv[2] ?? "http://127.0.0.1:3103";
-const SECRET = /\bava\b|example\.com|my answer/i;
+const SECRET = /\bava(?!script)|example\.com|my answer|4155550137|839201/i;
 const arrived = [];
 const standIn = createServer((req, res) => {
   const parts = [];
@@ -36,13 +36,22 @@ const say = (ok, words) => {
 };
 
 /** Opens a page, breaks it, and gives back what arrived and when Sentry's code was asked for. */
-async function broken(path, { cookies = [], breakIt, early = false }) {
+async function broken(path, { cookies = [], breakIt, early = false, inFile = "" }) {
   arrived.length = 0;
   const context = await browser.newContext();
   const base2 = [["__clerk_db_jwt", "none"], ["__client_uat", "0"], ...cookies];
   await context.addCookies(base2.map(([name, value]) => ({ name, value, url: base })));
   const page = await context.newPage();
   if (early) await page.addInitScript(breakIt);
+  // put at the end of the page's first own file, so that what it throws comes from there
+  let put = false;
+  if (inFile)
+    await page.route("**/_next/static/**/*.js*", async (route) => {
+      if (put) return route.continue();
+      put = true;
+      const file = await route.fetch();
+      await route.fulfill({ response: file, body: `${await file.text()}\n;${inFile}` });
+    });
   await page.goto(base + path, { waitUntil: "load" });
   await page.waitForTimeout(2500);
   if (!early && breakIt) await page.evaluate(breakIt);
@@ -62,11 +71,12 @@ async function broken(path, { cookies = [], breakIt, early = false }) {
 }
 
 /** A fault inside one of the site's own files: its name is put on the error's path, as a real one has it. */
-const fault = (words, times = 1) => `(() => {
+const fault = (words, times = 1, more = "") => `(() => {
   const file = [...document.scripts].find((s) => s.src.includes("/_next/static/")).src;
   for (let i = 0; i < ${times}; i++) {
     const error = new TypeError(${JSON.stringify(words)});
     error.stack = "TypeError: " + error.message + "\\n    at send (" + file + ":1:" + (100 + i) + ")";
+    ${more}
     setTimeout(() => { throw error; });
   }
 })()`;
@@ -107,6 +117,42 @@ const promise = await broken("/pricing", {
   ),
 });
 say(promise.events.length === 1, "a promise nobody caught arrives too");
+// a person's words in every place an error has for words (found by a blind tester, January 1)
+for (const [where, path, words, more] of [
+  ["the error's name", "/pricing", "x", `error.name = "AvaSmith";`],
+  ["a function's name", "/pricing", "x", `error.stack = error.stack.replace("send", "Ava.smith");`],
+  [
+    "a file's name",
+    "/pricing",
+    "x",
+    `error.stack += "\\n    at send (" + file.replace(/[^/]+$/, "ava-4155550137.js") + ":1:1)";`,
+  ],
+  [
+    "a line written like a place in the code",
+    "/pricing",
+    "x\n    at Ava (http://h/ava.js:1:1)",
+    "",
+  ],
+  ["a name in code", "/pricing", "AvaSmith is not defined", ""],
+  ["the address", "/learn/practice/ava-smith", "x", ""],
+]) {
+  const tried = await broken(path, { breakIt: fault(words, 1, more) });
+  const ok = tried.events.length > 0 && !SECRET.test(tried.raw);
+  say(ok, `nothing personal through ${where} (${tried.events.length} arrived)`);
+  if (!ok) console.log(tried.raw);
+}
+for (const [what, thrown, arrives] of [
+  ["a thrown sentence", `"Ava Smith, 839201"`, 1],
+  ["a thrown object", `{ name: "Ava Smith" }`, 1],
+  ["an error of the browser's own", `new DOMException("Ava Smith", "InvalidStateError")`, 1],
+  ["a request that was stopped", `new DOMException("Ava Smith", "AbortError")`, 0],
+]) {
+  const tried = await broken("/pricing", {
+    inFile: `setTimeout(() => { throw ${thrown}; }, 2500);`,
+  });
+  const kind = tried.events[0]?.exception.values[0].type ?? "nothing";
+  say(tried.events.length === arrives && !SECRET.test(tried.raw), `${what}: ${kind} arrived`);
+}
 
 await browser.close();
 standIn.close();

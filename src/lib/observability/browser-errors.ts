@@ -71,8 +71,22 @@ function readyForQuiz(path: string): void {
     .catch(() => {});
 }
 
+/** What was thrown, as an error with a place. A thrown sentence or object, and some of the browser's own errors, know no
+ *  place, but the browser tells where they were thrown. What they say is never kept. */
+export function withPlace(event: Pick<ErrorEvent, "error" | "filename" | "lineno" | "colno">) {
+  const thrown: unknown = event.error;
+  const isError = thrown instanceof Error;
+  if ((isError && thrown.stack) || !event.filename) return thrown;
+  const error = new Error(isError ? thrown.message : "");
+  error.name = isError ? thrown.name : "ThrownValue"; // NO_ERROR in browser-errors-clean.ts, which is not in the first code
+  error.stack = `Error\n    at ${event.filename}:${event.lineno}:${event.colno}`;
+  return error;
+}
+
+// A promise that fails with a sentence or an object has no place anywhere, so it is not told: most of those come from
+// add-ons and mail programs, and nobody could find the rest.
 export function watchErrors(): void {
-  window.addEventListener("error", (event) => reportError(event.error));
+  window.addEventListener("error", (event) => reportError(withPlace(event)));
   window.addEventListener("unhandledrejection", (event) => reportError(event.reason));
   readyForQuiz(window.location.pathname);
 }

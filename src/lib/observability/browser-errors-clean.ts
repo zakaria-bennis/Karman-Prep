@@ -1,128 +1,126 @@
-// What an error report from a visitor's browser may say. The report is built again from a short list of things known to
-// be safe, and everything else is left behind: a new field that Sentry starts to add is not sent either.
+// What an error report from a visitor's browser may say. The report is built again, and every word in it comes from a list
+// in this file or is a file this page really loaded. Nothing is let through because it looks harmless: a name, a phone
+// number or an answer can look like anything (a blind tester got "Maya Johnson" through as the name of an error, of a
+// function, of a file and of a page).
 //
-// Sent: the kind of error, the browser's own standard words for it, the places in our code it went through, the kind of
-// page, the browser's name and version, and the build.
+// Sent: the kind of error, the browser's own standard sentence for it, the places in our code it went through (file, line
+// and column), the kind of page, the browser's name and version, and the build.
 // Never sent: names, emails, answers, chat text, what was typed or pressed, an address's private part, ids of people.
-// An error's words are free text and can quote any of these (`"Hi Ava" is not valid JSON`), so they pass only when they
-// are one of the sentences below, which hold no more than the name of a thing in our code.
 import type { ErrorEvent } from "@sentry/nextjs";
 
-const WORD = "[\\w$.]{1,60}";
-const SAFE_WORDS = [
-  "Cannot (?:read|set) properties of (?:undefined|null)",
-  `(?:undefined|null) is not an object(?: \\(evaluating '${WORD}'\\))?`,
-  `${WORD}(?:\\(\\.\\.\\.\\))? is (?:not a function|not defined|not iterable|not a constructor|undefined|null)`,
-  `Can't find variable: ${WORD}`,
-  "Maximum call stack size exceeded\\.?",
-  "Assignment to constant variable\\.?",
-  "Invalid (?:time value|array length|Date)",
-  // Karman's calculator (components/calculator/report-error.ts cleans its own, and names only these)
-  "[A-Za-z]{1,40}: (?:invalid-argument|unsupported|destroyed)",
-  "calculator-transfer-rejected",
-].map((words) => new RegExp(`^${words}$`));
-/** The key that was asked for can be a name or an answer. The place in the code says enough. */
-const ASKED_FOR = / \((?:reading|setting) '[^]*'\)$/;
-const REACT = /^Minified React error #(\d{1,4})/;
+/** What the name of an error may be: the browser's own, and ours. Anything else is "Error". */
+const KINDS = new Set(
+  `Error TypeError RangeError ReferenceError SyntaxError URIError EvalError AggregateError InternalError
+  AbortError ConstraintError DataCloneError DataError EncodingError HierarchyRequestError InvalidAccessError
+  InvalidCharacterError InvalidStateError NetworkError NotAllowedError NotFoundError NotReadableError NotSupportedError
+  OperationError QuotaExceededError SecurityError TimeoutError UnknownError VersionError WrongDocumentError
+  ChunkLoadError ZodError KarmanCalculatorError`.split(/\s+/)
+);
+/** The kind given to something thrown that is no error: a sentence, an object. */
+export const NO_ERROR = "ThrownValue";
+const kindOf = (name: string | undefined) =>
+  name && (KINDS.has(name) || name === NO_ERROR) ? name : "Error";
+
+/** The browsers' own sentences, and the same without the name in them: a name in code can be a person's too, and the
+ *  place in the code says which it was. */
+const SENTENCES: readonly [RegExp, string][] = [
+  [
+    /^Cannot (read|set) properties of (undefined|null)( \((reading|setting) '[^]*'\))?$/,
+    "Cannot $1 properties of $2",
+  ],
+  [/^(undefined|null) is not an object( \(evaluating '[^]*'\))?$/, "$1 is not an object"],
+  [
+    /^\S{1,200} is (not a function|not defined|not iterable|not a constructor|undefined|null)$/,
+    "… is $1",
+  ],
+  [/^Can't find variable: \S{1,200}$/, "Can't find variable: …"],
+  [/^Maximum call stack size exceeded\.?$/, "Maximum call stack size exceeded"],
+  [/^Assignment to constant variable\.?$/, "Assignment to constant variable"],
+  [/^Invalid (time value|array length|Date)$/, "Invalid $1"],
+  // what follows the number can quote the page
+  [/^Minified React error #(\d{1,3});[^]*$/, "React error #$1"],
+  // Karman's calculator (components/calculator/report-error.ts)
+  [/^\w{1,64}: (invalid-argument|unsupported|destroyed)$/, "calculator: $1"],
+  [/^calculator-transfer-rejected$/, "calculator-transfer-rejected"],
+];
 export const LEFT_OUT = "(words left out)";
 
-/** An error's words if they are known to be safe, and otherwise a note that there were some. */
+/** The standard sentence an error's words are, and otherwise a note that there were some. */
 export function safeWords(words: string | undefined): string {
-  const said = (words ?? "").trim().replace(ASKED_FOR, "");
-  const react = REACT.exec(said);
-  if (react) return `React error #${react[1]}`; // what follows the number can quote the page
-  return SAFE_WORDS.some((safe) => safe.test(said)) ? said : LEFT_OUT;
+  const said = (words ?? "").trim();
+  const known = SENTENCES.find(([sentence]) => sentence.test(said));
+  return known ? said.replace(known[0], known[1]) : LEFT_OUT;
 }
 
-/** The first part of every address with a page of its own. Anything else can be someone's code or name. */
-export const AREAS: readonly string[] = [
-  ...[
-    "about",
-    "admin",
-    "auth",
-    "billing",
-    "call",
-    "checkout",
-    "coming-soon",
-    "contact",
-    "cookies",
-    "dashboard",
-  ],
-  ...[
-    "dev",
-    "faq",
-    "for-tutors",
-    "free-practice-test",
-    "guarantee",
-    "join",
-    "learn",
-    "onboarding",
-    "photo",
-  ],
-  ...[
-    "portal",
-    "pricing",
-    "privacy",
-    "private-tutoring",
-    "program",
-    "refunds",
-    "research",
-    "reserve",
-  ],
-  ...[
-    "sat-scores-for-colleges",
-    "school",
-    "schools",
-    "studio",
-    "teach",
-    "terms",
-    "tutor",
-    "tutors",
-  ],
-];
+/** Every fixed part of an address on the site. Anything else can be someone's code, id or name. */
+export const PARTS: ReadonlySet<string> = new Set(
+  `
+  about account admin affiliates ai analytics applications archive auth bank billing board call
+  chart-review checkout claims class classes cohorts coming-soon contact cookies crm curriculum
+  daily-ten dashboard diagnostic emails exam faq first-test for-tutors free-practice-test generated
+  geometry-review guarantee homework import inspect jobs join leads learn messages moderation money
+  onboarding overview parent pay pdf-pipeline people photo plans practice preview pricing privacy
+  private private-tutoring program questionnaire questions rapid refunds rejected remixes report
+  reports research reserve revenue review sat-scores-for-colleges scholarship school schools
+  score-reports seat set settings sign-in sign-up sso-callback start strategy student student-view
+  students studio teach teachers terms test tests tutor tutors users welcome workshops
+`
+    .trim()
+    .split(/\s+/)
+);
 
 /** The kind of page: `/join/student/8f2c` is `/join/[…]`, and a class's page is `/school/classes/[…]`. */
 export function safePage(path: string): string {
-  const [first, ...rest] = path.split(/[?#]/)[0].split("/").filter(Boolean);
-  if (!first) return "/";
-  if (!AREAS.includes(first)) return "/[…]";
-  const kept = [first];
-  for (const part of rest) {
-    const secret = kept.includes("join") || !/^[a-z]{1,24}(-[a-z]{1,24})*$/.test(part);
-    kept.push(secret ? "[…]" : part);
-    if (secret) break;
-  }
-  return `/${kept.join("/")}`;
+  const parts = path.split(/[?#]/)[0].split("/").filter(Boolean);
+  const join = parts.indexOf("join");
+  const secret = parts.findIndex((part, i) => !PARTS.has(part) || (join > -1 && i > join));
+  return `/${(secret < 0 ? parts : [...parts.slice(0, secret), "[…]"]).join("/")}`;
 }
 
 const CODE = /\/_next\/static\/[\w./~-]+/;
-/** A file of our own code, or "" for anything else: an add-on of the browser, the page itself. */
-const ourFile = (file: string | undefined) => CODE.exec(file ?? "")?.[0] ?? "";
-const NAME = /^[\w$.<>[\] ]{1,80}$/;
-const KEPT_TAGS = ["feature", "calculator", "build", "questionId", "ruleId"];
+/** The path of a file of our own code in an address, or "" for anything else: an add-on of the browser, the page. */
+export const codePath = (address: string | undefined) => CODE.exec(address ?? "")?.[0] ?? "";
+/** A line or a column. A telephone number is longer. */
+const place = (n: number | undefined) => (n && n > 0 && n < 10_000_000 ? n : undefined);
+
+/** Labels the quiz and the calculator give, and how each may look. */
+const LABELS: Record<string, RegExp> = {
+  feature: /^quiz\.(record_response|complete)$/,
+  calculator: /^quiz$/,
+  questionId: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/,
+  ruleId: /^TR-\d{1,3}$/,
+};
+
+export interface PageFacts {
+  path: string;
+  origin: string;
+  browser: string;
+  build: string;
+  /** The code files this page loaded, as paths (`/_next/static/…`). An error's own text can name files that are not. */
+  files: ReadonlySet<string>;
+}
 
 /** The report to send, or null when none of it is our code. */
-export function cleanEvent(
-  event: ErrorEvent,
-  page: { path: string; origin: string; browser: string; build: string }
-): ErrorEvent | null {
+export function cleanEvent(event: ErrorEvent, page: PageFacts): ErrorEvent | null {
+  const ourFile = (address: string | undefined) => {
+    const path = codePath(address);
+    return page.files.has(path) ? page.origin + path : "";
+  };
   const values = (event.exception?.values ?? []).map((one) => ({
-    type: NAME.test(one.type ?? "") ? one.type : "Error",
+    type: kindOf(one.type),
     value: safeWords(one.value),
     mechanism: { type: "karman", handled: one.mechanism?.handled ?? true },
     stacktrace: {
       frames: (one.stacktrace?.frames ?? []).flatMap((frame) => {
-        const file = ourFile(frame.filename);
-        if (!file) return [];
-        const name = frame.function && NAME.test(frame.function) ? frame.function : "?";
-        const { lineno, colno } = frame;
-        return [{ filename: page.origin + file, function: name, lineno, colno, in_app: true }];
+        const filename = ourFile(frame.filename);
+        const [lineno, colno] = [place(frame.lineno), place(frame.colno)];
+        return filename && lineno ? [{ filename, function: "?", lineno, colno, in_app: true }] : [];
       }),
     },
   }));
   if (!values.some((one) => one.stacktrace.frames.length)) return null;
-  const tags = Object.entries(event.tags ?? {}).filter(
-    ([key, value]) => KEPT_TAGS.includes(key) && /^[\w.:-]{1,80}$/.test(String(value))
+  const tags = Object.entries(event.tags ?? {}).filter(([key, value]) =>
+    LABELS[key]?.test(String(value))
   );
   const where = safePage(page.path);
   return {
@@ -142,7 +140,7 @@ export function cleanEvent(
     debug_meta: {
       images: (event.debug_meta?.images ?? []).flatMap((image) => {
         const file = "code_file" in image ? ourFile(image.code_file) : "";
-        return file ? [{ ...image, code_file: page.origin + file } as typeof image] : [];
+        return file ? [{ ...image, code_file: file } as typeof image] : [];
       }),
     },
   };
