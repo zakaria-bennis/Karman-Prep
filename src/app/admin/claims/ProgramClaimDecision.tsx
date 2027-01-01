@@ -10,12 +10,13 @@ import {
 } from "@/lib/guarantee/claim-actions";
 import { CHOICES, type ClaimRemedy, type ClaimResult } from "@/lib/guarantee/claim-rules";
 import { freeInstead } from "@/lib/guarantee/claim-words";
+import { monthsInWords } from "@/lib/marketing/number-words";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PromisePlan } from "@/lib/parent/promise";
 import { Sheet, Toast, useAction } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 
-const MONTHS = `${GUARANTEE.highStartProMonths} months of Pro`;
+const MONTHS = `${monthsInWords(GUARANTEE.highStartProMonths)} of Pro`;
 const emailed = (untold?: boolean) =>
   untold ? "The email did not go out: write to them." : "They were emailed.";
 
@@ -32,7 +33,7 @@ export function AddMonths({ id }: { id: string }) {
           run(async () => {
             const r = await actionFinishGuaranteeClaim({ id });
             return r.ok
-              ? { ok: true, message: `${MONTHS} added. ${emailed(r.untold)}` }
+              ? { ok: true, message: `Added: ${MONTHS}. ${emailed(r.untold)}` }
               : { ok: false, error: r.error ?? "That didn't save." };
           })
         }
@@ -78,7 +79,7 @@ export default function ProgramClaimDecision({
         ? {
             ok: true,
             message: r.unadded
-              ? `Approved, but the ${MONTHS} were not added. Add them under the claim.`
+              ? `Approved, but ${MONTHS} could not be added. Add it under the claim.`
               : `${message} ${emailed(r.untold)}`,
           }
         : { ok: false, error: r.error ?? "That didn't save." };

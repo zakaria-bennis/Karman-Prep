@@ -2,6 +2,7 @@
  * Every word of the Cohort's and Private's Guarantee page in Settings, its claim, and the answer. Pure; every
  * number comes from offer.ts. The Pro guarantee's words are pro-guarantee/words.ts.
  */
+import { monthsInWords } from "@/lib/marketing/number-words";
 import { GUARANTEE as G } from "@/lib/marketing/offer";
 import { monthDay, type PromisePlan, type Requirement } from "@/lib/parent/promise";
 import { saysMonths } from "@/lib/pro-guarantee/words";
@@ -38,7 +39,7 @@ export const outcomesFor = (plan: PromisePlan) =>
   }));
 
 /** From a start with no target. */
-export const HIGHER = `From a start of ${G.noGuaranteeFrom} we guarantee a higher score, or ${G.highStartProMonths} months of Pro free.`;
+export const HIGHER = `From a start of ${G.noGuaranteeFrom} we guarantee a higher score, or ${monthsInWords(G.highStartProMonths)} of Pro free.`;
 
 /** What to do about a requirement that needs something: said to the student, or about them to a parent (`name`).
  *  Null once it is missed for good. */
@@ -102,7 +103,7 @@ export const CLAIM_WORDS = {
   owed: {
     full: "Your score rose by less than half of the guaranteed points. Send your claim, and we will ask which you choose:",
     half: "Your score rose by at least half of the guaranteed points, but did not reach the target. Send your claim, and we will ask which you choose:",
-    higher: `Your score did not go up, so you get ${G.highStartProMonths} months of Pro free. Send your claim.`,
+    higher: `Your score did not go up, so you get ${monthsInWords(G.highStartProMonths)} of Pro free. Send your claim.`,
   } satisfies Record<ClaimResult, string>,
   /** Instead of `owed` when the founder weighs the claim by hand: nothing is told as decided. */
   byHand: "Send your claim. Karman support reviews it and answers by email.",
@@ -173,7 +174,7 @@ export function givesFor(
   if (c.remedy === "pro-months")
     return from
       ? saysMonths(G.highStartProMonths, from)
-      : `You get ${G.highStartProMonths} free months of Pro on us.`;
+      : `You get ${monthsInWords(G.highStartProMonths)} of Pro free.`;
   if (c.remedy === "refund")
     return `${c.result === "half" ? "Half of what you paid" : "The full amount you paid"} is refunded to your original payment method.`;
   return isCohort(c.plan) ? "You get the next cohort free." : `You get ${freeInstead(c.plan)}.`;
@@ -208,7 +209,7 @@ export const choseLine = (
   c: { plan: PromisePlan; result: ClaimResult; owesMonths: boolean }
 ) =>
   remedy === "pro-months"
-    ? `${G.highStartProMonths} months of Pro ${c.owesMonths ? "not added yet, and the family was not told" : "added"}`
+    ? `${monthsInWords(G.highStartProMonths)} of Pro ${c.owesMonths ? "not added yet, and the family was not told" : "added"}`
     : remedy === "refund"
       ? `chose ${c.result === "half" ? "half the price" : "the full price"} back (refund it in Stripe)`
       : `chose ${freeInstead(c.plan)} (add it on their page)`;

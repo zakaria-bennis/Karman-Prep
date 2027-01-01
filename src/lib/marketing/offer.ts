@@ -401,9 +401,10 @@ const PRIVATE_SAT_WITHIN_DAYS = 30;
 
 export const GUARANTEE = {
   /** From this starting score there is no points target. The promise is that the score rises; if it does
-   *  not, the student gets `highStartProMonths` months of Pro free (founder, 2026-11-11; cohort and private). */
+   *  not, the student gets `highStartProMonths` months of Pro free (founder, 2026-11-11; cohort and private).
+   *  One month since 2027-01-01, in place of three (founder). Written with monthsInWords (number-words.ts). */
   noGuaranteeFrom: 1460,
-  highStartProMonths: 3,
+  highStartProMonths: 1,
   /** Starting score up to `upTo`: points promised on each track. */
   bands: [
     { upTo: 1200, private: 200, cohort: 160 },

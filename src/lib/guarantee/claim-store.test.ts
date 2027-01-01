@@ -542,7 +542,7 @@ describe("the admin's answer", () => {
       userId: "clerk_1",
       planId: "pro",
       sourceRef: `guarantee:${ID}`,
-      expiresAt: "2027-06-21T12:00:00.000Z",
+      expiresAt: "2027-04-20T12:00:00.000Z",
     });
   });
 

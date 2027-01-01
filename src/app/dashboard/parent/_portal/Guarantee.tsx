@@ -11,6 +11,7 @@
 //      until asked for.
 import { SUPPORT } from "@/lib/tutor-parent/model";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
+import { monthsInWords } from "@/lib/marketing/number-words";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type {
   PromisePlan,
@@ -263,7 +264,7 @@ export function Guarantee() {
                 <ScoreRoad start={road.start} now={predicted ?? road.start} target={road.target} />
               ) : (
                 <p className={styles.foot}>
-                  {`From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${GUARANTEE.highStartProMonths} months of Pro free`}
+                  {`From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${monthsInWords(GUARANTEE.highStartProMonths)} of Pro free`}
                 </p>
               )}
             </>
