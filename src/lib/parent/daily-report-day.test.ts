@@ -47,9 +47,9 @@ it("opens the same evening from any parent's time zone", async () => {
   }
 });
 
-it("the daily email, which names no day, is about the parent's today, counted the same way", async () => {
-  // 8 in the evening on December 30 in Honolulu: past midnight for the student
-  t.parentZone = "Pacific/Honolulu";
-  const { report } = await loadDailyReport("p", KID, undefined, new Date("2026-12-31T06:00:00Z"));
-  expect(report).toMatchObject({ day: "2026-12-30", answered: 1 });
+it("the daily email, which names no day, keeps the parent's own day wherever they are", async () => {
+  // 6 in the evening of December 31 in Tokyo is 3 in the morning for the student, who practiced the evening before
+  t.parentZone = "Asia/Tokyo";
+  const { report } = await loadDailyReport("p", KID, undefined, new Date("2026-12-31T09:00:00Z"));
+  expect(report).toMatchObject({ day: "2026-12-31", answered: 1 });
 });

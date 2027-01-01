@@ -71,12 +71,13 @@ for (const [size, look] of Object.entries(SIZES))
       await expect(mother.getByText(/You stop seeing Milo/)).toBeVisible();
       await mother.getByRole("button", { name: "Disconnect" }).click();
       await expect(mother.getByText(/You stop seeing Milo/)).toHaveCount(0);
-      const links = () =>
-        db!
+      const links = async () => {
+        const { data } = await db!
           .from("parent_student_links")
           .select("student_user_id")
-          .eq("parent_user_id", parent.id)
-          .then((r) => r.data?.length);
+          .eq("parent_user_id", parent.id);
+        return data?.length;
+      };
       await expect.poll(links).toBe(0);
       // a link works once
       await son.goto(second.path);

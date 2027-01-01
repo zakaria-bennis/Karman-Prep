@@ -12,8 +12,8 @@ import "server-only";
  *   early     school_assignments (listSchoolHomeworkForStudent) and tutor_homework
  *   note      parent_session_notes, what the tutor wrote for the family. Never tutor_notes, which can
  *             hold a tutor's own
- *   zone      the student's own day (own-day.ts), as their Progress and the calendar this page opens from;
- *             users.time_zone of the parent only says which day "today" is for the daily email
+ *   zone      the student's own day (own-day.ts) for a day that is asked for, as the calendar it opens from;
+ *             users.time_zone of the parent for the daily email
  *   plan      getPlan (subscriptions.plan_id + plan_grants), then subscriptions.tier
  */
 import { getPlan } from "@/lib/plans";
@@ -22,7 +22,6 @@ import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { loadRunAnswers, loadSkillAnswers } from "@/lib/student/skill-levels-server";
 import { dayZoneOf } from "@/lib/student/own-day";
-import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
 import { dayAnswers } from "./day-answers";
 import {
   buildDailyReport,
@@ -124,15 +123,12 @@ export async function loadDailyReport(
   now: Date = new Date()
 ): Promise<DailyReportPage> {
   const supabase = untypedAdmin();
-  const [mine, zone] = await Promise.all([
-    parentTimeZone(supabase, parentUserId),
-    dayZoneOf(child.clerkId),
-  ]);
-  const { day, today, timeZone } = resolveReportDay(
-    requestedDay ?? dayKeyIn(now, safeTimeZone(mine)),
-    zone,
-    now
-  );
+  // a day opened from the calendar is the student's, as the calendar counts it. The daily email names no day: it is
+  // about the parent's own, or a parent far away would read "hasn't practiced" of a day that has only begun
+  const zone = requestedDay
+    ? await dayZoneOf(child.clerkId)
+    : await parentTimeZone(supabase, parentUserId);
+  const { day, today, timeZone } = resolveReportDay(requestedDay, zone, now);
   const [practice, runs, others, school, tutorItems, notes] = await Promise.all([
     loadSkillAnswers(child.clerkId),
     loadRunAnswers(child.clerkId),
