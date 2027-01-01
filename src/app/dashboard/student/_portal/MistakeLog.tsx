@@ -430,6 +430,8 @@ function MistakeLog({
               );
             }}
             locked={locked}
+            begun={begun}
+            dailyBegun={!!portal?.begun?.daily}
             dailyLocked={!!portal && dailyLocked(portal)}
             onDaily={
               portal?.today.dailyDone

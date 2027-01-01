@@ -127,4 +127,22 @@ describe("the Mistake Log", () => {
     expect(sitting).toMatchObject({ at: 4 * 60 + 1, began: "2026-12-02T10:00:00Z" });
     expect(days).toContain("2026-12-02T10:01:00Z");
   });
+
+  it("shows a question with no tag under the skill its quiz asked it for", async () => {
+    const snapshot = asSnapshot() as unknown as { binding: { catalogSkillId?: string } };
+    delete snapshot.binding.catalogSkillId;
+    const db = fakeDb(snapshot);
+    const untagged = {
+      from: (table: string) =>
+        table === "question_skills72"
+          ? {
+              select: () => ({
+                in: () => Promise.resolve({ data: [], error: null }),
+              }),
+            }
+          : db.from(table),
+    };
+    const sittings = await loadSittings(untagged as never, "user_invented", () => 0);
+    expect(sittings.flatMap((s) => s.asked)).toHaveLength(1);
+  });
 });

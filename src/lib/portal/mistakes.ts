@@ -85,6 +85,8 @@ type Answer = {
   response_time_seconds: number;
   answered_at: string;
   ordinal: number;
+  /** What the quiz asked it for (a run's answers say so). */
+  skill_id?: string;
 } & WithQuestionOrigin;
 type Sitting = {
   id: string;
@@ -461,12 +463,14 @@ function drawSittings(
     for (const a of [...s.answers].sort((x, y) => x.ordinal - y.ordinal)) {
       const snap = snaps.get(a.question_id) ?? bank.get(a.question_id);
       if (!snap) continue;
-      const catalogSkill = snap.binding?.catalogSkillId ?? s.catalogSkill ?? "";
+      const catalogSkill = snap.binding?.catalogSkillId ?? s.catalogSkill ?? a.skill_id ?? "";
       const source = sourceOfAnswer(a);
       const skill =
         tagOf.get(source) ??
         skill72(skillOfSubSkill(creditOf(a.question_id, source, catalogSkill).subSkillId) ?? "")
-          ?.name;
+          ?.name ??
+        // a question with no tag at all was counted among the mistakes and shown nowhere
+        (a.skill_id && skill72(currentSkillId(a.skill_id))?.name);
       if (!skill) continue;
       const mark = marks.get(a.question_id);
       asked.push({

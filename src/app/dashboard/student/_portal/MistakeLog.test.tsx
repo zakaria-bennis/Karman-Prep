@@ -197,7 +197,7 @@ it("a set begun can be finished with Free's questions used up", async () => {
     "review:log": { answered: 1, total: 1, finishes: true },
   };
   show([sitting(200, CIRCLES, "a")]);
-  await press(START);
+  await press("Keep going with the mistake set");
   expect(play.mock.calls[0][0]).toEqual({ kind: "review" });
   (portal as { begun?: unknown }).begun = undefined;
 });
