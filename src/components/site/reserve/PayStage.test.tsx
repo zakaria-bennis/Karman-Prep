@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 
@@ -268,7 +268,7 @@ it("charges only while the page may still be paid: not once hours were bought in
   // the answer never came: nothing is charged, and the page can be tried again
   payable.mockRejectedValueOnce(new Error("made up"));
   await press();
-  expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.errors.pay);
+  expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.errors.unasked);
   payable.mockResolvedValueOnce(true);
   await press();
   expect(confirm).toHaveBeenCalledTimes(1);
@@ -278,7 +278,43 @@ it("charges only while the page may still be paid: not once hours were bought in
   await press();
   expect(reload).toHaveBeenCalledTimes(1);
   expect(confirm).toHaveBeenCalledTimes(1);
+  // and the page that comes says at the button that nothing was charged (2027-01-01: it said nothing there)
+  cleanup();
+  const again = () => render(<PayStage {...props} info="10 hours were just added." />);
+  again();
+  await wait(4_000);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    `${RESERVE.payPage.errors.changed} 10 hours were just added.`
+  );
+  cleanup();
+  again();
+  await wait(4_000);
+  expect(screen.queryByRole("alert")).toBeNull();
   vi.unstubAllGlobals();
+});
+
+it("says so when a payment gets no answer, and when Karman could not be asked nothing is charged", async () => {
+  const confirm = vi.fn(() => new Promise(() => {}));
+  const { actions } = openingCheckout(async () => ({
+    type: "success",
+    actions: { ...actions, confirm },
+  }));
+  vi.useFakeTimers();
+  const payable = vi.fn<() => Promise<boolean>>().mockReturnValueOnce(new Promise(() => {}));
+  payable.mockResolvedValueOnce(true);
+  const { container } = render(<PayStage {...props} phone="5125550142" payable={payable} />);
+  await wait(4_000);
+  const go = container.querySelector(".co-go")!;
+  fireEvent.click(go);
+  await wait(16_000);
+  expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.errors.unasked);
+  expect(confirm).not.toHaveBeenCalled();
+  fireEvent.click(go);
+  await wait(1_000);
+  expect(screen.queryByRole("alert")).toBeNull();
+  await wait(16_000);
+  expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.slow);
+  expect(go).toHaveAttribute("data-busy");
 });
 
 it("brings a declined card's reason into view: under the button it is past a phone's screen", async () => {

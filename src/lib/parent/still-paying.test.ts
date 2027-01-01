@@ -1,6 +1,7 @@
 // A parent who pays for a student they are no longer connected to still finds the plan (2027-01-01: the card went on
 // being charged and no screen showed it), and nobody finds a plan they don't pay for.
 import { expect, it, vi } from "vitest";
+import { PRO_TERMS } from "@/lib/marketing/offer";
 import type { UntypedAdmin } from "@/lib/school/db";
 
 vi.mock("server-only", () => ({}));
@@ -70,4 +71,31 @@ it("takes only customers that are theirs, whatever the search gives back", async
   search.mockResolvedValue({ data });
   expect(await customersOf(me)).toEqual(["cus_account", "cus_email"]);
   expect(await customersOf({ clerkId: "me", email: null })).toEqual(["cus_account"]);
+});
+
+it("says the next payment with its amount, also for 12 months still in their free days", async () => {
+  const sub = { stripe_subscription_id: "sub_1", current_period_end: "2027-01-04T00:00:00Z" };
+  const was = ROWS.subscriptions;
+  ROWS.subscriptions = [
+    plan("three", "kid1", "cus_me", { ...sub, billing_term: "quarter" }),
+    plan("year", "kid1", "cus_me", {
+      ...sub,
+      billing_term: "year",
+      cancel_at: "2028-01-04T00:00:00Z",
+    }),
+    plan("canceled", "kid1", "cus_me", {
+      ...sub,
+      billing_term: "year",
+      cancel_at: sub.current_period_end,
+    }),
+  ];
+  const next = async (_: string, price: number) => `$${price}`;
+  const list = await stillPaying(me, [], db(), async () => ["cus_me"], next);
+  ROWS.subscriptions = was;
+  const price = (term: string) => `$${PRO_TERMS.find((t) => t.term === term)!.price}`;
+  expect(list.map((p) => [p.id, p.ends, p.amount, p.at])).toEqual([
+    ["three", false, price("quarter"), sub.current_period_end],
+    ["year", false, price("year"), sub.current_period_end],
+    ["canceled", true, null, sub.current_period_end],
+  ]);
 });

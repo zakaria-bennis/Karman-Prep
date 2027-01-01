@@ -98,7 +98,7 @@ export async function loadParentView(
   const hoursRead = Promise.all(
     ctx.children.map(async (c) => {
       const [cohort, ends] = await Promise.all([
-        holdsCohortCached(c.clerkId).catch(() => true),
+        holdsCohortCached(c.clerkId).catch(() => null),
         packageSaleEndsFor(c.clerkId).catch(() => undefined),
       ]);
       return hoursOffer(cohort, ends, now);

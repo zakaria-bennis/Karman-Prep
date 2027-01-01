@@ -16,6 +16,7 @@ import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { alertCheckoutSale } from "@/lib/billing/stripe-events";
 import { moneyWentBack } from "@/lib/billing/given-back";
 import { alertUntilSent } from "@/lib/billing/alerts";
+import { nextPayment } from "@/lib/billing/next-payment";
 import { oneTrialPerCard, trialOutcome } from "@/lib/billing/one-trial";
 import { endYearPlan } from "@/lib/billing/year-plan";
 import {
@@ -73,6 +74,8 @@ export type PlanPayment =
       phone: string;
       /** A package ends the student's Pro plan once paid: said before they pay. */
       ends: string | null;
+      /** Pro beside a Cohort seat that has not opened yet: it ends the day the seat opens. */
+      beforeSeat?: boolean;
       /** Free days before the first payment (a first Pro plan), else 0: the page says $0 today. */
       trialDays: number;
       /** A package: whom the hours are for. */
@@ -91,6 +94,8 @@ export type PlanPayment =
       /** The plan began with free days: nothing was charged. */
       trialDays?: number;
       trial?: TrialSaid;
+      /** In the free days: the first payment, less any code, and its day. */
+      first?: { first: string; at: number; seat: boolean };
       /** What was paid, in cents. */
       paid?: number;
       hours?: PackageFor;
@@ -315,6 +320,18 @@ export async function alertCohortPackage(session: Stripe.Checkout.Session): Prom
   });
 }
 
+/** The first payment after free days that still run; nothing for a plan that ends with them. */
+async function firstOf(session: Stripe.Checkout.Session, spec: StripePriceSpec) {
+  const sub = session.subscription;
+  if (!sub || typeof sub === "string" || sub.status !== "trialing" || !sub.trial_end) return {};
+  if (sub.cancel_at_period_end || (sub.cancel_at && sub.cancel_at <= sub.trial_end)) return {};
+  const [first, seat] = await Promise.all([
+    nextPayment(sub.id, spec.amount),
+    proBesideSeatLine(session.metadata?.userId ?? "", spec.term),
+  ]);
+  return { first: { first, at: sub.trial_end * 1000, seat: seat !== null } };
+}
+
 /** The moment a payment is made on the page: asks Stripe whether this checkout is finished, and if so
  *  the account holds the plan from now. */
 export async function confirmPlanPaid(
@@ -375,6 +392,7 @@ export async function planPayment(
         paid: session.amount_total ?? 0,
         hours: await packageFor(session, userId),
         ...(done.ok && done.trial ? { trial: done.trial } : {}),
+        ...(done.ok && done.trial === "running" ? await firstOf(session, spec) : {}),
         ended: done.ok ? done.ended : null,
         late: done.ok && done.late === true,
       };
@@ -455,9 +473,10 @@ export async function planPayment(
     const name = byParent ? await firstNameOf(student).catch(() => null) : null;
     const payerSays = byParent ? (name ?? "Your student") : null;
     // Pro beside a Cohort seat that has not opened yet ends the day the seat opens (deposit-line.ts)
+    const besideSeat =
+      spec.planId === PRO_PLAN.id ? await proBesideSeatLine(student, spec.term, payerSays) : null;
     const ends =
-      (await endsOnPaymentLine(student, spec.planId, payerSays).catch(() => null)) ??
-      (spec.planId === PRO_PLAN.id ? await proBesideSeatLine(student, spec.term, payerSays) : null);
+      (await endsOnPaymentLine(student, spec.planId, payerSays).catch(() => null)) ?? besideSeat;
     // never in the way of a sale: a failed read says nothing, and is asked again as Pay is pressed
     const added = session.mode === "payment" ? await hoursJustAdded(student).catch(() => []) : [];
     const hours = await packageFor(session, userId);
@@ -472,6 +491,7 @@ export async function planPayment(
       email: customer?.email ?? "",
       phone: customer?.phone ?? "",
       ends,
+      beforeSeat: besideSeat !== null,
       trialDays: trialOf(session),
     };
   } catch (e) {

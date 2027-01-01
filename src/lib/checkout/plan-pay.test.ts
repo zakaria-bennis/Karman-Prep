@@ -49,6 +49,7 @@ vi.mock("@/lib/checkout/one-checkout", () => one);
 vi.mock("@/lib/plans", () => grants);
 vi.mock("@/lib/checkout/deposit-line", () => ({ proBesideSeatLine: async () => rules.beside }));
 vi.mock("@/lib/billing/stripe-events", () => ({ alertCheckoutSale: async () => {} }));
+vi.mock("@/lib/billing/next-payment", () => ({ nextPayment: async () => "$89.10" }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
@@ -596,6 +597,21 @@ describe("one free trial per card (founder, 2026-12-28)", () => {
   it("a card's first trial begins, and nothing is said to be charged", async () => {
     expect(await confirmPlanPaid("user_1", ID)).toMatchObject({ state: "paid", trial: "running" });
     expect(db.upserts[0]).toMatchObject({ status: "trialing" });
+  });
+
+  it("opened again in the free days, the page still says the first payment and its day", async () => {
+    const at = (over: object) =>
+      client.stripe.checkout.sessions.retrieve.mockResolvedValue({
+        ...begun(),
+        subscription: { ...(begun().subscription as object), trial_end: 1799000000, ...over },
+      });
+    at({});
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({
+      first: { first: "$89.10", at: 1799000000000, seat: false },
+    });
+    // canceled meanwhile: no payment is named
+    at({ cancel_at_period_end: true });
+    expect(await planPayment("user_1", ID, APP)).not.toHaveProperty("first");
   });
 
   it("a card that had one: the plan is written as paid, and the page says why", async () => {

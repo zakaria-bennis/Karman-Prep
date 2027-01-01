@@ -48,7 +48,13 @@ export function StillPaying({ home = false }: { home?: boolean }) {
           <Row
             key={p.id}
             name={`${PRO_PLAN.name} for ${p.studentFirstName ?? "a student"}`}
-            note={p.at ? `${p.ends ? "Ends" : "Next payment"} ${day(p.at)}` : undefined}
+            note={
+              p.at
+                ? p.ends
+                  ? `Ends ${day(p.at)}`
+                  : `Next payment ${p.amount ? `${p.amount} on ` : ""}${day(p.at)}`
+                : undefined
+            }
           >
             <button
               type="button"

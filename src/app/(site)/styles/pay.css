@@ -456,6 +456,9 @@
     min-height: 1035px;
   }
 }
+.ks .pw .pw-go {
+  justify-content: center;
+}
 .ks :is(.co, .pp-paid) :is(.co-go, .pp-go) {
   justify-content: center;
   width: 100%;

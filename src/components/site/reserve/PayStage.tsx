@@ -18,61 +18,24 @@
 import { CHECKOUT_NOTICES, afterRefusal, type CheckoutNotice } from "@/lib/checkout/notices";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LOAD_LIMIT, dropStripe, openStripe } from "@/lib/checkout/stripe-script";
-import type { StripeCheckoutElementsSdk } from "@stripe/stripe-js";
 import { sayDays } from "@/lib/dates/reader-day";
 import { track } from "@/lib/analytics/client";
 import { dialPhone, formatPhone, okPhone } from "@/lib/marketing/lead-rules";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
-import { formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import Paid, { type PaidProps } from "./Paid";
+import { billOf, money, type Actions, type Bill, type Session } from "./payBill";
 import { FONTS, appearance } from "./payLook";
+import { keepRefused, wasRefused } from "./payRefused";
 
 const W = RESERVE.payPage;
-type Actions = Extract<
-  Awaited<ReturnType<StripeCheckoutElementsSdk["loadActions"]>>,
-  { type: "success" }
->["actions"];
-type Session = ReturnType<Actions["getSession"]>;
 /** The order of the list: the card and the bank in sight, the rest under "More". */
 const ORDER = ["card", "us_bank_account", "klarna", "affirm", "cashapp", "amazon_pay"];
 /** How long the page waits on anything to do with the one-tap buttons (Stripe answering about them, or
  *  their own checkout opening) before it goes on without them: the card list works on its own. */
 const ONE_TAP_WAIT = 3500;
-/** The lines of the bill as Stripe holds them, in cents. */
-interface Bill {
-  subtotal: number;
-  discount: number;
-  total: number;
-  /** The promotion code that is on, and its "50" when it is a percentage. */
-  code: string | null;
-  off: number | null;
-  /** A renewing plan: what the next payment will be. */
-  next: number | null;
-  /** How long the code lowers a renewing plan: for good, for some months, or the first payment only. */
-  lasts: "forever" | number | null;
-}
-function billOf(s: Session): Bill {
-  const d = s.discountAmounts?.[0] ?? null;
-  return {
-    subtotal: s.total.subtotal.minorUnitsAmount,
-    discount: s.total.discount.minorUnitsAmount,
-    total: s.total.total.minorUnitsAmount,
-    code: d ? (d.promotionCode ?? d.displayName) : null,
-    off: d?.percentOff ?? null,
-    next: s.recurring?.dueNext.total.minorUnitsAmount ?? null,
-    lasts:
-      d?.recurring?.type === "repeating"
-        ? d.recurring.durationInMonths
-        : (d?.recurring?.type ?? null),
-  };
-}
-/** "$69", or "$34.50" when there are cents. */
-function money(cents: number): string {
-  const n = cents / 100;
-  return Number.isInteger(n) ? formatPrice(n) : `$${n.toFixed(2)}`;
-}
-
+/** A payment pressed and not answered after this long: the page says it is still waiting. */
+const SLOW = 15_000;
 export interface PayStageProps {
   /** Which purchase this is, for the step counts only. */
   flow: "reserve" | "plan";
@@ -142,7 +105,7 @@ export interface PayStageProps {
     charged: string;
   } | null;
   /** What the "paid" screen shows once the payment is made. */
-  paid: Omit<PaidProps, "state">;
+  paid: Omit<PaidProps, "state" | "note"> & { note?: string | null };
 }
 
 export default function PayStage(p: PayStageProps) {
@@ -166,6 +129,7 @@ export default function PayStage(p: PayStageProps) {
   const [applying, setApplying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState("");
+  const [slow, setSlow] = useState(false);
   /** The payment did not load: Pay is off, and Try again opens it anew. `tries` counts the presses. */
   const [unopened, setUnopened] = useState(false);
   const [tries, setTries] = useState(0);
@@ -221,12 +185,17 @@ export default function PayStage(p: PayStageProps) {
    *  came charges nothing and says so. */
   const mayPay = async (): Promise<boolean> => {
     if (!p.payable) return true;
-    const open = await p.payable().catch(() => null);
+    const open = await Promise.race([
+      p.payable().catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), SLOW)),
+    ]);
     if (open) return true;
-    if (open === false) window.location.reload();
-    else {
+    if (open === false) {
+      keepRefused();
+      window.location.reload();
+    } else {
       setBusy(false);
-      setBad(W.errors.pay);
+      setBad(W.errors.unasked);
     }
     return false;
   };
@@ -378,8 +347,30 @@ export default function PayStage(p: PayStageProps) {
   // brought up, or a declined card looks like a button that does nothing
   const why = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (bad && ready) why.current?.scrollIntoView?.({ block: "nearest" });
-  }, [bad, ready]);
+    if ((bad || slow) && ready) why.current?.scrollIntoView?.({ block: "nearest" });
+  }, [bad, slow, ready]);
+
+  // the page that came in place of one whose payment was refused says so at the button, where the press was made
+  useEffect(() => {
+    if (wasRefused()) setBad([W.errors.changed, p.info].filter(Boolean).join(" "));
+    // once, as the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // a phone that lost its signal shows a button that turns for ever: said, and never as "pay again"
+  useEffect(() => {
+    if (!busy) return;
+    const wait = setTimeout(() => setSlow(true), SLOW);
+    return () => {
+      clearTimeout(wait);
+      setSlow(false);
+    };
+  }, [busy]);
+
+  // "paid" takes the payment's place: read from its top, not from where the button was
+  useEffect(() => {
+    if (done) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [done]);
 
   const retry = () => {
     setBad("");
@@ -590,7 +581,7 @@ export default function PayStage(p: PayStageProps) {
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <p className="co-promise">{p.promise}</p>
+          {p.promise ? <p className="co-promise">{p.promise}</p> : null}
         </aside>
 
         <section className="co-pay" aria-label={p.title}>
@@ -663,9 +654,9 @@ export default function PayStage(p: PayStageProps) {
             <p className="co-under">{p.trial.under.replace("{amount}", firstPayment)}</p>
           ) : null}
           {renews ? <p className="co-under">{renews}</p> : null}
-          {bad ? (
+          {bad || slow ? (
             <p className="rs-msg rs-form-msg" role="alert" ref={why}>
-              {bad}
+              {bad || W.slow}
             </p>
           ) : null}
           {unopened ? (

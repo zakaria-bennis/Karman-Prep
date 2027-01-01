@@ -7,6 +7,7 @@ import "server-only";
  * Nothing of the student but the first name.
  */
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
+import { PRO_TERMS } from "@/lib/marketing/offer";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
 export interface StillPaying {
@@ -17,6 +18,8 @@ export interface StillPaying {
   /** The next payment, or the last day when the plan already ends. */
   at: string | null;
   ends: boolean;
+  /** What the next payment will be; null when none comes. */
+  amount: string | null;
 }
 type Viewer = { clerkId: string; email: string | null };
 
@@ -37,18 +40,24 @@ export async function customersOf(viewer: Viewer): Promise<string[]> {
   return [...new Set(found.flatMap((r) => r.data.filter(own).map((c) => c.id)))];
 }
 
+const nextPaymentOf = async (id: string, price: number) =>
+  (await import("@/lib/billing/next-payment")).nextPayment(id, price);
+
 /** A failed read throws: "nothing" would hide a plan that goes on charging. */
 export async function stillPaying(
   viewer: Viewer,
   linkedClerkIds: string[],
   db: UntypedAdmin = untypedAdmin(),
-  customers: (viewer: Viewer) => Promise<string[]> = customersOf
+  customers: (viewer: Viewer) => Promise<string[]> = customersOf,
+  next: (subscriptionId: string, price: number) => Promise<string> = nextPaymentOf
 ): Promise<StillPaying[]> {
   const mine = await customers(viewer);
   if (!mine.length) return [];
   const { data, error } = await db
     .from("subscriptions")
-    .select("id, user_id, plan_id, status, current_period_end, cancel_at, cancel_at_period_end")
+    .select(
+      "id, user_id, plan_id, status, billing_term, stripe_subscription_id, current_period_end, cancel_at, cancel_at_period_end"
+    )
     .in("stripe_customer_id", mine)
     .in("status", [...LIVE_SUBSCRIPTION_STATUSES]);
   if (error) throw error;
@@ -56,6 +65,8 @@ export async function stillPaying(
     id: string;
     user_id: string;
     plan_id: string | null;
+    billing_term: string | null;
+    stripe_subscription_id: string | null;
     current_period_end: string | null;
     cancel_at: string | null;
     cancel_at_period_end: boolean | null;
@@ -78,11 +89,24 @@ export async function stillPaying(
       u.first_name,
     ])
   );
-  return rows.map((r) => ({
-    id: r.id,
-    studentFirstName: first.get(r.user_id) ?? null,
-    planId: r.plan_id,
-    at: r.cancel_at ?? r.current_period_end,
-    ends: !!(r.cancel_at || r.cancel_at_period_end),
-  }));
+  return Promise.all(
+    rows.map(async (r) => {
+      // the 12 months are set to end from the start, and their one payment can still be ahead (the free days)
+      const last = r.cancel_at ?? (r.cancel_at_period_end ? r.current_period_end : null);
+      const ends =
+        !!last && !(r.current_period_end && Date.parse(last) > Date.parse(r.current_period_end));
+      const price = PRO_TERMS.find((t) => t.term === r.billing_term)?.price;
+      return {
+        id: r.id,
+        studentFirstName: first.get(r.user_id) ?? null,
+        planId: r.plan_id,
+        at: ends ? last : r.current_period_end,
+        ends,
+        amount:
+          ends || !price || !r.stripe_subscription_id
+            ? null
+            : await next(r.stripe_subscription_id, price),
+      };
+    })
+  );
 }

@@ -42,7 +42,10 @@ export interface OfferProps {
   name: string;
   plan: string;
   includes: string[];
-  guarantee: { line: string; remedy: string; href: string };
+  /** Null where the plan ends before the guarantee could be reached. */
+  guarantee: { line: string; remedy: string; href: string } | null;
+  /** The student's Cohort seat waits to open: what becomes of a renewing plan then, and of the 12 months. */
+  seat?: { renews: string; year: string } | null;
   terms: OfferTerm[];
   /** The length picked before coming here. */
   first?: ProTerm;
@@ -68,6 +71,7 @@ export default function PayOffer({
   plan,
   includes,
   guarantee,
+  seat,
   terms,
   first,
   connected,
@@ -81,7 +85,7 @@ export default function PayOffer({
   const [problem, pay, busy] = useActionState(startPayAction, null);
   const pick = terms.find((t) => t.term === term) ?? terms[0];
   // the day of the first payment is the parent's own once the page is open; Central until then
-  const steps = trialSteps(term, new Date(now), mounted ? undefined : "America/Chicago");
+  const steps = trialSteps(term, new Date(now), mounted ? undefined : "America/Chicago", !!seat);
   const free = trialDays > 0;
 
   return (
@@ -107,17 +111,19 @@ export default function PayOffer({
           </ul>
         </section>
 
-        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-guarantee">
-          <h2 id="pay-guarantee">Guarantee</h2>
-          <p className={styles.promise}>{guarantee.line}</p>
-          <p>{guarantee.remedy}</p>
-          <a className={styles.link} href={guarantee.href} target="_blank" rel="noreferrer">
-            What it asks for
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-            </svg>
-          </a>
-        </section>
+        {guarantee && (
+          <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-guarantee">
+            <h2 id="pay-guarantee">Guarantee</h2>
+            <p className={styles.promise}>{guarantee.line}</p>
+            <p>{guarantee.remedy}</p>
+            <a className={styles.link} href={guarantee.href} target="_blank" rel="noreferrer">
+              What it asks for
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+              </svg>
+            </a>
+          </section>
+        )}
 
         <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-price">
           <h2 id="pay-price">{free ? `${PRO_TRIAL.days} days free` : "Price"}</h2>
@@ -154,6 +160,7 @@ export default function PayOffer({
               <BilledNote t={pick} unseen={styles.unseen} />
             </p>
           </div>
+          {seat && <p>{term === "year" ? seat.year : seat.renews}</p>}
           {free ? (
             <ol className={styles.steps}>
               {steps.map((s) => (
@@ -167,7 +174,7 @@ export default function PayOffer({
             <p>{pick.more}</p>
           )}
           <p>
-            {renewLine(term, { byLink: !connected, free }).replace(
+            {renewLine(term, { byLink: !connected, free, seat: !!seat }).replace(
               "{amount}",
               formatPrice(pick.due)
             )}
@@ -183,7 +190,9 @@ export default function PayOffer({
             {free ? "Start the free trial" : `Pay ${formatPrice(pick.due)}`}
           </button>
           {/* the button can be pressed before the lengths are on the screen: what it starts is said here too */}
-          <p className={styles.after}>{afterLine(term, free ? steps.at(-1)!.when : null)}</p>
+          <p className={styles.after}>
+            {afterLine(term, free ? steps.at(-1)!.when : null, !!seat)}
+          </p>
           {problem && (
             <p className={styles.problem} role="alert">
               {problem.say}

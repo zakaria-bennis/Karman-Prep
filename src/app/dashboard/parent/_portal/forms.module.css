@@ -56,7 +56,8 @@
 
 .selects {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* one under the other where a zone's name would be cut */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: 10px;
 }
 

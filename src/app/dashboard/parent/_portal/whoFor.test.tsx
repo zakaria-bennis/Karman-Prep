@@ -59,13 +59,13 @@ const open = (children: ChildLite[]) => {
 };
 
 it("asks with one child left to choose, and says why the others can't", () => {
-  open([child("Liam", "closed"), child("Sofia", "sat-date"), child("Isabella", "open")]);
+  open([child("Liam", "cohort"), child("Sofia", "sat-date"), child("Isabella", "open")]);
   expect(screen.getByText("Who are the hours for?")).toBeTruthy();
   const picks = screen.getAllByRole("link", { name: "Choose" });
   expect(picks.map((a) => a.getAttribute("href"))).toEqual([
     "/checkout/start?plan=private-10&for=Isabella",
   ]);
-  expect(screen.getByText("Private hours aren't offered on this plan now")).toBeTruthy();
+  expect(screen.getByText("Private hours aren't offered with the Cohort.")).toBeTruthy();
   expect(screen.getByText("The SAT date has passed")).toBeTruthy();
 });
 

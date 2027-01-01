@@ -21,6 +21,16 @@ import { proBesideSeatLine } from "./deposit-line";
 import { confirmPlanPaid } from "./plan-pay";
 import { payPath, payToken, readPayToken } from "./pay-link";
 
+/** What a parent reads before paying for a student whose Cohort seat waits to open: what becomes of a renewing plan
+ *  that day, and of the 12 months. Null for everyone else. */
+export async function besideSeat(student: PayStudent) {
+  const [renews, year] = await Promise.all([
+    proBesideSeatLine(student.clerkId, undefined, student.firstName),
+    proBesideSeatLine(student.clerkId, "year", student.firstName),
+  ]);
+  return renews && year ? { renews, year } : null;
+}
+
 /** A subscription in one of these states is still the student's plan: a second would bill twice. */
 const LIVE = new Set(["active", "trialing", "past_due", "paused", "incomplete"]);
 
@@ -109,13 +119,15 @@ export async function paidLine(student: PayStudent, sessionId: string): Promise<
     const term = PRO_TERMS.find((t) => t.term === session.metadata?.term);
     if (session.metadata?.userId !== student.clerkId || session.status !== "complete") return null;
     if (!term || !sub || typeof sub === "string") return null;
+    const seat = (await besideSeat(student)) !== null;
     if (sub.status === "trialing" && sub.trial_end) {
-      if (sub.cancel_at || sub.cancel_at_period_end) return null;
+      if (sub.cancel_at_period_end || (sub.cancel_at && sub.cancel_at <= sub.trial_end))
+        return null;
       const first = await nextPayment(sub.id, term.price);
-      return paidWords(term.term, { first, at: sub.trial_end * 1000 });
+      return paidWords(term.term, { first, at: sub.trial_end * 1000 }, seat);
     }
     return sub.status === "active" && session.amount_total
-      ? paidWords(term.term, { paid: money(session.amount_total) })
+      ? paidWords(term.term, { paid: money(session.amount_total) }, seat)
       : null;
   } catch (e) {
     console.error("[parent-pay] the payment's words were not read", e);

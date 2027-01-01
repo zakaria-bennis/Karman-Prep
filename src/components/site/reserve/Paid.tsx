@@ -7,6 +7,7 @@
 // fireworks over the landscape, the fox, a word of congratulation and the plan's own line. A private
 // package gets the same welcome: a tutor is matched next, and sessions are booked in the portal.
 // Words: reserve-copy.ts (payPage.paid). Styles: styles/pay.css. The fox and the confetti: private.css.
+import type { ReactNode } from "react";
 import { Fox } from "@/components/portal/Fox";
 import FoxCheer, { Confetti } from "@/components/site/private/FoxCheer";
 import Fireworks from "./Fireworks";
@@ -44,7 +45,7 @@ export interface PaidProps {
   /** A package that ended the student's Pro plan: the line saying so. */
   ended?: string | null;
   /** A plan that began with free days: nothing was charged, and when the first payment comes. */
-  note?: string | null;
+  note?: ReactNode;
   /** Said instead of the welcome, on the receipt's own card: nothing was given, and why (notices.ts). */
   instead?: string | null;
   /** A package paid after its SAT day began: a plain receipt (what, paid today, where the details

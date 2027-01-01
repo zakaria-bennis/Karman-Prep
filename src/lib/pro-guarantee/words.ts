@@ -127,7 +127,7 @@ export const PRO_WORDS = {
   } satisfies Record<Phase, string>,
   /** The same moments, said to a parent (who reads, and sends nothing). */
   parentPhase: {
-    "no-start": `Starts when your student uploads an SAT score report from the last ${GUARANTEE.baselineMonths} months, in their Settings.`,
+    "no-start": `Starts when your student uploads an SAT score report from the last ${GUARANTEE.baselineMonths} months, in their Account.`,
     review: "The score report is in review. This will update once it has been reviewed.",
     "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no points target.`,
     working: "Everything here is counted from your student's own practice.",

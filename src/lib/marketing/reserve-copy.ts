@@ -218,7 +218,15 @@ export const RESERVE = {
       /** An ad blocker is the usual reason. `again` is the button under it. */
       load: `Payment didn't load. If you use an ad blocker, turn it off for this page and try again. Still stuck? Email ${CONTACT.general}.`,
       pay: "That payment didn't go through. Try again, or pay another way.",
+      /** Karman could not be asked before charging: nothing was sent to Stripe. */
+      unasked:
+        "We couldn't reach Karman, so nothing was charged. Check your connection and try again.",
+      /** Pay pressed on a page that was out of date; the line above the payment follows. */
+      changed:
+        "Nothing was charged. Something changed after you opened this page, so read it again first.",
     },
+    /** Pay was pressed a while ago and no answer has come: it may have been charged, so never "try again". */
+    slow: "Still waiting for an answer. Check your connection, and keep this page open. Don't pay again on another page.",
     /** Under the pay button. {terms} and {privacy} are the two links; a free trial pays nothing today. */
     agree: {
       pay: "By paying, you agree to the {terms} and {privacy}.",

@@ -12,7 +12,7 @@ import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { proForParents, pricingData } from "@/components/site/deal/pricing-data";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { paidLine, paidPath, parentPaid, payStudent } from "@/lib/checkout/parent-pay";
+import { besideSeat, paidLine, paidPath, parentPaid, payStudent } from "@/lib/checkout/parent-pay";
 import { ONE_TRIAL } from "@/app/dashboard/student/_portal/trial/words";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
@@ -117,6 +117,10 @@ export default async function PayForStudentPage({
     return (
       <JoinFrame title={`${name} already has a plan`}>
         <p className={frame.meta}>Nothing to pay. All of {PRO_PLAN.name} is open to them.</p>
+        <p className={frame.meta}>
+          A parent account with the email you paid with shows your card and how to cancel, under
+          Account.
+        </p>
         <div className={frame.actions}>
           <Link className={kit.quiet} href="/dashboard/parent">
             Open the parent portal
@@ -126,7 +130,7 @@ export default async function PayForStudentPage({
     );
 
   const now = new Date();
-  const { userId } = await safeAuth();
+  const [{ userId }, seat] = await Promise.all([safeAuth(), besideSeat(student)]);
   // the Pricing page's own Pro card, term by term, so the two never say it differently
   const card = pricingData(now).self.find((p) => p.id === PRO_PLAN.id)!;
   return (
@@ -136,7 +140,11 @@ export default async function PayForStudentPage({
       plan={PRO_PLAN.name}
       first={billingTermSchema.safeParse(term).data}
       includes={proForParents()}
-      guarantee={{ line: PRO_CARD_LINE, remedy: PRO_REMEDY, href: `${ROUTES.guarantee}#pro` }}
+      // a plan that ends the day the Cohort opens is over before its guarantee can be reached
+      guarantee={
+        seat ? null : { line: PRO_CARD_LINE, remedy: PRO_REMEDY, href: `${ROUTES.guarantee}#pro` }
+      }
+      seat={seat}
       terms={PRO_TERMS.map((t, i) => {
         const { label, price, unit, note, total, byMonth, more } = card.terms![i];
         return { term: t.term, label, price, unit, note, total, byMonth, more, due: t.price };

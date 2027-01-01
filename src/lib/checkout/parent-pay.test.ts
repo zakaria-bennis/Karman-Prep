@@ -8,6 +8,8 @@ const db = vi.hoisted(() => ({
   subs: [] as { status: string }[],
   subsError: null as null | { message: string },
   planId: "free",
+  /** a Cohort seat that has not opened yet */
+  cohortOpens: null as null | { at: string; full: boolean },
 }));
 const stripe = vi.hoisted(() => ({
   create: vi.fn(),
@@ -18,7 +20,9 @@ const stripe = vi.hoisted(() => ({
   confirm: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planId: db.planId }) }));
+vi.mock("@/lib/plans", () => ({
+  getPlan: async () => ({ planId: db.planId, cohortOpens: db.cohortOpens }),
+}));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   createCheckoutSession: stripe.create,
@@ -48,6 +52,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import {
+  besideSeat,
   paidLine,
   parentPaid,
   parentPayer,
@@ -66,6 +71,7 @@ beforeEach(() => {
   db.subs = [];
   db.subsError = null;
   db.planId = "free";
+  db.cohortOpens = null;
   stripe.create.mockResolvedValue({ url: "https://checkout.stripe.com/c/1" });
 });
 
@@ -137,6 +143,11 @@ describe("what the paid page says of the money", () => {
       "You pay nothing until {day:1799000000000}. Then $179.10, and every 3 months until you cancel."
     );
     expect(await said("year", free)).toContain("It doesn't renew.");
+    // 12 months are set to end from the start: that is not a plan being canceled
+    expect(await said("year", { ...free, cancel_at: free.trial_end + 365 * 86_400 })).toContain(
+      "You pay nothing until"
+    );
+    expect(await said("year", { ...free, cancel_at: free.trial_end })).toBeNull();
   });
   it("paid today: how much, and whether it renews", async () => {
     const on = { id: "sub_1", status: "active" };
@@ -149,6 +160,18 @@ describe("what the paid page says of the money", () => {
     expect(
       await said("quarter", free, { metadata: { userId: "other", term: "quarter" } })
     ).toBeNull();
+  });
+});
+
+describe("a student whose Cohort seat waits to open (2027-01-01: the parent was not told before paying)", () => {
+  it("says the day the seat opens and what becomes of each length, and nothing to anyone else", async () => {
+    const student = (await payStudent(token))!;
+    expect(await besideSeat(student)).toBeNull();
+    db.cohortOpens = { at: "2027-02-15T06:00:00Z", full: false };
+    const said = (await besideSeat(student))!;
+    expect(said.renews).toContain("Owen's Cohort opens on February 15");
+    expect(said.renews).toContain("This plan ends that day");
+    expect(said.year).toContain("keeps running for its 12 months");
   });
 });
 

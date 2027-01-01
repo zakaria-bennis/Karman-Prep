@@ -6,6 +6,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import Paid from "@/components/site/reserve/Paid";
 import { planBullets, privatePack } from "@/components/site/deal/pricing-data";
 import PayStage from "@/components/site/reserve/PayStage";
+import ReaderDays from "@/components/site/reserve/ReaderDays";
 import PayTrouble from "@/components/site/reserve/PayTrouble";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -34,6 +35,7 @@ import {
   ONE_TRIAL,
   TRIAL_WORDS,
   renewLine,
+  paidWords,
   startedLine,
   trialStepMarks,
 } from "@/app/dashboard/student/_portal/trial/words";
@@ -75,10 +77,13 @@ function about(planId: string, term: string | null, usual: string, hours?: Packa
   };
 }
 
-/** What a page already paid says was paid: nothing of a bank payment on its way, nor of free days still running. */
+/** What a page already paid says was paid: nothing of a bank payment on its way; in the free
+ *  days, the first payment and its day. */
 function noteOf(pay: PlanPayment, note: string | null): string | null {
   if (pay.state !== "paid") return null;
   if (pay.trial === "charged") return ONE_TRIAL.charged;
+  if (pay.first && isBillingTerm(pay.spec.term))
+    return paidWords(pay.spec.term, pay.first, pay.first.seat);
   if (!note || !pay.paid) return null;
   return note.replace("{amount}", money(pay.paid));
 }
@@ -119,6 +124,8 @@ export default async function PlanPayPage({
   // is open in their browser; Central until then.
   const term = isBillingTerm(spec.term) ? spec.term : null;
   const trialOn = pay.state === "open" && pay.trialDays > 0 && term !== null;
+  // a Cohort seat waits to open: Pro ends that day, too soon for its guarantee
+  const seat = pay.state === "open" && pay.beforeSeat === true;
   const now = new Date();
   const paid = {
     name: "",
@@ -165,11 +172,11 @@ export default async function PlanPayPage({
             later={null}
             renews={{
               price: spec.amount,
-              line: term ? renewLine(term, { free: trialOn }) : ONE_PAYMENT,
+              line: term ? renewLine(term, { free: trialOn, seat }) : ONE_PAYMENT,
             }}
             // beside the trial's steps the list keeps to its first three lines
             includes={trialOn ? plan.includes.slice(0, 3) : plan.includes}
-            promise={plan.promise}
+            promise={seat ? (term === "year" ? "" : PLAN_RENEWAL) : plan.promise}
             email={pay.email}
             phone={pay.phone}
             promo
@@ -178,7 +185,7 @@ export default async function PlanPayPage({
             trial={
               trialOn && term
                 ? {
-                    steps: trialStepMarks(term, now, "{first}"),
+                    steps: trialStepMarks(term, now, "{first}", seat),
                     go: TRIAL_WORDS.go,
                     going: TRIAL_WORDS.starting,
                     today: TRIAL_WORDS.today,
@@ -193,7 +200,7 @@ export default async function PlanPayPage({
           <Paid
             {...paid}
             state={pay.state === "clearing" ? "clearing" : "paid"}
-            note={noteOf(pay, plan.note)}
+            note={<ReaderDays text={noteOf(pay, plan.note)} />}
             next={pay.state === "refused" ? afterRefusal(pay.said, paid.next) : paid.next}
             ended={"ended" in pay ? pay.ended : null}
             instead={pay.state === "refused" ? CHECKOUT_NOTICES[pay.said] : null}

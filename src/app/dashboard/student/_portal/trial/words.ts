@@ -45,41 +45,48 @@ export function payLine(term: ProTerm): string {
   return `${price} today, then ${price} ${t.months === 1 ? "a month" : `every ${t.months} months`}. ${PLAN_RENEWAL}`;
 }
 
+/** What a renewing plan goes on until: a waiting Cohort seat ends it the day it opens (plans/opening-words.ts). */
+const endOf = (seat: boolean) => (seat ? "the Cohort opens" : "you cancel");
+
 /** "month", "3 months": how often a renewing plan is paid. */
 const everyOf = (months: number) => (months === 1 ? "month" : `${months} months`);
 
 /** Read right at the pay button, before paying: that the plan renews, how often, for how much and how to stop
  *  (2027-01-01). {amount}: the price it renews for, less a code that
  *  lasts for good. `free`: free days come first. `byLink`: a parent with no account here, who cancels from the link in
- *  the emails (checkout/parent-pay.ts). */
-export function renewLine(term: ProTerm, { byLink = false, free = false } = {}): string {
+ *  the emails (checkout/parent-pay.ts). `seat`: a Cohort seat waits to open, and the plan ends that day. */
+export function renewLine(
+  term: ProTerm,
+  { byLink = false, free = false, seat = false } = {}
+): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   const where = byLink ? "from the link in our emails" : "in your account, under Plan";
   if (!t.renews)
     return `One payment for ${t.months} months. It doesn't renew.${free ? ` Cancel in the free days ${where}.` : ""}`;
-  return `Renews every ${everyOf(t.months)} for {amount} until you cancel. Cancel any time ${where}.`;
+  return `Renews every ${everyOf(t.months)} for {amount} until ${endOf(seat)}. Cancel any time ${where}.`;
 }
 
 /** On the page a parent lands on once it is paid: what was paid, or the first payment after the free days. Its day is
  *  a mark the browser fills in, and the words stay true on a later look. */
 export function paidWords(
   term: ProTerm,
-  was: { paid: string } | { first: string; at: number }
+  was: { paid: string } | { first: string; at: number },
+  seat = false
 ): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
-  const every = `every ${everyOf(t.months)} until you cancel`;
+  const every = `every ${everyOf(t.months)} until ${endOf(seat)}`;
   if ("paid" in was)
     return `You paid ${was.paid}. ${t.renews ? `It renews ${every}.` : "It doesn't renew."}`;
   return `You pay nothing until ${dayMark(was.at)}. Then ${was.first}${t.renews ? `, and ${every}.` : " once. It doesn't renew."}`;
 }
 
 /** Beside the button of the page a parent pays on: what follows today. `day`: the first payment, after free days. */
-export function afterLine(term: ProTerm, day: string | null): string {
+export function afterLine(term: ProTerm, day: string | null, seat = false): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   const price = formatPrice(t.price);
   if (!t.renews)
     return day ? `Then ${price} once on ${day}. It doesn't renew.` : "It doesn't renew.";
-  const every = `every ${everyOf(t.months)} until you cancel`;
+  const every = `every ${everyOf(t.months)} until ${endOf(seat)}`;
   return day ? `Then ${price} on ${day}, and ${every}.` : `Then ${price} ${every}.`;
 }
 
@@ -100,17 +107,22 @@ export const ONE_TRIAL = {
 } as const;
 
 /** The same three steps, their days left as marks for the browser (dates/reader-day.ts). */
-export const trialStepMarks = (term: ProTerm, now: Date, first: string) =>
-  stepsOf(term, now, (at) => dayMark(at), first);
+export const trialStepMarks = (term: ProTerm, now: Date, first: string, seat = false) =>
+  stepsOf(term, now, (at) => dayMark(at), { first, seat });
 
 /** The payment page's three steps: today, the reminder the day before the first payment
  *  (src/lib/billing/trial-reminder.ts sends it), and the day that payment is taken, with what follows it.
  */
-export const trialSteps = (term: ProTerm, now: Date, timeZone?: string) =>
-  stepsOf(term, now, (at) => sayDays(dayMark(at), timeZone));
+export const trialSteps = (term: ProTerm, now: Date, timeZone?: string, seat = false) =>
+  stepsOf(term, now, (at) => sayDays(dayMark(at), timeZone), { seat });
 
 /** `first`: what stands for the first payment where a promotion code can lower it. */
-function stepsOf(term: ProTerm, now: Date, day: (at: number) => string, first?: string) {
+function stepsOf(
+  term: ProTerm,
+  now: Date,
+  day: (at: number) => string,
+  { first, seat = false }: { first?: string; seat?: boolean }
+) {
   const end = now.getTime() + PRO_TRIAL.days * DAY;
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   return [
@@ -123,7 +135,7 @@ function stepsOf(term: ProTerm, now: Date, day: (at: number) => string, first?: 
       when: day(end),
       what: `Your ${t.renews ? "first" : "one"} payment, ${first ?? formatPrice(t.price)}${
         t.renews
-          ? `. Then ${formatPrice(t.price)} every ${everyOf(t.months)} until you cancel`
+          ? `. Then ${formatPrice(t.price)} every ${everyOf(t.months)} until ${endOf(seat)}`
           : ` for ${t.months} months. It doesn't renew`
       }. Cancel before this day and you pay nothing.`,
     },

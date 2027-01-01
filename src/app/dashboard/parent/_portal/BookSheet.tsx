@@ -66,7 +66,7 @@ function Stopped({
   const { ask } = useParent();
   return (
     <>
-      <h2 id="book-title" className={styles.sheetTitle}>
+      <h2 id="book-title" className={styles.sheetTitle} data-stopped="">
         {title}
       </h2>
       <p>{why}</p>

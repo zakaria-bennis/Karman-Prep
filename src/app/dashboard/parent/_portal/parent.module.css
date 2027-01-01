@@ -81,8 +81,8 @@
   white-space: nowrap;
 }
 
-/* a Close only Tab brings up */
-.closeKey:not(:focus-visible) {
+/* a Close only Tab brings up; in sight where the sheet has nothing else to press */
+.closeKey:not(:focus-visible, [data-stopped] ~ *) {
   position: absolute;
   width: 1px;
   height: 1px;

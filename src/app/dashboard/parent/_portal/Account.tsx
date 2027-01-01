@@ -107,7 +107,9 @@ function WhoFor() {
             note={
               c.hours === "sat-date"
                 ? "The SAT date has passed"
-                : "Private hours aren't offered on this plan now"
+                : c.hours === "cohort"
+                  ? CHECKOUT_NOTICES["cohort-hours"]
+                  : "Private hours aren't offered right now"
             }
           />
         ))}
@@ -120,8 +122,9 @@ const money = (cents: number) =>
 
 function Plan() {
   const { child, say, data, dark } = useParent();
+  const search = useSearchParams();
   // the length picked on Pricing goes along to the page that takes the payment
-  const picked = billingTermSchema.safeParse(useSearchParams().get("term")).data;
+  const picked = billingTermSchema.safeParse(search.get("term")).data;
   const [opening, start] = useTransition();
   if (!child) return null;
   const b = child.billing;
@@ -158,6 +161,7 @@ function Plan() {
     <Say tone="problem">{UNREAD_WORDS}</Say>
   ) : (
     <>
+      {b.payments.length > 0 && <p className={styles.small}>Payments</p>}
       {paymentRows(b.payments)}
       {b.canManage ? (
         <button
@@ -204,8 +208,11 @@ function Plan() {
   );
   const hoursOpen =
     data.children.some((c) => c.id === child.id && c.hours === "open") && !data.parent.isAdmin;
+  // said once: a purchase refused for it has the same words at the top of the page
   const satPassed =
-    data.children.some((c) => c.id === child.id && c.hours === "sat-date") && !data.parent.isAdmin;
+    search.get("said") !== "sat-date-parent" &&
+    data.children.some((c) => c.id === child.id && c.hours === "sat-date") &&
+    !data.parent.isAdmin;
   const pausedLine = child.paused && (
     <Say tone="problem">
       {child.firstName}&rsquo;s class is paused until the last payment is settled.
@@ -287,6 +294,7 @@ function Plan() {
           )}
           {pausedLine}
           {extras}
+          {others.length > 0 && <p className={styles.small}>Payments</p>}
           {paymentRows(others)}
         </Group>
       )}

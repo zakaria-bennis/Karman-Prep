@@ -78,6 +78,16 @@ describe("the free-trial offer's words", () => {
     );
   });
 
+  it("beside a Cohort seat that waits to open, a plan that renews goes on until then, not until canceled", () => {
+    const said = [
+      renewLine("quarter", { seat: true }),
+      afterLine("month", "January 4", true),
+      ...trialSteps("quarter", NOW, "America/Chicago", true).map((s) => s.what),
+    ].join(" ");
+    expect(said.match(/until the Cohort opens/g)).toHaveLength(3);
+    expect(said).not.toContain("until you cancel");
+  });
+
   it("says what is paid today to a student who has had a plan before", () => {
     const price = formatPrice(PRO_PLAN.threeMonths);
     expect(payLine("quarter")).toBe(
