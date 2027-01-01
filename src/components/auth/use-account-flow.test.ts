@@ -195,6 +195,27 @@ describe("the emailed code", () => {
     expect(result.current.problem).toBeNull();
   });
 
+  it("signs in when the account was finished on another device meanwhile", async () => {
+    // the code is taken, and the sign-up still makes no account
+    const typed = await atCode();
+    await act(() => typed.result.current.submitCode("111111"));
+    expect(signIn.emailCode.sendCode).toHaveBeenCalledWith({ emailAddress: "maya@example.com" });
+    expect(typed.result.current).toMatchObject({ returning: true, sentAgain: true, problem: null });
+
+    const again = await atCode();
+    signUp.verifications.sendEmailCode.mockResolvedValue(refused("verification_already_verified"));
+    await act(() => again.result.current.sendAgain());
+    expect(again.result.current).toMatchObject({ returning: true, sentAgain: true, problem: null });
+  });
+
+  it("says it was our fault when there is no such account either", async () => {
+    const { result } = await atCode();
+    signIn.emailCode.sendCode.mockResolvedValue(refused("form_identifier_not_found"));
+    signUp.verifications.verifyEmailCode.mockResolvedValue(refused("internal_error"));
+    await act(() => result.current.submitCode("111111"));
+    expect(result.current).toMatchObject({ returning: false, problem: "other", stage: "code" });
+  });
+
   it("goes back to the ways in for a different email", async () => {
     const { result } = await atCode();
     act(() => result.current.startOver());

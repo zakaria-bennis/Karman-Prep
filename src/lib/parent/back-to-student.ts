@@ -1,8 +1,8 @@
 import "server-only";
 /*
  * The way back from "I'm a parent" (account.ts). A student who tapped it by mistake had a parent account for good: the
- * parent portal, and "Use your student account" on their own parent's invite. An account that has done nothing yet as
- * a parent becomes a student's again; one with a child, an invite sent or a payment stays what it is.
+ * parent portal, and "Use your student account" on their own parent's invite. An account without a child becomes a
+ * student's again, and the links it sent stop working; one with a child, now or before, or a payment stays what it is.
  */
 import { getPlan } from "@/lib/plans";
 import { untypedAdmin } from "@/lib/school/db";
@@ -19,7 +19,12 @@ export async function parentUnused(clerkId: string): Promise<boolean> {
   if (me?.role !== "parent") return false;
   const [links, sent, seats, plan] = await Promise.all([
     db.from("parent_student_links").select("parent_user_id").eq("parent_user_id", me.id).limit(1),
-    db.from("student_invites").select("id").eq("parent_user_id", me.id).limit(1),
+    db
+      .from("student_invites")
+      .select("id")
+      .eq("parent_user_id", me.id)
+      .not("accepted_at", "is", null)
+      .limit(1),
     // one only begun on Reserve is a form half filled in
     db
       .from("seat_reservations")
@@ -37,6 +42,21 @@ export async function parentUnused(clerkId: string): Promise<boolean> {
 export async function becomeStudent(clerkId: string): Promise<boolean> {
   const db = untypedAdmin();
   if (await parentUnused(clerkId)) {
+    // first the links: one opened later would connect a student to a student
+    const { data: me, error: unread } = await db
+      .from("users")
+      .select("id")
+      .eq("clerk_id", clerkId)
+      .single();
+    if (unread) throw unread;
+    const { error: open } = await db
+      .from("student_invites")
+      .update({ revoked_at: new Date().toISOString(), student_label: null })
+      .eq("parent_user_id", me.id)
+      .is("accepted_at", null)
+      .is("declined_at", null)
+      .is("revoked_at", null);
+    if (open) throw open;
     const { error } = await db
       .from("users")
       .update({ role: "student", onboarding_completed_at: null })

@@ -26,6 +26,7 @@ import { AgreeLine } from "./AgreeLine";
 import { LAST_USED, useLastWay, type LastWay } from "./last-way";
 import "./last-used.css";
 import PasswordHelp from "./PasswordHelp";
+import { passwordMeetsRules } from "./password-rules";
 import { PROVIDER_LOGO } from "./provider-logos";
 
 const DEV = process.env.NODE_ENV !== "production";
@@ -456,8 +457,14 @@ export default function CabinStage({
       );
       if (field?.querySelector(".cl-formFieldErrorText")) field.dataset.typed = "";
     };
-    const sent = () =>
+    const sent = () => {
+      // held back by the password's rules (PasswordHelp.tsx): nobody has looked at the new address
+      const password = root.querySelector<HTMLInputElement>(
+        ".cl-signUp-start .cl-formField__password input"
+      );
+      if (password && !passwordMeetsRules(password.value)) return;
       root.querySelectorAll<HTMLElement>("[data-typed]").forEach((el) => delete el.dataset.typed);
+    };
     root.addEventListener("input", typed);
     root.addEventListener("submit", sent, true);
     return () => {

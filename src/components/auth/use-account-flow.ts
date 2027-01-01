@@ -249,8 +249,28 @@ export function useAccountFlow({
       if (dropped()) return;
       setReturning(true);
       setStage("code");
+      return true;
     },
     [signIn, fail, dropped]
+  );
+
+  /** The sign-up was refused, or ended without an account: the same email's account was finished on another device in
+   *  the meantime, and no code can ever end this one. A sign-in code is sent; with no such account it was our fault. */
+  const madeElsewhere = useCallback(
+    async (error?: unknown) => {
+      if (clerkCode(error) === HAS_ACCOUNT) {
+        if (await signInByCode(email)) setSentAgain(true);
+        return;
+      }
+      const what = error ? accountProblem(error) : "other";
+      if (what !== "other" || clerkCode(error) === SIGNED_IN) return void fail(error);
+      const sent = await signIn.emailCode.sendCode({ emailAddress: email });
+      if (sent.error) return void setProblem("other");
+      if (dropped()) return;
+      setReturning(true);
+      setSentAgain(true);
+    },
+    [signIn, signInByCode, fail, dropped, email]
   );
 
   const withProvider = useCallback(
@@ -301,7 +321,7 @@ export function useAccountFlow({
           return "done";
         }
         const { error } = await signUp.create({ emailAddress: address });
-        if (clerkCode(error) === HAS_ACCOUNT) return signInByCode(address);
+        if (clerkCode(error) === HAS_ACCOUNT) return void (await signInByCode(address));
         if (error) return void fail(error);
         if (dropped()) return;
         if (signUp.missingFields.includes("password")) {
@@ -324,7 +344,7 @@ export function useAccountFlow({
         if (!loaded) return setStage("code");
         const { error } = await signUp.password({ emailAddress: email, password });
         // the account was made elsewhere in the meantime
-        if (clerkCode(error) === HAS_ACCOUNT) return signInByCode(email);
+        if (clerkCode(error) === HAS_ACCOUNT) return void (await signInByCode(email));
         if (error) return void fail(error);
         const sent = await signUp.verifications.sendEmailCode();
         if (sent.error) return void fail(sent.error);
@@ -361,12 +381,25 @@ export function useAccountFlow({
           return "done";
         }
         const { error } = await signUp.verifications.verifyEmailCode({ code });
-        if (error) return void fail(error);
+        if (error) return madeElsewhere(error);
         if (signUp.status === "complete") return enter(signUp);
         if (dropped()) return void (unanswered.current = true);
-        setProblem("other");
+        return madeElsewhere();
       }),
-    [press, fail, dropped, clerk, signIn, signUp, returning, enter, after, leave, load]
+    [
+      press,
+      fail,
+      madeElsewhere,
+      dropped,
+      clerk,
+      signIn,
+      signUp,
+      returning,
+      enter,
+      after,
+      leave,
+      load,
+    ]
   );
 
   const sendAgain = useCallback(
@@ -376,12 +409,12 @@ export function useAccountFlow({
           const { error } = returning
             ? await signIn.emailCode.sendCode({ emailAddress: email })
             : await signUp.verifications.sendEmailCode();
-          if (error) return void fail(error);
+          if (error) return returning ? void fail(error) : madeElsewhere(error);
           if (dropped()) return;
         }
         setSentAgain(true);
       }),
-    [press, fail, dropped, signIn, signUp, returning, email]
+    [press, fail, madeElsewhere, dropped, signIn, signUp, returning, email]
   );
 
   // waiting for the code is kept in this tab: a phone often loads the page again after a look at the mail

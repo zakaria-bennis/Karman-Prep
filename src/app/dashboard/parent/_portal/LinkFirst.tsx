@@ -230,9 +230,7 @@ export function LinkFirst() {
               )}
               <CodeForm />
               {/* somebody who tapped "I'm a parent" by mistake lands here, and had no way out */}
-              {data.invites.length === 0 && data.seats.length === 0 && (
-                <ImTheStudent next="/onboarding" className={kit.quiet} />
-              )}
+              {data.seats.length === 0 && <ImTheStudent next="/onboarding" className={kit.quiet} />}
             </>
           )}
         </Piece>

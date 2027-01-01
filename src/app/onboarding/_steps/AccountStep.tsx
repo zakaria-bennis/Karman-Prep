@@ -76,7 +76,9 @@ export function AccountStep({
 
   // asking for a new code switched its button off, and the cursor went nowhere: the code is typed next
   useEffect(() => {
-    if (flow.sentAgain) card.current?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
+    if (!flow.sentAgain) return;
+    setCode("");
+    card.current?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
   }, [flow.sentAgain]);
 
   const say =
