@@ -34,6 +34,10 @@ export type MemoryOptions = {
   rpc?: Record<string, (args: Record<string, unknown>) => unknown>;
   /** Asked before each select: true, and it answers with a network's error. */
   fails?: (table: string, columns: string) => boolean;
+  /** Asked before each write, and told what it writes: true, and it is refused. */
+  refuses?: (action: string, table: string, payload: unknown) => boolean;
+  /** A list of more ids than this is refused, as the Data API refuses an address over 8 KB (about 200). */
+  maxIds?: number;
 };
 
 /** One embed in a select ("answer_choices(*)", "quiz_runs!inner(student_id)"): how it joins. */
@@ -383,6 +387,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     let limit: number | null = null;
     let range: [number, number] | null = null;
     let single: "one" | "maybe" | null = null;
+    let tooLong = false;
 
     /** The embed a filter's column is in ("quiz_runs.student_id"), or "" for the row itself. */
     const embedOf = (column: string) => {
@@ -555,7 +560,10 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       },
       eq: (c: string, v: unknown) => keep(c, cond(c, "eq", v)),
       neq: (c: string, v: unknown) => keep(c, cond(c, "neq", v)),
-      in: (c: string, v: unknown[]) => keep(c, cond(c, "in", v)),
+      in: (c: string, v: unknown[]) => {
+        if (v.length > (options.maxIds ?? Infinity)) tooLong = true;
+        return keep(c, cond(c, "in", v));
+      },
       gte: (c: string, v: unknown) => keep(c, cond(c, "gte", v)),
       gt: (c: string, v: unknown) => keep(c, cond(c, "gt", v)),
       lte: (c: string, v: unknown) => keep(c, cond(c, "lte", v)),
@@ -620,9 +628,16 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
             stats.byTable[table] = (stats.byTable[table] ?? 0) + 1;
             const down = action === "select" && options.fails?.(table, columns);
             if (action !== "select") stats.writes.push({ to: `${action} ${table}`, what: payload });
-            const result = down
-              ? { data: null, error: { message: "TypeError: fetch failed" }, count: null }
-              : run();
+            const refused =
+              down || (action !== "select" && options.refuses?.(action, table, payload));
+            const result =
+              refused || tooLong
+                ? {
+                    data: null,
+                    error: { message: tooLong ? "URI too long" : "TypeError: fetch failed" },
+                    count: null,
+                  }
+                : run();
             if (payload !== null) stats.sent += JSON.stringify(payload).length;
             const size = JSON.stringify(result.data ?? null).length;
             stats.bytes += size;

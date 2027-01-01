@@ -28,6 +28,8 @@ import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { viewingAs } from "@/lib/tutor-portal/viewing";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
+import { twice } from "@/lib/db/twice";
 import {
   transferToConnectedAccount,
   createPayoutFromConnectedAccount,
@@ -71,13 +73,14 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   const supabase = createAdminClient();
 
   // 1. Caller + Stripe onboarded check
-  const { data: caller } = await supabase
+  const { data: caller, error: callerError } = await supabase
     .from("users")
     .select(
       "id, role, email, first_name, last_name, stripe_connect_account_id, stripe_payouts_enabled"
     )
     .eq("clerk_id", clerkId)
     .maybeSingle();
+  if (callerError) throw callerError;
   if (!caller) throw new Error("user_not_found");
   if (caller.role !== "tutor" && caller.role !== "admin") throw new Error("forbidden");
   if (!caller.stripe_connect_account_id) throw new Error("not_onboarded");
@@ -95,17 +98,20 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   // 2. Eligible SESSIONS (per-session pay — group sessions count once)
   //    With approval on, only the sessions the admin has approved, and none he has put on hold
   //    (src/lib/tutor-pay/rules.ts).
-  const { data: pending } = await supabase
-    .from("sessions")
-    .select("id, payout_amount, tutor_hours, payout_status, pay_approved_at, pay_held_at")
-    .eq("tutor_id", caller.id)
-    // its status went out, or the student didn't come (src/lib/tutor-pay/missed.ts)
-    .or("recap_email_sent.eq.true,status.eq.no_show")
-    .eq("payout_status", "pending");
+  const pending = await readAll((from, to) =>
+    supabase
+      .from("sessions")
+      .select("id, payout_amount, tutor_hours, payout_status, pay_approved_at, pay_held_at")
+      .eq("tutor_id", caller.id)
+      .or(OWED)
+      .eq("payout_status", "pending")
+      .order("id")
+      .range(from, to)
+  );
   const needsApproval = await payNeedsApproval();
-  const eligible = (pending ?? []).filter((s) => payStateOf(s, needsApproval) === "approved");
+  const eligible = pending.filter((s) => payStateOf(s, needsApproval) === "approved");
 
-  if (!eligible || eligible.length === 0) {
+  if (eligible.length === 0) {
     throw new Error("no_eligible_sessions");
   }
 
@@ -146,18 +152,30 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     [caller.first_name, caller.last_name].filter(Boolean).join(" ") || caller.email || "a tutor";
 
   // 6. Claim the sessions: only those still 'pending' move to 'requested'. A second request at the
-  //    same moment claims none of them (or fewer), so it stops here and moves no money.
-  const { data: claimed } = await supabase
+  //    same moment claims none of them (or fewer), so it stops here and moves no money. They are named
+  //    by what they are and not by their ids: the database refuses an address with more than about 200
+  //    ids. From here on they are this request's own, found by its id.
+  const open = supabase
     .from("sessions")
     .update({ payout_status: "requested", payout_request_id: requestId })
-    .in("id", sessionIds)
+    .eq("tutor_id", caller.id)
+    .or(OWED)
     .eq("payout_status", "pending")
     // a hold the admin placed a moment ago stops this request too
-    .is("pay_held_at", null)
-    .select("id");
-  if ((claimed ?? []).length !== sessionIds.length) {
-    await rollback(supabase, requestId, sessionIds, new Error("already being paid"));
-    throw new Error("payout_in_progress");
+    .is("pay_held_at", null);
+  const { data: claimed, error: claimError } = await (
+    needsApproval ? open.not("pay_approved_at", "is", null) : open
+  ).select("id, payout_amount");
+  // exactly the sessions that were added up, at the same amounts
+  const same =
+    claimed?.length === sessionIds.length &&
+    claimed.every((s) => sessionIds.includes(s.id as string)) &&
+    round2(claimed.reduce((s, b) => s + Number(b.payout_amount ?? 0), 0)) === gross;
+  if (claimError || !same) {
+    const why = claimError ?? new Error("already being paid");
+    // an answer that was lost may hide a claim that was made
+    await rollback(supabase, requestId, tutor, why);
+    throw new Error(claimError ? `claim_failed: ${claimError.message}` : "payout_in_progress");
   }
 
   // 7. Transfer platform → connected account (gross dollars).
@@ -182,7 +200,7 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   } catch (first) {
     // Stripe answered and refused: nothing was made, so the sessions can be requested again
     if (stripeRefused(first)) {
-      await rollback(supabase, requestId, sessionIds, first);
+      await rollback(supabase, requestId, tutor, first);
       throw new Error(`transfer_failed: ${errMessage(first)}`);
     }
     // a timeout or dropped connection may hide a transfer Stripe made: asked again with the same
@@ -194,10 +212,12 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
       // (too many requests, a key still in use) says nothing about whether the first went through.
       // The sessions stay claimed by this request, so no new request can pay them a second time.
       // Nothing settles it by itself yet: the founder is told what to look up in Stripe.
-      await supabase
-        .from("payout_requests")
-        .update({ status: "failed", notes: `transfer_unclear: ${errMessage(err)}` })
-        .eq("id", requestId);
+      await notKept(() =>
+        supabase
+          .from("payout_requests")
+          .update({ status: "failed", notes: `transfer_unclear: ${errMessage(err)}` })
+          .eq("id", requestId)
+      );
       await reportUnclearTransfer({
         requestId,
         idempotencyKey: `tutor-transfer-${requestId}`,
@@ -244,18 +264,25 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     // balance. Mark the request as 'failed' for admin to investigate.
     // An unclear one may be on its way to the bank: the founder looks it up before he pays anything.
     const code = unclear ? "payout_unclear" : "payout_failed";
-    await supabase
-      .from("payout_requests")
-      .update({
-        status: "failed",
-        notes: `${code}: ${errMessage(err)} (transfer_id=${transferId})`,
-        stripe_transfer_id: transferId,
-      })
-      .eq("id", requestId);
-    await supabase
-      .from("sessions")
-      .update({ payout_status: "approved" }) // money's at Stripe but not yet in tutor's hand
-      .in("id", sessionIds);
+    await notKept(() =>
+      supabase
+        .from("payout_requests")
+        .update({
+          status: "failed",
+          notes: `${code}: ${errMessage(err)} (transfer_id=${transferId})`,
+          stripe_transfer_id: transferId,
+        })
+        .eq("id", requestId)
+        .eq("status", "pending_approval")
+    );
+    // one that is not kept leaves them "requested": held all the same, and the founder is told below
+    await notKept(() =>
+      supabase
+        .from("sessions")
+        .update({ payout_status: "approved" }) // money's at Stripe but not yet in tutor's hand
+        .eq("payout_request_id", requestId)
+        .eq("payout_status", "requested")
+    );
     const tell = unclear ? tellPayoutUnclear : tellPayoutFailed;
     await tell({
       requestId,
@@ -269,19 +296,40 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   }
 
   // 9. Mark everything paid. (Stripe webhook will also confirm
-  //    asynchronously via payout.paid; this just keeps UI snappy.)
+  //    asynchronously via payout.paid; this just keeps UI snappy.) Stripe's own news may have come
+  //    first, and is not written over: only what is still on its way becomes paid.
   const now = new Date().toISOString();
-  await supabase
-    .from("payout_requests")
-    .update({
-      status: "paid",
-      stripe_transfer_id: transferId,
-      stripe_payout_id: payoutId,
-      approved_at: now,
-      paid_at: now,
-    })
-    .eq("id", requestId);
-  await supabase.from("sessions").update({ payout_status: "paid" }).in("id", sessionIds);
+  const lost = [
+    await notKept(() =>
+      supabase
+        .from("payout_requests")
+        .update({ stripe_transfer_id: transferId, stripe_payout_id: payoutId })
+        .eq("id", requestId)
+    ),
+    await notKept(() =>
+      supabase
+        .from("payout_requests")
+        .update({ status: "paid", approved_at: now, paid_at: now })
+        .eq("id", requestId)
+        .eq("status", "pending_approval")
+    ),
+    await notKept(() =>
+      supabase
+        .from("sessions")
+        .update({ payout_status: "paid" })
+        .eq("payout_request_id", requestId)
+        .eq("payout_status", "requested")
+    ),
+  ].find((why) => why !== null);
+  if (lost)
+    await reportNotKept(requestId, lost, {
+      subject: `A tutor payout of $${net.toFixed(2)} went out but was not written down`,
+      lines: [
+        `Karman sent ${tutor} $${gross.toFixed(2)} and Stripe is sending it to their bank (payout ${payoutId}).`,
+        "Karman could not write that down, so the tutor may see it as sending. Don't pay it again.",
+        `Mark request ${requestId} and its sessions paid.`,
+      ],
+    });
 
   // 10. Refresh earnings view
   try {
@@ -330,6 +378,39 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
 // ──────────────────────────────────────────────────────────
 // Helpers
 // ──────────────────────────────────────────────────────────
+/** A session with pay: its status went out, or the student didn't come (src/lib/tutor-pay/missed.ts). */
+const OWED = "recap_email_sent.eq.true,status.eq.no_show";
+
+/** A write that must not be lost, tried once more when it fails. Null when it was kept, or what went wrong. */
+async function notKept(
+  write: () => PromiseLike<{ error: { message: string } | null }>
+): Promise<string | null> {
+  try {
+    await twice(async () => {
+      const { error } = await write();
+      if (error) throw new Error(error.message);
+    });
+    return null;
+  } catch (err) {
+    return errMessage(err);
+  }
+}
+
+/** What the database did not take about a payout: the founder hears of it, and it leaves his Today once the
+ *  request's sessions are settled (admin/portal/payment-alerts.ts). Never throws. */
+async function reportNotKept(
+  requestId: string,
+  why: string,
+  text: { subject: string; lines: string[] }
+) {
+  Sentry.captureMessage("tutor payout not written down", {
+    level: "error",
+    tags: { area: "tutor-payout" },
+    extra: { requestId, why },
+  });
+  await alertOnce(`payout-unclear:${requestId}`, "payout-unclear", text);
+}
+
 /** Stripe answered and refused the request, so nothing was made (a bad request, a missing
  *  permission, too many requests). A timeout, a dropped connection or a Stripe server error leaves
  *  it unknown. */
@@ -384,26 +465,39 @@ async function reportUnclearTransfer(t: {
   });
 }
 
+/** No money moved: this request's sessions can be requested again. Another request's claim is left alone. */
 async function rollback(
   supabase: ReturnType<typeof createAdminClient>,
   requestId: string,
-  sessionIds: string[],
+  tutor: string,
   err: unknown
 ) {
-  await supabase
-    .from("payout_requests")
-    .update({
-      status: "cancelled",
-      cancelled_at: new Date().toISOString(),
-      notes: `rolled back: ${errMessage(err)}`,
-    })
-    .eq("id", requestId);
-  // only the sessions this request claimed go back; another request's claim is left alone
-  await supabase
-    .from("sessions")
-    .update({ payout_status: "pending", payout_request_id: null })
-    .in("id", sessionIds)
-    .eq("payout_request_id", requestId);
+  const held = await notKept(() =>
+    supabase
+      .from("sessions")
+      .update({ payout_status: "pending", payout_request_id: null })
+      .eq("payout_request_id", requestId)
+      .eq("payout_status", "requested")
+  );
+  await notKept(() =>
+    supabase
+      .from("payout_requests")
+      .update({
+        status: "cancelled",
+        cancelled_at: new Date().toISOString(),
+        notes: `rolled back: ${errMessage(err)}`,
+      })
+      .eq("id", requestId)
+  );
+  if (held)
+    await reportNotKept(requestId, held, {
+      subject: "A tutor payout stopped, and its sessions could not be freed",
+      lines: [
+        `${tutor} asked to be paid out, and it stopped before any money moved. Nothing was paid.`,
+        "Their sessions are still held, so they can't ask for them again.",
+        `Put the sessions of request ${requestId} back to pending.`,
+      ],
+    });
 }
 
 function errMessage(err: unknown): string {
@@ -443,6 +537,7 @@ const REFUSALS = new Set([
   "zero_amount",
   "request_insert_failed",
   "payout_in_progress",
+  "claim_failed",
   "transfer_failed",
   "transfer_unclear",
   "payout_failed",

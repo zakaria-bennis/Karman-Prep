@@ -43,7 +43,7 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       const self = () => chain;
-      for (const k of ["select", "eq", "in", "or"]) chain[k] = vi.fn(self);
+      for (const k of ["select", "eq", "in", "or", "order", "range"]) chain[k] = vi.fn(self);
       chain.maybeSingle = async () => ({
         data: {
           id: "t1",
@@ -67,9 +67,9 @@ vi.mock("@/lib/supabase/server", () => ({
         c.in = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
         c.is = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
         c.eq = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
-        c.select = async () => ({
-          data: Array.from({ length: db.claimed }, (_, i) => ({ id: `s${i + 1}` })),
-        });
+        c.or = () => c;
+        c.not = (k: string, _op: string, v: unknown) => (u.eqs.push([`not ${k}`, v]), c);
+        c.select = async () => ({ data: db.sessions.slice(0, db.claimed) });
         c.then = (ok: (v: unknown) => unknown) => Promise.resolve({ error: null }).then(ok);
         return c;
       };
@@ -100,7 +100,8 @@ describe("actionRequestPayout", () => {
     const r = await actionRequestPayout("standard");
     expect(r.gross_amount).toBe(50);
     const claim = db.updates.find((u) => u.row.payout_status === "requested")!;
-    expect(claim.eqs).toContainEqual(["id", ["s1"]]);
+    expect(claim.eqs).toContainEqual(["tutor_id", "t1"]);
+    expect(claim.eqs).toContainEqual(["not pay_approved_at", null]);
     expect(claim.eqs).toContainEqual(["pay_held_at", null]);
   });
 
