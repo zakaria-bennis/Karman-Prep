@@ -52,6 +52,21 @@
 .body .back {
   display: none;
 }
+/* the other side of it, seen when it turns over */
+.face {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background: linear-gradient(170deg, #e6dbd3, #d8cbc8);
+}
+.stamp {
+  position: absolute;
+  right: 5%;
+  top: 8%;
+  width: 12.4%;
+  height: 23%;
+  background: #b4532f;
+}
 .text {
   position: absolute;
   left: 0;

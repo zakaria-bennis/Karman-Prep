@@ -1,9 +1,10 @@
 "use client";
 
-// What is filled in: a pill whose name rises, one tick, and the two files. They stand in the scene itself, with nothing
+// What is filled in: pills whose names rise, answers to tap, one tick, and the two files. They stand in the scene itself, with nothing
 // round them. Nothing is sent: an upload here is a short wait.
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/site/parts";
+import type { Field, FieldKey } from "./ask";
 import type { Application, Key } from "./useApplication";
 import { W } from "./words";
 import s from "./form.module.css";
@@ -20,30 +21,114 @@ export function Problem({ app, k }: { app: Application; k: Key }) {
   ) : null;
 }
 
-export function Pill({ app, k, label }: { app: Application; k: "name" | "email"; label: string }) {
-  const v = app.a[k];
+/** A typed answer: one line whose name rises, or a few lines for a written one. */
+export function Typed({
+  app,
+  f,
+}: {
+  app: Application;
+  f: Extract<Field, { kind: "text" | "long" }>;
+}) {
+  const k = f.k as FieldKey;
+  const v = (app.a[k] as string | undefined) ?? "";
   const bad = !!app.problems[k];
+  const asked = {
+    id: `ta-${k}`,
+    value: v,
+    "aria-invalid": bad || undefined,
+    "aria-describedby": bad ? `ta-${k}-msg` : undefined,
+    onBlur: () => {
+      if (v) app.check(k);
+    },
+  };
+  const name = (
+    <>
+      {f.label}
+      {f.optional ? <em> ({W.form.optional})</em> : null}
+    </>
+  );
+  if (f.kind === "long")
+    return (
+      <div className={s.field}>
+        <label className={s.long}>
+          <span>{name}</span>
+          <textarea
+            {...asked}
+            rows={5}
+            maxLength={1500}
+            placeholder={W.form.hint}
+            onChange={(e) => app.set(k, e.target.value)}
+          />
+        </label>
+        <Problem app={app} k={k} />
+      </div>
+    );
   return (
-    <div className={s.field}>
+    <div className={s.field} data-half={f.half || undefined}>
       <label className="rs-pill" data-filled={v ? "" : undefined} data-bad={bad ? "" : undefined}>
-        <span>{label}</span>
+        <span>{name}</span>
         <input
-          id={`ta-${k}`}
-          value={v}
-          type={k === "email" ? "email" : "text"}
-          inputMode={k === "email" ? "email" : "text"}
-          autoComplete={k}
-          autoCapitalize={k === "email" ? "off" : "words"}
+          {...asked}
+          type={f.type ?? "text"}
+          inputMode={f.type ?? "text"}
+          autoComplete={f.auto}
+          autoCapitalize={f.type ? "off" : "words"}
           autoCorrect="off"
           spellCheck={false}
-          enterKeyHint={k === "name" ? "next" : "done"}
+          enterKeyHint="next"
           maxLength={120}
-          aria-invalid={bad || undefined}
-          aria-describedby={bad ? `ta-${k}-msg` : undefined}
           onChange={(e) => app.set(k, e.target.value)}
-          onBlur={() => v && app.check(k)}
         />
       </label>
+      <Problem app={app} k={k} />
+    </div>
+  );
+}
+
+/** Answers to tap: one of them, or as many as are true. */
+export function Taps({
+  app,
+  f,
+}: {
+  app: Application;
+  f: Extract<Field, { kind: "one" | "many" }>;
+}) {
+  const k = f.k as FieldKey;
+  const v = app.a[k];
+  const many = f.kind === "many";
+  const on = (x: string) => (many ? !!v?.includes(x) : v === x);
+  const press = (x: string) => {
+    if (!many) return app.set(k, f.optional && v === x ? "" : x);
+    const was = (v as readonly string[] | undefined) ?? [];
+    // kept in the order they are listed, whatever order they are tapped in
+    app.set(
+      k,
+      f.of.filter((o) => (o === x ? !was.includes(o) : was.includes(o)))
+    );
+  };
+  return (
+    <div className={s.field}>
+      <div
+        className={s.taps}
+        id={`ta-${k}`}
+        tabIndex={-1}
+        role="group"
+        aria-labelledby={`ta-${k}-name`}
+        aria-describedby={app.problems[k] ? `ta-${k}-msg` : undefined}
+      >
+        <p id={`ta-${k}-name`}>
+          {f.label}
+          {f.optional ? <em> ({W.form.optional})</em> : null}
+          {many ? <em> (all that fit)</em> : null}
+        </p>
+        <div data-many={f.of.length} data-wide={f.wide || undefined}>
+          {f.of.map((x) => (
+            <button key={x} type="button" aria-pressed={on(x)} onClick={() => press(x)}>
+              {x}
+            </button>
+          ))}
+        </div>
+      </div>
       <Problem app={app} k={k} />
     </div>
   );
@@ -62,14 +147,14 @@ export function Adult({ app }: { app: Application }) {
         <input
           id="ta-adult"
           type="checkbox"
-          checked={app.a.adult}
+          checked={!!app.a.adult}
           aria-describedby={app.problems.adult ? "ta-adult-msg" : undefined}
           onChange={(e) => app.set("adult", e.target.checked)}
         />
         <i aria-hidden="true">
           <Tick />
         </i>
-        <span>{W.you.adult}</span>
+        <span>{W.form.adult}</span>
       </label>
       <Problem app={app} k="adult" />
     </div>
@@ -92,7 +177,7 @@ export function Upload({
   const last = useRef<File | null>(null);
   const failing = useRef(fail);
   const image = k === "score";
-  const name = app.a[k];
+  const name = app.a[k] ?? "";
   useEffect(() => () => void (seen && URL.revokeObjectURL(seen)), [seen]);
 
   const send = (file: File | undefined | null) => {

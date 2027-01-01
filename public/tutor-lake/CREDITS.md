@@ -5,6 +5,8 @@
     licensed for reuse under CC BY 4.0.
   - Hills: the Narrows of Lake George, New York. U.S. Geological Survey, 3D Elevation Program. Public domain.
   - Trees: Fir Tree 01, Pine Tree 01 and others. Poly Haven, CC0.
-- **Made in code:** the sky, the water, the mist and the light (`src/app/dev/tutor-application/lake/`), and the swan
-  (`swan.mp4`, `swan.webm`, `way.json`), which is built feather by feather and rendered in Blender
+- **Letters of the yarn** (`src/app/dev/tutor-application/yarn-words.ts`): made from Script Simplex, one of the Hershey
+  fonts, created by Dr. A. V. Hershey at the U.S. National Bureau of Standards. Free to use.
+- **Made in code:** the sky, the water, the mist and the light (`src/app/dev/tutor-application/lake/`), and the tern and
+  its letter (`tern.mp4`, `tern.webm`, `way.json`), built feather by feather and rendered in Blender
   (`scripts/dev/tutor-lake/`).

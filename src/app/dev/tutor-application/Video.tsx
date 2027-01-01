@@ -1,20 +1,23 @@
 "use client";
 
-// Teach one question, in one take. Record opens the camera, starts the recording, and only then asks the server for a
-// question (question.ts): there is nothing to look up before. It records while they read and while they teach. Recording
-// again brings another question. The camera is their own and the recording never leaves this browser. In the pictures and
-// films (`stand`) a drawn room stands in for the camera.
+// Teach a question, in one take: first a reading one, then a math one, each on its own. Record opens the camera, starts the
+// recording, and only then asks the server for a question (question.ts): there is nothing to look up before. It records
+// while they read and while they teach. Recording again brings another question. The camera is their own and the recording
+// never leaves this browser. In the pictures and films (`stand`) a drawn room stands in for the camera.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { askQuestion } from "./question";
-import type { Question } from "./questions";
+import type { Subject } from "./questions";
+import QuizQuestion from "./QuizQuestion";
 import StandIn from "./StandIn";
-import type { Application, Video as Take } from "./useApplication";
-import { Problem } from "./Fields";
+import type { StudentQuizQuestion } from "@/types/quiz";
+import type { Application, Take } from "./useApplication";
 import { W } from "./words";
 import s from "./video.module.css";
 import f from "./form.module.css";
 
 const MOST = 240;
+/** From here on the time that is left is told. */
+const NEAR = 30;
 const LEAST = 10;
 const KINDS = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
@@ -30,32 +33,6 @@ export interface VideoSet {
 type Phase = "ready" | "asking" | "on" | "watch";
 export const clock = (n: number) =>
   `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
-
-function Chart({ chart }: { chart: Question["chart"] }) {
-  return (
-    <figure className={s.chart}>
-      <figcaption>
-        {chart.title} <span>({chart.unit})</span>
-      </figcaption>
-      <dl>
-        {chart.bars.map(([name, n], i) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd>
-              <i
-                style={{
-                  width: `${(n / chart.most) * 100}%`,
-                  animationDelay: `${0.35 + i * 0.09}s`,
-                }}
-              />
-              <b>{n}</b>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </figure>
-  );
-}
 
 function Player({ take }: { take: Take }) {
   const el = useRef<HTMLVideoElement>(null);
@@ -104,24 +81,22 @@ function Player({ take }: { take: Take }) {
 }
 
 export default function Video({
+  of,
   app,
   set,
-  onUsed,
   onBusy,
 }: {
+  of: Subject;
   app: Application;
   set: VideoSet;
-  onUsed: () => void;
   /** True while the camera runs: the lake then draws less often. */
   onBusy: (on: boolean) => void;
 }) {
-  const [phase, setPhase] = useState<Phase>(
-    set.phase === "watch" || app.a.video ? "watch" : "ready"
-  );
-  const [q, setQ] = useState<Question | null>(null);
+  const [phase, setPhase] = useState<Phase>(set.phase === "watch" || app.a[of] ? "watch" : "ready");
+  const [q, setQ] = useState<StudentQuizQuestion | null>(null);
   const [gone, setGone] = useState(0);
   const [take, setTake] = useState<Take | null>(
-    app.a.video ?? (set.phase === "watch" ? { url: null, seconds: 154 } : null)
+    app.a[of] ?? (set.phase === "watch" ? { url: null, seconds: 154 } : null)
   );
   const [problem, setProblem] = useState<string>(
     set.camera === "refused" ? W.errors.refused : set.camera === "none" ? W.errors.none : ""
@@ -178,7 +153,6 @@ export default function Video({
 
   const record = useCallback(async () => {
     setProblem("");
-    app.say("video", "");
     setQ(null);
     setPhase("asking");
     keep.current = true;
@@ -210,12 +184,12 @@ export default function Video({
     setGone(0);
     setTake(null);
     setPhase("on");
-    const next = await askQuestion({ had: had.current }).catch(() => null);
+    const next = await askQuestion({ of, had: had.current }).catch(() => null);
     if (!alive.current) return;
     if (!next) return stopWith(W.errors.question);
     had.current.push(next.id);
     setQ(next);
-  }, [app, done, set.stand, stopWith]);
+  }, [of, done, set.stand, stopWith]);
   const finish = useCallback(() => {
     if (recorder.current?.state === "recording") recorder.current.stop();
     else done(null);
@@ -256,53 +230,38 @@ export default function Video({
     probe.src = url;
   };
 
+  const w = W.video[of];
   if (phase === "on")
     return (
-      <div className={s.on} id="ta-video" tabIndex={-1} data-wide>
-        <div className={s.top}>
-          <div className={s.camera}>
-            {set.stand ? (
-              <StandIn />
-            ) : (
-              <video ref={live} autoPlay muted playsInline aria-label="Your camera" />
-            )}
-          </div>
-          <p className={s.live} role="timer" aria-label={W.video.on}>
-            <i aria-hidden="true" />
-            <span>
-              <span className={s.word}>{W.video.on} </span>
-              <b>{clock(gone)}</b>
-            </span>
-          </p>
-          <button type="button" className={`btn ${s.finish}`} onClick={finish} disabled={!q}>
-            <span className="lb">{W.video.finish}</span>
-          </button>
-        </div>
-        <div className={s.sheet} aria-live="polite">
-          {q ? (
-            <div className={s.question} key={q.id}>
-              <div className={s.source}>
-                <Chart chart={q.chart} />
-                <p>{q.text}</p>
+      <div id="ta-video" tabIndex={-1}>
+        <QuizQuestion
+          q={q}
+          number={of === "reading" ? 1 : 2}
+          bar={
+            <>
+              <div className={s.camera}>
+                {set.stand ? (
+                  <StandIn />
+                ) : (
+                  <video ref={live} autoPlay muted playsInline aria-label="Your camera" />
+                )}
               </div>
-              <div className={s.asked}>
-                <p>
-                  <b>{q.ask}</b>
-                </p>
-                <ul>
-                  {q.choices.map((c, i) => (
-                    <li key={c}>
-                      <i>{"ABCD"[i]}</i>
-                      {c}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          ) : (
-            <p className={s.wait}>{W.video.fetching}</p>
-          )}
-        </div>
+              <p className={s.live} role="status">
+                <i aria-hidden="true" />
+                <span>
+                  {!q
+                    ? W.video.fetching
+                    : gone > MOST - NEAR
+                      ? `${clock(MOST - gone)} ${W.video.left}`
+                      : W.video.on}
+                </span>
+              </p>
+              <button type="button" className={s.finish} onClick={finish} disabled={!q}>
+                {W.video.finish}
+              </button>
+            </>
+          }
+        />
       </div>
     );
 
@@ -317,11 +276,11 @@ export default function Video({
           type="button"
           className="btn"
           onClick={() => {
-            app.set("video", take);
-            onUsed();
+            app.set(of, take);
+            app.onward();
           }}
         >
-          <span className="lb">{W.video.use}</span>
+          <span className="lb">{w.use}</span>
         </button>
         <button type="button" className={f.quiet} onClick={() => void record()}>
           {W.video.again}
@@ -331,9 +290,9 @@ export default function Video({
 
   return (
     <div className={f.step} id="ta-video" tabIndex={-1}>
-      <h1>{W.video.title}</h1>
-      <p className={f.line}>{W.video.line}</p>
-      <p className={f.line}>{W.video.clear}</p>
+      <h1>{w.title}</h1>
+      <p className={f.line}>{w.line}</p>
+      {w.clear ? <p className={f.line}>{w.clear}</p> : null}
       <button
         type="button"
         className={`btn ${s.record}`}
@@ -359,9 +318,7 @@ export default function Video({
             {W.video.upload}
           </button>
         </>
-      ) : (
-        <Problem app={app} k="video" />
-      )}
+      ) : null}
       <input
         ref={picker}
         type="file"

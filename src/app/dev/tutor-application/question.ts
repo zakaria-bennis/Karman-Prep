@@ -3,16 +3,21 @@
 // code or in anything it has loaded. The mockup already works this way; the real one adds what is written in
 // prototypes/tutor-application/README.md (the attempt is kept, one question to an attempt, and the bank's own question).
 import { z } from "zod";
-import { QUESTIONS, type Question } from "./questions";
+import type { StudentQuizQuestion } from "@/types/quiz";
+import { QUESTIONS } from "./questions";
 
-const Asked = z.object({ had: z.array(z.string().max(40)).max(20) });
+const Asked = z.object({
+  of: z.enum(["reading", "math"]),
+  had: z.array(z.string().max(40)).max(20),
+});
 
-export async function askQuestion(input: unknown): Promise<Question | null> {
+export async function askQuestion(input: unknown): Promise<StudentQuizQuestion | null> {
   if (process.env.NODE_ENV === "production") return null;
   const asked = Asked.safeParse(input);
   if (!asked.success) return null;
-  const fresh = QUESTIONS.filter((q) => !asked.data.had.includes(q.id));
-  const last = asked.data.had.at(-1);
-  const from = fresh.length ? fresh : QUESTIONS.filter((q) => q.id !== last);
+  const { of, had } = asked.data;
+  const all = QUESTIONS.filter((q) => q.subject === of);
+  const fresh = all.filter((q) => !had.includes(q.id));
+  const from = fresh.length ? fresh : all.filter((q) => q.id !== had.at(-1));
   return from[Math.floor(Math.random() * from.length)] ?? null;
 }

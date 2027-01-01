@@ -4,16 +4,22 @@ Open it at `/dev/tutor-application` on the dev server. `?list=1` lists every scr
 nothing outside the browser, sends nothing and reads no database. Nothing on the live site changed.
 
 - `phone.mp4` and `laptop.mp4`: the whole way through.
-- `swan.mp4`: the swan, close up.
+- `flight.mp4`: the letter and the tern, close up.
 - `phone/` and `laptop/`: every screen as a picture.
 
 ## What it is
 
-One place from the first moment to the last: a still lake in mist, before sunrise. There is no card, no panel and no
-website bar. Each answer lets more light over the water. On sending, the application folds into a letter and drifts down
-to the lake. A swan lands, takes it and flies off with it into the sunrise.
+The first page is the first screen of today's `/teach`, in words and one button, with nothing below it. On the right a
+tangle of yarn comes undone and writes what a student says when it clicks: "Oh, I get it!", "Wait, that's it?",
+"One more!". It gives way under the pointer.
 
-Steps: a greeting; name, email and 18 or older; best SAT score and resume; one lesson on video; a look over it; send.
+The button opens a still lake in mist, before sunrise, that stays to the end. Each answer lets more light over the water.
+On sending, the application folds into a letter and is thrown up into the air. It tips back, slows and hangs at the
+top, and an Arctic tern that was already coming by takes it in passing, dips under it and is gone into the sunrise.
+
+The questions are in `src/app/dev/tutor-application/ask.ts`, one screen to an entry. Then the score and the resume, two
+lessons on video (reading, then math), and a last look at everything, section by section, with the button at its end.
+
 The progress bar is the onboarding's own component (`src/app/onboarding/_steps/Parts.tsx`), not a copy.
 
 The page is always dark, by day too: it is one hour at one lake.
@@ -23,6 +29,9 @@ The page is always dark, by day too: it is one hour at one lake.
 Pressing Record starts the recording. Only then does the page ask the server for a question, so before that it is not in
 the page, in its code or in anything it loaded (`question.ts`; checked in the browser by reading every answer the server
 gave). It keeps recording while they read and teach. Recording again gives another question.
+
+The question is drawn by the quiz's own components (`QuizQuestion.tsx`), so it looks as it does to a student. Exit, Next,
+the clock and the tools are left out.
 
 The questions here are made up. This repository is public, so none is from the question bank or taken after one.
 
@@ -43,22 +52,27 @@ In the real build:
 Nothing is given for the application itself, and nothing is sent by the page. The founder sends each thank-you, one to a
 person, after meeting them live.
 
-## The swan
+## The tern and the letter
 
-It is built and rendered in code (`scripts/dev/tutor-lake/`): body, about 5,000 feathers, wings, wingbeat, landing and
-the letter in its bill. The page plays that as a small film laid into the lake (2 MB on an iPhone, 3.5 MB where only the other format plays, fetched while they are on
-the video step), with its reflection, rings and spray drawn live. If it is not ready in time, or with reduced motion, the
-light comes and the last words stand, and nothing flies.
+`scripts/dev/tutor-lake/flight.py` works the flight out. The letter weighs 12 grams and is pulled by gravity and by the
+air on each part of its face, so it slows, tips and flutters. Its throw was found by trying thousands of them until the
+letter came down to where the tern would be. The tern flies at 7 to 8 meters a second, slows to 5 at the catch, drops
+about 30 centimeters under the pull, and beats its way back to speed. At the catch time runs slower, to 0.42. The letter
+then hangs from its bill and swings in its wind.
 
-    python swan_film.py <folder> way
-    python swan_film.py <folder> swan 640 40 0 510 1
-    python swan_film.py <folder> mirror 360 16 66 430 1
+The tern is built and rendered in code, feather by feather, and drawn larger than life so it is seen on a phone. The page
+plays it as a small film laid into the lake, fetched while they are on the video steps. Until just before the catch the
+letter is the page's own, with their name on it. If the film is not ready in time, or with reduced motion, the light
+comes and the last words stand, and nothing flies.
+
+    python tern_film.py <folder> way
+    python tern_film.py <folder> film 768 40 0 420 1
     python pack.py <folder> public/tutor-lake
 
 ## Before it is built for real
 
 - The videos go to Cloudflare R2, private, not to Supabase storage: the free plan there holds 1 GB in all, about 20
-  videos. The phone sends its video straight to R2 in parts, so a weak connection goes on where it stopped. Only an admin
+  videos. The phone sends each video straight to R2 in parts, so a weak connection goes on where it stopped. Only an admin
   can open one, and each is removed after a time the founder chooses. The live application still uses the Supabase bucket
   (`src/lib/apply/store.ts`); that changes with the real build.
 - The question's attempt and the R2 upload start together, so the parts arrive while they teach.

@@ -9,56 +9,67 @@ const named = (before: string, first: string) => (first ? `${before}, ${first}` 
 export const W = {
   open: {
     title: "Teach the SAT at Karman",
-    line: "$30 to $60 an hour, live and online. If a student doesn't show up, you're paid in full.",
-    next: "Applying takes about ten minutes. After it come a teaching call, live with the founder, and a full-length SAT.",
-    go: "Begin",
+    line: "Teach students live and online, one-on-one or in classes. $30 to $60 an hour, and paid in full when a student doesn't show up.",
+    go: "Start your application",
   },
-  you: {
-    title: "Let's start with you",
-    name: "Full name",
-    email: "Email",
-    adult: "I am 18 or older",
+  form: {
     go: "Continue",
+    optional: "optional",
+    adult: "I am 18 or older",
+    hint: "A few sentences is plenty",
   },
   files: {
-    title: (first: string) => named("Good to meet you", first),
+    title: "Your score and your resume",
     score: "Your best SAT score",
     scoreHint: "A photo or screenshot of your score report",
     resume: "Your resume",
     resumeHint: "A PDF",
     sending: "Uploading",
     replace: "Replace",
-    private: "Only Karman sees these.",
-    go: "Continue",
   },
   video: {
-    title: "Teach us one question",
-    line: "Press Record and a hard SAT question appears. Read it, then teach it to the camera as if a student were with you. One take, up to four minutes.",
-    clear: "We look for clear teaching, not a perfect take.",
+    reading: {
+      title: "Teach us two questions",
+      line: "One reading, one math. Press Record and the first one appears. Read it, then teach it to the camera as if a student were with you, in up to four minutes.",
+      clear: "We look for clear teaching, not a perfect take.",
+      use: "Yes, on to math",
+    },
+    math: {
+      title: "Now the math question",
+      line: "Same as before. Press Record and it appears, then teach it to the camera.",
+      clear: "",
+      use: "Yes, I'm ready",
+    },
     record: "Record",
     asking: "Your browser is asking for your camera and microphone. Choose Allow.",
     fetching: "Your question is coming",
     on: "Recording",
+    left: "left",
     finish: "Finish",
-    watch: "Here's your lesson",
-    use: "Use this video",
+    watch: "Ready to send?",
     again: "Record again with a new question",
     upload: "Upload a video instead",
     retry: "Try again",
   },
   review: {
-    title: (first: string) => named("Ready when you are", first),
+    title: "Does everything look right?",
     change: "Change",
     go: "Send my application",
+    none: "Not answered",
+    reading: "Reading lesson",
+    math: "Math lesson",
+    score: "SAT score",
+    resume: "Resume",
+    name: "Name",
   },
   letter: {
-    to: "Dear Karman,",
-    body: "I would like to teach the SAT with you. My best score, my resume and one lesson are inside.",
+    to: "To the team at Karman,",
+    body: "I would like to teach the SAT with you. My resume and two lessons are inside.",
   },
   sent: {
     title: (first: string) => named("Your application is on its way", first),
     day: `You'll hear from us by ${SAMPLE_DAYS.hear}.`,
-    go: "Open your private link",
+    go: "Back to the homepage",
   },
   back: {
     title: (first: string) => named("Welcome back", first),
@@ -67,16 +78,22 @@ export const W = {
     fresh: "Start over",
   },
   errors: {
-    name: "Type your full name.",
+    first: "Type your first name.",
+    last: "Type your last name.",
     email: "Type an email like name@example.com.",
     adult: "You need to be 18 or older to teach here.",
+    phone: "Type a phone number with its area code.",
+    city: "Type your city and state.",
+    one: "Choose one.",
+    many: "Choose at least one.",
+    long: "Write a sentence or two.",
     score: "Add an image of your best SAT score report.",
     scoreType: "That isn't an image. Upload a photo or a screenshot of your score report.",
     size: "That file is over 10 MB. Try a smaller one.",
     failed: "That didn't upload. Your file is fine.",
     resume: "Add your resume as a PDF.",
     resumeType: "That isn't a PDF. Save your resume as a PDF, then choose it.",
-    video: "Record your video, then press Use this video.",
+    video: "That video didn't open. Try another one, or press Record.",
     refused:
       "Your browser is blocking the camera or the microphone. Allow both for this site, then press Record again.",
     none: "We couldn't find a camera and a microphone on this device.",
@@ -86,7 +103,7 @@ export const W = {
   },
 } as const;
 
-/** The private link, stage by stage. `through` is only for someone who goes on to the next round; `not` is for someone who
+/** The page behind the link in the email, stage by stage: only somebody who is invited on ever sees it. `through` is only for someone who goes on to the next round; `not` is for someone who
  *  does not, and it promises nothing. */
 export const LATER = {
   wait: { title: (f: string) => named("We're reading your application", f), line: W.sent.day },
@@ -105,7 +122,7 @@ export const LATER = {
     card: "There's also a $20 gift card in your email, a small thank-you for your time.",
   },
   not: {
-    title: (f: string) => named("Thank you for your lesson", f),
+    title: (f: string) => named("Thank you for your lessons", f),
     line: "We won't be going on to the next round together. We know how much work you put into this, and it was good to meet you.",
   },
   exam: {

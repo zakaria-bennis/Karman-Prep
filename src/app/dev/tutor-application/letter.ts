@@ -1,7 +1,7 @@
-// The application becomes a letter: a sheet of paper over the lake, folded twice and closed with its point, which then
-// drifts down and lies on the water where the swan will take it. From the moment the bill comes down to it, the letter is
-// drawn in the swan's own picture and this one is gone.
-import { view, type Way } from "./lake/engine";
+// The application becomes a letter: a sheet of paper over the lake, folded twice and closed with its point, which is then
+// thrown up into the air, where it tips, hangs and flutters. How it flies is worked out by scripts/dev/tutor-lake/flight.py (its weight,
+// its spin, the air on its faces). Just before the tern has it, the letter is in the tern's own picture and this one is gone.
+import { gaze, view, type Way } from "./lake/engine";
 import { W } from "./words";
 import s from "./letter.module.css";
 
@@ -31,6 +31,8 @@ export class Letter {
   private w = Math.min(276, innerWidth * 0.68);
   private h = (this.w * 2) / 3;
   private home: number[][];
+  /** From the first fold until it is thrown, in milliseconds. */
+  readonly ready = 2780;
   constructor(name: string) {
     this.host.setAttribute("aria-hidden", "true");
     this.host.style.setProperty("--w", `${this.w}px`);
@@ -41,7 +43,7 @@ export class Letter {
       inner.dataset.of = which;
       return div(`${s.panel} ${s[which]}`, div(s.front, inner), div(s.back));
     };
-    this.env.append(panel("body"), panel("foot"), panel("head"));
+    this.env.append(panel("body"), panel("foot"), panel("head"), div(s.face, div(s.stamp)));
     this.host.append(this.env);
     const x = (innerWidth - this.w) / 2;
     const y = innerHeight * 0.44 - this.h / 2;
@@ -98,57 +100,50 @@ export class Letter {
     );
     await turn("head", -180, 1620);
   }
-  /** Down to the water in one slow slide, then it lies there and moves with it until the swan has it. */
-  drift(way: Way, seconds: () => number, touched: () => void) {
-    const start = performance.now();
-    const ms = 1900;
-    const { seen } = view(innerWidth, innerHeight);
+  /** A short dip, as a hand gives before it throws, and then up. */
+  toss(way: Way, seconds: () => number) {
     let raf = 0;
-    let down = false;
-    const [cx, cy, cz] = way.letter;
-    const [w, h] = way.size;
-    const r = [0.995, 0.0995];
+    const from = way.letter[0].map(view(innerWidth, innerHeight).seen);
+    const face = this.part("face");
     const step = () => {
-      const now = performance.now();
       const t = seconds();
       if (t >= way.drawn) return this.end();
       raf = requestAnimationFrame(step);
-      const bob = 0.004 * Math.sin(Math.max(0, t) * 2.1);
-      const flat = [
-        [-1, 1],
-        [1, 1],
-        [1, -1],
-        [-1, -1],
-      ].map(([a, b]) =>
-        seen([
-          cx + (r[0] * a * w) / 2 - (r[1] * b * h) / 2,
-          cy + (r[1] * a * w) / 2 + (r[0] * b * h) / 2,
-          cz + bob,
-        ])
+      const at = Math.max(0, t * way.fps - way.first);
+      const i = Math.min(way.letter.length - 2, Math.floor(at));
+      const k = Math.min(1, at - i);
+      const q = way.letter[i].map((p, n) =>
+        p.map((v, c) => v * (1 - k) + way.letter[i + 1][n][c] * k)
       );
-      const k = Math.min(1, (now - start) / ms);
-      const e = k * k * (3 - 2 * k);
-      const sway = Math.sin(k * Math.PI * 2) * (1 - k) * 16;
-      // it tips over as it goes, first slowly and then all at once, like a leaf
-      const tip = Math.pow(e, 1.6);
-      const mid = (q: number[][], i: 0 | 1) => (q[0][i] + q[1][i] + q[2][i] + q[3][i]) / 4;
-      const c = [0, 1].map(
-        (i) => mid(this.home, i as 0) * (1 - e) + mid(flat, i as 0) * e + (i ? 0 : sway)
-      );
-      const q = this.home.map((p, n) =>
-        [0, 1].map(
-          (i) =>
-            c[i] +
-            (p[i] - mid(this.home, i as 0)) * (1 - (i ? tip : e)) +
-            (flat[n][i] - mid(flat, i as 0)) * (i ? tip : e)
-        )
-      );
-      this.env.style.transform = onto(this.w, this.h, q);
-      this.env.style.filter = `brightness(${1 - 0.07 * e})`;
-      if (k === 1 && !down) {
-        down = true;
-        touched();
-      }
+      // what is left between where the page held it and where it is thrown from goes in the first moments
+      const u = Math.min(1, Math.max(0, (t - way.tossed) / 0.34));
+      const held = (1 - u) * (1 - u) * (1 - u);
+      const d = Math.min(1, Math.max(0, 1 - (way.tossed - t) / 0.3));
+      const dip = t < way.tossed ? d * d * (3 - 2 * d) : 1;
+      const { seen } = view(innerWidth, innerHeight, gaze(way, t, innerWidth, innerHeight));
+      const on = q.map((p, n) => {
+        const [x, y] = seen(p);
+        return [
+          x + (this.home[n][0] - from[n][0]) * held + (n % 3 ? -1 : 1) * 5 * dip * held,
+          y + (this.home[n][1] - from[n][1]) * held + (n < 2 ? 26 : 15) * dip * held,
+        ];
+      });
+      const area =
+        (on[1][0] - on[0][0]) * (on[3][1] - on[0][1]) -
+        (on[1][1] - on[0][1]) * (on[3][0] - on[0][0]);
+      if (Math.abs(area) > 4) this.env.style.transform = onto(this.w, this.h, on);
+      // turned over, its other side is seen; and each side is as light as the sky it faces
+      const away = area < 0;
+      face.style.visibility = away ? "visible" : "hidden";
+      const edge = (a: number, b: number) => q[a].map((v, c) => v - q[b][c]);
+      const [r, up] = [edge(1, 0), edge(0, 3)];
+      const n = [
+        r[1] * up[2] - r[2] * up[1],
+        r[2] * up[0] - r[0] * up[2],
+        r[0] * up[1] - r[1] * up[0],
+      ];
+      const long = Math.hypot(...n) * (away ? -1 : 1);
+      this.env.style.filter = `brightness(${(1 - (1 - held) * (0.03 - 0.06 * (n[2] / long))).toFixed(3)})`;
     };
     step();
     this.end = () => {

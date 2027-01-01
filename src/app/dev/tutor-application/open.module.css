@@ -1,0 +1,117 @@
+/* The first page (Opening.tsx, Yarn.tsx): words on the left, the yarn on the right, all in one screen. */
+.page {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  align-items: center;
+}
+:global(#ks) .bar {
+  position: absolute;
+  inset: 0 0 auto;
+  background: none;
+}
+.page .bar::before {
+  display: none;
+}
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: clamp(28px, 4.5vw, 76px);
+  width: min(100% - 2 * var(--gutter), 1240px);
+  margin: 0 auto;
+  padding: 92px 0 56px;
+}
+.say {
+  display: grid;
+  justify-items: start;
+  gap: clamp(16px, 1.9vw, 26px);
+  text-shadow: 0 1px 14px rgb(10 12 28 / 0.55);
+}
+.say > * {
+  animation: come 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.say > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.say > :nth-child(3) {
+  animation-delay: 0.15s;
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+:global(#ks) .say h1 {
+  margin: 0;
+  max-width: 11ch;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(38px, 5.2vw, 76px);
+  line-height: 1.04;
+  letter-spacing: -0.014em;
+  color: inherit;
+}
+.say p {
+  max-width: 27em;
+  font-size: clamp(17px, 1.45vw, 20px);
+  font-weight: 500;
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+:global(#ks) .say :global(.btn) {
+  margin-top: 6px;
+  border: 0;
+  text-shadow: none;
+}
+.yarn {
+  display: block;
+  width: 100%;
+  height: min(54svh, 520px);
+}
+@media (max-width: 960px) {
+  .page {
+    align-items: stretch;
+  }
+  /* the yarn first, then the words, and the button where the thumb is */
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(150px, 1fr) auto;
+    gap: clamp(10px, 2.4svh, 28px);
+    min-height: 100svh;
+    padding: 84px 0 max(28px, 4svh);
+  }
+  .yarn {
+    order: -1;
+    height: 100%;
+    min-height: 0;
+    max-height: 420px;
+    align-self: center;
+  }
+  .say {
+    gap: 14px;
+  }
+  :global(#ks) .say h1 {
+    max-width: none;
+    text-wrap: balance;
+  }
+  :global(#ks) .say :global(.btn) {
+    justify-self: stretch;
+    justify-content: center;
+    max-width: 460px;
+  }
+}
+@media (max-width: 960px) {
+  .bar nav > :global(:is(.nl, .cta)) {
+    display: none;
+  }
+  .bar nav > :global(.si) {
+    display: inline-flex;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .say > * {
+    animation: none;
+  }
+}

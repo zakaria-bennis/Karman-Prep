@@ -1,9 +1,10 @@
 // /dev/tutor-application: the new tutor application, drawn as a working mockup (nothing here is live). It saves nothing
 // outside this browser, sends nothing and reads no database.
-//   ?at=open|you|files|video|review|sent|later   the screen to open on, with made-up answers for the ones before it
-//   &stage=wait|call|booked|through|not|exam|sat|done  with at=later: where they stand on the private link
+//   ?at=open|you|reach|now|taught|sat|gets|clicked|why|week|files|reading|math|review|sent|later   the screen to open on,
+//       with made-up answers for the ones before it; &filled=1 answers that screen too
+//   &stage=wait|call|booked|through|not|exam|sat|done  with at=later: the page behind the link that comes by email
 //   &name=long  a very long name      &fail=1  the first upload fails      &camera=refused|none
-//   &phase=on|watch  with at=video      &back=1  coming back to it      &stand=1  the drawn room as the camera
+//   &phase=on|watch  with at=reading or math      &back=1  coming back to it      &stand=1  the drawn room as the camera
 //   ?list=1  every screen, one press away
 // Production builds return 404.
 import type { Metadata } from "next";
@@ -23,7 +24,64 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const AT = ["open", "you", "files", "video", "review", "sent", "later"] as const;
+const AT = [
+  "open",
+  "you",
+  "reach",
+  "now",
+  "taught",
+  "sat",
+  "gets",
+  "clicked",
+  "why",
+  "week",
+  "files",
+  "reading",
+  "math",
+  "review",
+  "sent",
+  "later",
+] as const;
+/** Made-up answers, by a made-up person. */
+const MADE: [(typeof AT)[number], Answers][] = [
+  ["you", { first: "Wren", last: "Halloway", email: "wren@example.com", adult: true }],
+  ["reach", { phone: "555 010 0142", city: "Dayton, Ohio", zone: "Eastern", allowed: "Yes" }],
+  ["now", { now: "In graduate school", place: "Wright Valley University" }],
+  [
+    "taught",
+    { years: "1 to 3 years", ages: ["High school", "College"], ways: ["One-on-one", "Online"] },
+  ],
+  ["sat", { subject: "Both", format: "One-on-one", before: "Yes" }],
+  [
+    "gets",
+    {
+      gets: "I hand them the pencil and ask them to teach it back to me. Where they slow down is where we start again.",
+    },
+  ],
+  [
+    "clicked",
+    {
+      clicked:
+        "A junior kept mixing up slope and intercept. I asked her to price a taxi ride. She wrote the equation herself and laughed.",
+    },
+  ],
+  [
+    "why",
+    { why: "Because most of it is learnable, and nobody tells them that.", heard: "A friend" },
+  ],
+  [
+    "week",
+    {
+      hours: "5 to 10",
+      times: ["Evenings", "Saturdays"],
+      starts: "Right away",
+      stays: "A year",
+    },
+  ],
+  ["files", { score: "score-report.png", resume: "wren-halloway-resume.pdf" }],
+  ["reading", { reading: { url: null, seconds: 154 } }],
+  ["math", { math: { url: null, seconds: 188 } }],
+];
 const Params = z.object({
   list: z.literal("1").optional(),
   at: z.enum(AT).optional(),
@@ -49,14 +107,11 @@ export default async function TutorApplicationDevPage({
   const at = q.at ?? "open";
   // everything before the screen it opens on is answered; ?filled=1 answers that screen too
   const i = AT.indexOf(at) + (q.filled ? 1 : 0);
-  const answers: Answers = {
-    name: q.name ? "Maximiliana Konstantinopoulou-Featherstonehaugh" : i > 1 ? "Wren Halloway" : "",
-    email: i > 1 ? "wren@example.com" : "",
-    adult: i > 1,
-    score: i > 2 ? "score-report.png" : "",
-    resume: i > 2 ? "wren-halloway-resume.pdf" : "",
-    video: i > 3 ? { url: null, seconds: 154 } : null,
-  };
+  const answers: Answers = Object.assign(
+    {},
+    ...MADE.filter(([x]) => AT.indexOf(x) < i).map(([, said]) => said),
+    q.name ? { first: "Maximiliana", last: "Konstantinopoulou-Featherstonehaugh" } : {}
+  );
   // the site's own type, buttons and fields, without its bar, its valley or its footer: this page is a place of its own,
   // the same by day and by night
   return (
@@ -78,9 +133,10 @@ export default async function TutorApplicationDevPage({
 function Index() {
   const screens = [
     ["The whole way through", ""],
-    ...AT.slice(0, 6).map((x) => [x, `?at=${x}`]),
-    ["the question, recording", "?at=video&phase=on&stand=1"],
-    ...STAGES.map((x) => [`later: ${x}`, `?at=later&stage=${x}`]),
+    ...AT.slice(0, -1).map((x) => [x, `?at=${x}`]),
+    ["reading, recording", "?at=reading&phase=on&stand=1"],
+    ["math, recording", "?at=math&phase=on&stand=1"],
+    ...STAGES.map((x) => [`from the email: ${x}`, `?at=later&stage=${x}`]),
   ];
   return (
     <main className={`${s.world} ${s.index}`}>

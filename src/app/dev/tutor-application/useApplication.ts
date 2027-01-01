@@ -3,55 +3,96 @@
 // The answers and the step. They are kept in this browser, so leaving and coming back finds them;
 // nothing is sent anywhere. A recorded video lives only as long as the page is open.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ASKED, askedAt, type AskedAt, type Field, type FieldKey, type Section } from "./ask";
 import { W } from "./words";
 
-export type At = "open" | "you" | "files" | "video" | "review" | "sent" | "later";
-export const STEPS: readonly At[] = ["open", "you", "files", "video", "review", "sent"];
-export type Video = { url: string | null; seconds: number };
-export interface Answers {
-  name: string;
-  email: string;
-  adult: boolean;
-  score: string;
-  resume: string;
-  video: Video | null;
-}
+export type At = "open" | AskedAt | "files" | "reading" | "math" | "review" | "sent" | "later";
+/** In this order, from the name to the last look. */
+export const STEPS: readonly At[] = [
+  "open",
+  ...ASKED.map((x) => x.at),
+  "files",
+  "reading",
+  "math",
+  "review",
+  "sent",
+];
+/** The bar counts these: the two videos are one, and the last look is not counted. */
+export const COUNTED: readonly At[] = [...ASKED.map((x) => x.at), "files", "reading"];
+
+export type Take = { url: string | null; seconds: number };
+export type Said = string | readonly string[];
+export type Answers = Partial<Record<FieldKey, Said>> & {
+  adult?: boolean;
+  score?: string;
+  resume?: string;
+  reading?: Take | null;
+  math?: Take | null;
+};
 export type Key = keyof Answers;
 export type Problems = Partial<Record<Key, string>>;
-export const NONE: Answers = {
-  name: "",
-  email: "",
-  adult: false,
-  score: "",
-  resume: "",
-  video: null,
-};
 const KEEP = "karman-dev-tutor-application";
 
-const okEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+const LAST: Record<string, Section> = { files: "files", reading: "videos", math: "videos" };
+export const sectionOf = (at: At): Section | undefined => askedAt(at)?.section ?? LAST[at];
+export const text = (v: Said | undefined) =>
+  typeof v === "string" ? v.trim() : (v ?? []).join(", ");
+export const firstOf = (a: Answers) => text(a.first);
+/** The questions of a screen that are asked, given what was answered before them. */
+export const shown = (at: string, a: Answers): readonly Field[] =>
+  (askedAt(at)?.fields ?? []).filter(
+    (f) => !f.when || (a[f.when.k as FieldKey] && a[f.when.k as FieldKey] !== f.when.not)
+  );
+
+const okEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+function wrong(f: Field, a: Answers): string {
+  const v = text(a[f.k as FieldKey]);
+  if (!v) {
+    if (f.optional) return "";
+    const own = W.errors[f.k as keyof typeof W.errors];
+    return (
+      own ?? (f.kind === "many" ? W.errors.many : f.kind === "one" ? W.errors.one : W.errors.long)
+    );
+  }
+  if (f.k === "email" && !okEmail(v)) return W.errors.email;
+  if (f.k === "phone" && v.replace(/\D/g, "").length < 10) return W.errors.phone;
+  return "";
+}
+/** What is missing on a screen, key by key, in the order it is seen. */
+function missing(at: At, a: Answers): [Key, string][] {
+  const found = shown(at, a).map((f): [Key, string] => [f.k as FieldKey, wrong(f, a)]);
+  if (at === "you") found.push(["adult", a.adult ? "" : W.errors.adult]);
+  if (at === "files")
+    found.push(
+      ["score", a.score ? "" : W.errors.score],
+      ["resume", a.resume ? "" : W.errors.resume]
+    );
+  return found;
+}
+
 /** How light it is over the lake: a little more with every answer. */
 export function dayOf(at: At, a: Answers) {
   if (at === "sent") return 1;
   if (at === "later") return 0.74;
-  const n = [a.name.trim().length > 1, okEmail(a.email), a.adult, a.score, a.resume, a.video];
-  return n.reduce<number>(
-    (sum, x, i) => sum + (x ? [0.07, 0.07, 0.07, 0.12, 0.12, 0.17][i] : 0),
-    0.02
-  );
+  let [all, got] = [0, 0];
+  for (const f of ASKED.flatMap((x) => shown(x.at, a)))
+    if (!f.optional) {
+      all += 1;
+      got += wrong(f, a) ? 0 : 1;
+    }
+  const more = [
+    a.adult,
+    a.score,
+    a.score,
+    a.resume,
+    a.resume,
+    a.reading,
+    a.reading,
+    a.math,
+    a.math,
+  ];
+  return 0.02 + (0.64 * (got + more.filter(Boolean).length)) / (all + more.length);
 }
-const CHECKS: Record<Key, (a: Answers) => string> = {
-  name: (a) => (a.name.trim().length > 1 ? "" : W.errors.name),
-  email: (a) => (okEmail(a.email) ? "" : W.errors.email),
-  adult: (a) => (a.adult ? "" : W.errors.adult),
-  score: (a) => (a.score ? "" : W.errors.score),
-  resume: (a) => (a.resume ? "" : W.errors.resume),
-  video: (a) => (a.video ? "" : W.errors.video),
-};
-const NEEDS: Partial<Record<At, Key[]>> = {
-  you: ["name", "email", "adult"],
-  files: ["score", "resume"],
-  video: ["video"],
-};
 
 export interface Start {
   at: At;
@@ -66,28 +107,26 @@ export function useApplication(start: Start) {
   const [a, setA] = useState<Answers>(start.answers);
   const [problems, setProblems] = useState<Problems>({});
   const [back, setBack] = useState(!!start.back);
-  const from = useRef<At>("open");
+  /** The part of it that is being changed from the last look: when it is done, the last look is next. */
+  const mending = useRef<Section | null>(null);
 
   // what was here last time, once the page is up
   useEffect(() => {
     if (!start.keep) return;
     try {
-      const was = JSON.parse(localStorage.getItem(KEEP) ?? "null") as {
-        at: At;
-        a: Answers;
-      } | null;
-      if (!was || !was.a.name || was.at === "sent" || was.at === "later") return;
-      setA({ ...NONE, ...was.a, video: null });
-      setAt(was.at === "review" ? "video" : was.at);
+      const was = JSON.parse(localStorage.getItem(KEEP) ?? "null") as { at: At; a: Answers } | null;
+      if (!was || !firstOf(was.a) || !STEPS.includes(was.at) || was.at === "sent") return;
+      setA(was.a);
+      setAt(was.at === "review" || was.at === "math" ? "reading" : was.at);
       setBack(true);
     } catch {
       /* a private window keeps nothing */
     }
   }, [start.keep]);
   useEffect(() => {
-    if (!start.keep || (at === "open" && !a.name)) return;
+    if (!start.keep || (at === "open" && !firstOf(a))) return;
     try {
-      localStorage.setItem(KEEP, JSON.stringify({ at, a: { ...a, video: null } }));
+      localStorage.setItem(KEEP, JSON.stringify({ at, a: { ...a, reading: null, math: null } }));
     } catch {
       /* as above */
     }
@@ -97,35 +136,54 @@ export function useApplication(start: Start) {
     setA((was) => ({ ...was, [k]: v }));
     setProblems((p) => ({ ...p, [k]: "" }));
   }, []);
-  const say = useCallback((k: Key, text: string) => setProblems((p) => ({ ...p, [k]: text })), []);
-  const check = useCallback((k: Key) => say(k, CHECKS[k](a)), [a, say]);
+  const say = useCallback((k: Key, t: string) => setProblems((p) => ({ ...p, [k]: t })), []);
+  const check = useCallback(
+    (k: Key) => say(k, missing(at, a).find(([x]) => x === k)?.[1] ?? ""),
+    [a, at, say]
+  );
   const go = useCallback((to: At) => {
     setBack(false);
-    setAt((was) => {
-      from.current = was;
-      return to;
-    });
+    setAt(to);
   }, []);
-  /** On to the next step, or back to looking it over when that is where a change was asked for. */
+  /** To a part of it from the last look, and back there when it is done. */
+  const mend = useCallback(
+    (part: Section) => {
+      mending.current = part;
+      go(STEPS.find((x) => sectionOf(x) === part) ?? "you");
+    },
+    [go]
+  );
+  const onward = useCallback(() => {
+    const to = STEPS[STEPS.indexOf(at) + 1];
+    if (mending.current && sectionOf(to) !== mending.current) {
+      mending.current = null;
+      go("review");
+    } else go(to);
+  }, [at, go]);
+  const before = useCallback(() => {
+    const to = STEPS[STEPS.indexOf(at) - 1];
+    if (mending.current && sectionOf(to) !== mending.current) {
+      mending.current = null;
+      go("review");
+    } else go(to);
+  }, [at, go]);
   const next = useCallback((): Key | null => {
-    const needs = NEEDS[at] ?? [];
-    const found = Object.fromEntries(needs.map((k) => [k, CHECKS[k](a)])) as Problems;
-    setProblems((p) => ({ ...p, ...found }));
-    const bad = needs.find((k) => found[k]) ?? null;
-    if (!bad) go(from.current === "review" && a.video ? "review" : STEPS[STEPS.indexOf(at) + 1]);
+    const found = missing(at, a);
+    setProblems((p) => ({ ...p, ...Object.fromEntries(found) }));
+    const bad = found.find(([, t]) => t)?.[0] ?? null;
+    if (!bad) onward();
     return bad;
-  }, [a, at, go]);
+  }, [a, at, onward]);
   const fresh = useCallback(() => {
     try {
       localStorage.removeItem(KEEP);
     } catch {
       /* nothing was kept */
     }
-    setA(NONE);
+    setA({});
     setProblems({});
     go("open");
   }, [go]);
-  return { at, a, problems, back, set, say, check, go, next, fresh };
+  return { at, a, problems, back, set, say, check, go, mend, onward, before, next, fresh };
 }
 export type Application = ReturnType<typeof useApplication>;
-export const firstOf = (name: string) => name.trim().split(/\s+/)[0] ?? "";

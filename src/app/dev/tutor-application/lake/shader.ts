@@ -1,7 +1,7 @@
 // The lake before sunrise, drawn in one pass: the sky, three shores in the mist, the water that mirrors them, and the
-// swan's picture laid in with its own mirror image. `uv` is a direction from an eye 1.35 meters over the water: 0 at the
-// horizon, so every point of the water is a place in meters, the same ones the swan was rendered in
-// (scripts/dev/tutor-lake/swan_film.py).
+// tern's picture laid in, with its mirror image far out on the water. `uv` is a direction from an eye 1.35 meters over the water: 0 at the
+// horizon, so every point of the water is a place in meters, the same ones the tern was rendered in
+// (scripts/dev/tutor-lake/tern_film.py).
 export const RINGS = 12;
 export const EYE = 1.35;
 
@@ -13,7 +13,7 @@ precision highp float;
 in vec2 q; out vec4 o;
 uniform sampler2D shores, grain, bird;
 uniform vec2 half_, spot; uniform float low, t, day, shade, words;
-uniform vec3 swan, mirror; uniform float far, there;
+uniform vec3 tern; uniform float far, there;
 uniform vec4 rings[${RINGS}]; uniform int many;
 
 float n1(vec2 p){ return texture(grain, p / 256.0).r; }
@@ -66,10 +66,9 @@ vec3 above(vec2 p, float full){
   c = mix(c, mix(dark, h, clamp(0.90 * exp(-p.y * 58.0) * (0.45 + 1.0 * drift), 0.0, 1.0)), land(p, 2));
   return mix(c, h, bank(p, drift));
 }
-vec4 cell(vec3 box, vec2 p, vec2 from, float size){
-  vec2 k = (p - box.xy) / (2.0 * box.z) + 0.5; if (box.z <= 0.0 || k.x <= 0.002 || k.x >= 0.998 || k.y <= 0.002 || k.y >= 0.998) return vec4(0.0);
-  k.y = 1.0 - k.y; vec2 whole = vec2(1280.0, 1000.0), at = from + clamp(k * size, 1.0, size - 1.0);
-  vec3 c = texture(bird, at / whole).rgb; float a = texture(bird, (at + vec2(size == 640.0 ? 640.0 : 360.0, 0.0)) / whole).r;
+vec4 cell(vec2 p){ // the tern in direction p: its color, and how much of it is there
+  vec2 k = (p - tern.xy) / (2.0 * tern.z) + 0.5; if (tern.z <= 0.0 || k.x <= 0.002 || k.x >= 0.998 || k.y <= 0.002 || k.y >= 0.998) return vec4(0.0);
+  k = vec2(clamp(k.x, 0.002, 0.998) * 0.5, 1.0 - k.y); vec3 c = texture(bird, k).rgb; float a = texture(bird, k + vec2(0.5, 0.0)).r;
   a = clamp((a - 0.02) / 0.96, 0.0, 1.0); return vec4(a > 0.03 ? pow(min(c / a, 1.0), vec3(2.2)) * a : vec3(0.0), a);
 }
 void main(){
@@ -100,29 +99,16 @@ void main(){
     float path = exp(-pow((p.x - spot.x) / (0.030 + 0.16 * -p.y + 0.02), 2.0)) * smoothstep(0.3, 1.0, day);
     c += vec3(1.0, 0.46, 0.18) * path * (0.05 + 0.55 * smoothstep(0.10, 0.42, n.y + n.x * 0.4) ) * f;
     c += hours(vec3(0.02, 0.03, 0.05), vec3(0.09, 0.07, 0.09), vec3(0.55, 0.33, 0.24)) * max(crest, 0.0) * 0.5;
-    if (there > 0.5) { vec4 s = cell(mirror, vec2(p.x + n.x * 0.020, p.y - n.y * 0.035), vec2(0.0, 640.0), 360.0); float k = 0.40 + 0.45 * f; c = c * (1.0 - s.a * k) + s.rgb * vec3(1.5, 1.33, 1.23) * k * 0.85; }
+    if (there > 0.5) { vec4 s = cell(vec2(p.x + n.x * 0.020, -p.y - 2.7 / far + n.y * 0.035)); float k = 0.40 + 0.45 * f; c = c * (1.0 - s.a * k) + s.rgb * vec3(1.5, 1.33, 1.23) * k * 0.85; }
     // mist standing on the water, thick at the far shore, in wisps nearer
     float wisp = fbm(vec2(w.x * 0.55 / (1.0 + d * 0.02) + t * 0.07, log(d) * 7.0 - t * 0.03));
     float mist = max(bank(p, fbm(vec2(p.x * 16.0 - t * 0.09, 3.0))), smoothstep(0.42, 0.78, wisp) * (0.16 + 0.42 * smoothstep(0.13, 0.02, -p.y)) * smoothstep(0.32, 0.12, -p.y));
     c = mix(c, h, clamp(mist, 0.0, 0.95));
   }
-  if (there > 0.5) { vec4 s = cell(swan, p, vec2(0.0), 640.0); float air = 1.0 - exp(-max(far - 7.0, 0.0) * 0.020); vec3 b = mix(s.rgb * vec3(1.66, 1.47, 1.36), h * s.a, air); c = c * (1.0 - s.a) + b; }
+  if (there > 0.5) { vec4 s = cell(p); float air = 1.0 - exp(-max(far - 7.0, 0.0) * 0.020); vec3 b = mix(s.rgb * vec3(1.66, 1.47, 1.36), h * s.a, air); c = c * (1.0 - s.a) + b; }
   // a little darker where the words are
   vec2 e = vec2(q.x * half_.x / min(half_.x, 0.46), (q.y - words) / 0.86); c *= 1.0 - shade * (0.46 + 0.22 * day) * exp(-dot(e, e) * 0.9);
   c = 1.0 - exp(-c * 1.9); c = pow(c, vec3(1.0 / 2.2));
   c += (texture(grain, gl_FragCoord.xy / 256.0).g - 0.5) / 110.0;
   o = vec4(c, 1.0);
 }`;
-
-/** Drops off the feet and the bill: each flies its own arc, worked out where it is drawn. */
-export const DROP_VERT = `#version 300 es
-in vec3 from, away; in vec2 when; uniform float now, focal, low; uniform vec2 half_; out float bright;
-void main(){
-  float a = now - when.x; vec3 p = from + away * a - vec3(0.0, 0.0, 4.905 * a * a);
-  bool on = a > 0.0 && p.z > 0.0 && p.y > 2.5; vec2 uv = vec2(p.x / p.y, (p.z - ${EYE}) / p.y);
-  gl_Position = on ? vec4(uv.x / half_.x, (uv.y - (half_.y - low)) / half_.y, 0.0, 1.0) : vec4(9.0, 9.0, 9.0, 1.0);
-  float size = when.y * focal / p.y; gl_PointSize = on ? clamp(size, 1.3, 24.0) : 1.0; bright = min(1.0, size / 1.3) * smoothstep(0.0, 0.05, a);
-}`;
-export const DROP_FRAG = `#version 300 es
-precision mediump float; in float bright; out vec4 o;
-void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.15, r) * bright * 0.62; o = vec4(vec3(0.95, 0.82, 0.80) * a, a); }`;

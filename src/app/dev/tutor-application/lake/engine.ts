@@ -1,19 +1,20 @@
-// Runs the lake: one canvas, one full-screen pass, never faster than it needs to be. It draws thirty times a second, ten
-// while somebody types or records, less finely on a phone that falls behind, and one still picture under reduced motion.
-import { DROP_FRAG, DROP_VERT, EYE, FRAG, RINGS, VERT } from "./shader";
+// Runs the lake: one canvas, one full-screen pass, never faster than it needs to be. It draws thirty times a second, sixty
+// while the tern is there, ten while somebody types or records, less finely on a phone that falls behind, and one still picture under reduced motion.
+import { EYE, FRAG, RINGS, VERT } from "./shader";
 
+/** What scripts/dev/tutor-lake/tern_film.py works out, picture by picture. Times are seconds of the film. */
 export interface Way {
   fps: number;
-  letter: number[];
-  size: number[];
-  /** When the swan lifts the letter, and from when the letter is in its picture. */
-  taken: number;
+  /** When the letter leaves the hand, from when it is in the tern's picture, and when the bill closes on it. */
+  tossed: number;
   drawn: number;
-  swan: number[][];
-  mirror: number[][];
-  at: number[][];
-  feet: number[][][];
-  tip: number[][];
+  taken: number;
+  /** The square the tern's picture stands in (middle and half its side, as directions) and how far off the tern is. */
+  box: number[][];
+  far: number[];
+  /** The letter's four corners in meters, from picture `first` until the tern has it. */
+  first: number;
+  letter: number[][][];
 }
 export interface Lake {
   /** 0 the last of the night, 1 the sun at the edge. */
@@ -22,16 +23,29 @@ export interface Lake {
   rest(on: boolean): void;
   /** Darker where the words stand (1), or the open view (0). `words` is their height: 1 the top, -1 the foot. */
   shade(to: number, words?: number): void;
-  /** The swan's picture and its place, or null when it is gone. */
+  /** The tern's picture and its place, or null when it is gone. */
   fly(video: HTMLVideoElement | null, way?: Way): void;
   ring(x: number, y: number, power: number): void;
   still(on: boolean): void;
   stop(): void;
 }
-/** How the page's own points and the lake's directions go together. */
-export function view(w: number, h: number) {
+/** How far the eye has lifted after the letter, when the screen is too low to hold its highest point. */
+export function gaze(way: Way, seconds: number, w: number, h: number) {
+  const short = Math.max(0, 0.53 - 0.6 / (w < h ? 1.25 : 1.5));
+  const ease = (a: number, b: number) => {
+    const k = Math.min(1, Math.max(0, (seconds - a) / (b - a)));
+    return k * k * k * (k * (k * 6 - 15) + 10);
+  };
+  return (
+    short *
+    ease(way.tossed - 0.22, way.tossed + 0.5) *
+    (1 - ease(way.taken - 0.25, way.taken + 1.9))
+  );
+}
+/** How the page's own points and the lake's directions go together. `up` is how far the eye has lifted. */
+export function view(w: number, h: number, up = 0) {
   const focal = h * (w < h ? 1.25 : 1.5);
-  const line = h * 0.6;
+  const line = h * 0.6 + up * focal;
   return {
     focal,
     line,
@@ -39,7 +53,6 @@ export function view(w: number, h: number) {
     seen: ([x, y, z]: number[]) => [w / 2 + (x / y) * focal, line - ((z - EYE) / y) * focal],
   };
 }
-const TAKES_OFF = 11.2;
 
 function program(gl: WebGL2RenderingContext, vert: string, frag: string) {
   const made = gl.createProgram();
@@ -56,66 +69,17 @@ function program(gl: WebGL2RenderingContext, vert: string, frag: string) {
   return made;
 }
 
-/** On a narrow screen the swan comes in nearer the middle, so both wings are seen. By the time it swims, it is where it
- *  was filmed. Its mirror image, the rings and the spray come along. */
+/** On a narrow screen the tern's wide turn is drawn in toward the middle, so it is seen the whole way. At the catch it is
+ *  where it was filmed, where the letter is. */
 function inward(way: Way): Way {
-  const by = (i: number) => {
-    const k = Math.min(1, Math.max(0, (i / way.fps - 4.2) / 2.8));
-    return -0.058 * (1 - k * k * (3 - 2 * k));
-  };
-  const box = ([u, v, h]: number[], i: number) => [h ? u + by(i) : u, v, h];
-  const place = ([x, ...rest]: number[], i: number) => [x + by(i) * rest[0], ...rest];
-  return {
-    ...way,
-    swan: way.swan.map(box),
-    mirror: way.mirror.map(box),
-    at: way.at.map(place),
-    feet: way.feet.map((two, i) => two.map((f) => place(f, i))),
-  };
-}
-
-/** The spray: where each foot tears the water, and what runs off the letter. The same drops every time. */
-function drops(way: Way) {
-  let seed = 7;
-  const r = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  const out: number[] = [];
-  const add = (p: number[], v: number[], t: number, size: number) => out.push(...p, ...v, t, size);
-  way.at.forEach((p, i) => {
+  const most = 0.085;
+  const box = way.box.map(([u, v, h], i) => {
     const t = i / way.fps;
-    const b = way.at[Math.min(i + 1, way.at.length - 1)];
-    const v = [(b[0] - p[0]) * way.fps, (b[1] - p[1]) * way.fps];
-    const speed = Math.hypot(v[0], v[1]);
-    for (const f of way.feet[i]) {
-      if (f[2] > 0.02 || speed < 1.1) continue;
-      const lands = t < TAKES_OFF;
-      const n = Math.round(Math.min(lands ? 26 : 15, speed * (lands ? 5.5 : 2.6)));
-      for (let k = 0; k < n; k++) {
-        const a = r() * 6.283;
-        const out_ = 0.25 + r() * 0.8;
-        const lift = (0.35 + r() * r() * 2.1) * Math.min(1.15, speed / 4.5);
-        add(
-          [f[0] + (r() - 0.5) * 0.12, f[1] + (r() - 0.5) * 0.12, 0.005],
-          [v[0] * 0.45 + Math.cos(a) * out_, v[1] * 0.45 + Math.sin(a) * out_, lift],
-          t + r() / way.fps,
-          0.003 + r() * r() * r() * 0.017
-        );
-      }
-    }
-    if (t > way.taken + 0.12 && t < way.taken + 1.7)
-      for (let k = 0; k < 3; k++)
-        if (r() < 1.25 - (t - way.taken) * 0.7)
-          add(
-            [
-              way.tip[i][0] - 0.1 + (r() - 0.5) * 0.2,
-              way.tip[i][1],
-              Math.max(0.01, way.tip[i][2] - 0.17),
-            ],
-            [0, 0, 0],
-            t + r() / way.fps,
-            0.005 + r() * 0.004
-          );
+    const off = Math.max(way.drawn - 0.08 - t, t - way.taken - 0.06, 0) / 0.55;
+    const k = Math.min(1, off);
+    return [u + (most * Math.tanh(u / most) - u) * k * k * (3 - 2 * k), v, h];
   });
-  return new Float32Array(out);
+  return { ...way, box };
 }
 
 export function startLake(canvas: HTMLCanvasElement, at: number, onReady: () => void): Lake | null {
@@ -126,16 +90,14 @@ export function startLake(canvas: HTMLCanvasElement, at: number, onReady: () => 
   });
   if (!gl) return null;
   const main = program(gl, VERT, FRAG);
-  const spray = program(gl, DROP_VERT, DROP_FRAG);
   if (!gl.getProgramParameter(main, gl.LINK_STATUS)) {
     console.error(gl.getAttachedShaders(main)?.map((s) => gl.getShaderInfoLog(s)));
     return null;
   }
   const cache = new Map<string, WebGLUniformLocation | null>();
-  const u = (p: WebGLProgram, name: string) => {
-    const key = (p === main ? "m" : "s") + name;
-    if (!cache.has(key)) cache.set(key, gl.getUniformLocation(p, name));
-    return cache.get(key)!;
+  const u = (name: string) => {
+    if (!cache.has(name)) cache.set(name, gl.getUniformLocation(main, name));
+    return cache.get(name)!;
   };
   const sheet = gl.createVertexArray();
   gl.bindVertexArray(sheet);
@@ -176,8 +138,7 @@ export function startLake(canvas: HTMLCanvasElement, at: number, onReady: () => 
   const day = { now: at, from: at, to: at, start: 0, ms: 1 };
   const shade = { now: 1, to: 1, words: 0.1 };
   let rings: { x: number; y: number; born: number; power: number }[] = [];
-  let bird: { video: HTMLVideoElement; way: Way; last: number; shown: number } | null = null;
-  let drop: { vao: WebGLVertexArrayObject; count: number } | null = null;
+  let bird: { video: HTMLVideoElement; way: Way; last: number } | null = null;
 
   const shores = new Image();
   shores.onload = () => {
@@ -200,70 +161,51 @@ export function startLake(canvas: HTMLCanvasElement, at: number, onReady: () => 
     const k = Math.min(1, (now - day.start) / day.ms);
     day.now = day.from + (day.to - day.from) * k * k * (3 - 2 * k);
     shade.now += (shade.to - shade.now) * (calm ? 1 : 0.06);
-    const { focal, line } = view(w, h);
+    const up =
+      bird && bird.video.readyState >= 2 ? gaze(bird.way, bird.video.currentTime, w, h) : 0;
+    const { focal, line } = view(w, h, up);
     const half = [w / 2 / focal, h / 2 / focal];
     const low = (h - line) / focal;
     gl!.viewport(0, 0, pw, ph);
-    gl!.disable(gl!.BLEND);
     gl!.useProgram(main);
     gl!.bindVertexArray(sheet);
-    gl!.uniform1i(u(main, "shores"), 0);
-    gl!.uniform1i(u(main, "grain"), 1);
-    gl!.uniform1i(u(main, "bird"), 2);
-    gl!.uniform2f(u(main, "half_"), half[0], half[1]);
-    gl!.uniform2f(u(main, "spot"), w < h ? 0.035 : 0.09, 0.028);
-    gl!.uniform1f(u(main, "low"), low);
-    gl!.uniform1f(u(main, "t"), calm ? 40 : (now / 1000) % 3600);
-    gl!.uniform1f(u(main, "day"), day.now);
-    gl!.uniform1f(u(main, "shade"), shade.now);
-    gl!.uniform1f(u(main, "words"), shade.words);
+    gl!.uniform1i(u("shores"), 0);
+    gl!.uniform1i(u("grain"), 1);
+    gl!.uniform1i(u("bird"), 2);
+    gl!.uniform2f(u("half_"), half[0], half[1]);
+    gl!.uniform2f(u("spot"), w < h ? 0.035 : 0.09, 0.028);
+    gl!.uniform1f(u("low"), low);
+    gl!.uniform1f(u("t"), calm ? 40 : (now / 1000) % 3600);
+    gl!.uniform1f(u("day"), day.now);
+    gl!.uniform1f(u("shade"), shade.now);
+    gl!.uniform1f(u("words"), shade.words);
     let time = -1;
     if (bird && bird.video.readyState >= 2) {
       time = bird.video.currentTime;
       const { way } = bird;
-      const i = Math.min(way.at.length - 1, Math.round(time * way.fps));
+      const i = Math.min(way.box.length - 1, Math.round(time * way.fps));
       if (time !== bird.last) {
         gl!.activeTexture(gl!.TEXTURE2);
         gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGB, gl!.RGB, gl!.UNSIGNED_BYTE, bird.video);
-        // what it touches, moves
-        if (i >= bird.shown + 6) {
-          const p = way.at[i];
-          const b = way.at[Math.min(i + 3, way.at.length - 1)];
-          const speed = Math.hypot(b[0] - p[0], b[1] - p[1]) * 10;
-          if (p[2] < 0.36 && time > 3.9) ring(p[0], p[1], Math.min(0.62, 0.1 + speed * 0.1), now);
-          bird.shown = i;
-        }
         bird.last = time;
       }
-      gl!.uniform3fv(u(main, "swan"), way.swan[i]);
-      gl!.uniform3fv(u(main, "mirror"), time > 2.25 && time < 14.2 ? way.mirror[i] : [0, 0, 0]);
-      gl!.uniform1f(u(main, "far"), way.at[i][1]);
+      gl!.uniform3fv(u("tern"), way.box[i]);
+      gl!.uniform1f(u("far"), way.far[i]);
     }
-    gl!.uniform1f(u(main, "there"), time >= 0 ? 1 : 0);
+    gl!.uniform1f(u("there"), time >= 0 ? 1 : 0);
     rings = rings.filter((r) => now - r.born < 6000).slice(-RINGS);
-    gl!.uniform1i(u(main, "many"), rings.length);
+    gl!.uniform1i(u("many"), rings.length);
     if (rings.length)
       gl!.uniform4fv(
-        u(main, "rings"),
+        u("rings"),
         rings.flatMap((r) => [r.x, r.y, (now - r.born) / 1000, r.power])
       );
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
-    if (drop && time >= 0) {
-      gl!.enable(gl!.BLEND);
-      gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
-      gl!.useProgram(spray);
-      gl!.bindVertexArray(drop.vao);
-      gl!.uniform1f(u(spray, "now"), time);
-      gl!.uniform1f(u(spray, "focal"), focal * fine);
-      gl!.uniform1f(u(spray, "low"), low);
-      gl!.uniform2f(u(spray, "half_"), half[0], half[1]);
-      gl!.drawArrays(gl!.POINTS, 0, drop.count);
-    }
   }
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     const gap = now - last;
-    if (gap < (resting ? 95 : 31)) return;
+    if (gap < (resting ? 95 : bird ? 14 : 31)) return;
     // a phone that cannot keep up gets a softer picture, not a slower page
     if (!resting && last && gap < 400) {
       slow = slow * 0.95 + (gap > 48 ? 0.05 : 0);
@@ -309,22 +251,7 @@ export function startLake(canvas: HTMLCanvasElement, at: number, onReady: () => 
         return;
       }
       const path = innerWidth < innerHeight ? inward(way) : way;
-      bird = { video, way: path, last: -1, shown: 0 };
-      const data = drops(path);
-      const vao = gl.createVertexArray();
-      gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      for (const [name, n, off] of [
-        ["from", 3, 0],
-        ["away", 3, 12],
-        ["when", 2, 24],
-      ] as const) {
-        const a = gl.getAttribLocation(spray, name);
-        gl.enableVertexAttribArray(a);
-        gl.vertexAttribPointer(a, n, gl.FLOAT, false, 32, off);
-      }
-      drop = { vao, count: data.length / 8 };
+      bird = { video, way: path, last: -1 };
     },
     ring: (x, y, power) => ring(x, y, power),
     still(on) {

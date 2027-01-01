@@ -39,9 +39,6 @@
   opacity: 0;
   transition: opacity 0.45s ease;
 }
-.world:has([data-wide]) :global(.ob-in) {
-  width: min(100%, 1120px);
-}
 .step {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -102,16 +99,21 @@
 }
 .fields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 10px;
   width: min(100%, 440px);
   margin-top: 4px;
   text-align: left;
 }
 .field {
+  grid-column: 1 / -1;
+  align-content: start;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 7px;
+}
+.field[data-half] {
+  grid-column: span 1;
 }
 :global(#ks) .fields :global(.rs-pill),
 .upload {
@@ -296,33 +298,150 @@
   gap: 0 12px;
 }
 
-/* a look over it */
-.look {
+/* a written answer */
+.long {
   display: grid;
-  width: min(100%, 460px);
-  margin: 0;
-  text-align: left;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
 }
-.look > div {
-  display: grid;
-  grid-template-columns: 74px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 50px;
+.long > span {
+  padding-left: 6px;
 }
-.look dt {
-  font-size: 15.5px;
+:global(#ks) .long textarea {
+  width: 100%;
+  min-height: 148px;
+  padding: 15px 19px;
+  border: 0;
+  border-radius: 26px;
+  color: #fffaf0;
+  background: rgb(14 18 40 / 0.62);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.45;
+  resize: none;
+  text-shadow: none;
+  transition: background-color 0.3s ease;
+}
+:global(#ks) .long textarea::placeholder {
+  color: rgb(255 250 240 / 0.72);
+  opacity: 1;
+}
+:global(#ks) .long textarea:focus {
+  outline: 0;
+  background: rgb(14 18 40 / 0.8);
+}
+.world em {
+  font-style: normal;
   font-weight: 500;
 }
-.look dd {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+/* answers to tap */
+.taps {
+  display: grid;
+  gap: 8px;
+  outline: 0;
+}
+.taps p {
+  padding-left: 6px;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.taps > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.taps > div[data-many="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.taps > div[data-many="4"]:not([data-wide]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.taps button {
+  min-height: 48px;
+  padding: 6px 4px;
+  border-radius: 17px;
+  color: #fffaf0;
+  background: rgb(14 18 40 / 0.62);
+  font-size: 15.5px;
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: none;
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    scale 0.3s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+.taps [data-wide] button {
+  min-height: 58px;
+  font-size: 16.5px;
+}
+.taps button:active {
+  scale: 0.96;
+}
+.taps button[aria-pressed="true"] {
+  color: #1c1a34;
+  background: #fff3e2;
+}
+@media (hover: hover) {
+  .taps button:not([aria-pressed="true"]):hover {
+    background: rgb(14 18 40 / 0.85);
+  }
 }
 
-/* sent: the words stand in the sky, over the swan's way out */
+/* the last look: part by part, and the button at the end of it */
+:global(#ks) .review {
+  gap: 24px;
+}
+.review section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  width: min(100%, 600px);
+  text-align: left;
+}
+:global(#ks) .review h2 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.review dl {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 9px;
+  margin: 4px 0 0;
+}
+.review dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 14px;
+  font-size: 16.5px;
+  line-height: 1.38;
+}
+.review dl > div[data-long] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.review dt {
+  font-weight: 500;
+}
+.review dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.review [data-long] dd {
+  font-weight: 600;
+}
+
+/* sent: the words stand in the sky, over the tern's way out */
 .world[data-at="sent"] :global(.ob)::before {
   flex: 0 0 11svh;
   min-height: 60px;
@@ -354,8 +473,17 @@
     font-size: clamp(40px, 4.2vw, 62px);
     max-width: 20ch;
   }
+  :global(#ks) form.step h1 {
+    max-width: none;
+    font-size: clamp(38px, 3.5vw, 48px);
+  }
   .line {
     font-size: 20px;
+  }
+}
+@media (max-width: 359px) {
+  .taps button {
+    font-size: 14px;
   }
 }
 @media (max-height: 700px) {
@@ -368,8 +496,12 @@
   .line {
     font-size: 16.5px;
   }
-  .look > div {
+  .taps button,
+  .taps [data-wide] button {
     min-height: 44px;
+  }
+  :global(#ks) .long textarea {
+    min-height: 116px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -384,4 +516,13 @@
       opacity: 0;
     }
   }
+}
+a.home {
+  display: inline-flex;
+  text-decoration: none;
+}
+/* behind it all, should a phone show it while it scrolls */
+:global(html:has(#ks [data-at])),
+:global(html #ks:has([data-at])) {
+  background: #1f2740;
 }
