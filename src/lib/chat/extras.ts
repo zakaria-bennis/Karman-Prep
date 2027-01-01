@@ -3,6 +3,7 @@ import "server-only";
 // question sent with a message, who is typing, who is here, and what has been read. Every table
 // here arrives with migration 20261117050000; until it has run, reads come back empty and nothing
 // breaks.
+import { readAll, readByIds } from "@/lib/db/read-all";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { createAdminClient } from "@/lib/supabase/server";
 import { classTutorChatClosed } from "./refunded";
@@ -23,13 +24,19 @@ export async function reactionsFor(
 ): Promise<Map<string, ReactionSummary>> {
   const out = new Map<string, ReactionSummary>();
   if (messageIds.length === 0) return out;
-  const { data, error } = await createAdminClient()
-    .from("chat_reactions")
-    .select("message_id, user_id, reaction")
-    .eq("message_kind", kind)
-    .in("message_id", messageIds);
-  if (error) return out;
-  for (const row of data ?? []) {
+  const supa = createAdminClient();
+  // a full class reacts more than the thousand times one read gives back
+  const given = await readAll((from, to) =>
+    supa
+      .from("chat_reactions")
+      .select("message_id, user_id, reaction")
+      .eq("message_kind", kind)
+      .in("message_id", messageIds)
+      .order("message_id")
+      .order("user_id")
+      .range(from, to)
+  ).catch(() => []);
+  for (const row of given) {
     const entry = out.get(row.message_id) ?? { mine: null, counts: {} };
     if (row.user_id === viewerUuid) entry.mine = row.reaction;
     else entry.counts[row.reaction] = (entry.counts[row.reaction] ?? 0) + 1;
@@ -126,7 +133,11 @@ export async function pairOf(
   sharedCohortId: string | null
 ): Promise<{ ok: boolean; cohortId: string | null; tutorUuid: string | null }> {
   if (sharedCohortId) return { ok: true, cohortId: sharedCohortId, tutorUuid: null };
-  const [aTutor, bTutor] = await Promise.all([tutorOf(aUuid), tutorOf(bUuid)]);
+  // strict: a tutor who could not be read is "try again", never "not your tutor"
+  const [aTutor, bTutor] = await Promise.all([
+    tutorOf(aUuid, { strict: true }),
+    tutorOf(bUuid, { strict: true }),
+  ]);
   const taught = aTutor?.tutorUuid === bUuid ? aTutor : bTutor?.tutorUuid === aUuid ? bTutor : null;
   // a tutor who has left is still named on the student's record, and has no chat with them
   if (!taught || !(await stillTeaches(taught.tutorUuid)))
@@ -145,29 +156,34 @@ export async function reviewedBy(
   if (caller.role !== "tutor" || others.length === 0) return new Set();
   const supa = createAdminClient();
   const [own, taught] = await Promise.all([
-    supa
-      .from("tutor_assignments")
-      .select("student_user_id")
-      .eq("tutor_user_id", caller.id)
-      .is("ended_at", null)
-      .in("student_user_id", others),
+    readByIds(others, async (some) => {
+      const { data, error } = await supa
+        .from("tutor_assignments")
+        .select("student_user_id")
+        .eq("tutor_user_id", caller.id)
+        .is("ended_at", null)
+        .in("student_user_id", some);
+      if (error) throw error;
+      return data;
+    }),
     supa.from("cohorts").select("id").eq("tutor_user_id", caller.id),
   ]);
-  if (own.error) throw own.error;
   if (taught.error) throw taught.error;
-  const classes = (taught.data ?? []).map((c) => c.id);
-  const members = classes.length
-    ? await supa
-        .from("cohort_members")
-        .select("user_id")
-        .in("cohort_id", classes)
-        .is("left_at", null)
-        .in("user_id", others)
-    : { data: [], error: null };
-  if (members.error) throw members.error;
+  const classes = new Set((taught.data ?? []).map((c) => c.id));
+  const members = classes.size
+    ? await readByIds(others, async (some) => {
+        const { data, error } = await supa
+          .from("cohort_members")
+          .select("user_id, cohort_id")
+          .is("left_at", null)
+          .in("user_id", some);
+        if (error) throw error;
+        return data;
+      })
+    : [];
   return new Set([
-    ...(own.data ?? []).map((r) => r.student_user_id),
-    ...(members.data ?? []).map((r) => r.user_id),
+    ...own.map((r) => r.student_user_id),
+    ...members.filter((m) => classes.has(m.cohort_id)).map((r) => r.user_id),
   ]);
 }
 

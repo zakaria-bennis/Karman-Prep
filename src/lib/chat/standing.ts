@@ -19,6 +19,7 @@
 // the foot of the file.
 // ============================================================
 
+import { readByIds } from "@/lib/db/read-all";
 import type { ModerationOutcome } from "@/lib/moderation/types";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { PauseReason } from "./standing-words";
@@ -205,15 +206,18 @@ export async function listPaused(): Promise<PausedStudent[]> {
   if (error) throw error;
   const rows = data ?? [];
   if (rows.length === 0) return [];
-  const { data: users, error: usersError } = await supabase
-    .from("users")
-    .select("id, first_name, last_name, email")
-    .in(
-      "id",
-      rows.map((r) => r.user_id)
-    );
-  if (usersError) throw usersError;
-  const byId = new Map((users ?? []).map((u) => [u.id, u]));
+  const users = await readByIds(
+    rows.map((r) => r.user_id),
+    async (some) => {
+      const { data: found, error: usersError } = await supabase
+        .from("users")
+        .select("id, first_name, last_name, email")
+        .in("id", some);
+      if (usersError) throw usersError;
+      return found;
+    }
+  );
+  const byId = new Map(users.map((u) => [u.id, u]));
   return rows.map((r) => {
     const u = byId.get(r.user_id);
     const name = [u?.first_name, u?.last_name].filter(Boolean).join(" ").trim();
