@@ -7,7 +7,7 @@
 // here with the code filled in (?code= for a tutor, ?class= for a class). The design page shows
 // stand-ins.
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { dismissNoticeAction, leaveTutorAction, redeemCodeAction } from "@/app/join/actions";
 import { actionPeople, type PeopleState } from "@/lib/portal/settings-people-actions";
@@ -31,6 +31,7 @@ import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import { useTypedEarly } from "@/components/portal-kit/useTypedEarly";
 import styles from "./settings.module.css";
+import { useFreshPage } from "./useFreshPage";
 
 /** A call that threw (the network): the words Settings already uses for a failed change. */
 const AGAIN = "That didn't work. Try again.";
@@ -486,7 +487,7 @@ export function People({ plan }: { plan?: Plan }) {
   const real = data !== null;
   // the signed-in student's plan; on the design page, its plan switch
   const parents = planHasParentPortal(data?.planId ?? (plan === "private" ? "private-10" : plan));
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const [state, setState] = useState<PeopleState | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -510,7 +511,7 @@ export function People({ plan }: { plan?: Plan }) {
   /* a group or a class changes the plan: read the folder and the portal again */
   const changed = () => {
     setRound((n) => n + 1);
-    router.refresh();
+    freshPage();
   };
   return (
     <>

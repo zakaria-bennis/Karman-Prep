@@ -10,7 +10,7 @@ vi.mock("@/lib/portal/sat-dates-actions", () => ({
   actionSaveSatDates: server.save,
 }));
 const data = vi.hoisted(() => ({ satDates: ["2031-03-08", "2031-05-03"] }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("./portalData", () => ({ usePortalData: () => data }));
 
 import { SatDates } from "./SettingsSatDates";

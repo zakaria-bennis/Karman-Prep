@@ -8,7 +8,7 @@ const t = vi.hoisted(() => ({ workshops: [] as unknown[], planId: "pro" }));
 const spot = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: refresh }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => ({ workshops: t.workshops, planId: t.planId }),
 }));

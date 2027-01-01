@@ -276,8 +276,14 @@ function MistakeLog({
     // a word's meaning that is open over the question closes first, alone (explain/Meanings.tsx). Looked at on the
     // key's way down: on its way up the meaning is closed already
     let meaning = false;
-    const look = () =>
-      void (meaning = !!sheet.current?.querySelector('[data-meaning][aria-expanded="true"]'));
+    const look = (e: KeyboardEvent) => {
+      const word = sheet.current?.querySelector<HTMLElement>(
+        '[data-meaning][aria-expanded="true"]'
+      );
+      meaning = !!word;
+      // with the keyboard still on the word, nothing else closes it
+      if (e.key === "Escape") word?.click();
+    };
     const key = (e: KeyboardEvent) => e.key === "Escape" && !meaning && back.go();
     window.addEventListener("keydown", look, true);
     window.addEventListener("keydown", key);

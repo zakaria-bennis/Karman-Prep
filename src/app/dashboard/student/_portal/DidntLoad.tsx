@@ -3,10 +3,10 @@
 // didn't load, with a way to read it again, and never draws its empty state ("Nothing due",
 // "0 of 2 taken", "Nothing yet", 0 coins). The words are the ones Settings already uses for a read
 // that failed (Your class, Scholarship). Sweep, 2026-12-09.
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import lib from "./library.module.css";
+import { useFreshPage } from "./useFreshPage";
 
 export const UNREAD_WORDS = "This didn't load. Try again in a moment.";
 
@@ -22,7 +22,7 @@ export default function DidntLoad({
   /** That read is on its way: the button waits. */
   waiting?: boolean;
 }) {
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const [busy, start] = useTransition();
   return (
     <section className={inline ? kit.none : `${lib.glass} ${kit.none}`} role="alert">
@@ -33,7 +33,7 @@ export default function DidntLoad({
         className={inline ? kit.quiet : kit.go}
         disabled={busy || waiting}
         aria-busy={busy || waiting || undefined}
-        onClick={() => (onRetry ? onRetry() : start(() => router.refresh()))}
+        onClick={() => (onRetry ? onRetry() : start(freshPage))}
       >
         Try again
       </button>

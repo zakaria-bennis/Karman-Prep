@@ -15,7 +15,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(m.link.code ? { code: m.link.code } : {}),
 }));
 vi.mock("@/app/join/actions", () => ({

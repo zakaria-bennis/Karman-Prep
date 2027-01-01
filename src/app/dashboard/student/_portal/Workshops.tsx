@@ -10,7 +10,6 @@
 // Today shows the next one of all (TodayParts.tsx). A signed-in student sees the real ones and signs up
 // through the calendar's own action; the design page shows stand-ins.
 import { AnimatePresence, motion } from "framer-motion";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import type { Section } from "./skills72";
 import { Say } from "./settingsControls";
@@ -27,6 +26,7 @@ import {
   type Teacher,
 } from "@/lib/student/calendar";
 import { useStill } from "@/lib/painting/useStill";
+import { useFreshPage } from "./useFreshPage";
 
 export type Workshop = {
   id: string;
@@ -151,7 +151,7 @@ export function useSpot(workshop: Workshop) {
 
 /** In place of the sign-up when it did not load whether the spot is saved. */
 export function SpotUnread({ className }: { className: string }) {
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const [busy, start] = useTransition();
   return (
     <button
@@ -159,7 +159,7 @@ export function SpotUnread({ className }: { className: string }) {
       className={className}
       disabled={busy}
       aria-busy={busy || undefined}
-      onClick={() => start(() => router.refresh())}
+      onClick={() => start(freshPage)}
     >
       Try again
     </button>

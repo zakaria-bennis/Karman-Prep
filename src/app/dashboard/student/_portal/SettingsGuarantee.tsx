@@ -7,7 +7,7 @@
 // Words: src/lib/pro-guarantee/words.ts. The design page (no student) shows a stand-in.
 // A student on Free, or on Pro from their school, is shown the advertisement (GuaranteeAds.tsx).
 //   ?gstate=...       the stand-in's state on the design page: none, working, ready, paid, sell
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import ScoreReportUpload from "@/components/score-report/ScoreReportUpload";
 import { PRO_GUARANTEE as P } from "@/lib/marketing/offer";
@@ -25,6 +25,7 @@ import { designSatDates } from "./settingsStore";
 import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./guarantee.module.css";
+import { useFreshPage } from "./useFreshPage";
 
 const item = (key: Item["key"], count: number, of: number): Item => ({
   key,
@@ -78,7 +79,7 @@ const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const s = view.standing;
   const [problem, setProblem] = useState("");
   const [sent, setSent] = useState(false);
@@ -116,7 +117,7 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
             {s.satBy ? fill(W.satByDate, { date: sayDay(s.satBy) }) : W.satBy}
           </p>
         )}
-        {real && <ScoreReportUpload kind="after" onReceived={() => router.refresh()} />}
+        {real && <ScoreReportUpload kind="after" onReceived={freshPage} />}
       </div>
       {report && view.finalWhy && <Say>{W.why[view.finalWhy]}</Say>}
       {owed && (
@@ -133,7 +134,7 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
                 const r = await actionSendProClaim({ reportId: report.id }).catch(() => null);
                 if (r?.ok) {
                   setSent(true);
-                  router.refresh();
+                  freshPage();
                 } else setProblem(r && !r.ok ? r.error : W.claim.errors.save);
               })
             }
@@ -150,7 +151,7 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
 export function Guarantee() {
   const data = usePortalData();
   const params = useSearchParams();
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const real = data !== null;
   const view = real
     ? (data.proGuarantee ?? null)
@@ -168,7 +169,7 @@ export function Guarantee() {
           <p className={styles.note}>{W.phase[s.phase]}</p>
           {s.phase === "no-start" &&
             (real ? (
-              <ScoreReportUpload kind="before" onReceived={() => router.refresh()} />
+              <ScoreReportUpload kind="before" onReceived={freshPage} />
             ) : (
               <button type="button" className={`${kit.go} ${styles.send}`}>
                 {W.noStartButton}
