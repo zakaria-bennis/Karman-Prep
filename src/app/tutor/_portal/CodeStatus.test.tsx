@@ -217,7 +217,9 @@ it("sets the homework the email names, whatever fits the week by then", async ()
   const said = words();
   expect(said).toContain(skillTitle(B));
   fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
-  await screen.findByText(/Sent to/);
+  await act(() => new Promise((r) => setTimeout(r, 50)));
+  // and it stays said
+  expect(screen.getByText("Sent to dana@example.invalid. The homework is set.")).toBeVisible();
   const { skillIds, dueOn } = vi.mocked(actionSendCodeStatus).mock.calls[0][0].homework!;
   expect(skillIds).toEqual([SKILLS72.find((k) => k.name === B)!.id]);
   // the day it is due is the one the email says, and not one long gone

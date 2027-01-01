@@ -299,7 +299,9 @@ export function CodeStatus({
     seen.current = { by: newer.by, n: newer.n };
     if (theirs) {
       saved.current = JSON.stringify([newer.text, newer.homework]);
-      setOwn(newer.text && upToDate(newer.text, newer.next, next).text);
+      const now = newer.text ? upToDate(newer.text, newer.next, next) : null;
+      setOwn(now?.text ?? newer.text);
+      setSaid(now?.told ?? null);
       setPicked(newer.homework);
       setKept(EDITS_KEPT);
     } else saved.current = "";
@@ -310,11 +312,10 @@ export function CodeStatus({
     });
     setNewer(null);
   };
-  // what was said goes when the tutor changes something, not when the page is read again after a send
-  useEffect(
-    () => setSaid((was) => (was?.of && was.of === own ? was : null)),
-    [own, picked, at, written]
-  );
+  // what was said goes when the tutor changes something, not when the page is read again after a send, nor as it goes
+  useEffect(() => {
+    if (!went) setSaid((was) => (was?.of && was.of === own ? was : null));
+  }, [own, picked, at, written, went]);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
 
   const flipHomework = (skill: string) => {
