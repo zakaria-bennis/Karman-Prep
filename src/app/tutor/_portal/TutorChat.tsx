@@ -9,6 +9,7 @@
 // a student's, and Chat reads nothing else from it.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Trail } from "@/app/dashboard/student/_portal/MistakeLog";
+import { browserOf } from "@/app/dashboard/student/_portal/browserKeys";
 import { PortalDataProvider } from "@/app/dashboard/student/_portal/portalData";
 import { Chat } from "@/app/dashboard/student/_portal/lazyTabs";
 import { keepOpen, lastOpen } from "@/app/dashboard/student/_portal/chatOpen";
@@ -21,7 +22,7 @@ import { ChatPause } from "./ChatPause";
 import { familyKey, type Go } from "./go";
 import { ParentRows, ParentsLost, ParentTalk } from "./ParentChat";
 import Statuses from "./Statuses";
-import { useTutor } from "./tutorData";
+import { useTutor, useTutorViewer } from "./tutorData";
 import t from "./tutor.module.css";
 
 /** The address says something else from now on, and it is no step for Back: what it asked for is over, or open again. */
@@ -34,9 +35,6 @@ const rewrite = (change: (q: URLSearchParams) => void) => {
 const chose = () => rewrite((q) => q.delete("with"));
 /** How a parent's chat is kept as the last one open (chatOpen.ts). */
 const PARENT = "parent:";
-
-/** Chat asks only whether someone is signed in (a non-null context). */
-const SIGNED_IN = {} as PortalData;
 
 export default function TutorChat({
   rail,
@@ -58,6 +56,10 @@ export default function TutorChat({
   onGo: Go;
 }) {
   const { students, classes, families, closed = [] } = useTutor();
+  // Chat asks only whose it is. Said here too: the last chat open is looked up before Chat is drawn
+  const viewer = useTutorViewer();
+  browserOf(viewer);
+  const signedIn = useMemo(() => ({ viewer: viewer ?? undefined }) as PortalData, [viewer]);
   const parent = families?.find((f) => familyKey(f) === family);
   const back = useCallback(() => onGo({ page: "chat" }), [onGo]);
   // a parent's chat that was open last is open again, as a student's is (Chat.tsx)
@@ -149,7 +151,7 @@ export default function TutorChat({
         {trail ? null : views}
       </Head>
       {mounted && (
-        <PortalDataProvider data={SIGNED_IN}>
+        <PortalDataProvider data={signedIn}>
           <Chat
             rail={rail}
             alone={false}

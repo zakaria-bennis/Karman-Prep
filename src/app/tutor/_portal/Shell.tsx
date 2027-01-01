@@ -485,6 +485,8 @@ function Shell({ data }: { data: TutorData }) {
 /** The tutor portal, given everything the server read for the signed-in tutor. */
 export default function TutorPortal(of: {
   data: TutorData;
+  /** Whose portal it is (clerk id). */
+  viewer?: string;
   /** Made-up data, never read again. */
   sample?: boolean;
 }) {
@@ -492,7 +494,7 @@ export default function TutorPortal(of: {
   useChatNews(data, lay, !of.sample && data.kind === "staff");
   return (
     <Refresh.Provider value={refresh}>
-      <TutorProvider data={data}>
+      <TutorProvider data={data} viewer={of.viewer}>
         <Suspense>
           <Shell data={data} />
         </Suspense>

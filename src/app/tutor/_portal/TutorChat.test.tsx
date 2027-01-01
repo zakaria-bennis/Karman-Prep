@@ -9,8 +9,8 @@ const roster = {
   students: [{ id: "s", clerkId: "maya_clerk", name: "Maya Chen" }],
   classes: [],
 };
-const h = vi.hoisted(() => ({ data: null as unknown }));
-vi.mock("./tutorData", () => ({ useTutor: () => h.data }));
+const h = vi.hoisted(() => ({ data: null as unknown, viewer: null as string | null }));
+vi.mock("./tutorData", () => ({ useTutor: () => h.data, useTutorViewer: () => h.viewer }));
 beforeEach(() => void (h.data = roster));
 vi.mock("@/app/dashboard/student/_portal/lazyTabs", () => ({
   Chat: ({
@@ -176,4 +176,21 @@ describe("the tutor's Chat and Statuses", () => {
     screen.getByRole("button", { name: /Statuses/ }).click();
     expect(onGo).toHaveBeenCalledWith({ page: "chat", view: "statuses" });
   });
+});
+
+it("the chat one tutor had open is never the next tutor's, in the same browser", () => {
+  const family = { parentId: "p1", studentId: "s", parent: "Ana", student: "Maya" };
+  h.data = { ...roster, families: [family] };
+  sessionStorage.clear();
+  window.history.replaceState(null, "", "/tutor?page=chat");
+  h.viewer = "tutor_a";
+  render(<TutorChat rail family="p1.s" onGo={onGo} />);
+  cleanup();
+  const kept = Object.keys(sessionStorage);
+  expect(kept.every((k) => k.endsWith(":tutor_a"))).toBe(true);
+  expect(kept).not.toEqual([]);
+  h.viewer = "tutor_b";
+  render(<TutorChat rail onGo={onGo} />);
+  expect(window.location.search).not.toContain("family");
+  h.viewer = null;
 });

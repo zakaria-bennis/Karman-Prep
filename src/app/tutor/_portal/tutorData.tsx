@@ -8,9 +8,25 @@ import type { RosterStudent, TutorData } from "@/lib/tutor-portal/types";
 
 const Ctx = createContext<TutorData | null>(null);
 
-export function TutorProvider({ data, children }: { data: TutorData; children: ReactNode }) {
-  return <Ctx.Provider value={data}>{children}</Ctx.Provider>;
+const Viewer = createContext<string | null>(null);
+
+export function TutorProvider({
+  data,
+  viewer = null,
+  children,
+}: {
+  data: TutorData;
+  /** Whose portal it is (clerk id): what this browser keeps for them is kept under it. */
+  viewer?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <Viewer.Provider value={viewer}>
+      <Ctx.Provider value={data}>{children}</Ctx.Provider>
+    </Viewer.Provider>
+  );
 }
+export const useTutorViewer = () => useContext(Viewer);
 
 export function useTutor(): TutorData {
   const data = useContext(Ctx);
