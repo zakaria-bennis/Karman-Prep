@@ -1,7 +1,7 @@
 // ============================================================
 // Sentry scrubbing — beforeSend / beforeBreadcrumb hooks shared by
-// sentry.client.config.ts, sentry.server.config.ts and
-// sentry.edge.config.ts.
+// sentry.server.config.ts and sentry.edge.config.ts. Errors in a
+// visitor's browser have stricter rules: browser-errors-clean.ts.
 //
 // What never leaves for Sentry:
 //   - URL query strings (sign-in tickets, invite tokens, webhook
