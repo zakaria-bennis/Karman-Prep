@@ -143,6 +143,24 @@ async function alreadyOpen(
   );
 }
 
+/** Given by an earlier arrival of the same press and taken back since: pressed again, it is given again. */
+async function giveAgain(ids: readonly string[]): Promise<boolean> {
+  const back = { status: "assigned", cancelled_at: null, updated_at: new Date().toISOString() };
+  return readByIds(ids, async (some) =>
+    read(
+      await db()
+        .from("tutor_homework")
+        .update(back)
+        .in("id", some)
+        .eq("status", "cancelled")
+        .select("id")
+    )
+  ).then(
+    () => true,
+    () => false
+  );
+}
+
 /** A piece's name in what was given (give-words.ts Got). */
 const keyOf = (r: Piece): string =>
   r.exam_form !== null ? "exam" : r.kind === MISTAKE_HOMEWORK ? "mistakes" : r.target_id!;
@@ -338,10 +356,13 @@ export async function giveHomework({
     else for (const r of held) left.push({ clerkId: p.clerkId, why: "has", piece: keyOf(r) });
   }
   if (!rows.length) return { given: 0, got, left };
-  const { error } = await db()
+  const { data: made, error } = await db()
     .from("tutor_homework")
-    .upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+    .upsert(rows, { onConflict: "id", ignoreDuplicates: true })
+    .select("id");
   if (error) return null;
+  const now = new Set((made as { id: string }[]).map((r) => r.id));
+  if (!(await giveAgain(rows.map((r) => r.id).filter((id) => !now.has(id))))) return null;
   const withExam = rows.filter((r) => r.exam_form !== null);
   if (
     withExam.length &&
@@ -367,9 +388,13 @@ const idsOf = ({ by, to, work, send }: Press) =>
     rowId([by, send, to, "skill_practice", id, null, work.dueOn])
   );
 
-/** What this press gave already, when it is pressed again. Null when it could not be read. */
+/** What this press gave already and was not taken back, when it is pressed again. Null when it could not be read. */
 export async function givenByPress(press: Press): Promise<string[] | null> {
-  const { data, error } = await db().from("tutor_homework").select("id").in("id", idsOf(press));
+  const { data, error } = await db()
+    .from("tutor_homework")
+    .select("id")
+    .in("id", idsOf(press))
+    .neq("status", "cancelled");
   return error ? null : ((data ?? []) as { id: string }[]).map((r) => r.id);
 }
 

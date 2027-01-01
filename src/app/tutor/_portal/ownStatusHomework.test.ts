@@ -129,6 +129,25 @@ it("goes to a corrected address after a lost answer, with its words kept and its
   });
 });
 
+it("is set again when the tutor took it back after a lost answer, and not when that press is refused", async () => {
+  h.lose = 2;
+  await press();
+  const takeBack = () =>
+    Object.assign(h.db.tables.tutor_homework[0], {
+      status: "cancelled",
+      cancelled_at: "2027-01-02",
+    });
+  takeBack();
+  expect((await press()).ok).toBe(true);
+  expect(h.db.tables.tutor_homework).toMatchObject([{ status: "assigned", cancelled_at: null }]);
+  h.db.tables.tutor_own_sessions[0].status_sent_at = null;
+  h.db.tables.tutor_own_sessions[0].status_sent_how = null;
+  takeBack();
+  h.refuse = true;
+  expect((await press()).ok).toBe(false);
+  expect(h.db.tables.tutor_homework.filter((x) => x.status === "assigned")).toEqual([]);
+});
+
 it("stays when the next press is refused, and goes when nothing of it went", async () => {
   h.lose = 2;
   await press();
