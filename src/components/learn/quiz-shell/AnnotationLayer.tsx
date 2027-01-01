@@ -22,6 +22,7 @@ import shell from "./quiz-shell.module.css";
 import styles from "./annotate.module.css";
 import { useAnnotations } from "./annotation-context";
 import { HighlightMenu, MENU_WIDTH, type Place } from "./HighlightMenu";
+import { followWords } from "./follow-words";
 import { NoteIcon } from "./icons";
 import { useShellMotion } from "./motion";
 
@@ -82,15 +83,9 @@ export function AnnotationLayer() {
   const { reduced } = useShellMotion();
   const pane = () => holder.current?.parentElement as HTMLElement | null;
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = pane();
-    if (!el) return;
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setTick((t) => t + 1));
-    // the page itself, and what is in it: words can move without the page growing
-    for (const part of [el, ...el.children, ...el.querySelectorAll("[data-ink-block]")])
-      ro.observe(part);
-    return () => ro.disconnect();
+    return el ? followWords(el, () => setTick((t) => t + 1)) : undefined;
   }, []);
 
   useLayoutEffect(() => {
@@ -104,7 +99,8 @@ export function AnnotationLayer() {
         { id: h.id, color: h.color, note: !!h.note?.trim(), boxes, blockEnd: blockEnd(el, r) },
       ];
     });
-    setPainted(now);
+    // as they were: nothing is drawn again
+    setPainted((was) => (JSON.stringify(was) === JSON.stringify(now) ? was : now));
     // the words moved (a picture that came late, a phone's keyboard): an open menu goes along with its highlight,
     // and a note being written stays open
     setMenu((m) => {

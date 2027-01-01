@@ -368,6 +368,8 @@
 /* A typed answer: one rounded box. Its name sits inside until the box is used, then rises to
    the top right; what may be typed is said inside the box until typing starts. */
 .numeric {
+  /* brought above the keys with its ring (NumericEntry.tsx) */
+  scroll-margin-bottom: 8px;
   position: relative;
   margin-top: 8px;
   border: 1.5px solid var(--quiz-line);
@@ -404,7 +406,6 @@
   transform: none;
 }
 .numericInput {
-  /* brought above the keys with its ring (NumericEntry.tsx) */
   scroll-margin-bottom: 8px;
   display: block;
   width: 100%;
