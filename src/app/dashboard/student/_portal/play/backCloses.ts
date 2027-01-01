@@ -45,6 +45,21 @@ function stepOff() {
   window.history.back();
 }
 
+/** The longest `afterTheWayBack` waits: a quiz opened right after this one keeps its step, and none is taken back. */
+const WAIT_MS = 1200;
+/** Runs `then` once the closing quiz's step has been taken back, at once when there is none. The router drops what it
+ *  is reading when the browser moves meanwhile: the page asked for its new numbers as a quiz closed, got them, and
+ *  went on showing the old ones until a refresh (found 2027-01-01). */
+export function afterTheWayBack(then: () => void) {
+  const since = Date.now();
+  const look = () => {
+    const still = up === 0 && goingBack === undefined && !leaving;
+    if (still || Date.now() - since >= WAIT_MS) then();
+    else setTimeout(look, 30);
+  };
+  look();
+}
+
 /** The student goes on to something else from here: the step is left to that, or stays behind as the same
  *  screen, and never pulls them back from where they went. */
 export function leaveStepBehind() {
@@ -59,6 +74,7 @@ export function useBackCloses(onBack: () => "stay" | void) {
   });
   useEffect(() => {
     clearTimeout(goingBack);
+    goingBack = undefined;
     goingOn = false;
     up += 1;
     if (!leaving) stand();
@@ -77,6 +93,7 @@ export function useBackCloses(onBack: () => "stay" | void) {
       window.removeEventListener("popstate", popped, true);
       up -= 1;
       goingBack = setTimeout(() => {
+        goingBack = undefined;
         if (goingOn) here = null;
         else if (here !== null) stepOff();
         goingOn = false;

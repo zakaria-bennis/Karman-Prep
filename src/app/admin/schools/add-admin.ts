@@ -1,8 +1,9 @@
 import "server-only";
-// Gives a school someone to run it: a person with an account is its admin at once; anyone else is emailed an
-// invite, and is its admin the first time they sign in with that email (lib/school/access.ts).
+// Gives a school someone to run it: a person whose account has that confirmed email is its admin at once; anyone else
+// is emailed an invite, and is its admin the first time they sign in with that email (lib/school/access.ts).
 import { adminDb } from "@/lib/admin/plans";
 import type { AdminUser } from "@/lib/auth/admin-guard";
+import { provenEmail } from "@/lib/auth/proven-email";
 import { sendInviteEmail } from "@/lib/school/email";
 import { saveInvite } from "@/lib/school/invites";
 import { tellRole } from "@/lib/school/member-news";
@@ -40,6 +41,12 @@ export function whoTheyAre(
   return `${email} is the ${u.role} account of ${name || "someone with no name yet"}. Make them an administrator too?`;
 }
 
+/** Whether the account found by this email has it confirmed. */
+async function theirs(userId: string, email: string): Promise<boolean> {
+  const { data } = await adminDb().from("users").select("clerk_id").eq("id", userId).maybeSingle();
+  return provenEmail((data as { clerk_id: string } | null)?.clerk_id, email);
+}
+
 /** What to tell the founder, or null when it could not be written. */
 export async function addAdmin(
   school: { id: string; name: string },
@@ -47,7 +54,7 @@ export async function addAdmin(
   userId: string | null,
   by: AdminUser
 ): Promise<string | null> {
-  if (userId) {
+  if (userId && (await theirs(userId, email))) {
     const { error } = await adminDb()
       .from("school_members")
       .upsert(
@@ -71,7 +78,10 @@ export async function addAdmin(
     school: school.name,
     role: saved.role,
   });
-  return sent
+  const went = sent
     ? `An invite was sent to ${email}.`
     : `The invite is saved, but the email was not sent. Ask ${email} to sign up at karmanprep.com/school with that address.`;
+  return userId
+    ? `${went} They are not an administrator yet: that email is not confirmed on their account, or it could not be checked. The invite waits until they sign in at karmanprep.com/school with that email confirmed.`
+    : went;
 }

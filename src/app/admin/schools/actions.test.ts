@@ -13,6 +13,19 @@ const invites = vi.hoisted(() => ({
   send: vi.fn(async (_to: string, _m: object) => true),
 }));
 vi.mock("server-only", () => ({}));
+const clerk = vi.hoisted(() => ({ status: "verified" }));
+vi.mock("@clerk/nextjs/server", () => ({
+  clerkClient: async () => ({
+    users: {
+      getUser: async () => ({
+        primaryEmailAddressId: "e",
+        emailAddresses: [
+          { id: "e", emailAddress: "Dana@lakeview.org", verification: { status: clerk.status } },
+        ],
+      }),
+    },
+  }),
+}));
 vi.mock("@/lib/school/invites", () => ({ saveInvite: invites.save }));
 vi.mock("@/lib/school/member-news", () => ({ tellRole: vi.fn() }));
 vi.mock("@/lib/school/email", () => ({ sendInviteEmail: invites.send }));
@@ -55,6 +68,8 @@ function world(over: Partial<Record<string, FakeAnswer>> = {}) {
   db.answer = (op) => {
     const k = `${op.table}.${op.action}`;
     if (over[k]) return over[k];
+    if (k === "users.select" && op.filters.some(([f]) => f === "eq"))
+      return { data: { clerk_id: "c_dana" } };
     if (k === "users.select") return { data: [{ id: "user-dana", email: "dana@lakeview.org" }] };
     if (k === "marketing_leads.select")
       return { data: { id: REQ, details: { school: "Lakeview High School" } } };
@@ -145,6 +160,29 @@ describe("createSchool", () => {
       role: "admin",
     });
     expect(on("marketing_leads", "update")).toHaveLength(0);
+  });
+
+  it("invites an account whose email is not confirmed yet, and makes nobody admin", async () => {
+    clerk.status = "unverified";
+    const r = await createSchool(input);
+    clerk.status = "verified";
+    expect(r).toMatchObject({
+      ok: true,
+      message: expect.stringMatching(/not an administrator yet.*waits until they sign in/),
+    });
+    expect(on("school_members", "upsert")).toHaveLength(0);
+    expect(invites.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes no second school when its admin has only an open invite to the first", async () => {
+    world({
+      "schools.select": { data: [{ id: "school-0" }] },
+      "school_invites.select": { data: [{ school_id: "school-0" }] },
+      "school_members.select": { data: [] },
+    });
+    const r = await createSchool(input);
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("already runs") });
+    expect(on("schools", "insert")).toHaveLength(0);
   });
 
   it("makes no school for someone who is at another open one", async () => {

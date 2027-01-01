@@ -6,6 +6,7 @@ import { testDateOpen } from "@/lib/dates/test-day";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { notProven, provenEmail } from "@/lib/auth/proven-email";
 import { logAdmin } from "@/lib/admin/portal/activity";
 import {
   Refused,
@@ -242,11 +243,12 @@ export async function addByEmail(input: unknown): Promise<Result & { from?: stri
   const found = await guarded(async () => {
     const { data, error } = await adb()
       .from("users")
-      .select("id")
+      .select("id, clerk_id")
       .ilike("email", exactly(email))
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new Refused("No account has that email yet.");
+    if (!(await provenEmail(data.clerk_id, email))) throw new Refused(notProven(email));
     if (!move) from = await otherClassOf(data.id, cohortId);
     return { ok: true, id: data.id };
   });

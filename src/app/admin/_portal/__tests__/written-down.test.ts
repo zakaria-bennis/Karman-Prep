@@ -37,6 +37,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     prices: { list: async () => ({ data: [{ id: "new" }] }) },
   },
 }));
+vi.mock("@/lib/auth/proven-email", () => ({ provenEmail: async () => true, notProven: () => "" }));
 vi.mock("@/lib/admin/portal/pay-owed", () => ({ owesPay: async () => false }));
 vi.mock("@/lib/tutor-pay/setting", () => ({ setPayNeedsApproval: vi.fn() }));
 vi.mock("@/lib/scholarship/service", () => ({

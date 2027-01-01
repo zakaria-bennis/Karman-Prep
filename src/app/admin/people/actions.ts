@@ -8,6 +8,7 @@ import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { logAbout } from "@/lib/admin/portal/act-log";
 import { classNames } from "@/lib/admin/portal/class-fit";
+import { notProven, provenEmail } from "@/lib/auth/proven-email";
 import { adb } from "@/lib/admin/portal/db";
 import { owesPay } from "@/lib/admin/portal/pay-owed";
 import { tellPlaced } from "@/lib/classes/tell";
@@ -157,8 +158,12 @@ export async function linkFamily(input: unknown): Promise<PersonActionResult> {
   return run(linkSchema, input, async ({ userId, email }: z.infer<typeof linkSchema>, admin) => {
     const db = adb();
     const [{ data: me }, { data: other }] = await Promise.all([
-      db.from("users").select("id, role").eq("id", userId).maybeSingle(),
-      db.from("users").select("id, role, first_name").ilike("email", exactly(email)).maybeSingle(),
+      db.from("users").select("id, role, email, clerk_id").eq("id", userId).maybeSingle(),
+      db
+        .from("users")
+        .select("id, role, first_name, clerk_id")
+        .ilike("email", exactly(email))
+        .maybeSingle(),
     ]);
     if (!me) throw new Refused("That person was not found.");
     if (!other) throw new Refused("Nobody has an account with that email yet.");
@@ -169,6 +174,12 @@ export async function linkFamily(input: unknown): Promise<PersonActionResult> {
           ? { parent_user_id: other.id, student_user_id: me.id }
           : null;
     if (!pair) throw new Refused("A link joins one parent and one student.");
+    // a parent reads a child's work from here on: both are who their email says
+    for (const [who, address] of [
+      [other.clerk_id, email],
+      [me.clerk_id, me.email],
+    ] as const)
+      if (!(await provenEmail(who, address))) throw new Refused(notProven(address));
     const { error } = await db.from("parent_student_links").insert(pair);
     if (error && error.code !== "23505") throw new Error(error.message);
     if (error) return "Already linked.";
