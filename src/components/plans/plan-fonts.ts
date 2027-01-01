@@ -8,8 +8,8 @@ import { useEffect } from "react";
 import { youngSerif } from "@/app/fonts/young-serif";
 
 export const fraunces = localFont({
-  src: "../../app/fonts/web/fraunces-latin-wght-italic.woff2",
-  weight: "100 900",
+  src: "../../app/fonts/web/fraunces-latin-600-italic.woff2",
+  weight: "600",
   style: "italic",
   variable: "--font-fraunces",
   display: "swap",
