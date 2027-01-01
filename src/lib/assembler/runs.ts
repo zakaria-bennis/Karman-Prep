@@ -599,6 +599,9 @@ async function gradeSection(
   const asked = sectionQuestionIds(run, index);
   const answers = answersToGrade(asked, input, picks);
   const mistakeSet = isMistakeSet(run);
+  // with their words before anything is asked of them: what was read is what the student could see
+  run = await withQuestions(run, asked);
+  const snapshots = snapshotMap(run);
   // graded while the plan has questions left, at a pace a person could sit. A mistake set was begun once it has
   // an answer, and it is then graded whole
   const begun = asked.filter((id) => answers[id]).length;
@@ -631,9 +634,6 @@ async function gradeSection(
   }
   // a mistake left blank stays as it was: no answer is saved for it (mistake-set-run.ts)
   const blank = mistakeSet ? ids.filter((id) => !answered.has(id) && !answers[id]) : [];
-  // kept with their words, for the grading here and the view after it
-  run = await withQuestions(run, ids);
-  const snapshots = snapshotMap(run);
   const rows: RunResponse[] = ids
     .filter((id) => !answered.has(id) && !blank.includes(id))
     .map((id, i) => {
