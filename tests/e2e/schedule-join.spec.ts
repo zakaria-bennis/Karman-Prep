@@ -143,7 +143,8 @@ test.describe("a session about to begin", () => {
   test.skip(!isLocalDatabaseUrl(DB) || !SERVICE, "runs only on a local database");
   test.setTimeout(240_000);
   // a page kept by the service worker would answer in place of this file's own routes
-  test.use({ serviceWorkers: "block" });
+  // and Join, which breathes once it can be pressed, holds still to be pressed
+  test.use({ serviceWorkers: "block", contextOptions: { reducedMotion: "reduce" } });
   test.beforeAll(make);
   test.afterAll(clear);
   test.beforeEach(async ({ context }) => {
@@ -169,8 +170,10 @@ test.describe("a session about to begin", () => {
         const join = banner.getByRole("button", { name: `Join Meeting, ${NAME}` });
         await expect(join).toBeEnabled(BUILD);
         const tutor = await opened(context, () => join.click());
+        expect
+          .soft(tutor.searchParams.has("tk"), "the tutor is not let in as the student")
+          .toBe(false);
         expect(tutor.pathname).toBe(`/j/${MEETING}`);
-        expect(tutor.searchParams.has("tk"), "the tutor is not let in as the student").toBe(false);
       });
 
       test("canceled, it goes from a page left open", async ({ page }) => {
