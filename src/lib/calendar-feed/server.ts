@@ -11,8 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { CLASS_BOOKING, hasClassSeat } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
-import { livedZone } from "@/lib/mail/session-at";
-import { resolveCalendarTimeZone } from "@/lib/learn/zone-day";
+import { zoneFor } from "@/lib/mail/session-at";
 import { buildIcsCalendar } from "./ics";
 import { noteRead, tutorFeedEvents, type TutorOwner } from "./tutor";
 import {
@@ -202,11 +201,12 @@ async function loadStudentRows(
     due_at: string;
   }[];
 
+  const { timeZone, named: zoneNamed } = zoneFor(student.time_zone);
   return {
     studentId: student.id,
     studentLabel,
-    timeZone: resolveCalendarTimeZone(student.time_zone),
-    zoneNamed: !livedZone(student.time_zone),
+    timeZone,
+    zoneNamed,
     bookings: (bookings.data ?? [])
       .filter((row) => seat || row.plan_tier !== CLASS_BOOKING)
       .map(
