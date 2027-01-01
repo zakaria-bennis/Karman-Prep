@@ -9,10 +9,14 @@ const db = vi.hoisted(() => ({
   updates: [] as { table: string; row: unknown }[],
   sent: false,
   session: "sess-1" as string | null,
+  cohort: null as string | null,
+  /** What the pay of its record answers: a row when it had none. */
+  unpaid: true,
   claim: true,
   lock: true,
   deletes: [] as string[],
   guards: [] as unknown[][],
+  eqs: [] as unknown[][],
   status: "completed",
   parents: [{ parent: { id: "p1", email: "parent@example.com", time_zone: "America/New_York" } }],
 }));
@@ -23,13 +27,19 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       const self = () => chain;
-      for (const k of ["select", "eq", "neq", "order", "limit", "or"]) chain[k] = vi.fn(self);
+      for (const k of ["select", "neq", "order", "limit", "or"]) chain[k] = vi.fn(self);
+      chain.eq = vi.fn((...a: unknown[]) => (db.eqs.push([table, ...a]), chain));
       chain.is = vi.fn((...a: unknown[]) => (db.guards.push([table, ...a]), chain));
       chain.delete = () => (db.deletes.push(table), chain);
       chain.maybeSingle = async () => ({
         data:
           table === "bookings"
-            ? { recap_email_sent: db.sent, session_id: db.session, status: db.status }
+            ? {
+                recap_email_sent: db.sent,
+                session_id: db.session,
+                status: db.status,
+                cohort_id: db.cohort,
+              }
             : table === "users"
               ? { hourly_rate: 50 }
               : null,
@@ -44,9 +54,11 @@ vi.mock("@/lib/supabase/server", () => ({
                 ? db.lock
                   ? [{ id: "b1" }]
                   : []
-                : table === "bookings" && db.claim
-                  ? [{ id: "b1" }]
-                  : [],
+                : table === "sessions" && db.unpaid
+                  ? [{ id: "sess-1" }]
+                  : table === "bookings" && db.claim
+                    ? [{ id: "b1" }]
+                    : [],
           error: null,
         }).then(ok);
       chain.insert = (row: unknown) => {
@@ -113,6 +125,9 @@ beforeEach(() => {
   db.lock = true;
   db.deletes = [];
   db.guards = [];
+  db.eqs = [];
+  db.cohort = null;
+  db.unpaid = true;
   db.status = "completed";
   zoom.outcome = undefined;
   holdPay.mockClear();
@@ -120,6 +135,28 @@ beforeEach(() => {
 });
 
 describe("sendStatus", () => {
+  it("refuses a class before anything goes out", async () => {
+    db.cohort = "c1";
+    const r = await sendStatus(caller, "b1", booking, status, ["email"]);
+    expect(r).toEqual({ ok: false, error: "A class has no status." });
+    expect(db.updates).toEqual([]);
+    expect(db.inserts).toEqual([]);
+  });
+
+  it("makes the pay of a session that has none, and leaves a record that is there as it is", async () => {
+    await sendStatus(caller, "b1", booking, status, ["portal"]);
+    expect(db.eqs).toContainEqual(["sessions", "payout_status", "not_eligible"]);
+    expect(db.guards).toContainEqual(["sessions", "cohort_id", null]);
+    db.updates = [];
+    db.unpaid = false;
+    expect(await sendStatus(caller, "b1", booking, status, ["portal"])).toMatchObject({ ok: true });
+    // its status is kept all the same, and its pay is not said again
+    const last = db.updates.filter((u) => u.table === "sessions").at(-1)!.row;
+    expect(last).toMatchObject({ recap_email_sent: true });
+    for (const k of ["payout_status", "payout_amount", "tutor_hours"])
+      expect(last).not.toHaveProperty(k);
+  });
+
   it("always reaches the parent portal and the session's record", async () => {
     const r = await sendStatus(caller, "b1", booking, status, ["portal"]);
     expect(r).toEqual({ ok: true, sent: ["portal"] });

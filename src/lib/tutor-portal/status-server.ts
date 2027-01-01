@@ -454,7 +454,7 @@ export async function sendStatus(
   const d = db();
   const { data: state } = await d
     .from("bookings")
-    .select("recap_email_sent, session_id, status, tutor_id")
+    .select("recap_email_sent, session_id, status, tutor_id, cohort_id")
     .eq("id", bookingId)
     .maybeSingle();
   const st = state as {
@@ -462,8 +462,11 @@ export async function sendStatus(
     session_id: string | null;
     status: string | null;
     tutor_id: string | null;
+    cohort_id: string | null;
   } | null;
   if (!st) return { ok: false, error: "That session wasn't found." };
+  // a class is paid by its attendance (lib/tutor-pay/classes.ts)
+  if (st.cohort_id) return { ok: false, error: "A class has no status." };
   if (st.recap_email_sent) return { ok: false, error: "This session's status already went out." };
   // a status makes the session payable: only for one that took place and has its pay record
   const outcome = (await outcomesOf(d, [bookingId])).get(bookingId);
@@ -648,15 +651,28 @@ export async function sendStatus(
     status_draft_edited_at: now,
     recap_email_sent: true,
     recap_sent_at: now,
-    tutor_hours: pay.paidHours,
   };
-  const [{ error: bookingError }, { error: sessionError }] = await Promise.all([
-    d.from("bookings").update(fields).eq("id", bookingId),
+  const keep = (more: object) =>
     d
       .from("sessions")
-      .update({ ...fields, payout_status: "pending", payout_amount: pay.payoutAmount })
+      .update({ ...fields, ...more })
       .eq("id", st.session_id)
-      .eq("recap_email_sent", false),
+      .eq("recap_email_sent", false)
+      .is("cohort_id", null);
+  /** Its pay, once: a record that is there already stays as it is. */
+  const paid = async () => {
+    const { paidHours: tutor_hours, payoutAmount: payout_amount } = pay;
+    const made = await keep({ tutor_hours, payout_amount, payout_status: "pending" })
+      .eq("payout_status", "not_eligible")
+      .select("id");
+    return made.error || made.data?.length ? made : keep({});
+  };
+  const [{ error: bookingError }, { error: sessionError }] = await Promise.all([
+    d
+      .from("bookings")
+      .update({ ...fields, tutor_hours: pay.paidHours })
+      .eq("id", bookingId),
+    paid(),
   ]);
   // read again: it may have been decided while this went out
   if ((await outcomesOf(d, [bookingId])).get(bookingId) === "unclear")
