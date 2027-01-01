@@ -104,7 +104,18 @@ export type HomeworkDay = {
 
 /** Every class and session of a day, in order. */
 export const lessonsOf = (day: HomeworkDay): HomeworkDay[] =>
-  day.class ? [day, ...(day.later ?? []).map((l) => ({ ...day, ...l }))] : [];
+  // what each one is comes from itself, never from the first one of its day
+  day.class
+    ? [
+        day,
+        ...(day.later ?? []).map((l) => ({
+          ...day,
+          ...l,
+          session: l.session,
+          workshop: l.workshop,
+        })),
+      ]
+    : [];
 
 export const lessonWord = (l: Pick<HomeworkDay, "session" | "workshop">) =>
   l.workshop ? "Workshop" : l.session ? "Session" : "Class";
