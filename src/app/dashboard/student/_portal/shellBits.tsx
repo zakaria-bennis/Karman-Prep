@@ -3,6 +3,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useEffect, useId, useLayoutEffect } from "react";
 import { chat, presenceNow, store, useChat, waiting } from "./chatStore";
 import type { Plan } from "./plans";
+import { useClerkWho } from "./play/useClerkWho";
 import { useSettings } from "./settingsStore";
 import styles from "./shell.module.css";
 
@@ -77,6 +78,7 @@ export async function waitingNow(): Promise<number> {
  *  tutor only), and knows whether the tutor's hours are over. */
 export function useChatPlan(plan: Plan, real = false, hasChat = false) {
   const { isLoaded, userId } = useAuth();
+  const { ready, who } = useClerkWho(real && hasChat);
   // before anything is painted: another account's chats, left in this tab, are let go
   useLayoutEffect(() => {
     if (isLoaded) chat.account(userId ?? null);
@@ -87,9 +89,10 @@ export function useChatPlan(plan: Plan, real = false, hasChat = false) {
     else if (plan !== "practice") chat.start(plan);
     chat.presence(presenceNow());
   }, [plan, real]);
-  // the mark on Chat's icon, before Chat has been opened: read once, when the portal has settled
+  // the mark on Chat's icon, before Chat has been opened: read once, when the portal has settled.
+  // A browser that never loads the sign-in script is still signed in by its cookie, as in Chat itself
   useEffect(() => {
-    if (!real || !hasChat || !isLoaded || !userId) return;
+    if (!real || !hasChat || !ready || who === null) return;
     let gone = false;
     const wait = window.setTimeout(() => {
       void waitingNow().then((first) => {
@@ -100,7 +103,7 @@ export function useChatPlan(plan: Plan, real = false, hasChat = false) {
       gone = true;
       window.clearTimeout(wait);
     };
-  }, [real, hasChat, isLoaded, userId]);
+  }, [real, hasChat, ready, who]);
 }
 
 /** Demo switches for Chat: someone writes, the tutor announces, or it is after the tutor's hours. */
