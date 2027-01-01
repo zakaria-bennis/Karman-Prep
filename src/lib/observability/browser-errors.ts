@@ -8,8 +8,8 @@ import { isSkewError } from "@/lib/deploy/skew";
 
 const DSN = process.env.NEXT_PUBLIC_SENTRY_DSN ?? "";
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
-/** As many errors as one page hands on. The same fault over and over says nothing new. */
-const MOST = 5;
+/** As many errors as one page hands on. Of these, the other half sends each only once, and five at most. */
+const MOST = 50;
 
 /** Faults of the line, not of the page: a request that was stopped or that the network dropped. And a browser's own
  *  complaint about measuring, which harms nothing. */
@@ -30,6 +30,8 @@ export function worthTelling(error: unknown): error is Error {
   // one the server made was reported there; the browser has only its number
   if ("digest" in error && error.digest) return false;
   if (error.name === "AbortError" || NOT_OURS.test(error.message)) return false;
+  // an add-on of the browser, or no place at all
+  if (!String(error.stack).includes("/_next/static/")) return false;
   return !isSkewError(error, { cutOff: true });
 }
 
@@ -54,7 +56,11 @@ const canSend = () =>
 /** Tells the founder's error list about an error, once the page has settled. An error screen calls this: what it
  *  catches never reaches the window. It never throws. */
 export function reportError(error: unknown): void {
-  if (!canSend() || told >= MOST || !worthTelling(error)) return;
+  try {
+    if (!canSend() || told >= MOST || !worthTelling(error)) return;
+  } catch {
+    return; // an error can be made so that reading it breaks
+  }
   told += 1;
   void whenSettled()
     .then(() => import("./browser-errors-send"))

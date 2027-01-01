@@ -141,6 +141,32 @@ for (const [where, path, words, more] of [
   say(ok, `nothing personal through ${where} (${tried.events.length} arrived)`);
   if (!ok) console.log(tried.raw);
 }
+const PERSON = "Ava Smith ava@example.com 839201";
+// found by a second blind tester: what breaks the cleaning itself, and what Sentry's own code reads on the page
+for (const [what, more] of [
+  ["a number as an error's words", "error.message = 839201;"],
+  ["words that break when read", `error.message = { trim() { throw new Error("${PERSON}"); } };`],
+  [
+    "a name that breaks when read",
+    `Object.defineProperty(error, "name", { get() { throw "Ava"; } });`,
+  ],
+  ["Sentry's settings on the page", `window.SENTRY_RELEASE = { id: "${PERSON}" };`],
+  [
+    "the numbers of the files",
+    `window._debugIds = window._sentryDebugIds = { ["Error\\n    at x (" + file + ":1:1)"]: "${PERSON}" };`,
+  ],
+]) {
+  const tried = await broken("/pricing", { breakIt: fault("x", 1, more) });
+  const ok = tried.events.length <= 1 && !SECRET.test(tried.raw) && !/beforeSend/.test(tried.raw);
+  say(ok, `nothing personal through ${what} (${tried.events.length} arrived)`);
+  if (!ok) console.log(tried.raw);
+}
+const after = await broken("/pricing", {
+  breakIt: `for (let i = 0; i < 8; i++) setTimeout(() => { const e = new Error("x" + i); e.stack = "Error: x\n    at a (chrome-extension://abc/b.js:1:" + i + ")"; throw e; });
+    setTimeout(() => { ${fault("a.b is not a function")} }, 500);`,
+});
+say(after.events.length === 1, "faults of an add-on do not silence a true one after them");
+
 for (const [what, thrown, arrives] of [
   ["a thrown sentence", `"Ava Smith, 839201"`, 1],
   ["a thrown object", `{ name: "Ava Smith" }`, 1],

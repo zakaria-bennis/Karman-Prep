@@ -1,12 +1,11 @@
-// What an error report from a visitor's browser may say. The report is built again, and every word in it comes from a list
-// in this file or is a file this page really loaded. Nothing is let through because it looks harmless: a name, a phone
-// number or an answer can look like anything (a blind tester got "Maya Johnson" through as the name of an error, of a
-// function, of a file and of a page).
+// What an error report from a visitor's browser may say. The report is built here from nothing, and every word in it
+// comes from a list in this file or is a file this page really loaded. Nothing is let through because it looks harmless:
+// a name, a phone number or an answer can look like anything (a blind tester got "Maya Johnson" through as the name of
+// an error, of a function, of a file and of a page).
 //
 // Sent: the kind of error, the browser's own standard sentence for it, the places in our code it went through (file, line
 // and column), the kind of page, the browser's name and version, and the build.
 // Never sent: names, emails, answers, chat text, what was typed or pressed, an address's private part, ids of people.
-import type { ErrorEvent } from "@sentry/nextjs";
 
 /** What the name of an error may be: the browser's own, and ours. Anything else is "Error". */
 const KINDS = new Set(
@@ -18,8 +17,8 @@ const KINDS = new Set(
 );
 /** The kind given to something thrown that is no error: a sentence, an object. */
 export const NO_ERROR = "ThrownValue";
-const kindOf = (name: string | undefined) =>
-  name && (KINDS.has(name) || name === NO_ERROR) ? name : "Error";
+const kindOf = (name: unknown) =>
+  typeof name === "string" && (KINDS.has(name) || name === NO_ERROR) ? name : "Error";
 
 /** The browsers' own sentences, and the same without the name in them: a name in code can be a person's too, and the
  *  place in the code says which it was. */
@@ -46,8 +45,10 @@ const SENTENCES: readonly [RegExp, string][] = [
 export const LEFT_OUT = "(words left out)";
 
 /** The standard sentence an error's words are, and otherwise a note that there were some. */
-export function safeWords(words: string | undefined): string {
-  const said = (words ?? "").trim();
+export function safeWords(words: unknown): string {
+  // an error can be given anything as its words
+  if (typeof words !== "string") return LEFT_OUT;
+  const said = words.trim();
   const known = SENTENCES.find(([sentence]) => sentence.test(said));
   return known ? said.replace(known[0], known[1]) : LEFT_OUT;
 }
@@ -77,11 +78,25 @@ export function safePage(path: string): string {
   return `/${(secret < 0 ? parts : [...parts.slice(0, secret), "[…]"]).join("/")}`;
 }
 
-const CODE = /\/_next\/static\/[\w./~-]+/;
-/** The path of a file of our own code in an address, or "" for anything else: an add-on of the browser, the page. */
-export const codePath = (address: string | undefined) => CODE.exec(address ?? "")?.[0] ?? "";
-/** A line or a column. A telephone number is longer. */
-const place = (n: number | undefined) => (n && n > 0 && n < 10_000_000 ? n : undefined);
+const CHUNK = /^\/_next\/static\/chunks\/(turbopack-)?(worker-)?[a-z0-9_~.-]{11,18}\.js$/;
+/** The path of a file of our own code, or "" for any other address: an add-on of the browser, the page itself. */
+export function codePath(address: unknown, origin: string): string {
+  if (typeof address !== "string" || !address.startsWith(`${origin}/`)) return "";
+  const path = address.slice(origin.length).split(/[?#]/)[0];
+  return CHUNK.test(path) ? path : "";
+}
+/** Our longest file has under 1,000 lines, and our longest line under 800,000 letters. A telephone number is no place. */
+const upTo = (most: number, n: unknown) =>
+  typeof n === "number" && Number.isInteger(n) && n > 0 && n <= most ? n : undefined;
+
+/** The stack without the error's words, which stand in front of it in some browsers and can look like places. */
+export function placesOnly(stack: unknown, words: unknown): string {
+  if (typeof stack !== "string") return "";
+  if (typeof words !== "string" || !words) return stack;
+  const at = stack.indexOf(words);
+  const inFront = at > 0 && /^[^\n]*: $/.test(stack.slice(0, at));
+  return inFront ? `Error${stack.slice(at + words.length)}` : stack;
+}
 
 /** Labels the quiz and the calculator give, and how each may look. */
 const LABELS: Record<string, RegExp> = {
@@ -100,48 +115,68 @@ export interface PageFacts {
   files: ReadonlySet<string>;
 }
 
+interface Place {
+  filename?: string;
+  lineno?: number;
+  colno?: number;
+}
+/** What is known of a fault. None of it is trusted. */
+export interface Fault {
+  name: unknown;
+  words: unknown;
+  /** In the order Sentry wants: the last one is where it broke. */
+  places: readonly Place[];
+  labels?: Record<string, unknown>;
+  /** How Sentry finds the readable code for a file. */
+  maps?: readonly object[];
+}
+
+const MAP_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 /** The report to send, or null when none of it is our code. */
-export function cleanEvent(event: ErrorEvent, page: PageFacts): ErrorEvent | null {
-  const ourFile = (address: string | undefined) => {
-    const path = codePath(address);
+export function reportOf(fault: Fault, page: PageFacts) {
+  const ourFile = (address: unknown) => {
+    const path = codePath(address, page.origin);
     return page.files.has(path) ? page.origin + path : "";
   };
-  const values = (event.exception?.values ?? []).map((one) => ({
-    type: kindOf(one.type),
-    value: safeWords(one.value),
-    mechanism: { type: "karman", handled: one.mechanism?.handled ?? true },
-    stacktrace: {
-      frames: (one.stacktrace?.frames ?? []).flatMap((frame) => {
-        const filename = ourFile(frame.filename);
-        const [lineno, colno] = [place(frame.lineno), place(frame.colno)];
-        return filename && lineno ? [{ filename, function: "?", lineno, colno, in_app: true }] : [];
-      }),
-    },
-  }));
-  if (!values.some((one) => one.stacktrace.frames.length)) return null;
-  const tags = Object.entries(event.tags ?? {}).filter(([key, value]) =>
-    LABELS[key]?.test(String(value))
-  );
+  const frames = fault.places.flatMap((one) => {
+    const filename = ourFile(one.filename);
+    const [lineno, colno] = [upTo(5000, one.lineno), upTo(1_500_000, one.colno)];
+    return filename && lineno && colno
+      ? [{ filename, function: "?", lineno, colno, in_app: true }]
+      : [];
+  });
+  if (!frames.length) return null;
   const where = safePage(page.path);
+  const labels = Object.entries(fault.labels ?? {}).filter(
+    ([key, value]) => typeof value === "string" && LABELS[key]?.test(value)
+  );
+  const images = (fault.maps ?? []).flatMap((map) => {
+    const { code_file, debug_id } = map as Record<string, unknown>;
+    const file = ourFile(code_file);
+    return file && typeof debug_id === "string" && MAP_ID.test(debug_id)
+      ? [{ type: "sourcemap", code_file: file, debug_id }]
+      : [];
+  });
   return {
-    type: undefined,
-    event_id: event.event_id,
-    timestamp: event.timestamp,
     platform: "javascript",
     level: "error",
-    release: event.release,
-    environment: event.environment,
-    sdk: event.sdk,
+    environment: "production",
+    // "never": Sentry is told not to keep the visitor's internet address
+    sdk: { name: "karman.browser", version: "1", settings: { infer_ip: "never" } },
     transaction: where,
-    exception: { values },
-    tags: { ...Object.fromEntries(tags), site_build: page.build },
-    request: { url: page.origin + where, headers: { "User-Agent": page.browser } },
-    // how Sentry finds the readable code for a file
-    debug_meta: {
-      images: (event.debug_meta?.images ?? []).flatMap((image) => {
-        const file = "code_file" in image ? ourFile(image.code_file) : "";
-        return file ? [{ ...image, code_file: file } as typeof image] : [];
-      }),
+    exception: {
+      values: [
+        {
+          type: kindOf(fault.name),
+          value: safeWords(fault.words),
+          mechanism: { type: "karman", handled: false },
+          stacktrace: { frames },
+        },
+      ],
     },
+    tags: { ...Object.fromEntries(labels), site_build: page.build },
+    request: { url: page.origin + where, headers: { "User-Agent": page.browser } },
+    debug_meta: { images },
   };
 }

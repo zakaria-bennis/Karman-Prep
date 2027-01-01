@@ -3,18 +3,25 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { ErrorEvent } from "@sentry/nextjs";
 import { reportsGo, withPlace, worthTelling } from "./browser-errors";
-import { LEFT_OUT, NO_ERROR, PARTS, cleanEvent, safePage, safeWords } from "./browser-errors-clean";
+import {
+  LEFT_OUT,
+  NO_ERROR,
+  PARTS,
+  placesOnly,
+  reportOf,
+  safePage,
+  safeWords,
+} from "./browser-errors-clean";
 
 const PAGE = {
   path: "/join/student/ava-secret?email=ava@example.com",
   origin: "https://karmanprep.com",
   browser: "Safari",
   build: "b1",
-  files: new Set(["/_next/static/chunks/a1.js"]),
+  files: new Set(["/_next/static/chunks/0f5s0pmlqgdyf.js"]),
 };
-const ours = "https://karmanprep.com/_next/static/chunks/a1.js?dpl=x";
+const ours = "https://karmanprep.com/_next/static/chunks/0f5s0pmlqgdyf.js?dpl=x";
 
 describe("an error's words", () => {
   it.each([
@@ -32,6 +39,11 @@ describe("an error's words", () => {
     ],
     ["Ava: unsupported", "calculator: unsupported"],
   ])("keeps the browser's own sentence: %s", (said, sent) => expect(safeWords(said)).toBe(sent));
+
+  it.each([839201, ["Ava"], { trim: () => "Ava" }, null, undefined])(
+    "leaves out what is no sentence: %o",
+    (said) => expect(safeWords(said)).toBe(LEFT_OUT)
+  );
 
   it.each([
     `Unexpected token 'H', "Hi, I am Ava" is not valid JSON`,
@@ -74,76 +86,87 @@ describe("the page", () => {
   });
 });
 
-it("sends nothing of a report but what is on the list", () => {
-  const sent = cleanEvent(
-    {
-      type: undefined,
-      message: "Ava",
-      user: { email: "ava@example.com", ip_address: "1.2.3.4" },
-      breadcrumbs: [{ message: "Ava pressed Send" }],
-      extra: { answer: "Ava" },
-      contexts: { chat: { text: "Ava" } },
-      tags: { feature: "quiz.complete", student: "Ava", questionId: "ava" },
-      request: { url: "https://karmanprep.com/x?name=Ava", headers: { Referer: "Ava" } },
-      exception: {
-        values: [
+describe("the report", () => {
+  const MAP = "2fbddf91-956c-1421-989f-7d77ed13ae06";
+  const place = { filename: ours, lineno: 1, colno: 2 };
+  const clean = { filename: ours.split("?")[0], function: "?", lineno: 1, colno: 2, in_app: true };
+
+  it("holds nothing but what is on the list", () => {
+    const sent = reportOf(
+      {
+        name: "AvaSmith",
+        words: "Hi Ava",
+        places: [
+          { ...place, function: "AvaSmith.send", vars: { name: "Ava" }, context_line: "Ava" },
+          { ...place, lineno: 839201 },
+          { ...place, colno: 4155550137 },
+          { ...place, filename: "https://karmanprep.com/_next/static/chunks/ava-smith-839.js" },
           {
-            type: "AvaSmith",
-            value: "Hi Ava",
-            stacktrace: {
-              frames: [
-                {
-                  filename: ours,
-                  function: "AvaSmith.send",
-                  lineno: 1,
-                  colno: 2,
-                  vars: { name: "Ava" },
-                  context_line: "Ava",
-                },
-                { filename: ours, function: "x", lineno: 4155550137, colno: 1 },
-                { filename: "https://karmanprep.com/_next/static/chunks/ava.js", lineno: 1 },
-                { filename: "https://karmanprep.com/join/student/ava-secret", lineno: 1 },
-              ],
-            },
+            ...place,
+            filename: "https://karmanprep.com/favicon.ico?u=/_next/static/chunks/ava.js",
           },
+          { ...place, filename: "https://karmanprep.com/join/student/ava-secret" },
+        ] as object[],
+        labels: {
+          feature: "quiz.complete",
+          student: "Ava",
+          questionId: "ava",
+          ruleId: { toString: () => "TR-1" },
+        },
+        maps: [
+          { code_file: ours, debug_id: "Ava" },
+          { code_file: ours, debug_id: MAP, type: "Ava" },
         ],
       },
-    } as unknown as ErrorEvent,
-    PAGE
-  );
-  expect(JSON.stringify(sent)).not.toMatch(/ava(?!script)|1\.2\.3\.4|example/i);
-  expect(sent?.exception?.values?.[0].stacktrace?.frames).toEqual([
-    {
-      filename: "https://karmanprep.com/_next/static/chunks/a1.js",
-      function: "?",
-      lineno: 1,
-      colno: 2,
-      in_app: true,
-    },
-  ]);
-  expect(sent?.exception?.values?.[0].type).toBe("Error");
-  expect(sent?.tags).toEqual({ feature: "quiz.complete", site_build: "b1" });
-  expect(sent?.transaction).toBe("/join/[…]");
+      PAGE
+    );
+    expect(JSON.stringify(sent)).not.toMatch(/ava(?!script)|839|4155550137|example/i);
+    expect(sent?.exception.values[0]).toMatchObject({ type: "Error", value: LEFT_OUT });
+    expect(sent?.exception.values[0].stacktrace.frames).toEqual([clean]);
+    expect(sent?.tags).toEqual({ feature: "quiz.complete", site_build: "b1" });
+    expect(sent?.transaction).toBe("/join/[…]");
+    expect(sent?.debug_meta.images).toEqual([
+      { type: "sourcemap", code_file: clean.filename, debug_id: MAP },
+    ]);
+  });
+
+  it("is not made when none of our own code is in it (an add-on of the browser)", () =>
+    expect(
+      reportOf(
+        {
+          name: "Error",
+          words: "x",
+          places: [{ ...place, filename: "chrome-extension://a/b.js" }],
+        },
+        PAGE
+      )
+    ).toBeNull());
+
+  it("does not read an error's words as places", () => {
+    const words = `x\n    at Ava (${ours}:839:415)`;
+    expect(placesOnly(`TypeError: ${words}\n    at send (${ours}:1:2)`, words)).toBe(
+      `Error\n    at send (${ours}:1:2)`
+    );
+    // Safari and Firefox put no words in front
+    expect(placesOnly(`send@${ours}:1:2`, "send")).toBe(`send@${ours}:1:2`);
+    expect(placesOnly(12, "x")).toBe("");
+  });
 });
 
-it("drops a report with none of our own code in it (an add-on of the browser)", () => {
-  const values = [
-    {
-      type: "Error",
-      value: "x",
-      stacktrace: { frames: [{ filename: "chrome-extension://a/b.js" }] },
-    },
-  ];
-  expect(cleanEvent({ type: undefined, exception: { values } }, PAGE)).toBeNull();
-});
+/** An error that broke in one of our own files. */
+const here = <E extends Error>(error: E) =>
+  Object.defineProperty(error, "stack", { value: `Error\n    at send (${ours}:1:2)` });
 
 it("tells only of faults of our own", () => {
-  expect(worthTelling(new TypeError("t.map is not a function"))).toBe(true);
-  expect(worthTelling(new TypeError("Failed to fetch"))).toBe(false);
-  expect(worthTelling(new DOMException("stopped", "AbortError"))).toBe(false);
-  expect(worthTelling(Object.assign(new Error("server"), { digest: "123" }))).toBe(false);
-  expect(worthTelling(new Error("Failed to load chunk /_next/static/a.js"))).toBe(false);
+  expect(worthTelling(here(new TypeError("t.map is not a function")))).toBe(true);
+  expect(worthTelling(here(new TypeError("Failed to fetch")))).toBe(false);
+  expect(worthTelling(here(new DOMException("stopped", "AbortError")))).toBe(false);
+  expect(worthTelling(here(Object.assign(new Error("server"), { digest: "123" })))).toBe(false);
+  expect(worthTelling(here(new Error("Failed to load chunk /_next/static/a.js")))).toBe(false);
   expect(worthTelling("words")).toBe(false);
+  const addOn = new Error("x");
+  addOn.stack = "Error: x\n    at a (chrome-extension://a/b.js:1:2)";
+  expect(worthTelling(addOn)).toBe(false);
 });
 
 it("a thrown sentence or object is told with its place, and without what it says", () => {
