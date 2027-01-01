@@ -68,6 +68,10 @@
   align-content: start;
   justify-items: center;
   gap: 10px;
+}
+
+/* twice, so that its room wins over the glass card's (library.module.css) also when a quiz loads that file again */
+.side.side {
   padding: calc(var(--pad) * 2);
 }
 
@@ -780,7 +784,10 @@
     align-items: center;
     justify-items: start;
     gap: 2px 14px;
-    /* no taller than it needs: the day's first task is what a phone opens on */
+  }
+
+  /* no taller than it needs: the day's first task is what a phone opens on */
+  .side.side {
     padding: 8px 14px;
   }
 
