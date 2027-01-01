@@ -44,6 +44,7 @@ import { nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { assertPracticeOn } from "@/lib/play/server/practice-gate";
 import { finishIfDue, finishRun, isDue, viewAfterFinish } from "./finish-run";
 import { answersToGrade, loadPicks, openView } from "./run-picks";
+import { gradeLate } from "./section-answers";
 import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
 import { pool72, sampleTagged } from "@/lib/play/server/pool72";
@@ -634,32 +635,35 @@ async function gradeSection(
   }
   // a mistake left blank stays as it was: no answer is saved for it (mistake-set-run.ts)
   const blank = mistakeSet ? ids.filter((id) => !answered.has(id) && !answers[id]) : [];
-  const rows: RunResponse[] = ids
+  const rowOf = (id: string, ordinal: number, answer = answers[id]): RunResponse => {
+    const snap = snapshots.get(id)!;
+    return {
+      ordinal,
+      sectionKey: input.sectionKey,
+      questionId: id,
+      skillId: snap.binding.catalogSkillId,
+      difficulty: snap.student.difficulty_level,
+      studentAnswer: answer,
+      isCorrect: gradeAgainst(answer, snap),
+      usedHint: false,
+      seconds: input.times ? (input.times[id] ?? 0) : per,
+      answeredAt: now,
+      levelBefore: null,
+      levelAfter: null,
+    };
+  };
+  const rows = ids
     .filter((id) => !answered.has(id) && !blank.includes(id))
-    .map((id, i) => {
-      const snap = snapshots.get(id)!;
-      const answer = answers[id];
-      return {
-        ordinal: mistakeSet ? asked.indexOf(id) : responses.length + i,
-        sectionKey: input.sectionKey,
-        questionId: id,
-        skillId: snap.binding.catalogSkillId,
-        difficulty: snap.student.difficulty_level,
-        studentAnswer: answer,
-        isCorrect: gradeAgainst(answer, snap),
-        usedHint: false,
-        seconds: input.times ? (input.times[id] ?? 0) : per,
-        answeredAt: now,
-        levelBefore: null,
-        levelAfter: null,
-      };
-    });
+    .map((id, i) => rowOf(id, mistakeSet ? asked.indexOf(id) : responses.length + i));
   await insertResponses(run.id, rows);
   // after the answers are in: a hand in that stopped between the two is simply sent again
   if (blank.length) {
     run = { ...run, form: { ...run.form, blank } };
     await updateRun(run.id, clerkId, { form: run.form });
   }
+  run = await gradeLate(run, { sent: input, kept: picks, rows, blank }, (id, answer) =>
+    rowOf(id, rows.find((r) => r.questionId === id)?.ordinal ?? asked.indexOf(id), answer)
+  );
   // set aside by another tab's Start while this submit was on its way: nothing is finished, so
   // nothing is scored, recorded or paid
   if (run.kind === "time-trial" && setAside(await getOwnedRun(run.id, clerkId)))
