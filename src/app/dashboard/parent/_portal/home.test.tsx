@@ -3,7 +3,7 @@
 // A parent's Home and Progress, each with its own job (founder, 2026-12-30): Home says what is next, where the
 // score is now and how this week goes; Progress says how far the score has come. A part that could not be read
 // says so and never reads as "nothing".
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -125,6 +125,14 @@ describe("what is next", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("says among the past sessions why one canceled late used its time", () => {
+    const base = sampleView("private", undefined).child!.upcoming[0];
+    show("private", { upcoming: [], past: [{ ...base, status: "cancelled" }] }, <Schedule />);
+    fireEvent.click(screen.getByRole("button", { name: "Past" }));
+    expect(screen.getByText("Canceled")).toBeTruthy();
+    expect(screen.getByText(/less than 24 hours away, so its time counts as used/)).toBeTruthy();
   });
 
   it("is nothing on Pro, and says so when the sessions could not be read", () => {

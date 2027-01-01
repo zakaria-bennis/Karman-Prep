@@ -109,6 +109,7 @@ function Came({ of, child }: { of: SessionView; child: string }) {
         ? `${tutor} didn't join`
         : null,
     of.status === "not_held" ? "It wasn't held, so you keep the hour" : null,
+    of.status === "cancelled" ? "It was less than 24 hours away, so its time counts as used" : null,
     of.status === "unclear" ? "We're checking it. The hour isn't used" : null,
     of.recording ? recordingWords(of.recording) : null,
   ].filter(Boolean);
@@ -129,6 +130,7 @@ function After({ session }: { session: SessionView }) {
     );
   if (session.status === "not_held") return <Pill tone="good">Time kept</Pill>;
   if (session.status === "unclear") return <Pill tone="good">Checking</Pill>;
+  if (session.status === "cancelled") return <Pill tone="bad">Canceled</Pill>;
   const missed = session.status === "no_show";
   return <Pill tone={missed ? "bad" : "good"}>{missed ? "Missed" : "Done"}</Pill>;
 }

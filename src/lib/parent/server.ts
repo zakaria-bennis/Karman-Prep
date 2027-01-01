@@ -254,7 +254,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     supabase
       .from("bookings")
       .select(
-        "id, tutor_id, plan_tier, scheduled_start, scheduled_end, duration_minutes, status, tutor:users!bookings_tutor_id_fkey (first_name)"
+        "id, tutor_id, plan_tier, scheduled_start, scheduled_end, duration_minutes, status, credit_forfeited, tutor:users!bookings_tutor_id_fkey (first_name)"
       )
       .eq("student_id", child.id)
       .order("scheduled_start", { ascending: true })
@@ -281,6 +281,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     scheduled_end: string | null;
     duration_minutes: number | null;
     status: string;
+    credit_forfeited: boolean | null;
     tutor: One<{ first_name: string | null }>;
   };
   const seen = await withAttendance(
@@ -337,10 +338,13 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
       });
     }
   }
-  // A session stays in "coming up" until it ends, so it can be joined while it runs.
+  // A session stays in "coming up" until it ends, so it shows while it runs.
   const nowIso = now.toISOString();
   const live = all.filter((s) => s.status !== "cancelled");
+  const used = new Set(seen.flatMap((b: Mine) => (b.credit_forfeited ? [b.id] : [])));
   return {
+    /** Canceled too late to keep its hour: shown, or the hours go down with no reason in sight. */
+    lost: all.filter((s) => s.status === "cancelled" && used.has(s.id)),
     upcoming: live
       .filter((s) => s.endsAt >= nowIso)
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),

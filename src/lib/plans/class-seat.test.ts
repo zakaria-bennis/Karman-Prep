@@ -149,6 +149,23 @@ it("a class the student was absent from is missed for them, whatever the class's
   expect(status).toMatchObject({ absent: "no_show", there: "completed", unmarked: "completed" });
 });
 
+it("a session canceled too late is told to the parent beside the past ones; one that kept its hour is not", async () => {
+  open([]);
+  const [own] = state.tables.bookings;
+  const off = { ...own, status: "cancelled" };
+  state.tables.bookings = [
+    { ...off, id: "used", credit_forfeited: true },
+    { ...off, id: "kept", credit_forfeited: false },
+  ];
+  state.db = memorySupabase(state.tables);
+  const child = { id: MADE_UP.userId, clerkId: ME, firstName: "Ada", name: "Ada" };
+  const { lost, past, upcoming } = await sessionsFor(untypedAdmin(), child, new Date(now));
+  expect(lost.map((s) => s.id)).toEqual(["used"]);
+  const shown = [...past, ...upcoming].map((s) => s.id);
+  expect(shown).not.toContain("used");
+  expect(shown).not.toContain("kept");
+});
+
 it("a purchase that is off is paused, until its seat is cancelled: then it was refunded", async () => {
   open([bought(null)]);
   expect(await cohortPaused(ME)).toBe(false);

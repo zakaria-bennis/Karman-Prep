@@ -242,7 +242,12 @@ async function loadChild(
   ] = await Promise.all([
     // no past question: the parent is shown a day's counts, never an answer
     loadPortalData(studentCtx, undefined, { sittings: "none" }),
-    quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
+    quiet(
+      sessionsFor(db, child, now),
+      { upcoming: [], past: [], lost: [] },
+      "sessions",
+      lost("sessions")
+    ),
     quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
     ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
       ? []
@@ -318,12 +323,15 @@ async function loadChild(
     came: x.came,
   });
   const upcoming = sessions.upcoming.map(toView);
-  const past = sessions.past.map(toView);
+  const over = sessions.past.map(toView);
+  const past = [...over, ...sessions.lost.map(toView)].sort((a, b) =>
+    b.startsAt.localeCompare(a.startsAt)
+  );
   const day = dayView(data, today);
   if (day.failed) failed.add("day");
 
   const firstAt =
-    [...past, ...upcoming]
+    [...over, ...upcoming]
       .filter((x) => (planId === "cohort" ? x.kind === "Class" : x.kind === "1:1"))
       .map((x) => x.startsAt)
       .sort()[0] ?? null;
