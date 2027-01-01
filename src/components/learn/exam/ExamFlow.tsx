@@ -21,6 +21,7 @@ import { browserZone } from "./format";
 import { leftoverOf, sendLeftover } from "./leftover";
 import { saveOutcome } from "./save-outcome";
 import { SubmitRefused, endBreak, readExam, saveLeaving, sendSubmit } from "./send-submit";
+import { useStageFocus } from "./use-stage-focus";
 import s from "./exam.module.css";
 
 const BACK = { href: "/learn/tests", label: "Exams" };
@@ -111,6 +112,7 @@ export function ExamFlow({
   // the device's clock was set during a module or the break: the server's is read again. One answered after
   // the exam has gone on is not used: it would take the student back
   const here = placeOf(view);
+  useStageFocus(here);
   const reread = useCallback(async () => {
     const r = await readExam(form);
     const now = r.ok ? r.value : null;

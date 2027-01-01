@@ -36,7 +36,7 @@ export function QuestionHeader({
   const on = (v: boolean) => (v ? "on" : "off");
   return (
     <div className={styles.header}>
-      <span className={styles.number} aria-label={`Question ${number}`}>
+      <span data-question-number="" className={styles.number} aria-label={`Question ${number}`}>
         {number}
       </span>
       {generated && (
