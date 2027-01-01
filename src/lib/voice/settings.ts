@@ -9,8 +9,6 @@
 import type { PlanId } from "@/lib/plans/catalog";
 import { hasFullTutor } from "@/lib/question-ask/model";
 
-export const HEAR_MODEL = "@cf/openai/whisper-large-v3-turbo";
-export const SAY_MODEL = "@cf/deepgram/aura-2-en";
 /** Warm and even, and not the site's narrator, whose voice is made on the founder's Mac. */
 export const SPEAKER = "luna";
 

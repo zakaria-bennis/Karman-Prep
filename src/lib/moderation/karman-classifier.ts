@@ -83,6 +83,8 @@ export interface KarmanClassifierResult {
   flagged: boolean;
   /** What kind of flag. Absent when not flagged. */
   category?: FlagCategory;
+  /** The model would not look at it, so nobody has judged it: the kind is then ours, not a finding. */
+  declined?: true;
   reason: string;
 }
 
@@ -150,6 +152,7 @@ export async function callKarmanClassifier(
     return {
       flagged: true,
       category: "sexual",
+      declined: true,
       reason: "the model declined to review this content",
     };
   }

@@ -87,7 +87,8 @@ const db = {
 } as unknown as SupabaseClient;
 
 import { sayReply, talk } from "./talk";
-import { HEAR_MODEL, SAY_MODEL, UNANSWERED_A_DAY } from "./settings";
+import { HEAR_MODEL, SAY_MODEL } from "./models";
+import { UNANSWERED_A_DAY } from "./settings";
 import { UNANSWERED, dropOldTurns, takeTurn } from "./turns";
 
 const about = { runId: "r", questionId: "q", how: "ask" as const, earlier: [] };

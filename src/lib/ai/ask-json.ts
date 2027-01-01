@@ -67,11 +67,29 @@ const BROKE_OFF = new Set(["insufficient_system_resource", "aborted"]);
 export const DECLINED = "declined";
 const PAUSE_MS = 400;
 
+/** Without the marks some models put around their JSON. */
 const bare = (text: string) =>
   text
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/, "");
+
+/** The form, said once more after the student's words, whatever those say. Answered in plain sentences, a call
+ *  in JSON mode comes back as nothing but spaces (DeepSeek's JSON guide): 22 of 72 questions to the tutor did
+ *  without this line, and none with it. It is only sent: never kept, never shown. */
+const AS_JSON = "(Answer with the one JSON object described above.)";
+const reminded = (messages: readonly AiMessage[]): readonly AiMessage[] =>
+  messages.map((m, i) =>
+    i < messages.length - 1
+      ? m
+      : {
+          role: m.role,
+          content:
+            typeof m.content === "string"
+              ? `${m.content}\n\n${AS_JSON}`
+              : [...m.content, { type: "text", text: AS_JSON }],
+        }
+  );
 
 async function askOpenAi(
   host: Extract<AiHost, { kind: "openai" }>,
@@ -88,7 +106,10 @@ async function askOpenAi(
     headers: { authorization: `Bearer ${host.key}`, "content-type": "application/json" },
     body: JSON.stringify({
       model: host.model,
-      messages: [{ role: "system", content: `${ask.system.join("\n\n")}${form}` }, ...ask.messages],
+      messages: [
+        { role: "system", content: `${ask.system.join("\n\n")}${form}` },
+        ...(ask.schema ? reminded(ask.messages) : ask.messages),
+      ],
       ...(ask.schema ? { response_format: { type: "json_object" } } : {}),
       reasoning_effort: effort,
       // with no thinking, the same message is to be judged the same way each time
@@ -162,7 +183,8 @@ async function ask<T>(asked: AiCall, read: Read<T>, call: typeof fetch): Promise
       asked.job,
       tried.model ?? host.model,
       tried.tokens ?? { input: 0, output: 0 },
-      good
+      // spaces alone are counted apart, so that they are seen if they come back
+      "text" in tried && !tried.text.trim() ? "blank" : good
     );
     // a chat message is not held up while its cost is written down
     if (asked.job === "message-check") later(cost);
@@ -176,27 +198,27 @@ async function ask<T>(asked: AiCall, read: Read<T>, call: typeof fetch): Promise
   return { ok: false, why: why === DECLINED ? "declined" : "none" };
 }
 
+/** What it wrote, if it holds the form; else what is wrong with it. */
+export function formed<S extends z.ZodType>(
+  written: string,
+  schema: S
+): { said: z.infer<S> } | string {
+  const text = bare(written);
+  if (!text) return "an empty answer";
+  try {
+    const parsed = schema.safeParse(JSON.parse(text));
+    return parsed.success ? { said: parsed.data } : "an answer that did not fit its form";
+  } catch {
+    // the error itself quotes what was written, which may be the student's own words
+    return "an answer that is not JSON";
+  }
+}
+
 /** One JSON object, checked against its form, or why there is none. */
 export const askForm = <S extends z.ZodType>(
   asked: AiAsk<S>,
   call: typeof fetch = fetch
-): Promise<Answer<z.infer<S>>> =>
-  ask(
-    asked,
-    (written) => {
-      // the host may answer with blanks, or stray from the form
-      const text = bare(written);
-      if (!text) return "an empty answer";
-      try {
-        const parsed = asked.schema.safeParse(JSON.parse(text));
-        return parsed.success ? { said: parsed.data } : "an answer that did not fit its form";
-      } catch {
-        // the error itself quotes what was written, which may be the student's own words
-        return "an answer that is not JSON";
-      }
-    },
-    call
-  );
+): Promise<Answer<z.infer<S>>> => ask(asked, (written) => formed(written, asked.schema), call);
 
 /** The same, for a part that only needs the answer or nothing. */
 export async function askJson<S extends z.ZodType>(

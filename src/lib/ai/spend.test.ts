@@ -68,6 +68,12 @@ describe("the day's record", () => {
       p_tokens_out: 3,
       p_micros: 63,
     });
+    await noteSpend("tutor", "deepseek-flash", { input: 1000, output: 100 }, "blank", db, NOW);
+    expect(rpc).toHaveBeenLastCalledWith(
+      "add_ai_spend",
+      // counted apart by the model's name, at the model's own price
+      expect.objectContaining({ p_model: "deepseek-flash blank", p_failed: 1, p_micros: 420 })
+    );
     await noteSpend("voice", "whisper", { input: 0, output: 0 }, true, db, NOW, hearCost(60));
     expect(rpc).toHaveBeenLastCalledWith(
       "add_ai_spend",

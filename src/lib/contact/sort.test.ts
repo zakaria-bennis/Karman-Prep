@@ -50,7 +50,8 @@ describe("sorting a message", () => {
     expect(sent.messages.slice(1)).toEqual([
       {
         role: "user",
-        content: "<message>\nI was charged twice. Call [number] or mail [email]\n</message>",
+        content:
+          "<message>\nI was charged twice. Call [number] or mail [email]\n</message>\n\n(Answer with the one JSON object described above.)",
       },
     ]);
     expect(m.noteSpend).toHaveBeenCalledWith(

@@ -19,6 +19,9 @@ export const PAST_CAP: ReadonlySet<SpendJob> = new Set([
   "score-report",
 ]);
 
+/** Ends the model's name in the count of answers that held nothing but spaces: it needs no column of its own. */
+export const BLANK = " blank";
+
 export interface Tokens {
   /** Read at the full price. */
   input: number;

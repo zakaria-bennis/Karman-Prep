@@ -8,7 +8,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { untypedAdmin } from "@/lib/school/db";
 import { dayKey } from "@/lib/student/streak";
-import { costOf, dailyCap, type SpendJob, type Tokens } from "./spend";
+import { BLANK, costOf, dailyCap, type SpendJob, type Tokens } from "./spend";
 
 /** Whether today still has room. A record that cannot be read is no room: an AI with no cap could run up
  *  the bill. */
@@ -33,7 +33,8 @@ export async function noteSpend(
   job: SpendJob,
   model: string,
   tokens: Tokens,
-  ok: boolean,
+  /** "blank": it failed with nothing but spaces. */
+  ok: boolean | "blank",
   db: () => SupabaseClient = untypedAdmin,
   now = Date.now(),
   /** What it cost, for a model that is not paid by the token (the voice). */
@@ -43,8 +44,8 @@ export async function noteSpend(
     const { error } = await db().rpc("add_ai_spend", {
       p_day: dayKey(now),
       p_job: job,
-      p_model: model.slice(0, 80),
-      p_failed: ok ? 0 : 1,
+      p_model: `${model.slice(0, 70)}${ok === "blank" ? BLANK : ""}`,
+      p_failed: ok === true ? 0 : 1,
       p_tokens_in: tokens.input + (tokens.written ?? 0),
       p_tokens_cached: tokens.cached ?? 0,
       p_tokens_out: tokens.output,

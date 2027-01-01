@@ -44,7 +44,7 @@ export default function AiPage({ data }: { data: Data }) {
               <Figure
                 label="Failed"
                 value={show(cost.all.failed)}
-                note="In 30 days"
+                note={cost.blank > 0 ? `${show(cost.blank)} of them blank` : "In 30 days"}
                 tone={cost.all.failed * 20 > cost.all.calls ? "warn" : undefined}
               />
             </Figures>

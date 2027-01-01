@@ -5,6 +5,7 @@
  *   /answers        a good answer
  *   /refuses        it will not look at what it was shown
  *   /late           it says nothing for a long time
+ *   /blank          it wrote sentences, so in JSON mode nothing but spaces comes back
  *   /nonsense       words that are not the form asked for
  *   /stops          it breaks off in the middle
  *   /cut            the line is cut in the middle of the answer
@@ -100,6 +101,7 @@ export function standIn({ seen = () => {}, reply = goodFor, lateMs = 60_000 } = 
     const how = req.url.split("/")[1];
     if (how === "answers") return send(say(reply(body)));
     if (how === "refuses") return send(say("", "content_filter"));
+    if (how === "blank") return send(say("     "));
     if (how === "nonsense") return send(say("la la la, a private question"));
     if (how === "stops") return send(say('{"reply":"The rad', "insufficient_system_resource"));
     if (how === "busy") return send("{}", 429);

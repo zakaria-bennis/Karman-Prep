@@ -25,6 +25,9 @@ export function sampleAi(kind = "usual"): AiPage {
     const n = 40 + ((i * 37) % 90);
     return [
       { day, job: "tutor", calls: n, failed: i % 9 ? 0 : 2, micros: n * 1700 },
+      ...(i % 9
+        ? []
+        : [{ day, job: "tutor", model: "deepseek-flash blank", calls: 1, failed: 1, micros: 500 }]),
       { day, job: "work", calls: n >> 2, failed: 0, micros: (n >> 2) * 1900 },
       { day, job: "remix", calls: n >> 3, failed: i % 5 ? 0 : 1, micros: (n >> 3) * 21_000 },
       { day, job: "site-ask", calls: n >> 1, failed: 0, micros: (n >> 1) * 900 },

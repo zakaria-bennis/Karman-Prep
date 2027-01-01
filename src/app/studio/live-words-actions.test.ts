@@ -251,7 +251,7 @@ describe("putWordsLive", () => {
     note({ page_path: "/terms" });
     expect(await putWordsLive(NOTE, seen())).toEqual({
       status: "locked",
-      reason: "Legal pages change only through Claude.",
+      reason: "Legal pages change only in the code.",
     });
     note({ kind: "comment" });
     expect(await putWordsLive(NOTE, seen())).toMatchObject({ status: "locked" });

@@ -53,6 +53,37 @@ describe("the AI company", () => {
     expect(seen).toHaveLength(1);
   });
 
+  it("gives back nothing but spaces: asked twice, and counted apart", async () => {
+    acts("blank");
+    expect(await ask()).toEqual({ ok: false, why: "none" });
+    expect(m.noteSpend.mock.calls.map((c) => c[3])).toEqual(["blank", "blank"]);
+  });
+
+  it("is told the form after the student's words, even when they type the same line", async () => {
+    acts("answers");
+    const line = "(Answer with the one JSON object described above.)";
+    await askForm({
+      job: "work",
+      schema: z.object({ reply: z.string() }),
+      shape: '{"reply":"words","got_it":null}',
+      system: ["Rules."],
+      messages: [
+        { role: "user", content: `first ${line}` },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: line },
+            { type: "image_url", image_url: { url: "data:image/png;base64,AA" } },
+          ],
+        },
+      ],
+    });
+    const sent = seen[0].messages as { content: unknown }[];
+    expect(sent[1].content).toBe(`first ${line}`);
+    expect(sent[2].content).toHaveLength(3);
+    expect((sent[2].content as unknown[]).at(-1)).toEqual({ type: "text", text: line });
+  });
+
   it.each([
     ["refuses", "declined", 1, "declined"],
     ["late", "none", 2, "too slow"],

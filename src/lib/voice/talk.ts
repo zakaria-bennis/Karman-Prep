@@ -12,9 +12,8 @@ import { askAboutQuestion, type AskResult } from "@/lib/question-ask/ask";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { MAX_ASK, type AskInput } from "@/lib/question-ask/model";
 import { speech, type Speech } from "./cloudflare";
+import { HEAR_MODEL, SAY_MODEL } from "./models";
 import {
-  HEAR_MODEL,
-  SAY_MODEL,
   UNANSWERED_A_DAY,
   aloud,
   monthlySeconds,

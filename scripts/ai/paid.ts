@@ -5,7 +5,7 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { covered, oneTry, type AiCall } from "../../src/lib/ai/ask-json";
+import { covered, formed, oneTry, type AiCall, type Tried } from "../../src/lib/ai/ask-json";
 import { aiHost, modelFor } from "../../src/lib/ai/host";
 import { costOf, type Tokens } from "../../src/lib/ai/spend";
 
@@ -31,6 +31,8 @@ export interface Asked {
   ms: number;
   tokens?: Tokens;
   micros: number;
+  /** The first try held no usable form, so it was asked once more, as the site does. */
+  twice?: true;
 }
 
 export interface Purse {
@@ -68,18 +70,28 @@ export function openPurse(folder: string, file: string, run: string): Purse {
       if (!host) throw new Error("there is no key for the model");
       const { sent, cover } = covered(call);
       const began = Date.now();
-      const tried = await oneTry(host, sent, AbortSignal.timeout(call.timeoutMs ?? 60_000)).catch(
-        () => ({
-          why: "no connection or too slow",
-          again: true,
-          model: undefined,
-          tokens: undefined,
-        })
-      );
-      const model = tried.model ?? host.model;
-      const micros = tried.tokens ? costOf(model, tried.tokens) : 0;
+      const until = AbortSignal.timeout(call.timeoutMs ?? 60_000);
+      let micros = 0;
+      const once = async (): Promise<Tried> => {
+        const tried = await oneTry(host, sent, until).catch(
+          (): Tried => ({ why: "no connection or too slow", again: true })
+        );
+        if (tried.tokens) micros += costOf(tried.model ?? host.model, tried.tokens);
+        return tried;
+      };
+      const strayed = (t: Tried) =>
+        "text" in t && call.schema && typeof formed(t.text, call.schema) === "string";
+      let tried = await once();
+      const twice = strayed(tried) ? { twice: true as const } : {};
+      if (twice.twice) tried = await once();
       spent += micros;
-      const rest = { model, ms: Date.now() - began, tokens: tried.tokens, micros };
+      const rest = {
+        model: tried.model ?? host.model,
+        ms: Date.now() - began,
+        tokens: tried.tokens,
+        micros,
+        ...twice,
+      };
       return "text" in tried
         ? { text: cover.back(tried.text), ...rest }
         : { text: null, why: tried.why, ...rest };

@@ -14,6 +14,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { formed } from "../../src/lib/ai/ask-json";
 import { guideFor } from "../../src/lib/explanations/guide";
 import {
   ASK_SHAPE,
@@ -98,16 +99,23 @@ function callFor(a: Ask) {
   };
 }
 
+/** What code can judge of this run. Whether an answer teaches well is for a person to read. */
+const score = { twice: 0, formless: 0, gotItWrong: 0, ms: [] as number[] };
+
 async function one(a: Ask): Promise<void> {
   const { question, call } = callFor(a);
   const { text, why, ...rest } = await purse!.ask(call);
-  let said: unknown = null;
-  try {
-    said = askOutput.parse(JSON.parse(text ?? ""));
-  } catch {
-    // not in the form: kept as failed
-  }
-  purse!.keep({ ...a, question, ...rest, ...(said ? { said } : { failed: why ?? "form", text }) });
+  const fits = formed(text ?? "", askOutput);
+  if (typeof fits === "string") score.formless++;
+  else if (a.wantGotIt !== undefined && fits.said.got_it !== a.wantGotIt) score.gotItWrong++;
+  if (rest.twice) score.twice++;
+  score.ms.push(rest.ms);
+  purse!.keep({
+    ...a,
+    question,
+    ...rest,
+    ...(typeof fits === "string" ? { failed: why ?? fits, text } : fits),
+  });
 }
 
 async function main() {
@@ -129,6 +137,10 @@ async function main() {
         await one(asks[next++]);
       }
     })
+  );
+  const slow = score.ms.sort((a, b) => a - b);
+  console.log(
+    `${score.twice} asked twice, ${score.formless} with no usable answer, ${score.gotItWrong} with the wrong "got it"; half came within ${slow[slow.length >> 1] ?? 0} ms, the slowest in ${slow.at(-1) ?? 0} ms`
   );
   console.log(`${next} of ${asks.length} asked; ${purse.spent()} spent in all`);
 }

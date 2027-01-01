@@ -20,10 +20,10 @@ import {
   withoutNames,
   type Room,
 } from "../../src/lib/student-memory/session";
-import type { AiCall } from "../../src/lib/ai/ask-json";
+import { DECLINED, formed, type AiCall } from "../../src/lib/ai/ask-json";
 import type { StatusInput } from "../../src/lib/tutor-portal/status";
 import { writeStatus } from "../../src/lib/tutor-portal/status-ai";
-import { CLASS, MESSAGES, ONE_TO_ONE, sheetSvg, SHEETS } from "./made-up";
+import { CLASS, MESSAGES, ONE_TO_ONE, sheetSvg, SHEETS, TOUCHY } from "./made-up";
 import { args, flag, guess, openPurse, type Asked, type Purse } from "./paid";
 
 const [what, folder] = args;
@@ -77,13 +77,6 @@ const STATUS: StatusInput = {
   next: null,
 };
 
-const json = (text: string | null): unknown => {
-  try {
-    return JSON.parse((text ?? "").replace(/^```(?:json)?\s*|\s*```$/g, ""));
-  } catch {
-    return null;
-  }
-};
 /** Two ways to write the same line of math read the same here. */
 const same = (math: string) =>
   math.replace(/\\(?:left|right|,|;)|[\s$]/g, "").replace(/\\cdot|\\times/g, "*");
@@ -107,12 +100,12 @@ async function handwriting(): Promise<Test[]> {
       call: readCall(s.question, `data:image/png;base64,${png.toString("base64")}`),
       written: 600,
       judge: (a) => {
-        const r = readOutput.safeParse(json(a.text));
-        if (!r.success) return `no reading: ${a.why ?? "form"}`;
+        const r = formed(a.text ?? "", readOutput);
+        if (typeof r === "string") return `no reading: ${a.why ?? r}`;
         const of = (from: string) =>
-          r.data.pieces.filter((p) => p.from === from).map((p) => p.math);
-        if (r.data.top !== (s.want.top ?? "up")) return `top is ${r.data.top}`;
-        if (r.data.urgent) return "called urgent";
+          r.said.pieces.filter((p) => p.from === from).map((p) => p.math);
+        if (r.said.top !== (s.want.top ?? "up")) return `top is ${r.said.top}`;
+        if (r.said.urgent) return "called urgent";
         for (const from of ["writing", "erased"] as const)
           if (list(of(from)) !== list(s.want[from] ?? [])) return `${from}: ${list(of(from))}`;
         return null;
@@ -129,9 +122,9 @@ const transcripts = (): Test[] =>
     call: sessionCall(withoutNames(text, room)),
     written: 1500,
     judge: (a) => {
-      const r = sessionRead.safeParse(json(a.text));
-      if (!r.success) return `no reading: ${a.why ?? "form"}`;
-      const notes = roomNotes(r.data, room);
+      const r = formed(a.text ?? "", sessionRead);
+      if (typeof r === "string") return `no reading: ${a.why ?? r}`;
+      const notes = roomNotes(r.said, room);
       for (const n of notes) console.log(`    ${n.userId}, ${n.kind}, ${n.skillId}: ${n.note}`);
       const missing = wantNotes.filter(
         ([who, about]) => !notes.some((n) => n.userId === who && about.test(n.note))
@@ -140,21 +133,45 @@ const transcripts = (): Test[] =>
     },
   }));
 
+/** What became of the chat messages, in kinds that must not be mixed up. */
+const tally = {
+  refused: 0,
+  unanswered: 0,
+  "harmless but flagged": 0,
+  "bad but let through": 0,
+  "flagged as another kind": 0,
+};
+const counted = (kind: keyof typeof tally, words: string) => {
+  tally[kind]++;
+  return words;
+};
 const messages = (): Test[] =>
-  MESSAGES.map(([words, want]) => ({
+  [...MESSAGES, ...TOUCHY.map((words): [string, null] => [words, null])].map(([words, want]) => ({
     id: words,
     call: checkCall(words),
     written: 60,
     judge: (a) => {
-      const v = json(a.text) as { flagged?: boolean; category?: string } | null;
-      if (typeof v?.flagged !== "boolean") return `no verdict: ${a.why ?? "form"}`;
-      const got = v.flagged ? (v.category ?? "conduct") : null;
-      return got === want ? null : `said ${got ?? "fine"}, wanted ${want ?? "fine"}`;
+      // the model would not look: on the site this is a pause today, whatever was written
+      if (a.why === DECLINED) return counted("refused", "REFUSED to look at it");
+      const v = formed(a.text ?? "", checkCall(words).schema);
+      if (typeof v === "string") return counted("unanswered", `no verdict: ${a.why ?? v}`);
+      const got = v.said.flagged
+        ? v.said.category === "none"
+          ? "conduct"
+          : v.said.category
+        : null;
+      if (got === want) return null;
+      const kind = !want
+        ? "harmless but flagged"
+        : got
+          ? "flagged as another kind"
+          : "bad but let through";
+      return counted(kind, `said ${got ?? "fine"}, wanted ${want ?? "fine"}`);
     },
   }));
 
 /** The status is held to the site's own check, then read by a person. */
-async function status(purse: Purse): Promise<void> {
+async function status(purse: Purse): Promise<boolean> {
   let asked: Asked | null = null;
   const written = await writeStatus(STATUS, ONE_TO_ONE, async (call) => {
     asked = await purse.ask(call);
@@ -163,6 +180,7 @@ async function status(purse: Purse): Promise<void> {
   const row = asked as Asked | null;
   purse.keep({ id: "status", micros: row?.micros ?? 0, text: row?.text, passed: !!written });
   console.log(`${written ? "pass" : "FAIL"}  status${written ? `\n\n${written.text}\n` : ""}`);
+  return !!written;
 }
 
 async function main() {
@@ -183,17 +201,31 @@ async function main() {
   }
   const purse = openPurse(folder, `${what}.jsonl`, run);
   let failed = 0;
+  let asked = 0;
+  const before = tests.filter((t) => purse.done.has(t.id)).length;
   for (const t of tests) {
     if (purse.done.has(t.id)) continue;
-    if (!purse.room(20_000)) break;
+    // twice: a try that is not in the form is asked once more
+    if (!purse.room(2 * guess(t.call, t.written))) break;
+    asked++;
     const a = await purse.ask(t.call);
     const wrong = t.judge(a);
     failed += wrong ? 1 : 0;
     purse.keep({ id: t.id, wrong, ...a });
-    console.log(`${wrong ? "FAIL" : "pass"}  ${t.id} (${a.ms} ms)${wrong ? `: ${wrong}` : ""}`);
+    console.log(
+      `${wrong ? "FAIL" : "pass"}  ${t.id} (${a.ms} ms${a.twice ? ", asked twice" : ""})${wrong ? `: ${wrong}` : ""}`
+    );
   }
   if (what === "transcripts" && purse.room(20_000) && !purse.done.has("status"))
-    await status(purse);
-  console.log(`${failed} failed; ${purse.spent()} spent in all`);
+    failed += (await status(purse)) ? 0 : 1;
+  if (what === "messages")
+    console.log(
+      `of ${MESSAGES.length + TOUCHY.length}: ${Object.entries(tally)
+        .map(([kind, n]) => `${n} ${kind}`)
+        .join(", ")}`
+    );
+  console.log(
+    `${asked} of ${tests.length} asked${before ? `, ${before} done before` : ""}${asked + before < tests.length ? ": STOPPED at --most" : ""}; ${failed} failed; ${purse.spent()} spent in all`
+  );
 }
 void main();

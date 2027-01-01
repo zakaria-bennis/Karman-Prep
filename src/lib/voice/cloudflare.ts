@@ -5,7 +5,8 @@ import "server-only";
  * nothing said is logged.
  */
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { HEAR_MODEL, SAY_MODEL, SPEAKER } from "./settings";
+import { HEAR_MODEL, SAY_MODEL } from "./models";
+import { SPEAKER } from "./settings";
 
 type Ai = { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
 

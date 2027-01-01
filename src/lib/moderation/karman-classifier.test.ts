@@ -73,6 +73,17 @@ describe("callKarmanClassifier", () => {
     expect(r.category).toBe("sexual");
   });
 
+  it("tells a refusal to look apart from sexual content that was found", async () => {
+    const refused = await callKarmanClassifier("x", [], says("declined"));
+    const found = await callKarmanClassifier(
+      "x",
+      [],
+      says({ flagged: true, category: "sexual", reason: "innuendo" })
+    );
+    expect(refused.declined).toBe(true);
+    expect(found.declined).toBeUndefined();
+  });
+
   it("throws when the model cannot be reached, so the pipeline does not deliver", async () => {
     const ask = vi.fn<Ask>(async () => {
       throw new Error("timeout");
