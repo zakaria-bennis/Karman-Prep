@@ -88,13 +88,20 @@ export async function actionAssignView(
       return { ok: false, error: "This class isn't one of yours." };
     return {
       ok: true,
-      value: await loadAssignView(await assignPeople({ cohortId: parsed.data.cohortId }), true),
+      value: await loadAssignView(
+        caller,
+        await assignPeople({ cohortId: parsed.data.cohortId }),
+        true
+      ),
     };
   }
   const mine = await teachable(caller, parsed.data.clerkIds);
   if (mine.length === 0)
     return { ok: false, error: (await whyNot(caller, parsed.data.clerkIds[0])) ?? NOT_YOURS };
-  return { ok: true, value: await loadAssignView(await assignPeople({ clerkIds: mine }), false) };
+  return {
+    ok: true,
+    value: await loadAssignView(caller, await assignPeople({ clerkIds: mine }), false),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------

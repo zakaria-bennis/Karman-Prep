@@ -11,9 +11,11 @@ import { examsOnPlan } from "@/lib/exams/plan-exams";
 import { formNumbers } from "@/lib/exams/store";
 import { nextExam, tutorPick } from "@/lib/exams/tutor-pick";
 import { loadOfficialStarts } from "@/lib/guarantee/official-start";
+import type { TutorCaller } from "./access";
 import { examsOf, weakestOf } from "./assign-read";
 import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
+import { seesHomework } from "./homework-seen";
 import { ASSIGN_MAX, groupOf, weakSpots, type AssignStudent, type AssignView } from "./assign-view";
 import { allPages, neededOf } from "./paged";
 
@@ -62,6 +64,7 @@ export async function assignPeople(
 }
 
 export async function loadAssignView(
+  caller: TutorCaller,
   people: readonly AssignPerson[],
   group: boolean
 ): Promise<AssignView> {
@@ -81,6 +84,7 @@ export async function loadAssignView(
     allPages<{
       id: string;
       student_user_id: string;
+      assigned_by_user_id: string;
       title: string;
       due_on: string | null;
       kind: string;
@@ -90,7 +94,9 @@ export async function loadAssignView(
     }>((from, to) =>
       d
         .from("tutor_homework")
-        .select("id, student_user_id, title, due_on, kind, target_id, exam_form, created_at")
+        .select(
+          "id, student_user_id, assigned_by_user_id, title, due_on, kind, target_id, exam_form, created_at"
+        )
         .in("student_user_id", userIds)
         .eq("status", "assigned")
         .order("due_on")
@@ -105,7 +111,7 @@ export async function loadAssignView(
     const exams = examsBy.get(p.clerk_id)!;
     const reinforce = exams.last?.reinforce ?? [];
     const taken = exams.taken.filter((form) => !isPlacement(form));
-    const mine = homework.filter((h) => h.student_user_id === p.id);
+    const mine = homework.filter((h) => h.student_user_id === p.id && seesHomework(caller, h));
     const myRuns = runs.filter((r) => r.student_id === p.clerk_id);
     // a plan that cannot be read counts as Free: nothing is offered that the student could not start
     const plan = plans?.get(p.clerk_id)?.entitlements ?? PLAN_ENTITLEMENTS.free;

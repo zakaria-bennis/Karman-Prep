@@ -10,6 +10,7 @@ import { skill72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { TutorCaller } from "./access";
 import { finishedRun, runsFor } from "./homework-done";
+import { seesHomework } from "./homework-seen";
 import { itemsOf, type HomeworkFacts, type StudentHomework } from "./homework-list";
 import { allPages, chunks, needed } from "./paged";
 
@@ -46,7 +47,7 @@ type Person = { id: string; clerk_id: string; time_zone: string | null };
 
 /** Throws when the students or their homework cannot be read: a list cut short would call someone unassigned. */
 export async function loadHomeworkList(
-  caller: Pick<TutorCaller, "userId" | "role" | "zone">,
+  caller: Pick<TutorCaller, "kind" | "userId" | "role" | "zone">,
   clerkIds: readonly string[],
   nowMs = Date.now()
 ): Promise<StudentHomework[]> {
@@ -57,7 +58,7 @@ export async function loadHomeworkList(
     d.from("users").select("id, clerk_id, time_zone").in("clerk_id", ids)
   );
   if (!people.length) return [];
-  const rows = await allPages<Row>(
+  const set = await allPages<Row>(
     (from, to) =>
       d
         .from("tutor_homework")
@@ -74,6 +75,7 @@ export async function loadHomeworkList(
         .range(from, to),
     { strict: true }
   );
+  const rows = set.filter((h) => seesHomework(caller, h));
   const [runs, sittings] = await Promise.all([
     rows.some((r) => r.exam_form === null)
       ? allPages<Run>(

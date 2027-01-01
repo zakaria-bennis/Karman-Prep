@@ -23,6 +23,7 @@ import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
 import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
+import { seesHomework } from "./homework-seen";
 import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed, neededOf, pagesOf, rows } from "./paged";
@@ -74,7 +75,9 @@ export async function glance(
   zone = "America/Chicago",
   away: ReadonlyMap<string, string> = new Map(),
   /** By Clerk id: no homework is set for them (homework-off.ts). */
-  off: ReadonlySet<string> = new Set()
+  off: ReadonlySet<string> = new Set(),
+  /** Counts only the homework they see (homework-seen.ts). */
+  by: TutorCaller | null = null
 ): Promise<RosterStudent[]> {
   if (people.length === 0) return [];
   const d = db();
@@ -111,6 +114,7 @@ export async function glance(
     ),
     pagesOf<{
       student_user_id: string;
+      assigned_by_user_id: string;
       status: string;
       due_on: string | null;
       kind: string;
@@ -119,7 +123,7 @@ export async function glance(
     }>(userIds, (some, from, to) =>
       d
         .from("tutor_homework")
-        .select("student_user_id, status, due_on, kind, target_id, created_at")
+        .select("student_user_id, assigned_by_user_id, status, due_on, kind, target_id, created_at")
         .in("student_user_id", some)
         .neq("status", "cancelled")
         .order("created_at")
@@ -180,6 +184,7 @@ export async function glance(
   const clerkOf = new Map(people.map((p) => [p.id, p.clerk_id]));
   const hw = new Map<string, { dueOn: string | null; done: boolean }[]>();
   for (const h of homework) {
+    if (by && !seesHomework(by, h)) continue;
     const mine = sets.filter((r) => r.student_id === clerkOf.get(h.student_user_id));
     const done = h.status === "completed" || !!finishedAt(h, mine);
     hw.set(h.student_user_id, [...(hw.get(h.student_user_id) ?? []), { dueOn: h.due_on, done }]);
@@ -622,7 +627,9 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
         new Map(),
         nextAt,
         caller.zone,
-        away
+        away,
+        new Set(),
+        caller
       )
     : who.map(nameOnly).sort((a, b) => a.name.localeCompare(b.name));
   const nameById = new Map(roster.map((s) => [s.id, s.name]));

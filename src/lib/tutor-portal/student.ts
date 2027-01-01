@@ -16,6 +16,7 @@ import { keptStatuses } from "./own-status-kept";
 import { loadExamMisses } from "./exam-misses";
 import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
+import { settersSeen } from "./homework-seen";
 import { examGlance, startPlan, type PlanItem } from "./brief";
 import { loadFindings } from "./findings-server";
 import { loadFlagged } from "./flagged";
@@ -94,6 +95,14 @@ export async function loadStudentView(
   if (caller.role !== "admin")
     inClass = inClass.eq("cohorts.tutor_user_id", caller.userId).is("cohorts.archived_at", null);
 
+  const setters = settersSeen(caller, userId);
+  const homeworkOf = d
+    .from("tutor_homework")
+    .select(
+      "id, title, kind, target_id, due_on, status, completed_at, created_at, assigned_by_user_id"
+    )
+    .eq("student_user_id", userId)
+    .neq("status", "cancelled");
   const [
     membership,
     bookings,
@@ -138,13 +147,7 @@ export async function loadStudentView(
       created_at: string;
       assigned_by_user_id: string;
     }>(
-      d
-        .from("tutor_homework")
-        .select(
-          "id, title, kind, target_id, due_on, status, completed_at, created_at, assigned_by_user_id"
-        )
-        .eq("student_user_id", userId)
-        .neq("status", "cancelled")
+      (setters ? homeworkOf.in("assigned_by_user_id", setters) : homeworkOf)
         .order("created_at", { ascending: false })
         .limit(60)
     ),
