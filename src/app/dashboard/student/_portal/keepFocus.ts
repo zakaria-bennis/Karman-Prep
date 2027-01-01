@@ -109,11 +109,16 @@ export function useKeepFocus(shell: RefObject<HTMLElement | null>, place: string
   }, []);
   useEffect(watchTaps, []);
   useEffect(() => {
-    // after the page that came has taken the focus itself, if it does (a skill come back to, a window's button)
-    const later = setTimeout(() => {
+    const name = () => {
       const title = shell.current?.querySelector<HTMLElement>("main h1");
       if (title?.textContent) document.title = `${title.textContent} | Karman`;
-      catchFocus(title);
+      return title;
+    };
+    // named as it comes: the router reads the tab's name aloud right after, and said the page before
+    name();
+    // after the page that came has taken the focus itself, if it does (a skill come back to, a window's button)
+    const later = setTimeout(() => {
+      catchFocus(name());
     }, 400);
     return () => clearTimeout(later);
   }, [shell, place]);

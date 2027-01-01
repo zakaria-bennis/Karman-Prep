@@ -189,6 +189,7 @@ describe("Back in the student portal", () => {
   it("returns to the tab before, and leaves the portal only from the first", async () => {
     window.history.replaceState(null, "", "/dashboard/student?demo=0");
     const start = window.history.length;
+    const top = vi.spyOn(window, "scrollTo").mockClear();
     render(<Portal data={null} />);
     const home = current();
     expect(home).toBeTruthy();
@@ -207,8 +208,11 @@ describe("Back in the student portal", () => {
     await act(async () => void fireEvent.click(tab(b)));
     expect(current()).toBe(b);
     expect(window.history.length).toBe(start + 2);
+    // each opened at its top, though the page before had been scrolled; on Back the browser finds the old place
+    expect(top).toHaveBeenCalledTimes(2);
 
     await back();
+    expect(top).toHaveBeenCalledTimes(2);
     expect(current()).toBe(a);
     await back();
     expect(current()).toBe(home);

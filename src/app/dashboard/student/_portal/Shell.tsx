@@ -329,6 +329,8 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
     // opened from the phone's More, whose own step is under it: that step becomes the page's
     const over = window.history.state?.[MARK] ? "replaceState" : "pushState";
     window.history[over]({ kpFrom: was.is }, "", url);
+    // a page opens at its top, whatever was scrolled before it. After the step: Back still finds the place that was left
+    window.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the place changes, and only then
   }, [here]);
   /* the flashcards or Word Line belong to the page it was opened on: a move to any other place closes it (founder,
