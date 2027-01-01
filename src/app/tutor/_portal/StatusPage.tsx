@@ -14,6 +14,8 @@ import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import {
+  addHomework,
+  homeworkIn,
   homeworkOf,
   mailtoLink,
   MOST_HOMEWORK,
@@ -27,6 +29,7 @@ import { Empty, Full } from "./Bits";
 import { markDone } from "./doneToday";
 import { askDraft } from "./askStatus";
 import { actionKeepStatus, actionSendMissed, actionSendStatus } from "./status-actions";
+import { Unnamed } from "./CodeStatusParts";
 import { land } from "./keptFocus";
 import { NoTranscript } from "./NoTranscript";
 import { StatusNotes, type Rewritten } from "./StatusNotes";
@@ -190,6 +193,10 @@ export default function StatusPage({
     stop,
   } = homeworkOf(text, ticked, draft?.due ?? "", new Date().toLocaleDateString("en-CA"));
 
+  /** Ticked, and the words have no sentence of it: said once they are to go. */
+  const unnamed = picks.length > 0 && homeworkIn(text) === null;
+  const [pressed, setPressed] = useState(false);
+
   /** Keeps an edit still waiting for its second. */
   const waiting = useRef<(() => void) | null>(null);
   // leaving the page keeps it at once
@@ -282,6 +289,7 @@ export default function StatusPage({
 
   const send = async (to: Channel[]) => {
     if (stop) return problem(stop);
+    if (unnamed) return setPressed(true);
     setBusy(true);
     setSaid(null);
     const skillIds = picks.map((p) => ID_OF.get(p)).filter((x): x is string => !!x);
@@ -504,6 +512,12 @@ export default function StatusPage({
               </div>
             )}
             {none && <p className={s.quiet}>{NONE_NAMED}</p>}
+            {pressed && unnamed && (
+              <Unnamed
+                skills={picks}
+                onAdd={() => setText(addHomework(text, draft.first, picks, dueOn))}
+              />
+            )}
             {unkept && <Say tone="problem">{unkept}</Say>}
             {said && <Say tone={said.tone}>{said.text}</Say>}
             {!off && (

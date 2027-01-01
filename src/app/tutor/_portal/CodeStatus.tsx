@@ -20,6 +20,7 @@ import {
   type SessionTime,
 } from "@/lib/tutor-portal/code-status";
 import {
+  addHomework,
   homeworkIn,
   homeworkOf,
   mailtoLink,
@@ -44,7 +45,7 @@ import {
 } from "./code-status-actions";
 import { askOwnStatus } from "./askStatus";
 import { dayIn, useTutor } from "./tutorData";
-import { copyNow, Pills, SessionTimes } from "./CodeStatusParts";
+import { copyNow, localDay, Pills, SessionTimes, timeOf, Unnamed } from "./CodeStatusParts";
 import { NoTranscript } from "./NoTranscript";
 import { EMAIL, wentTo } from "./parentsEmail";
 import { SendAgain } from "./SendAgain";
@@ -71,8 +72,6 @@ const SHOW = 4;
 const MOST_WORDS = 3800;
 /** Changes are kept this long after the last one. */
 const KEEP_AFTER = 1000;
-const two = (n: number) => String(n).padStart(2, "0");
-const localDay = (at: Date) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
 /** Why isn't known, unless this device is offline. */
 const unkept = () =>
   `Your changes weren't kept. ${navigator.onLine ? "Try again." : "Check the connection."}`;
@@ -90,16 +89,6 @@ const EDITS_KEPT = { ok: true, text: "Your edits are kept" };
 
 /** About no session on the Schedule: the status says no time unless the tutor fills one in. */
 const NO_TIME: SessionTime = { day: "", time: "", minutes: 60 };
-
-/** A session on the Schedule, as this screen's own fields have it. */
-function timeOf(held: { start: string; minutes: number }): SessionTime {
-  const at = new Date(held.start);
-  return {
-    day: localDay(at),
-    time: `${two(at.getHours())}:${two(at.getMinutes())}`,
-    minutes: held.minutes,
-  };
-}
 
 const flipped = (all: readonly string[], skill: string) =>
   all.includes(skill) ? all.filter((x) => x !== skill) : [...all, skill];
@@ -204,6 +193,9 @@ export function CodeStatus({
       ...([v.first, homework, due, next] as const)
     );
   const text = own ?? (base ? (moved ? timed(base) : base) : draft.text);
+  /** Ticked, and the words have no sentence of it: said once they are to go. */
+  const unnamed = homework.length > 0 && homeworkIn(text) === null;
+  const [pressed, setPressed] = useState(false);
   useEffect(() => {
     if (!asking || !held) return;
     let live = true;
@@ -377,6 +369,7 @@ export function CodeStatus({
   const when = { start: start ?? undefined, minutes: at.minutes };
   const send = async () => {
     if (stop) return problem(stop);
+    if (unnamed) return setPressed(true);
     if (!held) remember(key, { letter });
     // what is on the screen is what goes: a transcript that comes later changes nothing
     setAsking(false);
@@ -421,6 +414,7 @@ export function CodeStatus({
 
   const byHand = async (how: "copy" | "mail") => {
     if (stop) return problem(stop);
+    if (unnamed) return setPressed(true);
     // first, inside the press: Safari allows no copy after a wait
     const copied = how === "mail" || copyNow(text);
     setAsking(false);
@@ -626,6 +620,12 @@ export function CodeStatus({
           <div className={st.sendBar}>
             {said && <Say tone={said.tone}>{said.text}</Say>}
             {kept && !kept.ok && !said && <Say tone="problem">{kept.text}</Say>}
+            {pressed && unnamed && (
+              <Unnamed
+                skills={homework}
+                onAdd={() => setOwn(addHomework(text, v.first, homework, due))}
+              />
+            )}
             {still && <Say tone="done">{HOMEWORK_STAYS}</Say>}
             {none && <p className={`${s.quiet} ${st.line}`}>{NONE_NAMED}</p>}
             {wrongTime && !readOnly && (

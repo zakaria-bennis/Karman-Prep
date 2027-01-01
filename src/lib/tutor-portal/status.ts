@@ -203,6 +203,21 @@ export function withHomework(
   );
 }
 
+/** The status with its homework sentence, in a paragraph of its own, when the tutor has taken it out. */
+export function addHomework(
+  text: string,
+  first: string,
+  skills: readonly string[],
+  due: string
+): string {
+  const said = homeworkSentence(first, skills, due);
+  const steps = /(^|\n)Next Steps\n\n/;
+  if (steps.test(text)) return text.replace(steps, (at) => `${at}${said}\n\n`);
+  const end = text.lastIndexOf("\n\nBest regards,");
+  const body = end < 0 ? text.trimEnd() : text.slice(0, end);
+  return `${body}\n\n${said}${end < 0 ? "" : text.slice(end)}`.trimStart();
+}
+
 const SECTION = new Map(SKILLS72.map((s) => [s.name, s.section]));
 
 /** Where they stand and why the session covered what it did. */

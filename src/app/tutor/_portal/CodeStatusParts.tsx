@@ -1,4 +1,7 @@
-// The fields beside an outside tutor's status (CodeStatus.tsx): when the session was, and its homework.
+// The pieces round an outside tutor's status (CodeStatus.tsx): when the session was, and its homework. The note on
+// homework the words leave out is a Karman tutor's too (StatusPage.tsx).
+import { Say } from "@/app/dashboard/student/_portal/settingsControls";
+import kit from "@/components/portal-kit/kit.module.css";
 import { LENGTHS, type SessionTime } from "@/lib/tutor-portal/code-status";
 import st from "./statuses.module.css";
 
@@ -33,6 +36,34 @@ export function Pills({
       ))}
     </div>
   );
+}
+
+/** Ticked homework that the words have no sentence of: nothing goes until they agree. */
+export function Unnamed({ skills, onAdd }: { skills: readonly string[]; onAdd: () => void }) {
+  return (
+    <div className={`${st.sendBar} ${st.line}`}>
+      <Say tone="problem">
+        {`Your words don't name this homework: ${skills.join("; ")}. Untick it, or add the sentence.`}
+      </Say>
+      <button type="button" className={kit.quiet} onClick={onAdd}>
+        Add the sentence
+      </button>
+    </div>
+  );
+}
+
+const two = (n: number) => String(n).padStart(2, "0");
+export const localDay = (at: Date) =>
+  `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+
+/** A session on the Schedule, as this screen's own fields have it. */
+export function timeOf(held: { start: string; minutes: number }): SessionTime {
+  const at = new Date(held.start);
+  return {
+    day: localDay(at),
+    time: `${two(at.getHours())}:${two(at.getMinutes())}`,
+    minutes: held.minutes,
+  };
 }
 
 /** When the session was, as the letter tells it. */

@@ -345,7 +345,10 @@ it("sends nothing when the words couldn't be kept", async () => {
   for (const f of [actionAssign, actionSendCodeStatus]) vi.mocked(f).mockClear();
   vi.mocked(actionKeepCodeDraft).mockResolvedValueOnce({ ok: false, error: "Not kept." });
   render(
-    <CodeStatus v={sending({ text: "Hi.", homework: [A], by: "x", n: 1 })} onKept={() => {}} />
+    <CodeStatus
+      v={sending({ text: homework(A), homework: [A], by: "x", n: 1 })}
+      onKept={() => {}}
+    />
   );
   fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
   expect(await screen.findByText("This status wasn't sent. Not kept.")).toBeInTheDocument();
@@ -354,14 +357,14 @@ it("sends nothing when the words couldn't be kept", async () => {
 });
 
 it.each([
-  ["Send", "This status wasn't sent."],
+  ["Send and set homework", "This status wasn't sent."],
   ["Open in my email", "Your email wasn't opened, and nothing was sent."],
   ["Copy it", "Only the words were copied. No homework was set."],
 ])("says what didn't happen when %s is pressed with the connection gone", async (press, tells) => {
   Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } });
   vi.mocked(actionSendCodeStatus).mockClear();
   vi.mocked(actionKeepCodeDraft).mockRejectedValueOnce(new Error("offline"));
-  const v = student(null, [one()]);
+  const v = student(null, [one({ written: `Ken worked on circles. ${homework(A)}` })]);
   Object.assign(v.code!, { sends: true, parentEmail: "pat@example.com" });
   render(<CodeStatus v={v} onKept={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: press }));
@@ -503,9 +506,7 @@ it("says so when the words have reached the most a status holds", () => {
 it("says what the student had already, and not that it is set", async () => {
   Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => undefined) } });
   vi.mocked(actionAssign).mockResolvedValueOnce({ ok: true, value: 0 });
-  const v = student(null, [
-    one({ draft: { text: "Ken did well.", homework: [A], by: "x", n: 1 } }),
-  ]);
+  const v = student(null, [one({ draft: { text: homework(A), homework: [A], by: "x", n: 1 } })]);
   render(<CodeStatus v={v} session={v.code!.held[0].id} onKept={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: "Copy it" }));
   expect(await screen.findByText(`Copied. Ken already has ${A}.`)).toBeInTheDocument();
@@ -513,9 +514,7 @@ it("says what the student had already, and not that it is set", async () => {
 
 it("says the homework stays when one that set some was never sent", async () => {
   Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => undefined) } });
-  const v = student(null, [
-    one({ draft: { text: "Ken did well.", homework: [A], by: "x", n: 1 } }),
-  ]);
+  const v = student(null, [one({ draft: { text: homework(A), homework: [A], by: "x", n: 1 } })]);
   const { unmount } = render(<CodeStatus v={v} session={v.code!.held[0].id} onKept={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: "Copy it" }));
   expect(await screen.findByText("Copied. The homework is set.")).toBeInTheDocument();
@@ -590,3 +589,31 @@ it("sets no homework when its sentence names none of ours, and says so", () => {
   expect(screen.getByText(/names no skill we know/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
 });
+
+// homework the parents aren't told of, or words against it, is never set without a word
+it.each(["Send and set homework", "Open in my email", "Copy it"])(
+  "stops %s when the words don't name the ticked homework, until they do or none is ticked",
+  async (press) => {
+    for (const f of [actionAssign, actionSendCodeStatus]) vi.mocked(f).mockClear();
+    vi.mocked(actionSendCodeStatus).mockResolvedValue({ ok: true, value: { value: 1 } });
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } });
+    const text = "No homework this week. Enjoy the break!";
+    render(<CodeStatus v={sending({ text, homework: [A], by: "x", n: 1 })} onKept={() => {}} />);
+    const note = `Your words don't name this homework: ${A}. Untick it, or add the sentence.`;
+    expect(screen.queryByText(note)).toBeNull();
+    for (let n = 0; n < 2; n++) fireEvent.click(screen.getByRole("button", { name: press }));
+    expect(screen.getByText(note)).toBeInTheDocument();
+    for (const f of [actionAssign, actionSendCodeStatus]) expect(f).not.toHaveBeenCalled();
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Add the sentence" }));
+    expect(screen.queryByText(note)).toBeNull();
+    expect(words()).toContain(`${text}\n\nFor homework, Ken was assigned a practice set on`);
+    type(text);
+    fireEvent.click(screen.getByRole("button", { name: A, pressed: true }));
+    expect(screen.queryByText(note)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findAllByText(/Sent to/);
+    expect(vi.mocked(actionSendCodeStatus).mock.calls[0][0]).toMatchObject({ text });
+    expect(vi.mocked(actionSendCodeStatus).mock.calls[0][0].homework).toBeUndefined();
+  }
+);

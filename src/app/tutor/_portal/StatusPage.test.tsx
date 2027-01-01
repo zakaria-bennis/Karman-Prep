@@ -125,7 +125,7 @@ describe("sending a status", () => {
     const error =
       "The next session is now Saturday, January 9. Check your words, then press Send again.";
     const next = { id: "b9", start: "2027-01-09T18:00:00Z", end: "2027-01-09T19:00:00Z" };
-    const right = { text: "The words put right.", due: "2027-01-09", next };
+    const right = { text: `Put right. ${DRAFT.text}`, due: "2027-01-09", next };
     calls.send.mockResolvedValueOnce({ ok: false, error, right });
     const { button, onSent } = await open();
     fireEvent.click(button);
@@ -169,6 +169,36 @@ describe("sending a status", () => {
     write("For homework, Ana should read chapter 3.");
     expect(screen.getByText(/names no skill we know/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+  });
+
+  it("stops when the words don't name the ticked homework, and the sentence can be added", async () => {
+    const { button } = await open();
+    const write = (value: string) =>
+      fireEvent.change(screen.getByLabelText("Status"), { target: { value } });
+    const note = /Your words don't name this homework: Linear functions\./;
+    for (const text of [
+      "No homework this week. Enjoy the break!\n\nBest regards,\nDana",
+      "Next Steps\n\nHomework: Percentages, due Monday, January 4.",
+    ]) {
+      write(text);
+      fireEvent.click(button);
+      fireEvent.click(button);
+      expect(screen.getByText(note)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Linear functions/, pressed: true })).toBeVisible();
+    }
+    expect(calls.send).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Add the sentence" }));
+    expect(screen.queryByText(note)).toBeNull();
+    const said = (screen.getByLabelText("Status") as HTMLTextAreaElement).value;
+    expect(said).toMatch(
+      /^Next Steps\n\nFor homework, Ana was assigned .*, due Tuesday, January 5\.\n\nHomework: Perc/
+    );
+    fireEvent.click(button);
+    await waitFor(() => expect(calls.send).toHaveBeenCalledOnce());
+    expect(calls.send.mock.calls[0][0]).toMatchObject({
+      text: said,
+      homework: { dueOn: "2027-01-05" },
+    });
   });
 
   it("shows as sent, with no Send, when another page had sent it", async () => {
