@@ -7,6 +7,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import type { StudentHomeworkItem } from "@/lib/student/homework-model";
 import type { CalendarData } from "@/components/student-portal/calendar/load";
 import { homeworkOf, sessionsOf, waitingToday, workOf } from "./homework";
+import { weekSoFar } from "@/lib/study-plan/summary";
 
 const item = (over: Partial<StudentHomeworkItem>): StudentHomeworkItem => ({
   key: "k",
@@ -86,6 +87,22 @@ describe("waitingToday: a teacher's work shows before its day", () => {
       ["t2", "Due tomorrow"],
       ["t1", "8 questions, due Friday, Elena"],
     ]);
+  });
+
+  it("keeps what was done today on Today, and in the week's count, though it is due later", () => {
+    const early = [
+      item({ key: "a", state: "done", dueOn: "2026-12-27", completedAt: `${today}T18:00:00Z` }),
+      item({ key: "b", state: "done", dueOn: "2026-12-30", completedAt: "2026-12-21T18:00:00Z" }),
+      item({ key: "c", dueOn: "2026-12-30" }),
+    ];
+    const list = waitingToday(early, today);
+    expect(list.map((w) => [w.id, w.from, w.state])).toEqual([
+      ["c", 0, "todo"],
+      ["a", 0, "done"],
+    ]);
+    // both done ones count in the week they were done, once each
+    const all = [...early.flatMap((i) => workOf(i, today) ?? []), ...list];
+    expect(weekSoFar(all, today)).toEqual({ done: 2, given: 3, late: 0 });
   });
 
   it("leaves out what is due today (it is there already), done, closed, and a tutor's missed work", () => {

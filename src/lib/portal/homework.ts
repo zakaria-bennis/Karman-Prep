@@ -25,7 +25,12 @@ import { getsReviewSets } from "./review-set-rules";
 import { studentSets } from "./review-sets";
 
 /** A piece of work on its day: days from today (0 today, less than 0 past), and where it opens. */
-export type RealWork = Work & { from: number; href: string | null };
+export type RealWork = Work & {
+  from: number;
+  href: string | null;
+  /** Done: the day it was done, in days from today. It can be before its due day. */
+  doneFrom?: number;
+};
 
 export interface RealHomework {
   work: RealWork[];
@@ -119,6 +124,9 @@ export function workOf(
     ...(className ? { className } : {}),
     state,
     from,
+    ...(state === "done" && item.completedAt
+      ? { doneFrom: between(todayKey, dayKey(item.completedAt, zone)) }
+      : {}),
     // a mistake set, a Domain quiz and a time trial open over the page, never by a link
     ...(item.classWork
       ? { href: null, classWork: item.classWork }
@@ -134,10 +142,19 @@ export function workOf(
  * Open work a teacher or a tutor set, also on Today, with the day it is due in its line ("8 questions, due
  * Friday"). It is set days ahead, so on the day a student looks there is often nothing due: Today said
  * "Nothing due" while work waited. Work due today is there already. A school's missed work leads, then the
- * soonest due.
+ * soonest due. What was done today stays on Today too, whatever its day: done before its due day it was gone after a
+ * reload, and "Completed" never counted it (found 2027-01-01).
  */
-export function waitingToday(items: readonly StudentHomeworkItem[], todayKey: string): RealWork[] {
-  return items
+export function waitingToday(
+  items: readonly StudentHomeworkItem[],
+  todayKey: string,
+  zone?: string
+): RealWork[] {
+  const done = items.flatMap((i) => {
+    const work = i.state === "done" && i.source !== "trial" ? workOf(i, todayKey, zone) : null;
+    return work && work.doneFrom === 0 && work.from !== 0 ? { ...work, from: 0, waits: true } : [];
+  });
+  const open = items
     .filter((i) => i.state === "open" && i.source !== "trial")
     .flatMap((i) => {
       const due = i.dueAt ? dayKey(i.dueAt) : i.dueOn;
@@ -157,6 +174,7 @@ export function waitingToday(items: readonly StudentHomeworkItem[], todayKey: st
           : [capital(dueWords(due, todayKey)), i.from].filter(Boolean).join(", "),
       };
     });
+  return [...open, ...done];
 }
 
 /** A sent review set as Homework shows it: Mixed work, due on the Friday of its week. */
@@ -261,7 +279,7 @@ export function homeworkOf(
 
   const work = [
     ...items.map((i) => workOf(i, today, zone)),
-    ...waitingToday(items, today),
+    ...waitingToday(items, today, zone),
     // the curated review sets the tutor sent, due on the Friday of their week
     ...reviews.map((r) => reviewWorkOf(r, today)),
   ].filter((w): w is RealWork => w !== null);

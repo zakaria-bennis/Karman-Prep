@@ -25,14 +25,16 @@ export function howLong(minutes: number): string {
   return [h && plural(h, "hour"), m && plural(m, "minute")].filter(Boolean).join(" ");
 }
 
-/** The work given from Sunday to today, how much of it is done and how much is late. A task carried from day to day is one
+/** The work given from Sunday to today, with what was done in those days ahead of its due day; how much of it is done and
+ *  how much is late. A task carried from day to day is one
  *  task; one that waits behind the free trial was never given. */
 export function weekSoFar(work: readonly RealWork[], today: string) {
   const sunday = -dayStart(today).getDay();
   const tasks = new Map<string, boolean>();
   const missing = new Set<string>();
   for (const w of work) {
-    if (w.task?.locked || w.from < sunday || w.from > 0) continue;
+    const thisWeek = (day = 1) => day >= sunday && day <= 0;
+    if (w.task?.locked || !(thisWeek(w.from) || thisWeek(w.doneFrom))) continue;
     const id = w.task?.id ?? w.id;
     tasks.set(id, tasks.get(id) || w.state === "done");
     if (w.state === "missing") missing.add(id);
