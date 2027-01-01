@@ -533,7 +533,6 @@ export default function Assign({
                   )}
                   {also.map((s) => skillRow(s))}
                   {extra.map((s) => skillRow(s!))}
-                  {found.map((s) => skillRow(s))}
                 </ul>
                 <input
                   className={a.find}
@@ -542,6 +541,7 @@ export default function Assign({
                   placeholder="Find any skill"
                   aria-label="Find any skill"
                 />
+                {found.length > 0 && <ul className={a.who}>{found.map((s) => skillRow(s))}</ul>}
                 {q && !SKILLS72.some((s) => named(s, q)) && (
                   <p className={a.now} role="status">
                     No skill by that name.

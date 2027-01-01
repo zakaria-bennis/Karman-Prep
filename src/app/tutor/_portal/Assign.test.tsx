@@ -186,6 +186,14 @@ describe("the Assign screen", () => {
     );
   });
 
+  it("lists what was found under the field, so the field stays where it is", async () => {
+    show("u-leo");
+    const field = await screen.findByLabelText("Find any skill");
+    fireEvent.change(field, { target: { value: SKILLS72[40].name } });
+    const hit = screen.getByRole("button", { name: new RegExp(`^${SKILLS72[40].name}`) });
+    expect(field.compareDocumentPosition(hit)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("says when no skill has the name typed, and nothing once one does", async () => {
     show("u-leo");
     const field = await screen.findByLabelText("Find any skill");
