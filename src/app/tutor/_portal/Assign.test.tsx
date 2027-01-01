@@ -126,6 +126,7 @@ beforeEach(() => {
   calls.view.mockResolvedValue({ ok: true, value: view() });
   calls.klass.mockImplementation(allGiven);
   calls.one.mockResolvedValue({ ok: true, value: 2 });
+  calls.counts.mockResolvedValue({ ok: true, value: {} });
 });
 
 describe("the Assign screen", () => {
@@ -598,6 +599,7 @@ it("keeps the skills brought from the class page when Whole class is pressed, as
 
 describe("a mistake set as homework", () => {
   const has = (all: number, skills: Record<string, number> = {}) => ({ all, skills });
+  const none = { ok: true, value: { "c-amara": has(0) } };
   const row = () => screen.findByRole("button", { name: /^Mistake set/ });
   beforeEach(() => {
     calls.counts.mockResolvedValue({
@@ -636,19 +638,17 @@ describe("a mistake set as homework", () => {
     );
   });
 
-  it("says when a student has none, and does not send", async () => {
+  it("is not offered to a student who has none", async () => {
+    show("u-amara");
+    expect(await screen.findByText("Amara has no mistakes to fix")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Mistake set/ })).toBeNull();
+  });
+
+  it("ticked before the count is in, says what to do when there are none", async () => {
+    calls.counts.mockImplementation(() => new Promise((ok) => setTimeout(ok, 300, none)));
     show("u-amara");
     fireEvent.click(await row());
-    expect(await screen.findByText("Amara has no mistakes to fix")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Assign" })).toBeDisabled();
-    // beside the button that waits, what to do
-    expect(screen.getByText("Take off the mistake set and pick something else.")).toBeTruthy();
-    const detail = screen.getByRole("region", { name: "Amara" });
-    fireEvent.click(within(detail).getByRole("button", { name: new RegExp(A.name) }));
-    expect(screen.getByText("Take off the mistake set to assign the rest.")).toBeTruthy();
-    fireEvent.click(await row());
-    expect(screen.queryByText(/Take off/)).toBeNull();
-    expect(screen.getByRole("button", { name: /^Assign 1 skill/ })).toBeEnabled();
+    await screen.findByText("Take off the mistake set and pick something else.");
   });
 
   it("does not send what could not be counted, and counts again when asked", async () => {

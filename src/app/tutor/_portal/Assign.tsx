@@ -168,7 +168,12 @@ export default function Assign({
     []
   );
 
-  const missed = useMistakeCounts(source, mistakes.on);
+  // one student's are counted as they are opened, so a set is not offered to someone with none; many students' take
+  // long, and wait for the tick
+  const missed = useMistakeCounts(
+    student ? { clerkIds: [student.clerkId] } : source,
+    mistakes.on || (!!student && !demo)
+  );
   const people = whole ? students : chosen;
   const mistakeTarget = mistakesToSend(mistakes, missed.counts, people);
 
@@ -273,7 +278,7 @@ export default function Assign({
         ? (known?.nextAt ?? nextClass)
         : null;
   const nextName =
-    cohortId || demo || (nextAt && nextAt === nextClass) ? "Next class" : "Next session";
+    cohortId || demo?.view.group || (nextAt && nextAt === nextClass) ? "Next class" : "Next session";
   // homework is never due the day it is given (lib/tutor-portal/tasks.ts): with the class today, that is tomorrow
   const nextDue = nextAt && [keyOf(new Date(nextAt)), dayAhead(1)].sort().at(-1)!;
   const nextWord = nextAt && keyOf(new Date(nextAt)) !== nextDue ? "Tomorrow" : nextName;
