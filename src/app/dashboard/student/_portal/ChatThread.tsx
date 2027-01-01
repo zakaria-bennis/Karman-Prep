@@ -21,6 +21,7 @@ import {
 import styles from "./chat.module.css";
 import { FullWords } from "./ChatFull";
 import { openKey } from "./chatOpen";
+import { useSeenGoing, whyNot } from "./chatRefused";
 import { unsent } from "./chatUnsent";
 import { useChatKeys } from "./useChatKeys";
 import { useChatScroll } from "./useChatScroll";
@@ -238,6 +239,7 @@ export default function ChatThread({
   });
   /** What a reaction just did, for one who can't see it. */
   const [heard, setHeard] = useState("");
+  const seenGoing = useSeenGoing(thread.msgs);
   // what was unread is read once the chat is open
   useEffect(() => {
     if (thread.unread) chat.read(thread.id);
@@ -467,15 +469,10 @@ export default function ChatThread({
                   </div>
                 )}
               </div>
-              {/* why it was not sent. Vulgar or sexual words get no explanation at all. */}
+              {/* why it was not sent */}
               {mine && m.state === "blocked" && (
-                <p className={styles.stopped}>
-                  {m.note ??
-                    (m.why === "contact"
-                      ? "Not sent. Contact details and social accounts can't be shared here."
-                      : m.why === "answers"
-                        ? "Not sent. Chat is for working questions out, not for passing answers."
-                        : "Not sent.")}
+                <p className={styles.stopped} role={seenGoing(m) ? "alert" : undefined}>
+                  {whyNot(m)}
                   {m.again && ready && !shut && !thread.closed && (
                     <button type="button" onClick={() => chat.again(thread.id, m.id)}>
                       Send again
