@@ -18,9 +18,14 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
     def neck(i):
         B, O = poses[i]
         O = (np.asarray(O, float) - [0, FLOOR, 0]) / S
-        c, h = B["chest"], B["head"]
+        c, h, k = B["chest"], B["head"], B["neck"]
         a = np.linspace(-math.pi * 0.92, math.pi * 0.92, RING)               # round the neck, from the back to the back
-        r = [at(c, ((0.118 + FAT) * math.sin(q), 0.403 + FAT - 0.030 * math.cos(q) * (1 if math.cos(q) > 0 else -0.2), (0.108 + FAT) * math.cos(q) - 0.010)) + O for q in a]
+        # its lower edge lies on the collar and goes with the chest; the upper one lies against the neck, and goes half with it
+        low = [((0.119 + FAT) * math.sin(q), 0.372 + FAT - 0.044 * max(0.0, math.cos(q)), (0.113 + FAT) * math.cos(q) - 0.014) for q in a]
+        top = [((0.097 + FAT) * math.sin(q), 0.428 + FAT - 0.030 * math.cos(q) * (1 if math.cos(q) > 0 else 0.1) + 0.005 * math.sin(3 * q + 0.8), (0.090 + FAT) * math.cos(q) - 0.008) for q in a]
+        low = np.array([at(c, q) + O for q in low])
+        top = np.array([0.5 * at(c, q) + 0.5 * at(k, np.subtract(q, [0, 0.36, 0])) + O for q in top])
+        r, lean = (top + low) / 2, (top - low) / 2
         up = unit(c[:3, 1] * 0.9 - c[:3, 2] * 0.1)
         balls = [(at(c, (0, 0.20, 0.0)) + O, 0.185), (at(c, (0, 0.02, 0.0)) + O, 0.175), (at(B["pelvis"], (0, -0.02, -0.02)) + O, 0.165), (at(h, (0, 0.13, -0.01)) + O, 0.120),
                  (at(c, (0.14, 0.29, 0)) + O, 0.085), (at(c, (-0.14, 0.29, 0)) + O, 0.085)]
@@ -31,7 +36,7 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
             balls += [(at(c, (sx * 0.05, y, -0.20)) + O, 0.115) for sx in (-1, 1) for y in (0.06, 0.20, 0.30)]
         knot = at(c, (0.045, 0.372, -0.128 - 0.022 if not pack else -0.095)) + O
         balls = np.array([c for c, _ in balls]), np.array([R for _, R in balls]) + 0.012 + FAT
-        return np.array(r), up, balls, knot, unit(-c[:3, 2] + 0.15 * c[:3, 0])
+        return r, up, balls, knot, unit(-c[:3, 2] + 0.15 * c[:3, 0]), lean
 
     from student import DRESSED, STRONG, bind
     rest = whole_(bind(), None)
@@ -47,7 +52,7 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
         B, O = poses[i]
         return flesh(whole_(B, rest), STRONG, rest), (np.asarray(O, float) - [0, FLOOR, 0]) / S
 
-    r, up, balls, knot, away = neck(0)
+    r, up, balls, knot, away, _ = neck(0)
     x = np.array([knot + away * 0.05 * min(i, 3) - np.array([0, LINK, 0]) * max(0, i - 2) for i in range(TAIL)])
     old = x.copy()
     n = 6
@@ -116,7 +121,7 @@ def scarf(poses, S, FLOOR, dt, loop, wind, pack=False, seed=1, slack=None):
             side[k] = unit(side[k] * 0.72 + s * 0.28)
         y[2:] = off(y[2:], side[2:] * half[2:], *body, DRESSED + FAT)
         P = np.concatenate([r, y])
-        E = np.concatenate([np.tile(up, (RING, 1)) * 0.040, side * half])
+        E = np.concatenate([now[5], side * half])
         out[i, :, :3], out[i, :, 3:] = (P + E) * S + [0, FLOOR, 0], (P - E) * S + [0, FLOOR, 0]
     out[..., 1::3] = np.maximum(out[..., 1::3], FLOOR + 0.004)
     # the end runs into its own beginning

@@ -57,15 +57,17 @@ def lies_on(c, k, region, off=0.0235, thick=0.0045):
     k.add((shell, v3(-0.20, -0.06, -0.20), v3(0.20, 0.42, 0.22)), "chest", 0.003)
 
 
-def hoodie(c, over=None, work=False):
+def hoodie(c, over=None, work=False, armed=False):
     """Thick and easy: it bags over the ribs at its hem and at its wrists, and folds inside the elbow. A pocket lies on its front. over: what is carried on it (`straps`).
-    work: a shirt instead, its sleeves rolled up, under dungarees."""
+    work: a shirt instead, its sleeves rolled up, under dungarees. armed: a close padded jacket, under armor."""
     RIB, HEM = (0.128, 0.020) if work else (globals()["RIB"], globals()["HEM"])
     lies = straps(over) if over else lambda q: np.full(q.shape[:-1], 9.0)
     P = c.P
     q, h = c.into("chest", P), c.into("pelvis", P)[..., 1]
     ease = 0.017 + 0.013 * np.clip((0.16 - q[..., 1]) / 0.24, 0, 1)
     ease -= 0.013 * sm((HEM + 0.065 - h) / 0.030)
+    if armed:
+        ease = np.minimum(ease, 0.0085)
     if over:
         ease = np.minimum(ease, 0.0115 + 0.02 * np.clip(lies(q) / 0.03, 0, 1))
     for s in "lr":
@@ -74,7 +76,7 @@ def hoodie(c, over=None, work=False):
         ease = ease * (1 - low) + low * (0.018 - 0.0125 * sm((f[..., 1] - RIB + 0.050) / 0.025))
     if work:                                               # tucked in
         ease = np.minimum(ease, 0.010 + 0.02 * np.clip((h - 0.13) / 0.05, 0, 1))
-    G, lo, size = c.larger(ease, 0.0115, 0.012)
+    G, lo, size = c.larger(ease, 0.0085 if armed else 0.0115, 0.012)
 
     def keep(V):
         n = c.into("chest", V)
@@ -112,22 +114,22 @@ def hoodie(c, over=None, work=False):
     def more(a, b):
         d = np.abs((b - a) @ c.B["chest"][:3, :3]) / np.maximum(np.linalg.norm(b - a, axis=1, keepdims=True), 1e-9)
         q, up = c.into("chest", a), c.into("pelvis", a)[:, 1]
-        out = 1 + sm((up - HEM - 0.04) / 0.03) * sm((0.30 - q[:, 1]) / 0.08) * (0.060 * d[:, 1] * sm((0.18 - q[:, 1]) / 0.10) + 0.030 * np.hypot(d[:, 0], d[:, 2]))
+        out = 1 + sm((up - HEM - 0.04) / 0.03) * sm((0.30 - q[:, 1]) / 0.08) * (0.034 * d[:, 1] * sm((0.18 - q[:, 1]) / 0.10) + 0.012 * np.hypot(d[:, 0], d[:, 2]))
         for s in "lr":                                       # sleeves are always too long: they gather over the cuffs and at the elbow
             f = c.into(s + "_fore", a)[:, 1]
             e = np.abs((b - a) @ c.B[s + "_fore"][:3, 1]) / np.maximum(np.linalg.norm(b - a, axis=1), 1e-9)
             out += 0.060 * e * c.of(a, s + "_fore", s + "_wr", s + "_el") * sm((RIB - 0.040 - f) / 0.02)
-        return out
+        return 1 + (out - 1) * (0.3 if armed else 1.0)
 
     wide = 0.115 - 0.35 * np.clip(n[:, 1] - 0.0, 0, 0.1)
     pocket = np.minimum(np.minimum(n[:, 1] + 0.075, 0.075 - n[:, 1]), wide - np.abs(n[:, 0])) * (n[:, 2] > 0)
-    raised = 0.0035 * np.clip(pocket / 0.006 + 0.5, 0, 1) * (n[:, 2] > 0) * (not work) + 0.0015 * np.maximum(band, cuff)
-    return dict(V=V, T=T, ao=ao, J=J, W=W, w=w, room=0.0055 + 0.009 * sm((0.05 - y) / 0.05), far=0.030 + 0.020 * along_ + 0.015 * np.clip((0.16 - n[:, 1]) / 0.2, 0, 1),
-                threads=threads(V, T, 3e-6, 1.5e-4, more), rounds=8, raised=raised, seen=lambda r: c.into("chest", V[r]).mean(0)[1] < 0.28, side=c.sides(V, J, W))
+    raised = 0.0035 * np.clip(pocket / 0.006 + 0.5, 0, 1) * (n[:, 2] > 0) * (not work and not armed) + 0.0015 * np.maximum(band, cuff)
+    return dict(V=V, T=T, ao=ao, J=J, W=W, w=w, room=0.0055 + 0.009 * (not armed) * sm((0.05 - y) / 0.05), far=0.013 if armed else 0.028 + 0.020 * along_ + 0.010 * np.clip((0.16 - n[:, 1]) / 0.2, 0, 1),
+                threads=threads(V, T, 3e-6, 5e-5, more), rounds=8, thick=5, raised=raised, seen=lambda r: c.into("chest", V[r]).mean(0)[1] < 0.28, side=c.sides(V, J, W))
 
 
-def jeans(c, work=False):
-    """Straight ones, a little long: they crease at the hip and behind the knee, and stand in folds on the shoe. work: dungarees, up over the shirt, their legs in boots."""
+def jeans(c, work=False, armed=False):
+    """Straight ones, a little long: they crease at the hip and behind the knee, and stand in folds on the shoe. work: dungarees, up over the shirt, their legs in boots. armed: hose, close to the leg."""
     ANKLE, TOP = (-SHIN + 0.225, 0.115) if work else (globals()["ANKLE"], 0.030)
     P = c.P
     ease = np.full(P.shape[:3], 0.007, np.float32)
@@ -136,6 +138,8 @@ def jeans(c, work=False):
         mine = sx * P[..., 0] > 0
         ease = np.where(mine, 0.007 + 0.008 * sm(-t[..., 1] / 0.30), ease)
         ease = np.where(mine & (k[..., 1] < 0.03), 0.015 + 0.014 * sm(-k[..., 1] / 0.33), ease)
+    if armed:
+        ease = np.minimum(ease, 0.0075)
     if work:
         ease += 0.013 * sm(c.into("pelvis", P)[..., 1] / 0.05 + 0.6)
         for s in "lr":
@@ -172,7 +176,7 @@ def jeans(c, work=False):
             out += (sx * a[:, 0] > 0) * e * (0.045 * np.exp(-((q + 0.04) / 0.11) ** 2) + 0.035 * np.exp(-((h + 0.05) / 0.06) ** 2) + 0.070 * np.exp(-((q - ANKLE - 0.05) / 0.07) ** 2))
         return out
 
-    return dict(V=V, T=T, ao=ao, J=J, W=W, w=np.where((y > 0.0) | (work & (end < 0.012)), 0, 1.0), room=np.full(len(V), 0.0040), far=0.016 + 0.022 * down, threads=threads(V, T, 2e-6, 2.5e-4, more), rounds=8,
+    return dict(V=V, T=T, ao=ao, J=J, W=W, w=np.where((y > 0.0) | (work & (end < 0.012)), 0, 1.0), room=np.full(len(V), 0.0040), far=0.011 if armed else 0.016 + 0.022 * down, threads=threads(V, T, 2e-6, 1.2e-4, more), rounds=8, thick=2,
                 raised=0.0012 * np.clip((0.013 - end) / 0.004 + 0.5, 0, 1), seen=lambda r: work or c.into("pelvis", V[r]).mean(0)[1] < -0.2, side=c.sides(V, J, W))
 
 
@@ -210,15 +214,16 @@ def sneakers(k):
 
 def hood(k):
     """It lies on his back, open."""
-    ring = [(0.098 * math.sin(a), 0.362 - 0.030 * math.cos(a), 0.090 * math.cos(a) - 0.014) for a in np.linspace(0, 2 * math.pi, 19)]
-    k.add(path(ring, 0.021), "chest", 0.012)
+    ring = [(0.098 * math.sin(a), 0.354 - 0.034 * math.cos(a), 0.090 * math.cos(a) - 0.014) for a in np.linspace(0, 2 * math.pi, 19)]
+    k.add(path(ring, 0.0145), "chest", 0.008)
     k.add(egg((0, 0.318, -0.126), (0.120, 0.100, 0.052)), "chest", 0.03).add(egg((0, 0.395, -0.118), (0.080, 0.050, 0.036)), "chest", 0.014, cut=True)
     k.add(cone((0, 0.26, -0.125), (0, 0.215, -0.120), 0.050, 0.016), "chest", 0.03)
 
 
-def bare(name, B16, S, l="flat", r="flat", seed=1, pack=False, garden=None):
+def bare(name, B16, S, l="flat", r="flat", seed=1, pack=False, garden=None, armor=False):
     """What of him is not cloth: his head, his hands, the hood on his back and his shoes, as they were cast. They go with his bones and need no dressing.
-    pack: he carries one. garden: "wide" or "narrow", a gardener's boots, bib, bare forearms and that hat."""
+    pack: he carries one. garden: "wide" or "narrow", a gardener's boots, bib, bare forearms and that hat.
+    armor: the rest is under it, or is it."""
     c = Cast(B16, STRONG)
     B = c.B
     k, h = Clay(B), Clay(B)
@@ -230,7 +235,7 @@ def bare(name, B16, S, l="flat", r="flat", seed=1, pack=False, garden=None):
         lies_on(c, k, lambda q: np.maximum(np.maximum(np.abs(q[..., 0]) - 0.055, np.abs(q[..., 1] - 0.150) - 0.042), 0.02 - q[..., 2]), 0.0285)
         k.add(path([(0.094 * math.sin(a), 0.372 - 0.034 * math.cos(a), 0.088 * math.cos(a) - 0.012) for a in np.linspace(0, 2 * math.pi, 19)], 0.0135), "chest", 0.006)
         hat(h, garden)
-    else:
+    elif not armor:
         sneakers(k)
         hood(k)
     if pack:
@@ -240,7 +245,7 @@ def bare(name, B16, S, l="flat", r="flat", seed=1, pack=False, garden=None):
         k.add(path([(-0.10, 0.145, -0.323), (0.10, 0.145, -0.323)], 0.005), "chest", 0.004)
     fingers(k, "l", 1, l)
     fingers(k, "r", -1, r)
-    face(h, np.random.default_rng(seed), garden)
+    face(h, np.random.default_rng(seed), garden, not armor)
     h.add(cone((0, -0.075, -0.012), (0, 0.02, 0.002), 0.060, 0.051), "neck", 0.02)
 
     def worked(rough):                                     # the thumb marks of someone who worked the clay
@@ -269,6 +274,10 @@ def dressed(c):
 
 def packed(c):
     return [hoodie(c, "pack"), jeans(c)]
+
+
+def armed(c):
+    return [hoodie(c, armed=True), jeans(c, armed=True)]
 
 
 def gardener(c):
