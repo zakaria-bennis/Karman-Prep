@@ -1,5 +1,7 @@
 // Karman-original fixture questions (rule 45: never imported from College Board material).
 import { FIGURE_SAMPLES } from "@/app/dev/glass-tints/figure-questions";
+import { FIGURE_SPEC_VERSION } from "@/lib/figures/engine/spec";
+import { curve } from "@/lib/generator/math/core/figures";
 import type { StudentQuizQuestion, StudentQuizReview } from "../../../src/types/quiz";
 
 type Seed = Partial<StudentQuizQuestion> & {
@@ -217,6 +219,37 @@ const graphs = make({
 /** Two graphs side by side, laid out at the width they get. */
 export const TWO_GRAPHS = [
   { ...graphs, q: { ...graphs.q, figure_kind: "chart" as const, figure_spec: two.spec } },
+];
+
+/** A curve on a coordinate plane, laid out again for a narrow pane. */
+const planeFrame = { x: [-2, 6] as [number, number], y: [-4, 6] as [number, number], step: 1 };
+const plane = make({
+  id: "plane",
+  question_text:
+    "The graph of $y = g(x)$ is shown. For what value of $x$ does $g(x)$ reach its minimum?",
+  choices: ["−3", "0", "2", "4"],
+  correct: "C",
+  explanation: "The curve turns at (2, −3).",
+});
+export const PLANE = [
+  {
+    ...plane,
+    q: {
+      ...plane.q,
+      figure_kind: "graph" as const,
+      figure_spec: {
+        version: FIGURE_SPEC_VERSION,
+        type: "plane" as const,
+        frame: { ...planeFrame, xLabel: "x", yLabel: "y" },
+        parts: [
+          curve("g", "y=(x-2)^2-3", (x) => (x - 2) ** 2 - 3, planeFrame),
+          { kind: "point" as const, id: "V", x: 2, y: -3, on: ["g"] },
+        ],
+        labels: [{ text: "(2, −3)", on: "V" }],
+        marks: [],
+      },
+    },
+  },
 ];
 
 /** A longer set of simple items for navigator and progress tests. */

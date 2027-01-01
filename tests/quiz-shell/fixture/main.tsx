@@ -7,7 +7,7 @@ import { ThemeProvider } from "../../../src/components/shared/ThemeProvider";
 import { QuizShell } from "../../../src/components/learn/quiz-shell/QuizShell";
 import { modeFor, type HostKind } from "../../../src/lib/quiz/mode";
 import type { StudentQuizReview } from "../../../src/types/quiz";
-import { FIXTURE, TWO_GRAPHS, WIDE_MATH, WIDE_WORDS, longSet } from "./questions";
+import { FIXTURE, TWO_GRAPHS, PLANE, WIDE_MATH, WIDE_WORDS, longSet } from "./questions";
 
 const sheet = document.createElement("style");
 sheet.textContent = `${themeStyleSheet()}\n${quizRoleStyleSheet()}`;
@@ -34,6 +34,7 @@ function Host() {
     const only = params.get("q");
     if (only === "wide") return WIDE_MATH;
     if (only === "two-graphs") return TWO_GRAPHS;
+    if (only === "plane") return PLANE;
     if (only === "wide-words") return WIDE_WORDS;
     return only
       ? FIXTURE.filter((f) => f.q.id === only).concat(FIXTURE.filter((f) => f.q.id !== only))

@@ -157,6 +157,33 @@ test.describe("on every browser", () => {
     expect(p.y).toBeLessThan(after.y + after.height + 4);
   });
 
+  test("ink stays on its place of a graph when the calculator opens beside it", async ({
+    page,
+  }) => {
+    await open(page, "set=instant&calc=1&q=plane");
+    const pencil = page.getByRole("button", { name: "Pencil" });
+    await pencil.click();
+    const curve = page.locator(`${CURRENT} [data-ink-figure] path[data-part="g"]`);
+    await curve.waitFor();
+    // where on the curve the ink begins, as a share of its width and height
+    const share = async () => {
+      const box = await curve.boundingBox();
+      if (!box) return { x: NaN, y: NaN };
+      const first = await firstPoint(page, "passage");
+      return { x: (first.x - box.x) / box.width, y: (first.y - box.y) / box.height };
+    };
+    const box = (await curve.boundingBox())!;
+    const at = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.3 };
+    await mouseStroke(page, line(at, { x: at.x + 60, y: at.y + 30 }));
+    await page.getByRole("button", { name: "Toggle Karman calculator" }).click();
+    // none for a moment, while the graph is drawn again at its new width
+    await expect
+      .poll(async () => (await curve.boundingBox())?.width ?? Infinity)
+      .toBeLessThan(box.width / 2);
+    await expect.poll(async () => Math.abs((await share()).x - 0.3)).toBeLessThan(0.02);
+    expect(Math.abs((await share()).y - 0.3)).toBeLessThan(0.02);
+  });
+
   test("ink hides on the next question and returns on the way back", async ({ page }) => {
     await open(page, "set=end&q=math");
     await page.getByRole("button", { name: "Pencil" }).click();

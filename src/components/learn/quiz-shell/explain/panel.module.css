@@ -20,7 +20,9 @@
   --hue-2: var(--part-2, #9b5cff);
   --hue-3: var(--part-3, #00a7b5);
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  /* the rows of the talk and the next step are made by them: with neither, the pane is as tall as the question */
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: auto;
   gap: 12px;
   height: 100%;
   color: var(--ink);
