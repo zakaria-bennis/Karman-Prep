@@ -32,6 +32,9 @@ const START = `${ROUTES.checkout}?plan=${TUTOR_AFFILIATE_PLAN.id}`;
 /** The plan is over for good: Stripe's billing page can't start it again, its checkout can. */
 const OVER = new Set(["canceled", "incomplete_expired"]);
 
+/** A share sheet nobody can have closed yet (ms). */
+const NO_SHEET = 500;
+
 const joinLink = (code: string) => `${window.location.origin}/join/${encodeURIComponent(code)}`;
 
 function planLine({ status, active, renews, ends }: AffiliateSeats): string {
@@ -60,20 +63,25 @@ export default function Code({ onGo }: { onGo: Go }) {
   const [ask, setAsk] = useState<null | "code" | { id: string; name: string }>(null);
   if (!seats) return null;
 
-  const copy = async () => {
+  const share = async () => {
     if (!seats.code) return;
     setError(null);
     const link = joinLink(seats.code);
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      const asked = Date.now();
+      const opened = await navigator.share({ url: link, title: "Join me on Karman" }).then(
+        () => true,
+        // closing the sheet takes a moment; refused at once, there was no sheet, and the link is copied instead
+        (e) => e instanceof DOMException && e.name === "AbortError" && Date.now() - asked > NO_SHEET
+      );
+      if (opened) return;
+    }
     try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches)
-        await navigator.share({ url: link, title: "Join me on Karman" });
-      else await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(link);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
-    } catch (e) {
-      // closing the share sheet is not a failure; a refused clipboard is, and says so
-      if (!(e instanceof DOMException && e.name === "AbortError"))
-        setError(`Copying isn't allowed here. Your link is ${link}`);
+    } catch {
+      setError(`Copying isn't allowed here. Your link is ${link}`);
     }
   };
   const run = async (
@@ -111,7 +119,7 @@ export default function Code({ onGo }: { onGo: Go }) {
               <p className={c.code} aria-label={`Your code is ${seats.code.split("").join(" ")}`}>
                 {seats.code}
               </p>
-              <button type="button" className={kit.go} onClick={() => void copy()}>
+              <button type="button" className={kit.go} onClick={() => void share()}>
                 {copied ? "Link copied" : "Share link"}
               </button>
               {!readOnly && seats.active && (
