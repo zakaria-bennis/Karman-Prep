@@ -15,6 +15,7 @@ import { createPortal } from "react-dom";
 import { Empty as KitEmpty, kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import { PageBar } from "@/components/portal-kit/PageBar";
+import { useBackCloses } from "@/app/dashboard/student/_portal/play/backCloses";
 import { OPEN, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import t from "./tutor.module.css";
@@ -143,11 +144,17 @@ export function Seg<T extends string>({
   );
 }
 
+/** While it is there, the browser's Back (or a swipe on a phone) closes what it is in instead of leaving the page. */
+function BackCloses({ onBack }: { onBack: () => void }) {
+  useBackCloses(onBack);
+  return null;
+}
+
 const never = () => () => {};
 const findShell = () => document.querySelector(".kp-shell");
 const noShell = () => null;
 
-/** A sheet over the page. Escape or a press outside closes it; focus goes into it and comes back.
+/** A sheet over the page. Escape, Back or a press outside closes it; focus goes into it and comes back.
  *  Like the student portal's sheets it is placed on the shell itself, not in the page: the page sits
  *  under the phone's bar of five, so a sheet inside it ran behind the bar. The title and the close
  *  button stay in view while the rest scrolls. */
@@ -265,5 +272,10 @@ export function Sheet({
       )}
     </AnimatePresence>
   );
-  return shell ? createPortal(sheet, shell) : sheet;
+  return (
+    <>
+      {open && <BackCloses onBack={() => close.current()} />}
+      {shell ? createPortal(sheet, shell) : sheet}
+    </>
+  );
 }
