@@ -25,3 +25,10 @@ it("a skill in the list under the field shows its ring whole", () => {
     /\.hits button:focus-visible \{\s*outline-offset: -3px !important;/
   );
 });
+
+it("a class's student list is never wider than its card on a phone: the label goes under the name", () => {
+  const css = read("class.module.css");
+  expect(css).toMatch(/\.members \{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
+  const phone = css.slice(css.lastIndexOf("@media (max-width: 619px)"));
+  expect(phone).toMatch(/\.members button > span:nth-child\(3\) \{\s*grid-column: 2 \/ -1;/);
+});
