@@ -1189,22 +1189,10 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
         ],
         "snapshots": [
           {
-            "d": 4,
-            "f": "fb90850a30",
-            "k": "ma-skill-linear-functions",
-            "q": "<id 12>",
-          },
-          {
             "d": 1,
             "f": "9cf03adf76",
             "k": "ma-skill-linear-functions",
             "q": "<id 7>",
-          },
-          {
-            "d": 5,
-            "f": "785786bd08",
-            "k": "ma-skill-linear-functions",
-            "q": "<id 13>",
           },
           {
             "d": 2,
@@ -1213,28 +1201,10 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
             "q": "<id 5>",
           },
           {
-            "d": 6,
-            "f": "06f09399db",
-            "k": "ma-skill-linear-functions",
-            "q": "<id 14>",
-          },
-          {
             "d": 3,
             "f": "4e0a09efa5",
             "k": "ma-skill-linear-functions",
             "q": "<id 3>",
-          },
-          {
-            "d": 4,
-            "f": "7c5e5545a0",
-            "k": "ma-skill-linear-functions",
-            "q": "<id 15>",
-          },
-          {
-            "d": 1,
-            "f": "2ddad4b704",
-            "k": "ma-skill-linear-functions",
-            "q": "<id 16>",
           },
         ],
         "student_id": "user_finish_once_student",
@@ -1346,7 +1316,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
           "tokens": 0,
           "total": 3,
         },
-        "run_key": "practice-set:review:m-linear-functions:<id 17>",
+        "run_key": "practice-set:review:m-linear-functions:<id 12>",
         "scope": "review:m-linear-functions",
         "sequence": [
           "<id 3>",
@@ -1385,7 +1355,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
           "multiplier": 1,
           "run": "<id 2>",
         },
-        "id": "<id 18>",
+        "id": "<id 13>",
         "result": null,
         "source": "endless",
         "student_id": "user_finish_once_student",
@@ -1406,7 +1376,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
           ],
           "multiplier": 1,
         },
-        "id": "<id 19>",
+        "id": "<id 14>",
         "result": null,
         "source": "review",
         "student_id": "user_finish_once_student",
@@ -1415,7 +1385,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
     "student_skill72_reviews": [
       {
         "due_on": "2026-12-06",
-        "id": "<id 20>",
+        "id": "<id 15>",
         "result": null,
         "skill_id": "m-linear-functions",
         "step": 0,
@@ -4286,12 +4256,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > endl
             "k": "ma-skill-linear-functions",
             "q": "<id 5>",
           },
-          {
-            "d": 1,
-            "f": "2ddad4b704",
-            "k": "ma-skill-linear-functions",
-            "q": "<id 16>",
-          },
         ],
         "student_id": "user_finish_once_student",
       },
@@ -4309,7 +4273,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > endl
           ],
           "multiplier": 1,
         },
-        "id": "<id 17>",
+        "id": "<id 16>",
         "result": null,
         "source": "endless",
         "student_id": "user_finish_once_student",
@@ -4322,7 +4286,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > endl
           "multiplier": 1,
           "run": "<id 2>",
         },
-        "id": "<id 18>",
+        "id": "<id 17>",
         "result": null,
         "source": "endless",
         "student_id": "user_finish_once_student",
@@ -4331,7 +4295,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > endl
     "student_skill72_reviews": [
       {
         "due_on": "2026-12-06",
-        "id": "<id 19>",
+        "id": "<id 18>",
         "result": null,
         "skill_id": "m-linear-functions",
         "step": 0,

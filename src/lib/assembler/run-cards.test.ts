@@ -20,7 +20,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { asCard, familyOf, fromSaved, isRead, toSaved, toSavedAgain } from "./run-cards";
+import { asCard, familyOf, fromSaved, isRead, keptCards, toSaved, toSavedAgain } from "./run-cards";
 import { questionOf, readAllWords, withQuestions } from "./run-questions";
 import { drawRun } from "./run-draw";
 import { buildView, gradeAgainst } from "./run-view";
@@ -157,6 +157,21 @@ describe("a run that keeps cards", () => {
     asked.bank.delete(uuid(1));
     const view = await drawRun(run(saved()), answers(1));
     expect(view.sections[0].questions.map((q) => q.id)).toEqual([uuid(2)]);
+  });
+});
+
+describe("a finished run", () => {
+  it("keeps the questions it asked, and still draws the same", async () => {
+    const done = { ...run(saved()), completedAt: "2027-01-01T11:00:00Z" };
+    const kept = keptCards(done, answers(3))!;
+    expect(kept.map((c) => c.q)).toEqual([1, 2, 3].map(uuid));
+    const again = { ...done, snapshots: fromSaved(kept) };
+    expect(await drawRun(again, answers(3))).toEqual(await drawRun(done, answers(3)));
+  });
+
+  it("never touches whole copies, nor writes what would not change", () => {
+    expect(keptCards(run(NUMBERS.map(copy)), answers(3))).toBeUndefined();
+    expect(keptCards(run(saved().slice(0, 3)), answers(3))).toBeUndefined();
   });
 });
 

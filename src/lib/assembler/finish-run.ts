@@ -19,6 +19,7 @@ import type { Section } from "./forms";
 import { getOwnedRun, tokensForRun } from "./run-store";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
 import { drawRun } from "./run-draw";
+import { keptCards } from "./run-cards";
 import { isSectionDone, sectionQuestionIds, summarise } from "./run-view";
 import { diagnosticSectionScore, predictedTotal } from "./score";
 import { finishTimeTrial } from "./time-trial-run";
@@ -75,7 +76,16 @@ async function finishOnce(
   const result = await applyPlan(run.id, run.studentId, claim.plan);
   const completedAt = new Date().toISOString();
   // taken over as stale meanwhile: the run as the other request saves it
-  if (!(await completeFinish(run.id, run.studentId, claim.token, completedAt, result)))
+  if (
+    !(await completeFinish(
+      run.id,
+      run.studentId,
+      claim.token,
+      completedAt,
+      result,
+      keptCards(run, responses)
+    ))
+  )
     return { run: (await getOwnedRun(run.id, run.studentId)) ?? run, won: false };
   return { run: { ...run, completedAt, result }, won: true };
 }

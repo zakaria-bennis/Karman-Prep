@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { explanationExtras, toStudentQuizQuestion } from "@/lib/student-quiz-payload";
 import type { QuizQuestionWithChoices, StudentQuizQuestion } from "@/types/quiz";
+import type { RunRecord, RunResponse } from "./run-types";
 
 /** As it is saved. Short names: a quiz may keep hundreds. */
 export const savedCardSchema = z
@@ -120,4 +121,23 @@ export function withWords(question: RunCard, row: QuizQuestionWithChoices): Read
       tagBindingManifestSha256: "",
     },
   };
+}
+
+/** What a finished run keeps: the questions it asked. Those it might have asked and never did are about four in
+ *  five of a skill set's. Undefined when there is nothing to take off, or a whole copy is among them. */
+export function keptCards(
+  run: Pick<RunRecord, "snapshots" | "form" | "sequence">,
+  responses: readonly Pick<RunResponse, "questionId">[]
+): SavedCard[] | undefined {
+  const asked = new Set([
+    ...responses.map((r) => r.questionId),
+    ...run.sequence,
+    ...run.form.sections.flatMap((s) => [
+      ...s.questionIds,
+      ...(s.variants ? [...s.variants.easier, ...s.variants.harder] : []),
+    ]),
+  ]);
+  const kept = run.snapshots.filter((q) => asked.has(q.student.id));
+  if (!kept.length || kept.length === run.snapshots.length || kept.some((q) => !q.card)) return;
+  return kept.map(cardOf);
 }
