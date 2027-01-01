@@ -14,6 +14,7 @@
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { logByClerk } from "@/lib/admin/portal/act-log";
 import { ACCEPT_AT_ONCE } from "@/lib/admin/question-list";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -163,6 +164,7 @@ export async function actionDeleteVideo(nodeId: string, storagePath: string | nu
   deleteVideoInputSchema.parse({ nodeId, storagePath });
   const userId = await guardAdmin();
   await deleteVideo(nodeId, storagePath, userId);
+  await logByClerk(userId, "lesson video deleted", `lesson:${nodeId}`, "Deleted a lesson's video");
   revalidatePath(`/admin/curriculum/${nodeId}`);
 }
 
@@ -175,8 +177,14 @@ export async function actionReorderQuestions(orderedIds: string[], nodeId: strin
 
 export async function actionDeleteQuestion(questionId: string, nodeId: string) {
   deleteQuestionInputSchema.parse({ questionId, nodeId });
-  await guardAdmin();
+  const admin = await guardAdmin();
   await deleteQuestion(questionId);
+  await logByClerk(
+    admin,
+    "question deleted",
+    `question:${questionId}`,
+    "Deleted a question for good"
+  );
   revalidatePath(`/admin/curriculum/${nodeId}`);
 }
 
@@ -216,6 +224,9 @@ export type { BulkImportRow, BulkImportResult } from "@/lib/question-bank/bulk-i
 import { bulkImportRows } from "@/lib/question-bank/bulk-import";
 import type { BulkImportRow, BulkImportResult } from "@/lib/question-bank/bulk-import";
 
+/** "1 question", "12 questions". */
+const questions = (n: number) => `${n} ${n === 1 ? "question" : "questions"}`;
+
 /** Bulk-import questions from a parsed CSV/JSON array.
  *
  *  - When `nodeId` is a string, every imported row is tied to that
@@ -233,8 +244,15 @@ export async function actionBulkImport(
   rows: BulkImportRow[]
 ): Promise<BulkImportResult> {
   bulkImportInputSchema.parse({ nodeId, subject, rows });
-  await guardAdmin();
+  const admin = await guardAdmin();
   const result = await bulkImportRows(nodeId, subject, rows);
+  if (result.inserted)
+    await logByClerk(
+      admin,
+      "questions imported",
+      nodeId ? `lesson:${nodeId}` : "question:many",
+      `Imported ${questions(result.inserted)}`
+    );
   if (nodeId) revalidatePath(`/admin/curriculum/${nodeId}`);
   revalidatePath("/admin/questions/review");
   return result;
@@ -255,8 +273,14 @@ export async function actionAcceptFlaggedQuestion(
 
 export async function actionRejectFlaggedQuestion(questionId: string): Promise<void> {
   rejectFlaggedQuestionInputSchema.parse({ questionId });
-  await guardAdmin();
+  const admin = await guardAdmin();
   await deleteQuestion(questionId);
+  await logByClerk(
+    admin,
+    "question deleted",
+    `question:${questionId}`,
+    "Deleted a question for good"
+  );
   revalidatePath("/admin/questions/review");
 }
 
@@ -269,8 +293,15 @@ export async function actionBulkRejectQuestions(questionIds: string[]): Promise<
   requested: number;
 }> {
   bulkRejectQuestionsInputSchema.parse({ questionIds });
-  await guardAdmin();
+  const admin = await guardAdmin();
   const rejected = await deleteQuestions(questionIds);
+  if (rejected)
+    await logByClerk(
+      admin,
+      "question deleted",
+      "question:many",
+      `Deleted ${questions(rejected)} for good`
+    );
   revalidatePath("/admin/questions/review");
   return { rejected, requested: questionIds.length };
 }
@@ -289,7 +320,7 @@ export async function actionAcceptAllBank(): Promise<{
   errored: number;
   errors: Array<{ questionId: string; message: string }>;
 }> {
-  await guardAdmin();
+  const admin = await guardAdmin();
 
   const { nodeIdFromSlug } = await import("@/lib/question-bank/taxonomy");
   const { classifyBankRowsForAccept } = await import("@/lib/question-bank/classify-bank-accept");
@@ -334,6 +365,13 @@ export async function actionAcceptAllBank(): Promise<{
     })
   );
 
+  if (accepted)
+    await logByClerk(
+      admin,
+      "questions accepted",
+      "question:many",
+      `Accepted ${questions(accepted)} from the bank`
+    );
   revalidatePath("/admin/questions/review");
   revalidatePath("/admin/curriculum");
   return {
@@ -388,8 +426,15 @@ export async function actionHardDeleteRejectedQuestion(
   rejectedId: string
 ): Promise<{ deleted: boolean }> {
   Id.parse(rejectedId);
-  await guardAdmin();
+  const admin = await guardAdmin();
   const result = await hardDeleteRejectedQuestion(rejectedId);
+  if (result.deleted)
+    await logByClerk(
+      admin,
+      "question deleted",
+      `question:${rejectedId}`,
+      "Deleted a rejected question for good"
+    );
   revalidatePath("/admin/questions/rejected");
   return result;
 }

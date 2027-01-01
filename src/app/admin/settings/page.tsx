@@ -11,6 +11,7 @@ import { gradedReadyCount, gradedShown } from "@/lib/generator/switch";
 import { testerSwitchOn } from "@/lib/plans/tester";
 import { loadJobs, type JobState } from "@/lib/observability/jobs";
 import { loadWaiting } from "@/lib/admin/portal/waiting";
+import { jobsHealth, wholeHealth } from "@/lib/admin/portal/health";
 import { launchSetup } from "@/lib/admin/launch-setup";
 import { Chip, Empty, Figure, Figures, Fold, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
 import { First } from "../_portal/First";
@@ -20,23 +21,23 @@ export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
 
 /** A job's chip in Background jobs. */
-const JOB_CHIP: Record<JobState, ["good" | "bad" | undefined, string]> = {
+const JOB_CHIP: Record<JobState, ["good" | "bad" | "warn", string]> = {
   good: ["good", "On track"],
   failed: ["bad", "Failing"],
   late: ["bad", "Stopped"],
-  waiting: [undefined, "Not run yet"],
+  waiting: ["warn", "Not run yet"],
 };
 
 const TOOLS: Array<[string, string, string]> = [
   ["/studio", "Page Studio", "Every page, with notes and word changes"],
   ["/admin/moderation", "Chat moderation", "Flagged messages and paused students"],
   ["/admin/questions/preview", "Question preview", "Every question, as the quiz draws it"],
-  ["/admin/questions/inspect", "Question inspector", "Audit findings, one question in depth"],
+  ["/admin/questions/inspect", "Question inspector", "Problems found in questions, one at a time"],
   ["/admin/questions/review", "Imported questions", "Questions waiting after an import"],
   ["/admin/questions/import", "Import", "Add questions from a file"],
   ["/admin/jobs", "Uploaded files", "How far each uploaded file is"],
   ["/admin/pdf-pipeline/jobs", "Import runs", "What each run found and kept"],
-  ["/admin/curriculum", "Curriculum", "Lessons, videos and questions by node"],
+  ["/admin/curriculum", "Curriculum", "Lessons, videos and questions by skill"],
 ];
 
 export default async function SettingsPage() {
@@ -102,7 +103,8 @@ export default async function SettingsPage() {
   }>;
   const emailsFailed = emailsRead.error ? null : (emailsRead.count ?? 0);
   const hooksFailed = hooksRead.error ? null : (hooksRead.count ?? 0);
-  const troubled = (jobs ?? []).filter((j) => j.state === "failed" || j.state === "late").length;
+  const ran = jobsHealth(jobs);
+  const health = wholeHealth(emailsFailed, hooksFailed, jobs);
   const names = new Map<string, string>();
   if (testers.length)
     for (const u of await rows<{
@@ -145,14 +147,14 @@ export default async function SettingsPage() {
       </Pane>
 
       <div className={ui.cols}>
-        <Pane title="Testing switch">
+        <Pane title="Test plans">
           <p className={ui.note}>
             {testerSwitchOn()
-              ? "On while the site has its password: staff and test accounts can move between plans from the student portal's Settings."
-              : "Off: the site has no password, so plans come only from payments, schools and tutors."}
+              ? "Staff and test accounts can try any plan, in the student portal's Settings. This stops by itself when the site's password is taken off."
+              : "Staff and test accounts can try any plan only while the site has a password. It has none now, so plans come only from payments, schools and tutors."}
           </p>
           {testers.length === 0 ? (
-            <Empty title="No tester picks">Plans picked with the testing switch show here.</Empty>
+            <Empty title="No test plans">Plans that testers pick show here.</Empty>
           ) : (
             <Rows label="Tester plans">
               {testers.map((t) => (
@@ -201,13 +203,7 @@ export default async function SettingsPage() {
       <Pane
         title="Health"
         id="health"
-        action={
-          emailsFailed || hooksFailed ? (
-            <Chip tone="bad">Needs you</Chip>
-          ) : emailsFailed === null || hooksFailed === null ? null : (
-            <Chip tone="good">On track</Chip>
-          )
-        }
+        action={health && <Chip tone={health.tone}>{health.words}</Chip>}
       >
         <Figures n={3}>
           <Figure
@@ -259,7 +255,7 @@ export default async function SettingsPage() {
       <Pane
         title="Background jobs"
         id="jobs"
-        action={troubled ? <Chip tone="bad">Needs you</Chip> : undefined}
+        action={ran && <Chip tone={ran.tone}>{ran.words}</Chip>}
       >
         {jobs ? (
           <Rows label="Background jobs">

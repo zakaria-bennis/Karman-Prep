@@ -11,6 +11,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
+import { logAbout } from "@/lib/admin/portal/act-log";
 import { adminDb } from "@/lib/admin/plans";
 
 export type StartActionResult = { ok: true; message: string } | { ok: false; error: string };
@@ -37,6 +38,14 @@ const voidStartSchema = z
   .strict()
   .refine((v) => !v.replaceWith || v.shownScore !== undefined, "Choose the replacement again.");
 
+/** Whose start it is, for the log; empty when unread, or for a student who exists only as a seat. */
+async function studentOf(startId: string): Promise<string> {
+  const { data } = await Promise.resolve(
+    adminDb().from("guarantee_starts").select("student_clerk_id").eq("id", startId).maybeSingle()
+  ).catch(() => ({ data: null }));
+  return (data as { student_clerk_id: string | null } | null)?.student_clerk_id ?? "";
+}
+
 export async function actionVoidStart(input: unknown): Promise<StartActionResult> {
   const v = voidStartSchema.safeParse(input);
   if (!v.success)
@@ -60,6 +69,13 @@ export async function actionVoidStart(input: unknown): Promise<StartActionResult
       console.error("[admin/start] void failed:", error.message);
       return { ok: false, error: "Something went wrong. Nothing was changed." };
     }
+    await logAbout(
+      admin,
+      "start voided",
+      { clerk: await studentOf(v.data.startId) },
+      (name) =>
+        `${v.data.replaceWith ? `Replaced the starting score of ${name} with ${v.data.shownScore}` : `Voided the starting score of ${name}`}. Why: ${v.data.reason}`
+    );
     revalidatePath("/admin/people", "layout");
     return {
       ok: true,
@@ -119,6 +135,12 @@ export async function actionSetStart(input: unknown): Promise<StartActionResult>
       console.error("[admin/start] set failed:", error.message);
       return { ok: false, error: "Something went wrong. Nothing was changed." };
     }
+    await logAbout(
+      admin,
+      "start set",
+      { clerk: "clerkId" in v.data.who ? v.data.who.clerkId : "" },
+      (name) => `Set the starting score of ${name} to ${v.data.shownScore}. Why: ${v.data.reason}`
+    );
     revalidatePath("/admin/people", "layout");
     revalidatePath("/admin/claims");
     return { ok: true, message: "Start set." };

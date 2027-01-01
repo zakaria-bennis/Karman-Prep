@@ -285,13 +285,14 @@ export default async function LeadsPage({
                 return (
                   <Row
                     key={s.id}
+                    href={s.status === "paid" ? "/admin/cohorts" : undefined}
                     title={`${s.student_first_name ?? "A student"}${s.parent_name ? `, parent ${s.parent_name}` : ""}`}
                     detail={[
-                      s.start_score ? `starts at ${s.start_score}` : null,
+                      s.start_score ? `Starts at ${s.start_score}` : null,
                       s.payment_option === "installments"
-                        ? "installments"
+                        ? "in installments"
                         : s.payment_option === "full"
-                          ? "paid in full"
+                          ? "in one payment"
                           : null,
                       s.parent_email,
                       s.parent_phone,

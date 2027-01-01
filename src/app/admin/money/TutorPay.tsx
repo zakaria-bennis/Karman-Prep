@@ -2,6 +2,7 @@
 // stands. Ready waits on him; Approved is what the tutor can pay out; Paid has reached their bank.
 // Rules: src/lib/tutor-pay/rules.ts. No money moves from this page.
 import Link from "next/link";
+import { schoolStaff } from "@/lib/admin/portal/school-staff";
 import { loadTutorPay, type PaySession } from "@/lib/tutor-pay/load";
 import { PAY_WORDS, type PayState } from "@/lib/tutor-pay/rules";
 import {
@@ -73,12 +74,14 @@ function SessionRow({ s }: { s: PaySession }) {
 }
 
 export default async function TutorPay({ now }: { now: number }) {
-  const d = await loadTutorPay(now);
+  const [d, school] = await Promise.all([loadTutorPay(now), schoolStaff()]);
   const t = d.totals;
   // pay waiting on him stands first (load.ts), then pay a tutor can send: approving one does not lose it
   // among a hundred names
   const rank = (p: (typeof d.tutors)[number]) => (p.totals.waiting ? 2 : p.totals.approved ? 1 : 0);
-  const tutors = [...d.tutors].sort((a, b) => rank(b) - rank(a));
+  // a school pays its own teachers: one is here only when we taught with them too
+  const ours = d.tutors.filter((p) => !school.has(p.id) || p.sessions.length > 0);
+  const tutors = ours.sort((a, b) => rank(b) - rank(a));
   return (
     <div className={ui.stack}>
       <Pane
@@ -100,7 +103,7 @@ export default async function TutorPay({ now }: { now: number }) {
         </Figures>
       </Pane>
 
-      {d.tutors.length === 0 ? (
+      {tutors.length === 0 ? (
         <Pane>
           <Empty title="No tutors yet">Make someone a tutor on their page in People.</Empty>
         </Pane>

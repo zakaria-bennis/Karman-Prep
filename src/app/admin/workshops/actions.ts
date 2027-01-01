@@ -51,7 +51,11 @@ const link = z
   .transform((s, ctx) => {
     if (!s.trim()) return null;
     const found = linkIn(s);
-    if (!found) ctx.addIssue({ code: "custom", message: "That does not look like a link." });
+    if (!found)
+      ctx.addIssue({
+        code: "custom",
+        message: "That does not look like a Zoom link. It starts with https.",
+      });
     return found;
   });
 const teacher = z.string().uuid("Choose who teaches it.");

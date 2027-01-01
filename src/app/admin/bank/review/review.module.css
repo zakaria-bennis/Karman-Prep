@@ -47,6 +47,17 @@
   }
 }
 
+.card:focus-visible {
+  outline: 3px solid var(--p2, #38a47b);
+  outline-offset: 3px;
+}
+
+/* the quiz under the card: the explanation scrolls far enough for its last line to clear it (useRoom.ts) */
+.under [data-explanation-panel]:not([data-flow]) > :first-child > header + div {
+  padding-bottom: var(--card-room, 0px);
+  scroll-padding-bottom: var(--card-room, 0px);
+}
+
 .wash {
   position: absolute;
   inset: 0;
@@ -133,12 +144,13 @@
   transform: scale(0.94);
 }
 
-.choice:disabled {
+.choice[aria-disabled="true"] {
   opacity: 0.5;
 }
 
+/* white on it: 4.58 to 1 (the lighter #2f9e6f was 3.36) */
 .choice[data-tone="good"] {
-  background: #2f9e6f;
+  background: #27855d;
   color: #fff;
 }
 
@@ -163,6 +175,21 @@
   .choice kbd {
     display: none;
   }
+}
+
+/* the flag form, as low as it can be: one line to choose, one to write (it grows as he writes, up to
+   four lines), and its two buttons beside each other */
+.flag {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+
+.flag textarea {
+  min-height: 44px;
+  max-height: 116px;
+  field-sizing: content;
+  resize: none;
 }
 
 .small {

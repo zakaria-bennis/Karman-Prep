@@ -1,0 +1,27 @@
+/* The You card is the one every portal shares (portal-kit/You.tsx), made for a narrow column of settings.
+   Here it is one of the page's panes: as wide as they are, with a heading of their size. */
+.you.you.you {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  margin-inline: 0;
+}
+
+.you.you.you h2 {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* "Name saved." is said beside the heading, so nothing under the name moves down and back */
+.you.you.you section > div {
+  position: relative;
+}
+
+.you.you.you section > div > p[role="status"] {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  margin: 0;
+  padding: 5px 12px;
+}

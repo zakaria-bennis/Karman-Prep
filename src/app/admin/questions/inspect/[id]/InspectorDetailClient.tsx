@@ -244,7 +244,7 @@ export default function InspectorDetailClient({
     startTransition(async () => {
       try {
         await actionResolveFinding({ findingId: f.id, note: "Resolved via Inspector" });
-        setFeedback({ kind: "success", message: `Finding resolved.` });
+        setFeedback({ kind: "success", message: "Marked as fixed." });
         router.refresh();
       } catch (err) {
         console.error(err);
@@ -259,6 +259,12 @@ export default function InspectorDetailClient({
   }
 
   function acceptLive() {
+    if (
+      !confirm(
+        "Make this question live? Students can get it, and every problem found is marked as fixed."
+      )
+    )
+      return;
     setTopAction("accepting");
     setFeedback(null);
     startTransition(async () => {
@@ -280,6 +286,8 @@ export default function InspectorDetailClient({
   }
 
   function flagForReview() {
+    if (!confirm("Hold this question back? Students stop getting it until you make it live again."))
+      return;
     setTopAction("flagging");
     setFeedback(null);
     startTransition(async () => {
@@ -287,7 +295,7 @@ export default function InspectorDetailClient({
         await actionFlagInspectedQuestion({ questionId: question.id });
         setFeedback({
           kind: "success",
-          message: "Marked needs-review. The question stays hidden from students until cleared.",
+          message: "Held back. Students do not see it until you make it live.",
         });
         router.refresh();
       } catch (err) {
@@ -314,13 +322,12 @@ export default function InspectorDetailClient({
         const r = await actionReauditRow({ questionId: question.id });
         const parts: string[] = [];
         if (r.newFindings > 0)
-          parts.push(`${r.newFindings} new finding${r.newFindings === 1 ? "" : "s"}`);
-        if (r.autoResolvedFindings > 0)
-          parts.push(`${r.autoResolvedFindings} auto-resolved (no longer flagged)`);
+          parts.push(`${r.newFindings} new problem${r.newFindings === 1 ? "" : "s"}`);
+        if (r.autoResolvedFindings > 0) parts.push(`${r.autoResolvedFindings} gone`);
         parts.push(`${r.stillOpenFindings} unchanged`);
         setFeedback({
           kind: "success",
-          message: `Re-audit complete: ${parts.join(", ")}.`,
+          message: `Checked again: ${parts.join(", ")}.`,
         });
         router.refresh();
       } catch (err) {
@@ -340,6 +347,7 @@ export default function InspectorDetailClient({
   // correct_answer + flips the matching answer_choice's is_correct,
   // snapshots history, and resolves the finding. MC only.
   function applySuggested(f: QuestionFinding) {
+    if (!confirm("Change the right answer? It counts for every student from now on.")) return;
     setApplyingFindingId(f.id);
     setFeedback(null);
     startTransition(async () => {
@@ -347,7 +355,7 @@ export default function InspectorDetailClient({
         const r = await actionApplySuggestedFix({ findingId: f.id });
         setFeedback({
           kind: "success",
-          message: `Applied Pro's suggested answer (correct_answer → ${r.newCorrect}). History updated.`,
+          message: `The right answer is now ${r.newCorrect}. The change is in History.`,
         });
         router.refresh();
       } catch (err) {
@@ -427,7 +435,7 @@ export default function InspectorDetailClient({
             <button
               onClick={reaudit}
               disabled={topAction !== "idle"}
-              title="Re-run deterministic audit checks on this row (same as the CLI auditor)"
+              title="Look for problems in this question again"
               className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--raised)_40%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {topAction === "reauditing" ? (
@@ -435,12 +443,12 @@ export default function InspectorDetailClient({
               ) : (
                 <RefreshCw className="h-3.5 w-3.5" />
               )}
-              {topAction === "reauditing" ? "Re-auditing…" : "Re-run checks"}
+              {topAction === "reauditing" ? "Checking…" : "Check again"}
             </button>
             <button
               onClick={acceptLive}
               disabled={blocking.length > 0 || topAction !== "idle"}
-              title={blocking.length > 0 ? "Resolve blocking findings first" : "Set live"}
+              title={blocking.length > 0 ? "Fix what is blocking it first" : "Students can get it"}
               className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--good)] hover:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {topAction === "accepting" ? (
@@ -448,7 +456,7 @@ export default function InspectorDetailClient({
               ) : (
                 <CheckCheck className="h-3.5 w-3.5" />
               )}
-              {topAction === "accepting" ? "Accepting…" : "Accept live"}
+              {topAction === "accepting" ? "Saving…" : "Make live"}
             </button>
             <button
               onClick={flagForReview}
@@ -460,7 +468,7 @@ export default function InspectorDetailClient({
               ) : (
                 <Flag className="h-3.5 w-3.5" />
               )}
-              {topAction === "flagging" ? "Flagging…" : "Mark needs-review"}
+              {topAction === "flagging" ? "Saving…" : "Hold back"}
             </button>
           </>
         )}
@@ -538,9 +546,9 @@ export default function InspectorDetailClient({
 
           {findings.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-sm text-[color:var(--mute)]">No active findings — looks clean.</p>
+              <p className="text-sm text-[color:var(--mute)]">No problems found.</p>
               <p className="mt-1 text-xs text-[color:var(--mute)]">
-                Either none flagged, or all have been resolved.
+                Nothing was found, or it was all fixed.
               </p>
             </div>
           ) : (
@@ -594,7 +602,7 @@ export default function InspectorDetailClient({
                             ) : (
                               <ChevronDown className="h-3 w-3" />
                             )}
-                            grader detail
+                            Full details
                           </button>
                         )}
                         {isExpanded && hasDetail && (
@@ -607,7 +615,7 @@ export default function InspectorDetailClient({
                             <button
                               onClick={() => applySuggested(f)}
                               disabled={applyingFindingId !== null}
-                              title={`Set correct_answer to ${proAnswer} (Pro's suggestion) and resolve this finding`}
+                              title={`Make ${proAnswer} the right answer and mark this as fixed`}
                               className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-2 py-1 text-[10px] font-semibold text-[color:var(--good)] hover:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               {applyingFindingId === f.id ? (
@@ -616,8 +624,8 @@ export default function InspectorDetailClient({
                                 <Check className="h-3 w-3" />
                               )}
                               {applyingFindingId === f.id
-                                ? "Applying…"
-                                : `Apply Pro's answer (→ ${proAnswer})`}
+                                ? "Saving…"
+                                : `Use ${proAnswer} as the right answer`}
                             </button>
                           </div>
                         )}
@@ -625,10 +633,10 @@ export default function InspectorDetailClient({
                       <button
                         onClick={() => resolve(f)}
                         disabled={busyId === f.id}
-                        title="Resolve this finding"
+                        title="Mark as fixed"
                         className="shrink-0 rounded-md border border-[color:var(--line)] px-2 py-1 text-[10px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:opacity-40"
                       >
-                        {busyId === f.id ? "…" : "Resolve"}
+                        {busyId === f.id ? "Saving…" : "Mark as fixed"}
                       </button>
                     </div>
                   </div>
@@ -647,8 +655,6 @@ export default function InspectorDetailClient({
           <ExternalLink className="mr-1.5 inline-block h-3.5 w-3.5" /> Source:{" "}
           <span className="font-mono text-[color:var(--ink)]">{question.source_pdf}</span>, page{" "}
           <span className="font-mono text-[color:var(--ink)]">{question.source_page}</span>.
-          Original PDFs live in R2 (<code>pdf-inbox/&lt;job-id&gt;/</code>); ask backend to render
-          the page if needed for manual diff.
         </div>
       )}
     </div>

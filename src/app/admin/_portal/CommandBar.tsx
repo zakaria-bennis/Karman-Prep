@@ -21,6 +21,13 @@ interface Choice {
   group: string;
 }
 
+const GROUP = {
+  person: "People",
+  school: "Schools",
+  class: "Classes",
+  workshop: "Workshops",
+} as const;
+
 const DOING: Choice[] = [
   {
     key: "do-review",
@@ -118,7 +125,7 @@ export default function CommandBar({
     };
   }, [open]);
 
-  /* people, schools and classes, asked of the server a moment after typing stops */
+  /* people, schools, classes and workshops, asked of the server a moment after typing stops */
   useEffect(() => {
     const term = q.trim();
     if (term.length < 2) return setFound([]);
@@ -146,7 +153,7 @@ export default function CommandBar({
       title: f.title,
       detail: f.detail,
       href: f.href,
-      group: f.kind === "person" ? "People" : f.kind === "school" ? "Schools" : "Classes",
+      group: GROUP[f.kind],
     }));
     return [...people, ...DOING.filter(match), ...places.filter(match)];
   }, [q, found]);

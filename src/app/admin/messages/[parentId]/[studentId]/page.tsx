@@ -42,17 +42,19 @@ export default async function ConversationPage({
   await adminPage();
   const { parentId, studentId } = await params;
   if (!UUID.test(parentId) || !UUID.test(studentId)) notFound();
-  if (!(await isLinkedFamily(parentId, studentId))) notFound();
   const assistant = isAssistantOn();
-  const [thread, names, triage, drafts, asked, plan] = await Promise.all([
+  const [linked, thread, names, triage, drafts, asked, plan] = await Promise.all([
+    isLinkedFamily(parentId, studentId),
     loadFamilyThread(parentId, studentId),
     familyNames(parentId, studentId),
-    assistant ? loadTriage() : null,
+    loadTriage(),
     loadDrafts(parentId, studentId),
     supportContext(parentId, studentId),
     planNameOf(studentId),
   ]);
-  const read = triage?.get(`${parentId}:${studentId}`) ?? null;
+  // a parent who wrote and was unlinked since still waits in the list, so it still opens
+  if (!linked && !thread.length && !asked) notFound();
+  const read = triage.get(`${parentId}:${studentId}`) ?? null;
   return (
     <Conversation
       who={{ parentId, studentId }}
@@ -62,7 +64,9 @@ export default async function ConversationPage({
       asked={asked}
       messages={thread}
       assistant={assistant}
-      read={read && { asking: read.asking, summary: read.summary }}
+      linked={linked}
+      waits={read?.state === "needs_you"}
+      read={assistant && read ? { asking: read.asking, summary: read.summary } : null}
       drafts={drafts.map((d) => ({
         id: d.id,
         text: d.status === "sent" ? (d.sentBody ?? d.draft) : d.draft,

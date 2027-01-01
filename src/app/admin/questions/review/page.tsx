@@ -86,7 +86,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
   return (
     <WbPage
       title="Question review"
-      summary="Triage imported questions. Flagged rows need a decision; bank rows need a curriculum node before they go live."
+      summary="Decide on imported questions. Flagged ones need a yes or no. The rest need a lesson before students get them."
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/rejected">
@@ -99,8 +99,13 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
         items={[
           { label: "In the bank", value: counts.bank },
           { label: "Flagged", value: counts.flagged },
-          { label: "Needs review", value: counts.partial_emit },
-          { label: "Unsolvable", value: counts.skip },
+          // the three kinds of flag, which add up to Flagged: most were held by the import, with no kind given
+          {
+            label: "Held at import",
+            value: counts.flagged - counts.partial_emit - counts.skip,
+          },
+          { label: "Needs a look", value: counts.partial_emit },
+          { label: "No right answer", value: counts.skip },
         ]}
       />
 

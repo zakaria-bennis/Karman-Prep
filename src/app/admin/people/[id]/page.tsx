@@ -65,6 +65,9 @@ const SOURCE: Record<string, string> = {
   none: "No paid plan",
 };
 
+/** SAT scores are written without a comma: 1300. */
+const sat = (score: number | null | undefined) => score ?? "–";
+
 /** A session's stored state in the words the other portals use. */
 const SESSION_WORD: Record<string, string> = {
   scheduled: "Booked",
@@ -105,12 +108,22 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const sub = p.subscriptions.find((s) => s.status === "active" || s.status === "past_due") ?? null;
   const comps = p.grants.filter((gr) => gr.source === "admin" && !gr.revokedAt);
 
+  const givenBy = (grant: { id: string; source: string }) => {
+    const source = SOURCE[grant.source] ?? grant.source;
+    const why = p.why.get(grant.id);
+    return why ? `${source}: ${why}` : source;
+  };
+  // a school's teacher keeps the account they signed up with; what they are is in the school's list
+  const schoolWord = p.school ? (p.school.admin ? "School administrator" : "Teacher") : null;
+  const both = p.role === "admin" || p.role === "parent";
+
   const facts = [
     {
       label: "Email",
       value: isErased(p.email) ? "Deleted" : (p.email ?? "None"),
       wide: true,
     },
+    ...(p.school ? [{ label: "School", value: p.school.name, wide: true }] : []),
     { label: "Joined", value: day(p.createdAt) },
     ...(student
       ? [
@@ -141,7 +154,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <div className={ui.whoMain}>
               <h2>{p.name}</h2>
               <div className={ui.chips}>
-                <Chip>{roleWord(p.role)}</Chip>
+                {(!schoolWord || both) && <Chip>{roleWord(p.role)}</Chip>}
+                {schoolWord && <Chip>{schoolWord}</Chip>}
                 {student && <Chip>{p.planLabel}</Chip>}
                 {student && !p.onboarded && <Chip tone="warn">Not onboarded</Chip>}
               </div>
@@ -165,7 +179,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <Figures n={g ? 3 : 2}>
               <Figure
                 label="Predicted"
-                value={show(p.score.current)}
+                value={sat(p.score.current)}
                 note={p.score.first ? `First exam ${p.score.first}` : "No exam yet"}
               />
               <Figure label="Questions" value={show(p.answered)} note="Answered" />
@@ -199,8 +213,10 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 </p>
               ) : (
                 <p className={ui.note}>
-                  Started at {g.baseline}, target {show(g.target)}. Predicted {show(g.predicted)}: a
-                  prediction, not a result.
+                  Started at {g.baseline}, target {sat(g.target)}.{" "}
+                  {g.predicted === null
+                    ? "No predicted score yet."
+                    : `Predicted ${g.predicted}: a prediction, not a result.`}
                 </p>
               ))}
             {g && p.startVoided ? (
@@ -231,7 +247,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               <Rows>
                 <Row
                   title={p.planLabel}
-                  detail={SOURCE[p.plan.source] ?? p.plan.source}
+                  detail={
+                    p.plan.grant ? givenBy(p.plan.grant) : (SOURCE[p.plan.source] ?? p.plan.source)
+                  }
                   end={
                     planEnds ? (
                       <span className={ui.note}>
@@ -246,7 +264,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                     <Row
                       key={gr.id}
                       title={gr.planId ? PLAN_LABEL[gr.planId] : "Plan"}
-                      detail={SOURCE[gr.source] ?? gr.source}
+                      detail={givenBy(gr)}
                       end={
                         <Chip>
                           {gr.revokedAt
@@ -330,7 +348,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   <h3 className={ui.sub3}>Homework</h3>
                   {homework && homework.items.length > 0 ? (
                     <Rows label="Homework" max={4}>
-                      {homework.items.slice(0, 12).map((h) => (
+                      {homework.items.map((h) => (
                         <Row
                           key={h.key}
                           title={h.title}
@@ -390,7 +408,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 <h3 className={ui.sub3}>Sessions</h3>
                 {p.sessions.length > 0 ? (
                   <Rows label="Sessions" max={4}>
-                    {p.sessions.slice(0, 8).map((s) => (
+                    {p.sessions.map((s) => (
                       <Row
                         key={s.id}
                         title={when(s.at, now)}
@@ -405,7 +423,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                                   : undefined
                             }
                           >
-                            {SESSION_WORD[s.status] ?? s.status}
+                            {s.over && s.status === "scheduled"
+                              ? "Not written up"
+                              : (SESSION_WORD[s.status] ?? s.status)}
                           </Chip>
                         }
                       />

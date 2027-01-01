@@ -6,6 +6,7 @@ import type { FakeAnswer, FakeOp } from "@/test/fake-supabase";
 const db = vi.hoisted(() => ({
   admin: true,
   ops: [] as FakeOp[],
+  fake: null as null | { client: { from: (t: string) => unknown }; ops: FakeOp[] },
   answer: (() => ({})) as (op: FakeOp) => FakeAnswer,
 }));
 
@@ -38,8 +39,11 @@ vi.mock("@/lib/auth/admin-guard", () => {
 vi.mock("@/lib/admin/portal/db", async () => {
   const { fakeSupabase } = await import("@/test/fake-supabase");
   return {
+    DAY: 86_400_000,
     adb: () => {
-      const f = fakeSupabase((op) => db.answer(op));
+      // one recording fake for the whole test, however many clients an action and its log make
+      db.fake ??= fakeSupabase((op) => db.answer(op));
+      const f = db.fake;
       const from = (t: string) => {
         const c = f.client.from(t) as Record<string, unknown>;
         // the few filters the fake does not know: record them and keep chaining
@@ -98,6 +102,7 @@ const Q1 = "55555555-5555-4555-8555-555555555555";
 beforeEach(() => {
   db.admin = true;
   db.ops = [];
+  db.fake = null;
   db.answer = () => ({});
 });
 
@@ -242,7 +247,7 @@ describe("workshops, remixes and Today", () => {
     });
     expect(await addWorkshop({ ...w, joinUrl: "tomorrow" })).toEqual({
       ok: false,
-      error: "That does not look like a link.",
+      error: "That does not look like a Zoom link. It starts with https.",
     });
     expect(writes()).toEqual([]);
   });

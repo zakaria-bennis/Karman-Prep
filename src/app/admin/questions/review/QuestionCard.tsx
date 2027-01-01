@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import MathText from "@/components/learn/MathText";
 import QuestionTable from "@/components/learn/QuestionTable";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
+import { CLUSTER_BY_DOMAIN, labelFromSlug, type SATDomain } from "@/lib/question-bank/taxonomy";
 import { GraderVotesBadge } from "@/components/admin/GraderVotesBadge";
 import { NodePicker } from "./NodePicker";
 
@@ -117,8 +118,8 @@ export const QuestionCard = memo(function QuestionCard({
               )}
             >
               {isFlagged
-                ? `${question.import_flag_type === "skip" ? "Unsolvable" : "Needs review"} — ${question.import_flag_reason ?? ""}`
-                : "In bank — pick a curriculum node to send this question live in Learn."}
+                ? `${question.import_flag_type === "skip" ? "No right answer" : question.import_flag_type === "partial_emit" ? "Needs a look" : "Held at import"}${question.import_flag_reason ? `: ${question.import_flag_reason}` : ""}`
+                : "In the bank. Pick a lesson so students can get it."}
             </div>
             {/* Multi-vote grader badge row — shows each LLM's
               independent answer + the overall verdict so the
@@ -169,11 +170,15 @@ export const QuestionCard = memo(function QuestionCard({
                   {question.source_page ? `:${question.source_page}` : ""}
                 </span>
               )}
-              <span>{question.concept_slug ?? "—"}</span>
+              <span>
+                {question.concept_slug ? labelFromSlug(question.concept_slug) : "No skill"}
+              </span>
               <span>·</span>
-              <span>{question.domain ?? "—"}</span>
+              <span>
+                {CLUSTER_BY_DOMAIN[question.domain as SATDomain] ?? question.domain ?? "No domain"}
+              </span>
               <span>·</span>
-              <span>diff {question.difficulty_level}</span>
+              <span>Level {question.difficulty_level ?? "not set"}</span>
               {correctChoice && (
                 <>
                   <span>·</span>
@@ -297,11 +302,11 @@ export const QuestionCard = memo(function QuestionCard({
             </div>
           )}
 
-          {/* Right-answer walkthrough */}
+          {/* Explanation */}
           {question.explanation_text && (
             <div className="mb-3 rounded-lg border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--sunk)_40%,transparent)] px-3 py-2.5">
               <div className="mb-1 text-xs uppercase tracking-wide text-[color:var(--mute)]">
-                Right-answer walkthrough
+                Explanation
               </div>
               <MathText
                 text={question.explanation_text}
@@ -326,13 +331,13 @@ export const QuestionCard = memo(function QuestionCard({
             </div>
           )}
 
-          {/* Desmos strategy (math only — field is null for R&W) */}
+          {/* Calculator tip  (math only — field is null for R&W) */}
           {question.desmos_strategy && (
             <div className="mb-3 flex items-start gap-2 rounded-lg border border-[color-mix(in_srgb,var(--info)_20%,transparent)] bg-[color-mix(in_srgb,var(--info)_5%,transparent)] px-3 py-2.5">
               <Calculator className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--info)]" />
               <div className="flex-1">
                 <div className="mb-0.5 text-xs uppercase tracking-wide text-[color-mix(in_srgb,var(--info)_70%,transparent)]">
-                  Desmos strategy
+                  Calculator tip
                 </div>
                 <MathText
                   text={question.desmos_strategy}
@@ -370,7 +375,7 @@ export const QuestionCard = memo(function QuestionCard({
                 : "bg-[color-mix(in_srgb,var(--good)_28%,transparent)] text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]"
             )}
           >
-            <Check className="mr-1 inline h-3 w-3" /> {pickerOpen ? "Close picker" : "Accept…"}
+            <Check className="mr-1 inline h-3 w-3" /> {pickerOpen ? "Close" : "Accept…"}
           </button>
         </div>
 

@@ -1,7 +1,7 @@
 "use client";
 
 // Settings' controls: the release switch for graded generated questions, and View as.
-import { useTransition } from "react";
+import { useId, useTransition } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { kit } from "@/components/portal-kit/kit";
@@ -12,6 +12,7 @@ import { setGradedRelease } from "../generated/actions";
 import { Confirm, Toast, useAction } from "../_portal/client";
 import { Chip, Row, Rows, show } from "../_portal/ui";
 import ui from "../_portal/admin.module.css";
+import own from "./settings.module.css";
 
 /** His release switch for graded generated questions, with the count it releases. Both ways ask for
  *  a second press. Always shown, so it can be turned off even when the count did not load; "Turn on"
@@ -20,6 +21,8 @@ import ui from "../_portal/admin.module.css";
 export function GradedRelease({ on, ready }: { on: boolean; ready: number | null }) {
   const { run, pending, said } = useAction();
   const target = !on;
+  const why = useId();
+  const cannot = on || ready ? null : ready === 0 ? "None are ready yet" : "They were not counted";
   const flip = () =>
     run(async () => {
       const r = await setGradedRelease({ on: target });
@@ -30,7 +33,12 @@ export function GradedRelease({ on, ready }: { on: boolean; ready: number | null
       };
     });
   return (
-    <span className={ui.actions}>
+    <span className={ui.actions} role="group" aria-describedby={cannot ? why : undefined}>
+      {cannot && (
+        <small id={why} className={ui.note}>
+          {cannot}
+        </small>
+      )}
       <Confirm
         sure={on ? "Turn them off?" : `Show ${show(ready ?? 0)} to students?`}
         disabled={pending || (!on && !ready)}
@@ -94,7 +102,7 @@ export function FailedEmails({
 /** The admin's own name, sign-in, support and deletion, as on every account (portal-kit/You.tsx). */
 export function AdminYou() {
   return (
-    <div className={`${settings.settings} ${lib.library}`} style={{ marginInline: 0 }}>
+    <div className={`${settings.settings} ${lib.library} ${own.you}`}>
       <You />
     </div>
   );

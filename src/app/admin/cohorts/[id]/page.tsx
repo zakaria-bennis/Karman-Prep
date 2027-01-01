@@ -23,7 +23,7 @@ import {
   type Tone,
 } from "../../_portal/ui";
 import { AddDays, ChangeDay, ClassDays } from "../ClassDays";
-import { AddStudent, ChangeClass, SetupToggle, TakeOut } from "../ClassControls";
+import { AddStudent, BringBack, ChangeClass, SetupToggle, TakeOut } from "../ClassControls";
 
 export const metadata: Metadata = { title: "Class" };
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ const RISK: Record<string, [string, Tone]> = {
   fine: ["On track", "good"],
   watch: ["Off track", "warn"],
   lost: ["Guarantee lost", "bad"],
-  unknown: ["Not yet", undefined],
+  unknown: ["No attendance yet", undefined],
 };
 
 export default async function ClassPage({ params }: { params: Promise<{ id: string }> }) {
@@ -65,7 +65,10 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
         action={
           <span className={ui.actions}>
             {row.archived ? (
-              <Chip>Closed</Chip>
+              <>
+                <Chip>Closed</Chip>
+                <BringBack cohortId={row.id} />
+              </>
             ) : (
               <ChangeClass
                 cohortId={row.id}
@@ -79,7 +82,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                 satDates={[...new Set([...(c.satDate ? [c.satDate] : []), ...ahead])].sort()}
               />
             )}
-            <SetupToggle cohortId={row.id} done={c.setupDone} />
+            {!row.ended && <SetupToggle cohortId={row.id} done={c.setupDone} days={row.total} />}
           </span>
         }
       >
@@ -102,7 +105,13 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
 
       <Pane title="Students">
         {c.members.length === 0 ? (
-          <Empty title="No students yet">Add a student by email, or place one from Classes.</Empty>
+          row.ended ? (
+            <Empty title="No students">Nobody is in this class.</Empty>
+          ) : (
+            <Empty title="No students yet">
+              Add a student by email, or place one from Classes.
+            </Empty>
+          )
         ) : (
           <Rows label="Students in this class">
             {c.members.map((m) => {
@@ -137,7 +146,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             })}
           </Rows>
         )}
-        <AddStudent cohortId={row.id} full={row.filled >= row.seats} />
+        {!row.ended && <AddStudent cohortId={row.id} full={row.filled >= row.seats} />}
         {c.members.length > 0 && (
           <Sub summary="Take a student out">
             <Rows>
@@ -160,7 +169,9 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
         >
           {c.sessions.length === 0 ? (
             <Empty title="None scheduled">
-              Add the class days. They go on every student&rsquo;s calendar.
+              {row.ended
+                ? "This class had no days."
+                : "Add the class days. They go on every student’s calendar."}
             </Empty>
           ) : (
             <ClassDays>

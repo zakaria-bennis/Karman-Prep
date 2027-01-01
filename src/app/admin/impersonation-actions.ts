@@ -93,5 +93,6 @@ export async function actionClearImpersonation() {
   const now = await readViewAs();
   await record(admin, "stop", { userId: now?.userId ?? null, role: now?.role ?? null });
   await clearViewAs();
-  redirect("/admin/people");
+  // back to the person he came from
+  redirect(now?.userId ? `/admin/people/${now.userId}` : "/admin/people");
 }

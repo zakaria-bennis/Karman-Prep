@@ -34,6 +34,8 @@ function ExitButton() {
   );
 }
 
+const ROLE: Record<string, string> = { affiliate_tutor: "outside tutor" };
+
 export default function ImpersonationBanner({
   role,
   userName,
@@ -53,11 +55,11 @@ export default function ImpersonationBanner({
         <>
           <span className="font-extrabold">{userName}</span>
           <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
-            {role}
+            {ROLE[role] ?? role}
           </span>
         </>
       ) : (
-        <span className="font-extrabold">{role}</span>
+        <span className="font-extrabold">{ROLE[role] ?? role}</span>
       )}
       <form action={actionClearImpersonation} className="contents">
         <ExitButton />

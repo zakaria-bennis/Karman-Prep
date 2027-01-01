@@ -566,7 +566,7 @@ function addLead(l: RawLead, sources: string[], ev: CrmEvent[]) {
 function addSubscription(s: CrmSubscription, now: Date, ev: CrmEvent[], pay: CrmPayment[]) {
   const name = `${planName(s.planId)}${s.billingTerm ? `, ${isBillingTerm(s.billingTerm) ? TERM_LABEL[s.billingTerm] : s.billingTerm}` : ""}`;
   if (s.createdAt) ev.push({ at: s.createdAt, kind: "subscription", title: `Started ${name}` });
-  if (s.canceledAt) ev.push({ at: s.canceledAt, kind: "subscription", title: `Cancelled ${name}` });
+  if (s.canceledAt) ev.push({ at: s.canceledAt, kind: "subscription", title: `Canceled ${name}` });
   const per = subscriptionPeriodCents(s.planId, s.billingTerm);
   const periods = periodsStarted(s, now);
   pay.push({

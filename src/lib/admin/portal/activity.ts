@@ -15,6 +15,39 @@ const PAGE = 1000;
 /** Far more than one person settles in years; it only stops a loop that would never end. */
 const MOST_PAGES = 50;
 
+/** Written down so it can be looked up, but nothing that waited on him: Today never counts these as done. */
+export const ONLY_KEPT = [
+  "role changed",
+  "family linked",
+  "family unlinked",
+  "taken out of class",
+  "retake given",
+  "plan given",
+  "plan ended",
+  "billing changed",
+  "start voided",
+  "pay approval",
+  "rate changed",
+  "pay held",
+  "pay released",
+  "class set up",
+  "class not set up",
+  "class brought back",
+  "claim reopened",
+  "scholarship refunded",
+  "scholarship bonus sent",
+  "contact stage",
+  "contact owner",
+  "contact tag",
+  "contact note deleted",
+  "question deleted",
+  "questions accepted",
+  "questions imported",
+  "lesson video deleted",
+] as const;
+export type OnlyKept = (typeof ONLY_KEPT)[number];
+const HIDDEN: ReadonlySet<string> = new Set(ONLY_KEPT);
+
 export interface Did {
   at: string;
   action: string;
@@ -71,9 +104,9 @@ export async function settledAt(): Promise<Map<string, string>> {
   return last;
 }
 
-/** What he did since a moment, newest first. */
+/** What he settled since a moment, newest first: what Today lists as done. */
 export async function didSince(since: string): Promise<Did[]> {
-  return readAll<Did>((from, to) =>
+  const all = await readAll<Did>((from, to) =>
     adb()
       .from("admin_activity")
       .select("at, action, subject, words")
@@ -82,4 +115,5 @@ export async function didSince(since: string): Promise<Did[]> {
       .order("id")
       .range(from, to)
   ).catch(() => []);
+  return all.filter((d) => !HIDDEN.has(d.action));
 }

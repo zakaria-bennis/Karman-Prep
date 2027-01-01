@@ -5,10 +5,11 @@ import "server-only";
  * job has not written yet is listed too, by its key, so he never waits a day to change one.
  */
 import { NOT_ERASED } from "@/lib/account/erased";
-import { readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
+import { readAllOf, readByIds } from "@/lib/db/read-all";
 import { weeklyWorkshops } from "@/lib/workshops/weekly";
 import { tellApart } from "./apart";
 import { adb, DAY, fullName, rows } from "./db";
+import { schoolStaff } from "./school-staff";
 import type { WorkshopFacts } from "./workshop-rules";
 
 export interface AdminWorkshop extends WorkshopFacts {
@@ -50,7 +51,7 @@ const COLUMNS =
 /** Who can teach one: admins, and tutors who teach for Karman (a school's own staff are tutors too). */
 export async function hostsList(): Promise<Array<{ id: string; name: string }>> {
   const db = adb();
-  const [people, staff] = await Promise.all([
+  const [people, school] = await Promise.all([
     rows<Name & { role: string }>(
       db
         .from("users")
@@ -59,16 +60,8 @@ export async function hostsList(): Promise<Array<{ id: string; name: string }>> 
         .not(...NOT_ERASED)
         .order("first_name")
     ),
-    readAllCounted<{ user_id: string }>((from, to, count) =>
-      db
-        .from("school_members")
-        .select("user_id", count)
-        .order("school_id")
-        .order("user_id")
-        .range(from, to)
-    ).catch(() => []),
+    schoolStaff(),
   ]);
-  const school = new Set(staff.map((s) => s.user_id));
   return tellApart(
     people
       .filter((p) => p.role === "admin" || !school.has(p.id))

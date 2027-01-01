@@ -47,13 +47,13 @@ interface Props {
 }
 
 const PANEL_CHIPS: Array<{ key: PanelKey; label: string; Icon: React.ElementType }> = [
-  { key: "desmos", label: "Desmos", Icon: Compass },
+  { key: "desmos", label: "Calculator", Icon: Compass },
   { key: "hints", label: "Hints", Icon: Lightbulb },
   { key: "explanations", label: "Explain", Icon: BookOpen },
   { key: "pdf", label: "PDF", Icon: FileText },
-  { key: "crop", label: "Crop", Icon: ImageIcon },
-  { key: "expanded", label: "Expanded", Icon: ImageIcon },
-  { key: "grader", label: "Grader", Icon: Vote },
+  { key: "crop", label: "Picture", Icon: ImageIcon },
+  { key: "expanded", label: "Wider picture", Icon: ImageIcon },
+  { key: "grader", label: "Checkers", Icon: Vote },
 ];
 
 export function PreviewActionBar({
@@ -109,8 +109,8 @@ export function PreviewActionBar({
             aria-label={flagMode ? "Flag note" : "Rejection reason"}
             placeholder={
               flagMode
-                ? "Why is this flagged? (required)"
-                : "Why are you rejecting this? (optional — recoverable)"
+                ? "Why is this flagged?"
+                : "Why are you rejecting this? You can leave it empty"
             }
             className="min-h-11 min-w-0 flex-1 rounded-lg border border-[color:var(--line)] bg-[color:var(--sunk)] px-3 py-1.5 text-sm text-[color:var(--ink)] placeholder:text-[color:var(--mute)] focus:border-[color-mix(in_srgb,var(--accent)_40%,transparent)] focus:outline-none"
           />

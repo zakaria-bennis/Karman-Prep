@@ -91,3 +91,23 @@ export async function comingDays(cohortId: string): Promise<(ClassDay & { id: st
     (r) => ({ id: r.id, start: r.scheduled_start, end: r.scheduled_end })
   );
 }
+
+/** The names of these classes, for a sentence; empty for none. A name that cannot be read is "another class". */
+export async function classNames(ids: string[]): Promise<string> {
+  if (!ids.length) return "";
+  const { data } = await adb().from("cohorts").select("name").in("id", ids);
+  const names = ((data ?? []) as Array<{ name: string }>).map((c) => c.name);
+  return names.join(" and ") || "another class";
+}
+
+/** The class a student sits in now, other than this one; empty when they sit in none. */
+export async function otherClassOf(userId: string, cohortId: string): Promise<string> {
+  const { data, error } = await adb()
+    .from("cohort_members")
+    .select("cohort_id")
+    .eq("user_id", userId)
+    .neq("cohort_id", cohortId)
+    .is("left_at", null);
+  if (error) throw new Error(error.message);
+  return classNames(((data ?? []) as Array<{ cohort_id: string }>).map((m) => m.cohort_id));
+}

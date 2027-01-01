@@ -67,52 +67,52 @@ export default async function QualityDashboardPage() {
 
   return (
     <WbPage
-      title="Quality dashboard"
-      summary="Every open audit and grader finding across the question bank. Click a row to open those questions in the inspector."
+      title="Problem totals"
+      summary="Every problem found in the questions. Open a row to see its questions."
       actions={
         <Link className="wb-btn" href={INSPECT}>
-          Open inspector worklist
+          Problems found
         </Link>
       }
     >
       {data.totals.open === 0 && (
         <p className="wb-alert" data-tone="ok">
-          No open findings. The bank is clean.
+          No open problems.
         </p>
       )}
 
       <WbStats
         items={[
           {
-            label: `Open findings · ${n(data.totals.resolved)} resolved (${resolvedPct}%)`,
+            label: `Open problems, ${n(data.totals.resolved)} fixed (${resolvedPct}%)`,
             value: n(data.totals.open),
           },
           {
-            label: `Blocking · ${n(data.totals.warning_open)} warning, ${n(data.totals.notice_open)} notice`,
+            label: `Blocking, ${n(data.totals.warning_open)} warning, ${n(data.totals.notice_open)} notice`,
             value: n(data.totals.blocking_open),
           },
           {
-            label: `Questions affected · ${n(data.totals.questions_clean)} clean (${cleanPct}%)`,
+            label: `Questions with a problem, ${n(data.totals.questions_clean)} without (${cleanPct}%)`,
             value: n(data.totals.questions_affected),
           },
           {
-            label: "Distinct audit and grader codes firing",
+            label: "Kinds of problem",
             value: n(data.totals.unique_codes),
           },
         ]}
       />
 
       <div className="wb-grid" data-columns="2">
-        <WbSection title="Top 10 codes">
+        <WbSection title="Most common problems">
           <WbTable<CodeRow>
-            caption="Top 10 finding codes"
+            caption="Most common problems"
             rows={data.top_codes}
             rowKey={(c) => c.code}
-            empty="No findings. The bank is clean."
+            empty="No problems found."
             columns={[
               {
                 key: "code",
-                label: "Code",
+                label: "Problem",
                 cell: (c) => (
                   <span style={CELL}>
                     <code>{c.code}</code>
@@ -122,7 +122,7 @@ export default async function QualityDashboardPage() {
               },
               {
                 key: "severity",
-                label: "Severity",
+                label: "How bad",
                 cell: (c) => {
                   const sev = SEVERITY[c.severity] ?? { label: c.severity, tone: "neutral" };
                   return <WbPill tone={sev.tone}>{sev.label}</WbPill>;
@@ -131,7 +131,7 @@ export default async function QualityDashboardPage() {
               { key: "open", label: "Open", numeric: true, cell: (c) => n(c.open) },
               {
                 key: "resolved",
-                label: "Resolved",
+                label: "Fixed",
                 numeric: true,
                 cell: (c) => (c.resolved > 0 ? n(c.resolved) : "—"),
               },
@@ -139,12 +139,12 @@ export default async function QualityDashboardPage() {
           />
         </WbSection>
 
-        <WbSection title="By source">
+        <WbSection title="By who found them">
           <WbTable<SourceRow>
-            caption="Findings by source"
+            caption="Problems by who found them"
             rows={data.by_source}
             rowKey={(s) => s.source}
-            empty="No findings recorded yet."
+            empty="No problems found yet."
             columns={[
               {
                 key: "source",
@@ -158,7 +158,7 @@ export default async function QualityDashboardPage() {
               { key: "open", label: "Open", numeric: true, cell: (s) => n(s.open) },
               {
                 key: "resolved",
-                label: "Resolved",
+                label: "Fixed",
                 numeric: true,
                 cell: (s) => (s.resolved > 0 ? n(s.resolved) : "—"),
               },

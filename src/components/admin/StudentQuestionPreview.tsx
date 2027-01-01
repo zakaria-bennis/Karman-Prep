@@ -16,12 +16,15 @@
 //   · /admin/curriculum/[nodeId] question list
 // ============================================================
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import MathText from "@/components/learn/MathText";
 import QuestionTable from "@/components/learn/QuestionTable";
 import FigureFrame from "@/components/learn/FigureFrame";
+import { holdSheet } from "@/app/admin/_portal/hold";
+import { labelFromSlug } from "@/lib/question-bank/taxonomy";
 import { mathSetupFoldedIn } from "@/lib/student-quiz-payload";
 
 interface Props {
@@ -41,13 +44,23 @@ export default function StudentQuestionPreview({ question: raw, onClose }: Props
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // In the portal's own root, not where it is drawn: the page's glass has a backdrop-filter, and "fixed" inside one
+  // is fixed to that glass. It lay over the whole list (25,000 px), its window far below the screen.
+  const [root, setRoot] = useState<Element | null>(null);
+  useEffect(() => setRoot(document.querySelector("[data-admin-root]") ?? document.body), []);
+  const sheet = useRef<HTMLDivElement>(null);
+  useEffect(() => (root && sheet.current ? holdSheet(sheet.current) : undefined), [root]);
+
   const choices = [...question.answer_choices].sort((a, b) => a.letter.localeCompare(b.letter));
   const hasPassage = !!question.passage || !!question.passage_a || !!question.passage_b;
   const hasFigure =
     !!question.image_url || (question.figure_kind === "table" && !!question.figure_table_data);
 
-  return (
+  if (!root) return null;
+  return createPortal(
     <div
+      ref={sheet}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--sunk)_70%,transparent)] p-6 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
@@ -55,7 +68,7 @@ export default function StudentQuestionPreview({ question: raw, onClose }: Props
       aria-label="Student preview"
     >
       <div
-        className="relative flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[color-mix(in_srgb,var(--ink)_10%,transparent)] bg-[#070605] shadow-2xl"
+        className="relative flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[color-mix(in_srgb,var(--ink)_10%,transparent)] bg-[color:var(--card)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Header ─────────────────────────────────────── */}
@@ -69,11 +82,13 @@ export default function StudentQuestionPreview({ question: raw, onClose }: Props
             {question.concept_slug && (
               <>
                 <span className="text-[color:var(--mute)]">·</span>
-                <span className="text-[color:var(--mute)]">{question.concept_slug}</span>
+                <span className="text-[color:var(--mute)]">
+                  {labelFromSlug(question.concept_slug)}
+                </span>
               </>
             )}
             <span className="text-[color:var(--mute)]">·</span>
-            <span className="text-[color:var(--mute)]">difficulty {question.difficulty_level}</span>
+            <span className="text-[color:var(--mute)]">level {question.difficulty_level}</span>
           </div>
           <button
             onClick={onClose}
@@ -103,11 +118,11 @@ export default function StudentQuestionPreview({ question: raw, onClose }: Props
 
         {/* ── Footer hint ────────────────────────────────── */}
         <div className="shrink-0 border-t border-[color-mix(in_srgb,var(--ink)_10%,transparent)] bg-[color-mix(in_srgb,var(--card)_2%,transparent)] px-6 py-2 text-[11px] text-[color:var(--mute)]">
-          Read-only preview · the correct answer is highlighted for the admin · students see no
-          highlighting until they submit
+          You see the right answer in green. Students do not, until they submit.
         </div>
       </div>
-    </div>
+    </div>,
+    root
   );
 }
 

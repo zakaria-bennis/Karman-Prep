@@ -6,6 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
+import { logAdmin } from "@/lib/admin/portal/activity";
 import { generatedAmong, reportGeneratedQuestion } from "@/lib/generator/admin";
 import { gradedReadyCount, gradedUnsorted, setGradedShown } from "@/lib/generator/switch";
 
@@ -29,6 +30,12 @@ export async function reportGenerated(input: unknown): Promise<GeneratedActionRe
   try {
     const admin = await requireAdmin();
     await reportGeneratedQuestion(v.data.questionId, v.data.reason, admin.clerkId);
+    await logAdmin(
+      admin,
+      "question pulled",
+      `question:${v.data.questionId}`,
+      `Pulled out a generated question: ${v.data.reason}`
+    );
     revalidatePath("/admin/generated");
     return { ok: true };
   } catch (err) {
@@ -54,6 +61,12 @@ export async function setGradedRelease(input: unknown): Promise<GeneratedActionR
         error: "These questions are still filed under the older list of skills. Sort them first.",
       };
     await setGradedShown(v.data.on, admin.clerkId);
+    await logAdmin(
+      admin,
+      "graded questions",
+      "switch:graded",
+      v.data.on ? "Turned graded questions on for students" : "Turned graded questions off"
+    );
     revalidatePath("/admin/settings");
     revalidatePath("/admin/bank/review");
     return { ok: true };

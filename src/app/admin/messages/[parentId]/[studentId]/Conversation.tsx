@@ -11,7 +11,7 @@ import type { SupportContext } from "@/lib/tutor-parent/server";
 import { KIND_LABEL, type FamilyMessage } from "@/lib/parent/messages-model";
 import { SUPPORT } from "@/lib/tutor-parent/model";
 import { useStill } from "@/lib/painting/useStill";
-import { Avatar } from "../../../_portal/ui";
+import { Avatar, Chevron } from "../../../_portal/ui";
 import { op, usePress } from "../../../_portal/opens";
 import ui from "../../../_portal/admin.module.css";
 import { markHandled, putDraftAway, redraft, sendReply } from "../../actions";
@@ -39,6 +39,8 @@ export default function Conversation({
   plan,
   asked,
   messages,
+  linked,
+  waits,
   assistant,
   read,
   drafts,
@@ -51,6 +53,10 @@ export default function Conversation({
   /** What this parent wrote to the tutor about a payment, waiting for him. */
   asked: SupportContext | null;
   messages: FamilyMessage[];
+  /** False once the parent and the student were unlinked: a reply would reach nobody. */
+  linked: boolean;
+  /** The assistant had marked it as his to answer. */
+  waits: boolean;
   assistant: boolean;
   read: { asking: string | null; summary: string } | null;
   drafts: Draft[];
@@ -104,7 +110,7 @@ export default function Conversation({
               {SUPPORT}, about {student}
             </small>
           </h2>
-          {(open > 0 || asked) && (
+          {(open > 0 || asked || waits) && (
             <button
               type="button"
               className={kit.quiet}
@@ -116,7 +122,7 @@ export default function Conversation({
           )}
         </header>
         {messages.length === 0 ? (
-          <Empty title="No messages yet">Write the first one below.</Empty>
+          <Empty title="No messages yet">{linked && "Write the first one below."}</Empty>
         ) : (
           <ol className={c.thread} aria-label="Messages">
             <AnimatePresence initial={false}>
@@ -153,69 +159,79 @@ export default function Conversation({
             </AnimatePresence>
           </ol>
         )}
-        <form
-          className={c.reply}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void press(
-              "send",
-              () => sendReply({ ...who, body: text, draftId: draft?.id ?? null }),
-              () => {
-                setTyped("");
-                done("Sent. They see it in their portal.");
-              }
-            );
-          }}
-        >
-          <label className={ui.field}>
-            <span>{draft && typed === null ? "Suggested reply" : `Your reply to ${parent}`}</span>
-            <textarea
-              className={ui.textarea}
-              rows={Math.min(9, Math.max(3, text.split("\n").length + 1))}
-              value={text}
-              maxLength={4000}
-              onChange={(e) => {
-                setSaid(null);
-                setTyped(e.target.value);
-              }}
-            />
-          </label>
-          <div className={op.buttons}>
-            <button
-              className={kit.go}
-              disabled={!text.trim() || blanks}
-              aria-busy={busy === "send" || undefined}
-            >
-              Send
-            </button>
-            {draft && (
-              <button
-                type="button"
-                className={kit.quiet}
-                aria-busy={busy === "away" || undefined}
-                onClick={() =>
-                  press(
-                    "away",
-                    () => putDraftAway({ ...who, draftId: draft.id }),
-                    (m) => {
-                      setTyped("");
-                      done(m);
-                    }
-                  )
-                }
-              >
-                Put the draft away
-              </button>
-            )}
+        {!linked ? (
+          <div className={c.reply}>
+            <p>
+              {parent} and {student} are no longer linked, so a reply here would not reach {parent}.
+            </p>
+            {problem && <Say tone="problem">{problem}</Say>}
+            {said && <Say tone="done">{said}</Say>}
           </div>
-          {problem ? (
-            <Say tone="problem">{problem}</Say>
-          ) : blanks ? (
-            <Say tone="problem">Fill in the parts in square brackets first.</Say>
-          ) : said ? (
-            <Say tone="done">{said}</Say>
-          ) : null}
-        </form>
+        ) : (
+          <form
+            className={c.reply}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void press(
+                "send",
+                () => sendReply({ ...who, body: text, draftId: draft?.id ?? null }),
+                () => {
+                  setTyped("");
+                  done("Sent. They see it in their portal.");
+                }
+              );
+            }}
+          >
+            <label className={ui.field}>
+              <span>{draft && typed === null ? "Suggested reply" : `Your reply to ${parent}`}</span>
+              <textarea
+                className={ui.textarea}
+                rows={Math.min(9, Math.max(3, text.split("\n").length + 1))}
+                value={text}
+                maxLength={4000}
+                onChange={(e) => {
+                  setSaid(null);
+                  setTyped(e.target.value);
+                }}
+              />
+            </label>
+            <div className={op.buttons}>
+              <button
+                className={kit.go}
+                disabled={!text.trim() || blanks}
+                aria-busy={busy === "send" || undefined}
+              >
+                Send
+              </button>
+              {draft && (
+                <button
+                  type="button"
+                  className={kit.quiet}
+                  aria-busy={busy === "away" || undefined}
+                  onClick={() =>
+                    press(
+                      "away",
+                      () => putDraftAway({ ...who, draftId: draft.id }),
+                      (m) => {
+                        setTyped("");
+                        done(m);
+                      }
+                    )
+                  }
+                >
+                  Put the draft away
+                </button>
+              )}
+            </div>
+            {problem ? (
+              <Say tone="problem">{problem}</Say>
+            ) : blanks ? (
+              <Say tone="problem">Fill in the parts in square brackets first.</Say>
+            ) : said ? (
+              <Say tone="done">{said}</Say>
+            ) : null}
+          </form>
+        )}
       </section>
 
       <div className={c.side}>
@@ -253,7 +269,7 @@ export default function Conversation({
             <p>{read.summary}</p>
           </section>
         )}
-        {assistant && (
+        {assistant && linked && (
           <form
             className={`${glass} ${c.card}`}
             aria-label="Ask for a draft"
@@ -289,7 +305,9 @@ export default function Conversation({
         )}
         {drafts.some((d) => d.status !== "drafted") && (
           <details className={`${glass} ${c.card} ${c.log}`}>
-            <summary>Older drafts</summary>
+            <summary>
+              Older drafts <Chevron />
+            </summary>
             <ul>
               {drafts
                 .filter((d) => d.status !== "drafted")

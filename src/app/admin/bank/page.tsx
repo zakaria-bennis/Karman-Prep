@@ -206,8 +206,7 @@ export default async function BankPage({
         }
       >
         <p className={ui.note}>
-          Fewest first. Open a domain for its skills; a level is in full ink once it has{" "}
-          {TARGET_LEVEL}.
+          Fewest first. Open a domain for its skills; a level is in bold once it has {TARGET_LEVEL}.
         </p>
         {domains.map((d) => (
           <Sub
@@ -259,7 +258,12 @@ export default async function BankPage({
                         <b>{c.practice}</b>
                       </td>
                       {c.levels.map((n, i) => (
-                        <td key={i} data-num data-short={n < TARGET_LEVEL || undefined}>
+                        <td
+                          key={i}
+                          data-num
+                          data-short={n < TARGET_LEVEL || undefined}
+                          data-full={n >= TARGET_LEVEL || undefined}
+                        >
                           {n}
                         </td>
                       ))}

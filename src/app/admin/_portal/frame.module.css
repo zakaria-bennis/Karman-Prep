@@ -142,6 +142,10 @@
     var(--lift),
     inset 0 0 0 1px var(--glass-edge);
   transform-origin: 85% 100%;
+  /* a phone on its side is shorter than the menu */
+  max-height: calc(100dvh - 24px - 72px - 10px - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 :global([data-kp-mode="dark"]) .moreSheet {
@@ -202,7 +206,7 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: #e5484d;
+  background: #cd2b31;
   color: #fff;
   font-size: 11px;
   line-height: 18px;
@@ -226,7 +230,7 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 8px;
-  background: #e5484d;
+  background: #cd2b31;
   color: #fff;
   font:
     700 10px/16px var(--font-hanken),

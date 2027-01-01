@@ -20,6 +20,7 @@ vi.mock("@/lib/auth/admin-guard", () => {
     },
   };
 });
+vi.mock("@/lib/admin/portal/activity", () => ({ logAdmin: async () => true }));
 vi.mock("@/lib/generator/admin", () => ({
   generatedAmong: async () => [],
   reportGeneratedQuestion: async () => undefined,

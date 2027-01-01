@@ -1,15 +1,16 @@
 "use server";
 
-// The command bar's search: people (students, parents, tutors, admins), schools and classes by name or
-// email. Admin only, checked on the server; the query is validated with Zod.
+// The command bar's search: people (students, parents, tutors, admins), schools, classes and workshops by name
+// or email. Admin only, checked on the server; the query is validated with Zod.
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { nameFilter, namePattern, nameWords } from "@/lib/admin/find-name";
 import { NOT_ERASED } from "@/lib/account/erased";
 import { adb, fullName, rows } from "@/lib/admin/portal/db";
+import { day } from "@/lib/admin/portal/needs-read";
 
 export interface Found {
-  kind: "person" | "school" | "class";
+  kind: "person" | "school" | "class" | "workshop";
   id: string;
   title: string;
   detail: string;
@@ -39,7 +40,7 @@ export async function findEverything(
     .select("id, first_name, last_name, email, role")
     .not(...NOT_ERASED);
   for (const w of words) people = people.or(nameFilter(w));
-  const [persons, schools, classes] = await Promise.all([
+  const [persons, schools, classes, workshops] = await Promise.all([
     rows<{
       id: string;
       first_name: string | null;
@@ -52,6 +53,15 @@ export async function findEverything(
     ),
     rows<{ id: string; name: string; status: string }>(
       db.from("cohorts").select("id, name, status").filter("name", "imatch", called).limit(4)
+    ),
+    rows<{ id: string; title: string; starts_at: string }>(
+      db
+        .from("live_events")
+        .select("id, title, starts_at")
+        .eq("kind", "workshop")
+        .filter("title", "imatch", called)
+        .order("starts_at", { ascending: false })
+        .limit(4)
     ),
   ]);
   return {
@@ -77,6 +87,13 @@ export async function findEverything(
         title: c.name,
         detail: c.status === "active" ? "Class" : `Class, ${c.status}`,
         href: `/admin/cohorts/${c.id}`,
+      })),
+      ...workshops.map((w) => ({
+        kind: "workshop" as const,
+        id: w.id,
+        title: w.title,
+        detail: `Workshop, ${day(w.starts_at)}`,
+        href: "/admin/workshops",
       })),
     ],
   };

@@ -55,6 +55,36 @@ describe("the switches", () => {
   });
 });
 
+it("asks before a part goes to everyone, and not before it goes down", async () => {
+  m.switchAi.mockResolvedValue({ ok: true });
+  render(<AiPage data={sampleAi("new")} />);
+  open(/^Ask about this question/);
+  const pick = (name: string) =>
+    fireEvent.click(within(seg("Ask about this question")).getByRole("radio", { name }));
+  pick("Everyone");
+  const sheet = await screen.findByRole("dialog", {
+    name: "Ask about this question, for everyone?",
+  });
+  expect(m.switchAi).not.toHaveBeenCalled();
+  const yes = within(sheet).getByRole("button", { name: "Turn it on for everyone" });
+  fireEvent.click(yes);
+  fireEvent.click(yes);
+  await waitFor(() =>
+    expect(m.switchAi.mock.calls).toEqual([[{ part: "tutor", who: "everyone" }]])
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  pick("Off");
+  await waitFor(() => expect(m.switchAi).toHaveBeenCalledTimes(2));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("speaks every bar of the cost chart with its day and amount", () => {
+  render(<AiPage data={sampleAi()} />);
+  const bars = within(screen.getByRole("list", { name: /cost each day/ })).getAllByRole("listitem");
+  expect(bars).toHaveLength(30);
+  for (const b of bars) expect(b.textContent).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \$\d+\.\d{2}$/);
+});
+
 it("shows what each switch is once a later read brings them, after one that failed", () => {
   const { rerender } = render(<AiPage data={sampleAi("failed")} />);
   rerender(<AiPage data={sampleAi()} />);

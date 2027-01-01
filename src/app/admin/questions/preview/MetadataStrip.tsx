@@ -13,7 +13,7 @@ export function MetadataStrip({ question: q }: { question: PreviewQuestionWithLi
       <span className="min-w-0 break-all text-[color:var(--ink)]">
         {q.source_pdf ?? "—"} p{q.source_page ?? "—"}
       </span>
-      <span className="text-[color:var(--mute)]">slug:</span>
+      <span className="text-[color:var(--mute)]">skill:</span>
       <span className="min-w-0 break-all text-[color:var(--ink)]">{q.concept_slug ?? "—"}</span>
       <span className="text-[color:var(--mute)]">domain:</span>
       <span className="min-w-0 break-all text-[color:var(--ink)]">{q.domain ?? "—"}</span>

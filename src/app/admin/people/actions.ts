@@ -6,6 +6,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { logAbout } from "@/lib/admin/portal/act-log";
+import { classNames } from "@/lib/admin/portal/class-fit";
 import { adb } from "@/lib/admin/portal/db";
 import { tellPlaced } from "@/lib/classes/tell";
 import { classTutorChatClosed } from "@/lib/chat/refunded";
@@ -47,60 +49,100 @@ const placeSchema = z.object({ userId: uuid, cohortId: z.string().uuid("Pick a c
 
 /** Places a student in a class. A student is in one class at a time, so any other is left first. */
 export async function placeInClass(input: unknown): Promise<PersonActionResult> {
-  return run(placeSchema, input, async ({ userId, cohortId }: z.infer<typeof placeSchema>) => {
-    const db = adb();
-    const [{ data: who }, { data: cohort }, { data: seated }] = await Promise.all([
-      db.from("users").select("id, role").eq("id", userId).maybeSingle(),
-      db.from("cohorts").select("id, name, max_size, archived_at").eq("id", cohortId).maybeSingle(),
-      db.from("cohort_members").select("user_id").eq("cohort_id", cohortId).is("left_at", null),
-    ]);
-    if (!who || who.role !== "student")
-      throw new Refused("Only students can be placed in a class.");
-    if (!cohort || cohort.archived_at) throw new Refused("That class is not open.");
-    const filled = (seated ?? []) as Array<{ user_id: string }>;
-    if (filled.some((m) => m.user_id === userId)) {
-      if (!(await classTutorChatClosed(userId))) return `Already in ${cohort.name}.`;
-      // refunded, and placed by hand since: the seat dates from now, which opens their tutor's chat
-      const again = await db
+  return run(
+    placeSchema,
+    input,
+    async ({ userId, cohortId }: z.infer<typeof placeSchema>, admin) => {
+      const db = adb();
+      const [{ data: who }, { data: cohort }, { data: seated }] = await Promise.all([
+        db.from("users").select("id, role").eq("id", userId).maybeSingle(),
+        db
+          .from("cohorts")
+          .select("id, name, max_size, archived_at")
+          .eq("id", cohortId)
+          .maybeSingle(),
+        db.from("cohort_members").select("user_id").eq("cohort_id", cohortId).is("left_at", null),
+      ]);
+      if (!who || who.role !== "student")
+        throw new Refused("Only students can be placed in a class.");
+      if (!cohort || cohort.archived_at) throw new Refused("That class is not open.");
+      const filled = (seated ?? []) as Array<{ user_id: string }>;
+      if (filled.some((m) => m.user_id === userId)) {
+        if (!(await classTutorChatClosed(userId))) return `Already in ${cohort.name}.`;
+        // refunded, and placed by hand since: the seat dates from now, which opens their tutor's chat
+        const again = await db
+          .from("cohort_members")
+          .update({ joined_at: new Date().toISOString() })
+          .eq("cohort_id", cohortId)
+          .eq("user_id", userId)
+          .is("left_at", null);
+        if (again.error) throw new Error(again.error.message);
+        await logAbout(
+          admin,
+          "placed in class",
+          userId,
+          (name) => `Placed ${name} in ${cohort.name} again`
+        );
+        return `Placed in ${cohort.name} again. Their chat with its tutor is open.`;
+      }
+      if (filled.length >= (cohort.max_size ?? 6)) throw new Refused(`${cohort.name} is full.`);
+      const now = new Date().toISOString();
+      const left = await db
         .from("cohort_members")
-        .update({ joined_at: new Date().toISOString() })
-        .eq("cohort_id", cohortId)
+        .update({ left_at: now })
         .eq("user_id", userId)
-        .is("left_at", null);
-      if (again.error) throw new Error(again.error.message);
-      return `Placed in ${cohort.name} again. Their chat with its tutor is open.`;
+        .is("left_at", null)
+        .select("cohort_id");
+      if (left.error) throw new Error(left.error.message);
+      const { error } = await db
+        .from("cohort_members")
+        .upsert({ cohort_id: cohortId, user_id: userId, joined_at: now, left_at: null });
+      if (error) throw new Error(error.message);
+      const from = await classNames(
+        ((left.data ?? []) as Array<{ cohort_id: string }>).map((m) => m.cohort_id)
+      );
+      await logAbout(admin, "placed in class", userId, (name) =>
+        from ? `Moved ${name} from ${from} to ${cohort.name}` : `Placed ${name} in ${cohort.name}`
+      );
+      later(() => tellPlaced(cohortId, userId));
+      return `${from ? `Moved from ${from} to` : "Placed in"} ${cohort.name}. They are being emailed.`;
     }
-    if (filled.length >= (cohort.max_size ?? 6)) throw new Refused(`${cohort.name} is full.`);
-    const now = new Date().toISOString();
-    const left = await db
-      .from("cohort_members")
-      .update({ left_at: now })
-      .eq("user_id", userId)
-      .is("left_at", null);
-    if (left.error) throw new Error(left.error.message);
-    const { error } = await db
-      .from("cohort_members")
-      .upsert({ cohort_id: cohortId, user_id: userId, joined_at: now, left_at: null });
-    if (error) throw new Error(error.message);
-    later(() => tellPlaced(cohortId, userId));
-    return `Placed in ${cohort.name}. They are being emailed.`;
-  });
+  );
 }
 
 const leaveSchema = z.object({ userId: uuid, cohortId: z.string().uuid() });
 
 /** Takes a student out of a class (kept in its history). */
 export async function takeOutOfClass(input: unknown): Promise<PersonActionResult> {
-  return run(leaveSchema, input, async ({ userId, cohortId }: z.infer<typeof leaveSchema>) => {
-    const { error } = await adb()
-      .from("cohort_members")
-      .update({ left_at: new Date().toISOString() })
-      .eq("user_id", userId)
-      .eq("cohort_id", cohortId)
-      .is("left_at", null);
-    if (error) throw new Error(error.message);
-    return "Taken out of the class.";
-  });
+  return run(
+    leaveSchema,
+    input,
+    async ({ userId, cohortId }: z.infer<typeof leaveSchema>, admin) => {
+      const db = adb();
+      const { data, error } = await db
+        .from("cohort_members")
+        .update({ left_at: new Date().toISOString() })
+        .eq("user_id", userId)
+        .eq("cohort_id", cohortId)
+        .is("left_at", null)
+        .select("user_id");
+      if (error) throw new Error(error.message);
+      if (data?.length) {
+        const { data: c } = await db
+          .from("cohorts")
+          .select("name")
+          .eq("id", cohortId)
+          .maybeSingle();
+        await logAbout(
+          admin,
+          "taken out of class",
+          userId,
+          (name) => `Took ${name} out of ${c?.name ?? "a class"}`
+        );
+      }
+      return "Taken out of the class.";
+    }
+  );
 }
 
 const linkSchema = z.object({
@@ -111,7 +153,7 @@ const linkSchema = z.object({
 
 /** Links a parent and a student. Works from either one's page. */
 export async function linkFamily(input: unknown): Promise<PersonActionResult> {
-  return run(linkSchema, input, async ({ userId, email }: z.infer<typeof linkSchema>) => {
+  return run(linkSchema, input, async ({ userId, email }: z.infer<typeof linkSchema>, admin) => {
     const db = adb();
     const [{ data: me }, { data: other }] = await Promise.all([
       db.from("users").select("id, role").eq("id", userId).maybeSingle(),
@@ -128,34 +170,73 @@ export async function linkFamily(input: unknown): Promise<PersonActionResult> {
     if (!pair) throw new Refused("A link joins one parent and one student.");
     const { error } = await db.from("parent_student_links").insert(pair);
     if (error && error.code !== "23505") throw new Error(error.message);
-    return error ? "Already linked." : "Linked.";
+    if (error) return "Already linked.";
+    await logAbout(
+      admin,
+      "family linked",
+      [pair.parent_user_id, pair.student_user_id],
+      (parent, student) => `Linked ${parent} as a parent of ${student}`
+    );
+    return "Linked.";
   });
 }
 
 const unlinkSchema = z.object({ parentId: uuid, studentId: uuid });
 
 export async function unlinkFamily(input: unknown): Promise<PersonActionResult> {
-  return run(unlinkSchema, input, async ({ parentId, studentId }: z.infer<typeof unlinkSchema>) => {
-    const { error } = await adb()
-      .from("parent_student_links")
-      .delete()
-      .eq("parent_user_id", parentId)
-      .eq("student_user_id", studentId);
-    if (error) throw new Error(error.message);
-    return "Unlinked.";
-  });
+  return run(
+    unlinkSchema,
+    input,
+    async ({ parentId, studentId }: z.infer<typeof unlinkSchema>, admin) => {
+      const { data, error } = await adb()
+        .from("parent_student_links")
+        .delete()
+        .eq("parent_user_id", parentId)
+        .eq("student_user_id", studentId)
+        .select("parent_user_id");
+      if (error) throw new Error(error.message);
+      if (data?.length)
+        await logAbout(
+          admin,
+          "family unlinked",
+          [parentId, studentId],
+          (parent, student) => `Unlinked ${parent} from ${student}`
+        );
+      return "Unlinked.";
+    }
+  );
 }
+
+/** "affiliate tutor", from affiliate_tutor. */
+const roleWord = (role: unknown) => String(role).replace("_", " ");
 
 const roleSchema = z.object({
   userId: uuid,
   role: z.enum(["student", "parent", "tutor", "admin"]),
 });
 
-/** Changes a role. An admin cannot take away their own admin role here. */
+/** Changes a role. An admin cannot take away their own admin role here, and someone with a family keeps their role
+ *  until it is unlinked: a link joins one parent and one student. */
 export async function setRole(input: unknown): Promise<PersonActionResult> {
   return run(roleSchema, input, async ({ userId, role }: z.infer<typeof roleSchema>, admin) => {
     if (userId === admin.userId && role !== "admin")
       throw new Refused("You cannot take away your own admin role.");
+    const { data: me, error: unread } = await adb()
+      .from("users")
+      .select("role, email")
+      .eq("id", userId)
+      .maybeSingle();
+    if (unread) throw new Error(unread.message);
+    if (!me) throw new Refused("That person was not found.");
+    if (me.role !== role) {
+      const family = await adb()
+        .from("parent_student_links")
+        .select("parent_user_id")
+        .or(`parent_user_id.eq.${userId},student_user_id.eq.${userId}`)
+        .limit(1);
+      if (family.error) throw new Error(family.error.message);
+      if (family.data?.length) throw new Refused("Unlink their family first.");
+    }
     if (role !== "tutor" && role !== "admin") {
       // a tutor who leaves hands over first: their classes and students would be left with nobody
       const [classes, students] = await Promise.all([
@@ -171,26 +252,25 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
       const left = (classes.data?.length ?? 0) + (students.data?.length ?? 0);
       if (left) throw new Refused("Give their classes and students to another tutor first.");
     }
-    if (role !== "tutor") {
+    if (role !== "tutor" && me.role === "tutor" && me.email) {
       // the link in their acceptance email is for a first account: a role changed here is the later word
-      const { data: me, error: unread } = await adb()
-        .from("users")
-        .select("role, email")
-        .eq("id", userId)
-        .maybeSingle();
-      if (unread) throw new Error(unread.message);
-      if (me?.role === "tutor" && me.email) {
-        const { error: kept } = await adb()
-          .from("tutor_applications")
-          .update({ account_opened_at: new Date().toISOString() })
-          .eq("status", "accepted")
-          .is("account_opened_at", null)
-          .ilike("email", exactly(me.email));
-        if (kept) throw new Error(kept.message);
-      }
+      const { error: kept } = await adb()
+        .from("tutor_applications")
+        .update({ account_opened_at: new Date().toISOString() })
+        .eq("status", "accepted")
+        .is("account_opened_at", null)
+        .ilike("email", exactly(me.email));
+      if (kept) throw new Error(kept.message);
     }
     const { error } = await adb().from("users").update({ role }).eq("id", userId);
     if (error) throw new Error(error.message);
+    if (me.role !== role)
+      await logAbout(
+        admin,
+        "role changed",
+        userId,
+        (name) => `Changed the role of ${name} from ${roleWord(me.role)} to ${roleWord(role)}`
+      );
     if (role === "tutor") later(() => welcomeTeam(userId));
     return "Role changed.";
   });
@@ -200,7 +280,7 @@ const retakeSchema = z.object({ userId: uuid });
 
 /** One more diagnostic retake. */
 export async function giveRetake(input: unknown): Promise<PersonActionResult> {
-  return run(retakeSchema, input, async ({ userId }: z.infer<typeof retakeSchema>) => {
+  return run(retakeSchema, input, async ({ userId }: z.infer<typeof retakeSchema>, admin) => {
     const db = adb();
     const { data, error } = await db
       .from("users")
@@ -214,6 +294,12 @@ export async function giveRetake(input: unknown): Promise<PersonActionResult> {
       .update({ diagnostic_retakes_remaining: next })
       .eq("id", userId);
     if (up.error) throw new Error(up.error.message);
+    await logAbout(
+      admin,
+      "retake given",
+      userId,
+      (name) => `Gave ${name} one more diagnostic retake`
+    );
     return "Retake given.";
   });
 }
@@ -259,92 +345,108 @@ const nameOf = (u: { first_name?: unknown; last_name?: unknown } | null | undefi
  *  tutor at a time: the current one is ended first, and put back if the new one cannot be saved.
  *  A change is refused while sessions with the current tutor are still booked. Nobody is notified. */
 export async function assignTutor(input: unknown): Promise<PersonActionResult> {
-  return run(tutorSchema, input, async ({ userId, tutorId }: z.infer<typeof tutorSchema>) => {
-    const db = adb();
-    const [{ data: who }, { data: tutor }, { data: current }] = await Promise.all([
-      db.from("users").select("id, clerk_id, role").eq("id", userId).maybeSingle(),
-      db
-        .from("users")
-        .select("id, role, first_name, last_name, cal_connected_at, cal_event_type_id")
-        .eq("id", tutorId)
-        .maybeSingle(),
-      db
-        .from("tutor_assignments")
-        .select("id, tutor_user_id")
-        .eq("student_user_id", userId)
-        .is("ended_at", null)
-        .maybeSingle(),
-    ]);
-    if (!who || who.role !== "student") throw new Refused("Only students can have a tutor.");
-    if (!tutor || tutor.role !== "tutor") throw new Refused("That person is not a tutor.");
-    const name = nameOf(tutor, "This tutor");
-    const was = current as { id: string; tutor_user_id: string } | null;
-    if (was?.tutor_user_id === tutorId) return `Already with ${name}.`;
-    if (!was) {
-      // a student who already has a tutor may be moved; a new one-to-one tutor needs Private
-      const clerkId = String(who.clerk_id ?? "");
-      const [subs, grants] = await Promise.all([
-        db.from("subscriptions").select("*").eq("user_id", clerkId),
-        db.from("plan_grants").select("*").in("user_id", [clerkId, userId]),
-      ]);
-      if (subs.error || grants.error) throw new Error("The plan could not be read.");
-      const plan = effectivePlan(
-        ((subs.data ?? []) as Row[]).map(mapSubscription),
-        ((grants.data ?? []) as Row[]).map(mapGrant),
-        new Date()
-      );
-      if (!PRIVATE.includes(plan.planId))
-        throw new Refused("Only a student on Private has a one-to-one tutor.");
-    }
-    // the booking function needs both: a connected calendar and its booking type (cal-oauth.ts can
-    // record a connection with no booking type found)
-    if (!tutor.cal_connected_at || !tutor.cal_event_type_id)
-      throw new Refused(
-        `${name} has not connected their calendar yet. They need to connect it in their tutor portal first.`
-      );
-    if (was) {
-      const [{ data: booked, error: bookedError }, { data: old }] = await Promise.all([
+  return run(
+    tutorSchema,
+    input,
+    async ({ userId, tutorId }: z.infer<typeof tutorSchema>, admin) => {
+      const db = adb();
+      const [{ data: who }, { data: tutor }, { data: current }] = await Promise.all([
+        db.from("users").select("id, clerk_id, role").eq("id", userId).maybeSingle(),
         db
-          .from("bookings")
-          .select("id")
-          .eq("student_id", userId)
-          .eq("tutor_id", was.tutor_user_id)
-          .eq("status", "scheduled")
-          // one still running counts too: compared by its end, not its start
-          .gt("scheduled_end", new Date().toISOString())
-          .limit(100),
-        db.from("users").select("first_name, last_name").eq("id", was.tutor_user_id).maybeSingle(),
+          .from("users")
+          .select("id, role, first_name, last_name, cal_connected_at, cal_event_type_id")
+          .eq("id", tutorId)
+          .maybeSingle(),
+        db
+          .from("tutor_assignments")
+          .select("id, tutor_user_id")
+          .eq("student_user_id", userId)
+          .is("ended_at", null)
+          .maybeSingle(),
       ]);
-      if (bookedError) throw new Error(bookedError.message);
-      const n = (booked ?? []).length;
-      if (n > 0)
-        throw new Refused(
-          `This student still has ${n === 1 ? "1 booked session" : `${n} booked sessions`} with ${nameOf(old, "their tutor")}. Cancel or move ${n === 1 ? "it" : "them"} first, then change the tutor.`
+      if (!who || who.role !== "student") throw new Refused("Only students can have a tutor.");
+      if (!tutor || tutor.role !== "tutor") throw new Refused("That person is not a tutor.");
+      const name = nameOf(tutor, "This tutor");
+      const was = current as { id: string; tutor_user_id: string } | null;
+      if (was?.tutor_user_id === tutorId) return `Already with ${name}.`;
+      if (!was) {
+        // a student who already has a tutor may be moved; a new one-to-one tutor needs Private
+        const clerkId = String(who.clerk_id ?? "");
+        const [subs, grants] = await Promise.all([
+          db.from("subscriptions").select("*").eq("user_id", clerkId),
+          db.from("plan_grants").select("*").in("user_id", [clerkId, userId]),
+        ]);
+        if (subs.error || grants.error) throw new Error("The plan could not be read.");
+        const plan = effectivePlan(
+          ((subs.data ?? []) as Row[]).map(mapSubscription),
+          ((grants.data ?? []) as Row[]).map(mapGrant),
+          new Date()
         );
-      const ended = await db
-        .from("tutor_assignments")
-        .update({ ended_at: new Date().toISOString() })
-        .eq("id", was.id)
-        .is("ended_at", null);
-      if (ended.error) throw new Error(ended.error.message);
-    }
-    const { error } = await db
-      .from("tutor_assignments")
-      .insert({ tutor_user_id: tutorId, student_user_id: userId });
-    if (error) {
-      if (was) {
-        const undo = await db.from("tutor_assignments").update({ ended_at: null }).eq("id", was.id);
-        if (undo.error) {
-          console.error("[admin/people] tutor undo failed", undo.error);
-          throw new Refused(
-            "The new tutor could not be saved, and the old one could not be put back. This student has no tutor now: give them one again."
-          );
-        }
+        if (!PRIVATE.includes(plan.planId))
+          throw new Refused("Only a student on Private has a one-to-one tutor.");
       }
-      if (error.code === "23505")
-        throw new Refused("Someone else just changed this student's tutor. Reload and try again.");
-      throw new Error(error.message);
+      // the booking function needs both: a connected calendar and its booking type (cal-oauth.ts can
+      // record a connection with no booking type found)
+      if (!tutor.cal_connected_at || !tutor.cal_event_type_id)
+        throw new Refused(
+          `${name} has not connected their calendar yet. They need to connect it in their tutor portal first.`
+        );
+      if (was) {
+        const [{ data: booked, error: bookedError }, { data: old }] = await Promise.all([
+          db
+            .from("bookings")
+            .select("id")
+            .eq("student_id", userId)
+            .eq("tutor_id", was.tutor_user_id)
+            .eq("status", "scheduled")
+            // one still running counts too: compared by its end, not its start
+            .gt("scheduled_end", new Date().toISOString())
+            .limit(100),
+          db
+            .from("users")
+            .select("first_name, last_name")
+            .eq("id", was.tutor_user_id)
+            .maybeSingle(),
+        ]);
+        if (bookedError) throw new Error(bookedError.message);
+        const n = (booked ?? []).length;
+        if (n > 0)
+          throw new Refused(
+            `This student still has ${n === 1 ? "1 booked session" : `${n} booked sessions`} with ${nameOf(old, "their tutor")}. Cancel or move ${n === 1 ? "it" : "them"} first, then change the tutor.`
+          );
+        const ended = await db
+          .from("tutor_assignments")
+          .update({ ended_at: new Date().toISOString() })
+          .eq("id", was.id)
+          .is("ended_at", null);
+        if (ended.error) throw new Error(ended.error.message);
+      }
+      const { error } = await db
+        .from("tutor_assignments")
+        .insert({ tutor_user_id: tutorId, student_user_id: userId });
+      if (error) {
+        if (was) {
+          const undo = await db
+            .from("tutor_assignments")
+            .update({ ended_at: null })
+            .eq("id", was.id);
+          if (undo.error) {
+            console.error("[admin/people] tutor undo failed", undo.error);
+            throw new Refused(
+              "The new tutor could not be saved, and the old one could not be put back. This student has no tutor now: give them one again."
+            );
+          }
+        }
+        if (error.code === "23505")
+          throw new Refused(
+            "Someone else just changed this student's tutor. Reload and try again."
+          );
+        throw new Error(error.message);
+      }
+      await logAbout(admin, "tutor given", [userId, tutorId], (student, teacher) =>
+        was ? `Moved ${student} to the tutor ${teacher}` : `Gave ${student} the tutor ${teacher}`
+      );
+      return `${name} is now their tutor.`;
     }
-    return `${name} is now their tutor.`;
-  });
+  );
 }

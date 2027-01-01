@@ -4,12 +4,12 @@
 // (founder, 2026-12-27: a free month to try again, never money back) and asks once more, in a sheet
 // that names the family. A refusal always carries its reason, which the family sees.
 import { useState } from "react";
-import { actionDecideProClaim } from "@/lib/pro-guarantee/actions";
 import { PRO_GUARANTEE_EARLIER as EARLIER } from "@/lib/marketing/offer";
 import type { Remedy } from "@/lib/pro-guarantee/rules";
 import { PRO_FREE, sayDay } from "@/lib/pro-guarantee/words";
 import { Sheet, Toast, useAction } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
+import { decideProClaim } from "./actions";
 
 export default function ProClaimDecision({
   id,
@@ -30,7 +30,7 @@ export default function ProClaimDecision({
   const [asking, setAsking] = useState(false);
   const decide = (decision: "paid" | "refused", message: string, remedy?: Remedy) =>
     run(async () => {
-      const r = await actionDecideProClaim({
+      const r = await decideProClaim({
         id,
         decision,
         ...(reason.trim() ? { reason } : {}),

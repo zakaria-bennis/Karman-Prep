@@ -326,7 +326,7 @@ export function QuestionPreview({
                 onSave={(v) => edit.onSave("desmos_strategy", v)}
                 className="block whitespace-pre-wrap"
                 allowEmpty
-                placeholder="(no Desmos strategy — click to add)"
+                placeholder="Add a calculator tip"
               />
             ) : (
               <MathText text={q.desmos_strategy ?? ""} className="block whitespace-pre-wrap" />
@@ -427,7 +427,7 @@ export function QuestionPreview({
                     value={q.passage_intro ?? ""}
                     onSave={(v) => edit.onSave("passage_intro", v)}
                     allowEmpty
-                    placeholder="(no passage intro — click to add)"
+                    placeholder="Add an opening line"
                   />
                   <FieldChip edit={edit} field="passage_intro" />
                 </>
@@ -444,7 +444,7 @@ export function QuestionPreview({
                   onSave={(v) => edit.onSave("passage", v)}
                   className="block whitespace-pre-wrap"
                   allowEmpty
-                  placeholder="(no passage — click to add)"
+                  placeholder="Add a passage"
                 />
                 <FieldChip edit={edit} field="passage" />
               </>

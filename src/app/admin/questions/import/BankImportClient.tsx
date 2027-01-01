@@ -84,7 +84,7 @@ export default function BankImportClient() {
     const missingDomain = rows.findIndex((r) => !r.domain?.trim());
     if (missingDomain >= 0) {
       throw new Error(
-        `Row ${missingDomain + 2} has no \`domain\` value. The bank importer derives subject from domain — every row needs one of the 8 SAT domain slugs.`
+        `Row ${missingDomain + 2} has no domain. Every row needs one of the 8 SAT domains.`
       );
     }
     return rows;
@@ -135,7 +135,7 @@ export default function BankImportClient() {
     setFilename(null);
     const text = pastedText.trim();
     if (!text) {
-      setParseError("Paste a CSV or JSON payload first.");
+      setParseError("Paste the questions first.");
       setPreview(null);
       return;
     }
@@ -192,14 +192,12 @@ export default function BankImportClient() {
       <div className="wb-head" style={{ marginBottom: 12 }}>
         <div>
           <h2 id="bank-import-title" style={{ margin: 0, fontSize: "1rem", fontWeight: 600 }}>
-            Routine output to bank
+            Questions from a file
           </h2>
           <p className="wb-note" style={{ marginTop: 4, maxWidth: "70ch" }}>
-            Upload the <code>questions.csv</code> and <code>questions_needs_review.csv</code> the
-            PDF-ingestion routine writes to <code>question-imports/runs/&lt;timestamp&gt;/</code>.
-            Rows land in the bank with no node. Triage flagged rows on{" "}
-            <a href="/admin/questions/review">the review page</a>; Modify there lets you assign a
-            curriculum node before a question goes live.
+            Choose a CSV or JSON file of questions. They go into the bank with no lesson, so no
+            student gets them yet. Pick lessons and check flagged ones on{" "}
+            <a href="/admin/questions/review">the review page</a>.
           </p>
         </div>
         <button type="button" className="wb-btn" onClick={handleDownloadTemplate}>
@@ -325,7 +323,7 @@ export default function BankImportClient() {
                 <tr>
                   <th scope="col">Question</th>
                   <th scope="col">Domain</th>
-                  <th scope="col">Slug</th>
+                  <th scope="col">Skill</th>
                   <th scope="col" style={{ textAlign: "right" }}>
                     Difficulty
                   </th>
@@ -342,7 +340,7 @@ export default function BankImportClient() {
                       </span>
                     </td>
                     <td data-label="Domain">{r.domain ?? "—"}</td>
-                    <td data-label="Slug">{r.concept_slug ?? "—"}</td>
+                    <td data-label="Skill">{r.concept_slug ?? "—"}</td>
                     <td data-label="Difficulty" data-num="">
                       {r.difficulty}
                     </td>
@@ -388,9 +386,7 @@ export default function BankImportClient() {
       )}
 
       <p className="wb-note" style={{ marginTop: 16 }}>
-        Uploading the same file again is safe: the importer skips rows whose source_pdf and
-        content_hash pair is already in the database. To force a re-import after editing the source
-        PDF, delete the affected rows on the review page first.
+        You can bring in the same file again. Questions already here are skipped.
       </p>
     </section>
   );

@@ -35,7 +35,7 @@ export default async function ModerationPage({
   const [list, paused, all] = read;
   return (
     <div className={ui.stack}>
-      {paused.length > 0 && <PausedList paused={paused} />}
+      <PausedList paused={paused} />
       <Pane
         title={kept ? "Kept out" : "Held"}
         action={

@@ -111,8 +111,7 @@ export function PdfSourceViewer({ sourcePdf, sourcePage }: Props) {
               {error}
             </div>
             <div className="mt-1 text-[10px] italic text-[color:var(--mute)]">
-              The PDF may have been imported via the older CSV path, which doesn&rsquo;t store
-              source PDFs in R2.
+              This question came in the older way, which did not keep its PDF.
             </div>
           </div>
         )}

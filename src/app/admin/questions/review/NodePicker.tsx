@@ -70,12 +70,12 @@ export function NodePicker({
             </span>
             {isAutoPick && (
               <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[color:var(--good)]">
-                <Check className="h-3 w-3" /> auto-picked from slug
+                <Check className="h-3 w-3" /> Picked from its skill
               </span>
             )}
           </>
         ) : (
-          <span className="italic text-[color:var(--mute)]">No node — question stays in bank</span>
+          <span className="italic text-[color:var(--mute)]">No lesson. It stays in the bank.</span>
         )}
       </div>
 
@@ -87,7 +87,7 @@ export function NodePicker({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={selected ? "Search for a different node…" : "Type to search 89 nodes…"}
+          placeholder={selected ? "Find another lesson" : "Find a lesson"}
           className="flex-1 bg-transparent text-xs text-[color:var(--ink)] placeholder:text-[color:var(--mute)] focus:outline-none"
         />
         {query && (

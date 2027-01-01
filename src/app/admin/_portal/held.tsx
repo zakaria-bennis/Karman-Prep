@@ -21,6 +21,8 @@ export function useHeld<T>(save: (v: T, left: boolean) => void) {
     if (held === null) return;
     const t = window.setTimeout(() => {
       setHeld(null);
+      // a row that leaves in the same draw must not save it a second time
+      now.current.held = null;
       now.current.save(held, false);
     }, HOLD_MS);
     return () => window.clearTimeout(t);

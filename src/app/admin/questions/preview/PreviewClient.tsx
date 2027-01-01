@@ -301,11 +301,11 @@ export default function PreviewClient({
         setActiveId(nextId);
         setBanner({
           kind: "ok",
-          text: "Sent to recovery bin — undo via /admin/questions/rejected",
+          text: "Rejected. You can bring it back from Rejected questions.",
         });
         refresh();
       } else {
-        setBanner({ kind: "err", text: "Reject failed — row not found." });
+        setBanner({ kind: "err", text: "That question is not here anymore." });
       }
     } catch (err) {
       console.error(err);
@@ -349,7 +349,7 @@ export default function PreviewClient({
     if (
       !confirm(
         `Reject ${ids.length} question${ids.length === 1 ? "" : "s"}?\n\n` +
-          `Each is recoverable from /admin/questions/rejected.`
+          `You can bring them back from Rejected questions.`
       )
     )
       return;
@@ -446,46 +446,46 @@ export default function PreviewClient({
       handler: () =>
         setBanner({
           kind: "err",
-          text: "Flag needs a note — click the Flag button to type one.",
+          text: "Say why first. Press Flag to type it.",
         }),
-      description: "Flag (opens note input — use the button to type)",
+      description: "Flag, with a reason",
       group: "Actions",
     },
     {
       key: "d",
       handler: () => handleReject(""),
-      description: "Reject (soft, recoverable from /rejected)",
+      description: "Reject. You can bring it back",
       group: "Actions",
     },
     // Panels
     {
       key: "1",
       handler: () => togglePanel("desmos"),
-      description: "Toggle Desmos panel",
+      description: "Show or hide the calculator tip",
       group: "Panels",
     },
     {
       key: "2",
       handler: () => togglePanel("hints"),
-      description: "Toggle Hints panel",
+      description: "Show or hide hints",
       group: "Panels",
     },
     {
       key: "3",
       handler: () => togglePanel("explanations"),
-      description: "Toggle Explanations panel",
+      description: "Show or hide explanations",
       group: "Panels",
     },
     {
       key: "p",
       handler: () => togglePanel("pdf"),
-      description: "Toggle PDF panel",
+      description: "Show or hide the PDF",
       group: "Panels",
     },
     {
       key: "g",
       handler: () => togglePanel("grader"),
-      description: "Toggle Grader panel",
+      description: "Show or hide the checkers",
       group: "Panels",
     },
     // View — device frame
@@ -517,13 +517,13 @@ export default function PreviewClient({
     {
       key: "?",
       handler: () => setCheatSheetOpen((o) => !o),
-      description: "Show / hide this cheat sheet",
+      description: "Show or hide this list",
       group: "Help",
     },
     {
       key: "Escape",
       handler: () => setCheatSheetOpen(false),
-      description: "Close cheat sheet",
+      description: "Close this list",
       group: "Help",
       fireInInputs: true,
     },

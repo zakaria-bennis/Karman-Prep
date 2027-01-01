@@ -8,6 +8,7 @@ import { modeFor } from "@/lib/quiz/mode";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import ui from "../../_portal/admin.module.css";
 import rv from "../review/review.module.css";
+import { useRoom } from "../review/useRoom";
 import { Toast, useAction } from "../../_portal/client";
 import { holdPage } from "../../_portal/hold";
 import { flagQuestion, resolveFlag } from "../actions";
@@ -33,6 +34,7 @@ export default function QuestionPreview({
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
   const { run, pending, said } = useAction();
+  const [room, card] = useRoom();
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-quiz-up", "");
@@ -55,7 +57,7 @@ export default function QuestionPreview({
     setFlagging(open);
   };
   return (
-    <div ref={all}>
+    <div ref={all} className={rv.under} style={room}>
       <QuizShell
         mode={mode}
         questions={[question]}
@@ -79,36 +81,45 @@ export default function QuestionPreview({
         onExit={leave}
         onFinish={leave}
       />
-      <aside className={rv.card} aria-label="About this question" style={{ cursor: "default" }}>
-        <div className={rv.where}>
-          <b>{facts[0]}</b>
-          <small>{facts.slice(1).join(", ")}</small>
-        </div>
-        {flags.map((f) => (
-          <div key={f.id} className={rv.top}>
-            <div className={rv.where}>
-              <b>{f.label}</b>
-              {f.note && <small>{f.note}</small>}
-            </div>
-            <button
-              type="button"
-              className={ui.btn}
-              data-kind="small"
-              disabled={pending}
-              onClick={() =>
-                run(async () => {
-                  const r = await resolveFlag({ flagId: f.id, questionId: question.id });
-                  return r.ok ? { ok: true, message: "Flag closed." } : r;
-                })
-              }
-            >
-              Done
-            </button>
+      <aside
+        ref={card}
+        className={rv.card}
+        aria-label="About this question"
+        style={{ cursor: "default" }}
+      >
+        {/* the form lies over the explanation one is writing about: while it is open it has the card alone */}
+        {!flagging && (
+          <div className={rv.where}>
+            <b>{facts[0]}</b>
+            <small>{facts.slice(1).join(", ")}</small>
           </div>
-        ))}
+        )}
+        {!flagging &&
+          flags.map((f) => (
+            <div key={f.id} className={rv.top}>
+              <div className={rv.where}>
+                <b>{f.label}</b>
+                {f.note && <small>{f.note}</small>}
+              </div>
+              <button
+                type="button"
+                className={ui.btn}
+                data-kind="small"
+                disabled={pending}
+                onClick={() =>
+                  run(async () => {
+                    const r = await resolveFlag({ flagId: f.id, questionId: question.id });
+                    return r.ok ? { ok: true, message: "Flag closed." } : r;
+                  })
+                }
+              >
+                Done
+              </button>
+            </div>
+          ))}
         {flagging ? (
           <form
-            className={ui.stack}
+            className={rv.flag}
             onKeyDown={(e) => e.key === "Escape" && setForm(false)}
             onSubmit={(e) => {
               e.preventDefault();
@@ -145,7 +156,7 @@ export default function QuestionPreview({
             </select>
             <textarea
               className={ui.textarea}
-              rows={2}
+              rows={1}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Where, and what"

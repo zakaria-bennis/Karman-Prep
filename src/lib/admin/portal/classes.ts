@@ -13,6 +13,7 @@ import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { tellApart } from "./apart";
 import { adb, fullName, rows } from "./db";
+import { schoolStaff } from "./school-staff";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
 export type Risk = "fine" | "watch" | "lost" | "unknown";
@@ -294,21 +295,27 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
 
 /** Tutors who can teach a class. */
 export async function tutorsList(): Promise<Array<{ id: string; name: string }>> {
-  const staff = await rows<{
-    id: string;
-    first_name: string | null;
-    last_name: string | null;
-    email: string | null;
-  }>(
-    adb()
-      .from("users")
-      .select("id, first_name, last_name, email")
-      .in("role", ["tutor", "admin"])
-      .not(...NOT_ERASED)
-      .order("first_name")
-  );
+  const [staff, school] = await Promise.all([
+    rows<{
+      id: string;
+      first_name: string | null;
+      last_name: string | null;
+      email: string | null;
+      role: string;
+    }>(
+      adb()
+        .from("users")
+        .select("id, first_name, last_name, email, role")
+        .in("role", ["tutor", "admin"])
+        .not(...NOT_ERASED)
+        .order("first_name")
+    ),
+    schoolStaff(),
+  ]);
   return tellApart(
-    staff.map((t) => ({ id: t.id, name: fullName(t), email: t.email })),
+    staff
+      .filter((t) => t.role === "admin" || !school.has(t.id))
+      .map((t) => ({ id: t.id, name: fullName(t), email: t.email })),
     (t) => t.email
   )
     .map(({ id, name }) => ({ id, name }))

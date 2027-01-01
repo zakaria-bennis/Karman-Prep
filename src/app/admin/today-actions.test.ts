@@ -27,6 +27,7 @@ vi.mock("./scholarship/actions", () => ({
   actionApproveScholarship: vi.fn(),
   actionRejectScholarship: vi.fn(),
 }));
+import { placeInClass } from "./people/actions";
 import { settleNeed } from "./today-actions";
 
 const press = () =>
@@ -58,5 +59,13 @@ it.each([
 it("logs nothing when it was refused", async () => {
   m.again.mockResolvedValue({ failed: "No such address." });
   expect(await press()).toMatchObject({ ok: false });
+  expect(m.log).not.toHaveBeenCalled();
+});
+
+it("leaves the line to the action that writes its own, so one press counts once", async () => {
+  vi.mocked(placeInClass).mockResolvedValue({ ok: true, message: "Placed in Tuesday." });
+  const id = "00000000-0000-4000-8000-000000000002";
+  const how = { do: "place", userId: id, cohortId: id };
+  expect(await settleNeed({ id: "place:1", title: "Maya", how })).toMatchObject({ ok: true });
   expect(m.log).not.toHaveBeenCalled();
 });

@@ -19,7 +19,7 @@ export const tagSchema = z
   .transform((v) => v.trim().toLowerCase().replace(/\s+/g, " "))
   .pipe(
     z.string().regex(/^[a-z0-9][a-z0-9 -]{0,29}$/, {
-      message: "Use letters, numbers and dashes, up to 30.",
+      message: "Keep a tag to 30 letters, numbers, spaces and dashes.",
     })
   );
 

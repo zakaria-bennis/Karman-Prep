@@ -24,10 +24,10 @@ export default async function PdfJobDetailPage({ params }: { params: Promise<{ i
   return (
     <WbPage
       title={job.source_pdf}
-      summary={`Job ID: ${job.id}`}
+      summary="What the old importer did with this file, step by step."
       actions={
         <Link className="wb-btn" href="/admin/pdf-pipeline/jobs">
-          All jobs
+          All runs
         </Link>
       }
     >

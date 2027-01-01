@@ -60,7 +60,8 @@
 
 /* the bar opens with the caret in it, and its line says so: no square ring round the words */
 .bar .field input:focus-visible {
-  outline: none;
+  /* the site's own ring, src/app/globals.css, outweighs it otherwise */
+  outline: none !important;
 }
 
 .field:has(input:focus-visible) {

@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+// The preview stands in the portal's root, never inside the page's glass: a backdrop-filter there would hold its
+// "fixed" to the whole list instead of the screen. It takes the keyboard and hands it back.
+import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { expect, it } from "vitest";
+import type { QuizQuestionWithChoices } from "@/types/quiz";
+import StudentQuestionPreview from "./StudentQuestionPreview";
+
+const question = {
+  id: "q1",
+  subject: "math",
+  question_text: "What is 2 + 1?",
+  answer_format: "multiple_choice",
+  difficulty_level: 2,
+  correct_answer: "A",
+  answer_choices: [{ id: "a", letter: "A", choice_text: "three", is_correct: true }],
+} as unknown as QuizQuestionWithChoices;
+
+function Page() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div data-admin-root="">
+      <main data-testid="glass" style={{ backdropFilter: "blur(20px)" }}>
+        <button onClick={() => setOpen(true)}>Preview</button>
+        {open && <StudentQuestionPreview question={question} onClose={() => setOpen(false)} />}
+      </main>
+    </div>
+  );
+}
+
+it("lies over the screen, not in the page, and holds the keyboard until it closes", () => {
+  render(<Page />);
+  const button = screen.getByText("Preview");
+  button.focus();
+  fireEvent.click(button);
+  const sheet = screen.getByRole("dialog", { name: "Student preview" });
+  const glass = screen.getByTestId("glass");
+  expect(glass.contains(sheet)).toBe(false);
+  expect(sheet.parentElement).toHaveAttribute("data-admin-root");
+  expect(document.activeElement).toBe(sheet);
+  expect(glass).toHaveAttribute("inert");
+  expect(sheet).toHaveTextContent("What is 2 + 1?");
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(glass).not.toHaveAttribute("inert");
+  expect(document.activeElement).toBe(button);
+});

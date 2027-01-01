@@ -43,12 +43,13 @@ export default async function InspectorDetailPage({ params }: PageProps) {
     <div className="mx-auto max-w-7xl px-5 py-8">
       <div className="mb-6">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-[color:var(--ink)]">
-          <Microscope className="h-5 w-5 text-[color:var(--accent-text)]" /> Question inspector
+          <Microscope className="h-5 w-5 text-[color:var(--accent-text)]" /> One question
         </h1>
         <p className="mt-1.5 text-sm text-[color:var(--mute)]">
-          {question.source_pdf ?? "(unknown source)"} · page {question.source_page ?? "?"} ·{" "}
-          {question.domain ?? "—"} · {question.concept_slug ?? "no concept"} · {findings.length}{" "}
-          active finding{findings.length === 1 ? "" : "s"} · {history.length} previous edit
+          {question.source_pdf ?? "No file"} · page {question.source_page ?? "?"} ·{" "}
+          {question.domain ?? "No topic"} · {question.concept_slug ?? "no skill"} ·{" "}
+          {findings.length} open problem{findings.length === 1 ? "" : "s"} · {history.length}{" "}
+          previous edit
           {history.length === 1 ? "" : "s"}
         </p>
       </div>

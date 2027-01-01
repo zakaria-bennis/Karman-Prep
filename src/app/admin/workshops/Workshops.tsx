@@ -370,6 +370,12 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
   const [link, setLink] = useState("");
   const { busy, problem, press } = usePress();
   const at = day ? centralMoment(day, time) : null;
+  // why the button is gray
+  const left = [
+    !title.trim() && "a topic",
+    at === null && "a day and time",
+    !host && "who teaches it",
+  ].filter((x) => x !== false);
   return (
     <form
       className={ui.stack}
@@ -388,12 +394,7 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
       <div className={op.fields}>
         <label className={ui.field} data-wide>
           <span>Topic</span>
-          <input
-            className={ui.input}
-            value={title}
-            maxLength={140}
-            onChange={(ev) => setTitle(ev.target.value)}
-          />
+          <input className={ui.input} value={title} onChange={(ev) => setTitle(ev.target.value)} />
         </label>
         <label className={ui.field}>
           <span>Day</span>
@@ -442,12 +443,15 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
       <div className={op.buttons}>
         <button
           className={kit.go}
-          disabled={!title.trim() || at === null || !host}
+          disabled={left.length > 0}
           aria-busy={busy !== null || undefined}
         >
           Add it
         </button>
-        {at !== null && (
+        {left.length > 0 && left.length < 3 && (
+          <span className={w.reads}>Still needs {left.join(" and ")}.</span>
+        )}
+        {at !== null && left.length === 0 && (
           <span className={w.reads}>
             {long(new Date(at).toISOString())}, {clock(new Date(at).toISOString())}
           </span>

@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Toast, useAction } from "../../_portal/client";
 import ui from "../../_portal/admin.module.css";
+import { day } from "../../_portal/ui";
 import { actionSetStart } from "../start-actions";
 
 const TYPED = "typed";
@@ -89,7 +90,7 @@ export function StartSet({
               {choices.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.source === "placement" ? "Placement exam" : "Score report"} {c.score},{" "}
-                  {c.at.slice(0, 10)}
+                  {day(c.at)}
                 </option>
               ))}
               <option value={TYPED}>A score I read on the report</option>

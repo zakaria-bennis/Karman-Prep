@@ -210,6 +210,34 @@ export async function loadReports(): Promise<Reported[] | null> {
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
+/** How many of the reports dealt with are listed: the newest. */
+export const DEALT = 20;
+export interface Dealt {
+  id: string;
+  questionId: string;
+  note: string;
+  at: string;
+}
+
+/** The students' reports that were dealt with last, by the founder or by a tutor. Null when unread. */
+export async function loadDealtWith(): Promise<Dealt[] | null> {
+  const { data, error } = await adb()
+    .from("flagged_questions")
+    .select("id, question_id, flag_note, resolved_at")
+    .eq("resolved", true)
+    .not("resolved_at", "is", null)
+    .order("resolved_at", { ascending: false })
+    .limit(DEALT);
+  if (error) return null;
+  type Row = { id: string; question_id: string; flag_note: string | null; resolved_at: string };
+  return ((data ?? []) as Row[]).map((r) => ({
+    id: r.id,
+    questionId: r.question_id,
+    note: r.flag_note?.trim() || "Something is wrong with this one",
+    at: r.resolved_at,
+  }));
+}
+
 export const BATCH = 20;
 
 /** The tags a skill's questions carry: its own, and those of the skills that ended in it. */

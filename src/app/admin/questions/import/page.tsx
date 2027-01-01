@@ -16,8 +16,7 @@ export default async function QuestionImportPage() {
       title="Question import"
       summary={
         <>
-          Import reviewed questions with the offline JSON workflow. The CSV adapter stays below;
-          imported rows still need triage on{" "}
+          Bring in questions from a file. Each one still needs a yes on{" "}
           <Link href="/admin/questions/review">the review page</Link>.
         </>
       }

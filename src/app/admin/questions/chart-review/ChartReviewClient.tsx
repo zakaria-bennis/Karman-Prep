@@ -44,6 +44,8 @@ export default function ChartReviewClient({ rows }: Props) {
   } | null>(null);
 
   function approve(row: ChartReviewRow) {
+    if (!confirm("Show this drawn chart to students? It takes the place of the original picture."))
+      return;
     setBusyId(row.question_id);
     setFeedback(null);
     startTransition(async () => {
@@ -51,7 +53,7 @@ export default function ChartReviewClient({ rows }: Props) {
         await actionApproveChart({ questionId: row.question_id });
         setFeedback({
           kind: "success",
-          message: `Approved chart for ${row.source_pdf ?? "(no pdf)"} p${row.source_page ?? "?"}.`,
+          message: `Approved chart for ${row.source_pdf ?? "a file"} page ${row.source_page ?? "?"}.`,
         });
         router.refresh();
       } catch (err) {
@@ -69,7 +71,7 @@ export default function ChartReviewClient({ rows }: Props) {
   function reject(row: ChartReviewRow) {
     if (
       !confirm(
-        `Reject the AI's chart for ${row.source_pdf ?? "(no pdf)"} p${row.source_page ?? "?"}? The original screenshot will keep showing to students.`
+        `Reject the AI's chart for ${row.source_pdf ?? "a file"} page ${row.source_page ?? "?"}? Students keep seeing the original picture.`
       )
     )
       return;
@@ -80,7 +82,7 @@ export default function ChartReviewClient({ rows }: Props) {
         await actionRejectChart({ questionId: row.question_id });
         setFeedback({
           kind: "success",
-          message: `Rejected chart for ${row.source_pdf ?? "(no pdf)"} p${row.source_page ?? "?"}.`,
+          message: `Rejected chart for ${row.source_pdf ?? "a file"} page ${row.source_page ?? "?"}.`,
         });
         router.refresh();
       } catch (err) {
@@ -103,7 +105,7 @@ export default function ChartReviewClient({ rows }: Props) {
         await actionEditChart({ questionId: row.question_id, chartData: edited });
         setFeedback({
           kind: "success",
-          message: `Saved edited chart for ${row.source_pdf ?? "(no pdf)"} p${row.source_page ?? "?"}.`,
+          message: `Saved edited chart for ${row.source_pdf ?? "a file"} page ${row.source_page ?? "?"}.`,
         });
         setEditing(null);
         router.refresh();
@@ -175,7 +177,7 @@ function ReviewCard({
   onEdit: () => void;
 }) {
   const conf = row.chart_data.confidence;
-  const label = `${row.source_pdf ?? "(no pdf)"}, page ${row.source_page ?? "?"}`;
+  const label = `${row.source_pdf ?? "a file"}, page ${row.source_page ?? "?"}`;
   return (
     <article className="wb-section" aria-label={label} style={{ display: "grid", gap: 12 }}>
       {/* Metadata strip — most prominent: source PDF + page */}
@@ -183,7 +185,7 @@ function ReviewCard({
         <dl className="wb-dl" style={{ flex: "1 1 260px" }}>
           <dt>Source</dt>
           <dd>
-            <code>{row.source_pdf ?? "(no pdf)"}</code>
+            <code>{row.source_pdf ?? "a file"}</code>
           </dd>
           <dt>Page</dt>
           <dd>{row.source_page ?? "?"}</dd>
@@ -209,11 +211,11 @@ function ReviewCard({
         <MathText text={row.question_text} />
       </div>
 
-      {/* Side-by-side: original screenshot vs AI re-render */}
+      {/* Side-by-side: original screenshot vs Drawn by AI */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <figure style={{ margin: 0, minWidth: 0 }}>
           <figcaption className="wb-note" style={{ marginBottom: 6 }}>
-            Original screenshot
+            Original picture
           </figcaption>
           {row.image_url ? (
             <FigureFrame
@@ -227,7 +229,7 @@ function ReviewCard({
         </figure>
         <figure style={{ margin: 0, minWidth: 0 }}>
           <figcaption className="wb-note" style={{ marginBottom: 6 }}>
-            AI re-render
+            Drawn by AI
           </figcaption>
           <ChartFigure data={row.chart_data} subject={row.subject} />
         </figure>
@@ -244,7 +246,7 @@ function ReviewCard({
         </button>
         {!row.is_live && (
           <button type="button" className="wb-btn" onClick={onApprove} disabled={busy}>
-            {busy ? "Approving…" : "Approve as-is"}
+            {busy ? "Approving…" : "Approve"}
           </button>
         )}
         <button
@@ -257,7 +259,7 @@ function ReviewCard({
           Reject
         </button>
         <Link className="wb-btn" href={row.inspect_href} style={{ marginLeft: "auto" }}>
-          Inspector detail
+          Open question
         </Link>
       </div>
     </article>
@@ -306,7 +308,7 @@ function EditModal({
           <div>
             <h2 id="chart-edit-title">Edit chart</h2>
             <p>
-              {row.source_pdf ?? "(no pdf)"} · page {row.source_page ?? "?"}
+              {row.source_pdf ?? "a file"} · page {row.source_page ?? "?"}
             </p>
           </div>
           <button

@@ -639,7 +639,7 @@ function PeopleBody({ need, onGone }: { need: Of<"people">; onGone: Done }) {
           Seen
         </button>
         <Link className={kit.quiet} href="/admin/people?sort=new">
-          {need.all > need.people.length ? `All ${need.all}` : "Open People"}
+          Open People
         </Link>
       </div>
       <Problem>{problem}</Problem>

@@ -48,7 +48,7 @@ export default function HistoryPane({ questionId, history }: Props) {
   function restore(entry: QuestionHistoryEntry) {
     if (
       !confirm(
-        `Restore this question to its state before this edit?\n\nFields that will revert:\n${entry.changed_fields.join(", ")}\n\nThis action itself is reversible — a new history entry will be created.`
+        `Take this edit back?\n\nThese go back to what they were:\n${entry.changed_fields.join(", ")}\n\nYou can undo this from the same list.`
       )
     )
       return;
@@ -59,7 +59,7 @@ export default function HistoryPane({ questionId, history }: Props) {
         await actionRestoreQuestionVersion({ questionId, historyId: entry.id });
         setFeedback({
           kind: "success",
-          message: `Restored to pre-${new Date(entry.created_at).toLocaleString()} state.`,
+          message: "The edit is taken back.",
         });
         router.refresh();
       } catch (err) {
@@ -81,8 +81,7 @@ export default function HistoryPane({ questionId, history }: Props) {
           <Clock className="h-4 w-4 text-[color:var(--mute)]" /> Edit history
         </div>
         <p className="text-xs text-[color:var(--mute)]">
-          No edits yet. Once you save changes in edit mode, snapshots appear here with a one-click
-          Restore.
+          No edits yet. Each one you save shows here, and you can take it back.
         </p>
       </div>
     );

@@ -5,7 +5,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { centralDay } from "@/lib/dates/test-day";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { WEEKDAYS, planDays } from "@/lib/admin/portal/class-days";
-import { Confirm, Sheet, Toast, useAction } from "../_portal/client";
+import { Confirm, Sheet, Toast, useAction, type Result } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 import { addClassDays, callOffClassDay, moveClassDay } from "./day-actions";
 
@@ -33,6 +33,7 @@ export function AddDays({ cohortId, left }: { cohortId: string; left: number }) 
   const [time, setTime] = useState("17:00");
   const [count, setCount] = useState(Math.max(1, left));
   const [minutes, setMinutes] = useState<number>(MARCH_PROGRAM.classMinutes);
+  const [problem, setProblem] = useState<string | null>(null);
   const plan =
     first && weekdays.length ? planDays({ first, weekdays, time, count, minutes }) : null;
   return (
@@ -43,6 +44,7 @@ export function AddDays({ cohortId, left }: { cohortId: string; left: number }) 
         data-kind="small"
         onClick={() => {
           setCount(Math.max(1, left));
+          setProblem(null);
           setOpen(true);
         }}
       >
@@ -56,6 +58,7 @@ export function AddDays({ cohortId, left }: { cohortId: string; left: number }) 
             run(
               () => addClassDays({ cohortId, first, weekdays, time, count, minutes }),
               (r) => {
+                setProblem(r.ok ? null : r.error);
                 if (r.ok) setOpen(false);
               }
             );
@@ -81,7 +84,7 @@ export function AddDays({ cohortId, left }: { cohortId: string; left: number }) 
                     key={name}
                     type="button"
                     className={ui.btn}
-                    data-kind={on ? "main" : "small"}
+                    data-kind="small"
                     aria-pressed={on}
                     onClick={() =>
                       setWeekdays((w) => (on ? w.filter((d) => d !== i) : [...w, i].sort()))
@@ -132,12 +135,14 @@ export function AddDays({ cohortId, left }: { cohortId: string; left: number }) 
                 : `From ${dayWords(plan[0].start)} to ${dayWords(plan[plan.length - 1].start)}.`}
             </p>
           )}
+          {/* said here: the toast is behind this window */}
+          {problem && <p role="alert">{problem}</p>}
           <button className={ui.btn} data-kind="main" disabled={pending || !plan}>
             {pending ? "Adding" : "Add them"}
           </button>
         </form>
       </Sheet>
-      <Toast said={said} />
+      {!open && <Toast said={said} />}
     </>
   );
 }
@@ -162,9 +167,22 @@ export function ChangeDay({ sessionId, at }: { sessionId: string; at: string }) 
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(() => centralDay(Date.parse(at)));
   const [time, setTime] = useState(() => hourIn(at));
+  const [problem, setProblem] = useState<string | null>(null);
+  const done = (r: Result) => {
+    setProblem(r.ok ? null : r.error);
+    if (r.ok) setOpen(false);
+  };
   return (
     <>
-      <button type="button" className={ui.btn} data-kind="small" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={ui.btn}
+        data-kind="small"
+        onClick={() => {
+          setProblem(null);
+          setOpen(true);
+        }}
+      >
         Change
       </button>
       <Sheet open={open} close={() => setOpen(false)} title={dayWords(at)}>
@@ -172,12 +190,7 @@ export function ChangeDay({ sessionId, at }: { sessionId: string; at: string }) 
           className={ui.stack}
           onSubmit={(e) => {
             e.preventDefault();
-            run(
-              () => moveClassDay({ sessionId, day, time }),
-              (r) => {
-                if (r.ok) setOpen(false);
-              }
-            );
+            run(() => moveClassDay({ sessionId, day, time }), done);
           }}
         >
           <label className={ui.field}>
@@ -203,6 +216,8 @@ export function ChangeDay({ sessionId, at }: { sessionId: string; at: string }) 
           <p className="kp-quiet">
             The students, their parents and the tutor get an email about either one.
           </p>
+          {/* said here: the toast is behind this window */}
+          {problem && <p role="alert">{problem}</p>}
           <span className={ui.actions}>
             <button className={ui.btn} data-kind="main" disabled={pending}>
               Move it
@@ -211,14 +226,7 @@ export function ChangeDay({ sessionId, at }: { sessionId: string; at: string }) 
               kind="danger"
               sure="Call it off?"
               disabled={pending}
-              onConfirm={() =>
-                run(
-                  () => callOffClassDay({ sessionId }),
-                  (r) => {
-                    if (r.ok) setOpen(false);
-                  }
-                )
-              }
+              onConfirm={() => run(() => callOffClassDay({ sessionId }), done)}
             >
               Call it off
             </Confirm>

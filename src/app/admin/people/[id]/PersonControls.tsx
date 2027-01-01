@@ -366,7 +366,7 @@ export function MoreControls({
   retakes: number;
 }) {
   const { run, pending, said } = useAction();
-  const [next, setNext] = useState(role === "affiliate_tutor" ? "tutor" : role);
+  const [next, setNext] = useState(role);
   return (
     <div className={ui.stack}>
       {student && (
@@ -391,6 +391,7 @@ export function MoreControls({
           onChange={(e) => setNext(e.target.value)}
           aria-label="Role"
         >
+          {role === "affiliate_tutor" && <option value={role}>Outside tutor</option>}
           <option value="student">Student</option>
           <option value="parent">Parent</option>
           <option value="tutor">Tutor</option>
@@ -398,7 +399,7 @@ export function MoreControls({
         </select>
         <Confirm
           disabled={pending || next === role}
-          sure={`Make ${next}?`}
+          sure={next === "tutor" ? "Make Karman tutor?" : `Make ${next}?`}
           onConfirm={() => run(() => setRole({ userId, role: next }))}
         >
           Change role

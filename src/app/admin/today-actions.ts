@@ -115,6 +115,9 @@ const DONE: Record<string, string> = {
   people: "Saw",
   remix: "Kept a remix out",
 };
+/** These presses are another page's action, which writes its own line: a second one would count the same work
+ *  twice. */
+const LOGGED_THERE: ReadonlySet<How["do"]> = new Set(["place", "approve", "reject", "remix-back"]);
 const wordsFor = (id: string, how: How["do"], title: string) => {
   const front = how === "done" ? (DONE[id.split(":")[0]] ?? WORDS.done) : WORDS[how];
   // "Called Rebecca Okafor", "Saw 3 new people"; the others name the row after a colon
@@ -231,6 +234,7 @@ export async function settleNeed(raw: unknown): Promise<SettleResult> {
   const done = await work(id, how, admin);
   if (!done.ok) return done;
   const { log, ...r } = done;
+  if (LOGGED_THERE.has(how.do)) return r;
   const kept = await logAdmin(
     admin,
     how.do === "done" ? SETTLED : how.do,

@@ -220,14 +220,14 @@ function SidebarRow({
               )}
               {hasOrphans && (
                 <span
-                  title="Orphan crops exist on this PDF page"
+                  title="This page has pictures that belong to no question"
                   className="inline-flex items-center text-[color:var(--warn)]"
                 >
                   <AlertTriangle className="h-3 w-3" />
                 </span>
               )}
               <span className="max-w-[7rem] truncate text-[color:var(--mute)]">
-                {q.concept_slug ?? "(no slug)"}
+                {q.concept_slug ?? "No skill"}
               </span>
             </div>
           </div>

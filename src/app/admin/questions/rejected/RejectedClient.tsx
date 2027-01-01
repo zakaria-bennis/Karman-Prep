@@ -53,11 +53,11 @@ export default function RejectedClient({ rows }: Props) {
       if (r.restored) {
         setBanner({
           kind: "ok",
-          text: `Restored to bank (id ${r.restoredQuestionId?.slice(0, 8)}…). Find it on /admin/questions/review.`,
+          text: `Put back in the bank. Find it on the question review page.`,
         });
         startTransition(() => router.refresh());
       } else {
-        setBanner({ kind: "err", text: "Restore failed — row not found." });
+        setBanner({ kind: "err", text: "That question is not here anymore." });
       }
     } catch (err) {
       console.error(err);
@@ -73,10 +73,9 @@ export default function RejectedClient({ rows }: Props) {
   async function handleHardDelete(rejectedId: string, preview: string | null) {
     if (
       !confirm(
-        `Permanently delete this rejected question?\n\n` +
-          `"${(preview ?? "(no preview)").slice(0, 140)}"\n\n` +
-          `This drops the snapshot for good — no undo. The original was already removed from ` +
-          `the bank when you rejected it; this just clears the recovery row.`
+        `Delete this rejected question for good?\n\n` +
+          `"${(preview ?? "No words kept").slice(0, 140)}"\n\n` +
+          `You cannot bring it back.`
       )
     )
       return;
@@ -85,10 +84,10 @@ export default function RejectedClient({ rows }: Props) {
     try {
       const r = await actionHardDeleteRejectedQuestion(rejectedId);
       if (r.deleted) {
-        setBanner({ kind: "ok", text: "Permanently deleted." });
+        setBanner({ kind: "ok", text: "Deleted for good." });
         startTransition(() => router.refresh());
       } else {
-        setBanner({ kind: "err", text: "Delete failed — row not found." });
+        setBanner({ kind: "err", text: "That question is not here anymore." });
       }
     } catch (err) {
       console.error(err);
@@ -185,9 +184,9 @@ function RejectedRow({ row, busy, expanded, onToggleExpanded, onRestore, onHardD
                 <MathText text={stemLine(questionText)} />
               </span>
             ) : (
-              "(no preview captured)"
+              "No words kept"
             )}
-            {row.rejected_reason && <small>Reason on file</small>}
+            {row.rejected_reason && <small>Has a reason</small>}
             <button
               type="button"
               className="wb-btn"

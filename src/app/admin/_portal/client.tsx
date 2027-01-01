@@ -38,16 +38,14 @@ export function useAction() {
     const on = document.activeElement;
     pressed.current = on instanceof HTMLElement && on !== document.body ? on : null;
     start(async () => {
-      try {
-        const r = await fn();
-        setSaid(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error });
-        if (r.ok) {
-          router.refresh();
-        }
-        after?.(r);
-      } catch {
-        setSaid({ ok: false, text: "That did not go through. Try again." });
-      }
+      // one that never reached the server is an answer like any other: a window says it where he is looking
+      const r = await fn().catch(
+        (): Result => ({ ok: false, error: "That did not go through. Try again." })
+      );
+      setSaid(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error });
+      // refused too: what the page shows may be why (somebody else, or another tab, was first)
+      router.refresh();
+      after?.(r);
     });
   };
   return { run, pending, said, clear: () => setSaid(null) };

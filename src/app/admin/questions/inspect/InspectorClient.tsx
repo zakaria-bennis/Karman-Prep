@@ -16,6 +16,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import MathText from "@/components/learn/MathText";
 import { stemLine } from "@/lib/admin/math-line";
+import { CLUSTER_BY_DOMAIN, SAT_DOMAINS, type SATDomain } from "@/lib/question-bank/taxonomy";
 import { WbPill, type Tone } from "@/components/admin/workbench";
 import {
   actionBulkAcceptQuestions,
@@ -58,17 +59,6 @@ const SEVERITY_TABS: Array<{ value: string; label: string }> = [
   { value: "BLOCKING", label: "Blocking only" },
   { value: "WARNING", label: "Warning and up" },
   { value: "NOTICE", label: "Notice only" },
-];
-
-const DOMAINS = [
-  "algebra",
-  "advanced_math",
-  "geometry",
-  "data_analysis",
-  "info_ideas",
-  "craft_structure",
-  "expression_ideas",
-  "conventions",
 ];
 
 export default function InspectorClient({ rows, filterOptions, activeFilters }: Props) {
@@ -115,6 +105,12 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
 
   function bulkResolve() {
     const ids = [...selectedIds];
+    if (
+      !confirm(
+        `Mark every problem on ${ids.length} question${ids.length === 1 ? "" : "s"} as fixed?`
+      )
+    )
+      return;
     setBulkBusy("resolving");
     setBulkFeedback(null);
     startTransition(async () => {
@@ -125,7 +121,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
         });
         setBulkFeedback({
           kind: "success",
-          message: `Resolved ${r.resolved} finding${r.resolved === 1 ? "" : "s"} across ${ids.length} question${ids.length === 1 ? "" : "s"}.`,
+          message: `Marked ${r.resolved} problem${r.resolved === 1 ? "" : "s"} as fixed on ${ids.length} question${ids.length === 1 ? "" : "s"}.`,
         });
         setSelectedIds(new Set());
         router.refresh();
@@ -143,6 +139,12 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
 
   function bulkAccept() {
     const ids = [...selectedIds];
+    if (
+      !confirm(
+        `Make ${ids.length} question${ids.length === 1 ? "" : "s"} live? Students can get ${ids.length === 1 ? "it" : "them"}, and every problem found is marked as fixed.`
+      )
+    )
+      return;
     setBulkBusy("accepting");
     setBulkFeedback(null);
     startTransition(async () => {
@@ -150,7 +152,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
         const r = await actionBulkAcceptQuestions({ questionIds: ids });
         setBulkFeedback({
           kind: "success",
-          message: `Accepted ${r.accepted} question${r.accepted === 1 ? "" : "s"} as live · auto-resolved ${r.resolvedFindings} finding${r.resolvedFindings === 1 ? "" : "s"}.`,
+          message: `${r.accepted} question${r.accepted === 1 ? " is" : "s are"} live. ${r.resolvedFindings} problem${r.resolvedFindings === 1 ? "" : "s"} marked as fixed.`,
         });
         setSelectedIds(new Set());
         router.refresh();
@@ -168,6 +170,12 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
 
   function bulkFlag() {
     const ids = [...selectedIds];
+    if (
+      !confirm(
+        `Hold back ${ids.length} question${ids.length === 1 ? "" : "s"}? Students stop getting ${ids.length === 1 ? "it" : "them"} until you make ${ids.length === 1 ? "it" : "them"} live again.`
+      )
+    )
+      return;
     setBulkBusy("flagging");
     setBulkFeedback(null);
     startTransition(async () => {
@@ -175,7 +183,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
         const r = await actionBulkFlagQuestions({ questionIds: ids });
         setBulkFeedback({
           kind: "success",
-          message: `Flagged ${r.flagged} question${r.flagged === 1 ? "" : "s"} as needs-review.`,
+          message: `${r.flagged} question${r.flagged === 1 ? "" : "s"} held back. Students do not see ${r.flagged === 1 ? "it" : "them"}.`,
         });
         setSelectedIds(new Set());
         router.refresh();
@@ -267,9 +275,9 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
           value={activeFilters.source ?? ""}
           onChange={(v) => setFilter("source", v)}
           options={[
-            { value: "", label: "Auditor and grader" },
-            { value: "auditor", label: "Deterministic auditor" },
-            { value: "grader", label: "LLM grader" },
+            { value: "", label: "Every check" },
+            { value: "auditor", label: "The rules" },
+            { value: "grader", label: "The AI check" },
           ]}
         />
         <FilterSelect
@@ -287,7 +295,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
           onChange={(v) => setFilter("domain", v)}
           options={[
             { value: "", label: "All domains" },
-            ...DOMAINS.map((d) => ({ value: d, label: d })),
+            ...SAT_DOMAINS.map((d) => ({ value: d, label: CLUSTER_BY_DOMAIN[d] })),
           ]}
         />
         <FilterSelect
@@ -309,7 +317,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
             onChange={(e) => setFilter("include_resolved", e.target.checked ? "true" : "")}
             style={{ accentColor: "var(--accent)" }}
           />
-          Include resolved findings
+          Show fixed ones too
         </label>
         {anyFilterActive && (
           <button type="button" className="wb-btn" onClick={clearAll}>
@@ -328,7 +336,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
             onClick={bulkResolve}
             disabled={bulkBusy !== null}
           >
-            {bulkBusy === "resolving" ? "Resolving…" : "Resolve all findings"}
+            {bulkBusy === "resolving" ? "Saving…" : "Mark all as fixed"}
           </button>
           <button
             type="button"
@@ -337,10 +345,10 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
             onClick={bulkAccept}
             disabled={bulkBusy !== null}
           >
-            {bulkBusy === "accepting" ? "Accepting…" : "Accept as live"}
+            {bulkBusy === "accepting" ? "Saving…" : "Make live"}
           </button>
           <button type="button" className="wb-btn" onClick={bulkFlag} disabled={bulkBusy !== null}>
-            {bulkBusy === "flagging" ? "Flagging…" : "Flag as needs-review"}
+            {bulkBusy === "flagging" ? "Saving…" : "Hold back"}
           </button>
           <button type="button" className="wb-btn" onClick={clearSelection}>
             Clear selection
@@ -364,19 +372,19 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
 
       {rows.length === 0 ? (
         <div className="wb-empty">
-          <b>No findings match the current filter.</b>
+          <b>No question matches.</b>
           {anyFilterActive ? (
             <button type="button" className="wb-btn" onClick={clearAll}>
               Clear filters
             </button>
           ) : (
-            "Run the audit and grader scripts, then ingest-findings, to fill this list."
+            "No check has found a problem."
           )}
         </div>
       ) : (
         <div className="wb-table-wrap">
           <table className="wb-table">
-            <caption className="sr-only">Questions with findings</caption>
+            <caption className="sr-only">Questions with a problem</caption>
             <thead>
               <tr>
                 <th scope="col" style={{ width: 32 }}>
@@ -468,7 +476,7 @@ const InspectorRowView = memo(function InspectorRowView({
           <span className="wb-note">unknown</span>
         )}
       </td>
-      <td data-label="Domain">{r.domain ?? "—"}</td>
+      <td data-label="Domain">{CLUSTER_BY_DOMAIN[r.domain as SATDomain] ?? r.domain ?? "None"}</td>
       <td data-label="Findings">
         <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
           <WbPill tone={worst.tone}>

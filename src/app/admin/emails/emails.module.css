@@ -28,7 +28,8 @@
   display: block;
   width: 100%;
   max-width: 640px;
-  height: min(720px, 78vh);
+  height: 420px;
+  max-height: min(720px, 78vh);
   margin-inline: auto;
   border: 0;
   border-radius: 16px;

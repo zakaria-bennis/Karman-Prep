@@ -45,16 +45,16 @@ export default async function NodeEditorPage({ params, searchParams }: Params) {
       summary={node.description}
       actions={
         <Link className="wb-btn" href="/admin/curriculum">
-          All nodes
+          All lessons
         </Link>
       }
     >
       <dl className="wb-dl">
-        <dt>Node</dt>
+        <dt>Id</dt>
         <dd>
           <code>{node.id}</code>
         </dd>
-        <dt>Tier</dt>
+        <dt>Level</dt>
         <dd>{atmo}</dd>
         <dt>Subject</dt>
         <dd>{node.subject === "reading" ? "Reading & Writing" : "Math"}</dd>

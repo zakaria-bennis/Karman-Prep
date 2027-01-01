@@ -71,7 +71,7 @@ export function Pane({
   );
 }
 
-function Chevron() {
+export function Chevron() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path d="M6.5 9.5l5.5 5.5 5.5-5.5" />
@@ -196,10 +196,10 @@ export function Facts({
           <dd>
             {f.href ? (
               <Link className={ui.link} href={f.href}>
-                {f.value}
+                {soft(f.value)}
               </Link>
             ) : (
-              f.value
+              soft(f.value)
             )}
           </dd>
         </div>
@@ -237,6 +237,14 @@ export function Rows({
   );
 }
 
+/** Words in which an email address may break after its @ or before a dot, and not in the middle of a word. */
+export function soft(words: ReactNode): ReactNode {
+  if (typeof words !== "string" || !words.includes("@")) return words;
+  return words
+    .split(/(?<=\S@)(?=\S)|(?<=@[^\s,]*)(?=\.)/)
+    .flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
+}
+
 /** One row. What it means (late, at risk, done) is said by a Pill in `end`, never by a tinted row. */
 export function Row({
   href,
@@ -259,7 +267,7 @@ export function Row({
       {lead}
       <span className={ui.rowMain}>
         <b>{title}</b>
-        {detail && <small>{detail}</small>}
+        {detail && <small>{soft(detail)}</small>}
       </span>
       {end !== undefined && <span className={ui.rowEnd}>{end}</span>}
     </>
@@ -327,14 +335,15 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 /* ---------------- charts ---------------- */
 
 /** The kit's DayBars, one bar per period. Names are thinned to about five so they never run into each
- *  other; every bar says its number when there are few, only the tallest when there are many. */
+ *  other; every bar shows its number when there are few, only the tallest when there are many. A screen
+ *  reader hears each period with its amount instead: `full` is its whole name, where `label` is cut short. */
 export function BarChart({
   bars,
   label,
   format = count,
   tall,
 }: {
-  bars: Array<{ label: string; value: number }>;
+  bars: Array<{ label: string; value: number; full?: string }>;
   label: string;
   format?: (n: number) => string;
   tall?: boolean;
@@ -344,15 +353,24 @@ export function BarChart({
   const few = bars.length <= 14 && format === count;
   const lead = bars.findIndex((b) => b.value === top);
   return (
-    <DayBars
-      label={label}
-      tall={tall}
-      bars={bars.map((b, i) => ({
-        name: (bars.length - 1 - i) % every === 0 ? b.label : "",
-        value: Math.max(0, b.value),
-        say: b.value > 0 && (few || i === lead) ? format(b.value) : "",
-      }))}
-    />
+    <div style={{ position: "relative" }}>
+      <ul className={ui.srOnly} aria-label={label}>
+        {bars.map((b, i) => (
+          <li key={i}>{`${b.full ?? b.label}, ${format(b.value)}`}</li>
+        ))}
+      </ul>
+      <div aria-hidden="true">
+        <DayBars
+          label={label}
+          tall={tall}
+          bars={bars.map((b, i) => ({
+            name: (bars.length - 1 - i) % every === 0 ? b.label : "",
+            value: Math.max(0, b.value),
+            say: b.value > 0 && (few || i === lead) ? format(b.value) : "",
+          }))}
+        />
+      </div>
+    </div>
   );
 }
 

@@ -99,49 +99,43 @@ export default async function InspectorPage({ searchParams }: PageProps) {
 
   return (
     <WbPage
-      title="Inspector"
-      summary={
-        <>
-          Questions with at least one open audit or grader finding, worst first. Filled by{" "}
-          <code>scripts/question-audit/ingest-findings.mjs</code>; run it again after each audit
-          pass.
-        </>
-      }
+      title="Problems found"
+      summary="Questions where a check found a possible problem, worst first."
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/chart-review">
-            Chart review
+            Charts
           </Link>
           <Link className="wb-btn" href="/admin/questions/geometry-review">
-            Geometry review
+            Shapes
           </Link>
           <Link className="wb-btn" href="/admin/questions/dashboard">
-            Quality dashboard
+            Totals
           </Link>
         </>
       }
     >
       {params.accepted && (
         <p className="wb-alert" data-tone="ok" role="status">
-          Question accepted as live. All its findings were resolved.
+          The question is live. All its problems are marked as fixed.
         </p>
       )}
 
       {filter.source_pdf && (
         <p className="wb-note">
-          Counts are scoped to <code>{filter.source_pdf}</code>.{" "}
+          Showing only <code>{filter.source_pdf}</code>.{" "}
           <Link href="/admin/questions/inspect">Clear</Link>
         </p>
       )}
 
       <WbStats
         items={[
-          { label: "Questions with findings", value: summary.questions_with_findings },
-          { label: "Findings in total", value: summary.total_findings },
+          { label: "Questions with a problem", value: summary.questions_with_findings },
+          { label: "Problems in total", value: summary.total_findings },
           { label: "Blocking", value: summary.blocking },
           { label: "Warning", value: summary.warning },
           { label: "Notice", value: summary.notice },
-          { label: "Distinct codes", value: summary.unique_codes },
+          { label: "Kinds of problem", value: summary.unique_codes },
         ]}
       />
 
@@ -199,26 +193,26 @@ function ActivityCard({
   return (
     <WbSection title={label}>
       <dl className="wb-dl">
-        <dt>Net change</dt>
+        <dt>Change</dt>
         <dd style={{ color: netColor, fontWeight: 600 }}>
           {netSign}
           {n(data.net_change)}{" "}
           <span className="wb-note">
             {data.new_findings === 0 && data.resolved_findings === 0
-              ? "no activity"
+              ? "nothing new"
               : isShrinking
-                ? "backlog shrinking"
+                ? "fewer than before"
                 : isGrowing
-                  ? "backlog growing"
-                  : "steady"}
+                  ? "more than before"
+                  : "no change"}
           </span>
         </dd>
-        <dt>New findings</dt>
+        <dt>New problems</dt>
         <dd>
           {n(data.new_findings)}
           {newParts.length > 0 && <span className="wb-note"> ({newParts.join(", ")})</span>}
         </dd>
-        <dt>Resolved</dt>
+        <dt>Fixed</dt>
         <dd style={{ color: "var(--good)" }}>{n(data.resolved_findings)}</dd>
       </dl>
     </WbSection>

@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { crmToday, formatCents } from "@/lib/admin/crm/format";
 import { isContactRouteId } from "@/lib/admin/crm/filters";
+import { historyOf, lastSeen } from "@/lib/admin/crm/history";
 import { loadContactExtras, loadCrm } from "@/lib/admin/crm/load";
 import { formAnswers, sourceKey, sourceLabel } from "@/lib/admin/crm/model";
 import { TYPE_LABEL } from "@/lib/admin/crm/types";
@@ -42,7 +43,8 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
   const p = data.contacts.find((x) => x.ids.includes(id));
   if (!p) notFound();
   if (p.id !== id) redirect(`/admin/crm/${p.id}`);
-  const extras = await loadContactExtras(p.key);
+  const [extras, history] = await Promise.all([loadContactExtras(p.key), historyOf(p)]);
+  const seen = lastSeen(p.events, now.getTime());
   const authors = new Map(data.owners.map((o) => [o.id, o.name]));
   const phone = p.leads.map((l) => l.details?.phone).find((x) => typeof x === "string" && x);
   const said = (details: Record<string, string>, from: string) =>
@@ -104,11 +106,11 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
 
         <div className={c.last}>
           <Pane title="History">
-            {p.events.length === 0 ? (
+            {history.length === 0 ? (
               <Empty title="Nothing yet" />
             ) : (
               <ol className={c.history}>
-                {p.events.map((e, i) => (
+                {history.map((e, i) => (
                   <li key={`${e.at}-${i}`}>
                     <time dateTime={e.at ?? undefined}>{day(e.at)}</time>
                     <span>
@@ -137,7 +139,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
                 value: p.sources.map(sourceLabel).join(", ") || "Not known",
               },
               ...(p.foundUs ? [{ label: "Found us", value: p.foundUs }] : []),
-              { label: "Last seen", value: when(p.lastActivity, now.getTime()) },
+              { label: "Last seen", value: seen ? when(seen, now.getTime()) : "Not known" },
               ...answers.map((a) => ({
                 label: twice(a.label) ? `${a.label}, ${a.from}` : a.label,
                 value: a.value,

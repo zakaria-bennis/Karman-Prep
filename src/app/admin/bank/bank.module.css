@@ -1,4 +1,5 @@
-/* The skills table: each skill's name over its band toward 210; a level short of 30 is drawn faint. */
+/* The skills table: each skill's name over its band toward 210; a level with its 30 is drawn heavy, a
+   level short of it a little lighter (0.88 of the ink: 5.1 to 1 on the darkest of the picture, by day). */
 .levels th[scope="row"] {
   display: grid;
   gap: 6px;
@@ -14,8 +15,12 @@
   white-space: nowrap;
 }
 
+.levels td[data-full] {
+  font-weight: 750;
+}
+
 .levels td[data-short] {
-  opacity: 0.5;
+  opacity: 0.88;
 }
 
 .levels td b {

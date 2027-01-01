@@ -2,8 +2,8 @@
 
 // Classes' small controls: make a class, change or close one, place a paid seat, add or take out a student, mark setup.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Confirm, Sheet, Toast, useAction, type Result } from "../_portal/client";
+import { useRef, useState } from "react";
+import { Confirm, DOUBLE_MS, Sheet, Toast, useAction, type Result } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 import { placeInClass, takeOutOfClass } from "../people/actions";
 import {
@@ -263,16 +263,25 @@ export function PlaceSeat({
 export function AddStudent({ cohortId, full }: { cohortId: string; full: boolean }) {
   const { run, pending, said } = useAction();
   const [email, setEmail] = useState("");
-  if (full) return null;
+  // the class they would leave, once the first press has found one: the second press moves them
+  const [from, setFrom] = useState<string | null>(null);
+  const shownAt = useRef(0);
+  if (full)
+    return (
+      <p className={ui.note}>This class is full. Take a student out before you add another.</p>
+    );
   return (
     <form
       className={ui.actions}
       onSubmit={(e) => {
         e.preventDefault();
+        if (from && Date.now() - shownAt.current < DOUBLE_MS) return;
         run(
-          () => addByEmail({ cohortId, email }),
+          () => addByEmail({ cohortId, email, move: !!from }),
           (r) => {
             if (r.ok) setEmail("");
+            shownAt.current = Date.now();
+            setFrom((r as { from?: string }).from ?? null);
           }
         );
       }}
@@ -282,12 +291,15 @@ export function AddStudent({ cohortId, full }: { cohortId: string; full: boolean
         style={{ flex: 1, minWidth: 0 }}
         type="email"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => {
+          setEmail(e.target.value);
+          setFrom(null);
+        }}
         placeholder="A student's email"
         aria-label="Add a student by email"
       />
       <button className={ui.btn} data-kind="small" disabled={pending || !email}>
-        Add
+        {from ? `Move from ${from}` : "Add"}
       </button>
       <Toast said={said} />
     </form>
@@ -310,20 +322,41 @@ export function TakeOut({ userId, cohortId }: { userId: string; cohortId: string
   );
 }
 
-export function SetupToggle({ cohortId, done }: { cohortId: string; done: boolean }) {
+/** Whether the class is ready to start: said in words, and the button beside it says what pressing it does. */
+export function SetupToggle({
+  cohortId,
+  done,
+  days,
+}: {
+  cohortId: string;
+  done: boolean;
+  /** Class days on the calendar: with none there is nothing set up yet. */
+  days: number;
+}) {
   const { run, pending, said } = useAction();
+  const mark = (to: boolean) => run(() => setSetupDone({ cohortId, done: to }));
   return (
     <>
-      <button
-        type="button"
-        className={ui.btn}
-        data-kind="small"
-        aria-pressed={done}
-        disabled={pending}
-        onClick={() => run(() => setSetupDone({ cohortId, done: !done }))}
-      >
-        {done ? "Set up" : "Mark set up"}
-      </button>
+      <span className={ui.note}>
+        {done ? "Set up" : days > 0 ? "Not set up yet" : "Not set up: no class days"}
+      </span>
+      {done ? (
+        <Confirm disabled={pending} sure="Mark not set up?" onConfirm={() => mark(false)}>
+          Mark as not set up
+        </Confirm>
+      ) : (
+        days > 0 && (
+          <button
+            type="button"
+            className={ui.btn}
+            data-kind="small"
+            disabled={pending}
+            onClick={() => mark(true)}
+          >
+            Mark as set up
+          </button>
+        )
+      )}
       <Toast said={said} />
     </>
   );

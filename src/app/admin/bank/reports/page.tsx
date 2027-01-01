@@ -3,12 +3,12 @@
 import type { Metadata } from "next";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { flagReasonLabel, listOpenFlags } from "@/lib/admin/bank";
-import { loadReports } from "@/lib/admin/portal/bank";
+import { loadDealtWith, loadReports } from "@/lib/admin/portal/bank";
 import { adb, fullName, rows } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { readByIds } from "@/lib/db/read-all";
 import { First } from "../../_portal/First";
-import { Pane, ui, when } from "../../_portal/ui";
+import { Fold, Pane, Row, Rows, ui, when } from "../../_portal/ui";
 import BankTabs from "../BankTabs";
 import ReportList from "./ReportList";
 
@@ -17,7 +17,11 @@ export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {
   await adminPage();
-  const [reports, flags] = await Promise.all([loadReports(), listOpenFlags(100).catch(() => null)]);
+  const [reports, flags, dealt] = await Promise.all([
+    loadReports(),
+    listOpenFlags(100).catch(() => null),
+    loadDealtWith(),
+  ]);
   const now = Date.now();
   const told = [...new Set((reports ?? []).flatMap((r) => (r.who ? [r.who] : [])))];
   const names = new Map(
@@ -73,6 +77,24 @@ export default async function ReportsPage() {
         <Pane title="Generated">
           <ReportList kind="generated" list={generated} />
         </Pane>
+      )}
+      {!dealt ? (
+        <DidntLoad />
+      ) : (
+        dealt.length > 0 && (
+          <Fold title="Dealt with" hint="The latest">
+            <Rows label="Reports dealt with">
+              {dealt.map((d) => (
+                <Row
+                  key={d.id}
+                  href={`/admin/bank/${d.questionId}`}
+                  title={d.note}
+                  detail={when(d.at, now)}
+                />
+              ))}
+            </Rows>
+          </Fold>
+        )
       )}
     </div>
   );

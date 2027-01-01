@@ -8,6 +8,8 @@ import { Empty, Panel, Pill, kit } from "@/components/portal-kit/kit";
 import type { HeldMessage } from "@/lib/admin/portal/held";
 import type { pausedForAdmin } from "@/lib/chat/pause";
 import { Avatar } from "../_portal/ui";
+import { Held, useHeld } from "../_portal/held";
+import { saveLate } from "../_portal/late";
 import { OpenList, OpenRow, op, useLeave, usePress } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
 import {
@@ -78,7 +80,9 @@ export function HeldList({
           ))}
         </OpenList>
       )}
-      {said && <Say tone="done">{said}</Say>}
+      <p role="status" className={said ? ui.note : ui.srOnly}>
+        {said}
+      </p>
     </>
   );
 }
@@ -99,6 +103,17 @@ function Message({
   const [warned, setWarned] = useState(false);
   const it = { kind: m.kind, id: m.id };
   const done = (words?: string) => leave(() => onGone(words ?? "Done."));
+  // once saved it is in the class's chat, or its sender is told: it waits a moment, with Undo
+  const decide = (what: "let" | "keep", left: boolean) => {
+    const go = () => (what === "let" ? letThrough(it) : keepOut(it));
+    if (left)
+      void saveLate(
+        go(),
+        what === "let" ? "A message was not let through." : "A message was not kept out."
+      );
+    else void press(what, go, done);
+  };
+  const { held, hold, undo } = useHeld<"let" | "keep">(decide);
   return (
     <>
       {m.said && <p className={op.quote}>{m.said}</p>}
@@ -132,63 +147,67 @@ function Message({
           />
         </label>
       )}
-      <div className={op.buttons}>
-        {warning ? (
-          <>
-            <button
-              type="button"
-              className={kit.go}
-              disabled={reason.trim().length < 3}
-              aria-busy={busy === "warn" || undefined}
-              onClick={() =>
-                press(
-                  "warn",
-                  () => warnSender({ userId: m.sender.id, reason, about: it }),
-                  () => {
-                    setWarning(false);
-                    setReason("");
-                    setWarned(true);
-                  }
-                )
-              }
-            >
-              Give the warning
-            </button>
-            <button type="button" className={kit.quiet} onClick={() => setWarning(false)}>
-              Back
-            </button>
-          </>
-        ) : (
-          <>
-            {!kept && (
-              <>
-                <button
-                  type="button"
-                  className={kit.go}
-                  disabled={busy !== null}
-                  onClick={() => press("let", () => letThrough(it), done)}
-                >
-                  Let it through
-                </button>
-                <button
-                  type="button"
-                  className={kit.quiet}
-                  disabled={busy !== null}
-                  onClick={() => press("keep", () => keepOut(it), done)}
-                >
-                  Keep it out
-                </button>
-              </>
-            )}
-            <button type="button" className={kit.quiet} onClick={() => setWarning(true)}>
-              Warn {m.sender.name.split(" ")[0]}
-            </button>
-            <Link className={kit.quiet} href={`/admin/people/${m.sender.id}`}>
-              Their page
-            </Link>
-          </>
-        )}
-      </div>
+      {held ? (
+        <Held words={held === "let" ? "Letting it through" : "Keeping it out"} onUndo={undo} />
+      ) : (
+        <div className={op.buttons}>
+          {warning ? (
+            <>
+              <button
+                type="button"
+                className={kit.go}
+                disabled={reason.trim().length < 3}
+                aria-busy={busy === "warn" || undefined}
+                onClick={() =>
+                  press(
+                    "warn",
+                    () => warnSender({ userId: m.sender.id, reason, about: it }),
+                    () => {
+                      setWarning(false);
+                      setReason("");
+                      setWarned(true);
+                    }
+                  )
+                }
+              >
+                Give the warning
+              </button>
+              <button type="button" className={kit.quiet} onClick={() => setWarning(false)}>
+                Back
+              </button>
+            </>
+          ) : (
+            <>
+              {!kept && (
+                <>
+                  <button
+                    type="button"
+                    className={kit.go}
+                    disabled={busy !== null}
+                    onClick={() => hold("let")}
+                  >
+                    Let it through
+                  </button>
+                  <button
+                    type="button"
+                    className={kit.quiet}
+                    disabled={busy !== null}
+                    onClick={() => hold("keep")}
+                  >
+                    Keep it out
+                  </button>
+                </>
+              )}
+              <button type="button" className={kit.quiet} onClick={() => setWarning(true)}>
+                Warn {m.sender.name.split(" ")[0]}
+              </button>
+              <Link className={kit.quiet} href={`/admin/people/${m.sender.id}`}>
+                Their page
+              </Link>
+            </>
+          )}
+        </div>
+      )}
       {problem ? (
         <Say tone="problem">{problem}</Say>
       ) : warned ? (
@@ -256,28 +275,38 @@ const WHY = {
 } as const;
 
 export function PausedList({ paused }: { paused: PausedStudent[] }) {
+  const [said, setSaid] = useState<string | null>(null);
   return (
-    <Panel title="Chat paused">
-      <OpenList label="Students whose chat is paused">
-        {paused.map((s, i) => (
-          <OpenRow
-            key={s.userUuid}
-            id={s.userUuid}
-            i={i}
-            lead={<Avatar name={s.name} />}
-            title={s.name}
-            detail={`${WHY[s.reason]}, since ${when(s.pausedAt)}`}
-            end={s.tutor ? undefined : <Pill tone="warn">No tutor</Pill>}
-          >
-            <Paused s={s} />
-          </OpenRow>
-        ))}
-      </OpenList>
-    </Panel>
+    <>
+      {paused.length > 0 && (
+        <Panel title="Chat paused">
+          {" "}
+          <OpenList label="Students whose chat is paused">
+            {paused.map((s, i) => (
+              <OpenRow
+                key={s.userUuid}
+                id={s.userUuid}
+                i={i}
+                lead={<Avatar name={s.name} />}
+                title={s.name}
+                detail={`${WHY[s.reason]}, since ${when(s.pausedAt)}`}
+                end={s.tutor ? undefined : <Pill tone="warn">No tutor</Pill>}
+              >
+                <Paused s={s} onLifted={() => setSaid(`${s.name} can chat again.`)} />{" "}
+              </OpenRow>
+            ))}{" "}
+          </OpenList>{" "}
+        </Panel>
+      )}
+      {/* always there, so what is said in it is read out even when the last row has gone */}
+      <p role="status" className={said ? ui.note : ui.srOnly}>
+        {said}
+      </p>
+    </>
   );
 }
 
-function Paused({ s }: { s: PausedStudent }) {
+function Paused({ s, onLifted }: { s: PausedStudent; onLifted: () => void }) {
   const router = useRouter();
   const leave = useLeave();
   const { busy, problem, press } = usePress();
@@ -297,7 +326,11 @@ function Paused({ s }: { s: PausedStudent }) {
             press(
               "lift",
               () => liftChatPause({ userId: s.userUuid }),
-              () => leave(() => router.refresh())
+              () =>
+                leave(() => {
+                  onLifted();
+                  router.refresh();
+                })
             )
           }
         >

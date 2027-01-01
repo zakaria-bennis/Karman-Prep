@@ -148,7 +148,7 @@ describe("homework mappers", () => {
       completedAt: "2026-11-03T09:00:00Z",
       detail: "Skill practice. Show work",
     });
-    expect(mapTutorHomework(tutorRow({ status: "cancelled" }), NOW).status).toBe("Cancelled");
+    expect(mapTutorHomework(tutorRow({ status: "cancelled" }), NOW).status).toBe("Canceled");
   });
 
   it("maps question sets, checkpoints, cohort homework and assigned tests", () => {

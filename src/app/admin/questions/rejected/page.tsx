@@ -39,12 +39,12 @@ export default async function RejectedQuestionsPage() {
   return (
     <WbPage
       title="Rejected questions"
-      summary="Questions removed on the preview page. Restore puts one back into the bank with its original id. Permanent delete drops the snapshot for good."
+      summary="Questions you rejected. Put one back in the bank, or delete it for good."
     >
       <WbStats
         items={[
-          { label: "In the recovery bin", value: total.toLocaleString("en-US") },
-          { label: "Shown (most recent)", value: Math.min(rows.length, total) },
+          { label: "Rejected", value: total.toLocaleString("en-US") },
+          { label: "Shown, newest first", value: Math.min(rows.length, total) },
         ]}
       />
       <RejectedClient rows={rows} />

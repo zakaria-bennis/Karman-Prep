@@ -11,6 +11,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { flagInputSchema, resolveFlagInputSchema } from "@/lib/admin/bank";
+import { logAdmin } from "@/lib/admin/portal/activity";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type FlagActionResult = { ok: true } | { ok: false; error: string };
@@ -64,7 +65,7 @@ export async function resolveFlag(input: unknown): Promise<FlagActionResult> {
   if (!v.success) return invalid(v.error);
   const { flagId, questionId } = v.data;
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const db = createAdminClient() as unknown as SupabaseClient;
     const { data, error } = await db
       .from("question_import_flags")
@@ -75,8 +76,9 @@ export async function resolveFlag(input: unknown): Promise<FlagActionResult> {
       .select("id");
     if (error) throw error;
     if (!Array.isArray(data) || data.length === 0) {
-      return { ok: false, error: "That flag is already resolved." };
+      return { ok: false, error: "That flag is closed already." };
     }
+    await logAdmin(admin, "flag closed", `question:${questionId}`, "Closed a flag on a question");
   } catch (err) {
     return failed(err, "The flag was not updated. Try again.");
   }

@@ -91,7 +91,6 @@ export default function WorkshopFields({
           <input
             className={ui.input}
             value={topic}
-            maxLength={140}
             onChange={(e) => edit(setTopic)(e.target.value)}
           />
         </label>

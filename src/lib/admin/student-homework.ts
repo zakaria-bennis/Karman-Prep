@@ -6,6 +6,7 @@
 // students.test.ts.
 // ============================================================
 
+import { centralDay } from "@/lib/dates/test-day";
 import type { Tone } from "@/components/admin/workbench";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 
@@ -94,10 +95,10 @@ function joinDetail(...parts: Array<string | null | undefined>): string | null {
   return text.length > 160 ? `${text.slice(0, 157)}...` : text;
 }
 
-/** A date-only due date counts as past once that day is over (UTC). */
+/** A date-only due date counts as past once that day is over in Central. */
 export function isPastDue(due: string | null, now: Date): boolean {
   if (!due) return false;
-  if (due.length === 10) return due < now.toISOString().slice(0, 10);
+  if (due.length === 10) return due < centralDay(now);
   const time = Date.parse(due);
   return Number.isFinite(time) && time < now.getTime();
 }
@@ -107,7 +108,7 @@ export function mapTutorHomework(r: TutorHomeworkRow, now: Date): HomeworkItem {
     r.status === "completed"
       ? { status: "Completed", tone: "ok" }
       : r.status === "cancelled"
-        ? { status: "Cancelled", tone: "neutral" }
+        ? { status: "Canceled", tone: "neutral" }
         : isPastDue(r.due_on, now)
           ? { status: "Overdue", tone: "warn" }
           : { status: "Assigned", tone: "info" };
@@ -128,7 +129,7 @@ export function mapCatalogAssignment(r: CatalogAssignmentRow): HomeworkItem {
     r.status === "draft"
       ? { status: "Draft", tone: "neutral" }
       : r.status === "cancelled"
-        ? { status: "Cancelled", tone: "neutral" }
+        ? { status: "Canceled", tone: "neutral" }
         : { status: "Assigned", tone: "info" };
   const skill = r.catalog_skill_id
     ? (SKILL_LABEL.get(r.catalog_skill_id) ?? r.catalog_skill_id)

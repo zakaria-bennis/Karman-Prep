@@ -47,11 +47,11 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
   return (
     <WbPage
       title="Chart review"
-      summary="AI-extracted chart figures waiting for approval before they replace the screenshot students see."
+      summary="Charts drawn again by AI. Students see the original picture until you approve one."
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/inspect">
-            Inspector worklist
+            Problems found
           </Link>
         </>
       }
@@ -62,7 +62,7 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
         value={tab}
         basePath="/admin/questions/chart-review"
         options={[
-          { value: "pending", label: "Pending review", count: pending },
+          { value: "pending", label: "Waiting", count: pending },
           { value: "live", label: "Live charts", count: live },
         ]}
       />
@@ -72,9 +72,8 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
           {tab === "pending" ? (
             pending === 0 ? (
               <>
-                <b>No charts pending review.</b>
-                The extractor hasn&apos;t run yet, or every extraction so far cleared the
-                auto-publish threshold.
+                <b>No chart is waiting.</b>
+                New ones show here when a file with charts is read.
               </>
             ) : (
               <b>Empty for the current filter.</b>

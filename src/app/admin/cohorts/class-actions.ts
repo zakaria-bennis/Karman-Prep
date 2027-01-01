@@ -7,7 +7,14 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { logAdmin } from "@/lib/admin/portal/activity";
-import { Refused, anyClass, comingDays, mustFit, openClass } from "@/lib/admin/portal/class-fit";
+import {
+  Refused,
+  anyClass,
+  comingDays,
+  mustFit,
+  openClass,
+  otherClassOf,
+} from "@/lib/admin/portal/class-fit";
 import { adb } from "@/lib/admin/portal/db";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { tellTutorChanged, tellTutorClosed, tellTutorGiven } from "@/lib/classes/tell-tutor";
@@ -59,7 +66,7 @@ async function mustBeOfficial(satDate: string) {
 export async function createClass(input: unknown): Promise<Result> {
   const v = createSchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
-  return guarded(async () => {
+  return guarded(async (admin) => {
     await mustBeOfficial(v.data.satDate);
     const { data, error } = await adb()
       .from("cohorts")
@@ -74,6 +81,7 @@ export async function createClass(input: unknown): Promise<Result> {
       .select("id")
       .single();
     if (error) return { ok: false, error: "The class could not be made." };
+    await logAdmin(admin, "class made", `class:${data.id}`, `Made ${v.data.name}`);
     later(() => tellTutorGiven(String(data.id)));
     return { ok: true, message: "Class made.", id: String(data.id) };
   });
@@ -164,50 +172,85 @@ export async function closeClass(input: unknown): Promise<Result> {
   });
 }
 
+/** Marks a class set up, or not. A class with no day on the calendar is not set up. */
 export async function setSetupDone(input: unknown): Promise<Result> {
   const v = idSchema.extend({ done: z.boolean() }).safeParse(input);
   if (!v.success) return { ok: false, error: "Check the class." };
-  return guarded(async () => {
-    const { error } = await adb()
+  return guarded(async (admin) => {
+    const { cohortId, done } = v.data;
+    if (done) {
+      const days = await adb()
+        .from("sessions")
+        .select("id")
+        .eq("cohort_id", cohortId)
+        .neq("status", "cancelled")
+        .limit(1);
+      if (days.error) throw new Error(days.error.message);
+      if (!days.data?.length) throw new Refused("Add its class days first.");
+    }
+    const { data, error } = await adb()
       .from("cohorts")
-      .update({ setup_completed_at: v.data.done ? new Date().toISOString() : null })
-      .eq("id", v.data.cohortId);
+      .update({ setup_completed_at: done ? new Date().toISOString() : null })
+      .eq("id", cohortId)
+      .select("name");
     if (error) return { ok: false, error: "It could not be saved." };
-    return { ok: true, message: v.data.done ? "Set up." : "Marked as not set up." };
+    if (!data?.length) throw new Refused("That class was not found.");
+    await logAdmin(
+      admin,
+      done ? "class set up" : "class not set up",
+      `class:${cohortId}`,
+      `Marked ${data[0].name} as ${done ? "set up" : "not set up"}`
+    );
+    return { ok: true, message: done ? "Marked as set up." : "Marked as not set up." };
   });
 }
 
 export async function bringBack(input: unknown): Promise<Result> {
   const v = idSchema.safeParse(input);
   if (!v.success) return { ok: false, error: "Check the class." };
-  return guarded(async () => {
-    const { error } = await adb()
+  return guarded(async (admin) => {
+    const { data, error } = await adb()
       .from("cohorts")
       .update({ archived_at: null })
-      .eq("id", v.data.cohortId);
+      .eq("id", v.data.cohortId)
+      .select("name");
     if (error) return { ok: false, error: "It could not be brought back." };
+    if (!data?.length) throw new Refused("That class was not found.");
+    await logAdmin(
+      admin,
+      "class brought back",
+      `class:${v.data.cohortId}`,
+      `Brought back ${data[0].name}`
+    );
     return { ok: true, message: "Back in the list." };
   });
 }
 
 const addSchema = idSchema.extend({
   email: z.string().trim().toLowerCase().email("Type the student's email."),
+  /** Pressed again after hearing which class they would leave. */
+  move: z.boolean().optional(),
 });
 
-/** Adds a student to this class by their email. */
-export async function addByEmail(input: unknown): Promise<Result> {
+/** Adds a student to this class by their email. One who sits in another class would leave it, so that is asked
+ *  first: `from` names it, and nothing moves until the press that says `move`. */
+export async function addByEmail(input: unknown): Promise<Result & { from?: string }> {
   const v = addSchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the email." };
-  try {
-    await requireAdmin();
-  } catch {
-    return { ok: false, error: "Only admins can do this." };
-  }
-  const { data } = await adb()
-    .from("users")
-    .select("id")
-    .ilike("email", exactly(v.data.email))
-    .maybeSingle();
-  if (!data) return { ok: false, error: "No account has that email yet." };
-  return placeInClass({ userId: data.id, cohortId: v.data.cohortId });
+  const { cohortId, email, move } = v.data;
+  let from = "";
+  const found = await guarded(async () => {
+    const { data, error } = await adb()
+      .from("users")
+      .select("id")
+      .ilike("email", exactly(email))
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Refused("No account has that email yet.");
+    if (!move) from = await otherClassOf(data.id, cohortId);
+    return { ok: true, id: data.id };
+  });
+  if (!found.ok) return found;
+  if (from) return { ok: false, error: `They are in ${from} now. Move them here?`, from };
+  return placeInClass({ userId: found.id, cohortId });
 }

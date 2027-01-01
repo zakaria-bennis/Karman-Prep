@@ -2,6 +2,7 @@
 // narrow by role; each row opens the person's page.
 import type { Metadata } from "next";
 import Link from "next/link";
+import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { ROLES, listPeople, roleWord, type RoleFilter } from "@/lib/admin/portal/people";
 import SearchBox from "../_portal/SearchBox";
@@ -24,7 +25,12 @@ export default async function PeoplePage({
   const role: RoleFilter =
     roleQ && (ROLES as readonly string[]).includes(roleQ) ? (roleQ as RoleFilter) : "all";
   const q = one("q") ?? "";
-  const { people, counts } = await listPeople({ q, role, plan: one("plan") });
+  const read = await listPeople({ q, role, plan: one("plan") }).catch((err: unknown) => {
+    console.error("[admin/people] the list could not be read", err);
+    return null;
+  });
+  if (!read) return <DidntLoad />;
+  const { people, counts } = read;
   const now = Date.now();
   const href = (r: RoleFilter) => {
     const p = new URLSearchParams();

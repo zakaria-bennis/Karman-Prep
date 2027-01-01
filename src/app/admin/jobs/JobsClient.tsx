@@ -34,7 +34,7 @@ type StatusFilter = "all" | "active" | "failed" | "complete";
 
 const FILTERS: Array<{ value: StatusFilter; label: string }> = [
   { value: "all", label: "All" },
-  { value: "active", label: "Queued or running" },
+  { value: "active", label: "Not finished" },
   { value: "failed", label: "Failed" },
   { value: "complete", label: "Complete" },
 ];
@@ -67,8 +67,8 @@ export default function JobsClient({ initialJobs }: { initialJobs: PdfProcessing
   if (initialJobs.length === 0) {
     return (
       <div className="wb-empty">
-        <b>No PDFs uploaded yet.</b>
-        Upload one from <Link href="/admin/questions/import">the import page</Link>.
+        <b>No PDFs uploaded yet</b>
+        Questions come in on <Link href="/admin/questions/import">the import page</Link>.
       </div>
     );
   }
@@ -125,17 +125,17 @@ export default function JobsClient({ initialJobs }: { initialJobs: PdfProcessing
             onChange={(e) => setAutoRefresh(e.target.checked)}
             style={{ accentColor: "var(--accent)" }}
           />
-          Auto-refresh while jobs are running
+          Refresh on its own
         </label>
       </div>
 
       <WbTable<PdfProcessingJob>
-        caption="PDF processing jobs"
+        caption="Uploaded files"
         rows={shown}
         rowKey={(j) => j.id}
         empty={
           <>
-            <b>No job matches.</b>
+            <b>No file matches</b>
             <button type="button" className="wb-btn" onClick={clearAll}>
               {q ? "Clear the search" : "Clear filters"}
             </button>
@@ -144,11 +144,11 @@ export default function JobsClient({ initialJobs }: { initialJobs: PdfProcessing
         columns={[
           { key: "file", label: "File", cell: (j) => <FileCell job={j} /> },
           { key: "status", label: "Status", cell: (j) => <JobStatusPill status={j.status} /> },
-          { key: "stage", label: "Stage", cell: (j) => <StageCell job={j} /> },
-          { key: "modules", label: "Modules", cell: (j) => <ModuleList job={j} /> },
+          { key: "stage", label: "Step", cell: (j) => <StageCell job={j} /> },
+          { key: "modules", label: "Sections", cell: (j) => <ModuleList job={j} /> },
           {
             key: "imported",
-            label: "Imported",
+            label: "Questions",
             numeric: true,
             cell: (j) => totalImported(j).toLocaleString("en-US"),
           },
@@ -171,7 +171,7 @@ function FileCell({ job }: { job: PdfProcessingJob }) {
   return (
     <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
       <span style={{ fontWeight: 600 }}>{job.source_pdf}</span>
-      <small>{meta.join(" · ")}</small>
+      <small>{meta.join(", ")}</small>
       {job.error_message && (
         <small role="alert" style={{ color: "var(--late)" }}>
           {job.error_message}
@@ -272,9 +272,9 @@ function timeAgo(iso: string): string {
 }
 
 const STATUS_PILL: Record<PdfJobStatus, { label: string; tone: Tone }> = {
-  queued: { label: "Queued", tone: "neutral" },
+  queued: { label: "Waiting", tone: "neutral" },
   running: { label: "Running", tone: "info" },
-  partial: { label: "Partial", tone: "warn" },
+  partial: { label: "Part done", tone: "warn" },
   complete: { label: "Complete", tone: "ok" },
   failed: { label: "Failed", tone: "fail" },
 };
@@ -300,7 +300,7 @@ function ModuleList({ job }: { job: PdfProcessingJob }) {
         return (
           <WbPill key={m} tone={MODULE_TONE[status] ?? "neutral"}>
             {PDF_MODULE_LABELS[m]}
-            {imported != null && status === "complete" && ` · ${imported}`}
+            {imported != null && status === "complete" && `: ${imported}`}
           </WbPill>
         );
       })}

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
+// the edited mark asks an action, whose own log lives on the server
+vi.mock("server-only", () => ({}));
 import { QuestionPreview } from "./QuestionPreview";
 
 afterEach(cleanup);
