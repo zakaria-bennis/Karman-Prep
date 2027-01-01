@@ -171,6 +171,8 @@ export function scoreRound(input: {
   correct: number;
   answered: number;
   questions: number;
+  /** Handed in after its time, with answers Karman did not have in time. */
+  late?: boolean;
 }): TrialRoundResult {
   const { start } = input;
   const questions = Math.max(0, Math.round(input.questions));
@@ -178,7 +180,7 @@ export function scoreRound(input: {
   const answered = Math.min(questions, Math.max(correct, Math.round(input.answered)));
   const accuracy = questions ? correct / questions : 0;
   const elapsed = Math.min(input.limitSeconds, Math.max(0, Math.round(input.elapsedSeconds)));
-  const timeUp = answered < questions && elapsed >= input.limitSeconds;
+  const timeUp = !!input.late || (answered < questions && elapsed >= input.limitSeconds);
   const held = questions > 0 && !timeUp && accuracyHolds(accuracy, start.baseline);
   return {
     section: input.section,

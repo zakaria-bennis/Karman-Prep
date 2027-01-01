@@ -13,6 +13,8 @@ const m = vi.hoisted(() => ({
   sittings: [] as unknown[],
   runs: [] as unknown[],
   picks: vi.fn(),
+  /** The answers read back for a sitting. */
+  answers: [] as unknown[],
   /** Called just before a sitting is saved, as another tab would act at that moment. */
   meanwhile: null as null | (() => void),
   /** Called just before a plan is saved, which then finds another tab's. */
@@ -38,7 +40,7 @@ vi.mock("./store", async (original) => ({
   olderFullTests: async () => m.runs,
   paceNorms: async () => new Map(),
   skill72Tags: async () => new Map(),
-  readResponses: async () => [],
+  readResponses: async () => m.answers,
   writeResponses: async () => undefined,
   writeMarks: async () => undefined,
   saveOpenAnswers: async () => ({ state: "saved", saved: 0 }),
@@ -60,6 +62,9 @@ vi.mock("./store", async (original) => ({
   },
   deleteSitting: async (id: string) => {
     m.sittings = all().filter((s) => s.id !== id);
+  },
+  deleteUnfinished: async (id: string) => {
+    m.sittings = all().filter((s) => s.id !== id || s.completedAt);
   },
   insertSitting: async (made: { form: number; plan: SittingPlan }) => {
     m.meanwhile?.();
@@ -152,6 +157,7 @@ const THURSDAY = new Date("2026-12-17T20:00:00.000Z");
 
 beforeEach(() => {
   m.sittings = [];
+  m.answers = [];
   m.runs = [];
   m.meanwhile = null;
   m.planMeanwhile = null;
@@ -336,5 +342,55 @@ describe("one exam at a time", () => {
       form: E(3),
     });
     expect(all().map((s) => s.form)).toEqual([99, E(3)]);
+  });
+});
+
+describe("an exam that ended with no answer in it", () => {
+  const rows = (s: SittingRecord, answered: number) =>
+    s.plan.modules
+      .flatMap((mod) => mod.questionIds.map((question_id) => ({ module: mod.key, question_id })))
+      .map((r, position) => ({ ...r, position, answer: position < answered ? "A" : null }));
+  // the harder second modules, which a plan takes on as it goes, are read back blank too
+  const blank = (s: SittingRecord, answered = 0) =>
+    [
+      ...rows(s, answered),
+      ...["re", "rh"].flatMap((p) => part(p, 27).questionIds),
+      ...["me", "mh"].flatMap((p) => part(p, 22).questionIds),
+    ].map((r) => (typeof r === "string" ? { question_id: r, answer: null } : r));
+
+  it("is not an exam taken: no score, no homework done, and it can be started again", async () => {
+    for (const find of [
+      () => sittingState("student", 99, "user-1", THURSDAY),
+      () => examList("student", pro, THURSDAY),
+    ]) {
+      m.sittings = [running(99, MONDAY)];
+      m.answers = blank(sat(99));
+      await find();
+      expect(all()).toEqual([]);
+    }
+    expect(m.picks).not.toHaveBeenCalled();
+    const list = await examList("student", pro, THURSDAY);
+    expect(list).toMatchObject({ next: 99, running: null });
+  });
+
+  it("Start on it begins it anew", async () => {
+    m.sittings = [running(99, MONDAY)];
+    m.answers = blank(sat(99));
+    const out = await start(99, THURSDAY);
+    expect(out).toMatchObject({ finishedNow: false, view: { stage: "module" } });
+    expect(sat(99).startedAt).toBe(THURSDAY.toISOString());
+  });
+
+  it("with one answer, or read back short, it is scored as ever", async () => {
+    for (const answers of [
+      (s: SittingRecord) => blank(s, 1),
+      (s: SittingRecord) => blank(s).slice(5),
+    ]) {
+      m.sittings = [running(99, MONDAY)];
+      m.answers = answers(sat(99));
+      const state = await sittingState("student", 99, "user-1", THURSDAY);
+      expect(state?.view.stage).toBe("done");
+      expect(sat(99).completedAt).not.toBeNull();
+    }
   });
 });

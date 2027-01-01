@@ -158,7 +158,7 @@ const answer = (questionId: string, isCorrect: boolean, studentAnswer = "A"): Ru
   isCorrect,
   usedHint: false,
   seconds: 60,
-  answeredAt: "2026-11-12T08:30:00.000Z",
+  answeredAt: "2026-11-12T08:10:00.000Z",
   levelBefore: null,
   levelAfter: null,
 });
@@ -371,6 +371,19 @@ describe("a round made ready behind its placard", () => {
     expect(m.updates).toHaveLength(count);
   });
 
+  it("made ready on a plan that has ended since, it cannot be begun and is made again", async () => {
+    const made = run();
+    const wide = { mode: "trial", scope: { kind: "section", section: "Math" }, practiceSet: false };
+    Object.assign(made.form, { waiting: true, play: wide });
+    made.startedAt = new Date().toISOString();
+    m.getOwnedRun.mockResolvedValue(made);
+    m.loadQuizAccess.mockResolvedValue({ maxDifficulty: 6, questionsLeft: 50, practiceSet: true });
+    await expect(beginTrial("student-1", "run-1")).rejects.toThrow();
+    expect(m.updates).toEqual([]);
+    expect(await abandonStaleTrial(made, [], Date.now(), { practiceSet: true })).toEqual(new Set());
+    expect(await abandonStaleTrial(made, [], Date.now(), { practiceSet: false })).toBeNull();
+  });
+
   it("never started, it is kept for an hour and then made again", async () => {
     const at = Date.parse("2026-12-22T08:00:00Z");
     const made = { ...run(), form: { ...run().form, waiting: true as const } };
@@ -512,6 +525,44 @@ describe("finishTimeTrial", () => {
       nextMultiplier: 1,
     });
     expect(m.inserts[0].row).toMatchObject({ reason: "unfinished", finished: false });
+  });
+
+  it("takes its time from the server's clock, not the device's", async () => {
+    const ten = (after: number) =>
+      Array.from({ length: 10 }, (_, i) => ({
+        ...answer(`q${i + 1}`, true),
+        answeredAt: new Date(Date.parse(run().startedAt) + after * 1000).toISOString(),
+      }));
+    const round = async (after: number, device: number) => {
+      m.stored = { right: 10, total: 10, sections: [], skills: [], tokens: 0 };
+      return (await finishTimeTrial(finished(), ten(after), device)).result?.trial;
+    };
+    expect(await round(600, 60)).toMatchObject({ elapsedSeconds: 595, held: true });
+    // the device's own count stands while the two agree
+    expect(await round(600, 598)).toMatchObject({ elapsedSeconds: 598, held: true });
+    // three hours late: every answer still counts, and the time is not beaten
+    expect(await round(3 * 3600, 60)).toMatchObject({
+      elapsedSeconds: 853,
+      correct: 10,
+      timeUp: true,
+      held: false,
+      nextMultiplier: 1,
+    });
+    // the hand in was held up by the line, and Karman had every answer in time: it counts whole
+    m.picks = ten(0).map((r) => ({
+      question_id: r.questionId,
+      answer: r.studentAnswer,
+      answered_at: r.answeredAt,
+    }));
+    expect(await round(3 * 3600, 500)).toMatchObject({ timeUp: false, held: true });
+  });
+
+  it("with no answer in it, is in no history and does no homework", async () => {
+    m.assigned = [{ id: "33333333-3333-4333-8333-333333333333" }];
+    const out = await finishTimeTrial(finished(), [answer("q1", false, "")], 30);
+    expect(out.result?.trial).toMatchObject({ answered: 0, counted: false, held: false });
+    expect(m.inserts).toEqual([]);
+    expect(m.updates).toEqual([]);
   });
 
   it("does nothing twice", async () => {

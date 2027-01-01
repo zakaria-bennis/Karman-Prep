@@ -66,6 +66,8 @@ import { examLevel, examName, examOrder, type ExamLevel } from "./placement";
 import { nextExam, tutorPick } from "./tutor-pick";
 import { examsOnPlan } from "./plan-exams";
 import { examLimitWords } from "@/lib/portal/locks";
+import { isGone, unlessGone } from "./exam-error";
+import { putAwayUnanswered } from "./unanswered";
 
 export * from "./sitting-views";
 
@@ -94,7 +96,7 @@ async function finish(
 
 async function again(id: string): Promise<SittingRecord> {
   const fresh = await sittingById(id);
-  if (!fresh) throw new ExamError("This exam is not available", "missing");
+  if (!fresh) throw new ExamError("This exam is not available", "gone");
   return fresh;
 }
 
@@ -169,6 +171,7 @@ export async function advance(
   let current: SittingRecord = { ...sitting, plan };
   let finishedNow = false;
   if (stageOf(plan, now).stage === "done" && !sitting.completedAt) {
+    if (await putAwayUnanswered(current)) throw new ExamError("This exam is not available", "gone");
     const result = await finish(current, plan, userId, now, read);
     if (!result) return { sitting: await again(sitting.id), finishedNow: false };
     current = { ...current, result, coins: result.coins, completedAt: result.completedAt };
@@ -210,7 +213,8 @@ async function moduleView(
     questions: part.questionIds
       .map((id) => questions.get(id))
       .filter((q): q is ExamQuestion => !!q)
-      .map((q) => toCatalogStudentQuestion(q.snapshot)),
+      // an exam offers no hints, so none goes along
+      .map((q) => ({ ...toCatalogStudentQuestion(q.snapshot), hint: null })),
     saved,
     deadline: deadline.toISOString(),
     seconds: part.seconds,
@@ -288,6 +292,7 @@ export type ExamList = {
 async function endLeft(sitting: SittingRecord, now: Date, userId: string | null) {
   if (sitting.completedAt || stillRuns(sitting, now)) return { sitting, finishedNow: false };
   return advance(sitting, now, userId).catch((error: unknown) => {
+    if (isGone(error)) return null;
     console.error("[exams] an exam out of time could not be ended", error);
     return { sitting, finishedNow: false };
   });
@@ -308,9 +313,10 @@ export async function examList(
   // one after another, the oldest first: each is scored against the exams before it
   const sittings: SittingRecord[] = [];
   for (const s of stored.toReversed()) {
-    const { sitting, finishedNow } = await endLeft(s, now, facts.userId);
-    if (finishedNow) onEnded?.(sitting.form);
-    sittings.unshift(sitting);
+    const left = await endLeft(s, now, facts.userId);
+    if (!left) continue;
+    if (left.finishedNow) onEnded?.(left.sitting.form);
+    sittings.unshift(left.sitting);
   }
   const byForm = new Map(sittings.map((s) => [s.form, s]));
   const started = sittings.map((s) => s.form);
@@ -463,7 +469,10 @@ export async function startExam(input: {
   const running = await runningRead;
   const read = questionReader();
   if (running && !running.completedAt) {
-    const moved = await advance(running, input.now, input.userId ?? null, undefined, read);
+    const moved = await unlessGone(
+      advance(running, input.now, input.userId ?? null, undefined, read)
+    );
+    if (!moved) return startExam(input);
     return { view: await viewOf(moved.sitting, input.now, read), finishedNow: moved.finishedNow };
   }
   // its questions only once that is known, so a rebuild after it never goes unseen
@@ -542,7 +551,8 @@ export async function sittingState(
   const sitting = await findSitting(studentId, form);
   if (!sitting) return null;
   const read = questionReader();
-  const moved = await advance(sitting, now, userId, undefined, read);
+  const moved = await unlessGone(advance(sitting, now, userId, undefined, read));
+  if (!moved) return null;
   return { view: await viewOf(moved.sitting, now, read), finishedNow: moved.finishedNow };
 }
 

@@ -63,6 +63,7 @@ import {
 import type { Level72, PlayScope, TrialScope } from "@/lib/play/types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { timedStart } from "@/lib/perf/start-timing";
+import { lessonOpened } from "@/lib/lessons/progress";
 import { scopeSchema, skill72IdSchema, trialScopeSchema } from "@/lib/play/scope-schema";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { starting, studentId } from "@/lib/play/server/student-id";
@@ -545,10 +546,11 @@ export async function actionFinishStrategy(input: {
     const quiz = await strategyQuizFor(parsed.skillId);
     if (!quiz.length || parsed.answers.length !== quiz.length)
       throw new Error("That strategy quiz doesn't match this lesson. Open it again.");
-    const [walletBefore, multiplierRead, before] = await Promise.all([
+    const [walletBefore, multiplierRead, before, opened] = await Promise.all([
       coinBalance(id),
       currentMultiplierRead(id),
       strategyDaysBanked(id, parsed.skillId),
+      lessonOpened(id, parsed.skillId),
     ]);
     const earned = coinsFor({
       activity: "strategy",
@@ -568,6 +570,8 @@ export async function actionFinishStrategy(input: {
     // the multiplier or the earlier days unread: nothing banked now, so the key stays free and
     // taking the quiz again today banks what it is worth (data audit review, 2026-12-05)
     const banked =
+      // the quiz is the end of the skill's lesson: it pays once the lesson has been opened
+      opened &&
       multiplierRead !== null &&
       before !== null &&
       (await bankCoins(id, key, "strategy", earned, oldKey, parsed.ask));

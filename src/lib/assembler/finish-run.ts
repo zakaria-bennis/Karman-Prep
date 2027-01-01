@@ -60,7 +60,8 @@ export async function finishRun(
   if (done.won && run.kind === "diagnostic" && result?.predicted && completedAt)
     await recordDiagnosticResult(run.studentId, result.predicted, completedAt);
   if (done.won && reachedGold(result?.play)) rememberSoon(run.studentId);
-  if (done.won) await completeHomeworkOf(done.run);
+  // handed in with no answer at all, it is not done: the homework stays open
+  if (done.won && responses.some((r) => r.studentAnswer.trim())) await completeHomeworkOf(done.run);
   return done;
 }
 

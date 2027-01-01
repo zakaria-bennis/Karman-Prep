@@ -25,10 +25,11 @@ import {
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { inHandInTurn } from "./hand-in-turn";
 import { assertAnswerPace, assertTrialPace } from "./pace-guard";
-import { isMistakeSet, mayFinish } from "./begun-run";
+import { beyondPlan, isMistakeSet, mayFinish } from "./begun-run";
 import { withBlanks } from "./mistake-set-run";
 import { assertWhole } from "./whole-hand-in";
 import { PlanLimitError, assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
+import { HARDEST_MESSAGE } from "./plan-limit";
 import { idsThatFit, saveInTurn } from "./plan-room";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
 import { practiceSetPool } from "./set-pool";
@@ -619,6 +620,7 @@ async function gradeSection(
         run.kind === "time-trial" ? assertTrialPace(clerkId) : assertAnswerPace(clerkId),
       ])
     : [null];
+  if (access && beyondPlan(run, access)) throw new PlanLimitError(HARDEST_MESSAGE);
   const now = new Date().toISOString();
   const per = Math.round(input.seconds / Math.max(1, asked.length));
   // A round opened when the plan had more questions left is graded on those that still fit, the ones the

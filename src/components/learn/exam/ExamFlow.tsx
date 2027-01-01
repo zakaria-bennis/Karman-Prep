@@ -89,6 +89,7 @@ export function ExamFlow({
         const res = await work();
         if (res.ok) {
           if (res.value) setView(res.value);
+          else if (view) return router.replace("/learn/tests");
           setOld(false);
           return true;
         } else if (res.kind === "running" && res.form) {
@@ -104,7 +105,7 @@ export function ExamFlow({
         if (!going) setBusy(false);
       }
     },
-    [router]
+    [router, view]
   );
 
   // the review of its mistakes opens over the results. However it was left, what is still to fix is counted
@@ -226,7 +227,12 @@ export function ExamFlow({
   /** Reads the exam again and goes on with it. True when this module is no longer the open one. */
   const isIn = async (key: string): Promise<boolean> => {
     const again = await readExam(form).catch(() => null);
-    if (!again?.ok || !again.value) return false;
+    if (!again?.ok) return false;
+    // it ended with no answer in it and was put away: back to the exams, where it can be started
+    if (!again.value) {
+      router.replace("/learn/tests");
+      return true;
+    }
     moveTo(again.value);
     return !(again.value.stage === "module" && again.value.module.key === key);
   };

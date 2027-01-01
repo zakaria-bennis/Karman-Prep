@@ -5,26 +5,7 @@ import type { StudentQuizQuestion } from "@/types/quiz";
 import type { ExamSection, ModuleKey } from "./plan";
 import type { ExamResult } from "./result";
 
-export class ExamError extends Error {
-  constructor(
-    message: string,
-    /** "week": three exams in the last 7 days. "session": a class or session is today. "limit": the
-     *  exam is beyond the plan. "running": another exam, `form`, still has time on its clock. */
-    readonly kind:
-      | "week"
-      | "session"
-      | "order"
-      | "limit"
-      | "missing"
-      | "late"
-      | "running"
-      | "state" = "state",
-    readonly form?: number
-  ) {
-    super(message);
-    this.name = "ExamError";
-  }
-}
+export { ExamError } from "./exam-error";
 
 export type ExamAnswerInput = {
   questionId: string;

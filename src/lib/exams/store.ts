@@ -207,6 +207,12 @@ export async function deleteSitting(id: string) {
   if (error) throw new Error("Exam could not be reset");
 }
 
+/** Only while it has no result: one scored meanwhile stays. */
+export async function deleteUnfinished(id: string) {
+  const { error } = await db().from("exam_sittings").delete().eq("id", id).is("completed_at", null);
+  if (error) throw new Error("Exam could not be reset");
+}
+
 export type ResponseRow = {
   module: ModuleKey;
   position: number;
