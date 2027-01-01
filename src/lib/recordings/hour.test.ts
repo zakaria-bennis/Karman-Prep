@@ -303,6 +303,28 @@ it("a class's video is never copied, and leaves Zoom once its transcript is here
   ]);
 });
 
+it("a day with more classes than one read can name, or more sessions than it gives back, is all noted", async () => {
+  const n = 1100;
+  t.bookings = Array.from({ length: n }, (_, i) => ({ ...t.bookings[0], id: `b${i}` }));
+  t.session_transcripts = Array.from({ length: 300 }, (_, i) => ({
+    id: `x${i}`,
+    booking_id: null,
+    session_id: `k${i}`,
+    cohort_id: "co",
+    source: "zoom",
+    created_at: at(90),
+  }));
+  t.zoom_recordings_kept = t.session_transcripts.map((x) => ({
+    recording_uuid: `u-${x.id}`,
+    transcript_id: x.id,
+  }));
+  h.client = memorySupabase(t, { maxIds: 200 }).client;
+  // no time left to copy anything: only what there is to do is written down
+  await recordingsHour(0, LATER);
+  expect(t.session_recordings.filter((r) => r.booking_id)).toHaveLength(n);
+  expect(t.session_recordings.filter((r) => r.session_id)).toHaveLength(300);
+});
+
 it("with the switch off, nothing is asked of Zoom or written", async () => {
   vi.stubEnv("SESSION_RECORDINGS", "off");
   await hour();

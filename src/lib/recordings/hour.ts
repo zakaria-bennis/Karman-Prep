@@ -10,6 +10,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { outcomesOf } from "@/lib/attendance/read";
 import { shownStatus } from "@/lib/attendance/rules";
+import { readAll, readByIds } from "@/lib/db/read-all";
 import {
   deleteZoomRecording,
   listUserRecordings,
@@ -168,7 +169,7 @@ const NEW = { state: "making", parts: [], zoom_uuids: [], zoom_left: false, trie
 /** A row for each private session that just ended, and for each class whose transcript just came. */
 async function noteNew(d: SupabaseClient, now: number) {
   const [bookings, classes] = await Promise.all([
-    read<{ id: string; scheduled_end: string }>(
+    readAll<{ id: string; scheduled_end: string }>((a, b) =>
       d
         .from("bookings")
         .select("id, scheduled_end")
@@ -176,9 +177,10 @@ async function noteNew(d: SupabaseClient, now: number) {
         .neq("status", "cancelled")
         .gte("scheduled_end", iso(now - BACK_MS))
         .lte("scheduled_end", iso(now))
-        .limit(1000)
+        .order("id")
+        .range(a, b)
     ),
-    read<{ id: string; session_id: string }>(
+    readAll<{ id: string; session_id: string }>((a, b) =>
       d
         .from("session_transcripts")
         .select("id, session_id")
@@ -186,20 +188,20 @@ async function noteNew(d: SupabaseClient, now: number) {
         .not("session_id", "is", null)
         .not("cohort_id", "is", null)
         .gte("created_at", iso(now - BACK_MS))
-        .limit(1000)
+        .order("id")
+        .range(a, b)
     ),
   ]);
-  const from = classes.length
-    ? await read<{ recording_uuid: string; transcript_id: string }>(
+  const from = await readByIds(
+    classes.map((c) => c.id),
+    (some) =>
+      read<{ recording_uuid: string; transcript_id: string }>(
         d
           .from("zoom_recordings_kept")
           .select("recording_uuid, transcript_id")
-          .in(
-            "transcript_id",
-            classes.map((c) => c.id)
-          )
+          .in("transcript_id", some)
       )
-    : [];
+  );
   const keep = async (rows: object[], onConflict: string) => {
     if (!rows.length) return;
     const { error } = await d
