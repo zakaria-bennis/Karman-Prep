@@ -5,6 +5,10 @@ vi.mock("./postStart", () => ({
   postStart: vi.fn(async () => ({ ok: true, value: { read: ++reads.n } })),
 }));
 
+vi.mock("./openActivity", () => ({ runOpened: vi.fn() }));
+vi.mock("./useClerkWho", () => ({ useClerkWho: vi.fn() }));
+
+import { forgetWarm } from "./warm";
 import { dailyMix, forgetDailyMix, takeDailyMix } from "./dailyMix";
 
 afterEach(() => forgetDailyMix());
@@ -31,5 +35,11 @@ describe("the Daily 10 read kept in the browser", () => {
   it("is not reused for Start after the student changed", () => {
     const a = dailyMix("user_a");
     expect(takeDailyMix("user_b")).not.toBe(a);
+  });
+
+  it("is read again after a play: one half done is never offered once it is finished", () => {
+    const halfDone = dailyMix("user_a");
+    forgetWarm();
+    expect(takeDailyMix("user_a")).not.toBe(halfDone);
   });
 });

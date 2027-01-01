@@ -404,6 +404,8 @@
   transform: none;
 }
 .numericInput {
+  /* brought above the keys with its ring (NumericEntry.tsx) */
+  scroll-margin-bottom: 8px;
   display: block;
   width: 100%;
   /* 54px, a fifth shorter (founder, 2026-11-19), and taller with Text size */
@@ -563,6 +565,31 @@
 }
 .key[data-wide] {
   grid-column: span 2;
+}
+/* A phone on its side is as low as four rows of keys: two rows of seven leave the question and the answer box in
+   sight. */
+@media (max-height: 560px) {
+  .keys {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    width: min(100%, 720px);
+  }
+  .keys > :nth-child(n) {
+    margin-block: 0;
+  }
+  .keys > :nth-child(-n + 7) {
+    margin-top: 6px;
+  }
+  .keys > :nth-child(n + 8) {
+    margin-bottom: 6px;
+  }
+  .key {
+    height: 44px;
+    border-radius: 12px;
+  }
+  .key[data-wide] {
+    grid-column: span 1;
+  }
 }
 .key:active {
   transform: scale(0.9);

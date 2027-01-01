@@ -8,7 +8,7 @@
 // start of the same thing takes it up again, and a time trial's clock waits for Start.
 import { useEffect } from "react";
 import type { StartAhead } from "@/app/api/play/start/route";
-import { dailyMix } from "./dailyMix";
+import { dailyMix, forgetDailyMix } from "./dailyMix";
 import { runOpened, type Opening, type StartAnswer } from "./openActivity";
 import { postStart } from "./postStart";
 import { useClerkWho } from "./useClerkWho";
@@ -89,6 +89,7 @@ export function takeWarm(request: PlayRequest, who: string | null | undefined): 
 /** An activity was played: levels and what was seen have moved, so what was made ready is asked again. */
 export function forgetWarm(): void {
   held.clear();
+  forgetDailyMix();
 }
 /** Tests only: the count of the last minute too. */
 export function resetWarm(): void {

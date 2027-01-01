@@ -28,6 +28,21 @@ for (const { name, width, height } of SCREENS) {
     }).toPass({ timeout: 2000 });
   });
 
+  test(`Next pressed twice slowly goes one question on (${name})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/?set=end&length=6&world=0");
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    await expect(next).toBeVisible();
+    // a slow double click, by the page's own clock
+    await next.evaluate(async (el: HTMLElement) => {
+      const pressed = performance.now();
+      el.click();
+      while (performance.now() - pressed < 330) await new Promise((r) => setTimeout(r, 5));
+      el.click();
+    });
+    await expect(page.getByRole("button", { name: "Question 2 of 6" })).toBeVisible();
+  });
+
   for (const how of ["click", "Enter"] as const)
     test(`Review pressed twice submits nothing (${name}, ${how})`, async ({ page }) => {
       await page.setViewportSize({ width, height });

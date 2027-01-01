@@ -479,6 +479,20 @@ describe("a strategy quiz's coins", () => {
     expect(screen.getByText("12 coins")).toBeTruthy();
   });
 
+  it("offline: sent by itself once the connection is back", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    coins.mockRejectedValue(new TypeError("Failed to fetch"));
+    await play();
+    await wait(6000);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    coins.mockReset().mockResolvedValue(paid);
+    vi.restoreAllMocks();
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await wait(0);
+    expect(coins).toHaveBeenCalledOnce();
+    expect(screen.getByText("12 coins")).toBeTruthy();
+  });
+
   it("refused by Karman: the ending still comes", async () => {
     coins.mockResolvedValue({ ok: false, error: "No." });
     await play();

@@ -18,7 +18,7 @@ export const isLastQuestion = (
 ): boolean => (endless ? endless.lost >= endless.hearts : index + 1 >= total);
 
 /** Next pressed twice to be sure: this soon after a question came on screen it was not seen yet. */
-const SEEN_MS = 250;
+const SEEN_MS = 400;
 /** Submit section stands where Review stood: this soon after the check page came it is not meant. */
 const CHECK_SEEN_MS = 700;
 /** Presses this close together (a key held down too) are one. */

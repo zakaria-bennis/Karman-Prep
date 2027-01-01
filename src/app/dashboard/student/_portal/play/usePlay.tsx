@@ -167,7 +167,7 @@ export function usePlay(
   const shut = (finished: boolean, at?: Begun, blank?: boolean) => {
     release();
     // what was made ready was for the student as they were before this
-    if (finished) forgetWarm();
+    if (finished || at?.answered) forgetWarm();
     setNow(null);
     // left part way: what they answered is kept, and Start takes it up again. A time trial has said so
     // already, in the question it asks before it lets them go.

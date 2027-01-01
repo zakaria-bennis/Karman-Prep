@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-const nav = vi.hoisted(() => ({ push: vi.fn() }));
+const nav = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
   QuizShell: (p: {
@@ -15,8 +15,8 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
     onExit(): void;
     onFinish(reason?: "time"): void;
     onSignals(s: { items: object[] }): void;
-    exiting?: boolean;
     feedback?: React.ReactNode;
+    asking?: React.ReactNode;
     saved?: Record<string, string>;
     onToggleBookmark(id: string, on: boolean): Promise<unknown>;
   }) => (
@@ -35,7 +35,8 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
         clear
       </button>
       {p.feedback}
-      <button type="button" disabled={p.exiting} onClick={() => p.onExit()}>
+      {p.asking}
+      <button type="button" onClick={() => p.onExit()}>
         exit
       </button>
       <button type="button" onClick={() => p.onFinish()}>
@@ -67,6 +68,10 @@ const SIGNALS = {
   firstActionMs: 9000,
   picks: [{ choice: "B", at: 9000 }],
   crossed: [{ choice: "C", on: true, at: 12_000 }],
+};
+const exit = () => {
+  fireEvent.click(screen.getByText("exit"));
+  fireEvent.click(screen.getByText("Leave"));
 };
 const SITTING = "00000000-0000-4000-8000-0000000000aa";
 const view = {
@@ -106,7 +111,7 @@ const flush = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)))
 
 beforeEach(() => {
   vi.useFakeTimers();
-  nav.push.mockReset();
+  nav.replace.mockReset();
   sessionStorage.clear();
   localStorage.clear();
 });
@@ -188,23 +193,23 @@ describe("the exam's autosave", () => {
     fireEvent.click(screen.getByText("pick"));
     await answerGoes();
     fireEvent.click(screen.getByText("pick"));
-    fireEvent.click(screen.getByText("exit"));
+    exit();
     await flush();
     expect(onSave).toHaveBeenCalledTimes(1);
     done();
     await flush();
     expect(onSave).toHaveBeenCalledTimes(2);
-    expect(nav.push).toHaveBeenCalledWith("/learn/tests");
+    expect(nav.replace).toHaveBeenCalledWith("/learn/tests");
   });
 
   it("Exit waits for the last save and retries once before leaving", async () => {
     const onSave = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(undefined);
     show(onSave);
     fireEvent.click(screen.getByText("pick"));
-    fireEvent.click(screen.getByText("exit"));
+    exit();
     await flush();
     expect(onSave).toHaveBeenCalledTimes(2);
-    expect(nav.push).toHaveBeenCalledWith("/learn/tests");
+    expect(nav.replace).toHaveBeenCalledWith("/learn/tests");
   });
 
   it("a save that never answers frees the next tick", async () => {
@@ -219,21 +224,6 @@ describe("the exam's autosave", () => {
     // eight seconds without an answer count as a failure; the next tick sends the answers again
     await tick();
     expect(onSave).toHaveBeenCalledTimes(2);
-  });
-
-  it("Exit leaves within a few seconds on a stalled connection", async () => {
-    const onSave = vi.fn(() => new Promise<void>(() => undefined));
-    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    show(onSave);
-    fireEvent.click(screen.getByText("pick"));
-    fireEvent.click(screen.getByText("exit"));
-    await act(async () => void (await vi.advanceTimersByTimeAsync(2_900)));
-    expect(nav.push).not.toHaveBeenCalled();
-    // busy while it waits, so a second press does nothing
-    expect((screen.getByText("exit") as HTMLButtonElement).disabled).toBe(true);
-    await act(async () => void (await vi.advanceTimersByTimeAsync(200)));
-    expect(nav.push).toHaveBeenCalledWith("/learn/tests");
-    quiet.mockRestore();
   });
 
   it("Submit waits for a save still on its way", async () => {

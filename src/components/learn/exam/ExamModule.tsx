@@ -5,7 +5,6 @@
 // reference sheet in Math. The clock comes from the server's deadline, so a reload or another device
 // shows the same time left. Every answer and the time spent on each question are saved as the student
 // works (every few seconds) and when the module is submitted or runs out.
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { actionSetBookmark } from "@/app/learn/saved-question-actions";
 import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
@@ -14,7 +13,9 @@ import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
 import { clearAnswerTimes, keepAnswerTime, settleAnswers } from "@/lib/quiz/answer-times";
 import { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS, within } from "@/lib/quiz/hand-in";
-import { givenAfter, useClockWatch } from "@/lib/quiz/server-clock";
+import { givenAfter, useClockWatch, useSetBack } from "@/lib/quiz/server-clock";
+import { useLeaveGuard } from "@/components/quiz-flows/use-leave-guard";
+import { LeaveDialog } from "@/components/learn/quiz-shell/LeaveDialog";
 import { clearMarks, keepMark, keptMarks, marksSaved } from "@/lib/quiz/kept-marks";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
@@ -77,7 +78,6 @@ export function ExamModule({
   /** This device's clock was set: the server's is to be read again (a new `serverNow`). */
   onClockMoved(): Promise<void>;
 }) {
-  const router = useRouter();
   const attemptKey = `${sittingId}:${module.key}`;
   // The question the student is on is kept for this tab, so a reload reopens there and not on
   // question 1 (walk, 2026-12-01). Read after the first drawing: the server draws question 1, and
@@ -123,7 +123,8 @@ export function ExamModule({
   const [exiting, setExiting] = useState(false);
 
   // how far this device's clock is ahead of the server's
-  const drift = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
+  const ahead = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
+  const drift = ahead - useSetBack(serverNow);
   useClockWatch(serverNow, onClockMoved);
   // The module's start on this device's clock: the server's deadline, corrected for clock drift.
   const startedAtMs = useMemo(
@@ -207,7 +208,9 @@ export function ExamModule({
   const list = () =>
     Object.entries(entries.current).map(([questionId, e]) => ({ questionId, ...e }));
 
-  const leave = () => router.push("/learn/tests");
+  // every way out asks first: Exit, and the browser's Back, which is a swipe from the side on a phone or a tablet
+  const guard = useLeaveGuard(true, "/learn/tests");
+  const leave = guard.leave;
 
   /** When an answer not saved yet was given; 0 for none. */
   const pickedAt = useRef(0);
@@ -300,6 +303,7 @@ export function ExamModule({
       // the notice is new words, off until approved (exit-notice.ts); off, Exit leaves as before
       if (EXIT_NOTICE.on) {
         leaving.current = true;
+        guard.stay();
         setUnsaved(true);
         return;
       }
@@ -420,8 +424,17 @@ export function ExamModule({
         }}
         onFinish={(reason) => void finish(reason)}
         submitting={submitting}
-        exiting={exiting}
-        onExit={() => void exit()}
+        onExit={guard.ask}
+        asking={
+          guard.asking ? (
+            <LeaveDialog
+              title="Leave this module?"
+              onStay={guard.stay}
+              onLeave={() => void exit()}
+              leaving={exiting}
+            />
+          ) : null
+        }
       />
       {unsaved && (
         <div className={s.veil} data-pinched={pinched || undefined} role="alert">

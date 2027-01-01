@@ -15,7 +15,7 @@ import gsap from "gsap";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { portalFontVars } from "@/components/portal/fonts";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
-import { SLOW_WAIT_MS, useBrowserOnline } from "@/lib/connection/online";
+import { isOnline, SLOW_WAIT_MS, useBrowserOnline } from "@/lib/connection/online";
 import { prefersStill } from "@/lib/painting/motion";
 import type { RunView } from "@/lib/assembler/run-types";
 import { HARDEST_MESSAGE, isFewQuestions } from "@/lib/assembler/plan-limit";
@@ -355,7 +355,7 @@ export function PlayLayer({
       setPhase({ at: "playing", opened });
       void finishStrategy(opened, end, asked);
     };
-    setPhase({ at: "error", text: NOT_SENT, again });
+    setPhase({ at: "error", text: NOT_SENT, again, net: !isOnline() });
   };
 
   const end = phase.at === "ending" || phase.at === "ended" ? phase.end : null;
@@ -435,7 +435,8 @@ export function PlayLayer({
   const online = useBrowserOnline();
   const offlineFail = phase.at === "error" && !!phase.net;
   useEffect(() => {
-    if (online && offlineFail) setAttempt((n) => n + 1);
+    if (online && offlineFail) (phase.again ?? askAgain)();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online, offlineFail]);
   let body: ReactNode = null;
   // under its placard the quiz is not drawn yet, so its clocks and its record of the first question begin
@@ -604,7 +605,7 @@ export function PlayLayer({
         <div className={`${styles.wait} ${styles.said}`} role="alert">
           <p>{phase.text}</p>
           <div className={styles.row}>
-            {phase.done || phase.net ? null : phase.limit ? (
+            {phase.done || (phase.net && !phase.again) ? null : phase.limit ? (
               portal && offersPro(portal.planId) ? (
                 <button type="button" className={styles.go} onClick={() => upgrade(phase.text)}>
                   {portal.hadPlan ? PRO_WORDS.barGo : TRIAL_WORDS.go}

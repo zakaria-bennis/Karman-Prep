@@ -109,6 +109,20 @@ export function ExamFlow({
 
   const refresh = useCallback(() => void take(() => readExam(form)), [form, take]);
 
+  // A module handed in on another device while it is open here. The next one is never put in its place under the
+  // student's finger (an answer meant for the old question landed on the new one): it is said first.
+  const [elsewhere, setElsewhere] = useState<string | null>(null);
+  /** The server takes no more answers for the module on screen: on to where the exam is now. */
+  const moveOn = (from: Extract<SittingView, { stage: "module" }>) =>
+    void take(async () => {
+      const r = await readExam(form);
+      const now = r.ok ? r.value : null;
+      // before its time was up, so not by its clock
+      const early = !!now && Date.parse(now.serverNow) < Date.parse(from.module.deadline);
+      if (now && early && placeOf(now) !== from.module.key) setElsewhere(from.module.title);
+      return r;
+    });
+
   // the device's clock was set during a module or the break: the server's is read again. One answered after
   // the exam has gone on is not used: it would take the student back
   const here = placeOf(view);
@@ -189,6 +203,19 @@ export function ExamFlow({
       </FlowStage>
     );
 
+  if (elsewhere && view)
+    return (
+      <FlowStage back={BACK}>
+        <section className={`${s.pane} ${s.narrow} ${s.center}`}>
+          <p className={s.lead} role="alert">
+            You submitted {elsewhere} on another page or device.
+            {view.stage === "module" && " The clock of the next module is running."}
+          </p>
+          <Go onClick={() => setElsewhere(null)}>Continue</Go>
+        </section>
+      </FlowStage>
+    );
+
   if (view?.stage === "module")
     return (
       <>
@@ -207,7 +234,7 @@ export function ExamFlow({
             });
             const outcome = saveOutcome(res);
             // Time ran out on the server: move on with what it kept.
-            if (outcome === "late") refresh();
+            if (outcome === "late") moveOn(view);
             // thrown, so the module keeps its answers to save again on the next tick
             if (outcome === "retry") throw new Error("Exam answers not saved");
             if (outcome === "invalid" && !toldRefused.current) {

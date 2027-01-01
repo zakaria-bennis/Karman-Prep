@@ -13,6 +13,7 @@ const actions = vi.hoisted(() => ({
 const submit = vi.hoisted(() => ({
   run: (_timeUp?: boolean) => Promise.resolve() as Promise<unknown>,
   ask: () => Promise.resolve(false),
+  save: () => Promise.resolve(),
 }));
 const sendSubmit = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
@@ -74,9 +75,11 @@ vi.mock("./ExamModule", () => ({
     module: { key: string };
     notice: string | null;
     onAsk(): Promise<boolean>;
+    onSave(answers: object[]): Promise<void>;
     onSubmit(answers: object[], timeUp: boolean, signal: AbortSignal): Promise<unknown>;
   }) => {
     submit.ask = p.onAsk;
+    submit.save = () => p.onSave([]);
     submit.run = (timeUp = false) => p.onSubmit([], timeUp, signal);
     return (
       <>
@@ -319,4 +322,34 @@ it("goes straight to the result where less motion is asked for", async () => {
   still.on = false;
   expect(screen.getByText("ending")).toBeTruthy();
   expect(screen.queryByTestId("intro")).toBeNull();
+});
+
+describe("a module handed in on another device while it is open here", () => {
+  const late = { ok: false, error: "Time is up for this part.", kind: "late" };
+  const open = (deadline: string) =>
+    ({
+      ...moduleAt(OPENED),
+      module: { key: "rw1", title: "Section 1, Module 1", deadline },
+    }) as SittingView;
+
+  it("says so, and the next module waits for a press", async () => {
+    show(open("2026-12-12T15:32:00.000Z"));
+    actions.actionExamSave.mockResolvedValue(late);
+    actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
+    await act(() => submit.save());
+    expect(screen.getByRole("alert").textContent).toBe(
+      "You submitted Section 1, Module 1 on another page or device. The clock of the next module is running."
+    );
+    expect(screen.queryByText(/module rw2/)).toBeNull();
+    fireEvent.click(screen.getByText("Continue"));
+    expect(screen.getByText(`module rw2 read at ${LATER}`)).toBeTruthy();
+  });
+
+  it("one whose time ran out goes on by itself, as its clock said it would", async () => {
+    show(open("2026-12-12T15:19:00.000Z"));
+    actions.actionExamSave.mockResolvedValue(late);
+    actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
+    await act(() => submit.save());
+    expect(screen.getByText(`module rw2 read at ${LATER}`)).toBeTruthy();
+  });
 });

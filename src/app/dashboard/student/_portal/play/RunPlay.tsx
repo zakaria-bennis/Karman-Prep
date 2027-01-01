@@ -13,7 +13,7 @@ import { handIn, sendAnswer, within, type HandedIn } from "@/lib/quiz/hand-in";
 import { useHeldAnswer } from "@/lib/quiz/use-held-answer";
 import { usePickedKept } from "@/lib/quiz/use-picked-kept";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
-import { clockOffset as offsetOf, useClockWatch } from "@/lib/quiz/server-clock";
+import { clockOffset as offsetOf, useClockWatch, useSetBack } from "@/lib/quiz/server-clock";
 import { keepSpent, keptSpent, openTimes, type OpenTimes } from "@/lib/quiz/open-times";
 import { isFinishing } from "@/lib/quiz/until-finished";
 import { useQuestionTime } from "@/lib/quiz/use-question-time";
@@ -400,16 +400,17 @@ function TimedPlay({
     const at = Date.parse(view.startedAt);
     return Number.isFinite(at) ? at : Date.now() + clockOffset;
   });
-  const [clock, setClock] = useState({ offset: clockOffset });
+  const [read, setRead] = useState({ offset: clockOffset });
   const reread = useCallback(async () => {
     const r = await actionResumeRun({ runId: view.id });
     if (!r.ok) return null;
     const offset = offsetOf(r.value);
     answers.setOffset(offset);
-    setClock({ offset });
+    setRead({ offset });
     return offset;
   }, [view.id, answers]);
-  const clockMoved = useClockWatch(clock, reread);
+  const clockMoved = useClockWatch(read, reread);
+  const clock = { offset: read.offset + useSetBack(read) };
   // each question's own time: the clock runs for whichever question is on screen. Kept in the tab as a
   // question is left and as the page goes, so a reload goes on from it
   const spent = useRef<Record<string, number> | null>(null);
@@ -423,7 +424,10 @@ function TimedPlay({
     fresh: !Object.keys(view.picked ?? {}).length,
   });
   const offset = useRef(clock.offset);
-  useEffect(() => void (offset.current = clock.offset), [clock.offset]);
+  useEffect(() => {
+    offset.current = clock.offset;
+    answers.setOffset(clock.offset);
+  }, [clock.offset, answers]);
   useReadyEnd(index >= section.questions.length - 1);
   const onNow = section.questions[index]?.id;
   useEffect(() => {
