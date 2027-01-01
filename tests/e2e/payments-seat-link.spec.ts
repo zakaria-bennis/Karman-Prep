@@ -1,8 +1,15 @@
 // The student's link to a paid Cohort seat: one seat on one account, and never another student's by mistake.
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
-import { SIZES, expectNoSideScroll, person, signIn, testDatabase } from "./support/payments";
+import { FIRST_COHORT, MARCH_PROGRAM, NEXT_PROGRAMS, formatPrice } from "@/lib/marketing/offer";
+import {
+  SIZES,
+  STRIPE_HOME,
+  expectNoSideScroll,
+  person,
+  signIn,
+  testDatabase,
+} from "./support/payments";
 
 const db = testDatabase();
 test.skip(!db, "needs the local test database");
@@ -48,5 +55,33 @@ for (const [size, look] of Object.entries(SIZES))
       await expect(page.getByText(/already/).first()).toBeVisible();
       await expectNoSideScroll(page);
       expect(await second.holder()).toBeNull();
+    });
+
+    test("a student who paid the deposit sees what is still to come, and opens that card", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const kid = await person(db!, "Ines");
+      const { error } = await db!.from("seat_reservations").insert({
+        ...{
+          filled_by: "student",
+          student_first_name: "Ines",
+          parent_email: `e2e.${kid.id}@karman.local`,
+        },
+        ...{ status: "paid", program_id: FIRST_COHORT.id, payment_option: "installments" },
+        ...{ paid_at: new Date().toISOString(), stripe_customer_id: "cus_e2e_seat" },
+        ...{ clerk_user_id: kid.clerkId, details: { buyer: kid.clerkId } },
+      });
+      expect(error).toBeNull();
+      await signIn(context, kid, baseURL!);
+      await page.goto("/billing");
+      const { count, amount } = MARCH_PROGRAM.installments;
+      await expect(
+        page.getByText(`${count} payments of ${formatPrice(amount)} to come`)
+      ).toBeVisible();
+      await expectNoSideScroll(page);
+      await page.getByRole("button", { name: "Card and invoices" }).click();
+      await expect(page).toHaveURL(new RegExp(`^${STRIPE_HOME}/portal/`));
     });
   });

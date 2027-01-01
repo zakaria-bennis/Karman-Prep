@@ -214,7 +214,9 @@ for (const [size, look] of Object.entries(SIZES))
       await page.goto("/dashboard/parent?page=account");
       await expect(page.getByText("Plans you pay for")).toHaveCount(0);
       await page.getByRole("button", { name: "Disconnect" }).click();
-      await expect(page.getByText(/A plan you pay for goes on until you cancel it/)).toBeVisible();
+      await expect(
+        page.getByText(/You pay for their Pro, and it goes on until you cancel it/)
+      ).toBeVisible();
       await page.getByRole("button", { name: "Disconnect" }).click();
 
       const plan = page.getByRole("button", { name: "Card or cancel" });
