@@ -5,8 +5,9 @@
 // portal's frame.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition } from "react";
+import { startTransition, useEffect } from "react";
 import { Empty, Panel } from "@/components/portal-kit/kit";
+import { reportError } from "@/lib/observability/browser-errors";
 import { GO } from "./btn";
 import s from "./school.module.css";
 
@@ -27,8 +28,10 @@ export function NotFoundPanel() {
   );
 }
 
-export function ErrorPanel({ reset }: { reset: () => void }) {
+export function ErrorPanel({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
+  // what broke is told to us too, not only to the one who sees this
+  useEffect(() => reportError(error), [error]);
   return (
     <Panel label="Not loaded" className={s.hollow}>
       <Empty

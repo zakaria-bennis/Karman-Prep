@@ -13,7 +13,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("admin CRM", () => {
   test("leads by stage, contact page and a saved note", async ({ page }) => {
-    await page.goto("/admin/leads?stage=enrolled");
+    await page.goto("/admin/leads?stage=enrolled&q=Mid+Student");
     await expect(page.getByRole("heading", { name: "Leads", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Stage" })).toBeVisible();
     const enrolled = page.getByRole("list", { name: "Contacts" });
